@@ -15,7 +15,6 @@ const ANYWHERE = [
   'asshole',
   'dickhead',
   'cocksuck',
-  'motherf',
   'jerkoff',
   'blowjob',
   'handjob',
@@ -24,6 +23,22 @@ const ANYWHERE = [
   'siegheil',
   'wetback',
   'tranny',
+  'pornhub',
+  'onlyfans',
+];
+// Refused also when written as separate words.
+const PHRASES = [
+  'motherf',
+  'motherfu',
+  'asshole',
+  'dickhead',
+  'cocksuck',
+  'jerkoff',
+  'blowjob',
+  'handjob',
+  'killyourself',
+  'childporn',
+  'siegheil',
   'pornhub',
   'onlyfans',
 ];
@@ -101,6 +116,36 @@ const squeeze = (s: string) => s.replace(/(.)\1{2,}/g, '$1');
 
 /** Whether text holds a slur or obscenity, also when disguised as "sh1t" or "f u c k". */
 export function offensive(name: string): boolean {
+  const joined = wordsOf(name);
+  const whole = joined.join('').replace(FINE, ' ');
+  if ([whole, squeeze(whole)].some((w) => [...ANYWHERE, ...PHRASES].some((bad) => w.includes(bad))))
+    return true;
+  return [...joined, whole].some((w) => WORDS.has(w) || WORDS.has(squeeze(w)));
+}
+
+const has = (w: string, list: readonly string[]) => {
+  const t = w.replace(FINE, ' ');
+  return [t, squeeze(t)].some((x) => list.some((bad) => x.includes(bad)));
+};
+
+/** Like `offensive` for prose, where "who reads" and "mother's finest" are innocent. */
+function offensiveProse(text: string): boolean {
+  const words = wordsOf(text);
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (WORDS.has(w) || WORDS.has(squeeze(w)) || has(w, ANYWHERE) || has(w, PHRASES)) return true;
+    const next = words[i + 1];
+    if (next === undefined) continue;
+    const pair = w + next;
+    // A phrase starts with its first word. "fu ck" is one word cut in two.
+    if (PHRASES.some((bad) => bad !== 'motherf' && pair.startsWith(bad))) return true;
+    if (w.length <= 3 && next.length <= 3 && ANYWHERE.some((bad) => pair.startsWith(bad)))
+      return true;
+  }
+  return false;
+}
+
+function wordsOf(name: string): string[] {
   const lower = name.toLowerCase();
   // Digits after a word, as in "sam1985", aren't letters in disguise.
   const words = lower
@@ -119,9 +164,7 @@ export function offensive(name: string): boolean {
     run = '';
     if (w) joined.push(w);
   }
-  const whole = joined.join('').replace(FINE, ' ');
-  if ([whole, squeeze(whole)].some((w) => ANYWHERE.some((bad) => w.includes(bad)))) return true;
-  return [...joined, whole].some((w) => WORDS.has(w) || WORDS.has(squeeze(w)));
+  return joined;
 }
 
 /** Whether text holds a web address. */
@@ -140,7 +183,7 @@ const RUDE = new Set(
 
 /** Whether text written in a game is unfit for other players. */
 export function unfit(text: string): boolean {
-  if (offensive(text)) return true;
+  if (offensiveProse(text)) return true;
   for (const w of text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u)) {
     if (!w) continue;
     const f = fold(w);

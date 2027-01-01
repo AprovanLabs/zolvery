@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import type { View } from '../games/crossed-beacons/rules';
-import { signIn, unique } from './people';
+import { saved, signIn, unique } from './people';
 
 test('searches for beacons with bots @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -115,13 +115,18 @@ test('plays a full game of Crossed Beacons online', async ({ page, baseURL }) =>
 
     const target = jammer === 0 ? 1 : jammer;
     for (let k = 0; k < 4; k++) {
-      const who = (await look(0)).turn[0];
+      const { turn, seq } = await look(0);
+      const who = turn[0];
       if (who === 0) {
         await expect(status).toHaveText('Pick a player to speak about, or stay quiet.');
         await seats.nth(target).getByRole('button').click();
         await game.getByRole('button', { name: 'Suspect', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
         await expect(seats.first()).toContainText('Suspects');
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(who, ['speak', {}]);
     }
 

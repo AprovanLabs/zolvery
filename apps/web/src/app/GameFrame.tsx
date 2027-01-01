@@ -8,6 +8,7 @@ import {
   dataBridge,
   debugBridge,
   draftsFor,
+  type Ending,
   type LogLine,
   liveNotice,
   type MatchHost,
@@ -41,6 +42,7 @@ export function GameFrame({
   onFail,
   onLog,
   offline,
+  ending,
 }: {
   src: string;
   title: string;
@@ -50,6 +52,8 @@ export function GameFrame({
   onLog?: (lines: LogLine[]) => void;
   /** Shows the copy saved on this device. Defaults to whether the server is out of reach. */
   offline?: boolean;
+  /** Hears whether the view is still showing the end of the match. */
+  ending?: Ending;
 }) {
   const session = useSession();
   const { frameOrigin } = session;
@@ -115,10 +119,12 @@ export function GameFrame({
       (what) => frame.reveal(tiltNotice(what)),
       (answer) => setAsking(answer && { answer }),
     );
+    const moves = bridgeFor(host);
     const bridge = roomBridge(
       tiltBridge(
-        preferBridge(unsent.bridge(dataBridge(bridgeFor(host), gameDataAt(src))), (p) =>
-          prefer({ auto: p.auto, sound: p.sound }),
+        preferBridge(
+          unsent.bridge(dataBridge(ending?.bridge(moves) ?? moves, gameDataAt(src))),
+          (p) => prefer({ auto: p.auto, sound: p.sound }),
         ),
         tilt.want,
       ),
@@ -169,7 +175,7 @@ export function GameFrame({
           }
           // Keys reach the game without a first click. Embeds and controls in use keep focus.
           const held = document.activeElement?.closest(
-            'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
+            'input, .pick, .pick-list, textarea, [contenteditable], dialog, [role="dialog"]',
           );
           if (window === window.top && !held) {
             made.iframe.focus({ preventScroll: true });
@@ -214,7 +220,7 @@ export function GameFrame({
       clearTimeout(settle);
       frame.unmount();
     };
-  }, [src, title, host, frameOrigin, debug]);
+  }, [src, title, host, frameOrigin, debug, ending]);
 
   useEffect(() => {
     turn.current(sideways);

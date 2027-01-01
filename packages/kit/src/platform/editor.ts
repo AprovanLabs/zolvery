@@ -272,6 +272,7 @@ export function boardChange(a: ManifestBoard, b: ManifestBoard): string | null {
     if (a.tiebreak !== b.tiebreak) return 'its tiebreak';
   }
   if (a.kind === 'votes' && b.kind === 'votes') {
+    if (a.votes.style !== b.votes.style) return 'how entries are judged';
     if (a.votes.range.join() !== b.votes.range.join()) return 'its vote range';
     if (a.votes.tally !== b.votes.tally) return 'how votes are tallied';
   }

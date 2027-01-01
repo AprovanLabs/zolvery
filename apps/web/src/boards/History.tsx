@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import type { GameSummary, PlayedMatch, PlayerHistory } from 'zolvery/platform';
+import { cadenceOf } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Slots } from '../app/features';
-import { names, plural } from '../app/format';
+import { CADENCE, names, plural } from '../app/format';
 import { Button, GameIcon, Load, Problem, Row, Rows, Section } from '../app/ui';
 import { playPath } from '../play/model';
-import { outcome, shortDay } from './format';
+import { outcome, periodLabel, shortDay } from './format';
+
+function played(m: PlayedMatch, g: GameSummary | undefined) {
+  const c = m.daily && g ? cadenceOf(g.manifest) : 'day';
+  if (c !== 'day') return `${periodLabel(c, m.day, false)} · ${CADENCE[c].label}`;
+  return `${shortDay(m.day)}${m.daily ? ' · Daily' : ''}`;
+}
 
 const PAGE = 10;
 
@@ -50,7 +57,7 @@ function List({ url, first, casual }: { url: string; first: PlayerHistory; casua
             to={playPath(m.game)}
             icon={<GameIcon src={games.get(m.game)?.icon ?? null} name={m.title} />}
             title={m.title}
-            detail={`${shortDay(m.day)}${m.daily ? ' · Daily' : ''}${withWhom(m)}`}
+            detail={`${played(m, games.get(m.game))}${withWhom(m)}`}
             status={outcome(m.result, m, games.get(m.game)?.manifest)}
           />
         ))}

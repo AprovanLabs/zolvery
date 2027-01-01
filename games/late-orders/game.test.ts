@@ -49,8 +49,7 @@ async function round(m: M, a: Order = HOLD, b: Order = HOLD) {
 describe('late orders', () => {
   it('lays out a fair map with two hills', async () => {
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
-      const { state, manifest, turn } = await play(game, { seed });
-      expect(manifest.serverHosted).toBe(true);
+      const { state, turn } = await play(game, { seed });
       expect(turn).toEqual([0, 1]);
       expect(state.map.filter((k) => k === HILL)).toHaveLength(2);
       expect(state.map.filter((k) => k === WOODS).length).toBeGreaterThan(0);

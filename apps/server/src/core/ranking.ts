@@ -10,6 +10,8 @@ export interface Finished {
   /** Server-measured duration. */
   durationMs: number;
   entries: (BoardEntry & { player: string; name?: string })[];
+  /** On `play` boards, the period the dealt entries came from. Without it judgments are dropped. */
+  dealtFrom?: string;
 }
 
 export interface Ranked {
@@ -23,6 +25,9 @@ export interface Ranked {
   /** For vote boards. */
   entry?: Json;
   votes?: number;
+  /** On judged boards. */
+  id?: string;
+  sum?: number;
   /** An example from the game, held under no account. */
   example?: true;
 }
@@ -81,6 +86,8 @@ export interface BallotEntry {
   /** This voter's vote, if any. */
   mine: number | null;
   example?: true;
+  votes?: number;
+  sum?: number;
 }
 
 export interface Ballot {
@@ -93,6 +100,9 @@ export interface Ballot {
   ownVotes?: number;
   /** True when the voter must enter first. */
   locked?: true;
+  /** The id of the voter's own entry on a judged board. */
+  ownId?: string;
+  ownHidden?: true;
 }
 
 /** A ranking whose values come from other players' votes. */
@@ -115,3 +125,48 @@ export interface VoteRanking extends Ranking {
 }
 
 export const isVoteRanking = (r: Ranking): r is VoteRanking => 'vote' in r;
+
+/** An entry dealt into a match. */
+export interface DealtEntry {
+  id: string;
+  entry: Json;
+  secret: Json;
+  group: string;
+}
+
+/** How to fill a ballot on a judged board. */
+export interface DealOptions {
+  /** The voter may judge without an entry of their own. */
+  anyone: boolean;
+  skip: ReadonlySet<string>;
+  /** Only deal while some entry still needs votes. */
+  needy?: boolean;
+}
+
+/** A vote ranking that judges boards with a style. See `VoteRules.style`. */
+export interface JudgedRanking extends VoteRanking {
+  /** The batch dealt to `voter`, dealing the next when it is used up. Null when `needy` finds none. */
+  deal(ref: BoardRef, voter: string, o: DealOptions): Promise<Ballot | null>;
+  /** An entry `voter` judged, with its tally. */
+  answered(ref: BoardRef, voter: string, entry: string): Promise<BallotEntry | null>;
+  /** The voter's own entry, and for `play` the entries they judged. */
+  mine(ref: BoardRef, voter: string | null): Promise<Ballot>;
+  prompt(ref: BoardRef): Promise<Json | null>;
+  /** Entries with too few votes to rank, with `first`'s leading, or the round's examples. */
+  rest(ref: BoardRef, limit: number, first?: string, examples?: boolean): Promise<Ranked[]>;
+  /** The period an entry of this board belongs to. */
+  periodOf(game: string, board: string, entry: string): Promise<string | null>;
+  /** Whether `player` has an entry in this round, hidden or not. */
+  entered(ref: BoardRef, player: string): Promise<boolean>;
+  /** Chooses entries for a match. */
+  choose(ref: BoardRef, voter: string, skip: ReadonlySet<string>): Promise<DealtEntry[]>;
+  /**
+   * Counts the judgments matches left behind. `apply` stores them beside the
+   * entry in one statement, so call this before reading a `play` board.
+   */
+  settle(): Promise<void>;
+  /** Drops ballots of rounds that closed before `now`. */
+  sweep(now: number): Promise<void>;
+}
+
+export const isJudgedRanking = (r: Ranking | undefined): r is JudgedRanking => !!r && 'choose' in r;

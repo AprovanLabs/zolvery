@@ -4,7 +4,7 @@ import type { GameDetail } from 'zolvery/platform';
 import { Button, Dialog, Icon } from '../app/ui';
 import { isNewcomer, learn } from './known';
 import { Markdown } from './markdown';
-import { rankedNote } from './model';
+import { groupNote, rankedNote } from './model';
 import './play.css';
 
 /** Rules opened for a newcomer. Closing them calls `done`. */
@@ -58,7 +58,9 @@ export function RulesDialog({
         </>
       }
     >
-      <Markdown source={`${game.guide}\n\n${rankedNote(game.manifest)}`} />
+      <Markdown
+        source={`${game.guide}\n\n${rankedNote(game.manifest)}${groupNote(game.manifest)}`}
+      />
     </Dialog>
   );
 }

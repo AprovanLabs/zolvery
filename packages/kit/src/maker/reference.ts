@@ -41,6 +41,7 @@ const PLAIN: [RegExp, string][] = [
   [/Match\['result'\]/, 'Result | null'],
   [/game: G \| Rules/, 'game: G'],
   [/BoardEntry\[\]/, 'any[]'],
+  [/Omit<GroupDef, [^>]*>/, 'GroupDef'],
   [/Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>/, 'button props'],
   [/ButtonHTMLAttributes<HTMLButtonElement>/, 'button props'],
   [/\w+\?: never;\s*/g, ''],
@@ -50,9 +51,11 @@ const HIDDEN_MEMBERS = new Set([
   'TestMatch.manifest',
   'TestMatch.match',
   'Observation.run',
+  'Observation.hold',
   'Result.forfeit',
   'ScoreBoard.ranking',
   'GameDef.data',
+  'GameDef.serverHosted',
 ]);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */

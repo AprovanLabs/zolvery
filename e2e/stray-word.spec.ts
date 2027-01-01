@@ -29,13 +29,12 @@ const heading = (page: Page, name: string | RegExp) =>
   page.frameLocator('iframe').getByRole('heading', { name });
 
 test('plays two rounds of Stray Word @phone', async ({ page }) => {
-  const g = await openParty(page, 'stray-word');
   const names = ['Ada', 'Bo', 'Cy', 'Di'];
-  await g.button('Fewer players').click();
-  for (const [i, n] of names.entries()) await g.game.getByLabel(`Name of Player ${i + 1}`).fill(n);
-  await g.button('1 min').click();
+  const g = await openParty(page, 'stray-word', {
+    pick: { Players: '4', 'Talk timer': '60' },
+    names,
+  });
   await g.fits();
-  await g.button('Deal words').click();
 
   const one = await look(g, names);
   expect(one.strays).toHaveLength(1);
@@ -67,6 +66,11 @@ test('plays two rounds of Stray Word @phone', async ({ page }) => {
   await expect(g.game.getByText(one.words[stray], { exact: true })).toBeVisible();
   await g.fits();
 
+  await g.regroup(async (d) => {
+    await d.getByRole('button', { name: 'Add player' }).click();
+    await d.getByLabel('Name of New player').fill('Eve');
+  });
+  names.push('Eve');
   await g.button('Next round').click();
   const two = await look(g, names);
   expect(one.words).not.toContain(two.words[0]);
@@ -77,7 +81,7 @@ test('plays two rounds of Stray Word @phone', async ({ page }) => {
   await expect(turn).toHaveText(was);
   await g.button('Skip to the vote').click();
   const escaped = two.strays[0];
-  await suspect(g, (escaped + 1) % 4).click();
+  await suspect(g, (escaped + 1) % 5).click();
   await g.button(/^Accuse/).click();
   await expect(heading(page, 'The Stray wins')).toBeVisible();
 
@@ -89,15 +93,10 @@ test('plays two rounds of Stray Word @phone', async ({ page }) => {
 });
 
 test('plays Stray Word with two Strays and a theme', async ({ page }) => {
-  const g = await openParty(page, 'stray-word');
-  await expect(g.game.getByRole('group', { name: 'Strays' })).toHaveCount(0);
-  for (let i = 0; i < 3; i++) await g.button('More players').click();
-  await g.game.getByRole('group', { name: 'Strays' }).getByRole('button', { name: '2' }).click();
-  await g.button('Hard').click();
-  await g.button('All themes').click();
-  await g.button(/^Animals/).click();
-  await expect(g.button('Animals')).toBeVisible();
-  await g.button('Deal words').click();
+  const g = await openParty(page, 'stray-word', {
+    pick: { Players: '8', Words: '2', Theme: 'animals' },
+    more: () => page.getByRole('switch', { name: /Two Strays/ }).check(),
+  });
 
   const names = Array.from({ length: 8 }, (_, i) => `Player ${i + 1}`);
   const { strays } = await look(g, names);

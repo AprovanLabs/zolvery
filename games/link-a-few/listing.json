@@ -2,9 +2,5 @@
   "category": "party",
   "tags": ["in-person", "clue-giving", "word-links"],
   "length": "medium",
-  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"],
-  "group": {
-    "min": 2,
-    "max": 8
-  }
+  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"]
 }

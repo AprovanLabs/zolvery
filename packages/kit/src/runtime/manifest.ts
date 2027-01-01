@@ -1,6 +1,8 @@
 import type { Setting } from '../api';
 import { VERSUS } from '../realtime/link';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
+import { periodKey } from './day';
+import { checkLimits, REGROUP } from './group';
 import {
   type BoardEntry,
   CARRY_WAIT,
@@ -12,7 +14,7 @@ import {
   RUNTIME_VERSION,
   type VoteManifest,
 } from './protocol';
-import { TEAM_NAMES } from './teams';
+import { areTeams, TEAM_LEAST, TEAMS_RULE } from './teams';
 
 const int = (v: unknown, fallback: number, max: number, what: string): number => {
   if (v === undefined) return fallback;
@@ -219,18 +221,11 @@ export function normalizeManifest(m: any): Manifest {
     check(m.shared !== true, 'An online-only game cannot share one device');
   }
 
-  check(
-    m.serverHosted === undefined || typeof m.serverHosted === 'boolean',
-    'serverHosted must be true or false',
-  );
-  if (m.serverHosted)
+  if (m.carryOn !== undefined) {
     check(
       max >= 2 && !m.realtime && (!m.daily || optional) && m.hasView === true,
-      'A server-hosted game needs a view and online tables for two or more seats',
+      'A game with carryOn needs a view and online tables for two or more seats',
     );
-
-  if (m.carryOn !== undefined) {
-    check(m.serverHosted === true, 'A game with carryOn needs serverHosted: true');
     check(
       isInt(m.carryOn, CARRY_WAIT.least, CARRY_WAIT.most),
       `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
@@ -254,16 +249,11 @@ export function normalizeManifest(m: any): Manifest {
   }
 
   if (m.teams !== undefined) {
-    check(
-      Array.isArray(m.teams) &&
-        isInt(m.teams.length, 2, TEAM_NAMES.length) &&
-        m.teams.every((n: unknown) => isText(n, 20)),
-      `A game has 2 to ${TEAM_NAMES.length} teams, each with a name of at most 20 characters`,
-    );
+    check(areTeams(m.teams), TEAMS_RULE);
     const n = m.teams.length;
     check(
-      min % n === 0 && max % n === 0 && max >= n * 2,
-      `With ${n} teams, seats must start and end on multiples of ${n} and reach at least ${n * 2}`,
+      min % n === 0 && max % n === 0 && max >= n * TEAM_LEAST,
+      `With ${n} teams, seats must start and end on multiples of ${n} and reach at least ${n * TEAM_LEAST}`,
     );
     check(!m.daily, 'A game with teams has no daily match');
     check(!m.coop, 'A cooperative game has one side, so it has no teams');
@@ -271,6 +261,16 @@ export function normalizeManifest(m: any): Manifest {
 
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
   check(m.moves.every(isId), 'Move names must be short identifiers');
+
+  let group: Manifest['group'];
+  if (m.group !== undefined) {
+    check(
+      max === 1 && !m.daily && !boards.length && !m.realtime && m.teams === undefined,
+      'A game with a group has one seat and no daily, boards, realtime, or teams outside the group',
+    );
+    check(!m.moves.includes(REGROUP), `The move name ${REGROUP} is taken in a game with a group`);
+    group = checkLimits(m.group, settings);
+  }
 
   return {
     runtime: RUNTIME_VERSION,
@@ -280,10 +280,10 @@ export function normalizeManifest(m: any): Manifest {
     shared: m.shared === true && !(m.realtime && max > 1),
     ...(m.coop ? { coop: true as const } : {}),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
-    ...(m.serverHosted ? { serverHosted: true as const } : {}),
     ...(m.teams ? { teams: m.teams.slice() } : {}),
     ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
     ...(m.orientation === 'any' ? { orientation: 'any' as const } : {}),
+    ...(group ? { group } : {}),
     settings,
     daily: m.daily
       ? {
@@ -341,9 +341,6 @@ export const isVersus = (m: Pick<Manifest, 'realtime' | 'seats'>) =>
 /** Whether several people can meet online to play this game. */
 export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
 
-/** Whether a player's device may run a casual match of this game. */
-export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHosted;
-
 /** Whether a game also plays on a phone held sideways. */
 export const playsSideways = (m: Pick<Manifest, 'orientation'>) => m.orientation === 'any';
 
@@ -378,6 +375,35 @@ export const ranks = (m: Manifest, kind: MatchKind) =>
 /** The board that deals entries into a game's matches. */
 export const dealOf = (m: Pick<Manifest, 'boards'>): VoteManifest | undefined =>
   m.boards.find((b): b is VoteManifest => b.kind === 'votes' && !!b.deal);
+
+/** Whether a game's daily matches only make entries for others to vote on. */
+export const entersVote = (m: Pick<Manifest, 'boards'>) => {
+  const boards = m.boards.filter((b) => counts(b, 'daily'));
+  return boards.length > 0 && boards.every((b) => b.kind === 'votes');
+};
+
+/** How often a game's daily match renews. */
+export type Cadence = 'day' | 'week' | 'month';
+
+/**
+ * A game whose daily matches only make one entry for a weekly or monthly
+ * judged round renews with that round. Games that deal entries keep a match
+ * each day, so players can try what others added since.
+ */
+export function cadenceOf(m: Pick<Manifest, 'boards'>): Cadence {
+  const boards = m.boards.filter((b) => counts(b, 'daily'));
+  const p = boards[0]?.period;
+  if (p !== 'week' && p !== 'month') return 'day';
+  return boards.every((b) => b.kind === 'votes' && !!b.votes.style && !b.deal && b.period === p)
+    ? p
+    : 'day';
+}
+
+/** The first day of the stretch of `cadenceOf` holding `day`. Matches and attempts are kept under it. */
+export function cadenceDay(m: Pick<Manifest, 'boards'>, day: string): string {
+  const c = cadenceOf(m);
+  return c === 'week' ? periodKey(c, day)!.slice(1) : c === 'month' ? `${day.slice(0, 7)}-01` : day;
+}
 
 /** Whether an author can supply content for this game's daily matches. */
 export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;

@@ -69,7 +69,6 @@ export const game = defineGame({
   description:
     'Race to find four hidden beacons while one of you secretly fakes readings to stop the search.',
   seats: [4, 6],
-  serverHosted: true,
   settings: {
     talk: discussionSetting(),
     record: recordSetting('Show who searched where during play'),

@@ -32,16 +32,19 @@ import {
   UNHURRIED_KEEP_DAYS,
 } from 'zolvery/platform';
 import {
-  allowsDirect,
+  dealTeams,
   ExecError,
   fits,
   hasTables,
   isVersus,
   type Manifest,
+  moveToTeam,
+  mustTrade,
   ranks,
   resolveSettings,
   type Settings,
   seatsFor,
+  shuffleTeams,
   teamOf,
 } from 'zolvery/runtime';
 import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
@@ -311,10 +314,6 @@ export async function createTables(app: App, now = () => Date.now()) {
   const directFor = (game: GameDetail, want: unknown, fallback = true) => {
     if (want !== undefined && typeof want !== 'boolean')
       throw new HttpError(400, 'direct is true or false');
-    if (!allowsDirect(game.manifest)) {
-      if (want) throw new HttpError(409, 'This game always runs on Zolvery');
-      return false;
-    }
     if (isVersus(game.manifest)) {
       if (want === false) throw new HttpError(409, "This game always runs on players' devices");
       return true;
@@ -324,9 +323,7 @@ export async function createTables(app: App, now = () => Date.now()) {
   /** Whether the next match here runs on players' devices. */
   const directAt = async (t: Row, game: GameDetail) =>
     isVersus(game.manifest) ||
-    (t.casual &&
-      allowsDirect(game.manifest) &&
-      (t.direct || (!t.unhurried && planned() && !(await privy(t.host)))));
+    (t.casual && (t.direct || (!t.unhurried && planned() && !(await privy(t.host)))));
   /** Whether devices run the next match here alone. */
   const aloneAt = async (t: Row, game: GameDetail) =>
     isVersus(game.manifest) || (planned() && (await directAt(t, game)));
@@ -621,7 +618,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       .find((p) => p);
     if (!slow) return null;
     const past = r.manifest.carryOn;
-    if (past && !r.direct && !r.device) {
+    if (past) {
       // Unhurried tables keep their own, longer wait.
       const after = wait === L.claimMs ? past * 1000 : wait;
       return { player: slow, at: r.touchedAt + after, carryOn: true };
@@ -1110,7 +1107,6 @@ export async function createTables(app: App, now = () => Date.now()) {
         const forced =
           billingOn(actor, 'table.private') &&
           !actor.guest &&
-          allowsDirect(game.manifest) &&
           !isVersus(game.manifest) &&
           !can(actor, 'table.private');
         if (forced) {
@@ -1236,13 +1232,8 @@ export async function createTables(app: App, now = () => Date.now()) {
         let next = teamed(t, game);
         if (o.shuffle === true) {
           requireCan(actor, 'table.host', hosting(t));
-          const mixed = [...next];
-          for (let i = mixed.length - 1; i > 0; i--) {
-            const j = randomInt(i + 1);
-            [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
-          }
-          const dealt = mixed.map((p, i) => ({ ...p, team: teamOf(i, names.length) }));
-          next = next.map((p) => dealt.find((d) => d.id === p.id)!);
+          const dealt = shuffleTeams(dealTeams(next.length, names.length), (k) => randomInt(k));
+          next = next.map((p, i) => ({ ...p, team: dealt[i] }));
         } else {
           const who = o.player === undefined ? me : o.player;
           if (who !== me) requireCan(actor, 'table.host', hosting(t));
@@ -1251,20 +1242,26 @@ export async function createTables(app: App, now = () => Date.now()) {
           if (!Number.isInteger(o.team) || o.team < 0 || o.team >= names.length)
             throw new HttpError(400, 'Unknown team');
           if (p.team === o.team) return;
-          const there = next.filter((x) => x.team === o.team);
-          let other: Sitter | undefined;
+          const split = next.map((x) => x.team!);
+          const i = next.indexOf(p);
+          const to = o.team as number;
+          const room = { most: teamsAt(t, game).most };
+          let partner: number | undefined;
           if (o.with !== undefined) {
-            other = there.find((x) => x.id === o.with);
-            if (!other) throw new HttpError(409, "That player isn't on that team");
+            partner = next.findIndex((x) => x.id === o.with && x.team === to);
+            if (partner < 0) throw new HttpError(409, "That player isn't on that team");
+            if (who === me && !mustTrade(split, i, to, room))
+              requireCan(actor, 'table.host', hosting(t));
           }
           // A full team trades places with whoever joined it last.
-          if (there.length >= teamsAt(t, game).most) other ??= there.at(-1);
-          else if (other && who === me) requireCan(actor, 'table.host', hosting(t));
-          const moved = { ...p, team: o.team as number };
-          const back = other && { ...other, team: p.team };
-          next = back
-            ? next.map((x) => (x === p ? back : x === other ? moved : x))
-            : [...next.filter((x) => x !== p), moved];
+          const after = moveToTeam(split, i, to, room, partner);
+          const placed = next.map((x, k) => (after[k] === split[k] ? x : { ...x, team: after[k] }));
+          const back = after.findIndex((x, k) => k !== i && x !== split[k]);
+          // Whoever moves takes the other's place, or goes last.
+          if (back >= 0) {
+            [placed[i], placed[back]] = [placed[back], placed[i]];
+            next = placed;
+          } else next = [...placed.filter((_, k) => k !== i), placed[i]];
         }
         // Agreeing to a rematch was agreeing to the teams as they were.
         if (t.status === 'over') next = next.map((p) => ({ ...p, ready: false }));
@@ -1583,12 +1580,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       const casual = casualFor(game, want);
       let direct = directFor(game, peer, !actor.guest);
       let between = direct;
-      if (
-        billingOn(actor, 'table.private') &&
-        !actor.guest &&
-        allowsDirect(game.manifest) &&
-        !isVersus(game.manifest)
-      ) {
+      if (billingOn(actor, 'table.private') && !actor.guest && !isVersus(game.manifest)) {
         const own = can(actor, 'table.private');
         if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
         // Stored as the choice of a holder, so a later plan takes effect here too.

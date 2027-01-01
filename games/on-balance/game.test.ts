@@ -107,7 +107,6 @@ describe('on balance', () => {
 
   it('hides roles, reports, and the safe route', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     expect(m.turn).toHaveLength(4);
     await m.move(['show', 1], 0);

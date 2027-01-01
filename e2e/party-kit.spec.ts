@@ -21,7 +21,7 @@ import { defineGame, partyGame, PartyView, promptBank } from 'zolvery';
 const b = promptBank(bank);
 const party = partyGame({
   name: '${name}', description: 'Act it out.', bank: b, rounds: [1], seconds: [30, 60], startSeconds: 30, fewest: 5,
-  roster: { kinds: ['teams', 'players', 'together'] },
+  group: { players: [2, 8], scoring: ['teams', 'players', 'together'] },
   options: { mode: { label: 'Prompts', options: [{ value: 'many', label: 'Many' }, { value: 'pick', label: 'Pick one' }] } },
   plan: (c) => (c.mode === 'pick' ? { levels: [1, 2, 3], steal: true } : {}),
   worth: (p, c) => ({ got: c.mode === 'pick' ? b.level(p) : 1 }),
@@ -33,26 +33,21 @@ export default function View({ move }) {
 
 const pieces = (name: string) => `
 import { useState } from 'react';
-import { addPoints, BigText, Board, Countdown, defineGame, Handoff, Heading, PartyScores, partyResult, partyRoster, promptBank, readRoster, Roster, RosterSetup, Button } from 'zolvery';
+import { addPoints, BigText, Board, Countdown, defineGame, Handoff, PartyScores, partyResult, partyRoster, promptBank, regroup, Roster } from 'zolvery';
 const bank = promptBank('Kayak|Canoe\\nTea|Coffee\\n');
-const limits = { kinds: ['players'], min: 3, max: 6 };
 export const game = defineGame({
   name: '${name}', description: 'Find the odd one out.',
-  setup: ({ random }) => ({ roster: null, pair: bank.pair(bank.draw('mix', 1, random)[0], random), odd: 1, over: false }),
+  setup: ({ random, group }) => ({ roster: partyRoster(group), pair: bank.pair(bank.draw('mix', 1, random)[0], random), odd: 1, over: false }),
+  group: { players: [3, 6], start: 3, change: (s, { group }) => regroup(s.roster, group) },
   moves: {
-    begin(s, c) { s.roster = readRoster(c, limits); },
     accuse(s, i) { addPoints(s.roster, i, 1); s.over = true; },
   },
   end: (s) => (s.over ? partyResult(s.roster) : null),
-  bot: (s) => (s.roster ? ['accuse', 1] : ['begin', { kind: 'players', count: 3 }]),
+  bot: () => ['accuse', 1],
 });
 export default function View({ state, move }) {
-  const [c, set] = useState({ kind: 'players', count: 3 });
   const [all, setAll] = useState(false);
   const r = state.roster;
-  if (!r) return <Board accent="sea" fill={false}><Heading>Who is playing?</Heading>
-    <RosterSetup value={c} onChange={set} limits={limits} names="open" />
-    <Button primary onClick={() => move('begin', c)}>Begin</Button></Board>;
   return <Board accent="sea" fill={false}>
     <PartyScores roster={r} strip turn={0} />
     {!all && !state.over ? <Handoff names={r.names} onDone={() => setAll(true)}>
@@ -69,11 +64,23 @@ test.afterEach(({ page }) => cleanUp(page));
 test('plays a party game of timed turns @phone', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   const { slug } = await publish(page, { 'game.tsx': flow(unique('Party')), 'prompts.txt': BANK });
-  const g = await openParty(page, slug);
+  await page.goto(`/play/${slug}`);
+  await expect(page.getByText('In person · Team · 2–8 players')).toBeVisible();
+  const g = await openParty(page, slug, {
+    names: ['Sam'],
+    more: async () => {
+      await page.getByRole('button', { name: 'Move Sam to Orange' }).click();
+      await expect(
+        page.getByRole('list', { name: 'Orange' }).getByLabel('Name of Player 1'),
+      ).toHaveValue('Sam');
+      await page.getByRole('button', { name: 'Move Sam to Blue' }).click();
+      await expect(
+        page.getByRole('list', { name: 'Blue' }).getByLabel('Name of Player 1'),
+      ).toHaveValue('Sam');
+    },
+  });
   await g.fits();
   await g.button(/^Animals/).click();
-  await g.button('Add names').click();
-  await g.game.getByLabel('Name of Blue team').fill('Comets');
   await g.fits();
   await g.button('Start turn').click();
   await g.begin();
@@ -84,45 +91,51 @@ test('plays a party game of timed turns @phone', async ({ page, baseURL }) => {
   await expect(g.game.getByRole('heading', { name: '1 point' })).toBeVisible();
   await g.button(`${second}: Pass`).click();
   await expect(g.game.getByRole('heading', { name: '2 points' })).toBeVisible();
-  await g.button('Next: Orange team').click();
+  await g.regroup(async (d) => {
+    await d.getByRole('button', { name: 'Add player' }).click();
+    await d.getByLabel('Name of New player').fill('Kim');
+    await d.getByLabel('Name of Player 2').fill('Lee');
+  });
+  await g.button('Next: Lee for Orange').click();
   await g.button('Start turn').click();
   await g.begin();
   expect([first, second]).not.toContain(await g.word.textContent());
   await g.timeUp(30);
   await g.button('See final scores').click();
-  await expect(page.getByText('Comets wins with 2 points')).toBeVisible();
+  await expect(page.getByText('Blue wins with 2 points')).toBeVisible();
   expect(g.errors).toEqual([]);
 });
 
 test('picks a prompt privately and allows a steal', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   const { slug } = await publish(page, { 'game.tsx': flow(unique('Pick')), 'prompts.txt': BANK });
-  const g = await openParty(page, slug);
+  const g = await openParty(page, slug, { pick: { Prompts: 'pick' } });
   await g.button(/^Food/).click();
-  await g.button('Pick one').click();
   await g.button('Start turn').click();
-  await expect(g.game.getByText('Pass to Blue team')).toBeVisible();
+  const held = await g.edit();
+  await expect(held.getByText('Finish this turn first')).toBeVisible();
+  await expect(held.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await held.getByRole('button', { name: 'Cancel' }).click();
+  await expect(g.game.getByText('Pass to Player 1 for Blue')).toBeVisible();
   await expect(g.game.getByText(/Hard/)).toHaveCount(0);
   await g.peek();
   await g.button(/Hard · 3 points/).click();
   await g.begin();
   await expect(g.button('Pass')).toHaveCount(0);
   await page.clock.fastForward(31_000);
-  await expect(g.game.getByText('Orange team gets one guess.')).toBeVisible();
+  await expect(g.game.getByText('Orange gets one guess.')).toBeVisible();
   await page.clock.fastForward(1000);
   await g.button('Stolen').click();
   await page.clock.fastForward(100);
   await page.clock.resume();
-  await expect(g.game.getByRole('heading', { name: 'Orange team stole it' })).toBeVisible();
+  await expect(g.game.getByRole('heading', { name: 'Orange stole it' })).toBeVisible();
   expect(g.errors).toEqual([]);
 });
 
 test('hands secrets around the table @phone', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   const { slug } = await publish(page, { 'game.tsx': pieces(unique('Secret')) });
-  const g = await openParty(page, slug);
-  await g.game.getByLabel('Name of Player 1').fill('Sam');
-  await g.button('Begin').click();
+  const g = await openParty(page, slug, { names: ['Sam'] });
   const secret = g.game.locator('.z-bigtext b');
   const seen: string[] = [];
   for (const [i, name] of ['Sam', 'Player 2', 'Player 3'].entries()) {

@@ -16,18 +16,11 @@ export type Length = keyof typeof LENGTHS;
 export const META_LIMITS = {
   tags: 3,
   broad: 3,
-  group: 50,
   aliases: 5,
   chars: 40,
   collections: 3,
   formerly: 5,
 } as const;
-
-/** How many people play a game together around one device. */
-export interface GroupSize {
-  min: number;
-  max: number;
-}
 
 /** Every field is optional. Games without any still appear in the catalog. */
 export interface GameMeta {
@@ -35,8 +28,6 @@ export interface GameMeta {
   /** Most important first, then broad tags. Each kind has its own limit. */
   tags?: Tag[];
   length?: Length;
-  /** Shown in place of the seat count when one seat serves a group. */
-  group?: GroupSize;
   /** Other names players search for, such as "noughts and crosses". */
   aliases?: string[];
 }
@@ -83,17 +74,14 @@ function namesProblem(v: unknown, max: number, what: string): string | null {
   return null;
 }
 
-const META_KEYS = ['category', 'tags', 'length', 'group', 'aliases'];
-
-const isCount = (n: unknown): n is number =>
-  Number.isInteger(n) && (n as number) >= 1 && (n as number) <= META_LIMITS.group;
+const META_KEYS = ['category', 'tags', 'length', 'aliases'];
 
 /** Why `value` isn't valid `GameMeta`, or null when it is. */
 export function metaProblem(value: unknown): string | null {
   if (!isRecord(value)) return 'Send the details of the game';
   const extra = Object.keys(value).find((k) => !META_KEYS.includes(k));
   if (extra) return `Unknown field ${extra.slice(0, 40)}`;
-  const { category, tags, length, group, aliases } = value;
+  const { category, tags, length, aliases } = value;
   if (category !== undefined && !isCategory(category))
     return `Choose a category: ${Object.keys(CATEGORIES).join(', ')}`;
   if (length !== undefined && !isLength(length))
@@ -103,16 +91,6 @@ export function metaProblem(value: unknown): string | null {
     const broad = tags.filter(isBroad).length;
     if (tags.length - broad > META_LIMITS.tags) return `Choose at most ${META_LIMITS.tags} tags`;
     if (broad > META_LIMITS.broad) return `Choose at most ${META_LIMITS.broad} styles`;
-  }
-  if (group !== undefined) {
-    const ok =
-      isRecord(group) &&
-      Object.keys(group).length === 2 &&
-      isCount(group.min) &&
-      isCount(group.max) &&
-      group.min <= group.max &&
-      group.max >= 2;
-    if (!ok) return `Give a group size from 1 to ${META_LIMITS.group} players, smallest first`;
   }
   return aliases === undefined ? null : namesProblem(aliases, META_LIMITS.aliases, 'Other names');
 }
@@ -125,7 +103,7 @@ const tidyNames = (v: readonly string[] = []) => {
 };
 
 /** Valid metadata in one canonical form, without empty fields. */
-export function tidyMeta({ category, tags = [], length, group, aliases }: GameMeta): GameMeta {
+export function tidyMeta({ category, tags = [], length, aliases }: GameMeta): GameMeta {
   const t = [
     ...new Set(tags.filter((x) => !isBroad(x))),
     ...TAG_IDS.filter((x) => isBroad(x) && tags.includes(x)),
@@ -135,14 +113,9 @@ export function tidyMeta({ category, tags = [], length, group, aliases }: GameMe
     ...(category ? { category } : {}),
     ...(t.length ? { tags: t } : {}),
     ...(length ? { length } : {}),
-    ...(group ? { group: { min: group.min, max: group.max } } : {}),
     ...(a.length ? { aliases: a } : {}),
   };
 }
-
-/** How many people play: the group size where one is given, else the seats. */
-export const playerRange = (g: { manifest: { seats: GroupSize }; meta?: GameMeta }): GroupSize =>
-  g.meta?.group ?? g.manifest.seats;
 
 export const hasMeta = (m: GameMeta | null | undefined) => !!m && Object.keys(m).length > 0;
 

@@ -1,5 +1,5 @@
 // The one account of a place near the top of a leaderboard that its preview's words and picture come from.
-import { boardTime, ordinal, type Standing } from 'zolvery/platform';
+import { boardTime, isJudged, ordinal, type Standing, verdict } from 'zolvery/platform';
 import { type ManifestBoard, type Period, periodKey } from 'zolvery/runtime';
 import { clip } from '../tables/words';
 import { score } from './summary';
@@ -50,7 +50,11 @@ export function summarizePlace(
     rank: s.rank,
     total: Math.max(total, s.rank),
     board: board.title,
-    value: timed ? boardTime(s.value) : score(s.value),
+    value: isJudged(board)
+      ? verdict(board, s.sum ?? 0, s.votes ?? 0)
+      : timed
+        ? boardTime(s.value)
+        : score(s.value),
     ...(s.time !== undefined && !timed ? { time: boardTime(s.time) } : {}),
     when: span(board.period, day),
   };

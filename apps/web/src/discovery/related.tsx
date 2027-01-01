@@ -7,7 +7,8 @@ import {
   isLength,
   isPublic,
   LENGTHS,
-  playerRange,
+  playersOf,
+  playerTags,
   TAGS,
   type Tag,
 } from 'zolvery/platform';
@@ -16,7 +17,6 @@ import { Link } from '../app/router';
 import { ChipLinks, Section } from '../app/ui';
 import { useFavorites } from '../favorites/use';
 import { browsePath, byline, pagePath } from '../home/shelves';
-import { playersOf } from '../play/model';
 import { kinds, offers, roots, sharedTag, similar, tagCounts } from './model';
 import { GameRows } from './rows';
 import { useCatalog, useTaste } from './taste';
@@ -96,7 +96,9 @@ export function useRelated(
     const t = sharedTag(game, g, counts);
     if (!t || !offers(counts, t)) return { game: g, detail: byline(g) };
     const length = g.meta?.length;
-    const fact = playerRange(g).max > 1 || !isLength(length) ? playersOf(g) : LENGTHS[length];
+    const who = playersOf(g.manifest);
+    const count = playerTags(who).includes(t) ? who.count : who.label;
+    const fact = who.multiplayer || !isLength(length) ? count : LENGTHS[length];
     return { game: g, tag: t, detail: `${TAGS[t]} · ${fact}` };
   };
   return {

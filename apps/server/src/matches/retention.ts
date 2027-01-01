@@ -3,9 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { EntryRef } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
-import { inTransaction } from '../core/db/store';
 import { serializer } from '../core/shared';
-import type { Store } from '../core/store';
+import { inTransaction, type Store } from '../core/store';
 import { afterwards, drainAll, type Job, type JobKind, type MatchDb, type Room, room } from './db';
 
 const DAY = 86_400_000;
@@ -71,7 +70,7 @@ export function createRetention(
     for (const { player, n } of await db.held(who, KEPT_FLOOR)) {
       if (n <= L.keptChars) continue;
       // Today's daily matches are shown again to whoever returns.
-      const rows = await db.kept(player, platformDay(now() - DAY));
+      const rows = await db.kept(player, platformDay(now() - DAY), now());
       let used = 0;
       const old: string[] = [];
       rows.forEach((r, i) => {

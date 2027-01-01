@@ -44,9 +44,9 @@ async function finish(m: M) {
 }
 
 describe('Doodles Astray', () => {
-  it('plays only online, on the server', async () => {
+  it('plays only online', async () => {
     const m = await start();
-    expect(m.manifest).toMatchObject({ onlineOnly: true, serverHosted: true, hasBot: false });
+    expect(m.manifest).toMatchObject({ onlineOnly: true, hasBot: false });
     expect(m.manifest.boards).toEqual([]);
     expect(m.turn).toEqual([0, 1, 2, 3]);
   });

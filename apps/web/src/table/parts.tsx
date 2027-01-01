@@ -12,6 +12,8 @@ import {
   type OpenTable,
   offered,
   PLAN_NAMES,
+  playerCount,
+  playersOf,
   signInPath,
   type Table,
   type TablePace,
@@ -20,7 +22,6 @@ import {
   UNHURRIED_DAYS,
 } from 'zolvery/platform';
 import {
-  allowsDirect,
   hasTables,
   isVersus,
   type Manifest,
@@ -52,15 +53,14 @@ import {
   SwitchRow,
 } from '../app/ui';
 import { GuestJoin } from '../guest';
-import { canPractice, players, playPath } from '../play/model';
+import { canPractice, playPath } from '../play/model';
 import { Invitations } from './invites';
 import { polled } from './polled';
 
 export const ONLINE = 'online';
 
 /** How many people a table seats. */
-export const seats = (m: Manifest) =>
-  players({ seats: { min: tableMinimum(m), max: m.seats.max } });
+export const seats = (m: Manifest) => playerCount(tableMinimum(m), playersOf(m).max);
 
 /** What the Ranked switch means at a table. */
 export const rankedHint = (m: Manifest, casual: boolean) =>
@@ -223,8 +223,12 @@ export const connects = (actor: Actor) =>
 
 const PRO = `Zolvery ${PLAN_NAMES[ENTITLEMENTS['table.private']]}`;
 /** What a plan offers someone hosting or joining a table between devices. */
-export const offer = (hosting: boolean) =>
-  hosting ? `Private tables come with ${PRO}.` : `With ${PRO}, you can hide your IP address.`;
+export const offer = (hosting: boolean, hides = false) =>
+  !hosting
+    ? `With ${PRO}, you can hide your IP address.`
+    : hides
+      ? `With ${PRO}, Zolvery runs the game and keeps what's hidden private.`
+      : `Private tables come with ${PRO}.`;
 export const MORE_GAMES = `With ${PRO}, you can start ${ALLOWANCES.tableMatches.paid} a day.`;
 
 /** Offers the plan that keeps casual play on Zolvery. */
@@ -256,7 +260,7 @@ export function DirectNote({
   alone?: boolean;
 }) {
   const { actor } = useSession();
-  if (!allowsDirect(manifest) || (!connects && !manifest.hasView)) return null;
+  if (!connects && !manifest.hasView) return null;
   const parts = [
     connects &&
       "This game connects players' devices directly, so other players at the table can see your IP address.",
@@ -268,7 +272,10 @@ export function DirectNote({
       {parts.filter(Boolean).join(' ')}{' '}
       {alone && needsPlan(actor, 'table.private') && (
         <>
-          <Slot name="upgrade" props={{ action: 'table.private', note: offer(hosting) }} />{' '}
+          <Slot
+            name="upgrade"
+            props={{ action: 'table.private', note: offer(hosting, manifest.hasView) }}
+          />{' '}
         </>
       )}
       <Link to="/privacy">Learn more</Link>
@@ -337,7 +344,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
   const back = playPath(game.slug, ONLINE);
   const button = primary ? 'primary' : 'secondary';
   const free = planned(actor) && !privy(actor);
-  const between = free && casual && !unhurried && allowsDirect(game.manifest);
+  const between = free && casual && !unhurried;
   const [again, setAgain] = useState(() => asksAgain(actor));
   const open = () =>
     run(async () => {

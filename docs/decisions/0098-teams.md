@@ -28,5 +28,5 @@ Partnership card games and team sports put several people on one side. The platf
 ## Consequences
 
 - Teams declared with `teams` are always on and the same size. Hidden or uneven sides stay inside a game's rules.
-- `teamOf`, `teamSeats`, `teamWins`, and `winningTeam` also accept a list giving each seat's team, and `TeamGroup` and `TeamMark` draw teams apart from a table. Teams that are optional or uneven can build on these.
+- `teamOf`, `teamSeats`, `teamWins`, and `winningTeam` also accept a list giving each seat's team, and `TeamSection` draws teams apart from a table. Teams that are optional or uneven can build on these, as [in-person groups](2026-12-31-in-person-groups.md) do.
 - A game with teams has no daily match.

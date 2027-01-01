@@ -30,10 +30,22 @@ function Privacy() {
 
         <h3>Playing without an account</h3>
         <p>
-          You can play without an account. Games you play on your own run on your device, and we
-          don't keep your moves or scores, apart from any feedback you choose to send. To limit
-          abuse, our server holds your IP address in memory, usually for up to a day, and doesn't
-          store it. Our hosting provider may keep ordinary server logs, such as IP addresses.
+          You can play without an account. Apart from daily games, games you play on your own run on
+          your device, and we don't keep your moves or scores, except for any feedback you choose to
+          send. To limit abuse, our server holds your IP address in memory, usually for up to a day,
+          and doesn't store it. Our hosting provider may keep ordinary server logs, such as IP
+          addresses.
+        </p>
+        <p>
+          Daily games run on our server, so everyone gets the same one. When you start one without
+          an account, we store your moves or inputs, the state of the game, its result, and the
+          attempts you used, under a random id with no name or email. A cookie ties them to this
+          browser for {GUEST_DAYS} days, and then we delete them. Other players don't see them, and
+          they stay off leaderboards. Clearing this site's cookies cuts you off from them sooner. If
+          you sign in or become a guest before then, the games you played move with you, except days
+          your account had already started. They stay private and unranked, apart from entries made
+          for a vote. Such an entry joins that vote under your account when you return to the game
+          after signing in and accepting the terms.
         </p>
 
         <h3>Playing as a guest</h3>
@@ -47,7 +59,7 @@ function Privacy() {
         </p>
         <p>
           We delete your guest name and data the same way we delete an account after {GUEST_DAYS}{' '}
-          days. Each move you make moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
+          days. Each move you make at a table moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
           {GUEST_MAX_DAYS} days after you started. The date we keep shows roughly when you last
           played. You can delete them sooner: open the menu under your initial, choose Your games
           and data, then Delete guest data.
@@ -117,7 +129,9 @@ function Privacy() {
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
-            see who wrote them, and your name appears once an entry is ranked.
+            see who wrote them, and your name appears once an entry is ranked or results are out. In
+            games where players try each other's entries, the game keeps what it needs to let others
+            play yours, such as a hidden answer.
           </li>
         </ul>
 
@@ -146,8 +160,8 @@ function Privacy() {
               To find that address, your browser asks a STUN server run by Cloudflare, which sees
               your IP address and nothing about your account or game. One player's device runs the
               match and holds its full state, including anything hidden from other players, such as
-              cards in hand. Only the device of a player with an account runs a match. In games with
-              nothing hidden, every player's device checks each move.
+              cards in hand or secret roles. Only the device of a player with an account runs a
+              match. In games with nothing hidden, every player's device checks each move.
             </p>
             <p>
               When devices can't connect, or a subscriber chooses to hide their IP address, our
@@ -160,10 +174,9 @@ function Privacy() {
             </p>
             <p>
               Subscribers can have our server run the casual tables they open, for everyone there,
-              and can hide their own IP address at other tables. Ranked tables, turn-based tables,
-              and games built around hidden roles always run on our server. We count how many
-              matches our server starts each day at tables you host. We keep only the latest day's
-              count and delete it with your account.
+              and can hide their own IP address at other tables. Ranked tables and turn-based tables
+              always run on our server. We count how many matches our server starts each day at
+              tables you host. We keep only the latest day's count and delete it with your account.
             </p>
           </>
         ) : (

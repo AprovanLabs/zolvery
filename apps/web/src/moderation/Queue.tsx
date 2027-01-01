@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import {
+  isJudged,
   type ModerationAction,
   type ModerationQueue,
   type Person,
@@ -124,7 +125,8 @@ function About({
   if (s.suggestion) facts.push(s.suggestion.model);
   if (s.gone) facts.push('No longer exists');
   if (also) facts.push(also);
-  const score = s.board && s.value !== undefined ? formatValue(s.board, s.value) : null;
+  const score =
+    s.board && s.value !== undefined && !isJudged(s.board) ? formatValue(s.board, s.value) : null;
   return (
     <Item
       label={`${KIND[s.kind]}: ${s.title}`}

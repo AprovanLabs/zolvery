@@ -144,7 +144,8 @@ function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['b
     'player' in entry
       ? {
           ...shared,
-          target: { ...at, player: entry.player },
+          // Judged results list unranked entries too, which only their id reaches.
+          target: { ...at, player: entry.player, ...(entry.id ? { entry: entry.id } : {}) },
           person: entry.example ? null : { id: entry.player, name: entry.name },
           example: entry.example,
         }

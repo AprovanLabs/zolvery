@@ -223,6 +223,12 @@ it('holds the daily caps under concurrent calls', async () => {
   for (const g of slugs) await act(g, 'start');
   await Promise.all(slugs.map((g) => act(g, 'finish')));
   expect(await t.count('usage_days')).toBe(BUDGET.usage.gamesPerDay);
+  // A game already counted still updates at the cap.
+  await t.store.run('DELETE FROM usage_days WHERE game IN (?)', slugs);
+  await t.store.run("UPDATE usage_days SET game = 'one', served = 1, at = 5 WHERE game = 'g0'");
+  await act('one', 'start');
+  await act('one', 'finish');
+  expect(await t.count('usage_days', "game = 'one' AND served = 1 AND at > 5")).toBe(1);
 
   await t.store.run('DELETE FROM usage_days');
   for (const g of slugs) await t.played(g, [ann.id], today, Date.now());

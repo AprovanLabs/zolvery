@@ -223,7 +223,17 @@ test.describe('on its own server', () => {
   });
 
   test('reports and blocks in a voting round under a result @phone', async ({ page }) => {
-    const slug = await s.real('poetry-slam');
+    const slug = await s.custom(`
+      import { Board, defineGame } from 'zolvery';
+      export const game = defineGame({
+        name: 'Verses', daily: {}, setup: () => ({ poem: '' }),
+        moves: { submit(s, poem) { s.poem = poem; } },
+        end: (s) => (s.poem ? { winners: [0], label: 'Submitted' } : null),
+        boards: { today: { title: "Today's haiku", period: 'day', entry: (s) => s.poem,
+          examples: () => ['one example', 'two examples', 'three examples'],
+          votes: { range: [1, 5], start: 3, batch: 3, perPlayer: 10, tally: 'average', minimum: 2, entrantsOnly: true } } },
+      });
+      export default function View({ state }) { return <Board><p>{state.poem}</p></Board>; }`);
     const submit = (who: string, poem: string) => s.moves(slug, who, [['submit', poem]]);
     await submit('mira', 'soft rain on the roof I count the drops one by one morning comes slowly');
     await submit('theo', 'the kettle sings low steam curls over the window nobody hurries');

@@ -1,4 +1,4 @@
-import { type GameDetail, readPlaceLink } from 'zolvery/platform';
+import { type GameDetail, isJudged, readPlaceLink } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
 import { useApi, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
@@ -34,7 +34,9 @@ function BoardsPage({ params }: { params: Params }) {
         <main className="column">
           {!g.hidden &&
             !(shared && shared !== actor.id) &&
-            (votes ? (
+            (g.manifest.boards.some(isJudged) ? (
+              <SignIn label="Sign in">Join in</SignIn>
+            ) : votes ? (
               <SignIn label="Sign in to vote">Join the vote</SignIn>
             ) : (
               <SignIn>Want a place here?</SignIn>

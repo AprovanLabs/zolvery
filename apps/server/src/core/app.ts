@@ -5,7 +5,7 @@ import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, type Config } from './config';
-import { isRemote, openData, type Placement, scopesOf, serverPlacement } from './db/remote';
+import { isRemote, openData, type Placement, placementOf, scopesOf } from './db/remote';
 import type { Step } from './db/store';
 import {
   type Ctx,
@@ -110,6 +110,16 @@ export interface Guests {
     /** True when the guest comes to open a table of their own. */
     hosts?: boolean,
   ): Promise<T>;
+  /**
+   * The visitor behind a request whose actor has no id. A visitor is a guest
+   * without a name, whom only features that ask here can see.
+   */
+  visitor(req: IncomingMessage): Promise<Actor | null>;
+  /**
+   * Creates a visitor for the caller and runs `seat` with them, as `admit`
+   * does. Signing in or being admitted later takes over what they played.
+   */
+  visit<T>(ctx: Ctx, seat: (visitor: Actor) => Promise<T>): Promise<T>;
   /** Keeps a guest who just played for longer. Does nothing for accounts. */
   played(id: string): Promise<void>;
   /**
@@ -120,6 +130,11 @@ export interface Guests {
   onMerge(
     hook: (guest: string, account: string) => Promise<void | (() => void | Promise<void>)>,
   ): void;
+  /**
+   * Runs like `onMerge`, and also when a guest becomes a new account, in
+   * which case `guest` and `account` are the same id.
+   */
+  onJoin(hook: (guest: string, account: string) => Promise<void>): void;
 }
 export const GUEST_PLAYERS = serviceKey<Guests>('guests');
 
@@ -351,7 +366,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
 
   const ordered = order(features);
-  const placement = over.placement ?? serverPlacement(config.env);
+  const placement = over.placement ?? placementOf(config.env);
   const storage = isRemote(placement)
     ? storageAt(placement.files, config.dataDir)
     : openStorage(config.env, config.dataDir);

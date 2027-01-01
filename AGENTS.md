@@ -8,6 +8,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 
 - `pnpm check`: lint, types, unit tests, and build. Works offline. Run before every push.
 - `pnpm format`: fix formatting.
+- `pnpm test:pg`: every server test on Postgres, with `ZOLVERY_TEST_POSTGRES`. Run it after changing SQL or migrations.
 - `pnpm e2e`: Playwright against `dist/`. Run `pnpm build` first. Install the browser once with `pnpm exec playwright install chromium`.
 - `pnpm ci:local`: every CI job on this machine, with the full browser suite. `--skip <job>` leaves one out.
 - `pnpm dev`: web app on 5173, server on 3700.
@@ -25,7 +26,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 
 - One implementation of each idea. Extend a shared primitive before adding a second path, an override, or a special case. Delete replaced code in the same change.
 - Add features as new folders. Features talk through `app.services` on the server and slots on the web.
-- Authorize with `can()` or `ctx.require()`. Touch the database only through `app.store`. Migrations are append-only.
+- Authorize with `can()` or `ctx.require()`. Touch the database only through `app.store`. Migrations are append-only. Write SQL and migrations that run on both SQLite and Aurora DSQL (`apps/server/src/core/db/README.md`).
 - Run untrusted rules only through `app.rules` or `localRules()`. Mount views only through `GameFrame`.
 - Never send a `Match` or its seed to a client. Send the result of `observe()`.
 - The server fits in a 200 MB container. Limits live in `BUDGET` in `apps/server/src/core/config.ts`. Bound every cache, queue, and body.

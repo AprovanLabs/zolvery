@@ -2,17 +2,13 @@ import { expect, test } from '@playwright/test';
 import { openParty } from './party';
 
 test('plays a full game of Link a Few @phone', async ({ page }) => {
-  const g = await openParty(page, 'link-a-few');
+  const g = await openParty(page, 'link-a-few', { names: ['Sam'] });
   const cell = (i: number) => g.game.locator(`[data-cell="${i}"]`);
   const heading = (name: string) => g.game.getByRole('heading', { name });
   const choose = async (...cells: number[]) => {
     for (const i of cells) await cell(i).click();
   };
 
-  await g.button('Add names').click();
-  await g.game.getByLabel('Name of Player 1').fill('Sam');
-  await g.fits();
-  await g.button('Start game').click();
   await expect(heading('Pass to Sam')).toBeVisible();
   await expect(cell(0)).toHaveCount(0);
 
@@ -74,11 +70,7 @@ test('plays a full game of Link a Few @phone', async ({ page }) => {
 
 test('plays Link a Few by keyboard', async ({ page }) => {
   const g = await openParty(page, 'link-a-few');
-  const press = async (name: string) => {
-    await g.button(name).focus();
-    await page.keyboard.press('Enter');
-  };
-  await press('Start game');
+  await g.button('Show me').focus();
   await expect(g.button('Show me')).toBeFocused();
   await page.keyboard.press('Enter');
   const cell = (i: number) => g.game.locator(`[data-cell="${i}"]`);

@@ -2,9 +2,5 @@
   "category": "party",
   "tags": ["in-person", "clue-giving", "teams", "classic"],
   "length": "medium",
-  "aliases": ["act it out", "acting game", "mime game", "silent acting", "guess the action"],
-  "group": {
-    "min": 2,
-    "max": 12
-  }
+  "aliases": ["act it out", "acting game", "mime game", "silent acting", "guess the action"]
 }

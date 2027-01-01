@@ -74,9 +74,8 @@ describe('crooked front', () => {
     }
   });
 
-  it('keeps secrets on the server', async () => {
+  it('keeps secrets hidden', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     await m.move(['launch', { cell: 17, ally: 1, betray: true }]);
     const during = await m.view(1);

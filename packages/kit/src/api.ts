@@ -43,6 +43,82 @@ export type Setting = { label: string; description?: string } & (
 export type SettingValue = string | number | boolean;
 export type Settings = Record<string, SettingValue>;
 
+// Groups
+
+/** Who keeps score in a group: each player, each team, or everyone together. */
+export type Scoring = 'players' | 'teams' | 'together';
+
+export interface GroupPlayer {
+  /** Stays the same for this player through the match, and is never reused. */
+  id: number;
+  name: string;
+}
+
+/** The people playing together around one device. */
+export interface Group {
+  scoring: Scoring;
+  /** In the order they sit. Empty when playing together in an `open` group. */
+  players: GroupPlayer[];
+  /** Team names. Empty unless `scoring` is `teams`. */
+  teams: string[];
+  /** The team of each player, for `teamOf` and `teamSeats`. Empty without teams. */
+  split: number[];
+}
+
+/** A group as chosen. Whatever is left out takes its default. A whole `Group` fits. */
+export interface GroupChoice {
+  scoring?: Scoring;
+  /**
+   * How many, or each player. Blank names get defaults. During a match, keep
+   * a player's `id` to keep that player, and leave it out for a newcomer.
+   */
+  players?: number | readonly (string | { id?: number; name?: string })[];
+  /** How many teams. */
+  teams?: number | readonly string[];
+  /** The team of each player. */
+  split?: readonly number[];
+}
+
+/** What changed in a group during a match. */
+export interface GroupChange {
+  before: Group;
+  /** The group from now on. `ctx.group` is the same. */
+  group: Group;
+  /** The settings before the change. `ctx.settings` holds the new ones. */
+  was: Settings;
+}
+
+/**
+ * Makes a game one for people in the same room sharing one device. The
+ * platform asks who is playing before the match and shows this many players
+ * wherever the game is listed. The game has one seat and no `daily`,
+ * `boards`, `realtime`, or `teams` of its own.
+ */
+export interface GroupDef<S = any, C = any> {
+  /** Fewest and most people, from 2 to 16. */
+  players: [min: number, max: number];
+  /** How many are offered at first. Defaults to 4. */
+  start?: number;
+  /** Ways to keep score, the first offered first. Defaults to `['players']`. */
+  scoring?: readonly Scoring[];
+  /**
+   * How many teams: a count, a range, or one name per team. Defaults to 2 to
+   * 4. Each team has at least two players.
+   */
+  teams?: number | [min: number, max: number] | readonly string[];
+  /** Keeps no list of players when everyone plays together, so anyone may take a turn. */
+  open?: boolean;
+  /** Ids of settings players may change during a match. Needs `change`. */
+  anytime?: readonly string[];
+  /** Why the group can't change now, such as "Finish this turn first". */
+  hold?: (state: S) => string | null | undefined | false;
+  /**
+   * Lets players join, leave, rename themselves, and switch teams during a
+   * match. Scoring and the number of teams stay. Without it nothing changes.
+   */
+  change?: (state: S, change: GroupChange, ctx: MoveContext<C>) => S | void;
+}
+
 // Moves and results
 
 /** A move as plain data: its name and one optional argument. */
@@ -87,6 +163,8 @@ export interface Context<C = any> {
    * it loaded. Null in other ordinary matches.
    */
   content: C;
+  /** Who is playing, in a game with a `group`. */
+  group?: Group;
 }
 
 export interface SetupContext<C = any> extends Context<C> {
@@ -111,6 +189,12 @@ export interface StartContext<C = any> extends SetupContext<C> {
    * new entry.
    */
   challenge: boolean;
+  /**
+   * True when this player already has an entry in the current period of the
+   * board with `deal`, as on a later day of a weekly round. The first entry
+   * stands, so let them play what was dealt and end without asking for another.
+   */
+  entered: boolean;
 }
 
 export interface MoveContext<C = any> extends SetupContext<C> {
@@ -272,7 +356,8 @@ export interface VoteRules {
   range?: [min: number, max: number];
   /**
    * Votes one player may cast per period. With `pick` it counts picks.
-   * Defaults to 8 with a `style`.
+   * Defaults to 8 with a `style`. With `play` it is unused: every judgment of
+   * a dealt entry counts, in each match of the period.
    */
   perPlayer?: number;
   /** Votes one entry may receive. */
@@ -326,9 +411,19 @@ export type SceneShape = {
         | [x: number, y: number, w: number, h: number]
         | [x: number, y: number, w: number, h: number, round: number];
     }
-  | { path: number[]; closed?: boolean; smooth?: boolean }
+  | {
+      path: number[];
+      closed?: boolean;
+      smooth?: boolean;
+      /** Seconds from and until which the line draws itself, as a pen would. */
+      trace?: [from: number, to: number];
+    }
   | { text: string; at: [x: number, y: number]; size?: number }
-  | { drawing: string }
+  | {
+      drawing: string;
+      /** Seconds from and until which the strokes draw themselves in turn. */
+      trace?: [from: number, to: number];
+    }
 );
 
 /** A picture made of shapes, which the app draws on ballots, results, and link previews. */
@@ -362,6 +457,12 @@ export type Entry = {
   choices?: [string, string];
   /** A line shown only with the results, such as the answer to a riddle. */
   reveal?: string;
+  /**
+   * What people see before they play or open the entry, such as the first half
+   * of a clue. It takes the place of `text`, `lines`, `bold`, and `choices`.
+   * `title`, `caption`, `tags`, and the picture carry over unless it gives its own.
+   */
+  preview?: string | string[] | Omit<Entry, 'preview' | 'reveal'>;
 };
 
 /** An entry dealt into a match, or an example for a board with `deal`. */
@@ -481,7 +582,7 @@ export interface Realtime<S, I = any, C = any> {
 
 /**
  * Lets a match at an online table go on without players who hold it up.
- * Needs `serverHosted` and `turn`.
+ * Needs `turn`, a `view`, and online tables for two or more seats.
  */
 export interface CarryOn<S, C = any> {
   /** Seconds without a move before a waiting player may carry on, from 15 to 600. Defaults to 60. */
@@ -499,7 +600,7 @@ export interface CarryOn<S, C = any> {
 export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   name: string;
   description?: string;
-  /** A fixed count or an inclusive range. Defaults to 1. */
+  /** A fixed count or an inclusive range. Defaults to 1. For a group around one device, use `group`. */
   seats?: number | [min: number, max: number];
   /** Whether several people may share one device. Defaults to true when there is no `view`. */
   shared?: boolean;
@@ -515,9 +616,8 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   onlineOnly?: boolean;
   /**
-   * Runs every match at online tables on the server, so no player's device
-   * holds hidden state such as secret roles. Needs a `view` and two or more
-   * seats. Bots still fill seats at casual tables, and practice alone stays.
+   * @deprecated Ignored. Players and their plans decide where a table's
+   * matches run. Kept so games written with it still build.
    */
   serverHosted?: boolean;
   /**
@@ -527,6 +627,11 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * on multiples of the number of teams, and only multiples are played.
    */
   teams?: number | readonly string[];
+  /**
+   * The people who play in person on one shared device. Write it after
+   * `setup` when it has `hold` or `change`, so TypeScript knows their state.
+   */
+  group?: GroupDef<S, C>;
   /**
    * How a phone may be held to play. Every game plays upright (`portrait`, the
    * default). `any` also plays with the phone held sideways, where the page
@@ -618,6 +723,10 @@ export interface Observation<V = any> {
   day: string;
   /** True in the day's shared match. False in practice. */
   daily?: boolean;
+  /** Who is playing, in a game with a `group`. */
+  group?: Group;
+  /** Why the group can't change now. */
+  hold?: string;
   /** Number of accepted moves. */
   seq: number;
   /** What this device needs to run a real-time match. Used by `useRealtime`. */

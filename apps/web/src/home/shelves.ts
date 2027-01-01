@@ -3,6 +3,7 @@ import {
   CATEGORY_INFO,
   type Category,
   currentSlugs,
+  fitsPlayers,
   formerSlugs,
   type GameSummary,
   isBroad,
@@ -12,13 +13,15 @@ import {
   isTag,
   LENGTHS,
   type Length,
-  playerRange,
+  playerCount,
+  playersOf,
   TAG_IDS,
   TAGS,
   type Tag,
   tagInfo,
 } from 'zolvery/platform';
-import { plural } from '../app/format';
+import { cadenceOf } from 'zolvery/runtime';
+import { CADENCE, plural } from '../app/format';
 import {
   facts,
   fold,
@@ -30,7 +33,6 @@ import {
   similar,
   tagCounts,
 } from '../discovery/model';
-import { playersOf } from '../play/model';
 import { search, type Topic } from './search';
 
 /** Catalogs longer than this offer filters and shelves. */
@@ -240,7 +242,7 @@ function spotlight(
     const pool = open.length >= 3 ? open : list;
     // Games this tag describes best lead.
     const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1);
-    const ranges = list.map(playerRange);
+    const ranges = list.map((g) => playersOf(g.manifest));
     return {
       tag,
       games: shuffled(pool, day)
@@ -413,10 +415,11 @@ export function arrange(
 
 export function byline(g: GameSummary, remixes = 0): string {
   const { daily } = g.manifest;
+  const who = playersOf(g.manifest);
   const parts = [];
-  if (daily) parts.push('Daily');
-  // A daily match has one seat, so only games for more players need their count.
-  if (!daily || (daily.optional && playerRange(g).max > 1)) parts.push(playersOf(g));
+  if (daily) parts.push(CADENCE[cadenceOf(g.manifest)].label);
+  // A daily match has one player, so only games for more players need their count.
+  if (!daily || (daily.optional && who.multiplayer)) parts.push(who.label);
   if (isLength(g.meta?.length)) parts.push(LENGTHS[g.meta.length]);
   if (g.ownerId) parts.push(`by ${g.author}`);
   if (g.liked !== undefined) parts.push(`${g.liked}% liked it`);
@@ -432,9 +435,9 @@ export type Sort = keyof typeof SORTS;
 export const COUNTS = {
   solo: 'Solo',
   multiplayer: 'Multiplayer',
-  '2': '2 players',
-  '3': '3 players',
-  '4': '4 players',
+  '2': playerCount(2),
+  '3': playerCount(3),
+  '4': playerCount(4),
   '5': '5 or more',
 } as const;
 export type Count = keyof typeof COUNTS;
@@ -541,11 +544,9 @@ export const browsing = (b: Browse) =>
   Object.entries(b).some(([k, v]) => (k === 'q' ? !!(v as string)?.trim() : !!v));
 
 function fitsCount(g: GameSummary, c: Count) {
-  const { min, max } = playerRange(g);
-  if (c === 'solo') return min === 1;
-  if (c === 'multiplayer') return max > 1;
-  const n = Number(c);
-  return c === '5' ? max >= 5 : min <= n && n <= max;
+  const who = playersOf(g.manifest);
+  if (c === 'solo' || c === 'multiplayer') return who[c];
+  return fitsPlayers(who, Number(c), c === '5');
 }
 
 export function matches(g: GameSummary, b: Browse): boolean {

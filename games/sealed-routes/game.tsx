@@ -47,7 +47,6 @@ export const game = defineGame({
   name: 'Sealed Routes',
   description: 'Claim roads across a shared map to join your secret pairs of towns.',
   seats: [2, 4],
-  serverHosted: true,
   setup: ({ seats, random }) => start(seats, random),
   turn: (s) => s.turn,
   moves: {

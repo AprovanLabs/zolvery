@@ -18,7 +18,7 @@ A table is a private room, reached by link, where players play a series of match
 - Ranked matches run only on the server and count on leaderboards.
 - Casual matches never count on leaderboards or appear on profiles. By default one player's device may run them, and that device holds the full state. See [decision 0029](../../../../docs/decisions/0029-direct-play-at-casual-tables.md).
 - `direct: false`, when opening or in `setup`, keeps a casual table's matches on the server, so no device holds hidden state. Bots still play. In a game with a `view`, direct play can't be turned on once others are seated, and switching such a table from ranked to casual leaves it on the server.
-- A game that declares `serverHosted: true` always has `direct: false`, and asking for `direct: true` is refused. See [decision 0046](../../../../docs/decisions/0046-server-hosted-games.md).
+- Every turn-based game follows these rules. The old `serverHosted` flag is ignored. See [the decision](../../../../docs/decisions/2026-12-31-one-rule-for-where-tables-run.md).
 - At a casual table the host may have bots fill seats up to `bots.seats`. People who join take bots' seats, and one person may start alone.
 
 ## Teams
@@ -88,7 +88,7 @@ At a table of a [private game](../review/README.md), only people who can open th
 
 A player may forfeit at any time. After three minutes without a move, or three days at an unhurried table, the players waiting may claim a forfeit from the one holding up the game. `MATCHES.forfeit` ends the match with `result.forfeit` set and the other seats as winners. In a `coop` game nobody wins by forfeit. Only boards with `forfeits: true` count it, and never for the player who forfeited.
 
-A `serverHosted` game that declares `carryOn` offers no forfeit claim. After its own wait, a minute unless it sets `after`, or three days at an unhurried table, `claim` carries `carryOn: true` and the `claim` action calls `MATCHES.carryOn`, which runs the game's `carryOn.play` for the seats holding it up. See [decision 0099](../../../../docs/decisions/0099-carrying-on-and-kept-drafts.md).
+A game that declares `carryOn` offers no forfeit claim. After its own wait, a minute unless it sets `after`, or three days at an unhurried table, `claim` carries `carryOn: true` and the `claim` action calls `MATCHES.carryOn`, which runs the game's `carryOn.play` for the seats holding it up. When a device runs the match, the server relays `~carryOn` to it. `commit` takes that move only for the relay that asked, and in a device-run match `answer` brings the `report` along. See [decision 0099](../../../../docs/decisions/0099-carrying-on-and-kept-drafts.md).
 
 ## Republishing and deletion
 

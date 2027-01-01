@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { blankDrawing, decodeDrawing, encodeDrawing, isDrawing } from '../play/drawing';
 import { DrawingView, SketchPad, useSketchPad } from './drawing';
 import { Ink, inkBox, simplify, strokePath } from './ink';
+import { SceneShapes } from './scene';
 
 function circle(ink: Ink, cx = 160, cy = 160, r = 80) {
   ink.begin(cx + r, cy);
@@ -106,6 +107,38 @@ describe('sketch pad', () => {
     expect(inkBox(shape)).toEqual([20, 20, 160, 160]);
   });
 
+  it('tells of the stroke under way', () => {
+    const ink = new Ink({ thick: true });
+    const heard: unknown[] = [];
+    ink.onStroke = (s) => heard.push(s ? [s.thick, s.points.length / 2] : null);
+    ink.onChange = () => heard.push('changed');
+    ink.begin(10, 10);
+    ink.move(50, 10);
+    ink.end();
+    ink.begin(10, 10);
+    ink.reset();
+    expect(heard).toEqual([[true, 1], [true, 2], null, 'changed', [true, 1], null]);
+  });
+
+  it('traces lines in a scene', () => {
+    const drawing = encodeDrawing({
+      width: 320,
+      height: 320,
+      strokes: [{ points: [0, 0, 100, 0] }, { points: [0, 50, 100, 50] }],
+    });
+    const scene = {
+      width: 320,
+      height: 320,
+      time: 4,
+      shapes: [{ drawing, trace: [0, 4] as [number, number] }],
+    };
+    const at = (t: number) => renderToStaticMarkup(createElement(SceneShapes, { scene, t }));
+    expect(at(0)).not.toContain('<path');
+    expect(at(1)).toContain('d="M0 0L50 0"');
+    expect(at(1).match(/<path/g)).toHaveLength(1);
+    expect(at(4).match(/<path/g)).toHaveLength(2);
+  });
+
   it('renders', () => {
     const d = encodeDrawing({
       width: 320,
@@ -120,5 +153,7 @@ describe('sketch pad', () => {
     );
     const Host = () => createElement(SketchPad, { pad: useSketchPad(), hint: 'Draw here' });
     expect(renderToStaticMarkup(createElement(Host))).toContain('Draw here');
+    const Bare = () => createElement(SketchPad, { pad: useSketchPad(), tools: false });
+    expect(renderToStaticMarkup(createElement(Bare))).not.toContain('Drawing tools');
   });
 });

@@ -14,102 +14,12 @@ import { plural } from '../app/format';
 import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Avatar, Button, ChoiceRow, Icon, RowButton, SelectRow } from '../app/ui';
+import { Avatar, Button, ChoiceRow, Icon, SelectRow } from '../app/ui';
 import { LEVELS, levelName, sidesOf } from '../play/model';
+import { Disc, OpenSeat, RemoveButton, Seat, SeatGroup, SeatSection } from '../play/seats';
 import { paced, SpeedRow } from '../play/setup';
 import { path } from './connection';
 import { addBot, dropBot, hostsTable, openSeats, seatingOf, takesBots, teamsAt } from './seating';
-
-/** One seat: a face, a name with a word about it beneath, and controls at the end. */
-export function Seat({
-  face,
-  name,
-  status,
-  kind,
-  children,
-}: {
-  face: ReactNode;
-  name: ReactNode;
-  status?: ReactNode;
-  kind?: 'away' | 'bot' | 'open' | 'mine';
-  /** Controls at the end of the row. */
-  children?: ReactNode;
-}) {
-  return (
-    <li className="seat" data-kind={kind}>
-      {face}
-      <span className="seat-who">
-        {name}
-        {status && <small>{status}</small>}
-      </span>
-      {children}
-    </li>
-  );
-}
-
-/** A part of the lobby that holds seats, with a count or a control beside its title. */
-export const SeatSection = ({
-  title,
-  aside,
-  children,
-}: {
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) => (
-  <section className="table-part seats-section">
-    <h3 className="section-title">
-      {title}
-      {typeof aside === 'string' ? <span>{aside}</span> : aside}
-    </h3>
-    {children}
-  </section>
-);
-
-/** A list of `Seat`s. A `title`, `mark`, and `action` head one group among several, such as a team. */
-export function SeatGroup({
-  label,
-  mark,
-  title,
-  action,
-  framed,
-  after,
-  children,
-}: {
-  /** Names the list. Defaults to a plain `title`. */
-  label?: string;
-  /** Stands before the title. */
-  mark?: ReactNode;
-  title?: string;
-  action?: ReactNode;
-  /** Draws a border around the group. */
-  framed?: boolean;
-  /** Whatever belongs under the seats, inside the same border. */
-  after?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="seats" data-framed={framed || undefined}>
-      {title && (
-        <div className="seats-head">
-          {mark}
-          <h4>{title}</h4>
-          {action}
-        </div>
-      )}
-      <ul className="table-players" aria-label={label ?? title ?? 'Players'}>
-        {children}
-      </ul>
-      {after}
-    </div>
-  );
-}
-
-const Disc = ({ icon }: { icon?: 'computer' | 'plus' | 'person' }) => (
-  <span className="seat-disc" aria-hidden="true">
-    {icon && <Icon name={icon} />}
-  </span>
-);
 
 /** Bots at the table now, or those that will join the next match. */
 function botsAt(table: Table, joining: boolean): string[] {
@@ -198,20 +108,6 @@ export const BotSeat = ({
   </Seat>
 );
 
-/** A free seat, or with `mine` the one the viewer is about to take. */
-export const OpenSeat = ({ mine, children }: { mine?: boolean; children?: ReactNode }) =>
-  mine ? (
-    <Seat kind="mine" face={<Disc icon="person" />} name={<span>Your seat</span>} />
-  ) : (
-    <Seat
-      kind="open"
-      face={<Disc icon={children ? 'plus' : undefined} />}
-      name={<span>Open seat</span>}
-    >
-      {children}
-    </Seat>
-  );
-
 /** A `Seat` for everyone at the table. */
 function Taken({
   lobby,
@@ -246,10 +142,9 @@ function Taken({
           status={folded ? `${bots[0]} to ${bots.at(-1)}` : undefined}
         >
           {drop && (
-            <RowButton
-              icon="close"
+            <RemoveButton
               label={drops(b)}
-              hint={folded ? drops(b) : 'Remove'}
+              hint={folded ? drops(b) : undefined}
               disabled={busy}
               onClick={drop}
             />

@@ -13,6 +13,8 @@ export interface LiveMatch {
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
+  /** Present in a daily match started without an account. It doesn't count after signing in, except an entry for a vote, which then loses this mark. */
+  guest?: true;
   /** Present in a replay of a past daily match, which never counts. */
   archived?: true;
   /** What describes the entry a replay plays, when there is anything to say. */
@@ -84,6 +86,7 @@ export interface MoveReply {
 
 /** `GET /api/games/:slug/today` */
 export interface Today {
+  /** The first day of the week or month in games that renew that often (`cadenceOf`). */
   day: string;
   attempts: number;
   used: number;
@@ -91,7 +94,7 @@ export interface Today {
   available: boolean;
   /** The player's latest match today. */
   match: { id: string; status: MatchStatus; result: Result | null } | null;
-  /** When the next day starts, in epoch milliseconds. */
+  /** When the next match opens, in epoch milliseconds. */
   endsAt: number;
 }
 
@@ -100,7 +103,8 @@ export type Progress = Record<string, { status: MatchStatus; rank: number | null
 
 /**
  * One match in a player's history. `GET /api/players/:id/matches`. With
- * `?casual=1` it lists casual matches, which only the player may read.
+ * `?casual=1` it lists casual matches and daily matches started without an
+ * account, which only the player may read.
  */
 export interface PlayedMatch {
   id: string;

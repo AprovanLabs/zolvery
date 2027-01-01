@@ -1,5 +1,6 @@
 import type {
   EntryFormat,
+  Group,
   Json,
   Keep,
   Move,
@@ -15,6 +16,7 @@ import type {
 import type { Trace } from '../realtime/trace';
 import type { Seed } from './chance';
 import type { Wanted } from './data';
+import type { GroupChoice, GroupLimits } from './group';
 
 /** Bumped whenever the engine's wire format or behavior changes incompatibly. */
 export const RUNTIME_VERSION = 1;
@@ -29,6 +31,7 @@ export const LIMITS = {
   stateBytes: 256 * 1024,
   moveBytes: 16 * 1024,
   seats: 12,
+  group: 16,
   boards: 12,
   settings: 12,
   moves: 64,
@@ -84,14 +87,14 @@ export interface Manifest {
   coop?: true;
   /** Present when the game is played only at online tables. */
   onlineOnly?: true;
-  /** Present when only the server runs this game's matches at online tables. */
-  serverHosted?: true;
   /** Names of the teams seats are split into. See `teamOf`. */
   teams?: string[];
   /** Seconds without a move before waiting players may carry on without the rest. */
   carryOn?: number;
   /** Present when the game also plays on a phone held sideways. */
   orientation?: 'any';
+  /** Present in a game for people in one room. Show players `playersOf()`, never `seats`. */
+  group?: GroupLimits;
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.
@@ -122,6 +125,8 @@ export interface MatchConfig {
   day: string;
   seats: MatchSeat[];
   settings?: Settings;
+  /** Who plays a game with a `group`. */
+  group?: GroupChoice;
   /** False starts an ordinary match, or practice of a game that is only daily. */
   daily?: boolean;
   /** Author-supplied daily content. Overrides `daily.content`. */
@@ -132,6 +137,8 @@ export interface MatchConfig {
   dealt?: Sample<Json, Json>[];
   /** Plays only the dealt entry, unranked. */
   challenge?: boolean;
+  /** The player already entered this period of the board that deals. */
+  entered?: boolean;
 }
 
 /** The complete, serializable state of a match. Holds secrets; never send it to a view. */
@@ -141,6 +148,11 @@ export interface Match {
   day: string;
   seats: MatchSeat[];
   settings: Settings;
+  group?: Group;
+  /** The id the next player to join gets. */
+  joined?: number;
+  /** Why the group can't change now. */
+  hold?: string;
   /** True in the day's shared match. Hosts that enforce limits should rely on `isDaily`. */
   daily?: boolean;
   content: Json;

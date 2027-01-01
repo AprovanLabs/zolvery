@@ -51,6 +51,7 @@ export type Action =
   | 'game.play'
   | 'game.move'
   | 'game.rank'
+  | 'game.daily'
   | 'game.create'
   | 'draft.create'
   | 'draft.edit'
@@ -123,6 +124,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   // A move in a match the server runs.
   'game.move': plays,
   'game.rank': (a, r) => active(a) && !r.hidden,
+  // Today's shared match, which anyone may start and move in. Without an account it doesn't count.
+  'game.daily': (a, r) => !a.hidden && !r.hidden && (hasAccount(a) || !(r.private || r.unlisted)),
   'game.create': (a) => active(a) && a.maker,
   // Working on a draft only its owner sees. Publishing and sharing stay with invited makers.
   'draft.create': drafts,
@@ -190,13 +193,14 @@ export const SCOPES = {
 } satisfies Record<string, readonly Action[]>;
 export type Scope = keyof typeof SCOPES;
 /**
- * Everything a guest with a name may do. They take part only at casual tables
- * and in private games they were invited to.
+ * Everything a guest with a name may do. They take part only at casual tables,
+ * in private games they were invited to, and unranked in daily matches.
  */
 export const GUESTS: readonly Action[] = [
   'game.view',
   'game.play',
   'game.move',
+  'game.daily',
   'game.join',
   'game.report',
   'game.feedback',
@@ -237,6 +241,9 @@ export function can(actor: Actor, action: Action, resource: Resource = {}): bool
   if (actor.terms && SHARING.has(action)) return false;
   return offered(actor, action, resource);
 }
+
+/** The action that starting today's daily match takes. Account holders play it ranked. */
+export const dailyAction = (a: Actor): Action => (hasAccount(a) ? 'game.rank' : 'game.daily');
 
 /** Whether accepting the terms is all that stands between the actor and the action. */
 export const needsTerms = (actor: Actor, action: Action, resource: Resource = {}) =>

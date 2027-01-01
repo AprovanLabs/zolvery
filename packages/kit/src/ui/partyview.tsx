@@ -5,14 +5,14 @@ import {
   countMarks,
   countOf,
   MIXED_DECK,
+  nameOf,
   type PartyChoices,
   type PartyGame,
   type PartyState,
   type PartyTurn,
-  partyRoster,
-  type RosterChoice,
   seenPrompts,
   type TurnPlan,
+  takerName,
   turnTaker,
 } from '../play/party';
 import { useMatch } from '../view/context';
@@ -27,10 +27,7 @@ import {
   BigText,
   DeckPicker,
   Handoff,
-  PartyChoice,
-  PartyOptions,
   PartyScores,
-  RosterSetup,
   SureButton,
   TimedTurn,
   type TurnFace,
@@ -47,7 +44,7 @@ const say = <X extends object>(w: Words<X> | undefined, c: PartyChoices, s: Part
 const LEVELS = ['Easy', 'Medium', 'Hard'];
 
 /**
- * Every screen of a `partyGame`: decks, setup, the private look, the timed
+ * Every screen of a `partyGame`: decks, getting ready, the private look, the timed
  * turn, the recap, and final scores. Pass the view's `move`.
  */
 export function PartyView<X extends object>({
@@ -105,8 +102,6 @@ export function PartyView<X extends object>({
   const room = useRoom();
   const low = room.landscape || (!room.portrait && room.height < 480);
   const [picked, setPicked] = useState<string | null>(null);
-  const [choices, setChoices] = useState<PartyChoices>(s.choices);
-  const [draft, setDraft] = useState<RosterChoice>(party.roster.start);
   // The move after which this view's turn begins.
   const [going, setGoing] = useState<number | null>(null);
   const [begun, setBegun] = useState<{ seq: number; pick: number } | null>(null);
@@ -143,12 +138,10 @@ export function PartyView<X extends object>({
     top.current?.scrollIntoView({ block: 'nearest' });
   }, [screen]);
 
-  const roster = n ? s.roster : partyRoster(draft);
-  const now = n ? { ...s.choices, ...pickOpen(party, choices) } : choices;
-  const ahead = party.plan(now, roster);
+  const { roster } = s;
   const rotating = roster.names.length > 1;
-  const next = roster.names[turnTaker(roster, n)];
-  const total = party.length({ ...s, roster, choices: now });
+  const next = takerName(roster);
+  const total = party.length(s);
   const count = `Turn ${n + 1}${total ? ` of ${total}` : ''}`;
   const kicker = rotating ? `${count} · ${next}` : count;
   const tilting = !!tilt && sensor.status === 'ready' && tiltOn;
@@ -158,14 +151,9 @@ export function PartyView<X extends object>({
   const start = () => {
     if (!deck) return;
     wakeCues();
-    const sent: PartyChoices = {};
-    for (const k of Object.keys(party.options)) sent[k] = now[k];
     send(async () => {
       setGoing(seq);
-      const o = await move(
-        'deal',
-        n ? { deck, choices: sent } : { deck, choices: sent, roster: draft },
-      );
+      const o = await move('deal', deck);
       if (!o.ok) setGoing(null);
       return o;
     });
@@ -182,7 +170,7 @@ export function PartyView<X extends object>({
       roster={s.roster}
       goal={party.goal}
       strip={strip}
-      turn={turnTaker(s.roster, n)}
+      turn={turnTaker(s.roster)}
       rows={s.turns.map((t, i) => ({
         label: isOne(plan)
           ? text(t.prompts[0] ?? t.open)
@@ -262,7 +250,7 @@ export function PartyView<X extends object>({
         words={words}
         tilt={tilting}
         getReady={say(getReady, s.choices, s)}
-        thief={s.roster.names[turnTaker(s.roster, n + 1)]}
+        thief={s.roster.names[turnTaker(s.roster, 1)]}
         hint={(p) => (s.deck === MIXED_DECK ? bank.home(p).name : (bank.deck(s.deck)?.hint ?? ''))}
         face={face && ((f) => face(f, s))}
         onDone={async (marks) => {
@@ -291,7 +279,6 @@ export function PartyView<X extends object>({
 
   if (screen === 'ready' && deck) {
     const d = bank.deck(deck)!;
-    const keys = Object.keys(party.options).filter((k) => !n || party.options[k].anytime);
     return frame(
       low ? 760 : 480,
       <div className="z-party-setup" data-low={low || undefined}>
@@ -300,7 +287,7 @@ export function PartyView<X extends object>({
         </Heading>
         <div className="z-party-how">
           <Figure name={(d.figure || 'question') as FigureName} size={56} />
-          <p>{say(how, now, s) ?? `Tap ${words?.got ?? 'Got it'} when someone guesses.`}</p>
+          <p>{say(how, s.choices, s) ?? `Tap ${words?.got ?? 'Got it'} when someone guesses.`}</p>
           {tilt && sensor.status === 'ask' && (
             <Button onClick={sensor.ask}>Use tilt controls</Button>
           )}
@@ -318,25 +305,11 @@ export function PartyView<X extends object>({
           {!face && (
             <small className="z-party-keys">
               Keys: → {(words?.got ?? 'Got it').toLowerCase()}
-              {ahead.passes !== 0 &&
-                !offers(ahead) &&
-                `, ← ${(words?.pass ?? 'Pass').toLowerCase()}`}
+              {plan.passes !== 0 && !offers(plan) && `, ← ${(words?.pass ?? 'Pass').toLowerCase()}`}
               , H hide
             </small>
           )}
         </div>
-        <PartyOptions>
-          {!n && <RosterSetup value={draft} onChange={setDraft} limits={party.roster} />}
-          {keys.map((k) => (
-            <PartyChoice
-              key={k}
-              label={party.options[k].label}
-              options={party.options[k].options}
-              value={now[k]}
-              onChange={(v) => setChoices({ ...now, [k]: v })}
-            />
-          ))}
-        </PartyOptions>
         <Row className="z-party-actions">
           {!only && <Button onClick={back}>Other deck</Button>}
           <Button primary disabled={!myTurn} onClick={start}>
@@ -360,7 +333,7 @@ export function PartyView<X extends object>({
     const pts = party.points(s, last);
     const stolen = last.marks.includes('s');
     const title = stolen
-      ? `${s.roster.names[turnTaker(s.roster, last.who + 1)]} stole it`
+      ? `${nameOf(s.roster, last.thief ?? -1)} stole it`
       : isOne(plan) && !got && !pts
         ? 'No points'
         : countOf(pts);
@@ -369,7 +342,10 @@ export function PartyView<X extends object>({
       <>
         <Heading
           key="recap"
-          kicker={[rotating ? s.roster.names[last.who] : `Turn ${n}`, !only && deckName(last.deck)]
+          kicker={[
+            rotating ? nameOf(s.roster, last.who) : `Turn ${n}`,
+            !only && deckName(last.deck),
+          ]
             .filter(Boolean)
             .join(' · ')}
           detail={
@@ -442,9 +418,3 @@ export function PartyView<X extends object>({
 
 const offers = (p: TurnPlan) => !!(p.levels?.length || p.choose);
 const isOne = (p: TurnPlan) => offers(p) || p.limit === 1;
-
-function pickOpen<X extends object>(party: PartyGame<X>, c: PartyChoices): PartyChoices {
-  const out: PartyChoices = {};
-  for (const k of Object.keys(party.options)) if (party.options[k].anytime) out[k] = c[k];
-  return out;
-}

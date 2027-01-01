@@ -1,4 +1,5 @@
 import {
+  dailyAction,
   type GameSummary,
   type LiveMatch,
   type MoveReply,
@@ -9,6 +10,7 @@ import {
 } from 'zolvery/platform';
 import {
   botWait,
+  cadenceOf,
   type MatchHost,
   type Observation,
   type Outcome,
@@ -18,6 +20,7 @@ import {
   type Tape,
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
+import { CADENCE } from '../app/format';
 import { botDelay, speed } from '../app/prefer';
 import { type HostSource, Unavailable } from '../app/sources';
 
@@ -234,14 +237,14 @@ export function liveHost(
 
 // Identical requests in flight share one answer, so a repeated open starts one match.
 const pending = new Map<string, Promise<LiveMatch>>();
-export function start(o: object, path = '/matches') {
+export function start(o: object, path = '/matches', limited?: (why: string) => Unavailable) {
   const k = path + JSON.stringify(o);
   let p = pending.get(k);
   if (!p) {
     p = api<LiveMatch>(path, o)
       .catch((e) => {
         if (e instanceof ApiFailure && e.code === 'limit')
-          throw new Unavailable("That's all for today", e.message);
+          throw limited?.(e.message) ?? new Unavailable("That's all for today", e.message);
         throw e;
       })
       .finally(() => pending.delete(k));
@@ -274,7 +277,9 @@ function source(daily: boolean): HostSource {
     id,
     label: daily ? 'Daily' : 'Ranked',
     ranks: daily ? 'daily' : 'solo',
-    offers: (game, actor) => offered(actor, 'game.rank', game) && liveModes(game).includes(id),
+    offers: (game, actor) =>
+      offered(actor, daily ? dailyAction(actor) : 'game.rank', game) &&
+      liveModes(game).includes(id),
     ...(daily
       ? { exists: (game) => liveModes(game).includes(id) }
       : {
@@ -299,8 +304,13 @@ function source(daily: boolean): HostSource {
       const o: StartMatch = daily
         ? { game: game.slug, daily, fresh, bot, seats: game.manifest.seats.min }
         : { game: game.slug, daily, fresh, bot, seats: seats.length, settings };
+      const w = CADENCE[cadenceOf(game.manifest)];
       try {
-        const m = await start(o);
+        const m = await start(
+          o,
+          undefined,
+          daily ? (why) => new Unavailable(`${w.Own} game is busy`, why, 'Try again') : undefined,
+        );
         return {
           host: liveHost(m, onError, undefined, true),
           frame: m.frame,
@@ -311,9 +321,9 @@ function source(daily: boolean): HostSource {
         if (e instanceof ApiFailure && e.code === 'terms')
           throw needsTerms('Other players see your name and results here.');
         if (daily && e instanceof ApiFailure && e.status === 404)
-          throw new Unavailable('Nothing to play today', 'Come back tomorrow for a new one.');
+          throw new Unavailable(`Nothing to play ${w.now}`, `Come back ${w.next} for a new one.`);
         if (daily && e instanceof ApiFailure && e.status === 409)
-          throw new Unavailable('Come back tomorrow', `${e.message}.`);
+          throw new Unavailable(`Come back ${w.next}`, `${e.message}.`);
         throw e;
       }
     },

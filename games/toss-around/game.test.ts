@@ -27,10 +27,13 @@ describe('toss around', () => {
   });
 
   it('scores for the team not holding the screen', async () => {
-    const m = await play(game);
+    await expect(play(game, { settings: { target: '4' } })).rejects.toThrow();
+    const m = await play(game, { settings: { target: '3' } });
     await m.refused(['record', '1']);
-    await m.refused(['deal', { deck: 'mix', target: 4 }]);
-    await m.move(['deal', { deck: 'mix', target: 3 }]);
+    await m.regroup({ players: 5 });
+    expect(m.state.roster.members[0]).toHaveLength(3);
+    await m.move(['deal', 'mix']);
+    await expect(m.regroup({ players: 6 })).rejects.toThrow(/Finish/);
     await m.refused(['record', '0000']);
     await m.refused(['record', 'x']);
     const dealt = m.state.stack;
@@ -39,7 +42,7 @@ describe('toss around', () => {
     expect(m.state.rounds[0].open).toBe(dealt[3]);
     await m.move(['swap']);
     expect(m.state.roster.scores).toEqual([1, 0]);
-    await m.move(['deal', { deck: 'mix' }]);
+    await m.move(['deal', 'mix']);
     expect(m.state.stack.some((p) => dealt.slice(0, 4).includes(p))).toBe(false);
     await m.move(['record', '1']);
     expect(m.state.rounds[1].who).toBe(1);
@@ -50,13 +53,13 @@ describe('toss around', () => {
   });
 
   it('deals only sidestep cards and ends a round on a slip too many', async () => {
-    const m = await play(game);
-    await m.move(['deal', { deck: 'clothes', mode: 'sidestep' }]);
+    const m = await play(game, { settings: { mode: 'sidestep' } });
+    await m.move(['deal', 'clothes']);
     expect(m.state.stack.every((p) => offLimits(p).length === 4)).toBe(true);
     await m.refused(['record', '0xxx1']);
     await m.move(['record', '0xxx']);
     expect(m.state.rounds[0]).toMatchObject({ winner: 1, slipped: true, open: -1 });
     await m.move(['finish']);
-    expect(m.result?.label).toBe('Orange team wins with 1 point');
+    expect(m.result?.label).toBe('Orange wins with 1 point');
   });
 });

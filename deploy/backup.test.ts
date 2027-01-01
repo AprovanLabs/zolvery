@@ -162,7 +162,8 @@ describe('deletions', () => {
     let s = await testServer([auth, scores], { dataDir: dir });
     const ada = await signIn(s, 'ada');
     const bob = await signIn(s, 'bob');
-    for (const p of [ada, bob]) await s.app.store.run('INSERT INTO scores VALUES (?)', p.id);
+    for (const p of [ada, bob])
+      await s.app.store.run('INSERT INTO scores (player) VALUES (?)', p.id);
     const bytes = await save();
 
     const res = await fetch(`${s.url}/api/account/delete`, {

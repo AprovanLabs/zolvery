@@ -1,11 +1,21 @@
 import { expect, it } from 'vitest';
 import type { Dealt, Scene } from '../api';
 import { defineGame } from '../core';
-import { checkEntry, entryTexts } from '../runtime/entry';
+import { previewOf } from '../platform/judging';
+import { checkEntry, entryProblem, entryTexts } from '../runtime/entry';
 import { play } from '../test';
 import { encodeDrawing } from './drawing';
 import { arena } from './physics';
-import { inkGap, offsetAt, placeShapes, sceneProblem, sceneTrack, weekNumber } from './scene';
+import {
+  cutLine,
+  inkGap,
+  offsetAt,
+  placeShapes,
+  sceneProblem,
+  sceneTrack,
+  tracedAt,
+  weekNumber,
+} from './scene';
 
 const scene: Scene = {
   width: 200,
@@ -29,6 +39,18 @@ it('checks scenes and entries', () => {
   expect(entryTexts({ title: 'A', scene })).toEqual(['A', 'Hi']);
 });
 
+it('previews entries without giving them away', () => {
+  const e = { lines: ['Sly', 'Plain'], caption: '5 letters', reveal: 'otter', preview: 'Sly' };
+  expect(checkEntry(e)).toEqual(e);
+  expect(previewOf(e)).toEqual({ text: 'Sly', caption: '5 letters' });
+  expect(previewOf({ scene, preview: { scene, title: 'T' } })).toEqual({ scene, title: 'T' });
+  expect(previewOf({ text: 'A', reveal: 'B' })).toEqual({ text: 'A' });
+  expect(previewOf('A')).toBe('A');
+  expect(entryProblem({ text: 'A', preview: 'visit www.example.com' })).toBe('Leave out links');
+  expect(() => checkEntry({ text: 'A', preview: { reveal: 'B' } })).toThrow(/reveal/);
+  expect(() => checkEntry({ text: 'A', preview: { preview: 'B' } })).toThrow(/preview/);
+});
+
 it('moves and places shapes', () => {
   expect(offsetAt([0, 0, 0, 2, 100, 0], 1)).toEqual([50, 0]);
   expect(sceneTrack([0, 0, 0, 1, 10, 0, 2, 20, 0])).toEqual([0, 0, 0, 2, 20, 0]);
@@ -38,6 +60,19 @@ it('moves and places shapes', () => {
   expect(placeShapes([{ rect: [0, 0, 10, 5] }], { x: 50, flip: true })).toEqual([
     { rect: [40, 0, 10, 5] },
   ]);
+});
+
+it('traces lines over time', () => {
+  const h = { path: [0, 0, 100, 0], trace: [1, 3] as [number, number] };
+  expect(sceneProblem({ ...scene, shapes: [h] })).toBeNull();
+  expect(sceneProblem({ ...scene, shapes: [{ ...h, trace: [3, 1] }] })).toMatch(/trace/);
+  expect(sceneProblem({ ...scene, shapes: [{ circle: [1, 2, 3], trace: [0, 1] }] })).toMatch(
+    /trace/,
+  );
+  expect([0, 2, 5].map((t) => tracedAt(h, t))).toEqual([0, 0.5, 1]);
+  expect(cutLine([0, 0, 10, 0, 10, 10], 15)).toEqual([0, 0, 10, 0, 10, 5]);
+  expect(placeShapes([h], { x: 5 })[0]).toEqual({ path: [5, 0, 105, 0], trace: [1, 3] });
+  expect(inkGap([0, 100, 300, 100], 150, 110)).toBe(10);
 });
 
 it('measures ink and weeks', () => {
@@ -70,12 +105,14 @@ interface S {
   word: number;
   done: boolean;
   challenge: boolean;
+  entered: boolean;
 }
 const riddles = defineGame({
   name: 'Riddles',
   daily: {},
-  setup: ({ dealt, personal, challenge }): S => ({
+  setup: ({ dealt, personal, challenge, entered }): S => ({
     dealt,
+    entered,
     word: personal.int(0, 1e9),
     done: false,
     challenge,
@@ -124,6 +161,10 @@ it('deals entries and judges them', async () => {
   ]);
   const c = await play(riddles, { dealt: [{ entry: 'x' }], challenge: true, player: 'b' });
   expect(c.state.dealt).toHaveLength(1);
+  expect([c.state.entered, (await play(riddles, { entered: true })).state.entered]).toEqual([
+    false,
+    true,
+  ]);
   expect(c.state.word).not.toBe(m.state.word);
   await c.move(['finish']);
   expect(await c.entries()).toEqual([

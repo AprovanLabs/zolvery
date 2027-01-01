@@ -148,6 +148,21 @@ export const BUDGET = {
     /** Reports a day from all guests at one client address, and from all guests. */
     reportsPerClient: 10,
     reportsPerDay: 100,
+    /** Daily matches played without an account, counted apart from guests at tables. */
+    daily: {
+      /** Visitors without a name alive at once. */
+      visitors: 20_000,
+      /** New visitors an hour, in all and from one client address. */
+      visitorsPerHour: 3000,
+      visitorsPerClientHour: 20,
+      visitorsPerClientDay: 60,
+      /** Matches started an hour, in all and from one client address. */
+      perHour: 6000,
+      perClientHour: 60,
+      /** Matches one guest may start in an hour and in all. */
+      each: 30,
+      kept: 300,
+    },
   },
   rules: {
     /** Rules run one at a time in a single worker. */
@@ -222,10 +237,24 @@ export const BUDGET = {
     /**
      * Pieces and characters forwarded each 10 seconds for one table, and for all.
      * Real-time tables of more than two people get up to about twice as much.
+     * Other tables get room for one of the largest views for each guest.
      */
     forwardPieces: 400,
     forwardChars: 1024 * 1024,
     forwardAllChars: 16 * 1024 * 1024,
+  },
+  /** Judged boards. */
+  judging: {
+    /** Finished matches whose judgments are counted in one transaction. */
+    settle: 10,
+    /** Entries looked at to spread one match's deal across groups. */
+    pool: 120,
+    /** Entries a player judged that are listed after a match. */
+    judged: 24,
+    /** Rounds with fewer ranked entries than this also show the unranked ones. */
+    small: 30,
+    /** Places shown in larger rounds. */
+    top: 10,
   },
   archive: {
     /** Days listed in one answer. */

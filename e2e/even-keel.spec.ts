@@ -1,7 +1,7 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { bestOf, type PlayingCard, rankValue } from 'zolvery';
 import { legal, total, type View } from '../games/even-keel/rules';
-import { signIn, unique } from './people';
+import { saved, signIn, unique } from './people';
 
 /** Checks the layout once animations, such as the winners' cheer, have settled. */
 const fits = (game: FrameLocator) =>
@@ -92,7 +92,7 @@ test('three players talk and vote at an online table', async ({ page, browser, b
   await page.getByRole('button', { name: 'Open a table' }).click();
   const link = await page.getByLabel('Invite link').inputValue();
   const id = link.split('/').pop();
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
   for (const p of pages.slice(1)) {
     await p.goto(link);
     await p.getByRole('button', { name: 'Join table' }).click();
@@ -123,6 +123,10 @@ test('three players talk and vote at an online table', async ({ page, browser, b
   const leader = at(seen[0].observation.turn[0]);
   await playable(games[leader]).first().click();
   await expect(games[(leader + 1) % 3].locator('.z-play[data-played]')).toHaveCount(1);
+  await saved(
+    () => look(0),
+    (m) => m.observation.seq > seen[0].observation.seq,
+  );
   for (;;) {
     const { observation: o } = await look(0);
     if (o.state.phase !== 'play') break;
@@ -144,6 +148,10 @@ test('three players talk and vote at an online table', async ({ page, browser, b
     await expect(g.getByText(`“I suspect ${names[at(target)]} after trick 1.”`)).toBeVisible();
     await g.getByRole('button', { name: 'Say it' }).click();
     await expect(games[at(target)].getByText('Suspects you')).toBeVisible();
+    await saved(
+      () => look(0),
+      (m) => m.observation.seq > now.seq,
+    );
     await send(at(target), ['speak', {}]);
     await send(at((target + 1) % 3), ['speak', {}]);
 
@@ -154,7 +162,11 @@ test('three players talk and vote at an online table', async ({ page, browser, b
       .click();
     await games[voter].getByRole('button', { name: `Name ${names[at(stowaway)]}` }).click();
     await expect(games[at(stowaway)].getByRole('img', { name: /voted/ })).toHaveCount(1);
-    expect((await look(at(stowaway))).observation.state.votes).toEqual([null, null, null]);
+    const hidden = await saved(
+      () => look(at(stowaway)),
+      (m) => m.observation.turn.length === 2,
+    );
+    expect(hidden.observation.state.votes).toEqual([null, null, null]);
     await send(at((stowaway + 2) % 3), ['vote', stowaway]);
     await send(at(stowaway), ['vote', (stowaway + 1) % 3]);
     await expect(pages[voter].getByText('The crew finds the stowaway')).toBeVisible();

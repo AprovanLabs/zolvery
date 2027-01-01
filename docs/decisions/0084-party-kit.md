@@ -12,7 +12,7 @@ Several party games are played by people in one room sharing one device, with sp
 The kit holds these pieces. A party game keeps one seat and tracks the people at the table inside its state.
 
 - `promptBank` reads decks from a text file in the game. A prompt may be a pair and may have a level. State stores prompt numbers, and a prompt in two decks has one number, so it is dealt once.
-- `PartyRoster` holds names and scores for players, teams, or everyone together. `readRoster` checks what players chose, and `partyResult` words the outcome.
+- `PartyRoster` holds names and scores for players, teams, or everyone together. `readRoster` checks what players chose, and `partyResult` words the outcome. [In-person groups](2026-12-31-in-person-groups.md) moved choosing players to the platform.
 - `Handoff` passes the device to one player or around the table. It builds on `useCover` and `Private`. `Roster` takes `names` so it can list these players.
 - `HideButton` and `Covered` let a player cover a secret for a moment, as when setting the phone down. `Handoff` and `TimedTurn` include them. The covered content stays mounted out of sight, so the layout holds and the round and its clock carry on.
 - `useCountdown` and `TimedTurn` keep time in the view. `Countdown` is the one way a clock is shown, always with the time left and a line for the share left. A turn's answers reach the rules as one move, with one character per prompt.

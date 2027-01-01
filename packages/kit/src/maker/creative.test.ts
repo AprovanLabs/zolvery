@@ -34,7 +34,7 @@ export const game = defineGame({
 });
 export default function View({ move }) {
   return <Board accent="sea"><SceneView scene={scene([0, 0, 0])} />
-    <EntryForm parts={[{ label: 'One' }, { label: 'Two' }]} onSend={(t) => move('write', t)} /></Board>;
+    <EntryForm rows={2} meter advice={() => 'Write'} parts={[{ label: 'One' }, { label: 'Two' }]} onSend={(t) => move('write', t)} /></Board>;
 }`;
 
 it('checks a creative game in the sandbox', async () => {

@@ -115,7 +115,19 @@ export const TOPICS: Topic[] = [
   {
     id: 'party',
     title: 'In-person party games',
-    parts: ['play/party', 'ui/party', 'ui/partyview', 'ui/cues', 'view/tilt:useAwake'],
+    parts: [
+      'api:Scoring',
+      'api:Group',
+      'api:GroupPlayer',
+      'api:GroupChoice',
+      'api:GroupChange',
+      'api:GroupDef',
+      'play/party',
+      'ui/party',
+      'ui/partyview',
+      'ui/cues',
+      'view/tilt:useAwake',
+    ],
     words: w(
       'party|charades?|heads.?up|forehead|act(ing)? (it |them )?out|mim(e|ing)\\b|pictionary|catch.?phrase|taboo|wavelength|fishbowl|in.person|same room|pass(ing)? (the|a|one|your) (phone|device)|one (phone|device|shared)|shared (phone|device)|guess(ing)? (what|who)|give clues|clue.giv|describ(e|ing)|drawing game|draw(ing)? and guess|countdown|against the clock|icebreaker|group game|who am i|twenty questions|20 questions',
     ),
@@ -123,7 +135,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'submissions',
     title: 'Answers written together',
-    parts: ['play/submissions', 'ui/submissions'],
+    parts: ['play/submissions', 'ui/submissions', 'ui/writing'],
     words: w(
       'simultaneous|at the same time|all at once|everyone (writes|submits|answers|types|guesses)|each player (writes|submits|answers|types)|writ(e|es|ing|ten) (down )?(a |an |one |their |your )?(word|clue|answer)|typed|type (a|an|in|their|your)|clues?\\b|just one|scattergories|categories game|herd mentality|mind meld|telephone game|telestrations|duplicate|same (word|answer)|match(ing)? (clue|answer|word)|free.?text|party game|co-?op(erative)?\\b|win together',
     ),
@@ -189,6 +201,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'votes',
     title: 'Community voting',
+    with: ['submissions'],
     parts: [
       'api:VoteRules',
       'api:VoteBoard',

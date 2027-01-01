@@ -37,7 +37,15 @@ import {
   resolveSettings,
 } from './check';
 import { choices, choose, type Wanted } from './data';
-import { checkDealt, checkEntry, checkGroup, checkJudged, checkSecret } from './entry';
+import {
+  checkDealt,
+  checkEntry,
+  checkEntryGroup,
+  checkJudged,
+  checkSecret,
+  entryProblem,
+} from './entry';
+import { applyRegroup, describeGroup, joinedAfter, REGROUP, resolveGroup } from './group';
 import { dealOf, isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
 import {
   type BoardEntry,
@@ -54,7 +62,7 @@ import {
   type Step,
 } from './protocol';
 import { reach } from './reach';
-import { TEAM_NAMES, victors } from './teams';
+import { teamNames, victors } from './teams';
 
 const STRENGTHS = ['easy', 'medium', 'hard'] as const;
 const isFn = (v: unknown) => typeof v === 'function';
@@ -107,10 +115,10 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     coop: game.coop,
     onlineOnly: game.onlineOnly,
-    serverHosted: game.serverHosted,
-    teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
+    teams: teamNames(game.teams!),
     carryOn: game.carryOn && (game.carryOn.after ?? CARRY_WAIT.usual),
     orientation: game.orientation,
+    group: game.group === undefined ? undefined : describeGroup(game.group),
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
@@ -191,6 +199,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
     day: m.day,
     daily: m.daily ?? (!!info().daily && !info().daily?.optional),
     content: m.content,
+    ...(m.group ? { group: m.group } : {}),
   });
 
   const settle = (m: Match, state: unknown, random: { cursor: number }): Match => {
@@ -205,7 +214,19 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
       turn = checkSeats(Array.isArray(t) ? t : [t], n, 'turn');
     }
     const max = many ? VERSUS.stateChars : game.realtime ? REPLAY.stateChars : LIMITS.stateBytes;
-    return { ...m, state: copy(state, 'State', max), cursor: random.cursor, turn, result };
+    const out: Match = {
+      ...m,
+      state: copy(state, 'State', max),
+      cursor: random.cursor,
+      turn,
+      result,
+    };
+    if (m.group) {
+      const hold = !result && game.group?.hold?.(state);
+      if (hold) out.hold = String(hold).slice(0, 200);
+      else delete out.hold;
+    }
+    return out;
   };
 
   const viewOf = (m: Match, seat: Seat | null): Json =>
@@ -233,6 +254,26 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
       out.push(d);
     }
     return out;
+  };
+
+  /** Why an entry this move would submit can't be shown to others. */
+  const screened = (m: Match, seat: Seat): string | null => {
+    const boards = info().boards;
+    if (!boards.some((b) => b.kind === 'votes' && b.votes.style)) return null;
+    let made: BoardEntry[];
+    try {
+      made = handlers.entries({ match: m });
+    } catch {
+      // Hosts report broken entries without trapping the player.
+      return null;
+    }
+    for (const e of made) {
+      if (e.kind !== 'votes' || e.seat !== seat) continue;
+      const b = boards.find((x) => x.id === e.board);
+      const why = b?.kind === 'votes' && b.votes.style ? entryProblem(e.entry) : null;
+      if (why) return why;
+    }
+    return null;
   };
 
   const handlers: { [K in Operation]: (input: Operations[K]['in']) => Operations[K]['out'] } = {
@@ -292,6 +333,11 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         seq: 0,
         step: 0,
       };
+      const limits = info().group;
+      if (limits) {
+        m.group = resolveGroup(limits, config.group);
+        m.joined = joinedAfter(m.group);
+      }
       const random = chance(m.seed);
       check(config.personal === undefined || isSeed(config.personal), 'Invalid seed');
       const own = config.personal ?? m.seed;
@@ -308,6 +354,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         },
         dealt: dealt ?? [],
         challenge: !!dealt && config.challenge === true,
+        entered: !!dealt && config.challenge !== true && config.entered === true,
       };
       return settle(m, game.setup(start), random);
     },
@@ -332,6 +379,35 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         } catch (e) {
           return { ok: false, reason: (e as Error).message };
         }
+        const limits = info().group;
+        if (limits && name === REGROUP && match.group) {
+          if (match.hold) return { ok: false, reason: match.hold };
+          const before = match.group;
+          let after: ReturnType<typeof applyRegroup>;
+          try {
+            after = applyRegroup(limits, info().settings, { ...match, group: before }, args);
+          } catch (e) {
+            return { ok: false, reason: (e as Error).message };
+          }
+          const m: Match = {
+            ...match,
+            ...after,
+            joined: joinedAfter(after.group, match.joined),
+            seq: match.seq + 1,
+          };
+          const random = chance(match.seed, match.cursor);
+          try {
+            const out = game.group!.change!(
+              match.state,
+              { before, group: after.group, was: match.settings },
+              { ...context(m), seat, random: hide(random) },
+            );
+            return { ok: true, match: settle(m, out === undefined ? match.state : out, random) };
+          } catch (e) {
+            if (isRefusal(e)) return { ok: false, reason: String(e.message).slice(0, 200) };
+            throw e;
+          }
+        }
         if (!own(game.moves, name)) return { ok: false, reason: 'Unknown move' };
         play = game.moves[name];
       }
@@ -348,7 +424,9 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         if (isRefusal(e)) return { ok: false, reason: String(e.message).slice(0, 200) };
         throw e;
       }
-      return { ok: true, match: settle({ ...match, seq: match.seq + 1 }, next, random) };
+      const after = settle({ ...match, seq: match.seq + 1 }, next, random);
+      const why = after.result && !past && !match.seats[seat].bot ? screened(after, seat) : null;
+      return why ? { ok: false, reason: why } : { ok: true, match: after };
     },
 
     bot({ match, seat, strength }) {
@@ -368,7 +446,9 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         random,
         strength: level,
       });
-      return move == null ? null : checkMove(move);
+      if (move == null) return null;
+      check(!info().group || move[0] !== REGROUP, 'Bots leave the group alone');
+      return checkMove(move);
     },
 
     view({ match, seat }) {
@@ -410,7 +490,9 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
             const secret = def.deal?.secret
               ? checkSecret(def.deal.secret(match.state, finish))
               : null;
-            const group = def.deal?.group ? checkGroup(def.deal.group(match.state, finish)) : '';
+            const group = def.deal?.group
+              ? checkEntryGroup(def.deal.group(match.state, finish))
+              : '';
             out.push({
               ...at,
               kind: 'votes',

@@ -46,13 +46,20 @@ export interface Fill {
   refusal(game: string, key: string, how?: Filling): Promise<HttpError | null>;
   /** Throws unless `fillable`. */
   require(game: string, key: string, how?: Filling): Promise<void>;
+  /** The day whose content `game` plays now: today, or the first day of a weekly game's week. */
+  current(game: string): Promise<string>;
   /** Whether anyone ever started a match of the entry. */
   played(ref: EntryRef): Promise<boolean>;
   setPast(past: Past): void;
   claim(c: Claim): void;
 }
 
-export function createFill(store: Store, now: () => number, settled: () => string) {
+export function createFill(
+  store: Store,
+  now: () => number,
+  settled: () => string,
+  current: Fill['current'] = async () => platformDay(now()),
+) {
   let past: Past | null = null;
   const claims: Claim[] = [];
   const at = 'WHERE game = ? AND series = ? AND key = ?';
@@ -63,7 +70,8 @@ export function createFill(store: Store, now: () => number, settled: () => strin
   const refusal: Fill['refusal'] = async (game, day, how = {}) => {
     if (!isDay(day)) return new HttpError(400, 'Use a day like 2026-01-31');
     if (!how.backfill) {
-      const today = platformDay(now());
+      let today = platformDay(now());
+      if (day < today) today = await current(game);
       if (day < today) return new HttpError(400, 'That day has passed');
       if (day < addDays(today, how.lead ?? 0))
         return new HttpError(400, 'Only future days can change');
@@ -95,6 +103,7 @@ export function createFill(store: Store, now: () => number, settled: () => strin
 
   const fill: Fill = {
     refusal,
+    current,
     fillable: async (game, key, how) => (await refusal(game, key, how)) === null,
     async require(game, key, how) {
       const no = await refusal(game, key, how);
