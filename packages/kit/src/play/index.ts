@@ -31,6 +31,7 @@ export {
   isDrawing,
   readDrawing,
 } from './drawing';
+export * from './drawturns';
 export * from './edges';
 export * from './effects';
 export * from './flood';
