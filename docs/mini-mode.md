@@ -35,7 +35,7 @@ export default defineMini<State>({
 
 `mini.ts` is compiled apart from the rules, so editing it leaves open matches running. Import from the game's rules modules and keep React out. It runs in the same sandbox as the rules, without `Date` or `Math.random`.
 
-`view` receives what seat `ctx.me` may see. `ctx` also has `myTurn`, `room`, `watching`, and everything a summary gets (`seats`, `settings`, `turn`, `result`, `seq`). Moves returned outside the player's turn are ignored.
+`view` receives what seat `ctx.me` may see. `ctx` also has `myTurn`, `room`, `watching`, `daily`, and everything a summary gets (`seats`, `settings`, `turn`, `result`, `seq`). Moves returned outside the player's turn are ignored.
 
 Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/src/mini/types.ts).
 
@@ -54,37 +54,45 @@ Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/s
 
 Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), and `panel`.
 
-| Part      | Draws                                                                                               | Targets                                     |
-| --------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `grid`    | Up to 12 by 12 cells with pieces, `text`, `note`, `regions`, edge `clues`, `flip`, and `wide` cells | Cell index                                  |
-| `track`   | `places` joined by `links`, with `count` on stacks and `drawn` links                                | Place index, `'track:e3'` for link 3        |
-| `hand`    | The player's `cards`. Unplayable cards fade and long hands page                                     | Card index                                  |
-| `table`   | `piles` of cards, or a `trick` with a `winner` and a `center`                                       | Pile id, `'table:2.1'` for card 1 of pile 2 |
-| `dice`    | `dice` or a `race`, as pips, lots, sticks, or numbers, with a `total`                               | Die index                                   |
-| `choices` | Buttons, chips, or a list. `tool` makes a switch and `range` a number chooser                       | Choice id                                   |
-| `stats`   | Up to 4 numbers, pips, meters, or a prize                                                           | None                                        |
-| `keys`    | A rack, a `letters` keyboard, `digits`, or a `pad`                                                  | The key, as `'keys:5'`                      |
-| `roster`  | Players with a `tag`, or a slim `strip`                                                             | Seat                                        |
-| `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors and pieces                    | Spot id                                     |
+| Part      | Draws                                                                                                         | Targets                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `grid`    | Up to 12 by 12 cells with pieces, a `card`, `text`, `note`, `regions`, edge `clues`, `flip`, and `wide` cells | Cell index                                  |
+| `track`   | `places` joined by `links`, with cells as in a grid, `count` on stacks, and `drawn` links                     | Place index, `'track:e3'` for link 3        |
+| `hand`    | The player's `cards`. Unplayable cards fade and long hands page                                               | Card index                                  |
+| `table`   | `piles` of cards, or a `trick` with a `winner` and a `center`                                                 | Pile id, `'table:2.1'` for card 1 of pile 2 |
+| `dice`    | `dice` or a `race`, as pips, lots, sticks, or numbers, with a `total`                                         | Die index                                   |
+| `choices` | Buttons, chips, or a list. `tool` makes a switch and `range` a number chooser                                 | Choice id                                   |
+| `stats`   | Up to 4 numbers, pips, meters, or a prize                                                                     | None                                        |
+| `keys`    | A rack, a `letters` keyboard, `digits`, or a `pad`                                                            | The key, as `'keys:5'`                      |
+| `roster`  | Players with a `tag`, or a slim `strip`                                                                       | Seat                                        |
+| `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors, pieces, and cards                      | Spot id                                     |
+| `groups`  | Things to swap between groups of fixed size, or to put in order                                               | Index across all groups                     |
 
-Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. Colors come from the shared tones and accents. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+
+Colors come from the shared tones and accents. Where a color is part of the rules, name it: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `brown`, or `gray`. Named colors are drawn at full strength and described with the same word.
 
 ## Moves
 
 A target is a number on the first part that isn't `stats`, or `'part:id'`.
 
-| Move                                                | Use                                                                                                                                                       |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ to, move }`                                      | One tap.                                                                                                                                                  |
-| `{ from, to, move }`, `{ path: [a, b, c], move }`   | Several taps in turn. `ask` is the prompt after the first.                                                                                                |
-| Several moves on the same taps, each with a `label` | The player chooses one from a menu.                                                                                                                       |
-| `{ pick: { from, min, max, submit, move } }`        | Choose several, then tap `submit`. `sets` lists the only allowed sets, `values` what each target stands for, and `alike` groups interchangeable targets.  |
-| `{ enter: { length, min, as, move } }`              | Type with a `keys` part.                                                                                                                                  |
-| `{ choices: { range: { min, max, step, move } } }`  | Choose a number. Up to 10 steps show as buttons.                                                                                                          |
-| `{ auto, label?, to? }`                             | A move without a decision. Against computers it plays at once. At a table it follows the player's own move at once, and is a button when it opens a turn. |
-| `{ to, open: true }`                                | Opens the full game for a step that doesn't suit mini mode.                                                                                               |
+| Move                                                | Use                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ to, move }`                                      | One tap.                                                                                                                                                                                                                                                                                    |
+| `{ from, to, move }`, `{ path: [a, b, c], move }`   | Several taps in turn. `ask` is the prompt after the first, or a list with one prompt after each tap.                                                                                                                                                                                        |
+| Several moves on the same taps, each with a `label` | The player chooses one from a menu of up to 100. Long menus page. `confirm: true` opens the menu for a single move too.                                                                                                                                                                     |
+| `{ to: 'menu', label, move }`                       | A side action, such as resigning, in a menu opened from the bar. It takes no room beside a board.                                                                                                                                                                                           |     |
+| `{ pick: { from, min, max, submit, move } }`        | Choose several, then tap `submit`. `sets` lists the only allowed sets, `values` what each target stands for, and `alike` groups interchangeable targets. Without `submit` a button is added, worded by `label`. `suggest` lists sets to offer outright where moves are listed, as by voice. |
+| `after` on a `pick` or `range`                      | Opens that input once a target or path is tapped. `via` names the way in where other moves use the same taps. Several picks may share one way in.                                                                                                                                           |     |
+| `{ enter: { length, min, as, move } }`              | Type with a `keys` part.                                                                                                                                                                                                                                                                    |
+| `{ choices: { range: { min, max, step, move } } }`  | Choose a number. Up to 10 steps show as buttons, and long ranges get buttons that jump.                                                                                                                                                                                                     |
+| `{ groups: { groups, move, label } }`               | Swap two things at a time, then submit. `ordered` makes order within a group matter, `fixed` pins a thing, and `change` waits for a swap.                                                                                                                                                   |     |
+| `{ auto, label?, to? }`                             | A move without a decision. Against computers it plays at once. At a table it follows the player's own move at once, and is a button when it opens a turn.                                                                                                                                   |
+| `{ to, open: true }`                                | Opens the full game for a step that doesn't suit mini mode.                                                                                                                                                                                                                                 |
 
-Put `MINI_INPUT` in a move's arguments where the picked list, entered text, or chosen number goes: `['guess', MINI_INPUT]`. The rules may refuse free input, and the player sees the reason. Every other move offered must be legal.
+Put `MINI_INPUT` in a move's arguments where the picked list, entered text, or chosen number goes: `['guess', MINI_INPUT]`. `groups` fills in a list of values for each group, and `'$mini.1'` or `'$mini.1.0'` takes one group or one value. The rules may refuse free input, and the player sees the reason. Typed text, arrangements, and input opened with `after` stay so they can be mended. Every other move offered must be legal.
+
+In a daily puzzle whose state has `hints: 0`, the moves `hint` and `check` ask first, as `HintButton` does. Set `hints` on the view to decide that yourself.
 
 Aim for one tap per turn. Each tap is a request to the server.
 
@@ -97,7 +105,7 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`.
 
-Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), and [Star Battle](../games/star-battle/mini.ts) (regions, tools).
+Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), and [Table for Three](../games/table-for-three/mini.ts) (groups).
 
 ## Words
 
@@ -132,7 +140,8 @@ Much is worked out already, so leave it out:
 - The direction of a move, captures on a board, and which piece is furthest forward or back.
 - Card and domino names, suits, colors, and ranks, and the colors of plain pieces.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
-- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action.
+- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
+- Some sets of a free pick without `suggest`: every combination when there are at most 20, otherwise each single thing.
 - Whose turn it is, the scores, and what is chosen or unavailable.
 
 Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
@@ -153,6 +162,7 @@ Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 1
 ## Sizes and tables
 
 - The usual room is 320 by 340 points, and tap areas need 28. A layout that doesn't fit fails the check.
+- A picture holds 100 tap areas. A board that needs all of them takes the places of the bar's buttons.
 - `ctx.room` is `square`, `wide`, `tall`, or `watch`. Most games ignore it. On a watch (about 176 by 160) optional parts drop out and hands page. Swap a dense board for a few buttons there, or set `watch: false`.
 - At a table any seat may be `me`, with any seat count and settings the game allows. Turn the board so the player's side is at the bottom.
 - With `ctx.watching`, `view` is the spectator's. Return something sensible without private cards.

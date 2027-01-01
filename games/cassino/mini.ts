@@ -1,6 +1,7 @@
 import {
   cardName,
   defineMini,
+  MINI_INPUT,
   MINI_SUITS,
   type MiniFace,
   type MiniMove,
@@ -269,6 +270,7 @@ export default defineMini<View>({
         about: ['leaves it on the table'],
       };
       const layMove: MiniTap['move'] = ['play', { card, on: [] }];
+      const offered = new Set<Act>();
       for (const s of shown) {
         const id = idOf(s);
         const here = uses.filter((a) => a.on.includes(id));
@@ -281,6 +283,7 @@ export default defineMini<View>({
         const first = [...takes.slice(0, 1), ...kinds];
         const pick = [...first, ...here.filter((a) => !first.includes(a))].slice(0, menu);
         for (const a of pick) {
+          offered.add(a);
           const d = describe(a);
           moves.push({
             ...d,
@@ -290,6 +293,59 @@ export default defineMini<View>({
             ask,
           });
         }
+      }
+      // Whatever the menus leave out can be put together by hand.
+      const v1 = value(card);
+      const totals = [...new Set(uses.flatMap((a) => (a.build === undefined ? [] : [a.build])))];
+      const takes = uses.filter((a) => a.build === undefined);
+      const more =
+        uses.some((a) => !offered.has(a)) ||
+        (v1 <= 10 && takes.filter((a) => a.on.length > 1).length > 1) ||
+        totals.some((t) => uses.filter((a) => a.build === t).length > 1);
+      if (more) {
+        const free = (total: number | undefined) => {
+          const top = total ?? v1;
+          const open = shown.filter((s) =>
+            s.owner === null
+              ? s.value <= top
+              : s.value === top || (total !== undefined && s.value < top),
+          );
+          const ids = open.map(idOf);
+          if (!ids.length) return;
+          moves.push({
+            pick: {
+              after: from,
+              via: 'Combine cards',
+              ask: `Pick table cards for the ${low(card)}`,
+              from: ids.map((c) => `table:${c}`),
+              values: ids,
+              min: 1,
+              max: ids.length,
+              suggest: [],
+              label: total === undefined ? 'Take' : `Build ${total}`,
+              move: [
+                'play',
+                total === undefined
+                  ? { card, on: MINI_INPUT }
+                  : { card, on: MINI_INPUT, build: total },
+              ],
+              a11y: {
+                label:
+                  total === undefined
+                    ? `Choose cards to take with the ${low(card)}`
+                    : `Choose cards to build ${total} with the ${low(card)}`,
+                thing: total === undefined ? 'take' : 'build',
+                about: [
+                  total === undefined
+                    ? `each group must add up to ${v1}`
+                    : `with this card they must add up to ${total}`,
+                ],
+              },
+            },
+          });
+        };
+        if (takes.length) free(undefined);
+        for (const t of totals.sort((x, y) => x - y)) free(t);
       }
       if (lay)
         moves.push(

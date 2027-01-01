@@ -35,6 +35,7 @@ import {
   mix,
   PAPER,
   type Pen,
+  RED,
   type Rect,
   RULE,
   SOFT,
@@ -43,7 +44,20 @@ import {
   toneColor,
   wrap,
 } from './paint';
-import { CONTROL, enterLabel, type MiniHeld, type Reach, rangeOf, STEPS, toolOf } from './select';
+import {
+  atHand,
+  CONTROL,
+  enterLabel,
+  groupsOf,
+  jumpOf,
+  MENU_ID,
+  type MiniHeld,
+  orderOf,
+  type Reach,
+  rangeOf,
+  STEPS,
+  toolOf,
+} from './select';
 
 export interface Area {
   r: Rect;
@@ -214,7 +228,8 @@ const PAGER = 30;
 const pageOf = (c: Ctx, p: Part, pages: number) => clamp(c.held.pages?.[p.id] ?? 0, 0, pages - 1);
 
 /** Empty cells stay silent unless they can be tapped. */
-const blank = (c: Cell | null) => !(c?.piece || c?.text || c?.label || c?.a11y || c?.count);
+const blank = (c: Cell | null) =>
+  !(c?.piece || c?.card || c?.text || c?.label || c?.a11y || c?.count);
 
 function cellFill(
   cell: Cell | null,
@@ -244,6 +259,23 @@ function cellBody(
   const s = Math.min(r.w, r.h);
   const x = r.x + r.w / 2;
   const y = r.y + r.h / 2;
+  if (cell?.card) {
+    const q = inset(r, Math.max(1.5, s * 0.04));
+    const f = cell.card;
+    const tone = cell.alert
+      ? 'bad'
+      : cell.won
+        ? 'hold'
+        : cell.last && f.tone === undefined
+          ? 'accent'
+          : (f.tone ?? cell.tint);
+    const face = tone === undefined ? f : { ...f, tone: tone as Face['tone'] };
+    pen.card(face, q, { on: held || !!f.on, dim: !!cell.faint || !!f.dim, flat: true });
+    if (marked) pen.box(inset(q, 3), undefined, 5, HOLD, 3);
+    if (cell.piece) pen.piece(cell.piece, x + r.w * 0.3, y + r.h * 0.3, s * 0.45);
+    if (cell.count !== undefined && cell.count > 1) badge(pen, cell.count, x, y, s);
+    return;
+  }
   const full = cell?.piece || cell?.text;
   if (marked) {
     if (full) pen.disc(x, y, s * 0.46, undefined, mix(INK, under, 0.55), Math.max(2, s * 0.08));
@@ -278,13 +310,15 @@ function cellBody(
         : cell.piece;
     pen.piece(p, x, y - (held ? s * 0.03 : 0), s * (held ? 1.04 : 1), cell.span ?? 1);
   }
-  if (cell.count !== undefined && cell.count > 1) {
-    const k = Math.max(7, s * 0.2);
-    const bx = x + s * 0.3;
-    const by = y + s * 0.3;
-    pen.disc(bx, by, k, INK, PAPER, 1.2);
-    pen.text(String(cell.count), bx, by, k * 1.25, { fill: PAPER, width: k * 1.7, least: 6 });
-  }
+  if (cell.count !== undefined && cell.count > 1) badge(pen, cell.count, x, y, s);
+}
+
+function badge(pen: Pen, n: number, x: number, y: number, s: number) {
+  const k = Math.max(7, s * 0.2);
+  const bx = x + s * 0.3;
+  const by = y + s * 0.3;
+  pen.disc(bx, by, k, INK, PAPER, 1.2);
+  pen.text(String(n), bx, by, k * 1.25, { fill: PAPER, width: k * 1.7, least: 6 });
 }
 
 // Grid
@@ -348,7 +382,7 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
           const e = p.look === 'framed' ? (p.regions ? 0.5 : 0.75) : 0;
           if (p.regions) pen.box(inset(q, 0), '#b9b9c0');
           pen.box(inset(q, e), fill);
-        } else
+        } else if (!cell?.card)
           pen.box(
             inset(q, s * 0.04),
             fill,
@@ -507,7 +541,8 @@ function track(c: Ctx, p: Of<'track'>, i: number): Laid {
         const held = c.reach.held.has(id);
         const marked = c.reach.next.has(id) && (deep || p.marks) && !held;
         let fill = PAPER;
-        if (!cell?.bare && p.look === 'tiles') {
+        if (cell?.card) cellBody(c, cell, q, fill, marked, held);
+        else if (!cell?.bare && p.look === 'tiles') {
           fill = cellFill(cell, PAPER, accent, held);
           const lit = marked && !cell?.piece;
           pen.box(
@@ -677,7 +712,17 @@ function stat(c: Ctx, s: Stat, r: Rect) {
   let x = r.x + Math.max(0, (r.w - want) / 2);
   const end = r.x + r.w;
   if (s.mark) {
-    pen.mark(s.mark, x + 8, cy, 14, s.tone !== undefined ? toneColor(s.tone, c.accent) : INK);
+    pen.mark(
+      s.mark,
+      x + 8,
+      cy,
+      14,
+      s.tone !== undefined
+        ? toneColor(s.tone, c.accent)
+        : s.mark === 'heart' || s.mark === 'diamond'
+          ? RED
+          : INK,
+    );
     x += 20;
   }
   if (s.label) {
@@ -759,7 +804,7 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
     return {
       grow: 2,
       size: (w) => {
-        const k = cross ? 2.3 : 1;
+        const k = cross ? (p.center ? 2.8 : 2.3) : 1;
         const h = (cw: number) => Math.min(cw, w / (c.seats + 1)) * ratio * k + pad * 2 + below;
         return [h(c.watch ? 24 : 34), h(52), h(big)];
       },
@@ -775,7 +820,8 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
         };
         const of = (s: Seat) => trick.find((t) => t.seat === s)?.card;
         if (cross) {
-          const ch = Math.min(b.h / 2.3, big * ratio);
+          // With a prize in a corner, the side cards leave it room.
+          const ch = Math.min(b.h / (p.center ? 2.8 : 2.3), big * ratio);
           const cw = ch / ratio;
           const cx = b.x + b.w / 2;
           const cy = b.y + b.h / 2;
@@ -793,7 +839,15 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
                   [cx - dx, b.y + ch * 0.75],
                   [cx + dx, b.y + ch * 0.75],
                 ];
-          if (p.center) prize(c, p.center, { x: cx - 30, y: cy - 22, w: 60, h: 44 });
+          if (p.center) {
+            // The middle is taken, so the prize takes a free corner.
+            const top = c.seats === 4;
+            const room =
+              (top ? spots[1][1] - ch / 2 - b.y : b.y + b.h - (spots[1][1] + ch / 2)) - 6;
+            const pw = Math.min(84, cx - cw / 2 - b.x - 6);
+            const ph = Math.min(64, room);
+            prize(c, p.center, { x: b.x, y: top ? b.y : b.y + b.h - ph, w: pw, h: ph });
+          }
           spots.forEach(([x, y], k) => {
             const s = (c.me + k) % c.seats;
             const side = k === 1 ? -1 : 1;
@@ -845,7 +899,7 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
     f: Face | null | undefined,
     q: Rect,
     t: number,
-    o: { dim?: boolean; won?: boolean; seen?: number } = {},
+    o: { dim?: boolean; won?: boolean; seen?: number; top?: number } = {},
   ) => {
     const held = c.reach.held.has(t);
     const can = c.reach.live.has(t);
@@ -858,6 +912,7 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
         on: held || o.won || f.on,
         dim: o.dim || f.dim || (live && c.acting && !can && !held && c.reach.used.has(t)),
         seen: o.seen,
+        top: o.top,
       });
     } else c.pen.slot(q, can && (marked || !c.held.path?.length));
     area(c, t, { ...q, w: Math.min(q.w, o.seen ?? q.w) }, { quiet: !can && !f });
@@ -978,10 +1033,10 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
             const last = m === q.cards!.length - 1;
             if (c.reach.used.has(inner)) {
               const before = c.areas.length;
-              one(f, at, inner, { dim: q.dim });
+              one(f, at, inner, { dim: q.dim, top: last ? undefined : step });
               if (!last && c.areas[before]) c.areas[before].r = { ...at, h: step };
             } else if (last) one(f, at, t, { dim: q.dim, won: q.won });
-            else c.pen.card(f, at, { dim: q.dim || f.dim });
+            else c.pen.card(f, at, { dim: q.dim || f.dim, top: step });
           });
         } else {
           if (q.count && q.count > 1 && q.card)
@@ -1137,7 +1192,9 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
 
 // Choices
 
-function choices(c: Ctx, p: Of<'choices'>, i: number): Laid {
+function choices(c: Ctx, given: Of<'choices'>, i: number): Laid {
+  const p =
+    given.range && !atHand(c.shown, c.held, given.range) ? { ...given, range: undefined } : given;
   const bh = c.watch ? 32 : 42;
   const gap = c.watch ? 5 : 8;
   const tool = toolOf(c.shown, c.held);
@@ -1160,6 +1217,7 @@ function choices(c: Ctx, p: Of<'choices'>, i: number): Laid {
         count / Math.ceil(count / Math.max(1, Math.floor((w + gap) / (c.watch ? 40 : 46)))),
       );
     const extra = p.items.length ? bh + gap : 0;
+    const jump = short || c.watch ? 0 : jumpOf(g);
     const h = (w: number) => (short ? Math.ceil(count / cols(w)) * (bh + gap) - gap : bh) + extra;
     return {
       grow: 0,
@@ -1182,13 +1240,36 @@ function choices(c: Ctx, p: Of<'choices'>, i: number): Laid {
         } else {
           const v = rangeOf(c.shown, c.held, i);
           const base = CONTROL.range + i * 3;
-          const side = bh + 4;
-          const less = { x: r.x, y: r.y, w: side, h: bh };
-          const more = { x: r.x + r.w - side, y: r.y, w: side, h: bh };
-          const mid = { x: r.x + side + gap, y: r.y, w: r.w - 2 * (side + gap), h: bh };
+          const side = jump ? 40 : bh + 4;
+          const sp = jump ? 5 : gap;
+          const edge = (side + sp) * (jump ? 2 : 1);
+          const at = (k: number): Rect => ({
+            x: k < 0 ? r.x + (-k - 1) * (side + sp) : r.x + r.w - k * (side + sp) + sp,
+            y: r.y,
+            w: side,
+            h: bh,
+          });
+          const mid = { x: r.x + edge, y: r.y, w: r.w - 2 * edge, h: bh };
+          if (jump)
+            for (const k of [0, 1]) {
+              const q = at(k ? 1 : -1);
+              const ok = k ? v + g.step <= g.max : v > g.min;
+              button(c, q, '', { off: !ok });
+              c.pen.text(`${k ? '+' : '-'}${jump}`, q.x + q.w / 2, q.y + q.h / 2 - 1, 13, {
+                fill: ok ? INK : FAINT,
+                width: q.w - 6,
+                least: 9,
+              });
+              if (ok)
+                c.areas.push({
+                  r: q,
+                  label: `${jump} ${k ? 'more' : 'less'}`,
+                  cell: CONTROL.jump + i * 2 + k,
+                });
+            }
           for (const [q, k, ok, m, l] of [
-            [less, 0, v > g.min, 'minus', 'Less'],
-            [more, 1, v < g.max, 'plus', 'More'],
+            [at(jump ? -2 : -1), 0, v > g.min, 'minus', 'Less'],
+            [at(jump ? 2 : 1), 1, v < g.max, 'plus', 'More'],
           ] as const) {
             button(c, q, '', { off: !ok });
             c.pen.mark(m, q.x + q.w / 2, q.y + q.h / 2 - 1, 14, ok ? INK : FAINT);
@@ -1240,6 +1321,7 @@ function choices(c: Ctx, p: Of<'choices'>, i: number): Laid {
     narrow: 120,
     size(w) {
       const f = full(w);
+      if (p.id === MENU_ID) return [Math.min(f, rowH + gap + PAGER), f, f];
       const least = Math.min(f, (rowH + gap) * (c.watch ? 1 : 2) + PAGER);
       return [least, f, f];
     },
@@ -1416,13 +1498,18 @@ function keys(c: Ctx, p: Of<'keys'>, i: number): Laid {
           const used = c.reach.held.has(t);
           const can = c.reach.live.has(t);
           const off = key.off || used || (!can && c.acting);
-          const fill = off
-            ? '#f6f6f8'
-            : key.tone !== undefined
-              ? tintColor(key.tone, c.accent)
-              : PAPER;
-          const ink = off ? '#b4b4bb' : inkOn(fill);
-          if (off) pen.box(q, fill, 8, RULE, 1.5);
+          // A key turned off keeps its tone, flat, so results stay readable.
+          const kept = key.off && !used && key.tone !== undefined;
+          const fill = kept
+            ? tintColor(key.tone!, c.accent)
+            : off
+              ? '#f6f6f8'
+              : key.tone !== undefined
+                ? tintColor(key.tone, c.accent)
+                : PAPER;
+          const ink = off && !kept ? '#b4b4bb' : inkOn(fill);
+          if (kept) pen.box(q, fill, 8);
+          else if (off) pen.box(q, fill, 8, RULE, 1.5);
           else pen.raised(q, fill, Math.min(10, kw * 0.25), inline ? 1.5 : 2, 2);
           const sub = key.sub && kh >= 36;
           pen.text(
@@ -1435,7 +1522,7 @@ function keys(c: Ctx, p: Of<'keys'>, i: number): Laid {
           if (sub)
             pen.text(key.sub!.toUpperCase(), x + kw / 2, y + q.h * 0.78, 11, {
               face: 'body',
-              fill: off ? ink : MUTED,
+              fill: (off && !kept) || fill === INK ? ink : MUTED,
             });
           area(c, t, { x: x - gap / 2, y: y - gap / 2, w: kw + gap, h: kh + gap }, { quiet: true });
           x += kw + gap;
@@ -1482,7 +1569,10 @@ function roster(c: Ctx, p: Of<'roster'>, i: number): Laid {
         const x0 = r.x + (r.w - w * p.players.length) / 2;
         p.players.forEach((q, k) => {
           const b = { x: x0 + k * w + 3, y: r.y, w: w - 6, h: r.h };
-          c.pen.box(b, q.on ? HOLD : SOFT, r.h / 2, q.on ? INK : undefined, 1.5);
+          const t = i * SPAN + k;
+          const on = !!q.on || c.reach.held.has(t);
+          const can = c.reach.live.has(t);
+          c.pen.box(b, on ? HOLD : can ? PAPER : SOFT, r.h / 2, on || can ? INK : undefined, 1.5);
           const tw = Math.min(measure(q.tag ?? '', 13), b.w - 40);
           const x = b.x + (b.w - tw - 26) / 2;
           c.who(q.seat, x + 10, b.y + b.h / 2, 24, q.out);
@@ -1527,7 +1617,7 @@ function roster(c: Ctx, p: Of<'roster'>, i: number): Laid {
         };
         const on = !!q.on || c.reach.held.has(t);
         const can = c.reach.live.has(t);
-        const dim = !!q.out || (live && c.acting && !can && !on);
+        const dim = !!q.out || (live && c.acting && !can && !on && !c.reach.used.has(t));
         if (on) c.pen.box(b, HOLD, 12, INK, 2);
         else if (can) c.pen.box(b, PAPER, 12, INK, 2);
         else c.pen.box(b, SOFT, 12);
@@ -1580,10 +1670,47 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
         c.tight(`Scene targets are ${Math.floor((s / need) * leastOf(c))} pt`);
       const b = centered(r, p.width * s, p.height * s);
       const base = { width: p.width, height: p.height, accent: p.accent, shapes: [] } as Scene;
-      for (const sh of p.shapes) {
+      const boxOf = (q: readonly number[]): Rect => ({
+        x: b.x + q[0] * s,
+        y: b.y + q[1] * s,
+        w: q[2] * s,
+        h: q[3] * s,
+      });
+      const stateOf = (j: number) => {
+        const t = i * SPAN + j;
+        const held = c.reach.held.has(t);
+        return { held, marked: !held && !!c.held.path?.length && c.reach.next.has(t) };
+      };
+      const over = new Map<number, number>();
+      p.spots.forEach((sp, j) => {
+        if (sp.card !== undefined) over.set(sp.card, j);
+      });
+      p.shapes.forEach((sh, n) => {
+        if ('card' in sh) {
+          const q = boxOf(sh.r);
+          // How much of the card later cards leave showing.
+          let top = q.h;
+          let seen = q.w;
+          for (let m = n + 1; m < p.shapes.length; m++) {
+            const o = p.shapes[m];
+            if (!('card' in o)) continue;
+            const d = boxOf(o.r);
+            const across = Math.min(q.x + q.w, d.x + d.w) - Math.max(q.x, d.x);
+            const down = Math.min(q.y + q.h, d.y + d.h) - Math.max(q.y, d.y);
+            if (across <= 0 || down <= 0) continue;
+            if (d.y > q.y + 1 && across > q.w * 0.4) top = Math.min(top, d.y - q.y);
+            else if (d.x > q.x + 1 && down > q.h * 0.5) seen = Math.min(seen, d.x - q.x);
+          }
+          const j = over.get(n);
+          const { held, marked } = j === undefined ? { held: false, marked: false } : stateOf(j);
+          if (marked) c.pen.box(inset(q, -3), HOLD, 8, INK, 1.5);
+          c.pen.card(sh.card, q, { on: held || !!sh.card.on, top, seen, flat: top < q.h });
+          if (held) c.pen.box(q, undefined, Math.min(10, q.w * 0.16), INK, 3);
+          return;
+        }
         if ('piece' in sh) {
           c.pen.piece(sh.piece, b.x + sh.at[0] * s, b.y + sh.at[1] * s, sh.size * s);
-          continue;
+          return;
         }
         const look = lookOf(base, sh.shape);
         const real = (v: MiniPaint | undefined) =>
@@ -1612,16 +1739,151 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
                 }
               : {}),
           });
-      }
+      });
       if (p.label || p.a11y) c.areas.push({ r: b, label: spoken(c.tell.group(p)) });
       p.spots.forEach((sp, j) => {
         const t = i * SPAN + j;
-        const q = { x: b.x + sp.r[0] * s, y: b.y + sp.r[1] * s, w: sp.r[2] * s, h: sp.r[3] * s };
-        const held = c.reach.held.has(t);
-        const marked = !!c.held.path?.length && c.reach.next.has(t);
-        if (held || marked) c.pen.box(q, undefined, sp.round ? q.w : 8, held ? INK : '#3059d4', 3);
+        const q = boxOf(sp.r);
+        const { held, marked } = stateOf(j);
+        const side = Math.min(q.w, q.h);
+        const round = sp.round ? q.w : Math.min(8, side / 4);
+        if (held && sp.card === undefined) {
+          // A yellow band edged in ink shows on any ground.
+          const w = clamp(side * 0.14, 3.5, 6);
+          c.pen.box(inset(q, w / 2 - 1), undefined, round, INK, w + 3);
+          c.pen.box(inset(q, w / 2 - 1), undefined, round, HOLD, w);
+        } else if (marked && sp.card === undefined) {
+          c.pen.box(inset(q, 1), undefined, round, INK, 4.5);
+          c.pen.box(inset(q, 1), undefined, round, HOLD, 2);
+          const k = clamp(side * 0.14, 3.5, 6);
+          c.pen.disc(q.x + q.w / 2, q.y + q.h / 2, k, HOLD, INK, 1.5);
+        }
         area(c, t, q, { quiet: !sp.a11y, ...(sp.round ? { round: true as const } : {}) });
       });
+    },
+  };
+}
+
+// Groups
+
+function groups(c: Ctx, p: Of<'groups'>, i: number): Laid {
+  const gap = c.watch ? 4 : 5;
+  const bh = c.watch ? 30 : 36;
+  const live = !!p.move && c.acting;
+  const foot = live ? bh + gap * 1.5 : 0;
+  const most = Math.max(...p.groups.map((g) => g.size));
+  const named = p.groups.some((g) => g.label);
+  const labelW = named ? Math.max(...p.groups.map((g) => measure(g.label ?? '', 12, 'body'))) : 0;
+  // Long names go above their groups.
+  const head = labelW > 54 ? 18 : 0;
+  const sideW = named && !head ? clamp(labelW + 10, 24, 64) : 0;
+  const longest = Math.max(...p.items.map((x) => measure(x.label, 13)));
+  const per = (w: number) => {
+    const fitN = Math.max(1, Math.floor((w - sideW + gap) / (clamp(longest + 14, 40, 90) + gap)));
+    const rows = Math.ceil(most / fitN);
+    // Smaller type keeps a crowded arrangement on fewer rows.
+    const snug = Math.floor((w - sideW + gap) / (clamp(longest * 0.8 + 10, 40, 72) + gap));
+    const fewer = p.groups.length * rows > 4 ? Math.ceil(most / Math.max(1, snug)) : rows;
+    return Math.ceil(most / fewer);
+  };
+  const lines = (w: number) => p.groups.reduce((a, g) => a + Math.ceil(g.size / per(w)), 0);
+  const between = gap * 1.6;
+  const fixed = (w: number) =>
+    foot +
+    head * p.groups.length +
+    (lines(w) - p.groups.length) * gap +
+    (p.groups.length - 1) * between +
+    4;
+  const h = (w: number, rh: number) => lines(w) * rh + fixed(w);
+  return {
+    grow: 1.5,
+    size: (w) => [h(w, live ? leastOf(c) : 22), h(w, c.watch ? 30 : 42), h(w, 56)],
+    draw(r) {
+      const { pen } = c;
+      const n = per(r.w);
+      const rh = Math.min(56, (r.h - fixed(r.w)) / lines(r.w));
+      if (live && rh < leastOf(c) - 0.5) c.tight(`Grouped items are ${Math.floor(rh)} pt`);
+      const w = Math.min(140, (r.w - sideW - gap * (n - 1) - 4) / n);
+      const total = sideW + n * (w + gap) - gap;
+      const x0 = r.x + (r.w - total) / 2;
+      let y = r.y + Math.max(0, (r.h - h(r.w, rh)) / 2) + 2;
+      const order = orderOf(p, c.held);
+      const of = groupsOf(p);
+      let at = 0;
+      p.groups.forEach((g, k) => {
+        const rows = Math.ceil(g.size / n);
+        const gh = rows * (rh + gap) - gap;
+        if (p.groups.length > 1)
+          pen.box({ x: x0 - 2, y: y - 3, w: total + 4, h: gh + head + 6 }, SOFT, 10);
+        if (g.label && head)
+          pen.text(g.label, x0 + total / 2, y + head / 2 - 2, 13, { width: total - 8, least: 9 });
+        else if (g.label)
+          pen.text(g.label, x0 + sideW / 2, y + gh / 2, 12, {
+            face: 'body',
+            fill: MUTED,
+            width: sideW - 4,
+            least: 9,
+          });
+        y += head;
+        for (let m = 0; m < g.size; m++, at++) {
+          const j = order[at];
+          const item = p.items[j];
+          const t = i * SPAN + j;
+          const q = {
+            x: x0 + sideW + (m % n) * (w + gap),
+            y: y + Math.floor(m / n) * (rh + gap),
+            w,
+            h: rh,
+          };
+          const b = inset(q, 1);
+          const held = c.reach.held.has(t);
+          const next = c.reach.next.has(t);
+          const moved = p.ordered ? j !== at : of[j] !== k;
+          if (item.fixed || !live) pen.box(b, live ? RULE : PAPER, 9, live ? undefined : RULE, 1.5);
+          else
+            pen.raised(
+              { ...b, h: b.h - 2 },
+              held
+                ? HOLD
+                : next
+                  ? mix(HOLD, PAPER, 0.35)
+                  : moved
+                    ? tintColor('accent', c.accent)
+                    : PAPER,
+              9,
+              held || next ? 2.5 : 1.5,
+              2,
+            );
+          const room = b.w - 8;
+          const two = b.h >= 34 && measure(item.label, 12) > room && item.label.includes(' ');
+          const ls = two ? wrap(item.label, room, 12, 2) : [item.label];
+          const fs = two ? 12 : Math.min(c.watch ? 13 : 15, b.h * 0.5);
+          ls.forEach((l, z) => {
+            pen.text(l, b.x + b.w / 2, b.y + b.h / 2 - 1 + (z - (ls.length - 1) / 2) * 14, fs, {
+              width: room,
+              least: 9,
+              fill: item.fixed && live ? MUTED : INK,
+            });
+          });
+          area(c, t, q);
+        }
+        y += gh + between;
+      });
+      if (live) {
+        const cell = CONTROL.range + i * 3 + 2;
+        const ok = c.reach.live.has(cell);
+        const q = {
+          x: r.x + Math.max(0, (r.w - 200) / 2),
+          y: y - between + gap * 1.5,
+          w: Math.min(r.w, 200),
+          h: bh,
+        };
+        button(c, q, p.label, { main: true, off: !ok });
+        if (ok) {
+          const said = p.does ? spoken(c.tell.words(p.does, p.label)) : p.label;
+          c.areas.push({ r: q, label: said, cell, main: true });
+        }
+      }
     },
   };
 }
@@ -1658,6 +1920,9 @@ export function layPart(c: Ctx, p: Part, i: number): Laid {
       break;
     case 'scene':
       l = scene(c, p, i);
+      break;
+    case 'groups':
+      l = groups(c, p, i);
       break;
   }
   if (!p.panel) return l;

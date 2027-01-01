@@ -150,6 +150,7 @@ export default defineMini<r.View>({
       const b = bower(card, trump);
       return {
         card,
+        sub: b && 'Bower',
         a11y: {
           value: rules.power(card),
           thing: b,

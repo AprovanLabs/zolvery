@@ -219,6 +219,20 @@ export default defineMini<State>({
           },
         });
       }
+      if (!s.offer)
+        moves.push({
+          to: 'menu',
+          label: 'Offer a draw',
+          move: ['offer'],
+          a11y: { label: 'Offer a draw', icon: 'choose', about: ['your opponent may decline'] },
+        });
+      moves.push({
+        to: 'menu',
+        label: 'Resign',
+        mark: 'flag',
+        move: ['resign'],
+        a11y: { label: 'Resign', icon: 'pass', about: ['ends the game and you lose'] },
+      });
     }
 
     let ahead = 0;

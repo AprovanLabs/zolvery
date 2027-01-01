@@ -113,6 +113,7 @@ export default defineMini<{ category: string; shown: string; tried: string }>({
                 ? {
                     key: up(c),
                     off: true,
+                    tone: shown.includes(c) ? 'good' : undefined,
                     a11y: { about: [shown.includes(c) ? 'in the phrase' : 'not in the phrase'] },
                   }
                 : { key: up(c) },

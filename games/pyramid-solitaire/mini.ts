@@ -1,14 +1,11 @@
 import {
   cardName,
   defineMini,
-  isRed,
   type MiniA11y,
   type MiniMove,
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
-  type Suit,
-  suitOf,
 } from 'zolvery';
 import {
   COVERS,
@@ -33,25 +30,6 @@ import {
   value,
   WASTE,
 } from './rules';
-
-// Outlines of the suits in a box from -10 to 10.
-const SUIT_PATHS: Record<Suit, number[]> = {
-  H: [0, 9, -9, 0, -10, -4, -8, -8, -4, -9, 0, -5, 4, -9, 8, -8, 10, -4, 9, 0],
-  D: [0, -10, 7.5, 0, 0, 10, -7.5, 0],
-  S: [
-    0, -10, 9, 0, 9.5, 3, 7, 6, 3.5, 6, 1.5, 4.5, 3.5, 10, -3.5, 10, -1.5, 4.5, -3.5, 6, -7, 6,
-    -9.5, 3, -9, 0,
-  ],
-  C: [
-    0, -10, 3.5, -8.5, 4.5, -5, 3, -2, 6.5, -3, 9.5, -1, 10, 2.5, 8, 5.5, 4.5, 6, 1.5, 4, 3.5, 10,
-    -3.5, 10, -1.5, 4, -4.5, 6, -8, 5.5, -10, 2.5, -9.5, -1, -6.5, -3, -3, -2, -4.5, -5, -3.5, -8.5,
-  ],
-};
-const suit = (s: Suit, x: number, y: number, size: number, fill: MiniPaint): MiniShape => ({
-  path: SUIT_PATHS[s].map((n, i) => Math.round(((i % 2 ? y : x) + (n * size) / 20) * 10) / 10),
-  closed: true,
-  fill,
-});
 
 const W = 300;
 const H = 258;
@@ -91,12 +69,6 @@ export default defineMini<View>({
     const spots: MiniSpot[] = [];
     const text = (t: string, x: number, y: number, size: number, fill: MiniPaint = 'ink') =>
       shapes.push({ text: t, at: [x, y], size, fill });
-    const inkOf = (c: number): MiniPaint => (isRed(face(c)) ? 'deep' : 'ink');
-    const card = (c: number, x: number, y: number, w: number, h: number, lit: boolean) => {
-      shapes.push({ rect: [x, y, w, h, 6], fill: lit ? 'hold' : 'paper', line: 'ink', width: 2 });
-      text(rank(c), x + w / 2, y + h * 0.36, 20, inkOf(c));
-      shapes.push(suit(suitOf(face(c)), x + w / 2, y + h * 0.75, 12, inkOf(c)));
-    };
     const words = (c: number, p: number, at: string): MiniA11y => ({
       label: `${cardName(face(c))}${at}`,
       value: value(c),
@@ -110,21 +82,17 @@ export default defineMini<View>({
       const x = Math.round((W / 2 - CW / 2 + (hx - 6) * HALF) * 10) / 10;
       const y = 2 + row * ROW;
       if (open(v.cards, i)) {
-        card(c, x, y, CW, CH, hinted(i));
+        shapes.push({ card: { card: face(c), on: hinted(i) }, r: [x, y, CW, CH] });
         spots.push({
           id: `c${i}`,
           r: [x, y, CW, CH],
-          label: cardName(face(c)),
           a11y: words(c, i, `, row ${row + 1}`),
         });
       } else {
-        shapes.push({ rect: [x, y, CW, CH, 6], fill: 'soft', line: 'faint', width: 1.2 });
-        text(rank(c), x + 14, y + 12, 16, 'muted');
-        shapes.push(suit(suitOf(face(c)), x + 29, y + 12, 10, 'muted'));
+        shapes.push({ card: { card: face(c), tone: 'quiet' }, r: [x, y, CW, CH] });
         spots.push({
           id: `c${i}`,
           r: [x, y, CW, ROW],
-          label: cardName(face(c)),
           a11y: {
             label: `${cardName(face(c))}, row ${row + 1}`,
             value: value(c),
@@ -203,18 +171,13 @@ export default defineMini<View>({
         continue;
       }
       shapes.push({
-        rect: [x, FOOT, FW, FH, 6],
-        fill: hinted(p) ? 'hold' : 'paper',
-        line: 'ink',
-        width: 2,
+        card: { card: face(c), on: hinted(p), sub: p === STOCK ? 'Stock' : 'Waste' },
+        r: [x, FOOT, FW, FH],
       });
-      text(rank(c), x + FW / 2, FOOT + 17, 21, inkOf(c));
-      shapes.push(suit(suitOf(face(c)), x + FW / 2, FOOT + 35, 11, inkOf(c)));
-      text(p === STOCK ? 'Stock' : 'Waste', x + FW / 2, FOOT + 52, 12, 'muted');
       const w = words(c, p, ` on the ${name}`);
       if (p === WASTE && v.waste.length > 1)
         w.about!.push(`covers the ${said(v.waste[v.waste.length - 2])}`);
-      spots.push({ id: `c${p}`, r: [x, FOOT, FW, FH], label: cardName(face(c)), a11y: w });
+      spots.push({ id: `c${p}`, r: [x, FOOT, FW, FH], a11y: w });
     }
 
     // Passes left, in the empty corner.
@@ -318,17 +281,10 @@ export default defineMini<View>({
       } else {
         button('hint', 'Hint', 236, FOOT, 62, canHint);
         if (canHint) {
-          const costly = v.level === null && !v.hints;
           moves.push({
-            ...(costly
-              ? { path: ['scene:hint', 'scene:hint'], ask: 'Tap again to leave the leaderboard' }
-              : { to: 'scene:hint' }),
+            to: 'scene:hint',
             move: ['hint'],
-            a11y: {
-              label: 'Ask for a hint',
-              icon: 'choose',
-              about: ['marks a move to try', costly && "takes this solve off today's leaderboard"],
-            },
+            a11y: { label: 'Ask for a hint', icon: 'choose', about: ['marks a move to try'] },
           });
         }
       }
@@ -341,8 +297,10 @@ export default defineMini<View>({
       if (v.back)
         moves.push({
           // Asks first, as the full game does.
-          path: ['scene:more', 'scene:more'],
-          ask: 'Tap again to start the deal over',
+          to: 'scene:more',
+          confirm: true,
+          label: 'Start over',
+          ask: 'Start the deal over?',
           move: ['restart'],
           a11y: restart,
         });
