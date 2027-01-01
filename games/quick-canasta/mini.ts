@@ -521,7 +521,8 @@ export default defineMini<View>({
         }
         for (const t of taps) moves.push({ ...t, ask });
         moves.push(discard(c, 'scene:pile', ask));
-        if (!taps.length && !isWild(c)) moves.push(discard(c, from, 'Tap again to discard'));
+        // Without "or", voice would take this for a confirmation and hold every such discard.
+        if (!taps.length && !isWild(c)) moves.push(discard(c, from, 'Tap again or Discard'));
       }
     }
 
