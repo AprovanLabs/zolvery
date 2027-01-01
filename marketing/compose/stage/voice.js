@@ -1,5 +1,5 @@
 // Hands-free feedback: the pill that shows what was heard and what will happen, and the
-// outlines it puts on the board. Events come from compose/voice.mjs, in seconds.
+// highlights it puts on the board. Events come from compose/voice.mjs, in seconds.
 
 const vIcon = (n) => `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${S.icons[n] ?? S.icons.choose}</svg>`;
 /** A transcript as the pill shows it: no closing period. */
@@ -152,38 +152,71 @@ function voicePill(parent, events, { x = 0, y = 0, w, h, size = 40, idle = true,
   }
 }
 
+/** Brightness (0-1) of the band just outside a 0-1 box of an image, where a highlight's shadow falls. */
+function voiceTone(img, [bx, by, bw, bh]) {
+  const N = 24, g = (voiceTone.g ??= Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true }));
+  const W = img.naturalWidth, H = img.naturalHeight, m = Math.min(bw * W, bh * H) * 0.3;
+  const x0 = Math.max(0, bx * W - m), y0 = Math.max(0, by * H - m), x1 = Math.min(W, (bx + bw) * W + m), y1 = Math.min(H, (by + bh) * H + m);
+  if (x1 - x0 < 1 || y1 - y0 < 1) return 1;
+  g.clearRect(0, 0, N, N); g.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, N, N);
+  const d = g.getImageData(0, 0, N, N).data, ys = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + ((i + 0.5) / N) * (x1 - x0), y = y0 + ((j + 0.5) / N) * (y1 - y0), o = (j * N + i) * 4;
+    if (x > bx * W && x < (bx + bw) * W && y > by * H && y < (by + bh) * H) continue;
+    ys.push((0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]) / 255);
+  }
+  ys.sort((a, b) => a - b);
+  return ys.length ? ys[ys.length >> 1] : 1; // the median ignores outlines and grid lines
+}
+
 /**
- * Outlines for the same events over footage. `map(box)` turns a 0-1 box of the take into
- * { x, y, w, h } pixels inside `parent`. `k` scales line widths. Returns draw(t).
+ * Highlights for the same events over footage: the pill's ink, with a soft shadow on every side.
+ * `map(box)` turns a 0-1 box of the take into { x, y, w, h } pixels inside `parent`. `k` scales line widths.
+ * `dark` (true or false) fixes the tone; otherwise draw.tone(at) reads it from the footage.
+ * `calm` drops the pulse and scaling, as reduced motion would. Returns draw(t).
  */
-function voiceMarks(parent, events, map, k = 1) {
+function voiceMarks(parent, events, map, k = 1, { dark, calm = false } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const layer = parent.appendChild(el('div', 'v-marks'));
-  layer.style.setProperty('--k', k);
-  const items = [];
+  const u = 1.6 * k; // one CSS pixel of a phone, in pixels here
+  layer.style.setProperty('--u', u + 'px');
+  const items = [], tones = [];
   const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
-  const radius = (b, round) => (round ? Math.min(b.w, b.h) / 2 : Math.min(b.w, b.h) * 0.2);
+  const radius = (b, round) => (round ? Math.min(b.w, b.h) / 2 : Math.min(Math.min(b.w, b.h) * 0.2, 14 * u));
+  const tone = (e, boxes, t) => {
+    const set = (on) => e.classList.toggle('v-dark', !!on);
+    if (dark !== undefined) set(dark);
+    else tones.push(async (at) => { const img = await at(Math.max(0, t)); set(boxes.reduce((s, b) => s + voiceTone(img, b), 0) / boxes.length < 0.45); });
+  };
 
   function mark(box, cls, t0, t1, { round, n, burst, lag = 0 } = {}) {
-    const b = map(box), e = 3 * k;
-    const d = layer.appendChild(el('div', 'v-mark ' + cls, '', { left: b.x - e, top: b.y - e, width: b.w + 2 * e, height: b.h + 2 * e, borderRadius: radius(b, round) + e }));
-    const num = n ? layer.appendChild(txt('div', 'v-num', n, { left: b.x + b.w * 0.1, top: b.y + b.h * 0.1 })) : null;
-    const wave = burst ? layer.appendChild(el('div', 'v-burst', '', { left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: radius(b, round) })) : null;
+    const b = map(box), e = 1.5 * u;
+    // Small targets get a tighter shadow and large ones a wider one.
+    const s = Math.max(0.7, Math.min(1.4, Math.min(b.w, b.h) / (44 * u)));
+    const at = { left: b.x - e, top: b.y - e, width: b.w + 2 * e, height: b.h + 2 * e, borderRadius: radius(b, round) + e };
+    const d = layer.appendChild(el('div', 'v-mark ' + cls, '<i class="v-glow"></i><i class="v-edge"></i>', at));
+    d.style.setProperty('--s', s * u + 'px');
+    const glow = d.firstChild;
+    const inset = round ? 0.12 : 0.04, num = n ? layer.appendChild(txt('div', 'v-num', n, { left: Math.max(15 * u, b.x + b.w * inset), top: Math.max(15 * u, b.y + b.h * inset) })) : null;
+    const wave = burst && !calm ? layer.appendChild(el('div', 'v-burst', '', at)) : null;
+    if (wave) wave.style.setProperty('--s', s * u + 'px');
+    tone(d, [box], t0); if (wave) tone(wave, [box], t0);
     items.push((t) => {
       if (wave) {
-        const w = (t - t1) / 0.6;
+        const w = (t - t1) / 0.5;
         wave.style.display = w >= 0 && w < 1 ? 'block' : 'none';
-        if (w >= 0 && w < 1) { wave.style.opacity = 0.9 * (1 - w); wave.style.transform = `scale(${1 + 0.9 * out(w)})`; }
+        if (w >= 0 && w < 1) { const g = 14 * s * u * out(w); wave.style.opacity = 1 - w; Object.assign(wave.style, { left: at.left - g + 'px', top: at.top - g + 'px', width: at.width + 2 * g + 'px', height: at.height + 2 * g + 'px', borderRadius: at.borderRadius + g + 'px' }); }
       }
-      const lt = t - t0 - lag, vis = lt >= 0 && t < t1 + 0.35;
+      const lt = t - t0 - lag, vis = lt >= 0 && t < t1 + 0.2;
       d.style.display = vis ? 'block' : 'none';
       if (num) num.style.display = vis ? 'grid' : 'none';
       if (!vis) return;
-      const a = out5(lt / 0.4), q = clamp((t - t1) / (burst ? 0.35 : 0.2));
-      const breathe = cls === 'to' ? 0.025 * Math.sin(lt * 7) : 0;
-      d.style.opacity = clamp(lt / 0.12) * (1 - q);
-      d.style.transform = `scale(${1.35 - 0.35 * a + breathe + (burst ? 0.3 * out(q) : -0.08 * q)})`;
-      if (num) { num.style.opacity = clamp(lt / 0.1) * (1 - q); num.style.transform = `translate(-50%,-50%) scale(${back((lt - 0.05) / 0.35, 2.2)})`; }
+      const a = calm ? 1 : out5(lt / 0.4), q = clamp((t - t1) / 0.2);
+      // A gentle pulse every 1.2 seconds, starting at full strength.
+      glow.style.opacity = calm ? 1 : 0.8 + 0.2 * Math.cos((lt / 1.2) * 2 * Math.PI);
+      d.style.opacity = clamp(lt / 0.2) * (1 - q);
+      d.style.transform = `scale(${1.12 - 0.12 * a})`;
+      if (num) { num.style.opacity = clamp(lt / 0.12) * (1 - q); num.style.transform = `translate(-50%,-50%) scale(${calm ? 1 : back((lt - 0.05) / 0.35, 1.6)})`; }
     });
   }
   /** An arrow from the piece to where it lands. */
@@ -211,19 +244,20 @@ function voiceMarks(parent, events, map, k = 1) {
       }
       d += ' L' + end;
     }
-    const ang = Math.atan2(end[1] - before[1], end[0] - before[0]), hl = 20 * k;
-    const head = `M${end[0] - hl * Math.cos(ang - 0.6)},${end[1] - hl * Math.sin(ang - 0.6)} L${end} L${end[0] - hl * Math.cos(ang + 0.6)},${end[1] - hl * Math.sin(ang + 0.6)}`;
+    const ang = Math.atan2(end[1] - before[1], end[0] - before[0]), hl = 11 * u;
+    const head = `M${end[0] - hl * Math.cos(ang - 0.65)},${end[1] - hl * Math.sin(ang - 0.65)} L${end} L${end[0] - hl * Math.cos(ang + 0.65)},${end[1] - hl * Math.sin(ang + 0.65)}`;
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'v-path');
     svg.innerHTML = ['halo', 'ink'].map((c) => `<g class="${c}"><path class="ln" d="${d}" pathLength="1" stroke-dasharray="1 1"/><path class="hd" d="${head}"/></g>`).join('');
     layer.prepend(svg);
+    tone(svg, [s.from, ...(s.via ?? []), s.to], t0);
     const lns = svg.querySelectorAll('.ln'), hds = svg.querySelectorAll('.hd');
     items.push((t) => {
       const lt = t - t0 - 0.1, vis = lt >= 0 && t < t1 + 0.2;
       svg.style.display = vis ? 'block' : 'none';
       if (!vis) return;
-      const a = io(lt / 0.4);
-      svg.style.opacity = 1 - clamp((t - t1) / 0.2);
+      const a = calm ? 1 : io(lt / 0.4);
+      svg.style.opacity = (calm ? clamp(lt / 0.2) : 1) * (1 - clamp((t - t1) / 0.2));
       lns.forEach((l) => (l.style.strokeDashoffset = 1 - a));
       hds.forEach((h) => (h.style.opacity = clamp((a - 0.85) / 0.15)));
     });
@@ -251,7 +285,10 @@ function voiceMarks(parent, events, map, k = 1) {
       });
     }
   });
-  return (t) => { for (const f of items) f(t); };
+  const draw = (t) => { for (const f of items) f(t); };
+  /** Reads whether each highlight sits on something dark. `at(t)` resolves to the whole frame shown at t. */
+  draw.tone = (at) => Promise.all(tones.map((f) => f(at)));
+  return draw;
 }
 
 /** One pill for every scene or layer that has commands. `S.look.pill` moves or restyles it. */

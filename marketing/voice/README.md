@@ -110,11 +110,11 @@ export const stills = { 'demo-still': () => voiceStill(demo(), [0, 'd1+25']) };
 
 - Marks per line: `s<k>` speech starts, `d<k>` answer shows, `m<k>` move plays, `x<k>` cancelled. Offsets are frames at 30 fps. Scenes last as long as their footage, rounded to a beat, unless given `dur` or `beats`.
 - `quick` speeds up only what follows each move. Leave speech at 1x.
-- Scene options: `enter` ('up', 'left', 'zoom'; default pushes from the right), `cut: false`, `kicker`, `name`, `crop`, `zoom`, `marks` (outline scale), `stay`, `quiet`, `voiceGain`, `sfx`, `cues`, and `layers` built with `place()` and `box()`.
+- Scene options: `enter` ('up', 'left', 'zoom'; default pushes from the right), `cut: false`, `kicker`, `name`, `crop`, `zoom`, `marks` (highlight scale), `dark` (true or false; detected by default), `calm` (reduced motion), `stay`, `quiet`, `voiceGain`, `sfx`, `cues`, and `layers` built with `place()` and `box()`.
 - `look`: `bare` (no gray panel), `slot`, `panelH`, `pad`, `size`, `below`, `css`, and `pill` (`{ x, y, w, h, size, idle, compact, align }` or `false`).
 - Narration is mixed in automatically and the music dips under it. Tune with `mix: { voice: 0.16, duck: 0.4, music: 0.5, fx: 0.9 }`. `narrate: [[seconds, file]]` adds speech outside a take.
 - The end card shows both store badges and a small "Prototype of hands-free play" line. Change them with `stores` and `end: { note, head, sub }`.
-- A plain trailer spec also draws outlines and mixes speech, with a pill at a default spot that `look.pill` moves. For a custom stage layout, call `voicePill(parent, events, opts)` and `voiceMarks(parent, events, map, scale)` from `compose/stage/voice.js`.
+- A plain trailer spec also draws highlights and mixes speech, with a pill at a default spot that `look.pill` moves. For a custom stage layout, call `voicePill(parent, events, opts)` and `voiceMarks(parent, events, map, scale, { dark, calm })` from `compose/stage/voice.js`.
 
 ### Save the log
 
