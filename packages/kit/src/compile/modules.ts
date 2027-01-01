@@ -1,0 +1,179 @@
+// Keeps the kit as separate modules, so a compile parses only the ones a game imports.
+import { readFile } from 'node:fs/promises';
+import { relative, resolve, sep } from 'node:path';
+import type { BuildOptions } from 'esbuild';
+
+/** Prebuilt kit code, one ES module per source file. */
+export interface KitModules {
+  /** Modules by name. Each imports others as `./name`. */
+  files: Record<string, string>;
+  /** For each module games may import, the file behind each exported name. */
+  exports: Record<string, Record<string, string>>;
+}
+
+const REEXPORT = /^export\s*(\*|\{([^}]*)\})\s*from\s*['"]([^'"]+)['"]/gm;
+const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const WORD = /[A-Za-z_$][\w$]*/g;
+
+/**
+ * Builds every file under `entries` on its own. `entries` maps the names games
+ * import to files in `dir`. `swap` may replace a file an import names.
+ */
+export async function splitKit(
+  build: typeof import('esbuild').build,
+  dir: string,
+  entries: Record<string, string>,
+  options: BuildOptions,
+  swap: (path: string, spec: string) => string = (p) => p,
+): Promise<KitModules> {
+  const root = resolve(dir);
+  const common = {
+    ...options,
+    bundle: true,
+    write: false,
+    format: 'esm',
+    metafile: true,
+    absWorkingDir: root,
+    logLevel: 'silent',
+  } as const;
+  const nameOf = (path: string) =>
+    `${relative(root, path)
+      .split(sep)
+      .join('/')
+      .replace(/\.\w+$/, '')}.js`;
+  const whole = await build({
+    ...common,
+    entryPoints: Object.fromEntries(
+      Object.entries(entries).map(([, file], i) => [`e${i}`, resolve(root, file)]),
+    ),
+    outdir: 'out',
+    plugins: [
+      {
+        name: 'swap',
+        setup(b) {
+          b.onResolve({ filter: /^\./ }, (a) => {
+            const path = resolve(a.resolveDir, a.path);
+            const to = swap(path, a.path);
+            return to === path ? null : { path: to };
+          });
+        },
+      },
+    ],
+  });
+
+  interface Part {
+    text: string;
+    exports: string[];
+    /** Re-exports that keep a name. `names` is null for `export *`. */
+    passes: { from: string; names: string[] | null }[];
+  }
+  const parts = new Map<string, Part>();
+  await Promise.all(
+    Object.entries(whole.metafile.inputs).map(async ([input, { imports }]) => {
+      const path = resolve(root, input);
+      const deps = new Map(imports.map((i) => [i.original, resolve(root, i.path)]));
+      const one = await build({
+        ...common,
+        entryPoints: [path],
+        plugins: [
+          {
+            name: 'alone',
+            setup(b) {
+              b.onResolve({ filter: /.*/ }, (a) => {
+                if (a.kind === 'entry-point') return null;
+                const dep = deps.get(a.path);
+                if (!dep) return { errors: [{ text: `Can't split "${a.path}" in ${input}` }] };
+                return { path: `./${nameOf(dep)}`, external: true };
+              });
+            },
+          },
+        ],
+      });
+      const source = (await readFile(path, 'utf8')).replace(COMMENT, '');
+      // A file with code of its own may shadow what `export *` brings.
+      const barrel = !source.replace(REEXPORT, '').replace(/export\s+type[^;]*;|[;\s]/g, '');
+      const passes: Part['passes'] = [];
+      for (const [, , list, spec] of source.matchAll(REEXPORT)) {
+        const from = deps.get(spec);
+        if (!from) continue;
+        if (list !== undefined) passes.push({ from, names: list.split(',').map((n) => n.trim()) });
+        else if (barrel) passes.push({ from, names: null });
+      }
+      parts.set(path, {
+        text: one.outputFiles[0].text,
+        exports: Object.values(one.metafile.outputs)[0].exports,
+        passes,
+      });
+    }),
+  );
+
+  /** For each name a file exports, the file that defines it. */
+  const tables = new Map<string, Map<string, string>>();
+  const tableOf = (path: string) => {
+    const known = tables.get(path);
+    if (known) return known;
+    const part = parts.get(path)!;
+    const table = new Map(part.exports.map((n) => [n, path]));
+    tables.set(path, table);
+    for (const { from, names } of part.passes)
+      for (const [n, at] of tableOf(from)) {
+        if (names ? names.includes(n) && table.has(n) : !table.has(n)) table.set(n, at);
+      }
+    return table;
+  };
+
+  const exports: KitModules['exports'] = {};
+  Object.entries(entries).forEach(([spec, file], i) => {
+    const out = whole.metafile.outputs[`out/e${i}.js`];
+    const table = tableOf(resolve(root, file));
+    exports[spec] = Object.fromEntries(
+      out.exports.map((n) => [n, nameOf(table.get(n) ?? resolve(root, file))]),
+    );
+  });
+
+  const files = Object.fromEntries(
+    [...parts]
+      .map(([path, part]) => [nameOf(path), part.text])
+      .sort(([x], [y]) => (x < y ? -1 : 1)),
+  );
+  return { files, exports };
+}
+
+/**
+ * The names `code` imports from `specs`, or null when some use can't be read
+ * this way, such as `import * as kit` or `require()`.
+ */
+export function importedNames(code: string[], specs: string[]): Set<string> | null {
+  const names = new Set<string>();
+  const quoted = new RegExp(`(['"\`])(${specs.join('|')})\\1`, 'g');
+  for (const text of code) {
+    // An escaped specifier would hide from the search below.
+    if (/(?:from|import|require)\s*\(?\s*['"`][^'"`\n]*\\/.test(text)) return null;
+    for (const m of text.matchAll(quoted)) {
+      const near = text.slice(Math.max(0, m.index - 40), m.index);
+      if (/\bimport\s*$/.test(near)) continue;
+      const close = /\}\s*from\s*$/.exec(near);
+      if (!close || m[1] === '`') return null;
+      const end = m.index - near.length + close.index;
+      const open = text.lastIndexOf('{', end);
+      const clause = text.slice(open + 1, end);
+      if (open < 0 || /[}\\]/.test(clause)) return null;
+      for (const w of clause.match(WORD) ?? []) names.add(w);
+    }
+  }
+  return names;
+}
+
+/** An ES module that re-exports `names` of `spec`, or all of them. */
+export function facade(kit: KitModules, spec: string, names: Set<string> | null): string {
+  const byFile = new Map<string, string[]>();
+  for (const [name, file] of Object.entries(kit.exports[spec] ?? {})) {
+    if (names && !names.has(name)) continue;
+    const list = byFile.get(file);
+    if (list) list.push(name);
+    else byFile.set(file, [name]);
+  }
+  return [...byFile]
+    .map(([file, list]) => `export { ${list.join(', ')} } from "./${file}";`)
+    .join('\n');
+}
