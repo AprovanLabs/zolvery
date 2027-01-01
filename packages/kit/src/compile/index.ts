@@ -14,7 +14,7 @@ import {
   splitSummary,
   withSummary,
 } from '../runtime/summary';
-import { artAddresses, artFiles } from './art';
+import { artAddresses, artFiles, artNames } from './art';
 import {
   buildFrameKit,
   type FrameKit,
@@ -162,7 +162,7 @@ function artFor(files: GameSource, target: Target, mini?: string) {
   } catch (e) {
     return problem((e as Error).message);
   }
-  const names = Object.keys(art);
+  const names = artNames(art);
   if (!names.length) return '';
   return JSON.stringify(target === 'view' ? artAddresses(art) : names);
 }

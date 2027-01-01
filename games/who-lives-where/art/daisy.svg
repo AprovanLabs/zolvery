@@ -1,0 +1,6 @@
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" stroke="#161616" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M24 28v16" fill="none"/>
+  <path d="M24 40c4-6 9-7 14-6-3 6-8 8-14 6z" fill="#dfe9ff"/>
+  <path d="M24 3a6.5 6.5 0 0 1 6.5 5.5 6.5 6.5 0 0 1 5 11 6.5 6.5 0 0 1-11.5 8 6.5 6.5 0 0 1-11.5-8 6.5 6.5 0 0 1 5-11A6.5 6.5 0 0 1 24 3z" fill="#ffffff"/>
+  <path d="M24 11.5a5.5 5.5 0 1 0 .01 0z" fill="#7aa2ff"/>
+</svg>

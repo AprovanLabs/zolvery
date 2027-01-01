@@ -1,12 +1,12 @@
 // Plays every game that has a mini view. With MINI_SHOTS set to a folder, it
 // also draws a few moments of each game there and writes out their words.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { BUDGET } from '../apps/server/src/core/config';
 import { figureImages, gameArt } from '../apps/server/src/previews/build';
 import { artImage, drawPicture, type MarkImage } from '../apps/server/src/previews/scene';
-import { artFiles } from '../packages/kit/src/compile/art';
+import { readArt } from '../packages/kit/src/compile/art';
 import type { Mini } from '../packages/kit/src/mini';
 import {
   ART_IMAGE,
@@ -78,12 +78,7 @@ it.each(slugs)(
       mkdirSync(shots, { recursive: true });
       figures ??= figureImages();
       const images = new Map(await figures);
-      const files = existsSync(join(dir, 'art')) ? readdirSync(join(dir, 'art')) : [];
-      const art = artFiles({
-        'mini.ts': readFileSync(join(dir, 'mini.ts')),
-        ...Object.fromEntries(files.map((f) => [`art/${f}`, readFileSync(join(dir, 'art', f))])),
-      });
-      for (const [name, file] of Object.entries(art))
+      for (const [name, file] of Object.entries(readArt(dir)))
         images.set(ART_IMAGE + name, artImage(await gameArt(file)));
       const said: unknown[] = [];
       for (const { at, f, setup, match } of seen) {

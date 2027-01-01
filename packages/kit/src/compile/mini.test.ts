@@ -112,3 +112,27 @@ it('leaves art/ alone in games that share no pictures', async () => {
   const out = await compileGame({ ...shown, 'art/rose.svg': svg }, kit);
   expect(out.view).toContain(Buffer.from(svg).toString('base64'));
 });
+
+it('hands over the shapes of pictures that paint with currentColor', async () => {
+  const svg = (body: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" color="#fa0" stroke-width="2">${body}</svg>`;
+  const files = { ...game(), 'mini.ts': views[0] };
+  const plain = await compileGame(files, kit);
+  const rose = svg('<g><path d="M1 1h5v5z" fill="currentColor" fill-opacity="0.5"/></g>');
+  const out = await compileGame({ ...files, 'art/rose.svg': rose }, kit);
+  expect(splitSummary(out.rules).rules).toBe(splitSummary(plain.rules).rules);
+  expect(out.view).toContain('M1 1h5v5z');
+  expect(out.view).toContain('fillOpacity');
+  const sum = runInNewContext(splitSummary(out.rules).summary!);
+  expect(sum({ view: {}, ctx: {}, ask: 'mini', art: true }).value.files).toEqual([
+    ['rose', '#ffaa00'],
+  ]);
+  for (const body of [
+    '<script>currentColor</script>',
+    '<path fill="currentColor" onclick="x()"/>',
+    '<path fill="currentColor" stroke="url(#a)"/>',
+  ])
+    await expect(compileGame({ ...files, 'art/rose.svg': svg(body) }, kit)).rejects.toThrow(
+      'art/rose.svg',
+    );
+});

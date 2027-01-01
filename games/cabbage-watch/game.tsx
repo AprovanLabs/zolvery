@@ -324,12 +324,8 @@ export default function View({ move }: ViewProps<typeof game>) {
       return {
         label: `${at}, gardener, ${now.acted[w] ? 'moved' : 'ready'}${blocks.length ? `, stops goat ${blocks.join(' and ')}` : ''}`,
         content: (
-          <span
-            className="cb-piece"
-            data-spent={spent || undefined}
-            data-away={moved === w || undefined}
-          >
-            <Gardener />
+          <span className="cb-piece" data-away={moved === w || undefined}>
+            <Gardener spent={spent} />
           </span>
         ),
         piece: `g${w}`,

@@ -14,7 +14,7 @@ import { artMarks, type SceneMark } from '../../play/outline';
 import { ACCENTS } from '../../play/scene';
 import type { Accent } from '../../ui/pieces';
 import type { PieceArt } from '../../widget';
-import { type Face, isColor, type Piece } from './check';
+import { type ArtTone, type Face, isColor, isHex, type Piece } from './check';
 
 export const INK = '#161616';
 export const PAPER = '#ffffff';
@@ -83,6 +83,8 @@ export function toneColor(t: MiniTone | undefined, accent?: Accent): string {
       return PAPER;
   }
 }
+/** The color a drawing is filled with. */
+export const artColor = (t: ArtTone, accent?: Accent) => (isHex(t) ? t : toneColor(t, accent));
 /** A paler shade for grounds. Named colors keep their strength. */
 export const tintColor = (t: MiniTone, accent?: Accent) =>
   isColor(t) || t === 'dark' || t === 'light' || t === 'quiet' || t === 'hold'
@@ -206,6 +208,7 @@ export class Pen {
     readonly art: Record<string, PieceArt> = {},
     readonly accent?: Accent,
     readonly files: readonly string[] = [],
+    readonly usual: Record<string, string> = {},
   ) {}
 
   box(r: Rect, fill: string | undefined, round = 0, line?: string, width = 0) {
@@ -361,8 +364,26 @@ export class Pen {
   }
 
   /**
+   * Whether `name` is a picture from the game's `art/` folder or a figure.
+   */
+  pictured(name: string | undefined) {
+    return (
+      !!name && !Object.hasOwn(this.art, name) && (this.files.includes(name) || isFigure(name))
+    );
+  }
+
+  /** A short label in the lower right corner of a square `size` across. */
+  badge(label: string, x: number, y: number, size: number) {
+    const k = Math.max(7, size * 0.2);
+    const bx = x + size * 0.3;
+    const by = y + size * 0.3;
+    this.disc(bx, by, k, INK, PAPER, 1.2);
+    this.text(label, bx, by, k * 1.25, { fill: PAPER, width: k * 1.7, least: 6 });
+  }
+
+  /**
    * A drawing in a square `size` across: the game's own, filled with `fill`,
-   * a picture from its `art/` folder, or a figure filled with `tone`. Those
+   * or a picture from its `art/` folder or a figure, filled with `tone`. Those
    * two sit on a light disc over a `dark` ground. False when there is none.
    */
   drawn(
@@ -371,7 +392,7 @@ export class Pen {
     y: number,
     size: number,
     fill: string,
-    { tone, dim, dark: night }: { tone?: MiniTone; dim?: boolean; dark?: boolean } = {},
+    { tone, dim, dark: night }: { tone?: ArtTone; dim?: boolean; dark?: boolean } = {},
   ) {
     if (!name) return false;
     if (!Object.hasOwn(this.art, name)) {
@@ -388,15 +409,16 @@ export class Pen {
         paths: [],
         box: [x - size / 2, y - size / 2, size, size, 0],
       };
-      if (!own) {
-        const usual = isFigure(name) ? NATURAL[name] : undefined;
-        m.fill =
-          tone !== undefined
-            ? toneColor(tone, this.accent)
+      const usual = !own && isFigure(name) ? NATURAL[name] : undefined;
+      // A picture that keeps its own colors ignores `fill`.
+      m.fill =
+        tone !== undefined
+          ? artColor(tone, this.accent)
+          : own && Object.hasOwn(this.usual, name)
+            ? this.usual[name]
             : usual
               ? FIGURE_PAINTS[usual]
               : accentOf(this.accent ?? 'sky');
-      }
       if (dim) m.alpha = 0.4;
       this.marks.push(m);
       return true;
@@ -433,8 +455,10 @@ export class Pen {
     if (
       p.art &&
       this.drawn(p.art, x, y, size * 0.88, fill, { tone: p.artTone ?? p.seat ?? p.tone })
-    )
+    ) {
+      if (p.label && this.pictured(p.art)) this.badge(p.label, x, y, size);
       return;
+    }
     if (p.mark) {
       if (p.seat !== undefined || p.tone === 'hold' || isColor(p.tone)) {
         // A colored mark with an ink edge.
@@ -571,12 +595,20 @@ export class Pen {
       const strip = top < r.h * 0.6;
       const y = r.y + top / 2 + (strip ? 0.5 : 0);
       const fs = Math.min(top * (strip ? 0.72 : 0.52), r.w * 0.4);
-      const k = mark ? Math.min(top * (strip ? 0.62 : 0.4), r.w * 0.32) : 0;
+      const pictured = !f.card && this.pictured(f.art);
+      const k = pictured
+        ? Math.min(top * (strip ? 0.8 : 0.62), r.w * 0.4)
+        : mark
+          ? Math.min(top * (strip ? 0.62 : 0.4), r.w * 0.32)
+          : 0;
       const room = r.w - 6 - (k ? k + 3 : 0);
       const tw = Math.min(room, measure(words, fs));
       const x0 = cx - (tw + (k ? k + (words ? 3 : 0) : 0)) / 2;
       this.text(words, x0 + tw / 2, y, fs, { fill: ink, width: room + 1, least: 7 });
-      if (mark) this.mark(mark, x0 + tw + (words ? 3 : 0) + k / 2, y, k, markInk);
+      const mx = x0 + tw + (words ? 3 : 0) + k / 2;
+      if (pictured)
+        this.drawn(f.art, mx, y, k, PAPER, { tone: faceTone(f), dim, dark: fill === INK });
+      else if (mark) this.mark(mark, mx, y, k, markInk);
       return;
     }
     if (f.card) {
@@ -637,7 +669,7 @@ export class Pen {
           s,
           dim ? RULE : f.tone !== undefined ? toneColor(f.tone, this.accent) : PAPER,
           {
-            tone: f.artTone ?? (typeof f.tone === 'number' || isColor(f.tone) ? f.tone : undefined),
+            tone: faceTone(f),
             dim,
             dark: fill === INK,
           },
@@ -677,6 +709,10 @@ export class Pen {
     );
   }
 }
+
+/** The tone a card's picture takes. */
+const faceTone = (f: Face) =>
+  f.artTone ?? (typeof f.tone === 'number' || isColor(f.tone) ? f.tone : undefined);
 
 function star(inner: number, n: number): number[] {
   const out: number[] = [];

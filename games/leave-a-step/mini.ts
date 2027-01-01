@@ -1,6 +1,7 @@
 import { defineMini, type MiniTone, miniGrid } from 'zolvery';
 import { g, movesOf, owner, reachedTop, SIZE, type State, TOP } from './rules';
 
+const CLIMBERS = ['climber-round', 'climber-square'];
 const SHADE: (MiniTone | undefined)[] = [undefined, 'quiet', 'accent', 'accent', 'good'];
 const where = (level: number) => (level ? `level ${level}` : 'the ground');
 
@@ -47,6 +48,7 @@ export default defineMini<State>({
             tint,
             piece: {
               seat,
+              art: CLIMBERS[seat],
               label: level ? String(level) : undefined,
               a11y: {
                 thing: 'climber',
@@ -60,6 +62,7 @@ export default defineMini<State>({
         if (!level) return null;
         return {
           tint,
+          art: `tower-${Math.min(level, TOP)}`,
           text: String(level),
           a11y: {
             thing: level === TOP ? 'top' : undefined,
@@ -102,7 +105,7 @@ export default defineMini<State>({
           'the square a piece leaves rises one level',
         ],
       },
-      sides: [{ seat: 0 }, { seat: 1 }],
+      sides: [0, 1].map((seat) => ({ seat, art: CLIMBERS[seat] })),
       parts: [{ ...board, a11y: 'Board' }],
       moves: list.map(({ from, to }) => {
         const [a, b] = [levels[from], levels[to]];

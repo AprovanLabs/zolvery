@@ -279,10 +279,10 @@ it("lays the pictures in a game's art folder over mini pictures", async () => {
   mkdirSync(dir, { recursive: true });
   const data = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="4" height="8" fill="#f00" fill-opacity="0.5"/></svg>`;
   writeFileSync(join(dir, 'half.rgba'), await gameArt({ type: 'image/svg+xml', data }));
-  const at = async (image: string, x: number, alpha?: number) => {
+  const at = async (image: string, x: number, alpha?: number, fill?: string) => {
     const marks = [
       { fill: '#000000', width: 0, paths: [], box: [0, 0, 32, 32, 0] as const },
-      { image, width: 0, paths: [], box: [0, 0, 32, 32, 0] as const, alpha },
+      { image, fill, width: 0, paths: [], box: [0, 0, 32, 32, 0] as const, alpha },
     ];
     const png = await draw.picture({ marks: marks as any, w: 32, h: 32 }, 1, { icon: v });
     const px = decodeSquare(png, 32)!;
@@ -297,6 +297,17 @@ it("lays the pictures in a game's art folder over mini pictures", async () => {
   expect(await at('art:../half', 4)).toEqual([0, 0, 0]);
   const blank = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>';
   await expect(gameArt({ type: 'image/svg+xml', data: blank })).rejects.toThrow('empty');
+  await expect(gameArt({ type: 'image/svg+xml', data: blank, tinted: {} })).rejects.toThrow(
+    'empty',
+  );
+  // What an SVG paints in currentColor takes the color asked for.
+  const two = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" color="#fa0"><rect width="4" height="8" fill="currentColor"/><rect x="4" width="4" height="8" fill="#0f0"/></svg>`;
+  writeFileSync(
+    join(dir, 'two.rgba'),
+    await gameArt({ type: 'image/svg+xml', data: two, tinted: {} }),
+  );
+  expect(await at('art:two', 4, undefined, '#0000ff')).toEqual([0, 0, 255]);
+  expect(await at('art:two', 28, undefined, '#0000ff')).toEqual([0, 255, 0]);
 });
 
 it("fills the body of the kit's figures with the color asked for", async () => {

@@ -20,16 +20,6 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export default defineMini<Seen>({
   accent: 'sea',
-  art: {
-    crabArt: [
-      { d: 'M30 60L12 70M30 68L16 84M70 60L88 70M70 68L84 84M34 50L22 34M66 50L78 34', stroke: 7 },
-      { circle: [20, 28, 11] },
-      { circle: [80, 28, 11] },
-      { d: 'M24 62C24 40 76 40 76 62C76 82 24 82 24 62Z' },
-      { circle: [42, 60, 5], paint: 'detail' },
-      { circle: [58, 60, 5], paint: 'detail' },
-    ],
-  },
   things: {
     crab: { label: 'your crab', aliases: ['crab', 'you'] },
     shell: { label: 'shell', aliases: ['cockle', 'seashell'] },
@@ -62,8 +52,8 @@ export default defineMini<Seen>({
           : soon
             ? 'tint'
             : left > 9
-              ? 'paper'
-              : 'soft';
+              ? '#f6e6cf'
+              : '#e8c59c';
       shapes.push({
         rect: [g.col(i) * W + 1.5, g.row(i) * H + 1.5, W - 3, H - 3, 7],
         fill,
@@ -79,24 +69,19 @@ export default defineMini<Seen>({
       const soon = !done && left > 0 && left <= rise;
       const [x, y] = mid(i);
       const cx = done || !left ? x : x - 11;
-      if (here) shapes.push({ piece: { art: 'crabArt', tone: 'dark' }, at: [cx, y], size: 34 });
+      if (here) shapes.push({ art: 'crab', at: [cx, y], size: 34 });
       else if (worth && left) {
-        shapes.push({ circle: [cx, y, 13], fill: 'hold', line: 'ink', width: 2 });
-        shapes.push({ text: String(worth), at: [cx, y], size: 18, fill: 'ink' });
+        shapes.push({ art: 'shell', at: [cx, y], size: 32 });
+        shapes.push({ text: String(worth), at: [cx, y - 1], size: 16, fill: 'ink' });
       } else if (worth) shapes.push({ text: String(worth), at: [cx, y], size: 15, fill: 'deep' });
-      else if (!left)
-        shapes.push({
-          path: [x - 12, y + 2, x - 6, y - 3, x, y + 2, x + 6, y - 3, x + 12, y + 2],
-          line: 'deep',
-          width: 2.5,
-        });
+      else if (!left) shapes.push({ art: 'ripple', at: [x, y], size: 30, dim: true });
       else if (n && open.includes(i)) shapes.push({ circle: [cx, y, 5], fill: 'deep' });
       if (left && !done)
         shapes.push({
           text: String(left),
           at: [x + 16, y],
           size: 15,
-          fill: soon ? 'deep' : 'muted',
+          fill: soon ? 'deep' : '#5a3714',
         });
 
       const what = here

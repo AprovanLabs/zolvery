@@ -135,14 +135,18 @@ export interface MiniDescribed {
 /**
  * A drawing by name: one in the mini view's `art`, a picture in the game's
  * `art/` folder, or any drawing `Figure` knows, such as `'crown'`. Give
- * `{ name, tone }` to fill a figure's body with that tone.
+ * `{ name, tone }` to fill a figure's body, or the `currentColor` of an SVG
+ * in `art/`, with that tone or with an exact color such as `'#d9a877'`.
  */
 export type MiniArt =
-  FigureName | (string & {}) | { name: FigureName | (string & {}); tone: MiniTone };
+  FigureName | (string & {}) | { name: FigureName | (string & {}); tone: MiniTone | `#${string}` };
 
 /** A piece, as on a widget's board, or one of the shared marks. */
 export interface MiniPiece extends Omit<WidgetPiece, 'tone' | 'art'>, MiniDescribed {
-  /** A drawing in place of the piece. A figure takes the piece's seat or tone. */
+  /**
+   * A drawing in place of the piece. A figure takes the piece's seat or tone.
+   * A figure or a picture from `art/` shows the piece's `label` in its corner.
+   */
   art?: MiniArt;
   tone?: WidgetPiece['tone'] | MiniColor;
   mark?: MiniMark;
@@ -182,7 +186,10 @@ export interface MiniCell extends Omit<WidgetCell, 'tint' | 'piece'>, MiniDescri
   note?: string;
   /** Writes `text` faintly, and fades `art`. */
   faint?: boolean;
-  /** A drawing on the cell itself, under any piece. A piece over it is drawn smaller. */
+  /**
+   * A drawing on the cell itself, under any piece and `text`. A piece over it
+   * is drawn smaller.
+   */
   art?: MiniArt;
 }
 
@@ -398,8 +405,11 @@ export interface MiniRoster {
   look?: 'strip';
 }
 
-/** A scene's paint, a seat's color, a named color, or the color of something chosen. */
-export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good' | MiniColor;
+/**
+ * A scene's paint, a seat's color, a named color, the color of something
+ * chosen, or an exact color such as `'#cfe2ff'` to match the game's art.
+ */
+export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good' | MiniColor | `#${string}`;
 
 export type MiniShape =
   | (SceneShape extends infer S
@@ -412,6 +422,14 @@ export type MiniShape =
       piece: MiniPiece;
       at: [x: number, y: number];
       size: number;
+    }
+  | {
+      /** A drawing centered on `at`, in a square `size` across. It is silent, so give a spot over it words. */
+      art: MiniArt;
+      at: [x: number, y: number];
+      size: number;
+      /** Fades it. */
+      dim?: boolean;
     }
   | {
       /**
@@ -547,6 +565,8 @@ export interface MiniTap extends MiniDescribed {
    */
   label?: string;
   mark?: MiniMark;
+  /** A drawing beside the label in a menu, in place of `mark`. */
+  art?: MiniArt;
   /**
    * What to do next once the first target is tapped. A list gives words after
    * each tap. Words after the last tap are the question its menu asks.

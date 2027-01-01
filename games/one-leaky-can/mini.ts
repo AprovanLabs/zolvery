@@ -11,31 +11,6 @@ const H = 50;
 
 export default defineMini<Seen>({
   accent: 'sky',
-  art: {
-    canArt: [
-      { d: 'M28 42C28 16 60 16 60 42', stroke: 7 },
-      { d: 'M60 58L84 34L90 40L64 76Z' },
-      { d: 'M20 40H64L68 86H16Z' },
-      { d: 'M20 52C4 52 4 76 18 76', stroke: 7 },
-    ],
-    tapArt: [
-      { d: 'M46 18V38M30 18H62', stroke: 8 },
-      { d: 'M12 38H62C74 38 84 48 84 60V72H62V62H12Z' },
-    ],
-    rockArt: [
-      { d: 'M14 78C10 60 22 40 36 30C48 20 66 24 76 38C88 52 92 68 86 78Z' },
-      { d: 'M40 40C34 46 30 52 28 60', paint: 'detail', stroke: 6 },
-    ],
-    sprout: [
-      { d: 'M50 88V44', stroke: 8 },
-      { d: 'M50 56C26 58 14 42 14 24C36 24 50 36 50 56Z' },
-      { d: 'M50 46C50 26 64 14 86 14C86 34 72 48 50 46Z' },
-    ],
-    waveArt: [
-      { d: 'M14 40Q26 26 38 40Q50 54 62 40Q74 26 86 40', stroke: 9 },
-      { d: 'M14 66Q26 52 38 66Q50 80 62 66Q74 52 86 66', stroke: 9 },
-    ],
-  },
   things: {
     can: { label: 'your watering can', aliases: ['can', 'you'], about: ['drips once every step'] },
     tap: { label: 'tap', about: ['where the can started'], aliases: ['faucet', 'start'] },
@@ -73,9 +48,9 @@ export default defineMini<Seen>({
           : need === ROCK
             ? 'soft'
             : need > 0 && wet > need
-              ? 'bad'
+              ? '#ffd7d5'
               : need > 0 && wet === need
-                ? 'good'
+                ? '#c7eeda'
                 : wet
                   ? 'tint'
                   : 'paper';
@@ -101,14 +76,14 @@ export default defineMini<Seen>({
           a11y: { label: `${where}, ${what}`, thing, about, value },
         });
       if (need === ROCK) {
-        shapes.push({ piece: { art: 'rockArt', tone: 'dark' }, at: [x, y], size: 36 });
+        shapes.push({ art: 'rock', at: [x, y], size: 34 });
         spot('rock', 'rock');
       } else if (need <= 0) {
         if (here) {
-          shapes.push({ piece: { art: 'canArt', tone: 'dark' }, at: [x, y], size: 42 });
+          shapes.push({ art: 'can', at: [x, y], size: 42 });
           spot('your watering can', 'can');
         } else if (i === s.tap) {
-          shapes.push({ piece: { art: 'tapArt' }, at: [x, y], size: 34 });
+          shapes.push({ art: 'tap', at: [x, y], size: 34 });
           spot('tap', 'tap');
         } else {
           if (open.includes(i)) shapes.push({ circle: [x, y, 6], fill: 'deep' });
@@ -118,15 +93,11 @@ export default defineMini<Seen>({
         const worth = WORTH[need];
         const sunk = wet > need;
         const bloom = wet === need;
-        const art = here ? 'canArt' : sunk ? 'waveArt' : undefined;
-        if (art || bloom)
-          shapes.push({
-            piece: art ? { art, tone: 'dark' } : { mark: 'flower', tone: 'hold' },
-            at: [x - 15, y - 6],
-            size: 30,
-          });
-        else
-          shapes.push({ piece: { art: 'sprout', tone: 'light' }, at: [x - 15, y - 6], size: 28 });
+        shapes.push({
+          art: here ? 'can' : sunk ? 'wave' : bloom ? { name: 'flower', tone: 'pink' } : 'sprout',
+          at: [x - 15, y - 7],
+          size: 28,
+        });
         shapes.push({
           text: String(worth),
           at: [x + 16, y - 6],

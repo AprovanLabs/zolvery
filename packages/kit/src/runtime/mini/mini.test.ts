@@ -912,3 +912,52 @@ it("draws the kit's figures in their own color or the one given", async () => {
   const own = await fills({ art: { pawn: [{ circle: [50, 50, 40] }] } });
   expect(own.map(([n]) => n)).not.toContain('figure:pawn');
 });
+
+it('recolors pictures from the art folder and draws them in scenes and menus', async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(2, 2, (i) =>
+        i === 0
+          ? { art: 'rose', text: '7', a11y: 'Seven on a rose' }
+          : i === 1
+            ? { piece: { art: { name: 'rose', tone: '#ABCDEF' }, label: '3' }, a11y: 'Rose' }
+            : null,
+      ),
+      {
+        scene: {
+          width: 100,
+          height: 50,
+          shapes: [
+            { rect: [0, 0, 100, 50], fill: '#cfe2ff' },
+            { art: { name: 'rose', tone: 'bad' }, at: [50, 25], size: 40, dim: true },
+          ],
+          spots: [{ r: [30, 5, 40, 40], label: 'Garden' }],
+        },
+      },
+    ],
+    moves: [
+      { to: 0, move: ['go', 1], label: 'One', art: 'key' },
+      { to: 0, move: ['go', 2], label: 'Two' },
+    ],
+  };
+  const { m, match } = await setup({ parts: [board] });
+  const mini: Mini = { view: () => view };
+  attachArt(mini, [['rose', '#d9a877']]);
+  const shown = runMini(mini, match, match.state, 0);
+  expect(shown.setup!.files).toEqual(['rose']);
+  const lay = (held: MiniHeld = {}) =>
+    layMini(miniFrame(m, match, 0, shown, held), shown.setup!, miniRoom(undefined), {
+      name: 'Count',
+      names,
+    }).marks;
+  const marks = lay();
+  const roses = marks.filter((k) => k.image === 'art:rose');
+  expect(roses.map((k) => k.fill)).toEqual(['#d9a877', '#abcdef', '#ff7b72']);
+  expect(roses[2].alpha).toBeLessThan(1);
+  expect(marks.some((k) => k.fill === '#cfe2ff')).toBe(true);
+  expect(marks.map((k) => k.text?.text)).toEqual(expect.arrayContaining(['7', '3']));
+  expect(lay(taps(shown, 0).held).some((k) => k.image === 'figure:key')).toBe(true);
+  await expect(
+    setup({ parts: [board], moves: [{ to: 0, move: ['go', 1], label: 'Go', art: 'nothing' }] }),
+  ).rejects.toThrow('No drawing named nothing');
+});

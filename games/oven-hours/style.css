@@ -1,27 +1,11 @@
 .oven-hours {
   gap: 14px;
 }
-.oven-hours [data-kind] {
-  --oh-fill: var(--z-used);
-}
-.oven-hours [data-kind="recipe"] {
-  --oh-fill: var(--z-accent);
-}
-.oven-hours [data-kind="helper"] {
-  --oh-fill: var(--z-faint);
-}
-
 /* Marks and drawings */
 .oven-hours .oh-art {
   display: block;
   flex: none;
   overflow: visible;
-}
-.oh-art path {
-  stroke: var(--z-ink);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .oven-hours .oh-mark {
   display: block;
