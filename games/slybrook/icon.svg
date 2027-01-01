@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Slybrook</title>
+  <path d="M124 92c0 40 84 40 84 96v36" fill="none" stroke-dasharray="2 30"/>
+  <path d="M124 36v56c0 44-64 40-64 96v32" fill="none" stroke-width="60"/>
+  <path d="M124 36v56c0 44-64 40-64 96v32" fill="none" stroke="#6fd3e0" stroke-width="28"/>
+  <circle cx="124" cy="96" r="38" fill="#111"/>
+  <path d="M138 82l-26 26m0-24v24h24" fill="none" stroke="#fff" stroke-width="12"/>
+  <rect x="112" y="178" width="52" height="52" rx="12" fill="#111" stroke-width="8"/>
+</svg>

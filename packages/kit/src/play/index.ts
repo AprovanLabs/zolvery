@@ -76,6 +76,7 @@ export {
 } from './physics';
 export * from './puzzle';
 export * from './relay';
+export * from './river';
 export * from './roles';
 export {
   inkGap,
