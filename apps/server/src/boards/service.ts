@@ -18,7 +18,8 @@ import {
   type Ranking,
 } from '../core/ranking';
 import * as sequential from '../core/seq';
-import { listeners, namer } from '../core/shared';
+import { listeners, lookups, namer } from '../core/shared';
+import { isStoreError } from '../core/store';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -127,11 +128,8 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
   const hiders = listeners<[HideEvent]>({ strict: true });
 
   const ranking = (b: ManifestBoard): Ranking | undefined => rankings.get(b.ranking);
-  // Every board's epoch. `null` when there are too many to hold.
-  let epochs: Epochs | null | undefined;
-  // Counts resets, so a read that overlapped one isn't kept.
-  let resets = 0;
-  let resetting = false;
+  // Every board's epoch under one key. `null` when there are too many to hold.
+  const epochs = lookups<Epochs | null>(store, 1);
   const load = async (games?: readonly string[]): Promise<Epochs> => {
     const rows = await store.all<{ game: string; board: string; epoch: number }>(
       games
@@ -141,20 +139,13 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     );
     return new Map(rows.map((r) => [epochKey(r.game, r.board), r.epoch]));
   };
-  const epochsOf = async (games: readonly string[]): Promise<Epochs> => {
-    if (resetting) {
-      if (inTransaction(store)) return load(games);
-      // The reset rolled back, or this read came before its commit, which clears the cache again.
-      resetting = false;
-    }
-    if (epochs === undefined) {
-      const seen = resets;
-      const all = await load();
-      if (seen !== resets) return load(games);
-      epochs = all.size > EPOCHS ? null : all;
-    }
-    return epochs ?? load(games);
-  };
+  const epochsOf = async (games: readonly string[]): Promise<Epochs> =>
+    (inTransaction(store)
+      ? null
+      : await epochs.get('all', async () => {
+          const all = await load();
+          return all.size > EPOCHS ? null : all;
+        })) ?? load(games);
   const refIn = (
     known: Epochs,
     game: string,
@@ -376,15 +367,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
           game,
           board,
         );
-        // Until this commits, reads inside transactions go to the store and see this reset.
-        resets++;
-        resetting = true;
-        epochs = undefined;
-        store.afterCommit(() => {
-          resets++;
-          resetting = false;
-          epochs = undefined;
-        });
+        epochs.drop('all');
       });
     },
 
@@ -396,7 +379,17 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     },
 
     async drain(player) {
-      for (const r of rankings.values()) await (r.drain ?? r.forget)?.call(r, player);
+      for (const [name, r] of rankings) {
+        if (r.drain) await r.drain(player);
+        else
+          try {
+            await r.forget?.(player);
+          } catch (e) {
+            if (isStoreError(e, 'limit'))
+              console.error(`Ranking "${name}" holds too much for one player and has no drain()`);
+            throw e;
+          }
+      }
       await store.run('DELETE FROM board_hidden WHERE player = ?', player);
     },
 

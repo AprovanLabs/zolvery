@@ -54,9 +54,13 @@ export interface Ranking {
   hide?(ref: BoardRef, player: string, hidden: boolean): Promise<boolean>;
   /** One player's result, ranked or not and hidden or not. */
   find?(ref: BoardRef, player: string): Promise<Held | null>;
-  /** Removes everything held for a player. */
+  /** Removes everything held for a player, inside the transaction deleting the account. */
   forget?(player: string): Promise<void>;
-  /** The same in bounded batches, outside any transaction. Safe to repeat. */
+  /**
+   * The same in bounded batches (`inBatches`), outside any transaction. Safe to repeat.
+   * Needed by any ranking that may hold more rows for one player than a transaction
+   * may change (`BUDGET.db.txRows`). Boards runs it for every registered ranking.
+   */
   drain?(player: string): Promise<void>;
 }
 

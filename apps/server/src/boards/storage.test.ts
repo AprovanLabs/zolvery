@@ -7,7 +7,7 @@ import { type ManifestBoard, periodKey, platformDay } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
 import { testStore } from '../core/db/teststore';
 import type { BoardRef } from '../core/ranking';
-import { insertRows, type Param } from '../core/store';
+import { inBatches, insertRows, type Param } from '../core/store';
 import { arena } from '../matches/testing';
 import boardsFeature from '.';
 import { points } from './points';
@@ -280,6 +280,34 @@ describe('board storage', () => {
       ),
     ).toBe(many);
     await boards().drain(me);
+  });
+
+  it('drains a custom ranking that holds thousands of rows', async () => {
+    await db().run('CREATE TABLE custom_scores (id INTEGER PRIMARY KEY, player TEXT NOT NULL)');
+    await insertRows(
+      db(),
+      'custom_scores',
+      range(BUDGET.db.txRows + 100).map((id) => ({ id, player: a.ids.ann })),
+    );
+    a.app.rankings.set('custom', {
+      apply: async () => {},
+      list: async () => [],
+      forget: async (p) => void (await db().run('DELETE FROM custom_scores WHERE player = ?', p)),
+      drain: async (p) =>
+        void (await inBatches(
+          db(),
+          async (limit) =>
+            (
+              await db().run(
+                'DELETE FROM custom_scores WHERE id IN (SELECT id FROM custom_scores WHERE player = ? LIMIT ?)',
+                p,
+                limit,
+              )
+            ).changes,
+        )),
+    });
+    await a.remove('ann');
+    expect(await count('custom_scores')).toBe(0);
   });
 
   it('holds vote limits under concurrent votes', async () => {

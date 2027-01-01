@@ -17,7 +17,7 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 - **Allowance:** while [billing](../billing/README.md) is on, starting a ranked solo match or a replay counts against the player's daily `serverMatches` allowance.
 - **Archive:** `create({ entry })` plays an entry of a series unranked, such as `dayRef(slug, day)` for a past daily match. See [archive](../archive/README.md).
 - **Moderation:** `BOARDS.entry`, `hide`, `onHide`, and `hidePlayer`. Lists and ballots leave out players the viewer blocked. See [moderation](../moderation/README.md).
-- **New rankings:** register a `Ranking` in `app.rankings`. Add `standings` to answer for many boards in one read and `drain` to remove a player's many rows in batches.
+- **New rankings:** register a `Ranking` in `app.rankings`. Add `standings` to answer for many boards in one read and `drain` to remove a player's rows in batches. A ranking that may hold more than 3,000 rows for one player needs `drain`, or deleting that account fails.
 
 When the rules fail, callers get a `MatchFault` (422) with a generic message, because the details may hold hidden state. `onError` and the server log get the details. Refusals from `refuse()` still reach players. Views are cached per match, move, and seat, so don't change the state `observe` returns.
 
@@ -31,7 +31,7 @@ Deleting an account removes its matches, attempts, results, and votes. When that
 
 Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres accept: name the columns of an insert, name the key in `ON CONFLICT ... DO UPDATE`, write conditions used as values with `CASE WHEN`, build optional filters in TypeScript, and read JSON there. `matches.arrival` records the order matches were made in, which breaks ties between equal times. Pass lists as an array to `IN (?)`.
 
-- A request loads its match, seats included, in one query. `submit`, `move`, and `advance` take that record in place of an id and load it again only if the match changed since. Saving returns the record it wrote. An ordinary move costs at most 5 statements and a finish at most 12, counting the session lookup.
+- A request loads its match, seats included, in one query. `submit`, `move`, and `advance` take that record in place of an id and load it again only if the match changed since. Saving returns the record it wrote. An ordinary move costs at most 5 statements and a finish at most 12, counting the lookup of players' names.
 - `match_versions` rows never change, so they are cached in memory, as are board epochs.
 - A match's content is stored once in `match_content`, and each move rewrites only the rest. Matches from before that keep their content inline.
 - `sweep`, `carryOver`, and trimming work in batches of at most `BUDGET.db.batchRows` rows. Trimming runs after the transaction that ends a match.
