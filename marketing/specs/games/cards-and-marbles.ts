@@ -20,7 +20,7 @@ async function choose(c: Cap, m: any, seen = true) {
 }
 
 const GAME = {
-  open: { settings: { marbles: '3' }, w: 460, h: 640, css: '.c-bar{display:none!important}' },
+  open: { settings: { marbles: '3' }, w: 460, h: 640, css: '.c-bar,.z-seats{display:none!important}' },
   crop: ['.c-table', '.c-hand'],
   max: 300,
   len: 5.2,
@@ -113,7 +113,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
   }
 }
 
-const board = { crop: ['.z-seats', '.c-table'], act: (c: Cap, m: M) => choose(c, m, false) };
+const board = { open: { css: '.c-bar{display:none!important}.c-hand{visibility:hidden!important}' }, crop: ['.z-seats', '.c-table'], act: (c: Cap, m: M) => choose(c, m, false) };
 
 export default video({
   hook: 'Play a jack to swap marbles with a rival',
