@@ -1,4 +1,14 @@
-import { ALL_DIRS, grid, type Random, type Result, refuse, type Seat } from 'zolvery';
+import {
+  ALL_DIRS,
+  grid,
+  puzzleBank,
+  type Random,
+  type Result,
+  refuse,
+  type Seat,
+  turnBoard,
+} from 'zolvery';
+import bank from './maps.txt';
 
 export const SIZE = 5;
 export const g = grid(SIZE);
@@ -9,18 +19,12 @@ export const TOP = 4;
 export const NEAR: number[][] = g.cells.map((i) => g.neighbors(i, ALL_DIRS));
 
 /**
- * Where the first player's pieces start. The second player's mirror them
- * through the center. Each pair tested close to even in bot play.
+ * Layouts, one character a square: `.` is ground, `^` starts one level up,
+ * and `p` holds one of the first player's pieces. The second player's pieces
+ * mirror them through the center, as the raised squares do. Each layout
+ * tested close to even in bot play (`pnpm puzzles leave-a-step`).
  */
-export const OPENINGS: readonly (readonly [number, number])[] = [
-  [15, 19],
-  [17, 19],
-  [15, 23],
-  [16, 24],
-  [18, 22],
-  [21, 24],
-  [22, 24],
-];
+export const LAYOUTS = puzzleBank(bank);
 
 export interface Move {
   from: number;
@@ -40,13 +44,12 @@ export interface State {
 
 export const owner = (k: number): Seat => k >> 1;
 
-export function start(random: Random): State {
-  const [a, b] = random.pick(OPENINGS);
-  const mirror = random.next() < 0.5;
-  const at = (i: number) => (mirror ? g.at(g.row(i), SIZE - 1 - g.col(i)) : i);
-  const mine = [at(a), at(b)];
+/** The opening position of a layout, mirrored left to right when `mirror`. */
+export function layout(text: string, mirror = false): State {
+  const cells = turnBoard([...text], SIZE, SIZE, mirror ? 2 : 0);
+  const mine = g.cells.filter((i) => cells[i] === 'p');
   return {
-    levels: g.fill(0),
+    levels: cells.map((c) => (c === '^' ? 1 : 0)),
     pieces: [...mine, ...mine.map((i) => g.size - 1 - i)],
     turn: 0,
     made: 0,
@@ -54,6 +57,9 @@ export function start(random: Random): State {
     winner: null,
   };
 }
+
+export const start = (random: Random): State =>
+  layout(LAYOUTS.pick('medium', random), random.next() < 0.5);
 
 export const canClimb = (levels: ArrayLike<number>, from: number, to: number) =>
   levels[to] <= levels[from] + 1;

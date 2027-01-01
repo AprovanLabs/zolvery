@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { g, movesOf, OPENINGS, TOP } from './rules';
+import { g, LAYOUTS, layout, movesOf, NEAR, TOP } from './rules';
 import summary from './summary';
 
 async function at(pieces: number[], heights: Record<number, number> = {}) {
@@ -13,16 +13,37 @@ async function at(pieces: number[], heights: Record<number, number> = {}) {
 const step = (from: number, to: number) => ['step', { from, to }] as ['step', any];
 
 describe('leave a step', () => {
-  it('starts on flat ground with mirrored pieces', async () => {
-    for (const [a, b] of OPENINGS) expect(new Set([a, b, 24 - a, 24 - b]).size).toBe(4);
-    for (const seed of ['a', 'b', 'c']) {
+  it('keeps every layout even for both sides', () => {
+    expect(LAYOUTS.count('medium')).toBeGreaterThanOrEqual(20);
+    for (let k = 0; k < LAYOUTS.count('medium'); k++)
+      for (const mirror of [false, true]) {
+        const s = layout(LAYOUTS.get('medium', k), mirror);
+        expect(new Set(s.pieces).size).toBe(4);
+        expect(s.levels.filter((v) => v === 1).length).toBeGreaterThanOrEqual(3);
+        for (const i of g.cells) expect(s.levels[i]).toBe(s.levels[24 - i]);
+        for (const i of s.pieces) {
+          expect(s.levels[i]).toBe(0);
+          expect(g.row(i) >= 3).toBe(s.pieces.indexOf(i) < 2);
+          // Each piece has room to move on the ground.
+          const room = NEAR[i].filter((j) => !s.levels[j] && !s.pieces.includes(j));
+          expect(room.length).toBeGreaterThanOrEqual(2);
+        }
+      }
+  });
+
+  it('starts with a few raised squares and mirrored pieces', async () => {
+    const seen = new Set<string>();
+    for (const seed of ['a', 'b', 'c', 'd']) {
       const m = await play(game, { seed });
       const { levels, pieces } = m.state;
-      expect(levels.every((v) => v === 0)).toBe(true);
+      seen.add(JSON.stringify([levels, pieces]));
+      expect(levels).toContain(1);
+      expect(Math.max(...levels)).toBe(1);
       expect(pieces[0] + pieces[2]).toBe(24);
       expect(pieces[1] + pieces[3]).toBe(24);
       expect(m.manifest.shared).toBe(true);
     }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('raises the square left behind', async () => {
