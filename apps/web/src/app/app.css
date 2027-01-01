@@ -56,7 +56,6 @@ a {
 }
 button,
 input,
-select,
 textarea {
   font: inherit;
   color: inherit;
@@ -238,7 +237,6 @@ textarea {
 .field:last-child {
   margin-bottom: 0;
 }
-.field select,
 .field textarea,
 .field input:not([type="checkbox"]) {
   width: 100%;
@@ -248,16 +246,6 @@ textarea {
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-}
-/* WebKit draws its own selects unless they get this chevron. */
-select:not(.pick select) {
-  appearance: none;
-  padding-right: 28px;
-  background:
-    var(--paper)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    right 8px center / 13px no-repeat;
-  cursor: pointer;
 }
 .field textarea {
   height: auto;
@@ -969,31 +957,151 @@ a.row:active {
   flex: 0 1 auto;
   min-width: 0;
   max-width: none;
-  margin-right: -8px;
+  margin: 0 -8px 0 0;
   padding: 6px 8px;
+  border: 0;
   border-radius: 8px;
+  background: none;
   color: var(--muted);
+  cursor: pointer;
   transition: background var(--speed);
 }
-.pick-row:hover .pick,
-.tabs-fit .pick:hover {
+.pick:hover,
+.pick[aria-expanded="true"],
+.pick-row:hover .pick {
   background: var(--soft);
-}
-.pick:has(select:focus-visible) {
-  outline: 2px solid var(--brand);
 }
 .pick b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pick select {
-  position: absolute;
-  inset: 0;
+.pick[data-field] {
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  margin: 0;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.pick[data-field]:hover {
+  background: #f7f7f8;
+}
+.pick[data-field] b {
+  color: var(--ink);
+  font-weight: 450;
+  text-align: left;
+}
+.field > .pick {
   width: 100%;
-  opacity: 0;
-  font-size: 16px;
+}
+/* A press outside the list only closes it. */
+.pick-away {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.pick-list {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 3px rgba(24, 24, 27, 0.06),
+    0 10px 30px rgba(24, 24, 27, 0.12);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  outline: none;
+  animation: pick-in 120ms ease-out;
+}
+.pick-list[data-up] {
+  --from: 4px;
+}
+@keyframes pick-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, -4px));
+  }
+}
+.pick-list > [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pick-list > [aria-selected="false"] {
+  padding-right: 42px;
+}
+.pick-list > [aria-selected="true"] {
+  font-weight: 600;
+}
+.pick-list > [data-lit] {
+  background: var(--soft);
+}
+.pick-list > [role="option"]:active {
+  background: var(--line-strong);
+}
+.pick-list .icon {
+  stroke-width: 2.4;
+}
+.dialog:has(> .dialog-body > .pick-list) {
+  max-height: min(560px, calc(100dvh - 80px));
+}
+.dialog-body:has(> .pick-list) {
+  padding: 8px 8px calc(12px + env(safe-area-inset-bottom));
+}
+.pick-list[data-sheet] {
+  position: static;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 16px;
+  animation: none;
+}
+.pick-list[data-sheet] > [role="option"] {
+  min-height: 50px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.pick-list[data-sheet] > [aria-selected="false"] {
+  padding-right: 46px;
+}
+.pick-list[data-sheet] > [aria-selected="true"] {
+  background: var(--soft);
+}
+.pick-list[data-sheet] .icon {
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick-list {
+    animation: none;
+  }
 }
 /* A roomy form of choices, as before a game. The whole row opens its menu. */
 .options {
@@ -1042,10 +1150,13 @@ a.row:active {
 .options .pick-row:hover .pick .icon {
   color: var(--ink);
 }
-.options .pick:has(select:focus-visible) {
+.options .pick:focus-visible {
   outline: 0;
 }
-.options > .pick-row:has(select:focus-visible) {
+.options .pick[aria-expanded="true"] .icon {
+  color: var(--ink);
+}
+.options > .pick-row:has(> .pick:focus-visible) {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 6px;
@@ -1652,15 +1763,16 @@ a.row:active {
     width: 20px;
     height: 20px;
   }
-  .field select,
   .field textarea,
+  .field > .pick,
   .field input:not([type="checkbox"]) {
     font-size: 16px;
   }
   .column {
     padding-top: 16px;
   }
-  .column .field input:not([type="checkbox"]) {
+  .column .field input:not([type="checkbox"]),
+  .column .field > .pick {
     height: 42px;
   }
   .pick-number {

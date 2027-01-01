@@ -181,13 +181,52 @@ export default function View({ move }) {
   await expect(rounds).toHaveValue('9');
   // The whole row opens the menu.
   const box = (await page.getByText('Wind', { exact: true }).boundingBox())!;
-  expect(
-    await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.tagName,
-      [box.x + 4, box.y + 4],
-    ),
-  ).toBe('SELECT');
+  await page.mouse.click(box.x + 4, box.y + 4);
+  const list = page.getByRole('listbox', { name: 'Wind' });
+  await expect(list.getByRole('option', { name: 'Calm' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
   await choose(page, 'Wind', 'gale');
   expect(await fits(page)).toBe(true);
   await startGame(page);
+});
+
+test('chooses a setting from the keyboard or by pointing @phone', async ({ page }) => {
+  await page.goto('/play/tic-tac-toe');
+  const level = page.getByRole('combobox', { name: 'Difficulty', exact: true });
+  const list = page.getByRole('listbox', { name: 'Difficulty' });
+  await expect(level).toHaveText('Medium');
+  await expect(level).toHaveAttribute('aria-expanded', 'false');
+  await level.focus();
+  await page.keyboard.press('Enter');
+  await expect(list).toBeFocused();
+  await expect(list.getByRole('option')).toHaveText(['Easy', 'Medium', 'Hard']);
+  expect(await fits(page)).toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(list).toHaveCount(0);
+  await expect(level).toHaveText('Hard');
+  await expect(level).toBeFocused();
+
+  // Escape leaves the choice alone.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Escape');
+  await expect(level).toHaveText('Hard');
+  await expect(level).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await page.keyboard.press('e');
+  await page.keyboard.press('Space');
+  await expect(level).toHaveText('Easy');
+
+  // So does pressing outside the list.
+  await level.click();
+  await expect(list).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(list).toHaveCount(0);
+  await expect(level).toHaveText('Easy');
+  await level.click();
+  await list.getByRole('option', { name: 'Medium' }).click();
+  await expect(level).toHaveText('Medium');
 });

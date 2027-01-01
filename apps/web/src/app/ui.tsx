@@ -3,6 +3,7 @@ import {
   type ButtonHTMLAttributes,
   type ComponentType,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   lazy,
   type ReactNode,
   Suspense,
@@ -13,6 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
 import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
@@ -599,31 +601,294 @@ interface Choice<T> {
   onChange: (value: T) => void;
 }
 
-/** The current choice, which opens a menu. */
+/** Where the same width turns a dialog into a sheet. */
+const SHEET = '(max-width: 600px)';
+const EDGE = 8;
+
+/** Puts a floating list under its control, or over it when there is more room there. */
+function place(list: HTMLElement, control: HTMLElement) {
+  const at = control.getBoundingClientRect();
+  const wide = document.documentElement.clientWidth;
+  const high = window.innerHeight;
+  list.style.minWidth = `${Math.min(Math.max(at.width, 180), wide - 2 * EDGE)}px`;
+  list.style.maxHeight = '';
+  const { offsetWidth: w, offsetHeight: h } = list;
+  const below = high - at.bottom - 2 * EDGE;
+  const above = at.top - 2 * EDGE;
+  const up = h > below && above > below;
+  const room = Math.min(360, Math.max(120, up ? above : below));
+  const tall = Math.min(h, room);
+  // A value at the end of a row lines up with the list's right edge.
+  const left = control.parentElement?.classList.contains('pick-row') ? at.right - w : at.left;
+  list.style.maxHeight = `${room}px`;
+  list.style.left = `${Math.max(EDGE, Math.min(left, wide - w - EDGE))}px`;
+  list.style.top = `${Math.max(EDGE, Math.min(up ? at.top - EDGE - tall : at.bottom + EDGE, high - tall - EDGE))}px`;
+  list.toggleAttribute('data-up', up);
+}
+
+/** Scrolls `box` just far enough to show `el`, without moving the page. */
+function reveal(box: HTMLElement, el: HTMLElement, center = false) {
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (center) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+  else if (r.top < b.top + 6) box.scrollTop -= b.top + 6 - r.top;
+  else if (r.bottom > b.bottom - 6) box.scrollTop += r.bottom - b.bottom + 6;
+}
+
+/** The open list of a `Pick`. Focus stays on the list while keys move through it. */
+function PickList<T extends string | number>({
+  id,
+  label,
+  value,
+  options,
+  control,
+  sheet,
+  keys,
+  onPick,
+  onClose,
+}: Omit<Choice<T>, 'onChange'> & {
+  id: string;
+  control: HTMLElement;
+  sheet: boolean;
+  /** True when opened from the keyboard. */
+  keys: boolean;
+  onPick: (value: T) => void;
+  onClose: (refocus: boolean) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(() =>
+    Math.max(
+      0,
+      options.findIndex((o) => o.value === value),
+    ),
+  );
+  const [lit, setLit] = useState(keys);
+  const typed = useRef({ text: '', time: -Infinity });
+  const now = Math.min(at, options.length - 1);
+  const scroller = () => (sheet ? ref.current!.parentElement! : ref.current!);
+
+  useLayoutEffect(() => {
+    const list = ref.current!;
+    const item = list.children[now] as HTMLElement;
+    if (sheet) {
+      // The dialog opens after this, and has no size before.
+      queueMicrotask(() => list.isConnected && reveal(scroller(), item, true));
+      return;
+    }
+    const follow = (e?: Event) => {
+      if (e?.target !== list) place(list, control);
+    };
+    follow();
+    reveal(list, item, true);
+    list.focus({ preventScroll: true });
+    addEventListener('scroll', follow, true);
+    addEventListener('resize', follow);
+    return () => {
+      removeEventListener('scroll', follow, true);
+      removeEventListener('resize', follow);
+    };
+  }, []);
+
+  const go = (i: number) => {
+    const next = Math.max(0, Math.min(options.length - 1, i));
+    setAt(next);
+    setLit(true);
+    reveal(scroller(), ref.current!.children[next] as HTMLElement);
+  };
+  const typing = () => performance.now() - typed.current.time < 700;
+  const find = (key: string) => {
+    const t = typed.current;
+    t.text = (typing() ? t.text : '') + key.toLowerCase();
+    t.time = performance.now();
+    // Pressing one letter again steps through what starts with it.
+    const same = [...t.text].every((c) => c === t.text[0]);
+    const want = same ? t.text[0] : t.text;
+    for (let n = 0; n < options.length; n++) {
+      const i = (now + n + (same ? 1 : 0)) % options.length;
+      if (options[i].label.toLowerCase().startsWith(want)) return go(i);
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    e.stopPropagation();
+    switch (e.key) {
+      case 'ArrowDown':
+        go(now + 1);
+        break;
+      case 'ArrowUp':
+        if (e.altKey) onPick(options[now].value);
+        else go(now - 1);
+        break;
+      case 'Home':
+        go(0);
+        break;
+      case 'End':
+        go(options.length - 1);
+        break;
+      case 'PageDown':
+        go(now + 8);
+        break;
+      case 'PageUp':
+        go(now - 8);
+        break;
+      case 'Escape':
+        onClose(true);
+        break;
+      case 'Tab':
+        if (!sheet) onClose(true);
+        return;
+      case ' ': {
+        const more = `${typed.current.text} `;
+        if (typing() && options.some((o) => o.label.toLowerCase().startsWith(more))) find(' ');
+        else onPick(options[now].value);
+        break;
+      }
+      case 'Enter':
+        onPick(options[now].value);
+        break;
+      default:
+        if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey) return;
+        find(e.key);
+    }
+    e.preventDefault();
+  };
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      className="pick-list"
+      role="listbox"
+      tabIndex={-1}
+      aria-label={label}
+      aria-activedescendant={`${id}-${now}`}
+      data-sheet={sheet || undefined}
+      data-autofocus
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (!sheet && e.relatedTarget !== control) onClose(false);
+      }}
+    >
+      {options.map((o, i) => (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: The list takes the keys for its options.
+        <div
+          key={o.value}
+          id={`${id}-${i}`}
+          role="option"
+          tabIndex={-1}
+          aria-selected={o.value === value}
+          data-value={o.value}
+          data-lit={(lit && i === now) || undefined}
+          onMouseDown={(e) => e.preventDefault()}
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse' || (lit && i === now)) return;
+            setAt(i);
+            setLit(true);
+          }}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setLit(false)}
+          onClick={() => onPick(o.value)}
+        >
+          <span>{o.label}</span>
+          {o.value === value && <Icon name="check" />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The current choice, which opens a list of the others: floating beside it,
+ * or in a sheet on phones.
+ */
 export function Pick<T extends string | number>({
   label,
   value,
   options,
   onChange,
   describedBy,
-}: Choice<T> & { describedBy?: string }) {
+  field,
+}: Choice<T> & {
+  describedBy?: string;
+  /** Draws it as a bordered field. */
+  field?: boolean;
+}) {
+  const id = useId();
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<{ sheet: boolean; keys: boolean } | null>(null);
+  const back = useRef(false);
+  const show = (keys: boolean) => setOpen({ sheet: matchMedia(SHEET).matches, keys });
+  const close = (refocus: boolean) => {
+    setOpen(null);
+    // A sheet holds on to focus until it is gone.
+    if (open?.sheet) back.current = refocus;
+    else if (refocus) ref.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (open || !back.current) return;
+    back.current = false;
+    ref.current?.focus({ preventScroll: true });
+  }, [open]);
+  const list = open && options.length > 0 && (
+    <PickList
+      id={id}
+      label={label}
+      value={value}
+      options={options}
+      control={ref.current!}
+      {...open}
+      onClose={close}
+      onPick={(v) => {
+        close(true);
+        if (v !== value) onChange(v);
+      }}
+    />
+  );
   return (
-    <span className="pick">
-      <b aria-hidden="true">{options.find((o) => o.value === value)?.label}</b>
-      <Icon name="down" size={14} />
-      <select
+    <>
+      <button
+        ref={ref}
+        type="button"
+        className="pick"
+        role="combobox"
         aria-label={label}
         aria-describedby={describedBy}
-        value={String(value)}
-        onChange={(e) => onChange(options[e.target.selectedIndex].value)}
+        aria-haspopup="listbox"
+        aria-expanded={!!list}
+        aria-controls={list ? id : undefined}
+        data-value={value}
+        data-field={field || undefined}
+        disabled={!options.length}
+        onClick={(e) => (list ? close(true) : show(e.detail === 0))}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          e.stopPropagation();
+          show(true);
+        }}
       >
-        {options.map((o) => (
-          <option key={o.value} value={String(o.value)}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </span>
+        <b>{options.find((o) => o.value === value)?.label}</b>
+        <Icon name="down" size={14} />
+      </button>
+      {list &&
+        createPortal(
+          open.sheet ? (
+            <Dialog title={label} onClose={() => close(true)}>
+              {list}
+            </Dialog>
+          ) : (
+            <>
+              <div
+                className="pick-away"
+                aria-hidden="true"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => close(true)}
+              />
+              {list}
+            </>
+          ),
+          // Outside a modal dialog, nothing can be reached.
+          ref.current!.closest('dialog') ?? document.body,
+        )}
+    </>
   );
 }
 
@@ -637,7 +902,7 @@ export function SelectRow<T extends string | number>({
 }) {
   const id = useId();
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: `Pick` holds the select.
+    // biome-ignore lint/a11y/noLabelWithoutControl: `Pick` holds the button.
     <label className="kv pick-row">
       <Label label={props.label} hint={hint} id={id} />
       <Pick {...props} describedBy={hint ? id : undefined} />
@@ -981,7 +1246,7 @@ function FittedTabs<T extends string>(props: TabsProps<T>) {
     const measure = () => {
       if (!el.clientWidth) return;
       setRoom(el.getBoundingClientRect().width);
-      const tabs = el.querySelectorAll('button');
+      const tabs = el.querySelectorAll('.tabs button');
       // WebKit ignores `max-content` on a fieldset, so measure the buttons.
       if (tabs.length)
         setNeed(
@@ -992,7 +1257,7 @@ function FittedTabs<T extends string>(props: TabsProps<T>) {
     measure();
     const o = new ResizeObserver(measure);
     o.observe(el);
-    for (const t of el.querySelectorAll('button')) o.observe(t);
+    for (const t of el.querySelectorAll('.tabs button')) o.observe(t);
     return () => o.disconnect();
   }, [key, need > room]);
   return (
@@ -1125,7 +1390,8 @@ export function Dialog({
     const d = ref.current!;
     d.showModal();
     // Content is read from the top, and keys scroll it from here.
-    body.current!.focus({ preventScroll: true });
+    const first = body.current!.querySelector<HTMLElement>('[data-autofocus]') ?? body.current!;
+    first.focus({ preventScroll: true });
     return () => d.close();
   }, []);
   return (
