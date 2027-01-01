@@ -1,0 +1,175 @@
+/* Crosswords built from letter tiles */
+.z-cells.z-cross {
+  padding-bottom: 3px;
+}
+.z-cells.z-cross .z-cell {
+  --z-cross-r: min(10px, calc(var(--z-c) * 0.2));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  border: 0;
+  border-radius: var(--z-cross-r);
+  background: none;
+  cursor: pointer;
+}
+span.z-cell:is(.z-cross-open, .z-cross-set) {
+  cursor: default;
+}
+.z-cells.z-cross .z-cell > * {
+  grid-area: 1 / 1;
+}
+.z-cells.z-cross .z-cell.z-cross-open:not([data-tone], [data-selected], [data-own], [data-color]) {
+  background: var(--z-soft);
+}
+.z-cells.z-cross button.z-cross-open:hover:not([data-tone], [data-selected], [data-own]) {
+  background: var(--z-used);
+}
+.z-cells.z-cross .z-cell[data-cursor] {
+  outline: var(--z-line) solid var(--z-ink);
+  outline-offset: calc(var(--z-line) * -1);
+}
+.z-cells.z-cross .z-cell[data-cursor]:focus-visible {
+  outline-color: #3059d4;
+}
+.z-cells.z-cross .z-cell[data-over] {
+  outline: var(--z-line) solid var(--z-ink);
+  outline-offset: calc(var(--z-line) * -1);
+  background: var(--z-hold);
+}
+
+.z-cross-tile {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(100% - 2px);
+  align-self: start;
+  border: clamp(1.5px, calc(var(--z-c) * 0.05), 2.5px) solid var(--z-ink);
+  border-radius: var(--z-cross-r, 8px);
+  background: var(--z-paper);
+  box-shadow: 0 2px 0 var(--z-ink);
+  color: var(--z-ink);
+  font: 800 calc(var(--z-c) * 0.56) / 1 var(--z-display);
+  pointer-events: none;
+  transition: background var(--z-speed);
+}
+.z-cell[data-own] > .z-cross-tile {
+  background: color-mix(in srgb, var(--z-c-own) 45%, white);
+}
+.z-cell[data-last] > .z-cross-tile {
+  background: var(--z-last);
+}
+.z-cell[data-last][data-own] > .z-cross-tile {
+  background: var(--z-c-own);
+}
+.z-cross-laid > .z-cross-tile {
+  background: var(--z-accent);
+}
+.z-cell.z-cross-laid[data-own] > .z-cross-tile {
+  background: var(--z-c-own);
+}
+.z-cell[data-tone="bad"] > .z-cross-tile {
+  background: var(--z-bad);
+}
+.z-cell[data-tone="good"] > .z-cross-tile {
+  background: var(--z-good);
+}
+.z-cell[data-tone="hold"] > .z-cross-tile {
+  background: var(--z-hold);
+}
+.z-cell[data-tone="accent"] > .z-cross-tile {
+  background: var(--z-accent);
+}
+.z-cell[data-tone="ink"] > .z-cross-tile {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+/* A mark under a tile peeks out of its corner. */
+.z-cells.z-cross .z-cell:has(> .z-cross-tile):has(> :not(.z-cross-tile, .z-note)) {
+  z-index: 1;
+}
+.z-cells.z-cross .z-cell:has(> .z-cross-tile) > :not(.z-cross-tile, .z-note) {
+  --z-fig: calc(var(--z-c) * 0.4);
+  position: absolute;
+  top: calc(var(--z-c) * -0.16);
+  right: calc(var(--z-c) * -0.16);
+  z-index: 1;
+  pointer-events: none;
+}
+.z-cells.z-cross .z-cell[data-ghost] {
+  background: none;
+}
+
+.z-cross-aim {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.z-cells.z-cross .z-cell.z-cross-open[data-cursor] {
+  background: var(--z-hold);
+}
+.z-cells.z-cross .z-cell:has(> .z-cross-aim) > :not(.z-cross-aim, .z-note) {
+  opacity: 0.3;
+}
+.z-cross-way {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate var(--z-speed);
+}
+.z-cross-aim[data-way="down"] .z-cross-way {
+  rotate: 90deg;
+}
+
+.z-letters[data-bare] {
+  --z-tile: min(60px, calc((100cqi - (var(--z-cols) - 1) * var(--z-tile-gap)) / var(--z-cols)));
+  --z-tile-gap: clamp(4px, 1.4cqi, 8px);
+}
+.z-letters[data-bare] .z-letter {
+  border-width: var(--z-line-thin);
+  border-radius: clamp(8px, 2.2cqi, 12px);
+}
+.z-letters[data-bare] button.z-letter[aria-pressed="true"][data-held] {
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--z-hold);
+  box-shadow: var(--z-shadow);
+  color: var(--z-ink);
+  transform: translateY(-4px);
+}
+.z-letters[data-bare="pick"] button.z-letter[aria-pressed="true"] {
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--z-hold);
+  color: var(--z-ink);
+}
+@media (max-width: 520px) {
+  .z-letters[data-bare] .z-letter {
+    height: var(--z-tile);
+  }
+}
+.z-letters[data-over] {
+  border-radius: var(--z-radius-sm);
+  outline: var(--z-line-thin) dashed var(--z-ink);
+  outline-offset: 4px;
+}
+
+.z-button.z-cross-tool,
+.z-board[data-accent] .z-button.z-cross-tool,
+.z-actions .z-button.z-cross-tool {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.z-cross-tool svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

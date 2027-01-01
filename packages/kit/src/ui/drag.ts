@@ -195,7 +195,7 @@ export function useDragDrop(
       (e) => {
         const way = ARROWS[e.key];
         const here = e.target as HTMLElement;
-        if (!way || !here.matches('button')) return;
+        if (!way || e.defaultPrevented || !here.matches('button')) return;
         const mid = (el: Element) => {
           const r = el.getBoundingClientRect();
           return [r.left + r.width / 2, r.top + r.height / 2];

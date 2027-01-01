@@ -106,6 +106,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'crossword',
+    title: 'Crossword tile games',
+    parts: ['play/bag', 'play/crossword', 'ui/crossword'],
+    words: w(
+      'scrabble|words with friends|bananagrams|crossplay|lexulous|upwords|(letter|word|alphabet) tiles?|tiles? (with|of) letters|bag of letters|letter bag|(build|building|grow|growing|make|making) (a |one |their own |your own |shared )*crosswords?|crossword (board|tile|race|duel|battle)|crossing words|interlocking words',
+    ),
+    with: ['words'],
+  },
+  {
     id: 'aim',
     title: 'Aiming games',
     parts: ['play/physics', 'ui/aim', 'ui/replay'],
