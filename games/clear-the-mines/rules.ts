@@ -150,6 +150,8 @@ export function mines(): GameDef<State, Moves, Seen, string> & { view: (s: State
     },
     bot(v) {
       const list = sure(v.rows, v.cols, v.seen, v.total);
+      const wrong = list.filter((i) => v.flags[i]);
+      if (wrong.length) return ['flag', wrong.map((i): Flag => [i, 0])];
       return list.length ? ['dig', list] : null;
     },
     boards: {
