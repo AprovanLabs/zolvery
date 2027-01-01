@@ -9,7 +9,6 @@ if (
   !/^[a-z0-9-]+$/.test(slug) ||
   slug === 'bank' ||
   slug === 'sources' ||
-  slug === 'seed' ||
   slug.endsWith('-offline') ||
   !existsSync(entry)
 ) {

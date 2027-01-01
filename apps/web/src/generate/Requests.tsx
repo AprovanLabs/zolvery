@@ -38,7 +38,7 @@ const left = (g: RequestableGame) =>
   g.ahead && g.until
     ? `${plural(g.ahead, 'day')} left, through ${shortDay(g.until)}`
     : 'Nothing scheduled';
-const shipped = (g: RequestableGame) => (g.builtIn ? `About ${number(g.builtIn)} built in` : '');
+const shipped = (g: RequestableGame) => (g.builtIn ? `About ${number.format(g.builtIn)} built in` : '');
 
 function Ask({
   g,

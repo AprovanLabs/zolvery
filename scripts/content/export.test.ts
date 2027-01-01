@@ -182,6 +182,7 @@ describe('export-content', () => {
     batch();
     day(ago(20), { supplied: 1 });
     day(ago(-5));
+    day(ago(-4), { supplied: 2 });
     upload(ago(-6));
     await run();
     const b = JSON.parse(kept('batches/q1.json'));
@@ -194,7 +195,7 @@ describe('export-content', () => {
       .trim()
       .split('\n')
       .map((l) => JSON.parse(l));
-    expect(days.map((d) => d.from)).toEqual(['supply', 'generated', 'upload']);
+    expect(days.map((d) => d.from)).toEqual(['supply', 'generated', 'generated', 'upload']);
     expect(everything(folder.root)).not.toMatch(/some-error|some-model|example\.com/);
 
     const none = join(root, 'none');

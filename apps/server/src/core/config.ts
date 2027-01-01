@@ -822,9 +822,9 @@ export const BUDGET = {
     /** Longest wait for players' moves before each instance, and the pause between instances. */
     yieldMs: 5_000,
     pauseMs: 100,
-    /** Resident memory past which no worker starts, and past which a running one stops. */
-    startBytes: 150 * 1024 * 1024,
-    stopBytes: 180 * 1024 * 1024,
+    /** Memory the server holds past which no worker starts, and past which a running one stops. */
+    startBytes: 140 * 1024 * 1024,
+    stopBytes: 170 * 1024 * 1024,
     /** Pause while the server is busy, and how many pauses in a row stop a request. */
     retryMs: 30_000,
     retries: 10,
