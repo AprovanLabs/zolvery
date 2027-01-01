@@ -1,0 +1,87 @@
+[
+  {
+    "id": "complaint-tablet-to-ea-nasir",
+    "topic": "Trade",
+    "ask": "What was a famous customer complaint, written on clay around 1750 BC and found in the city of Ur, grumbling about?",
+    "answer": "Poor-quality copper",
+    "fibs": ["A leaky boat", "Sour dates", "Moth-eaten wool"],
+    "note": "The buyer had been promised fine ingots. Other letters complaining to the same merchant have also been found.",
+    "also": ["copper"]
+  },
+  {
+    "id": "trojan-room-coffee-pot",
+    "topic": "Inventions",
+    "ask": "What did the 1991 Cambridge camera that became the world's first webcam watch?",
+    "answer": "A coffee machine",
+    "fibs": ["A mailroom shelf", "A parking lot", "A fish tank"],
+    "note": "Staff wanted to avoid walking over only to find it empty. The last machine seen online was later auctioned on eBay.",
+    "also": ["coffee", "espresso"]
+  },
+  {
+    "id": "peryton-astronomy",
+    "topic": "Science",
+    "ask": "In 2015, what was found to cause mysterious signals picked up by an Australian radio telescope?",
+    "answer": "A microwave oven opened early",
+    "fibs": ["A faulty electric fence", "A passing diesel train", "A faulty car alarm"],
+    "note": "Astronomers at Parkes Observatory reproduced the signals by heating mugs of water and opening the door early.",
+    "also": ["microwave"]
+  },
+  {
+    "id": "trencher-tableware",
+    "topic": "Food",
+    "ask": "At medieval meals, what was a diner's original trencher, used as a plate, made from?",
+    "answer": "Stale bread",
+    "fibs": ["Birch bark", "Cabbage leaves", "Woven straw"],
+    "note": "After the meal, the trencher could be eaten with sauce. Later trenchers were small, flat plates of metal or wood.",
+    "also": ["bread", "loaf"]
+  },
+  {
+    "id": "brick-tax",
+    "topic": "Laws",
+    "ask": "After Britain began taxing bricks by the thousand in 1784, how did manufacturers try to soften the blow?",
+    "answer": "They made bigger bricks",
+    "fibs": [
+      "They sold bricks unfired",
+      "They called bricks \"clay tiles\"",
+      "They gave away every tenth brick"
+    ],
+    "note": "In 1801 the government set a size limit and doubled the tax on larger bricks. The tax ended in 1850.",
+    "also": ["bigger", "larger", "oversized"]
+  },
+  {
+    "id": "claque",
+    "topic": "Odd jobs",
+    "ask": "In 19th-century Paris, what could a theater manager order in any number for a performance?",
+    "answer": "Paid applauders",
+    "fibs": ["Spare costumes", "Fresh candles", "Extra ushers"],
+    "note": "Specialists included laughers, criers who faked tears, and others who shouted for encores.",
+    "also": ["applaud", "applause", "claque"]
+  },
+  {
+    "id": "centennial-light",
+    "topic": "Inventions",
+    "ask": "What kind of place was given, in 1901, a light bulb that went on to shine for more than a century?",
+    "answer": "A fire station",
+    "fibs": ["A public library", "A railway depot", "A post office"],
+    "note": "The handmade bulb in Livermore, California, began as a 60-watt light and dimmed over the years to about the strength of a nightlight.",
+    "also": ["fire department", "firehouse", "fire brigade"]
+  },
+  {
+    "id": "fugio-cent",
+    "topic": "Trade",
+    "ask": "What blunt advice is stamped below the sundial on the first official US coin for circulation, dated 1787?",
+    "answer": "Mind Your Business",
+    "fibs": ["Waste Not Want Not", "Haste Makes Waste", "Save for Tomorrow"],
+    "note": "The coin also carries the Latin word \"Fugio\", meaning \"I fly\", a nod to time flying by.",
+    "also": ["mind your own business"]
+  },
+  {
+    "id": "king-s-remembrancer",
+    "topic": "Customs",
+    "ask": "In a yearly ceremony dating to 1235, what rent does the City of London pay the Crown for a site called \"The Forge\"?",
+    "answer": "Horseshoes and nails",
+    "fibs": ["Hammers and tongs", "An anvil and bellows", "Chains and padlocks"],
+    "note": "The six horseshoes and 61 nails are over 550 years old. They are lent back to the City so they can be paid again the next year.",
+    "also": ["horseshoe"]
+  }
+]

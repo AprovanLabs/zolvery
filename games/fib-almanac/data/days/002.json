@@ -1,0 +1,103 @@
+[
+  {
+    "id": "crystal-palace-dinosaurs",
+    "topic": "Science",
+    "ask": "Where was a New Year's Eve dinner held in 1853 to celebrate London's new dinosaur sculptures?",
+    "answer": "Inside a model of an Iguanodon",
+    "fibs": [
+      "On the back of a stone mammoth",
+      "In a cave dug under the park",
+      "On a raft in the park's lake"
+    ],
+    "note": "The dinner took place inside the mold of one model. Unveiled in 1854, they were the world's first dinosaur sculptures.",
+    "also": ["iguanodon", "inside", "belly"]
+  },
+  {
+    "id": "silbo-gomero",
+    "topic": "Customs",
+    "ask": "How did people on La Gomera in the Canary Islands traditionally send messages across deep ravines?",
+    "answer": "By whistling Spanish",
+    "fibs": [
+      "By flashing polished mirrors",
+      "By waving colored scarves",
+      "By ringing copper bells"
+    ],
+    "note": "The whistled messages can carry up to five kilometers. The skill has been taught in the island's schools since 1999.",
+    "also": ["whistle"]
+  },
+  {
+    "id": "knocker-up",
+    "topic": "Odd jobs",
+    "ask": "Before cheap alarm clocks, what were \"knocker-ups\" in industrial Britain paid to do?",
+    "answer": "Wake people for work",
+    "fibs": ["Collect the weekly rent", "Deliver the morning bread", "Light the street lamps"],
+    "note": "They tapped on upper windows with long sticks, often bamboo. One photographed in 1931 used a pea-shooter.",
+    "also": ["wake", "waking", "rouse"]
+  },
+  {
+    "id": "henley-on-todd-regatta",
+    "topic": "Games",
+    "ask": "Why was the 1993 Henley-on-Todd boat race in Alice Springs, Australia, cancelled?",
+    "answer": "Water was in the river",
+    "fibs": [
+      "A sandstorm buried the course",
+      "The boats failed inspection",
+      "Too few crews entered"
+    ],
+    "note": "Since the race began in 1962, crews have run their boats through the sand of the typically dry riverbed.",
+    "also": ["flood", "rain", "wet"]
+  },
+  {
+    "id": "japan-national-route-339",
+    "topic": "Places",
+    "ask": "What unusual feature makes up one stretch of a national highway on Cape Tappi in northern Japan?",
+    "answer": "A staircase of 362 steps",
+    "fibs": [
+      "A ferry crossing of 480 metres",
+      "A rope bridge of 120 planks",
+      "A gravel ford of 15 streams"
+    ],
+    "note": "That section is open only to pedestrians and can close in winter.",
+    "also": ["staircase", "stairs", "steps"]
+  },
+  {
+    "id": "card-money-in-new-france",
+    "topic": "Trade",
+    "ask": "Short of coins in 1685, what did officials in French Canada sign and issue as money?",
+    "answer": "Playing cards",
+    "fibs": ["Maple wood chips", "Birch bark strips", "Copper buttons"],
+    "note": "Begun as a short-term fix, card money became part of the colony's currency. It was withdrawn in 1717, then brought back.",
+    "also": ["cards"]
+  },
+  {
+    "id": "tempest-prognosticator",
+    "topic": "Inventions",
+    "ask": "What did an 1850s English storm-warning device keep in twelve small bottles to set off its bell?",
+    "answer": "Leeches",
+    "fibs": ["Frogs", "Earthworms", "Crickets"],
+    "note": "Climbing out of a bottle triggered a small hammer that struck the bell. An ornate version was shown at the 1851 Great Exhibition.",
+    "also": ["leech"]
+  },
+  {
+    "id": "great-stalacpipe-organ",
+    "topic": "Music & art",
+    "ask": "What does the giant organ in Virginia's Luray Caverns tap to make music?",
+    "answer": "Stalactites",
+    "fibs": ["Icicles", "Mine carts", "Glass bottles"],
+    "note": "Rubber mallets strike 37 naturally formed stalactites spread over 3.5 acres of the cavern.",
+    "also": ["stalagmite", "cave formations", "rocks"]
+  },
+  {
+    "id": "la-bougie-du-sapeur",
+    "topic": "Words",
+    "ask": "When is the French satirical newspaper La Bougie du Sapeur, launched in 1980, published?",
+    "answer": "Only on leap day",
+    "fibs": [
+      "Only on April Fools' Day",
+      "Only on the winter solstice",
+      "Only during a solar eclipse"
+    ],
+    "note": "It began as a joke between friends. Its name refers to a comic character born on 29 February.",
+    "also": ["leap", "February 29", "29 February"]
+  }
+]
