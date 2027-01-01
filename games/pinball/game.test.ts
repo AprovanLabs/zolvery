@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inPolygon, type Json, type Random } from 'zolvery';
+import { distanceToPath, inPolygon, type Json, type Point, type Random } from 'zolvery';
 import { play } from 'zolvery/test';
 import { SWING, touch, upper } from './flipper';
 import { game } from './game';
@@ -25,7 +25,19 @@ import {
   TOP_MULT,
   TWISTS,
 } from './play';
-import { BUMPER, FLIPPERS, H, MID, PLAN_COUNT, R, SERVES, TARGETS, tableOf } from './table';
+import {
+  BUMPER,
+  FLIPPERS,
+  H,
+  MID,
+  makePlan,
+  playable,
+  R,
+  SERVES,
+  spare,
+  TARGETS,
+  tableOf,
+} from './table';
 
 let n = 7;
 const random: Random = {
@@ -44,7 +56,7 @@ const run = (s: State, steps: number, ...first: number[]) => {
 };
 
 /** A ball in play with no save left. */
-function live(plan = 0): State {
+function live(plan = spare()): State {
   const s = create(random, false);
   s.plan = plan;
   s.mode = 'live';
@@ -159,32 +171,34 @@ describe('pinball', () => {
     expect(s.ball.vy).toBeLessThan(0);
   });
 
-  it('leaves room for the ball on every table', () => {
-    for (let p = 0; p < PLAN_COUNT; p++) {
+  it('generates playable tables with room for the ball', () => {
+    const plain = spare();
+    expect(playable(plain)).toBe(true);
+    // A row of bumpers shuts off the top of the table.
+    const row = [40, 100, 160, 220, 280, 340].map((x): Point => [x, 320]);
+    expect(playable({ ...plain, bumpers: row })).toBe(false);
+    const plans = [plain, ...Array.from({ length: 40 }, () => makePlan(random))];
+    expect(new Set(plans.map((p) => JSON.stringify(p))).size).toBe(plans.length);
+    for (const p of plans) {
+      expect(playable(p)).toBe(true);
       const t = tableOf(p);
       expect(t.targets).toHaveLength(TARGETS);
+      expect(t.bumpers).toHaveLength(3);
+      for (const { from, to } of t.targets)
+        expect(Math.hypot(to[0] - from[0], to[1] - from[1])).toBeGreaterThan(40);
       for (const [i, a] of t.bumpers.entries()) {
         for (const b of t.bumpers.slice(i + 1))
           expect(Math.hypot(a[0] - b[0], a[1] - b[1]) - 2 * BUMPER).toBeGreaterThan(3 * R);
-        for (const w of t.arena.options.walls ?? []) {
-          const dx = w.to[0] - w.from[0];
-          const dy = w.to[1] - w.from[1];
-          const k = Math.max(
-            0,
-            Math.min(1, ((a[0] - w.from[0]) * dx + (a[1] - w.from[1]) * dy) / (dx * dx + dy * dy)),
-          );
-          const d = Math.hypot(a[0] - w.from[0] - dx * k, a[1] - w.from[1] - dy * k) - BUMPER;
-          expect(d).toBeGreaterThan(3 * R);
-        }
+        for (const w of t.arena.options.walls ?? [])
+          expect(distanceToPath(a, [w.from, w.to], false) - BUMPER).toBeGreaterThan(3 * R);
       }
     }
   });
 
   it('keeps the ball inside every table and moving', () => {
-    for (let p = 0; p < PLAN_COUNT; p++) {
+    for (let p = 0; p < 6; p++) {
       const s = create(random, false);
-      s.plan = p;
-      const { frame } = tableOf(p);
+      const { frame } = tableOf(s.plan);
       let out = 0;
       let stuck = 0;
       for (let i = 0; i < 1200; i++) {
@@ -201,7 +215,7 @@ describe('pinball', () => {
 
   it('scores bumpers and targets the ball hits', () => {
     const s = live();
-    const t = tableOf(0);
+    const t = tableOf(spare());
     const [x, y] = t.bumpers[2];
     s.ball = { x, y: y + BUMPER + R + 5, vx: 0, vy: -600 };
     run(s, 2);
@@ -224,7 +238,7 @@ describe('pinball', () => {
 
   it('raises the multiplier for each full set', () => {
     const s = live();
-    const t = tableOf(0);
+    const t = tableOf(spare());
     hitTarget(s, t, s.prize);
     expect(s.score).toBe(POINTS.prize + POINTS.target);
     expect(s.lit[s.prize]).toBe(0);
@@ -282,13 +296,15 @@ describe('pinball', () => {
     const b = await play(game, { seed: 'day', daily: true });
     expect(a.state).toEqual(b.state);
     expect(TWISTS).toContain(a.state.twist);
+    const c = await play(game, { seed: 'next day', daily: true });
+    expect(c.state.plan).not.toEqual(a.state.plan);
     await a.advance([[LAUNCH], [{ nonsense: true }], [99], ['x']]);
     await b.advance([[LAUNCH], [], [], []]);
     expect(a.state).toEqual(b.state);
     const s = live();
     s.twist = 'targets';
     s.prize = 1;
-    hitTarget(s, tableOf(0), 0);
+    hitTarget(s, tableOf(spare()), 0);
     expect(s.score).toBe(2 * POINTS.target);
   });
 

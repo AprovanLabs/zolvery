@@ -227,6 +227,14 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - To let several people share a side, set `seats: [2, 6]` and `teams: 2`, keep `size` at least half the most seats, and pass `sides: seats` to `sport.start`. Label the second button Call while `look.supporting`, and Dash while `look.crowded` and defending. `useSportNames(sport, s, me)` gives each side's `name`, callouts with `say(side, 'score', 'scores')`, and a `tag(i)` for `RunnerFigure`.
 - For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
 
+### Generated layouts
+
+- To make a new table, course, track, or board for each match, call `generate(random, { make, playable, fallback })` in `setup` and keep the result in state as plain data. `make(random)` returns one candidate or null, `playable` rejects bad ones, and `fallback` is a hand-made layout that always works. Add `score` to keep the best of all `tries`. A daily game then gives everyone the same layout. Keep what must feel the same every time, such as flippers or goals, fixed and generate the rest.
+- `scatter(random, count, { from, gap, fits, taken })` places things apart. For points use `from: (r) => randomPoint(r, [left, top, right, bottom])`. For cells use `from: g.cells, apart: g.distance`. It may return fewer, so check the length in `playable`.
+- Shape outlines with `splitEdge(a, b, count)`, `mirrorHalf(half, x)`, and `roundCorners(path, cut)`. `randomLoop(random, bounds, count, wobble)` gives corners for a track or an island. Pass them to `raceTrack` and require `loopGap(track.points(), 300)` to exceed the track's width. `distanceToPath(p, path)` keeps things clear of an edge.
+- For a golf hole, road, or river, draw its middle line and widen it with `corridor(path, width)`, where `width` may vary per point. `alongPath(path, 0.5, aside)` finds a spot partway along for a hazard, and `pathLength(path)` measures it. `roundCorners(randomLoop(...), cut)` makes a pond or bunker.
+- Check that a layout can be played. On a grid use `flood`. On open ground, `const got = reachFrom({ outline, blocks, walls, posts, radius }, start)` tells whether every goal is reachable with `got.has(p)` and how much ground is joined with `got.share`. List water under `blocks` and sand under `slow`. `got.distance(p)` measures the way around obstacles and `got.route(p)` returns it as a few straight stretches, which helps set par or difficulty. Start from the goal to guide a bot.
+
 ### Map games
 
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.

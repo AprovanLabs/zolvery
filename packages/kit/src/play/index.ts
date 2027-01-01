@@ -19,6 +19,7 @@ export {
 } from './drawing';
 export * from './edges';
 export * from './flood';
+export * from './generate';
 export * from './geo';
 export * from './grid';
 export * from './hex';

@@ -1,7 +1,20 @@
 // One run of pinball, a step at a time.
 import type { Body, Bump, FlySetup, Point, Random } from 'zolvery';
 import { type Flipper, near, SWING, surface, sweep, type Touch, touch, upper } from './flipper';
-import { BUMPER, FLIPPERS, H, MID, PLAN_COUNT, R, SERVES, type Table, tableOf, W } from './table';
+import {
+  BUMPER,
+  FLIPPERS,
+  H,
+  MID,
+  makePlan,
+  type Plan,
+  R,
+  SERVES,
+  SLINGS,
+  type Table,
+  tableOf,
+  W,
+} from './table';
 
 export const RATE = 60;
 export const LENGTH = 180 * RATE;
@@ -34,7 +47,7 @@ export type Twist = 'none' | 'bumpers' | 'targets' | 'prize' | 'extra';
 export const TWISTS: Twist[] = ['bumpers', 'targets', 'prize', 'extra'];
 
 export interface State {
-  plan: number;
+  plan: Plan;
   twist: Twist;
   ball: Body;
   /** `ready` waits to launch, `live` is in play, `lost` pauses after a drain. */
@@ -80,7 +93,7 @@ export interface State {
 export const NEWS_FOR = 100;
 
 export function create(random: Random, daily: boolean): State {
-  const plan = random.int(0, PLAN_COUNT - 1);
+  const plan = makePlan(random);
   const twist = daily ? random.pick(TWISTS) : 'none';
   const table = tableOf(plan);
   const total = twist === 'extra' ? BALLS + 1 : BALLS;
@@ -388,7 +401,13 @@ function move(s: State, table: Table, random: Random, goal: number[]) {
     table.arena.fly(b, dt, setup);
   }
   cap(b);
-  if (s.age > SERVE_QUIET && b.y < 340) graze(s, table);
+  // Tips the ball off the point of a slingshot, where it could balance.
+  for (const [[x, y]] of SLINGS) {
+    const dx = b.x - x;
+    if (dx > -4 && dx < 4 && b.y < y && b.y > y - R - 3 && b.vx > -60 && b.vx < 60)
+      b.vx = x < MID ? 80 : -80;
+  }
+  if (s.age > SERVE_QUIET && b.y < 370) graze(s, table);
 }
 
 /** Lights a target the ball rolls along without striking it. */

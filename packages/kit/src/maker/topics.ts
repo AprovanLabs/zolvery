@@ -132,6 +132,14 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'layouts',
+    title: 'Generated layouts',
+    parts: ['play/generate'],
+    words: w(
+      'procedural|roguelike|rogue-like|infinite|endless|random(ly)?[ -](generat|layout|level|board|map|table|course|track|maze|dungeon|island|arena)|randomi[sz]ed (layout|level|board|map|course|track)|generat(e|ed|es|ing) (a |new |random |the )?(layout|level|board|map|table|course|track|maze|dungeon|island|arena)|(new|different|unique|fresh) (layout|level|board|map|table|course|track|maze|dungeon)s? (each|every|for each|for every)|(layout|level|board|map|course|track|maze|dungeon)s? (that )?(changes?|differs?|varies|vary) (each|every)|level generat|map generat|pinball|slot cars?|race ?tracks?|race course|golf|putting|fairway|bunker',
+    ),
+  },
+  {
     id: 'maps',
     title: 'Map games',
     parts: ['play/geo', 'ui/map'],
