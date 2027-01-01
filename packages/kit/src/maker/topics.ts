@@ -20,9 +20,12 @@ export const TOPICS: Topic[] = [
     title: 'Card games',
     parts: [
       'play/cards',
+      'play/bidding',
       'play/sets',
       'play/sums',
       'ui/cards',
+      'ui/bidding',
+      'ui/recap',
       'ui/face',
       'ui/field',
       'ui/piles',
@@ -31,7 +34,7 @@ export const TOPICS: Topic[] = [
       'ui/sounds:TableSound',
     ],
     words: w(
-      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
+      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|auction|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
     ),
   },
   {

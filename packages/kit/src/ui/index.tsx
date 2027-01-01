@@ -13,6 +13,7 @@ export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from
 export { Button, Die, seatColor } from './base';
 export * from './battle';
 export * from './beat';
+export * from './bidding';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './council';
@@ -40,6 +41,7 @@ export * from './pieces';
 export * from './piles';
 export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
 export * from './puzzle';
+export * from './recap';
 export {
   type Clip,
   type ClipSound,
