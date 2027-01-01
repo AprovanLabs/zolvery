@@ -65,7 +65,7 @@ The game must be turn-based, admitted to the phone apps, playable locally, and e
 
 ## Matches at tables
 
-Clients at [level 2](widget-contract.md) or higher can show a player's matches at unhurried tables, for players the release flag `zolvery-widget-matches` includes. Widgets send a [widget key](../apps/server/src/widgetkeys/README.md), and the website's `/widget` page uses the browser's session.
+Clients at [level 2](widget-contract.md) or higher can show a player's matches at unhurried tables, for players the release flag `zolvery-widget-matches` includes. Widgets send a [widget key](../apps/server/src/widgetkeys/README.md), and the website's `/widget` and `/widget/pick` pages use the browser's session. Inside an app, `/widget/pick` asks at level 1.
 
 - `_latest` follows the match that needs the player, and `_table_<id>` stays on one table. [`choose.ts`](../apps/server/src/widgets/choose.ts) puts matches waiting on the player first, then those finished in the last four hours, then those waiting on others. A move just made stays on screen until the next refresh.
 - The bar shows each player's avatar. Its button steps to the next match, or asks for a rematch once one is over.
