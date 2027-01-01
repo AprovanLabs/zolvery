@@ -18,11 +18,14 @@ export interface Options {
   placement?: (env: NodeJS.ProcessEnv) => Placement;
 }
 
+const REBUILD = '--rebuild-schema';
+
 const usage = (remote: boolean) => `Usage:
   zolvery-backup create [file]          Write a backup of DATA_DIR (default: stdout)
   zolvery-backup restore [file] --yes   Replace DATA_DIR with a backup (default: stdin)${
     remote
-      ? '\n  zolvery-backup migrate [--yes]        Apply schema steps to the remote database'
+      ? '\n    --rebuild-schema                    Rebuild a remote schema newer than this build' +
+        '\n  zolvery-backup migrate [--yes]        Apply schema steps to the remote database'
       : ''
   }
 Without --yes, restore only verifies the backup${remote ? ' and migrate only lists the steps' : ''}.`;
@@ -44,11 +47,13 @@ export async function command(args: string[], o: Options): Promise<number> {
 async function run(args: string[], o: Options, say: (s: string) => void): Promise<number> {
   const env = o.env ?? process.env;
   const yes = args.includes('--yes');
-  const [name, file = '-', ...rest] = args.filter((a) => a !== '--yes');
+  const given = args.filter((a) => a !== '--yes');
+  const rebuild = o.remote && given[0] === 'restore' && given.includes(REBUILD);
+  const [name, file = '-', ...rest] = rebuild ? given.filter((a) => a !== REBUILD) : given;
   const remote = (): Remote | null => {
     if (!o.remote) return null;
     const placement = (o.placement ?? placementOf)(env);
-    return isRemote(placement) ? { placement, scopes: o.scopes(), say } : null;
+    return isRemote(placement) ? { placement, scopes: o.scopes(), say, rebuild } : null;
   };
 
   if (o.remote && name === 'migrate') {

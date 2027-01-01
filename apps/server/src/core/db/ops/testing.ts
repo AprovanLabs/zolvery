@@ -115,10 +115,12 @@ export function standIn(file: string) {
         }
         if (/BASE TABLE/.test(sql))
           return a.query(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid DESC",
             [],
             true,
           );
+        if (sql.startsWith('DROP TABLE')) return a.query(sql.replace(/ CASCADE$/, ''), [], false);
+        if (sql.startsWith('UPDATE migrations')) await a.query('DELETE FROM migrations', [], false);
         if (/\b(migrations|store_guards)\b/.test(sql)) return onSide(sql, params);
         return a.query(sql, params, rows);
       },

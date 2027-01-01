@@ -13,8 +13,10 @@ import {
   checkRemote,
   copyInto,
   copyOut,
+  dropTables,
   interrupted,
   markInterrupted,
+  needsRebuild,
   stageSqlite,
 } from '../apps/server/src/core/db/copy';
 import { migrateAll } from '../apps/server/src/core/db/migrate';
@@ -70,6 +72,8 @@ export interface Remote {
   scopes: readonly Scope[];
   /** Told of slow progress. */
   say?: (s: string) => void;
+  /** Lets a restore drop and rebuild a remote schema newer than `scopes`. */
+  rebuild?: boolean;
 }
 const LOCAL: Placement = { db: null, files: null };
 const remoteOf = (r?: Remote | null) => (r && isRemote(r.placement) ? r : null);
@@ -323,9 +327,10 @@ async function upgrade(db: PostgresAdapter, r: Remote) {
 
 /** Checks, before anything changes, that remote storage can take the staged backup. */
 async function prepare(next: string, m: Manifest, r: Remote, conn: Conn) {
+  let rebuild = false;
   if (conn.db) {
     stageSqlite(join(next, DB_FILE), r.scopes);
-    await checkRemote(conn.db, r.scopes);
+    rebuild = await needsRebuild(conn.db, r.scopes, r.rebuild);
   }
   if (conn.files) {
     for (const [path, sha] of Object.entries(m.files)) {
@@ -338,13 +343,19 @@ async function prepare(next: string, m: Manifest, r: Remote, conn: Conn) {
     await conn.files.check();
   }
   // Before the restore is marked as begun, so that a build cut short blocks nothing.
-  if (conn.db) await upgrade(conn.db, r);
+  // A rebuild destroys data, so it waits for that mark.
+  if (conn.db && !rebuild) await upgrade(conn.db, r);
+  return rebuild;
 }
 
 /** Moves the staged backup into remote storage and leaves in `next` what stays local. */
-async function fill(next: string, r: Remote, conn: Conn) {
+async function fill(next: string, r: Remote, conn: Conn, rebuild: boolean) {
   if (conn.mirror) await syncJournal(next, conn.mirror);
-  if (conn.db) await markInterrupted(conn.db, true);
+  if (conn.db && rebuild) {
+    r.say?.('The remote schema is newer than this build. Dropping its tables to rebuild them...');
+    await dropTables(conn.db);
+    await upgrade(conn.db, r);
+  } else if (conn.db) await markInterrupted(conn.db, true);
   if (conn.files) {
     await copyBlobs(diskStorage(next), conn.files, { apply: true, replace: true });
     for (const n of await entries(next)) {
@@ -393,9 +404,10 @@ export async function restoreBackup(
     const manifest = await unpack(input, next);
     if (!apply) return manifest;
     const r = remoteOf(typeof remote === 'function' ? remote() : remote);
+    let rebuild = false;
     if (r) {
       conn = connect(dataDir, r.placement);
-      await prepare(next, manifest, r, conn);
+      rebuild = await prepare(next, manifest, r, conn);
     }
     // After an interrupted swap, `old` may hold the only copy.
     carryJournal(next, [dataDir, old]);
@@ -405,7 +417,7 @@ export async function restoreBackup(
     await rm(old, { recursive: true, force: true });
     await mkdir(old);
     await writeFile(marker, manifest.created, { flush: true });
-    if (r && conn) await fill(next, r, conn);
+    if (r && conn) await fill(next, r, conn, rebuild);
     for (const n of await entries(dataDir)) await rename(join(dataDir, n), join(old, n));
     for (const n of await entries(next)) await rename(join(next, n), join(dataDir, n));
     if (conn?.db) await markInterrupted(conn.db, false);

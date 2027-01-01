@@ -15,7 +15,17 @@ import { copyInto, copyOut, localSums, stageSqlite } from '../copy';
 import { MARKER, openData, placementOf } from '../remote';
 import { deriveSchema } from '../schema';
 import { featureScopes, remote } from '../testing';
-import { EXTRA, exec, FIXTURE, LEGACY, legacyRoundTrip, load, opsSuite, save } from './suite';
+import {
+  EXTRA,
+  exec,
+  FIXTURE,
+  LEGACY,
+  legacyRoundTrip,
+  load,
+  opsSuite,
+  rebuildRoundTrip,
+  save,
+} from './suite';
 import { build, populate, standIn } from './testing';
 
 // The remote run covers the same ground on a real database.
@@ -109,6 +119,12 @@ describe.skipIf(remote())('offline', () => {
     expect(openJournal(at('old')).get('legacy', 'one')).toBe('kept');
     const s = standIn(at('r.db'));
     await legacyRoundTrip(root, s.db);
+    s.close();
+  });
+
+  it('rebuilds a newer schema only when asked', async () => {
+    const s = standIn(at('r.db'));
+    await rebuildRoundTrip(root, s.db);
     s.close();
   });
 
@@ -226,5 +242,11 @@ describe.skipIf(remote())('offline', () => {
     expect(said.at(-1)).toMatch(/Nothing to migrate/);
     expect(await run(['migrate'], true, { ZOLVERY_DB: 'dsql' })).toBe(1);
     expect(await run(['nonsense'], true)).toBe(2);
+    // Hosts may pass the flag on every rollback, including one into local storage.
+    const back = ['restore', FIXTURE, '--yes', '--rebuild-schema'];
+    expect(await run(back, false)).toBe(2);
+    expect(await run(['create', '--rebuild-schema'], true)).toBe(2);
+    expect(await run(['migrate', '--rebuild-schema'], true)).toBe(1);
+    expect(await run(back, true)).toBe(0);
   });
 });

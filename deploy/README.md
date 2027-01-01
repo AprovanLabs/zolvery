@@ -273,14 +273,17 @@ GRANT USAGE, CREATE ON SCHEMA zolvery TO zolvery;
 
 **Commands.** Archives keep the same format, with a SQLite copy of the database and every stored file, so moving data either way is an ordinary restore.
 
-| Command                               | Effect                                                                                                                                                   |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `zolvery-backup create [file]`        | Backs up the configured storage. Reading the database must finish within DSQL's 5-minute transaction limit.                                              |
-| `zolvery-backup restore [file]`       | Verifies the archive offline.                                                                                                                            |
-| `zolvery-backup restore [file] --yes` | Replaces the configured storage's data. Stop the server first.                                                                                           |
-| `zolvery-backup migrate [--yes]`      | Lists pending schema steps, and applies them with `--yes`. Run it before each start of the server, which only checks the schema. Does nothing on SQLite. |
+| Command                                                | Effect                                                                                                                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zolvery-backup create [file]`                         | Backs up the configured storage. Reading the database must finish within DSQL's 5-minute transaction limit.                                              |
+| `zolvery-backup restore [file]`                        | Verifies the archive offline.                                                                                                                            |
+| `zolvery-backup restore [file] --yes`                  | Replaces the configured storage's data. Stop the server first.                                                                                           |
+| `zolvery-backup restore [file] --yes --rebuild-schema` | The same, and also replaces a schema newer than this release.                                                                                            |
+| `zolvery-backup migrate [--yes]`                       | Lists pending schema steps, and applies them with `--yes`. Run it before each start of the server, which only checks the schema. Does nothing on SQLite. |
 
 A restore into DSQL checks every value against DSQL's limits before changing anything, then replaces tables in batches and compares checksums. If it is interrupted, the server refuses to start until a restore completes.
+
+**Returning to an older release.** A plain restore refuses a DSQL schema that a newer release has migrated, even partway. Run `zolvery-backup restore --yes --rebuild-schema < archive` with the older release and its settings. After checking the whole archive, it drops every table in the schema, builds this release's schema, and fills it. Everything written since the archive is lost, as in any restore. The flag changes nothing when the schema isn't newer or storage is local, so a host can pass it on every rollback. If the rebuild is interrupted, run the restore again.
 
 **Guards.** While `storage.json` exists, the server and `create` refuse local settings, and only a local `restore --yes` clears it. While `DATA_DIR` holds a local database, remote `migrate --yes` refuses and points to `restore`. On an empty volume, `migrate --yes` sets up a new installation.
 

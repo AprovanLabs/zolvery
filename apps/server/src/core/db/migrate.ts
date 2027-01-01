@@ -79,7 +79,7 @@ const code = (e: unknown) =>
 const marks = (n: number) => Array(n).fill('?').join(', ');
 
 /** Waits for background jobs together. With `lenient`, a failed job only ends the wait. */
-async function waitForJobs(r: Runner, jobs: readonly string[], lenient = false) {
+async function waitForJobs(r: Pick<Runner, 'query'>, jobs: readonly string[], lenient = false) {
   const end = Date.now() + BUDGET.db.buildMs;
   let left = [...jobs];
   for (let wait = 200; left.length; wait = Math.min(wait * 2, 5000)) {
@@ -99,6 +99,19 @@ async function waitForJobs(r: Runner, jobs: readonly string[], lenient = false) 
     }
     await pause(wait);
   }
+}
+
+/** Waits for whatever builds an interrupted run left going. */
+export async function waitForLeftovers(r: Pick<Runner, 'flavor' | 'query'>) {
+  if (r.flavor !== 'dsql') return;
+  const { rows } = await r.query(
+    "SELECT job_id FROM sys.jobs WHERE status IN ('submitted', 'processing')",
+  );
+  await waitForJobs(
+    r,
+    rows.map((j) => String(j.job_id)),
+    true,
+  );
 }
 
 /** Those of `names` that exist and aren't valid. */
@@ -247,14 +260,7 @@ export class Migrator {
     let bad = await invalid(r, indexes);
     if (these.some((b) => !b.job && b.index && bad.includes(b.index))) {
       // An earlier, interrupted run may have left these builds going.
-      const { rows } = await r.query(
-        "SELECT job_id FROM sys.jobs WHERE status IN ('submitted', 'processing')",
-      );
-      await waitForJobs(
-        r,
-        rows.map((j) => String(j.job_id)),
-        true,
-      );
+      await waitForLeftovers(r);
       bad = await invalid(r, bad);
     }
     if (bad.length) throw new Error(`Index ${bad[0]} is invalid. Drop it and migrate again.`);
@@ -378,8 +384,6 @@ export class Migrator {
       }
     }
     if (first() !== undefined) {
-      // Mark the step as begun, so that finishing it can set `applied` from `target`.
-      if (from > 0 && !saved) await this.save(scope, from, to, 0);
       this.held.add(scope);
       if (!hold) await this.settle((b) => b.scope === scope);
     } else await this.save(scope, to, to, 0);
@@ -399,6 +403,10 @@ export class Migrator {
     } else d.skip(steps.slice(0, applied));
     for (; applied < steps.length; applied++, done = 0) {
       const ops = d.step(steps[applied], r.flavor, `${scope}[${applied}]`);
+      // Mark the step as begun before its first statement, so that an older build
+      // sees a step cut short and finishing it can set `applied` from `target`.
+      if (ops.length && !done && p.target <= applied)
+        await this.save(scope, applied, applied + 1, 0);
       await this.work(scope, ops, applied, applied + 1, done, applied === steps.length - 1);
     }
   }

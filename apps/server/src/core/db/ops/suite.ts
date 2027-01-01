@@ -361,3 +361,107 @@ export async function legacyRoundTrip(root: string, db: RemoteDb) {
     await a.close();
   }
 }
+
+/** Rolls back a deploy whose migration ran before the new release failed. */
+export async function rebuildRoundTrip(root: string, db: RemoteDb) {
+  const at = (n: string) => join(root, n);
+  const old: Scope = {
+    scope: 'rb',
+    steps: [
+      `CREATE TABLE rb_parent (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+       CREATE TABLE rb_child (parent INTEGER NOT NULL REFERENCES rb_parent (id), k TEXT NOT NULL, PRIMARY KEY (parent, k));`,
+    ],
+  };
+  const next: Scope[] = [
+    {
+      scope: 'rb',
+      steps: [
+        ...old.steps,
+        'ALTER TABLE rb_child ADD COLUMN n INTEGER NOT NULL DEFAULT 4; CREATE INDEX rb_name ON rb_parent (name)',
+      ],
+    },
+    {
+      scope: 'rb_new',
+      steps: [
+        'CREATE TABLE rb_new (id TEXT PRIMARY KEY, parent INTEGER REFERENCES rb_parent (id))',
+      ],
+    },
+  ];
+  const file = join(at('rb-src'), DB_FILE);
+  build(file, [old]);
+  exec(file, "INSERT INTO rb_parent VALUES (7, 'before')");
+  exec(file, "INSERT INTO rb_child VALUES (7, 'k')");
+  const want = localSums(file, [old]);
+  const { bytes } = await save(at('rb-src'));
+  await writeFile(at('rb.tgz'), bytes);
+
+  const placement: Placement = { db, files: null };
+  const r: Remote = { placement, scopes: [old] };
+  const said: string[] = [];
+  const run = (args: string[], d = db) =>
+    command(args, {
+      remote: true,
+      scopes: () => [old],
+      env: { DATA_DIR: at('rb-live') },
+      placement: () => ({ db: d, files: null }),
+      say: (m) => said.push(m),
+    });
+  const restore = ['restore', at('rb.tgz'), '--yes'];
+  const rebuild = [...restore, '--rebuild-schema'];
+  const a = (db.open ?? postgresAdapter)(db);
+  const rows = async (sql: string) => (await a.query(sql, [], true)).rows;
+  const restored = async () => {
+    const back = await save(at('rb-live'), r);
+    expect(back.manifest.migrations).toEqual({ rb: 1 });
+    await load(at('rb-back'), back.bytes);
+    expect(localSums(join(at('rb-back'), DB_FILE), [old])).toEqual(want);
+    expect(await rows('SELECT scope, applied FROM migrations')).toEqual([
+      { scope: 'rb', applied: 1 },
+    ]);
+    expect(await rows('SELECT * FROM rb_child')).toEqual([{ parent: 7, k: 'k' }]);
+    await (await openData(at('rb-live'), placement, [old])).close();
+  };
+  try {
+    // Where the schema isn't newer, the flag drops nothing.
+    expect(await run(rebuild)).toBe(0);
+    expect(await run(rebuild, breaking(db, /^DROP/, 0))).toBe(0);
+
+    await migrateRemote(at('rb-live'), { ...r, scopes: next }, true);
+    await a.query("INSERT INTO rb_new (id, parent) VALUES ('after', 7)", [], false);
+    const newer = (await save(at('rb-live'), { ...r, scopes: next })).bytes;
+    await writeFile(at('rb-newer.tgz'), newer);
+
+    expect(await run(restore)).toBe(1);
+    expect(said.at(-1)).toMatch(/newer.*--rebuild-schema/);
+    expect(await run(['restore', at('rb.tgz'), '--rebuild-schema'])).toBe(0);
+    // A backup this build can't take drops nothing.
+    expect(await run(['restore', at('rb-newer.tgz'), '--yes', '--rebuild-schema'])).toBe(1);
+    expect(await rows('SELECT id FROM rb_new')).toEqual([{ id: 'after' }]);
+    expect(existsSync(join(at('rb-live'), WORK_DIR, SWAPPING))).toBe(false);
+
+    // Cut off between dropping the tables and forgetting their steps.
+    expect(await run(rebuild, breaking(db, /^UPDATE migrations/, 0))).toBe(1);
+    expect(said.at(-1)).toMatch(/cut off/);
+    expect(await interrupted(a)).toBe(true);
+    await expect(openData(at('rb-other'), placement, next)).rejects.toThrow(/interrupted/);
+    await expect(migrateRemote(at('rb-other'), { ...r, scopes: next }, true)).rejects.toThrow(
+      /interrupted/,
+    );
+    expect(await run(rebuild)).toBe(0);
+    await restored();
+
+    // A first build of a new scope that the newer release left unfinished.
+    await a.query(
+      "INSERT INTO migrations (scope, applied, target, done) VALUES ('rb_new', 0, 1, 0)",
+      [],
+      false,
+    );
+    await a.query('CREATE TABLE rb_new (id TEXT PRIMARY KEY)', [], false);
+    expect(await run(restore)).toBe(1);
+    expect(said.at(-1)).toMatch(/rb_new.*--rebuild-schema/);
+    expect(await run(rebuild)).toBe(0);
+    await restored();
+  } finally {
+    await a.close();
+  }
+}

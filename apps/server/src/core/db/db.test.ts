@@ -398,6 +398,18 @@ describe('migrations on DSQL', () => {
     expect(await f.run(steps)).toEqual([]);
   });
 
+  it('records a later step before its first statement', async () => {
+    const f = fake();
+    await f.run(steps.slice(0, 1));
+    f.state.stopAt = 'ALTER TABLE a';
+    await expect(f.run(steps)).rejects.toThrow('stopped');
+    expect(f.rows.get('s')).toMatchObject({ applied: 1, target: 2, done: 0 });
+    await expect(f.run(steps.slice(0, 1))).rejects.toThrow(/newer/);
+    f.state.stopAt = '';
+    expect(await f.run(steps)).toHaveLength(1);
+    expect(f.rows.get('s')).toMatchObject({ applied: 2, target: 2, done: 0 });
+  });
+
   it('fails on an invalid index', async () => {
     const f = fake();
     f.state.valid = 0;
