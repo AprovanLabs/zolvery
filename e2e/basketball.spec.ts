@@ -1,10 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
+import { tablePath } from 'zolvery/platform';
+import { signIn, unique } from './people';
 import {
   begin,
   field,
   forfeit,
   frameOf,
   middle,
+  playing,
   press,
   seatLive,
   spot,
@@ -115,7 +118,10 @@ test('plays Basketball with the mouse', async ({ page }) => {
 test('plays Basketball online', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
   const errors = watchErrors(page);
-  const t = await seatLive(page, browser, baseURL!, 'basketball', { settings: { goal: '7' } });
+  const t = await seatLive(page, browser, baseURL!, 'basketball', {
+    settings: { goal: '7' },
+    start: true,
+  });
   // Each player defends the left end.
   for (const [p, seat] of [
     [page, 0],
@@ -135,4 +141,38 @@ test('plays Basketball online', async ({ page, browser, baseURL }) => {
   await expect(page.getByText('You won by forfeit')).toBeVisible();
   expect(errors).toEqual([]);
   await t.close();
+});
+
+test('teams up with a friend in Basketball', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  const other = await browser.newContext({ baseURL });
+  const guest = await other.newPage();
+  const bo = unique('bo');
+  await signIn(page.request, unique('ada'));
+  await signIn(guest.request, bo);
+  const r = await page.request.post('/api/tables', { data: { game: 'basketball' } });
+  const { id } = await r.json();
+  await page.goto(tablePath(id));
+  await guest.goto(tablePath(id));
+  await guest.getByRole('button', { name: 'Join table' }).click();
+  await guest.getByRole('button', { name: 'Switch to Blue' }).click();
+  await page.getByRole('button', { name: 'Start with 2 computer players' }).click();
+
+  await Promise.all([playing(page), playing(guest)]);
+  await expect(mine(guest, 0)).toBeAttached();
+  await expect(frameOf(page).locator('.z-seats')).toContainText(`You, ${bo}`);
+  await expect(ball(page)).toHaveAttribute('data-phase', 'play');
+  await expect(button(guest, 'Call')).toBeVisible();
+  await expect(button(guest, 'Cut')).toBeVisible();
+  const mate = await mine(guest, 0).getAttribute('data-player');
+  await guest.keyboard.press('e');
+  await expect(frameOf(page).locator(`[data-ask="${mate}"]`)).toBeAttached();
+  await page.keyboard.press('e');
+  await expect.poll(() => has(guest)).toBe(Number(mate));
+  await expect(button(page, 'Call')).toBeVisible();
+  await forfeit(page);
+  await expect(guest.getByText('forfeited')).toBeVisible();
+  expect(errors).toEqual([]);
+  await other.close();
 });
