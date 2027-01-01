@@ -20,8 +20,8 @@
     "path": "./release.jks",
     "alias": "aprovan"
   },
-  "appVersionName": "1.1.2",
-  "appVersionCode": 12,
+  "appVersionName": "1.2.0",
+  "appVersionCode": 13,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://zolvery.com/manifest.webmanifest",
@@ -40,5 +40,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "1.1.2"
+  "appVersion": "1.2.0"
 }

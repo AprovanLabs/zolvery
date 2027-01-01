@@ -22,35 +22,78 @@ interface Drawing {
 
 const webFile = (path: string) => join(WEB, basename(path));
 
-/** The mark as an Android vector, for the status bar. */
-function vector({ mark }: Logo) {
+/** An adaptive icon's canvas and the part of it a launcher shows, in dp. */
+const ADAPTIVE = { canvas: 108, shown: 72 };
+/** The side of the logo on the splash screen, in dp. */
+const SPLASH = 128;
+
+/** `#fff` as Android reads it. */
+const hex = (c = '#fff') => (c.length === 4 ? c.replace(/[0-9a-f]/gi, '$&$&') : c).toUpperCase();
+
+/** The mark's shapes as Android vector paths, in their own colors or in one. */
+function shapes({ mark }: Logo, only?: string) {
   const paths = [...mark.matchAll(/<(path|circle) ([^>]*)\/>/g)].map(([, tag, attrs]) => {
     const a = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => m.slice(1)));
     if (tag === 'circle') {
       const [x, y, r] = [a.cx, a.cy, a.r].map(Number);
       return `    <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="${only ?? hex(a.fill)}"
         android:pathData="M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0" />`;
     }
     return `    <path
         android:pathData="${a.d}"
-        android:strokeColor="#FFFFFF"
+        android:strokeColor="${only ?? hex(a.stroke)}"
         android:strokeWidth="${a['stroke-width']}"
         android:strokeLineCap="${a['stroke-linecap']}"
         android:strokeLineJoin="${a['stroke-linejoin']}" />`;
   });
   if (paths.length !== mark.split('<').length - 1)
     throw new Error("The Android icon takes only paths and circles in the logo's mark");
-  return `<?xml version="1.0" encoding="utf-8"?>
-<!-- Zolvery's logo in one color, for the status bar. Written by pnpm icons. -->
+  return paths;
+}
+
+const vector = (
+  about: string,
+  dp: number,
+  grid: number,
+  body: string,
+) => `<?xml version="1.0" encoding="utf-8"?>
+<!-- ${about} Written by pnpm icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="100"
-    android:viewportHeight="100">
-${paths.join('\n')}
+    android:width="${dp}dp"
+    android:height="${dp}dp"
+    android:viewportWidth="${grid}"
+    android:viewportHeight="${grid}">
+${body}
 </vector>
 `;
+
+/** The mark in one color, for the status bar. */
+const badge = (logo: Logo) =>
+  vector(
+    "Zolvery's logo in one color, for the status bar.",
+    24,
+    100,
+    shapes(logo, '#FFFFFF').join('\n'),
+  );
+
+/** The mark centered on an adaptive icon's canvas, sized for a launcher's mask. */
+function foreground(logo: Logo) {
+  const scale = +((ADAPTIVE.shown * CROPPED) / 100).toFixed(4);
+  const shift = +((ADAPTIVE.canvas - 100 * scale) / 2).toFixed(3);
+  const inner = shapes(logo).join('\n').replace(/^/gm, '    ');
+  return vector(
+    "Zolvery's mark, for the launcher icon.",
+    ADAPTIVE.canvas,
+    ADAPTIVE.canvas,
+    `    <group
+        android:translateX="${shift}"
+        android:translateY="${shift}"
+        android:scaleX="${scale}"
+        android:scaleY="${scale}">
+${inner}
+    </group>`,
+  );
 }
 
 /** Everything drawn from the logo: pictures, and text files that name or hold it. */
@@ -70,11 +113,9 @@ export function icons(logo = readLogo()) {
     web(APP_ICONS.badge, logo.bare(96)),
   ];
   for (const [d, k] of Object.entries(DENSITIES)) {
-    const masked = Math.floor(82 * k);
     drawings.push(
-      { file: `${ANDROID}/drawable-${d}/splash.png`, svg: logo.tile(300 * k) },
+      { file: `${ANDROID}/drawable-${d}/splash.png`, svg: logo.tile(SPLASH * k) },
       { file: `${ANDROID}/mipmap-${d}/ic_launcher.png`, svg: logo.tile(48 * k) },
-      { file: `${ANDROID}/mipmap-${d}/ic_maskable.png`, svg: logo.field(masked, masked, CROPPED) },
     );
   }
   for (const dir of IOS)
@@ -102,7 +143,8 @@ export function icons(logo = readLogo()) {
     edit(`${ANDROID}/values/colors.xml`, (s) =>
       s.replace(/(<color name="brand">)#\w+/, `$1${logo.color.toUpperCase()}`),
     ),
-    [`${ANDROID}/drawable-anydpi/ic_notification_icon.xml`, vector(logo)],
+    [`${ANDROID}/drawable-anydpi/ic_notification_icon.xml`, badge(logo)],
+    [`${ANDROID}/drawable-anydpi/ic_launcher_mark.xml`, foreground(logo)],
   ]);
   return { drawings, texts };
 }

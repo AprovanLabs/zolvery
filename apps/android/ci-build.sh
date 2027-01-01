@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Builds the app for .github/workflows/android.yml and leaves one file in out/.
-#   ci-build.sh apk      Signed APK to install directly. BUILD numbers it.
+# Builds the app for .github/workflows/android.yml and leaves the result in out/.
+#   ci-build.sh apk      Signed APK to install directly.
 #   ci-build.sh release  Signed bundle for Google Play.
+#   ci-build.sh both     Both of those, with one version code.
 #   ci-build.sh debug    APK signed with a throwaway debug key.
-# Writes FILE, VERSION, and FINGERPRINT to $GITHUB_ENV when set.
+# BUILD numbers signed builds. Writes FILE, BUNDLE, VERSION, and FINGERPRINT to $GITHUB_ENV when set.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,18 +24,19 @@ code=${code:-$(manifest appVersionCode)}
 name=${name:-$(manifest appVersionName)}
 package=$(manifest packageId)
 
+# Android and Google Play take an update only with a higher version code.
+if [ -n "${BUILD:-}" ] && [ "$kind" != debug ]; then
+  [[ $BUILD =~ ^[0-9]+$ ]] || fail "BUILD must be a number"
+  [ -n "${ANDROID_VERSION_CODE:-}" ] || code=$((code + BUILD))
+fi
+
+base="zolvery-$name-$code"
+apk= bundle= variant=release
 case $kind in
-  apk)
-    # Android installs an update only over an equal or lower version code.
-    if [ -n "${BUILD:-}" ]; then
-      [[ $BUILD =~ ^[0-9]+$ ]] || fail "BUILD must be a number"
-      [ -n "${ANDROID_VERSION_CODE:-}" ] || code=$((code + BUILD))
-      [ -n "${ANDROID_VERSION_NAME:-}" ] || name="$name-test.$BUILD"
-    fi
-    task=assembleRelease built=apk/release/app-release.apk file="zolvery-$name.apk"
-    ;;
-  release) task=bundleRelease built=bundle/release/app-release.aab file="zolvery-$name-$code.aab" ;;
-  debug) task=assembleDebug built=apk/debug/app-debug.apk file="zolvery-$name-$code-debug.apk" ;;
+  apk) apk="$base.apk" ;;
+  release) bundle="$base.aab" ;;
+  both) apk="$base.apk" bundle="$base.aab" ;;
+  debug) apk="$base-debug.apk" variant=debug ;;
   *) fail "Unknown build type: $kind" ;;
 esac
 export ANDROID_VERSION_CODE=$code ANDROID_VERSION_NAME=$name
@@ -58,26 +60,41 @@ if [ "$kind" != debug ]; then
   [ -n "$expected" ] || fail "The keystore has no certificate under that alias"
 fi
 
-./gradlew --no-daemon "$task"
+tasks=()
+[ -z "$apk" ] || tasks+=("assemble${variant^}")
+[ -z "$bundle" ] || tasks+=(bundleRelease)
+./gradlew --no-daemon "${tasks[@]}"
 rm -rf out
 mkdir out
-cp "app/build/outputs/$built" "out/$file"
 
-if [ "$kind" = release ]; then
-  fp=$(keytool -printcert -jarfile "out/$file" | awk '/SHA256:/{print $2}')
-else
+check() { # file, fingerprint
+  [ -n "$2" ] || fail "$1 is not signed"
+  [ "$kind" = debug ] || [ "$2" = "$expected" ] || fail "$1 is signed with another key"
+}
+
+if [ -n "$apk" ]; then
+  cp "app/build/outputs/apk/$variant/app-$variant.apk" "out/$apk"
   tools=$(ls -d "${ANDROID_HOME:?}"/build-tools/* | sort -V | tail -1)
-  certs=$("$tools/apksigner" verify --print-certs "out/$file") || fail "The APK's signature doesn't verify"
+  certs=$("$tools/apksigner" verify --print-certs "out/$apk") || fail "The APK's signature doesn't verify"
   fp=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$certs" | head -1 | tr a-f A-F | sed 's/../&:/g;s/:$//')
-  badging=$("$tools/aapt2" dump badging "out/$file")
+  badging=$("$tools/aapt2" dump badging "out/$apk")
   grep -q "^package: name='$package' versionCode='$code'" <<<"$badging" ||
     fail "The APK isn't $package with version code $code"
+  check "$apk" "$fp"
+  echo "Built out/$apk ($package, version $name, code $code)"
 fi
-[ -n "$fp" ] || fail "$file is not signed"
-[ "$kind" = debug ] || [ "$fp" = "$expected" ] || fail "$file is signed with another key"
+if [ -n "$bundle" ]; then
+  cp app/build/outputs/bundle/release/app-release.aab "out/$bundle"
+  fp=$(keytool -printcert -jarfile "out/$bundle" | awk '/SHA256:/{print $2}')
+  check "$bundle" "$fp"
+  echo "Built out/$bundle ($package, code $code)"
+fi
 
-echo "Built out/$file ($package, version $name, code $code)"
 echo "Certificate SHA-256: $fp"
 if [ -n "${GITHUB_ENV:-}" ]; then
-  printf 'FILE=%s\nVERSION=%s (%s)\nFINGERPRINT=%s\n' "$file" "$name" "$code" "$fp" >>"$GITHUB_ENV"
+  out=${apk:-$bundle}
+  # BUNDLE is the second file, when there are two.
+  [ -n "$apk" ] || bundle=
+  printf 'FILE=%s\nBUNDLE=%s\nVERSION=%s (%s)\nFINGERPRINT=%s\n' \
+    "$out" "$bundle" "$name" "$code" "$fp" >>"$GITHUB_ENV"
 fi
