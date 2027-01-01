@@ -50,7 +50,6 @@ export const game = defineGame({
   description: 'Write one-word clues together. Matching clues cancel out.',
   seats: [3, 8],
   coop: true,
-  serverHosted: true,
   setup: ({ seats, random }) => setup(seats, random),
   turn,
   moves: {

@@ -228,6 +228,21 @@ export async function seatTwo(
   };
 }
 
+/**
+ * Waits until the server's copy of a match shows what a screen already does.
+ * The device that hosts a match shows each move before the server has it.
+ */
+export async function saved<T>(look: () => Promise<T>, done: (now: T) => boolean): Promise<T> {
+  let now = await look();
+  await expect
+    .poll(async () => {
+      if (!done(now)) now = await look();
+      return done(now);
+    })
+    .toBe(true);
+  return now;
+}
+
 /** Returns from a match to the game's setup screen. */
 export async function toSetup(page: Page) {
   await page.locator('.topbar a.back').click();

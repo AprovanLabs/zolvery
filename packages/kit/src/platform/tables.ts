@@ -197,7 +197,7 @@ export interface OpenTable {
   pace?: TablePace;
   /** Defaults to true. False asks for ranked matches where the game has them. */
   casual?: boolean;
-  /** Defaults to true. False keeps a casual table's matches on the server, as a `serverHosted` game always does. */
+  /** Defaults to true. False keeps a casual table's matches on the server. */
   direct?: boolean;
   /**
    * At an unhurried table, how many people, the host included, the first

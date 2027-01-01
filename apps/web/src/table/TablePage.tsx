@@ -12,15 +12,7 @@ import {
   tablePath,
   UNHURRIED_DAYS,
 } from 'zolvery/platform';
-import {
-  allowsDirect,
-  hasTables,
-  isVersus,
-  type Manifest,
-  ranks,
-  seatsFit,
-  tableMinimum,
-} from 'zolvery/runtime';
+import { hasTables, isVersus, type Manifest, ranks, seatsFit, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
@@ -208,7 +200,7 @@ function PlannedWiring({
   const m = game.manifest;
   if (!table.casual || table.pace) return null;
   const seated = table.players.some((p) => p.id === me);
-  if (!allowsDirect(m) || !seated)
+  if (!seated)
     return table.status === 'waiting' && !table.direct ? (
       <WireNote>{runsNote(m, false, false)}</WireNote>
     ) : null;
@@ -224,7 +216,7 @@ function PlannedWiring({
       <div className="table-settings table-link">
         <WireNote>{summary}</WireNote>
         {table.direct && needsPlan(actor, 'table.private') && (
-          <Upgrade note={offer(hosts && !live)} />
+          <Upgrade note={offer(hosts && !live, m.hasView)} />
         )}
       </div>
     );
@@ -248,7 +240,9 @@ function PlannedWiring({
             label="Private table"
             hint={
               table.direct
-                ? "Turn this on to have Zolvery run the game and keep everyone's IP address private."
+                ? m.hasView
+                  ? "Turn this on to have Zolvery run the game and keep what's hidden and everyone's IP address private."
+                  : "Turn this on to have Zolvery run the game and keep everyone's IP address private."
                 : runsNote(m, false, false)
             }
             on={!table.direct}
@@ -309,8 +303,7 @@ function OpenWiring({
   const [open, setOpen] = useState(false);
   const m = game.manifest;
   const seated = table.players.some((p) => p.id === me);
-  const edits =
-    allowsDirect(m) && !isVersus(m) && table.status !== 'playing' && hostsTable(actor, table);
+  const edits = !isVersus(m) && table.status !== 'playing' && hostsTable(actor, table);
   if (!table.casual) return null;
   if (table.pace) return null;
   if (!table.direct && !edits)
@@ -389,7 +382,6 @@ function Setup({ table, game, me, act }: Props) {
     !privy(actor) &&
     !table.casual &&
     !table.pace &&
-    allowsDirect(m) &&
     m.hasView &&
     table.players.length > 1;
   return (
@@ -1218,7 +1210,7 @@ function Room({
             <h2>Play between devices?</h2>
             <p role="status">{[AGAIN, game.manifest.hasView && HELD].filter(Boolean).join(' ')}</p>
           </header>
-          <Upgrade note={offer(table.host === me)} />
+          <Upgrade note={offer(table.host === me, game.manifest.hasView)} />
           <div className="actions table-buttons">
             <Button kind="primary" onClick={() => choose(true)}>
               Connect directly

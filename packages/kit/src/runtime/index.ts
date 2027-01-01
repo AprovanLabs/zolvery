@@ -15,7 +15,6 @@ export { type Ending, endingFor } from './ending';
 export { checkEntry, entryProblem, entryTexts, pictureOf } from './entry';
 export * from './host';
 export {
-  allowsDirect,
   type Cadence,
   cadenceDay,
   cadenceOf,

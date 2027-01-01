@@ -220,18 +220,11 @@ export function normalizeManifest(m: any): Manifest {
     check(m.shared !== true, 'An online-only game cannot share one device');
   }
 
-  check(
-    m.serverHosted === undefined || typeof m.serverHosted === 'boolean',
-    'serverHosted must be true or false',
-  );
-  if (m.serverHosted)
+  if (m.carryOn !== undefined) {
     check(
       max >= 2 && !m.realtime && (!m.daily || optional) && m.hasView === true,
-      'A server-hosted game needs a view and online tables for two or more seats',
+      'A game with carryOn needs a view and online tables for two or more seats',
     );
-
-  if (m.carryOn !== undefined) {
-    check(m.serverHosted === true, 'A game with carryOn needs serverHosted: true');
     check(
       isInt(m.carryOn, CARRY_WAIT.least, CARRY_WAIT.most),
       `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
@@ -281,7 +274,6 @@ export function normalizeManifest(m: any): Manifest {
     shared: m.shared === true && !(m.realtime && max > 1),
     ...(m.coop ? { coop: true as const } : {}),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
-    ...(m.serverHosted ? { serverHosted: true as const } : {}),
     ...(m.teams ? { teams: m.teams.slice() } : {}),
     ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
     ...(m.orientation === 'any' ? { orientation: 'any' as const } : {}),
@@ -341,9 +333,6 @@ export const isVersus = (m: Pick<Manifest, 'realtime' | 'seats'>) =>
 
 /** Whether several people can meet online to play this game. */
 export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
-
-/** Whether a player's device may run a casual match of this game. */
-export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHosted;
 
 /** Whether a game also plays on a phone held sideways. */
 export const playsSideways = (m: Pick<Manifest, 'orientation'>) => m.orientation === 'any';

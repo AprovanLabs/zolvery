@@ -8,7 +8,7 @@ import {
   type View,
 } from '../games/sourcomb/rules';
 import { boardsServer } from './boards-server';
-import { choose, reconfigure, signIn, startGame, toSetup, unique } from './people';
+import { choose, reconfigure, saved, signIn, startGame, toSetup, unique } from './people';
 
 const overflow = (game: FrameLocator) =>
   game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -155,11 +155,19 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
     await expect(seat(0, 1)).toContainText('Wasps: you, Cy');
     await views[0].getByRole('button', { name: 'Stay quiet' }).click();
     await expect(views[0].getByRole('status')).toHaveText('Waiting for 3 players…');
+    await saved(
+      () => look(0),
+      (o) => o.turn.length === 3,
+    );
     await each('talk', () => ['speak', {}]);
 
     await views[0].getByRole('button', { name: 'Reject' }).click();
     await views[1].getByRole('button', { name: 'Approve' }).click();
     await expect(views[1].getByRole('status')).toHaveText('You approved. Waiting for 3 players…');
+    await saved(
+      () => look(0),
+      (o) => o.turn.length === 3,
+    );
     expect((await look(2)).state.ballot).toBe(null);
     await each('vote', () => ['vote', true]);
     await expect(views[0].getByText('The crew was approved, 4–1.')).toBeVisible();
@@ -215,7 +223,7 @@ test('finishes Sourcomb online with nine computer players', async ({ page }) => 
   await page.goto('/play/sourcomb?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
   await choose(page, 'Computer players', 'hard');
   await choose(page, 'Players in total', '10');
   await page.getByRole('button', { name: 'Start with 9 computer players' }).click();

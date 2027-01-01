@@ -65,7 +65,6 @@ export const game = defineGame({
   name: 'Shared Gauge',
   description: 'Fill the village reservoir before hidden thieves drain it.',
   seats: [4, 6],
-  serverHosted: true,
   settings: { record: recordSetting('Show past claims during play') },
   setup: ({ seats, random }) => setup(seats, random),
   turn,

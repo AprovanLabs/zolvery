@@ -139,6 +139,7 @@ test('plays Twins Out across three devices', async ({ page, browser, baseURL }) 
     }
 
     // Finish through the API, getting every word.
+    await expect.poll(async () => (await look(0)).observation.state.rounds.length).toBe(1);
     let m = await look(0);
     while (!m.observation.result) {
       const seat = m.observation.turn[0];

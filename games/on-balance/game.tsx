@@ -62,7 +62,6 @@ export const game = defineGame({
   description:
     'Weigh each other’s reports to guide a convoy across a flooded valley. Hidden wreckers tell half the truth.',
   seats: [4, 7],
-  serverHosted: true,
   settings: { record: recordSetting('Show past crossings during play') },
   setup: ({ seats, random }) => setup(seats, random),
   turn,

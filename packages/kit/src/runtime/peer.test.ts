@@ -1,14 +1,19 @@
 import { expect, it, vi } from 'vitest';
 import { defineGame } from '../core';
 import {
+  CARRY_ON,
+  createDeviceHost,
   createPeerHost,
   directRules,
   joinMessages,
   type Match,
   MOVED_ON,
   type PeerView,
+  packSaved,
+  readSaved,
   readToGuest,
   readToHost,
+  type Saved,
   splitMessage,
 } from './index';
 
@@ -160,4 +165,61 @@ it('carries long messages in pieces', () => {
   expect(splitMessage(text).map(join).at(-1)).toBe(text);
   expect(() => joinMessages(3)('.abcd')).toThrow();
   expect(() => joinMessages()(new ArrayBuffer(2))).toThrow();
+});
+
+it('carries on only when the referee asks', async () => {
+  const rules = directRules(
+    defineGame({
+      name: 'Wait',
+      seats: 2,
+      setup: () => ({ n: 0 }),
+      turn: (s) => s.n % 2,
+      moves: {
+        go(s: { n: number }) {
+          s.n++;
+        },
+      },
+      view: (s: { n: number }) => s,
+      carryOn: {
+        play(s: { n: number }) {
+          s.n++;
+        },
+      },
+    }),
+  );
+  const setup = {
+    day: '2026-01-01',
+    settings: {},
+    seats: [
+      { name: 'A', bot: null },
+      { name: 'B', bot: null },
+    ],
+  };
+  const match: Match = await rules.call('start', { ...setup, seed: 'ab'.repeat(32) });
+  const past: [string] = [CARRY_ON];
+  expect(() => readToHost(JSON.stringify({ t: 'move', id: 1, seq: 0, move: past }))).toThrow();
+  const commit = vi.fn(async (..._: unknown[]) => {});
+  const shared = { rules, fail: vi.fn(), audience: () => [0], show: () => {} };
+  const h = createPeerHost({ ...shared, match, commit });
+  await expect(h.move(1, past, 0)).rejects.toThrow();
+  expect(await h.move(1, past, 0, 7)).toEqual({ ok: true });
+  expect(commit).toHaveBeenCalledWith(1, past, 0, 7);
+  expect(await h.move(1, past, 0, 8)).toEqual({ ok: false, reason: MOVED_ON });
+  expect(await h.move(0, ['go'], 0)).toEqual({ ok: false, reason: MOVED_ON });
+
+  let saved: Saved = { match, log: [] };
+  const d = createDeviceHost({
+    ...shared,
+    saved,
+    checked: false,
+    me: 0,
+    send: () => {},
+    changed: (s) => {
+      saved = s;
+    },
+  });
+  expect(await d.move(1, past, 0, 9)).toEqual({ ok: true });
+  expect(readSaved(JSON.parse(packSaved(saved, false)), setup).log).toEqual([
+    { seat: 1, move: past },
+  ]);
 });

@@ -504,7 +504,7 @@ export interface Realtime<S, I = any, C = any> {
 
 /**
  * Lets a match at an online table go on without players who hold it up.
- * Needs `serverHosted` and `turn`.
+ * Needs `turn`, a `view`, and online tables for two or more seats.
  */
 export interface CarryOn<S, C = any> {
   /** Seconds without a move before a waiting player may carry on, from 15 to 600. Defaults to 60. */
@@ -538,9 +538,8 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   onlineOnly?: boolean;
   /**
-   * Runs every match at online tables on the server, so no player's device
-   * holds hidden state such as secret roles. Needs a `view` and two or more
-   * seats. Bots still fill seats at casual tables, and practice alone stays.
+   * @deprecated Ignored. Players and their plans decide where a table's
+   * matches run. Kept so games written with it still build.
    */
   serverHosted?: boolean;
   /**

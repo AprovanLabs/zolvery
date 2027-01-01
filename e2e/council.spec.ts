@@ -8,7 +8,6 @@ const cast = hiddenRoles({ sides: { spy: 'bad', crew: 'good' } });
 export const game = defineGame({
   name: 'Council',
   seats: 5,
-  serverHosted: true,
   settings: { talk: discussionSetting(), record: recordSetting() },
   setup: ({ random }) => ({ roles: cast.deal(5, ['spy'], 'crew', random), ballots: [], stances: [null, null, null, null, null], spoke: false, rounds: [] }),
   turn: (s) => (s.spoke ? awaitingVotes(s.ballots, seatOrder(5)) : [0]),
