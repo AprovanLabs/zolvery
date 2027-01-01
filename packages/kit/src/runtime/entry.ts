@@ -2,6 +2,7 @@
 import type { Dealt, Json, VoteStyle } from '../api';
 import { unpack } from '../play/drawing';
 import { sceneProblem } from '../play/scene';
+import { hasLink, hasPhone, unfit } from '../play/screen';
 import { check, copy, isInt, isObject, isText } from './check';
 import { LIMITS } from './protocol';
 
@@ -75,6 +76,21 @@ export function entryTexts(e: Json | undefined): string[] {
     } else out.push(...entryTexts(e[k]));
   }
   return out.filter(Boolean);
+}
+
+/** Why the text of an entry can't be shown to other players, or null. */
+export function entryProblem(e: Json | undefined): string | null {
+  const texts = entryTexts(e).map((t) => t.normalize('NFKC'));
+  for (const t of texts) {
+    if (hasLink(t)) return 'Leave out links';
+    if (hasPhone(t)) return 'Leave out long numbers';
+    if (unfit(t)) return 'Choose different words';
+  }
+  // Words split across lines.
+  const lines = Array.isArray(e) ? e : isObject(e) ? (e as any).lines : null;
+  if (Array.isArray(lines) && lines.length > 1 && unfit(lines.join(' ').normalize('NFKC')))
+    return 'Choose different words';
+  return null;
 }
 
 export function checkSecret(v: unknown): Json {

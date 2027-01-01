@@ -38,6 +38,8 @@ export interface Table {
   name: string;
   /** Least `votes` a ranked row has. */
   votes?: (ref: BoardRef) => number;
+  /** A column that is 0 on every row that may rank. */
+  unranked?: string;
   columns: string[];
   shape: (row: any, ref: BoardRef) => Omit<Ranked, 'rank'>;
 }
@@ -48,7 +50,7 @@ const idOf = (game: string, board: string, period: string) => `${game}\n${board}
 export function standings(store: Store, t: Table) {
   const least = (r: BoardRef) => Math.trunc(t.votes?.(r) ?? 0);
   const where = (r: BoardRef) =>
-    `${WHERE} AND hidden = 0 AND ${SHOWN}${t.votes ? ` AND votes >= ${least(r)}` : ''}`;
+    `${WHERE} AND hidden = 0 AND ${SHOWN}${t.votes ? ` AND votes >= ${least(r)}` : ''}${t.unranked ? ` AND ${t.unranked} = 0` : ''}`;
   const names = ['player', 'score', 'tie', 'rank_score', 'rank_tie', 'at', ...t.columns];
   const cols = names.join(', ');
   const mine = names.map((c) => `me.${c}`).join(', ');
@@ -112,10 +114,10 @@ export function standings(store: Store, t: Table) {
       `SELECT me.game, me.board, me.period, ${mine},
          (SELECT count(*) FROM ${t.name} o
           WHERE o.game = me.game AND o.board = me.board AND o.period = me.period
-            AND o.hidden = 0 AND o.${SHOWN}${min}
+            AND o.hidden = 0 AND o.${SHOWN}${min}${t.unranked ? ` AND o.${t.unranked} = 0` : ''}
             AND (o.rank_score, o.rank_tie) < (me.rank_score, me.rank_tie)) AS ahead
        FROM ${t.name} me
-       WHERE me.player = ? AND me.hidden = 0 AND me.${SHOWN}
+       WHERE me.player = ? AND me.hidden = 0 AND me.${SHOWN}${t.unranked ? ` AND me.${t.unranked} = 0` : ''}
          AND me.game IN (?) AND me.board IN (?) AND me.period IN (?)`,
       ...args,
       player,

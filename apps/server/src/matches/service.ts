@@ -5,6 +5,7 @@ import {
   dayRef,
   type EntryRef,
   type GameDetail,
+  GRACE_MS,
   type LiveMatch,
   type LiveStep,
   type MatchStatus,
@@ -19,6 +20,8 @@ import {
   botsOwe,
   CARRY_ON,
   checkMove,
+  counts,
+  dealOf,
   type DeviceReport,
   deriveSeed,
   ExecError,
@@ -73,7 +76,7 @@ const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 export const MATCH_LIMITS = {
   /** Time after its day ends in which a daily match may finish. */
-  graceMs: 15 * MINUTE,
+  graceMs: GRACE_MS,
   /** Other matches close after this long without a move. */
   idleMs: 7 * DAY,
   /** Move logs and final state are kept this long. */
@@ -285,10 +288,16 @@ export interface Matches {
   transfer(from: string, into: string, only?: string): Promise<void>;
   /**
    * Keeps the daily matches `from` played as a guest for `into`, the account
-   * they signed in to, which may share their id. Matches without a move and
-   * entries for a vote are dropped, and so are days `into` had already started.
+   * they signed in to, which may share their id. Matches without a move are
+   * dropped, and so are days `into` had already started.
    */
   settleGuest(from: string, into: string): Promise<void>;
+  /**
+   * Enters the vote with a match its player began as a guest, once they hold
+   * an account that may rank. Other matches come back unchanged. Null when a
+   * finished match left no entry, which gives its attempt back.
+   */
+  claim(r: MatchRecord, name: string): Promise<MatchRecord | null>;
   /** Seats `player` in the first vacant seat of an open match and returns that seat. */
   take(id: string, player: string, name: string): Promise<Seat>;
   /**
@@ -1118,6 +1127,12 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         bot: s.bot ?? null,
       }));
       const lineup = list.map(({ name, bot }) => ({ name, bot }));
+      // Only matches that count are dealt other players' entries.
+      const dealer = dealOf(manifest);
+      const dealt =
+        dealer && ranked && !device && counts(dealer, shared ? 'daily' : 'solo')
+          ? await app.services.get(BOARDS).deal(slug, dealer, people[0], day)
+          : [];
       let match: Match = device
         ? {
             seed: '',
@@ -1145,8 +1160,13 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               settings: chosen,
               daily: shared,
               ...(extra === undefined ? {} : { content: extra }),
+              ...(daily ? { personal: await deriveSeed(secret, 'personal', slug, day, people[0]) } : {}),
+              ...(dealt.length
+                ? { dealt: dealt.map(({ entry, secret, group }) => ({ entry, secret, group })) }
+                : {}),
             }),
           );
+      if (dealt.length) match = { ...match, dealing: dealt.map((d) => d.id) };
       if (ahead && (mode !== 'live' || match.result || !match.turn.some((s) => seats[s].player)))
         throw new NotAhead();
       const played: LoggedMove[] = [];
@@ -1424,9 +1444,42 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
     async settleGuest(from, into) {
       await store.tx(async () => {
-        // An entry nobody could vote on gives way to one they can.
-        await db.settleGuest(from, into, BUDGET.guests.daily.kept, entersVote);
+        await db.settleGuest(from, into, BUDGET.guests.daily.kept);
         if (from !== into) await kept.trimSoon([into]);
+      });
+    },
+
+    async claim(seen, name) {
+      if (!seen.guest || !entersVote(seen.manifest)) return seen;
+      return locked(seen.id, async () => {
+        const r = await need(seen.id);
+        const player = r.seats.find((s) => s.player)?.player;
+        if (!r.guest || !r.match || !player || r.status === 'closed') return r;
+        const entries = await entriesFor(await rulesFor(r.version), { ...r, ranked: true }, r.match);
+        const made = entries.filter(
+          (e): e is Extract<BoardEntry, { kind: 'votes' }> => e.kind === 'votes' && e.entry !== null,
+        );
+        if (r.match.result && !made.length) {
+          await refund(r.id);
+          return null;
+        }
+        const as = name.slice(0, 40) || 'Player';
+        await store.tx(async () => {
+          if (!(await db.claim(r.id, player, as)) || !made.length) return;
+          await app.services.get(BOARDS).record({
+            game: r.game,
+            match: r.id,
+            manifest: r.manifest,
+            day: r.day,
+            durationMs: Math.max(0, (r.endedAt ?? now()) - r.startedAt),
+            // Guests are dealt only examples, so nothing they judged counts.
+            entries: made.map(({ judged: _, dealing: __, ...e }) => ({ ...e, player, name: as })),
+          });
+        });
+        const next = await need(r.id);
+        await watchers.get(r.id)?.tell(next);
+        if (next.result) await finishers.tell(next);
+        return next;
       });
     },
 

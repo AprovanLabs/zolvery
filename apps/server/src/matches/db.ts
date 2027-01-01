@@ -648,21 +648,20 @@ export function matchDb(store: Store) {
     },
     /**
      * Settles the daily matches `from` played as a guest once they sign in as
-     * `into`, which may be the same id. Matches nobody moved in, and those of
-     * versions `drops` names, are dropped with their attempts. The rest move
-     * to `into` for every game and day `into` hasn't started.
+     * `into`, which may be the same id. Matches nobody moved in are dropped
+     * with their attempts. The rest move to `into` for every game and day
+     * `into` hasn't started.
      */
-    async settleGuest(from: string, into: string, most: number, drops: (m: Manifest) => boolean) {
+    async settleGuest(from: string, into: string, most: number) {
       const same = from === into;
       const rows = await store.all<{
         id: string;
         game: string;
-        version: string;
         day: string;
         played: number;
         taken: number;
       }>(
-        `SELECT m.id, m.game, m.version, m.day,
+        `SELECT m.id, m.game, m.day,
            CASE WHEN m.status = 'finished' OR (m.mode = 'replay' AND m.seq > 0)
              OR EXISTS (SELECT 1 FROM match_moves l WHERE l.match = m.id AND l.seat = s.seat)
              THEN 1 ELSE 0 END AS played,
@@ -678,13 +677,12 @@ export function matchDb(store: Store) {
       const days = new Map<string, { last: string | null; idle: number }>();
       const keep: string[] = [];
       const idle: string[] = [];
-      const versions = await versionsOf(rows.map((r) => r.version));
       for (const r of rows) {
         if (r.taken && !same) continue;
         const k = `${r.game} ${r.day}`;
         const d = days.get(k) ?? { last: null, idle: 0 };
         days.set(k, d);
-        if (r.played && !drops(versions.get(r.version)!.manifest)) {
+        if (r.played) {
           d.last ??= r.id;
           keep.push(r.id);
         } else {
@@ -721,6 +719,23 @@ export function matchDb(store: Store) {
       }
       if (moved.length) await insertRows(store, 'daily_attempts', moved, { ignore: true });
       changed();
+    },
+
+    /** Makes a guest's match an ordinary ranked one. False when it no longer is a guest's. */
+    async claim(id: string, player: string, name: string) {
+      const done = await changes(
+        "UPDATE matches SET guest = 0, ranked = 1 WHERE id = ? AND guest = 1 AND status != 'closed'",
+        id,
+      );
+      if (!done) return false;
+      await store.run(
+        'UPDATE match_seats SET name = ? WHERE match = ? AND player = ?',
+        name,
+        id,
+        player,
+      );
+      changed(id);
+      return true;
     },
 
     // Moves.

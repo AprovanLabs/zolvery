@@ -4,6 +4,7 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor, intParam } from '../core/shared';
+import { JUDGED_SQL } from './judged';
 import { POINTS_SQL, points } from './points';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
 import { HIDDEN_SQL, rankSql } from './standings';
@@ -23,6 +24,7 @@ export default defineFeature({
     HIDDEN_SQL,
     rankSql('board_points', 'game, board, period, player'),
     rankSql('board_entries', 'id'),
+    JUDGED_SQL,
   ],
   setup(app) {
     app.rankings.set('points', points(app.store));
@@ -32,6 +34,7 @@ export default defineFeature({
     const players = app.services.get(PLAYERS);
     players.onDelete(async (id) => boards.forget(id), { drain: (id) => boards.drain(id) });
     players.onHide(async (id, hidden) => boards.hidePlayer(id, hidden));
+    app.every(3600_000, () => boards.sweep());
     const limit = limiter(60, 60_000);
 
     const find = async ({ actor, params }: Ctx) => {

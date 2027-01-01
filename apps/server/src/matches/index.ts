@@ -181,13 +181,17 @@ export default defineFeature({
         current = null;
         fresh = true;
       }
+      // The caller passed `game.rank`, so an entry begun as a guest may now be published.
+      const claim = (r: MatchRecord) => (guest ? r : matches.claim(r, actor.name));
       if (daily) {
-        if (current) return current;
+        if (current) return (await claim(current)) ?? current;
         const today = await matches.today(game, player);
         const last = today.match && (await matches.get(today.match.id));
         // Show the last match when the player returns or has no attempts left.
-        if (last?.match && (!fresh || today.used >= today.attempts) && !(await gone(last, game)))
-          return last;
+        if (last?.match && (!fresh || today.used >= today.attempts) && !(await gone(last, game))) {
+          const kept = await claim(last);
+          if (kept) return kept;
+        }
       } else if (
         current &&
         !o.fresh &&

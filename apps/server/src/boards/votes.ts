@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isJudged } from 'zolvery/platform';
 import type { Json } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
-import type { BoardRef, VoteRanking } from '../core/ranking';
+import type { BoardRef, JudgedRanking } from '../core/ranking';
 import { inBatches, insertRows, type Store, type Value } from '../core/store';
+import { EXAMPLE, judged, marked, rules, SCORING, SPAN } from './judged';
 import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
@@ -25,23 +27,13 @@ CREATE TABLE board_votes (
 CREATE INDEX board_votes_voter ON board_votes (voter);
 `;
 
-const SPAN = 1_000_000;
-// Examples are held under ids no account can have.
-const EXAMPLE = '~example-';
-const marked = (player: string) => (player.startsWith(EXAMPLE) ? { example: true as const } : {});
-
-const rules = ({ board }: BoardRef) => {
-  if (board.kind !== 'votes') throw new HttpError(400, "This leaderboard doesn't take votes");
-  return board.votes;
-};
-
 /** Each player's first entry in a period is voted on. One vote per voter per entry. */
-export function votes(store: Store, now = () => Date.now()): VoteRanking {
+export function votes(store: Store, now = () => Date.now()): JudgedRanking {
   const tally = '(SELECT count(*) FROM board_votes WHERE entry = board_entries.id)';
   const sum =
     '(SELECT coalesce(sum(value), 0) * 1.0 FROM board_votes WHERE entry = board_entries.id)';
-  const score = `(CASE WHEN average = 1 AND ${tally} > 0 THEN ${sum} / ${tally} ELSE ${sum} END)`;
-  const tie = `(CASE WHEN average = 1 THEN ${tally} ELSE 0 END)`;
+  const score = `(CASE ${SCORING(tally, sum)} WHEN average = 1 AND ${tally} > 0 THEN ${sum} / ${tally} ELSE ${sum} END)`;
+  const tie = `(CASE WHEN average >= 1 THEN ${tally} ELSE 0 END)`;
   const recount = async (ids: string[]) => {
     if (!ids.length) return;
     await store.run(
@@ -71,22 +63,29 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       ...key(r),
     ))!.n;
 
+  const shape = (row: any, r: BoardRef) => ({
+    player: row.player,
+    name: row.name,
+    value: row.score,
+    entry: JSON.parse(row.entry),
+    votes: row.votes,
+    ...(isJudged(r.board) ? { id: row.id, sum: row.total } : {}),
+    ...marked(row.player),
+  });
+  const { apply: enter, cast: judge, ...rounds } = judged(store, { now, recount, shape });
+
   return {
     ...standings(store, {
       name: 'board_entries',
       votes: (r) => rules(r).minimum,
-      columns: ['name', 'entry', 'votes'],
-      shape: (row) => ({
-        player: row.player,
-        name: row.name,
-        value: row.score,
-        entry: JSON.parse(row.entry),
-        votes: row.votes,
-        ...marked(row.player),
-      }),
+      unranked: 'house',
+      columns: ['name', 'entry', 'votes', 'id', 'total'],
+      shape,
     }),
+    ...rounds,
 
     async apply(r) {
+      if (isJudged(r.board)) return enter(r);
       const v = rules(r);
       const rows: Record<string, Value>[] = [];
       const add = (player: string, name: string, entry: Json) =>
@@ -171,6 +170,7 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       const [min, max] = v.range;
       if (!Number.isInteger(value) || value < min || value > max)
         throw new HttpError(400, `Vote between ${min} and ${max}`);
+      if (v.style) return judge(r, voter, id, value);
       await store.tx(async () => {
         const e = await store.get<any>(
           `SELECT player, votes FROM board_entries WHERE id = ? AND ${WHERE} AND hidden = 0 AND ${SHOWN}`,
@@ -215,6 +215,7 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
     async forget(player) {
       await store.tx(async () => {
         await store.run('DELETE FROM board_entries WHERE player = ?', player);
+        await store.run('DELETE FROM board_ballots WHERE voter = ?', player);
         await unvote(player);
       });
     },
@@ -247,6 +248,18 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       );
       // Each vote removed also changes its entry.
       await inBatches(store, (limit) => unvote(player, limit), { size: 200 });
+      await inBatches(
+        store,
+        async (limit) =>
+          (
+            await store.run(
+              `DELETE FROM board_ballots WHERE (game, board, period, voter) IN
+               (SELECT game, board, period, voter FROM board_ballots WHERE voter = ? LIMIT ?)`,
+              player,
+              limit,
+            )
+          ).changes,
+      );
     },
   };
 }
