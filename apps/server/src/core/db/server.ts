@@ -10,20 +10,23 @@ import { seedGame } from '../../publish/testing';
 import type { Store, StoreOptions } from './store';
 import { allFeatures } from './testing';
 
-const score = defineGame({
-  name: 'Score',
-  setup: () => ({ n: 0, done: false }),
-  moves: {
-    add(s, n: number) {
-      s.n += n;
+const scoring = (daily = false) =>
+  defineGame({
+    name: 'Score',
+    ...(daily ? { daily: {} } : {}),
+    setup: () => ({ n: 0, done: false }),
+    moves: {
+      add(s, n: number) {
+        s.n += n;
+      },
+      stop(s) {
+        s.done = true;
+      },
     },
-    stop(s) {
-      s.done = true;
-    },
-  },
-  end: (s) => (s.done ? { winners: [0] } : null),
-  boards: { best: { title: 'Best', period: 'day', score: (s) => s.n } },
-});
+    end: (s) => (s.done ? { winners: [0] } : null),
+    boards: { best: { title: 'Best', period: 'day', score: (s) => s.n } },
+  });
+const score = scoring();
 
 const creative = (board: object) =>
   defineGame({
@@ -98,7 +101,7 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
       if (body) {
         expect(out.ok).toBe(true);
         // Reading a rating waits for that recording.
-        await call(who, '/games/score/rating');
+        await call('ann', '/games/score/rating');
       }
       return mine;
     };
@@ -159,6 +162,16 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
       expect(many.length, many.join('\n')).toBe(few[i]);
       within(many, 10);
     }
+
+    // The same limits hold for a daily match played without an account.
+    await a.publish('daily', scoring(true));
+    const m = await a.visitor('visitor', 'daily');
+    expect((await call('visitor', '/today')).daily).toEqual({ status: 'open', rank: null });
+    const send = (move: unknown, seq: number) =>
+      counted('visitor', `/matches/${m.id}/moves`, { move, seq });
+    within(await send(['add', 3], 0), 5);
+    within(await send(['stop'], 1), 12);
+    within(await warm('visitor', '/today'), 10);
   } finally {
     await a.close();
   }

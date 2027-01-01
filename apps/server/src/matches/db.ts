@@ -489,7 +489,7 @@ export function matchDb(store: Store) {
         n.series,
         n.entry,
         content === null ? 0 : Buffer.byteLength(content),
-        +n.guest,
+        n.guest ? 1 : null,
       );
       if (apart)
         await store.run('INSERT INTO match_content (match, content) VALUES (?, ?)', n.id, content);
@@ -673,7 +673,7 @@ export function matchDb(store: Store) {
              THEN 1 ELSE 0 END AS played,
            CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
              WHERE a.game = m.game AND a.player = ? AND a.day = m.day) THEN 1 ELSE 0 END AS taken
-         ${MINE} AND m.guest = 1
+         ${MINE} AND m.guest IS NOT NULL
          ORDER BY m.started DESC, m.arrival DESC LIMIT ?`,
         into,
         from,
@@ -730,7 +730,7 @@ export function matchDb(store: Store) {
     /** Makes a guest's match an ordinary ranked one. False when it no longer is a guest's. */
     async claim(id: string, player: string, name: string) {
       const done = await changes(
-        "UPDATE matches SET guest = 0, ranked = 1 WHERE id = ? AND guest = 1 AND status != 'closed'",
+        "UPDATE matches SET guest = NULL, ranked = 1 WHERE id = ? AND guest IS NOT NULL AND status != 'closed'",
         id,
       );
       if (!done) return false;
@@ -826,7 +826,7 @@ export function matchDb(store: Store) {
         await store.all<{ id: string }>(
           `SELECT m.id FROM daily_attempts a JOIN matches m ON m.id = a.match
            WHERE a.game = ? AND a.player = ? AND a.day >= ? AND a.day < ?
-             AND m.guest = 1 AND m.status = 'finished' AND m.state IS NOT NULL
+             AND m.guest IS NOT NULL AND m.status = 'finished' AND m.state IS NOT NULL
            ORDER BY a.day LIMIT 31`,
           game,
           player,
@@ -899,10 +899,9 @@ export function matchDb(store: Store) {
     count: async (player: string, since: number, guest = false) =>
       (await store.get<{ all: number; recent: number }>(
         `SELECT count(*) AS "all", coalesce(sum(CASE WHEN m.started >= ? THEN 1 ELSE 0 END), 0) AS recent
-         ${MINE} AND m.guest = ?`,
+         ${MINE} AND m.guest IS ${guest ? 'NOT NULL' : 'NULL'}`,
         since,
         player,
-        +guest,
       ))!,
     partners: async (player: string, limit: number) =>
       (
@@ -922,7 +921,7 @@ export function matchDb(store: Store) {
       player: string,
       o: { game?: string; only?: string[]; casual: boolean; before: number; limit: number },
     ) {
-      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? '((m.casual = 1 AND m.daily = 0) OR m.guest = 1)' : 'm.casual = 0 AND m.guest = 0'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
+      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? '((m.casual = 1 AND m.daily = 0) OR m.guest IS NOT NULL)' : 'm.casual = 0 AND m.guest IS NULL'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
       const args: Param[] = [
         player,
         ...(o.game == null ? [] : [o.game]),
@@ -960,14 +959,14 @@ export function matchDb(store: Store) {
         `SELECT count(DISTINCT m.id) AS started,
            count(DISTINCT CASE WHEN m.status = 'finished' THEN m.id END) AS finished,
            count(DISTINCT s.player) AS players
-         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND m.guest = 0 AND NOT ${ARCHIVED}`,
+         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND m.guest IS NULL AND NOT ${ARCHIVED}`,
         game,
         since,
       ))!,
     perDay: (game: string, day: string) =>
       store.all<{ day: string; started: number; finished: number }>(
         `SELECT day, count(*) AS started, sum(CASE WHEN status = 'finished' THEN 1 ELSE 0 END) AS finished
-         FROM matches m WHERE game = ? AND day >= ? AND guest = 0 AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
+         FROM matches m WHERE game = ? AND day >= ? AND guest IS NULL AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
         game,
         day,
       ),
