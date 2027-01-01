@@ -85,13 +85,15 @@ Sound is for the view only. Always show on screen what a sound means, and use fe
 
 ## How it works
 
-The view gathers sounds, merges duplicates, and sends them over the `sound` bridge call at most 15 times a second ([`runtime/sound.ts`](../packages/kit/src/runtime/sound.ts), [`view/sound.ts`](../packages/kit/src/view/sound.ts)). [`apps/web/src/app/sound.ts`](../apps/web/src/app/sound.ts) holds the setting and loads the [mixer](../apps/web/src/app/sounds/mixer.ts) once a game is open with sound on. The mixer plays up to 8 sounds at once and varies repeats slightly.
+The view gathers sounds, merges duplicates, and sends them over the `sound` bridge call at most 15 times a second ([`runtime/sound.ts`](../packages/kit/src/runtime/sound.ts), [`view/sound.ts`](../packages/kit/src/view/sound.ts)). [`apps/web/src/app/sound.ts`](../apps/web/src/app/sound.ts) holds the setting and loads the [mixer](../apps/web/src/app/sounds/mixer.ts) once a game is open with sound on. The mixer plays up to 8 sounds at once, varies repeats slightly, and limits their sum with a fixed curve, so every browser plays at the same loudness.
 
 One global switch controls sound in every game. It sits in the top bar of game pages and tables, in the footer of embeds, and in the toolbars of the editor and review. Games have no sound setting of their own and can't change this one.
 
 Sound is on by default, and off in embeds and chat apps until the player turns it on. Browsers keep it silent until the first press or key.
 
 Recordings live in `apps/web/src/app/sounds/` as one mono MP3 per group, about 700 KB in all. Only the core group, about 100 KB, loads with every game. Other groups load when a game uses them. `packs.json` gives each take's start and length in seconds, and `t` marks tuned notes that keep their exact pitch. Each file opens with a short marker peaking at 0.105 s, which corrects for decoders that pad the start.
+
+`pnpm e2e e2e/sound.spec.ts` checks sound in Chromium. `pnpm e2e:sound` runs the same checks in WebKit and Firefox, installed with `pnpm exec playwright install webkit firefox`. On Linux, Firefox plays nothing without an audio server such as PulseAudio.
 
 Every recording is CC0. [`sources.json`](../apps/web/src/app/sounds/sources.json) lists where each clip came from. To add a sound, record its source there, add its takes to a pack, and add its name to [`ui/sounds.ts`](../packages/kit/src/ui/sounds.ts). Name it for the sound, so that any game can use it.
 

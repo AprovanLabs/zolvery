@@ -36,7 +36,7 @@ export const MIX = {
   repeat: 0.045,
   /** Sounds started in one second. */
   perSecond: 24,
-  level: 0.55,
+  level: 0.95,
   loopLevel: 0.5,
   /** Milliseconds a sound waits for its recordings. */
   patience: 400,
@@ -73,6 +73,24 @@ export const touch = (force: number) => ({
   gain: 0.15 + 0.85 * force ** 1.4,
   cutoff: force >= 0.95 ? 0 : 900 * 2 ** (force * 4),
 });
+
+/** How far past full scale the limiter still tells levels apart. */
+export const HEADROOM = 4;
+
+/**
+ * The limiter's curve for inputs up to `HEADROOM`: untouched below 0.5, then
+ * bending toward 0.9. A fixed curve sounds the same in every browser, where
+ * Firefox's compressor muffles short sounds that follow silence.
+ */
+export function limitCurve(n = 4097) {
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ((i / (n - 1)) * 2 - 1) * HEADROOM;
+    const a = Math.abs(x);
+    curve[i] = a <= 0.5 ? x : Math.sign(x) * (0.5 + 0.4 * Math.tanh((a - 0.5) / 0.4));
+  }
+  return curve;
+}
 
 /** Admits sounds within the limits. Times are in seconds. */
 export function gate() {
@@ -260,13 +278,9 @@ export function createMixer(): Mixer {
     attach(a) {
       audio = a;
       out = a.createGain();
-      out.gain.value = MIX.level;
-      const limit = a.createDynamicsCompressor();
-      limit.threshold.value = -14;
-      limit.knee.value = 10;
-      limit.ratio.value = 6;
-      limit.attack.value = 0.003;
-      limit.release.value = 0.2;
+      out.gain.value = MIX.level / HEADROOM;
+      const limit = a.createWaveShaper();
+      limit.curve = limitCurve();
       out.connect(limit).connect(a.destination);
       a.addEventListener('statechange', sync);
     },

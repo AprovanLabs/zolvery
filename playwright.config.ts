@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 import { returningPlayers } from './e2e/returning';
 
 const port = 3799;
+// `pnpm e2e:sound` tries sound in the other browser engines too.
+const engines = !!process.env.ZOLVERY_E2E_ENGINES;
 
 // Workers load this file too, before they launch a browser.
 returningPlayers();
@@ -22,10 +24,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
     serviceWorkers: 'block',
   },
-  projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
-  ],
+  projects: engines
+    ? [
+        { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+        { name: 'iphone', use: { ...devices['iPhone 13'] }, grep: /@phone/ },
+        { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+      ]
+    : [
+        { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+        { name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
+      ],
   webServer: {
     command: 'node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs',
     url: `http://127.0.0.1:${port}/health`,

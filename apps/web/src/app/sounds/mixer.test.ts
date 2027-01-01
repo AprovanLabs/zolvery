@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { isSoundName, MATERIALS, SHAPED } from 'zolvery/runtime';
-import { gate, INDEX, keyOf, MIX, packOf, shiftOf, touch } from './mixer';
+import { gate, HEADROOM, INDEX, keyOf, limitCurve, MIX, packOf, shiftOf, touch } from './mixer';
 import index from './packs.json';
 import { clips, sources } from './sources.json';
 
@@ -79,6 +79,17 @@ it('plays softer touches quieter and duller', () => {
   expect(touch(0.3).gain).toBeLessThan(touch(0.8).gain);
   expect(touch(0.3).cutoff).toBeLessThan(touch(0.8).cutoff);
   expect(touch(1)).toEqual({ gain: 1, cutoff: 0 });
+});
+
+it('limits loud mixes and leaves ordinary levels alone', () => {
+  const curve = limitCurve();
+  const at = (x: number) => curve[Math.round(((x / HEADROOM + 1) / 2) * (curve.length - 1))];
+  expect(at(0)).toBe(0);
+  expect(at(0.25)).toBeCloseTo(0.25, 3);
+  expect(at(-0.25)).toBeCloseTo(-0.25, 3);
+  expect(at(1)).toBeGreaterThan(at(0.6));
+  expect(Math.max(...curve)).toBeLessThanOrEqual(0.9);
+  expect(Math.min(...curve)).toBeGreaterThanOrEqual(-0.9);
 });
 
 it('limits repeats and bursts', () => {
