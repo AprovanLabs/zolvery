@@ -41,6 +41,7 @@ export * from './grid';
 export * from './heights';
 export * from './hex';
 export * from './jumps';
+export * from './keepers';
 export * from './landforms';
 export * from './lanes';
 export * from './lines';
@@ -135,6 +136,8 @@ export {
   turnOfDay,
 } from './sheet';
 export * from './sport';
+export * from './sportparts';
+export * from './sportplay';
 export * from './stored';
 export * from './submissions';
 export * from './sums';
