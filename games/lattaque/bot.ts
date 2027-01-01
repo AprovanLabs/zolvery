@@ -2,8 +2,8 @@ import { bestOf, type Random, type Strength, sample, without } from 'zolvery';
 import {
   ARMY,
   apply,
-  DIST,
   depth,
+  distances,
   FLAG,
   fight,
   HIDDEN,
@@ -35,7 +35,7 @@ export function belief(v: View, me: number) {
   const knownTraps: number[] = [];
   for (let i = 0; i < 36; i++) {
     const p = v.board[i];
-    if (!p || sideOf(p) !== them) continue;
+    if (p <= 0 || sideOf(p) !== them) continue;
     const r = rankOf(p);
     if (r === HIDDEN) hidden.push(i);
     else {
@@ -66,7 +66,7 @@ function weighted(cells: number[], weight: (i: number) => number, random: Random
 }
 
 /** One guess at the whole board. `sharp` reads where people tend to hide things. */
-function guess(v: View, me: number, b: Belief, sharp: boolean, random: Random) {
+function guess(v: View, me: number, b: Belief, far: number[], sharp: boolean, random: Random) {
   const them = 1 - me;
   const board = v.board.slice();
   const guarded = (i: number) => {
@@ -77,7 +77,7 @@ function guess(v: View, me: number, b: Belief, sharp: boolean, random: Random) {
   const flag = sharp
     ? weighted(
         b.back,
-        (i) => 0.4 + guarded(i) * 2 + (b.knownTraps.some((t) => DIST[t * 36 + i] === 1) ? 2 : 0),
+        (i) => 0.4 + guarded(i) * 2 + (b.knownTraps.some((t) => far[t * 36 + i] === 1) ? 2 : 0),
         random,
       )
     : random.pick(b.back);
@@ -94,7 +94,7 @@ function guess(v: View, me: number, b: Belief, sharp: boolean, random: Random) {
     });
     const from = fits.length ? fits : left;
     const t = sharp
-      ? weighted(from, (i) => (DIST[i * 36 + flag] === 1 ? 4 : 1), random)
+      ? weighted(from, (i) => (far[i * 36 + flag] === 1 ? 4 : 1), random)
       : random.pick(from);
     home[HOME[them].indexOf(t)] = TRAP;
     board[t] = piece(them, TRAP);
@@ -116,7 +116,7 @@ function guess(v: View, me: number, b: Belief, sharp: boolean, random: Random) {
 }
 
 /** How good the board is for `me` with `turn` to move. */
-function evaluate(b: number[], me: number, turn: number) {
+function evaluate(b: number[], far: number[], me: number, turn: number) {
   let v = 0;
   let f0 = -1;
   let f1 = -1;
@@ -135,14 +135,14 @@ function evaluate(b: number[], me: number, turn: number) {
   let threat = 0;
   for (let i = 0; i < 36; i++) {
     const p = b[i];
-    if (!p) continue;
+    if (p <= 0) continue;
     const r = p & 15;
     const s = p >> 4;
     if (r === FLAG) continue;
     const sign = s ? -1 : 1;
     v += sign * WORTH[r];
     if (r === TRAP) continue;
-    const d = DIST[i * 36 + (s ? f0 : f1)];
+    const d = far[i * 36 + (s ? f0 : f1)];
     if (s) {
       n1++;
       sum1 += d;
@@ -157,7 +157,7 @@ function evaluate(b: number[], me: number, turn: number) {
       const near = NEAR[i];
       for (let k = 0; k < near.length; k++) {
         const q = b[near[k]];
-        if (!q || q >> 4 === s) continue;
+        if (q <= 0 || q >> 4 === s) continue;
         const t = q & 15;
         if (fight(r, t) > 0) {
           const gain = t === FLAG ? WON / 2 : WORTH[t] * 0.6;
@@ -174,18 +174,18 @@ function evaluate(b: number[], me: number, turn: number) {
 }
 
 /** The score after the other side's best answer. */
-function answer(b: number[], me: number) {
+function answer(b: number[], far: number[], me: number) {
   let worst = Infinity;
   for (let i = 0; i < 36; i++) {
     const p = b[i];
-    if (!p || p >> 4 === me || (p & 15) > 6) continue;
+    if (p <= 0 || p >> 4 === me || (p & 15) > 6) continue;
     const near = NEAR[i];
     for (let k = 0; k < near.length; k++) {
       const j = near[k];
       const q = b[j];
-      if (q && q >> 4 !== me) continue;
+      if (q < 0 || (q && q >> 4 !== me)) continue;
       apply(b, i, j);
-      const v = evaluate(b, me, me);
+      const v = evaluate(b, far, me, me);
       b[i] = p;
       b[j] = q;
       if (v < worst) worst = v;
@@ -195,18 +195,18 @@ function answer(b: number[], me: number) {
 }
 
 /** The score after `me`'s best follow-up. */
-function follow(b: number[], me: number, cap: number) {
+function follow(b: number[], far: number[], me: number, cap: number) {
   let best = -Infinity;
   for (let i = 0; i < 36; i++) {
     const p = b[i];
-    if (!p || p >> 4 !== me || (p & 15) > 6) continue;
+    if (p <= 0 || p >> 4 !== me || (p & 15) > 6) continue;
     const near = NEAR[i];
     for (let k = 0; k < near.length; k++) {
       const j = near[k];
       const q = b[j];
-      if (q && q >> 4 === me) continue;
+      if (q < 0 || (q && q >> 4 === me)) continue;
       apply(b, i, j);
-      const v = evaluate(b, me, 1 - me);
+      const v = evaluate(b, far, me, 1 - me);
       b[i] = p;
       b[j] = q;
       if (v > best) {
@@ -219,16 +219,16 @@ function follow(b: number[], me: number, cap: number) {
 }
 
 /** Like `answer`, looking one move further along the likeliest answers. */
-function deeper(b: number[], me: number) {
+function deeper(b: number[], far: number[], me: number) {
   const tries: [number, number, number][] = [];
   for (let i = 0; i < 36; i++) {
     const p = b[i];
-    if (!p || p >> 4 === me || (p & 15) > 6) continue;
+    if (p <= 0 || p >> 4 === me || (p & 15) > 6) continue;
     for (const j of NEAR[i]) {
       const q = b[j];
-      if (q && q >> 4 !== me) continue;
+      if (q < 0 || (q && q >> 4 !== me)) continue;
       apply(b, i, j);
-      const v = evaluate(b, me, me);
+      const v = evaluate(b, far, me, me);
       b[i] = p;
       b[j] = q;
       if (v <= -WON) return v;
@@ -243,7 +243,7 @@ function deeper(b: number[], me: number) {
     const p = b[i];
     const q = b[j];
     apply(b, i, j);
-    const v = follow(b, me, worst);
+    const v = follow(b, far, me, worst);
     b[i] = p;
     b[j] = q;
     if (v < worst) worst = v;
@@ -264,17 +264,18 @@ export function choose(v: View, strength: Strength, random: Random): Step {
   if (moves.length === 1) return moves[0];
   if (strength === 'easy' && random.next() < 0.15) return random.pick(moves);
   const b = belief(v, me);
+  const far = distances(v.board);
   const mine = v.recent.find((m) => m.by === me);
   const late = v.quiet / QUIET_LIMIT;
   const worlds = Array.from({ length: b.hidden.length ? WORLDS[strength] : 1 }, () =>
-    guess(v, me, b, strength === 'hard', random),
+    guess(v, me, b, far, strength === 'hard', random),
   );
 
   const bias = new Map<Step, number>();
   for (const m of moves) {
     let k = random.next() * NOISE[strength];
     // Fighting gives away a hidden rank, and breaks a stall.
-    if (v.board[m.to]) k += late * late * 4 - (v.shown[m.from] ? 0 : 0.4);
+    if (v.board[m.to]) k += late * late * 8 - (v.shown[m.from] ? 0 : 0.4);
     else if (mine && mine.to === m.from && mine.from === m.to) k -= 1;
     bias.set(m, k);
   }
@@ -299,11 +300,11 @@ export function choose(v: View, strength: Strength, random: Random): Step {
   };
 
   if (strength === 'easy')
-    return rank(moves, (w, s) => evaluate(w, s, 1 - s), worlds.length)[0].move;
-  const ranked = rank(moves, answer, worlds.length);
+    return rank(moves, (w, s) => evaluate(w, far, s, 1 - s), worlds.length)[0].move;
+  const ranked = rank(moves, (w, s) => answer(w, far, s), worlds.length);
   if (strength !== 'hard' || ranked[0].score >= WON - 1) return ranked[0].move;
   const close = ranked.filter((r, k) => k < 5 && r.score > ranked[0].score - 12).map((r) => r.move);
   if (close.length < 2) return close[0];
-  const deep = rank(close, deeper, Math.min(worlds.length, 6));
+  const deep = rank(close, (w, s) => deeper(w, far, s), Math.min(worlds.length, 6));
   return bestOf(deep, (r) => r.score + ranked.find((x) => x.move === r.move)!.score)!.move;
 }

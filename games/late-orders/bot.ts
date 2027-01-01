@@ -4,7 +4,6 @@ import {
   copyField,
   EACH,
   type Field,
-  FLAGS,
   g,
   HILL,
   HOLD,
@@ -36,6 +35,7 @@ const backOf = (side: number) => (side === 0 ? SIZE : -SIZE);
 
 /** Guesses where the hidden enemies are and where they are going. */
 function guess(v: View, fog: boolean[], random: Random): Field {
+  const { flags } = v;
   const foe = 1 - v.me;
   const at = v.at.slice();
   const goal = v.goal.slice();
@@ -43,28 +43,28 @@ function guess(v: View, fog: boolean[], random: Random): Field {
   const base = foe * EACH;
   const claimed = [false, false, false];
   for (let p = base; p < base + EACH; p++) {
-    const j = FLAGS.indexOf(at[p]);
+    const j = flags.indexOf(at[p]);
     if (j >= 0) claimed[j] = true;
   }
   const claim = (from: number, noise: number) => {
     let best = 0;
     let top = Infinity;
     for (let j = 0; j < 3; j++) {
-      const s = steps(from, FLAGS[j]) + (claimed[j] ? 4 : 0) + random.next() * noise;
+      const s = steps(from, flags[j]) + (claimed[j] ? 4 : 0) + random.next() * noise;
       if (s < top) {
         top = s;
         best = j;
       }
     }
     claimed[best] = true;
-    return FLAGS[best];
+    return flags[best];
   };
   for (let k = 1; k <= EACH; k++) {
     const boss = k === EACH;
     const p = base + (boss ? 0 : k);
     goal[p] = late[p] = -1;
     if (at[p] >= 0) {
-      if (!onFlag(at[p]) && !boss && random.next() < 0.75) goal[p] = claim(at[p], 1.5);
+      if (!onFlag(flags, at[p]) && !boss && random.next() < 0.75) goal[p] = claim(at[p], 1.5);
       continue;
     }
     const known = v.seen[p] >= 0;
@@ -75,7 +75,7 @@ function guess(v: View, fog: boolean[], random: Random): Field {
         ? (foe === 0 ? SIZE - 1 : 0) * SIZE + (HOMES[p] % SIZE)
         : HOMES[p];
     const age = v.when[p] >= 0 ? v.round - v.when[p] : v.round;
-    const dest = boss ? FLAGS[random.int(0, 2)] + backOf(foe) : claim(from, 2.5);
+    const dest = boss ? flags[random.int(0, 2)] + backOf(foe) : claim(from, 2.5);
     const walk = known || lost ? random.int(0, age) : Math.max(0, age - random.int(0, 2));
     let i = from;
     for (let t = 0; t < walk && i !== dest; t++) {
@@ -101,7 +101,7 @@ function guess(v: View, fog: boolean[], random: Random): Field {
     at[p] = i;
     if (i !== dest && (!boss || random.next() < 0.4)) goal[p] = dest;
   }
-  return { at, goal, late, streak: v.streak.slice(), round: v.round };
+  return { flags, at, goal, late, streak: v.streak.slice(), round: v.round };
 }
 
 /** A quick, sensible order for either side. */
@@ -112,10 +112,10 @@ function reflex(f: Field, side: number, random?: Random): Order {
   let top = -Infinity;
   for (let k = 0; k < EACH; k++) {
     const p = base + k;
-    if (onFlag(aims[k])) continue;
+    if (onFlag(f.flags, aims[k])) continue;
     const cost = (isLate(f.at, p) ? 1 : 0) + (k ? 0 : 1.5);
     for (let j = 0; j < 3; j++) {
-      let to = FLAGS[j];
+      let to = f.flags[j];
       let extra = 0;
       if (aims.includes(to)) {
         to += backOf(side);
@@ -136,7 +136,7 @@ function reflex(f: Field, side: number, random?: Random): Order {
 function worth(f: Field, me: number, map: readonly number[], lean: readonly number[]): number {
   const v = verdict(f);
   if (v >= 0) return v === 2 ? 0 : v === me ? 300 - f.round * 4 : -300 + f.round * 4;
-  const held = holders(f.at);
+  const held = holders(f.flags, f.at);
   const left = ROUNDS - f.round;
   const at = f.at;
   let score = (f.streak[me] - f.streak[1 - me]) * 25;
@@ -144,7 +144,7 @@ function worth(f: Field, me: number, map: readonly number[], lean: readonly numb
     const base = side * EACH;
     let s = 0;
     for (let j = 0; j < 3; j++) {
-      const flag = FLAGS[j];
+      const flag = f.flags[j];
       let close = 9;
       let guard = 0;
       for (let p = base; p < base + EACH; p++) {
@@ -152,13 +152,15 @@ function worth(f: Field, me: number, map: readonly number[], lean: readonly numb
         const d = steps(i, flag);
         if (d === 1) guard++;
         // A piece busy on another flag won't come.
-        else if (d > 0 && onFlag(i)) continue;
-        if (d < close) close = d;
+        else if (d > 0 && onFlag(f.flags, i)) continue;
+        // A piece on its way there is nearer than it stands.
+        const e = d > 0 && aim(f, p) === flag ? Math.max(1, d - 2) : d;
+        if (e < close) close = e;
       }
       if (guard > 2) guard = 2;
       const w = side === me ? lean[j] : 1;
       if (held[j] === side) s += (50 + guard * 10) * w;
-      else if (close <= left) s += Math.max(0, 20 - close * 5) * w + guard * 3;
+      else if (close <= left) s += Math.max(0, 24 - close * 5) * w + guard * 3;
     }
     const boss = at[base];
     for (let p = base; p < base + EACH; p++) {
@@ -184,13 +186,13 @@ function sketch(f: Field, me: number, o: Order): number {
   }
   let s = 0;
   for (let j = 0; j < 3; j++) {
-    const flag = FLAGS[j];
+    const flag = f.flags[j];
     let close = 9;
     for (let k = 0; k < EACH; k++) {
       const d = steps(ends[k], flag);
       if (d === 1) s += 6;
       if (d === 0) close = Math.min(close, lag[k] * 0.5);
-      else if (!onFlag(ends[k])) close = Math.min(close, d + 1);
+      else if (!onFlag(f.flags, ends[k])) close = Math.min(close, d + 1);
     }
     s -= close * 5;
   }
@@ -210,7 +212,7 @@ function options(v: View, f: Field): Order[] {
       if (c >= 0 && c < g.size && !aims.includes(c) && !list.includes(c)) list.push(c);
     };
     if (aims[k] !== here) list.push(here);
-    for (const flag of FLAGS) {
+    for (const flag of v.flags) {
       add(flag);
       for (const c of near(flag)) if (c !== flag - back || steps(here, c) <= 2) add(c);
     }
@@ -235,8 +237,8 @@ const LEVELS = {
 export function choose(v: View, strength: Strength, random: Random): Order {
   const me = v.me;
   const lv = LEVELS[strength] ?? LEVELS.medium;
-  const lean = FLAGS.map((_, j) => 0.9 + whim(v.whim, j) * 0.25);
-  const fog = g.cells.map((c) => !onFlag(c) && !sees(v.map, v.at, me, c));
+  const lean = v.flags.map((_, j) => 0.9 + whim(v.whim, j) * 0.25);
+  const fog = g.cells.map((c) => !onFlag(v.flags, c) && !sees(v.map, v.at, me, c));
   const world = (r: Random): Guess => {
     const f = guess(v, fog, r);
     const ahead = copyField(f);

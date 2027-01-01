@@ -1,12 +1,12 @@
 import { defineSummary, type SketchCell } from 'zolvery';
-import { FLAGS, isCommander, ROUNDS, SIZE, sideOf, tally, type View, WOODS } from './rules';
+import { isCommander, ROUNDS, SIZE, sideOf, tally, type View, WOODS } from './rules';
 
 // While play goes on, spectators see only who holds each flag.
 export default defineSummary<View>((v, { result }) => {
   const scores = tally(v.held);
   const cells = v.map.map((kind, i): SketchCell => {
     const p = v.at.indexOf(i);
-    const flag = FLAGS.indexOf(i);
+    const flag = v.flags.indexOf(i);
     const seat = p >= 0 ? sideOf(p) : flag >= 0 ? v.held[flag] : -1;
     return {
       piece:

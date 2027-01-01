@@ -5,12 +5,16 @@ import { belief } from './bot';
 import { game } from './game';
 import {
   ARMY,
+  distances,
   FLAG,
   fight,
   G,
   HIDDEN,
   HOME,
+  LAKE,
   layoutOf,
+  legalMoves,
+  makeLakes,
   piece,
   QUIET_LIMIT,
   rankOf,
@@ -74,7 +78,7 @@ describe("l'attaque", () => {
       true,
     );
     expect(at(v, 'a1')).toBe(piece(0, FLAG));
-    expect((await m.view(null)).board.filter(Boolean).every((p) => rankOf(p) === HIDDEN)).toBe(
+    expect((await m.view(null)).board.filter((p) => p > 0).every((p) => rankOf(p) === HIDDEN)).toBe(
       true,
     );
     expect((await m.summary(summary))?.scores).toEqual([6, 6]);
@@ -99,6 +103,38 @@ describe("l'attaque", () => {
       expect(l.filter(Boolean).sort()).toEqual(ARMY.slice().sort());
     }
     expect(HOME[1][6]).toBe(G.parse('f6'));
+  });
+
+  it('puts one or two lakes in the middle, fair to both sides', () => {
+    const kinds = new Set<string>();
+    for (let n = 0; n < 100; n++) {
+      const b = makeLakes(random);
+      const lakes = G.cells.filter((i) => b[i] === LAKE);
+      expect(lakes).toHaveLength(2);
+      for (const i of lakes) {
+        expect([2, 3]).toContain(G.row(i));
+        expect(G.col(i) % 5).not.toBe(0);
+      }
+      const [x, y] = lakes;
+      expect(y === x + 6 || y === 35 - x).toBe(true);
+      kinds.add(y === x + 6 ? 'one' : 'two');
+    }
+    expect(kinds.size).toBe(2);
+  });
+
+  it('keeps pieces out of lakes', async () => {
+    const s = pos(`${BASE} a:c2=3 b:f5=2`);
+    s.board[G.parse('c3')] = LAKE;
+    s.board[G.parse('c4')] = LAKE;
+    expect(legalMoves(s.board, 0).map((m) => m.to)).not.toContain(G.parse('c3'));
+    expect(distances(s.board)[G.parse('c2') * 36 + G.parse('c5')]).toBe(5);
+    const m = await from(s);
+    expect(await m.refused(go('c2-c3'))).toMatch(/lake/);
+    expect(await m.refused(go('c3-b3'))).toMatch(/your pieces/);
+    expect(at(await m.view(null), 'c3')).toBe(LAKE);
+    expect((await m.summary(summary))?.board?.cells[G.parse('c3')]?.tint).toBe('accent');
+    const fresh = await play(game);
+    expect((await fresh.view(0)).board.filter((p) => p === LAKE)).toHaveLength(2);
   });
 
   it('moves soldiers one square straight', async () => {

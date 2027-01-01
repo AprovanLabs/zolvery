@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { game } from './game';
 import {
   advance,
   type Field,
-  FLAGS,
   forecast,
   g,
   HILL,
   HOLD,
   HOMES,
   isLate,
+  makeMap,
   type Order,
   route,
   sees,
@@ -19,6 +20,7 @@ import {
 } from './rules';
 
 const at = (r: number, c: number) => g.at(r, c);
+const FLAGS = [at(3, 1), at(3, 3), at(3, 5)];
 const go = (piece: number, to: number): Order => ({ piece, to });
 // Pieces parked out of the way.
 const PARKED = [at(6, 0), at(6, 1), at(6, 5), at(6, 6), at(0, 0), at(0, 1), at(0, 5), at(0, 6)];
@@ -26,6 +28,7 @@ const PARKED = [at(6, 0), at(6, 1), at(6, 5), at(6, 6), at(0, 0), at(0, 1), at(0
 function field(spots: Record<number, number>, more: Partial<Field> = {}): Field {
   const pos = PARKED.map((i, p) => spots[p] ?? i);
   return {
+    flags: FLAGS,
     at: pos,
     goal: pos.map(() => -1),
     late: pos.map(() => -1),
@@ -47,16 +50,34 @@ async function round(m: M, a: Order = HOLD, b: Order = HOLD) {
 }
 
 describe('late orders', () => {
-  it('lays out a fair map with two hills', async () => {
+  it('lays out a fair map with a ridge for each side', async () => {
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const { state, turn } = await play(game, { seed });
       expect(turn).toEqual([0, 1]);
-      expect(state.map.filter((k) => k === HILL)).toHaveLength(2);
+      expect(state.map.filter((k) => k === HILL)).toHaveLength(4);
       expect(state.map.filter((k) => k === WOODS).length).toBeGreaterThan(0);
       expect([...state.map].reverse()).toEqual(state.map);
-      for (const i of [...FLAGS, ...HOMES]) expect(state.map[i]).toBe(0);
+      for (const i of [...state.flags, ...HOMES]) expect(state.map[i]).toBe(0);
       for (let p = 0; p < 8; p++) expect(isLate(state.at, p)).toBe(false);
     }
+  });
+
+  it('varies the map and mirrors the flags', () => {
+    const random = chance('ab'.repeat(32));
+    const maps = new Set<string>();
+    const flanks = new Set<number>();
+    for (let k = 0; k < 100; k++) {
+      const { map, flags } = makeMap(random);
+      expect(flags).toHaveLength(3);
+      expect(flags[1]).toBe(at(3, 3));
+      expect(flags[0] + flags[2]).toBe(g.size - 1);
+      expect([...map].reverse()).toEqual(map);
+      for (const i of [...flags, ...HOMES]) expect(map[i]).toBe(0);
+      maps.add(map.join(''));
+      flanks.add(flags[0]);
+    }
+    expect(maps.size).toBeGreaterThan(80);
+    expect(flanks.size).toBeGreaterThan(2);
   });
 
   it('waits for both orders and keeps them secret', async () => {

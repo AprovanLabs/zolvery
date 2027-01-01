@@ -63,6 +63,15 @@
 }
 .bl-hill {
   --z-fig: calc(var(--z-c) * 0.78);
+  position: relative;
+}
+.bl-cell.bl-ridge {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-accent) 60%, var(--bl-ground));
+  stroke-width: 84;
+  stroke-linecap: round;
 }
 
 .bl-cell {

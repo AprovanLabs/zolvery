@@ -2,11 +2,16 @@
 import {
   awaitingVotes,
   type Ballot,
+  type CellCount,
   castVote,
   forTable,
+  type GridShape,
+  generate,
   grid,
   hasVoted,
   hiddenRoles,
+  type Landform,
+  makeLandforms,
   privateVotes,
   type Random,
   readStance,
@@ -24,7 +29,9 @@ export const cast = hiddenRoles<Role, Side>({ sides: { builder: 'builders', riva
 
 interface Table {
   size: number;
-  hills: number;
+  /** Ridges of hills, and the length of each with its gap. */
+  ridges: number;
+  length: CellCount;
   /** How far from the depot stations stand. */
   near: number;
   far: number;
@@ -37,13 +44,14 @@ interface Table {
 }
 
 const TABLES: Record<number, Table> = {
-  3: { size: 7, hills: 3, near: 4, far: 6, supply: 9, slack: 2.5, clues: 1 },
-  4: { size: 8, hills: 4, near: 4, far: 6, supply: 12, slack: 2, clues: 2 },
-  5: { size: 9, hills: 5, near: 4, far: 6, supply: 14, slack: 1.6, clues: 2 },
-  6: { size: 9, hills: 5, near: 4, far: 7, supply: 17, slack: 1.4, clues: 2 },
+  3: { size: 7, ridges: 1, length: 5, near: 4, far: 6, supply: 9, slack: 3, clues: 1 },
+  4: { size: 8, ridges: 2, length: 5, near: 4, far: 6, supply: 13, slack: 2.8, clues: 2 },
+  5: { size: 9, ridges: 2, length: [5, 6], near: 4, far: 6, supply: 15, slack: 2.8, clues: 2 },
+  6: { size: 9, ridges: 2, length: [5, 6], near: 4, far: 7, supply: 18, slack: 2.1, clues: 2 },
 };
 
 interface Shape {
+  g: GridShape;
   cells: number[];
   near: number[][];
   apart(a: number, b: number): number;
@@ -54,6 +62,7 @@ function shapeOf(size: number): Shape {
   if (!shapes[size]) {
     const g = grid(size);
     shapes[size] = {
+      g,
       cells: g.cells.slice(),
       near: g.cells.map((i) => g.neighbors(i)),
       apart: (a, b) => Math.abs(g.row(a) - g.row(b)) + Math.abs(g.col(a) - g.col(b)),
@@ -334,19 +343,89 @@ function scatter(t: Table, count: number, random: Random): Land {
     }
   }
   stations.sort((a, b) => a - b);
-  const hills: number[] = [];
-  for (const c of random.shuffle(s.cells)) {
-    if (hills.length === t.hills) break;
-    if (s.apart(c, depot) < 2 || stations.some((o) => s.apart(o, c) < 2)) continue;
-    hills.push(c);
-  }
-  return { size: t.size, depot, stations, hills, track: s.cells.map(() => -1) };
+  return { size: t.size, depot, stations, hills: [], track: s.cells.map(() => -1) };
+}
+
+/** A ridge with one gap, laid across the way from the depot to a station. */
+function ridgeBefore(t: Table, depot: number, station: number): Landform<number> {
+  const { g } = shapeOf(t.size);
+  const dr = g.row(station) - g.row(depot);
+  const dc = g.col(station) - g.col(depot);
+  const across = Math.abs(dr) >= Math.abs(dc);
+  const [ahead, aside] = across ? [g.row, g.col] : [g.col, g.row];
+  const way = across ? dr : dc;
+  const along = (c: number) => (ahead(c) - ahead(depot)) * Math.sign(way);
+  // Where the straight way to the station crosses this row or column.
+  const off = (c: number) => {
+    const k = along(c) / Math.abs(way);
+    return Math.abs(aside(c) - (aside(depot) + k * (aside(station) - aside(depot))));
+  };
+  const between = (c: number) => along(c) >= 1 && along(c) < Math.abs(way);
+  return {
+    kind: HILL,
+    shape: 'ridge',
+    size: t.length,
+    gaps: 1,
+    lay: across ? 'across' : 'down',
+    wander: 0.2,
+    from: g.cells.filter((c) => between(c) && off(c) <= 3),
+    fits: (c) => between(c) && off(c) <= 4,
+    optional: true,
+  };
 }
 
 interface Plan {
   land: Land;
   costs: number[];
   supply: number;
+  score: number;
+}
+
+/** The track to offer on a map, and how evenly its stations are spread. */
+function plan(t: Table, land: Land, passes: readonly number[] = []): Plan | null {
+  const n = netOf(land);
+  const r = reach(n);
+  const cells = land.stations;
+  const route: number[] = [];
+  const all = costOf(n, cells, r, route);
+  if (all >= FAR) return null;
+  const costs = cells.map((_, i) =>
+    costOf(
+      n,
+      cells.filter((_, j) => j !== i),
+      r,
+    ),
+  );
+  let sum = 0;
+  for (const c of costs) sum += c;
+  const most = Math.max(...costs);
+  const least = Math.min(...costs);
+  const supply = Math.min(all - 1, Math.round(sum / cells.length + t.slack));
+  // Prefer maps where the line runs through the gaps, each with two hills or more beside it.
+  const used = passes.filter((c) => route.includes(c)).length;
+  const lone = land.hills.filter((h) => !n.near[h].some((j) => n.ground[j] === HILL)).length;
+  const score =
+    -4 * Math.max(0, most + 1 - supply) -
+    2 * Math.max(0, supply - least - (t.slack + 1)) -
+    0.5 * Math.abs(supply - t.supply) -
+    1.5 * (t.ridges - used) -
+    lone;
+  return { land, costs, supply, score };
+}
+
+function raise(t: Table, land: Land, random: Random): Plan | null {
+  const s = shapeOf(t.size);
+  // Tries a ridge before each station and keeps the first few that fit.
+  const made = makeLandforms(random, s.g, {
+    ground: EMPTY,
+    forms: random.shuffle(land.stations).map((c) => ridgeBefore(t, land.depot, c)),
+    fits: (c) => s.apart(c, land.depot) >= 2 && !land.stations.includes(c),
+  });
+  const ridges = made?.forms.slice(0, t.ridges) ?? [];
+  if (!ridges.length) return null;
+  const hills = ridges.flatMap((f) => f.cells);
+  const passes = ridges.flatMap((f) => f.gaps);
+  return plan(t, { ...land, hills: hills.sort((a, b) => a - b) }, passes);
 }
 
 /**
@@ -354,38 +433,17 @@ interface Plan {
  * deciding which one is false, so the shape of the map gives little away.
  */
 function makeMap(t: Table, seats: number, random: Random): Plan {
-  let best: Plan | null = null;
-  let top = -Infinity;
-  for (let tries = 0; tries < 6 || !best; tries++) {
-    const land = scatter(t, seats, random);
-    const n = netOf(land);
-    const r = reach(n);
-    const cells = land.stations;
-    const all = costOf(n, cells, r);
-    if (all >= FAR) continue;
-    const costs = cells.map((_, i) =>
-      costOf(
-        n,
-        cells.filter((_, j) => j !== i),
-        r,
-      ),
-    );
-    let sum = 0;
-    for (const c of costs) sum += c;
-    const most = Math.max(...costs);
-    const least = Math.min(...costs);
-    const supply = Math.min(all - 1, Math.round(sum / seats + t.slack));
-    const score =
-      -4 * Math.max(0, most + 1 - supply) -
-      2 * Math.max(0, supply - least - (t.slack + 1)) -
-      0.5 * Math.abs(supply - t.supply);
-    if (score > top) {
-      top = score;
-      best = { land, costs, supply };
-    }
-    if (score >= -1) break;
-  }
-  return best!;
+  return generate<Plan>(random, {
+    tries: 8,
+    enough: -1,
+    make: (r) => raise(t, scatter(t, seats, r), r),
+    score: (p) => p.score,
+    fallback: () => {
+      let p = plan(t, scatter(t, seats, random));
+      while (!p) p = plan(t, scatter(t, seats, random));
+      return p;
+    },
+  });
 }
 
 export function setup(seats: number, settings: Settings, random: Random): State {

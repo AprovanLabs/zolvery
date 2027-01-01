@@ -15,6 +15,7 @@ test("arranges an army and plays L'Attaque against the bot @phone", async ({ pag
   const status = game.getByRole('status');
   await expect(status).toHaveText(/Arrange your army/);
   await expect(game.getByRole('button', { name: /Your / })).toHaveCount(9);
+  await expect(game.getByRole('button', { name: /lake/ })).toHaveCount(2);
   const overflow = await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
@@ -57,15 +58,11 @@ test("arranges an army and plays L'Attaque against the bot @phone", async ({ pag
   await cell(game, enemy).click();
   await expect(status).toHaveText(/Never moved/);
 
-  // The front row always has a soldier with room ahead.
-  const from = Number(
-    await game
-      .getByRole('button', { name: /Your \d/ })
-      .and(game.locator('[data-cell^="2"]'))
-      .first()
-      .getAttribute('data-cell'),
-  );
-  await cell(game, from).click();
+  // Some soldier in the front row has room ahead.
+  const front = game.getByRole('button', { name: /Your \d/ }).and(game.locator('[data-cell^="2"]'));
+  const dots = game.locator('[data-mark="dot"]');
+  for (let k = 0; k < (await front.count()) && !(await dots.count()); k++)
+    await front.nth(k).click();
   const to = Number(await game.locator('[data-mark="dot"]').first().getAttribute('data-cell'));
   await cell(game, to).click();
   await expect(cell(game, to)).toHaveAccessibleName(/Your \d/);
