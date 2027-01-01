@@ -18,9 +18,13 @@ import { play } from '../../packages/kit/src/test';
 
 export interface Maker {
   /** Tries once. Returns a puzzle with exactly one solution, or null. */
-  make(level: Strength, random: Random): string | null;
+  make?(level: Strength, random: Random): string | null;
   /** The same text for every turned or mirrored copy of a puzzle. */
-  same(puzzle: string): string;
+  same?(puzzle: string): string;
+  /** Makes a whole group at once, in the order days will take them, in place of `make`. */
+  group?(level: Strength, count: number, random: Random): string[] | Promise<string[]>;
+  /** How many puzzles each level keeps. */
+  counts?: Partial<Record<Strength, number>>;
   /** Writes data files of this many puzzles to `data/<level>/<n>.json`. */
   perFile?: number;
 }
@@ -61,21 +65,24 @@ export async function fill(slug: string, maker: Maker) {
   const groups: string[] = [];
   const files: [string, string][] = [];
   for (const [level, full] of COUNTS) {
-    const count = trial || full;
+    const count = trial || maker.counts?.[level] || full;
     const random = chance(await deriveSeed('zolvery-puzzles', slug, level));
     const list: string[] = [];
     let tries = 0;
     const began = Date.now();
+    if (maker.group) list.push(...(await maker.group(level, count, random)));
     while (list.length < count) {
-      if (++tries > count * 2000) throw new Error(`Too few ${level} puzzles`);
+      if (!maker.make || ++tries > count * 2000) throw new Error(`Too few ${level} puzzles`);
       const p = maker.make(level, random);
       if (!p) continue;
-      const key = maker.same(p);
+      const key = maker.same ? maker.same(p) : p;
       if (seen.has(key)) continue;
       seen.add(key);
       list.push(p);
     }
-    console.log(`${level}: ${count} puzzles in ${tries} tries, ${Date.now() - began} ms`);
+    console.log(
+      `${level}: ${count} puzzles${tries ? ` in ${tries} tries` : ''}, ${Date.now() - began} ms`,
+    );
     console.log(`  ${list[0]}`);
     groups.push(list.join('\n'));
     const per = maker.perFile;

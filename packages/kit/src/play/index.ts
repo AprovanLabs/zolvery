@@ -134,6 +134,7 @@ export {
   turnOfDay,
 } from './sheet';
 export * from './sport';
+export * from './stored';
 export * from './submissions';
 export * from './sums';
 export * from './team';

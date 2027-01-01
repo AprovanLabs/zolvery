@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import type { Seat } from '../api';
+import type { Dir } from '../play/grid';
 import type { HexShape } from '../play/hex';
 import { type MazeWalls, mazeGrid, readMaze } from '../play/maze';
 import type { TerritoryMap } from '../play/territory';
@@ -30,6 +31,7 @@ import {
 import { useKeys } from './keys';
 import { Emblem } from './named';
 import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
+import { dragDir, keyDir } from './steer';
 import { TerritoryGround, territoryAt, territoryLayout, useMapRoom } from './territory';
 import { type Trail, TrailLayer, trailShares } from './trail';
 import { WallLayer } from './walls';
@@ -143,6 +145,13 @@ interface GridProps extends Box {
   cursor?: number;
   /** Where arrow keys move the cursor. Also handles presses when `onCell` is absent. */
   onCursor?: (index: number) => void;
+  /**
+   * Steers one piece around the board, as in a maze or a pushing puzzle.
+   * Hears arrow keys and W, A, S, D pressed anywhere in the view, and swipes
+   * across the board. A long drag steps again for each cell crossed. A plain
+   * press still goes to `onCell`, and `cursor` marks the piece.
+   */
+  onSteer?: (dir: Dir) => void;
   /** A drag across cells. `done` is true on release, and `to` equals `from` when cancelled. */
   onDrag?: (from: number, to: number, done: boolean) => void;
   /**
@@ -160,9 +169,10 @@ interface GridProps extends Box {
   paths?: readonly (readonly number[])[];
   /**
    * `'drop'` drops new pieces from above, `'place'` never slides them, `'glide'`
-   * slides them smoothly along long `paths`, and `false` is still.
+   * slides them smoothly along long `paths`, `'step'` moves them all at once
+   * and quickly, as when one pushes another, and `false` is still.
    */
-  motion?: boolean | 'drop' | 'place' | 'glide';
+  motion?: boolean | 'drop' | 'place' | 'glide' | 'step';
   label?: string;
 }
 
@@ -277,6 +287,7 @@ function Cells({
   onKey,
   cursor,
   onCursor,
+  onSteer,
   onDrag,
   onPaint,
   onAlt,
@@ -319,16 +330,18 @@ function Cells({
   const drag = useRef<{ from: number; to: number } | null>(null);
   const dragged = useRef(false);
   const stroke = useRef(0);
+  const swipe = useRef<{ x: number; y: number; far: number } | null>(null);
   const steered = cursor !== undefined;
   const onCell = press ?? onCursor;
-  const drags = !!(onDrag || onPaint);
+  const drags = !!(onDrag || onPaint || onSteer);
   const live = !!(onCell || onKey || drags);
+  const steer = (d: Dir) => onSteer?.(flip ? [-d[0] || 0, -d[1] || 0] : d);
 
   const cells: Cell[] = [];
   for (let i = 0; i < size; i++) {
     const c = cell(i);
     const x = isCell(c) ? c : { content: c as ReactNode };
-    cells.push(i === cursor && x.selected === undefined ? { ...x, selected: true } : x);
+    cells.push(i === cursor && x.selected === undefined && !onSteer ? { ...x, selected: true } : x);
   }
   const at = (pos: number) => (plan ? plan.order[pos] : flip ? size - 1 - pos : pos);
   const held = steered ? cursor : focus;
@@ -361,6 +374,11 @@ function Cells({
 
   const handle = (k: string, i: number) => {
     if (onKey?.(k, i) === true) return true;
+    const way = onSteer && keyDir(k);
+    if (way) {
+      steer(way);
+      return true;
+    }
     const d = MOVES[k];
     if (!d) return false;
     if (plan) {
@@ -406,7 +424,7 @@ function Cells({
     if (handle(e.key, steered && stop >= 0 ? stop : i)) e.preventDefault();
   };
   useKeys(
-    steered && live && stop >= 0
+    (steered || onSteer) && live && stop >= 0
       ? (k, e) => {
           if (indexOf(e.target) >= 0) return;
           if (handle(k, stop)) return true;
@@ -462,12 +480,24 @@ function Cells({
       const i = land ? under(e) : indexOf(e.target);
       if (i < 0 || e.button !== 0) return;
       drag.current = { from: i, to: i };
+      swipe.current = { x: e.clientX, y: e.clientY, far: 18 };
       (e.target as Element).releasePointerCapture?.(e.pointerId);
       ref.current?.setPointerCapture?.(e.pointerId);
     },
     onPointerMove(e: PointerEvent) {
       const d = drag.current;
       if (!d) return;
+      const w = onSteer && swipe.current;
+      if (w) {
+        const dx = e.clientX - w.x;
+        const dy = e.clientY - w.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < w.far) return;
+        const wide = (ref.current?.clientWidth ?? 0) / cols;
+        swipe.current = { x: e.clientX, y: e.clientY, far: Math.max(36, wide) };
+        dragged.current = true;
+        steer(dragDir(dx, dy));
+        return;
+      }
       const i = under(e);
       if (i < 0 || i === d.to) return;
       if (onPaint) {
@@ -725,6 +755,7 @@ function Cells({
       data-map={land ? true : undefined}
       data-places={free ? true : undefined}
       data-drag={drags || undefined}
+      data-steer={onSteer ? true : undefined}
       data-regions={regions ? true : undefined}
       data-walls={walled ? true : undefined}
       style={{

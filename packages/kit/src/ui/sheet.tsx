@@ -299,13 +299,25 @@ export function SheetHeader({
 export function SheetControls({
   sheet,
   status,
+  reset,
   children,
 }: {
   sheet: SheetBar;
   status?: ReactNode;
+  /** Offers Start over, also on R, in place of Clear, for puzzles played by moving. */
+  reset?: boolean;
   /** Buttons shown before the others, or an `AutoSwitch`. */
   children?: ReactNode;
 }) {
+  useKeys(
+    reset && sheet.live
+      ? (k) => {
+          if (k !== 'r' && k !== 'R') return;
+          sheet.clear();
+          return true;
+        }
+      : undefined,
+  );
   return (
     <Controls
       status={sheet.live ? (sheet.news ?? status) : null}
@@ -322,7 +334,12 @@ export function SheetControls({
             disabled={!sheet.canUndo}
             aria-keyshortcuts="U"
           />
-          <ToolButton tool="clear" onClick={sheet.clear} disabled={!sheet.started} />
+          <ToolButton
+            tool={reset ? 'reset' : 'clear'}
+            onClick={sheet.clear}
+            disabled={!sheet.started}
+            aria-keyshortcuts={reset ? 'R' : undefined}
+          />
           {sheet.check && (
             <HintButton tool="check" onClick={sheet.check} disabled={!sheet.started} />
           )}

@@ -65,6 +65,7 @@ export type * from './sounds';
 export * from './sport';
 export * from './sportSounds';
 export { Steady } from './steady';
+export { SteerPad } from './steer';
 export * from './submissions';
 export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
