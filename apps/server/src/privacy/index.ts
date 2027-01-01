@@ -2,6 +2,7 @@
 import type { PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
+import { VOICE } from '../voice/service';
 import { WIDGET_KEYS } from '../widgetkeys/service';
 
 const EMAIL = /^[^\s@<>()[\]",;:?&#%/\\]+@[^\s@<>()[\]",;:?&#%/\\]+\.[^\s@<>()[\]",;:?&#%/\\.]+$/;
@@ -23,17 +24,20 @@ export default defineFeature({
   name: 'privacy',
   setup(app) {
     const body: PrivacyContact = { contact: contact(app.config.env.PRIVACY_CONTACT) };
-    app.route(
-      'GET /api/privacy',
-      ({ actor }): PrivacyContact => ({
+    app.route('GET /api/privacy', ({ actor }): PrivacyContact => {
+      const voice = app.services.find(VOICE);
+      const reader = voice?.offered();
+      return {
         ...body,
+        ...(reader ? { voice: reader } : {}),
+        ...(reader && voice?.reporting ? { voiceTotals: true as const } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),
         // The watch app ships once mini mode is on for everyone.
         ...(app.services.find(FLAGS_SERVICE)?.everyone('zolvery-mini-mode') ? { watch: true } : {}),
         ...(app.issuer && !app.config.dev && !app.issuer.forget ? { emailStays: true } : {}),
-      }),
-    );
+      };
+    });
   },
 });

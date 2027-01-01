@@ -14,6 +14,7 @@ import type {
   SourceFiles,
   Standing,
   Table,
+  VoiceReader,
   VoteEntry,
 } from 'zolvery/platform';
 import type {
@@ -53,6 +54,14 @@ export interface GameSlot {
   modes: Mode[];
   /** Switches to another mode, such as from the daily match to ordinary play. */
   setMode: (id: string) => void;
+}
+
+/** A match on a game page, for another way of playing it. */
+export interface MatchSlot extends GameSlot {
+  /** The version the match runs on. */
+  version: string;
+  /** Starts another match, when the player may. */
+  again?: () => void;
 }
 
 /** Who sits at a table and how the game is set up. */
@@ -111,6 +120,12 @@ export interface Slots {
   'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
+  /** A `BarButton` for another way to play the match. It stays in the top bar on phones. */
+  'match.bar': MatchSlot;
+  /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
+  'match.dock': MatchSlot;
+  /** A `Section` of preferences for that way of playing, in the details dialog. */
+  'match.settings': MatchSlot;
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards in a game's Scores dialog. */
@@ -218,6 +233,9 @@ export interface Slots {
     plans: boolean;
     /** True when the sign-in service keeps the email of an account deleted without its owner. */
     emailStays: boolean;
+    /** Who reads spoken commands, while voice control is offered. */
+    voice?: VoiceReader;
+    voiceTotals?: boolean;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;

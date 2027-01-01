@@ -41,6 +41,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: false,
   },
+  'zolvery-voice': {
+    title: 'Voice control',
+    about:
+      'Lets signed-in players play supported games by speaking. Each command is sent to a decision model and costs a little.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: true,
+  },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
 

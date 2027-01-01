@@ -4,9 +4,10 @@ import { BUDGET } from '../core/config';
 import type { Wallet } from '../core/ledger';
 import { ModelError, type ModelProvider, type ModelReply, type ModelRequest } from './provider';
 
+export type Retry = { tries: number; backoffMs: number; waitMs: number };
+
 /** How long to wait before trying a refused call again, or null to give up. */
-function waitBefore(e: unknown, tried: number, waited: number): number | null {
-  const R = BUDGET.modelRetry;
+function waitBefore(e: unknown, tried: number, waited: number, R: Retry): number | null {
   // Only a refusal that cost nothing is safe to repeat under the same reservation.
   if (!(e instanceof ModelError) || !e.retry || e.cost !== 0 || tried >= R.tries) return null;
   const backoff = R.backoffMs * 2 ** tried;
@@ -29,23 +30,43 @@ export async function metered(
   closed: () => boolean,
   callMs: number,
 ): Promise<ModelReply> {
+  return meteredCall(
+    ledger,
+    provider.model,
+    held,
+    (limit) => provider.complete(request, limit),
+    signal,
+    closed,
+    callMs,
+  );
+}
+
+/** `metered()` for any kind of call to `model`. */
+export async function meteredCall<T extends { cost: number | null }>(
+  ledger: Pick<Wallet, 'settle'>,
+  model: string,
+  held: number,
+  call: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+  closed: () => boolean,
+  callMs: number,
+  retry: Retry = BUDGET.modelRetry,
+): Promise<T> {
   let cost: number | null = null;
   try {
     for (let tried = 0, waited = 0; ; tried++) {
       cost = null;
       try {
         const limit = AbortSignal.any([signal, AbortSignal.timeout(callMs)]);
-        const reply = await provider.complete(request, limit);
+        const reply = await call(limit);
         cost = reply.cost;
         return reply;
       } catch (e) {
         if (e instanceof ModelError) cost = e.cost;
-        const wait = signal.aborted ? null : waitBefore(e, tried, waited);
+        const wait = signal.aborted ? null : waitBefore(e, tried, waited, retry);
         if (wait === null) throw e;
         const why = (e as ModelError).reason ?? 'busy';
-        console.error(
-          `${provider.model} is busy (${why}). Trying again in ${Math.ceil(wait / 1000)} s.`,
-        );
+        console.error(`${model} is busy (${why}). Trying again in ${Math.ceil(wait / 1000)} s.`);
         waited += wait;
         // Stopped while waiting, the call still cost nothing.
         await sleep(wait, null, { signal }).catch(() => {

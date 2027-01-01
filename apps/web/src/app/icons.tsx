@@ -1,5 +1,6 @@
 // Line icons for the app, drawn on a 24px grid.
 const PATHS = {
+  mic: 'M12 19v3M19 10v2a7 7 0 0 1-14 0v-2M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3Z',
   back: 'M19 12H5M12 19l-7-7 7-7',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   prev: 'm15 18-6-6 6-6',

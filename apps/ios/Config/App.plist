@@ -42,6 +42,10 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Zolvery uses the camera when you take a photo for your profile picture.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zolvery uses the microphone when you turn on voice control, so you can play by speaking.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Zolvery turns what you say into text to choose your move. Your words aren't saved.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

@@ -163,6 +163,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 | `haptic`                                 | `{ kind: "tap"\|"success"\|"warning" }` | `{}`                                                           |
 | `orientation`                            | `{ turns }`                             | `{}`                                                           |
 | `appTransaction`                         | `{}`                                    | `{ jws: string\|null }`                                        |
+| `listen`                                 | `{ on, hints? }`                        | `{ state: \"on\"\|\"off\"\|\"blocked\"\|\"none\" }`            |
 
 - `route` follows each load and navigation. The app draws the back button and the page hides its own, though it keeps its title. While `canGoBack` is true, send `back`. Otherwise, or when `back` returns false, leave the page.
 - `ready` says a board can be played.
@@ -175,6 +176,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
 - The push calls (app) report, ask for, and end notifications. `seen` clears those delivered for a table.
 - `orientation` (app) says whether the phone may turn sideways.
+- `listen` (app) turns speech recognition on and off. See [Listening](#listening).
 - `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).
 
 A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`waiting`, `playing`, `over`), `seated`, `myTurn`, `invite`, `players: [{ id, name }]`, `match: { id, seq } | null`, and `caption`, `subcaption`, and `summary`, which read correctly for everyone and fit 80, 80, and 160 characters. Build the bubble's URL as `<origin>/table/<id>`, adding `?turn=<first 8 of match.id>.<seq>` when there is a match. For its image ask `GET /api/preview?path=<path>` without a cookie and fall back to the game's icon. Never capture the web view.
@@ -183,18 +185,39 @@ A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`wai
 
 Call `window.__zolveryBridge?.receive(json) ?? false` with `{"v":2,"event":"<name>","data":{...}}`. It returns whether the page took the event.
 
-| Event       | Data        | The page                                                                   |
-| ----------- | ----------- | -------------------------------------------------------------------------- |
-| `style`     | `{ style }` | Adapts its layout.                                                         |
-| `bubble`    | `{ table }` | Reads that table again.                                                    |
-| `resume`    | `{}`        | Reads the session and table again. Reload instead when the cookie changed. |
-| `sent`      | `{ table }` | Marks a staged bubble sent.                                                |
-| `withdrawn` | `{ table }` | Offers Send again.                                                         |
-| `navigate`  | `{ path }`  | Goes to a path on this site without reloading.                             |
-| `back`      | `{}`        | Closes a dialog or goes back one step.                                     |
-| `push`      | `{ state }` | Updates notification controls.                                             |
+| Event       | Data                          | The page                                                                   |
+| ----------- | ----------------------------- | -------------------------------------------------------------------------- |
+| `style`     | `{ style }`                   | Adapts its layout.                                                         |
+| `bubble`    | `{ table }`                   | Reads that table again.                                                    |
+| `resume`    | `{}`                          | Reads the session and table again. Reload instead when the cookie changed. |
+| `sent`      | `{ table }`                   | Marks a staged bubble sent.                                                |
+| `withdrawn` | `{ table }`                   | Offers Send again.                                                         |
+| `navigate`  | `{ path }`                    | Goes to a path on this site without reloading.                             |
+| `back`      | `{}`                          | Closes a dialog or goes back one step.                                     |
+| `push`      | `{ state }`                   | Updates notification controls.                                             |
+| `heard`     | `{ text?, final?, stopped? }` | Shows or follows spoken words. See [Listening](#listening).                |
 
 In a chat the page draws its own controls and sends other links through `openApp` or `close`. As a backstop, refuse main-frame navigation there outside `/chat/*`, `/table/*`, and `/t/*`. The page registers no service worker under the bridge.
+
+### Listening
+
+Voice control asks the app to recognize speech. The page decides what the words mean and draws every control. List `listen` in `hello`'s `capabilities` on the `app` surface only. Without it the page offers typed commands. Inside an app the page never opens the microphone itself.
+
+```json
+{"v":2,"call":"listen","args":{"on":true,"hints":["Pawn to e4","Knight to f3"]}}
+{"ok":true,"result":{"state":"on"}}
+{"v":2,"event":"heard","data":{"text":"pawn to"}}
+{"v":2,"event":"heard","data":{"text":"pawn to e4","final":true}}
+{"v":2,"event":"heard","data":{"stopped":"off"}}
+```
+
+- `hints` is optional: up to 40 phrases of up to 80 characters that are likely to be said. Ignore hints you can't use.
+- Ask for permission on the first call and answer once capture runs. `blocked` means permission was denied, `none` that recognition is unavailable, and `off` that listening couldn't start. An error reply counts as `off`. The player can try again after any of them.
+- Handle calls in order. The page may send `on: false` before the answer to `on: true`, which cancels that start. Repeating either call is safe. `on: false` always answers `off`, drops any unfinished phrase, and ends events for that session.
+- Recognize US English continuously. `text` is the whole current phrase. Send partials early, since they hold a countdown, and one `final: true` after about a second of quiet. The page never ends a phrase itself. Restart recognition quietly through silence.
+- `stopped` alone says listening ended unasked: the app went to the background, another page covered this one, audio was interrupted, or recognition kept failing. Don't resume unasked. Stop silently when the page closes, reloads, or crashes, and when `heard` returns false during a live session.
+- Keep one session for the whole app. Leave game sounds audible while listening.
+- Never store, upload, or log audio, and keep transcripts out of logs.
 
 ## Links
 

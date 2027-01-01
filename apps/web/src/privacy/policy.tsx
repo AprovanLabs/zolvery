@@ -13,6 +13,8 @@ export function usePrivacy(): {
   widgets: boolean;
   watch: boolean;
   emailStays: boolean;
+  voice?: PrivacyContact['voice'];
+  voiceTotals?: boolean;
 } {
   const loaded = useLoad('privacy', async () => {
     const got = await api<PrivacyContact>('/privacy');
@@ -26,6 +28,8 @@ export function usePrivacy(): {
       widgets: !!loaded.data.widgets,
       watch: !!loaded.data.watch,
       emailStays: !!loaded.data.emailStays,
+      voice: loaded.data.voice,
+      voiceTotals: !!loaded.data.voiceTotals,
     };
   return {
     contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
