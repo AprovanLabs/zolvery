@@ -11,6 +11,8 @@ The rules decide the end of a match at once, but views often take a moment to sh
 
 `useReveal`, `useTrick`, `usePace`, `useBeat`, and `useReplay` register with one internal hook, `useHold`, while they are still showing something. When a match ends in front of the player, `Stage` keeps the result back until none of them is busy.
 
+Only the last moves hold the result. A recap of the whole match, such as the review in Late Orders, passes `recap: true` to `useReplay` and plays alongside the result. The other hooks take no such option, since they pace moves as they arrive.
+
 The view says so over the `hold` bridge call. It calls once when such a hook first mounts, so the host knows to expect an answer, and again when the match ends. `endingFor` in `packages/kit/src/runtime/ending.ts` keeps the host's side. The match itself, its record, and every other device are untouched.
 
 ## Alternatives
@@ -23,5 +25,5 @@ The view says so over the `hold` bridge call. It calls once when such a hook fir
 
 - Games that pace play with the kit's hooks gain this without changes. A hook should be given only what the view really shows.
 - Results of matches opened after they ended, forfeits, and views without these hooks show at once.
-- The host waits at most one second for an answer and fifteen seconds in all.
+- The host waits at most one second for an answer and five seconds in all. A longer ending keeps playing while the result shows.
 - Real-time games keep `holdMs`, which delays handing in the run.

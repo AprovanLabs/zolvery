@@ -9,7 +9,7 @@ export const BRIDGE_HOLD = 'hold';
  * Milliseconds a host waits for a view to say whether it is still showing
  * the end of a match, and the longest it holds the result back in all.
  */
-export const HOLD_LIMITS = { answer: 1000, most: 15_000 };
+export const HOLD_LIMITS = { answer: 1000, most: 5000 };
 
 /**
  * What a view tells its host. Without `seq` it only says that it will answer

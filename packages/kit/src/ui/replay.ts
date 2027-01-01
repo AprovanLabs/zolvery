@@ -14,7 +14,7 @@ export interface Clip {
   rest?: number;
 }
 
-/** Timing for `useReplay`. */
+/** Options for `useReplay`. */
 export interface ReplayOptions {
   /** Seconds to wait before another player's shot. */
   lead?: number;
@@ -22,6 +22,12 @@ export interface ReplayOptions {
   rest?: number;
   /** Playback speed. Defaults to 1. */
   speed?: number;
+  /**
+   * Set for a look back over a finished match. The result then shows at once
+   * and the recap plays alongside it. Otherwise the result waits for the
+   * plays being shown.
+   */
+  recap?: boolean;
 }
 
 /** What `useReplay` is showing. */
@@ -85,13 +91,13 @@ export function spotsAt(roll: Roll, t: number): Spots {
 export function useReplay<T extends { seat: Seat }, C extends Clip>(
   replays: Replays<T>,
   make: (play: T) => C,
-  { lead = 0.6, rest = 0.5, speed = 1 }: ReplayOptions = {},
+  { lead = 0.6, rest = 0.5, speed = 1, recap = false }: ReplayOptions = {},
 ): Replay<T, C> {
   const match = useContext(MatchContext);
   const [at, setAt] = useState({ n: replays.count, t: -Infinity });
   const n = resume(at.n, replays);
   const busy = n < replays.count;
-  useHold(busy);
+  useHold(busy && !recap);
   const play = busy ? replays.recent[indexOf(replays, n)] : null;
 
   const cache = useRef<{ n: number; clip: C } | null>(null);

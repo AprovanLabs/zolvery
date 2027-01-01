@@ -68,7 +68,10 @@ function tell(call: HoldCall) {
 
 const frame = holds(tell);
 
-/** Holds back the result of a match while `busy` says something is still being shown. */
+/**
+ * Holds back the result of a match while `busy` says its last moves are still
+ * being shown. Recaps of the whole match leave this off.
+ */
 export function useHold(busy: boolean): void {
   const on = useRef(busy);
   useLayoutEffect(() => frame.join(on), []);
