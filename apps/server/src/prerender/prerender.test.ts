@@ -39,7 +39,10 @@ const other = defineFeature({
 });
 
 it('keeps only the versions that differ', () => {
-  expect(Object.keys(built.pages['/'].versions)).toHaveLength(3);
+  expect(built.pages['/']).toEqual([
+    expect.any(Number),
+    { uses: ['plans'], versions: expect.objectContaining({ off: expect.any(Number) }) },
+  ]);
   const reader = { actor: GUEST, signIn: true, providers: [], privacy: { contact: null } };
   expect(prerenderedPage(built, '/', reader, String)).toBe('<h1>Home</h1><p>Free</p>');
   const later = { ...reader, privacy: { contact: null, emailStays: true, later: true } as const };
