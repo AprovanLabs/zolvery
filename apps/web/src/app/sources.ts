@@ -87,8 +87,13 @@ export interface HostSource extends Source {
   /**
    * For a mode opened only by links, such as those in the `setup.more` slot:
    * the page that lists them. The back arrow and a button beside the result lead there.
+   * Without `exists`, such a mode adds no setup screen to a game that has none.
+   * `steps` returns through history.
    */
-  linked?: (game: GameDetail) => { to: string; label: string; more: string };
+  linked?: (
+    game: GameDetail,
+    query: URLSearchParams,
+  ) => { to: string; label: string; more: string; steps?: number };
   unfinished?(game: GameDetail): Promise<Unfinished | null>;
   /**
    * Says what `open` would do without starting a match. Asked before a newcomer

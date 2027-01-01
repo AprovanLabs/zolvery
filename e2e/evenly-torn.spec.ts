@@ -182,4 +182,40 @@ test.describe('with other players', () => {
     await expect(ballot(page)).toHaveCount(0);
     await expect(page.getByText('Tea forever')).toHaveCount(0);
   });
+
+  test('answers past Evenly Torn favorites after submitting @phone', async ({ page }) => {
+    const slug = await s.real('evenly-torn');
+    const day = s.finished(slug, 'today');
+    await s.put(
+      slug,
+      'today',
+      'mira',
+      { choices: ['Own a lighthouse', 'Own a canal boat'] },
+      { day },
+    );
+    for (let i = 0; i < 4; i++) await s.rate(slug, 'today', `judge${i}`, () => i % 2, 1, day);
+
+    await page.context().addCookies([await s.cookie('ann')]);
+    const { errors } = await submit(page, slug);
+    await expect(page.getByRole('button', { name: 'Share your entry' })).toBeVisible();
+    const b = ballot(page);
+    const shelf = page.getByRole('region', { name: 'Favorites from past rounds' });
+    for (let i = 0; i < 5; i++) {
+      await expect(b.getByText(`${i + 1} of 5`)).toBeVisible();
+      await expect(shelf).toHaveCount(0);
+      await b.locator('button.entry-choice').first().click();
+      await b.getByRole('button', { name: /^(Next|Done)$/ }).click();
+    }
+    // The ballot gives its room back.
+    await expect(shelf).toBeVisible();
+    const rested = page.getByRole('region', { name: 'Thanks for judging' });
+    expect((await rested.boundingBox())!.height).toBeLessThan(250);
+    await shelf.getByRole('button', { name: 'Own a canal boat' }).click();
+    await expect(shelf.getByRole('button', { name: /Own a canal boat\s*50%/ })).toBeVisible();
+    await expect(shelf).toContainText('4 answers');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(errors).toEqual([]);
+  });
 });

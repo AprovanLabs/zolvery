@@ -1,8 +1,24 @@
 // The one lookup of what each entry of a series is made of. Today's match and
 // replays of past days both ask here, for entries of the calendar.
-import { CALENDAR, type EntryInfo, type EntryRef, type GameSummary } from 'zolvery/platform';
-import { addDays, daysBetween, isDay, type Json, platformDay, takesContent } from 'zolvery/runtime';
+import {
+  CALENDAR,
+  CHALLENGES,
+  dayRef,
+  type EntryInfo,
+  type EntryRef,
+  type GameSummary,
+} from 'zolvery/platform';
+import {
+  addDays,
+  cadenceDay,
+  daysBetween,
+  isDay,
+  type Json,
+  platformDay,
+  takesContent,
+} from 'zolvery/runtime';
 import { HttpError } from '../core/http';
+import type { DealtEntry } from '../core/ranking';
 import * as sequential from '../core/seq';
 import type { Store } from '../core/store';
 
@@ -34,13 +50,21 @@ export interface ContentSource {
   ): Promise<Entry[]>;
 }
 
+/** How one match of a series begins. */
+export interface Begins {
+  day: string;
+  seedParts: string[];
+  /** The one entry the match plays as a challenge. Its content is that of `day`. */
+  challenge?: DealtEntry;
+}
+
 /** How matches of one kind of series begin. */
 export interface SeriesRules {
   /**
    * The day the rules see and what the seed derives from. Throws an
    * `HttpError` when no match of this entry may start.
    */
-  start(game: DailyGame, series: string, entry: Entry): { day: string; seedParts: string[] };
+  start(game: DailyGame, series: string, entry: Entry): Begins | Promise<Begins>;
   /** Whether the game makes its own content for entries no source fills. Defaults to false. */
   builtIn?(game: DailyGame, series: string): boolean;
 }
@@ -56,9 +80,9 @@ export interface Entries {
   /** Tells matches how entries of series other than the calendar begin. */
   define(find: (game: string, series: string) => SeriesRules | null): void;
   /** How a match of this entry begins. Throws when it can't. */
-  start(game: DailyGame, ref: EntryRef): Promise<{ day: string; seedParts: string[] }>;
+  start(game: DailyGame, ref: EntryRef): Promise<Begins>;
   /** What to start the entry's match with, or null when there is nothing to play. */
-  find(game: DailyGame, ref: EntryRef): Promise<{ content?: Json } | null>;
+  find(game: DailyGame, ref: EntryRef, begins?: Begins | null): Promise<{ content?: Json } | null>;
   /** Whether `find` would have something for the entry. */
   has(game: DailyGame, ref: EntryRef): Promise<boolean>;
   /**
@@ -120,11 +144,27 @@ export const calendarRules = (now: () => number = Date.now): SeriesRules => ({
   builtIn: (game) => !!game.manifest.daily?.generated,
 });
 
+/** Finds what a challenge of entry `id` plays. */
+export type Challenges = (
+  game: string,
+  id: string,
+) => Promise<{ day: string; dealt: DealtEntry } | null>;
+
+/** Each challenge plays one entry someone made, with the content of its round. */
+const challengeRules = (find: Challenges): SeriesRules => ({
+  async start({ slug }, _, { key }) {
+    const got = await find(slug, key);
+    if (!got) throw new HttpError(404, 'That entry is gone');
+    return { day: got.day, seedParts: [slug, CHALLENGES, key], challenge: got.dealt };
+  },
+});
+
 export function createEntries(
   store: Store,
   now: () => number,
   /** Describes a day the game fills itself. */
   own: (game: string, day: string) => Promise<EntryInfo> = async () => ({}),
+  challenges?: Challenges,
 ): Entries {
   const stored: Entries['stored'] = async ({ game, series, key }) => {
     const row = await store.get<InfoRow & { content: string }>(
@@ -156,12 +196,17 @@ export function createEntries(
 
   const calendar = calendarRules(now);
   let others: (game: string, series: string) => SeriesRules | null = () => null;
+  const challenge = challenges ? challengeRules(challenges) : null;
   const rulesOf = (game: string, series: string) =>
-    series === CALENDAR ? calendar : others(game, series);
+    series === CALENDAR
+      ? calendar
+      : series === CHALLENGES && challenge
+        ? challenge
+        : others(game, series);
 
   const list: Entries['list'] = async (game, series, from, to, limit, order = 'desc') => {
     const rules = rulesOf(game.slug, series);
-    if (!game.manifest.daily || !rules || from > to || limit < 1) return [];
+    if (!game.manifest.daily || !rules || rules === challenge || from > to || limit < 1) return [];
     const found = new Map<string, Entry>();
     for (const s of sourcesFor(game))
       for (const e of await s.list(game, series, from, to, limit, order))
@@ -178,6 +223,22 @@ export function createEntries(
   const describe: Entries['describe'] = async (game, { series, key }) =>
     (await list(game, series, key, key, 1))[0] ?? null;
 
+  const find: Entries['find'] = async (game, { series, key }, begins) => {
+    const rules = rulesOf(game.slug, series);
+    if (!game.manifest.daily || !rules) return null;
+    if (begins?.challenge) {
+      const today = cadenceDay(game.manifest, platformDay(now()));
+      return (
+        (await find(game, dayRef(game.slug, begins.day))) ?? find(game, dayRef(game.slug, today))
+      );
+    }
+    for (const s of sourcesFor(game)) {
+      const found = await s.get(game, series, key);
+      if (found !== null && found !== undefined) return { content: found };
+    }
+    return rules.builtIn?.(game, series) ? {} : null;
+  };
+
   return {
     supply: (source) => void sources.push(source),
     define(find) {
@@ -189,15 +250,7 @@ export function createEntries(
       const entry = (rules !== calendar && (await describe(game, ref))) || { key: ref.key };
       return rules.start(game, ref.series, entry);
     },
-    async find(game, { series, key }) {
-      const rules = rulesOf(game.slug, series);
-      if (!game.manifest.daily || !rules) return null;
-      for (const s of sourcesFor(game)) {
-        const found = await s.get(game, series, key);
-        if (found !== null && found !== undefined) return { content: found };
-      }
-      return rules.builtIn?.(game, series) ? {} : null;
-    },
+    find,
     has: async (game, ref) =>
       (!!game.manifest.daily && !!rulesOf(game.slug, ref.series)?.builtIn?.(game, ref.series)) ||
       (await describe(game, ref)) !== null,

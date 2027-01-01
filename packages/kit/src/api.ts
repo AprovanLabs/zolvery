@@ -191,7 +191,8 @@ export interface StartContext<C = any> extends SetupContext<C> {
   /**
    * True when someone opened a shared entry to try it. `dealt` then holds
    * only that entry. End the match once it is played, without asking for a
-   * new entry.
+   * new entry. `content` may differ from when the entry was made, so read
+   * what it needs from its secret.
    */
   challenge: boolean;
   /**

@@ -25,10 +25,12 @@ import {
   type Shape,
   union,
 } from './canvas';
+import type { EntrySummary } from './entry';
 import { ICON_SIDE } from './files';
 import { field, type PlaceSummary, result } from './place';
+import { drawScene } from './scene';
 import { aside, score, scored, verdict, whose } from './summary';
-import { capHeight, drawableText, type Face, fit, measure, text, wrap } from './text';
+import { capHeight, cut, drawableText, type Face, fit, measure, text, wrap } from './text';
 
 const INK = rgb('#161616');
 const PAPER = rgb('#ffffff');
@@ -687,5 +689,214 @@ export function drawPlace(
   mid(c, player, x, 448, 56, { width: w, least: 38 });
   mid(c, `${board}: ${result(p)}`, x, 510, 36, { face: 'body', width: w, least: 28 });
   mid(c, p.when, x, 558, 30, { face: 'body', color: MUTED, width: w });
+  return c.png();
+}
+
+/** Lines of text in the largest size that fits a box. Returns where they end. */
+function paragraph(
+  c: Canvas,
+  given: string[],
+  { x, y, w, h }: Box,
+  o: { size: number; least: number; face: Face; color?: Rgb; center?: boolean },
+) {
+  const lay = (size: number) => {
+    const most = Math.max(1, Math.floor(h / (size * 1.3)));
+    const out: string[] = [];
+    for (const l of given) out.push(...wrap(l, w, size, most + 1, o.face));
+    return { out, most };
+  };
+  let size = o.size;
+  let set = lay(size);
+  while (set.out.length > set.most && size > o.least) {
+    size = Math.max(o.least, size - 4);
+    set = lay(size);
+  }
+  const lines = set.out.slice(0, set.most);
+  if (set.out.length > set.most)
+    lines[lines.length - 1] = cut(
+      `${lines[lines.length - 1]} ${set.out[set.most]}`,
+      w,
+      size,
+      o.face,
+    );
+  const step = size * 1.3;
+  const top = o.center ? y + (h - lines.length * step) / 2 : y;
+  lines.forEach((l, i) => {
+    mid(c, l, o.center ? x + w / 2 : x, top + step * (i + 0.5), size, {
+      face: o.face,
+      color: o.color ?? INK,
+      align: o.center ? 'center' : 'left',
+    });
+  });
+  return top + lines.length * step;
+}
+
+/** A PNG of one shared entry. */
+export function drawEntry(
+  e: EntrySummary,
+  icon: Uint8Array | null,
+  face: Uint8Array | null = null,
+): Buffer {
+  const c = new Canvas(W, H, PAPER);
+  const clean = (s?: string) => (s && drawableText(s)) || '';
+  const game = clean(e.game) || 'Zolvery';
+  const player = clean(e.player) || 'A player';
+  const prompt = clean(e.prompt);
+  const title = clean(e.title);
+  const lines = e.lines.map(clean).filter(Boolean);
+  const choices = (e.choices ?? []).map(clean);
+  const paired = choices.length === 2 && choices.every(Boolean);
+  const caption = clean(e.caption);
+  const call = clean(e.call);
+  const foot = clean(e.foot);
+
+  const head = (x: number, y: number, w: number) => {
+    let left = x;
+    if (icon) {
+      c.inked(rect(x, y - 32, 64, 64, 16), PAPER, INK, 4, 5);
+      c.paste(scaled(icon, ICON_SIDE, 52), 52, x + 6, y - 26);
+      left += 84;
+    }
+    mid(c, game, left, y, 46, { width: x + w - left, least: 32 });
+  };
+  const byline = (x: number, y: number, w: number) => {
+    avatar(c, { name: e.player, face }, x + 30, y, 30);
+    mid(c, player, x + 78, y - 14, 34, { width: w - 78, least: 26 });
+    mid(c, foot, x + 78, y + 20, 26, { face: 'body', color: MUTED, width: w - 78, least: 22 });
+  };
+  const tag = (x: number, y: number, w: number) =>
+    label(c, call, e.placed ? HOLD : INK, !!e.placed, x, y, w, 'left', 54);
+
+  if (e.scene) {
+    const s = e.scene;
+    const pad = 20;
+    const k = Math.min((640 - pad * 2) / s.width, (H - 96 - pad * 2) / s.height);
+    const sw = Math.max(1, Math.round(s.width * k));
+    const sh = Math.max(1, Math.round(s.height * k));
+    const bw = Math.max(sw + pad * 2, 320);
+    const bh = Math.max(sh + pad * 2, 320);
+    const bx = M;
+    const by = Math.round((H - bh) / 2) - 5;
+    c.inked(rect(bx, by, bw, bh, 28), PAPER, INK, 6, 10);
+    drawScene(c, s, bx + Math.round((bw - sw) / 2), by + Math.round((bh - sh) / 2), sw, sh, k);
+
+    const x = bx + bw + 48;
+    const w = W - x - M;
+    head(x, 88, w);
+    let y = 150;
+    if (call) {
+      tag(x, y + 30, w);
+      y += 84;
+    }
+    const floor = H - 150;
+    if (prompt) {
+      y = paragraph(
+        c,
+        [prompt],
+        { x, y, w, h: 80 },
+        { size: 30, least: 26, face: 'body', color: MUTED },
+      );
+      y += 14;
+    }
+    const rest = [
+      ...lines,
+      ...(paired ? [choices.join(' or ')] : []),
+      ...(caption ? [caption] : []),
+    ];
+    if (title) {
+      y = paragraph(
+        c,
+        [title],
+        { x, y, w, h: Math.min(170, floor - y - (rest.length ? 80 : 0)) },
+        { size: 56, least: 32, face: 'display' },
+      );
+      y += 10;
+    }
+    if (rest.length && floor - y > 40)
+      paragraph(
+        c,
+        rest,
+        { x, y, w, h: floor - y },
+        { size: title ? 34 : 44, least: 26, face: 'body' },
+      );
+    byline(x, H - 92, w);
+    return c.png();
+  }
+
+  const x = M + 12;
+  const w = W - x * 2;
+  const room = call ? 420 : 0;
+  head(x, 80, w - room);
+  if (call) {
+    const tw = label(c, call, INK, !!e.placed, -W, -200, room - 20, 'left', 54);
+    tag(x + w - tw, 80, room - 20);
+  }
+  const top = 140;
+  const card = { x, y: top, w, h: H - top - 140 };
+  c.inked(rect(card.x, card.y, card.w, card.h, 28), PAPER, INK, 6, 10);
+  const inner = { x: x + 44, y: top + 28, w: w - 88, h: card.h - 56 };
+  if (prompt) {
+    mid(c, prompt, W / 2, inner.y + 18, 30, {
+      align: 'center',
+      face: 'body',
+      color: MUTED,
+      width: inner.w,
+      least: 24,
+    });
+    inner.y += 50;
+    inner.h -= 50;
+  }
+  if (caption && (lines.length || paired || title)) {
+    mid(c, caption, W / 2, inner.y + inner.h - 14, 26, {
+      align: 'center',
+      face: 'body',
+      color: MUTED,
+      width: inner.w,
+      least: 22,
+    });
+    inner.h -= 42;
+  }
+  if (paired) {
+    const above = [title, ...lines].filter(Boolean);
+    if (above.length) {
+      const end = paragraph(
+        c,
+        above,
+        { ...inner, h: 90 },
+        { size: 36, least: 26, face: 'display', center: true },
+      );
+      inner.h -= end - inner.y + 14;
+      inner.y = end + 14;
+    }
+    const gap = 90;
+    const each = (inner.w - gap) / 2;
+    const tall = Math.min(inner.h - 10, 220);
+    const at = inner.y + (inner.h - tall) / 2 - 4;
+    choices.forEach((ch, i) => {
+      const left = inner.x + i * (each + gap);
+      c.inked(rect(left, at, each, tall, 22), PAPER, INK, 5, 7);
+      paragraph(
+        c,
+        [ch],
+        { x: left + 24, y: at + 14, w: each - 48, h: tall - 28 },
+        { size: 44, least: 24, face: 'display', center: true },
+      );
+    });
+    mid(c, 'or', W / 2, at + tall / 2, 34, { align: 'center', color: MUTED });
+  } else {
+    const body = lines.length || title ? lines : [caption || 'Take a look'];
+    if (title && body.length) {
+      mid(c, title, W / 2, inner.y + 26, 46, { align: 'center', width: inner.w, least: 30 });
+      inner.y += 66;
+      inner.h -= 66;
+    }
+    paragraph(c, body.length ? body : [title], inner, {
+      size: body.length > 2 ? 46 : 64,
+      least: 24,
+      face: body.join(' ').length > 160 ? 'body' : 'display',
+      center: true,
+    });
+  }
+  byline(x, H - 72, w);
   return c.png();
 }

@@ -47,15 +47,26 @@ export function ButtonLink({
   to,
   kind = 'primary',
   small,
+  steps,
+  deeper,
   children,
 }: {
   to: string;
   kind?: Kind;
   small?: boolean;
+  /** Returns through history, as a `Back` does. */
+  steps?: number;
+  /** Leads back here even when only the query changes. */
+  deeper?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Link to={to} className={`btn btn-${kind}${small ? ' btn-small' : ''}`}>
+    <Link
+      to={to}
+      steps={steps}
+      deeper={deeper}
+      className={`btn btn-${kind}${small ? ' btn-small' : ''}`}
+    >
       {children}
     </Link>
   );
@@ -578,12 +589,18 @@ export function ShareButton({
   icon = 'share',
   preview,
   onSent,
+  label,
+  name,
   children,
 }: {
   of: Shared;
   kind?: Kind;
   small?: boolean;
   icon?: IconName;
+  /** Shows the icon alone as a `RowButton` with this name. */
+  label?: string;
+  /** Names the button more fully than its text does. */
+  name?: string;
   /**
    * Where there is no share sheet, shows the link's preview in a dialog
    * when it is of this kind. `file` names the saved picture.
@@ -591,7 +608,7 @@ export function ShareButton({
   preview?: { kind: LinkPreview['kind']; file: string };
   /** Called once it was sent or copied. */
   onSent?: (how: 'sent' | 'copied') => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const [state, setState] = useState<ShareOutcome | null>(null);
   useEffect(() => {
@@ -601,23 +618,31 @@ export function ShareButton({
   }, [state]);
   const [shown, setShown] = useState(false);
   const copied = state === 'copied';
+  const press = {
+    'aria-haspopup': preview && !host.sheet() ? ('dialog' as const) : undefined,
+    onClick: async () => {
+      if (preview && !host.sheet()) return setShown(true);
+      const how = await host.share(of);
+      if (how === 'cancelled') return;
+      setState(how);
+      if (how !== 'failed') onSent?.(how);
+    },
+  };
   return (
     <>
-      <Button
-        kind={kind}
-        small={small}
-        aria-haspopup={preview && !host.sheet() ? 'dialog' : undefined}
-        onClick={async () => {
-          if (preview && !host.sheet()) return setShown(true);
-          const how = await host.share(of);
-          if (how === 'cancelled') return;
-          setState(how);
-          if (how !== 'failed') onSent?.(how);
-        }}
-      >
-        <Icon name={copied ? 'check' : icon} />
-        <span aria-live="polite">{copied ? 'Copied' : children}</span>
-      </Button>
+      {label ? (
+        <RowButton
+          icon={copied ? 'check' : icon}
+          label={copied ? 'Copied' : label}
+          hint={copied ? 'Copied' : 'Share'}
+          {...press}
+        />
+      ) : (
+        <Button kind={kind} small={small} aria-label={copied ? undefined : name} {...press}>
+          <Icon name={copied ? 'check' : icon} />
+          <span aria-live="polite">{copied ? 'Copied' : children}</span>
+        </Button>
+      )}
       {shown && preview && <SharePreview of={of} {...preview} onClose={() => setShown(false)} />}
       {state === 'failed' && (
         <Dialog title="Share" onClose={() => setState(null)}>

@@ -133,6 +133,13 @@ function Privacy() {
             games where players try each other's entries, the game keeps what it needs to let others
             play yours, such as a hidden answer.
           </li>
+          <li>
+            In many voting games each entry has a link. While people vote, only the link you share
+            opens it. After results are out, anyone can share one. Whoever opens the link sees the
+            entry with your name and profile picture, and how it did once results are out. A
+            messaging app can show a preview of that and may keep it after the entry is gone. Some
+            games also show the best entries of past rounds to later players.
+          </li>
         </ul>
 
         <h3>Matches</h3>
@@ -143,6 +150,18 @@ function Privacy() {
           deal. Results stay until you delete your account. Results from casual tables appear only
           on your own account page. An online table, with its players and settings, is deleted about
           a day after it goes quiet, or about a week when its host chose Turn-based.
+        </p>
+
+        <h3>Shared entries</h3>
+        <p>
+          When you like a shared entry, answer one, or play one on its own, we store that with your
+          account, or under a random id tied to this browser as for daily games without an account.
+          The author sees how many people liked their entry, but not who. If you open a link an
+          author shared, we remember that you came through it, so that in larger rounds you aren't
+          asked to judge that author's entries. Your browser keeps up to ten such links and sends
+          them when you next play that game. We delete all of this with the entry or with your
+          account or guest data. We also count visits through shared links for each game and day,
+          without recording who came or whose entry it was, and keep those totals for a year.
         </p>
 
         {plans ? (
@@ -374,20 +393,21 @@ function Privacy() {
         <h3>On your device</h3>
         <p>
           Your browser remembers recently played games, games whose rules you have seen, favorites
-          you marked without an account, your game settings, suggestions you dismissed, whether you
-          turned on notifications, and whether you dismissed an offer to create an account or turn
-          them on. It uses your favorites, recent games, and dismissed suggestions to suggest games
-          to you. Recent games, the games whose rules you have seen, and dismissed suggestions
-          aren't sent to us. It also stores copies of games so you can play offline. Manage those in{' '}
-          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.
-          Zolvery uses no advertising or third-party tracking.
+          you marked without an account, links to entries that authors shared with you, your game
+          settings, suggestions you dismissed, whether you turned on notifications, and whether you
+          dismissed an offer to create an account or turn them on. It uses your favorites, recent
+          games, and dismissed suggestions to suggest games to you. Recent games, the games whose
+          rules you have seen, and dismissed suggestions aren't sent to us. It also stores copies of
+          games so you can play offline. Manage those in <Link to="/offline">Offline games</Link>,
+          or clear this site's data in your browser. Zolvery uses no advertising or third-party
+          tracking.
         </p>
 
         <h3>Deleting your account</h3>
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
           This permanently removes your profile and profile picture, email, matches, results, votes,
-          ratings, favorites, the record of games you played, notification settings, reports,
+          likes, ratings, favorites, the record of games you played, notification settings, reports,
           feedback, blocks, access to private games, and the games you made with their reviews. A
           few things remain without your name: results of matches you shared with other players,
           games others remixed from yours, anonymous statistics and AI costs, and the web addresses

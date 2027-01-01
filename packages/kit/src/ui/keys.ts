@@ -67,3 +67,34 @@ export function useTouch() {
   }, []);
   return touch;
 }
+
+/**
+ * Runs `take` once this view may move focus by itself. A frame may not take
+ * focus from the page around it before the player presses something in it,
+ * so this waits for the page to hand focus over.
+ */
+export function useAutoFocus(on: boolean, key: unknown, take: () => void) {
+  const latest = useRef(take);
+  latest.current = take;
+  useEffect(() => {
+    if (!on) return;
+    if (window === window.top || document.hasFocus() || navigator.userActivation?.hasBeenActive) {
+      latest.current();
+      return;
+    }
+    const stop = new AbortController();
+    addEventListener(
+      'focus',
+      () => {
+        stop.abort();
+        // A press that brought focus here chooses its own target.
+        setTimeout(() => {
+          const at = document.activeElement;
+          if (!at || at === document.body) latest.current();
+        });
+      },
+      { signal: stop.signal },
+    );
+    return () => stop.abort();
+  }, [on, key]);
+}

@@ -340,4 +340,29 @@ test.describe('on the weekly board', () => {
     await expect(rows.first().getByRole('img', { name: /A puzzle board/ })).toBeVisible();
     for (const name of names) await expect(page.getByText(`Puzzle by ${name}`)).toBeVisible();
   });
+
+  test('plays a past favorite from the showcase @phone', async ({ page }) => {
+    const slug = await s.real('little-snares');
+    const day = s.finished(slug, 'week');
+    const secret = secretOf(WEEKS[0].puzzles[0]);
+    await seed(slug, 'mira', secret, { day });
+    for (const i of [0, 1]) await s.rate(slug, 'week', `judge${i}`, () => 3, 1, day);
+
+    const { game, cells, button } = await open(page, slug);
+    await button('Skip ahead and build my own').click();
+    await button('Skip').click();
+    await button('Finish').click();
+    const shelf = page.getByRole('region', { name: 'Favorites from past rounds' });
+    await expect(shelf).toContainText('Puzzle by mira');
+    await shelf.getByRole('link', { name: /^Try it/ }).click();
+    await expect(game.getByText('Shared puzzle')).toBeVisible();
+    await expect(cells.first()).toBeVisible();
+    await solveOn(cells, 0, unpackWay(secret.way)!);
+    await expect(page.getByText(/^Solved in \d+ moves?$/)).toBeVisible();
+    await expect(page.getByText("mira's entry · 3 of 3")).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Play .* game$/ })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back', exact: true }).last().click();
+    await expect(shelf).toContainText('3 of 3');
+    await expect(shelf.getByRole('link', { name: /^Try it/ })).toHaveCount(0);
+  });
 });

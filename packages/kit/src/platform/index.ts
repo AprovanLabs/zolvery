@@ -28,6 +28,7 @@ export * from './privacy';
 export * from './replay';
 export * from './review';
 export * from './series';
+export * from './showcase';
 export * from './stats';
 export * from './supply';
 export * from './tables';

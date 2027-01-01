@@ -195,14 +195,14 @@ function useTable(
     entry,
     choosing,
     lobby: asked && isLobby(asked) ? asked.id : undefined,
-    back: source?.linked?.(game),
+    back: source?.linked?.(game, new URLSearchParams(search)),
     online,
     frame: opened?.frame ?? game.frame,
     version: opened?.version ?? game.version,
     failed,
     closed,
     start: held?.start,
-    none: !open.length,
+    none: !source && !choosing,
     editable: entry && !!source && !source.card && !source.linked && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
     regroup:
@@ -335,7 +335,7 @@ function Table({
   return (
     <GameLayout
       game={game}
-      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : backFromHere()}
+      back={t.back ?? (t.entry && !t.choosing && !copy ? home : backFromHere())}
       setup={t.choosing}
       version={t.version}
       offline={offline}
@@ -424,7 +424,9 @@ function Table({
                 )}
               </div>
             ) : t.back ? (
-              <ButtonLink to={t.back.to}>{t.back.more}</ButtonLink>
+              <ButtonLink to={t.back.to} steps={t.back.steps}>
+                {t.back.more}
+              </ButtonLink>
             ) : t.entry ? (
               <Button onClick={() => navigate(home.to)}>Choose another game</Button>
             ) : (
@@ -457,7 +459,7 @@ function Table({
           onRetry={t.recover}
           action={
             t.back ? (
-              <ButtonLink kind="secondary" to={t.back.to}>
+              <ButtonLink kind="secondary" to={t.back.to} steps={t.back.steps}>
                 {t.back.more}
               </ButtonLink>
             ) : (

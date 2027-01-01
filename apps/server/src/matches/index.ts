@@ -2,11 +2,14 @@ import {
   type Actor,
   BOT_STRENGTHS,
   botName,
+  CHALLENGES,
   can,
+  challengeBoard,
   type DailyContent,
   dailyAction,
   type GameDetail,
   hasAccount,
+  isJudged,
   type LiveMatch,
   type MoveReply,
   type Progress,
@@ -156,9 +159,31 @@ export default defineFeature({
     const gone = async (r: MatchRecord, game: GameDetail) =>
       r.version !== game.version && (await app.catalog.rules(r.version)) === null;
 
+    const sharing = () => app.services.get(BOARDS).sharing;
+
+    /** Reopens or starts the match that plays one shared entry. */
+    async function challenge(req: Ctx['req'], game: GameDetail, actor: Actor, link: unknown) {
+      const player = actor.id!;
+      const guest = !hasAccount(actor);
+      const found = await sharing().open(link, player);
+      if (!found?.playable || found.game !== game.slug)
+        throw new HttpError(404, 'That entry is gone');
+      if (found.author === player) throw new HttpError(403, 'This entry is your own');
+      const last = await matches.archived(game.slug, CHALLENGES, player, found.id);
+      if (last?.match && last.status !== 'closed' && !(await gone(last, game))) return last;
+      starts(player);
+      if (guest) await guestMay(req, player);
+      const { seats } = plan(game, actor, { daily: true });
+      const entry = { game: game.slug, series: CHALLENGES, key: found.id };
+      return matches.create({ game, seats, entry, guest });
+    }
+
     async function start(req: Ctx['req'], game: GameDetail, actor: Actor, o: Partial<StartMatch>) {
       const player = actor.id!;
       const guest = !hasAccount(actor);
+      if (o.arrived !== undefined && game.manifest.boards.some(isJudged))
+        await sharing().arrived(game.slug, player, o.arrived);
+      if (o.challenge !== undefined) return challenge(req, game, actor, o.challenge);
       const { seats, daily } = plan(game, actor, o);
       // Everyone plays the daily match on the same terms.
       let settings: Settings = {};
@@ -217,7 +242,9 @@ export default defineFeature({
       // Without an account, only today's daily match runs here.
       const action = guests && game.manifest.daily ? dailyAction(actor) : 'game.rank';
       requireCan(ctx.actor, action, game);
-      if (action === 'game.daily' && !plan(game, actor, o).daily)
+      if (o.challenge !== undefined) {
+        if (!challengeBoard(game.manifest)) throw new HttpError(404, 'That entry is gone');
+      } else if (action === 'game.daily' && !plan(game, actor, o).daily)
         requireCan(ctx.actor, 'game.rank', game);
       const open = async (who: Actor) =>
         view(

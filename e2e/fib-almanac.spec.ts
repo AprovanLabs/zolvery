@@ -242,4 +242,24 @@ test.describe("other players' fibs", () => {
     await expect(g.game.getByText(mine.fibs[0], { exact: true })).toBeVisible();
     expect(g.errors).toEqual([]);
   });
+
+  test('plays one shared fib without an account @phone', async ({ page }) => {
+    const slug = await s.real('fib-almanac');
+    const [q] = earlier;
+    const day = s.finished(slug, 'today');
+    await seed(slug, 'mira', q, FIBS[0], day);
+    for (const i of [0, 1]) await s.rate(slug, 'today', `judge${i}`, () => i, 1, day);
+    await page.goto(`${s.url}/e/${await s.link(slug, 'today', 'mira', day)}`);
+    await expect(page.getByText(q.ask)).toBeVisible();
+    await expect(page.getByText(FIBS[0])).toHaveCount(0);
+    await page.getByRole('link', { name: 'Try it' }).click();
+    const game = page.frameLocator('iframe');
+    await expect(game.locator('.z-heading h2')).toHaveText(q.ask);
+    await game.locator('button.f-option', { hasText: FIBS[0] }).click();
+    await expect(page.getByText('Missed the truth', { exact: true })).toBeVisible();
+    await expect(page.getByText("mira's entry · Fooled 1 of 2")).toBeVisible();
+    expect(await pageFits(page)).toBe(true);
+    await page.getByRole('link', { name: 'Back to the entry' }).click();
+    await expect(page.getByText(`The truth: ${q.answer}`)).toBeVisible();
+  });
 });

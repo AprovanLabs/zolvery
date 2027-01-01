@@ -209,7 +209,7 @@ function Rows({
                     <b>{formatValue(board, r.value)}</b>
                   </>
                 )}
-                {!mine && extra(r, i)}
+                {(!mine || judged) && extra(r, i)}
               </div>
               {r.entry !== undefined && (
                 <Entry
@@ -330,6 +330,14 @@ function One({
       : undefined;
   const mine = open && !visitor && honored(shown?.me) ? shown!.me! : undefined;
   const over = !!day || !!judged;
+  const shareOwn = () =>
+    judged &&
+    shown?.me?.id && (
+      <Slot
+        name="board.share"
+        props={{ game, board: judged, link: shown.ownLink ?? shown.me.id, own: true, over: true }}
+      />
+    );
   const total = judged
     ? shown?.total && placesShown(shown.total)
       ? plural(shown.total, 'entry', 'entries')
@@ -429,16 +437,21 @@ function One({
                   {mine && (
                     <TopLine
                       action={
-                        <SharePlace game={game} of={d} day={roundDay ?? today} small>
-                          Share<span className="sr-only"> your place</span>
-                        </SharePlace>
+                        shareOwn() || (
+                          <SharePlace game={game} of={d} day={roundDay ?? today} small>
+                            Share<span className="sr-only"> your place</span>
+                          </SharePlace>
+                        )
                       }
                     >
                       <b>{cheer(mine.rank, d.total, over)}</b>
                     </TopLine>
                   )}
                   {judged && d.me && !mine && (
-                    <p className="judge-note">{kindNote(judged, d.me, d.total)}</p>
+                    <div className="judge-note">
+                      <span>{kindNote(judged, d.me, d.total)}</span>
+                      {shareOwn()}
+                    </div>
                   )}
                   <Rows
                     data={
@@ -457,23 +470,55 @@ function One({
                     limit={limit}
                     compact={compact}
                     honored={(visitor ?? mine)?.player}
-                    extra={(r, i) => (
-                      <Slot
-                        name="board.entry"
-                        props={{
-                          game,
-                          board,
-                          day: roundDay,
-                          entry: r,
-                          label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
-                          changed: () => {
-                            loaded.retry();
-                            announce(path, self);
-                          },
-                          hide: () => void hide(r, true),
-                        }}
-                      />
-                    )}
+                    extra={(r, i) =>
+                      judged && r.player === (d.me?.player ?? actor.id) ? (
+                        !d.me &&
+                        r.id && (
+                          <Slot
+                            name="board.share"
+                            props={{
+                              game,
+                              board: judged,
+                              link: d.ownLink ?? r.id,
+                              own: true,
+                              over: true,
+                              compact: true,
+                            }}
+                          />
+                        )
+                      ) : (
+                        <>
+                          {judged && r.id && !r.example && (
+                            <Slot
+                              name="board.share"
+                              props={{
+                                game,
+                                board: judged,
+                                link: r.id,
+                                over: true,
+                                label: `${r.name}'s entry`,
+                                compact: true,
+                              }}
+                            />
+                          )}
+                          <Slot
+                            name="board.entry"
+                            props={{
+                              game,
+                              board,
+                              day: roundDay,
+                              entry: r,
+                              label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
+                              changed: () => {
+                                loaded.retry();
+                                announce(path, self);
+                              },
+                              hide: () => void hide(r, true),
+                            }}
+                          />
+                        </>
+                      )
+                    }
                   />
                 </>
               );
