@@ -16,7 +16,7 @@ pnpm dev          # http://localhost:5173
 
 `pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off. They also hurry bots and animations, which only a development server allows; `defaultSpeed()` there restores the pace players get.
 
-On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test, and `--skip container` leaves that out.
+On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test and a Postgres 16 database named by `ZOLVERY_TEST_POSTGRES` for `pnpm test:pg`, which runs every server test there. `--skip container` or `--skip postgres` leaves one out.
 
 ## Write a game
 

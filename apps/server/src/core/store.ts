@@ -6,6 +6,7 @@ export { isStoreError, StoreError, type StoreErrorKind } from './db/errors';
 export type { Param, Value } from './db/sql';
 export { openSqliteStore as openStore } from './db/sqlite';
 export {
+  chunks,
   type DsqlStatement,
   inBatches,
   insertRows,

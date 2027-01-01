@@ -60,6 +60,7 @@ peak
 [ "$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' "$id")" = "0 false" ] ||
   fail "the server died under load"
 
+inside zolvery-backup migrate || fail "zolvery-backup migrate failed"
 ./backup.sh create "$dir/saved.tar.gz"
 tar -tzf "$dir/saved.tar.gz" | grep -c '^data/published/' >/dev/null || fail "stored files are missing"
 if docker compose run --rm -T zolvery zolvery-backup restore --yes <"$dir/saved.tar.gz" 2>/dev/null; then

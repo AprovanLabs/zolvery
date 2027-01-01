@@ -13,14 +13,6 @@ import type { Scope } from './schema';
 import { newer, openSqliteStore } from './sqlite';
 import { createStore, type Step, type Store } from './store';
 
-/**
- * Turns on remote storage in the server and in `zolvery-backup`. Hosts take a
- * working `migrate` to mean that this release can move to remote storage, so
- * leave it off until every feature runs on Aurora DSQL. While off, `migrate`
- * exits 2 and the server ignores `ZOLVERY_DB`.
- */
-export const REMOTE: boolean = false;
-
 /** Present in `DATA_DIR` while data lives in remote storage. */
 export const MARKER = 'storage.json';
 /** The journal's mirror in S3. */
@@ -44,12 +36,6 @@ export function placementOf(env: NodeJS.ProcessEnv): Placement {
     files: s3ConfigOf(env),
   };
 }
-
-const LOCAL: Placement = { db: null, files: null };
-
-/** Where the server's data lives. While `REMOTE` is off, that is `DATA_DIR`. */
-export const serverPlacement = (env: NodeJS.ProcessEnv, on = REMOTE): Placement =>
-  on ? placementOf(env) : LOCAL;
 
 const adapterOf = (o: RemoteDb) => (o.open ?? postgresAdapter)(o);
 

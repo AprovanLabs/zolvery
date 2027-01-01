@@ -23,7 +23,6 @@ import {
 } from 'zolvery/runtime';
 import { type App, blockedBy, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
-import { inTransaction } from '../core/db/store';
 import { HttpError } from '../core/http';
 import {
   type Ballot,
@@ -39,7 +38,7 @@ import {
 } from '../core/ranking';
 import * as sequential from '../core/seq';
 import { listeners, lookups, namer } from '../core/shared';
-import { isStoreError } from '../core/store';
+import { inTransaction, isStoreError } from '../core/store';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (

@@ -1,5 +1,3 @@
-// `REMOTE` turns on `migrate` and remote storage. While off, `migrate` exits 2.
-import { REMOTE } from '../apps/server/src/core/db/remote';
 import type { Scope } from '../apps/server/src/core/db/schema';
 import { command } from './command';
 
@@ -12,4 +10,4 @@ const scopes = (): Scope[] => {
   return JSON.parse(ZOLVERY_MIGRATIONS);
 };
 
-process.exit(await command(process.argv.slice(2), { remote: REMOTE, scopes }));
+process.exit(await command(process.argv.slice(2), { scopes }));

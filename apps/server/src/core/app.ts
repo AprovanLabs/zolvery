@@ -5,7 +5,7 @@ import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, type Config } from './config';
-import { isRemote, openData, type Placement, scopesOf, serverPlacement } from './db/remote';
+import { isRemote, openData, type Placement, placementOf, scopesOf } from './db/remote';
 import type { Step } from './db/store';
 import {
   type Ctx,
@@ -366,7 +366,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
 
   const ordered = order(features);
-  const placement = over.placement ?? serverPlacement(config.env);
+  const placement = over.placement ?? placementOf(config.env);
   const storage = isRemote(placement)
     ? storageAt(placement.files, config.dataDir)
     : openStorage(config.env, config.dataDir);
