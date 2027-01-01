@@ -226,6 +226,7 @@ export async function entries(
           name: listedAs(t.brief, me),
           path: tablePath(t.brief.id),
           subtitle: t.ranked && !m.winners ? `${short} · Ranked` : short,
+          strong: isMine(t, h.actor.id!),
         });
       }),
     ]);
