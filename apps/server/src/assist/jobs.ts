@@ -1,6 +1,6 @@
 // AI requests and their results, kept so leaving the page or a restart loses nothing.
 import { type AssistJob, isRunning, type Suggestion } from 'zolvery/platform';
-import type { Store } from '../core/store';
+import { inBatches, type Store } from '../core/store';
 
 export const JOBS_SQL = `
 CREATE TABLE assist_jobs (
@@ -26,6 +26,9 @@ export const JOB_ORDER_SQL = `
 ALTER TABLE assist_jobs ADD COLUMN arrival INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE assist_jobs ADD COLUMN icon INTEGER;
 `;
+
+/** Requests deleted at once. Each can hold a game's worth of changes. */
+const SWEEP = 20;
 
 const NEWEST = 'at DESC, arrival DESC, id DESC';
 const iconOf = (view: AssistJob) => (view.icon != null ? 1 : 0);
@@ -56,8 +59,9 @@ const read = (r: Row): StoredJob => ({
 });
 
 export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
-  return {
-    async put({ owner, title, paid, view, suggestion }: StoredJob) {
+  const put = ({ owner, title, paid, view, suggestion }: StoredJob) =>
+    store.tx(async () => {
+      await store.guard(`assist:${owner}`);
       if (!(await store.get('SELECT 1 FROM players WHERE id = ?', owner))) return;
       await store.run(
         `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion, icon, arrival)
@@ -77,15 +81,25 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
         iconOf(view),
         owner,
       );
-    },
-    async get(owner: string, id: string): Promise<StoredJob | null> {
-      const r = await store.get<Row>(
-        'SELECT * FROM assist_jobs WHERE id = ? AND player = ?',
-        id,
-        owner,
-      );
-      return r ? read(r) : null;
-    },
+    });
+  const get = async (owner: string, id: string): Promise<StoredJob | null> => {
+    const r = await store.get<Row>(
+      'SELECT * FROM assist_jobs WHERE id = ? AND player = ?',
+      id,
+      owner,
+    );
+    return r ? read(r) : null;
+  };
+  return {
+    put,
+    get,
+    /** Sets a finished request aside unless it was accepted. */
+    discard: (owner: string, id: string) =>
+      store.tx(async () => {
+        const j = await get(owner, id);
+        if (j && !isRunning(j.view) && !j.view.accepted)
+          await put({ ...j, view: { ...j.view, discarded: true } });
+      }),
     /** Newest first. */
     of: async (owner: string, game: string): Promise<AssistJob[]> =>
       (
@@ -121,7 +135,19 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
       );
     },
     sweep: async () => {
-      await store.run('DELETE FROM assist_jobs WHERE at < ? AND open = 0', Date.now() - o.keepMs);
+      const before = Date.now() - o.keepMs;
+      await inBatches(
+        store,
+        async (limit) =>
+          (
+            await store.run(
+              'DELETE FROM assist_jobs WHERE id IN (SELECT id FROM assist_jobs WHERE at < ? AND open = 0 LIMIT ?)',
+              before,
+              limit,
+            )
+          ).changes,
+        { size: SWEEP },
+      );
     },
   };
 }

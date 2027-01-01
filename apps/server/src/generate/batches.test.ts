@@ -8,10 +8,11 @@ import {
   type Generator,
 } from 'zolvery/platform';
 import { addDays, type Game, periodEnd, platformDay } from 'zolvery/runtime';
-import archive, { ARCHIVE } from '../archive';
+import archive, { ARCHIVE, type BatchMaker } from '../archive';
 import { ModelError } from '../assist/provider';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { insertRows } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import { generateFeature } from '.';
@@ -274,4 +275,72 @@ it('pages through a batch and approves it whole', async () => {
     await s.app.services.get(MATCHES).series.list(game, CALENDAR, older(n), older(n), 1),
   ).toEqual([{ key: older(n), backfill: true }]);
   expect((await t.act(`batches/${id}/approve`)).status).toBe(409);
+});
+
+it('starts one batch of several asked for at once', async () => {
+  await start(null);
+  const archives = s.app.services.get(ARCHIVE);
+  let maker!: BatchMaker;
+  vi.spyOn(archives, 'maker').mockImplementation((m) => {
+    maker = m;
+  });
+  const svc = await createGenerate(s.app, generateConfig(ON, true), { riddle: gen() });
+  const game = (await s.app.catalog.get('riddle'))!;
+  const got = await Promise.allSettled(
+    [1, 2, 3].map(() => maker.start(game, CALENDAR, { count: 2, replace: false, confirm: true })),
+  );
+  svc.close();
+  expect(got.filter((g) => g.status === 'fulfilled')).toHaveLength(1);
+  expect(await s.app.store.all('SELECT id FROM generate_batches')).toHaveLength(1);
+});
+
+it('gives concurrent schedules days of their own or refuses', async () => {
+  await start(null);
+  const g = s.app.services.get(GENERATE);
+  const game = (await s.app.catalog.get('riddle'))!;
+  const taken: string[] = [];
+  const got = await Promise.allSettled(
+    ['a', 'b', 'c'].map((c) =>
+      g.schedule(game, c, async (day) => {
+        await Promise.resolve();
+        taken.push(day);
+      }),
+    ),
+  );
+  const days = got.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  expect(days.length).toBeGreaterThan(0);
+  expect(new Set(days).size).toBe(days.length);
+  // `then` has finished by the time `schedule` returns.
+  for (const d of days) expect(taken).toContain(d);
+});
+
+it("clears a dropped game's days in batches, finishing after an interruption", async () => {
+  await start(null);
+  const { store } = s.app;
+  await insertRows(
+    store,
+    'generate_days',
+    Array.from({ length: BUDGET.db.batchRows * 2 + 5 }, (_, i) => ({
+      game: 'riddle',
+      series: CALENDAR,
+      key: on(-i - 10),
+      added: 0,
+      status: 'stored',
+      content: '"x"',
+      at: 0,
+    })),
+  );
+  const left = async () =>
+    (await store.get<{ n: number }>('SELECT count(*) AS n FROM generate_days'))!.n;
+  const run = store.run;
+  const spy = vi.spyOn(store, 'run').mockImplementation(async (sql, ...p) => {
+    if (sql.startsWith('DELETE FROM generate_days')) throw new Error('Cut off');
+    return run(sql, ...p);
+  });
+  await s.app.services.get(MATCHES).drop('riddle');
+  expect(await left()).toBe(BUDGET.db.batchRows * 2 + 5);
+  spy.mockRestore();
+  await s.app.services.get(GENERATE).run();
+  expect(await left()).toBe(0);
+  expect(await store.all('SELECT * FROM generate_dropped')).toEqual([]);
 });

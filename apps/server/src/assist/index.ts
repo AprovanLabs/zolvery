@@ -23,7 +23,6 @@ import {
   hasAccount,
   iconOf,
   iconType,
-  isRunning,
   isTier,
   NEW_ICON,
   needsPlan,
@@ -40,22 +39,16 @@ import { templateFor } from 'zolvery/templates';
 import { billing, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
+import { createLedger, type Shortfall, type Spend, type Wallet } from '../core/ledger';
 import { limiter } from '../core/limit';
 import { body } from '../core/shared';
 import { PUBLISHING } from '../publish/service';
+import { assistPlan, LEDGER_SQL } from './budget';
 import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
 import { createJobs, JOB_ORDER_SQL, JOBS_SQL, type StoredJob } from './jobs';
-import {
-  assistPlan,
-  createLedger,
-  LEDGER_SQL,
-  metered,
-  type Shortfall,
-  type Spend,
-  type Wallet,
-} from './ledger';
+import { metered } from './metered';
 import { dollarsFrom, type Models, openRouterFrom, tuningOf } from './openrouter';
 import {
   addImports,
@@ -314,7 +307,9 @@ export function assistFeature(given?: ModelProvider | Models) {
 
       players.onDelete(async (id) => {
         await credits.forget(id);
-        for (const j of jobs.values()) if (j.owner === id) j.stop.abort();
+        store.afterCommit(() => {
+          for (const j of jobs.values()) if (j.owner === id) j.stop.abort();
+        });
       });
 
       const call = async (
@@ -651,8 +646,13 @@ export function assistFeature(given?: ModelProvider | Models) {
           throw new HttpError(404, 'That game was not found');
         return game;
       };
-      const admit = (owner: string, payer: Payer) => {
-        const busy = [...jobs.values()];
+      // Requests admitted whose job isn't stored yet, by owner, with whether they pay.
+      const starting = new Map<string, boolean>();
+      const room = (owner: string, payer: Payer) => {
+        const busy = [
+          ...[...jobs.values()].map((j) => ({ owner: j.owner, paid: j.paid })),
+          ...[...starting].map(([owner, paid]) => ({ owner, paid })),
+        ];
         if (busy.some((j) => j.owner === owner))
           throw new HttpError(409, 'AI is already working on something for you');
         if (
@@ -660,10 +660,24 @@ export function assistFeature(given?: ModelProvider | Models) {
           (payer.paid && busy.filter((j) => j.paid).length >= L.runningPaid)
         )
           throw new HttpError(503, 'AI building is busy. Try again in a moment.');
+      };
+      const admit = (owner: string, payer: Payer) => {
+        room(owner, payer);
         limit(owner);
       };
 
-      async function start(o: {
+      /** Takes a place for the request before anything is awaited. */
+      async function start(o: Parameters<typeof begin>[0]): Promise<AssistJob> {
+        room(o.owner, o.payer);
+        starting.set(o.owner, o.payer.paid);
+        try {
+          return await begin(o);
+        } finally {
+          starting.delete(o.owner);
+        }
+      }
+
+      async function begin(o: {
         owner: string;
         payer: Payer;
         prompt: string;
@@ -717,6 +731,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         await kept.put(job);
         await kept.trim(owner);
         jobs.set(id, job);
+        starting.delete(owner);
         o.plan
           .run(job, held)
           .catch((e): Partial<AssistJob> => {
@@ -726,7 +741,6 @@ export function assistFeature(given?: ModelProvider | Models) {
             return { status: 'failed', error: 'Something went wrong. Try again.' };
           })
           .then(async (out) => {
-            jobs.delete(id);
             // Left open, so the next start refunds it.
             if (closed) return;
             const stopped = job.stop.signal.aborted && !job.finished;
@@ -753,15 +767,13 @@ export function assistFeature(given?: ModelProvider | Models) {
                 }
               }
             }
-            if (job.from && view.changes) {
-              const prior = await kept.get(owner, job.from);
-              if (prior && !prior.view.accepted)
-                await kept.put({ ...prior, view: { ...prior.view, discarded: true } });
-            }
+            if (job.from && view.changes) await kept.discard(owner, job.from);
             if (job.paid) view.credits = await charge(owner, id, outcome, job.drawn ?? 'ok');
             await kept.put({ ...job, view });
           })
-          .catch((e) => console.error(e));
+          .catch((e) => console.error(e))
+          // The job keeps its place until its result is stored.
+          .finally(() => jobs.delete(id));
         return job.view;
       }
 
@@ -945,8 +957,8 @@ export function assistFeature(given?: ModelProvider | Models) {
       app.route(
         'POST /api/assist/jobs/:job/accept',
         async (ctx): Promise<AssistJob> => {
-          const { j, draft, files } = await fitting(ctx);
           return store.tx(async () => {
+            const { j, draft, files } = await fitting(ctx);
             const seq = await publishing.save(draft.id, draft.seq, files);
             if (seq === null)
               throw new HttpError(409, 'This draft changed somewhere else. Reload to see it.');
@@ -977,8 +989,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           const live = jobs.get(j.view.id);
           // A running job keeps its place until the call ends.
           if (live) live.stop.abort();
-          else if (!isRunning(j.view) && !j.view.accepted)
-            await kept.put({ ...j, view: { ...j.view, discarded: true } });
+          else await kept.discard(j.owner, j.view.id);
           return { ok: true };
         },
         maker,

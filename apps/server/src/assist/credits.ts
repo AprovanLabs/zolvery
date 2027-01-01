@@ -2,9 +2,9 @@
 // are only ever added. A ledger of its own caps what all accounts cost together.
 import { AI_CREDITS, type Credits } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
+import { createLedger, ledgerSql, type Shortfall, type Wallet } from '../core/ledger';
 import * as sequential from '../core/seq';
 import type { Store } from '../core/store';
-import { createLedger, ledgerSql, type Shortfall, type Wallet } from './ledger';
 
 /** Micro-dollars in one credit. */
 export const CREDIT = 5000;
@@ -63,15 +63,29 @@ export async function createCredits(
   const now = o.now ?? Date.now;
   const month = AI_CREDITS.month * CREDIT;
   const day = AI_CREDITS.day * CREDIT;
+  // Calls in progress. Their number is bounded by the requests running at once.
+  const holds = new Map<number, { owner: string; most: number; typical: number; ref: string }>();
   const ledger = await createLedger(store, now, {
     name: 'assistpaid',
     cap: o.cap,
     owner: 'account',
     ownerValue: '?',
     allows: async () => true,
+    // Charged in the transaction that settles the call, so a retry charges once.
+    async settled(id, cost) {
+      const h = holds.get(id);
+      if (!h) return;
+      store.afterCommit(() => holds.delete(id));
+      await guard(h.owner);
+      if (!(await store.get('SELECT 1 FROM players WHERE id = ?', h.owner))) return;
+      const b = await balance(h.owner);
+      // Nobody is charged past their balance or the day's limit.
+      const charge = Math.min(cost ?? Math.ceil(h.typical), b.today);
+      if (charge > 0) await add(h.owner, b.start, 'spend', -charge, h.ref);
+    },
   });
-  // Calls in progress. Their number is bounded by the requests running at once.
-  const holds = new Map<number, { owner: string; most: number; typical: number; ref: string }>();
+  /** Every entry for one account is written under this. */
+  const guard = (player: string) => store.guard(`credits:${player}`);
 
   const account = async (player: string) => {
     await store.run(
@@ -104,6 +118,7 @@ export async function createCredits(
   /** This month's balance in micro-dollars, granting it the first time it is asked for. */
   const balance = async (player: string) =>
     store.tx(async () => {
+      await guard(player);
       const t = now();
       const { start, end } = periodOf((await account(player)).since, t);
       if (
@@ -140,27 +155,25 @@ export async function createCredits(
   }
 
   const wallet: Wallet = {
-    short,
+    async short(owner, most, typical) {
+      await ledger.flush();
+      return short(owner, most, typical);
+    },
     async reserve(owner, most, typical = most, ref = '') {
-      // A repair or a later step belongs to a request already begun, so only the shared cap can stop it.
-      const begun = !!ref && (await sum("ref = ? AND kind = 'spend'", ref.split('/')[0])) < 0;
-      if (!begun && (await short(owner, most, typical))) return null;
-      const id = await ledger.reserve(owner, most);
-      if (id !== null) holds.set(id, { owner, most, typical, ref });
-      return id;
+      await ledger.prepare();
+      return store.tx(async () => {
+        await guard(owner);
+        // A repair or a later step belongs to a request already begun, so only the shared cap can stop it.
+        const begun = !!ref && (await sum("ref = ? AND kind = 'spend'", ref.split('/')[0])) < 0;
+        if (!begun && (await short(owner, most, typical))) return null;
+        const id = await ledger.reserve(owner, most);
+        if (id !== null) store.afterCommit(() => holds.set(id, { owner, most, typical, ref }));
+        return id;
+      });
     },
     async settle(id, cost) {
       await ledger.settle(id, cost);
-      const h = holds.get(id);
-      if (!h) return;
       holds.delete(id);
-      if (!(await store.get('SELECT 1 FROM players WHERE id = ?', h.owner))) return;
-      await store.tx(async () => {
-        const b = await balance(h.owner);
-        // Nobody is charged past their balance or the day's limit.
-        const charge = Math.min(Math.ceil(cost ?? h.typical), b.today);
-        if (charge > 0) await add(h.owner, b.start, 'spend', -charge, h.ref);
-      });
     },
   };
 
@@ -182,6 +195,7 @@ export async function createCredits(
       await store.run("UPDATE assistpaid_spend SET account = '' WHERE account = ?", player);
     },
     async credits(player: string): Promise<Credits> {
+      await ledger.flush();
       const b = await balance(player);
       return {
         left: Math.floor(b.left / CREDIT),
@@ -209,7 +223,9 @@ export async function createCredits(
      * side are always refunded, and unusable answers a few times a day.
      */
     async finish(player: string, ref: string, outcome: Outcome): Promise<number> {
+      await ledger.flush();
       return store.tx(async () => {
+        await guard(player);
         if (outcome === 'broken') await refund(ref);
         else if (outcome === 'failed') {
           const { n } = (await store.get<{ n: number }>(
@@ -223,7 +239,9 @@ export async function createCredits(
       });
     },
     /** Credits several refs cost together. */
-    cost: async (...refs: string[]) =>
-      toCredits(await sequential.reduce(refs, async (n, r) => n + (await spentOn(r)), 0)),
+    async cost(...refs: string[]) {
+      await ledger.flush();
+      return toCredits(await sequential.reduce(refs, async (n, r) => n + (await spentOn(r)), 0));
+    },
   };
 }

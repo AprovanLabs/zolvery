@@ -4,8 +4,6 @@
  * its tests, and includes them in `pnpm test:pg`.
  */
 export const PENDING: readonly string[] = [
-  'archive',
-  'assist',
   'auth',
   'billing',
   'boards',
@@ -13,7 +11,6 @@ export const PENDING: readonly string[] = [
   'favorites',
   'feedback',
   'flags',
-  'generate',
   'matches',
   'moderation',
   'notifications',
@@ -23,7 +20,6 @@ export const PENDING: readonly string[] = [
   'replay',
   'review',
   'stats',
-  'supply',
   'tables',
   'usage',
 ];

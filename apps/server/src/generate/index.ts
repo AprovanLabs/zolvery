@@ -7,6 +7,7 @@ import { type Ctx, HttpError } from '../core/http';
 import { body } from '../core/shared';
 import { BATCHES_SQL } from './batches';
 import { generateConfig } from './config';
+import { droppedSql } from './dropped';
 import {
   createGenerate,
   GENERATE,
@@ -28,7 +29,13 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
   return defineFeature({
     name: 'generate',
     after: ['matches'],
-    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL, BATCHES_SQL, SUPPLIED_SQL],
+    migrations: [
+      GENERATE_SQL,
+      GENERATE_SERIES_SQL,
+      BATCHES_SQL,
+      SUPPLIED_SQL,
+      droppedSql('generate'),
+    ],
     async setup(app) {
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);

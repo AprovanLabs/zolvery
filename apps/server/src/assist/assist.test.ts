@@ -1,16 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AssistJob, isRunning } from 'zolvery/platform';
 import { templateFor } from 'zolvery/templates';
-import { MIGRATIONS } from '../auth/players';
-import { openStore } from '../core/store';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
-import { assistPlan, createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
 import {
   DEFAULT_MODEL,
   dollarsFrom,
@@ -30,97 +24,6 @@ const FAILED = {
   tests: [],
   problems: [{ message: 'Bad', file: 'game.tsx' }],
 };
-
-describe('ledger', () => {
-  const open = async (file = ':memory:') => {
-    const s = openStore(file);
-    await s.migrate('auth', MIGRATIONS);
-    await s.migrate('assist', [LEDGER_SQL]);
-    for (const id of ['x', 'y', 'z'])
-      await s.run(
-        `INSERT INTO players (id, subject, email, name, name_key, created)
-         VALUES (?, ?, '', ?, ?, 0) ON CONFLICT DO NOTHING`,
-        id,
-        id,
-        id,
-        id,
-      );
-    return s;
-  };
-
-  it('refuses anything past the cap and renews the next day', async () => {
-    let now = Date.parse('2026-12-30T03:00:00Z');
-    const l = await createLedger(await open(), () => now);
-    expect(HARD_CAP).toBe(2 * MICROS);
-    const a = (await l.reserve('x', 1.5 * MICROS))!;
-    expect(await l.reserve('y', 0.6 * MICROS)).toBeNull();
-    await l.settle(a, 0.5 * MICROS);
-    await l.settle(a, 0);
-    expect(await l.spend()).toMatchObject({ spent: 0.5 * MICROS, reserved: 0 });
-    const b = (await l.reserve('y', 1.5 * MICROS))!;
-    await l.settle(b, null);
-    expect(await l.short('z', 1)).toBe('all');
-    expect(await l.reserve('z', 1)).toBeNull();
-    now += 86_400_000;
-    expect(await l.short('z', HARD_CAP)).toBeNull();
-    await expect(l.setCap(HARD_CAP + 1)).rejects.toThrow();
-    await l.setCap(MICROS);
-    await l.setCap(0);
-    expect(await l.reserve('x', 0)).toBeNull();
-  });
-
-  it("holds each maker to half of the day's cap", async () => {
-    let now = Date.parse('2026-12-30T03:00:00Z');
-    const l = await createLedger(await open(), () => now);
-    await l.settle((await l.reserve('x', 0.6 * MICROS))!, null);
-    const held = (await l.reserve('x', 0.4 * MICROS))!;
-    expect(await l.short('x', 1)).toBe('share');
-    expect(await l.reserve('x', 1)).toBeNull();
-    expect(await l.reserve('y', 0.5 * MICROS)).not.toBeNull();
-    await l.settle(held, 0.1 * MICROS);
-    expect(await l.short('x', 0.3 * MICROS)).toBeNull();
-    await l.setCap(MICROS * 1.5);
-    expect(await l.short('x', 0.1 * MICROS)).toBe('share');
-    now += 86_400_000;
-    expect(await l.reserve('x', 0.5 * MICROS)).not.toBeNull();
-    // One call is allowed even when it alone passes the share.
-    expect(await l.reserve('z', 0.9 * MICROS)).not.toBeNull();
-  });
-
-  it('lets chosen accounts spend the whole cap', async () => {
-    const l = await createLedger(
-      await open(),
-      undefined,
-      assistPlan(5 * MICROS, async (id) => id === 'x'),
-    );
-    await l.settle((await l.reserve('x', MICROS))!, null);
-    await l.settle((await l.reserve('y', MICROS))!, null);
-    expect(await l.short('x', 3 * MICROS)).toBeNull();
-    expect(await l.short('y', 2 * MICROS)).toBe('share');
-  });
-
-  it('survives a restart and charges interrupted calls in full', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
-    const file = join(dir, 'db');
-    const one = await open(file);
-    const l = await createLedger(one);
-    await l.setCap(MICROS);
-    await l.reserve('x', 0.8 * MICROS);
-    await one.close();
-    const two = await open(file);
-    const again = await createLedger(two);
-    expect(await again.spend()).toEqual({
-      cap: MICROS,
-      spent: 0.8 * MICROS,
-      reserved: 0,
-      calls: 1,
-    });
-    expect(await again.reserve('y', 0.3 * MICROS)).toBeNull();
-    expect(await again.short('x', 1)).toBe('share');
-    await two.close();
-    rmSync(dir, { recursive: true });
-  });
-});
 
 describe('answers', () => {
   const files = { 'game.tsx': 'a\nb\nb\n', 'icon.png': { base64: 'AAAA' } };
@@ -415,6 +318,16 @@ describe('assist routes', () => {
     await t.finish(id);
     expect((await t.maker('/assist')).body.spent).toBe(true);
     expect((await t.ask()).status).toBe(429);
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it('takes one of two requests sent at once', async () => {
+    let done!: (r: ModelReply) => void;
+    const t = await start([new Promise((r) => (done = r))]);
+    const both = await Promise.all([t.ask(), t.ask()]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    done({ text: 'SUMMARY: No.', cost: 0, truncated: false });
+    await t.finish(both.find((r) => r.status === 200)!.body.id);
     expect(t.asked).toHaveLength(1);
   });
 

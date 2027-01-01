@@ -3,7 +3,7 @@ import { BUDGET } from '../core/config';
 import { arena } from '../matches/testing';
 import { fakePublishing } from '../publish/testing';
 import { assistFeature } from '.';
-import { metered } from './ledger';
+import { metered } from './metered';
 import { openRouter } from './openrouter';
 import { ModelError, type ModelRequest } from './provider';
 
