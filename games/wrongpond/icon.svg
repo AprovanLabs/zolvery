@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Wrongpond</title>
+  <path d="M22 84c-4-34 36-54 66-46 26 7 38-10 58 8 26 24 22 64-8 78-26 12-46 2-68 6-28 4-46-20-48-46z" fill="#7aa2ff"/>
+  <path d="M56 86c10-10 20-10 30 0s20 10 30 0" fill="none" stroke-width="11"/>
+  <path d="M60 196h140V84" fill="none"/>
+  <circle cx="50" cy="196" r="22"/>
+  <path d="M200 96V28" fill="none"/>
+  <path d="M200 30h36l-12 18 12 18h-36z" fill="#111" stroke-width="10"/>
+</svg>
