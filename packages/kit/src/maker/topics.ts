@@ -118,6 +118,15 @@ export const TOPICS: Topic[] = [
     words: w('chess\\b|checkmat|stalemat|mate in (one|two|three|[123])'),
   },
   {
+    id: 'blocks',
+    title: 'Blocks that cover several cells',
+    parts: ['play/blocks', 'ui/blocks'],
+    words: w(
+      'rush hour|unblock|klotski|huarong|sliding (block|piece|puzzle)|slide (the )?(long )?blocks|block puzzle|parking (jam|lot puzzle)|traffic jam|unblock me|polyomino|pentomino|tetromino|tetris|tangram|katamino|jigsaw|packing puzzle|(fit|fitting|pack|packing) (the |all |every )?(pieces|shapes|blocks)|multi-?cell|domino(es)? (puzzle|with sums)',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'logic',
     title: 'Logic puzzles',
     parts: [

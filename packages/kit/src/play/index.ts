@@ -12,6 +12,7 @@ export {
 export * from './abilities';
 export * from './bag';
 export * from './bidding';
+export * from './blocks';
 export * from './cards';
 export * from './celloutline';
 export * from './chess';

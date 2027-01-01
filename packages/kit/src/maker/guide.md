@@ -174,6 +174,15 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - Draw it with `<Chessboard fen={s.fen} last={s.last} flip={side === 1} onMove={myTurn ? (m) => send(() => move('go', m.name)) : undefined} />`. It handles picking, promotion, and check. Pass `moves` to allow only some, and `marks` to tint single squares by cell. `chessCell('e4')` and `chessSquare(cell)` convert.
 - `<ChessPiece kind="knight" side={1} />` draws one piece anywhere. For a bot, prefer `bestOf(pos.moves(), score, random)` over a deep search.
 
+### Blocks that cover several cells
+
+- Describe shapes with `blockShape(1, 3)` for a bar or `blockShape('#./##')` for any shape. `turnBlock`, `flipBlock`, and `blockTurns` turn them and keep each cell in its place in the list, so a domino's halves stay apart.
+- Create `const layout = blockLayout(g, { slide: 'along' })` once at the top of a file. Each block is `{ shape, at }`, where `at` is the cell under its top left corner and -1 is off the board. A move is `[block, to]`. Check it with `layout.legal(blocks, move)` and apply it with `layout.apply(blocks, move)`.
+- `slide` is `along` (end to end), `straight`, `around` (bending corners), `lift` (to any spot it fits), or `none`. `gates: [{ cell: 2, dir: [-1, 0], only: [0] }]` opens the top edge, and a block that slides up to an open gate leaves in the same move. `walls` blocks cells.
+- Draw it with `<BlockBoard layout={layout} blocks={blocks} onMove={(m) => ...} look={(i) => ({ label: 'Crate', color: 'var(--z-wood)' })} />`. Players drag, tap a block and then a spot, or use the keys. `look` also takes `text` per cell, `seams`, and `art` in SVG. `hint` outlines a suggested move.
+- For fitting pieces into a frame, use `slide: 'lift', liftOff: true` and start every block at -1. They wait in a tray beneath the board. Pass `onTurn={(i, shape, at) => ...}` and `flips` to add Turn and Flip, also on the T and F keys. `walls="open"` cuts the board to any outline.
+- For a sliding puzzle, use `stepPuzzle` with `fewest` and store each step as one number, such as `block * 64 + to + 1`. `joinBlockMoves` merges several nudges of one block into one move. Keep boards near 5 by 6 and ship a few hand-checked layouts, since searching for a solution in the rules is slow.
+
 ### Logic puzzles
 
 - For a logic puzzle where the player fills cells to reach one solution, write `export const game = defineGame(sheetPuzzle({ name, description, make, solve, most }))`. It supplies the daily puzzle, difficulty, hints, bot, and leaderboard. Count solutions with `solutions({ choices, play, undo, answer }, 2, 500)` and return `onlySolution(...)` from `solve`. In the view call `const sheet = useSheet(move)` and render `<SheetHeader sheet={sheet} />`, a `<Grid motion="place">` whose `onCell` calls `sheet.fill([[i, value]])`, and `<SheetControls sheet={sheet} status="..." />`.
