@@ -1,16 +1,7 @@
 // Sealed Routes: claim roads between towns to join secret pairs of towns.
-import {
-  type EdgeNet,
-  edgeNet,
-  forTable,
-  type Random,
-  type Result,
-  refuse,
-  type Seat,
-} from 'zolvery';
+import { type EdgeNet, edgeNet, type Random, type Result, refuse, type Seat } from 'zolvery';
+import { type Atlas, crosses, makeMap } from './map';
 
-/** [from, to, length]. A short road is 1 long and a long road 2. */
-export type Road = [number, number, number];
 /** [from, to, points]. */
 export type Route = [number, number, number];
 
@@ -21,22 +12,13 @@ export const MAX_TOLLS = 2;
 /** Points paid to the owner of each such road. */
 export const TOLL = 1;
 
-interface Size {
-  rows: number[];
-  thin: number;
-  longs: number;
-}
-
 /** Turns each player gets. */
 export const TURNS = 6;
 
-const SIZES: Record<number, Size> = {
-  2: { rows: [4, 3, 4, 3, 4], thin: 6, longs: 11 },
-  3: { rows: [4, 4, 4, 4, 4, 4], thin: 7, longs: 13 },
-  4: { rows: [4, 4, 4, 4, 4, 4], thin: 4, longs: 13 },
-};
 /** Lengths of the routes dealt to each player. The last is the spare. */
 const BANDS = [5, 6, 7, 7];
+/** Which of those routes cross the divide. The shortest stays on one side where it can. */
+const OVER = [false, true, true, true];
 
 export interface Last {
   seat: Seat;
@@ -44,10 +26,7 @@ export interface Last {
   spare: boolean;
 }
 
-export interface Table {
-  /** Towns in hundredths of a road. */
-  towns: [number, number][];
-  roads: Road[];
+export interface Table extends Atlas {
   /** The seat that claimed each road, plus one. */
   owner: number[];
   turn: Seat;
@@ -94,73 +73,6 @@ export function netOf(t: Pick<Table, 'towns' | 'roads'>): EdgeNet {
   return cached.net;
 }
 
-export const townName = (i: number) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] ?? String(i + 1);
-
-function makeMap(size: Size, random: Random) {
-  const wide = Math.max(...size.rows);
-  const even = size.rows.every((n) => n === wide);
-  const grid: [number, number][] = [];
-  size.rows.forEach((n, r) => {
-    const off = even ? (r % 2) * 0.5 : (wide - n) / 2;
-    for (let c = 0; c < n; c++) grid.push([c + off, r * 0.87]);
-  });
-  let links: [number, number][] = [];
-  for (let i = 0; i < grid.length; i++)
-    for (let j = i + 1; j < grid.length; j++)
-      if (Math.hypot(grid[i][0] - grid[j][0], grid[i][1] - grid[j][1]) < 1.1) links.push([i, j]);
-  const deg = grid.map(() => 0);
-  for (const [a, b] of links) {
-    deg[a]++;
-    deg[b]++;
-  }
-  let cut = 0;
-  for (const l of random.shuffle(links)) {
-    if (cut >= size.thin) break;
-    if (deg[l[0]] > 3 && deg[l[1]] > 3) {
-      links = links.filter((x) => x !== l);
-      deg[l[0]]--;
-      deg[l[1]]--;
-      cut++;
-    }
-  }
-  const roads: Road[] = links.map(([a, b]) => [a, b, 1]);
-  const longAt = grid.map(() => 0);
-  let longs = 0;
-  for (const r of random.shuffle(roads)) {
-    if (longs >= size.longs) break;
-    if (longAt[r[0]] >= 2 || longAt[r[1]] >= 2) continue;
-    if (longAt[r[0]] >= deg[r[0]] - 1 || longAt[r[1]] >= deg[r[1]] - 1) continue;
-    r[2] = 2;
-    longAt[r[0]]++;
-    longAt[r[1]]++;
-    longs++;
-  }
-  // Loosen the lattice, stretching long roads a little.
-  const at = grid.map(([x, y]) => [
-    x + (random.next() - 0.5) * 0.16,
-    y + (random.next() - 0.5) * 0.12,
-  ]);
-  for (let k = 0; k < 12; k++) {
-    for (const [a, b, n] of roads) {
-      const dx = at[b][0] - at[a][0];
-      const dy = at[b][1] - at[a][1];
-      const d = Math.hypot(dx, dy);
-      const push = ((n === 2 ? 1.2 : 0.97) - d) * 0.12;
-      at[a][0] -= (dx / d) * push;
-      at[a][1] -= (dy / d) * push;
-      at[b][0] += (dx / d) * push;
-      at[b][1] += (dy / d) * push;
-    }
-  }
-  const x0 = Math.min(...at.map((p) => p[0]));
-  const y0 = Math.min(...at.map((p) => p[1]));
-  const towns = at.map(([x, y]): [number, number] => [
-    Math.round((x - x0) * 100),
-    Math.round((y - y0) * (even ? 90 : 100)),
-  ]);
-  return { towns, roads };
-}
-
 export const worth = (length: number) => length + 1;
 /** What the spare route is worth. */
 const SPARE_WORTH = 10;
@@ -179,12 +91,12 @@ export function candidates(t: Pick<Table, 'towns' | 'roads'>): Route[] {
   return out;
 }
 
-function deal(t: Pick<Table, 'towns' | 'roads'>, seats: number, random: Random): Route[][] {
+function deal(t: Atlas, seats: number, random: Random): Route[][] {
   const pool = random.shuffle(candidates(t));
   const used = t.towns.map(() => 0);
   const hands: Route[][] = Array.from({ length: seats }, () => []);
   const taken = new Set<Route>();
-  for (const want of BANDS) {
+  BANDS.forEach((want, k) => {
     for (const s of random.shuffle(hands.map((_, i) => i))) {
       let best = pool[0];
       let least = Infinity;
@@ -192,6 +104,7 @@ function deal(t: Pick<Table, 'towns' | 'roads'>, seats: number, random: Random):
         if (taken.has(r)) continue;
         let c = used[r[0]] + used[r[1]];
         if (r[2] !== want) c += 4 * Math.abs(r[2] - want);
+        if (crosses(t.divide, r[0], r[1]) !== OVER[k]) c += 20;
         for (const h of hands[s])
           if (h[0] === r[0] || h[0] === r[1] || h[1] === r[0] || h[1] === r[1]) c += 10;
         if (c < least) {
@@ -204,12 +117,12 @@ function deal(t: Pick<Table, 'towns' | 'roads'>, seats: number, random: Random):
       used[best[1]]++;
       hands[s].push([best[0], best[1], worth(best[2])]);
     }
-  }
+  });
   return hands;
 }
 
 export function start(seats: number, random: Random): State {
-  const map = makeMap(forTable(SIZES, seats), random);
+  const map = makeMap(seats, random, (m) => candidates(m).length);
   const hands = deal(map, seats, random);
   return {
     ...map,
@@ -377,7 +290,9 @@ export function look(s: State, seat: Seat | null): View {
   const me = seat ?? -1;
   return {
     towns: s.towns,
+    names: s.names,
     roads: s.roads,
+    divide: s.divide,
     owner: s.owner,
     turn: s.turn,
     played: s.played,

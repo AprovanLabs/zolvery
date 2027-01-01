@@ -198,6 +198,206 @@
 5 bkop 3 11101 0N1 0b 2j0 3e21
 6 jopr 3 011011 0s5 1a2 2f2 3d
 7 acfs 2 000121 0l 1f2 2a4 3d
+Daisy_Square:g-L-r/..|.|/*.A-M fklr 4 12010 0m 1f1 2e01 3j1
+Reed_Brook:~.c-G/..|.|/p-l-B bjns 2 11011 1f2 2j3 2b 3a1
+Violet_Court:g.f../|.|../M-L-k cden 0 01120 0b 1a3 2l 3w1
+Skylark_Down:W-L-t/..|../m-H.. bgmp 2 11011 0f2 1a3 2e34 3s0
+Iris_Square:F-b-k/....|/..s-L cmps 3 11101 0j2 0s0 2f2 3a0
+Mallard_Bend:p-C-W/|...|/L.o-f ikpr 4 101101 0a0 1e23 2s1 3f1
+Lilac_Court:A-L-S/..|.|/m-k-g klop 4 102100 0N2 1a2 2d 3l
+Skylark_Fields:h.L-b/|...|/t-c-O eims 4 210001 0c2 1l 2b 3a0
+Violet_Square:l-b.S/|.|.|/g.c-K gijo 2 100210 0s0 1l 2a3 3f2
+Thrift_Meadow:o-C.*/|..../t-b-W fhko 4 02110 0a1 1d 2l 3s0
+Lily_Weir:b-g-P/|.|../C.o-W efkr 5 111100 0e30 1d 2f2 3a3
+Tern_Point:h-P.~/..|../S-l-D aikl 0 00211 0W2 1d 2f3 3m
+Violet_Terrace:f-b-s/|..../a-R../..|../*.C.. dfhq 2 100111 0b 1e04 2j1 3a5
+Oyster_Sands:~.p-h/..|.|/S-K.b gjkm 2 11002 0l 1a4 2d 3f2
+Whelk_Cove:p.H-S/|.|../k-L-b dlrs 1 001102 0l 1w2 2a5 3f1
+Moorhen_Brook:P-L-C/|.|.|/k.w.s jopt 5 210010 0j1 1m 2a4 3f3
+Tulip_Square:....c/....|/m-b.G/..|.|/..l-R glmn 1 101011 0s4 1c2 1f1 2e45
+Teasel_Heath:h.S.o/|.|.|/B-l-C aeio 5 100210 0w2 1l 2a3 3f1
+Sedge_Brook:..O../..|../~.K-F/....|/p-b-c cfkq 0 011101 0e12 1s2 2f1 3a3
+Winkle_Point:K-d.p/|.|.|/T-l-h fhit 1 101101 0f2 1j3 2e52 3s3
+Tulip_Green:b-L-G/..|.|/*.k.c aijn 4 11110 0e10 1d 2f3 3N1
+Lapwing_Meadow:S.B-H/|.|../l-c.* aemr 0 01111 0f2 1j0 1a1 3s4
+Lapwing_Fields:K-S../|.|../l-w-b/|..../h.... ghlq 0 010120 0l 1e41 2a4 3f3
+Kingfisher_Mere:..o../..|../~.P-k/..|.|/f-W-G cekt 2 110020 0w2 1l 2a4 3j0
+Sedge_Bend:L-k-p/|..../f-S-W jkop 5 120010 0j3 1s2 2l 3a1
+Beech_Dell:h.*../|..../L-s../|..../k-o-B cioq 3 101011 0f2 1s1 2E0 3e50
+Primrose_Gardens:R-S.*/|..../l-g-C/|..../m.... hqrt 5 011110 0d 1f3 2a3 3S0
+Acorn_Chase:..S.h/..|.|/*.l-K/..|../t-b.. celo 2 110020 0w2 1f1 2a4 3l
+Osprey_Brook:w-p.~/|.|../k.L-O/..|../..s.. chpt 1 002101 0j2 1N0 2l 3a2
+Spindrift_Shore:~.s../..|../P-L-h/..|.|/..T-b bcei 1 001111 0b 1a3 2f3 3s4
+Aster_Terrace:....b/....|/..k-L/..|.|/f-R-s bdhn 4 201100 0a0 1l 2s1 3w0
+Crocus_Court:s-l-A/..|.|/..f.K/..|../..C.. ekls 0 011110 0b 1j2 2f2 3a3
+Clover_Lea:H-l-K/..|.|/*.S-t eipt 3 11200 0m 1j2 2f2 3a2
+Sedge_Reach:g-P.~/|.|../c-l-W abdl 4 11110 0f1 1s1 2e02 3a1
+Alder_Rise:..S-h/..|.|/..l-o/..|../W-k.. cmot 0 001111 0c3 1f2 2e43 3a4
+Lapwing_Down:m-H-o/|.|../L-t.*/|..../C.... cost 0 011011 0f1 1a4 2e12 3d
+Yew_Grove:h-l-C/..|../..O-t bfqt 0 01111 0d 0j2 2e12 3s3
+Iris_Court:F-k-a/|...|/g.s-R adhi 4 111100 0f3 0j1 1o 2s1
+Wagtail_Weir:l-K-p/|..../W-c.~ ehlq 4 21010 0m 1f2 2e10 3s0
+Kite_Meadow:H..../|..../k-l-W/|.|../m-b.. acrs 0 010201 0s4 1d 2f1 3m
+Sedge_Weir:g.k.~/|.|../B-O-P hins 2 02011 0b 1s1 2m 3d
+Willow_Bend:P-b-F/|.|../g-l-c abcd 3 002011 0f1 1d 2m 3s1
+Moorhen_Mere:K.l-P/|.|.|/o-f.B ehkl 1 000112 0a5 1l 2d 3f2
+Violet_Walk:b-l-a/|.|../M.c-S bjkn 3 110011 0N1 2e10 2j3 3s1
+Winkle_Strand:~.P-b/..|.|/t-k.S ckpq 0 00112 0w2 1l 2a4 3f1
+Plover_Point:~.p-H/..|../b-l-D fhir 1 10111 0a2 1e40 2f2 3d
+Sorrel_Heath:..w-L/....|/k-C-M ghot 0 01021 0a3 1e13 2l 3f2
+Iris_Green:M.a-b/|.|../R-L-f opqr 5 111010 0d 1b 2f2 3a2
+Cockle_Shore:t-P.b/|...|/l-S-c ehlq 4 012001 0l 1a2 2f2 3b
+Daisy_Terrace:B-l-S/|.|.|/c.r.f abmp 3 111010 0j2 1E0 1a4 2e12
+Hazel_Rise:..c../..|../..l-B/..|.|/g-S.K cdqs 5 011110 1s1 2e43 3j2 3a4
+Wagtail_Mere:..~.S/....|/b-P.o/..|.|/..L-f djko 1 100111 0s5 1e04 2b 3j1
+Dipper_Pond:..G-f/..|../o-p-W/....|/..~.C aclm 1 101011 0e24 1d 2j0 3f1
+Mossy_Wood:g-h../..|../..L-K/..|.|/..c-t abfi 2 110002 0w2 1l 2a5 3s0
+Mallard_Weir:o-p.c/|.|.|/b-L-W kort 3 111001 0j3 0s0 2a2 3e01
+Clover_Heath:h.l-O/|.|../B-W.. cdqt 2 20011 0j3 1a0 2e34 3l
+Pine_Hollow:c-h-G/|.|../s.K.. cjms 3 11101 0c2 1d 2a1 3e14
+Kingfisher_Brook:f-S../|.|../B-l-g/..|../~.p.. ijlr 4 020101 0s3 1l 2b 3a1
+Kite_Heath:w-c-h/|..../L-b-S moqt 3 111001 0e02 1f3 2d 3a1
+Driftwood_Sands:..h-s/..|.|/d-p-T/....|/..~.B bkmp 4 201001 0w1 1a0 2l 3f1
+Skylark_Lea:h.c-O/|.|../l-B.*/|..../S.... afos 5 001120 0j2 1a4 2f2 3l
+Kite_Down:B.h.K/|.|.|/c-l-o acgh 2 010210 1l 2a3 3E0 3d
+Beech_Hollow:h..../|..../l-C.*/|.|../W-s-b ehjr 0 011011 0S3 1j0 1f3 3s3
+Teal_Mere:p-l-S/..|.|/~.K-W lmnq 3 11200 0a2 1f1 2l 3w0
+Hazel_Chase:..H../..|../W-l.c/..|.|/..t-K fnoq 4 110101 0a3 1n1 2e35 3W0
+Lapwing_Common:....c/....|/t-L-h/|.|../W-o.* efkl 5 111100 0e20 1a3 2j3 3f1
+Rush_Pond:..~.p/....|/..w-L/..|.|/c-F.S agiq 4 002101 0m 1d 2a2 3j2
+Primrose_Court:k-l-M/..|../C-A.* bcop 2 11011 0j3 1a4 2b 3f2
+Heron_Weir:p.~../|..../l-f-C/|..../S.... ahks 3 11101 0f3 2e42 3d 3S2
+Sorrel_Lea:h-o../|.|../T-K-B aglq 4 10210 0a2 1l 2f3 3w0
+Hare_Down:..H../..|../m-W../|.|../s-L-k hlnr 1 101002 0a0 1m 2f1 3d
+Wagtail_Bend:l-p-G/|...|/b.S-K flpt 0 001012 0f2 1a5 2w1 3l
+Yew_Chase:H-l-W/....|/..k-C ikmt 0 01111 0s4 1a2 2e31 3f3
+Hare_Fields:l-W-O/..|.|/S-h-c mnos 0 011110 0j3 0a4 1f2 2d
+Spindrift_Point:K-L-h/|.|../d.S../|..../p.~.. bdkt 5 200110 0a0 1w0 2l 3c2
+Heron_Brook:W-g-s/|..../P-l../..|../~.k.. gmno 1 001201 0w2 1f1 2a3 3l
+Gorse_Common:C.h-l/|.|.|/M-k.B gjmr 0 020101 0e13 1l 2E1 3w0
+Kite_Lea:*.w-h/..|../s-K-O/|..../b.... ckps 5 110110 0a0 1f2 2e04 3d
+Poppy_Court:c-s.G/..|.|/r-L-a dens 2 120010 0l 1N0 2s1 3a1
+Yarrow_Common:..h../..|../..S.w/..|.|/B-L-c cnqt 5 021100 0a1 1E2 2d 3l
+Puffin_Point:p-h-t/....|/~.s-K/....|/....L cefq 3 200011 0l 0c3 1a0 3b
+Teal_Bend:~.s-O/....|/P-b-C dmpq 2 10012 0s3 1l 2j0 3a4
+Reed_Reach:W.~../|..../g-p.l/..|.|/..O-F lnst 4 021100 0f2 1a3 2s1 3m
+Winkle_Bay:~.H-L/..|../P-t-d dghl 4 11110 0f1 1a0 2d 3s0
+Poppy_Green:B-R../|.|../S-l../..|../..m-c bdkl 4 012100 0a2 1W3 2l 3e21
+Sandpiper_Bay:p-d-H/|.|.|/b.k.T eins 0 010012 0f3 1d 2l 3a5
+Fern_Hollow:..t-H/..|../c-L../|.|../k.S.. fknr 5 001120 0d 1l 2a4 3f2
+Chestnut_Grove:W.l-C/|.|../g-s.* jnps 2 11011 0E2 1s3 2b 3e30
+Barley_Fields:W-h-c/..|.|/B-m.k chnr 3 110011 1s1 2e45 2j0 3d
+Plover_Bay:p-h.k/|...|/L-D-s degi 4 210001 0l 1s1 2f2 3a1
+Sorrel_Down:W.T-s/|.|.|/m-l-b ajlm 0 011110 0j2 1f2 2s4 3e13
+Barley_Heath:m-L-h/..|.|/..B.S hjmp 0 01111 0e43 1d 2W0 3f2
+Mallard_Pond:L-p.~/|.|../B.k-F aelq 3 11200 0a2 1d 2s2 3l
+Moorhen_Pond:g-P-s/|..../k-c-W dprs 2 010201 0a3 1s0 2l 3w0
+Teal_Pond:..W-S/..|.|/o-l.G/..|../~.p.. ahjs 4 112000 0f1 1m 2W0 3a2
+Aspen_End:*.G.K/..|.|/h-L-c lmpq 1 10111 1b 1E0 2f1 3d
+Spindrift_Strand:..t.H/..|.|/~.P-L/..|../s-b.. lnoq 3 201001 0w2 1l 2a0 3f1
+Willow_Pond:L-f-g/..|.|/..b.P/..|../..k.~ bcjr 0 010111 0N3 1f3 2a3 3s2
+Tern_Strand:t-L-H/|.|../d-P.~ cino 0 01201 0a2 1f1 2d 3l
+Dipper_Brook:K..../|..../C-F.~/|.|../g-l-p abcp 2 010102 0s4 1a5 2d 3l
+Yarrow_Heath:..H../..|../m-l-K/..|.|/..c-s beir 5 102100 0w2 1l 2a2 3f1
+Lapwing_Lea:C-S../|.|../T-m-h bfmp 4 11110 0b 1f2 1N0 2e20
+Spindrift_Bay:..P.~/..|../b-l-K/....|/..s-t blps 5 120100 0d 1m 2f3 3S2
+Peony_Square:s-A-r/|..../l-F.. eimn 2 21010 0c1 1l 2a0 3s0
+Willow_Reach:p-l-k/|...|/O.F-G befq 1 100021 0a4 1f2 2d 3l
+Lily_Pond:F-l-P/..|.|/g-O-w cmps 5 111100 0E3 0j1 1f2 3s4
+Mallow_Meadow:s-L-H/..|../*.b-m djlr 4 11110 0E1 1f3 2a1 3d
+Rush_Weir:p-C.G/|.|.|/b.l-o cfgj 4 210100 0a0 1f2 2l 3b
+Iris_Gardens:..*.C/....|/..r.s/..|.|/k-l-F cjoq 0 011110 0N3 1s5 2j0 3d
+Sedge_Pond:w-F../|.|../K.p.~/..|../..b-c kmnp 1 002110 0j2 1f2 2e24 3m
+Rush_Mere:p.b.k/|.|.|/o-L-F abeq 3 011011 0j2 1e54 2a2 3s4
+Sandpiper_Shore:p.k-H/|.|../t-D-l dlmn 2 110101 1E3 2d 3e01 3j0
+Peony_Walk:b-l-R/|.|../F-g../|..../m.... akmq 5 111100 0e02 1s0 2j0 3a0
+Thrift_Fields:C-b.o/..|.|/..m-L/....|/..*.w bioq 3 001012 0S2 1d 2f2 3m
+Whelk_Sands:~.p../..|../H-l../..|../..c-S celo 1 10111 0d 1s0 2f2 3a4
+Gorse_Down:*.T-h/..|../S-w-B bkpt 2 11011 0b 0j2 2d 3c1
+Yarrow_Fields:t.*.h/|...|/M-K-l dins 3 21001 0l 1w2 2a0 3N0
+Plover_Strand:....h/....|/p-k-L/..|.|/~.D-T acns 1 101101 0f3 1b 2a0 3c2
+Acorn_Grove:G-h.*/|..../L-o-C/|..../w.... bghp 4 110101 0f1 1e31 2N3 3c1
+Crocus_Terrace:k-R-s/..|../*.g-M/....|/....F dmps 3 002011 0s1 1l 2a2 3f2
+Crocus_Square:C-L-M/|.|.|/k.f.b cjpr 5 011200 0w1 1a3 2l 3s1
+Hazel_End:B-s.t/|.|.|/h-l-O lnrs 3 011011 0f2 1d 2s5 3a1
+Primrose_Walk:g-L.a/..|.|/*.M-r cefh 2 10021 0a3 1w0 2l 3s3
+Gannet_Strand:~.t-C/....|/P-k-l cgln 2 11011 0a0 1f3 2s4 3e41
+Laurel_Green:b-F-C/|.|../g.k.. bfst 3 11101 0b 1d 2e41 3j0
+Kingfisher_Pond:~.P-s/..|.|/O-l.K amnp 1 10120 0l 1e23 2f2 3a3
+Maple_Hollow:K-s-H/....|/g-l-C bdgp 0 011002 0l 1a5 2f3 3s2
+Myrtle_Green:..F../..|../R.k.*/|.|../c-l-g aefg 5 101110 0e23 1j3 2c3 3f2
+Bracken_Wood:o-h.G/|...|/C-k-t fino 4 012001 0j2 1f2 2a2 3d
+Poppy_Square:c-l-g/|.|../b.K../..|../..A.. afhj 2 010201 0E3 1f3 2a3 3d
+Willow_Mere:p-L-G/..|.|/~.S-k chjs 0 01111 0f3 1s2 2e43 3a2
+Beech_Chase:..B../..|../T-k../|.|../s-L-o bkmn 5 012010 0b 1f3 2a2 3m
+Mallow_Down:h-K../|.|../M-L-t adko 1 00112 0f2 1l 2a4 3w2
+Sandpiper_Cove:L-P-h/|...|/t.~.c dips 3 11101 0e40 2j1 2f3 3s1
+Willow_Brook:p-f-O/..|.|/c-S.b cikq 0 011002 0l 1a5 2j3 3f3
+Bluebell_Square:a-G-R/|..../l-B.. ghks 3 01201 0s0 1d 2a2 3f1
+Mallow_Heath:h..../|..../s.T-B/|.|../l-M.. jlmq 5 111100 0f2 0E1 1e31 2d
+Yew_Wood:h..../|..../L-g-w/|..../S-K.* dept 3 101011 1d 2b 2j1 3e52
+Teasel_Fields:T.s-h/|.|.|/l-b.O bglo 1 201001 0f3 1a0 2s5 3l
+Tulip_Terrace:a-k-c/|...|/l-M.G kqrt 4 102001 0w3 1d 2l 3a2
+Yew_Dell:H..../|..../L-G../|.|../t-c-s aefj 0 011110 0s4 1a4 2e41 3b
+Heron_Bend:p-f-W/..|.|/b-L-c hjln 2 100111 0s4 2a4 2c1 3d
+Cockle_Strand:~.D-H/..|.|/p-b-L/....|/....c ekoq 5 010210 0f2 1w3 2l 3a3
+Lily_Mere:....w/....|/S-k-b/....|/..~.P gnos 4 11110 0f2 1b 2d 3s0
+Curlew_Bay:p.B.h/|.|.|/C-t-D kmpt 1 101011 0f2 0j2 2d 3e02
+Whelk_Strand:P-H-b/..|../~.C-t gpqr 2 01021 0N2 1f2 2l 3a3
+Bracken_Rise:..S-B/..|../t-w-H cjos 2 11011 0b 0W3 1d 3f2
+Osprey_Mere:....c/....|/g-L-P/..|../..W.~ akop 4 11110 0j2 1e31 2a0 3b
+Whelk_Shore:p-L-h/..|.|/~.b.T/....|/....k almo 3 111010 0j1 1b 2f1 3e20
+Fern_Chase:..h.*/..|../..t-W/..|../c-B.. fhkr 0 01012 0S1 1l 2a4 3s4
+Dipper_Reach:O-W-l/....|/~.P-s/..|../..k.. fhlq 0 011200 0a3 1j3 2W3 3l
+Kite_Common:b-H.W/..|.|/k-s-m fmoq 2 110011 0j3 1a0 2e45 3s4
+Lilac_Square:r-K../..|../*.L-C/..|.|/..m-s agis 0 011011 0e51 1b 2s3 3j0
+Crocus_Gardens:F-l-S/|.|.|/B.a.g mpqs 3 011020 0a4 1l 2d 3s4
+Curlew_Point:h.P-d/|.|.|/c-l-B mnst 5 211000 0l 1f1 2a0 3d
+Tern_Sands:p-L-h/..|.|/~.K.B abdp 2 20011 0l 2E1 2f2 3a0
+Curlew_Sands:C.L.~/|.|../d-h-p blno 1 10012 0s2 1l 2a4 3j0
+Tulip_Court:a-b.R/..|.|/..L-c klqs 0 01210 0f2 1l 2a2 3w2
+Lilac_Gardens:..G-l/..|.|/R-S.f cghm 4 11110 0a0 1E2 1b 2e23
+Mallard_Reach:S.p-c/|...|/L-f-k adkr 1 100111 0S1 1s3 2b 3j2
+Whelk_Point:k-l-H/..|../..p-c/....|/..~.D dklo 4 102100 0d 1f1 2a2 3m
+Thrift_Down:m-w-h/....|/....L/....|/..o-K lnop 0 001012 0s5 1b 2l 3S2
+Hazel_Grove:o-H-w/|.|../B-t.* jkst 2 11011 0j3 1e03 3f2 3c2
+Whelk_Bay:~.P-l/....|/H-T-s bcpq 0 01021 0a3 1f1 2c0 3m
+Osprey_Weir:k-w.~/|.|../f-L-P fjos 2 01012 0l 1a4 2w1 3f1
+Kingfisher_Bend:P-W../..|../~.l-S/..|../..c.. gmos 0 01111 0a4 1b 2f3 3s4
+Peony_Gardens:....m/....|/F-l-C/..|.|/*.b-S dhlt 1 101011 0e20 0N2 2o 3a4
+Primrose_Square:r-B-L/....|/*.s-g eikr 0 01111 0s4 1a4 2f2 3b
+Teal_Weir:g.b-P/|.|../o-S.~/|..../k.... fjkp 4 201100 1a0 2N3 2w1 3l
+Mossy_Rise:h-L-b/..|.|/w-S.t dhqt 5 110110 0d 1s0 2f3 3a0
+Aster_Walk:..s-K/..|.|/B-l-m/..|../*.r.. acij 5 110110 0f2 1a4 2e01 3s2
+Plover_Shore:~.P../..|../d-L-H/|..../s-c.. cijp 0 000121 0a4 1s2 2f3 3l
+Rush_Brook:..p.~/..|../..b-F/..|.|/G-l-K akmo 5 120010 0a1 1l 2f1 3w0
+Moorhen_Weir:s-o../|.|../k.L-w/..|../~.P.. ehjn 0 001102 0e25 1l 2a5 3f3
+Wagtail_Reach:P-w-o/|.|../S-l-k bhkt 2 000211 0m 1j0 2a3 3s4
+Oyster_Sands:h-l-P/|...|/K.b-c cjkp 0 001111 0a5 1d 2f2 3b
+Mallow_Common:h-l-M/..|../*.O-s abjk 2 21010 0f2 1m 2a3 3s0
+Curlew_Strand:~.b-h/..|../P-L-D cnop 2 11011 1o 2d 2j1 3f2
+Wagtail_Pond:b-l-P/....|/G-o-W gmqs 5 101200 0d 1l 2w3 3a3
+Wisteria_Square:b..../|..../G.r-S/|.|../l-C.. emor 1 101101 0e50 2s2 2c3 3b
+Poppy_Walk:..g-s/..|.|/*.F-a/..|../c-K.. fgnt 3 101002 0j1 1f1 2a5 3l
+Osprey_Brook:g.W-P/|.|.|/b-F.c aglp 0 021010 0w3 1e21 2l 3a1
+Chestnut_Chase:....b/....|/*.S-g/..|.|/w-L-c cdfg 5 201100 0d 1m 2j0 3f2
+Winkle_Point:P.k-h/|.|../t-b-C fgmn 0 001111 1e52 1j3 2s4 3a4
+Mossy_Chase:s.w.o/|.|.|/g-L-H cdms 0 011110 0s5 1f2 2a1 3e34
+Dipper_Mere:p-K.G/|.|.|/S-l-b jqrt 0 010012 0e51 1f3 2a5 3l
+Hare_Lea:B-l-C/..|.|/*.m.O dhot 3 21001 0l 1f2 2s0 3a0
+Sedge_Bend:s-f.~/..|../..B.P/..|.|/..g-L aglt 3 200011 0f1 1a0 2l 3w1
+Myrtle_Terrace:s.f.*/|.|../r-G-A bjmn 1 10111 0c2 1d 2a2 3f2
+Gorse_Meadow:H-l-O/|.|.|/w.s.t gort 3 110011 0d 1f1 2a1 3s1
+Mallard_Bend:~.P-w/..|.|/K-l.f adls 2 11011 0a1 2e40 3j1 3s1
+Daisy_Green:M-A-k/|.|../c-s../|..../f.... cekn 4 002101 1l 1c2 2a2 3e53
+Sorrel_Meadow:K.h-M/|.|../w-B.* dlpt 0 01111 0a2 1e42 2f3 3s4
+Laurel_Court:f-c-a/|.|../R-B.* ghjn 3 02101 0b 1l 2s2 3f2
+Laurel_Gardens:r-M.*/|..../G-l-s anps 1 00121 0l 1f3 2b 3a3
+Osprey_Bend:....B/....|/~.p-F/..|../G-l-w beko 5 201100 0a0 1j0 2l 3s2
+Maple_Chase:O-h../|.|../c-S-K agqt 4 20110 0s0 1f3 2l 3a0
+Alder_Rise:....h/....|/*.o.T/..|.|/w-l-B bdkl 0 021100 0d 1m 2w1 3b
+Rowan_Grove:..c../..|../W-t-B/|.|../k-h.. gjnp 0 021100 0w2 1l 2a1 3d
+Dipper_Weir:s-k.P/|...|/L-f-B demt 4 012001 0l 1f2 2b 3a2
 
 8 acgin 2 2100101 0x 1j0 1v2 2t4 3l
 9 agjoq 4 0002012 0s2 2d 3r0 3w1 4m
@@ -599,6 +799,406 @@
 13 gjkmq 6 2011010 0j2 1l 2e30 3S1 4j0
 14 bdflt 5 1101200 0b 1j0 2t4 3j2 4f3
 15 acfmo 0 0001202 0w4 1x 2j1 3j2 4b
+Lilac_Green:..c-A/..|../k-l-F/..|.|/*.m-S adefk 1 1000202 0s4 1b 2e04 3j4 4j1
+Clover_Down:C.*../|..../l-t-s/|.|.|/h-B.o cgkqs 6 1210010 0e01 1x 1j0 3j0 4c2
+Reed_Brook:g-W../|.|../F-s.~/|..../b-l-p bdhqs 4 2002010 0n3 1r2 1w3 3m 4v1
+Curlew_Cove:D.~../|..../H-p-c/|...|/l-K-b adfpt 0 0011021 0f3 0S3 1n2 2j4 4j3
+Sycamore_End:..O-h/..|.|/*.B.t/..|.|/k-l-c aiqst 0 0012002 0s5 1E0 2n3 3j1 4j1
+Lilac_Terrace:k-C-S/..|.|/*.r-l/..|.|/..f.A bchqt 3 0020102 0v2 0t4 1j4 3n6 4f2
+Heron_Mere:W-s.~/|..../B-l-P/|.|../f-c.. dimnt 4 2000021 0s1 2e06 3j4 3j1 4o
+Kingfisher_Reach:..b-W/..|.|/F-l-k/..|../~.P-g aghnt 5 2101100 1j4 2j4 2v1 3t1 4E0
+Wagtail_Weir:..~.S/....|/k-p-L/|.|.|/W-o.c bdgnp 0 0210020 0j2 0j3 1w3 2e25 3m
+Cockle_Cove:h-d.T/|.|.|/S-l-c/..|../..p.~ defiq 3 0200120 0n1 1w4 2t4 3j0 4j3
+Mossy_Hollow:C-h-t/..|.|/w-b-L/....|/....K deijo 2 0000311 0j3 1j3 3x 4m 4v2
+Yarrow_Meadow:*.h../..|../O-l.w/|.|.|/S-B-k gkmst 0 0010022 0S2 1j0 2x 3j0 4f3
+Crocus_Green:m-L-F/..|.|/..G.k/..|.|/..a-c jlrst 6 2020010 0n0 1r0 2f2 3w4 4m
+Oyster_Bay:..~.H/....|/D-P.b/|.|.|/k-l-c abfjo 5 0202100 0S3 1w3 2v3 3m 4e34
+Beech_Hollow:*.c-k/..|.|/O-W-L/....|/..h-b acder 1 1002020 0m 0w2 1f3 3n5 4o
+Whelk_Cove:H.~../|..../t-p-s/|.|../D-l-k copqs 4 1021010 0c4 0s1 2j1 3j2 4E3
+Reed_Weir:o-s../..|../G-b.~/|.|../W-l-p fglmr 0 0110201 0l 1d 2e24 3j2 4j3
+Aspen_Hollow:h-o.B/..|.|/*.s-L/..|.|/..t-k cefkm 1 0021110 1o 2x 2j1 3N4 4j2
+Bluebell_Green:B-k-C/|...|/f-L-s/..|../..r.. fhijl 6 0011120 0j1 0v4 1l 2N0 3t4
+Mallard_Mere:S-l-k/|.|.|/B.w-C/|..../p.~.. bgkmq 0 0100022 0d 1N4 2w4 3e16 4r3
+Acorn_Dell:..h-k/..|.|/..l-T/..|.|/o-s.W aiops 3 2010020 0t1 0j4 2v1 3n5 4e25
+Tulip_Green:g.R../|.|../K-l../|.|../C-m-a bdjmp 0 0210200 0s3 1e24 2j1 3j1 4E1
+Bracken_Hollow:c-h.t/|.|.|/K-L-b/....|/....S cinos 6 2000210 0c2 1t3 2e45 3w4 4m
+Aster_Green:f-l-K/..|../*.m-r/..|.|/..A-C aciot 3 2020010 0W2 0s6 2b 3t1 4v1
+Rowan_Wood:*.H../..|../c-l-k/|...|/s-W-g dmpqs 3 0100121 0s5 1l 1j3 3v2 4E3
+Sorrel_Fields:..*.s/....|/c-t-M/|.|../h-L-k abhim 2 2100200 0f2 1c4 2s5 3w0 4v0
+Laurel_Square:m.k-r/|.|.|/c-G-L/....|/..*.f cgmrs 6 0020210 0N2 1j4 2j4 3e25 4b
+Bracken_Grove:h-l-B/|.|.|/k.w-G/..|../*.s.. bgjot 0 0130100 0j3 1j3 1x 2b 4m
+Lily_Reach:k-f-O/....|/~.p-s/..|.|/..G-L dgijp 4 2000021 0b 0j3 1w2 3E2 4j0
+Daisy_Terrace:..c-f/..|../B-S../|.|../a-g-l acikr 1 1002110 0e30 1s5 2W4 3j0 3j4
+Beech_Rise:w-h-s/|...|/L-O-g/|..../K.*.. eghmn 5 1003100 0b 1j0 2j1 3m 4x
+Oyster_Strand:b-c../|..../h-P.~/|.|../t-l-D gilmq 1 1002020 0r3 1b 2j0 2w4 3s2
+Primrose_Court:..S-F/..|.|/..r-b/..|../g-L-a lmnoq 6 0011210 1j2 2j3 3f2 3v4 4W2
+Poppy_Terrace:*.g-c/..|.|/A-b.r/..|.|/..m-S filoq 6 1003010 0n0 1j4 2x 3m 4j0
+Plover_Sands:..h-S/..|.|/~.p-L/....|/b-K-d ekort 2 1000202 0m 2t0 2w1 3e40 4d
+Osprey_Reach:k-p.~/|.|../s-L-o/..|.|/..b.W enoqs 4 1120001 0l 0j4 2v3 3p4 4f2
+Spindrift_Sands:p.~../|..../l-H-s/|.|.|/b-k.T fmopq 6 2100200 0w3 1j2 2j4 3d 4e14
+Driftwood_Shore:C-H.~/..|../s-l-p/|.|../K-d.. gnrst 5 2101100 0d 0E1 1j2 3j2 4c3
+Teal_Bend:k-P.~/|..../o-L-b/|.|../S-f.. aefpr 1 0013010 0s4 1j2 1x 2j4 3m
+Lily_Bend:~.p-c/..|../W-L-k/|.|../b-F.. afkmt 5 1211000 0d 1j4 2E4 2j1 3r1
+Poppy_Court:g-f.*/|.|../a-L.s/..|.|/..k-C binrs 0 0010220 0d 1m 2W1 4t1 4w3
+Kingfisher_Mere:c-F.o/|.|.|/k-L-P/..|../..s.~ deghm 3 0100112 1j0 1b 2j0 3N1 4d
+Mossy_End:..h-o/..|.|/*.W.c/..|.|/T-L-k bgoqt 4 0120011 0t3 1b 2e26 2v0 3s5
+Mossy_Dell:..h../..|../W-C.l/|.|.|/k-O-s dfhjn 3 1030010 0x 1c4 2f3 3j0 4j0
+Sorrel_Down:s-H-t/..|.|/*.o-w/..|../..M-C ehkoq 4 0201020 0e13 1x 2j1 3v4 4w2
+Teal_Pond:B-c-f/..|.|/S-p-l/....|/..~.w adelp 3 0020120 0x 0c3 1j4 3j4 4S2
+Moorhen_Mere:..~.w/....|/s-P.B/|.|.|/F-l-o cdkmq 1 1002011 0o 2S1 3j1 4j2 4e65
+Birch_Dell:....c/....|/w-k-l/|...|/s-B-T abemr 4 0020012 0e52 1j2 2b 3j1 4f2
+Skylark_Common:k-L-H/..|.|/..w-o/..|.|/..s.t bjmps 5 1130000 0j4 1m 2s4 3j0 4e21
+Lapwing_Fields:s-C.h/..|.|/..w-L/..|.|/..m-o cdghi 6 2210000 0d 2n0 3b 4W2 4w1
+Skylark_Lea:s-B-h/|...|/k-l-M/..|../..o.* beijt 5 1011002 1W0 2f2 2W0 3l 4r2
+Wisteria_Walk:c-A../..|../k-l.*/|.|../r-G-s aghjp 1 0001121 0E1 0c2 1e54 2j4 3l
+Chestnut_End:..T-h/..|.|/s-l-o/..|../*.G-w fkmrs 1 0020120 0d 1v3 2f3 2w3 3W4
+Puffin_Strand:H-c../|.|../L-d-p/|..../T-b.~ ehlor 1 0011300 0d 2l 2j1 3w0 4j1
+Thrift_Lea:o-h-L/..|.|/..C.S/..|.|/..b-m dfiot 1 0001202 0t1 0l 1s5 2j3 4j2
+Tern_Point:..~.h/....|/b-P-l/|.|.|/d-C.k gijkr 2 2000012 0w1 1d 3e56 3W1 4n6
+Dipper_Pond:W.s../|.|../L-p.~/|.|../B-c-o afghk 6 2020100 0s2 1d 3j4 4c1 4S2
+Daisy_Gardens:A-l-f/|.|.|/m-g.C/....|/....s eoqrs 4 0110030 1j4 1j0 2w3 3m 4c0
+Thrift_Heath:....h/....|/k-l-s/..|.|/M-b-C efkns 6 0201200 0b 1e13 2r1 3d 3w2
+Skylark_Down:c.H-W/|.|.|/t-l-s/....|/....b bfgmo 3 0200120 0j1 1x 2t0 2v4 3s6
+Fern_Grove:h-W-S/..|../*.l-c/..|.|/..k-O ghikr 2 0102020 0x 1j2 1w4 2e31 3j1
+Skylark_Meadow:H-m.C/|.|.|/t-l-k/....|/....o aefjm 2 2001110 0l 0E4 1t2 3c1 4e50
+Sandpiper_Bay:h-d../|.|../L-P.~/|.|../k.C-s bijmq 1 1020020 0S1 0v4 1e02 2x 4t3
+Oyster_Point:h-c../|..../l-B.~/|.|../t-d-P abgps 6 0221000 0e31 1b 2n3 3m 3w4
+Moorhen_Brook:b-w-o/....|/~.P-l/..|.|/..F-K adeit 4 0200021 0e65 0j3 1N3 3b 4j0
+Wisteria_Gardens:f..../|..../b-l-C/..|.|/a-s-R egmps 4 0030011 0j3 1j0 2b 3x 4m
+Plover_Point:..~.h/....|/D.P-l/|.|.|/t-b-k efklm 5 2002001 0e36 1d 2r4 3m 4j3
+Sedge_Weir:..g-w/..|.|/f-S.P/|.|../l-b.~ egrst 4 0021020 0o 0w2 2m 3j2 4s5
+Bluebell_Gardens:..g-C/..|.|/*.K-b/....|/r-s-f deijm 6 0221000 0e13 1s3 1v3 2w3 4o
+Hare_Down:b-h../|.|../c-l../..|../t-O-K abdop 2 0201110 0j2 1r0 2x 2j1 4e31
+Rush_Pond:..~.p/....|/F-L-s/|.|.|/c.W-k abpqr 6 1201100 0l 2j3 3d 3j1 4s2
+Gorse_Heath:*.b.H/..|.|/w-l-o/|.|../T-K.. dinrs 2 2201000 1s4 2f3 3e03 4j0 4j3
+Iris_Gardens:*.b-k/....|/r-L-s/..|.|/..g-C bgmrt 1 0010121 1j2 2l 3t0 3W4 4j1
+Alder_Chase:W-c-b/|...|/l-T-s/....|/....H anpqs 6 2000210 0m 0w2 1s4 3b 4n4
+Gannet_Point:~.p../..|../h-l-k/|...|/B-T-d efgmq 3 0000221 0m 0w3 2j3 3W1 4s4
+Sorrel_Lea:..h-m/..|../w-l-T/|.|../K-c.. cemno 6 0021200 0o 1j2 2e23 3m 4w1
+Peony_Walk:..B../..|../f.c-s/|.|.|/a-K-g abgpt 3 1010030 1x 2j1 2j0 3t4 4e25
+Hare_Heath:W-h../|.|../K-B.m/..|.|/..o-l fnpqr 2 1000112 0e65 0j1 2j0 3l 4s1
+Plover_Strand:C-h../|.|../s.d.~/|.|../b-T-P dehjo 0 0000113 0b 2l 3d 4j2 4j0
+Lapwing_Lea:h-c-m/..|.|/O-L-t/....|/....k dhnot 3 0110120 0t4 1v0 2j0 3s1 4r3
+Primrose_Green:f-l-S/..|.|/*.b-K/..|../..g-R bcjlo 4 0001031 0f2 1j3 2m 3c4 4j1
+Lilac_Walk:R-g../|.|../F-l-k/|...|/b.*.s afnst 0 0011300 0j2 1f3 2n2 3m 4j0
+Violet_Walk:g-s-m/|...|/C-L-F/..|../*.k.. hiost 6 0020120 0s5 1r3 2w4 3b 4j3
+Mallow_Down:H..../|..../l-M-T/|...|/s-w-c dkmnr 0 0102020 0v1 0r3 1t4 2e15 3s4
+Lapwing_Down:b-H../|.|../S.l-M/|.|../w-c.* hijps 0 0103001 0N3 1j0 2j1 3l 4x
+Plover_Cove:h-P.~/|.|../s-l-B/..|../d-k.. djnop 4 2101001 0w2 1l 3j1 4j3 4N1
+Alder_Dell:c-H-k/|.|.|/t.s-l/..|../*.B.. fhimr 3 0100202 1j3 2b 2S1 3r0 4m
+Maple_Rise:o-k.S/..|.|/..G-c/..|.|/..L-b acjkl 6 0121010 0l 1v2 2f2 2t4 3r0
+Reed_Pond:C-P.~/|.|../g-l-k/..|.|/..B.s chnpq 5 2011001 0j3 1f3 2e20 3j2 4d
+Fern_Dell:s-L-b/|.|.|/O.g-c/|..../W.... efjnt 2 0002102 0c2 0l 2w1 3j2 4n3
+Moorhen_Pond:s.W../|.|../L-O.~/|.|../b-c-p benps 1 0021002 0s5 1f3 2m 2w4 3x
+Teasel_Lea:H-l-t/|.|../b-c.*/|.|../m.O.. bcemp 2 0101300 0j2 1m 2j3 4s4 4N2
+Driftwood_Strand:k-h../|..../t-l-S/..|.|/~.P-C befls 4 2111000 0j1 0W2 1j4 2l 3x
+Tern_Strand:p.~../|..../L-T-h/|.|../d-s-c ehnqr 1 0010022 0f3 1e65 2j4 2m 3x 4j1
+Kingfisher_Brook:..O-l/..|.|/C-k-f/|..../W-p.~ dfgjl 6 0012200 0j1 1w2 2m 3x 4j3
+Sandpiper_Cove:s-C-h/|..../l-p.~/|.|../d-K.. abhik 2 2100200 0n0 1w3 2f2 3t4 4s3
+Sandpiper_Shore:D.t-k/|.|.|/l-P-h/|..../s.~.. bfhkt 2 0002012 0d 1s4 2j4 3r1 4j3
+Gorse_Common:s-T.H/|.|.|/O-l-c/..|../..m.* hjnot 2 0201011 0N4 1v2 1r0 3t1 4l
+Thrift_Common:h.*../|..../K.C-b/|.|.|/t-l-S aknoq 4 0011012 0t1 2e62 2v1 3o 4c2
+Puffin_Sands:P.~../|..../l-h.t/|.|.|/b-K-D cgimn 0 0011012 0E1 1s5 2j0 3l 4c0
+Bluebell_Walk:..*.k/....|/r-S-l/|.|.|/m-A.G dhijt 2 0000212 0n6 1j0 2j1 3b 4s3
+Tern_Cove:~.p-h/..|../s-l-D/..|.|/..C-b dknot 5 1020101 0S4 1t2 2v4 3E2 4l
+Mallard_Brook:o-l../|.|../B-f.~/|.|../s.G-p adlrt 4 0201020 0t3 1s6 3j2 4j2 4w3
+Puffin_Cove:~.P-H/....|/b-t-l/..|.|/..s-k ajnpt 2 0001301 0m 1j2 2j3 4s4 4r3
+Yarrow_Down:H..../|..../t-s-O/..|.|/K-l-w aefks 1 0000212 0j2 1o 2n4 3j2 3w4
+Gannet_Shore:~.p-h/..|.|/b-K-L/....|/..T-c cdinp 3 1200002 0v2 1n6 2w4 3f2 3j1
+Heron_Brook:..b-G/..|../~.o-c/..|.|/p-L-W cghor 0 0102020 0f2 2b 3N1 4v1 4w0
+Hare_Fields:h-m-C/|...|/T-K-l/....|/....o cgjor 3 1200020 1f2 1v0 2W1 3t1 4x
+Tern_Sands:..h-L/..|.|/~.d-k/..|../p-s-B chikl 6 2020010 0x 1j4 2c1 2S0 4j3
+Fern_Hollow:..h-k/..|.|/T-l-o/..|../B-G.. acekp 6 0011300 0j2 1m 2j3 3W0 4w1
+Pine_Dell:..h-T/..|.|/..w-L/....|/s-c-O ceimp 0 0001022 0w1 2j0 3e63 3j2 4b
+Aspen_Grove:h-l-g/|.|../K-o.*/..|../s-W.. bhjks 6 2002100 0j2 0w1 2j1 3f2 4s3
+Barley_Common:s-k.H/|.|.|/W-l-t/|..../b.... ahjkm 6 0201200 0N1 1e43 2j1 3j2 4f3
+Wisteria_Court:c-r-B/|.|../K-A-s/|..../f.... abjks 3 1310000 0j3 1x 2j0 3e10 4f2
+Mallow_Fields:..h../..|../K-l.w/|.|.|/o-t-C chjlm 0 0210020 0v3 1b 2w0 3j4 4x
+Yarrow_Fields:C-k-M/|...|/W-l-h/..|../..s.. bcgln 6 0003110 0j2 1e45 2j1 3m 4b
+Thrift_Fields:..O-m/..|.|/..K.h/..|.|/t-l-c aefim 4 2012000 1s6 2n0 3f3 3w0 4e02
+Kite_Down:T-h-k/..|../..w-m/..|.|/..c-B fknqt 4 2120000 0j3 1w2 2v0 3e12 4b
+Hazel_End:..h-W/..|.|/S-c-l/|...|/K.*.t hiqrs 5 2012000 0s1 0E1 2w4 3j4 4m
+Cockle_Sands:..~.h/....|/K-p-L/|...|/D-b-c bcijm 5 0220100 0j1 2w1 3m 3r4 4j2
+Acorn_Hollow:..B-h/..|.|/w-l.k/..|.|/*.C-t cjmrs 4 1022000 1x 2j4 3j2 4m 4w0
+Tulip_Court:..K.L/..|.|/*.b-a/..|.|/f-R-c aefms 3 2100020 0w2 1e10 2f2 3d 4W1
+Heron_Weir:..~.C/....|/o-p-l/|.|.|/F.k-s fiqrt 4 0012020 0m 0w3 1j3 2t0 4n3
+Iris_Court:M-s../..|../A-l-g/..|.|/*.r-B chilt 0 0120020 0o 0c3 1v2 2w3 4e51
+Yarrow_Common:B-l-w/..|.|/..K-M/..|.|/..o.s bfloq 5 3001001 1S3 2f3 3p2 4d 4v2
+Spindrift_Point:..T-c/....|/~.h-L/..|.|/p-B-d dhipq 0 0001022 0x 0w2 2m 3j4 4j1
+Yarrow_Lea:h-o../|.|../m-s-B/..|../C-K.* cdefo 0 0001031 0d 1j2 1e65 3j2 4m
+Acorn_End:h-T.k/..|.|/*.L-s/..|.|/..w-o bhijr 0 0102002 0b 0j4 2r3 3e13 4j3
+Bracken_Chase:H-c../|.|../g-k.B/..|.|/..t-L dhknp 1 0001112 0r1 1l 2E1 3j0 4S3
+Kingfisher_Weir:W.~../|..../l-p-K/|.|../b-o-g bcpst 1 0011012 0l 1f3 2d 3c4 4j0
+Mallow_Common:T-l-H/|.|.|/M.s-k/|..../c.*.. hjlqr 6 0021200 0v3 1b 2N1 3s1 4w0
+Aster_Court:k-a../..|../*.R-m/..|.|/f-L-b aeikp 0 0101201 0W4 1t3 2s5 4E1 4c2
+Maple_Wood:K-h../..|../g-L-o/|.|../W-t.* ckmpr 0 0120101 0N3 1v4 2p1 3n2 4l
+Winkle_Strand:k-s-D/|.|.|/c-L.p/..|../..H.~ cdeis 6 2001020 1d 2c3 2j0 3m 4e35
+Myrtle_Square:k.*../|..../g-B-L/|.|.|/a.R-c afhln 4 1002002 0w3 1e60 1W4 2n3 4j0
+Hare_Meadow:..O-T/....|/b-L-m/..|.|/*.h-c fgjps 0 0102200 0m 1j0 2j1 2x 3f2
+Maple_End:..B-h/..|.|/t-o-l/....|/..K-s abejt 2 1001210 0t2 0N1 1r4 2e45 3s3
+Reed_Reach:F-w-o/....|/~.p-l/..|.|/..K-c glnpr 4 0200021 0b 1e16 2f2 2w3 4m
+Oyster_Shore:h-l-P/|.|../s.k.~/|.|../B-T.. hjmrs 3 0120011 0j2 1l 2e12 3j2 4c1
+Curlew_Point:d-H../|.|../B-P.~/|.|../c.t-s dfhjs 6 3000110 0m 1t2 2s2 3E1 4v2
+Sandpiper_Sands:~.p.h/..|.|/s-l-B/|.|../K-C.. cempt 5 2210000 1w0 2s3 2W4 3E2 4e21
+Winkle_Shore:d-h-s/|...|/L-c-T/|..../P.~.. dghqr 4 2020010 0f2 2t4 3s1 3j1 4v0
+Spindrift_Bay:~.p-H/..|.|/K-l-s/..|../d-t.. ehikq 5 1031000 0d 1b 2j3 3j4 4l
+Teasel_Fields:..K-s/..|.|/*.l-o/....|/b-h-M adimo 0 0011003 0j3 0e36 1j3 2f3 4s5
+Barley_Fields:C-H../..|../l-m../|.|../k-b-W agpqr 6 0013010 1j0 2j1 3l 4f2 4c3
+Whelk_Sands:..h-c/..|.|/~.L-b/..|../P-k-s bhijp 4 0022010 0j2 1w3 2x 3s2 4j0
+Bracken_Rise:h-c-k/..|.|/W-l-t/....|/..*.B emprt 6 0202010 0v4 1t4 2x 3s2 4W2
+Mallow_Lea:T.h-b/|.|.|/k-s-W/....|/..*.O acfnr 3 0010130 1j3 1e54 2j1 3x 4l
+Peony_Court:k-l-s/..|../*.m-B/..|.|/..a-G hkmpt 6 2002100 0t2 1x 2m 2w3 4e04
+Bracken_Dell:h-K../|.|../s-l-g/..|.|/..w.T abers 6 2011100 0j4 0j2 1l 3e04 4t3
+Plover_Shore:h-t../|.|../d.K.~/|.|../b-c-P dfirs 3 2000012 0e05 1m 2d 3v1 4w1
+Tulip_Terrace:..r-B/....|/c-g-L/|.|../a-s.* dikot 6 2101100 0s1 1c0 1j4 2t0 3l
+Oyster_Sands:h.~../|..../L-p-c/|...|/t-s-B fkprt 4 2111000 0f2 0E4 1l 2j3 4j2
+Whelk_Point:h.c-t/|.|.|/P-l-K/..|../~.d.. bcdpq 0 0001220 0x 1m 2j1 3j2 4f3
+Teal_Reach:c.~../|..../W.p-B/|.|.|/s-l-g bdeft 1 0020111 0l 1W3 2j0 2v4 3t2
+Hazel_Wood:w-g.*/|.|../s.l-T/|.|../C-O.. flnpr 3 2000021 0j3 1w4 2v1 3e60 4s2
+Gannet_Bay:..t.k/..|.|/~.p-L/..|.|/H-s-b acfks 6 2200010 0N4 1d 1w3 2f2 4e05
+Puffin_Point:p-D-c/..|.|/~.l-k/..|../..H-s fmnqr 4 2000012 0w3 1n6 1N2 3m 4d
+Pine_Wood:....H/....|/l.B-w/|.|.|/s-k-g dfmrs 1 0000131 0j1 1j4 2l 3x 4E2
+Sedge_Pond:..~.p/....|/b-l-K/|.|.|/O.w-F dejst 5 2012000 0x 1f3 2j0 2w3 4j2
+Dipper_Weir:l-k-C/..|.|/~.P-s/..|.|/..W.f bdghm 0 0111020 0e53 1b 2l 2j0 4j1
+Laurel_Green:l-a-b/|...|/C-g-M/..|../..K.* bjoqr 0 0001130 0m 1j4 2c1 3s2 4j2
+Laurel_Gardens:A.s-r/|.|.|/m-C-B/|..../f.*.. hjkot 6 0210110 0l 2x 3f3 3t1 4v3
+Whelk_Shore:d-l-h/|.|.|/t.k-C/|..../P.~.. aikpq 5 2200100 0j1 2m 2w1 3e14 4f3
+Pine_Chase:..h-B/....|/*.c-l/..|.|/k-g-T dejos 4 2200010 0j4 1S2 2j0 3n0 4r1
+Sedge_Brook:B-k.c/..|.|/~.p-l/..|.|/..G-f eijko 5 0200201 0N4 1s0 3j4 3j2 4n1
+Yew_Rise:....h/....|/w-L-K/|.|.|/T-c.b fgknq 5 0311000 0o 1m 2j4 3j2 4x
+Lilac_Terrace:*.f../..|../m-S-k/|...|/r-C-a hlmqt 3 0110300 0j2 1f3 2j4 3w1 4l
+Winkle_Point:H-K.~/|.|../C-l-p/..|../s-b.. bdlmn 5 0022001 0j3 1m 2x 3j1 4f3
+Myrtle_Walk:f-s../|..../l-a-B/|.|../K-M.. cjmnr 1 1011002 0b 1j4 2t1 3e36 4N2
+Curlew_Shore:C-d-t/|.|.|/s.L-B/..|../~.p.. befno 5 0200102 0j4 1w0 2j4 3s2 4x
+Gorse_Fields:W-O../|.|../B-l../|.|../t.s-m hjprs 6 2201000 0j2 2w3 3r0 4j1 4f3
+Rush_Mere:~.p../..|../k.F-O/|.|.|/s-l-B dfikl 1 0002111 0w2 1j3 1e56 3l 4j3
+Fern_Chase:H..../|..../l-S-o/..|.|/t-g-c acfgo 4 1210010 0f3 1j2 3r2 3N1 4s1
+Cockle_Point:..~.p/....|/K-H-L/..|.|/t-s-d bdfls 6 0130010 0x 1j2 2j0 4l 4W2
+Lily_Pond:K-S-f/|...|/w-p-O/....|/..~.g aghno 3 0010121 0f3 1l 1c4 2j4 3j2 3N0
+Mallow_Heath:M-L-b/..|.|/..h.k/..|.|/..W-o abehj 5 2120000 0j4 0w1 1j4 2d 3t0
+Sedge_Reach:g-w-f/....|/~.p-L/..|.|/..K-s hijps 6 0202010 0e15 1w4 2r0 3f3 4m
+Clover_Fields:H-B../|.|../l-m.*/|..../s-O-k efops 2 1200002 0b 1d 2j0 3j0 4f3
+Driftwood_Point:H-p.~/..|../b-l-t/|.|../s-K.. dfgjl 6 0220010 0m 0j3 1p4 3n1 4v2
+Cockle_Cove:~.D-h/..|.|/P-l-K/....|/..b-c bhmrs 6 0202010 0e53 1n3 2x 3w4 4m
+Cockle_Strand:B-h.K/|.|.|/l-D-t/|..../p.~.. agijr 6 0201020 0w4 1f3 2W0 3s0 3t1
+Teasel_Heath:o-m-c/|.|../L-s-B/|..../t.... ailor 5 0012101 1j4 2j1 3s3 3v0 4x
+Beech_Chase:..l-w/..|../..g-B/..|.|/S-T-k ilopq 4 1013000 0j2 1m 2W1 3j0 4b
+Puffin_Shore:k.h-d/|.|.|/P-l-B/..|../~.C.. adhkq 5 2000102 0w1 1m 2d 3b 4c2
+Laurel_Terrace:..g-r/..|../B-M../|.|../C-l-f cgjmn 6 1030100 0E1 1j4 2m 3b 4j3
+Moorhen_Bend:g-C../|.|../O-b.~/..|../s-L-p fhiko 0 0102020 0j2 0x 1j0 2N3 3s3 4b
+Spindrift_Shore:p.~../|..../h.c-s/|.|.|/B-l-K afjps 0 0000122 0j4 1m 2b 3j2 4w1
+Tern_Shore:..~.h/....|/C-p-l/|...|/d-k-T dinoq 5 1102001 1o 1j4 2r4 3f2 4j0
+Kite_Lea:h-S.*/|.|../o.l-k/|.|../C-w.. ejlns 0 0010202 0t3 1w3 2d 3r4 4e42
+Rush_Weir:..~.k/....|/o-p-L/|.|.|/s.c-W dfjrt 1 2001002 0j2 1w0 2b 3j2 4d
+Teasel_Down:s.o../|.|../C-l../|.|../w-K-B jlmqr 3 2100200 1s5 2W3 3e41 4m 4w0
+Clover_Down:m-o-T/|.|../s-L.*/|.|../h.c.. dfioq 6 2020100 0b 1w3 2W0 3t2 4d
+Sedge_Mere:f-l-P/..|../b-w.~/|.|../g-S.. agkqr 5 0201200 0f3 1w3 2m 3x 4s4
+Wagtail_Brook:..c-g/..|.|/~.P.f/..|.|/o-l-B eghil 1 0010130 0j3 1f3 2o 3j2 4x
+Sycamore_Chase:S-w.t/|.|.|/o-h-G/....|/....B ghist 1 0012110 0E1 1c3 2E4 3j0 4f2
+Crocus_Terrace:..c-K/..|.|/M-L.a/|.|../b-g.* boqrt 3 0200111 0S3 0e54 1N4 2j0 3f2
+Hazel_Hollow:..K-h/....|/*.t-G/..|.|/o-l-W ahjlm 4 1102001 0l 1j2 1N4 2j0 4x
+Rowan_Hollow:T.*../|..../o-h-s/|.|.|/G.B-c bcdnr 4 0120020 0e12 0j4 1f3 2x 3j0 3m
+Rush_Bend:F.g.~/|.|../l-C-p/..|.|/..s-K dehin 4 0221000 1e31 2j3 3j1 4s0 4t0
+Yarrow_Heath:b-W../|.|../C-l-h/..|../k-t.. ahlqs 4 0221000 0m 1W3 2r3 3e13 4w2
+Plover_Bay:~.d-h/..|.|/p-T-k/..|../C-b.. admno 0 0021200 0d 1f2 2v1 3m 3w1
+Rush_Brook:G.~../|..../l-p.s/|.|.|/c-B-K bhlrs 0 0110102 0j4 0n2 1E4 2j4 4o
+Kite_Heath:w-h../..|../S-L-c/..|.|/*.t-m hiklt 0 0101030 0m 1f3 2j3 3j4 4N2
+Wisteria_Terrace:....R/....|/c-s-m/|.|../A-F-g bchiq 3 0000212 0b 2d 3j0 3w4 4j0
+Wagtail_Mere:O-P.~/|..../K-l-f/|.|../s-b.. acnos 4 0021020 1j4 2w4 3j0 3b 4r0
+Cockle_Shore:p-d.H/..|.|/~.l-s/..|.|/..K-t cejlm 3 2120000 0n2 1o 1j0 2E1 4j0
+Barley_Down:w-L-h/..|.|/*.b-C/..|../..M-t acmpr 0 0120110 0j4 1s3 2l 2c1 4j3
+Sorrel_Common:*.h../..|../k-l-S/|...|/o-B-C djmrs 3 0010220 0s1 2j3 2j1 3m 4f2
+Gannet_Strand:..h-d/..|.|/t.l-P/|.|../k-B.~ fhoqr 2 1102001 0s3 1l 1j4 2N3 3c1
+Curlew_Cove:C-S-h/|...|/d-t-l/..|../~.p.. cdelo 1 1002200 0s3 1j4 2x 3r0 4j3
+Peony_Green:r-B-s/|..../L-M../|.|../f-c.. dijns 4 2001020 0e30 0N2 1w4 3j0 4j0
+Tulip_Gardens:....a/....|/g-L-S/..|.|/k-m-r dimpq 4 3001001 1d 2j0 2c1 3m 4j0
+Peony_Gardens:*.C-a/..|../b-l-M/..|.|/..r-g giklm 4 2000021 0o 2n5 3m 3w4 4W2
+Aster_Walk:S-k../|.|../r-F-B/|..../g-a.* ahinp 5 2010200 1j0 1j3 2d 3c4 4s3
+Sorrel_Heath:k-s-O/|...|/b-c-L/....|/..*.H bcikm 5 1201001 1s0 2e16 3t1 4r2 4v3
+Puffin_Bay:..d-K/..|.|/c-l-p/|..../H-t.~ aeknt 5 2200001 0m 1b 3w2 4c0 4d
+Yew_Chase:S-b-o/..|.|/*.C.l/..|.|/..g-k bmqrt 4 1201001 0l 1f3 3r4 3N1 4E2
+Wisteria_Green:B-k../..|../g-f.*/|.|../a-L-S acgkn 5 0220001 0v3 0w4 1n2 2e61 3N2
+Crocus_Square:m-L-F/|.|../b-s-c/|..../r.*.. bflpr 0 0100202 0v2 1e41 3w0 4p3 4b
+Chestnut_End:o.B-c/|.|.|/h-w-l/....|/..*.G fgrst 6 2001110 1j4 2E1 3l 4j0 4t2
+Oyster_Bay:h-K.~/|.|../L.c-P/|.|../t-d.. fhlop 4 1011002 0e62 0j2 1c0 3S4 4l
+Yew_Grove:..*.H/....|/c-t-O/|...|/l-k-S kopst 2 0100202 1t3 2b 3f2 3w4 4m
+Alder_Wood:h.k../|.|../W-l.*/|.|../g-C-b dghnt 6 2021000 0j4 0e23 2j0 3w4 4p2
+Lilac_Court:..G.*/..|../r-l.a/|.|.|/s-B-K ahkno 4 0020012 0b 0j1 1W2 3s1 4j1
+Violet_Terrace:..l-b/..|.|/..f-M/....|/c-r-K bcjnt 5 2021000 1s1 2j0 3w2 4c3 4e03
+Lapwing_Common:H-K-c/|.|../t-l../|.|../b.s.. acfij 6 2100020 0s1 1t3 1w2 3f3 4b
+Winkle_Bay:..d-h/..|.|/S-k-l/|...|/p.~.B cefnq 5 2012000 0b 1x 2j4 3m 4j3
+Peony_Terrace:c.*../|..../m.L-a/|.|.|/B-s-f adklt 2 0201200 0E3 2j4 2w1 3s0 4m
+Sandpiper_Bay:..k-H/....|/~.c-b/..|.|/p-T-d bfist 4 0110012 0l 1t4 1j3 3b 4v2
+Reed_Brook:F-l-O/|.|.|/p.g-C/..|../~.s.. afqrs 0 0120011 0j1 1N4 2c4 2x 3j1
+Willow_Brook:B-g.C/|.|.|/o-w-l/....|/..~.P acglp 1 1001012 0r3 1j4 3l 4s4 4j2
+Skylark_Fields:..t-W/..|.|/..C-l/..|.|/m-O.h fiqrt 5 2100101 0j4 0E2 1l 2d 3j0
+Rush_Pond:l.c-g/|.|.|/S-o-p/..|../..F.~ jkpqr 6 0200120 0w4 1e14 2N1 3j1 4j1
+Alder_End:b-k../|.|../l-o../..|../H-S-C cefor 5 2021000 0j2 1w2 2m 2W3 3j4
+Hare_Down:w-h../|.|../m.s../|.|../T-l-B acdhs 2 1002002 0n3 1W4 2t1 3o 4w2
+Mallard_Pond:G-L-b/|.|.|/s.p-f/|..../W.~.. bchjq 2 1001003 0n0 1j0 2j1 3S1 4d
+Whelk_Cove:..~.p/....|/h.s-k/|.|.|/D-l-B cgkno 6 1020110 0N1 1j3 2s3 3l 4e54
+Teal_Weir:P.~../|..../C-L-b/..|.|/f-w-g foprs 3 0210020 0j4 1E2 1j0 2b 3s0
+Iris_Terrace:m-L-g/|.|../k-s../..|../A-r.. gkors 5 0101201 0j3 0E4 1f3 2j0 4e13
+Sycamore_Rise:c-H.w/..|.|/..B-S/..|.|/..l-g gjklt 6 2020100 1w3 2n0 3d 4e40 4r2
+Sorrel_Meadow:C-l-o/..|../*.w-K/..|.|/..b-T chprs 4 0221000 0s1 1j2 1N0 3f3 4j2
+Primrose_Court:..k../..|../B-L-c/|...|/S-g-m deoqt 2 0100220 1j2 2m 2w0 3f3 4n5
+Kite_Meadow:S-k../|..../h-l-M/|.|../W-o.. bdfls 2 1200002 0j3 1w2 2r0 3e10 4v1
+Lapwing_Meadow:H-w../|.|../O-l-b/..|../t-c.. cefik 2 0201200 1d 1E4 2v1 3j0 4j0
+Kite_Fields:....H/....|/T-b-L/|.|.|/w-o.k hjqst 6 0010220 1r4 1f3 2j0 3j2 4e52
+Iris_Gardens:b-g-F/|...|/r-c-l/....|/..*.K abnot 1 0000212 0j2 1t4 2e45 3w4 4j0
+Reed_Pond:..~.G/....|/F-P-l/|.|.|/o.k-s bekqs 1 2011001 1j4 1j0 2N1 3d 4r0
+Sorrel_Down:o-M-h/|..../L-s../|.|../B-c.. jklnq 4 1100021 0j1 1l 2j1 3v0 4E3
+Clover_Heath:l-h../..|../O-b-t/|.|../K-C.* ejlpq 2 2000012 1b 2m 3d 4j1 4j0
+Sedge_Weir:K-g../..|../b-L.~/|.|../W-c-p bcdhm 0 0122000 0c3 0N2 1e13 2j4 3j4
+Mallow_Meadow:h-t-k/|.|../c.b../|.|../M-W.. chlor 1 0002120 0e54 1j2 1W4 2j3 4s6
+Mallard_Mere:L-c../|.|../W-o-b/|..../K-p.~ egkqs 4 0221000 0x 1w2 2j0 3v2 4e23
+Sycamore_Hollow:*.S-h/..|.|/b-l-C/..|../k-g.. adinp 4 0021002 0t1 1j4 2w0 3d 4e32
+Gorse_Lea:H-l-S/|.|../b-o-t/|..../w.... ghkst 5 0220100 0N2 1e14 2x 3j0 4j0
+Rowan_End:..T.*/..|../c.b-o/|.|.|/w-l-S acgjt 0 0201200 0s4 1m 3e14 3j1 4j1
+Alder_Dell:..h-O/..|.|/w-L.T/..|.|/..b-c emnoq 1 1002020 0j2 1x 2j4 3f3 4r0
+Alder_Chase:O.h../|.|../t-l-G/..|.|/..W-s aceko 0 0110210 0c1 2l 3b 4v3 4S1
+Curlew_Strand:H.c-B/|.|.|/s-p-L/....|/..~.d dfgjr 6 1201100 0j1 1j2 2e10 3f3 4s4
+Lapwing_Fields:O.*../|..../w.m-b/|.|.|/K-S-c cdglo 2 2000012 0b 1E0 2d 3j4 4j1
+Osprey_Brook:p.~../|..../W-l-G/|.|../k-b-o cejmq 2 1000211 0j1 2s1 3l 3j0 4N2
+Wisteria_Square:..*.M/....|/b-s-L/|...|/k-f-c glors 2 3001001 0j4 0S1 1m 2j4 3d
+Barley_Heath:T-L-h/|.|.|/c-K.w/..|../*.b.. dirst 5 0102200 0j1 1w4 2x 3c4 3l
+Skylark_Down:t-C-h/|.|../w-l../|.|../m.S.. acjko 3 0200102 0x 1e14 2j1 2j0 4f2
+Laurel_Walk:..M-f/..|.|/*.G-l/..|.|/B-k.r ghikp 1 1000220 0s2 2b 3S0 3j1 4j3
+Moorhen_Brook:c-G-s/|...|/f-L-p/..|../..o.~ clnop 1 0001103 0j4 1m 2N3 3d 4j2
+Birch_Grove:..O-H/..|.|/..S.g/..|.|/b-l-k acdjl 4 0002012 0j2 0m 2c1 3j2 4f2
+Wagtail_Bend:s.b-k/|.|.|/L-o-W/|..../p.~.. cklpt 4 2020010 0v3 2s2 3m 3w1 4n0
+Sycamore_Wood:c.o-h/|.|.|/B-L-k/..|../..t.. hinrt 6 2020010 0e05 1n0 2w4 3s1 4m
+Osprey_Pond:g-l-W/|.|.|/O.p-K/|..../b.~.. bfikt 3 1220000 0f3 2W3 3j4 4m 4w1
+Cockle_Sands:..~.H/....|/S.p-l/|.|.|/t-B-c bdgkq 1 0020012 0w2 1e65 3j0 3j2 4v2
+Tern_Strand:K-d../|.|../t-p.~/..|../h-S-c hjopr 3 0000212 0t3 1d 2e65 3v1 4j0
+Sycamore_Dell:..T-S/....|/..l-g/..|.|/o-b-C aefns 4 2201000 1j3 2j0 2w4 3x 4m
+Hazel_Grove:h-s.G/..|.|/*.b-l/..|.|/..T-C flqrt 3 0120002 0m 1f2 1w3 3v0 4d
+Lily_Reach:..b-G/..|.|/~.p-l/....|/K-f-w adhlp 4 0220001 0w2 1n2 3t0 3s5 4v0
+Plover_Sands:..~.P/....|/C-l-d/|.|../b-k-s bgilt 6 0202100 0e41 2E0 3j0 3j4 4n3
+Daisy_Terrace:..G../..|../c-l-A/|...|/R-b-m cfjnr 5 0220100 0w2 1W4 2j1 3j0 4x
+Kingfisher_Bend:G-k-p/|.|../f-L.~/..|../b-s.. eghjp 0 0011300 0x 1W4 1j2 3l 4f2
+Daisy_Green:m-r-a/..|../*.L-S/..|.|/..k-b dghmt 0 0110210 0d 1t2 1l 3N2 4v2
+Puffin_Strand:..~.p/....|/t-L-H/|.|.|/d-B.k imopt 4 2001002 1j0 2v4 3j0 3n6 4w1
+Lilac_Square:..r-b/..|../g-L-A/..|.|/..K-f alqrt 6 0022100 0f2 1m 3b 4j1 4j3
+Spindrift_Strand:..h-S/....|/K-l-d/|.|../t-P.~ abcis 4 0021020 0w2 1e23 2r3 3j0 4o
+Fern_Rise:o-h.*/|.|../g-k-S/..|../C-L.. ejmnt 4 2100020 0f3 2e15 3v0 3w1 4l
+Thrift_Lea:M-T-k/|...|/W-o-l/....|/....b bcghn 4 2021000 0w1 1s5 2j3 3b 4j3
+Gorse_Meadow:h-s../|.|../w.L-C/..|.|/*.k-O ajnqs 1 0021011 0f2 1j2 3d 4j1 4c2
+Heron_Reach:F-g../..|../c-L.~/|.|../s-w-P cfgks 3 2000012 1l 2w0 3d 4f2 4j1
+Reed_Mere:B-K../..|../~.l-G/..|.|/p-f-c depqt 2 1000013 0e05 1f2 2p1 3m 4j2
+Yarrow_Down:*.k-b/..|.|/M-t.H/..|.|/..s-w binqs 2 1101200 0w4 1j2 2j3 3l 4E3
+Osprey_Weir:~.p../..|../B.k-s/|.|.|/G-l-F bdgmn 1 0002120 0s2 2n5 3W0 3j1 4j3
+Kite_Down:..b-H/..|.|/S-t-O/....|/..w-k enopq 6 2120000 0m 1r4 2w1 3d 4b
+Mallow_Common:H-L-t/|..../s-m.*/|.|../w-o.. agkos 4 0200021 1j3 2e56 2j1 3o 4r3
+Spindrift_Cove:~.p-s/....|/D-k-t/..|.|/..H-L chkrt 0 0102002 0f3 0w1 1t3 2x 3s5
+Poppy_Walk:m.c../|.|../l-F.*/|.|../S-A-k aikrs 2 0201020 0j3 0w2 1d 2j3 3b
+Aster_Gardens:..*.r/....|/g-l-A/|.|.|/M.K-f ehjmo 1 0002120 1f2 1w0 2e54 3x 4t0
+Wagtail_Reach:O-b-C/|.|.|/s.l-G/..|../..p.~ bfgor 0 0021200 0x 1f2 2n4 3t1 4v3
+Driftwood_Bay:p-s-t/..|.|/~.L-d/..|.|/..H.k gijoq 5 2020100 0f3 1p2 2t0 3n2 4s2
+Oyster_Shore:H.~../|..../l-p-D/|...|/s-C-t gjmno 0 0110210 1j2 2v3 3s1 3t0 4e45
+Bluebell_Square:M-g../|.|../f.R.*/|.|../C-l-a ailor 4 2100011 0l 1W0 2f2 3b 4j0
+Daisy_Gardens:..*.r/....|/c-L-A/..|.|/F-b-s dfhkn 4 1013000 0j2 2x 3j0 4s3 4r2
+Laurel_Court:A-l../|.|../M-k.*/|.|../s.b-g cdjoq 4 1112000 0e23 2j0 2j1 3s0 4x 4c3
+Gorse_Common:..c-H/..|.|/K-L-b/|.|../w.m.. abcko 1 0002102 0f2 1j3 2d 3e63 4j1
+Bracken_Hollow:t.s-b/|.|.|/c-l-O/|..../W.... filmq 5 0210002 0e21 1d 2j3 3n6 3j0
+Iris_Walk:..*.M/....|/b.R-c/|.|.|/S-f-k cfins 5 2002100 0b 1j2 2m 2j4 3f3
+Crocus_Gardens:m-k.R/|.|.|/b-L-c/|..../f.... bcert 5 0212000 0W3 1x 2v0 4s0 4w0
+Mallard_Weir:S-l-W/|.|../o-p-c/|..../g.~.. dhkrt 2 0100022 0w2 1S3 3e51 4W3 4m
+Teasel_Fields:H-m../..|../t-L-o/..|.|/..b-s ghimt 0 0120002 0w1 1S2 2s3 4m 4r3
+Aster_Square:M.*../|..../f.S-b/|.|.|/c-L-g cfhkl 6 2200100 1m 2j3 3j0 4s1 4w1
+Mallard_Brook:b.~../|..../g-P-c/..|.|/O-l-w ceghp 6 1011200 0v4 1l 2d 3f2 4p3
+Tern_Bay:..C-h/..|.|/~.k-S/....|/p-l-d inrst 2 1200200 0c1 2m 2w1 3f2 4n1
+Rowan_Grove:b-h-S/|.|../g-l.*/..|../W-t.. bcdfi 3 1020020 0r4 1v0 1w2 3e05 4s1
+Skylark_Lea:m-k-W/|.|../h.c.*/|.|../t-B.. ahiko 5 2001200 0m 0j1 1e03 2t3 4w2
+Sedge_Pond:..c-s/..|.|/~.P-f/..|../k-l-W acegr 6 0022010 0x 2f3 3j4 4N0 4j1
+Teal_Pond:p-F.l/..|.|/~.W-c/..|.|/..S-o ajqst 6 0013100 1s1 2x 3e24 4j2 4j3
+Gannet_Cove:s-H.T/|.|.|/P-l-k/..|../~.c.. chlmr 3 1210010 1f2 2l 2j0 3r2 4j1
+Bluebell_Gardens:m-s../..|../k-C-g/|.|../B-a.. cimnq 1 0001202 0e63 0j3 1j3 2d 4W2
+Crocus_Green:r.g.*/|.|../A-L-s/..|.|/..b-F cfhmo 0 0110201 0b 1j2 2e46 2j3 4l
+Dipper_Mere:f-g-c/|...|/l-P-s/|..../K.~.. abelr 1 1001120 0c4 1j0 2l 3e45 3j2
+Gannet_Bay:b-l-T/|.|.|/k.P-c/|..../d.~.. dfhkr 5 0002102 0m 1c4 2e46 3w0 4d
+Hare_Lea:B-h-t/..|../k-C../|.|../m-l.. afkms 5 2110100 0l 1j0 2x 3b 4p3
+Hare_Common:h.*../|..../b-l-C/|.|.|/o.W-T gnrst 6 2210000 0N3 1j2 1m 2j4 4r3
+Violet_Court:*.a../..|../f-g.K/|.|.|/r-l-C cfgjr 0 0010202 0t3 1l 2v0 3w2 4s1
+Wisteria_Walk:K-g-F/|..../l-B.*/|.|../a-r.. bcjkr 1 0011021 1j2 1j0 2W4 3d 4l
+Reed_Bend:..O-w/..|.|/l-B-g/....|/~.P-s hjkpq 6 0220100 0r2 1w0 2n2 4e12 4N3
+Teal_Reach:f-w../..|../c-P.~/|.|../b-L-g fghmr 2 2000102 0v3 1s5 1W2 2m 3w4
+Daisy_Court:..g../..|../M-l-K/|...|/s-b-c bcden 3 0210200 0b 1j2 2w4 3j0 4m
+Puffin_Sands:~.p-H/..|.|/T-l-d/..|../..c-B fkmst 6 2001200 0e30 1f3 2w1 3j0 3x
+Kingfisher_Mere:S-w../|..../L-b-k/|.|../G-p.~ fghip 0 0100220 0e15 1d 2w3 3m 4s3
+Iris_Court:..F-G/....|/b-l-S/|.|../c-a.. aciot 0 0102020 0E3 1s4 2w3 3S1 4n3
+Mallard_Bend:o-w../|.|../B.c.~/|.|../S-l-p ahost 2 0000113 0d 2m 3j1 4j1 4r3
+Mossy_End:h-l-c/|.|.|/G.b-T/..|../*.w.. cdkns 3 1000220 0s1 1o 3w2 4m 4r0
+Dipper_Weir:..~.p/....|/B-k-s/|.|.|/f.L-g iklop 1 1011002 0j1 1j2 2v4 3r1 4t3
+Iris_Square:....k/....|/B-S-L/..|.|/f-c-g fklot 1 2010200 0v1 1p3 2S3 4W3 4d
+Cockle_Strand:~.h-K/..|.|/p-l.b/..|.|/..c-D acors 4 0031010 0j3 1d 2j0 3c4 4m
+Maple_Wood:..o-h/..|.|/S.G-T/|.|../w-b.. achqt 5 2002001 0f3 1r2 2s3 3j4 4j1
+Rowan_Chase:....H/....|/S-k-O/|...|/g-c-t abfrt 3 0100211 0j2 1j3 1s5 2c1 4t2
+Thrift_Fields:..h-w/..|.|/k-L-o/|.|../M.S.* aflms 4 2021000 0W3 2j3 3e23 4j3 4w1
+Poppy_Gardens:F-b-k/|...|/S-L-c/..|../..r.. djopr 0 0120020 0f3 1e25 1w4 2l 3j1
+Beech_Rise:h-B../|..../l-c.*/|.|../W-g-S aefmt 1 1002200 0e04 1b 2n4 3v4 4S2
+Acorn_End:H.g-k/|.|.|/s-c-B/....|/....T acklp 3 0120002 0m 1v0 2s1 3o 4w0
+Barley_Fields:c-b-H/|.|../L-s../|.|../w.k.. bdgin 6 2100020 0m 1e01 2n0 3d 4w0
+Tulip_Square:*.k-f/..|../G-L-a/|.|../C-m.. hilnq 1 0011003 0v1 1j3 2t1 3x 4m
+Plover_Strand:..~.h/....|/D.p-L/|.|.|/S-c-t dehlt 1 2000012 0w1 1m 2d 3n6 4e65
+Rowan_Rise:....H/....|/b-K.w/|.|.|/c-l-O ilmnq 0 0001022 0m 1x 2N1 3w0 4j0
+Mossy_Rise:o-L-h/..|.|/..s-g/..|../..k-B bdhnt 5 0111200 0r4 0v1 1t2 2s2 3j0
+Plover_Cove:..D.b/..|.|/~.c-H/..|.|/p-L-t cghln 6 0220010 0c4 1N0 2w1 3v2 4e25
+Hazel_Rise:s-O../..|../*.G-k/..|.|/t-l-c dhkot 1 0010310 0e25 1j3 2m 3j0 4d
+Yew_Rise:..h-C/..|.|/..t-l/..|.|/s-k.O fimns 5 0200102 0e41 2f3 2w4 3S1 4m
+Teasel_Common:T-h../|.|../o-l-k/....|/..m-B degjm 0 0011300 0j4 1f3 2j0 3m 4W1
+Chestnut_Wood:h-k.B/|.|.|/w-L-c/....|/....G dehjt 6 0020210 0w4 2x 3j2 3c4 4m
+Sorrel_Fields:b-H-o/|...|/l-k-S/|..../m.*.. aekmq 6 2001020 0j4 1E2 2j0 3s4 4e30
+Thrift_Meadow:..S-m/..|.|/..K-o/..|../h-B-l cfhmp 4 1013000 0w2 2m 3j1 4j1 4b
+Maple_Dell:H-T-c/..|.|/..g.L/..|.|/..w-o ghmqr 0 0010121 0j4 2n5 2j0 3f3 4N2
+Yarrow_Lea:h-L-b/|.|.|/M-W.c/....|/....k bhnpq 6 2110010 0W3 1l 1j2 3c4 4p0
+Winkle_Sands:P-k-h/..|../~.L-c/..|.|/..T-b efhko 2 1103000 0w2 1j3 3x 4j3 4e10
+Yew_Hollow:w-l-h/|.|../T-S-G/|..../o.*.. bdfgp 1 0000122 0w4 1E3 2b 4m 4r2
+Sandpiper_Strand:c.h-b/|.|.|/S-L-d/..|../~.p.. flnst 2 0003101 0m 1j3 2j1 3n6 4d
+Kingfisher_Weir:b-s../..|../c-P.~/|.|../F-L-w oqrst 1 0010202 0j1 0j4 1n6 2d 3E1
+Sedge_Mere:p-K-G/....|/~.l-B/..|.|/..o-w behkq 0 0102002 0t3 0w1 2n3 3S4 4e31
+Oyster_Sands:~.P../..|../H-L-b/|...|/s-c-d dehpr 3 2210000 0v3 1j4 2w0 3j1 4e20
+Peony_Walk:a-M../..|../g-l-K/|.|../b-s.* fhikt 0 0120002 1n6 2e16 2c4 3f3 4w3
+Curlew_Sands:h-C../|.|../t.p.~/|.|../d-l-K abeiq 0 0103010 0s3 1j2 2j4 3m 4r0
+Daisy_Walk:a.*../|..../G-k-l/|.|.|/M.s-f bdlmo 6 0221000 0j4 1j0 2o 3x 4w3
+Mossy_Hollow:..S-t/..|.|/h-l.k/|.|../g-O.. lopqr 1 0020120 1j2 2j0 3c0 3d 4e42
+Moorhen_Bend:..~.P/....|/G-L-f/..|.|/s-w-o cnpst 5 2210000 0s3 1S4 2w3 3d 4e02
+Aster_Green:S-a.c/..|.|/..b-L/..|.|/..K-g ajmnp 1 0001202 0j4 1j3 1m 2w0 3x
+Acorn_Rise:..o../..|../B.k-c/|.|.|/L-g-h acehi 2 0200210 0j4 1w3 3s4 4e54 4j2
+Aster_Terrace:g-A../|.|../f-L-r/|...|/b.*.m bemst 0 0010211 0d 1r2 2j0 3e54 4l
+Clover_Fields:H..../|..../k-s-c/..|.|/o-l-B cfhjr 6 3110000 0m 1d 2j3 3j4 4e21
+Tulip_Walk:..s-A/....|/..C-m/..|.|/r-L-g cgiqs 3 2100020 0m 1v3 1w0 2x 4b
+Myrtle_Walk:*.g-S/....|/B-l-c/..|.|/..F-a abloq 1 0010130 0e42 1t4 2m 3W0 3v1
+Daisy_Square:c-L../|.|../k-g../|..../a-R-M bdfij 3 2100110 1r0 2b 2j4 3j2 4f2
+Skylark_Heath:*.B-h/..|.|/t-l-m/..|../..o-W fjkno 4 2100020 0w1 1f2 2e01 3s1 4o
+Hare_Fields:..*.h/....|/T.o-C/|.|.|/w-m-k cdmnt 0 0010220 0r3 1j3 1w0 2s5 4j2
+Winkle_Cove:..h-t/..|.|/S-l-P/|.|../k.c.~ cgipr 6 0021200 0t3 2j4 3j4 3v2 4W1
+Moorhen_Weir:..~.w/....|/k-p.b/|.|.|/G-l-O dkpqr 3 0200021 0j4 1W4 2n1 2j0 3m
+Aspen_Grove:c-H.w/|.|.|/L-b-K/|..../s.*.. dfjkn 5 2011001 0n0 0j4 2r1 3f3 4j2
+Moorhen_Pond:b-f-G/|.|.|/S-l.W/..|../~.p.. abior 5 0002102 0j1 0j3 1e43 2d 4b
+Thrift_Heath:..l-M/..|.|/..C-w/..|.|/o-h.k dfgst 4 1120010 1N0 1p2 2e52 2j4 3j4 4l
+Lapwing_Heath:h-s-W/..|.|/*.T-k/..|.|/..l.C cdips 5 0201200 0e43 1j0 2j1 3w4 4t2
+Wagtail_Brook:F-w.~/|.|../l-g-p/|..../K-c.. aeghr 1 0031001 0j1 1j4 2f2 3l 4x
+Wisteria_Terrace:c-g../|.|../L.F-r/|.|../b-K.. cdgnt 3 2100020 0v3 1s6 3m 3w2 4c0
+Bluebell_Green:a-R-G/|...|/f-m-l/....|/..*.B fijqr 6 2200100 0m 0j2 1o 3c0 4j0
+Bluebell_Walk:....C/....|/g-s-R/|.|.|/m.l-A ajkno 6 3011000 0t3 1l 2v3 3j1 4d
+Beech_End:w-H-s/|.|../b.K../|.|../c-t.. abfht 4 0002021 0s5 1N4 2j4 2m 3j2
+Laurel_Green:b-l-F/..|../C-r../|.|../m-g.. acfit 2 0101210 0x 1l 1t0 2s4 3j1
+Hare_Heath:h-l-w/|.|../K-s../..|../o-B.. cfkop 6 2101100 0c2 1l 2j1 3f3 4W0
+Osprey_Reach:..G-c/..|.|/~.p-F/..|../w-l-O deglm 3 0010202 0f3 1w3 2e24 3m 3S4
+Lilac_Court:....s/....|/c-M-l/|...|/f-r-K bknor 1 0012002 0b 0S1 1j2 3j1 4f3
+Sandpiper_Sands:h.c-D/|.|.|/s-L-k/|..../p.~.. cenps 5 1201100 0j1 1e14 2j1 2x 4l
+Acorn_Dell:..G-w/..|.|/o-L-t/..|../c-H.. hjkmq 2 0201020 0W4 0c2 2v3 3w1 4s0
+Myrtle_Gardens:a-s../..|../r-G../|.|../f-l-K abkor 5 0221000 0s0 1r3 2j3 3n1 4w2
+Driftwood_Point:s-H.C/|.|.|/p-l-t/..|../~.k.. giort 0 0110021 0t2 1b 3r0 3N4 4l
+Crocus_Court:..m-G/..|../a-L-R/..|.|/*.f-c bgmpq 0 0120200 0e21 1d 2w4 3t4 4S0
+Violet_Green:..c../..|../S-l-G/|...|/f-b-m bceft 3 0100301 0j4 1j4 2l 3f3 4e14
+Beech_Chase:..B-g/..|.|/t.l-C/|.|../w-h.. gknor 2 2101100 0v1 2j1 3c4 3t0 4j1
+Aster_Court:K-m-C/|...|/s-l-b/..|../*.a.. gjnqs 6 1102100 0n4 2l 3c2 3t0 4j0
+Lapwing_Lea:k-l-H/|.|.|/o.C-m/|..../s.... bghor 2 2100200 0n0 0j4 1j0 2W0 4e10
+Sorrel_Meadow:l.H../|.|../c-W../|.|../s-T-o abfjk 1 0021002 0m 0w2 1e63 3f3 4x
+Kingfisher_Pond:..f-g/..|.|/~.p.k/..|.|/s-L-W eghlq 4 2002001 1t0 2j4 3r2 3v1 4e36
+Sorrel_Common:k-O.h/..|.|/..W-m/..|.|/..s-T fgjor 4 0210020 1n2 1w0 2N3 3o 4f2
 
 16 ijklrt 2 000121200 1k23 2s3 3j4 3E2 4N5 5t0
 17 ahmrst 0 011002002 0j1 1k34 2N3 2o 4t2 5j0
@@ -800,3 +1400,203 @@
 21 cgjmqt 3 021010101 0l 1k54 2W0 2p3 3x 4t5
 22 ajlmpq 0 010121010 0d 2N4 2c5 3f2 4j1 5l
 23 ajknpt 5 20111001 0j2 2v4 2k01 3t2 4j0 5E3
+Teal_Brook:P-k-c/|.|../s-L-w/|.|.|/O-b-f lmoprt 5 020010210 1k54 2c1 2j0 3j5 4p2 5m
+Wisteria_Green:S-c../|.|../l-g.K/|.|.|/m-A-b eilnrs 1 00110022 0s7 1E2 1n3 2c4 3j4 5j0
+Hare_Down:t-h-c/|.|.|/l-O-s/|.|.|/k.W-B agjoqs 0 010010022 0j5 1j4 1S5 2b 3t5 4r2
+Tern_Cove:h-C.~/|.|../b-L-p/|.|.|/S.K-t dhkpst 6 10201101 0v2 1k45 2f2 3l 3N5 4j2
+Poppy_Court:m-G../|..../B-f../|.|../c-K-a/|..../s.... defghi 3 01102002 0j1 1j5 2p0 3x 4N3 4r5
+Lily_Bend:..k../..|../..g-W/..|.|/p-b-L/....|/~.S-c adikmp 6 00121101 0E5 1t2 2N4 3l 3j1 4k25
+Skylark_Common:h-w-B/|.|.|/m-c-S/..|.|/t-K-l adekmq 6 022010010 0j4 2k34 3x 3t4 4p1 5o
+Rush_Pond:..~.p/....|/..f-s/..|.|/W-l-g/|.|.|/B-K.c adjlpr 8 010011120 0x 1S5 2b 3s3 4j0 5c2
+Maple_Rise:h-L-k/..|.|/*.c.S/..|.|/..B-g/..|.|/..t-W chikmn 6 020110020 0b 1m 2N4 2p0 3t1 5n1
+Yew_Grove:t-h-S/|.|.|/C-l-W/|.|../k.g-b chlpqt 6 002013000 0k14 1j5 2j0 3p2 4c1 5e45
+Plover_Shore:~.P.h/..|.|/C-L-s/|.|.|/b-d-k/....|/....t ilmnop 6 000030012 0s1 1x 3k42 4j1 4j2 5v3
+Clover_Down:h-O.t/|.|.|/b-L-k/..|.|/W-c.M cdflot 1 100102110 0p1 1v5 2t5 3l 4k21 5N4
+Hare_Meadow:....h/....|/*.c.w/..|.|/B-l-T/|.|.|/s-M-o abdmpr 3 202001100 0S2 1k20 2p3 3N1 4j3 4n0 5j2
+Laurel_Gardens:..G-f/....|/M-b-l/..|.|/..K-r/....|/..c-S bhmnor 0 001002102 0v1 0n5 1t5 2j1 4N1 5E4
+Sorrel_Down:c-h-s/|...|/T-k-m/..|.|/W-L-b bfjklt 4 110001102 0c4 1t2 2d 3j5 4N2 5l
+Fern_End:h-c.*/..|../W.b-G/|.|.|/K-l-O dhlort 5 02102001 0r3 0e71 1k03 3S2 4p1 5v4
+Dipper_Reach:s-W-g/|.|.|/B-l-C/..|../~.p-K cfjnst 5 10120011 0l 0c3 1p3 3n7 4o 5t1
+Sycamore_Rise:G-H-o/|.|../L-t-w/|...|/b-k-C dhjnos 1 000112101 0v5 1j4 2k30 3o 3j4 5f2
+Mallard_Reach:p-L-c/..|../~.b-K/..|.|/G-s-f bfgkls 7 11210010 0s1 1W3 2E5 3r5 4j5 4o 5j1
+Willow_Bend:g-F-s/|.|.|/b-k-O/|.|../L-P.~/..|../..w.. ahijlq 2 110000121 1t3 2l 2j5 3x 4b 5k31
+Lapwing_Fields:k-H-o/..|.|/*.L-S/..|.|/..C-m/..|../..w.. hmoqst 0 01210200 0x 1j3 3t5 4W2 4k31 5j0
+Mallow_Heath:m-b.H/|.|.|/l-C.W/|.|.|/S.k-t aefgho 2 020111100 0o 1W5 2k05 2p0 3N1 3j4 4j1
+Crocus_Square:R-M-G/|.|../c.s-b/|.|.|/f-a.K cdoqrt 0 011010120 1k03 2s4 3x 4l 4j3 5W3
+Mallow_Lea:M-s.c/..|.|/o-l-b/|.|../H-t-W cfgjnt 0 012021000 1k52 2d 3j1 3j5 4m 5W0
+Oyster_Cove:k-B-h/|...|/d-l-p/|.|../T-c.~/|..../S.... dghjmn 1 100001220 0W1 2k03 2x 3p4 3e07 4j0 5c0
+Myrtle_Court:..*.A/....|/f-b-L/|.|.|/R-s-g/....|/....m ehmpst 7 12101100 0k35 1x 2t0 3W2 4o 4j3
+Birch_Wood:H-T-g/|.|.|/k.l-o/|.|../b.C-W bhiprt 3 110022000 0j5 1p0 2x 3j1 3s2 4W5
+Chestnut_Grove:g-T-C/..|.|/..l.b/..|.|/..w-O/....|/....s cjlmns 3 21101010 1x 1j0 2W4 2e06 3s1 4j0 5W4
+Whelk_Cove:B.p-d/|...|/C-T-l/..|.|/S-k-h adefhs 1 000221001 0x 1E4 2k35 3m 3p4 5r0 5t2
+Primrose_Green:l..../|..../m-s../|..../F-a-R/|...|/G-c-k eghkps 4 112001010 0k35 0c3 2s8 3l 4p1 5S4
+Willow_Mere:..O-k/..|.|/p-b-S/....|/~.c-l/....|/....G beghkp 7 00122010 0k13 2j0 2s4 3j4 4m 5W0
+Pine_Chase:..*.g/....|/..s-T/..|.|/w-B.k/|.|.|/C-O-h ehknqr 5 011020200 1W0 2t0 3k21 4b 4p2 5v2
+Plover_Bay:P-k-B/..|.|/h-t-d/..|.|/L-C-s bgkmno 3 201010101 0k43 2p3 3W0 4f3 5v2 5s5
+Barley_Common:c-h-M/..|.|/k-l-w/|.|../s-O-T bchjms 6 210120000 0j1 0r4 1t3 2x 3n4 4s4
+Primrose_Walk:s-r.F/|...|/a-l-M/..|.|/..K-B bgimst 2 10001112 0W3 2r4 3l 4j5 5x 5t1
+Sandpiper_Point:..h-c/..|.|/~.p.K/..|.|/S-l-d/..|.|/..B.t bfghim 3 110012001 0W5 0j3 1k45 2v1 3l 5f2
+Tulip_Green:K.a-M/|.|.|/c-L-r/|.|.|/G-f-b cgjkln 1 000211200 0k43 1m 2j5 4f2 5c0 5s4
+Sycamore_Grove:k.H../|.|../s-L-g/|.|.|/O-c.w abegls 6 02011002 0p2 1N4 2d 2j3 4k50 5o
+Kite_Lea:H-L-o/|.|.|/k-c-M/|...|/t.s-w cefinq 6 000011022 0j3 0e47 1m 2x 4W1 5t2
+Oyster_Strand:s-L.h/|.|.|/p-C-B/..|.|/~.t.k acfgho 7 20011110 0N3 2o 2t1 3x 4k32 4j1 5n3
+Peony_Gardens:g-a-L/|.|.|/c.r-b/|.|.|/s-F.M bcoqrs 8 101100210 0k53 1s3 1S0 2j1 3t0 4E0
+Kite_Fields:m-b.H/|.|.|/o-l-c/|.|../S.T-W bcioqs 6 010012011 1t5 2l 3o 4E0 5k23 5e15
+Yarrow_Heath:H-c-t/..|../O-l-w/|.|../b-M.* egjmnt 7 21201000 1v0 2W5 2r3 3j5 4W5 5p0
+Rush_Weir:c-g-p/|.|.|/b-l-f/|.|../S-O-K efgijm 5 020110110 0k35 1f2 2j3 3N4 3j0 4t5
+Teasel_Down:*.h-o/..|.|/M-L-c/..|.|/..T-b/..|.|/..k-s glnopr 1 100201101 0k15 1c0 2b 2j3 3N1 4j2 5x
+Yarrow_Down:K-l-H/..|../o-B-s/|...|/t-c-W eghjqt 2 000100221 0c4 1j4 2j3 3m 5s6 5E0
+Wagtail_Weir:~.P-w/..|../o-l-K/|.|.|/b-S-g acghls 5 21010011 0k31 0j5 1t3 3x 4N2 5s3
+Daisy_Terrace:m-k-S/|.|.|/r-l-F/..|../..G-B afgipq 7 02021100 0x 1v3 2E1 3t5 3s0 4j5
+Mossy_Wood:h-o../|.|../t.g../|.|../S-k.*/|.|../C-L-W bdelmq 8 000211110 0t5 1r5 1W2 2j4 3j2 4x
+Puffin_Strand:P-c-K/|..../l-b-S/|.|.|/d-h.t ghilqr 7 011100102 0l 1r5 1p4 2k51 3t5 5x
+Rowan_Hollow:G-L-T/|.|.|/w-C-s/....|/..*.b/....|/....k ilmors 7 22011000 0p1 1m 3k40 4E0 5t2 5c1
+Laurel_Terrace:G-c-B/|.|../s-l-m/|.|../f-K.. cjklqt 0 01202001 0j5 1e17 2j0 3E2 5x 5c1
+Sycamore_Dell:s-H-c/|.|.|/K-l-B/|.|../w.t-g abcpqt 5 120010020 0k32 1m 2N4 3x 3j4 4t5
+Winkle_Point:s-h-p/|.|.|/t-L-C/|.|.|/K.B-d bejkqs 2 110200011 0E4 0c5 1p3 2f2 3j2 4t1 5k03
+Lily_Mere:b-c-P/|.|.|/o-l-s/..|../F-G-W dfgnpt 5 120110100 0c3 0N4 2l 3t1 4f3 5j1
+Wagtail_Pond:..w../..|../K-F../|..../l-C-p/|.|../O-s.~ bclmpr 0 00012111 0t3 2x 3j4 3k45 4W1 5W2
+Tern_Strand:P-d.h/|.|.|/b-k-s/....|/L-T-c acekst 8 201021000 0r4 1E3 2j1 3p0 4x 4j1
+Spindrift_Cove:h-L-P/..|.|/t-d.C/|.|.|/b-S-k fimnpt 5 010010121 0k14 1j4 1s7 2r0 3t4 5x
+Iris_Green:C-g../|.|../r-l.A/|.|.|/s-B-F afhnoq 1 10101210 0t3 2s2 2c1 3x 4k30 5l
+Teasel_Meadow:H-O.L/|...|/b-k-s/|.|.|/T-w-c cfimrs 2 100011012 1s7 1c0 2N5 3k54 4t0 5f2
+Gannet_Sands:D-s../|.|../t-C../|.|../B-l.~/|.|../h.k-P acfhnp 0 000101220 0m 1p5 2k50 2j1 3W1 5r4
+Winkle_Bay:..d-T/..|.|/H-l-k/..|.|/~.P-C/..|.|/..s.b behlnq 0 011002200 0m 1p3 2c1 3x 4k52 4j1
+Osprey_Pond:L-p.~/|..../B-w.C/|.|.|/f-K-g hknprs 3 10102101 0k52 1b 3S2 3f2 4j1 5e47
+Oyster_Bay:H-p.K/|.|.|/D-l-t/..|../c-B-s acghkn 6 020011011 0k32 0j5 1N3 2s7 4t5 5c1
+Poppy_Walk:f-r-L/|.|../a-K-g/|.|.|/S-m.b cehmnt 1 100101210 0j2 1o 2S4 2p3 3W4 5f2
+Peony_Square:K.*../|..../f-g-c/|.|.|/s-L-a/..|.|/..R-m chjmns 5 020200101 0s2 2W1 3m 3k40 4x 5t3
+Sedge_Brook:..G-s/..|.|/..L-B/..|.|/f-p-o/|..../c.~.. aejloq 0 01012101 0k31 1x 2l 3e41 3N5 4j5
+Driftwood_Strand:~.H-s/..|.|/p-l-K/|.|.|/C-t-b/|..../d.... dejlnq 7 201110001 0l 1r5 1S4 2k50 3t1 4v2
+Aspen_End:h.*../|..../l-k../|.|../w-b-O/|.|.|/C-s-T cefjkq 0 000132000 0c4 1j0 2p4 3x 4j3 5f3
+Skylark_Meadow:h-W-T/..|.|/s-L-M/|.|../c.b.. ghmnps 2 11002002 0S4 1m 2j4 2j1 3t1 5r4
+Teal_Pond:W-F.c/|.|.|/b-S-p/|.|../L-k.~ bdklor 3 11200200 0j4 1n5 3f2 3j2 4S2 5o
+Clover_Lea:b-m../|.|../W-C../|.|../K-l-s/|.|../t-O.. bjnopq 3 000001122 0c3 2t0 3W4 4k15 4f2 5m
+Reed_Weir:P-w-k/..|.|/g-l-O/|.|../S-f-B adfghn 2 010100211 0x 0E3 1j4 2j3 3k21 5l
+Teal_Bend:S-o-W/|.|../g-P.~/|.|../f-b../|..../c.... acfikm 5 01212000 1E3 2t1 3n1 4k25 4j2 5s1
+Gorse_Meadow:S-B-h/|.|../K-o-w/|...|/M-t-l abcgms 2 010011210 1s8 2e46 3j1 4b 4t0 5c2
+Puffin_Cove:P-h-d/|.|../C-l-b/|.|.|/s-k-T eijkms 6 121010010 0t5 0f2 1x 2j1 4r3 5k21
+Gannet_Point:t-h.b/|...|/c-S-k/|.|../D-P.~ abhkmo 6 00112200 0E2 1m 3x 4t2 5j0 5s4
+Dipper_Brook:P-S-C/..|.|/o-b-k/|.|.|/w-L.g dhijop 0 012110010 1b 1t0 2j3 3l 4W5 5f2
+Willow_Brook:~.p.g/..|.|/S-l-O/|.|../f-b-K fhijlt 7 12002010 0k45 1f3 3S1 4p0 4d 5N3
+Acorn_Chase:T.k-s/|.|.|/B-g-l/|...|/c-O-w ijlopq 7 002012001 0j1 1p3 2s1 3x 4S0 5j1 5r4
+Heron_Mere:o-g.~/|.|../W-l-P/|..../C-b-s dejmqs 4 01210200 1m 2r1 3f2 4x 4k35 5j3
+Barley_Meadow:m.t-h/|.|../O-l-C/|.|.|/B-w-s acijkq 0 000122001 0E1 0s7 1k45 2m 3n8 4p3 5t1
+Lily_Brook:W-p.~/|.|../L-b-C/|.|../k-g../|..../S.... cfilmq 1 00011220 0f2 1x 1k40 2l 3s6 5W2
+Cockle_Point:h-S-p/|.|.|/d-L-B/..|.|/K-c-t hijnps 4 202100001 1m 1k34 2S3 3s1 4n8 5t4
+Sandpiper_Cove:B-h-D/|.|.|/T-p-l/|...|/C.~.k bdenpt 6 12011001 0k41 0l 1S5 2j4 4W3 5c3
+Bluebell_Court:r-K-c/|.|.|/m-l-b/..|../A-g-S aeknqt 2 100000122 0p2 2k04 3E4 3j0 4r5 5n7
+Rowan_Grove:H.O-w/|.|.|/k-l-t/|.|.|/g-S-B adejqr 2 200111100 1o 2x 3k41 3t1 4j2 5W0 5e05
+Acorn_Hollow:k.o.*/|.|../w-l-B/|.|.|/T.S-H bdhjmo 0 00112101 0k42 2x 3W1 4j2 5j1 5f3
+Violet_Gardens:f-s-A/|.|../g.R-c/|.|.|/m-L-B bciklm 8 001220010 0n3 1s1 2m 4k35 4N0 5x
+Laurel_Square:M-A-G/|.|.|/s-l-C/..|../*.b-r ghjkqr 7 10121010 0o 0j1 1t2 2k35 3l 3j2 4p2
+Primrose_Court:f-b.R/|.|.|/s-K-G/..|.|/..a-L bdfgns 7 20012010 0j3 0j4 1S5 2N0 3n3 4o 5k04
+Bracken_Wood:o..../|..../H.B../|.|../g-L-c/|.|.|/t.w-s fipqrt 6 111100020 0E3 1e73 2S3 2t1 3k40 4o 5c0
+Aster_Square:f-K../|..../G-L-m/|.|.|/a-r.C cknopq 7 11201100 0W5 1j2 3j1 4e45 5k10 5s3
+Bracken_End:H..../|..../c-w../|.|../S.L-B/|.|../k-o.* ablnrt 3 00101211 1E4 2f2 3S4 4t0 5l 5j4
+Pine_Grove:o-C-h/|.|.|/b-L-G/|.|.|/t.s-K acdkqs 6 100102020 0t2 1N0 2x 2v4 3e07 4k51
+Crocus_Green:..K-m/..|../g-l-R/|.|.|/C.f-s/..|../..a.* dkmnoq 2 120110100 0E1 2k10 3o 3j2 4l 5j4
+Primrose_Square:M-s-f/|.|../A.l-r/|.|.|/b-G.c bdhmrs 3 111000021 1S2 1s5 2t4 3l 4E5 5c3
+Osprey_Weir:S-k-b/..|../g-P.~/|.|../C-l-O aoprst 7 02210010 0k21 1n3 1p3 2r0 3E0 4m
+Iris_Walk:G-r.K/|.|.|/b-l-m/|.|.|/A-f.C achkmp 8 110110200 0N2 1S3 3r0 4t2 4b 5j3
+Spindrift_Sands:k-l-P/|.|.|/B-t.C/|.|.|/S.h-d djklrt 4 002002011 0j3 1k04 2m 3s5 4N0 5j4
+Daisy_Green:*.B-G/....|/M-k-l/|.|.|/r-a.C ghmops 1 10020201 1f2 1t3 2N1 3k04 4n3 5s4
+Myrtle_Green:m.b-R/|.|.|/f.c-K/|.|../G-L-s eflmnq 0 020120100 0j3 1S0 2x 3n1 4o 5k21
+Tern_Sands:D-b-t/..|.|/C-L-h/..|.|/~.p-s abdmnq 7 00122010 1k04 2e34 3E0 3t2 4m 5j4
+Thrift_Common:h.*../|..../S-W-B/|.|.|/l-o-c/..|../..m.. dehkmt 6 21101100 0j4 1t4 3l 4x 5S0 5s2
+Peony_Terrace:r.*../|..../f-l-S/..|.|/M-k-c/..|../..A-G bcflns 0 012001200 0k23 1j4 2r5 3m 4j5 5x
+Crocus_Gardens:g-m.L/..|.|/A-B-R/..|.|/*.k-c chijkl 6 11011200 0j2 1t4 2f2 3x 3j5 5W4
+Tern_Point:T-K.h/|.|.|/S-L-p/|.|../b-c.~ aginrt 5 01021020 0m 1j4 3N4 4s3 5j2 5o
+Beech_Rise:b-K-h/|.|.|/G-l-O/..|.|/*.s-w/....|/....c ceinqr 1 100100022 0j1 1o 3x 4p5 5S0 5j2
+Spindrift_Bay:~.h.K/..|.|/p-L-c/|.|.|/D-S-t bcflnt 1 00101211 1j0 1e25 2o 3t1 4j1 5N0
+Skylark_Down:k-w-H/|..../t-l-B/|.|.|/O.M-c fhilmq 5 022100100 1W4 2W0 2j5 3d 4r2 5e26
+Dipper_Pond:..g.~/..|../K-W-P/|...|/l-o-s/|.|../F-c.. bceflq 2 010022100 0j5 1t3 2W0 3m 5x 5j3
+Beech_Grove:H-s.*/|.|../k-l-w/|.|../G-B../|.|../o.c.. eglpqr 7 100121100 0N3 1t3 1n0 3k54 4s3 5o
+Cockle_Strand:S-p.~/|.|../l.C-b/|.|../H-D-t/|..../k.... dfijop 4 000001122 0m 1k20 3o 4c1 5d 5W2
+Violet_Court:b-l-A/..|.|/k-m.R/|.|../F-c../..|../..g.. ahjnot 1 100201200 0n3 1j4 1j3 2d 3k15 5e03
+Lilac_Terrace:M-s.*/|.|../g-l-a/|.|.|/C-K.R ehlnpt 7 20210010 0S1 1k30 2j3 3t5 4j5 5b
+Yew_End:..G-h/..|../..O-t/..|.|/c-l-w/..|../..B.. ciklop 4 20010120 0N1 1p5 2f3 3j1 4r1 5j3
+Birch_Rise:H-O../|.|../s-l-C/|.|../G.k../|.|../t-b.. dlopqs 8 001220100 1m 2j1 2E0 3d 4j1 5f3
+Chestnut_Dell:H-W-b/|..../T-l-o/|.|.|/s-g-c ckmors 2 210011001 0j5 1S4 1t2 2l 3c2 5E4
+Driftwood_Shore:l-h.~/..|../d-B-p/|.|.|/C-s-K abeilt 7 10210110 0x 2f3 3k01 3e50 4N0 4r3 5j3
+Wagtail_Mere:P-b.k/..|.|/F-l-c/|.|.|/s-W-G agjlor 1 000012102 0N3 0j4 1o 3t2 4k53 5r4
+Whelk_Strand:p-t-H/|.|.|/k-L-B/....|/c-d-s befjor 3 101002011 0E5 1x 2k43 3r2 3j4 4N0
+Crocus_Walk:b-g-s/|.|.|/r-L-K/..|.|/M-f-C egijmr 8 101121000 0t2 1l 2W1 4x 4j2 5k10
+Kingfisher_Mere:k.p-W/|.|.|/s-l-f/|.|.|/O-c-B bdgkor 0 020000121 0j5 1m 3p4 4E0 5k12 5t3
+Sedge_Reach:k-w-o/|.|../F-P.~/..|../C-l../|.|../b-s.. fghijp 8 012020100 0j4 1k42 2n2 3o 3p1 4m 5x
+Kite_Down:..h../..|../*.M-c/..|.|/o-l-K/|.|.|/W-T-s dehimt 2 210100200 0o 1E3 3r4 4j2 5m 5p3
+Sorrel_Heath:s..../|..../H-b-K/|...|/l-w-t/|.|../O-C.* fhnprt 6 102001011 0N5 1r2 1t3 2o 3k45 4f2
+Rush_Brook:F-l-p/|.|.|/K-g.c/..|../w-O-S abdikq 6 211011000 0s1 0j4 1k02 2j4 3c1 5W2
+Gorse_Down:k-h-m/|.|../s-L-T/|...|/w-o-C abgkpt 8 002111100 1s4 2j0 3r1 4E0 5e25 5t0
+Curlew_Strand:d-C.K/|...|/l-B-p/|.|../h-T.~ efilms 0 00011112 0j2 1j0 2x 3W0 4l 4t1
+Moorhen_Pond:O-s-p/|...|/K-l-b/..|.|/f-W-C acfhlt 6 011002011 0o 0E5 1x 1c3 2j4 2f3 3l 4k05
+Heron_Brook:s.B.~/|.|../W.l-P/|.|.|/f-c-g cglnqt 7 11020110 1j2 2j5 3r2 4o 4t2 5E0
+Mallard_Weir:w-l-p/|.|.|/S-G-c/..|../B-O-k abdehk 0 010012011 0o 0t1 1j4 2j4 3l 3r4 5k14
+Lily_Reach:p-W-b/|.|../o.L-s/|.|.|/k.G-c cdglpr 5 100200210 1b 2m 3j2 3j5 4d 5r0
+Hare_Lea:s.*../|..../M.o-w/|.|../T-L../|.|../b-h.. fghlst 5 12001020 0j3 1r0 2k51 3n6 4m 5t1
+Hazel_Dell:*.t-b/..|../o-H-C/..|.|/..g-k/..|../..W-S efgjkn 1 100201110 0j3 1E3 2s5 4j0 5k04 5c0
+Whelk_Point:p.s-k/|.|.|/t-H-B/|...|/C-d-l befinr 0 020010030 0n1 1S5 2e74 3k41 4m 5s4
+Crocus_Terrace:b-F-r/|.|../a-L-G/..|../..K-s deilqr 0 01201101 0k21 1f2 3j1 4o 4r2 5t2
+Peony_Green:..a.*/..|../..c-R/..|.|/k-l-G/..|.|/..S-M abhior 0 01012200 0m 1c3 1t0 2x 3E4 4j2 5e43
+Rush_Mere:P.~../|..../k-f-S/|.|.|/b.l-O/|.|../C-w.. behlqt 4 011201100 0S4 1k02 2n5 3l 4x 5j3
+Teasel_Lea:T-c-H/|.|.|/s-l.W/|.|../o-m-b dfghls 8 100201110 1l 1j5 2c4 3n3 3t5 4N5 5S0
+Moorhen_Reach:....b/....|/..c-K/..|.|/~.l-S/..|.|/P-F-o cilmrt 5 20201010 0j5 1s2 1N2 2r3 2S4 4j0 5e20
+Oyster_Sands:H-L-t/....|/P-k-b/..|.|/~.s-d ehilos 0 01211100 0o 1N4 1p0 3l 3j2 4x 5t4
+Rush_Reach:o-L-W/|.|.|/c-f.k/..|../~.p-G dfkmot 7 21002010 0k32 1s1 2c1 3S4 4N0 5t3
+Sycamore_Hollow:..b../..|../S-o../|.|../k-l-t/|...|/h-G-W agjmnp 0 001012110 0S2 1c4 3n4 3j0 4l 5t2
+Lapwing_Common:..h-s/..|.|/t-k-O/|.|.|/M-C-b/....|/....W djlmnt 6 021020010 0j3 1t4 2j4 2S0 4n7 5f2
+Moorhen_Weir:F-p.~/|.|../L-G.o/|.|.|/s-c-b bjnoqs 3 20002110 0N5 1n4 2x 4N5 4f2 5k30
+Winkle_Shore:p-s-h/|.|.|/C-L-D/..|.|/b-K.t cfhost 8 001121100 0j1 1f2 1E2 2t3 4W5 5l
+Laurel_Green:..*.c/....|/f-k-S/|.|.|/g-B-M/|..../r.... aejlqs 6 22110000 0j3 2k03 3E4 3x 4S1 5n1
+Dipper_Mere:P-k-o/|...|/g-l-S/..|../f-b-C hlnopq 1 001112010 1t3 2x 3l 3N0 4f2 5j4
+Sedge_Mere:f-K-s/|.|.|/c.W-g/....|/~.P-L ejklqr 6 02001201 0r3 1k50 2m 3E5 4j0 5j0
+Birch_Grove:t-h.*/|.|../K-L-W/|.|../O-g-c bmopqt 0 00112020 1W5 2j4 3E0 3v4 4p1 5t4
+Wisteria_Walk:a-K-m/|.|.|/L-f.s/|..../B-c../|..../G.... efjkst 5 021110010 0x 1e73 3t2 4c3 4p0 5W2
+Aspen_Dell:o-S.H/|.|.|/w-G-C/|...|/b-l.t cgjpqt 7 012012000 0S2 1j5 2k40 3r0 4j5 5x
+Pine_End:k-B-c/|.|../S-l-h/..|.|/g-T.o ghjmpq 6 020102010 1N3 1b 2x 2t4 3W5 4v0 5p4
+Yew_Rise:C.g../|.|../s-L.b/|.|.|/K-T-o cglnoq 1 00012111 0x 0t1 1l 2c3 3j4 5p4
+Pine_Wood:T-h-S/|.|.|/G-l-b/|.|../c-W-k bcgjop 6 021120000 0t4 1r0 1j2 2x 2N0 3m 5j0
+Gannet_Bay:b-h-l/|.|.|/K-P-S/|..../c.~../|..../t.... fgmpqr 5 00011022 0t2 1N3 2k34 4c3 5m 5p1
+Bluebell_Terrace:R-B.M/|.|.|/f-L-c/|.|.|/a-s-k cdhilr 2 000221100 0W5 1k32 2n3 3j1 3f2 4j2
+Rowan_Wood:H-t-K/....|/G-l-b/|.|.|/S.c-o dfhjmo 6 122001000 1W0 2m 3k24 3p1 4t3 5j3 5W2
+Barley_Fields:m...h/|...|/b.o-L/|.|.|/W-k-S adfgrt 0 03012000 0j2 1k54 2m 3s4 4j2 5d
+Heron_Reach:W-s../|..../O.c../|.|../l-B.~/|.|../K-g-p abhjps 1 001001022 0j4 1n8 2p0 3N5 5x 5j0
+Barley_Lea:w.H../|.|../O-l-B/..|.|/s-k-c hkmnop 1 00112011 0j1 1r2 1E4 2j5 3k20 5l
+Driftwood_Sands:P.H.d/|.|.|/b-l-t/|.|.|/c-S-k efhiop 8 020020110 0r1 1x 2f2 3p0 4t3 5j0
+Spindrift_Strand:..H../..|../s-d-T/|.|.|/B-L-k/|.|../c-p.~ ahilmt 4 201100011 0n0 1W5 2d 3s2 4e23 5v4
+Poppy_Square:A-l-C/..|.|/..f-b/..|.|/..R-g/..|../..k.. behipq 0 01100211 0x 0j2 2N1 3l 4k53 5N1 5p4
+Violet_Walk:..f-m/..|.|/R-l-K/|.|.|/b-G.A ailost 1 00231000 0j4 1j3 2m 3n2 4W5 4k15
+Birch_Chase:b-c-T/|.|../K-L-o/....|/*.s-w gjlnpq 5 12110001 0x 1o 3f2 4k52 4j1 5j3
+Curlew_Sands:~.C.h/..|.|/p-l-d/|.|.|/K-T-s ilnort 1 20201001 0o 2k10 3S1 3p2 4E2 5x
+Teasel_Fields:W-L-h/|.|.|/b-K.S/..|.|/o-t.m degijr 5 001030200 0t1 0m 1s1 1p2 2r3 3N5 5W4
+Wisteria_Court:s-G-R/..|.|/k-l-m/|.|../A-b-f aghkns 3 020012010 0j3 0j4 1v2 1N5 2t5 3x 4N2
+Rush_Bend:S-l-c/|.|.|/w-B.k/|.|../O-P.~ cefjmp 4 21100200 0W1 1m 1p5 2s1 4k35 5o
+Alder_Grove:s-c.K/|.|.|/G-l-b/..|.|/..W-O/..|../..h.* ahkmoq 0 000112110 0j5 0E4 2k40 3j0 4r2 5n5
+Plover_Shore:h-C../|.|../D-K../|.|../s-l-p/|.|../b-T.~ abgkmt 6 120000021 0W1 2r4 3n0 4k03 4j0 5m
+Kingfisher_Brook:w-L-s/|.|../g-p.~/|.|../C-B-K adfkmq 2 01021200 1r0 2f3 2j5 3t4 4N1 5k24
+Poppy_Terrace:..c.R/..|.|/L-a.S/|.|.|/F-k-m aikprs 1 20020110 0x 0S1 1j3 2m 3n0 4r0 4j3
+Alder_End:B.s-h/|.|.|/T-c-K/..|.|/..w-o acgist 1 10120110 0b 1t2 1S0 3x 4l 5k30
+Curlew_Cove:C-t-p/..|.|/b-l-h/|...|/K-s-D degimp 5 010210110 0j4 1N4 2j1 4t2 5l 5r1
+Alder_Wood:t-w-H/|.|.|/C-l-K/|.|.|/b.s-o cdikmn 3 022010010 0x 0W2 1f2 3o 4t3 5k40
+Tern_Shore:B-h-p/..|.|/C-l-t/|.|.|/D-S-k ghlnps 5 100210200 0c1 1p5 2s6 3j0 4N1 5k04
+Myrtle_Square:b.c../|.|../m-l-K/|...|/R-A-G/....|/..*.f cikoqs 4 110100201 0v2 1s2 3N0 4S3 4t0 5r2
+Clover_Down:h-K-m/|.|.|/o-l-b/..|.|/*.t-W/..|../..C.. dijkrs 1 000210201 0j1 0r2 1E3 2n6 4j1 5k20
+Bluebell_Gardens:B-S-f/..|.|/K-l-R/|.|.|/c.m-a cehiqs 1 000112002 0s4 1j2 2x 3j1 4f2 4W5
+Poppy_Green:g-a.B/|...|/m-L-C/..|.|/..s-r dfhmot 2 20001120 0N4 1W3 2m 3c4 4o 5k31 5t3
+Yew_Chase:G-H-c/|.|../t.w.*/|..../o-b../|.|../l-S.. acimqs 7 210120000 0x 1S0 1k32 2m 4c3 5s1
+Reed_Reach:s-b-F/|.|.|/P-o-L/....|/~.w-k bgjlpq 1 10000122 0s3 1j3 1k43 2n7 3m 5p3
+Wisteria_Gardens:....r/....|/S-m-a/|.|.|/b-L-F/..|.|/*.G-c bgjknt 1 201000201 0v4 1x 1k02 3N2 4t3 5S0
+Violet_Square:g-K.c/|.|.|/R-l-S/..|.|/..M-b efjlst 7 01112100 0s4 1j5 2n2 3l 3S0 4k12
+Acorn_End:S.k-H/|.|.|/T-l.g/|.|.|/o.w-B adghko 1 101001021 1j4 2n7 2c4 3t4 4l 5o 5p3
+Teasel_Heath:k-w-b/..|../h-L-s/|.|.|/O-T-c aghijp 2 110211000 0r2 1o 3f3 3v5 4t1 5l
+Aspen_Chase:O-t-H/|...|/W-b-c/|.|../s-L-g cilors 1 000120021 0s4 1c3 3k24 4t0 5j1 5n7
+Aspen_Hollow:W-g.h/|.|.|/B-l-o/|.|.|/s.C-T eglnqt 6 110112000 1j0 2j5 2v1 3r0 4k21 5x
+Violet_Terrace:a-r.s/|.|.|/c-L-G/|.|.|/f-B-m abejps 3 022011000 0x 1f2 2l 3s5 4r0 5j0
+Yew_Grove:T.S-h/|.|../k-L.o/|.|.|/c-w-B adfhks 8 200210010 0p3 1N4 2j3 3j1 4k01 5s3
+Daisy_Gardens:l-f-a/|..../R-m-S/|.|.|/b.c-G bfknop 8 020120010 0r3 2m 2p3 3x 3j1 4j3 5N4
+Puffin_Point:..~.P/....|/..h-T/..|../..K-s/..|.|/C-l-b adgknr 0 01010022 0N5 1x 2s4 3t4 4m 5j1
+Gannet_Shore:h..../|..../C-p.~/|.|../s-l-K/|.|.|/B.d-T bcegmr 8 110100210 0d 1p0 2E4 4l 4j3 5o
+Thrift_Fields:h-b-s/|...|/k-w-t/|.|../O.M-L abdgjq 0 011022000 0x 1m 3j1 4W3 5k20 5r4
+Aster_Terrace:M-b-c/|.|.|/s.g-L/|.|.|/F.k-R ghmnst 6 200110020 0S1 1j5 2m 2S5 3r1 4o
+Lilac_Gardens:s-R.*/|.|../l-K.f/|.|.|/A-g-C eiknrs 2 02000112 0k32 1m 2p1 3s4 4e51 5r2
+Crocus_Court:..*.K/....|/r.m-L/|.|.|/b-C-a/|..../f-G.. efklnt 8 101012100 0x 1b 2k31 2j0 3W4 3j0 5c4

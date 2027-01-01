@@ -15,7 +15,7 @@ export const paths = (n: number) => `${COUNT[n] ?? n} ${n === 1 ? 'path' : 'path
 export function phrase(c: Case, k: number): (string | number)[] {
   const s: Statement = c.said[k];
   const [a, b] = s.of;
-  const alt = (c.cast[s.by] + k + c.park) % 2 === 1;
+  const alt = (c.cast[s.by] + k + (typeof c.park === 'number' ? c.park : c.park.length)) % 2 === 1;
   switch (s.says) {
     case 'at':
       return [`I was ${at(c, a)}.`];

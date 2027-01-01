@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { ahead, netOf, type Road, seatAt, TURNS, tally, travel, turnsLeft } from './rules';
+import { type Atlas, crosses, LONGEST, levelAt, plainMap, type Road } from './map';
+import { ahead, candidates, netOf, seatAt, TURNS, tally, travel, turnsLeft } from './rules';
 import summary from './summary';
 
 /** A line of five towns, with a long way round from the first to the last. */
@@ -25,7 +27,39 @@ async function line(seats = 2) {
   return m;
 }
 
+function sound(m: Atlas) {
+  const over = m.roads.filter(([a, b]) => crosses(m.divide, a, b));
+  expect(over.map((r) => r[2])).toEqual([2, 2]);
+  expect(new Set(over.flatMap((r) => [r[0], r[1]])).size).toBe(4);
+  m.towns.forEach(([x, y], i) => {
+    expect(y > levelAt(m.divide.line, x)).toBe(m.divide.side[i] === 1);
+    expect(netOf(m).around(i).length).toBeGreaterThanOrEqual(2);
+  });
+  expect(new Set(m.names).size).toBe(m.towns.length);
+  for (const name of m.names) expect(name.length).toBeLessThanOrEqual(LONGEST);
+}
+
 describe('sealed routes', () => {
+  it('splits every map with a river or ridge that two long roads cross', async () => {
+    const kinds = new Set<string>();
+    for (const seats of [2, 3, 4]) {
+      for (let k = 0; k < 8; k++) {
+        const m = await play(game, { seats, seed: `map${k}` });
+        sound(m.state);
+        kinds.add(m.state.divide.kind);
+        for (const hand of m.state.routes)
+          expect(hand.filter(([a, b]) => crosses(m.state.divide, a, b)).length).toBeGreaterThan(1);
+        const v = await m.view(null);
+        expect(v.names).toEqual(m.state.names);
+        expect(v.divide).toEqual(m.state.divide);
+      }
+      const plain = plainMap(seats, chance('ab'.repeat(32)));
+      sound(plain);
+      expect(candidates(plain).length).toBeGreaterThanOrEqual(seats * 4);
+    }
+    expect(kinds.size).toBe(2);
+  });
+
   it('deals every table a joined map and distinct routes', async () => {
     for (const seats of [2, 3, 4])
       for (const seed of ['a', 'b', 'c']) {
