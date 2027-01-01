@@ -83,8 +83,6 @@ export interface StoreOptions {
   conflicts?: boolean;
   /** Refuses SQL that only SQLite accepts. */
   portable?: boolean;
-  /** Statements left out of `portable`, and transactions holding one out of `conflicts`. */
-  exempt?: (sql: string) => boolean;
   /** Called for every statement sent. */
   onQuery?: (sql: string) => void;
   retryMs?: number;
@@ -96,7 +94,6 @@ interface Open {
   after: (() => unknown)[];
   /** A failure that dooms the transaction, even if the body swallowed it. */
   failed?: unknown;
-  exempt?: boolean;
 }
 
 const contexts = new WeakMap<Store, () => boolean>();
@@ -195,8 +192,7 @@ export function createStore(adapter: Adapter, o: StoreOptions = {}): Store {
   };
 
   const query = async (sql: string, given: Param[], rows: boolean): Promise<Result> => {
-    const exempt = o.exempt?.(sql) ?? false;
-    if (o.portable && !exempt && !checked.has(sql)) {
+    if (o.portable && !checked.has(sql)) {
       const found = unportable(sql);
       if (found.length) throw new Error(`SQL isn't portable (${found.join('; ')}): ${sql}`);
       if (checked.size >= BUDGET.db.statements) checked.clear();
@@ -205,7 +201,6 @@ export function createStore(adapter: Adapter, o: StoreOptions = {}): Store {
     const b = bind<Value>(sql, given);
     const c = current();
     if (c) {
-      if (exempt) c.exempt = true;
       try {
         return await send(c.tx, b.sql, b.params, rows);
       } catch (e) {
@@ -233,7 +228,7 @@ export function createStore(adapter: Adapter, o: StoreOptions = {}): Store {
       out = await als.run(c, work);
       c.open = false;
       if (c.failed) throw c.failed;
-      if (o.conflicts && n === 0 && !c.exempt) throw new StoreError('conflict', 'Forced conflict');
+      if (o.conflicts && n === 0) throw new StoreError('conflict', 'Forced conflict');
     } catch (e) {
       c.open = false;
       await c.tx.rollback().catch(() => {});

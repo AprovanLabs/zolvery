@@ -106,7 +106,7 @@ Every variable in this file reaches the server.
 | `STRIPE_SECRET_KEY`                          | none                            | Secret or restricted Stripe key for paid plans. Opening paid plans to everyone needs a live key. Only test keys work while the subscription terms are a draft.                                                                                                                                           |
 | `STRIPE_WEBHOOK_SECRET`                      | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                                           |
 | `STRIPE_PRICES`                              | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b,max-month=price_c,max-year=price_d`.                                                                                                                                                                                            |
-| `ZOLVERY_DB`                                 | `sqlite`                        | Where the database lives: `sqlite` in `DATA_DIR`, or `dsql`. Not in use yet. See [Remote storage](#remote-storage).                                                                                                                                                                                      |
+| `ZOLVERY_DB`                                 | `sqlite`                        | Where the database lives: `sqlite` in `DATA_DIR`, or `dsql`. See [Remote storage](#remote-storage).                                                                                                                                                                                                      |
 | `ZOLVERY_DSQL_ENDPOINT`                      | unset                           | Hostname of the Aurora DSQL cluster, such as `<id>.dsql.us-east-2.on.aws`. Required with `dsql`.                                                                                                                                                                                                         |
 | `ZOLVERY_DSQL_USER`                          | `zolvery`                       | Database role to connect as.                                                                                                                                                                                                                                                                             |
 | `ZOLVERY_DSQL_SCHEMA`                        | `zolvery`                       | Schema that holds every table.                                                                                                                                                                                                                                                                           |
@@ -250,15 +250,13 @@ Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --ye
 
 `ZOLVERY_STORAGE=s3` keeps published games, profile pictures, feedback screenshots, and editor previews in a bucket. The database, `deletions.jsonl`, and the locks stay in `DATA_DIR`, so keep the volume. Keys match the local paths: `[prefix/]<folder>/<aa>/<sha256>`. The server serves every file itself, so the bucket stays private. Run one server per bucket or prefix.
 
-`zolvery-backup` leaves out files kept in S3 until [remote storage](#remote-storage) is turned on, so don't rely on it with `s3` before then.
+`zolvery-backup` includes files kept in S3. Set up or move to a bucket with the commands under [Remote storage](#remote-storage).
 
 Give the server a dedicated bucket with default encryption and a key allowed `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. Don't narrow `s3:ListBucket` with an `s3:prefix` condition, because S3 then answers 403 for missing files. The server refuses to start when it can't list the bucket, and answers 503 while S3 is failing. `ZOLVERY_S3_*` settings without `ZOLVERY_STORAGE=s3` are refused.
 
 `pnpm test:s3`, with those settings in the environment, runs the storage tests against a bucket. It writes only under a prefix of its own and removes what it wrote.
 
 ### Remote storage
-
-**This is built but switched off.** `REMOTE` in `apps/server/src/core/db/remote.ts` turns it on in the server and in `zolvery-backup` once every feature runs on Aurora DSQL. Until then `zolvery-backup migrate` exits 2, `zolvery-backup` works on `DATA_DIR` alone, and the server ignores `ZOLVERY_DB`.
 
 `ZOLVERY_DB=dsql` keeps the database on Aurora DSQL and `ZOLVERY_STORAGE=s3` keeps files in S3. Switch both together. The volume stays: it holds the locks, `deletions.jsonl`, staging for backups, and `storage.json`, which records that data lives remotely. Run one server per cluster and prefix. Give `zolvery-backup` the same storage settings and network access as the server.
 
@@ -305,7 +303,7 @@ Building the schema the first time can take many minutes. Neither command limits
 
 Aprovan runs every production rollout, so ask for each one. Merging to `main` deploys nothing. A rollout takes a backup, replaces the server, and waits for `/health`. If the new release fails, it restores that backup and the previous release.
 
-Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
+Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup, or through `zolvery-backup migrate --yes` on DSQL, and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
 
 ## Moving zolvery.com from GitHub Pages
 

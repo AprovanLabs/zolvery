@@ -13,7 +13,7 @@ import { fakeS3 } from '../../storage/testing';
 import { DB_FILE } from '../../store';
 import { testServer } from '../../testing';
 import { postgresAdapter } from '../postgres';
-import { MARKER, type Placement, s3Mirror, scopesOf, serverPlacement } from '../remote';
+import { MARKER, type Placement, placementOf, s3Mirror, scopesOf } from '../remote';
 import { remote, remoteOptions } from '../testing';
 import { standIn } from './testing';
 
@@ -47,16 +47,15 @@ async function deleteAccount(s: Awaited<ReturnType<typeof serve>>) {
   return a.id;
 }
 
-it('reads remote settings only once remote storage is on', () => {
+it('reads remote settings from the environment', () => {
   const env = {
     ZOLVERY_DB: 'dsql',
     ZOLVERY_DSQL_ENDPOINT: 'abc123.dsql.us-east-2.on.aws',
     AWS_ACCESS_KEY_ID: 'AKIDEXAMPLE',
     AWS_SECRET_ACCESS_KEY: 'secret',
   };
-  expect(serverPlacement(env, false)).toEqual(LOCAL);
-  expect(serverPlacement(env, true).db).toMatchObject({ flavor: 'dsql', schema: 'zolvery' });
-  expect(serverPlacement({}, true)).toEqual(LOCAL);
+  expect(placementOf(env).db).toMatchObject({ flavor: 'dsql', schema: 'zolvery' });
+  expect(placementOf({})).toEqual(LOCAL);
 });
 
 it('keeps local data in DATA_DIR', async () => {

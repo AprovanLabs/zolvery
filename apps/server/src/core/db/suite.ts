@@ -282,8 +282,12 @@ export function adapterSuite(name: string, make: () => Promise<Backend>) {
   });
 }
 
-/** Builds the schema of every feature. */
-export function schemaSuite(name: string, make: () => Promise<Backend>) {
+/** Builds the schema of every feature. `then` gets to use it before it is dropped. */
+export function schemaSuite(
+  name: string,
+  make: () => Promise<Backend>,
+  then?: (b: Backend) => Promise<void>,
+) {
   describe(`${name} schema`, () => {
     it(
       'builds every feature and verifies it',
@@ -311,6 +315,7 @@ export function schemaSuite(name: string, make: () => Promise<Backend>) {
           expect(built!.n).toBe(tables.length + 2);
           const seeded = await db.get<{ n: number }>('SELECT count(*) AS n FROM match_rules');
           expect(seeded!.n).toBeGreaterThan(0);
+          await then?.(backend);
         } finally {
           await backend.drop();
         }

@@ -282,7 +282,6 @@ export function opsSuite(
         const said: string[] = [];
         const run = (args: string[], s = next) =>
           command(args, {
-            remote: true,
             scopes: () => s,
             env: { DATA_DIR: at('live') },
             placement: () => r.placement,
@@ -400,7 +399,6 @@ export async function rebuildRoundTrip(root: string, db: RemoteDb) {
   const said: string[] = [];
   const run = (args: string[], d = db) =>
     command(args, {
-      remote: true,
       scopes: () => [old],
       env: { DATA_DIR: at('rb-live') },
       placement: () => ({ db: d, files: null }),
