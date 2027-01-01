@@ -87,7 +87,12 @@ it.each(slugs)(
           chrome,
         );
         writeFileSync(`${file}-watch.png`, drawPicture(w.marks, w.w, w.h, 2));
-        said.push({ at, tight: l.tight, watch: w.tight, ...describeMini(shown, chrome) });
+        said.push({
+          at,
+          tight: l.tight,
+          watch: w.tight,
+          ...describeMini(shown, { ...chrome, accent: setup.accent }),
+        });
       }
       const { end, setup: _, ...found } = t;
       writeFileSync(

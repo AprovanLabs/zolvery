@@ -922,7 +922,10 @@ export function describeMini(
     ...w,
     ...some('aliases', uniq(w.aliases, also?.aliases, commonAliases(d.label))),
     icon: w.icon ?? also?.icon ?? iconOf(d),
-    ...some('derived', uniq(w.derived, more, also?.about)),
+    ...some(
+      'derived',
+      uniq(w.derived, more, also?.about).filter((f) => !w.about?.includes(f)),
+    ),
   });
   if (!f.over && !f.still && !f.watching && f.turn.includes(f.me) && offers(s)) {
     const seen = new Set<string>();

@@ -72,11 +72,7 @@ export default defineMini<View>({
             move: ['play', { card }],
             a11y: {
               label: what,
-              about: [
-                cards.length === 1
-                  ? 'your last card, wins the hand'
-                  : `leaves ${cardsText(cards.length - 1)}`,
-              ],
+              about: [cards.length === 1 ? 'your last card, wins the hand' : false],
             },
           },
         ];

@@ -246,6 +246,17 @@ it('works out positions, extremes, aliases, and icons', async () => {
   expect(teller(shown, { path: [24] }, 0, names).say(23)).toMatch(/blocks the door$/);
 });
 
+it('plays a described action in one step', async () => {
+  const { rules, m } = await setup({
+    parts: [board],
+    moves: [{ from: 0, to: 3, move: ['go', 1], a11y: 'Leap' }],
+  });
+  const start = await startMini(rules, m, { seed, day });
+  const [a] = describeMini(start.frame, { names }).actions;
+  const next = await playMini(rules, m, start.game, a.move!);
+  expect(next.game.match.seq).toBeGreaterThan(start.game.match.seq);
+});
+
 it('refuses unknown icons and things', async () => {
   const view = (a11y: object): MiniView => ({
     parts: [board],

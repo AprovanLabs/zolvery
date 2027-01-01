@@ -12,14 +12,14 @@ import { free, type State } from './rules';
 
 export default defineMini<State>({
   scored: true,
-  view: (s, { me, myTurn }) => ({
+  things: { stone: 'stone' },
+  view: (s, { myTurn }) => ({
     prompt: myTurn ? 'Place a stone' : '',
     a11y: `${free(s).length} squares left`,
     parts: [
       {
-        ...miniGrid(5, 5, (i, r, c) => ({
-          piece: s.cells[i] === null ? undefined : { seat: s.cells[i] },
-          a11y: `Row ${r + 1}, column ${c + 1}, ${s.cells[i] === null ? 'empty' : `{${s.cells[i]}'s} stone`}`,
+        ...miniGrid(5, 5, (i) => ({
+          piece: s.cells[i] === null ? undefined : { seat: s.cells[i], a11y: { thing: 'stone' } },
         })),
         a11y: 'Board',
       },
@@ -47,6 +47,7 @@ Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/s
 | `accent`, `art` | The color of accented things, and drawings of pieces as in [widgets](widgets.md).        |
 | `lines`         | Lines kept for the prompt (0–3, default 1). With 0 a two-player game puts it in the bar. |
 | `watch`         | Forces the game on or off watches. By default it is offered when its layout fits.        |
+| `things`        | Words for kinds of pieces, places, and actions. See [Words](#words).                     |
 | `order`         | Lower numbers come first in the list of games.                                           |
 
 ## Parts
@@ -92,8 +93,8 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniGrid(rows, cols, cell, more)` builds a grid.
 - `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
-- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race.
-- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game.
+- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
+- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`.
 
 Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), and [Star Battle](../games/star-battle/mini.ts) (regions, tools).
@@ -102,25 +103,52 @@ Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, wa
 
 Name seats in text as `{1}` ("Sam" or "you"), `{1's}` ("Sam's" or "your"), and `{1:take|takes}`. The bar already shows who is playing, so keep names out of the parts.
 
-Everything that is drawn or done takes `a11y`: the view, each part, cells, pieces, faces, piles, stats, keys, players, spots, and every kind of move. A string is the label. The full form is:
+Everything that is drawn or done takes `a11y`: the view, each part, cells, pieces, faces, piles, stats, keys, players, spots, and every kind of move. A string is the label. Every field is optional:
 
 ```ts
 a11y: {
-  label: 'Take 7 on the left scale', // what it is, or what the move does
-  hint: 'Leaves 2 next',             // its state or what follows
-  aliases: ['left scale'],           // other names players use
-  icon: 'coin',                      // a shared mark shown beside the action
+  label: 'Capture their piece',            // what it is, or what the move does
+  about: ['sends it back to the start'],   // up to 5 short facts
+  aliases: ['knock it off'],               // other names players use
+  icon: 'attack',                          // the kind of action
+  value: 7,                                // a rank, count, or points
+  thing: 'rosette',                        // an entry of the game's `things`
 }
 ```
 
-Screen readers use these words, and `describeMini()` in `zolvery/runtime` returns the whole moment, with every action, for other ways of playing. Playing cards, dominoes, dice, and written labels name themselves. Say the rest:
+Write words for a kind of piece, place, or action once, in `things` on `defineMini`, and name it with `thing`. Pieces and cards drawn with `art` of that name, and choices, piles, and spots with that `id`, use it without being told. The entry's label joins the words around it, as in "Row 2, column 3, your knight".
 
-- What each piece, shaded cell, region, and colored key means.
+```ts
+things: {
+  rosette: { label: 'rosette', about: ['gives another throw'], aliases: ['flower'] },
+}
+```
+
+Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap.
+
+Much is worked out already, so leave it out:
+
+- Rows, columns, regions, corners, edges, and "third from the left".
+- The direction of a move, captures on a board, and which piece is furthest forward or back.
+- Card and domino names, suits, colors, and ranks, and the colors of plain pieces.
+- The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
+- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action.
+- Whose turn it is, the scores, and what is chosen or unavailable.
+
+Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
+
+Say the rest, as facts this player can see. Leave out advice and anything hidden.
+
+- What each piece, shaded cell, and colored key means, and how custom art looks.
 - Where places on a track are, and what a scene shows.
 - What each move on a track, table, or scene does, and what a pick or entry is for. Start with a verb and give every move its own label.
-- Where the game stands, on the view itself.
+- What a move causes, in `about`: "extra turn", "captures 4".
+- A `value` when the drawing doesn't show one, and `aliases` only for the game's own slang.
+- Where the game stands, in a sentence or two on the view itself.
 
-Labels hold 80 characters (200 on the view) and hints 160. Longer text is an error.
+`icon` is one of `up`, `down`, `left`, `right`, `move`, `place`, `attack`, `defend`, `card`, `draw`, `discard`, `roll`, `keep`, `score`, `bid`, `pass`, `challenge`, `yes`, `swap`, `build`, `word`, `number`, `choose`, and `undo`.
+
+Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 100, `aliases` 6 of 40, and `things` 60 entries. Going over, or naming an unknown icon or thing, is an error.
 
 ## Sizes and tables
 
@@ -143,4 +171,4 @@ The build runs a shorter version in the sandbox. For one position, use `(await p
 
 ## How it works
 
-`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
+`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.

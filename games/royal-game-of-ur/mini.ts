@@ -119,7 +119,6 @@ export default defineMini<State>({
           about: [
             hit && isRosette(to) && 'gives another throw',
             to === HOME && 'brings the piece home',
-            from === START && 'from off the board',
           ],
         },
       };

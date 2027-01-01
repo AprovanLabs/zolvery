@@ -165,7 +165,7 @@ export function miniRace(
  * is empty, `last` shows the one just taken.
  */
 export function miniTrick(
-  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'>,
+  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'> & { seats?: number },
   o: {
     hand: readonly PlayingCard[];
     trick: readonly Play[];
@@ -211,7 +211,12 @@ export function miniTrick(
       icon: 'card',
       about: [
         trump && 'trump',
-        led && (wins ? 'would win the trick so far' : 'would not win the trick'),
+        led &&
+          (wins
+            ? o.trick.length + 1 === ctx.seats
+              ? 'wins the trick'
+              : 'would win the trick so far'
+            : 'would not win the trick'),
         led && suit(card) !== led && !trump && 'off suit',
         ...(o.about?.(card, wins) ?? []),
       ],

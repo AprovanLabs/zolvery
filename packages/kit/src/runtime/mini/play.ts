@@ -177,12 +177,12 @@ export async function startMini(
 
 const same = (a: MiniHeld, b: MiniHeld) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Taps `cell`, or only looks when it is null. */
+/** Taps `cell`, makes a move from `describeMini()`, or only looks when it is null. */
 export async function playMini(
   rules: Rules,
   m: Manifest,
   game: MiniGame,
-  cell: number | null,
+  cell: number | Move | null,
   room: MiniRoom = 'square',
 ): Promise<MiniPlayed> {
   let { match } = game;
@@ -191,7 +191,7 @@ export async function playMini(
   match = here.match;
   const s = here.shown;
   const held = settleHeld(s, game.held);
-  const t = tapMini(s, held, cell);
+  const t = Array.isArray(cell) ? { held, move: cell } : tapMini(s, held, cell);
   if (!t.move) {
     const out: MiniPlayed = {
       game: { match, held: t.held },
