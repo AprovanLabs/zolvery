@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!marketing",
       "!pnpm-lock.yaml",
       "!apps/server/src/supply/batches",
       "!apps/web/src/app/logo.svg"

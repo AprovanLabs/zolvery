@@ -8,6 +8,8 @@ Notes for working in this repository. The [README](../README.md) has the quick s
 
 On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test and a Postgres 16 database named by `ZOLVERY_TEST_POSTGRES` for `pnpm test:pg`, which runs every server test there. `--skip container` or `--skip postgres` leaves one out.
 
+`pnpm marketing` records gameplay and renders promo videos and images into `.data/marketing/`. It needs FFmpeg and runs outside `pnpm check` and the build. See [the toolkit](../marketing/README.md).
+
 ## Write a game
 
 Create `games/<slug>/game.tsx`:

@@ -21,6 +21,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
 - `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games. Name its browser test `e2e/<slug>.spec.ts` so CI runs only what a change to the game needs. An optional `listing.json` describes one for browsing (`docs/game-tags.md`), and `data/` holds content loaded on demand (`docs/game-data.md`).
 - `deploy/`: container image, Compose file, backups, and the list of every setting.
+- `marketing/`: makes promo videos and images. Follow [the skill](.agents/skills/marketing-media/SKILL.md) to use it.
 
 ## Rules
 

@@ -1,0 +1,18 @@
+// A trailer. See marketing/README.md for every option.
+import { clip, TAGLINE } from '../../compose/index.mjs';
+
+export const videos = {
+  '$NAME': () => ({
+    // 1080×1920 by default. Use w: 1920, h: 1080 for a wide video, or theme: 'board' for a themed one.
+    music: 'kitchen-table',
+    taps: true,
+    caption: 'TODO post text',
+    scenes: [
+      // `beats` sets the length. `fit` speeds the footage to fill it.
+      { beats: 6, fit: true, ...clip('$SET-example', [[0, 'end']]), head: 'TODO what the player does', cap: 'TODO one short line' },
+    ],
+    end: { head: TAGLINE },
+  }),
+};
+
+// export const stills = { ... };

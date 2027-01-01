@@ -10,6 +10,8 @@ export const CATALOG = ['discovery', 'home', 'play', 'server'];
 /** Changed files no browser test can notice. */
 const UNSEEN = [
   /^docs\//,
+  /^\.agents\//,
+  /^marketing\//,
   /^[^/]+\.md$/,
   /^LICENSE$/,
   /^(apps|deploy)\/(.+\/)?README\.md$/,

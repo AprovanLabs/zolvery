@@ -1,0 +1,7 @@
+// Gameplay recorded for this set. Each key is a take name, unique across all sets.
+import { turns, type Capture } from 'kit';
+
+export const takes: Record<string, Capture> = {
+  // Plays 10 moves ahead with bots, then films the next 6.
+  '$SET-example': () => turns('$SET-example', 'four-in-a-row', { at: 10, n: 6, gap: 0.9 }),
+};

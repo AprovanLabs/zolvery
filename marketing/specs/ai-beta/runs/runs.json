@@ -1,0 +1,39 @@
+{
+  "ai-lily-hop": {
+    "prompt": "A cozy daily puzzle about frogs hopping between lily pads to reach the flower in as few hops as possible.",
+    "summary": "I made Lily Hop, a daily pond puzzle where you guide an orange frog to the flower in as few hops as you can, with a purple friend to leapfrog over.",
+    "ms": 48568
+  },
+  "ai-lily-hop-hint": {
+    "prompt": "Add a hint button that shows a good next hop.",
+    "summary": "Added a hint button that highlights a good next hop for either frog.",
+    "ms": 9244,
+    "from": "ai-lily-hop"
+  },
+  "ai-harbor-run": {
+    "prompt": "Make a two-player strategy game called Harbor Run on a 7x7 sea grid with a few islands. Each player has three boats that start on their own side and move one square per turn in any direction. Treasure appears on random squares and a boat collects it by landing on it. If your boat lands next to an enemy boat carrying treasure, you steal it. Bringing treasure back to your home row scores a point. First to 5 wins. Add a computer opponent.",
+    "summary": "Harbor Run is ready: sail your three boats around the islands, grab and steal treasure, and be first to bring 5 home against a friend or the computer.",
+    "ms": 42736
+  },
+  "ai-harbor-run-short": {
+    "prompt": "Make it first to 3 and give each player two boats.",
+    "summary": "The race is now first to 3 treasures, with two boats per player.",
+    "ms": 5040,
+    "from": "ai-harbor-run"
+  },
+  "ai-three-bridges": {
+    "prompt": "Make me a fun quick card game I can play against the computer.",
+    "summary": "I made Three Bridges, a quick card duel against the computer where you fight for two of three bridges, and matching numbers in a bridge count double or triple.",
+    "ms": 32219
+  },
+  "ai-moth-lantern": {
+    "prompt": "Surprise me with something original.",
+    "summary": "I made Moth Lantern, a daily puzzle where you light lanterns to lure scattered moths into a single cluster, using each spot only once and as few lanterns as you can.",
+    "ms": 33206
+  },
+  "ai-dots-and-boxes": {
+    "prompt": "Make Dots and Boxes for two players on a 4x4 grid of boxes, with a computer opponent.",
+    "summary": "I made Dots and Boxes on a 4x4 board, where you can play a computer opponent that grabs boxes and tries not to hand any to you.",
+    "ms": 22598
+  }
+}

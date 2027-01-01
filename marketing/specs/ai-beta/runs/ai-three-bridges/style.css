@@ -1,0 +1,16 @@
+.bridges {
+  display: grid;
+  gap: var(--z-gap);
+  width: 100%;
+}
+.bridge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: var(--z-gap-sm);
+  min-height: 62px;
+}
+.bridge > :nth-child(2) {
+  width: 100%;
+}
