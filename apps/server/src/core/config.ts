@@ -236,6 +236,8 @@ export const BUDGET = {
     perDay: 1500,
     perMinute: 30,
     perClientHour: 3000,
+    /** Times one account may turn voice control on or off in a minute. */
+    switchesPerMinute: 30,
     /** Accounts counted in one day. */
     accounts: 20_000,
     /** Calls to the model at once, more waiting, and how long each may wait and run. */

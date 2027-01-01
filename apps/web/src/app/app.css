@@ -351,6 +351,15 @@ textarea {
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
+/* A section whose rows all come from slots that had nothing to add. */
+.section[data-optional]:has(> .options:empty) {
+  display: none;
+}
+.section[data-optional]:not(.section ~ *):has(> .options:empty) + .section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .section-title {
   display: flex;
   align-items: center;

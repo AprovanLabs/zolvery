@@ -81,10 +81,49 @@ it('decides with the game named by the server', async () => {
     choices: SENT.choices,
   });
   expect((await say('ann', { heard: 'banana' })).body).toEqual({ kind: 'miss' });
-  expect((await a.as('ann')('/voice')).body).toEqual({ reader: 'google', left: L.perDay - 2 });
+  expect((await a.as('ann')('/voice')).body).toEqual({
+    account: a.ids.ann,
+    on: false,
+    reader: 'google',
+    left: L.perDay - 2,
+  });
   expect((await a.as('ann')('/voice?game=rally')).body.offered).toBe(false);
   expect((await a.as('ann')('/voice?game=theirs')).status).toBe(403);
   expect((await say('ann', { choices: [] })).status).toBe(400);
+});
+
+it('keeps whether each account has voice on', async () => {
+  const turn = (who: string, on: unknown, account = a.ids[who]) =>
+    a.as(who)('/voice', { account, on });
+  const is = async (who: string, path = '/voice') => (await a.as(who)(path)).body.on;
+  const kept = () => a.app.store.all('SELECT account FROM voice_on');
+
+  expect(await is('ann')).toBe(false);
+  expect(await turn('ann', true)).toEqual({
+    status: 200,
+    body: { account: a.ids.ann, on: true },
+  });
+  expect((await turn('ann', true)).status).toBe(200);
+  expect(await is('ann')).toBe(true);
+  expect(await is('ann', '/voice?game=rally')).toBe(true);
+  expect(await is('bob')).toBe(false);
+
+  expect((await turn('bob', false, a.ids.ann)).status).toBe(409);
+  expect((await turn('ann', 'yes')).status).toBe(400);
+  expect((await a.as(null)('/voice', { account: a.ids.ann, on: false })).status).toBe(401);
+  expect(await is('ann')).toBe(true);
+
+  await turn('ann', false);
+  expect(await is('ann')).toBe(false);
+  await turn('ann', true);
+  for (let i = 0; i < L.switchesPerMinute; i++) await turn('bob', true);
+  expect((await turn('bob', false)).status).toBe(429);
+  expect(await kept()).toHaveLength(2);
+
+  flags.off(VOICE_FLAG);
+  expect((await turn('ann', false)).status).toBe(404);
+  await a.remove('ann');
+  expect(await kept()).toEqual([{ account: a.ids.bob }]);
 });
 
 it('is hidden while the flag is off and open only to accounts', async () => {
