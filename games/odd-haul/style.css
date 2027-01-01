@@ -1,12 +1,31 @@
 .oddhaul .z-cells {
   border-radius: var(--z-radius);
 }
-.oddhaul .z-cells[data-look] .oh-cell {
+.oddhaul .z-cells[data-look][data-ground] > .oh-cell:not(.oh-wall) {
   box-shadow: inset 0 0 0 0.5px var(--z-rule);
 }
-.oddhaul .z-cells[data-look] .oh-wall {
-  background: #4a4a52;
-  box-shadow: 0 0 0 0.5px #4a4a52;
+.oh-wall-lip {
+  fill: color-mix(in srgb, var(--z-faint) 85%, var(--z-used));
+}
+.oh-wall-top {
+  fill: color-mix(in srgb, var(--z-used) 85%, var(--z-faint));
+}
+.oh-wall-joint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-used) 50%, var(--z-faint));
+  stroke-width: 0.045;
+}
+.oh-wall-shine {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-opacity: 0.6;
+  stroke-width: 0.12;
+}
+.oh-wall-edge {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
 }
 .oh-yard {
   display: flex;

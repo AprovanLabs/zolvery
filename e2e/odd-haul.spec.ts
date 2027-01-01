@@ -57,6 +57,20 @@ test('plays an Odd Haul yard @phone', async ({ page }) => {
   ).toHaveCount(g.tricks);
   await g.steps(0);
 
+  // Walls are drawn beneath the cells and line up with them.
+  const walls = g.game.locator('.oh-wall-edge');
+  await expect(walls).toHaveAttribute('d', /^M/);
+  const off = await g.cells.evaluateAll((els) => {
+    const edge = els[0].parentElement!.querySelector<SVGPathElement>('.oh-wall-edge')!;
+    const m = edge.getScreenCTM()!.inverse();
+    return els.filter((e) => {
+      const b = e.getBoundingClientRect();
+      const at = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(m);
+      return edge.isPointInFill(at) !== (e.getAttribute('aria-label') === 'wall');
+    }).length;
+  });
+  expect(off).toBe(0);
+
   // Swipe one cell's width from the middle of the board.
   const mid = Math.floor(g.cols * 2.5);
   const by: Record<string, number> = { u: -g.cols, r: 1, d: g.cols, l: -1 };
