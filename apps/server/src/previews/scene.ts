@@ -1,5 +1,5 @@
 // Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
-import { type Scene, sceneMarks } from 'zolvery/runtime';
+import { type Scene, type SceneMark, sceneMarks } from 'zolvery/runtime';
 import { type Canvas, Outline, type Rgb, rgb } from './canvas';
 import { capHeight, drawableText, fit, measure, text } from './text';
 
@@ -13,6 +13,19 @@ const WIDEST = 1600;
 export function drawScene(
   c: Canvas,
   s: Scene,
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  k: number,
+) {
+  drawMarks(c, sceneMarks(s, k), left, top, w, h, k);
+}
+
+/** Draws marks scaled by `k` into the box at `left`, `top`. */
+export function drawMarks(
+  c: Canvas,
+  marks: readonly SceneMark[],
   left: number,
   top: number,
   w: number,
@@ -87,7 +100,7 @@ export function drawScene(
   };
 
   c.within(left, top, w, h, () => {
-    for (const m of sceneMarks(s, k)) {
+    for (const m of marks) {
       if (work < 0) break;
       if (m.text) {
         const words = drawableText(m.text.text);

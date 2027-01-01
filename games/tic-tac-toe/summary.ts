@@ -1,4 +1,4 @@
-import { defineSummary } from 'zolvery';
+import { defineSummary, defineWidget } from 'zolvery';
 
 export default defineSummary<{ cells: (number | null)[]; line: number[] | null }>((s) => ({
   board: {
@@ -10,3 +10,11 @@ export default defineSummary<{ cells: (number | null)[]; line: number[] | null }
     })),
   },
 }));
+
+export const widget = defineWidget<{ cells: (number | null)[] }>({
+  view: (s) => ({
+    moves: s.cells.flatMap((p, to) =>
+      p === null ? [{ to, move: ['mark', to], unmarked: true }] : [],
+    ),
+  }),
+});

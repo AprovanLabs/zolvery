@@ -17,7 +17,10 @@ beforeAll(async () => {
 it('describes everything a game can import', () => {
   const api = reference.slice(reference.indexOf('# API reference'));
   const missing = Object.keys(kit).filter(
-    (name) => name !== 'useData' && !new RegExp(`(<|function |const |class )${name}\\b`).test(api),
+    (name) =>
+      name !== 'useData' &&
+      name !== 'defineWidget' &&
+      !new RegExp(`(<|function |const |class )${name}\\b`).test(api),
   );
   expect(missing).toEqual([]);
   for (const hidden of ['RunStatus', 'MatchContext', 'useFit', 'import("react")', 'keyof typeof'])

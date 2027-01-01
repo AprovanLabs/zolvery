@@ -21,15 +21,11 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.c-line,
-.c-seam {
+.c-line {
   fill: none;
   stroke: var(--c-detail);
   stroke-width: 4.5;
   stroke-linecap: round;
-}
-.c-seam {
-  stroke-width: 3.5;
 }
 .c-dot {
   fill: var(--c-detail);

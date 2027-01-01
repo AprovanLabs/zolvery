@@ -1,5 +1,5 @@
-import { defineSummary } from 'zolvery';
-import { EMPTY, G, type State } from './grid';
+import { defineSummary, defineWidget } from 'zolvery';
+import { EMPTY, G, landing, type State } from './grid';
 
 export default defineSummary<State>((s) => ({
   board: {
@@ -13,3 +13,14 @@ export default defineSummary<State>((s) => ({
     })),
   },
 }));
+
+export const widget = defineWidget<State>({
+  order: 3,
+  view: (s) => ({
+    // Every cell of a column drops there.
+    moves: G.cells.flatMap((to) => {
+      const col = G.col(to);
+      return landing(s.cells, col) < 0 ? [] : [{ to, move: ['drop', col], unmarked: true }];
+    }),
+  }),
+});

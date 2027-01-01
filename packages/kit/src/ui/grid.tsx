@@ -11,6 +11,7 @@ import {
 import type { Seat } from '../api';
 import type { HexShape } from '../play/hex';
 import { type MazeWalls, mazeGrid, readMaze } from '../play/maze';
+import { pickCell } from '../runtime/pick';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 import { useMarked, useShifts } from './board';
@@ -808,12 +809,12 @@ export function useMove<M extends Step>(
   const can = (i: number) => moves.some((m) => m.from === i);
   const clear = () => setHeld(null);
   const pick = (i: number) => {
-    const hits = from === null ? [] : moves.filter((m) => m.from === from && m.to === i);
+    const { hits, held: next } = pickCell(moves, from, i);
     if (hits.length) {
       clear();
       if (hits.length > 1 && choose) choose(hits);
       else onMove(hits[0]);
-    } else setHeld(i !== from && can(i) ? { from: i, seq } : null);
+    } else setHeld(next === null ? null : { from: next, seq });
   };
   return {
     from,

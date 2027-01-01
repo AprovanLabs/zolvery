@@ -1,9 +1,10 @@
 export * from '../api';
-export { type SceneMark, sceneMarks } from '../play/outline';
+export { artMarks, type SceneMark, sceneMarks } from '../play/outline';
 export * from '../realtime/link';
 export * from '../realtime/tape';
 export * from '../realtime/trace';
 export type * from '../summary';
+export type * from '../widget';
 export * from './bridge';
 export { chance, isSeed, type Seed, Stream } from './chance';
 export { checkMove, fits, isCarryOn, resolveSettings } from './check';
@@ -59,3 +60,4 @@ export * from './sound';
 export * from './summary';
 export * from './teams';
 export * from './tilt';
+export * from './widget';
