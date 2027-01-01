@@ -31,8 +31,10 @@ import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor, listeners } from '../core/shared';
 import { inBatches } from '../core/store';
+import { MAIL } from '../mail/service';
 import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
+import { ALERTS_SQL, alertAddress, reportAlerts } from './alerts';
 
 const SQL = `
 CREATE TABLE mod_targets (
@@ -131,7 +133,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
-  migrations: [SQL, COPY_SQL, KEYED_SQL, VEIL_SQL],
+  migrations: [SQL, COPY_SQL, KEYED_SQL, VEIL_SQL, ALERTS_SQL],
   async setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
@@ -286,6 +288,21 @@ export default defineFeature({
       inBatches(store, (limit) => closeReports(key, before, limit));
     await sweep();
     app.every(3600_000, async () => sweep());
+
+    let alerts: ReturnType<typeof reportAlerts> | null = null;
+    app.onStart(() => {
+      const mail = app.services.find(MAIL);
+      if (!mail) return;
+      const alertTo = alertAddress(app.config.env);
+      if (!alertTo) {
+        console.warn('Report alerts are off. Set ZOLVERY_REPORT_EMAIL to an email address.');
+        return;
+      }
+      alerts = reportAlerts({ store, mail, to: alertTo, origin: app.config.origin });
+      app.every(BUDGET.reportAlerts.checkMs, alerts.check);
+      void alerts.check();
+    });
+    app.onClose(() => alerts?.close());
 
     const person = async (id: string | null): Promise<Person | null> => {
       const p = id && (await players.get(id));
@@ -677,7 +694,7 @@ export default defineFeature({
             throw new HttpError(429, "You've sent a lot of reports today. Try again tomorrow.");
           await save(r);
           // Reporting the same thing twice keeps the first report.
-          await store.run(
+          const { changes } = await store.run(
             'INSERT INTO mod_reports (target, reporter, reason, note, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
             r.key,
             actor.id,
@@ -685,6 +702,8 @@ export default defineFeature({
             note,
             now,
           );
+          // Sending goes on after the answer.
+          if (changes) store.afterCommit(() => void alerts?.arrived());
           if (found.id) await boards.oversight.report(found.id, actor.id!);
           if (o.block === true) await blockAuthor(actor.id!, r, found, unnamed);
         });
