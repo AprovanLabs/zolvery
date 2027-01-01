@@ -1,23 +1,38 @@
-import { useRef } from 'react';
 import {
   Board,
   defineGame,
+  type Roll,
   Seats,
+  ShotTable,
   Status,
-  seatColor,
   useDraft,
+  useKeys,
   useReplay,
   useSend,
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { BowlingAlley } from './alley';
+import { BallArt, Burst, EDGE, Guide, HookPick, Lane, Pin, RollingBall, Trail } from './art';
 import { choose, suggest } from './bot';
 import { Card } from './card';
 import { count, FULL, type Throw, toThrow } from './lane';
 import { bowl, type Play, rollsAt, start, totals, winners } from './match';
 import { frames, nextBall, total } from './score';
-import { makeShow } from './show';
+import { ballAt, makeShow, pinsAt, rollTime, type Show, standing } from './show';
+import {
+  ARC,
+  FOUL,
+  HOOKS,
+  hookOf,
+  LENGTH,
+  MID,
+  onTable,
+  RANGE,
+  stance,
+  swing,
+  TABLE,
+  toward,
+} from './swing';
 import './style.css';
 
 export const game = defineGame({
@@ -61,6 +76,7 @@ export const game = defineGame({
   },
 });
 
+// This line is part of the compiled rules, so changing it would close open matches.
 const OPENING = toThrow(20, 20, -50, 60);
 const pins = (n: number) => (n === 1 ? '1 pin' : `${n} pins`);
 
@@ -80,14 +96,21 @@ function callOf(p: Play) {
   return pins(p.knocked);
 }
 
+/** Nothing on the table moves by itself; the lane draws its own ball and pins. */
+const STAGE: Roll = { spots: [], first: -1, hits: [], drops: [], time: 1, cost: 0 };
+
 /**
- * Where the ball waits, lined up straight ahead. A player keeps their stance
- * and hook for a full rack and stands across from the pins left for a spare.
+ * Where the ball waits. A player keeps their stance, aim, and hook for a full
+ * rack and stands across from the pins left for a spare.
  */
 function opening(rack: number, kept: Throw | undefined): Throw {
-  if (rack === FULL) return kept ? toThrow(kept.at / 10, kept.at / 10, kept.hook, 60) : OPENING;
-  const at = suggest(rack, 0, 60).at / 10;
-  return toThrow(at, at, 0, 60);
+  if (rack === FULL) {
+    const k = kept ?? OPENING;
+    return toThrow(k.at / 10, k.to / 10, hookOf(k.hook), k.power);
+  }
+  const plan = suggest(rack, 0, 60);
+  const at = plan.at / 10;
+  return toThrow(at, (at + plan.to / 10) / 2, 0, 60);
 }
 
 export default function View({ state, result, move }: ViewProps<typeof game>) {
@@ -104,16 +127,28 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const seat = play ? play.seat : state.turn;
   const sums = rolls.map((r) => total(r, state.frames));
 
-  const kept = useRef<Record<number, Throw>>({});
   const prior = state.replays.recent.findLast((p) => p.seat === state.turn && p.rack === FULL);
-  const [aim, setAim] = useDraft(
-    opening(state.rack, kept.current[state.turn] ?? prior?.throw),
-    state.replays.count,
+  const aim = opening(state.rack, prior?.throw);
+  const [hook, setHook] = useDraft(aim.hook, state.replays.count);
+  useKeys(
+    live
+      ? (key) => {
+          const by = /^q$/i.test(key) ? -1 : /^e$/i.test(key) ? 1 : 0;
+          if (!by) return;
+          setHook(HOOKS[Math.max(0, Math.min(2, HOOKS.indexOf(hook) + by))]);
+          return true;
+        }
+      : undefined,
   );
 
   const next = nextBall(state.rolls[state.turn], state.frames);
   let hint: string;
-  if (play) hint = told ? '' : show.waiting || 'Rolling…';
+  if (play)
+    hint = told
+      ? play.call === 'split'
+        ? `Split. ${pins(play.knocked)}.`
+        : callOf(play)
+      : show.waiting || 'Rolling…';
   else if (state.over) {
     if (solo) {
       const marks = frames(state.rolls[0], state.frames).flatMap((f) => f.marks);
@@ -133,8 +168,8 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     const mine = state.rolls[state.turn].length;
     const lead = solo ? '' : table.turnOf(state.turn);
     let tip = '';
-    if (mine === 0) tip = 'Drag up the lane and let go to bowl.';
-    else if (mine === 1) tip = 'Drag sideways to move. Hook carries more pins.';
+    if (mine === 0) tip = 'Drag toward the pins and let go to bowl.';
+    else if (mine === 1) tip = 'Drag across the lane to move. Hook carries more pins.';
     else if (next && next.frame === state.frames - 1 && next.ball === 0) tip = 'Last frame.';
     else if (next && !next.fresh) tip = `${pins(count(state.rack))} for the spare.`;
     else if (solo) tip = `Frame ${(next?.frame ?? 0) + 1} of ${state.frames}.`;
@@ -143,7 +178,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
 
   const all = state.rolls.map((_, i) => i);
   return (
-    <Board accent="clay" material="wood" width={720} fill={false} steady={!done} className="bowl">
+    <Board accent="clay" material="wood" width={900} steady={!done} className="bowl">
       {!solo && <Seats compact={all.length > 2} turn={show.lit} scores={sums} />}
       {done ? (
         <Card rolls={rolls} count={state.frames} seats={all} tagged={!solo} totals={solo} />
@@ -158,36 +193,86 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
             tagged={!solo}
             totals={solo}
           />
-          <BowlingAlley
-            rack={state.rack}
-            seed={state.seed}
-            color={seatColor(state.turn)}
-            accent="var(--z-accent)"
-            aim={aim}
-            onAim={setAim}
-            onBowl={
+          <ShotTable
+            arena={TABLE}
+            spots={[onTable(aim.at / 10, 0)]}
+            ball={() => ({ seat: state.turn, name: 'Ball', art: <BallArt seat={state.turn} /> })}
+            gesture="push"
+            toward={toward(aim)}
+            arc={ARC}
+            range={RANGE}
+            power={aim.power / 100}
+            round={state.replays.count}
+            place={stance}
+            freehand
+            preview={(shot, { from, held }) => (
+              <Guide t={swing(shot, from, hook, state.rack)} held={held} />
+            )}
+            roll={clip ? STAGE : null}
+            t={0}
+            onSkip={show.busy ? show.skip : undefined}
+            margin={EDGE}
+            verb="Bowl"
+            label="Bowling lane"
+            tools={
+              <HookPick hook={play ? hookOf(play.throw.hook) : hook} live={live} onHook={setHook} />
+            }
+            onShoot={
               live
-                ? (t) => {
-                    if (state.rack === FULL) kept.current[state.turn] = t;
-                    send(() => move('bowl', t));
-                  }
+                ? (shot, from) => send(() => move('bowl', swing(shot, from, hook, state.rack)))
                 : undefined
             }
-            show={play && clip ? { play, clip, t: show.t, color: seatColor(play.seat) } : null}
-            onSkip={show.skip}
+            over={
+              play && clip ? (
+                <Scene play={play} clip={clip} t={show.t} />
+              ) : (
+                standing(state.rack, state.seed).map((p) => <Pin key={p.i} p={p} />)
+              )
+            }
+            pins={
+              play && told
+                ? [
+                    {
+                      at: [FOUL + (LENGTH - FOUL) * 0.36, MID],
+                      art: (
+                        <text
+                          className="bowl-call"
+                          data-big={play.call === 'strike' || play.call === 'spare' || undefined}
+                          data-quiet={play.call === 'gutter' || play.call === 'miss' || undefined}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                        >
+                          {callOf(play)}
+                        </text>
+                      ),
+                    },
+                  ]
+                : undefined
+            }
           >
-            {play && told && (
-              <div className="bowl-call" data-call={play.call || 'some'} aria-live="polite">
-                <b>{callOf(play)}</b>
-                {play.call === 'split' && <span>{pins(play.knocked)}</span>}
-              </div>
-            )}
-          </BowlingAlley>
+            <Lane live={live} />
+            {live && prior && state.rack === FULL && <Trail t={prior.throw} />}
+          </ShotTable>
         </>
       )}
       <Status turn={live && !solo && state.turn} done={done}>
         {hint}
       </Status>
     </Board>
+  );
+}
+
+function Scene({ play, clip, t }: { play: Play; clip: Show; t: number }) {
+  const now = rollTime(clip, t);
+  const pins = pinsAt(play, clip, now).sort((a, b) => b.age - a.age);
+  const hit = clip.hit >= 0 && now >= clip.hit ? ballAt(play, clip, clip.hit) : null;
+  return (
+    <g>
+      {pins.map((p) => (
+        <Pin key={p.i} p={p} />
+      ))}
+      <RollingBall b={ballAt(play, clip, now)} seat={play.seat} spin={now * 300} />
+      {hit && <Burst x={hit.x} y={hit.y + 10} age={now - clip.hit} big={play.knocked >= 6} />}
+    </g>
   );
 }

@@ -4,6 +4,7 @@ import {
   type ClipSound,
   defineGame,
   leaders,
+  type Point,
   playSound,
   Seats,
   type Shot,
@@ -21,9 +22,9 @@ import {
 } from 'zolvery';
 import { type Flight, fly, holeOf, LEAN, LIP, START, W } from './alley';
 import { choose } from './bot';
-import { Alley, Gauge, Guide, HoopBall, Mark, Tray, VIEW, Won } from './cabinet';
 import { useFlick } from './control';
 import { BALLS, PER_TURN, type Play, roll, start } from './match';
+import { Alley, Gauge, Guide, HoopBall, Mark, Tray, VIEW, Won } from './table';
 import './style.css';
 
 export const game = defineGame({
@@ -334,12 +335,21 @@ export default function View({ state, result, move, me }: ViewProps<typeof game>
               const after = b.t - b.clip.time;
               if (after > SINK) return null;
               const [x, y, z] = along(b.clip, b.t);
+              const trail: Point[] = [];
+              if (z > 0)
+                for (let i = 1; i <= 4; i++) {
+                  const u = b.t - 0.04 - i * 0.04;
+                  if (u < b.clip.lift) break;
+                  const [a, c] = along(b.clip, u);
+                  trail.push([a, c]);
+                }
               return (
                 <HoopBall
                   key={b.id}
                   x={x}
                   y={y}
                   z={z}
+                  trail={trail}
                   color={color(b.play.seat)}
                   size={after > 0 ? 1 - (after / SINK) * 0.8 : 1}
                 />
