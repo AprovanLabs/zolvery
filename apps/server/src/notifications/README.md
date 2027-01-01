@@ -15,18 +15,18 @@ Players who turn notifications on hear about invitations and their tables while 
 Types are in `packages/kit/src/platform/notifications.ts`.
 
 - `GET /api/notifications`, `POST /api/notifications`, and `POST /api/notifications/off`.
-- `POST /api/notifications/failed` with a `reason` from `NOTIFICATION_FAILURES` reports an attempt that failed on the device.
 - `POST /api/notifications/hold` before moving inside a chat app delays news of the caller's actions at that table for 15 seconds. `POST /api/notifications/sent` drops it once the chat app has passed it along, for everyone or only for `players`.
 
 ## Counts in the log
 
-A minute after the first outcome, and when the server stops, `outcomes.ts` writes one line such as `Notifications: failed.unasked.account.chrome.android_app=1 no_device.invited=3 registered.web=2`. Names come from fixed lists, so the line holds no player, table, or endpoint.
+A minute after the first outcome, and when the server stops, `outcomes.ts` writes one line such as `Notifications: no_device.invited=3 registered.web=2 rejected.full=1`. Names come from fixed lists, so the line holds no player, table, or endpoint.
 
 - `registered.<transport>`, `renewed.<transport>`, `turned_off`: devices added, registered again in the same session, and removed by their client.
 - `rejected.<reason>`: registrations refused. `Refusal` lists the reasons.
-- `failed.<reason>`: failures reported by devices. `failed.unasked.<page>.<browser>.<window>` is a browser that refused permission without asking the player, with the kind of page, the browser, and whether it hosted the Android app.
 - `no_device.<kind>`: news for a player with no device. News about a table the player has in sight, or that a chat app holds, isn't counted.
 - `sent.<transport>`, `gone.<transport>`, `undelivered.<transport>`: deliveries accepted, devices the push service no longer knows, and deliveries given up on.
+
+Devices report nothing about attempts that fail before reaching the server.
 
 ## Web push
 

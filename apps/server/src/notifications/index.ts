@@ -3,12 +3,7 @@ import { createHash } from 'node:crypto';
 import {
   APNS,
   can,
-  type FailedNotifications,
   type HoldNotifications,
-  NOTIFICATION_BROWSERS,
-  NOTIFICATION_FAILURES,
-  NOTIFICATION_PAGES,
-  NOTIFICATION_WINDOWS,
   type NotificationState,
   notificationTag,
   type SentNotifications,
@@ -543,31 +538,6 @@ export function notificationsFeature(web?: Transport) {
             tally.count(`rejected.${refusalOf(e, step.why)}`);
             throw e;
           }
-        },
-        small,
-      );
-      const reports = limiter(L.reportsPerHour, 3600_000);
-      app.route(
-        'POST /api/notifications/failed',
-        async (ctx) => {
-          await mine(ctx);
-          reports(ctx.actor.id!);
-          const o = body<FailedNotifications>(await ctx.body());
-          const known = NOTIFICATION_FAILURES.find((f) => f === o.reason);
-          if (!known) throw new HttpError(400, 'Unknown reason');
-          const one = <T extends string>(all: readonly T[], v: unknown) =>
-            all.find((a) => a === v) ?? 'unknown';
-          tally.count(
-            known === 'unasked'
-              ? [
-                  'failed.unasked',
-                  one(NOTIFICATION_PAGES, o.page),
-                  one(NOTIFICATION_BROWSERS, o.browser),
-                  one(NOTIFICATION_WINDOWS, o.window),
-                ].join('.')
-              : `failed.${known}`,
-          );
-          return { ok: true };
         },
         small,
       );

@@ -425,12 +425,9 @@ function Privacy() {
         </p>
         <p>
           To find problems, we count in our server logs how often notifications are turned on and
-          off, sent, or missed because a player had no device set up, and how often turning them on
-          failed and why. Your device tells us the reason when that happens before it reaches us. If
-          your browser refuses without asking you, it also tells us the kind of page, such as the
-          account page, the name of the browser, and whether you were using Zolvery in an app or in
-          a browser tab. These counts don't include who you are, your device's address, or which
-          game it was.
+          off, sent, or missed because a player had no device set up, and how often our server
+          couldn't accept a request to turn them on and why. These counts don't include who you are,
+          your device's address, or which game it was.
         </p>
 
         <h3>Statistics for makers</h3>

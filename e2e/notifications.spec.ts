@@ -298,18 +298,9 @@ test('explains a refusal that came without a question @phone', async ({ page, co
   await page.goto(s.url + t.path);
   await expect(button(page, 'Turn on')).toBeVisible();
   const before = (await offer(page).boundingBox())!.height;
-  const told = page.waitForResponse((r) => r.url().endsWith('/api/notifications/failed'));
   await button(page, 'Turn on').click();
   await expect(offer(page).getByRole('alert')).toHaveText("Couldn't ask for permission.");
   expect((await offer(page).boundingBox())!.height).toBe(before);
-  const r = await told;
-  expect(r.status()).toBe(200);
-  expect(r.request().postDataJSON()).toEqual({
-    reason: 'unasked',
-    page: 'table',
-    browser: 'chrome',
-    window: 'tab',
-  });
 
   await page.goto(`${s.url}/account`);
   const toggle = page.getByRole('switch', { name: 'Notifications' });

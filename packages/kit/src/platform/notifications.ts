@@ -23,55 +23,6 @@ export interface Subscribe {
   environment?: ApnsEnvironment;
 }
 
-/** Why turning notifications on failed on the device, before the server was asked to register it. */
-export const NOTIFICATION_FAILURES = [
-  /** The player refused permission, or closed the question without answering. */
-  'denied',
-  'dismissed',
-  /** The browser refused at once, without asking the player. */
-  'unasked',
-  /** Asking for permission failed. */
-  'permission',
-  /** The browser's service worker wasn't ready. */
-  'worker',
-  /** The browser's push service gave no subscription. */
-  'subscribe',
-  /** The server couldn't be reached. */
-  'unreachable',
-  /** Registering again after signing back in failed. */
-  'restore',
-  /** A native app couldn't turn them on. */
-  'app',
-] as const;
-export type NotificationFailure = (typeof NOTIFICATION_FAILURES)[number];
-
-/** The kind of page a player was on. */
-export const NOTIFICATION_PAGES = ['home', 'account', 'tables', 'table', 'play', 'other'] as const;
-export type NotificationPage = (typeof NOTIFICATION_PAGES)[number];
-/** The browser showing the page, which inside the Android app is the one hosting it. */
-export const NOTIFICATION_BROWSERS = [
-  'chrome',
-  'samsung',
-  'edge',
-  'firefox',
-  'opera',
-  'safari',
-  'other',
-] as const;
-export type NotificationBrowser = (typeof NOTIFICATION_BROWSERS)[number];
-/** Whether that browser hosted the Android app, an installed web app, or an ordinary tab. */
-export const NOTIFICATION_WINDOWS = ['android_app', 'installed', 'tab'] as const;
-export type NotificationWindow = (typeof NOTIFICATION_WINDOWS)[number];
-
-/** `POST /api/notifications/failed` adds one to the server's anonymous count of such failures. */
-export interface FailedNotifications {
-  reason: NotificationFailure;
-  /** Where it happened. Counted only for `unasked`. */
-  page?: NotificationPage;
-  browser?: NotificationBrowser;
-  window?: NotificationWindow;
-}
-
 export const APNS = 'apns';
 export type ApnsEnvironment = 'production' | 'sandbox';
 

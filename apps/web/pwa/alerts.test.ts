@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const server = { on: false, down: false, calls: [] as string[], failed: [] as string[], last: {} };
+const server = { on: false, down: false, calls: [] as string[] };
 /** How the browser answers a request for permission, and how long it takes. */
 let answer: { says: NotificationPermission; keeps: NotificationPermission; ms: number };
 let clock = 0;
@@ -30,16 +30,13 @@ vi.mock('./client', () => ({ serving: () => true, workerFor: async () => worker 
 
 beforeEach(() => {
   vi.resetModules();
-  Object.assign(server, { on: false, down: false, calls: [], failed: [] });
+  Object.assign(server, { on: false, down: false, calls: [] });
   sub = null;
   permission = 'default';
   gate = undefined;
   answer = { says: 'granted', keeps: 'granted', ms: 1500 };
   clock = Date.now();
   vi.spyOn(Date, 'now').mockImplementation(() => clock);
-  vi.stubGlobal('location', { pathname: '/account' });
-  vi.stubGlobal('document', { referrer: '' });
-  vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const kept = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => kept.get(k) ?? null,
@@ -65,10 +62,7 @@ beforeEach(() => {
     if (server.down) throw new TypeError('offline');
     const path = url.replace('/api/notifications', '');
     server.calls.push(`${init.method} ${path}`);
-    if (path === '/failed') {
-      server.last = JSON.parse(String(init.body));
-      server.failed.push(JSON.parse(String(init.body)).reason);
-    } else if (path === '/off') server.on = false;
+    if (path === '/off') server.on = false;
     else if (init.method === 'POST') server.on = true;
     return Response.json({ key: 'AAAA', on: server.on, transports: ['web'] });
   });
@@ -128,21 +122,21 @@ it('never clears a registration that is under way', async () => {
   expect(server.on).toBe(true);
 });
 
-it('reports failures that happen before the server is asked', async () => {
+it('explains failures that happen before the server is asked', async () => {
   const a = await load();
   answer = { says: 'denied', keeps: 'denied', ms: 1500 };
   expect(await a.enable('ann')).toBe(false);
+  expect(server.calls).toEqual([]);
   permission = 'granted';
   const spy = vi.spyOn(worker.pushManager, 'subscribe').mockRejectedValueOnce(new Error('no'));
   await expect(a.enable('ann')).rejects.toThrow("Couldn't turn on notifications");
   spy.mockRestore();
   server.down = true;
   await expect(a.enable('ann')).rejects.toThrow();
-  await settled();
   server.down = false;
   expect(await a.state('ann')).toBe('off');
-  await settled();
-  expect(server.failed).toEqual(['denied', 'subscribe', 'unreachable']);
+  expect(a.wanted?.('ann')).toBe(false);
+  expect(server.calls).toEqual(['GET ', 'GET ']);
 });
 
 it('rests after failing to register again', async () => {
@@ -153,58 +147,22 @@ it('rests after failing to register again', async () => {
   const spy = vi.spyOn(worker.pushManager, 'subscribe').mockRejectedValue(new Error('no'));
   expect(await a.state('ann')).toBe('off');
   expect(await a.state('ann')).toBe('off');
-  await settled();
   expect(spy).toHaveBeenCalledTimes(1);
-  expect(server.failed).toEqual(['restore']);
   expect(a.wanted?.('ann')).toBe(true);
   spy.mockRestore();
 });
 
-it('explains a refusal that came without a question, and reports where', async () => {
+it('explains a refusal that came without a question', async () => {
   const a = await load();
   answer = { says: 'denied', keeps: 'default', ms: 900 };
   await expect(a.enable('ann')).rejects.toThrow("Couldn't ask for permission");
-  await settled();
-  expect(server.last).toEqual({
-    reason: 'unasked',
-    page: 'account',
-    browser: 'chrome',
-    window: 'installed',
-  });
   expect(await a.state('ann')).toBe('off');
 
   answer = { says: 'default', keeps: 'default', ms: 50 };
-  server.down = true;
   await expect(a.enable('ann')).rejects.toThrow("Couldn't ask for permission");
-  await settled();
-  server.down = false;
-  server.last = {};
-  await a.state('ann');
-  await settled();
-  expect(server.last).toMatchObject({ reason: 'unasked', page: 'account' });
 
   answer = { says: 'default', keeps: 'default', ms: 1500 };
   expect(await a.enable('ann')).toBe(false);
-  await settled();
-  expect(server.failed).toEqual(['unasked', 'unasked', 'dismissed']);
-});
-
-it('names kinds of pages and browsers', async () => {
-  const { pageOf, browserOf } = await import('./alerts');
-  expect(
-    ['/', '/account', '/tables', '/table/x', '/t/x', '/play/ur', '/privacy'].map(pageOf),
-  ).toEqual(['home', 'account', 'tables', 'table', 'table', 'play', 'other']);
-  const chrome =
-    'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36';
-  expect(
-    [
-      chrome,
-      chrome.replace('Mobile', 'SamsungBrowser/29.0 Mobile'),
-      `${chrome} EdgA/159.0`,
-      `${chrome} OPR/120.0`,
-      'Mozilla/5.0 (Android 16; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0',
-      'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15',
-      '',
-    ].map(browserOf),
-  ).toEqual(['chrome', 'samsung', 'edge', 'opera', 'firefox', 'safari', 'other']);
+  // What happens on the device stays there.
+  expect(server.calls).toEqual([]);
 });

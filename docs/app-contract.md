@@ -93,7 +93,7 @@ When a page goes to `/?<filters>`, as "See all" beside similar games does, the a
 
 ## Notifications
 
-`GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device. `POST /api/notifications/failed` with `{ "reason": "app" }` adds to the server's anonymous count of attempts that failed before reaching it. `FailedNotifications` lists the reasons.
+`GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device.
 
 On iOS, subscribe with `{ "transport": "apns", "endpoint": "<hex device token>", "environment": "production" }`, or `"sandbox"` for builds run from Xcode. The payload is an `ApnsMessage` from `packages/kit/src/platform/notifications.ts`. Open `zolvery.path` on a tap. `aps["mutable-content"]` is set when `zolvery.image` is present.
 

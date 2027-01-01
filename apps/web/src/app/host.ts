@@ -16,7 +16,7 @@ import {
   tablePath,
   turnPath,
 } from 'zolvery/platform';
-import { reportFailure, webAlerts } from '../../pwa/alerts';
+import { webAlerts } from '../../pwa/alerts';
 import { type Bridge, bridge } from './bridge';
 
 export interface Shared {
@@ -165,11 +165,7 @@ function nativeAlerts(b: Bridge): Alerts {
     async enable() {
       const r = await b.call('enablePush', {});
       // A refusal leaves them blocked. Still off means the app couldn't register.
-      if (!r || r.state === 'off') {
-        reportFailure('app');
-        throw new Error("Couldn't turn on notifications. Try again.");
-      }
-      if (r.state === 'blocked') reportFailure('denied');
+      if (!r || r.state === 'off') throw new Error("Couldn't turn on notifications. Try again.");
       return r.state === 'on';
     },
     async disable() {

@@ -677,8 +677,6 @@ export const BUDGET = {
     failures: 20,
     /** How long counts of outcomes gather before one line of the log. */
     logMs: 60_000,
-    /** Failures one player's devices may report in an hour. */
-    reportsPerHour: 20,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {
