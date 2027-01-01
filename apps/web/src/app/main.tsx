@@ -1,7 +1,7 @@
 import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
-import { api, SessionContext, staffedBy, useLoad, useSession } from './api';
+import { api, askEarly, SessionContext, settleEarly, staffedBy, useLoad, useSession } from './api';
 import { bridge } from './bridge';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
@@ -71,7 +71,11 @@ function Current() {
 
 function Root() {
   const first = useLoad('session', async () => {
-    const s = await api<Session>('/session');
+    const s = await api<Session>('/session').catch((e) => {
+      settleEarly(null);
+      throw e;
+    });
+    settleEarly(!!s.offline);
     allowHurry(s.dev);
     return s;
   });
@@ -106,6 +110,9 @@ function Root() {
 }
 
 follow(aliases);
+const opened = routeAt(location.pathname);
+if (opened?.reads && admits(opened.webOnly, null))
+  askEarly(opened.reads(match(opened.path, location.pathname)!));
 if (bridge) attach(bridge, dismiss);
 feelPresses();
 createRoot(document.getElementById('root')!).render(

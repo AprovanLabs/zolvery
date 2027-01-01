@@ -465,6 +465,17 @@ textarea {
 .game-frame[data-ready] iframe {
   opacity: 1;
 }
+/* A frame loading ahead of its match takes no room. */
+.game-frame[data-ahead] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 0;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .sr-only {
   position: absolute;

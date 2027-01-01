@@ -69,27 +69,28 @@ function Refusal({
   hold,
   children,
 }: {
-  host: MatchHost;
-  ending: Ending;
+  host: MatchHost | null;
+  ending: Ending | null;
   below?: ReactNode;
   hold?: boolean;
-  children: (h: MatchHost) => ReactNode;
+  children: (h: MatchHost | null) => ReactNode;
 }) {
   const [last, setRefusal] = useState<{ reason: string; host: MatchHost } | null>(null);
   const refusal = last?.host === host ? last : null;
-  const watched = useMemo<MatchHost>(
-    () => ({
-      id: host.id,
-      get: () => host.get(),
-      subscribe: (l) => host.subscribe(l),
-      close: () => host.close(),
-      run: host.run,
-      async move(m) {
-        const out = await host.move(m);
-        setRefusal(out.ok ? null : { reason: out.reason, host });
-        return out;
+  const watched = useMemo<MatchHost | null>(
+    () =>
+      host && {
+        id: host.id,
+        get: () => host.get(),
+        subscribe: (l) => host.subscribe(l),
+        close: () => host.close(),
+        run: host.run,
+        async move(m) {
+          const out = await host.move(m);
+          setRefusal(out.ok ? null : { reason: out.reason, host });
+          return out;
+        },
       },
-    }),
     [host],
   );
   useEffect(() => {
@@ -97,16 +98,37 @@ function Refusal({
     const t = setTimeout(() => setRefusal(null), 3500);
     return () => clearTimeout(t);
   }, [refusal]);
-  const seen = useObservation(ending.host);
   return (
     <>
       {children(watched)}
-      {!seen.result && (
-        <div className="play-status" role="status">
-          {refusal && <span className="play-refusal">{refusal.reason}</span>}
-        </div>
+      {host && ending && (
+        <Under host={host} ending={ending} refusal={refusal?.reason} below={below} hold={hold} />
       )}
-      {!seen.result && below !== undefined && (
+    </>
+  );
+}
+
+function Under({
+  host,
+  ending,
+  refusal,
+  below,
+  hold,
+}: {
+  host: MatchHost;
+  ending: Ending;
+  refusal?: string;
+  below?: ReactNode;
+  hold?: boolean;
+}) {
+  const seen = useObservation(ending.host);
+  if (seen.result) return null;
+  return (
+    <>
+      <div className="play-status" role="status">
+        {refusal && <span className="play-refusal">{refusal}</span>}
+      </div>
+      {below !== undefined && (
         <Below host={host} hold={hold}>
           {below}
         </Below>
@@ -213,6 +235,7 @@ export function Stage({
   onLog,
   offline,
   teams,
+  ahead,
 }: {
   /** The game's teams, whose shared win is no tie. */
   teams?: string[];
@@ -243,6 +266,11 @@ export function Stage({
   onLog?: (lines: LogLine[]) => void;
   /** Shows the copy of the game saved on this device. */
   offline?: boolean;
+  /**
+   * Loads the frame before `host` exists. `quiet` shows nothing meanwhile,
+   * as while a newcomer reads the rules.
+   */
+  ahead?: 'wait' | 'quiet';
 }) {
   const ending = useMemo(() => host && endingFor(host), [host]);
   // Hold the last height while the next match loads, so the page doesn't jump.
@@ -272,38 +300,41 @@ export function Stage({
     <div
       ref={box}
       className="play-stage"
+      data-ahead={(!host && ahead === 'quiet') || undefined}
       style={{ '--stage': height ? `${height}px` : undefined } as CSSProperties}
     >
-      {host && ending ? (
-        <>
-          <Refusal host={host} ending={ending} below={below} hold={hold}>
-            {(h) => (
-              <GameFrame
-                src={src}
-                title={title}
-                host={h}
-                onFail={onFail}
-                onLog={onLog}
-                offline={offline}
-                ending={ending}
-                whose={whose}
-              />
-            )}
-          </Refusal>
-          <Outcome
-            host={ending.host}
-            onRestart={onRestart}
-            restartLabel={restartLabel}
-            action={action}
-            extra={extra}
-            next={next}
-            teams={teams}
-          />
-        </>
+      <Refusal host={host} ending={ending} below={below} hold={hold}>
+        {(h) =>
+          (h || ahead) && (
+            <GameFrame
+              src={src}
+              title={title}
+              host={h}
+              onFail={onFail}
+              onLog={onLog}
+              offline={offline}
+              ending={ending ?? undefined}
+              whose={whose}
+            />
+          )
+        }
+      </Refusal>
+      {ending ? (
+        <Outcome
+          host={ending.host}
+          onRestart={onRestart}
+          restartLabel={restartLabel}
+          action={action}
+          extra={extra}
+          next={next}
+          teams={teams}
+        />
       ) : (
-        <div className="play-wait">
-          <Spinner />
-        </div>
+        ahead !== 'quiet' && (
+          <div className="play-wait">
+            <Spinner />
+          </div>
+        )
       )}
     </div>
   );
