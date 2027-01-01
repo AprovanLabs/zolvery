@@ -22,7 +22,7 @@ import { useSession } from './api';
 import { picturable } from './capture';
 import { gameDataAt } from './data';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
-import { prefer, preferred, speed, watchPreferences } from './prefer';
+import { hurry, prefer, preferred, speed, watchPreferences } from './prefer';
 import { watchRoom } from './room';
 import { tiltFor } from './tilt';
 import { Button, Dialog } from './ui';
@@ -65,11 +65,14 @@ export function GameFrame({
     let live = true;
     setReady(false);
     // Makers trying a game in the editor keep the quick pace.
-    const inputs = () =>
-      withPreferences(host.get() as unknown as Record<string, unknown>, {
+    const inputs = () => {
+      const pace = debug ? 'fast' : speed();
+      return withPreferences(host.get() as unknown as Record<string, unknown>, {
         ...preferred(),
-        speed: debug ? 'fast' : speed(),
+        speed: pace,
+        ...(hurry(pace) ? { hurry: true } : {}),
       });
+    };
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;

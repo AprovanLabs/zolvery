@@ -9,6 +9,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 - `pnpm check`: lint, types, unit tests, and build. Works offline. Run before every push.
 - `pnpm format`: fix formatting.
 - `pnpm e2e`: Playwright against `dist/`. Run `pnpm build` first. Install the browser once with `pnpm exec playwright install chromium`.
+- `pnpm ci:local`: every CI job on this machine, with the full browser suite. `--skip <job>` leaves one out.
 - `pnpm dev`: web app on 5173, server on 3700.
 
 ## Layout
@@ -17,7 +18,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 - `vendor/`: shared packages as pinned tarballs: the `@aprovan/rules-sandbox` rules engine and `@aprovan/patchwork`, whose `/frame` and `/host` isolate game views.
 - `apps/server/src/core`, `apps/web/src/app`: shared foundations.
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
-- `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games. An optional `listing.json` describes one for browsing (`docs/game-tags.md`), and `data/` holds content loaded on demand (`docs/game-data.md`).
+- `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games. Name its browser test `e2e/<slug>.spec.ts` so CI runs only what a change to the game needs. An optional `listing.json` describes one for browsing (`docs/game-tags.md`), and `data/` holds content loaded on demand (`docs/game-data.md`).
 - `deploy/`: container image, Compose file, backups, and the list of every setting.
 
 ## Rules
@@ -30,5 +31,5 @@ Node 24 and pnpm 9 (`corepack enable`).
 - The server fits in a 200 MB container. Limits live in `BUDGET` in `apps/server/src/core/config.ts`. Bound every cache, queue, and body.
 - Bump `RUNTIME_VERSION` when engine behavior changes incompatibly.
 - Scripts that publish or deploy dry-run unless given `--yes`.
-- Record lasting decisions in `docs/decisions/`.
+- Record lasting decisions in `docs/decisions/YYYY-MM-DD-<slug>.md`. There is no index and no number to claim. To change course, add a record that supersedes the old one.
 - This repository is public. Keep secrets and private code out of it.

@@ -2,6 +2,7 @@ import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
 import { api, SessionContext, useLoad, useSession } from './api';
+import { allowHurry } from './prefer';
 import { aliases, routes, Slot } from './registry';
 import { follow, match, usePath } from './router';
 import { Button, Load, Missing, Notice, Page } from './ui';
@@ -47,7 +48,11 @@ function Current() {
 }
 
 function Root() {
-  const first = useLoad('session', () => api<Session>('/session'));
+  const first = useLoad('session', async () => {
+    const s = await api<Session>('/session');
+    allowHurry(s.dev);
+    return s;
+  });
   const [latest, setLatest] = useState<Session>();
   const initial = first.status === 'ready' ? first.data : undefined;
   const refresh = useCallback(

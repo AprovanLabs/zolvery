@@ -30,6 +30,7 @@ export default defineFeature({
         frameOrigin: config.frameOrigin,
         signIn: app.issuer !== null,
         ...(on.length ? { flags: on } : {}),
+        ...(config.dev ? { dev: true as const } : {}),
       };
     });
     app.route('GET /api/games', async ({ actor }) => {

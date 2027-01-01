@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import type { Outcome, Seat } from '../api';
 import type { Race } from '../play/dice';
 import { MatchContext } from '../view/context';
-import { attended, prefer, usePreferences } from '../view/prefer';
+import { attended, prefer, quicken, usePreferences } from '../view/prefer';
 import { cx } from './base';
 import { type Hold, hold, holding, open, release, shownRace } from './hold';
 import { pending } from './motion';
@@ -29,15 +29,18 @@ function useDue(act: (() => unknown) | false | null | undefined, on: boolean, wa
     if (!due) return;
     // Once per position, so a refused step is left to the player.
     if (tried.current === seq) return setLate(seq);
-    let timer = setTimeout(() => {
-      tried.current = seq;
-      timer = setTimeout(() => setLate(seq), 2000);
-      const sent = latest.current ? latest.current() : null;
-      Promise.resolve(sent).then(
-        (o) => (o as Outcome | undefined)?.ok === false && setLate(seq),
-        () => setLate(seq),
-      );
-    }, wait + pending());
+    let timer = setTimeout(
+      () => {
+        tried.current = seq;
+        timer = setTimeout(() => setLate(seq), 2000);
+        const sent = latest.current ? latest.current() : null;
+        Promise.resolve(sent).then(
+          (o) => (o as Outcome | undefined)?.ok === false && setLate(seq),
+          () => setLate(seq),
+        );
+      },
+      quicken(wait + pending()),
+    );
     return () => clearTimeout(timer);
   }, [due, seq, wait]);
   return due && late !== seq;

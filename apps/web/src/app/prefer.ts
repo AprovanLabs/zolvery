@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import {
   type BotDelay,
   DEFAULT_SPEED,
+  hurried,
   type Preferences,
   preferencesOf,
   type Speed,
@@ -31,8 +32,21 @@ export const watchPreferences = (l: () => void) => {
 export const speed = (): Speed => preferred().speed ?? DEFAULT_SPEED;
 export const useSpeed = () => useSyncExternalStore(watchPreferences, speed, speed);
 
+let testing = false;
+
+/**
+ * Lets browser tests hurry bots and animations. `dev` comes from the server,
+ * which sets it only in development, and tests mark the window themselves.
+ */
+export function allowHurry(dev: boolean | undefined) {
+  testing = dev === true && (window as Window & { zolveryHurry?: unknown }).zolveryHurry === true;
+}
+
+/** Whether bots and animations run at the pace of browser tests. */
+export const hurry = (at: Speed = speed()) => hurried({ speed: at, hurry: testing });
+
 /** How long bots wait between moves, read afresh before each one. */
-export const botDelay: BotDelay = { speed };
+export const botDelay: BotDelay = { speed, hurry: () => hurry() };
 
 export const SPEED_OPTIONS: { value: Speed; label: string }[] = [
   { value: 'relaxed', label: 'Relaxed' },

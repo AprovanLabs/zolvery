@@ -38,8 +38,9 @@ async function turn(game: FrameLocator) {
 
 test('plays All Fives against the bot @phone', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await expect(hand(game)).toHaveCount(7);
   await pick(game);
+  // The bot may have gone first and left nothing that fits, so more were drawn.
+  expect(await hand(game).count()).toBeGreaterThanOrEqual(7);
   await expect(status).toHaveText(/That makes|fits both ends|Your turn/);
   // Nothing may fit on the next turn, and then more dominoes are drawn at once.
   const chosen = game.locator('.z-hand [aria-pressed="true"]');

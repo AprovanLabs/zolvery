@@ -32,6 +32,7 @@ export {
   type BotDelay,
   botWait,
   DEFAULT_SPEED,
+  hurried,
   type Preferences,
   preferBridge,
   preferencesOf,

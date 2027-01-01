@@ -52,6 +52,18 @@ describe('server', () => {
     expect(s.server.maxConnections).toBe(BUDGET.connections);
   });
 
+  it('admits to being a development server only in development', async () => {
+    s = await testServer([]);
+    expect((await s.call('/api/session')).body.dev).toBe(true);
+    await s.close();
+    s = await testServer([], {
+      env: { ZOLVERY_DEV: '', NODE_ENV: 'production', ORIGIN: 'https://example.test' },
+    });
+    const { status, body } = await s.call('/api/session');
+    expect(status).toBe(200);
+    expect(body).not.toHaveProperty('dev');
+  });
+
   it('enforces permissions, size, and origin', async () => {
     s = await testServer([echo]);
     expect((await s.call('/api/make', {})).status).toBe(401);
@@ -199,7 +211,9 @@ describe('server', () => {
     const f = (name: string, after?: string[]) => defineFeature({ name, after, setup() {} });
     expect(order([f('a', ['b']), f('b')]).map((x) => x.name)).toEqual(['b', 'a']);
     expect(() => order([f('a', ['b']), f('b', ['a'])])).toThrow(/cycle/);
-    expect(() => loadConfig({ ZOLVERY_DEV: '1', NODE_ENV: 'production' })).toThrow();
+    expect(() =>
+      loadConfig({ ZOLVERY_DEV: '1', NODE_ENV: 'production', ORIGIN: 'https://example.test' }),
+    ).toThrow();
   });
 });
 
