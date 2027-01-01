@@ -165,7 +165,7 @@ export default defineMini<View>({
               : 'clears the board'
             : i < 3 && `clears the ${PEAKS[i]} for ${PEAK_BONUS} bonus points`,
           n > 0 && `turns up ${count(n, 'card')}`,
-          rest > 1 && !next && !n && 'ends the run',
+          rest > 1 && !next && !n && 'no card in sight follows it',
           v.strict && n > 0 && "can't be undone",
         ],
       };
@@ -174,7 +174,7 @@ export default defineMini<View>({
       label: 'Draw from the stock',
       thing: 'draw',
       about: [
-        t.run > 0 && `ends your run of ${t.run}`,
+        t.run > 0 && `starts your run of ${t.run} over`,
         v.stock > 1 ? `leaves ${v.stock - 1} in the stock` : 'the last card in the stock',
         v.strict && "can't be undone",
       ],

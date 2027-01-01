@@ -186,14 +186,11 @@ export default defineMini<State>({
           if (k === col.length - 1) aimed(r, i);
           shapes.push({ card: shown(c, i, col.length - k), r });
         });
-        const under = col
-          .slice(0, -1)
-          .reverse()
-          .map((c) => `${rankLabel(face(c))}${suitAt(suit(c))}`);
+        const under = col.slice(0, -1).reverse().map(brief);
         const about: string[] = [];
         if (run > 1) about.push(`a run of ${run} from the ${said(lead(i, run))}`);
-        for (let k = 0; k < under.length && about.length < 5; k += 8)
-          about.push(`${k ? 'then' : 'under it'}: ${under.slice(k, k + 8).join(', ')}`);
+        for (let k = 0; k < under.length && about.length < 5; k += 5)
+          about.push(`${k ? 'then' : 'under it'}: ${under.slice(k, k + 5).join(', ')}`);
         // The top card and some room under it take the taps, so the card itself lights up.
         const tall = Math.min(Math.floor(CH / 0.62), FOOT - 2 - y);
         spots.push({

@@ -324,9 +324,9 @@ export default defineMini<View>({
           thing: 'buy',
           value: it.cost,
           about: [
-            ...facts(it),
             `${when} gives ${ahead(next)}`,
             !last && kept > 0 && `keeps ${plural(kept, 'coin')}`,
+            ...facts(it),
             have > 0 && `you have ${have}`,
           ]
             .filter(Boolean)
