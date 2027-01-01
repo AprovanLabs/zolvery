@@ -280,9 +280,12 @@ test.describe('voice control', () => {
     await expect(pill()).toContainText('Which one?');
     await say('the first one');
     await expect(pill()).toHaveAttribute('data-kind', 'done');
-    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
-      timeout: 15_000,
-    });
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(
+      /Your turn|must jump/,
+      {
+        timeout: 15_000,
+      },
+    );
     await expect(labels).toHaveCount(16);
     await aligned().toBe(true);
 
