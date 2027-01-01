@@ -15,7 +15,7 @@ function park(seed: number, left: number[], clue: number): Take {
       const fills = st.solution.flatMap((v: number, i: number) => (left.includes(i) ? [] : [[i, v]]));
       return { replay: [{ seat: 0, move: ['fill', fills] }] };
     },
-    async setup(c) { await c.skip(500); await c.around(['.b-main'], 8); },
+    async setup(c) { await c.skip(500); await c.around(['.b-left', `.b-said li:nth-child(${clue + 1})`], 8); },
     async play(c) {
       await c.rec(0.2);
       for (const i of left) {

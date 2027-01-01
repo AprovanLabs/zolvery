@@ -27,7 +27,7 @@ export default video({
   takes: { a: woods(20, 8), b: woods(31, 8) },
   parts: [
     { take: 'a', from: 0, to: 'end', say: 'Each number counts what you hold', cap: 'Pass the 4, pick one more, then the 5' },
-    { take: 'b', from: 0, to: 'end', head: 'You have three mushrooms and need four', say: 'Which way gets you to the 4?', cap: 'Pick one, pass the 4, then grab the last' },
+    { take: 'b', from: 0, to: 'end', head: 'Pick one more mushroom before the 4', say: 'Which way home from here?', cap: 'Pick one, pass the 4, then grab the last' },
   ],
   find: {
     // Endings where another path covers every square and only the count rules it out.

@@ -29,10 +29,10 @@ function picture(title: string, rows: number[]): Take {
       for (const r of runs) {
         if (r.length > 1) await drag(c, await Promise.all(r.map((i) => c.mid(at(i)))), 0.1 * r.length + 0.2);
         else await c.click(at(r[0]));
-        await c.rec(0.15);
+        await c.rec(rows.length > 1 ? 0.15 : 0.35);
       }
       await c.recUntil(c.over, 1);
-      await c.rec(1.3);
+      await c.rec(rows.length > 1 ? 1.3 : 1.6);
     },
   };
 }
@@ -40,10 +40,10 @@ function picture(title: string, rows: number[]): Take {
 export default video({
   hook: 'Finish shading this fir tree',
   caption: 'Each number beside a row is a run of shaded squares. Fill them all in to reveal a picture.',
-  takes: { a: picture('Fir tree', [5, 6]), b: picture('Cowboy hat', [4, 5]) },
+  takes: { a: picture('Fir tree', [5, 6]), b: picture('Cat face', [3]) },
   parts: [
     { take: 'a', from: 0, to: 'end', say: 'What goes in the two empty rows?', cap: 'Eight across, then two for the trunk' },
-    { take: 'b', from: 0, to: 'end', head: 'Add the brim to this cowboy hat', say: 'How do you shade 3 and 3?', cap: 'Three each side, then eight across' },
+    { take: 'b', from: 0, to: 'end', head: 'Give this cat its eyes', say: 'How does 1 4 1 fit across eight?', cap: 'One gap each side leaves the eyes' },
   ],
   find: {
     // Small pictures with a row whose numbers alone settle every square.
