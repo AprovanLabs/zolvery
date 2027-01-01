@@ -131,6 +131,7 @@ test('answers past favorites in a showcase @phone', async ({ page }) => {
        votes: { style: 'split', minimum: 2, showcase: 5 } }`,
   );
   await past(slug, (i) => ({ choices: [`Tea ${i}`, `Coffee ${i}`] }));
+  await s.approve(slug);
   await page.goto(`${s.url}/play/${slug}?mode=daily`);
   await finish(page);
   const shelf = page.getByRole('region', { name: 'Favorites from past rounds' });
@@ -165,6 +166,7 @@ test('plays one shared entry as a challenge @phone', async ({ page }) => {
     (i) => ({ text: `Riddle ${i}`, preview: `Teaser ${i}`, reveal: `Answer ${i}` }),
     { secret: 'y' },
   );
+  await s.approve(slug);
   const game = page.frameLocator('iframe');
   await page.goto(`${s.url}/e/${await s.link(slug, 'today', 'p2', day)}`);
   await expect(page.getByText('Teaser 2')).toBeVisible();

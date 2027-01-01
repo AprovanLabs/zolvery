@@ -18,7 +18,7 @@ import { Link } from '../app/router';
 import { Button, Icon, Notice, Problem, Strip, TextButton } from '../app/ui';
 import { playPath } from '../play/model';
 import { Choices, Entry } from './Entry';
-import { JUDGING, playedLine, roundLabel, until, waitingLine } from './format';
+import { JUDGING, PAUSED, playedLine, roundLabel, until, waitingLine } from './format';
 import { announce, modeFor } from './shared';
 import './judging.css';
 
@@ -113,6 +113,12 @@ export function Judging({
   const { busy, error, run } = useAction();
   const [chosen, setChosen] = useState<{ id: string; value: number }>();
   const [answered, setAnswered] = useState<VoteEntry>();
+  // A reloaded sheet may leave out the entry just answered.
+  const [seen, setSeen] = useState(sheet);
+  if (seen !== sheet) {
+    setSeen(sheet);
+    if (!sheet.answered) setAnswered(undefined);
+  }
   const [given, setGiven] = useState(0);
   const [goal, setGoal] = useState(SITTING);
   const [hidden, setHidden] = useState<string>();
@@ -189,7 +195,7 @@ export function Judging({
   if (!round)
     return (
       <>
-        {!inline && <Notice title="Voting is closed" />}
+        {!inline && <Notice title={sheet.paused ? 'Entries are paused' : 'Voting is closed'} />}
         {showcase}
       </>
     );
@@ -202,14 +208,44 @@ export function Judging({
     </Link>
   );
 
-  const share = sheet.ownLink && (
+  const options = sheet.ownLink && (
     <Slot
-      name="board.share"
-      props={{ game, board, link: sheet.ownLink, own: true, over: !ownRound?.sealed }}
+      name="board.entry"
+      props={{
+        game,
+        board,
+        day: ownRound?.day,
+        entry: { id: sheet.ownLink, entry: sheet.own, mine: null },
+        own: sheet.ownLink,
+        label: 'your entry',
+        changed: () => {
+          reload();
+          announce(path, self);
+        },
+      }}
     />
   );
+  const share = sheet.ownLink && !sheet.ownHidden && (
+    <span className="judge-tools">
+      <Slot
+        name="board.share"
+        props={{ game, board, link: sheet.ownLink, own: true, over: !ownRound?.sealed }}
+      />
+      {options}
+    </span>
+  );
+  const halted = sheet.paused && <p className="muted">{PAUSED}</p>;
   const own = sheet.ownHidden ? (
-    <p className="muted">Your entry is hidden.</p>
+    sheet.ownGone === 'held' ? (
+      <div className="judge-own">
+        <p className="muted board-own">Your entry is on hold while a moderator looks at it.</p>
+        {options}
+      </div>
+    ) : (
+      <p className="muted">
+        {sheet.ownGone === 'withdrawn' ? 'You withdrew your entry.' : 'Your entry is hidden.'}
+      </p>
+    )
   ) : sheet.own === null ? null : inline ? (
     <div className="judge-own">
       <p className="muted board-own">Your entry · {status}</p>
@@ -232,7 +268,7 @@ export function Judging({
   );
 
   if (style === 'play') {
-    if (inline && !own && !sheet.entries.length && !hidden) return showcase;
+    if (inline && !own && !halted && !sheet.entries.length && !hidden) return showcase;
     const open = review || !inline;
     const view = (
       <section
@@ -246,9 +282,10 @@ export function Judging({
           </h2>
         </div>
         {own}
+        {halted}
         <Problem>{error}</Problem>
         {undo}
-        {!inline && !own && !sheet.entries.length && (
+        {!inline && !own && !halted && !sheet.entries.length && (
           <Strip end={play}>Play to try what others made.</Strip>
         )}
         {sheet.entries.length > 0 && (
@@ -350,16 +387,28 @@ export function Judging({
     );
   };
 
-  const heading = voting ? ask : given ? 'Thanks for judging' : inline ? "You're in" : ask;
-  const quiet = !sheet.open
-    ? round.opens > Date.now()
-      ? `Judging starts ${until(round.opens)}.`
-      : 'Judging has closed.'
-    : !sheet.left
-      ? "You've judged all you can this round."
-      : given
-        ? "You've judged every entry so far."
-        : 'No entries to judge yet. Check back later.';
+  const heading = voting
+    ? ask
+    : given
+      ? 'Thanks for judging'
+      : inline
+        ? sheet.paused
+          ? 'Entries are paused'
+          : sheet.ownHidden
+            ? ask
+            : "You're in"
+        : ask;
+  const quiet = sheet.paused
+    ? PAUSED
+    : !sheet.open
+      ? round.opens > Date.now()
+        ? `Judging starts ${until(round.opens)}.`
+        : 'Judging has closed.'
+      : !sheet.left
+        ? "You've judged all you can this round."
+        : given
+          ? "You've judged every entry so far."
+          : 'No entries to judge yet. Check back later.';
 
   const view = (
     <section
@@ -390,7 +439,7 @@ export function Judging({
         </p>
       )}
       {(!inline || earlier) && (voting || !inline) && <Prompt prompt={round.prompt} />}
-      {!allowed && (
+      {!allowed && !sheet.paused && (
         <p className="muted">
           {hasAccount(actor)
             ? "You can't vote on this board."
@@ -437,7 +486,7 @@ export function Judging({
           )}
         </div>
       ) : (
-        allowed &&
+        (allowed || sheet.paused) &&
         !sheet.locked && (
           <div className="board-round">
             <p className="muted">

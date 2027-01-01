@@ -22,7 +22,7 @@ export const HIDES: Record<TargetKind, string> = {
   game: "Players won't see or play this game. Its maker still can.",
   entry: 'This result leaves the leaderboard for everyone.',
   player:
-    "Their profile, results, and games disappear for other players, they leave their online tables, and they can't play ranked or online or make games.",
+    "Their profile, results, and games disappear for other players, they leave their online tables, and they can't play ranked or online or make games. Their votes in open rounds are removed for good.",
   picture:
     "Everyone sees their initial in its place, and they can't add another picture until you restore this one.",
   ai: 'Only the maker who asked saw this suggestion.',
@@ -31,6 +31,8 @@ export const HIDES: Record<TargetKind, string> = {
 export const verb = (kind: TargetKind) => (kind === 'picture' ? 'Remove' : 'Hide');
 export const BLOCKS_TEXT =
   "You won't see their picture, results, entries, or games, or share an online table or invitations. We don't notify them.";
+const VEILED_TEXT =
+  "You won't see their entries. Once results are out, you'll see who it was and the block covers their picture, games, and online tables too. We don't notify them.";
 const FORFEIT_TEXT = "If you're in an online game with them, you forfeit it.";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -88,9 +90,9 @@ function Confirm({
 export function Safety({ about, onClose }: { about: About; onClose: () => void }) {
   const { actor } = useSession();
   const blocks = useBlocks();
-  const [step, setStep] = useState<'menu' | 'report' | 'block' | 'hide' | 'remove' | 'sent'>(
-    about.reported ? 'report' : 'menu',
-  );
+  const [step, setStep] = useState<
+    'menu' | 'report' | 'block' | 'hide' | 'remove' | 'withdraw' | 'sent'
+  >(about.reported ? 'report' : 'menu');
   const [reason, setReason] = useState<Reason | ''>('');
   const [note, setNote] = useState('');
   const [also, setAlso] = useState(false);
@@ -111,7 +113,10 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
     setStep(next);
   };
   const blocked = blocks.has(person?.id);
-  const mayBlock = !!person && can(actor, 'player.block', r);
+  const veiled = !!about.judged && !!about.anonymous && !person;
+  const mayBlock = (!!person || veiled) && can(actor, 'player.block', r);
+  const them = person?.name ?? 'this author';
+  const blocksText = veiled ? VEILED_TEXT : BLOCKS_TEXT;
   const mayHide = can(actor, 'moderate') && (target.kind !== 'game' || !!person);
   const noun =
     target.kind === 'entry' ? (about.anonymous || about.example ? 'entry' : 'result') : target.kind;
@@ -137,12 +142,13 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   };
 
   if (step === 'sent') {
-    const close = () => finish(about.reported ?? (also ? about.changed : () => {}));
+    const close = () => finish(about.reported ?? (also || about.judged ? about.changed : () => {}));
     return (
       <Dialog title="Thanks for telling us" onClose={close}>
         <p className="muted mod-text">
           A moderator will look at your report.
-          {also && person && ` You also blocked ${person.name}.`}
+          {about.judged && !also && " You won't see this entry again."}
+          {also && mayBlock && ` You also blocked ${them}.`}
         </p>
         <Button kind="primary" onClick={close}>
           Done
@@ -195,9 +201,11 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             />
           </label>
           {mayBlock && !blocked && (
-            <SwitchRow label={`Also block ${person.name}`} on={also} onChange={setAlso} />
+            <SwitchRow label={`Also block ${them}`} on={also} onChange={setAlso} />
           )}
-          {also && mayBlock && <p className="hint">{about.consequence ?? FORFEIT_TEXT}</p>}
+          {also && mayBlock && (
+            <p className="hint">{about.consequence ?? (veiled ? VEILED_TEXT : FORFEIT_TEXT)}</p>
+          )}
           <p className="hint">
             {ai
               ? "Moderators will see your name, your request, and the AI's answer, which may quote some of this game's code."
@@ -216,20 +224,38 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
       </Dialog>
     );
 
-  if (step === 'block' && person)
+  if (step === 'block' && mayBlock)
     return (
-      <Dialog title={`Block ${person.name}?`} onClose={onClose}>
+      <Dialog title={`Block ${them}?`} onClose={onClose}>
         <Confirm
-          text={`${about.consequence ?? FORFEIT_TEXT} ${BLOCKS_TEXT} You can unblock them from your account.`}
+          text={`${person ? `${about.consequence ?? FORFEIT_TEXT} ` : ''}${blocksText} You can unblock them from your account.`}
           action="Block"
           back={back}
           run={async () => {
-            await blocks.set(person.id, true);
+            if (person) await blocks.set(person.id, true);
+            else if (target.kind === 'entry') await blocks.author(target);
             finish();
           }}
         />
       </Dialog>
     );
+
+  if (step === 'withdraw' && about.own) {
+    const link = about.own;
+    return (
+      <Dialog title="Withdraw your entry?" onClose={onClose}>
+        <Confirm
+          text="Your entry is deleted for everyone, and links to it stop working. You can't undo this or enter this round again."
+          action="Withdraw"
+          back={back}
+          run={async () => {
+            await api(`/entries/${encodeURIComponent(link)}/withdraw`, {});
+            finish();
+          }}
+        />
+      </Dialog>
+    );
+  }
 
   if (step === 'remove' && about.remove) {
     const remove = about.remove;
@@ -264,6 +290,14 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   return (
     <Dialog title={target.kind === 'game' ? 'Game options' : capital(title)} onClose={onClose}>
       <div className="mod-choices">
+        {about.own && (
+          <Choice
+            icon="trash"
+            label="Withdraw entry"
+            hint="Take it down for good."
+            onClick={() => setStep('withdraw')}
+          />
+        )}
         {about.remove && (
           <Choice
             icon="close"
@@ -289,7 +323,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
           />
         )}
         {mayBlock &&
-          (blocked ? (
+          (blocked && person ? (
             <Choice
               icon="block"
               label={`Unblock ${person.name}`}
@@ -304,8 +338,8 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
           ) : (
             <Choice
               icon="block"
-              label={`Block ${person.name}`}
-              hint={BLOCKS_TEXT}
+              label={`Block ${them}`}
+              hint={blocksText}
               onClick={() => setStep('block')}
             />
           ))}
@@ -318,6 +352,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
           />
         )}
         {mayHide &&
+          !about.own &&
           (about.hidden ? (
             <Choice
               icon="shield"
@@ -335,7 +370,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
           ))}
       </div>
       {about.example && <p className="hint">This example comes from the game itself.</p>}
-      {about.anonymous && (
+      {about.anonymous && !veiled && (
         <p className="hint">
           Entries are anonymous while voting is open. You can block an author from the standings.
         </p>

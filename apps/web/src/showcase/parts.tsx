@@ -97,11 +97,13 @@ function Options({
   game,
   board,
   e,
+  own,
   changed,
 }: {
   game: GameDetail;
   board: VoteManifest;
   e: ShownEntry;
+  own?: boolean;
   changed: () => void;
 }) {
   return (
@@ -112,7 +114,8 @@ function Options({
         board,
         day: e.day,
         entry: { ...e, rank: 0, value: 0 },
-        label: labelOf(e),
+        ...(own ? { own: e.link } : {}),
+        label: own ? 'your entry' : labelOf(e),
         changed,
         hide: () =>
           void api(`${boardsPath(game.slug)}/${board.id}/hide`, {
@@ -366,7 +369,7 @@ function Shared({
       <Prompt prompt={e.round.prompt} />
       <article className="board-card shown-card">
         <Byline board={board} e={e} own={own}>
-          {!own && <Options game={game} board={board} e={e} changed={changed} />}
+          <Options game={game} board={board} e={e} own={own} changed={changed} />
         </Byline>
         <Body
           board={board}

@@ -347,6 +347,7 @@ test.describe('on the weekly board', () => {
     const secret = secretOf(WEEKS[0].puzzles[0]);
     await seed(slug, 'mira', secret, { day });
     for (const i of [0, 1]) await s.rate(slug, 'week', `judge${i}`, () => 3, 1, day);
+    await s.approve(slug);
 
     const { game, cells, button } = await open(page, slug);
     await button('Skip ahead and build my own').click();

@@ -37,6 +37,7 @@ import {
   boardsFor,
   earned,
   kindNote,
+  PAUSED,
   placeLine,
   roundLabel,
   sharedResult,
@@ -135,16 +136,24 @@ function DailyStrip({
   host,
   cadence,
   round,
+  paused,
 }: {
   host: MatchHost;
   cadence: Cadence;
+  /** The boards of a game whose entries may be paused. */
+  paused?: string;
   /** The longer round that daily matches of this game enter. */
   round?: string;
 }) {
   useObservation(host);
   const live = liveOf(host);
+  const seen = useLoad(`${paused}@${live?.id}`, async () =>
+    paused ? (await api<BoardOverview[]>(paused)).some((b) => b.paused) : false,
+  );
   if (!live?.daily || !live.today || live.archived) return null;
   const open = live.status === 'open';
+  // Once the match ends, the ballot under it says so.
+  if (open && seen.status === 'ready' && seen.data) return <Strip end="Paused">{PAUSED}</Strip>;
   const end = attempts(live.today, open, cadence, round);
   const w = CADENCE[cadence];
   if (live.today.match?.id !== live.id) return <Strip end={end}>{w.last} game</Strip>;
@@ -173,6 +182,11 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
         host={host}
         cadence={cadence}
         round={round === 'week' || round === 'month' ? round : undefined}
+        paused={
+          hasAccount(actor) && game.manifest.boards.some(isJudged)
+            ? boardsPath(game.slug)
+            : undefined
+        }
       />
     ) : null;
   // With no mode at all, the game page itself asks the guest to sign in.

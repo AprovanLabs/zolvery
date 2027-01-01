@@ -55,6 +55,8 @@ export interface BoardOverview {
   board: ManifestBoard;
   total: number;
   me: Standing | null;
+  /** True while moderators have paused entries and judging in this game. */
+  paused?: true;
 }
 
 export interface VoteEntry {
@@ -92,8 +94,12 @@ export interface VoteSheet {
   ownLink?: string;
   /** The round `own` belongs to, when it isn't `round`. */
   ownRound?: RoundInfo;
-  /** True when the viewer's entry is hidden. */
+  /** True when the viewer's entry is out of sight. */
   ownHidden?: true;
+  /** Why it is, when no moderator hid it. */
+  ownGone?: 'held' | 'withdrawn';
+  /** True while moderators have paused entries and judging in this game. */
+  paused?: true;
 }
 
 /** `POST /api/games/:slug/boards/:board/entries/:entry` */

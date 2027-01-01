@@ -365,6 +365,31 @@ export async function boardsServer({ split = false, billing = false, previewed =
         entries: [{ board, seat: 0, kind: 'score', value, tiebreak: 0, player, name }],
       });
     },
+    /** Approves every entry of a game for its showcase, as a moderator would. */
+    async approve(slug: string) {
+      const rows = await app.store.all<{ id: string }>(
+        'SELECT id FROM board_entries WHERE game = ?',
+        slug,
+      );
+      await ranking.oversight.review(
+        rows.map((r) => r.id),
+        true,
+      );
+      ranking.sharing.refresh();
+    },
+    /** Reports `author`'s entry of today as each of `by`, whose accounts are made older. */
+    async report(slug: string, board: string, author: string, by: string[]) {
+      const def = boardOf(slug, board);
+      if (!isJudged(def)) throw new Error('Not a judged board');
+      const entry = await ranking.sharing.idOf(slug, def, (await who(author)).id, platformDay());
+      for (const name of by) {
+        const { id, cookie } = await who(name);
+        await rewrite({ app }, 'UPDATE players SET created = 0 WHERE id = ?', id);
+        const target = { kind: 'entry', game: slug, board, entry };
+        const r = await call('/api/reports', { target, reason: 'spam' }, { cookie });
+        if (r.status !== 200) throw new Error(JSON.stringify(r.body));
+      }
+    },
     /** Puts any entry on a vote board. */
     async put(
       slug: string,

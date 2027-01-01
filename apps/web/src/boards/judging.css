@@ -26,8 +26,14 @@
 .judge-own > .board-own {
   margin: 0;
 }
-.judge-own > .btn {
+.judge-tools {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.judge-tools:empty {
+  display: none;
 }
 .judge-prompt {
   text-align: center;
@@ -211,7 +217,8 @@ div.judge-note {
   justify-content: space-between;
   gap: 12px;
 }
-div.judge-note > .btn {
+div.judge-note > .btn,
+div.judge-note > .judge-tools {
   flex: none;
 }
 .board-rows[data-judged] .board-line b {

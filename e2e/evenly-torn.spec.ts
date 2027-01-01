@@ -196,6 +196,7 @@ test.describe('with other players', () => {
       { day },
     );
     for (let i = 0; i < 4; i++) await s.rate(slug, 'today', `judge${i}`, () => i % 2, 1, day);
+    await s.approve(slug);
 
     await page.context().addCookies([await s.cookie('ann')]);
     const { errors } = await submit(page, slug);

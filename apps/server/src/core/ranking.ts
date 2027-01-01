@@ -75,6 +75,9 @@ export interface Held {
   value: number;
   entry?: Json;
   hidden: boolean;
+  /** On judged boards, the entry's id and whether reports hold it for review. */
+  id?: string;
+  held?: true;
   /** An example from the game, held under no account. */
   example?: true;
 }
@@ -100,9 +103,10 @@ export interface Ballot {
   ownVotes?: number;
   /** True when the voter must enter first. */
   locked?: true;
-  /** The link to the voter's own entry on a judged board. */
+  /** The link to the voter's own entry on a judged board. A held entry keeps it for withdrawal. */
   ownLink?: string;
   ownHidden?: true;
+  ownGone?: 'held' | 'withdrawn';
 }
 
 /** A ranking whose values come from other players' votes. */
@@ -150,7 +154,7 @@ export interface JudgedRanking extends VoteRanking {
   /** An entry `voter` judged, with its tally. */
   answered(ref: BoardRef, voter: string, entry: string): Promise<BallotEntry | null>;
   /** The voter's own entry, and for `play` the entries they judged. */
-  mine(ref: BoardRef, voter: string | null): Promise<Ballot>;
+  mine(ref: BoardRef, voter: string | null, skip?: ReadonlySet<string>): Promise<Ballot>;
   prompt(ref: BoardRef): Promise<Json | null>;
   /** Entries with too few votes to rank, with `first`'s leading, or the round's examples. */
   rest(ref: BoardRef, limit: number, first?: string, examples?: boolean): Promise<Ranked[]>;
@@ -167,6 +171,16 @@ export interface JudgedRanking extends VoteRanking {
   settle(): Promise<void>;
   /** Drops ballots of rounds that closed before `now`. */
   sweep(now: number): Promise<void>;
+  /**
+   * Removes up to `limit` of `voter`'s votes cast since `since` in rounds that
+   * `open` says are still open. Returns how many went.
+   */
+  retract(
+    voter: string,
+    since: number,
+    limit: number,
+    open: (game: string, board: string, period: string) => boolean,
+  ): Promise<number>;
 }
 
 export const isJudgedRanking = (r: Ranking | undefined): r is JudgedRanking => !!r && 'choose' in r;

@@ -15,6 +15,12 @@ export const AREAS: { id: ModerationArea; label: string; icon: IconName; about: 
     about: 'Games and listing changes makers want in the catalog.',
   },
   {
+    id: 'entries',
+    label: 'Entries',
+    icon: 'edit',
+    about: 'What players made in creative games, and which favorites to show off.',
+  },
+  {
     id: 'puzzles',
     label: 'Puzzles',
     icon: 'grid',

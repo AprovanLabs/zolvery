@@ -1,7 +1,7 @@
 import { profilePath } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { ago } from '../app/format';
-import { Avatar, Button, Problem, Row, Rows, Section } from '../app/ui';
+import { Avatar, Button, Icon, Problem, Row, Rows, Section } from '../app/ui';
 import { useBlocks } from './blocks';
 
 export function BlockedList() {
@@ -22,10 +22,18 @@ export function BlockedList() {
             {blocks.list.map((b) => (
               <Row
                 key={b.id}
-                to={profilePath(b.id)}
-                icon={<Avatar name={b.name} player={b.id} />}
+                to={b.anonymous ? undefined : profilePath(b.id)}
+                icon={
+                  b.anonymous ? (
+                    <span className="avatar" aria-hidden="true">
+                      <Icon name="person" />
+                    </span>
+                  ) : (
+                    <Avatar name={b.name} player={b.id} />
+                  )
+                }
                 title={b.name}
-                detail={`Blocked ${ago(b.at)}`}
+                detail={`Blocked ${ago(b.at)}${b.anonymous ? ' · Named once results are out' : ''}`}
                 actions={
                   <Button
                     kind="quiet"
