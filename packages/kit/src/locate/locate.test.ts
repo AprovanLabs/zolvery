@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { defineGame } from '../core';
-import { MINI_INPUT, type MiniView, miniGrid, miniPlaces } from '../mini';
+import { MINI_INPUT, type MiniPart, type MiniView, miniGrid, miniPlaces } from '../mini';
 import { sendParts } from '../runtime/bridge';
 import { runMini } from '../runtime/mini/check';
 import { describeMini } from '../runtime/mini/describe';
@@ -124,7 +124,7 @@ it('refuses indexes the two sides disagree on', async () => {
   ).toEqual([null]);
   // Another shape.
   expect(await find(board, cells(4))).toEqual([null]);
-  // Names that run the other way.
+  // Names that run the other way are followed by name.
   const named: MiniView = {
     parts: [miniGrid(3, 3, (i) => ({ a11y: `Station ${i + 1}` }))],
     moves: [{ to: 2, move: ['go', 1] }],
@@ -139,6 +139,12 @@ it('refuses indexes the two sides disagree on', async () => {
     await find(
       named,
       cells(3, (i) => ({ label: `Station ${9 - i}` })),
+    ),
+  ).toEqual([{ at: [[6]] }]);
+  expect(
+    await find(
+      named,
+      cells(3, (i) => ({ label: `Harbor ${9 - i}` })),
     ),
   ).toEqual([null]);
 });
@@ -239,6 +245,135 @@ it('finds cards, piles, dice, and keys', async () => {
       keys,
     ),
   ).toEqual([{ at: [[0, 2]] }]);
+});
+
+const buttons = (...labels: string[]) =>
+  screen(
+    'other',
+    labels.map((label) => ({ label })),
+  );
+const scene = (labels: string[], at?: [number, number][]): MiniPart => ({
+  scene: {
+    width: 200,
+    height: 200,
+    label: 'Map',
+    shapes: [{ circle: [100, 100, 90], fill: 1 }],
+    spots: labels.map((label, i) => {
+      const [x, y] = at?.[i] ?? [(i % 4) * 50, Math.floor(i / 4) * 50];
+      return { r: [x, y, 40, 40] as [number, number, number, number], label };
+    }),
+  },
+});
+const each = (n: number, label?: (i: number) => string): MiniView['moves'] =>
+  Array.from({ length: n }, (_, to) => ({
+    to,
+    move: ['go', to] as [string, number],
+    ...(label ? { a11y: label(to) } : {}),
+  }));
+
+it('finds cells by the coordinates in their labels', async () => {
+  const what = ['shell', 'sand', 'rock', 'sand', 'shell', 'weed', 'weed', 'rock', 'sand'];
+  const view: MiniView = {
+    parts: [miniGrid(3, 3, (i, r, c) => ({ a11y: `Row ${r + 1}, column ${c + 1}, ${what[i]}` }))],
+    moves: [{ to: 5, move: ['go', 1] }],
+  };
+  const drawn = (label: (i: number) => string) =>
+    screen(
+      'other',
+      what.map((_, i) => ({ label: label(i) })),
+      3,
+    );
+  expect(
+    await find(
+      view,
+      drawn((i) => `Column ${(i % 3) + 1}, row ${Math.floor(i / 3) + 1}: ${what[i]}`),
+    ),
+  ).toEqual([{ at: [[5]] }]);
+  const square = (i: number) => `${'abc'[i % 3]}${3 - Math.floor(i / 3)}`;
+  expect(
+    await find(
+      view,
+      drawn((i) => `${square(i)}, ${what[i]}`),
+    ),
+  ).toEqual([{ at: [[5]] }]);
+  // Across notations, contents that disagree mean no match.
+  expect(
+    await find(
+      view,
+      drawn((i) => `${square(i)}, ${what[8 - i]}`),
+    ),
+  ).toEqual([null]);
+});
+
+it('finds buttons by name and shows nothing when unsure', async () => {
+  const view: MiniView = {
+    parts: [
+      {
+        choices: {
+          items: [
+            { id: 'a', label: 'Go home' },
+            { id: 'b', label: 'Call' },
+            { id: 'c', label: 'Restart' },
+          ],
+        },
+      },
+    ],
+    moves: each(3, (i) => `Do thing ${i}`),
+  };
+  expect(
+    await find(view, buttons('Start over', 'Go home with 3', 'Call Flint', 'Call Ash')),
+  ).toEqual([{ at: [[1]] }, null, { at: [[0]] }]);
+  // A picture with the same name is no button.
+  const picture = screen('other', [{ kind: 'thing', label: 'Go home', is: IS.full }]);
+  expect((await find(view, picture))[0]).toBeNull();
+  // A control that says exactly what the move does.
+  expect((await find(view, buttons('Do thing 1')))[1]).toEqual({ at: [[0]] });
+});
+
+it('finds places by distinctive words and draws travel between them', async () => {
+  const view: MiniView = {
+    parts: [scene(['Dev, empty hands', 'June, empty hands', 'Lena, holds socks'])],
+    moves: [
+      { from: 0, to: 2, move: ['go', 1], a11y: { label: 'Walk from Dev to Lena', icon: 'move' } },
+    ],
+  };
+  const seen = buttons('June loves teapots', 'Lena loves socks', 'Dev loves cacti');
+  expect(await find(view, seen)).toEqual([{ at: [[2], [1]], travels: true }]);
+  expect(await find(view, buttons('June loves teapots', 'Ann loves socks'))).toEqual([null]);
+});
+
+it('settles look-alikes by where they sit', async () => {
+  const at: [number, number][] = [
+    [0, 0],
+    [160, 0],
+    [0, 160],
+    [160, 160],
+    [40, 80],
+    [120, 80],
+  ];
+  const names = ['Oak', 'Pine', 'Elm', 'Ash', 'Red flag', 'Red flag'];
+  const view: MiniView = { parts: [scene(names, at)], moves: [{ to: 5, move: ['go', 1] }] };
+  const order = [5, 0, 1, 4, 2, 3];
+  const seen = screen(
+    'other',
+    order.map((i) => ({ label: names[i], x: at[i][0] * 2, y: at[i][1] * 2 })),
+  );
+  expect(await find(view, seen)).toEqual([{ at: [[0]] }]);
+});
+
+it('finds numbered things to arrange', async () => {
+  const view: MiniView = {
+    parts: [{ groups: { groups: [{ items: [2, 7, 10] }], move: ['go', '$mini.0'] } }],
+  };
+  const seen = screen('other', [
+    { label: '10 King' },
+    { kind: 'card', label: '10, King', within: 0 },
+    { label: '2' },
+    { label: '7' },
+    { label: 'Start' },
+  ]);
+  expect(await find(view, seen)).toEqual([{ at: [[2], [3], [0]] }]);
+  expect(await find(view, screen('other', [{ label: '2' }, { label: 'Start' }]))).toEqual([null]);
 });
 
 it('carries a list and positions across the bridge', async () => {

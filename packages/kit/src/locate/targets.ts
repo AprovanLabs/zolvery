@@ -24,6 +24,9 @@ export interface Target {
   j: number;
   kind: TargetKind;
   label: string;
+  aliases: string[];
+  /** Whether some move uses it. */
+  live: boolean;
   /** True when the game gave no label. */
   guessed: boolean;
   /** Whether a move can start on it. */
@@ -91,6 +94,8 @@ export function targetsOf(s: MiniShown, d: MiniDescription): TargetPart[] {
         j,
         kind,
         label: x.label,
+        aliases: x.aliases ?? [],
+        live: !!x.live,
         guessed: !!x.guessed,
         first: firsts.has(t),
         ...more,
@@ -171,6 +176,14 @@ export function targetsOf(s: MiniShown, d: MiniDescription): TargetPart[] {
           add(j, 'spot', { at: [(x + w / 2) / (p.width || 1), (y + h / 2) / (p.height || 1)] });
         });
         break;
+      case 'groups':
+        p.items.forEach((x, j) => {
+          add(j, 'spot', { text: x.label });
+        });
+        break;
+      default:
+        // Kinds of parts added later are found by their words.
+        for (const t of things.keys()) if (Math.floor(t / SPAN) === i) add(t - i * SPAN, 'spot');
     }
     out.size ||= targets.length;
     return out;

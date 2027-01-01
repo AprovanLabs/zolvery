@@ -13,11 +13,11 @@ export function grouped(seen: Sighting): number[][] {
   return out;
 }
 
-const has = (s: Spot, bit: number) => (s.is & bit) !== 0;
+export const has = (s: Spot, bit: number) => (s.is & bit) !== 0;
 const mid = (s: Spot): [number, number] => [s.x + s.w / 2, s.y + s.h / 2];
 
 /** Rank agreement of two lists of numbers, from -1 to 1. */
-function agree(a: number[], b: number[]): number {
+export function agree(a: number[], b: number[]): number {
   const n = a.length;
   if (n < 3) return 0;
   const ma = a.reduce((x, y) => x + y, 0) / n;

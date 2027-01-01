@@ -77,3 +77,28 @@ export function numbered(t: string): Map<string, string> {
   }
   return out;
 }
+
+/** The first clause of a label, which usually names the thing. */
+export const headOf = (t: string) => plain(t.split(/[,:;(.–—]| - /)[0]);
+
+/** The side of a cell a line lies on, as in "top of row 1, column 2" or "a5 left". */
+export function sideOf(t: string): string {
+  const s = t.toLowerCase();
+  const m =
+    /\b(top|bottom|left|right)(?: side| edge)? of\b/.exec(s) ??
+    /^(?:[a-z]\d{1,2}|row \d+,? col(?:umn)? \d+),? (top|bottom|left|right)\b/.exec(s);
+  return m?.[1] ?? '';
+}
+
+const CARD =
+  /\b(ace|two|three|four|five|six|seven|eight|nine|ten|jack|queen|king|\d{1,2}) of (spades|hearts|diamonds|clubs)\b/gi;
+const RANKS = 'ace two three four five six seven eight nine ten jack queen king'.split(' ');
+
+/** Playing cards named in a label, in order. */
+export const cardsIn = (t: string) =>
+  [...t.matchAll(CARD)].map((m) => {
+    const r = m[1].toLowerCase();
+    return `${RANKS[+r - 1] ?? r} of ${m[2].toLowerCase()}`;
+  });
+
+export const numbersIn = (t: string) => t.match(/\d+/g) ?? [];

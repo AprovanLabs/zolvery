@@ -9,6 +9,9 @@ const PLAIN =
   /^(The|A|An|Your|My|Their|This|That|Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Jack|Queen|King|Die|Dice|Row|Column|Card|Tile|Stone|Piece|Left|Right|Top|Bottom|Middle|First|Second|Third|Last)\b/;
 export const inLine = (t: string) => (PLAIN.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
+/** A numbered thing's name without the comma, so "10, the King" reads "10 (King)" in a list. */
+export const thingName = (t: string) => t.replace(/^(\d{1,3}), (?:the |an? )?([^,]+)$/i, '$1 ($2)');
+
 /** The label of one number in a range, such as "Stake 20". */
 export function rangeLabel(a: MiniAction, n: number, frame?: MiniFrame) {
   const span = `${a.min}–${a.max}`;
@@ -35,7 +38,7 @@ export function inputHint(a: MiniAction): string {
 /** The status of a moment as sentences, each once. */
 export const statusLine = (status: string) => joinOnce(status.split(' · '));
 
-/** A few choices that show the range of what can be said. */
+/** A few choices that show the range of what can be said, one of each kind first. */
 export function sample<T extends { label: string; icon: string }>(list: readonly T[], most = 6) {
   const kind = (c: T) => `${c.icon}:${c.label.split(' ')[0].toLowerCase()}`;
   const seen = new Set<string>();
@@ -50,7 +53,5 @@ export function sample<T extends { label: string; icon: string }>(list: readonly
     if (out.size >= most) break;
     out.add(c);
   }
-  const shown = list.filter((c) => out.has(c)).map((c) => c.label);
-  const more = list.length - shown.length;
-  return more > 0 ? [...shown, `and ${more} more`] : shown;
+  return [...out];
 }

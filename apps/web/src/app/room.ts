@@ -6,6 +6,9 @@ const px = (v: string) => Number.parseFloat(v) || 0;
 function taken(el: Element) {
   const s = getComputedStyle(el);
   if (s.display === 'none' || s.position === 'absolute' || s.position === 'fixed') return 0;
+  // A part that opens for a moment keeps one height as far as the game knows.
+  const kept = el.getAttribute('data-room-keep');
+  if (kept) return px(kept);
   return (el as HTMLElement).offsetHeight + px(s.marginTop) + px(s.marginBottom);
 }
 

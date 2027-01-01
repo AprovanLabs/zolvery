@@ -11,6 +11,7 @@ import {
   type VoiceDecision,
   type VoiceIcon,
 } from 'zolvery/voice';
+import { type Chip, chipsFit, helpChips, optionsRow, pickChips } from './chips';
 import {
   type Choice,
   choicesOf,
@@ -46,15 +47,48 @@ export type Face =
       /** Why this move waits for a yes. */
       caution?: string;
     }
-  | { kind: 'ask'; title: string; heard: string; options: string[]; chosen?: number }
+  | {
+      kind: 'ask';
+      title: string;
+      options: string[];
+      /** How the options are laid out. */
+      form?: Form;
+      /** Words every option starts with, said once before `parts`. */
+      lead?: string;
+      parts?: string[];
+      chosen?: number;
+    }
   | { kind: 'done'; label: string }
-  | { kind: 'note'; label: string; heard?: string; icon: Glyph; shake?: boolean; list?: string[] };
+  | {
+      kind: 'note';
+      label: string;
+      heard?: string;
+      icon: Glyph;
+      shake?: boolean;
+      list?: Chip[];
+      /** How many more there are than `list` holds. */
+      more?: number;
+      /** `some` shows as many examples as fit. */
+      form?: Form | 'some';
+    };
+
+/**
+ * How choices are laid out: `row` keeps to the pill's usual height, `board`
+ * leaves them to the highlights on the board, and `open` grows to hold them.
+ */
+export type Form = 'row' | 'board' | 'open';
+
+/** The words of a list, for reading aloud. */
+export const listed = (f: { list?: Chip[]; more?: number }) =>
+  [...(f.list ?? []).map((c) => c.label), ...(f.more ? [`and ${f.more} more`] : [])].join('. ');
 
 /** The choices the pill is about, for pointing them out on the board. */
 export interface Aim {
   /** One choice about to play, or several offered. */
   list: Choice[];
   ask: boolean;
+  /** Outlines everything that can be picked, without numbers. */
+  all?: boolean;
   /** The index of the one being played. */
   played?: number;
 }
@@ -73,6 +107,10 @@ export interface Setup {
   wait(): number;
   /** Milliseconds a chosen option stays marked before it plays. */
   linger?: number;
+  /** Width the pill may take, in pixels. */
+  wide?(): number;
+  /** Whether each of these choices can be pointed out on the board. */
+  points?(list: Choice[], ask: boolean): Promise<boolean>;
   /** Listens for one command at a time. */
   once(): boolean;
   again?(): void;
@@ -94,6 +132,8 @@ const HELP = 8000;
 const IDLE = 3 * 60_000;
 /** Most things listed when picking begins. */
 const LISTED = 12;
+/** Most that one row may hold, as a hand of cards. */
+const HAND = 14;
 const AGAIN = /^(play again|again|new game|another (game|one)|one more( game)?|rematch|restart)$/;
 
 /** Asks aloud whether to play a move that waits for a yes. */
@@ -119,6 +159,9 @@ export function createControl(s: Setup) {
     title: string;
     heard: string;
     icon?: VoiceIcon;
+    form: Form;
+    lead?: string;
+    parts?: string[];
   } | null = null;
   let step: { at: Step; seq: number } | null = null;
   let playing = false;
@@ -216,9 +259,38 @@ export function createControl(s: Setup) {
   const note = (label: string, more: Partial<Extract<Face, { kind: 'note' }>> = {}, ms = SHOW) => {
     show({ kind: 'note', label, icon: 'x', ...more });
     settle();
-    void aloud(more.list ? `${label}. ${more.list.join('. ')}` : label);
-    after(ms, () => void rest());
+    void aloud(more.list ? `${label}. ${listed(more)}` : label);
+    after(ms, () => {
+      aim = null;
+      void rest();
+    });
   };
+  const wide = () => s.wide?.() ?? 360;
+
+  /** The layout for choices too long for one row. Null when overtaken meanwhile. */
+  async function roomy(list: Choice[], ask: boolean): Promise<Form | null> {
+    if (!s.points || list.length > LISTED) return 'open';
+    const mine = turn;
+    const ctl = new AbortController();
+    asking = ctl;
+    const found = await s.points(list, ask).catch(() => false);
+    if (mine !== turn || closed) return null;
+    asking = null;
+    return found ? 'board' : 'open';
+  }
+
+  /** Offers the things that can be picked. */
+  async function offerPicks(label: string, all: Choice[], icon: Glyph, ms: number) {
+    const whole = all.length <= HAND ? pickChips(all) : null;
+    const fits = !!whole && chipsFit(whole, wide());
+    const some = fits ? all : all.slice(0, LISTED);
+    const list = fits ? whole! : pickChips(some);
+    const more = all.length - some.length;
+    const form: Form | null = fits ? 'row' : await roomy(all, false);
+    if (!form) return;
+    if (form === 'board') aim = { list: some, ask: false, all: true };
+    note(label, { icon, list, form, ...(more ? { more } : {}) }, ms);
+  }
   const miss = (heard: string) => note("That move isn't available", { heard, shake: true });
 
   function wake() {
@@ -312,13 +384,12 @@ export function createControl(s: Setup) {
         if (all) return propose(all, at, heard);
       }
       if (picked.length) return note(pastTense(c.label), { icon: c.icon }, 1200);
-      const all = pickChoices(m, pick, picked).map((x) => x.label.replace(/^Choose /, ''));
-      const list = all.slice(0, LISTED);
-      if (all.length > LISTED) list.push(`and ${all.length - LISTED} more`);
-      return note(
+      const all = pickChoices(m, pick, picked).filter((x) => x.next);
+      return offerPicks(
         `Choose ${pick.min === pick.max ? pick.max : `up to ${pick.max}`}`,
-        { icon: c.icon, list },
-        Math.max(4000, list.length * 700),
+        all,
+        c.icon,
+        Math.max(4000, Math.min(LISTED, all.length) * 700),
       );
     }
     step = null;
@@ -368,12 +439,27 @@ export function createControl(s: Setup) {
     } else count();
   }
 
-  function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon) {
+  const askFace = (q: NonNullable<typeof offered>): Extract<Face, { kind: 'ask' }> => ({
+    kind: 'ask',
+    title: q.title,
+    options: q.list.map((c) => c.label),
+    form: q.form,
+    ...(q.lead ? { lead: q.lead, parts: q.parts } : {}),
+  });
+
+  async function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon) {
     forget();
     const title = list.length === 1 ? 'Did you mean this?' : 'Which one?';
-    offered = { list, seq: at, title, heard, icon };
+    const row = optionsRow(
+      list.map((c) => c.label),
+      wide(),
+    );
+    const form: Form | null = row ? 'row' : list.length > 1 ? await roomy(list, true) : 'open';
+    if (!form) return;
+    if (at !== seq()) return note('The game moved on', { heard });
+    offered = { list, seq: at, title, heard, icon, form, ...(row?.lead ? row : {}) };
     aim = { list, ask: true };
-    show({ kind: 'ask', title, heard, options: list.map((c) => c.label) });
+    show(askFace(offered));
     void aloud(
       list.length === 1
         ? `${list[0].label}? Say yes or cancel.`
@@ -389,13 +475,7 @@ export function createControl(s: Setup) {
     if (!q?.list[i] || (face.kind === 'ask' && face.chosen !== undefined)) return;
     const c = withIcon(q.list[i], icon ?? q.icon);
     if (c.caution || !s.linger || !c.move) return propose(c, q.seq, q.heard, true, i);
-    show({
-      kind: 'ask',
-      title: q.title,
-      heard: q.heard,
-      options: q.list.map((x) => x.label),
-      chosen: i,
-    });
+    show({ ...askFace(q), chosen: i });
     after(s.linger, () => propose(c, q.seq, q.heard, true, i));
   }
 
@@ -517,8 +597,17 @@ export function createControl(s: Setup) {
       const a = onlyInput(m);
       if (a) return note(inputHint(a), { icon: 'q' }, 3000);
       if (!list.length) return note('Make this move by hand');
-      const some = step ? list.slice(0, LISTED).map((c) => c.label) : sample(list);
-      return note('You can say', { icon: 'q', list: some }, HELP);
+      if (step) {
+        const left = list.filter((c) => c.next);
+        if (left.length) return offerPicks('You can say', left, 'q', HELP);
+      }
+      const some = sample(list);
+      const more = list.length - some.length;
+      return note(
+        'You can say',
+        { icon: 'q', list: helpChips(some), form: 'some', ...(more ? { more } : {}) },
+        HELP,
+      );
     }
     if (!step) {
       const c = directInput(m, heard);
@@ -545,7 +634,7 @@ export function createControl(s: Setup) {
     // "stop" for banking, is asked about here.
     if ((cmd === 'cancel' || cmd === 'confirm') && !step) {
       const meant = list.filter((c) => c.names.includes(plainWords(heard)));
-      if (meant.length) return offer(meant.slice(0, VOICE_LIMITS.options), at, heard);
+      if (meant.length) return void offer(meant.slice(0, VOICE_LIMITS.options), at, heard);
     }
     let from = list;
     if (cmd) {
@@ -569,7 +658,7 @@ export function createControl(s: Setup) {
     const { d } = r;
     if (d.kind === 'go') propose(withIcon(r.list[d.pick], d.icon), at, heard);
     else if (d.kind === 'ask')
-      offer(
+      void offer(
         d.options.map((i) => r.list[i]),
         at,
         heard,
