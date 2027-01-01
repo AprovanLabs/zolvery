@@ -28,8 +28,8 @@ describe('darts', () => {
     for (const n of ORDER)
       for (const times of [1, 2, 3]) expect(hitAt(at(n, times))).toEqual({ n, times });
     expect(value(hitAt([0, 0]))).toBe(50);
-    expect(value(hitAt([0, 25]))).toBe(25);
-    expect(hitAt([0, -122])).toEqual({ n: 20, times: 3 });
+    expect(value(hitAt([0, 15]))).toBe(25);
+    expect(hitAt([0, -124])).toEqual({ n: 20, times: 3 });
     expect(hitAt([160, 0])).toEqual({ n: 6, times: 1 });
     expect(value(hitAt(MISS))).toBe(0);
   });
