@@ -97,6 +97,8 @@ export default defineMini<View>({
         a11y: {
           label: `${cardName(face(c))}, ${where(i)}`,
           value: rank(c) + 1,
+          // The hint below offers this same move, which needs no yes when asked for directly.
+          caution: false,
           thing: i < 3 ? 'peak' : undefined,
           about: [live && (can ? 'playable' : "doesn't fit")],
         },
@@ -157,6 +159,8 @@ export default defineMini<View>({
         label: `Play the ${said(c)}`,
         icon: 'card',
         value: rank(c) + 1,
+        // The hint below offers this same move, which needs no yes when asked for directly.
+        caution: false,
         about: [
           `scores ${count(worth(i), 'point')}`,
           rest === 1
@@ -173,6 +177,7 @@ export default defineMini<View>({
     const drawWords: MiniA11y = {
       label: 'Draw from the stock',
       thing: 'draw',
+      caution: false,
       about: [
         t.run > 0 && `starts your run of ${t.run} over`,
         v.stock > 1 ? `leaves ${v.stock - 1} in the stock` : 'the last card in the stock',

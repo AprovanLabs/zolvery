@@ -471,6 +471,7 @@ export default defineMini<View>({
           label:
             hand.length === 1 ? `Go out by discarding the ${said(c)}` : `Discard the ${said(c)}`,
           icon: 'discard',
+          caution: false,
           about: [
             hand.length === 1
               ? `goes out for ${OUT} extra points`
@@ -521,8 +522,7 @@ export default defineMini<View>({
         }
         for (const t of taps) moves.push({ ...t, ask });
         moves.push(discard(c, 'scene:pile', ask));
-        // Without "or", voice would take this for a confirmation and hold every such discard.
-        if (!taps.length && !isWild(c)) moves.push(discard(c, from, 'Tap again or Discard'));
+        if (!taps.length && !isWild(c)) moves.push(discard(c, from, 'Tap again to discard'));
       }
     }
 

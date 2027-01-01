@@ -322,6 +322,7 @@ export default defineMini<View>({
         const a11y: MiniA11y = {
           label: `Buy ${it.name} for ${plural(it.cost, 'coin')}`,
           thing: 'buy',
+          caution: daily ? `${when} gives ${ahead(next)}, and this can't be undone` : false,
           value: it.cost,
           about: [
             `${when} gives ${ahead(next)}`,
@@ -401,6 +402,9 @@ export default defineMini<View>({
         a11y: {
           label: open ? 'Skip this turn' : skipWords,
           thing: 'skip',
+          ...(daily && open
+            ? { caution: `${when} gives ${ahead(skip)}, and this can't be undone` }
+            : {}),
           about: [
             `${when} gives ${ahead(skip)}`,
             !last && kept > 0 && `keeps ${plural(kept, 'coin')}`,
