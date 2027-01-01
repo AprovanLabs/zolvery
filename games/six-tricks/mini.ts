@@ -4,6 +4,7 @@ import {
   defineMini,
   isRed,
   MINI_SUITS,
+  type MiniA11y,
   type MiniPiece,
   type MiniShape,
   type MiniSpot,
@@ -322,7 +323,7 @@ export default defineMini<State>({
       a11y: past ? 'Table, with the last trick' : 'Table',
       scene: { width: W, height: mid + mh + 56, accent: 'sea' as const, shapes, spots },
     };
-    const facts = [
+    const facts: MiniA11y['about'] = [
       trumpSaid,
       `try ${s.tries} of ${TRIES}`,
       !lost &&
