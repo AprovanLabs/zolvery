@@ -11,6 +11,7 @@ export {
 } from '../runtime/teams';
 export * from './abilities';
 export * from './bag';
+export * from './bidding';
 export * from './cards';
 export * from './celloutline';
 export * from './chess';

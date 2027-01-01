@@ -211,6 +211,8 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
 - Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Pass `true` as its fourth argument when a `useBeat` tells those plays.
 - For games where each turn draws and discards, extend `DrawTable` in state and run turns with `drawTurns({ first, take, most, auto, hold, reshuffles, check, onDiscard })`. Start from its `deal`, call `draw`, `discard`, `play`, or `swap` in moves, and return its `see` from `view`. `lastRound` gives everyone one more turn after a knock.
+- For bids, put `<BidPicker bids={bidRange(0, 13)} onBid={myTurn ? (n) => move('bid', n) : undefined} />` in the table above the hand and check the move with `readBid`. Add `suits` to bid a suit too. For an auction, keep `openAuction(seats, bids)` in state, call `raiseBid` and `passBid`, and pass `open={(n) => openBids(a).includes(n)}` with `onPass`.
+- After each hand, show `<HandRecap title columns rows onNext />` in the table, one row per player or side with `values`, `change`, and `total`.
 
 ### Dominoes and tiles
 

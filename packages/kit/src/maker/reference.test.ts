@@ -44,6 +44,8 @@ it('sends only the parts a request needs', () => {
   const cards = r.pick('A quick card game', '');
   expect(cards).toContain('### Card games');
   expect(cards).toContain('<Hand>');
+  expect(cards).toContain('<BidPicker>');
+  expect(cards).toContain('<HandRecap>');
   expect(cards).not.toContain('### Aiming games');
   expect(r.pick('Make it harder', "import { deck, type Card } from 'zolvery';")).toContain(
     '<Hand>',
