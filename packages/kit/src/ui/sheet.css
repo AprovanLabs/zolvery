@@ -370,3 +370,45 @@
   scale: 1.06;
   animation: none;
 }
+
+/* Mazes: walls lie over clear passages. */
+.z-cells.z-cells[data-walls] {
+  position: relative;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  padding: 3px;
+  box-sizing: border-box;
+}
+.z-cells[data-walls] > .z-cell {
+  box-shadow: none;
+}
+.z-cells[data-walls] > .z-cell[data-cursor]:not(:has([data-flying])) {
+  z-index: auto;
+}
+.z-cells[data-walls] > .z-cell[data-cursor] {
+  outline: none;
+}
+.z-cells[data-walls] > .z-cell[data-cursor]:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: -6px;
+  border-radius: 8px;
+}
+.z-walls {
+  position: absolute;
+  inset: 3px;
+  z-index: 2;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--z-walls, var(--z-ink));
+  stroke-width: var(--z-wall-width, 0.1px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.z-walls [data-marked] {
+  stroke: var(--z-deep);
+  stroke-dasharray: 0 0.2 0.12 0.16 0.12 0.16 0.12 1;
+}

@@ -38,6 +38,14 @@ export * from './jumps';
 export * from './lanes';
 export * from './lines';
 export * from './mahjong';
+export {
+  generateMaze,
+  type Maze,
+  type MazeBoard,
+  type MazeOptions,
+  type MazeWalls,
+  readMaze,
+} from './maze';
 export * from './pad';
 export * from './party';
 export {

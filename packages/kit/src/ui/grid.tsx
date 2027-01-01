@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { Seat } from '../api';
 import type { HexShape } from '../play/hex';
+import { type MazeWalls, mazeGrid, readMaze } from '../play/maze';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 import { useMarked, useShifts } from './board';
@@ -28,6 +29,7 @@ import { useKeys } from './keys';
 import { Emblem } from './named';
 import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
 import { type Trail, TrailLayer, trailShares } from './trail';
+import { WallLayer } from './walls';
 
 export type { Places, Trail };
 
@@ -67,7 +69,7 @@ export interface Cell {
 }
 
 interface GridProps extends Box {
-  /** Needed unless `hex` or `places` is given. */
+  /** Needed unless `hex`, `places`, or `walls` is given. */
   columns?: number;
   /** Draws this hex board in place of rows and columns. */
   hex?: HexShape;
@@ -110,6 +112,14 @@ interface GridProps extends Box {
   blocks?: readonly [rows: number, cols: number];
   /** A region number per cell, or -1 for none. Thick lines divide regions, each tinted unless its cell has a `color`. */
   regions?: readonly number[];
+  /**
+   * Draws walls between cells, for a maze. Give it a `Maze` from
+   * `generateMaze`, which also sets the board's size. Pieces travel along the
+   * passages, and arrow keys move a `cursor` only through openings. `marked`
+   * lists edges drawn dashed in the accent color, such as doors or walls that
+   * can open; arrow keys may cross those.
+   */
+  walls?: MazeWalls & { marked?: readonly number[] };
   /** Keys pressed on a cell. Return true when handled. */
   onKey?: (key: string, index: number) => boolean | void;
   /**
@@ -192,6 +202,8 @@ export function Grid(props: GridProps) {
     return (
       <Cells {...props} cell={props.cell} look={props.look === 'pegs' ? 'pegs' : 'plain'} gap={0} />
     );
+  if (props.cell && props.walls && !props.hex)
+    return <Cells {...props} cell={props.cell} look="plain" />;
   if (props.cell) return <Cells {...props} cell={props.cell} />;
   return <Layout {...props} />;
 }
@@ -217,8 +229,9 @@ function Layout({ columns, gap, className, style, children, paths, motion }: Gri
 }
 
 function Cells({
-  columns: cols = 1,
-  rows = cols,
+  walls,
+  columns: cols = walls?.cols ?? 1,
+  rows = walls?.rows ?? cols,
   hex,
   turn = 0,
   trail,
@@ -260,6 +273,7 @@ function Cells({
   const coords = !plan && letters;
   const clues = plan ? undefined : hints;
   const regions = plan ? undefined : areas;
+  const walled = plan || points ? undefined : walls;
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
@@ -318,6 +332,15 @@ function Cells({
           ref.current?.querySelector<HTMLElement>(`[data-cell="${j}"]`)?.focus();
         }
       }
+      return true;
+    }
+    if (walled && steered) {
+      const g = mazeGrid(rows, cols);
+      const turn: [number, number] = flip ? [-d[0], -d[1]] : d;
+      const e = g.side(i, turn);
+      const j = g.step(i, turn);
+      const open = !walled.walls[e] || !!walled.marked?.includes(e);
+      if (j >= 0 && open && !cells[j].hidden && !cells[j].disabled) onCursor?.(j);
       return true;
     }
     let r = Math.floor(at(i) / cols) + d[0];
@@ -434,7 +457,9 @@ function Cells({
     return () => el.removeEventListener('touchmove', hold);
   }, [drags, wrapped]);
 
-  const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
+  const space = walled
+    ? 0
+    : (gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0));
   const widest = plan
     ? Math.round(plan.width * maxCell)
     : cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
@@ -453,7 +478,8 @@ function Cells({
     (_, i) => cells[i],
     {
       paths,
-      motion,
+      motion: motion ?? (walled ? 'glide' : undefined),
+      way: walled ? (a, b) => readMaze({ rows, cols, walls: walled.walls }).path(a, b) : undefined,
       shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}`,
       where:
         free && plan
@@ -610,6 +636,19 @@ function Cells({
     );
   }
 
+  if (walled)
+    line.push(
+      <WallLayer
+        key="walls"
+        rows={rows}
+        cols={cols}
+        walls={walled.walls}
+        marked={walled.marked}
+        flip={flip}
+        shown={(i) => !cells[i].hidden}
+      />,
+    );
+
   const board = (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
     <div
@@ -622,6 +661,7 @@ function Cells({
       data-places={free ? true : undefined}
       data-drag={drags || undefined}
       data-regions={regions ? true : undefined}
+      data-walls={walled ? true : undefined}
       style={{
         ...vars({
           '--z-cols': plan ? Math.round(plan.width) : cols,

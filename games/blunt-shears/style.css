@@ -1,0 +1,48 @@
+.shears .z-cells[data-walls] {
+  --z-walls: color-mix(in srgb, var(--z-deep) 70%, var(--z-ink));
+  --z-wall-width: 0.13px;
+}
+.shears .z-walls [data-marked] {
+  stroke: color-mix(in srgb, var(--z-accent) 55%, var(--z-deep));
+  stroke-width: 0.1px;
+}
+.shears .bs-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.84);
+}
+.bs-dense .z-cells[data-walls] {
+  --z-wall-width: 0.11px;
+}
+.bs-dense .bs-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.96);
+}
+.shears .bs-cell .bs-shears {
+  --z-fig: calc(var(--z-c) * 0.5);
+  opacity: 0.8;
+}
+.bs-dense .bs-cell .bs-shears {
+  --z-fig: calc(var(--z-c) * 0.62);
+}
+@media (hover: hover) {
+  .shears .bs-cell:hover .bs-shears {
+    opacity: 1;
+  }
+}
+.bs-start {
+  width: 26%;
+  aspect-ratio: 1;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+.bs-left {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.bs-left .bs-shears {
+  --z-fig: 24px;
+}
+.bs-left .bs-spent {
+  --z-fill: var(--z-used);
+  opacity: 0.3;
+}
