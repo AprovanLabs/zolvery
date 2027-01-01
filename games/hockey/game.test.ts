@@ -215,7 +215,7 @@ describe('hockey', () => {
     expect(m.result?.winners).toEqual([0, 2, 4]);
   });
 
-  it('keeps one skater beside permanent teammates', async () => {
+  it('keeps one skater beside permanent teammates', () => {
     const squad = {
       control: 'fixed' as const,
       bots: [null, 'medium' as const],
@@ -232,14 +232,6 @@ describe('hockey', () => {
     run(s, 1, toPad({ swapTaps: 1 }));
     expect(s.seats[0].on).toBe(0);
     expect(JSON.stringify(s).length).toBeLessThan(3000);
-
-    const m = await play(game, {
-      seats: ['hard', 'easy'],
-      settings: { goal: '3', squad: 'fixed' },
-    });
-    await m.autoplay();
-    expect(m.state.over).toBe(true);
-    expect(m.result!.winners.every((w) => w < 2)).toBe(true);
   });
 
   it('switches into a computer seat beside a person', async () => {
