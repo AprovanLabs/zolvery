@@ -24,6 +24,7 @@ import {
   spoilsMarks,
 } from './frame';
 import { facade, importedNames, type KitModules, mentionedNames, splitKit } from './modules';
+import { sliceFor, sliceKit } from './slices';
 import { namedClasses } from './styles';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
@@ -144,6 +145,11 @@ const TEST_IMPORTS: Record<string, string> = {
   'zolvery/runtime': 'runtime/index.ts',
 };
 const GUEST = 'runtime/guest.ts';
+/**
+ * Code behind methods of a test match that few tests call. A test build
+ * carries it only when the game's code mentions the method.
+ */
+const OPTIONAL = { 'test.js': { runMini: 'mini', runWidget: 'widget' } };
 const isCode = (loader: Loader | undefined) =>
   loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
 
@@ -228,6 +234,7 @@ function plugin(
   data: DataFiles,
   names: Set<string> | null,
   mini?: string,
+  sliced?: Record<string, string>,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -312,7 +319,7 @@ function plugin(
       }));
       b.onLoad({ filter: /.*/, namespace: 'module' }, (a) => ({
         loader: 'js',
-        contents: modules.files[a.path],
+        contents: (sliced ?? modules.files)[a.path],
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
         if (target === 'view') return { loader: 'js', contents: markedFacade(kit.frame, names!) };
@@ -365,7 +372,9 @@ const codeOf = (files: GameSource, skip?: string) =>
 const declaresSquad = (files: GameSource) => codeOf(files).some((c) => /\bsquad\b/.test(c));
 
 /** Adds the names the entry itself imports. */
-function withEntry(names: Set<string>) {
+function withEntry(names: Set<string>, target: Target) {
+  // A test's entry imports only the runner, and tests keep what their kit modules do on load.
+  if (target === 'test') return names.add('runTests');
   for (const n of [
     'createGuest',
     'createSquadGuest',
@@ -373,7 +382,6 @@ function withEntry(names: Set<string>) {
     'createWidget',
     'createMini',
     'fixMath',
-    'runTests',
   ])
     names.add(n);
   return names;
@@ -411,8 +419,8 @@ async function bundle(
   data: DataFiles = {},
   mini?: string,
 ): Promise<Bundle> {
-  const using = (names: Set<string> | null) =>
-    bundleWith(files, entry, target, kit, realtime, data, names, mini);
+  const using = (names: Set<string> | null, sliced?: Record<string, string>) =>
+    bundleWith(files, entry, target, kit, realtime, data, names, mini, sliced);
   if (kit.whole !== undefined) return using(target === 'view' ? null : new Set());
   // The names a mini view mentions must not reorder the kit modules in the rules.
   const code = codeOf(files, target === 'rules' ? miniOf(files) : undefined);
@@ -445,15 +453,17 @@ async function bundle(
     });
     return found!;
   }
-  const table = (target === 'test' ? kit.harness! : kit.guest).exports;
+  const modules = target === 'test' ? kit.harness! : kit.guest;
+  const table = modules.exports;
   const specs = Object.keys(table);
   const hidden = (n: string) => target === 'rules' && !!table.zolvery?.[n]?.startsWith(MINI_KIT);
   // However a game reaches the kit, it gets at most the names its code mentions.
   const out = await narrowed(code, specs, async (names, wide) => {
-    const offered = withEntry(names);
+    const offered = withEntry(names, target);
     for (const n of offered) if (hidden(n)) offered.delete(n);
     try {
-      return await using(offered);
+      const sliced = modules.slices && sliceFor(modules, offered, () => mentionedNames(code));
+      return await using(offered, sliced);
     } catch (e) {
       // Reading imports from the source only saves memory, so a miss costs a second build.
       if (!wide && missed(e)) return null;
@@ -476,6 +486,7 @@ async function bundleWith(
   data: DataFiles,
   names: Set<string> | null,
   mini?: string,
+  sliced?: Record<string, string>,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -503,7 +514,18 @@ async function bundleWith(
         ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
       },
       plugins: [
-        plugin(files, entry, target, kit, realtime, Object.keys(data).sort(), data, names, mini),
+        plugin(
+          files,
+          entry,
+          target,
+          kit,
+          realtime,
+          Object.keys(data).sort(),
+          data,
+          names,
+          mini,
+          sliced,
+        ),
       ],
       ...(target === 'view'
         ? { format: 'cjs', platform: 'browser', minify: true }
@@ -692,12 +714,16 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     logLevel: 'silent',
   });
   const seed = resolve(dir, 'maker/harness/seed.ts');
-  const harness = await splitKit(
-    build,
-    dir,
-    { ...TEST_IMPORTS, zolvery: GUEST },
-    { ...parts, supported: { 'async-await': false } },
-    (path, spec) => (spec.endsWith('/seed') ? seed : path),
+  const harness = sliceKit(
+    await splitKit(
+      build,
+      dir,
+      { ...TEST_IMPORTS, zolvery: GUEST },
+      { ...parts, supported: { 'async-await': false } },
+      (path, spec) => (spec.endsWith('/seed') ? seed : path),
+    ),
+    resolve(dir, 'index.ts'),
+    OPTIONAL,
   );
   const css = await build({
     stdin: {

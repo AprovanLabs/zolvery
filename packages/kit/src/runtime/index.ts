@@ -64,7 +64,21 @@ export {
 } from './prefer';
 export * from './protocol';
 export { roomBridge, roomNotice, shapeNotice, withLandscape } from './room';
-export * from './rules';
+export {
+  attachData,
+  attachedData,
+  checkAdvanced,
+  type DataFiles,
+  directRules,
+  ExecError,
+  type Executor,
+  loaderOf,
+  type Replayed,
+  type Rules,
+  RulesError,
+  replayMoves,
+  sandboxRules,
+} from './rules';
 export * from './seed';
 export * from './sound';
 export * from './squad';

@@ -256,14 +256,10 @@ async function wanted(reply: unknown, load?: LoadData): Promise<{ content: Json 
   return { content: answer({ ok: true, value: values }, (v) => gather(asked, v)) };
 }
 
-function rules(
-  send: (op: Operation, input: unknown) => unknown,
-  summarize?: (input: unknown) => unknown,
-  load?: LoadData,
-  widget = false,
-  mini: false | 'also' | 'only' = false,
-): Rules {
-  const out: Rules = {
+const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
+
+function rules(send: (op: Operation, input: unknown) => unknown, load?: LoadData): Rules {
+  return {
     async call(op, input) {
       let reply = await send(op, input);
       const more = op === 'start' ? await wanted(reply, load) : undefined;
@@ -271,17 +267,26 @@ function rules(
       return answer(reply, (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
-  if (summarize && mini !== 'only')
+}
+
+/** Adds the summary, widget, and mini view that `summarize` runs. */
+function withSides(
+  out: Rules,
+  summarize: (input: unknown) => unknown,
+  widget: boolean,
+  mini: false | 'also' | 'only',
+): Rules {
+  if (mini !== 'only')
     out.summarize = async (match, view) =>
       answer(await summarize(summaryInput(match, view)), (v) =>
         checkSummary(v, match.seats.length),
       );
-  if (summarize && widget)
+  if (widget)
     out.widget = async (match, view, me, setup = false, watch = false) =>
       answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
         checkWidget(v, match, me, setup, watch),
       );
-  if (summarize && mini)
+  if (mini)
     out.mini = async (match, view, me, room = 'square', setup = false, watching = false, draft) =>
       answer(await summarize(miniInput(match, view, me, room, setup, watching, draft)), (v) =>
         checkMini(v, match, me, setup, watching, view),
@@ -292,13 +297,14 @@ function rules(
 /** Runs a compiled rules bundle in an executor. `load` supplies the game's data. */
 export function sandboxRules(executor: Executor, whole: string, load?: LoadData): Rules {
   const { rules: program, summary } = splitSummary(whole);
-  const one = rules(
-    (op, input) => executor.run(program, [op, input]),
-    summary === null ? undefined : (input) => executor.run(summary, [input]),
-    load,
-    hasWidget(whole),
-    hasMini(whole) ? (onlyMini(whole) ? 'only' : 'also') : false,
-  );
+  const one = rules((op, input) => executor.run(program, [op, input]), load);
+  if (summary !== null)
+    withSides(
+      one,
+      (input) => executor.run(summary, [input]),
+      hasWidget(whole),
+      hasMini(whole) ? (onlyMini(whole) ? 'only' : 'also') : false,
+    );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
   // Joined for each run, since keeping the result would hold the program twice.
@@ -405,6 +411,17 @@ export function attachData<G>(game: G | null, files: () => DataFiles): G {
 export const attachedData = (game?: object): DataFiles =>
   ((game && attached.get(game)) || shared)?.() ?? {};
 
+/**
+ * Runs trusted rules in this realm, with the same JSON boundary as the
+ * sandbox. Apart from `directRules`, so tests that only play matches compile
+ * without the code for summaries, widgets, and mini views.
+ */
+export function plainRules(game: Game, data?: DataFiles): Rules {
+  const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
+  const guest = createSquadGuest(game, Object.keys(files).sort());
+  return rules((op, input) => clone(guest(op, clone(input))), loaderOf(files));
+}
+
 /** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
 export function directRules(
   game: Game,
@@ -413,15 +430,13 @@ export function directRules(
   widget?: Widget,
   mini?: Mini,
 ): Rules {
-  const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
-  const guest = createSquadGuest(game, Object.keys(files).sort());
-  const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
+  const out = plainRules(game, data);
   const own = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
   const sum = mini ? createMini(mini, summary, own) : own;
-  return rules(
-    (op, input) => clone(guest(op, clone(input))),
-    sum && ((input) => clone(sum(clone(input)))),
-    loaderOf(files),
+  if (!sum) return out;
+  return withSides(
+    out,
+    (input) => clone(sum(clone(input))),
     !!widget,
     mini ? (summary ? 'also' : 'only') : false,
   );
