@@ -20,7 +20,7 @@ export interface WidgetListing {
   subtitle?: string;
   /** A heading over neighbors that share it. Only in `WidgetCatalog`, at level 2. */
   section?: string;
-  /** On a watch, marks an entry where the player is to move. Only in `WidgetCatalog`. */
+  /** Marks an entry where the player is to move. Only in `WidgetCatalog`, at level 2. */
   strong?: true;
 }
 

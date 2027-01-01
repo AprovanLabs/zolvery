@@ -397,6 +397,14 @@ it('serves icon tiles for widgets, named by their contents', async () => {
   const px = decodeSquare(Buffer.from(await (await fetchPath(own)).arrayBuffer()), n)!;
   const mid = ((n / 2) * n + n / 2) * 3;
   expect([...px.subarray(mid, mid + 3)]).toEqual([0xee, 0x33, 0x33]);
+  // Only the latest match's tile has a colored ground.
+  const ground = async (path: string) => {
+    const p = decodeSquare(Buffer.from(await (await fetchPath(path)).arrayBuffer()), n)!;
+    const i = ((n / 2) * n + 12) * 3;
+    return [...p.subarray(i, i + 3)];
+  };
+  expect(await ground(own)).toEqual([255, 255, 255]);
+  expect(await ground(all[2])).toEqual([0x30, 0x59, 0xd4]);
   expect((await fetchPath(`/preview/tile/${v}.png`)).headers.get('cache-control')).toBe('no-cache');
   for (const bad of [`${'0'.repeat(32)}-a.png`, 'other-a.png', 'plain', 'plain-a-b.png'])
     expect((await fetchPath(`/preview/tile/${bad}`)).status).toBe(404);

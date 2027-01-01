@@ -121,13 +121,17 @@ it('lists entries with their picker fields', async () => {
       slug: tableWidget(x.id),
       name: 'Rally with Bob',
       subtitle: 'Your turn',
+      strong: true,
       section: 'Your games',
       path: `/table/${x.id}`,
     },
     { slug: 'rally', section: 'Against the computer' },
   ]);
   for (const g of all) expect(g.icon).toMatch(/^\/preview\/tile\//);
-  expect((await list('bob'))[1].subtitle).toBe('Waiting for Ann');
+  expect(all[0].strong).toBeUndefined();
+  const theirs = (await list('bob'))[1];
+  expect(theirs.subtitle).toBe('Waiting for Ann');
+  expect(theirs.strong).toBeUndefined();
   expect((await a.call('/api/privacy')).body.widgets).toBe(true);
 });
 
@@ -155,6 +159,8 @@ it('plays a match from both seats', async () => {
     action: null,
   });
   expect(s.game.subtitle).toBeUndefined();
+  expect(s.game.icon).toContain('/latest-');
+  expect((await ask('ann', {}, tableWidget(x.id))).game.icon).not.toContain('/latest-');
   expect(s.labels[0]).toBe('hand 0');
   expect(s.pieces).toHaveLength(2);
   expect(s.refresh).toBeGreaterThanOrEqual(WIDGET_CONTRACT.refreshMin);
