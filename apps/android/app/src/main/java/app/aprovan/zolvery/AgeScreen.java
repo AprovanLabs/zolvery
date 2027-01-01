@@ -38,12 +38,16 @@ final class AgeScreen {
 
     /** The same picture the browser's splash screen shows next. */
     void waiting() {
+        present(logo());
+    }
+
+    private ImageView logo() {
         ImageView logo = new ImageView(context);
         logo.setImageResource(R.drawable.splash);
         logo.setScaleType(ImageView.ScaleType.CENTER);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         logo.setBackgroundColor(context.getColor(R.color.backgroundColor));
-        present(logo);
+        return logo;
     }
 
     private LinearLayout box() {
@@ -62,22 +66,19 @@ final class AgeScreen {
         return box;
     }
 
-    interface Chosen {
-        void chosen(int index);
-    }
-
-    /** Offers one of several things, such as the game for a widget. */
-    void choose(int title, int text, String[] names, int main, Chosen chosen) {
-        LinearLayout box = box();
-        words(box, title, text);
-        for (int i = 0; i < names.length; i++) {
-            final int at = i;
-            Button b = button(box, names[i], i == main, () -> chosen.chosen(at));
-            b.setMinWidth(dp(260));
-            b.setMinimumWidth(dp(260));
-            ((LinearLayout.LayoutParams) b.getLayoutParams()).topMargin = dp(i == 0 ? 24 : 10);
-        }
-        frame(box);
+    /** A page of the site's, filling the screen. Returns the waiting picture covering it. */
+    View page(View page) {
+        FrameLayout all = new FrameLayout(context);
+        all.setBackgroundColor(context.getColor(R.color.backgroundColor));
+        // A WebView sized to its content misjudges the height of the viewport.
+        all.addView(page, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ImageView cover = logo();
+        all.addView(cover);
+        inset(all);
+        present(all);
+        ViewCompat.requestApplyInsets(all);
+        return cover;
     }
 
     /** Says something went wrong and offers another try. */
@@ -133,14 +134,19 @@ final class AgeScreen {
         scroll.setBackgroundColor(context.getColor(R.color.backgroundColor));
         scroll.addView(box, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, insets) -> {
-            Insets i = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        inset(scroll);
+        present(scroll);
+        ViewCompat.requestApplyInsets(scroll);
+    }
+
+    private static void inset(View view) {
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.ime());
             v.setPadding(i.left, i.top, i.right, i.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        present(scroll);
-        ViewCompat.requestApplyInsets(scroll);
     }
 
     private void present(View view) {
@@ -183,10 +189,6 @@ final class AgeScreen {
     }
 
     private void button(LinearLayout box, int label, boolean main, Runnable run) {
-        button(box, context.getString(label), main, run);
-    }
-
-    private Button button(LinearLayout box, String label, boolean main, Runnable run) {
         Button b = new Button(context);
         b.setText(label);
         b.setAllCaps(false);
@@ -206,7 +208,6 @@ final class AgeScreen {
         b.setPadding(dp(20), dp(8), dp(20), dp(8));
         b.setOnClickListener(v -> run.run());
         box.addView(b, row(main ? 24 : 10));
-        return b;
     }
 
     private LinearLayout.LayoutParams row(int top) {
