@@ -303,12 +303,7 @@ struct GamesView: View {
 private struct Tile: View {
   let game: Game
   var body: some View {
-    VStack(spacing: 6) {
-      GameIcon(game: game, size: 72)
-      Text(game.name).font(.caption.weight(.medium)).foregroundStyle(Color.ink)
-        .lineLimit(2).multilineTextAlignment(.center)
-    }
-    .frame(maxWidth: .infinity)
+    GameTile(name: game.name) { GameIcon(game: game, size: 72) }
   }
 }
 

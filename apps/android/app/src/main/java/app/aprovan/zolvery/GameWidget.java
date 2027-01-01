@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.widget.RemoteViews;
 import java.io.IOException;
 import java.util.HashSet;
@@ -27,6 +28,7 @@ public class GameWidget extends AppWidgetProvider {
     static final String TAP = "app.aprovan.zolvery.widget.TAP";
     static final String AGAIN = "app.aprovan.zolvery.widget.AGAIN";
     static final String CHOOSE = "app.aprovan.zolvery.widget.CHOOSE";
+    private static final String RESUME = "app.aprovan.zolvery.widget.RESUME";
     static final String TURN = "turn";
     static final String CELL = "cell";
     static final String SLUG = "slug";
@@ -53,6 +55,7 @@ public class GameWidget extends AppWidgetProvider {
         worker = WORKER;
         watching = null;
         busy.clear();
+        WidgetJob.reset();
     }
 
     static Intent intent(Context context, String action, int id) {
@@ -80,14 +83,33 @@ public class GameWidget extends AppWidgetProvider {
 
         final String what = action;
         final Context app = context.getApplicationContext();
-        final Hold hold = new Hold(goAsync(), ids.length);
+        final Hold hold = new Hold(goAsync());
+        WidgetJob.run(app, hold::release, done -> {
+            handle(app, what, intent, ids, () -> {
+                hold.release();
+                done.run();
+            });
+        });
+    }
+
+    /** Shows again the widgets that waited for the network. A tap that failed isn't repeated. */
+    static void resume(Context app, int[] ids, Runnable done) {
+        handle(app, RESUME, new Intent(RESUME), ids, done);
+    }
+
+    private static void handle(Context app, String what, Intent intent, int[] ids, Runnable done) {
+        final int[] left = {ids.length};
+        final Runnable one = () -> {
+            if (--left[0] == 0) done.run();
+        };
         WidgetGate.ask(app, open -> {
             for (int id : ids) {
                 if (!open) {
+                    WidgetJob.await(app, id, false);
                     draw(app, id, new WidgetView(app, id).locked());
-                    hold.done();
+                    one.run();
                 } else if (busy.contains(id) && !CHOOSE.equals(what)) {
-                    hold.done();
+                    one.run();
                 } else {
                     busy.add(id);
                     worker.execute(() -> {
@@ -96,7 +118,7 @@ public class GameWidget extends AppWidgetProvider {
                         } finally {
                             MAIN.post(() -> {
                                 busy.remove(id);
-                                hold.done();
+                                one.run();
                             });
                         }
                     });
@@ -115,26 +137,25 @@ public class GameWidget extends AppWidgetProvider {
     public void onDeleted(Context context, int[] ids) {
         final WidgetStore store = new WidgetStore(context);
         worker.execute(() -> {
-            for (int id : ids) store.drop(id);
+            for (int id : ids) {
+                store.drop(id);
+                WidgetJob.await(context.getApplicationContext(), id, false);
+            }
         });
     }
 
-    /** Keeps the broadcast open until the work ends or Android's patience runs out. */
+    /** Keeps the broadcast open until a job takes over, the work ends, or Android's patience runs out. */
     private static final class Hold {
         private PendingResult result;
-        private int left;
+        private final Runnable late = this::release;
 
-        Hold(PendingResult result, int left) {
+        Hold(PendingResult result) {
             this.result = result;
-            this.left = left;
-            MAIN.postDelayed(this::release, HOLD_MS);
+            MAIN.postDelayed(late, HOLD_MS);
         }
 
-        void done() {
-            if (--left == 0) release();
-        }
-
-        private void release() {
+        void release() {
+            MAIN.removeCallbacks(late);
             if (result != null) result.finish();
             result = null;
         }
@@ -159,16 +180,26 @@ public class GameWidget extends AppWidgetProvider {
             }
             what = SHOW;
         }
+        if (RESUME.equals(what)) {
+            if (!WidgetFailure.opens(app)) {
+                WidgetFailure.note("Network isn't open yet");
+                return;
+            }
+            what = SHOW;
+        }
         boolean acting = TAP.equals(what) || AGAIN.equals(what);
         // A second tap that arrived while the first was under way.
         if (acting && (state == null || intent.getIntExtra(TURN, -1) != turn)) return;
 
+        final long began = SystemClock.elapsedRealtime();
+        WidgetJob.await(app, id, false);
         try {
             if (SHOW.equals(what) && state != null) {
                 try {
                     draw(app, id, view.board(state, state, turn, true, null));
                     return;
                 } catch (JSONException e) {
+                    WidgetFailure.warn("Couldn't draw a kept game", e);
                     // Asks the server for a fresh picture below.
                 }
             }
@@ -195,12 +226,18 @@ public class GameWidget extends AppWidgetProvider {
             }
             draw(app, id, last);
         } catch (IOException | JSONException | RuntimeException e) {
-            WidgetBar.Trouble trouble = WidgetBar.Trouble.of(app, e);
+            WidgetBar.Trouble trouble = WidgetFailure.of(
+                    app,
+                    what.substring(what.lastIndexOf('.') + 1) + (slug == null ? "" : " " + slug),
+                    e,
+                    SystemClock.elapsedRealtime() - began);
+            if (trouble.waits) WidgetJob.await(app, id, true);
             if (state != null) {
                 try {
                     draw(app, id, view.board(state, state, turn, true, trouble));
                     return;
                 } catch (JSONException | RuntimeException broken) {
+                    WidgetFailure.warn("Couldn't draw a kept game", broken);
                     // Falls through to the plain message.
                 }
             }

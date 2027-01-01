@@ -7,7 +7,7 @@ import { KIT, REPO } from './env.mjs';
 
 export const settings = {
   games: 150, // Catalog size shown in all copy, rounded down.
-  stores: 'ios', // Badges on video endings: 'ios', 'both', or 'off'. Apple licenses its badge only for live apps.
+  stores: 'both', // Badges on video endings: 'both', 'ios', or 'off'. Apple licenses its badge only for live apps.
 };
 
 export const GAMES = +(process.env.MARKETING_GAMES ?? settings.games);

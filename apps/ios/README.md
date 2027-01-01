@@ -42,7 +42,9 @@ A bubble holds only a table link such as `https://zolvery.com/table/:id?turn=abc
 
 A large widget plays a board game against the computer. The server runs and draws the game, as [widgets](../../docs/widgets.md) describes, and [this decision](../../docs/decisions/2027-01-01-ios-widget.md) covers the iOS side.
 
-- Taps on the board play in place. The bar under it opens the game in the app. **Edit Widget** changes the game.
+- Taps on the board play in place. The bar under it opens the game in the app. The grid button at its left end opens pages of games to choose from, and **Edit Widget** changes the game too.
+- WidgetKit gives a placed widget no identity of its own and reuses a hidden default for several widgets, so `Board/WidgetPick.swift` keeps a choice made in the widget under the value set in **Edit Widget**. Widgets with the same value there switch together. A later change in **Edit Widget** wins.
+- **Edit Widget** holds an App Entity so that it shows the game's name. iOS keeps the name it saw when the game was chosen there. On iOS 26 simulators, builds signed without a team drop App Entities and **Edit Widget** has no effect. Try it on an iOS 18 simulator, in a build re-signed with a development certificate, or on a device.
 - Requests carry no session. The extension keeps one game for each slug in its own storage.
 - The extension follows [level 2 of the widget contract](../../docs/widget-contract.md), so the server can later show a player's matches without an app release. `Shared/WidgetKeys.swift` gets a widget key with the session and deletes it when the session changes. The extension reads only its own keychain group, which holds that key and the age check's mark. On iOS 26 and later it also takes WidgetKit pushes. `Board/WidgetStage.swift` reads the stages of level 3, which place tap areas freely over the picture.
 - A failed tap leaves the board up and says why in the bar. Without a board, the widget offers another try and retries by itself later or when the app comes back.

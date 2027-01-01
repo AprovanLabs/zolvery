@@ -22,6 +22,15 @@
     <string name="widget_short_busy">Try again soon</string>
     <string name="widget_short_stopped">Game stopped</string>
     <string name="widget_retry">Tap to try again</string>
+    <string name="widget_battery">Battery Saver is on</string>
+    <string name="widget_short_battery">Battery Saver</string>
+    <string name="widget_battery_hint">Turn it off to play</string>
+    <string name="widget_data">Data Saver is on</string>
+    <string name="widget_short_data">Data Saver</string>
+    <string name="widget_data_hint">Turn it off or use Wi-Fi</string>
+    <string name="widget_restricted">Battery use is restricted</string>
+    <string name="widget_short_restricted">Restricted</string>
+    <string name="widget_restricted_hint">Allow background use for Zolvery in Settings</string>
     <string name="widget_none">No games right now</string>
     <string name="widget_none_hint">Tap to open Zolvery</string>
     <string name="widget_you_won">You won</string>
@@ -31,7 +40,6 @@
     <string name="widget_again">New game</string>
     <string name="widget_play_again">Play again</string>
     <string name="widget_choose">Choose a game</string>
-    <string name="widget_choose_text">Play against the computer on your home screen.</string>
     <string name="widget_open">%1$s. %2$s. Opens %1$s in Zolvery</string>
 
     <style name="WidgetWords">

@@ -30,7 +30,7 @@ import {
 } from './hex';
 import { useKeys } from './keys';
 import { Emblem } from './named';
-import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
+import { Ground, type Link, type Places, Points, placesLayout, placesRoute } from './points';
 import { dragDir, keyDir } from './steer';
 import { TerritoryGround, territoryAt, territoryLayout, useMapRoom } from './territory';
 import { type Trail, TrailLayer, trailShares } from './trail';
@@ -102,7 +102,12 @@ interface GridProps extends Box {
    * and columns. `points` joins them with lines. Create it once at the top of a file.
    */
   places?: Places;
-  /** SVG drawn beneath the cells of a `places` board, in its units, such as curved tracks. */
+  /**
+   * SVG drawn beneath the cells, such as curved tracks or joined walls. Units
+   * are those of a `places` board, or one per cell on rows and columns, where
+   * plain cells turn clear to show it and `gap` defaults to 0. `cellOutline`
+   * traces groups of cells.
+   */
   ground?: ReactNode;
   /** Hears the cell under the mouse or keyboard focus that can be pressed. */
   onAim?: (index: number | null) => void;
@@ -542,9 +547,10 @@ function Cells({
     return () => el.removeEventListener('touchmove', hold);
   }, [drags, wrapped]);
 
+  const backed = !!ground && !plan && !points;
   const space = walled
     ? 0
-    : (gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0));
+    : (gap ?? (backed ? 0 : look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0));
   const widest = plan
     ? Math.round(plan.width * maxCell)
     : cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
@@ -591,6 +597,12 @@ function Cells({
       />,
     );
   if (land) line.push(<TerritoryGround key="ground" l={land} cells={cells} />);
+  if (backed)
+    line.push(
+      <Ground key="ground" {...{ rows, cols, flip }}>
+        {ground}
+      </Ground>,
+    );
   if ((points || free) && !hex && !land)
     line.push(
       <Points
@@ -756,6 +768,7 @@ function Cells({
       data-places={free ? true : undefined}
       data-drag={drags || undefined}
       data-steer={onSteer ? true : undefined}
+      data-ground={backed || undefined}
       data-regions={regions ? true : undefined}
       data-walls={walled ? true : undefined}
       style={{

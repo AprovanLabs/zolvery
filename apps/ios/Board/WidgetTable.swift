@@ -54,6 +54,7 @@ struct WidgetAPI {
       if let cell { body["cell"] = cell } else if let action { body["action"] = action }
     }
     if let room { body["room"] = room }
+    body["picker"] = true
     if key != nil, let push {
       body["push"] = ["transport": "apns", "endpoint": push, "environment": Self.environment]
     }
@@ -65,7 +66,9 @@ struct WidgetAPI {
     }
     var state = try read(WidgetState.self, data)
     // State is kept under the id asked for.
-    if state.game.slug != slug { state.game = WidgetGame(slug: slug, name: state.game.name, path: state.game.path) }
+    if state.game.slug != slug {
+      state.game = WidgetGame(slug: slug, name: state.game.name, path: state.game.path, icon: state.game.icon)
+    }
     return .whole(state)
   }
 
@@ -150,6 +153,12 @@ struct WidgetShelf {
     nonmutating set { keep(newValue.isEmpty ? nil : newValue, in: swapsFile) }
   }
 
+  /// What was chosen inside widgets, by the value each was configured with.
+  var picks: [String: WidgetPick] {
+    get { load([String: WidgetPick].self, dir.appendingPathComponent("picks.json")) ?? [:] }
+    nonmutating set { keep(newValue.isEmpty ? nil : newValue, in: dir.appendingPathComponent("picks.json")) }
+  }
+
   private func load<T: Decodable>(_ type: T.Type, _ file: URL) -> T? {
     (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(type, from: $0) }
   }
@@ -170,7 +179,7 @@ actor WidgetTable {
 
   let api: WidgetAPI
   let shelf: WidgetShelf
-  private let now: () -> Date
+  let now: () -> Date
   private var busy = Set<String>()
   private var starting: [String: Task<Kept, Error>] = [:]
   private var refreshing: [String: Task<Kept, Error>] = [:]
@@ -184,7 +193,7 @@ actor WidgetTable {
     self.now = now
   }
 
-  private var key: WidgetKey? { WidgetKey.current(in: api.api.vault) }
+  var key: WidgetKey? { WidgetKey.current(in: api.api.vault) }
   private func key(for slug: String) -> WidgetKey? { WidgetGame.isEntry(slug) ? key : nil }
 
   /// Whether level 2's rules for failures apply.
@@ -394,6 +403,7 @@ actor WidgetTable {
   }
 
   func act(_ slug: String, turn: Int, _ tap: WidgetTap) async {
+    if case .pick = tap { return }
     guard var kept = kept(slug), kept.turn == turn, !busy.contains(slug) else { return }
     if tap == .nothing {
       if kept.state.refresh != nil, !fresh(kept) { _ = try? await refresh(slug, kept, tapped: true) }
@@ -440,6 +450,10 @@ actor WidgetTable {
 
   /// Deletes entries no placed widget shows. `placed` holds each widget's choice.
   func prune(placed: [String?]) {
+    let all = shelf.picks
+    let picks = all.filter { k, _ in placed.contains { WidgetPick.key($0) == k } }
+    if picks != all { shelf.picks = picks }
+    let placed = placed.map { picks[WidgetPick.key($0)]?.chosen ?? $0 }
     let swaps = shelf.swaps.filter { placed.contains($0.key) }
     if swaps != shelf.swaps { shelf.swaps = swaps }
     let used = Set(placed.compactMap { $0 ?? shelf.first } + swaps.values)

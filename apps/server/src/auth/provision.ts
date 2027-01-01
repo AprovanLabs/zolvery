@@ -1,5 +1,6 @@
 // Creates the Cognito user pool used only by Zolvery players. Safe to rerun.
 //   node apps/server/src/auth/provision.ts --origin https://zolvery.com [--yes]
+//   ... --domain auth.zolvery.com   adds a sign-in domain of your own beside Cognito's
 //   ... --ses zolvery.com   prepares Amazon SES email (--no-ses goes back to Cognito's sender)
 //   ... --apple AuthKey_X.p8 --apple-client <services id> --apple-team <id> [--google client.json]
 //                           adds Apple and Google sign-in (--no-apple, --no-google turn them off)
@@ -53,10 +54,19 @@ export const FAILURES = [
 export const SETTLE_MS = 70_000;
 const POLL_MS = 5_000;
 const STACK_MS = 15 * 60_000;
+/** CloudFront serves custom domains, and takes certificates only from this region. */
+const CERT_REGION = 'us-east-1';
+const CERT_MS = 10 * 60_000;
+/** Route 53's fixed zone for aliases to CloudFront. */
+const CLOUDFRONT_ZONE = 'Z2FDTNDATAQYW2';
 
-type Service = 'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch' | 'cloudformation' | 'ssm';
+type Service =
+  'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch' | 'cloudformation' | 'ssm' | 'acm';
 
-/** Runs one AWS CLI command, for `cognito-idp` unless another service is named. */
+/**
+ * Runs one AWS CLI command, for `cognito-idp` unless another service is named.
+ * `acm` always runs in us-east-1.
+ */
 export type Aws = (command: string, input?: object, service?: Service) => Promise<any>;
 
 export const poolSpec = () => ({
@@ -469,10 +479,20 @@ const isBuiltIn = (e: any) =>
 export const sender = (domain: string) => `Zolvery <no-reply@${domain}>`;
 export const mailFrom = (domain: string) => `mail.${domain}`;
 
-export function checkDomain(raw: string) {
+export function checkDomain(raw: string, flag = '--ses', like = 'zolvery.com') {
   const domain = raw.toLowerCase();
   if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain))
-    throw new Error(`--ses must be a domain like zolvery.com, got "${raw}"`);
+    throw new Error(`${flag} must be a domain like ${like}, got "${raw}"`);
+  return domain;
+}
+
+/** Checks a sign-in domain of one's own, which sits below a domain with an A record. */
+export function checkSignInDomain(raw: string) {
+  const domain = checkDomain(raw, '--domain', 'auth.zolvery.com');
+  if (domain.split('.').length < 3 || domain.length > 63)
+    throw new Error(`--domain must be a subdomain like auth.zolvery.com, got "${raw}"`);
+  if (domain.endsWith('.amazoncognito.com'))
+    throw new Error('--domain takes a domain you own. The script makes the Cognito one itself.');
   return domain;
 }
 
@@ -487,7 +507,8 @@ export function sesEmail(poolArn: string, domain: string) {
 
 interface DnsRecord {
   name: string;
-  type: 'CNAME' | 'MX' | 'TXT';
+  type: 'A' | 'CNAME' | 'MX' | 'TXT';
+  /** For an A record, the CloudFront host it is an alias of. */
   value: string;
 }
 
@@ -550,6 +571,83 @@ interface Step {
   change: (what: string, command: string, input: object, service?: Service) => Promise<any>;
 }
 
+/** The public Route 53 zone named exactly `domain`. */
+async function zoneOf(aws: Aws, domain: string) {
+  const zones = (
+    await aws('list-hosted-zones-by-name', { DNSName: domain, MaxItems: '10' }, 'route53')
+  ).HostedZones as any[] | undefined;
+  return only(
+    (zones ?? []).filter((z) => bare(z.Name) === domain && !z.Config?.PrivateZone),
+    `public Route 53 zones for ${domain}`,
+  );
+}
+
+/** The record of this name and type in a zone. */
+async function recordAt(aws: Aws, zone: any, name: string, type: string) {
+  const page = await aws(
+    'list-resource-record-sets',
+    { HostedZoneId: zone.Id, StartRecordName: name, StartRecordType: type, MaxItems: '1' },
+    'route53',
+  );
+  const have = page.ResourceRecordSets?.[0];
+  return have && bare(have.Name) === name && have.Type === type ? have : undefined;
+}
+
+const valuesOf = (have: any): string[] =>
+  have.AliasTarget
+    ? [have.AliasTarget.DNSName]
+    : (have.ResourceRecords ?? []).map((v: any) => v.Value);
+
+/** Adds the records a zone lacks. Refuses to replace one, unless `keeps` leaves it as it is. */
+async function addRecords(
+  { aws, log, change }: Step,
+  zone: any,
+  records: DnsRecord[],
+  o: { what: string; comment: string; keeps?: (r: DnsRecord) => boolean },
+) {
+  const missing: DnsRecord[] = [];
+  for (const r of records) {
+    const have = await recordAt(aws, zone, r.name, r.type);
+    if (!have) missing.push(r);
+    else {
+      const values = valuesOf(have);
+      const same = values.length === 1 && bare(values[0]) === bare(r.value);
+      if (!same && !o.keeps?.(r))
+        throw new Error(
+          `${r.name} already has ${r.type} ${values.join(', ') || 'records'}. Leaving it alone.`,
+        );
+    }
+  }
+  if (!missing.length) return log(`Exists: ${o.what}`);
+  await change(
+    `add DNS records ${missing.map((r) => `${r.name} ${r.type}`).join(', ')}`,
+    'change-resource-record-sets',
+    {
+      HostedZoneId: zone.Id,
+      ChangeBatch: {
+        Comment: o.comment,
+        Changes: missing.map((r) => ({
+          Action: 'CREATE',
+          ResourceRecordSet: {
+            Name: r.name,
+            Type: r.type,
+            ...(r.type === 'A'
+              ? {
+                  AliasTarget: {
+                    HostedZoneId: CLOUDFRONT_ZONE,
+                    DNSName: r.value,
+                    EvaluateTargetHealth: false,
+                  },
+                }
+              : { TTL: 1800, ResourceRecords: [{ Value: r.value }] }),
+          },
+        })),
+      },
+    },
+    'route53',
+  );
+}
+
 /** Changes how an existing pool sends email and checks that nothing else moved. */
 async function setEmail({ aws, change }: Step, pool: any, what: string, email: object) {
   const now = (await aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
@@ -605,7 +703,6 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
     throw new Error(`Pool ${pool.Id} has email settings this script didn't make. Leaving them.`);
 
   const mail: Aws = (command, input) => aws(command, input, 'sesv2');
-  const dns: Aws = (command, input) => aws(command, input, 'route53');
   const account = await mail('get-account');
   let identity = await find(
     mail('get-email-identity', { EmailIdentity: domain }),
@@ -664,12 +761,7 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
   }
 
   // Read the zone before writing anything.
-  const zones = (await dns('list-hosted-zones-by-name', { DNSName: domain, MaxItems: '10' }))
-    .HostedZones as any[] | undefined;
-  const zone = only(
-    (zones ?? []).filter((z) => bare(z.Name) === domain && !z.Config?.PrivateZone),
-    `public Route 53 zones for ${domain}`,
-  );
+  const zone = await zoneOf(aws, domain);
 
   if (identity) log(`Exists: SES identity ${domain}`);
   else
@@ -688,50 +780,13 @@ async function provisionSes(step: Step, pool: any, ses: SesOptions | false) {
   if (!zone) {
     log(`No public Route 53 zone for ${domain}. Add these records at its DNS host:`);
     for (const r of records) log(`  ${r.name} ${r.type} ${r.value}`);
-  } else {
-    const missing: DnsRecord[] = [];
-    for (const r of records) {
-      const page = await dns('list-resource-record-sets', {
-        HostedZoneId: zone.Id,
-        StartRecordName: r.name,
-        StartRecordType: r.type,
-        MaxItems: '1',
-      });
-      const have = page.ResourceRecordSets?.[0];
-      if (!have || bare(have.Name) !== r.name || have.Type !== r.type) missing.push(r);
-      else {
-        const values: string[] = (have.ResourceRecords ?? []).map((v: any) => v.Value);
-        const same = values.length === 1 && bare(values[0]) === bare(r.value);
-        // A DMARC policy someone chose stays.
-        if (!same && !r.name.startsWith('_dmarc.'))
-          throw new Error(
-            `${r.name} already has ${r.type} ${values.join(', ') || 'records'}. Leaving it alone.`,
-          );
-      }
-    }
-    if (!missing.length) log('Exists: email DNS records');
-    else
-      await change(
-        `add DNS records ${missing.map((r) => `${r.name} ${r.type}`).join(', ')}`,
-        'change-resource-record-sets',
-        {
-          HostedZoneId: zone.Id,
-          ChangeBatch: {
-            Comment: 'Zolvery email through Amazon SES',
-            Changes: missing.map((r) => ({
-              Action: 'CREATE',
-              ResourceRecordSet: {
-                Name: r.name,
-                Type: r.type,
-                TTL: 1800,
-                ResourceRecords: [{ Value: r.value }],
-              },
-            })),
-          },
-        },
-        'route53',
-      );
-  }
+  } else
+    await addRecords(step, zone, records, {
+      what: 'email DNS records',
+      comment: 'Zolvery email through Amazon SES',
+      // A DMARC policy someone chose stays.
+      keeps: (r) => r.name.startsWith('_dmarc.'),
+    });
 
   if (other) log(`Exists: MAIL FROM ${other}`);
   else
@@ -776,6 +831,176 @@ async function deliveredLately(aws: Aws) {
     'cloudwatch',
   );
   return Datapoints.some((d: any) => d.Sum > 0);
+}
+
+/**
+ * Adds a sign-in domain of one's own to a pool: a certificate, the Cognito domain, and the
+ * DNS record that leads to it. Returns false while the certificate is still awaited.
+ */
+async function provisionDomain(
+  step: Step,
+  pool: any,
+  domain: string,
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+): Promise<boolean> {
+  const { aws, log, change } = step;
+  if (pool.CustomDomain && pool.CustomDomain !== domain)
+    throw new Error(`Pool ${pool.Id} already uses ${pool.CustomDomain}. Leaving it alone.`);
+  const describe = async () =>
+    (await aws('describe-user-pool-domain', { Domain: domain })).DomainDescription ?? {};
+  const have = await describe();
+  if (have.UserPoolId && have.UserPoolId !== pool.Id)
+    throw new Error(`The domain ${domain} belongs to another pool`);
+  if (['FAILED', 'DELETING'].includes(have.Status))
+    throw new Error(`The domain ${domain} is ${have.Status}. Fix or remove it in Cognito first.`);
+
+  // Read the zone before writing anything.
+  const labels = domain.split('.');
+  const parent = labels.slice(1).join('.');
+  let zone: any;
+  for (let i = 1; !zone && i < labels.length - 1; i++)
+    zone = await zoneOf(aws, labels.slice(i).join('.'));
+  const outside = (r: DnsRecord) =>
+    log(
+      `No public Route 53 zone for ${parent}. Add this record at its DNS host:\n  ${r.name} CNAME ${r.value}`,
+    );
+  const point = (target: string) =>
+    zone
+      ? addRecords(step, zone, [{ name: domain, type: 'A', value: bare(target) }], {
+          what: `DNS record for ${domain}`,
+          comment: 'Zolvery sign-in domain',
+        })
+      : outside({ name: domain, type: 'CNAME', value: bare(target) });
+
+  let target: string | undefined = have.CloudFrontDistribution;
+  if (have.UserPoolId) {
+    log(`Exists: sign-in domain ${domain} (${have.Status ?? 'unknown'})`);
+    if (have.ManagedLoginVersion === 1)
+      log(`  ${domain} uses the classic hosted UI. Switch it to managed login in Cognito.`);
+  } else {
+    if (zone) {
+      if (
+        !(await recordAt(aws, zone, parent, 'A')) &&
+        !(await recordAt(aws, zone, parent, 'CNAME'))
+      )
+        throw new Error(`Cognito needs an A record for ${parent} before it serves ${domain}.`);
+      for (const type of ['A', 'AAAA', 'CNAME']) {
+        const taken = await recordAt(aws, zone, domain, type);
+        if (taken)
+          throw new Error(
+            `${domain} already has ${type} ${valuesOf(taken).join(', ')}. Leaving it alone.`,
+          );
+      }
+    }
+    const cert = await certificate(step, domain, zone, outside, apply, sleep);
+    if (!cert) {
+      log(
+        `  Waiting: ACM hasn't issued the certificate for ${domain}. Rerun this in a few minutes.`,
+      );
+      return false;
+    }
+    const made = await change(
+      `create managed login domain ${domain}${pool.Domain ? `, keeping ${pool.Domain}` : ''}`,
+      'create-user-pool-domain',
+      {
+        UserPoolId: pool.Id,
+        Domain: domain,
+        ManagedLoginVersion: 2,
+        CustomDomainConfig: { CertificateArn: cert },
+      },
+    );
+    if (!made) {
+      log(`Would: point ${domain} at the new domain in DNS`);
+      return true;
+    }
+    target = made.CloudFrontDomain ?? (await describe()).CloudFrontDistribution;
+    log(`  AWS can take up to an hour to bring ${domain} online.`);
+  }
+  if (!target) throw new Error(`AWS gave no CloudFront address for ${domain}. Rerun shortly.`);
+  await point(target);
+  return true;
+}
+
+/** An issued ACM certificate for `domain`, or null while ACM still checks it. */
+async function certificate(
+  step: Step,
+  domain: string,
+  zone: any,
+  outside: (r: DnsRecord) => void,
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+): Promise<string | null> {
+  const { aws, log, change } = step;
+  const wildcard = `*.${domain.split('.').slice(1).join('.')}`;
+  const found: any[] = [];
+  let NextToken: string | undefined;
+  do {
+    const page = await aws(
+      'list-certificates',
+      {
+        CertificateStatuses: ['ISSUED', 'PENDING_VALIDATION'],
+        MaxItems: 1000,
+        ...(NextToken && { NextToken }),
+      },
+      'acm',
+    );
+    found.push(...(page.CertificateSummaryList ?? []));
+    NextToken = page.NextToken;
+  } while (NextToken);
+  const names = (c: any): string[] => [c.DomainName, ...(c.SubjectAlternativeNameSummaries ?? [])];
+  const issued = found.find(
+    (c) => c.Status === 'ISSUED' && names(c).some((n) => n === domain || n === wildcard),
+  );
+  if (issued) {
+    log(`Exists: certificate for ${domain}`);
+    return issued.CertificateArn;
+  }
+  let arn: string | undefined = found.find((c) => c.DomainName === domain)?.CertificateArn;
+  if (arn) log(`Exists: certificate request for ${domain}`);
+  else {
+    const made = await change(
+      `request an ACM certificate for ${domain} in ${CERT_REGION}`,
+      'request-certificate',
+      {
+        DomainName: domain,
+        ValidationMethod: 'DNS',
+        Tags: Object.entries(TAG).map(([Key, Value]) => ({ Key, Value })),
+      },
+      'acm',
+    );
+    if (!made) {
+      log(`Would: add the DNS record that proves ${domain} is yours`);
+      return '<certificate>';
+    }
+    arn = made.CertificateArn as string;
+  }
+
+  let proved = false;
+  for (let waited = 0; ; waited += POLL_MS) {
+    const c = (await aws('describe-certificate', { CertificateArn: arn }, 'acm')).Certificate;
+    if (c.Status === 'ISSUED') return arn;
+    if (c.Status !== 'PENDING_VALIDATION')
+      throw new Error(
+        `The certificate for ${domain} is ${c.Status}. ${c.FailureReason ?? ''}`.trim(),
+      );
+    const r = c.DomainValidationOptions?.[0]?.ResourceRecord;
+    if (r && !proved) {
+      proved = true;
+      const record: DnsRecord = { name: bare(r.Name), type: 'CNAME', value: bare(r.Value) };
+      if (!zone) {
+        outside(record);
+        return null;
+      }
+      await addRecords(step, zone, [record], {
+        what: `DNS record proving ${domain}`,
+        comment: 'Proves the Zolvery sign-in domain to ACM',
+      });
+      if (apply) log(`Waiting up to ${CERT_MS / 60_000} minutes for ACM to issue the certificate`);
+    }
+    if (!apply || waited >= CERT_MS) return null;
+    await sleep(POLL_MS);
+  }
 }
 
 /** Reads the linking stack and the trigger attached to a pool, refusing anyone else's. */
@@ -974,6 +1199,8 @@ export interface Options {
   log: (line: string) => void;
   /** Prepares or switches to SES email, or with `false` goes back. Unset keeps it as it is. */
   ses?: SesOptions | false;
+  /** A sign-in domain of one's own to add, such as `auth.zolvery.com`. Unset keeps it as it is. */
+  domain?: string;
   /** Turn a provider on with these credentials, or off with `false`. Unset keeps it as it is. */
   apple?: AppleClient | false;
   google?: GoogleClient | false;
@@ -1007,6 +1234,7 @@ async function run({
   aws,
   log,
   ses,
+  domain: custom,
   apple,
   google,
   alarm,
@@ -1017,6 +1245,11 @@ async function run({
   if (alarm !== undefined) checkAlarm(alarm, region);
   if (outside && ses !== undefined)
     throw new Error('Change email settings and sign-in providers in separate runs');
+  if (custom !== undefined) {
+    custom = checkSignInDomain(custom);
+    if (outside || ses !== undefined)
+      throw new Error('Add a sign-in domain in a run of its own, without other changes');
+  }
   if (!origins.length) throw new Error('Give at least one --origin');
   const sites = origins.map(checkOrigin);
   const callbacks = sites.map((o) => o + CALLBACK);
@@ -1065,8 +1298,8 @@ async function run({
     throw new Error(
       `No pool named ${POOL} in ${region}. Run without --apple and --google first to create it and see the redirect URI providers need.`,
     );
-  } else if (ses !== undefined) {
-    // Email changes only ever apply to the pool that holds the accounts.
+  } else if (ses !== undefined || custom !== undefined) {
+    // These changes only ever apply to the pool that holds the accounts.
     throw new Error(`No pool named ${POOL} in ${region}. Check --region and --profile.`);
   } else {
     const made = await change(
@@ -1083,12 +1316,16 @@ async function run({
   let domain: string | undefined = pool?.CustomDomain || pool?.Domain;
   const newDomain = `${POOL}-${poolId ? poolId.split('_')[1].toLowerCase() : '<id>'}`;
   const hostOf = (d: string) => (d.includes('.') ? d : `${d}.auth.${region}.amazoncognito.com`);
-  const redirect = providerRedirect(hostOf(domain ?? newDomain));
+  const redirect = providerRedirect(custom ?? hostOf(domain ?? newDomain));
   if (google && !google.redirects.includes(redirect))
     throw new Error(
-      `The --google file lacks the redirect URI ${redirect}. Add it to the OAuth client in Google Cloud and download the JSON again.`,
+      `The --google file lacks the redirect URI ${redirect}. Add it to the OAuth client in Google Cloud, then add it to "redirect_uris" in the saved JSON.`,
     );
-  if (domain) log(`Exists: sign-in domain ${domain}`);
+  const moved =
+    custom !== undefined &&
+    (await provisionDomain({ region, aws, log, change }, pool, custom, apply, sleep));
+  if (moved && custom) domain = custom;
+  else if (domain) log(`Exists: sign-in domain ${domain}`);
   else {
     domain = newDomain;
     if (poolId) {
@@ -1255,6 +1492,10 @@ async function run({
   log('Server settings:');
   for (const [k, v] of Object.entries(env)) log(`  ${k}=${v}`);
   if (poolId) log(`Redirect URI for Apple and Google sign-in: ${redirect}`);
+  if (custom && providers.length)
+    log(
+      'Register that address with each provider before deploying COGNITO_DOMAIN, and keep the old one until sign-in works.',
+    );
   return { changes, env };
 }
 
@@ -1311,7 +1552,7 @@ export const awsCli =
       service,
       command,
       '--region',
-      region,
+      service === 'acm' ? CERT_REGION : region,
       '--output',
       'json',
       '--no-cli-pager',
@@ -1365,6 +1606,7 @@ if (isEntry()) {
         origin: { type: 'string', multiple: true, default: [] },
         region: { type: 'string', default: 'us-east-2' },
         profile: { type: 'string' },
+        domain: { type: 'string' },
         ses: { type: 'string' },
         'test-email': { type: 'string' },
         'delivery-confirmed': { type: 'boolean', default: false },
@@ -1413,6 +1655,7 @@ if (isEntry()) {
         ? undefined
         : googleClient(await credential(aws, '--google', values.google));
     await provision({
+      domain: values.domain,
       apple,
       google,
       alarm: values['alarm-to'],
@@ -1433,6 +1676,7 @@ if (isEntry()) {
     console.error(
       'Usage: node apps/server/src/auth/provision.ts --origin https://example.com [--region us-east-2] [--profile name] [--yes]',
     );
+    console.error('Domain: --domain auth.example.com');
     console.error(
       'Email: --ses example.com [--test-email you@example.com | --delivery-confirmed], or --no-ses',
     );

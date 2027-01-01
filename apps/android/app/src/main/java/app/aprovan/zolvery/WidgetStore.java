@@ -3,6 +3,7 @@ package app.aprovan.zolvery;
 import android.content.Context;
 import android.util.AtomicFile;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,7 +27,10 @@ final class WidgetStore {
         try {
             byte[] raw = new AtomicFile(file(id)).readFully();
             return new JSONObject(new String(raw, StandardCharsets.UTF_8));
+        } catch (FileNotFoundException e) {
+            return new JSONObject();
         } catch (IOException | JSONException e) {
+            WidgetFailure.warn("Couldn't read a kept game", e);
             return new JSONObject();
         }
     }
@@ -45,6 +49,7 @@ final class WidgetStore {
             out.write(o.toString().getBytes(StandardCharsets.UTF_8));
             f.finishWrite(out);
         } catch (IOException | JSONException e) {
+            WidgetFailure.warn("Couldn't keep a game", e);
             if (out != null) f.failWrite(out);
         }
     }

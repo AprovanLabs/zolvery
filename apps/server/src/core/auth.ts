@@ -32,6 +32,11 @@ export interface Issuer {
   /** Outside providers this issuer offers. */
   providers?: readonly SignInProvider[];
   /**
+   * True when phone apps that can should always sign in through the system's browser
+   * sheet, because older web views may not open this issuer's pages.
+   */
+  handoff?: boolean;
+  /**
    * Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete.
    * `provider` goes straight to one provider, and `plain` offers none of them.
    */

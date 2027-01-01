@@ -44,11 +44,13 @@ export interface WidgetTap {
    * bar together. Absent when unknown.
    */
   room?: [number, number];
+  /** Level 3. The client has a game picker of its own, which a `pick` spot opens. */
+  picker?: true;
 }
 
 /**
  * Level 3. One area of a `WidgetStage`. It does at most one of `cell`, `open`, `again`,
- * and `action`. With none of them it only gives screen readers `label`.
+ * `action`, and `pick`. With none of them it only gives screen readers `label`.
  */
 export interface WidgetSpot {
   /** `[x, y, width, height]` from the top left, in the stage's units. */
@@ -63,6 +65,8 @@ export interface WidgetSpot {
   again?: true;
   /** Sent as `WidgetTap.action`, under the same rule as `WidgetAction.id`. */
   action?: string;
+  /** Opens the client's game picker. Sent only to clients that sent `WidgetTap.picker`. */
+  pick?: true;
   /** The area is the ellipse inside `r`. */
   round?: true;
 }

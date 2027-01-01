@@ -1,4 +1,5 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer, IncomingMessage, type Server, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { join } from 'node:path';
 import {
   type Actor,
@@ -34,7 +35,7 @@ import { clientKey, gauge, limiter, slotsPerKey, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
-import { type Dress, serveStatic } from './static';
+import { type Dress, dressAll, serveStatic } from './static';
 import { type Blobs, openStorage, storageAt } from './storage';
 import { isStoreError, type Store } from './store';
 
@@ -343,8 +344,11 @@ export interface App {
   clientGauge(max: number): (req: IncomingMessage) => (() => void) | null;
   /** Registers a handler for `"GET /api/things/:id"`. */
   route(spec: string, handler: Handler, options?: RouteOptions): void;
-  /** Lets a feature rewrite the app's page for each address, whoever asks. */
-  dress(fn: (url: URL) => Dress): void;
+  /**
+   * Lets features rewrite the app's page for each address, whoever asks. Each builds on the
+   * last. `read` answers a GET route as it would for a signed-out visitor.
+   */
+  dress(fn: (url: URL, read: <T>(path: string) => Promise<T>) => Dress): void;
   /** Registers a WebSocket upgrade handler. */
   upgrade(path: string, handler: Upgrade): void;
   /** Runs once every feature is set up, before the server takes requests. */
@@ -413,7 +417,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const upgrades = new Map<string, Upgrade>();
   const closers: (() => void | Promise<void>)[] = [];
   const starters: (() => void | Promise<void>)[] = [];
-  let dress: ((url: URL) => Dress) | undefined;
+  const dresses: Parameters<App['dress']>[0][] = [];
   const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
@@ -462,10 +466,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       seen.add(key);
       routes.push(compileRoute(spec, handler, options));
     },
-    dress: (fn) => {
-      if (dress) throw new Error('Pages are already dressed');
-      dress = fn;
-    },
+    dress: (fn) => void dresses.push(fn),
     upgrade: (path, handler) => void upgrades.set(path, handler),
     onStart: (fn) => void starters.push(fn),
     every(ms, fn) {
@@ -513,6 +514,52 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     : null;
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
 
+  async function answer(
+    r: Route,
+    m: RegExpExecArray,
+    url: URL,
+    req: IncomingMessage,
+    res: ServerResponse,
+    actor: Actor,
+  ) {
+    if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
+    if (r.options.allow) requireCan(actor, r.options.allow);
+    let params: Record<string, string>;
+    try {
+      params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    } catch {
+      throw new HttpError(400, 'Bad address');
+    }
+    const ctx: Ctx = {
+      req,
+      res,
+      url,
+      params,
+      actor,
+      body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+      raw: () => readRaw(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+      require: (action, resource) => requireCan(actor, action, resource),
+    };
+    return r.handler(ctx);
+  }
+
+  /** What a GET route tells a signed-out visitor. */
+  async function read<T>(path: string): Promise<T> {
+    const url = new URL(path, config.origin);
+    for (const r of routes) {
+      const m = r.method === 'GET' ? r.pattern.exec(url.pathname) : null;
+      if (!m) continue;
+      const req = new IncomingMessage(new Socket());
+      req.method = 'GET';
+      req.url = path;
+      const actor = await billing(app).entitle(GUEST);
+      const out = await answer(r, m, url, req, new ServerResponse(req), actor);
+      if (out instanceof Reply) throw new Error(`${path} answers with no plain value`);
+      return out as T;
+    }
+    throw new HttpError(404, 'Not found');
+  }
+
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = URL.parse(req.url ?? '/', config.origin);
     if (!url) throw new HttpError(400, 'Bad address');
@@ -538,25 +585,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
       const actor: Actor = await billing(app).entitle(await app.identify(req, res));
-      if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
-      if (r.options.allow) requireCan(actor, r.options.allow);
-      let params: Record<string, string>;
-      try {
-        params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      } catch {
-        throw new HttpError(400, 'Bad address');
-      }
-      const ctx: Ctx = {
-        req,
-        res,
-        url,
-        params,
-        actor,
-        body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
-        raw: () => readRaw(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
-        require: (action, resource) => requireCan(actor, action, resource),
-      };
-      const out = await r.handler(ctx);
+      const out = await answer(r, m, url, req, res, actor);
       if (res.headersSent || res.writableEnded) return;
       return send(res, out instanceof Reply ? out : json(out));
     }
@@ -564,7 +593,14 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     // Paths under /f/ never fall through to the app, which isn't sandboxed.
     if (method !== 'GET' || path.startsWith('/api/') || path.startsWith('/f/'))
       throw new HttpError(404, 'Not found');
-    send(res, await serveStatic(config, path, dress?.(url)));
+    send(
+      res,
+      await serveStatic(
+        config,
+        path,
+        dresses.length ? dressAll(dresses.map((d) => d(url, read))) : undefined,
+      ),
+    );
   }
 
   function serve(req: IncomingMessage, res: ServerResponse) {

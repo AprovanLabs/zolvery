@@ -1,8 +1,6 @@
 package app.aprovan.zolvery;
 
 import android.content.Context;
-import android.net.ConnectivityManager;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import org.json.JSONArray;
@@ -33,28 +31,37 @@ final class WidgetBar {
 
     /** Why a request failed. */
     enum Trouble {
-        OFFLINE(R.string.widget_short_offline, R.string.widget_is_offline, R.drawable.widget_offline),
-        UNREACHABLE(R.string.widget_short_unreachable, R.string.widget_offline, R.drawable.widget_alert),
-        BUSY(R.string.widget_short_busy, R.string.widget_busy, R.drawable.widget_busy),
-        STOPPED(R.string.widget_short_stopped, R.string.widget_stopped, R.drawable.widget_alert);
+        OFFLINE(R.string.widget_short_offline, R.string.widget_is_offline, R.drawable.widget_offline, true),
+        UNREACHABLE(R.string.widget_short_unreachable, R.string.widget_offline, R.drawable.widget_alert, false),
+        BUSY(R.string.widget_short_busy, R.string.widget_busy, R.drawable.widget_busy, false),
+        STOPPED(R.string.widget_short_stopped, R.string.widget_stopped, R.drawable.widget_alert, false),
+        BATTERY(R.string.widget_short_battery, R.string.widget_battery, R.string.widget_battery_hint,
+                R.drawable.widget_battery),
+        DATA(R.string.widget_short_data, R.string.widget_data, R.string.widget_data_hint,
+                R.drawable.widget_data),
+        RESTRICTED(R.string.widget_short_restricted, R.string.widget_restricted,
+                R.string.widget_restricted_hint, R.drawable.widget_battery),
+        /** Android withholds the network for a reason the app can't name, such as app standby. */
+        BLOCKED(R.string.widget_short_unreachable, R.string.widget_offline, R.drawable.widget_alert, true);
 
-        final int brief, title, icon;
+        final int brief, title, hint, icon;
+        /** The widget recovers by itself once the app may use the network again. */
+        final boolean waits;
 
-        Trouble(int brief, int title, int icon) {
-            this.brief = brief;
-            this.title = title;
-            this.icon = icon;
+        Trouble(int brief, int title, int icon, boolean waits) {
+            this(brief, title, R.string.widget_retry, icon, waits);
         }
 
-        static Trouble of(Context context, Exception e) {
-            if (e instanceof WidgetApi.Refused) {
-                int status = ((WidgetApi.Refused) e).status;
-                if (status == 429 || status == 503) return BUSY;
-                return status >= 400 && status < 500 ? STOPPED : UNREACHABLE;
-            }
-            if (!(e instanceof IOException)) return STOPPED;
-            ConnectivityManager net = context.getSystemService(ConnectivityManager.class);
-            return net != null && net.getActiveNetwork() == null ? OFFLINE : UNREACHABLE;
+        Trouble(int brief, int title, int hint, int icon) {
+            this(brief, title, hint, icon, true);
+        }
+
+        Trouble(int brief, int title, int hint, int icon, boolean waits) {
+            this.brief = brief;
+            this.title = title;
+            this.hint = hint;
+            this.icon = icon;
+            this.waits = waits;
         }
     }
 

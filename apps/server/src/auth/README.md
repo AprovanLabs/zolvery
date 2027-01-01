@@ -20,6 +20,28 @@ A new pool sends email through Cognito's built-in sender, which allows 50 emails
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 
+## A sign-in domain of your own
+
+Players can sign in at a subdomain you own, such as `auth.zolvery.com`, in place of Cognito's `amazoncognito.com` address. Google shows the app's name on its sign-in screen only when every redirect URI is on a domain you verified, so [brand verification](#show-the-apps-name-on-googles-screen) needs this. Accounts, clients, and tokens stay the same. AWS charges nothing extra for it.
+
+With the pool already created, run, first without `--yes`:
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --domain auth.zolvery.com --yes
+```
+
+The script requests a certificate from AWS Certificate Manager in `us-east-1`, or reuses one already issued for that name or its wildcard. It proves the name with a DNS record in the parent's public Route 53 zone, waits up to ten minutes for the certificate, creates the managed login domain, and adds an alias record that points to it. The parent, here `zolvery.com`, must already have an A record. The script never replaces a record. Without such a zone it prints the records to add elsewhere. If the certificate takes longer, rerun the same command later.
+
+Cognito's own address keeps working beside the new one, and players stay on it until you deploy the printed `COGNITO_DOMAIN`. Later runs without `--domain` print the new address.
+
+1. If Apple or Google sign-in is on, register the new domain with both and keep the old entries. On Apple's Services ID, add `auth.zolvery.com` and the printed redirect URI. On Google's OAuth client, add `https://auth.zolvery.com` as a JavaScript origin and the printed address as a redirect URI. Google can take a few hours to apply that. Also add the address to `redirect_uris` in the saved JSON, since Google won't show the secret again and `--google` checks that list.
+2. Wait until the domain is online, which can take up to an hour. Rerunning prints its status.
+3. Make sure the server can reach the new host over HTTPS, deploy `COGNITO_DOMAIN=https://auth.zolvery.com`, and try each way to sign in, signing out, and deleting an account.
+
+To go back, deploy the old `COGNITO_DOMAIN`.
+
+Besides `CreateUserPoolDomain` and `DescribeUserPoolDomain`, this needs `acm:ListCertificates`, `acm:RequestCertificate`, `acm:AddTagsToCertificate`, `acm:DescribeCertificate`, `cloudfront:UpdateDistribution` on every resource, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, and `route53:ChangeResourceRecordSets`.
+
 ## Email through Amazon SES
 
 Amazon SES lifts that limit and sends codes from `Zolvery <no-reply@zolvery.com>`. The script changes the existing pool in place and keeps its accounts, client, and other settings. The server needs no new settings. Each command below is a dry run until you add `--yes`.
@@ -63,7 +85,7 @@ Both are optional. Cognito's managed login shows their buttons beside the email 
 
 1. With the pool already created, run the setup script. It prints the redirect URI both providers need, `https://<domain>/oauth2/idpresponse`.
 2. In the Apple Developer account, enable **Sign in with Apple** on the app's App ID. Create a **Services ID**, enable Sign in with Apple on it, and register `<domain>` and the site's host as domains, with the printed address and `https://<site>/api/auth/callback` as return URLs. Create a key with Sign in with Apple and download its `.p8` file.
-3. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add `amazoncognito.com` under authorized domains, add only the `openid` and `.../auth/userinfo.email` scopes, and publish the app. Create a **Web application** client with `https://<domain>` as a JavaScript origin and the printed address as a redirect URI. Download its JSON at once, because Google shows the secret only then.
+3. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add the domain of `<domain>` under authorized domains, which is `zolvery.com` for `auth.zolvery.com` or `amazoncognito.com` for Cognito's own address, add only the `openid` and `.../auth/userinfo.email` scopes, and publish the app. Create a **Web application** client with `https://<domain>` as a JavaScript origin and the printed address as a redirect URI. Download its JSON at once, because Google shows the secret only then.
 4. Run, first without `--yes`:
 
 ```sh
@@ -81,6 +103,16 @@ The script creates the CloudFormation stack `zolvery-players-linking`, attaches 
 `GET /api/session` then lists `providers` and the sign-in button names them. `/privacy` always explains them, also while they are off, since linked accounts remain.
 
 Rerunning with the same credentials changes nothing. New credentials update a provider, and a change to `linking.cjs` updates the stack. Runs without these flags keep the providers on. If a run stops partway, rerun it. Change email settings in a separate run.
+
+### Show the app's name on Google's screen
+
+Until Google verifies the brand, its sign-in screen names the domain players return to.
+
+1. Move sign-in to [a domain of your own](#a-sign-in-domain-of-your-own).
+2. As an owner of the Google Cloud project, verify that domain as a **Domain** property in Google Search Console and keep its TXT record.
+3. Delete every `amazoncognito.com` origin and redirect URI from the OAuth client, then that domain from the authorized domains. Going back to the old address after this means restoring them.
+4. Under **Branding**, give the home page, `/privacy`, and `/terms` on the same domain, and optionally a square 120×120 PNG logo. The server puts the home page's description, its privacy link, and the policy in the HTML it sends, so Google's checker finds them.
+5. Choose **Verify branding**, and **Publish branding** within seven days of approval. Repeated attempts can lock verification for a day.
 
 ### Permissions
 
@@ -125,6 +157,8 @@ To investigate, read the log group of stack `zolvery-players-linking`. If the tr
 ### Phone apps
 
 Google refuses embedded web views. An app that adds `ZolveryHandoff/1` to its user agent signs in through the system's browser sheet, as the [app contract](../../../../docs/app-contract.md#sign-in) describes. A web view with `ZolveryApp/` and without that token uses `zolvery-web` and sees email sign-in alone. The server never sends it to Apple, also after the providers are off. See [Deletion](#deletion).
+
+When `COGNITO_DOMAIN` is a domain of your own, apps with `ZolveryHandoff/1` use the sheet even while providers are off, because older iOS builds open only `*.amazoncognito.com` inside their web view. A build without that token can sign in there only if its web view allows that domain.
 
 ### Turn it off
 
