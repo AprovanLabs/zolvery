@@ -1,7 +1,7 @@
 ---
 
 name: marketing-media
-description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, Google Play screenshots and graphics, or when the catalog count or store badges shown in them should change.
+description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, Google Play screenshots, graphics, and previews, app demos, or when the catalog count or store badges shown in them should change.
 ---
 
 # Marketing media
@@ -41,9 +41,11 @@ Store media follows Apple's rules, which override the general style below. Leave
 
 ## Make Google Play media
 
-Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines and alt text are in `marketing/specs/play-store/store.mjs`, and `pnpm marketing report` collects the alt text for upload.
+Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines, alt text, and video scenes are in `marketing/specs/play-store/store.mjs`, and `pnpm marketing report` collects the alt text for upload. For new preview footage, reuse a gameplay take through `app.insideApp()` in `moving.ts`.
 
 The App Store rules above apply here too. Google also asks for at least three screenshots of actual gameplay, headlines that take no more than a fifth of the image, and no device frames. Leave out "best", "new", "top", "sale", and calls to action such as "play now". Keep the feature graphic colorful, with its main content near the center and without a large copy of the app icon. Avoid cartoon animals there, since art that appeals to children can draw a rejection for an app meant for ages 13 and up.
+
+Google takes one preview video and autoplays its first 30 seconds muted. Show gameplay within 10 seconds, give at least 80% of the time to the app itself, and keep each headline up long enough to read. Leave out hands or fingers on a device. The feature graphic is the video's cover. Upload the video to YouTube as public or unlisted, with ads and age restriction off and embedding on.
 
 ## Rerender existing media
 

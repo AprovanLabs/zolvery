@@ -3,19 +3,16 @@ import { app, open, sim, inApp, makes, sleep, type Cap, type Capture } from 'kit
 import * as A from 'repo/games/afterletter/words';
 import * as C from 'repo/games/cabbage-watch/garden';
 import { bank } from 'repo/games/above-your-eyes/session';
+import { FIRST, HOCKEY, player } from './screen';
 
 const { person, ready, shot, table, resume, staged } = app;
-// Fits the space under a headline on a 1080×1920 screenshot.
-const SCREEN = { w: 400, h: 650, dpr: 2.5, touch: true, android: true, left: 505, hide: ['mafia', 'reversi', 'lettered', 'hop'] };
 
-const player = (name: string, o = {}) => person(name, { ...SCREEN, ...o });
 const snap = async (p: any, name: string, ms = 1200) => { await p.mouse.move(1, 1); await sleep(ms); await shot(p, `play-${name}`); };
 const game = (p: any) => p.frameLocator('iframe');
 
 const DEAL = 248;
 const WORDS = ['horse', 'planet'];
 const GARDEN = 24;
-const HOCKEY = { seed: 9, autopilot: 'hard', level: 'medium', seek: { lead: 2.5, min: 20 } };
 
 async function skate(c: Cap) {
   const { lead } = await c.ev(() => (window as any).cap.found);
@@ -28,7 +25,7 @@ async function skate(c: Cap) {
 const screens: Record<string, () => Promise<void>> = {
   async catalog() {
     // The whole list, which counts every game. Nothing is hidden here, so that count is the app's own.
-    const p = await player('Maya', { hide: [], first: ['royal-game-of-ur', 'afterletter', 'hockey', 'klondike-solitaire', 'above-your-eyes', 'sudoku', 'mancala'] });
+    const p = await player('Maya', { hide: [], first: FIRST });
     await p.goto('/?all=1');
     await p.locator('a[href^="/play/"]').first().waitFor();
     await snap(p, 'catalog', 2000);

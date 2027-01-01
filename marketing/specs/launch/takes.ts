@@ -1,5 +1,5 @@
 // Gameplay takes and stills for the launch campaign. Themed videos reuse some of them.
-import { open, sleep, ease, drag, span, slide, sim, makes, turns, type Capture } from 'kit';
+import { open, sleep, FOUR, ease, drag, span, slide, sim, makes, turns, type Capture } from 'kit';
 import * as K from 'repo/games/klondike-solitaire/rules';
 import * as C from 'repo/games/cabbage-watch/garden';
 import { best } from 'repo/games/crowflight/trip';
@@ -9,7 +9,8 @@ import * as A from 'repo/games/afterletter/words';
 
 export const takes: Record<string, Capture> = {};
 
-async function sport(name: string, slug: string, o: any) {
+/** Records the seconds before seat 0 scores in a real-time sport. */
+export async function sport(name: string, slug: string, o: any) {
   const c = await open(slug, { w: 480, h: 860, dpr: 2, autopilot: 'hard', level: 'easy', ...o });
   const found = await c.ev(() => (window as any).cap.found);
   await c.freeze();
@@ -442,7 +443,7 @@ takes['branch-still'] = async () => {
 };
 
 takes['four-still'] = async () => {
-  const replay = [3, 3, 2, 4, 4, 2, 1, 5, 3, 2, 5, 1, 4, 6, 2, 3].map((m, i) => ({ seat: i % 2, move: ['drop', m] }));
+  const replay = FOUR.map((m, i) => ({ seat: i % 2, move: ['drop', m] }));
   const c = await open('four-in-a-row', { replay, w: 440, h: 560, dpr: 2.2, botDelay: 60000 });
   await span(c, '.z-board > *', '.f-grid', 12);
   await c.still('four-still');

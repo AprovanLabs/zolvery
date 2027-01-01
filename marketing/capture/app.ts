@@ -11,9 +11,10 @@ import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
-import { open, type Cap } from './lib';
+import { ease, open, within, type Cap, type Surround } from './lib';
 import { clockScript, extend, grabber, recorder } from './recorder';
 import { config } from './setup';
+import { inApp, type Capture } from './spec';
 import { sim } from './sim';
 
 let server: ChildProcess | null = null, APP = '', data = '';
@@ -146,26 +147,73 @@ export async function resume(p: Page, slug: string, o: any, log: any[]) {
   await ready(p, 1200);
 }
 
+/** Covers the page with the Android app's launch screen and returns a function that fades it out. */
+export async function splash(p: Page) {
+  const dir = `${REPO}/apps/android/app`, gradle = readFileSync(`${dir}/build.gradle`, 'utf8');
+  const color = /backgroundColor: '(#[0-9A-Fa-f]+)'/.exec(gradle)![1], ms = +/splashScreenFadeOutDuration: (\d+)/.exec(gradle)![1];
+  const png = readFileSync(`${dir}/src/main/res/drawable-xxxhdpi/splash.png`).toString('base64');
+  await p.evaluate(async ([src, color]: any) => {
+    const d = document.createElement('div'), i = new Image();
+    d.id = 'cap-splash';
+    d.style.cssText = `position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:${color}`;
+    i.src = `data:image/png;base64,${src}`;
+    i.style.width = '128px'; // 512 pixels at xxxhdpi
+    d.append(i); document.body.append(d);
+    await i.decode();
+  }, [png, color]);
+  return async () => {
+    await p.evaluate((ms) => { const d = document.getElementById('cap-splash')!; return d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.then(() => d.remove()); }, ms);
+  };
+}
+
+/** The app's screen for a game with the game itself left out, and the place it takes. */
+async function surround(p: Page, slug: string): Promise<Surround> {
+  await p.goto(`/play/${slug}?mode=local`);
+  await ready(p, 800);
+  await p.mouse.move(1, 1);
+  await p.evaluate(readFileSync(`${WORK}/build/room.js`, 'utf8'));
+  const box = p.locator('.game-frame').first();
+  const at = (await box.locator('iframe').first().boundingBox())!;
+  // The app's own measure, so a game fills the same space here.
+  const room: number = await box.evaluate((e: any) => { e.setAttribute('data-fill', ''); return (window as any).__room(e); });
+  await box.evaluate((e: any) => (e.style.visibility = 'hidden'));
+  const png = await p.screenshot();
+  const { width: w, height: h } = p.viewportSize()!;
+  return { w, h, dpr: await p.evaluate(() => devicePixelRatio), png, at, room };
+}
+
+/**
+ * Runs a capture script with every game it opens shown inside the app's own screen, for moments
+ * only the capture harness can set up. Its takes and stills are saved as `<prefix><name>`.
+ */
+export async function inside(p: Page, prefix: string, run: () => Promise<any>) {
+  await within({ around: (slug) => surround(p, slug), name: (n) => prefix + n }, run);
+}
+
+/**
+ * Reuses gameplay captures, such as those of another set, with each game shown inside the app's
+ * screen. `who` opens the app page that lends its screen. Names gain `prefix`.
+ */
+export function insideApp(prefix: string, who: () => Promise<Page>, captures: Record<string, Capture>, names: string[]): Record<string, Capture> {
+  return Object.fromEntries(names.map((n) => {
+    const f = captures[n];
+    if (!f) throw new Error(`No capture named ${n}`);
+    return [prefix + n, inApp((f.makes ?? [n]).map((m) => prefix + m), async () => {
+      const p = await who();
+      try { await inside(p, prefix, f); } finally { await p.context().close(); }
+    })];
+  }));
+}
+
 /**
  * Saves a still of a game inside the app, for moments only the capture harness can set up,
  * such as a chosen deal or a goal about to happen. `act` brings the harness to that moment.
  */
 export async function staged(p: Page, slug: string, name: string, o: any, act: (c: Cap) => Promise<any>) {
-  await p.goto(`/play/${slug}?mode=local`);
-  await ready(p, 800);
-  const box = (await p.locator('iframe').first().boundingBox())!;
-  const w = Math.round(box.width), h = Math.round(p.viewportSize()!.height - box.y);
-  const c = await open(slug, { w, h, dpr: await p.evaluate(() => devicePixelRatio), touch: true, ...o });
-  let png: string;
-  try { await act(c); png = (await c.page.screenshot()).toString('base64'); } finally { await c.close(); }
-  await p.evaluate(([src, x, y, w]: any) => {
-    const i = new Image();
-    i.src = `data:image/png;base64,${src}`;
-    i.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${w}px;z-index:50`;
-    document.body.append(i);
-    return i.decode();
-  }, [png, box.x, box.y, w]);
-  await shot(p, name);
+  await inside(p, '', async () => {
+    const c = await open(slug, o);
+    try { await act(c); await c.still(name); } finally { await c.close(); }
+  });
 }
 
 /** Has the AI builder make a game from a recorded prompt and returns its id. */
@@ -176,9 +224,9 @@ export async function build(p: Page, prompt: string) {
   return job.game as string;
 }
 
-/** Opens a table between two people. */
+/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened. */
 export async function table(a: Page, b: Page, game: string, o: any = { pace: 'unhurried' }) {
-  const t = await post(a, '/tables', { game, ...o });
+  const t = o.id ? { id: o.id } : await post(a, '/tables', { game, ...o });
   await post(b, `/tables/${t.id}/join`);
   const pages: Page[] = [];
   for (const p of [a, b]) pages[(await get(p, `/tables/${t.id}`)).match.observation.me] = p;
@@ -213,26 +261,69 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
   fresh(name);
   const clip = o.clip ?? { x: 0, y: 0, ...p.viewportSize()! };
   const scale = o.scale ?? 2;
-  const { grab, close } = await grabber(p, scale, 90);
+  let g = await grabber(p, scale, 90, true);
   const frames: { t: number; b: Buffer }[] = [];
   const marks: any = {}, taps: any[] = [], sounds: any[] = [];
   const t0 = Date.now(), at = () => Math.round(((Date.now() - t0) * FPS) / 1000);
   let on = true;
-  const loop = (async () => { while (on) { const t = at(); frames.push({ t, b: await grab(clip) }); } })();
+  let missed = 0;
+  const loop = (async () => {
+    while (on) {
+      const t = at();
+      try {
+        // A grab caught by a full page load may never answer.
+        const b = await Promise.race([g.grab(clip), sleep(800).then(() => null)]);
+        if (!b) { g.close().catch(() => {}); g = await grabber(p, scale, 90, true); continue; }
+        frames.push({ t, b }); missed = 0;
+      } catch (e) {
+        // A page that is being replaced has no frame to give.
+        if (++missed > 50) throw e;
+        await sleep(30);
+      }
+    }
+  })();
   const r = {
     mark: (k: string) => (marks[k] = at()),
     sound: (n: string, force = 0.6) => sounds.push({ f: at(), play: [{ name: n, force, pitch: 0, delay: 0 }] }),
+    hold: (sec: number) => sleep(sec * 1000),
     tap: async (loc: Locator, snd?: string) => {
+      await loc.waitFor();
       const bb = (await loc.boundingBox())!;
       taps.push({ f: at(), x: (bb.x + bb.width / 2 - clip.x) / clip.width, y: (bb.y + bb.height / 2 - clip.y) / clip.height });
       if (snd) r.sound(snd);
       await loc.click();
     },
+    /** Taps, then leaves the result on screen for `sec` seconds. */
+    async press(loc: Locator, sec = 1, snd = 'click') {
+      await loc.waitFor();
+      const bb = (await loc.boundingBox())!;
+      if (bb.y < 0 || bb.y + bb.height > clip.height) await r.scroll(bb.y - clip.height / 2, 0.8);
+      await r.tap(loc, snd);
+      await p.mouse.move(1, clip.height - 1);
+      await r.hold(sec);
+    },
+    /** Scrolls the page `by` pixels over `sec` seconds. */
+    scroll: (by: number, sec: number) => p.evaluate(([by, ms]) => new Promise<void>((done) => {
+      const from = scrollY, t0 = performance.now();
+      const go = (now: number) => {
+        const k = Math.min(1, Math.max(0, (now - t0) / ms));
+        scrollTo({ top: from + by * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2), behavior: 'instant' });
+        if (k < 1) requestAnimationFrame(go); else done();
+      };
+      requestAnimationFrame(go);
+    }), [by, sec * 1000]),
+    async type(text: string, pace = 0.12) {
+      for (const [i, ch] of [...text].entries()) {
+        await p.keyboard.insertText(ch);
+        sounds.push({ f: at(), play: [{ name: 'knockLight', force: 0.3, pitch: ((i * 13) % 7) - 3, delay: 0 }] });
+        await r.hold(pace);
+      }
+    },
   };
   try { await act(r); } finally { on = false; await loop; }
   const n = at(); let k = 0;
   for (let i = 0; i < n; i++) { while (k + 1 < frames.length && frames[k + 1].t <= i) k++; writeFileSync(`${WORK}/${frameFile(name, i)}`, frames[k].b); }
-  await close();
+  await g.close();
   return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds });
 }
 
@@ -241,7 +332,7 @@ export async function film(page: Page) {
   const { width: w, height: h } = page.viewportSize()!;
   const dpr = await page.evaluate(() => devicePixelRatio);
   const clock = (fn: string, arg?: any) => Promise.all(page.frames().map((f) => f.evaluate(([fn, arg]: any) => (window as any).__clock?.[fn](arg), [fn, arg]).catch(() => {})));
-  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15] });
+  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15], scrolls: true });
   const freeze = r.freeze, start = r.start;
   const job = { at: 0, force: null as string | null };
   await page.route(/\/api\/assist\/games(\/[^/]+)?$/, async (q) => {
@@ -267,6 +358,11 @@ export async function film(page: Page) {
       await r.rec(0.01);
       const p = await r.mid(l); r.tap(p.x, p.y); r.cue(sound, 0.8);
       await r.rec(0.3); await l.click(); await page.mouse.move(1, h - 1); await r.settle();
+    },
+    /** Scrolls the page `by` pixels over `sec` seconds. */
+    async scroll(by: number, sec: number) {
+      const from = await page.evaluate(() => scrollY);
+      await r.rec(sec, (i, n) => page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), from + by * ease((i + 1) / n)));
     },
     /** Fills the first `from` characters and returns a function that types the rest over `sec` seconds. */
     async type(l: Locator, text: string, from: number, sec: number) {

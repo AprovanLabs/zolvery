@@ -3,17 +3,34 @@ import type { Locator } from '@playwright/test';
 import { FPS, KIT, REPO, WORK, catalog, sleep } from '../kit/env.mjs';
 import { launch, quit, serve } from '../kit/server.mjs';
 import { sheet } from '../kit/takes.mjs';
-import { clockScript, extend, recorder } from './recorder';
+import { clockScript, extend, recorder, type Rect } from './recorder';
 import { sim } from './sim';
 
 export { FPS, KIT, REPO, WORK, sleep, launch, quit, serve, sheet };
 
 export type Cap = Awaited<ReturnType<typeof open>>;
 
+/** A whole app screen around the harness: its picture, where the game goes, and how tall it may grow. */
+export type Surround = { w: number; h: number; dpr: number; png: Buffer; at: Rect; room: number };
+type Framing = { around: (slug: string) => Promise<Surround>; name: (take: string) => string };
+let framing: Framing | null = null;
+
+/**
+ * Runs any capture script with each game it opens shown inside a whole app screen. Crops are
+ * ignored, so takes and stills show the full screen, and `name` renames them.
+ */
+export async function within<T>(f: Framing, run: () => Promise<T>): Promise<T> {
+  framing = f;
+  try { return await run(); } finally { framing = null; }
+}
+
 export async function open(slug: string, o: any = {}) {
   const b = await launch();
   const game = catalog().find((g: any) => g.slug === slug);
   if (!game) throw new Error('no game ' + slug);
+  const F = framing, S = F && (await F.around(slug));
+  // Inside the app a game looks as players see it, so styling meant for a crop is dropped.
+  if (S) o = { ...o, css: undefined, w: S.w, h: S.h, dpr: S.dpr, touch: true, room: S.room, portrait: S.h > S.w, at: S.at };
   const w = o.w ?? 460, h = o.h ?? 820, dpr = o.dpr ?? 2.25;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: !!o.touch, isMobile: !!o.touch });
   await ctx.addInitScript({ content: clockScript() });
@@ -21,19 +38,27 @@ export async function open(slug: string, o: any = {}) {
   page.on('pageerror', (e) => console.error(slug, 'pageerror', e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/404|favicon/.test(m.text())) console.error(slug, m.text().slice(0, 300)); });
   await page.goto((await serve()) + '/cap');
+  if (S) await page.evaluate(async ([src, at]: any) => {
+    const i = new Image();
+    i.src = `data:image/png;base64,${src}`;
+    i.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%';
+    document.body.prepend(i);
+    document.getElementById('stage')!.style.cssText = `position:absolute;left:${at.x}px;top:${at.y}px;width:${at.width}px`;
+    await i.decode();
+  }, [S.png.toString('base64'), S.at]);
   const manifest = await page.evaluate((o) => (window as any).open(o), { slug, ...o, game });
   await sleep(o.settle ?? 900);
   const frame = page.frames().find((f) => f !== page.mainFrame())!;
   if (o.css) await frame.addStyleTag({ content: o.css }).catch(() => frame.evaluate((c) => { const s = new CSSStyleSheet(); s.replaceSync(c); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; }, o.css));
   const clock = (fn: string, arg?: any) => Promise.all([page, frame].map((f: any) => f.evaluate(([fn, arg]: any) => (window as any).__clock[fn](arg), [fn, arg])));
   const r = await recorder(page, {
-    label: slug, slug, w, h, dpr, scope: frame, clock, keepRegions: true,
+    label: slug, slug, w, h, dpr, scope: frame, clock, keepRegions: true, whole: !!S, unfocused: !!S,
     async step(f, ms) {
       await page.evaluate(([f, ms]) => { (window as any).frameNo = f; return (window as any).__clock.step(ms); }, [f, ms]);
       await frame.evaluate((ms) => (window as any).__clock.step(ms), ms);
     },
   });
-  const start = r.start;
+  const start = r.start, shoot = r.still;
   const c = extend(r, {
     frame, manifest, slug,
     loc: (s: string) => frame.locator(s),
@@ -70,8 +95,9 @@ export async function open(slug: string, o: any = {}) {
       c.setClip({ x, y, width: Math.min(w, b.x1 + pad) - x, height: Math.min(h, b.y1 + pad) - y });
       return r.clip;
     },
+    async still(name: string, clip?: Rect) { await shoot(F ? F.name(name) : name, clip); },
     async start(name: string) {
-      await start(name);
+      await start(F ? F.name(name) : name);
       await page.evaluate(() => { (window as any).frameNo = 0; });
     },
     async stop(extra: any = {}) {

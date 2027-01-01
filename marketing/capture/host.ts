@@ -47,7 +47,9 @@ W.open = async (o: any) => {
             const back = Math.round(((o.seek.lead ?? 3) * rate) / 15);
             // `within: [min, max]` keeps only scores where the ball stayed in that x range.
             const inside = !o.seek.within || hist.slice(-back).every((h) => h.state.ball.x >= o.seek.within[0] && h.state.ball.x <= o.seek.within[1]);
-            if (inside && nx.step >= (o.seek.min ?? 0) * rate && (!o.seek.call || nx.state.call === o.seek.call) && gain >= (o.seek.gain ?? 1) && ++hits > (o.seek.skip ?? 0)) {
+            // `close` keeps only scores that leave the two sides within that many points.
+            const [us, them] = nx.state.scores, close = o.seek.close === undefined || Math.abs(us - them) <= o.seek.close;
+            if (inside && close && nx.step >= (o.seek.min ?? 0) * rate && (!o.seek.call || nx.state.call === o.seek.call) && gain >= (o.seek.gain ?? 1) && ++hits > (o.seek.skip ?? 0)) {
               found = { at: nx.step, call: nx.state.call, gain };
               r = hist[Math.max(0, hist.length - back)];
               found.lead = (found.at - r.step) / rate;
