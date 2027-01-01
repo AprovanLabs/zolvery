@@ -49,6 +49,9 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');
   expect(r.pick('A fantasy deck builder with card battles', '')).toContain('<DeckBuilder>');
   expect(r.pick('A fantasy deck builder', '')).toContain('<Hand>');
+  expect(r.pick('A cooperative strategy game', '')).toContain('useTarget');
+  expect(r.pick('A cooperative strategy game', '')).toContain('### Abilities and card effects');
+  expect(r.pick('A card battler', '')).toContain('### Abilities and card effects');
 });
 
 it('lists each token once', () => {

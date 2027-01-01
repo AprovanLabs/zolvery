@@ -1,171 +1,230 @@
-// Card abilities written as data, and the lanes that pieces face each other across.
-import type { Seat } from '../api';
+// Actions written as data: cards, powers, and spells with a cost, a target,
+// and a list of effects.
+import { refuse } from '../core';
+import { countOf } from './party';
 
 /**
- * One thing a card does, as plain data: `{ when: 'play', do: 'hurt', n: 2, to: 'across' }`.
- * The game names its own moments, actions, and targets.
+ * One thing an ability does, as plain data: `{ do: 'heal', n: 2 }`. The game
+ * names its own actions, moments, and targets.
  */
-export interface CardEffect<
+export interface AbilityEffect<
+  K extends string = string,
   W extends string = string,
-  D extends string = string,
   T extends string = string,
 > {
-  /** The moment it happens. */
-  when: W;
   /** The action. */
-  do: D;
+  do: K;
   /** How much. Defaults to 1. */
   n?: number;
-  /** Whom it happens to. */
+  /** A later moment it happens, run by `trigger`. Leave out for when the ability is used. */
+  when?: W;
+  /** Whom it happens to, such as `'across'`. */
   to?: T;
 }
 
-/** Where an effect comes from. */
-export interface EffectSource {
-  seat: Seat;
-  /** The lane or place it was played in, or -1. */
-  at: number;
-}
-
-/** An action: what it does in the rules and how a card words it. */
-export interface EffectAction<S, T extends string = string, X = EffectSource> {
-  /** Changes `state` in place. */
-  run(state: S, n: number, from: X, to: T | undefined): void;
-  /** The action in words, starting in lower case and without a full stop: `draw 2 cards`. */
-  say(n: number, to: T | undefined): string;
-  /** A word or two for a small card, such as `Draw 2`. */
-  tag?(n: number, to: T | undefined): string;
-  /** Whether it would do anything now. Defaults to true. */
-  useful?(state: S, n: number, from: X, to: T | undefined): boolean;
-}
-
-export interface EffectBook<S, W extends string, D extends string, T extends string, X> {
-  /** Runs every effect for the moment `when`, in order. */
-  run(state: S, effects: readonly CardEffect<W, D, T>[] | undefined, when: W, from: X): void;
-  /** Whether any effect for `when` would do something. */
-  useful(state: S, effects: readonly CardEffect<W, D, T>[] | undefined, when: W, from: X): boolean;
-  /** The effects in sentences, such as `On arrival: draw a card and gain 1 coin.` */
-  say(effects: readonly CardEffect<W, D, T>[] | undefined): string;
-  /** The first effect's short tag, or ''. */
-  tag(effects: readonly CardEffect<W, D, T>[] | undefined): string;
+/** One action a player can take, such as a card. */
+export interface Ability<
+  K extends string = string,
+  W extends string = string,
+  T extends string = string,
+> {
+  name: string;
+  /** What it costs to use. Defaults to 0. */
+  cost?: number;
+  /** How far it reaches. An ability with a range takes a target. */
+  range?: number;
+  /** Whether it takes a target, for games without ranges. Defaults to whether it has a `range`. */
+  aims?: boolean;
+  /**
+   * Done in order. The first decides which targets suit the ability. Without
+   * a target, the ability can be used when any of them would do something.
+   */
+  effects?: readonly AbilityEffect<K, W, T>[];
+  /** Replaces the sentence built from its effects. */
+  text?: string;
+  /** Replaces the few words shown on a small card. */
+  brief?: string;
 }
 
 /**
- * Runs and words card effects from one table, so a card's text always matches
- * what it does. `when` gives the lead-in for each moment, such as
- * `{ play: 'On arrival', gone: 'On leaving' }`. An empty lead-in suits cards
- * that act once.
+ * What one action does in the rules and how a card words it. `C` is whatever
+ * the game passes along, such as `{ state, seat }`. `at` is the chosen target
+ * or the place the effect comes from, or -1 without one.
  */
-export function cardEffects<
-  S,
-  W extends string,
-  D extends string,
+export interface EffectRule<C, T extends string = string> {
+  /** Changes the game in place. */
+  apply(ctx: C, at: number, n: number, to: T | undefined): void;
+  /** Whether it would do anything now. Defaults to true. */
+  useful?(ctx: C, at: number, n: number, to: T | undefined): boolean;
+  /** The action as a command, without a full stop, such as `draw 2 cards`. */
+  text(n: number, to: T | undefined): string;
+  /** A word or two for a small card, such as `Draw 2`. Defaults to `text`. */
+  brief?(n: number, to: T | undefined): string;
+}
+
+export interface AbilityRules<
+  C,
+  K extends string,
+  A extends Ability<K>,
+  W extends string = string,
   T extends string = string,
-  X = EffectSource,
->(book: {
-  when: Record<W, string>;
-  actions: Record<D, EffectAction<S, T, X>>;
-}): EffectBook<S, W, D, T, X> {
-  const { when, actions } = book;
-  const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  Id extends string = string,
+> {
+  effects: Record<K, EffectRule<C, T>>;
+  /** The lead-in for each later moment, such as `{ turn: 'Each turn' }`. */
+  when?: Record<W, string>;
+  /** What the user has to spend. Leave out when nothing costs. */
+  purse?(ctx: C): number;
+  /** Takes the cost. */
+  pay?(ctx: C, cost: number): void;
+  /** What one unit of the cost is called, for refusals such as "Heal costs 3 gems". */
+  currency?: string;
+  /** Every target within `range` (0 when unset), before effects narrow them. */
+  reach?(ctx: C, range: number, ability: A): readonly number[];
+  /** For abilities that put a piece in play, such as creature cards. */
+  pieces?: {
+    is(ability: A): boolean;
+    /** Puts the piece at `at` before its effects. Any target in reach suits a piece. */
+    put(ctx: C, at: number, ability: A, id: Id): void;
+    /** The lead-in for what happens as it arrives, such as `On arrival`. */
+    lead?: string;
+  };
+}
+
+export interface Abilities<Id extends string, C, A extends Ability, W extends string = string> {
+  readonly ids: readonly Id[];
+  /** Checks a value from a player. */
+  is(value: unknown): value is Id;
+  get(id: Id): A;
+  cost(id: Id): number;
+  /** Whether using it takes a target. */
+  aims(id: Id): boolean;
+  affords(ctx: C, id: Id): boolean;
+  /** Targets it may take now, whether or not the user can afford it. */
+  targets(ctx: C, id: Id): number[];
+  /** Whether it can be used now. */
+  usable(ctx: C, id: Id): boolean;
+  /** Checks a move's arguments, pays, and applies every effect. Refuses what isn't allowed. */
+  use(ctx: C, id: unknown, at?: unknown): A;
+  /** Pays and applies it without checks, for bots and previews. */
+  apply(ctx: C, id: Id, at?: number): void;
+  /** Applies the effects that wait for the moment `when`. */
+  trigger(ctx: C, id: Id, when: W, at?: number): void;
+  /** What it does, in a sentence per moment, such as `Each turn: draw a card and gain 1 coin.` */
+  text(id: Id, only?: (effect: AbilityEffect) => boolean): string;
+  /** What it does in a few words, one entry per effect. */
+  brief(id: Id): string[];
+}
+
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const NONE: readonly AbilityEffect[] = [];
+
+/**
+ * A set of abilities built from a few effects, so a card's text always
+ * matches what it does. Create it once at the top of the file. Rules, bots,
+ * and the view then share one answer to what can be used, where, and what it
+ * does.
+ */
+export function abilities<
+  Id extends string,
+  C,
+  K extends string,
+  A extends Ability<K>,
+  W extends string = string,
+  T extends string = string,
+>(defs: Record<Id, A>, rules: AbilityRules<C, K, A, W, T, Id>): Abilities<Id, C, A, W> {
+  const ids = Object.keys(defs) as Id[];
+  const { pieces } = rules;
+  const rule = (e: AbilityEffect): EffectRule<C> => rules.effects[e.do as K];
+  const all = (a: A): readonly AbilityEffect[] => a.effects ?? NONE;
+  const now: Record<string, readonly AbilityEffect[]> = {};
+  for (const id of ids) now[id] = all(defs[id]).filter((e) => e.when === undefined);
+  const isPiece = (a: A) => !!pieces?.is(a);
+  const is = (v: unknown): v is Id => typeof v === 'string' && Object.hasOwn(defs, v);
+  const cost = (id: Id) => defs[id].cost ?? 0;
+  const aims = (id: Id) => defs[id].aims ?? defs[id].range !== undefined;
+  const affords = (ctx: C, id: Id) => !rules.purse || cost(id) <= rules.purse(ctx);
+  const useful = (ctx: C, e: AbilityEffect, at: number) => {
+    const r = rule(e);
+    return !r.useful || r.useful(ctx, at, e.n ?? 1, e.to);
+  };
+  const fits = (ctx: C, id: Id, at: number) =>
+    !now[id].length || isPiece(defs[id]) || useful(ctx, now[id][0], at);
+  const reach = (ctx: C, a: A) => rules.reach?.(ctx, a.range ?? 0, a) ?? [];
+  const targets = (ctx: C, id: Id) =>
+    aims(id) ? reach(ctx, defs[id]).filter((at) => fits(ctx, id, at)) : [];
+  const ready = (ctx: C, id: Id) =>
+    aims(id) || !now[id].length || isPiece(defs[id]) || now[id].some((e) => useful(ctx, e, -1));
+  const run = (ctx: C, e: AbilityEffect, at: number) =>
+    rule(e).apply(ctx, at, e.n ?? 1, e.to as T | undefined);
+  const apply = (ctx: C, id: Id, at = -1) => {
+    if (cost(id)) rules.pay?.(ctx, cost(id));
+    if (isPiece(defs[id])) pieces!.put(ctx, at, defs[id], id);
+    const list = now[id];
+    for (let i = 0; i < list.length; i++) run(ctx, list[i], at);
+  };
+  const say = (e: AbilityEffect) => rule(e).text(e.n ?? 1, e.to);
   return {
-    run(state, effects, moment, from) {
-      if (!effects) return;
-      for (let i = 0; i < effects.length; i++) {
-        const e = effects[i];
-        if (e.when === moment) actions[e.do].run(state, e.n ?? 1, from, e.to);
-      }
-    },
-    useful(state, effects, moment, from) {
-      if (!effects) return false;
-      for (const e of effects) {
-        if (e.when !== moment) continue;
-        const a = actions[e.do];
-        if (!a.useful || a.useful(state, e.n ?? 1, from, e.to)) return true;
-      }
+    ids,
+    is,
+    get: (id) => defs[id],
+    cost,
+    aims,
+    affords,
+    targets,
+    usable(ctx, id) {
+      if (!affords(ctx, id) || !ready(ctx, id)) return false;
+      if (!aims(id)) return true;
+      for (const at of reach(ctx, defs[id])) if (fits(ctx, id, at)) return true;
       return false;
     },
-    say(effects) {
-      if (!effects?.length) return '';
-      const moments: W[] = [];
-      for (const e of effects) if (!moments.includes(e.when)) moments.push(e.when);
+    use(ctx, id, at) {
+      if (!is(id)) refuse('There is no such action');
+      const a = defs[id];
+      if (!affords(ctx, id))
+        refuse(`${a.name} costs ${rules.currency ? countOf(cost(id), rules.currency) : cost(id)}`);
+      if (!ready(ctx, id)) refuse(`${a.name} can't be used now`);
+      if (!aims(id)) {
+        apply(ctx, id);
+        return a;
+      }
+      if (!Number.isInteger(at) || !reach(ctx, a).includes(at as number))
+        refuse(`That is out of reach for ${a.name}`);
+      if (!fits(ctx, id, at as number)) refuse(`${a.name} can't be used there`);
+      apply(ctx, id, at as number);
+      return a;
+    },
+    apply,
+    trigger(ctx, id, when, at = -1) {
+      const list = all(defs[id]);
+      for (let i = 0; i < list.length; i++) if (list[i].when === when) run(ctx, list[i], at);
+    },
+    text(id, only) {
+      const a = defs[id];
+      if (a.text !== undefined) return a.text;
+      const list = only ? all(a).filter(only) : all(a);
+      const moments: (string | undefined)[] = [];
+      for (const e of list) if (!moments.includes(e.when)) moments.push(e.when);
       return moments
         .map((m) => {
-          const parts = effects
-            .filter((e) => e.when === m)
-            .map((e) => actions[e.do].say(e.n ?? 1, e.to));
+          const parts = list.filter((e) => e.when === m).map(say);
           const body =
             parts.length > 1
               ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
               : parts[0];
-          return when[m] ? `${when[m]}: ${body}.` : `${upper(body)}.`;
+          const lead =
+            m !== undefined ? rules.when?.[m as W] : isPiece(a) ? pieces!.lead : undefined;
+          return lead ? `${lead}: ${body}.` : `${upper(body)}.`;
         })
         .join(' ');
     },
-    tag(effects) {
-      const e = effects?.[0];
-      return e ? (actions[e.do].tag?.(e.n ?? 1, e.to) ?? '') : '';
+    brief(id) {
+      const a = defs[id];
+      if (a.brief) return [a.brief];
+      return all(a).map((e) => {
+        const r = rule(e);
+        return r.brief ? r.brief(e.n ?? 1, e.to) : upper(say(e));
+      });
     },
   };
-}
-
-// Lanes
-
-/** A place on a board of lanes, where `sides[seat][lane]` holds a piece or null. */
-export interface LaneSpot {
-  seat: Seat;
-  lane: number;
-}
-
-/**
- * Pieces picked out from one place: `here` is your piece in that lane,
- * `across` the rival's, `beside` your neighbors, `others` your other pieces,
- * `mine` and `theirs` a whole side, and `all` everyone.
- */
-export type LaneAim = 'here' | 'across' | 'beside' | 'others' | 'mine' | 'theirs' | 'all';
-
-/** The occupied places `aim` picks out for `seat` from `lane` on a two-sided board. */
-export function laneTargets<P>(
-  sides: readonly (readonly (P | null)[])[],
-  seat: Seat,
-  lane: number,
-  aim: LaneAim,
-): LaneSpot[] {
-  const out: LaneSpot[] = [];
-  const rival = 1 - seat;
-  const take = (s: Seat, l: number) => {
-    if (sides[s][l] != null) out.push({ seat: s, lane: l });
-  };
-  const n = sides[seat].length;
-  if (aim === 'here') take(seat, lane);
-  else if (aim === 'across') take(rival, lane);
-  else if (aim === 'beside') {
-    take(seat, lane - 1);
-    take(seat, lane + 1);
-  } else {
-    if (aim !== 'theirs')
-      for (let l = 0; l < n; l++) if (aim !== 'others' || l !== lane) take(seat, l);
-    if (aim === 'theirs' || aim === 'all') for (let l = 0; l < n; l++) take(rival, l);
-  }
-  return out;
-}
-
-/** The empty lanes of one side. */
-export function openLanes<P>(side: readonly (P | null)[]): number[] {
-  const out: number[] = [];
-  for (let l = 0; l < side.length; l++) if (side[l] == null) out.push(l);
-  return out;
-}
-
-/** Whether `value` from a move names one of `count` lanes. */
-export const isLane = (value: unknown, count: number): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < count;
-
-/**
- * Two pieces of strength `a` and `b` clash, and each loses the other's
- * strength. `guardA` and `guardB` soften the blow each takes. Returns what
- * each has left, never below 0.
- */
-export function clash(a: number, b: number, guardA = 0, guardB = 0): [number, number] {
-  return [Math.max(0, a - Math.max(0, b - guardA)), Math.max(0, b - Math.max(0, a - guardB))];
 }

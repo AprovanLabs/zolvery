@@ -220,3 +220,28 @@ export function hexGrid(size: number | readonly Dir[], shape?: number | 'star'):
     },
   };
 }
+
+/**
+ * A hex board drawn in text, one character a cell, such as
+ * `hexMap(['.C.', '....', '.#.'], '#')`. Each row is centered under the
+ * widest, so neighboring rows should differ in length by an odd number.
+ * Characters in `holes`, and spaces, leave gaps. `marks` holds each cell's
+ * character and `find` lists the cells with one.
+ */
+export function hexMap(rows: readonly string[], holes = '') {
+  const widest = Math.max(0, ...rows.map((r) => r.length));
+  const spots: Dir[] = [];
+  const marks: string[] = [];
+  rows.forEach((row, r) => {
+    let left = widest - row.length;
+    if ((left - r) % 2) left += left ? -1 : 1;
+    for (let i = 0; i < row.length; i++) {
+      const m = row[i];
+      if (m === ' ' || holes.includes(m)) continue;
+      spots.push([r, (left + 2 * i - r) / 2]);
+      marks.push(m);
+    }
+  });
+  const hex = hexGrid(spots);
+  return { hex, marks, find: (m: string) => hex.cells.filter((i) => marks[i] === m) };
+}

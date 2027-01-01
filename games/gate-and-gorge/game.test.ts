@@ -55,7 +55,7 @@ describe('gate and gorge', () => {
     for (const id of Object.keys(CARDS)) {
       expect(hasArt(id)).toBe(true);
       expect(textOf(id)).toMatch(/\.$/);
-      if (CARDS[id].fx || CARDS[id].trait) expect(tagOf(id)).not.toBe('');
+      if (CARDS[id].effects || CARDS[id].trait) expect(tagOf(id)).not.toBe('');
     }
     expect(textOf('squall')).toBe('Take 2 grit from a rival and make it doze for a turn.');
   });

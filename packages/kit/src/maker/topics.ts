@@ -43,20 +43,26 @@ export const TOPICS: Topic[] = [
     with: ['cards'],
   },
   {
+    id: 'effects',
+    title: 'Abilities and card effects',
+    parts: ['play/effects'],
+    words: w('abilit|card (effect|power)|superpowers?|special powers?|cast(ing)? spells?|mana\\b'),
+  },
+  {
     id: 'battle',
     title: 'Card battles and deck building',
     parts: [
       'play/decklist',
-      'play/effects',
+      'play/lanes',
       'play/search:planTurn',
       'play/search:PlanOptions',
       'play/search:TurnPlanResult',
       'ui/battle',
     ],
     words: w(
-      'tcg\\b|ccg\\b|(trading|collectible|collectable|battle|battling|duel(l)?ing|fantasy|strategy) card|card (battl|duel|fighter)|battler|auto.?battl|deck.?build|build(ing)? (a |an |your |their |my )?(own )?decks?|custom decks?|lanes?\\b|summon|creatures?\\b|minions?\\b|factions?\\b|card (abilit|effect|power)',
+      'tcg\\b|ccg\\b|(trading|collectible|collectable|battle|battling|duel(l)?ing|fantasy|strategy) card|card (battl|duel|fighter)|battler|auto.?battl|deck.?build|build(ing)? (a |an |your |their |my )?(own )?decks?|custom decks?|lanes?\\b|summon|creatures?\\b|minions?\\b|factions?\\b',
     ),
-    with: ['cards'],
+    with: ['cards', 'effects'],
   },
   {
     id: 'dice',
@@ -146,6 +152,15 @@ export const TOPICS: Topic[] = [
       'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper',
     ),
     with: ['realtime'],
+  },
+  {
+    id: 'abilities',
+    title: 'Strategy games with abilities',
+    parts: ['play/abilities', 'ui/abilities'],
+    words: w(
+      'abilit|superpowers?|special powers?|cast(ing)? spells?|mana\\b|tactic|roguelike|rogue-?lite|dungeon|rpg\\b|tower defen[cs]e|defend|defen[cs]e|invad|invasion|co-?op|cooperative|heroes|hero\\b|playable characters?|choose (a |your )?(character|hero)|loadout|strategy (board |card )?game|waves? of',
+    ),
+    with: ['cards', 'boards', 'effects'],
   },
   {
     id: 'maps',

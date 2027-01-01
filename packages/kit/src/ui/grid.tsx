@@ -242,6 +242,7 @@ function Cells({
   const margin = look === 'pegs' ? PEG_MARGIN : look === 'framed' ? FRAME_MARGIN : TILE_MARGIN;
   const plan = hex ? hexLayout(hex, sixths, margin) : null;
   const told = useRef<number | null>(null);
+  const pressed = useRef<{ el: Element; i: number } | null>(null);
   // Only rows and columns have room for these.
   const coords = !hex && letters;
   const clues = hex ? undefined : hints;
@@ -601,6 +602,24 @@ function Cells({
       onBlur={onAim ? () => tell(-1) : undefined}
       onPointerOver={onAim ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
       onPointerLeave={onAim ? () => tell(-1) : undefined}
+      onPointerDown={
+        onAim && !drags
+          ? (e) => {
+              pressed.current = e.button === 0 ? { el: e.target as Element, i: aimed(e) } : null;
+            }
+          : undefined
+      }
+      onPointerUp={
+        onAim && !drags
+          ? (e) => {
+              // A preview may redraw what was pressed, and then no click follows.
+              const p = pressed.current;
+              pressed.current = null;
+              if (!p || p.el.isConnected || p.i < 0 || cells[p.i]?.disabled) return;
+              if (aimed(e) === p.i) onCell?.(p.i);
+            }
+          : undefined
+      }
       onClick={
         plan && onCell && !drags
           ? (e) => {

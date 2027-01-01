@@ -1,7 +1,6 @@
 import {
-  cardEffects,
+  abilities,
   clash,
-  type EffectSource,
   isLane,
   type LaneAim,
   laneTargets,
@@ -11,7 +10,16 @@ import {
   refuse,
   type Seat,
 } from 'zolvery';
-import { type Act, aimOf, CARDS, DECKS, type Guild, type Trait, type When } from './cards';
+import {
+  type Act,
+  aimOf,
+  CARDS,
+  DECKS,
+  type GorgeCard,
+  type Guild,
+  type Trait,
+  type When,
+} from './cards';
 
 export const LANES = 3;
 export const GATE = 12;
@@ -146,16 +154,19 @@ const WHO: Record<LaneAim, string> = {
 };
 const who = (to?: LaneAim) => WHO[to ?? 'here'];
 
-interface From extends EffectSource {
+interface Use {
+  s: State;
+  seat: Seat;
   random?: Random;
 }
 
-const spots = (s: State, f: From, to?: LaneAim) =>
-  laneTargets([s.sides[0].lanes, s.sides[1].lanes], f.seat, f.at, to ?? 'here');
-const each = (s: State, f: From, to: LaneAim | undefined, fn: (a: Ally) => void) => {
-  for (const p of spots(s, f, to)) fn(s.sides[p.seat].lanes[p.lane]!);
+const spots = ({ s, seat }: Use, at: number, to?: LaneAim) =>
+  laneTargets([s.sides[0].lanes, s.sides[1].lanes], seat, at, to ?? 'here');
+const each = (u: Use, at: number, to: LaneAim | undefined, fn: (a: Ally) => void) => {
+  for (const p of spots(u, at, to)) fn(u.s.sides[p.seat].lanes[p.lane]!);
 };
-const any = (s: State, _: number, f: From, to?: LaneAim) => spots(s, f, to).length > 0;
+const any = (u: Use, at: number, _: number, to?: LaneAim) => spots(u, at, to).length > 0;
+const BRIDGES = Array.from({ length: LANES }, (_, i) => i);
 const addFavors = (p: Side, n: number) => {
   p.favors = Math.min(MOST_FAVORS, p.favors + n);
 };
@@ -175,62 +186,76 @@ export function drawCards(p: Side, n: number, random?: Random) {
   }
 }
 
-const EFFECTS = cardEffects<State, When, Act, LaneAim, From>({
-  when: { play: '', arrive: 'On arrival', turn: 'Each turn', gone: 'On retreat' },
-  actions: {
+const POWERS = abilities<string, Use, Act, GorgeCard, When, LaneAim>(CARDS, {
+  when: { turn: 'Each turn', gone: 'On retreat' },
+  currency: 'favor',
+  purse: ({ s, seat }) => s.sides[seat].favors,
+  pay: ({ s, seat }, n) => {
+    s.sides[seat].favors -= n;
+  },
+  reach: ({ s, seat }, _, c) => (c.grit === undefined ? BRIDGES : openLanes(s.sides[seat].lanes)),
+  pieces: {
+    is: (c) => c.grit !== undefined,
+    put: ({ s, seat }, at, c, id) => {
+      s.sides[seat].lanes[at] = { id, grit: c.grit!, fresh: true };
+    },
+    lead: 'On arrival',
+  },
+  effects: {
     hurt: {
-      run: (s, n, f, to) =>
-        each(s, f, to, (a) => {
+      apply: (u, at, n, to) =>
+        each(u, at, to, (a) => {
           a.grit -= n;
         }),
       useful: any,
-      say: (n, to) => `take ${n} grit from ${who(to)}`,
-      tag: (n) => `Hit ${n}`,
+      text: (n, to) => `take ${n} grit from ${who(to)}`,
+      brief: (n) => `Hit ${n}`,
     },
     boost: {
-      run: (s, n, f, to) =>
-        each(s, f, to, (a) => {
+      apply: (u, at, n, to) =>
+        each(u, at, to, (a) => {
           a.grit = Math.min(MOST_GRIT, a.grit + n);
         }),
       useful: any,
-      say: (n, to) => `give ${n} grit to ${who(to)}`,
-      tag: (n) => `+${n} grit`,
+      text: (n, to) => `give ${n} grit to ${who(to)}`,
+      brief: (n) => `+${n} grit`,
     },
     lull: {
-      run: (s, _, f, to) =>
-        each(s, f, to, (a) => {
+      apply: (u, at, _, to) =>
+        each(u, at, to, (a) => {
           a.lull = true;
         }),
-      useful: (s, _, f, to) => spots(s, f, to).some((p) => !s.sides[p.seat].lanes[p.lane]!.lull),
-      say: (_, to) => `make ${who(to)} doze for a turn`,
-      tag: () => 'Doze',
+      useful: (u, at, _, to) =>
+        spots(u, at, to).some((p) => !u.s.sides[p.seat].lanes[p.lane]!.lull),
+      text: (_, to) => `make ${who(to)} doze for a turn`,
+      brief: () => 'Doze',
     },
     draw: {
-      run: (s, n, f) => drawCards(s.sides[f.seat], n, f.random),
-      say: (n) => `draw ${many(n, 'card')}`,
-      tag: (n) => `Draw ${n}`,
+      apply: ({ s, seat, random }, _, n) => drawCards(s.sides[seat], n, random),
+      text: (n) => `draw ${many(n, 'card')}`,
+      brief: (n) => `Draw ${n}`,
     },
     gain: {
-      run: (s, n, f) => addFavors(s.sides[f.seat], n),
-      say: (n) => `gain ${many(n, 'favor')}`,
-      tag: (n) => `+${n} favor`,
+      apply: ({ s, seat }, _, n) => addFavors(s.sides[seat], n),
+      text: (n) => `gain ${many(n, 'favor')}`,
+      brief: (n) => `+${n} favor`,
     },
     mend: {
-      run: (s, n, f) => {
-        const p = s.sides[f.seat];
+      apply: ({ s, seat: by }, _, n) => {
+        const p = s.sides[by];
         p.gate = Math.min(GATE, p.gate + n);
       },
-      useful: (s, _, f) => s.sides[f.seat].gate < GATE,
-      say: (n) => `mend your gate by ${n}`,
-      tag: (n) => `Mend ${n}`,
+      useful: ({ s, seat: by }) => s.sides[by].gate < GATE,
+      text: (n) => `mend your gate by ${n}`,
+      brief: (n) => `Mend ${n}`,
     },
     strike: {
-      run: (s, n, f) => {
-        const p = s.sides[1 - f.seat];
+      apply: ({ s, seat: by }, _, n) => {
+        const p = s.sides[1 - by];
         p.gate = Math.max(0, p.gate - n);
       },
-      say: (n) => `hit the rival gate for ${n}`,
-      tag: (n) => `Gate −${n}`,
+      text: (n) => `hit the rival gate for ${n}`,
+      brief: (n) => `Gate −${n}`,
     },
   },
 });
@@ -241,7 +266,7 @@ export const TRAITS: Record<Trait, { tag: string; text: string }> = {
 };
 
 const grows = (id: string) =>
-  CARDS[id].fx?.some((e) => e.when === 'turn' && e.do === 'boost' && e.to === 'here') ?? false;
+  CARDS[id].effects?.some((e) => e.when === 'turn' && e.do === 'boost' && e.to === 'here') ?? false;
 
 /** What a card does, in a sentence or two. */
 export function textOf(id: string): string {
@@ -251,17 +276,17 @@ export function textOf(id: string): string {
   if (grows(id))
     parts.push(
       'Grows: gains 1 grit each turn.',
-      EFFECTS.say(c.fx!.filter((e) => e.when !== 'turn')),
+      POWERS.text(id, (e) => e.when !== 'turn'),
     );
-  else if (c.fx) {
-    const t = EFFECTS.say(c.fx);
+  else if (c.effects) {
+    const t = POWERS.text(id);
     const said =
       c.grit === undefined
         ? t
             .replace('the rival across', 'a rival')
             .replace('the rival across', 'it')
             .replace('your ally', 'an ally')
-        : EFFECTS.say(c.fx).replace('your ally', 'it');
+        : POWERS.text(id).replace('your ally', 'it');
     parts.push(said);
   }
   return parts.filter(Boolean).join(' ') || 'A sturdy ally.';
@@ -272,7 +297,7 @@ export function tagOf(id: string): string {
   const c = CARDS[id];
   if (c.trait) return TRAITS[c.trait].tag;
   if (grows(id)) return 'Grows';
-  return EFFECTS.tag(c.fx);
+  return POWERS.brief(id)[0] ?? '';
 }
 
 // Moves
@@ -294,7 +319,7 @@ function sweep(s: State, random?: Random) {
       }
     }
     for (const g of gone) {
-      EFFECTS.run(s, CARDS[g.a.id].fx, 'gone', { seat: g.seat, at: g.at, random });
+      POWERS.trigger({ s, seat: g.seat, random }, g.a.id, 'gone', g.at);
       again = true;
     }
   }
@@ -302,16 +327,10 @@ function sweep(s: State, random?: Random) {
 
 /** The bridges `card` may be played on, [-1] for a trick that needs none, or [] when it can't be played. */
 export function targets(s: State, seat: Seat, card: string): number[] {
-  const c = CARDS[card];
-  const p = s.sides[seat];
-  if (c.cost > p.favors) return [];
-  if (c.grit !== undefined) return openLanes(p.lanes);
-  const aim = aimOf(card);
-  if (!aim) return EFFECTS.useful(s, c.fx, 'play', { seat, at: -1 }) ? [-1] : [];
-  const out: number[] = [];
-  for (let at = 0; at < LANES; at++)
-    if (EFFECTS.useful(s, c.fx!.slice(0, 1), 'play', { seat, at })) out.push(at);
-  return out;
+  const u = { s, seat };
+  if (!POWERS.affords(u, card)) return [];
+  if (POWERS.aims(card)) return POWERS.targets(u, card);
+  return POWERS.usable(u, card) ? [-1] : [];
 }
 
 /** Why `card` can't be played now. */
@@ -320,7 +339,7 @@ export function whyNot(s: State, seat: Seat, card: string): string {
   const short = c.cost - s.sides[seat].favors;
   if (short > 0) return `Needs ${short} more ${short === 1 ? 'favor' : 'favors'}`;
   if (c.grit !== undefined) return 'No free bridge';
-  return aimOf(card) === 'across' || c.fx?.[0].to === 'theirs'
+  return aimOf(card) === 'across' || c.effects?.[0].to === 'theirs'
     ? 'No rival to hit'
     : 'Needs an ally';
 }
@@ -329,16 +348,9 @@ export function whyNot(s: State, seat: Seat, card: string): string {
 export function apply(s: State, seat: Seat, card: string, lane: number, random?: Random) {
   const c = CARDS[card];
   const p = s.sides[seat];
-  p.favors -= c.cost;
   p.hand.splice(p.hand.indexOf(card), 1);
-  const from = { seat, at: lane, random };
-  if (c.grit !== undefined) {
-    p.lanes[lane] = { id: card, grit: c.grit, fresh: true };
-    EFFECTS.run(s, c.fx, 'arrive', from);
-  } else {
-    EFFECTS.run(s, c.fx, 'play', from);
-    p.used.push(card);
-  }
+  POWERS.apply({ s, seat, random }, card, lane);
+  if (c.grit === undefined) p.used.push(card);
   sweep(s, random);
 }
 
@@ -385,7 +397,7 @@ function begin(s: State, seat: Seat, random?: Random) {
   if (s.turns >= 2) drawCards(p, 1, random);
   for (let at = 0; at < LANES; at++) {
     const a = p.lanes[at];
-    if (a) EFFECTS.run(s, CARDS[a.id].fx, 'turn', { seat, at, random });
+    if (a) POWERS.trigger({ s, seat, random }, a.id, 'turn', at);
   }
   sweep(s, random);
   p.hand = DECKS.sort(p.hand);
