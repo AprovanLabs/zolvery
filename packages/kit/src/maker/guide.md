@@ -168,6 +168,13 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - For towns and roads, `linkCells(random, g, cells, { loops: 2, most: 3 })` joins neighboring cells into one network. `divideNet(random, net, { crossings: 2 })` runs a river or ridge through an `edgeNet`: drop the `closed` edges and draw `line`. `placeNames(random, 12, { kind: 'coast', longest: 8 })` invents names.
 - Use two or three kinds of ground, each with one plain effect. Keep a hand-made `fallback` and check in `playable` that the way between goals is neither too short nor too long.
 
+### Chess games and puzzles
+
+- `chessPosition(fen)` reads a position with every rule of movement. Keep only the FEN in state: `const pos = chessPosition(s.fen)`, refuse when `!pos.move(name)`, then `pos.play(name)` and `s.fen = pos.fen()`. `CHESS_START` is the opening. Check a FEN from outside with `readChessFen`.
+- `pos.mated()`, `pos.stalemated()`, and `pos.bare()` tell how a game ends. `pos.mates()` lists moves that mate at once and `pos.forcing(2, { limit: 1 })` finds a forced mate in two. Give it few `nodes` inside a bot.
+- Draw it with `<Chessboard fen={s.fen} last={s.last} flip={side === 1} onMove={myTurn ? (m) => send(() => move('go', m.name)) : undefined} />`. It handles picking, promotion, and check. Pass `moves` to allow only some, and `marks` to tint single squares by cell. `chessCell('e4')` and `chessSquare(cell)` convert.
+- `<ChessPiece kind="knight" side={1} />` draws one piece anywhere. For a bot, prefer `bestOf(pos.moves(), score, random)` over a deep search.
+
 ### Logic puzzles
 
 - For a logic puzzle where the player fills cells to reach one solution, write `export const game = defineGame(sheetPuzzle({ name, description, make, solve, most }))`. It supplies the daily puzzle, difficulty, hints, bot, and leaderboard. Count solutions with `solutions({ choices, play, undo, answer }, 2, 500)` and return `onlySolution(...)` from `solve`. In the view call `const sheet = useSheet(move)` and render `<SheetHeader sheet={sheet} />`, a `<Grid motion="place">` whose `onCell` calls `sheet.fill([[i, value]])`, and `<SheetControls sheet={sheet} status="..." />`.
