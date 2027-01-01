@@ -32,6 +32,15 @@ enum WatchArt {
     recent = Array(([(data, made)] + recent).prefix(8))
     return made
   }
+
+  @MainActor private static var tones: [(CGImage, WatchTone)] = []
+
+  @MainActor static func tone(_ image: CGImage) -> WatchTone? {
+    if let hit = tones.first(where: { $0.0 === image }) { return hit.1 }
+    guard let made = WatchTone(image) else { return nil }
+    tones = Array(([(image, made)] + tones).prefix(4))
+    return made
+  }
 }
 
 extension Image {

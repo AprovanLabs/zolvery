@@ -14,7 +14,7 @@ A companion watch app, `app.aprovan.zolvery.watchkitapp`, is one more client of 
 - It compiles the widget's client from `apps/ios/Board` and holds no game rules. Requests name `surface: "watch"`, so the server can choose games and lay them out for a watch.
 - The server chooses the games and draws them for a watch. With an older server that doesn't, the app offers only Four in a Row and Tic Tac Toe. On an 8 by 8 board each square is under 4 mm wide, and in Reversi most legal moves touch another, so it leaves out Chess and Reversi.
 - A small watch asks for a layout at least as large as the one the server tries games in and scales it down, so every listed game plays on every watch.
-- The Digital Crown moves a highlight through the available moves, and a tap confirms. This works for any board without game-specific code.
+- The Digital Crown moves a highlight through the available moves, and a tap confirms. This works for any board without game-specific code. The highlight is a dark outline with a soft shadow, like the one for voice play, because games use color for their sides. It turns white on dark surroundings.
 - The iPhone hands over the widget key it already holds. The watch sends no push address, so the iPhone keeps its own.
 - watchOS has no declared age range. The watch shows nothing until the iPhone app says the age check passed or doesn't apply, and remembers that answer.
 - Steps that need a larger screen go to the iPhone app.

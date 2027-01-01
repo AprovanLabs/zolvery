@@ -210,22 +210,20 @@ struct WatchBoard: View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
     let inset: CGFloat = targets.grid ? 5 : 0
     let inner = max(1, wide - 2 * inset)
+    let art = hidden ? nil : WatchArt.shown(picture.image)
     ZStack {
       Color.white
       if hidden {
         Image(systemName: "eye.slash").font(.title3).foregroundStyle(Color.muted)
       } else {
         ZStack(alignment: .topLeading) {
-          if let art = WatchArt.shown(picture.image) {
+          if let art {
             Image(art: art).resizable().interpolation(.high)
               .frame(width: inner, height: inner / targets.aspect)
           }
-          marks(inner)
+          pressed(inner)
         }
         .frame(width: inner, height: inner / targets.aspect, alignment: .topLeading)
-        #if DEBUG
-          .overlay(alignment: .topLeading) { WatchTouch(targets: targets, wide: inner) }
-        #endif
         .contentShape(Rectangle())
         .onTapGesture(coordinateSpace: .local) { p in
           // Touches are measured on the whole width.
@@ -238,33 +236,45 @@ struct WatchBoard: View {
       }
     }
     .clipShape(shape)
+    .overlay {
+      // Outside the clip, so the highlight's shadow fades out past the edge.
+      if !hidden {
+        let room = CGSize(width: inner, height: inner / targets.aspect)
+        ZStack(alignment: .topLeading) {
+          if let aimed {
+            WatchMark(
+              frame: targets.frame(aimed, width: inner), round: aimed.round, room: room,
+              dark: dark(around: aimed, art))
+          }
+        }
+        .frame(width: room.width, height: room.height, alignment: .topLeading)
+        .animation(still ? nil : .snappy(duration: 0.12), value: aimed?.id)
+        #if DEBUG
+          .overlay(alignment: .topLeading) { WatchTouch(targets: targets, wide: inner) }
+        #endif
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+      }
+    }
   }
 
-  @ViewBuilder private func marks(_ inner: CGFloat) -> some View {
+  private func dark(around t: WatchTargets.Target, _ art: CGImage?) -> Bool {
+    art.flatMap(WatchArt.tone)?.dark(around: t.frame, in: targets.size) ?? false
+  }
+
+  /// The target whose move is on its way.
+  @ViewBuilder private func pressed(_ inner: CGFloat) -> some View {
     if let sending, let t = targets.targets.first(where: { $0.move == .tap(sending) }) {
       let f = targets.frame(t, width: inner)
-      outline(t, f).fill(Color.brand.opacity(0.25)).frame(width: f.width, height: f.height)
-        .offset(x: f.minX, y: f.minY)
-    }
-    if let aimed {
-      let f = targets.frame(aimed, width: inner)
-      let o = outline(aimed, f)
+      let o = WatchOutline(f, round: t.round)
+      let ink = dark(around: t, WatchArt.shown(picture.image)) ? Color.white : Color.ink
       ZStack {
-        o.fill(Color.brand.opacity(0.18))
-        o.stroke(.white, lineWidth: 4.5)
-        o.stroke(Color.brand, lineWidth: 2.5)
+        o.fill(ink.opacity(0.2))
+        o.grown(-1).stroke(ink.opacity(0.6), lineWidth: 2)
       }
-      .frame(width: max(4, f.width - 3), height: max(4, f.height - 3))
-      .offset(x: f.minX + 1.5, y: f.minY + 1.5)
-      .animation(still ? nil : .snappy(duration: 0.12), value: aimed.id)
-      .allowsHitTesting(false)
+      .frame(width: f.width, height: f.height)
+      .offset(x: f.minX, y: f.minY)
     }
-  }
-
-  private func outline(_ t: WatchTargets.Target, _ f: CGRect) -> AnyShape {
-    t.round
-      ? AnyShape(Ellipse())
-      : AnyShape(RoundedRectangle(cornerRadius: min(8, min(f.width, f.height) * 0.22), style: .continuous))
   }
 
   /// One element for each target, for VoiceOver.

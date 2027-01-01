@@ -307,6 +307,26 @@ final class WatchTests: XCTestCase {
     XCTAssertEqual(aim.target(in: next)?.id, 4, "Picks up near the last aim")
   }
 
+  func testHighlightFollowsWhatSurroundsIt() throws {
+    // Light above, dark below, with a black stone in the light half.
+    let c = try XCTUnwrap(
+      CGContext(
+        data: nil, width: 200, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    c.setFillColor(gray: 0.1, alpha: 1)
+    c.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+    c.setFillColor(gray: 0.9, alpha: 1)
+    c.fill(CGRect(x: 0, y: 100, width: 200, height: 100))
+    c.setFillColor(gray: 0, alpha: 1)
+    c.fill(CGRect(x: 80, y: 130, width: 40, height: 40))
+    let tone = try XCTUnwrap(WatchTone(try XCTUnwrap(c.makeImage())))
+    let size = CGSize(width: 100, height: 100)
+    XCTAssertFalse(tone.dark(around: CGRect(x: 40, y: 15, width: 20, height: 20), in: size))
+    XCTAssertTrue(tone.dark(around: CGRect(x: 40, y: 65, width: 20, height: 20), in: size))
+    XCTAssertTrue(tone.dark(around: CGRect(x: 0, y: 80, width: 20, height: 20), in: size))
+    XCTAssertFalse(tone.dark(around: CGRect(x: 300, y: 300, width: 20, height: 20), in: size))
+  }
+
   // MARK: Playing
 
   func testPlaysWithTouchAndCrown() async throws {
