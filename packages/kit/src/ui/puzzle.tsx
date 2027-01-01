@@ -152,6 +152,7 @@ export function Keypad({
               key={k.key}
               type="button"
               className={cx('z-key', k.className)}
+              data-key={k.key}
               data-tone={k.tone}
               data-wide={k.wide || undefined}
               data-primary={k.primary || undefined}

@@ -34,7 +34,22 @@ export interface Choice {
   next?: { pick: MiniAction; picked: number[] } | { ask: MiniAction };
   /** Words that name it exactly. */
   names: string[];
+  /** Where it shows on the board. */
+  touch?: Touch;
 }
+
+/** The targets of a choice in the moment it belongs to. */
+export interface Touch {
+  m: Moment;
+  a: MiniAction;
+  targets: number[];
+  /** True when the targets are a set picked together. */
+  set?: boolean;
+}
+
+const touch = (m: Moment, a: MiniAction, targets = a.targets, set = false) => ({
+  touch: { m, a, targets, ...(set ? { set } : {}) },
+});
 
 /** A moment of a match as voice control sees it. */
 export interface Moment {
@@ -88,7 +103,14 @@ function entry(m: Moment, a: MiniAction, heard: string): Choice | null {
   });
   const move = miniInputMove(m.frame.shown, a, targets);
   return move
-    ? { label: entryLabel(a, got), text: '', icon: a.icon ?? 'word', move, names: [] }
+    ? {
+        label: entryLabel(a, got),
+        text: '',
+        icon: a.icon ?? 'word',
+        move,
+        names: [],
+        ...touch(m, a, targets, true),
+      }
     : null;
 }
 
@@ -163,7 +185,7 @@ const spreads = (a: MiniAction) => (a.max! - a.min!) / (a.step || 1) < SPREAD;
 
 function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[] {
   const icon = a.icon ?? 'choose';
-  const base = { icon, names: namesOf(a) };
+  const base = { icon, names: namesOf(a), ...touch(m, a, a.kind === 'pick' ? [] : a.targets) };
   const text = describeChoice(t);
   switch (a.kind) {
     case 'open':
@@ -228,6 +250,7 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
         move,
         final: isFinal(verb),
         names: ['done', 'finish', 'finished', "that's all", 'submit', plainWords(verb)],
+        ...touch(m, a, picked, true),
       });
   }
   if (picked.length >= (a.max ?? 1)) return out;
@@ -238,10 +261,11 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
     const label = single ? `${verb}: ${x.label}` : `Choose ${low(x.label)}`;
     const text = describeChoice({ ...w, label: `${toldVerb}: ${w.label}` });
     const names = [plainWords(label), ...namesOf(x)];
+    const at = touch(m, a, [t]);
     if (single) {
       const move = miniInputMove(m.frame.shown, a, [t]);
-      if (move) out.push({ label, text, icon, move, names, final: isFinal(verb) });
-    } else out.push({ label, text, icon, names, next: { pick: a, picked: [...picked, t] } });
+      if (move) out.push({ label, text, icon, move, names, final: isFinal(verb), ...at });
+    } else out.push({ label, text, icon, names, next: { pick: a, picked: [...picked, t] }, ...at });
   }
   return out;
 }
