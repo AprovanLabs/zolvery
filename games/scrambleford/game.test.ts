@@ -245,6 +245,39 @@ describe('scrambleford', () => {
     expect(await m.refused(['buy', { learn: 'sails' }])).toMatch(/costs 3/);
   });
 
+  it('raises statues for points in fully grown towns', async () => {
+    const m = await meadow((s) => {
+      s.towns[0].level = 3;
+      s.towns[1].level = 3;
+      s.towns[1].statues = 2;
+      s.sides[0].coins = 25;
+    }, true);
+    const raise = ['buy', { grow: at(8, 1), gift: 'statue' as const }] as const;
+    await m.move([...raise]);
+    await m.move([...raise]);
+    expect(m.state.towns[0]).toMatchObject({ level: 3, statues: 2 });
+    expect(m.state.sides[0].coins).toBe(5);
+    expect(income(m.state, 0)).toBe(3);
+    expect(scores(await m.view(1))).toEqual([5, 5]);
+    expect((await m.view(1)).news).toBeNull();
+    expect(await m.refused([...raise])).toMatch(/statue costs 10/);
+
+    const n = await meadow((s) => {
+      s.towns[0].level = 3;
+      s.towns[2] = { at: at(6, 3), owner: 1, level: 3, statues: 1 };
+      s.units[0].at = at(7, 2);
+      s.round = s.rounds - 1;
+      s.sides[0].crafts = ['riding', 'slings', 'sails', 'trails', 'padding', 'trade'];
+    });
+    expect(await n.refused(['buy', { grow: at(8, 1), gift: 'walls' }])).toMatch(/on offer/);
+    await n.move(['order', { from: at(7, 2), to: at(6, 3) }]);
+    await n.move(['end']);
+    await n.move(['end']);
+    expect(scores(n.state)).toEqual([7, 1]);
+    await n.move((await n.bot(0, 'hard'))!);
+    expect(scores(n.state)[0]).toBeGreaterThan(7);
+  });
+
   it('heals resting units and ends after the last round', async () => {
     const m = await meadow((s) => {
       s.round = s.rounds;

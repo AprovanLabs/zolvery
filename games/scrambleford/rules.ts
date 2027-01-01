@@ -24,7 +24,7 @@ import {
 export type Land = 'w' | 'm' | 'f' | 'h';
 export type Kind = 'guard' | 'slinger' | 'rider' | 'bruiser';
 export type Craft = 'riding' | 'slings' | 'sails' | 'trails' | 'padding' | 'trade';
-export type Gift = 'market' | 'lookout' | 'walls' | 'bruiser';
+export type Gift = 'market' | 'lookout' | 'walls' | 'bruiser' | 'statue';
 export type Loot = 'coins' | 'craft' | 'recruit' | 'chart';
 export type Shape = 'continent' | 'islands' | 'lakes';
 
@@ -102,17 +102,23 @@ export const GIFTS: Record<Gift, { name: string; about: string; long: string }> 
     about: '+2 points, 2 less damage',
     long: 'Worth 2 more points. Units inside take 2 less damage in all.',
   },
+  statue: {
+    name: 'Statue',
+    about: '+1 point',
+    long: 'Adds 1 point to a fully grown town.',
+  },
   bruiser: {
     name: 'Bruiser',
     about: 'A mighty unit joins',
     long: 'A mighty bruiser joins you here.',
   },
 };
-/** The rewards offered on reaching each level. */
-export const giftsFor = (level: number): Gift[] =>
-  level === 2 ? ['market', 'lookout'] : ['walls', 'bruiser'];
-
+/** The level at which a town is fully grown. */
 export const TOP = 3;
+
+/** The rewards offered on reaching each level. Past the top, only statues. */
+export const giftsFor = (level: number): Gift[] =>
+  level === 2 ? ['market', 'lookout'] : level === 3 ? ['walls', 'bruiser'] : ['statue'];
 export const MOST_UNITS = 7;
 export const SAIL = 3;
 export const LOOT_COINS = 4;
@@ -125,6 +131,7 @@ export interface Town {
   level: number;
   market?: boolean;
   walls?: boolean;
+  statues?: number;
 }
 
 export interface Unit {
@@ -360,13 +367,13 @@ export const cacheAt = (s: State, i: number) => s.caches.find((c) => c.at === i)
 export const has = (s: State, seat: Seat, c: Craft) => s.sides[seat].crafts.includes(c);
 export const knows = (s: State, seat: Seat, i: number) => isExplored(s.sides[seat].fog, i);
 export const maxHp = (u: { kind: Kind; padded?: boolean }) => UNITS[u.kind].hp + (u.padded ? 2 : 0);
-/** What the next level of a town costs. */
-export const growCost = (t: Town) => (t.level === 1 ? 4 : 8);
+/** What the next level of a town costs, or a statue once it is fully grown. */
+export const growCost = (t: Town) => (t.level === 1 ? 4 : t.level === 2 ? 8 : 10);
 export const afloat = (s: State, i: number) => s.land[i] === 'w';
 export const pace = (s: State, u: Unit) => (afloat(s, u.at) ? SAIL : UNITS[u.kind].move);
 export const sight = (s: State, i: number) => (s.land[i] === 'h' ? 2 : 1);
 
-export const points = (t: Town) => t.level + (t.walls ? 2 : 0);
+export const points = (t: Town) => t.level + (t.walls ? 2 : 0) + (t.statues ?? 0);
 
 export function score(s: State, seat: Seat) {
   let n = s.sides[seat].unseen?.score ?? 0;
@@ -609,8 +616,8 @@ export function cant(s: State, seat: Seat, buy: Buy): string | null {
   }
   if (holder(s, t)) return 'Drive the rival out of this town first';
   if ('grow' in buy) {
-    if (t.level >= TOP) return 'This town is fully grown';
-    if (coins < growCost(t)) return `Growing costs ${growCost(t)} coins`;
+    if (coins < growCost(t))
+      return `${t.level < TOP ? 'Growing' : 'A statue'} costs ${growCost(t)} coins`;
     if (buy.gift === 'bruiser' && spotNear(s, seat, t.at) < 0) return 'No room for a bruiser here';
     return null;
   }
@@ -652,7 +659,8 @@ export function buy(s: State, seat: Seat, raw: Buy): News {
     const t = townAt(s, b.grow)!;
     if (!giftsFor(t.level + 1).includes(b.gift)) refuse('Choose a reward on offer');
     side.coins -= growCost(t);
-    t.level++;
+    if (b.gift === 'statue') t.statues = (t.statues ?? 0) + 1;
+    else t.level++;
     news = { by: seat, did: 'grow', at: t.at, n: t.level, gift: b.gift };
     if (b.gift === 'market') t.market = true;
     else if (b.gift === 'walls') t.walls = true;
