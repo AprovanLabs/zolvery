@@ -127,7 +127,7 @@ async function produce(mode) {
   const { renderVideo, renderStill, timeline } = await import('./compose/render.mjs');
   const failed = [];
   list = list.filter((i) => { const e = i.slug && ix.plans[i.slug].error; if (e) { console.error(e); failed.push(i.id); } return !e; });
-  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${i.slug}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); }));
+  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${i.slug}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); else if (s.video) timeline(s.video); }));
   const wants = new Map(list.map((i) => [i.id, needs(i)]));
   const missing = new Set(await B.capture([...wants.values()].flat(), ix, { jobs, force }));
   // A spec that stopped early on a missing take may ask for more now.

@@ -252,7 +252,11 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
       }
     }
   })();
+  const extra: any = {};
   const r = {
+    page: p, clip, extra,
+    get n() { return at(); },
+    rec: (sec: number) => sleep(sec * 1000),
     mark: (k: string) => (marks[k] = at()),
     sound: (n: string, force = 0.6) => sounds.push({ f: at(), play: [{ name: n, force, pitch: 0, delay: 0 }] }),
     hold: (sec: number) => sleep(sec * 1000),
@@ -265,6 +269,7 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
         if (b) frames.push({ t: at(), b });
       }
     },
+    aside: <T>(wait: () => Promise<T>) => r.skip(wait),
     tap: async (loc: Locator, snd?: string) => {
       await loc.waitFor();
       const bb = (await loc.boundingBox())!;
@@ -303,7 +308,7 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
   const n = at(); let k = 0;
   for (let i = 0; i < n; i++) { while (k + 1 < frames.length && frames[k + 1].t <= i) k++; writeFileSync(`${WORK}/${frameFile(name, i)}`, frames[k].b); }
   await g.close();
-  return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds });
+  return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds, ...extra });
 }
 
 /** Frame-by-frame recording of an app page opened with `clock: true`. */
@@ -330,7 +335,7 @@ export async function film(page: Page) {
     job,
     btn: (name: string) => page.getByRole('button', { name, exact: true }),
     async start(name: string, c?: any) { await freeze(); await start(name, c); },
-    stop: () => r.save(),
+    stop: (extra: any = {}) => r.save([], extra),
     async wait(fn: () => Promise<any>) { for (let i = 0; i < 300; i++) { if (await fn()) return r.settle(); await clock('step', 100); await sleep(40); } throw new Error('timeout'); },
     /** Films the tap, then clicks. */
     async press(l: Locator, sound = 'click') {

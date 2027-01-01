@@ -76,7 +76,12 @@ export function fromWidget(w, me) {
   const name = (i) => cells[i]?.label ?? String.fromCharCode(97 + (i % cols)) + (rows - Math.floor(i / cols));
   const list = [...seen.values()].map((ms) => {
     const m = ms[0];
-    if (ms.length > 1) { const c = pos(m.to)[1]; return { move: m.move, label: `Drop in column ${c + 1}`, col: [c, cols] }; }
+    if (ms.length > 1) {
+      const c = pos(m.to)[1], off = c - (cols - 1) / 2, side = off < 0 ? 'left' : 'right';
+      const land = ms.filter((x) => !cells[x.to]?.piece).map((x) => pos(x.to)).sort((a, b) => b[0] - a[0])[0];
+      const label = c === 0 || c === cols - 1 ? `Drop on the far ${side}` : off === 0 ? 'Drop in the middle' : `Drop ${Math.abs(off) <= 1 ? 'just ' : ''}${side} of center`;
+      return { move: m.move, label, col: [c, cols], ...(land ? { land } : {}) };
+    }
     if (m.from !== undefined) {
       const a = name(m.from).split(', '), b = name(m.to).split(', ');
       const piece = (a[1] ?? 'piece').replace(/^(white|black) /, '');
@@ -161,12 +166,31 @@ export function fromControls(snap) {
   return { context: [snap.text, board.length ? 'Also shown: ' + board.slice(0, 30).join('; ') : ''].filter(Boolean).join(' | '), board, moves: out };
 }
 
-/** What to show the player. Repeats get the first fact that tells them apart. */
+const across = (m) => m.slot?.[0] ?? m.col?.[0] ?? (m.from ?? m.at)?.[1] ?? m.x;
+
+/** What to show the player. Repeats are told apart by where they sit, or by the first fact that differs. */
 export function shown(list) {
   return list.map((m) => {
     const same = list.filter((o) => o.label === m.label);
     if (same.length < 2) return m.label;
+    const xs = same.map(across);
+    if (xs.every((x) => x !== undefined) && new Set(xs).size === xs.length && xs.length <= 3) {
+      const k = [...xs].sort((a, b) => a - b).indexOf(across(m));
+      return `${m.label} (${k === 0 ? 'left' : k === xs.length - 1 ? 'right' : 'middle'})`;
+    }
     const f = (m.about ?? []).find((a) => same.filter((o) => o.about?.includes(a)).length === 1);
     return `${m.label} (${f ?? '#' + (same.indexOf(m) + 1)})`;
   });
+}
+
+const PAST = { bring: 'brought', move: 'moved', capture: 'captured', land: 'landed', sow: 'sowed', play: 'played', draw: 'drew', bid: 'bid', call: 'called', order: 'ordered',
+  discard: 'discarded', pass: 'passed', roll: 'rolled', reroll: 'rerolled', score: 'scored', keep: 'kept', take: 'took', jump: 'jumped', make: 'made', drop: 'dropped',
+  castle: 'castled', lead: 'led', place: 'placed', put: 'put', pick: 'picked', choose: 'chose', swap: 'swapped', build: 'built', buy: 'bought', hit: 'hit', stand: 'stood',
+  fold: 'folded', raise: 'raised', check: 'checked', bet: 'bet', hold: 'held', skip: 'skipped', go: 'went', give: 'gave', steal: 'stole', claim: 'claimed', select: 'selected' };
+/** "Capture their piece" becomes "Captured their piece". Labels that don't start with a known verb stay as they are. */
+export function past(label) {
+  const [v, ...rest] = label.split(' '), p = PAST[v.toLowerCase()];
+  if (p) return [cap(p), ...rest].join(' ').replace(/ and reroll$/, ' and rerolled');
+  const chess = /^(Pawn|Knight|Bishop|Rook|Queen|King) (to|takes) /.exec(label);
+  return chess ? label.replace(chess[0], `${chess[1]} ${chess[2] === 'to' ? 'moved to' : 'took'} `) : label;
 }

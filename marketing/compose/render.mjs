@@ -8,8 +8,9 @@ import { mark, stores } from '../kit/brand.mjs';
 import { launch, page as serveHtml, serve } from '../kit/server.mjs';
 import { cached as music, plan as musicPlan } from '../audio/music.mjs';
 import { mix } from '../audio/mix.mjs';
-import { build, buildGame } from './timeline.mjs';
+import { build, buildGame, timeOf } from './timeline.mjs';
 import { checkFile, checkFootage } from './checks.mjs';
+import { frameOf, meta } from './takes.mjs';
 
 const flat = (id) => id.replaceAll('/', '-');
 
@@ -60,7 +61,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
   const { M, tl } = timeline(spec, game);
   const { cues, warn, review, ...rest } = tl;
   warn.push(...(spec.warn ?? []));
-  const view = { ...rest, look: spec.look, stores: spec.badges === false ? null : stores(tl.w, tl.h), draft: spec.draft };
+  const view = viewOf(spec, rest);
   const tmp = `${WORK}/tmp/${flat(id)}`, rev = dir(`${WORK}/review`);
   rmSync(tmp, { recursive: true, force: true }); dir(tmp);
   const pages = [];
@@ -124,13 +125,22 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
   }
 }
 
-/** Renders a still: { w, h, html, css } or a themed ad from `ad()`. `h` may be omitted to fit the content. */
+const viewOf = (spec, { cues, warn, review, ...tl }) => ({ ...tl, look: spec.look, stores: spec.badges === false ? null : stores(tl.w, tl.h, spec.stores), draft: spec.draft });
+
+/** Renders a still: { w, h, html, css }, a themed ad from `ad()`, or frame `at` of a `video`. `h` may be omitted to fit the content. */
 export async function renderStill(id, s, file) {
   await serve();
+  if (s.video) {
+    const { tl } = timeline(s.video);
+    let t = s.at;
+    if (Array.isArray(t)) { const sc = tl.scenes[t[0]], c = sc.take ? sc : sc.layers.find((l) => l.take); t = sc.t0 + Math.max(0, c.at ?? 0) + (timeOf(c.seg, frameOf(meta(c.take), t[1], 0, s.video.unit))?.t ?? 0); }
+    s = { ...s, stage: viewOf(s.video, tl), t };
+  }
   const o = s.stage ? await stage(id, { ...s.stage, w: s.w, h: s.h, draft: s.draft })
     : await open(s.w, s.h ?? 800, serveHtml(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/k/compose/stage/parts.css"><link rel="stylesheet" href="/k/compose/stills.css"><style>html,body{width:${s.w}px;${s.h ? `height:${s.h}px` : ''}}${s.css ?? ''}</style>${s.html}`), id);
   try {
     const warn = [...(s.warn ?? []), ...(o.issues ?? [])];
+    if (s.t !== undefined) await o.p.evaluate((t) => window.draw(t), s.t);
     if (!s.stage) warn.push(...await o.p.evaluate(async () => {
       await Promise.all([400, 500, 650, 800].map((w) => document.fonts.load(`${w} 40px Inter`)));
       await document.fonts.ready;

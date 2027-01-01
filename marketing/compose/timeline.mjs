@@ -5,6 +5,7 @@ import { SUB, TAGLINE } from '../kit/brand.mjs';
 import { BODY, ENDING, FORMATS, LIMITS } from '../kit/series.mjs';
 import { cropOf, frameOf, meta, nameOf, still } from './takes.mjs';
 import { transitions } from './transitions.mjs';
+import { ICONS, voiced } from './voice.mjs';
 
 const BANNED = /\b(epic|ultimate|unleash|dive in|level up|twist|clever|addictive|forever|handmade|first ever|game.?changer|elevate)\b|—|(?:\b(?:about|around|roughly|nearly|almost|approximately|over|more than|some)\s+|[~≈]\s*)4,?500[- ]years?|4,?500\+/i;
 
@@ -58,9 +59,10 @@ function resolve(c, { dur, fit, unit = 1, taps = false, drags = false } = {}) {
   if (fit && len > 0 && (c.seg || c.speed === undefined)) seg = seg.map(([a, b, sp]) => [a, b, sp * (len / dur)]);
   const hold = !length(seg);
   const ring = typeof c.ring === 'string' ? cropOf(m, [c.ring, 0]) : c.ring;
+  const said = !hold && c.voice !== false && voiced({ ...c, seg, hold }, (f) => timeOf(seg, f)?.t ?? null);
   return {
     slug: m.slug, name: nameOf(m.slug), w: m.clip.width, h: m.clip.height, ...c,
-    crop: cropOf(m, c.crop), ring, seg, hold,
+    crop: cropOf(m, c.crop), ring, seg, hold, ...(said ? { voice: said.events, said: said.cues } : {}),
     taps: hold || !(c.taps ?? taps) ? [] : m.taps.filter((p) => !(drags && p.drag)).map((p) => ({ x: p.x, y: p.y, t: timeOf(seg, p.f)?.t })).filter((p) => p.t !== undefined),
     drags: drags && !hold ? m.drags.filter((d) => d.length && d.at(-1)[0] >= seg[0][0] && d[0][0] <= seg.at(-1)[1]) : [],
   };
@@ -77,6 +79,7 @@ function sounds(c, t0, dur, out, gain = 1) {
   }
   if (c.ring) out.push(cue(t0 + (c.ringAt ?? 0.5), 'tok', 0.6, 4));
   if (!c.take || c.mute || c.hold) return;
+  for (const s of c.said ?? []) if (s.t < dur && (s.voice || s.t >= 0)) out.push({ ...s, t: t0 + s.t });
   for (const e of meta(c.take).sounds) {
     const w = timeOf(c.seg, e.f);
     if (!w) continue;
@@ -103,8 +106,11 @@ export function build(spec, bpm) {
   const [cutName = themed ? 'swish' : 'brush', cutForce = themed ? 0.55 : 0.35] = [spec.cut].flat();
   const cues = [], warn = [], texts = [spec.caption];
   let t = 0;
-  const scenes = (spec.transition ? transitions(spec.transition, spec.scenes) : spec.scenes).map((s, k) => {
-    const dur = s.dur ?? s.beats * beat;
+  const talk = spec.layout === 'voice', heard = [];
+  const scenes = (spec.transition && !talk ? transitions(spec.transition, spec.scenes) : spec.scenes).map((s, k) => {
+    // A voice scene lasts as long as its footage, rounded to a whole beat.
+    const own = talk && s.dur === undefined && s.beats === undefined ? Math.max(2, ...[s, ...(s.layers ?? [])].filter((c) => c.take).map((c) => (c.at ?? 0) + length(resolve(c, { unit: spec.unit }).seg))) : 0;
+    const dur = s.dur ?? (s.beats !== undefined ? s.beats * beat : talk ? Math.max(2, Math.round(own / beat)) * beat : NaN);
     const o = { dur, fit: s.fit ?? themed, unit: spec.unit, taps: spec.taps ?? themed, drags: !!spec.drags };
     const r = { type: 'game', ...resolve(s, o), dur, t0: t };
     if (r.slug && !r.name) r.name = nameOf(r.slug);
@@ -115,6 +121,7 @@ export function build(spec, bpm) {
     }
     if (s.clips) r.clips = s.clips.map((c) => resolve(c, o));
     if (s.layers) r.layers = s.layers.map((c) => resolve(c, o));
+    if (talk && !r.slug && !r.kicker && !r.tag) { const l = r.layers?.find((c) => c.slug); if (l) Object.assign(r, { slug: l.slug, name: r.name ?? l.name }); }
     // Caption times are seconds, or beats written as '4b'.
     r.caps = s.caps ? s.caps.map(([at, text]) => [typeof at === 'string' ? parseFloat(at) * beat : at, text]) : s.cap ? [[0, s.cap]] : [];
     if (r.type === 'grid') {
@@ -123,7 +130,13 @@ export function build(spec, bpm) {
     } else {
       sounds(r, t, dur, cues, s.gain ?? 1);
       if (s.leave) { if (s.enter?.sound) cues.push(cue(t, ...s.enter.sound)); }
+      else if (k && talk) { if (s.cut !== false) cues.push(cue(t, 'swish', 0.5)); }
       else if (k && cutName) cues.push(cue(t + 0.02, cutName, cutForce));
+    }
+    for (const c of [r, ...(r.layers ?? [])]) for (const e of c.voice ?? []) {
+      const b = t + Math.max(0, c.at ?? 0);
+      heard.push(...[e.t + e.dur * 0.8, e.at + 0.6, ...(e.status === 'go' ? [e.end + 0.5] : [])].map((x) => b + x).filter((x) => x > t && x < t + dur - 0.1));
+      if (e.t + e.dur > dur + 0.05) warn.push(`"${e.heard}" runs past the end of its scene`);
     }
     for (const [at, n, force, pitch] of s.cues ?? []) cues.push(cue(t + at, n, force, pitch));
     if (s.take) {
@@ -146,7 +159,16 @@ export function build(spec, bpm) {
   if (exit?.over) end.wait = exit.over * 0.5;
   cues.push(closing(t + (end.wait ?? 0)));
   const body = t;
-  return {
+  if (talk) {
+    cues.push(cue(t - 0.1, 'swish', 0.4));
+    for (const [at, voice, gain = 1] of spec.narrate ?? []) cues.push({ t: at, voice, gain });
+    const heads = [];
+    for (const s of scenes) { if (heads.at(-1)?.txt === s.head) heads.at(-1).end = s.t0 + s.dur; else heads.push({ txt: s.head ?? '', t: s.t0, end: s.t0 + s.dur }); }
+    for (const h of heads) if (h.end - h.t < 2) warn.push(`headline "${h.txt}" is up for under 2 seconds`);
+    return { layout: 'single', format: 'voice', w, h, beat, icons: ICONS, shots: scenes.map((s, k) => ({ ...s, part: k, cut: k > 0 && s.cut !== false })), heads, caps: [], scenes, body, total: body + END,
+      beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])], review: [0, ...heard, ...scenes.filter((s) => !heard.some((x) => x > s.t0 && x < s.t0 + s.dur)).map((s) => s.t0 + s.dur * 0.65), ...(spec.review ?? []), body + END - 0.1], end: { ...end, narrow: true } };
+  }
+  return { ...(heard.length ? { icons: ICONS } : {}),
     layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, w, h, beat, scenes: [...scenes, end], body, total: body + END,
     beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])],
     review: [0, ...(spec.often ? scenes.flatMap(every) : scenes.map((s) => s.t0 + s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
