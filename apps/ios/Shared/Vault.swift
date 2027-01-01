@@ -78,7 +78,7 @@ struct Credential: Codable, Equatable {
 enum Journal {
   private static let vault = Vault(site: .current)
   private static let limit = 150
-  private static let log = Logger(subsystem: "com.aprovan.zolvery", category: "journal")
+  private static let log = Logger(subsystem: "app.aprovan.zolvery", category: "journal")
   private static let side = Bundle.main.bundlePath.hasSuffix(".appex") ? "chat" : "app"
   private static let clock: DateFormatter = {
     let f = DateFormatter()

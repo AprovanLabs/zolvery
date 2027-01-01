@@ -16,11 +16,11 @@ Both load the live site. A bubble holds only a table link such as `https://zolve
 
 Choosing a game opens an [invitation](../../docs/decisions/0066-chat-invitations.md) for two. Where the host has the first turn, the board opens at once and the first move sends the invitation. The other player taps **Accept invite** and plays from there.
 
-After a move passes the turn, the extension sends the bubble. If Messages refuses, the **Send move** button does it. In the iOS 26 and 27 simulators, Messages accepts that send but holds the bubble in the compose field until the player sends it. Bubbles use the server's link preview when there is one. Otherwise games with nothing hidden show a snapshot of the board, and the rest show their icon.
+After a move passes the turn, the extension sends the bubble. If Messages refuses, the **Send move** button does it. The sheet then collapses. In the iOS 26 and 27 simulators, Messages accepts that send but holds the bubble in the compose field until the player sends it. Bubbles use the server's link preview when there is one. Otherwise games with nothing hidden show a snapshot of the board, and the rest show their icon.
 
 ## Build and test
 
-The **iOS** workflow does this for pull requests that touch this folder and keeps screenshots as an artifact. On a Mac with Xcode 26:
+The **iOS** workflow does this for pull requests that touch this folder and keeps screenshots as an artifact. Run it by hand to include the Messages run. On a Mac with Xcode 26:
 
 ```sh
 pnpm build                 # at the repository root
@@ -32,19 +32,23 @@ apps/ios/scripts/test.sh messages   # an exploratory run in the simulator's Mess
 
 ## TestFlight
 
-One-time setup in the Apple Developer account:
+The app is `app.aprovan.zolvery` and its extension `app.aprovan.zolvery.messages`, under team `L372MAKSL2`. Both are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects. Keep it in step with `/privacy` and the App Privacy answers.
 
-1. Register the App IDs `com.aprovan.zolvery` and `com.aprovan.zolvery.messages` under [Identifiers](https://developer.apple.com/account/resources/identifiers/list).
-2. Create an iOS app for `com.aprovan.zolvery` in [App Store Connect](https://appstoreconnect.apple.com/apps).
-3. Create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud.
-4. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
+On a Mac where Xcode is signed in to that team:
+
+```sh
+apps/ios/scripts/release.sh --xcode --yes
+```
+
+`--internal` keeps a build to internal testers, so it can never go to App Review.
+
+To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 
 | Secret            | Value                                      |
 | ----------------- | ------------------------------------------ |
 | `ASC_KEY_ID`      | The key's ID                               |
 | `ASC_ISSUER_ID`   | The Issuer ID shown above the keys         |
 | `ASC_PRIVATE_KEY` | The full text of the downloaded `.p8` file |
-| `APPLE_TEAM_ID`   | The Team ID from Membership details        |
 
 Then run the **iOS** workflow on `main` with **Upload a signed build to TestFlight** checked. `scripts/release.sh` only checks its settings unless given `--yes`.
 

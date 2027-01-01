@@ -1,6 +1,6 @@
 name: iOS
 
-# Tests the iOS prototype in a simulator. Run by hand with `upload` to send a build to TestFlight.
+# Tests the iOS app in a simulator. Run by hand with `upload` to send a build to TestFlight.
 on:
   pull_request:
     paths: ["apps/ios/**", ".github/workflows/ios.yml"]
@@ -12,7 +12,11 @@ on:
         default: false
       version:
         description: Version for the upload
-        default: "0.1.0"
+        default: "1.0"
+      messages:
+        description: Also try the extension inside the Messages app
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,65 +26,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  server:
-    name: Build test server
+  # One job, so a run waits in the queue for a runner only once.
+  test:
+    name: Test iOS
     if: ${{ !inputs.upload }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # Booting a simulator takes minutes on a fresh runner, so it overlaps the builds.
+      - name: Boot a simulator
+        run: |
+          sim=$(apps/ios/scripts/test.sh pick)
+          echo "SIMULATOR=$sim" >> "$GITHUB_ENV"
+          xcrun simctl boot "$sim" || true
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v4
-        with:
-          path: node_modules/.cache/zolvery/passed.json
-          key: passed-games-${{ github.sha }}
-          restore-keys: passed-games-
-      - run: pnpm build
-      # The compiler in dist/node_modules is built for Linux, and the tests don't need it.
-      - run: tar -czf dist.tgz --exclude=dist/node_modules dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist.tgz
-          retention-days: 1
-
-  test:
-    name: Test iOS
-    needs: server
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          # Only the built server runs here, so pnpm isn't installed.
-          package-manager-cache: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-      - run: tar -xzf dist.tgz
+      # The Check workflow checks the games.
+      - run: pnpm build --skip-checks
       - name: Run tests in the simulator
         run: apps/ios/scripts/test.sh
       - name: Build the release archive
         run: |
-          apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" ABCDE12345 > apps/ios/out/archive.log 2>&1 ||
+          apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" L372MAKSL2 > apps/ios/out/archive.log 2>&1 ||
             { grep -E "error" apps/ios/out/archive.log | head -50; tail -30 apps/ios/out/archive.log; exit 1; }
           app="$RUNNER_TEMP/Zolvery.xcarchive/Products/Applications/Zolvery.app"
           for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
-            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q com.aprovan.zolvery.shared
+            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.shared
+            test -f "$b/PrivacyInfo.xcprivacy"
           done
       - name: Try the extension in Messages
-        if: success()
+        if: ${{ inputs.messages }}
         continue-on-error: true
         timeout-minutes: 10
         run: apps/ios/scripts/test.sh messages
@@ -114,5 +96,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VERSION: ${{ inputs.version }}
