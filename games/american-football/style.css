@@ -48,6 +48,14 @@
   stroke: var(--z-paper);
   stroke-width: 6px;
 }
+.fb-mate {
+  font-size: 19px;
+}
+.fb-mate[data-asks] {
+  fill: var(--z-ink);
+  font-size: 24px;
+  font-weight: 800;
+}
 .fb-grab {
   position: absolute;
   inset: var(--z-line);
@@ -98,6 +106,9 @@
 .fb-bar > :only-child {
   margin: auto;
 }
+.fb-bar > .z-tag {
+  flex: none;
+}
 .fb-where {
   flex: 1;
   color: var(--z-muted);
@@ -106,6 +117,7 @@
   display: flex;
 }
 .fb-left .z-pips {
+  flex-wrap: nowrap;
   gap: 3px;
 }
 .fb-left .z-pips > i {

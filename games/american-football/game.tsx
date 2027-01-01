@@ -3,6 +3,7 @@ import {
   Badge,
   Board,
   Button,
+  CountdownRing,
   defineGame,
   type Glide,
   Meter,
@@ -12,6 +13,8 @@ import {
   Seats,
   SeatTag,
   seatColor,
+  sideWinners,
+  TEAM_NAMES,
   Tile,
   useCue,
   useKeys,
@@ -31,6 +34,7 @@ import {
   blocked,
   CHARGE,
   CMD,
+  callable,
   canAct,
   canKick,
   captain,
@@ -43,6 +47,7 @@ import {
   kickLength,
   kickOdds,
   LENGTH,
+  lay,
   lead,
   MOST_PLAYS,
   mates,
@@ -56,13 +61,14 @@ import {
   room,
   type State,
   SWEET,
-  splitTeams,
+  shared,
   spotAt,
   start,
   step,
   throwBody,
   toGo,
-  winners,
+  usual,
+  withCall,
   ZONE_R,
 } from './field';
 import {
@@ -71,9 +77,11 @@ import {
   type Attack,
   assign,
   attackOf,
+  BACK,
   BEATS,
   BOOK,
   beatenBy,
+  bookPlay,
   COVERS,
   type Cover,
   copyPlan,
@@ -106,7 +114,8 @@ export const game = defineGame({
   name: 'American Football',
   description:
     'Sketch your play in secret, outguess the other side, then take the field and throw.',
-  seats: 2,
+  seats: [2, 6],
+  teams: 2,
   settings: {
     drives: {
       type: 'choice',
@@ -120,8 +129,7 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, random, seats }) =>
-    start(Number(settings.drives) || 2, random, splitTeams(seats)),
+  setup: ({ settings, random, seats }) => start(Number(settings.drives) || 2, random, seats),
   moves: {},
   realtime: {
     rate: RATE,
@@ -129,13 +137,17 @@ export const game = defineGame({
     tick: (s, inputs: (Input | null)[], { random }) => step(s, inputs, random),
     bot: (s, { seat, strength, random }) => choose(s, seat, strength, random),
   },
-  end: (s) => (s.over ? { winners: winners(s) } : null),
+  end: (s) => (s.over ? { winners: sideWinners(s.scores, s.team) } : null),
 });
 
 const GLIDE: Glide = { paths: ['x.*', 'y.*', 'bx', 'by'], jump: 8 };
 const HINT = {
   touch: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
   keys: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
+};
+const TEAM_HINT = {
+  touch: 'Sketch for your own players. Take turns passing, and call for the ball as a receiver.',
+  keys: 'Sketch for your own players. Take turns passing, and call for the ball as a receiver.',
 };
 
 /** View units in a yard, and yards of field in view. */
@@ -308,6 +320,11 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     // Planning
     down: 0,
     plan: null as Plan | null,
+    // With teammates: the players changed here, the play called, and a chosen player.
+    edited: 0,
+    call: -1,
+    nth: 0,
+    chosen: false,
     locked: 0,
     variant: 0,
     stroke: null as null | { i: number; id: number; pts: Spot[]; far: number },
@@ -324,6 +341,9 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   if (s.phase === 'plan' && c.down !== s.n) {
     c.down = s.n;
     c.plan = opening(s, mine);
+    c.edited = 0;
+    c.call = -1;
+    c.chosen = false;
     c.stroke = null;
     c.variant = s.n;
   }
@@ -336,7 +356,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     if (k < 0) return 'watch';
     if (k >= SIDE) return 'move';
     if (k === QB) return st.ball === 0 ? 'pass' : 'watch';
-    if (st.ball === 2) return k === st.carrier ? 'move' : 'watch';
+    if (st.ball === 2) return k === st.carrier || st.team.length > 2 ? 'move' : 'watch';
     return st.ball === 0 ? 'move' : 'watch';
   };
   const mode = modeOf(s);
@@ -412,43 +432,76 @@ export default function View({ me, result }: ViewProps<typeof game>) {
 
   // Planning
 
-  const team = mates(s, side).length > 1;
+  const team = shared(s, mine);
   const boss = captain(s, side) === mine;
+  const half = off ? 0 : 1;
   const plan = (): Plan => {
     const own = c.plan ?? opening(s, mine);
     if (!team) return own;
-    const shared = copyPlan(planOf(s, off ? 0 : 1));
-    for (let i = 0; i < SIDE; i++) if (owns(s, mine, i)) shared.jobs[i] = own.jobs[i];
-    if (boss) shared.run = own.run;
-    shared.ctrl = own.ctrl;
-    return shared;
+    const both = copyPlan(planOf(s, half));
+    const sent = Math.floor(withCall(0, c.call, c.nth) / 10);
+    if (boss && sent && sent !== s.called[half])
+      lay(both, bookPlay(off, c.call)!, callable(s, mine), off);
+    for (let i = 0; i < SIDE; i++)
+      if (c.edited & (1 << i) && owns(s, mine, i)) both.jobs[i] = own.jobs[i];
+    if (boss && c.edited & (1 << BACK)) both.run = own.run;
+    if (both.run && both.jobs[both.run].kind !== PATH) both.run = 0;
+    both.ctrl =
+      c.chosen && (own.ctrl < 0 || owns(s, mine, own.ctrl)) ? own.ctrl : usual(s, mine, both);
+    return both;
   };
-  const edit = (p: Plan) => {
+  const post = (cmd: number, p: Plan) =>
+    team
+      ? command(withCall(cmd, boss ? c.call : -1, c.nth), planBody(s, mine, p, c.edited))
+      : command(cmd, planBody(s, mine, p));
+  const edit = (p: Plan, changed = 0) => {
     c.plan = p;
-    if (run.online) command(CMD.draft, planBody(s, mine, p));
+    c.edited |= changed;
+    if (run.online) post(CMD.draft, p);
     refresh();
   };
   const styles: readonly Style[] = off ? ATTACKS : COVERS;
   const styleOf = (p: Plan): Style => (off ? attackOf(p) : coverOf(p));
+  const barred = (k: Style) => team && !boss && k === 'run';
   const preset = (k: Style) => {
+    if (barred(k)) return;
     const cur = plan();
     const book = BOOK[k];
     c.variant++;
-    const next = copyPlan(book[c.variant % book.length]);
+    const v = c.variant % book.length;
+    if (team && boss) {
+      c.call = styles.indexOf(k) * 4 + v;
+      c.nth++;
+      c.edited = 0;
+      return edit(plan());
+    }
+    const next = copyPlan(book[v]);
     next.ctrl = cur.ctrl;
-    if (!boss) next.run = cur.run;
-    for (let i = 0; i < SIDE; i++) if (!owns(s, mine, i)) next.jobs[i] = cur.jobs[i];
-    edit(next);
+    if (!team) return edit(next);
+    let changed = 0;
+    const both = copyPlan(cur);
+    for (let i = 1; i < SIDE; i++)
+      if (owns(s, mine, i)) {
+        both.jobs[i] = next.jobs[i];
+        changed |= 1 << i;
+      }
+    edit(both, changed);
   };
   const clear = () => {
     const cur = copyPlan(plan());
-    for (let i = 1; i < SIDE; i++) if (owns(s, mine, i)) cur.jobs[i] = job();
+    let changed = 0;
+    for (let i = 1; i < SIDE; i++)
+      if (owns(s, mine, i)) {
+        cur.jobs[i] = job();
+        changed |= 1 << i;
+      }
     if (boss) cur.run = 0;
-    edit(cur);
+    edit(cur, changed);
   };
   const toggle = (i: number) => {
     const cur = copyPlan(plan());
     cur.ctrl = cur.ctrl === i ? -1 : i;
+    c.chosen = true;
     edit(cur);
   };
   const cycle = () => {
@@ -456,6 +509,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     const order = [0, 1, 2, 3, 4].filter((i) => owns(s, mine, i));
     const k = order.indexOf(cur.ctrl);
     cur.ctrl = k + 1 < order.length ? order[k + 1] : -1;
+    c.chosen = true;
     edit(cur);
   };
   const lock = (kick = false) => {
@@ -464,14 +518,13 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     c.locked = s.n;
     c.stroke = null;
     c.pad = {};
-    command(CMD.ready, planBody(s, mine, p));
+    post(CMD.ready, p);
     setPaused(false);
     refresh();
   };
   /** Applies a stroke from player `i` of this side. */
   const apply = (p: Plan, i: number, pts: Spot[]): Plan => {
     if (off) {
-      if (i === QB && !owns(s, mine, 1)) return p;
       return draw(p, i, pts);
     }
     const j = assign(i, pts);
@@ -486,6 +539,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const power = () =>
     c.charge ? Math.min(100, ((performance.now() - c.charge.at) / CHARGE) * 100) : 0;
   const openest = (st: State) => {
+    if (st.want > 0 && eligible(st, st.want)) return st.want;
     let best = -1;
     for (let i = 1; i < SIDE; i++)
       if (eligible(st, i) && (best < 0 || room(st, i) > room(st, best))) best = i;
@@ -664,7 +718,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         else {
           const cur = plan();
           const next = apply(cur, k.i, k.pts);
-          if (next !== cur) edit(next);
+          if (next !== cur) edit(next, 1 << (off && k.i === QB ? BACK : k.i));
         }
       }
       refresh();
@@ -678,7 +732,11 @@ export default function View({ me, result }: ViewProps<typeof game>) {
 
   const planning = s.phase === 'plan';
   const sketching = planning && live;
-  let shown: Plan | null = sketching ? plan() : null;
+  let shown: Plan | null = sketching
+    ? team && mode === 'wait'
+      ? { ...planOf(s, half), ctrl: plan().ctrl }
+      : plan()
+    : null;
   const stroke = c.stroke && c.stroke.far >= 3 ? c.stroke : null;
   if (shown && stroke && !off) shown = apply(shown, stroke.i, stroke.pts);
 
@@ -826,13 +884,22 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   if (flying) {
     const [px, py] = at(s.tx, s.ty);
     const u = s.air / Math.max(1, s.flight);
-    things.push(
-      <g key="t" fill="none" stroke="var(--z-ink)" strokeLinecap="round">
-        <circle cx={px} cy={py} r={14} fill="var(--z-paper)" fillOpacity={0.6} strokeWidth={3.5} />
-        <circle cx={px} cy={py} r={14 + 26 * (1 - u)} strokeWidth={2.5} strokeDasharray="6 7" />
-      </g>,
-    );
+    things.push(<CountdownRing key="t" at={{ x: px, y: py }} left={1 - u} r={14} close={40} />);
   }
+
+  /** The player each teammate controls, by player. */
+  const pals = new Map<number, number>();
+  if (live && (sketching || s.phase === 'reveal' || s.phase === 'live'))
+    for (const m of mates(s, side)) {
+      if (m === mine || s.level[m]) continue;
+      let k = s.ctrl[m];
+      if (sketching && !s.took[m]) {
+        const u = usual(s, m, planOf(s, half));
+        k = u < 0 ? -1 : base(s, m) + u;
+      }
+      if (k >= 0) pals.set(k, m);
+    }
+  const calling = s.phase === 'live' && s.ball === 0 && off ? s.want : -1;
 
   const order = Array.from({ length: ALL }, (_, i) => i).sort((a, b) => s.x[b] - s.x[a]);
   for (const i of order) {
@@ -864,9 +931,16 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           strokeLinecap="round"
         />,
       );
-    } else if (s.want === i && s.ball === 0 && s.phase === 'live')
+    } else if (pals.has(i) || calling === i)
       things.push(
-        <ellipse key={`w${i}`} {...ring} fill="none" stroke="var(--z-ink)" strokeWidth={3} />,
+        <ellipse
+          key={`w${i}`}
+          data-mate={i}
+          {...ring}
+          fill="var(--z-paper)"
+          stroke="var(--z-ink)"
+          strokeWidth={3}
+        />,
       );
   }
   for (const i of order) {
@@ -892,7 +966,10 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         data-x={s.x[i].toFixed(1)}
         data-y={s.y[i].toFixed(1)}
         transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}
-        opacity={other && off ? 0.4 : 1}
+        data-mine={(sketching && !other && owns(s, mine, i % SIDE)) || undefined}
+        opacity={
+          other && off ? 0.4 : team && sketching && !other && !owns(s, mine, i % SIDE) ? 0.55 : 1
+        }
       >
         <path
           d={`M-10 ${14 * SIZE}h20`}
@@ -939,29 +1016,36 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     );
   }
 
+  for (const [i, m] of pals) {
+    const [px, py] = at(s.x[i], s.y[i]);
+    const who = table.name(m);
+    const short = who.length > 9 ? `${who.slice(0, 8)}…` : who;
+    const asks = calling === i;
+    things.push(
+      <text
+        key={`m${i}`}
+        className="fb-mark fb-mate"
+        data-asks={asks || undefined}
+        x={Math.min(W - 50, Math.max(50, px))}
+        y={Math.min(H - 8, py + 44)}
+      >
+        {asks ? `${short}!` : short}
+      </text>,
+    );
+  }
+
   if (passing) {
     // Time left before the rush arrives.
     const [qx, qy] = at(s.x[QB], s.y[QB]);
     const left = Math.max(0, 1 - s.t / Math.max(1, s.pocket));
     things.push(
-      <g key="pocket" transform={`translate(${qx - 36} ${qy + 30})`}>
-        <rect
-          width={72}
-          height={10}
-          rx={5}
-          fill="var(--z-paper)"
-          stroke="var(--z-ink)"
-          strokeWidth={2.5}
-        />
-        <rect
-          x={2}
-          y={2}
-          width={68 * left}
-          height={6}
-          rx={3}
-          fill={left < 0.3 ? 'var(--z-bad)' : 'var(--z-ink)'}
-        />
-      </g>,
+      <CountdownRing
+        key="pocket"
+        at={{ x: qx, y: qy - 10 }}
+        left={left}
+        r={36}
+        color={left < 0.3 ? 'var(--z-bad)' : 'var(--z-muted)'}
+      />,
     );
     if (!touch)
       for (let i = 1; i < SIDE; i++) {
@@ -994,7 +1078,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     const my = (ay - 20 + by) / 2 + ((bx - ax) / far) * bow - [50, 16, 0][arc];
     const path = `M${ax} ${ay - 20}Q${mx} ${my} ${bx} ${by}`;
     const R = 30;
-    const C = 2 * Math.PI * R;
     things.push(
       <g key="aim" data-aim={ARCS[arc]} fill="none" strokeLinecap="round">
         {to > 0 && (
@@ -1024,13 +1107,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             stroke="var(--z-used)"
             strokeWidth={8}
           />
-          <circle
-            r={R}
-            stroke="var(--z-ink)"
-            strokeWidth={8}
-            strokeDasharray={`${(C * pw) / 100} ${C}`}
-            transform="rotate(-90)"
-          />
+          <CountdownRing at={{ x: 0, y: 0 }} left={pw / 100} r={R} />
           {lost && <path d="M-9 -9l18 18M9 -9l-18 18" stroke="var(--z-ink)" strokeWidth={4} />}
         </g>
         {warning && (
@@ -1121,9 +1198,21 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     body = (
       <>
         <p className="fb-say">
-          {off
-            ? 'Drag from a player to draw a route. Tap one to play as them.'
-            : 'Drag to a receiver to guard, the passer to rush, or open grass for a zone.'}
+          {team
+            ? boss
+              ? beside
+                ? 'You call this play. Pick one for the team or sketch for your players.'
+                : 'You call this play for the team.'
+              : off
+                ? beside
+                  ? "Draw routes for your players. Faded ones are a teammate's."
+                  : 'Draw routes for your players.'
+                : beside
+                  ? "Assign your defenders. Faded ones are a teammate's."
+                  : 'Assign your defenders.'
+            : off
+              ? 'Drag from a player to draw a route. Tap one to play as them.'
+              : 'Drag to a receiver to guard, the passer to rush, or open grass for a zone.'}
         </p>
         <fieldset className="fb-styles" aria-label={off ? 'Offense' : 'Defense'}>
           {styles.map((st, n) => (
@@ -1133,6 +1222,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
               label={`${NAMES[st]}, beats ${NAMES[beats(st)]}`}
               caption={`Beats ${NAMES[beats(st)]}`}
               selected={!empty && st === k}
+              disabled={barred(st) && st !== k}
               onClick={blur(() => preset(st))}
             >
               {beside && !touch && <kbd>{n + 1}</kbd>}
@@ -1176,7 +1266,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             )
           )}
           <Button primary className="fb-go" disabled={empty && !team} onClick={blur(() => lock())}>
-            {off ? 'Snap' : 'Ready'}
+            {off && boss ? 'Snap' : 'Ready'}
             {run.online && <small>{timer}s</small>}
           </Button>
         </div>
@@ -1189,7 +1279,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     body = (
       <Note
         title="Locked in"
-        text={`Waiting for the other side${run.online ? ` · ${timer}s` : '…'}`}
+        text={`Waiting for ${mates(s, side).some((m) => m !== mine && !s.ready[m]) ? 'your teammates' : 'the other side'}${run.online ? ` · ${timer}s` : '…'}`}
       />
     );
   else if (kicked) body = <Note title="Field goal" text={`${kickLength(s)} yards`} />;
@@ -1198,7 +1288,14 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     let say = '';
     let extra: ReactNode = null;
     if (s.phase === 'reveal')
-      say = k < 0 ? 'Watch your plan unfold.' : `You control the ${ROLES[k].toLowerCase()}.`;
+      say =
+        k < 0
+          ? 'Watch your plan unfold.'
+          : isRun(s) && k === QB
+            ? 'You take the handoff.'
+            : team && isRun(s) && k < SIDE
+              ? 'Block for your teammate.'
+              : `You control the ${ROLES[k].toLowerCase()}.`;
     else if (s.phase === 'dead') say = s.ended ? 'The drive is over.' : 'Next down coming up.';
     else if (passing) {
       say = c.charge
@@ -1207,15 +1304,34 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           : lost
             ? 'Nobody can reach that spot.'
             : THROWS[arc]
-        : touch
-          ? 'Hold on a receiver, then let go in the green.'
-          : 'Hold on a receiver or press 1–4, then let go in the green.';
+        : calling > 0
+          ? `A teammate is calling for the ball${touch ? '' : ` on ${calling}`}.`
+          : touch
+            ? 'Hold on a receiver, then let go in the green.'
+            : 'Hold on a receiver or press 1–4, then let go in the green.';
       extra = <Gauge power={pw} on={!!c.charge} />;
-    } else if (flying) say = off && s.ctrl[mine] === QB ? THROWN[s.arc] : 'Ball in the air…';
-    else if (mode === 'move') say = steerHint;
+    } else if (flying)
+      say =
+        off && s.ctrl[mine] === QB
+          ? THROWN[s.arc]
+          : k > 0 && s.target === k
+            ? 'The ball is coming to you!'
+            : 'Ball in the air…';
+    else if (mode === 'move' && s.ball === 2 && k < SIDE && k !== s.carrier)
+      say = 'Steer into a defender to block.';
+    else if (mode === 'move')
+      say =
+        team && k > QB && k < SIDE && s.ball === 0 && !s.used[mine]
+          ? `${steerHint}. Call for the ball.`
+          : steerHint;
     else say = 'Your team is running the plan.';
-    if (s.phase === 'live' && k >= 0 && !passing && (canAct(s, mine) || s.used[mine])) {
-      const name = k >= SIDE ? 'Dive' : s.ball === 2 ? 'Juke' : 'Burst';
+    if (
+      s.phase === 'live' &&
+      k >= 0 &&
+      !passing &&
+      (canAct(s, mine) || (s.used[mine] && !(k < SIDE && s.ball === 2 && k !== s.carrier)))
+    ) {
+      const name = k >= SIDE ? 'Dive' : s.ball === 2 ? 'Juke' : team ? 'Call' : 'Burst';
       extra = (
         <Button
           primary
@@ -1227,7 +1343,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           }}
           onClick={(e) => e.detail === 0 && act()}
         >
-          {s.used[mine] ? `${name} used` : name}
+          {s.used[mine] ? (name === 'Call' ? 'Called' : `${name} used`) : name}
           {!touch && !s.used[mine] && <small>Space</small>}
         </Button>
       );
@@ -1248,9 +1364,8 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     );
   }
 
-  const note = (i: number) => {
+  const note = (t: number) => {
     if (over) return '\u00a0';
-    const t = s.team[i];
     const n = drivesLeft(s, t);
     if (overtime(s)) return t === s.poss ? 'Overtime · ball' : 'Overtime';
     const left = `${n} ${n === 1 ? 'drive' : 'drives'} left`;
@@ -1259,13 +1374,17 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const call = s.phase === 'dead' && !result ? callOf(s) : null;
   const callSeat = s.mood > 0 ? s.poss : s.mood < 0 ? 1 - s.poss : null;
   const grabs = mode === 'plan' || mode === 'pass';
+  const many = s.team.length > 2;
+  const sideName = (t: number) => (many ? TEAM_NAMES[t] : table.name(t));
+  const whose = many ? `${TEAM_NAMES[s.poss]}'s` : table.whose(s.poss);
 
   return (
     <Board accent="stone" width={960} className="fb">
       <Seats
         label={`${s.each} ${s.each === 1 ? 'drive' : 'drives'} each`}
-        scores={s.team.map((t) => s.scores[t])}
-        notes={s.team.map((_, i) => note(i))}
+        sides={s.team}
+        scores={s.scores}
+        notes={[note(0), note(1)]}
         turn={result ? undefined : []}
         compact
       />
@@ -1287,11 +1406,11 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             width={W}
             height={H}
             turn={false}
-            label={`Football field. ${table.name(0)} ${s.scores[s.team[0]]}, ${table.name(1)} ${s.scores[s.team[1]]}. ${s.over ? 'Final.' : `${table.whose(captain(s, s.poss))} ball, ${downText(s)}.`}`}
+            label={`Football field. ${sideName(0)} ${s.scores[0]}, ${sideName(1)} ${s.scores[1]}. ${s.over ? 'Final.' : `${whose} ball, ${downText(s)}.`}`}
             background="var(--z-paper)"
             controls="steer"
             onInput={onPad}
-            hint={HINT}
+            hint={many ? TEAM_HINT : HINT}
             call={call}
             callSeat={callSeat}
             overlay={() => <g>{things}</g>}
@@ -1328,7 +1447,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
                 <span className="fb-left">
                   <Meter
                     label={s.left === 1 ? 'Last play' : 'Plays left'}
-                    hideLabel={!beside}
+                    hideLabel
                     value={s.left}
                     max={MOST_PLAYS}
                   />

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Random } from 'zolvery';
+import { type Random, sideWinners } from 'zolvery';
 import { play } from 'zolvery/test';
-import { planFor } from './bot';
+import { choose, planFor } from './bot';
 import {
   arcOf,
   CMD,
   canKick,
+  captain,
   drivesLeft,
   EXTRA,
   type Input,
@@ -21,11 +22,10 @@ import {
   START,
   type State,
   share,
-  splitTeams,
   start,
   step,
   throwBody,
-  winners,
+  withCall,
 } from './field';
 import { game } from './game';
 import {
@@ -303,7 +303,7 @@ describe('american football', () => {
   });
 
   it('splits a side between teammates', () => {
-    const s = start(1, random, splitTeams(4));
+    const s = start(1, random, 4);
     expect(s.team).toEqual([0, 1, 0, 1]);
     expect(share(s, 0) & share(s, 2)).toBe(0);
     expect(share(s, 0) | share(s, 2)).toBe(31);
@@ -325,8 +325,82 @@ describe('american football', () => {
     expect(s.ctrl[2]).toBe(mate);
     expect(s.ctrl[0]).toBe(QB);
     s.scores = [7, 0];
-    expect(winners(s)).toEqual([0, 2]);
-    expect(JSON.stringify(start(2, random, splitTeams(6))).length).toBeLessThan(4000);
+    expect(sideWinners(s.scores, s.team)).toEqual([0, 2]);
+    const six = start(2, random, 6);
+    expect(six.team.map((_, i) => share(six, i)).reduce((a, b) => a + b)).toBe(62);
+    expect(JSON.stringify(six).length).toBeLessThan(3000);
+  });
+
+  it('lets the captain call a play around what teammates drew', () => {
+    const s = start(1, random, 4);
+    const deep = 8;
+    say(s, 0, withCall(CMD.draft, deep, 1), planBody(s, 0, opening(s, 0), 0));
+    expect(planOf(s, 0).jobs).toEqual(BOOK.deep[0].jobs);
+    const p = opening(s, 2);
+    p.jobs[2] = job(PATH, [[3, 9]]);
+    // Only the captain calls for the team.
+    say(s, 2, withCall(CMD.draft, 0, 1), planBody(s, 2, p, 1 << 2));
+    expect(planOf(s, 0).run).toBe(0);
+    say(s, 0, withCall(CMD.draft, 5, 2), planBody(s, 0, opening(s, 0), 0));
+    expect(planOf(s, 0).jobs[2].pts).toEqual([[3, 9]]);
+    expect(planOf(s, 0).jobs[3]).toEqual(BOOK.quick[1].jobs[3]);
+  });
+
+  it('passes the call between teammates', () => {
+    const s = start(1, random, 4);
+    expect(captain(s, 0)).toBe(0);
+    s.t = PLAN_TIME - 1;
+    until(s, () => s.phase === 'dead' || s.n > 1);
+    s.ended = 0;
+    s.phase = 'dead';
+    next(s);
+    expect([captain(s, 0), captain(s, 1)]).toEqual([2, 3]);
+    expect(owns(s, 2, QB) && owns(s, 2, BACK)).toBe(true);
+  });
+
+  it('leaves the play to people who have computer teammates', () => {
+    const s = start(1, random, 4);
+    const bots = () =>
+      [null, null, null, null].map((_, i) => (i === 2 ? null : choose(s, i, 'hard')));
+    step(s, bots(), random);
+    expect(captain(s, 0)).toBe(2);
+    expect(share(s, 2)).toBe(31);
+    expect(s.ready).toEqual([1, 1, 0, 1]);
+    expect(planOf(s, 0).jobs).toEqual(BOOK.quick[0].jobs);
+  });
+
+  it('lets a teammate steer into a block', () => {
+    const s = start(1, random, 4);
+    ready(s, 0, { ...copyPlan(BOOK.run[0]), ctrl: QB });
+    ready(s, 2, opening(s, 2));
+    ready(s, 1, opening(s, 1));
+    ready(s, 3, opening(s, 3));
+    until(s, () => s.phase === 'live');
+    freeze(s);
+    const k = s.ctrl[2];
+    s.x[9] = s.x[k];
+    s.y[9] = s.y[k] + 4;
+    const push = [null, null, input({ y: 1 })];
+    until(s, () => s.mark[k] === -2, push);
+    expect(s.held[k]).toBeGreaterThan(0);
+  });
+
+  it('kicks as soon as the captain says so', () => {
+    const s = start(1, random, 4);
+    s.los = s.snap = KICK_FROM + 10;
+    s.down = 4;
+    ready(s, 0, { ...opening(s, 0), kick: true });
+    expect(s.phase).toBe('kick');
+  });
+
+  it('plays out with two to a team', async () => {
+    const m = await play(game, {
+      seats: ['hard', 'easy', 'hard', 'easy'],
+      settings: { drives: '1' },
+    });
+    await m.autoplay();
+    expect(m.state.over).toBe(true);
+    expect([2, 4]).toContain(m.result?.winners.length);
   });
 
   it('counters habits without peeking at the plan under way', () => {
