@@ -11,6 +11,8 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 
 Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a top place, a winning line, or the last move. Backgrounds, boards, and open seats stay neutral.
 
+A table's card says whose turn it is or who won in a plain headline and lists players in open rows. Its top left corner, `BADGE_CORNER` in `draw.ts`, stays empty because Messages draws the app's badge over it. See [the decision](../../../../docs/decisions/2027-01-01-turn-status-in-chat.md).
+
 ## Profile pictures
 
 `avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. Every drawn card uses it, and `badge()` puts the game's icon beside its name. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).

@@ -293,11 +293,11 @@ function Harbor({
           };
         }}
       />
-      <p className="n-hint" role="status">
+      <Status className="n-hint">
         {held === null
           ? 'Choose a ship to move it, or sail as is.'
           : `Choose a new spot for the ${FLEET[held].name}.`}
-      </p>
+      </Status>
       <div className="n-actions">
         <Button
           onClick={() => {

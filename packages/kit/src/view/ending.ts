@@ -1,5 +1,5 @@
 // What the result of a match waits for inside a frame.
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { Observation } from '../api';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
 import { BRIDGE_HOLD, HOLD_LIMITS, type HoldCall } from '../runtime/ending';
@@ -9,7 +9,7 @@ import { attended } from './prefer';
  * Gathers what is still being shown and tells the host whether the result
  * must wait. `ended` hears inside the view when that result is due.
  */
-export function holds(tell: (call: HoldCall) => void, ended?: () => void) {
+export function holds(tell: (call: HoldCall) => void, ended?: () => void, stirred?: () => void) {
   const all = new Set<{ current: boolean }>();
   let asked = false;
   let over: boolean | null = null;
@@ -33,6 +33,7 @@ export function holds(tell: (call: HoldCall) => void, ended?: () => void) {
   };
   // One hold may give way to another in the same commit, so look afterward.
   const changed = () => {
+    stirred?.();
     if (end === null || due) return;
     due = true;
     queueMicrotask(() => {
@@ -41,9 +42,11 @@ export function holds(tell: (call: HoldCall) => void, ended?: () => void) {
     });
   };
   return {
+    held,
     changed,
     join(h: { current: boolean }) {
       all.add(h);
+      if (h.current) stirred?.();
       if (!asked) {
         asked = true;
         tell({});
@@ -83,9 +86,23 @@ function tell(call: HoldCall) {
 }
 
 const listeners = new Set<() => void>();
-const frame = holds(tell, () => {
-  for (const l of [...listeners]) l();
-});
+const watchers = new Set<() => void>();
+const frame = holds(
+  tell,
+  () => {
+    for (const l of [...listeners]) l();
+  },
+  () => {
+    for (const l of [...watchers]) l();
+  },
+);
+const watch = (l: () => void) => {
+  watchers.add(l);
+  return () => void watchers.delete(l);
+};
+
+/** Whether moves are still being shown. */
+export const useHolding = () => useSyncExternalStore(watch, frame.held, () => false);
 
 /** Calls `l` when a match that ended in front of the player shows its result. */
 export function onEnded(l: () => void): () => void {
@@ -102,7 +119,7 @@ export function useHold(busy: boolean): void {
   useLayoutEffect(() => frame.join(on), []);
   useLayoutEffect(() => {
     on.current = busy;
-    if (!busy) frame.changed();
+    frame.changed();
   }, [busy]);
 }
 
