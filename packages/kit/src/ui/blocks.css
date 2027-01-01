@@ -12,7 +12,7 @@
 }
 .z-block-yard {
   width: 100%;
-  max-width: calc(var(--z-yard-max) * var(--z-grow, 1));
+  max-width: var(--z-yard-max);
   container-type: inline-size;
 }
 .z-block-yard > div {
@@ -51,7 +51,7 @@
   stroke-width: 0.025;
 }
 .z-block-wall {
-  fill: var(--z-ink);
+  fill: var(--z-block-wall, color-mix(in srgb, var(--z-ink) 72%, var(--z-paper)));
 }
 .z-block-fence {
   fill: none;
@@ -112,7 +112,7 @@
 .z-block-halo {
   fill: none;
   stroke: var(--z-ink);
-  stroke-width: 0.2;
+  stroke-width: 0.17;
   stroke-linejoin: round;
 }
 .z-block-at[data-hint] .z-block-halo {
@@ -146,7 +146,7 @@
 .z-block-cell.z-block-down:not([aria-disabled]) {
   cursor: ns-resize;
 }
-.z-block-cell:is(.z-block-straight, .z-block-around, .z-block-lift):not([aria-disabled]) {
+.z-block-cell.z-block-grab:not([aria-disabled]) {
   cursor: grab;
 }
 .z-block-cell.z-block-any[data-mark="dot"]::after {
@@ -164,7 +164,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
 }
 .z-block-slot {
@@ -182,6 +182,12 @@
 .z-block-slot:not([data-slot]) {
   border: 2px dashed var(--z-rule);
   cursor: default;
+}
+.z-block-slot[data-carried] {
+  border: 2px dashed var(--z-rule);
+}
+.z-block-slot[data-carried] > svg {
+  visibility: hidden;
 }
 .z-block-slot[aria-pressed="true"] {
   border-color: var(--z-ink);
