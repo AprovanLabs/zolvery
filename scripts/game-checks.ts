@@ -7,6 +7,7 @@ import { sourceProblem } from 'zolvery/platform';
 import type { DataFiles } from 'zolvery/runtime';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
+import { workerData } from '../apps/server/src/core/worker';
 import { type MeterData, SLICE_MS } from './meter';
 
 export interface Checker extends RulesQueue {
@@ -16,13 +17,12 @@ export interface Checker extends RulesQueue {
 
 /** A rules worker that estimates what its runs would cost the server. */
 export function checker(file: URL, wasm: string): Checker {
-  const { ticks, memoryBytes } = BUDGET.rules;
   const spent = new SharedArrayBuffer(4);
   const slices = new Int32Array(spent);
   const queue = createRulesQueue(
     () =>
       connectWorker(
-        new Worker(file, { workerData: { wasm, ticks, memoryBytes, spent } satisfies MeterData }),
+        new Worker(file, { workerData: { ...workerData(wasm), spent } satisfies MeterData }),
       ),
     // Generous, since every core is busy during a build. Fuel holds the real limit.
     { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 },

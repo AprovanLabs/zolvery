@@ -194,6 +194,11 @@ export const BUDGET = {
     ticks: 2000,
     memoryBytes: 24 * 1024 * 1024,
     workerHeapMb: 32,
+    /**
+     * Compiled rules kept between runs, about 22 games. They sit outside the
+     * worker's heap and go when the worker exits.
+     */
+    bytecodeCacheBytes: 8 * 1024 * 1024,
     /** The worker exits after this long idle. */
     idleMs: 60_000,
     /**
