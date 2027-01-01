@@ -1132,47 +1132,91 @@ a.row:active {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.cards button {
+.cards > button,
+.cards > div {
+  position: relative;
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
   background: var(--paper);
   text-align: left;
+}
+.cards > button {
   cursor: pointer;
   transition: background var(--speed);
 }
-.cards button:hover {
+.cards > button:hover {
   background: #f7f7f8;
 }
-.cards button[aria-pressed="true"] {
+.cards > button[aria-pressed="true"] {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
   background: var(--paper);
 }
-.cards .icon {
-  margin-bottom: 8px;
+.cards > * > .icon {
+  margin-bottom: 7px;
   color: var(--muted);
 }
-.cards [aria-pressed="true"] .icon {
+.cards > div > .icon,
+.cards > [aria-pressed="true"] > .icon {
   color: var(--ink);
 }
 .cards b {
   font-size: 15px;
   font-weight: 600;
 }
+.cards > button > b:first-child {
+  padding-right: 26px;
+}
 .cards small {
-  color: var(--muted);
-  font-size: 12.5px;
+  color: var(--muted-strong);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.cards-mark {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #c4c4cc;
+  border-radius: 50%;
+  color: var(--paper);
+}
+.cards-mark .icon {
+  stroke-width: 3;
+}
+.cards > [aria-pressed="true"] > .cards-mark {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+/* Cards lead a form of choices. */
+.options > .cards {
+  margin-bottom: 8px;
+}
+@media (max-width: 400px) {
+  .cards > button,
+  .cards > div {
+    padding: 12px 13px;
+  }
+  .cards-mark {
+    top: 12px;
+    right: 12px;
+  }
 }
 
 .chips {

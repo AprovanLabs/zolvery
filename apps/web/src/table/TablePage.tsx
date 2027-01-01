@@ -68,8 +68,9 @@ import {
   myTables,
   ONLINE,
   offer,
+  PACED,
+  PaceChoice,
   PaceDetail,
-  PaceRow,
   planned,
   privy,
   rankedHint,
@@ -396,7 +397,7 @@ function Setup({ table, game, me, act }: Props) {
       {isVersus(m) ? null : table.pace && (table.players.length > 1 || actor.guest || inChat()) ? (
         pace
       ) : (
-        <PaceRow
+        <PaceChoice
           on={!!table.pace}
           onChange={(on) =>
             act(
@@ -496,7 +497,7 @@ const Stir = () => (
 function Facts({ table, game }: Props) {
   const m = game.manifest;
   const facts: [IconName, string][] = [];
-  if (table.pace) facts.push(['hourglass', `Turn-based · ${UNHURRIED_DAYS} days a move`]);
+  if (table.pace) facts.push(['hourglass', PACED]);
   if (ranks(m, 'online')) facts.push(table.casual ? ['people', 'Casual'] : ['trophy', 'Ranked']);
   if (!facts.length) return null;
   return (
