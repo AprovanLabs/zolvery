@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { buildKit, frameKit } from '../compile';
 import { defineGame } from '../core';
 import { miniBouts, miniShed, miniShedRecap } from '../mini/bouts';
 import { type Bout, beatsAttack } from '../play/bouts';
@@ -166,3 +168,12 @@ it('sums up the end in mini mode', () => {
   expect(v.parts).toHaveLength(2);
   expect(miniShedRecap({ me: 0, result: { winners: [] } }, [[], []], [0, 1]).parts).toHaveLength(1);
 });
+
+it('brings its styles into a game frame', async () => {
+  const kit = await buildKit(fileURLToPath(new URL('..', import.meta.url)));
+  const css = (name: string) => frameKit(kit.frame, { names: [name], classes: [] }).css;
+  expect(css('Bouts')).toContain('.z-bout-grid');
+  expect(css('BoutActions')).toContain('.z-bout-actions');
+  expect(css('ShedRecap')).toContain('.z-shed-recap');
+  expect(css('shedSeats')).toContain('.z-shed-out');
+}, 30_000);
