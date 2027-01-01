@@ -27,8 +27,11 @@ struct Catalog: Codable, Equatable {
   var games: [Game]
   var sections: [Section]
   var browse: Finder?
+  var widget: WidgetOffer?
 
-  private enum CodingKeys: String, CodingKey { case v, terms, pages, categories, games, sections, browse }
+  private enum CodingKeys: String, CodingKey {
+    case v, terms, pages, categories, games, sections, browse, widget
+  }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -40,6 +43,7 @@ struct Catalog: Codable, Equatable {
     games = try c.decode([Lossy<Game>].self, forKey: .games).compactMap(\.value).filter(\.isValid)
     sections = c.list(.sections)
     browse = (try? c.decode(Finder.self, forKey: .browse)).flatMap { $0.isValid ? $0 : nil }
+    widget = try? c.decode(WidgetOffer.self, forKey: .widget)
   }
 
   func game(_ slug: String) -> Game? { games.first { $0.slug == slug } }

@@ -20,7 +20,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 - **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
 - A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
 - Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
-- The app and the Messages extension share one session through the keychain. Sign-in happens in the app.
+- The app and the Messages extension share one session through the keychain, out of the widget's reach. Sign-in happens in the app.
 - `zolvery.com` links to tables and games open in the app. Notifications are off until the player turns them on.
 - The page's own question comes before tilt controls. The web view then grants motion access to the site's main frame only.
 - On iOS 26.2 and later, where Apple says age rules apply, the app and the Messages extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. The widget always relies on that. Older systems skip the check.
@@ -44,6 +44,7 @@ A large widget plays a board game against the computer. The server runs and draw
 
 - Taps on the board play in place. The bar under it opens the game in the app. **Edit Widget** changes the game.
 - Requests carry no session. The extension keeps one game for each slug in its own storage.
+- The extension follows [level 2 of the widget contract](../../docs/widget-contract.md), so the server can later show a player's matches without an app release. `Shared/WidgetKeys.swift` gets a widget key with the session and deletes it when the session changes. The extension reads only its own keychain group, which holds that key and the age check's mark. On iOS 26 and later it also takes WidgetKit pushes. `Board/WidgetStage.swift` reads the stages of level 3, which place tap areas freely over the picture.
 - A failed tap leaves the board up and says why in the bar. Without a board, the widget offers another try and retries by itself later or when the app comes back.
 - Where the age check applies, the widget shows **Tap to play** until the app has let the player through.
 - Tinted and clear Home Screens keep the board, pieces, and crown in full color.

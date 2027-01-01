@@ -118,6 +118,7 @@ final class AppModel: ObservableObject {
   // MARK: Data
 
   func refresh() async {
+    WidgetKeys.shared.check(api.vault)
     guard age.open else { return }
     do {
       if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
@@ -145,12 +146,23 @@ final class AppModel: ObservableObject {
       offline = false
       loaded = true
       Task { await Install.shared.link(api) }
+      keyWidgets()
       await push.refresh(player: a.id != nil)
       push.badge(tables.filter(\.myTurn).count)
     } catch let e as APIError {
       offline = e.offline || catalog == nil
     } catch {}
   }
+
+  /// Only a catalog fetched in this launch says whether widgets get a key.
+  private func keyWidgets() {
+    WidgetKeys.shared.check(api.vault)
+    guard age.open, catalogAt != .distantPast, let catalog else { return }
+    Task { await WidgetKeys.shared.sync(api, catalog) }
+  }
+
+  /// The player may have moved in a page, so widgets look again.
+  func away() { WidgetKeys.shared.nudge(api.vault) }
 
   func reload() async {
     catalogAt = .distantPast
@@ -240,6 +252,7 @@ final class AppModel: ObservableObject {
     let h = WebHost(site: api.site, surface: .app, detour: HandoffSheet(site: api.site))
     let page = Page(host: h, signingIn: Site.isSignIn(path), start: path)
     h.onOutside = { [weak self] in self?.outside($0) }
+    h.session.changed = { [weak self] in self?.keyWidgets() }
     h.onCall = { [weak self] call in await self?.answer(call, page, t) ?? .failure(.failed) }
     pages[t, default: []].append(page)
     h.load(path)

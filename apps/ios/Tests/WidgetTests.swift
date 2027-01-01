@@ -4,10 +4,11 @@ import XCTest
 @testable import Zolvery
 
 /// Answers widget requests from a closure.
-private final class Stub: URLProtocol {
+final class WidgetStub: URLProtocol {
   enum Reply {
     case json(Int, Any)
     case fail(URLError.Code)
+    indirect case later(Double, Reply)
   }
   nonisolated(unsafe) static var answer: (String, [String: Any]) -> Reply = { _, _ in .json(500, [:]) }
   nonisolated(unsafe) static var seen: [URLRequest] = []
@@ -27,7 +28,13 @@ private final class Stub: URLProtocol {
       body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
     let url = request.url!
-    switch Self.answer(url.path, body) {
+    reply(Self.answer(url.path, body), url)
+  }
+
+  private func reply(_ r: Reply, _ url: URL) {
+    switch r {
+    case .later(let wait, let r):
+      DispatchQueue.global().asyncAfter(deadline: .now() + wait) { self.reply(r, url) }
     case .fail(let code): client?.urlProtocol(self, didFailWithError: URLError(code))
     case .json(let status, let value):
       let res = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
@@ -73,9 +80,9 @@ final class WidgetTests: XCTestCase {
   override func setUp() {
     shelf = WidgetShelf(dir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
     let c = URLSessionConfiguration.ephemeral
-    c.protocolClasses = [Stub.self]
+    c.protocolClasses = [WidgetStub.self]
     table = WidgetTable(api: WidgetAPI(api: API(site: site, config: c)), shelf: shelf)
-    Stub.seen = []
+    WidgetStub.seen = []
     serve()
   }
 
@@ -85,7 +92,7 @@ final class WidgetTests: XCTestCase {
   }
 
   private func serve(_ slugs: [String] = ["chess", "reversi"]) {
-    Stub.answer = { path, body in
+    WidgetStub.answer = { path, body in
       if path == "/api/widgets" { return .json(200, ["v": 1, "games": slugs.map(Self.listing)]) }
       let slug = String(path.split(separator: "/").last!)
       guard slugs.contains(slug) else { return .json(404, ["error": "This game has no widget"]) }
@@ -201,19 +208,19 @@ final class WidgetTests: XCTestCase {
     XCTAssertEqual(shelf.read("chess")?.state.token, "t2")
     await table.act("chess", turn: 1, cell: nil)
     XCTAssertEqual(shelf.read("chess")?.state.token, "t1")
-    XCTAssertFalse(Stub.seen.isEmpty)
-    XCTAssertTrue(Stub.seen.allSatisfy { $0.value(forHTTPHeaderField: "Cookie") == nil })
+    XCTAssertFalse(WidgetStub.seen.isEmpty)
+    XCTAssertTrue(WidgetStub.seen.allSatisfy { $0.value(forHTTPHeaderField: "Cookie") == nil })
   }
 
   func testStartsOneGameWhenAskedTwice() async throws {
     async let a = table.show("chess")
     async let b = table.show("chess")
     _ = try await (a, b)
-    XCTAssertEqual(Stub.seen.count, 1)
+    XCTAssertEqual(WidgetStub.seen.count, 1)
   }
 
   func testKeepsTheBoardThroughTrouble() async throws {
-    Stub.answer = { _, _ in .fail(.notConnectedToInternet) }
+    WidgetStub.answer = { _, _ in .fail(.notConnectedToInternet) }
     do {
       _ = try await table.show(nil)
       XCTFail("No board without a connection")
@@ -221,7 +228,7 @@ final class WidgetTests: XCTestCase {
 
     serve()
     _ = try await table.show(nil)
-    Stub.answer = { _, _ in .fail(.notConnectedToInternet) }
+    WidgetStub.answer = { _, _ in .fail(.notConnectedToInternet) }
     let offline = try await table.games()
     XCTAssertEqual(offline.map(\.slug), ["chess", "reversi"])
     await table.act("chess", turn: 0, cell: 1)
@@ -235,7 +242,7 @@ final class WidgetTests: XCTestCase {
     let forgotten = try await table.show(nil)
     XCTAssertNil(forgotten.trouble)
 
-    Stub.answer = { _, _ in .json(200, ["nonsense": true]) }
+    WidgetStub.answer = { _, _ in .json(200, ["nonsense": true]) }
     await table.act("chess", turn: 0, cell: 1)
     XCTAssertEqual(shelf.read("chess")?.trouble, .unreachable)
 
@@ -254,6 +261,7 @@ final class WidgetTests: XCTestCase {
 
     serve([])
     shelf.games = []
+    shelf.first = nil
     do {
       _ = try await table.show(nil)
       XCTFail("Nothing on offer")
