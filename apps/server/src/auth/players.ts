@@ -207,16 +207,16 @@ export function createPlayers(
     async names(ids) {
       if (!ids.length) return new Map();
       const rows = await db.all<{ id: string; name: string }>(
-        'SELECT id, name FROM players WHERE hidden = 0 AND id IN (SELECT value FROM json_each(?))',
-        JSON.stringify(ids),
+        'SELECT id, name FROM players WHERE hidden = 0 AND id IN (?)',
+        ids,
       );
       return new Map(rows.map((p) => [p.id, p.name]));
     },
     async joined(ids) {
       if (!ids.length) return new Map();
       const rows = await db.all<{ id: string; created: number }>(
-        'SELECT id, created FROM players WHERE hidden = 0 AND guest IS NULL AND id IN (SELECT value FROM json_each(?))',
-        JSON.stringify(ids),
+        'SELECT id, created FROM players WHERE hidden = 0 AND guest IS NULL AND id IN (?)',
+        ids,
       );
       return new Map(rows.map((p) => [p.id, p.created]));
     },

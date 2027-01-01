@@ -75,6 +75,8 @@ const SERIES_SQL = entryTableSql('review_held', 'content TEXT NOT NULL', 'conten
 // Orders a game's submissions made within the same millisecond.
 const SEQ_SQL = 'ALTER TABLE review_submissions ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;';
 const NEWEST = 'submitted DESC, seq DESC, id DESC';
+const LATEST = `CASE WHEN status = 'open' THEN 1 ELSE 0 END DESC, COALESCE(decided, submitted) DESC,
+  seq DESC, id DESC`;
 const HELD = "game = ? AND series = 'daily'";
 
 interface Row {
@@ -163,6 +165,8 @@ export default defineFeature({
     const scans = limiter(BUDGET.review.perHour, 3600_000);
     const serial = serializer();
 
+    /** Keeps changes to one game's submissions and held content from overlapping. */
+    const guard = (game: string) => store.guard(`review:${game}`);
     const get = async (id: string) =>
       store.get<Full>('SELECT * FROM review_submissions WHERE id = ?', id);
     const openOf = async (game: string) =>
@@ -173,8 +177,7 @@ export default defineFeature({
     const latestOf = async (game: string) =>
       store.get<Row>(
         `SELECT ${COLS} FROM review_submissions WHERE game = ? AND status != 'withdrawn'
-         ORDER BY CASE WHEN status = 'open' THEN 1 ELSE 0 END DESC, COALESCE(decided, submitted) DESC,
-         seq DESC, id DESC LIMIT 1`,
+         ORDER BY ${LATEST} LIMIT 1`,
         game,
       );
     const lastPlay = async (game: string): Promise<Playthrough | null> => {
@@ -327,6 +330,7 @@ export default defineFeature({
     async function tend(slug: string) {
       const g = await publishing.game(slug);
       if (!g) return;
+      await guard(g.id);
       const open = await openOf(g.id);
       const waiting = (await held(slug)).length > 0;
       if (waiting && !open) {
@@ -343,20 +347,23 @@ export default defineFeature({
     content.hold({
       async keep(actor, game, day, value, info) {
         if (game.ownerId === null || (await listings.listedAt(game.slug)) === null) return false;
-        if (can(actor, 'moderate')) {
-          await store.tx(async () => {
+        const moderator = can(actor, 'moderate');
+        return store.tx(async () => {
+          const g = await publishing.game(game.slug);
+          if (g) await guard(g.id);
+          // The game may have left the catalog meanwhile.
+          if ((await listings.listedAt(game.slug)) === null) return false;
+          if (moderator) {
             await store.run(`DELETE FROM review_held WHERE ${HELD} AND key = ?`, game.slug, day);
             await tend(game.slug);
-          });
-          return false;
-        }
-        await store.tx(async () => {
+            return false;
+          }
           await hold(game.slug, day, value, info);
           const all = await held(game.slug);
           if (all.length > REVIEW_LIMITS.days || oversize(all)) throw tooMuch();
           await tend(game.slug);
+          return true;
         });
-        return true;
       },
       list: held,
       drop: async (slug, day) =>
@@ -396,6 +403,8 @@ export default defineFeature({
 
     listings.onChange(async (slug, listed) => {
       if (listed) return;
+      const g = await publishing.game(slug);
+      if (g) await guard(g.id);
       await putAll(slug, await held(slug));
       await store.run(
         `UPDATE review_submissions SET status = 'withdrawn', decided = ?, content = '[]'
@@ -411,19 +420,31 @@ export default defineFeature({
     people.onDelete(async (id) => {
       await store.run('DELETE FROM review_submissions WHERE owner = ?', id);
     });
+    /** Drops held days that can no longer be filled. */
+    const expire = async (game: string, apply: boolean) => {
+      let stale = false;
+      for (const r of await store.all<{ key: string; backfill: number }>(
+        `SELECT key, backfill FROM review_held WHERE ${HELD}`,
+        game,
+      )) {
+        const how = fillingOf(r.backfill ? { backfill: true } : {}, { any: true, held: true });
+        if (await fill.fillable(game, r.key, how)) continue;
+        if (!apply) return true;
+        await store.run(`DELETE FROM review_held WHERE ${HELD} AND key = ?`, game, r.key);
+        stale = true;
+      }
+      return stale;
+    };
+    // One game to a transaction.
     app.every(3600_000, async () => {
-      const stale = new Set<string>();
-      await store.tx(async () => {
-        for (const r of await store.all<{ game: string; key: string; backfill: number }>(
-          "SELECT game, key, backfill FROM review_held WHERE series = 'daily'",
-        )) {
-          const how = fillingOf(r.backfill ? { backfill: true } : {}, { any: true, held: true });
-          if (await fill.fillable(r.game, r.key, how)) continue;
-          await store.run(`DELETE FROM review_held WHERE ${HELD} AND key = ?`, r.game, r.key);
-          stale.add(r.game);
-        }
-        for (const game of stale) await tend(game);
-      });
+      for (const { game } of await store.all<{ game: string }>(
+        "SELECT DISTINCT game FROM review_held WHERE series = 'daily'",
+      )) {
+        if (!(await expire(game, false))) continue;
+        await store.tx(async () => {
+          if (await expire(game, true)) await tend(game);
+        });
+      }
     });
 
     // Makers
@@ -454,10 +475,19 @@ export default defineFeature({
     app.route(
       'GET /api/maker/reviews',
       async ({ actor }): Promise<Record<string, Submission>> => {
-        const rows = await sequential.flatMap(
-          await publishing.games(actor.id!),
-          async (g) => (await latestOf(g.id)) ?? [],
+        const games = await publishing.games(actor.id!);
+        const latest = new Map(
+          (
+            await store.all<Row>(
+              `SELECT ${COLS} FROM (
+                 SELECT ${COLS}, row_number() OVER (PARTITION BY game ORDER BY ${LATEST}) AS place
+                 FROM review_submissions WHERE game IN (?) AND status != 'withdrawn') ranked
+               WHERE place = 1`,
+              games.map((g) => g.id),
+            )
+          ).map((r) => [r.game, r]),
         );
+        const rows = games.flatMap((g) => latest.get(g.id) ?? []);
         return Object.fromEntries((await show(rows)).map((s) => [s.game, s]));
       },
       maker,
@@ -553,6 +583,8 @@ export default defineFeature({
           if (kept && Buffer.byteLength(JSON.stringify(kept)) > BUDGET.review.playthroughBytes)
             throw new HttpError(413, 'That playthrough is too large. Record a shorter one.');
           const id = await store.tx(async () => {
+            await store.guard(`review_open:${ctx.actor.id}`);
+            await guard(g.id);
             const now = await owned(ctx, 'game.submit');
             await room(now);
             if (!!now.listed !== !!g.listed)
@@ -581,6 +613,7 @@ export default defineFeature({
       `POST ${at}/withdraw`,
       async (ctx) =>
         store.tx(async () => {
+          await guard(ctx.params.id);
           const g = await owned(ctx);
           const open = await openOf(g.id);
           if (!open) throw new HttpError(409, 'Nothing is waiting for review');
@@ -599,12 +632,15 @@ export default defineFeature({
         const g = await owned(ctx);
         ctx.require('game.delete', g);
         if (!g.slug || !g.listed) throw new HttpError(409, "This game isn't listed");
-        if (g.unlisted)
-          throw new HttpError(
-            409,
-            'A moderator unlisted this game, so only a moderator can move it',
-          );
-        await listings.unlist(g.slug);
+        const slug = g.slug;
+        await store.tx(async () => {
+          if (await listings.withheld(slug))
+            throw new HttpError(
+              409,
+              'A moderator unlisted this game, so only a moderator can move it',
+            );
+          await listings.unlist(slug);
+        });
         return publishing.game(g.id);
       },
       maker,
@@ -695,6 +731,7 @@ export default defineFeature({
         if (decision !== 'approved' && !reply) throw new HttpError(400, 'Tell the maker why');
         return store.tx(async () => {
           const r = await find(ctx.params.id);
+          await guard(r.game);
           if (r.status !== 'open') throw new HttpError(409, 'This submission is already closed');
           const days = await covered(r);
           if ((o.stamp !== undefined || days.length) && o.stamp !== stampOf(days))

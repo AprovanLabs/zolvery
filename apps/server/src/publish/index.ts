@@ -45,8 +45,9 @@ import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, iconReply, Reply } from '../core/http';
 import { limiter, serial } from '../core/limit';
-import * as sequential from '../core/seq';
+import { listeners } from '../core/shared';
 import { PREVIEW_DIR } from '../core/storage';
+import { inBatches, inTransaction } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { makerCatalog, openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
@@ -68,6 +69,11 @@ import { LISTINGS, PUBLISHING, type Published, type StoredVersion } from './serv
 const MAX_GAMES = 50;
 const MAX_VERSIONS = 100;
 const REMOVED_PARENT: Credit = { slug: '', name: 'a removed game', author: 'a former maker' };
+
+interface Remix {
+  id: string;
+  parent: string | null;
+}
 
 const failed = (e: unknown): Checked => {
   const problems = problemsOf(e);
@@ -143,8 +149,9 @@ export default defineFeature({
     });
 
     const extra: ExtraCheck[] = [];
-    const listeners: ((p: Published) => Promise<void>)[] = [];
-    const retirers: ((slug: string) => Promise<void>)[] = [];
+    // These run inside the transaction, and a failure undoes it.
+    const publishers = listeners<[Published]>({ strict: true });
+    const retirers = listeners<[string]>({ strict: true });
     const testExecutor: Executor = {
       run: (p, a) => app.rules.run(p, a, { ticks: TEST_TICKS }),
     };
@@ -194,6 +201,14 @@ export default defineFeature({
     // Bounded by `BUDGET.review.unlisted`.
     let away = new Set(await db.unlisted());
     const isAway = (slug: string) => gated && away.has(slug);
+    /** Call in a transaction that changed `unlisted_games`. */
+    const moved = async () => {
+      const next = new Set(await db.unlisted());
+      store.afterCommit(() => {
+        away = next;
+      });
+      db.changed();
+    };
     const catalog = await makerCatalog(
       base,
       db,
@@ -206,17 +221,17 @@ export default defineFeature({
       isAway,
     );
     app.catalog = catalog;
-    const mine = async (g: GameRow): Promise<MakerGame> => {
+    const mine = (g: GameRow): MakerGame => {
       const out = toMakerGame(g);
       if (!gated) return out;
-      const urls = g.live_version && (await catalog.files?.urls(g.live_version));
+      const urls = catalog.liveUrls(g);
       return { ...out, listed: g.listed !== null, icon: urls ? makerIcon(g, urls.icon) : out.icon };
     };
     const info = (v: VersionRow, live: number | null): VersionInfo =>
       gated ? { ...toVersion(v, live), approved: !!v.approved } : toVersion(v, live);
 
     const draftOf = async (g: GameRow): Promise<Draft> => ({
-      ...(await mine(g)),
+      ...mine(g),
       seq: g.seq,
       files: JSON.parse(await db.files(g.id)),
       ...(g.live ? { boards: await db.boards(g.id) } : {}),
@@ -228,6 +243,7 @@ export default defineFeature({
       const id = newId();
       const now = Date.now();
       await store.tx(async () => {
+        await store.guard(`maker_games:${actor.id}`);
         if (!(await people.get(actor.id!))) throw new HttpError(401, 'Sign in first');
         const { n } = (await store.get<{ n: number }>(
           'SELECT COUNT(*) AS n FROM maker_games WHERE owner = ?',
@@ -285,7 +301,8 @@ export default defineFeature({
         reset,
         restarted,
       };
-      for (const l of listeners) await l(event);
+      db.changed();
+      await publishers.tell(event);
       return restarted;
     };
     const noted = (restarted: BoardRestart[]) => (restarted.length ? { restarted } : {});
@@ -304,6 +321,16 @@ export default defineFeature({
     await sweep();
     app.every(3600_000, sweep);
     app.onClose(() => withBlobs(async () => {}));
+    const orphan = async (remixes: Remix[]) => {
+      for (const { id, parent } of remixes) {
+        const credit = parent === null ? null : { ...JSON.parse(parent), ...REMOVED_PARENT };
+        await store.run(
+          'UPDATE maker_games SET parent_slug = NULL, parent = ? WHERE id = ?',
+          credit && JSON.stringify(credit),
+          id,
+        );
+      }
+    };
     /**
      * Runs before games are deleted. Their slugs are never reused, since other
      * features key data by slug. Remixes by others lose the parent's name and author.
@@ -314,24 +341,19 @@ export default defineFeature({
         key,
       );
       for (const { slug } of gone) {
-        await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
-        away.delete(slug);
+        if ((await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug)).changes)
+          await moved();
         await matches.drop(slug);
-        for (const r of retirers) await r(slug);
+        await retirers.tell(slug);
       }
-      const remixes = await store.all<{ id: string; parent: string | null }>(
-        `SELECT id, parent FROM maker_games
-         WHERE parent_slug IN (SELECT slug FROM maker_games WHERE ${where} = ?)`,
-        key,
+      if (gone.length) db.changed();
+      await orphan(
+        await store.all<Remix>(
+          `SELECT id, parent FROM maker_games
+           WHERE parent_slug IN (SELECT slug FROM maker_games WHERE ${where} = ?)`,
+          key,
+        ),
       );
-      for (const { id, parent } of remixes) {
-        const credit = parent === null ? null : { ...JSON.parse(parent), ...REMOVED_PARENT };
-        await store.run(
-          'UPDATE maker_games SET parent_slug = NULL, parent = ? WHERE id = ?',
-          credit && JSON.stringify(credit),
-          id,
-        );
-      }
       await store.run(
         `INSERT INTO maker_retired (slug) SELECT slug FROM maker_games WHERE ${where} = ? AND slug IS NOT NULL`,
         key,
@@ -390,20 +412,49 @@ export default defineFeature({
     };
 
     // The rows themselves go with the player through ON DELETE CASCADE.
-    people.onDelete(async (id) => {
-      await retire('owner', id);
-      return async () => {
-        void previews.drop((c) => c.owner === id);
-        void sweep();
-      };
-    });
+    people.onDelete(
+      async (id) => {
+        await retire('owner', id);
+        return async () => {
+          void previews.drop((c) => c.owner === id);
+          void sweep();
+        };
+      },
+      {
+        // One game at a time, each with its versions and whatever hangs off it.
+        async drain(owner) {
+          const games = await store.all<{ id: string; slug: string | null }>(
+            'SELECT id, slug FROM maker_games WHERE owner = ?',
+            owner,
+          );
+          for (const { id, slug } of games) {
+            if (slug)
+              await inBatches(store, async (limit) => {
+                const remixes = await store.all<Remix>(
+                  'SELECT id, parent FROM maker_games WHERE parent_slug = ? LIMIT ?',
+                  slug,
+                  limit,
+                );
+                await orphan(remixes);
+                return remixes.length;
+              });
+            await store.tx(async () => {
+              await retire('id', id);
+              await store.run('DELETE FROM maker_games WHERE id = ?', id);
+            });
+          }
+          void previews.drop((c) => c.owner === owner);
+          void sweep();
+        },
+      },
+    );
 
     app.services.provide(PUBLISHING, {
       async game(key) {
         const g = (await db.game(key)) ?? (await db.bySlug(key));
-        return g ? await mine(g) : null;
+        return g ? mine(g) : null;
       },
-      games: async (owner) => await sequential.map(await db.owned(owner), mine),
+      games: async (owner) => (await db.owned(owner)).map(mine),
       async draft(id) {
         const g = await db.game(id);
         return g ? await draftOf(g) : null;
@@ -415,10 +466,13 @@ export default defineFeature({
           return g && g.seq === seq && !sourceProblem(files) ? (await save(g, files)).seq : null;
         }),
       async remove(id) {
-        const g = await db.game(id);
-        if (!g || g.slug || (await db.latest(id))) return;
-        await store.run('DELETE FROM maker_games WHERE id = ?', id);
-        void previews.drop((c) => c.game === id);
+        const { changes } = await store.run(
+          `DELETE FROM maker_games WHERE id = ? AND slug IS NULL
+           AND NOT EXISTS (SELECT 1 FROM maker_versions WHERE game = ?)`,
+          id,
+          id,
+        );
+        if (changes) store.afterCommit(() => void previews.drop((c) => c.game === id));
       },
       async preview(id, files) {
         const g = await db.game(id);
@@ -433,7 +487,7 @@ export default defineFeature({
         return (await check(owner, async () => source)).report;
       },
       addCheck: (c) => void extra.push(c),
-      onPublish: (l) => void listeners.push(l),
+      onPublish: (l) => void publishers.add(l),
       setHidden: async (slug, hidden) =>
         (await store.run('UPDATE maker_games SET hidden = ? WHERE slug = ?', hidden ? 1 : 0, slug))
           .changes > 0,
@@ -442,7 +496,7 @@ export default defineFeature({
         const slug = v && (await db.game(v.game))?.slug;
         return slug ? { slug, number: v.number } : null;
       },
-      onRetire: (l) => void retirers.push(l),
+      onRetire: (l) => void retirers.add(l),
     });
 
     // Routes are open to sessions and to API tokens, whose scope `can()` enforces.
@@ -470,10 +524,7 @@ export default defineFeature({
     };
 
     route('GET /api/maker/me', ({ actor }) => actor);
-    route(
-      'GET /api/maker/games',
-      async ({ actor }) => await sequential.map(await db.owned(actor.id!), mine),
-    );
+    route('GET /api/maker/games', async ({ actor }) => (await db.owned(actor.id!)).map(mine));
     route(
       'POST /api/maker/games',
       async (ctx) => {
@@ -512,11 +563,14 @@ export default defineFeature({
     route('POST /api/maker/games/:id/delete', async (ctx) => {
       const held = await owned(ctx);
       // Whoever may keep drafts may delete one that was never published.
-      const unpublished =
-        !held.slug && !(await db.latest(held.id)) && ctx.actor.scope === undefined;
-      if (!unpublished) ctx.require('game.delete', { ownerId: held.owner });
+      const mayDelete = async (g: GameRow) => {
+        const unpublished = !g.slug && !(await db.latest(g.id)) && ctx.actor.scope === undefined;
+        if (!unpublished) ctx.require('game.delete', { ownerId: g.owner });
+      };
+      await mayDelete(held);
       const id = await store.tx(async () => {
         const g = await owned(ctx);
+        await mayDelete(g);
         if (g.hidden) throw new HttpError(403, 'A hidden game can only be removed by a moderator');
         await retire('id', g.id);
         await store.run('DELETE FROM maker_games WHERE id = ?', g.id);
@@ -571,7 +625,7 @@ export default defineFeature({
       if (!game) return { ok: false, report };
       const json = await db.files(g.id);
 
-      let slug = g.slug ?? (await freeSlug(game.manifest.name));
+      const wanted = g.slug ?? (await freeSlug(game.manifest.name));
       return withBlobs(async () => {
         const writes = [
           blobs.put(json),
@@ -592,8 +646,9 @@ export default defineFeature({
             fresh(now, g.seq);
             if (!scan && now.live_digest === now.digest && !reset)
               throw new HttpError(409, 'Nothing has changed since the live version');
-            if (!now.slug && (await used(slug))) slug = `${slug}-${randomBytes(3).toString('hex')}`;
-            slug = now.slug ?? slug;
+            const slug =
+              now.slug ??
+              ((await used(wanted)) ? `${wanted}-${randomBytes(3).toString('hex')}` : wanted);
             const number = (await db.latest(g.id)) + 1;
             const row: VersionRow = {
               game: g.id,
@@ -619,6 +674,7 @@ export default defineFeature({
               `INSERT INTO maker_versions (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
               ...cols.map((c) => row[c]),
             );
+            db.changed();
             // A listed game keeps its approved version until this one is approved.
             if (gated && now.listed !== null)
               return { ok: true, slug, version: info(row, now.live), report };
@@ -680,25 +736,27 @@ export default defineFeature({
         approved: !!v.approved,
       };
     };
-    const watchers: ((slug: string, listed: boolean) => Promise<void>)[] = [];
-    const unlisters: ((slug: string, on: boolean) => Promise<void>)[] = [];
+    const watchers = listeners<[string, boolean]>({ strict: true });
+    const unlisters = listeners<[string, boolean]>({ strict: true });
     /** Names of games a moderator unlisted, which stay taken. */
-    const awayNames = async () =>
-      await sequential.flatMap([...away], async (slug) => {
+    const awayNames = async () => {
+      const made = [...away].filter((slug) => !house.has(slug));
+      const rows = new Map((made.length ? await db.bySlugs(made) : []).map((g) => [g.slug!, g]));
+      return [...away].flatMap((slug) => {
         const b = built.find((g) => g.slug === slug);
         if (b) return [{ slug, manifest: b.manifest }];
-        const m = (await db.bySlug(slug))?.live_manifest;
+        const m = rows.get(slug)?.live_manifest;
         return m ? [{ slug, manifest: JSON.parse(m) as Manifest }] : [];
       });
+    };
     app.services.provide(LISTINGS, {
-      listedAt: async (slug) =>
-        (
-          await store.get<{ listed: number | null }>(
-            'SELECT listed FROM maker_games WHERE slug = ?',
-            slug,
-          )
-        )?.listed ?? null,
-      onChange: (fn) => void watchers.push(fn),
+      listedAt: db.listedAt,
+      async listedAtAll(slugs) {
+        const out = new Map<string, number>();
+        for (const [slug, at] of await db.listedAtAll(slugs)) if (at !== null) out.set(slug, at);
+        return out;
+      },
+      onChange: (fn) => void watchers.add(fn),
       gate() {
         gated = true;
       },
@@ -780,6 +838,7 @@ export default defineFeature({
             id,
             n,
           );
+          db.changed();
           const first = g.listed === null;
           if (!first && g.live === n) return;
           await store.run(
@@ -795,7 +854,7 @@ export default defineFeature({
               n,
             );
           await goLive(g, v, first || reset);
-          if (first) for (const w of watchers) await w(g.slug, true);
+          if (first) await watchers.tell(g.slug, true);
         });
       },
       async unlist(slug, revoke = false) {
@@ -806,13 +865,18 @@ export default defineFeature({
           if (revoke)
             await store.run('UPDATE maker_versions SET approved = 0 WHERE game = ?', g.id);
           // The game is private now, and only another review lists it.
-          await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
-          away.delete(slug);
-          for (const w of watchers) await w(slug, false);
+          if ((await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug)).changes)
+            await moved();
+          db.changed();
+          await watchers.tell(slug, false);
         });
       },
       async withheld(slug) {
-        if (!isAway(slug)) return null;
+        const off =
+          gated && inTransaction(store)
+            ? !!(await store.get('SELECT 1 FROM unlisted_games WHERE slug = ?', slug))
+            : isAway(slug);
+        if (!off) return null;
         const g = house.has(slug) ? null : await db.bySlug(slug);
         return {
           ownerId: g?.owner ?? null,
@@ -825,7 +889,9 @@ export default defineFeature({
       async setUnlisted(slug, on) {
         if (!gated) throw new HttpError(409, "Games can't be unlisted here");
         await store.tx(async () => {
-          if (away.has(slug) === on) return;
+          await store.guard('unlisted_games');
+          const now = new Set(await db.unlisted());
+          if (now.has(slug) === on) return;
           if (on) {
             if (!house.has(slug)) {
               const g = await db.bySlug(slug);
@@ -833,7 +899,7 @@ export default defineFeature({
               if (g.listed === null) throw new HttpError(409, "This game isn't listed");
             }
             const most = BUDGET.review.unlisted;
-            if (away.size >= most)
+            if (now.size >= most)
               throw new HttpError(409, `At most ${most} games can be unlisted. Relist one first.`);
             await store.run(
               'INSERT INTO unlisted_games (slug, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
@@ -841,17 +907,11 @@ export default defineFeature({
               Date.now(),
             );
           } else await store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
-          away = new Set(await db.unlisted());
-          try {
-            for (const u of unlisters) await u(slug, on);
-          } catch (e) {
-            if (on) away.delete(slug);
-            else away.add(slug);
-            throw e;
-          }
+          await moved();
+          await unlisters.tell(slug, on);
         });
       },
-      onUnlist: (fn) => void unlisters.push(fn),
+      onUnlist: (fn) => void unlisters.add(fn),
     });
 
     route('GET /api/maker/games/:id/versions', async (ctx) => {

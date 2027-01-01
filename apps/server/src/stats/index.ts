@@ -110,13 +110,20 @@ export default defineFeature({
       await store.run('DELETE FROM stats_errors WHERE game = ?', slug);
     });
 
-    const totals = async (slug: string) => ({
+    const localOf = async (slugs: string[]) =>
+      new Map(
+        (
+          await store.all<StatsSummary & { game: string }>(
+            `SELECT game, sum(plays) AS plays, sum(finished) AS finished, sum(errors) AS errors
+             FROM stats_days WHERE game IN (?) GROUP BY game`,
+            slugs,
+          )
+        ).map(({ game, plays, finished, errors }) => [game, { plays, finished, errors }]),
+      );
+    const none: StatsSummary = { plays: 0, finished: 0, errors: 0 };
+    const totals = async (slug: string, local?: Map<string, StatsSummary>) => ({
       ranked: await matches.stats(slug),
-      local: (await store.get<StatsSummary>(
-        `SELECT coalesce(sum(plays), 0) AS plays, coalesce(sum(finished), 0) AS finished,
-           coalesce(sum(errors), 0) AS errors FROM stats_days WHERE game = ?`,
-        slug,
-      ))!,
+      local: (local ?? (await localOf([slug]))).get(slug) ?? none,
     });
     const sum = ({ ranked, local }: Awaited<ReturnType<typeof totals>>): StatsSummary => ({
       plays: ranked.started + local.plays,
@@ -127,12 +134,15 @@ export default defineFeature({
     const maker = { allow: 'game.create' as const };
     app.route(
       'GET /api/stats',
-      async ({ actor }) =>
-        Object.fromEntries(
-          await sequential.flatMap(await publishing.games(actor.id!), async (g: MakerGame) =>
-            g.slug ? [[g.id, sum(await totals(g.slug))]] : [],
+      async ({ actor }) => {
+        const games: MakerGame[] = await publishing.games(actor.id!);
+        const local = await localOf(games.flatMap((g) => g.slug ?? []));
+        return Object.fromEntries(
+          await sequential.flatMap(games, async (g) =>
+            g.slug ? [[g.id, sum(await totals(g.slug, local))]] : [],
           ),
-        ) as Record<string, StatsSummary>,
+        ) as Record<string, StatsSummary>;
+      },
       maker,
     );
     app.route(

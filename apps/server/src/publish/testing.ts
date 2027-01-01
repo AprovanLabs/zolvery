@@ -1,6 +1,9 @@
 // A stand-in for publishing in tests of features built on it.
 import type { CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
-import { ACCESS, defineFeature } from '../core/app';
+import type { Manifest } from 'zolvery/runtime';
+import { ACCESS, defineFeature, PLAYERS } from '../core/app';
+import type { Store } from '../core/store';
+import { sha } from './db';
 import { LISTINGS, type Listings, PUBLISHING } from './service';
 
 export const PASSED: CheckReport = { ok: true, checks: [], tests: [], problems: [] };
@@ -84,14 +87,24 @@ export function fakeListings(listedAt: (slug: string) => Promise<number | null>)
     feature: defineFeature({
       name: 'listings',
       setup(app) {
-        const part: Pick<Listings, 'listedAt' | 'onChange' | 'withheld' | 'unlisted' | 'onUnlist'> =
-          {
-            listedAt,
-            onChange: (fn) => void watchers.push(fn),
-            withheld: async () => null,
-            unlisted: async () => [],
-            onUnlist() {},
-          };
+        const part: Pick<
+          Listings,
+          'listedAt' | 'listedAtAll' | 'onChange' | 'withheld' | 'unlisted' | 'onUnlist'
+        > = {
+          listedAt,
+          async listedAtAll(slugs) {
+            const out = new Map<string, number>();
+            for (const s of slugs) {
+              const at = await listedAt(s);
+              if (at !== null) out.set(s, at);
+            }
+            return out;
+          },
+          onChange: (fn) => void watchers.push(fn),
+          withheld: async () => null,
+          unlisted: async () => [],
+          onUnlist() {},
+        };
         app.services.provide(LISTINGS, part as Listings);
         app.services.provide(ACCESS, {
           invited: async () => true,
@@ -100,6 +113,61 @@ export function fakeListings(listedAt: (slug: string) => Promise<number | null>)
           grant: async () => false,
           onLose() {},
         });
+      },
+    }),
+  };
+}
+
+/** Stores a released game of the real publish feature without compiling one. */
+export async function seedGame(
+  store: Store,
+  owner: string,
+  slug: string,
+  manifest: Manifest,
+  o: { listed?: number | null } = {},
+) {
+  const version = sha(slug).slice(0, 32);
+  const listed = o.listed ?? null;
+  await store.run(
+    `INSERT INTO maker_games (id, owner, name, slug, live, files, digest, created, updated, listed)
+     VALUES (?, ?, ?, ?, 1, '{}', 'd', 0, 0, ?)`,
+    slug,
+    owner,
+    slug,
+    slug,
+    listed,
+  );
+  await store.run(
+    `INSERT INTO maker_versions (game, number, version, note, reset, published, digest, source,
+     manifest, rules, frame, headers, approved) VALUES (?, 1, ?, '', 0, 0, 'd', ?, ?, ?, ?, '{}', ?)`,
+    slug,
+    version,
+    `${slug}-source`,
+    JSON.stringify({ ...manifest, name: slug }),
+    `${slug}-rules`,
+    `${slug}-frame`,
+    listed === null ? 0 : 1,
+  );
+  return version;
+}
+
+/** Collects the drains that features set up after it register. */
+export function drainsOf() {
+  const drains: ((id: string) => Promise<void>)[] = [];
+  return {
+    drain: async (id: string) => {
+      for (const d of drains) await d(id);
+    },
+    feature: defineFeature({
+      name: 'drains',
+      after: ['auth'],
+      setup(app) {
+        const people = app.services.get(PLAYERS);
+        const onDelete = people.onDelete;
+        people.onDelete = (hook, o) => {
+          if (o?.drain) drains.push(o.drain);
+          onDelete(hook, o);
+        };
       },
     }),
   };

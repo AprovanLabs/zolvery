@@ -7,6 +7,7 @@ Makers see plays, completion, and errors for their published games, in total and
 - `POST /api/games/:slug/activity` takes those counts from anyone. Limits apply per client address, per game, and overall. Addresses are held only in memory. Counts from browsers can be inflated, so treat them as estimates.
 - `STATS.onActivity` in `service.ts` passes starts, resumes, and finishes on to other features, for first-party games too. The [usage feature](../usage/README.md) listens there.
 - Each game keeps its 20 most recent distinct errors. Deleting the game removes its stats.
+- Counts are added with single upserts, and `GET /api/stats` reads the stored totals of all of a maker's games in one statement.
 
 ## API
 

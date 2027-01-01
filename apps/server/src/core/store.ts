@@ -9,6 +9,7 @@ export {
   type DsqlStatement,
   inBatches,
   insertRows,
+  inTransaction,
   type Step,
   type Store,
   stepSql,

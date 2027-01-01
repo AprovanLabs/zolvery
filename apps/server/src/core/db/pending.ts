@@ -9,7 +9,6 @@ export const PENDING: readonly string[] = [
   'auth',
   'billing',
   'boards',
-  'discovery',
   'favorites',
   'feedback',
   'flags',
@@ -19,13 +18,9 @@ export const PENDING: readonly string[] = [
   'notifications',
   'pictures',
   'previews',
-  'publish',
   'replay',
-  'review',
-  'stats',
   'supply',
   'tables',
-  'usage',
 ];
 
 /**
@@ -48,7 +43,7 @@ export const BASELINE: Readonly<Record<string, number>> = {
   moderation: 3,
   notifications: 2,
   pictures: 1,
-  publish: 5,
+  publish: 6,
   review: 4,
   stats: 1,
   supply: 2,

@@ -78,8 +78,9 @@ export default defineFeature({
     // What players see, by slug. Bounded by the number of published games.
     let shown = new Map<string, Entry>();
     let together = new Map<string, string[]>();
+    // Reads what this transaction wrote and shows it once that commits.
     const load = async () => {
-      shown = new Map(
+      const next = new Map<string, Entry>(
         (
           await store.all<Row>(
             "SELECT * FROM discovery_games WHERE slug IS NOT NULL AND (meta != '{}' OR curation IS NOT NULL)",
@@ -89,20 +90,24 @@ export default defineFeature({
           { meta: tidyMeta(JSON.parse(r.meta)), curation: r.curation && JSON.parse(r.curation) },
         ]),
       );
+      store.afterCommit(() => {
+        shown = next;
+      });
     };
     await load();
     const refresh = async () => {
       together = await usage.together(L.together, L.togetherEach);
     };
-    const part = (slug: string) => {
-      together.delete(slug);
-      for (const [k, v] of together)
-        if (v.includes(slug))
-          together.set(
-            k,
-            v.filter((s) => s !== slug),
-          );
-    };
+    const part = (slug: string) =>
+      store.afterCommit(() => {
+        together.delete(slug);
+        for (const [k, v] of together)
+          if (v.includes(slug))
+            together.set(
+              k,
+              v.filter((s) => s !== slug),
+            );
+      });
 
     const rowOf = async (id: string) =>
       store.get<Row>('SELECT * FROM discovery_games WHERE id = ?', id);
@@ -150,14 +155,16 @@ export default defineFeature({
         return g && (await info(g));
       },
       async confirm(key, seen) {
-        const g = await publishing.game(key);
-        if (!g) return;
-        const next = proposedOf(await rowOf(g.id));
-        unchanged(seen, next);
-        if (next) {
-          await ensure(g);
-          await settle(g.id, next);
-        }
+        await store.tx(async () => {
+          const g = await publishing.game(key);
+          if (!g) return;
+          const next = proposedOf(await rowOf(g.id));
+          unchanged(seen, next);
+          if (next) {
+            await ensure(g);
+            await settle(g.id, next);
+          }
+        });
       },
       refresh,
     });
@@ -165,13 +172,17 @@ export default defineFeature({
     const builtIn = (g: GameSummary) =>
       tidyCuration({ featured: g.featured, collections: g.collections });
 
-    const dress = async <T extends GameSummary>(g: T, live?: ReadonlySet<string>): Promise<T> => {
+    const dress = async <T extends GameSummary>(
+      g: T,
+      all: ReadonlyMap<string, number>,
+      live?: ReadonlySet<string>,
+    ): Promise<T> => {
       if (!isPublic(g)) return g;
       const e = shown.get(g.slug);
       const { meta: built, featured: _f, collections: _c, ...rest } = g;
       const meta = g.ownerId === null ? (built ?? {}) : (e?.meta ?? {});
       const c = e?.curation ?? builtIn(g);
-      const since = await usage.since(g.slug);
+      const since = all.get(g.slug);
       const also = await sequential.filter(together.get(g.slug) ?? [], async (s) =>
         live ? live.has(s) : !(await listed.withheld(s)),
       );
@@ -190,11 +201,13 @@ export default defineFeature({
       async list() {
         const games = await base.list();
         const live = together.size ? new Set(games.map((g) => g.slug)) : undefined;
-        return await sequential.map(games, async (g) => dress(g, live));
+        const all = await usage.sinceAll(games.filter(isPublic).map((g) => g.slug));
+        return await sequential.map(games, async (g) => dress(g, all, live));
       },
       async get(slug) {
         const g = await base.get(slug);
-        return g && (await dress(g));
+        if (!g || !isPublic(g)) return g;
+        return dress(g, await usage.sinceAll([g.slug]));
       },
     };
 
@@ -204,12 +217,12 @@ export default defineFeature({
     });
     publishing.onRetire(async (slug) => {
       await store.run('DELETE FROM discovery_games WHERE slug = ?', slug);
-      shown.delete(slug);
+      store.afterCommit(() => void shown.delete(slug));
       part(slug);
     });
     people.onDelete(async (id) => {
       await store.run('DELETE FROM discovery_games WHERE owner = ?', id);
-      return load;
+      await load();
     });
     // Drafts deleted before their first release leave no slug behind.
     const sweep = async () => {
@@ -217,10 +230,11 @@ export default defineFeature({
         'SELECT id FROM discovery_games WHERE slug IS NULL',
       )) {
         const g = await publishing.game(id);
-        if (!g) await store.run('DELETE FROM discovery_games WHERE id = ?', id);
+        if (!g) await store.run('DELETE FROM discovery_games WHERE id = ? AND slug IS NULL', id);
         else if (g.slug) await ensure(g);
       }
-      await load();
+      // Inside a transaction, so no write slips between reading and showing.
+      await store.tx(load);
     };
     app.onStart(async () => {
       listed.onChange(async (slug, on) => {
@@ -298,8 +312,8 @@ export default defineFeature({
         // Proposals for private games are settled when the game itself is reviewed.
         const rows = await store.all<Row>(
           `SELECT * FROM discovery_games WHERE proposed IS NOT NULL
-           AND slug IN (SELECT value FROM json_each(?)) ORDER BY at LIMIT ?`,
-          JSON.stringify([...live]),
+           AND slug IN (?) ORDER BY at NULLS FIRST, id LIMIT ?`,
+          [...live],
           L.proposals,
         );
         const name = await namer(
@@ -328,10 +342,10 @@ export default defineFeature({
           if (bad) throw new HttpError(400, bad);
         }
         if (house && meta) throw new HttpError(400, "This game's details come with the app");
-        const now = made ? await info(made) : await houseInfo(house!);
-        if (b.seen !== undefined) unchanged(b.seen, now.proposed);
         const id = made ? made.id : houseId(house!.slug);
         await store.tx(async () => {
+          const now = made ? await info(made) : await houseInfo(house!);
+          if (b.seen !== undefined) unchanged(b.seen, now.proposed);
           if (made) await ensure(made);
           else
             await store.run(
