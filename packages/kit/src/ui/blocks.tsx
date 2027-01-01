@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   type BlockGate,
@@ -20,6 +21,7 @@ import {
 } from '../play/blocks';
 import { cellOutline } from '../play/celloutline';
 import { type Dir, type GridShape, ORTHO } from '../play/grid';
+import { roomNow, watchRoom } from '../view/room';
 import { reopened, sound, warm } from '../view/sound';
 import { cx, vars } from './base';
 import { nudge, type Pulled, pressTargets, puller } from './blockmoves';
@@ -55,9 +57,12 @@ export interface BlockBoardProps {
   /** Hears each move. Without it the board only shows the blocks. */
   onMove?: (move: BlockMove) => void;
   look?: (block: number) => BlockLook | undefined;
-  /** Lets players turn blocks. `at` is where the turned block rests, or -1 in the tray. */
+  /**
+   * Lets players turn blocks, with a button or the T key. `at` is where the
+   * turned block rests, or -1 in the tray.
+   */
   onTurn?: (block: number, shape: BlockShape, at: number) => void;
-  /** Lets players flip blocks too, through `onTurn`. */
+  /** Lets players flip blocks too, with a button or the F key, through `onTurn`. */
   flips?: boolean;
   /** The block picked up, when the game keeps track of it. */
   selected?: number | null;
@@ -73,7 +78,7 @@ export interface BlockBoardProps {
   /** `open` leaves walled cells out of the board, for a board of any shape. */
   walls?: 'solid' | 'open';
   clues?: Clues;
-  /** Largest cell width in pixels. */
+  /** Largest cell width in pixels. Short screens get smaller cells. */
   maxCell?: number;
   /** What a move sounds like. `false` keeps the board quiet. */
   sound?: SoundCue | false;
@@ -231,6 +236,7 @@ interface Drag {
   bumped: boolean;
 }
 
+const TOOL_KEYS = { turn: 'T', flip: 'F', off: 'Delete' };
 const TOOL_ICONS = {
   turn: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   flip: 'M12 3v18M8 7 3 17h5zM16 7l5 10h-5z',
@@ -267,6 +273,7 @@ export function BlockBoard({
   const root = useRef<HTMLDivElement>(null);
   const clip = `b${useId().replace(/\W/g, '')}`;
   const live = !!onMove;
+  const tall = useSyncExternalStore(watchRoom, roomNow, () => 0);
 
   // A dropped block waits where it was let go until the game answers.
   const keyOf = (list: readonly GridBlock[]) =>
@@ -466,7 +473,8 @@ export function BlockBoard({
       return true;
     }
     const low = k.toLowerCase();
-    if (onTurn && low === 'r') {
+    // R and Backspace belong to a puzzle's Start over and Undo.
+    if (onTurn && low === 't') {
       turn(held, 'turn');
       return true;
     }
@@ -474,7 +482,7 @@ export function BlockBoard({
       turn(held, 'flip');
       return true;
     }
-    if (canLift && (k === 'Backspace' || k === 'Delete')) {
+    if (canLift && k === 'Delete') {
       takeOff();
       return true;
     }
@@ -531,6 +539,7 @@ export function BlockBoard({
         let ox = 0;
         let oy = 0;
         if (slot) {
+          slot.setPointerCapture?.(e.pointerId);
           const [h, w] = blockSize(blocks[i].shape);
           // A finger would hide the block, so it rides a little above.
           const up = e.pointerType === 'touch' ? h / 2 + 0.6 : 0;
@@ -820,13 +829,22 @@ export function BlockBoard({
   const offs = trayed && layout.liftOff && slots.length > 0;
   const tools = live && (!!onTurn || offs);
   const span = Math.max(1, ...slots.map((i) => Math.max(...blockSize(blocks[i].shape))));
-  const unit = Math.max(16, Math.min(30, Math.floor(84 / span)));
+  const many = (tray ? blocks.length : slots.length) > 6;
+  const unit = Math.max(12, Math.min(28, Math.floor((many ? 60 : 72) / span)));
 
   const room = ORTHO.map((_, k) =>
     !fenced ? 0 : layout.gates.some((gate) => wayOf(gate.dir) === k) ? PORCH : FENCE + 0.06,
   );
   // Keep the board centered when only one side has a gate.
   room[1] = room[3] = Math.max(room[1], room[3]);
+  // Leave height for scores above and controls below.
+  const spare = tall - 230 - (trayed ? 100 : 0) - (tools ? 56 : 0);
+  const size = tall
+    ? Math.min(
+        maxCell,
+        Math.max(36, Math.floor(Math.max(240, spare) / (g.rows + room[0] + room[2]))),
+      )
+    : maxCell;
 
   const board = (
     <Grid
@@ -838,7 +856,7 @@ export function BlockBoard({
       onKey={live ? (k) => keyed(k, true) : undefined}
       onAim={live ? setAim : undefined}
       clues={clues}
-      maxCell={maxCell}
+      maxCell={size}
       motion={false}
       label={label}
       className="z-block-grid"
@@ -847,7 +865,14 @@ export function BlockBoard({
   );
 
   const tool = (name: keyof typeof TOOL_ICONS, text: string, off: boolean, act: () => void) => (
-    <button type="button" className="z-tool" data-weight="edit" disabled={off} onClick={act}>
+    <button
+      type="button"
+      className="z-tool"
+      data-weight="edit"
+      aria-keyshortcuts={TOOL_KEYS[name]}
+      disabled={off}
+      onClick={act}
+    >
       <svg className="z-tool-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d={TOOL_ICONS[name]} />
       </svg>
@@ -867,10 +892,10 @@ export function BlockBoard({
     >
       {fenced ? (
         <div
-          className="z-block-yard"
+          className="z-block-yard z-grow"
           style={vars({
             '--z-yard-w': g.cols + room[1] + room[3],
-            '--z-yard-max': `${(g.cols + room[1] + room[3]) * maxCell}px`,
+            '--z-yard-max': `${(g.cols + room[1] + room[3]) * size}px`,
             '--z-yard-t': room[0],
             '--z-yard-x': room[1],
             '--z-yard-b': room[2],
@@ -888,13 +913,15 @@ export function BlockBoard({
             const b = blocks[i];
             const l = look?.(i) ?? {};
             const [h, w] = blockSize(b.shape);
-            const side = Math.max(h, w, onTurn ? span : 0);
+            // A slot keeps its size while its block turns.
+            const side = Math.max(h, w);
             return (
               <button
                 key={i}
                 type="button"
                 className="z-block-slot"
                 data-slot={b.at < 0 ? i : undefined}
+                data-carried={pulled?.block === i || undefined}
                 data-hint={(hinted?.[0] === i && b.at < 0) || undefined}
                 aria-label={
                   b.at < 0
@@ -904,14 +931,13 @@ export function BlockBoard({
                 aria-pressed={held === i}
                 disabled={!movable[i] || b.at >= 0}
                 style={{
-                  width: Math.max(40, (onTurn ? side : w) * unit + 12),
-                  height: Math.max(40, (onTurn ? side : h) * unit + 12),
+                  width: Math.max(40, (onTurn ? side : w) * unit + 10),
+                  height: Math.max(40, (onTurn ? side : h) * unit + 10),
                 }}
                 onClick={() => choose(held === i ? null : i)}
               >
-                {b.at < 0 && pulled?.block !== i && (
-                  <BlockPiece {...l} label={undefined} shape={b.shape} size={unit} />
-                )}
+                {/* Kept while carried, since a touch ends with the element it began on. */}
+                {b.at < 0 && <BlockPiece {...l} label={undefined} shape={b.shape} size={unit} />}
               </button>
             );
           })}
