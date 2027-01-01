@@ -1,0 +1,121 @@
+.hoop {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hoop-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.hoop-head {
+  width: 100%;
+  max-width: 480px;
+}
+.hoop-head b,
+.hoop-head [data-score] {
+  font-variant-numeric: tabular-nums;
+}
+.hoop-stage {
+  max-width: 100%;
+  border-radius: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+.hoop-stage[data-live],
+.hoop-stage[data-busy] {
+  touch-action: none;
+}
+.hoop-stage[data-live] {
+  cursor: grab;
+}
+.hoop-stage[data-live]:active {
+  cursor: grabbing;
+}
+.hoop-stage:focus {
+  outline: none;
+}
+.hoop-stage:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.hoop-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.hoop-number {
+  font-family: var(--z-display);
+  font-weight: 800;
+  fill: var(--z-ink);
+}
+.hoop-won {
+  font: 800 44px var(--z-display);
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  animation: hoop-rise 700ms ease-out both;
+}
+.hoop-won[data-big] {
+  font-size: 60px;
+  fill: var(--z-gold);
+  stroke: var(--z-ink);
+}
+.hoop-ready {
+  animation: hoop-in 140ms ease-out;
+}
+@keyframes hoop-rise {
+  from {
+    transform: translateY(12px) scale(0.8);
+  }
+  25% {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-12px);
+  }
+}
+@keyframes hoop-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoop-won,
+  .hoop-ready {
+    animation: none;
+  }
+}
+.hoop-play .hoop-hint {
+  min-height: 30px;
+}
+.hoop-play[data-wide] {
+  display: grid;
+  grid-template: "stage head" auto "stage hint" 1fr / auto 260px;
+  justify-content: center;
+  align-items: start;
+  gap: 16px 28px;
+}
+.hoop-play[data-wide] .hoop-stage {
+  grid-area: stage;
+}
+.hoop-play[data-wide] .hoop-head {
+  grid-area: head;
+  margin-top: 12px;
+}
+.hoop-play[data-wide] .z-stats {
+  flex-direction: column;
+}
+.hoop-play[data-wide] .z-stat {
+  flex: none;
+  max-width: none;
+}
+.hoop-play[data-wide] .hoop-hint {
+  grid-area: hint;
+  align-items: start;
+  min-height: 64px;
+}
