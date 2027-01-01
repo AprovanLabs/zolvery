@@ -57,7 +57,7 @@ export const PREVIEWS = serviceKey<Previews>('previews');
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
 /** Raised when pictures are redrawn in a new style, so cached ones give way. */
-const STYLE = 3;
+const STYLE = 4;
 const DAY_LONG = 'public, max-age=86400';
 /** As long as browsers keep a profile picture itself. */
 const BRIEF = 'private, max-age=600';

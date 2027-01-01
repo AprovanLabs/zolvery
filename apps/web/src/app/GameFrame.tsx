@@ -19,8 +19,10 @@ import {
   soundBridge,
   tiltBridge,
   tiltNotice,
+  type Whose,
   withLandscape,
   withPreferences,
+  withWhose,
 } from 'zolvery/runtime';
 import { useSession } from './api';
 import { picturable } from './capture';
@@ -46,6 +48,7 @@ export function GameFrame({
   onLog,
   offline,
   ending,
+  whose,
 }: {
   src: string;
   title: string;
@@ -57,6 +60,8 @@ export function GameFrame({
   offline?: boolean;
   /** Hears whether the view is still showing the end of the match. */
   ending?: Ending;
+  /** Leaves saying whose turn it is to the view. */
+  whose?: Whose | null;
 }) {
   const session = useSession();
   const { frameOrigin } = session;
@@ -74,6 +79,9 @@ export function GameFrame({
   const side = useRef(sideways);
   side.current = sideways;
   const turn = useRef<(sideways: boolean) => void>(() => {});
+  const told = useRef(whose);
+  told.current = whose;
+  const retell = useRef<(whose: Whose | null | undefined) => void>(() => {});
   const [asking, setAsking] = useState<{ answer: (allow: boolean) => void } | null>(null);
 
   useEffect(() => {
@@ -84,14 +92,17 @@ export function GameFrame({
     const inputs = () => {
       const pace = debug ? 'fast' : speed();
       return unsent.inputs(
-        withLandscape(
-          withPreferences(host.get() as unknown as Record<string, unknown>, {
-            ...preferred(),
-            speed: pace,
-            sound: soundOn(),
-            ...(hurry(pace) ? { hurry: true } : {}),
-          }),
-          side.current,
+        withWhose(
+          withLandscape(
+            withPreferences(host.get() as unknown as Record<string, unknown>, {
+              ...preferred(),
+              speed: pace,
+              sound: soundOn(),
+              ...(hurry(pace) ? { hurry: true } : {}),
+            }),
+            side.current,
+          ),
+          told.current,
         ),
       );
     };
@@ -210,6 +221,12 @@ export function GameFrame({
       space?.update();
       frame.update(inputs());
     };
+    let saying = told.current;
+    retell.current = (now) => {
+      if (now === saying) return;
+      saying = now;
+      frame.update(inputs());
+    };
     const chosen = () => `${speed()}|${soundOn()}`;
     let paced = chosen();
     const unpace = watchSound(() => {
@@ -220,6 +237,7 @@ export function GameFrame({
     return () => {
       live = false;
       turn.current = () => {};
+      retell.current = () => {};
       off();
       unpace();
       unhear();
@@ -239,6 +257,10 @@ export function GameFrame({
   useEffect(() => {
     turn.current(sideways);
   }, [sideways]);
+
+  useEffect(() => {
+    retell.current(whose);
+  }, [whose]);
 
   return (
     <div ref={target} className="game-frame" data-ready={ready || undefined}>

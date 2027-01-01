@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hunchmates</title>
+  <ellipse cx="128" cy="204" rx="100" ry="32"/>
+  <g transform="rotate(-16 112 200)">
+    <path d="M112 200c-22-30-40-50-40-78a40 40 0 0 1 80 0c0 28-18 48-40 78z" fill="#ff9a62"/>
+    <circle cx="112" cy="122" r="13" stroke="none"/>
+  </g>
+  <g transform="rotate(16 144 200)">
+    <path d="M144 200c-22-30-40-50-40-78a40 40 0 0 1 80 0c0 28-18 48-40 78z" fill="#ff9a62"/>
+    <circle cx="144" cy="122" r="13" fill="#111" stroke="none"/>
+  </g>
+</svg>

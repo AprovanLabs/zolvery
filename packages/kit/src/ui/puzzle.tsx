@@ -24,6 +24,7 @@ import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
 import { useSpared } from './named';
 import { useSteady } from './steady';
+import { useLine, useStanding, useWhose, WhoseWords, whoseMarks } from './turn';
 
 export { useKeepFocus, useKeys, useTouch } from './keys';
 
@@ -182,7 +183,7 @@ const MARKS = {
  * The one line of guidance under a board. `turn` fills it with a seat's
  * color. It keeps its height when the words wrap. Where `Seats` shows whose
  * turn it is, "Ada is playing…" reads "Waiting…", and a name said twice in a
- * row is said once.
+ * row is said once. Inside a chat it also says whose turn it is.
  */
 export function Status({
   error,
@@ -216,7 +217,9 @@ export function Status({
   const turn = told ? (told.by ?? null) : whose;
   const box = useRef<HTMLParagraphElement>(null);
   useSteady(box, !done, 72);
-  const lit = typeof turn === 'number' && !error && !tip;
+  useLine();
+  const folded = useWhose(words, !error && !done && !told && !tip && !given);
+  const lit = !folded && typeof turn === 'number' && !error && !tip;
   const ref = useRef<HTMLSpanElement>(null);
   const text = typeof children === 'string' ? children : '';
   const mark = error || done || tip ? undefined : tone;
@@ -228,11 +231,13 @@ export function Status({
         ? `c${tip.id}`
         : mark
           ? `${mark}${text}`
-          : lit
-            ? `t${turn}${told ? `:${told.id}` : ''}`
-            : told
-              ? `b${told.id}`
-              : '';
+          : folded
+            ? `w${folded.mine}`
+            : lit
+              ? `t${turn}${told ? `:${told.id}` : ''}`
+              : told
+                ? `b${told.id}`
+                : '';
   const hear = (wait: number) => {
     if (error) sound('nope');
     else if (!told && (mark === 'good' || mark === 'bad')) sound(mark, { delay: wait });
@@ -245,7 +250,7 @@ export function Status({
       settle(el);
       if (error) shake(el);
       else if (done) rise(el, wait);
-      else if (mark || told || tip) rise(el, 0, 4);
+      else if (mark || told || tip || folded) rise(el, 0, 4);
       else
         animate(
           el,
@@ -270,11 +275,12 @@ export function Status({
       data-tip={tip ? true : undefined}
       data-turn={lit || undefined}
       style={lit ? vars({ '--z-seat': seatColor(turn) }) : undefined}
+      {...(folded && whoseMarks(folded))}
     >
       <span ref={ref}>
         {mark && <Icon d={MARKS[mark]} />}
         {tip && <Icon d={MARKS.tip} />}
-        {children}
+        {folded ? <WhoseWords {...folded} /> : children}
         {tip && (
           <button type="button" aria-label="Got it" onClick={() => tip.learn()}>
             <Icon d="M6 6l12 12M18 6 6 18" />
@@ -498,6 +504,7 @@ export function Controls({
 
   const help = (use: () => void, focus: boolean, from: string) =>
     guarded ? setAsking({ use, focus, from }) : use();
+  const standing = useStanding();
   const line = ask ? "A hint takes this solve off today's leaderboard." : (error ?? status);
   const given = flatten(children);
   const tools =
@@ -525,7 +532,7 @@ export function Controls({
   if (!tools) {
     return (
       <div {...room} className={cx('z-controls', className)}>
-        {line || beat?.now ? (
+        {line || beat?.now || (standing && status !== undefined) ? (
           <Status error={!!error} tone={tone} beat={beat}>
             {line}
           </Status>

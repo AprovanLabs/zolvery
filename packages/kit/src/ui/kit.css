@@ -1452,6 +1452,80 @@ button.z-cell[aria-disabled] {
   font-weight: 700;
   line-height: 1.35;
 }
+/* Whose turn it is, where the status line alone says it. */
+.z-status[data-whose] {
+  line-height: 1.4;
+}
+.z-status[data-whose] > span {
+  max-width: min(100%, 46ch);
+  padding-inline: 8px;
+}
+.z-status[data-whose] b {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.z-status[data-whose="mine"] b {
+  white-space: nowrap;
+}
+.z-status[data-whose="mine"] > span {
+  color: var(--z-ink);
+}
+.z-status[data-whose="theirs"] b {
+  color: var(--z-muted);
+  font-weight: 600;
+}
+.z-whose {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-seat);
+  vertical-align: -1px;
+}
+[data-whose="theirs"] .z-whose {
+  display: inline-flex;
+  gap: 3px;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  vertical-align: 0.2em;
+}
+.z-whose > i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .z-whose > i {
+    animation: z-whose 1.5s ease-in-out infinite;
+  }
+  .z-whose > i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .z-whose > i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+@keyframes z-whose {
+  0%,
+  70%,
+  100% {
+    opacity: 0.4;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.z-status.z-alone {
+  padding: 0 12px 12px;
+}
 /* Older games still use this. */
 @keyframes z-pop {
   from {

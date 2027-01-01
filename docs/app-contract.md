@@ -108,15 +108,15 @@ The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It 
 
 Addresses are the same as on the web. The bridge's `surface` decides the layout.
 
-| Path                                     | Shows                                                                                                                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat. |
-| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is, a Send button, and a menu with rules, sound, favorite (with an account), forfeit, report, and block.                     |
-| `/`                                      | The catalog.                                                                                                                                                              |
-| `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                           |
-| `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                        |
-| `/account?delete=1`                      | Account settings with deletion opened, for accounts and guests.                                                                                                           |
-| `/signin?next=<path>`                    | Sign-in.                                                                                                                                                                  |
+| Path                                     | Shows                                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat.       |
+| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is in the game's status line, a Send button, and a menu with rules, sound, favorite (with an account), forfeit, report, and block. |
+| `/`                                      | The catalog.                                                                                                                                                                    |
+| `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                                 |
+| `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                              |
+| `/account?delete=1`                      | Account settings with deletion opened, for accounts and guests.                                                                                                                 |
+| `/signin?next=<path>`                    | Sign-in.                                                                                                                                                                        |
 
 ## Bridge
 

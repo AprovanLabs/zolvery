@@ -592,16 +592,39 @@ html:has(.table-dock) {
   padding: 28px 20px 32px;
 }
 .table-talk {
-  min-height: 60px;
-  padding: 8px 8px 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 42px;
 }
-.table-talk b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.table-talk > p:not(.sr-only) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  text-wrap: balance;
+  animation: fade var(--speed-in) ease-out;
 }
-.table-talk > div:empty {
-  display: none;
+.table-talk:has(> .btn-primary) {
+  gap: 14px;
+}
+.table-talk[data-how="failed"] > p {
+  color: var(--ink);
+}
+.table-talk > .btn {
+  flex: none;
+  animation: fade var(--speed-in) ease-out;
+}
+.table-talk > .btn-primary {
+  min-width: 148px;
+  padding: 0 20px;
 }
 .table-after > .table-told {
   margin-top: -8px;

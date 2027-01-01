@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>From the Easel</title>
+  <path d="M128 18v22M92 180l-34 58M164 180l34 58M128 180v44"/>
+  <rect x="34" y="40" width="188" height="132" rx="14"/>
+  <path d="M58 146l48-66 30 38 22-24 40 52z" fill="#7aa2ff"/>
+  <path d="M22 180h212"/>
+</svg>

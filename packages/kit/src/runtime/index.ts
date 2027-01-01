@@ -59,3 +59,4 @@ export * from './sound';
 export * from './summary';
 export * from './teams';
 export * from './tilt';
+export { type Whose, withWhose } from './whose';

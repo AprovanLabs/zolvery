@@ -19,7 +19,8 @@ import {
 
 const cell = (page: Page, col: number) =>
   page.frameLocator('iframe').getByRole('button', { name: new RegExp(`^Column ${col}, row 1,`) });
-const bar = (page: Page) => page.getByRole('region', { name: 'Turn' });
+const bar = (page: Page) => page.getByRole('region', { name: 'Chat' });
+const turn = (page: Page) => page.frameLocator('iframe').getByRole('status');
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 
 async function post(api: APIRequestContext, path: string, data: object = {}): Promise<Table> {
@@ -75,7 +76,8 @@ test('plays a chat game from the first move to a rematch @phone', async ({ page,
     direct: false,
     pace: 'unhurried',
   });
-  await expect(bar(page)).toContainText('Make the first move');
+  await expect(turn(page)).toHaveText('Make the first move. Drop a token.');
+  await expect(turn(page)).toHaveAttribute('data-whose', 'mine');
   await expect(page.locator('.topbar a')).toHaveCount(0);
 
   await cell(page, 4).click();
@@ -85,14 +87,19 @@ test('plays a chat game from the first move to a rematch @phone', async ({ page,
     table: { id, invite: true, myTurn: false, match: { seq: 1 }, subcaption: `${ada} invited you` },
   });
   await expect(bar(page)).toContainText('Sent');
+  await expect(turn(page)).toHaveText('Waiting for them to join');
   expect(await fits(page)).toBe(true);
 
   await post(bo.api, `/tables/${id}/join`);
   await app.find('table', (t) => t.table.players.length === 2 && !t.table.invite);
-  await expect(bar(page)).toContainText(`${bo.name}'s turn`);
+  await expect(turn(page)).toHaveText('Waiting for their move');
+  await expect(bar(page).getByRole('button', { name: 'Send move' })).toBeVisible();
+  const top = (await bar(page).boundingBox())!.y;
   const match = first.table.match.id;
   await post(bo.api, `/matches/${match}/moves`, { move: ['drop', 0], seq: 1 });
-  await expect(bar(page)).toContainText('Your turn');
+  await expect(turn(page)).toHaveText('Your turn. Drop a token.');
+  await expect(bar(page).getByRole('button')).toHaveCount(0);
+  expect((await bar(page).boundingBox())!.y).toBe(top);
 
   // Messages may refuse to send without a tap.
   app.says.turnDone = 'needsTap';
@@ -260,6 +267,8 @@ test('lists turns waiting and hides what the app leaves out', async ({ page, bas
   await page.locator(`a[href="/table/${t.id}"]`).click();
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   // Outside a chat the table keeps its usual layout.
+  await expect(turn(page)).toHaveText('Your turn. Drop a token.');
+  await expect(turn(page)).not.toHaveAttribute('data-whose');
   const menu = await openPanel(page);
   await expect(menu.getByRole('heading', { name: /This table/ })).toBeVisible();
   await closePanel(page);

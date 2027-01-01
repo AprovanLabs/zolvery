@@ -1,0 +1,7 @@
+{
+  "category": "board",
+  "tags": ["race", "capture", "original"],
+  "length": "medium",
+  "aliases": ["sugoroku", "e-sugoroku", "roll and move", "shortcut race"],
+  "app": true
+}

@@ -30,7 +30,7 @@ import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
 import { gameCard, gameIcon, gameIconPng, siteCard } from './build';
-import { drawPlace, drawSummary, facesFor } from './draw';
+import { BADGE_CORNER, drawPlace, drawSummary, facesFor } from './draw';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE } from './files';
 import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
@@ -534,10 +534,13 @@ it('draws every layout', () => {
     [over(5, []), grid(6, 6, 'checkered')],
     [over(4, [1]), grid(2, 8, 'holes')],
     [table(2, {}, false), grid(3, 3)],
+    [table(4, { phase: 'invite', moves: 0 }), null],
+    [table(2, { note: 'Round 3 of 5' }), grid(2, 8, 'holes')],
   ];
   for (const [s, b] of cases) {
     const png = drawSummary(s, b, art);
     expect(size(png)).toEqual([1200, 630]);
+    expect(cornerClear(png)).toBe(true);
     expect(png.length).toBeLessThan(300_000);
     const faces: (Uint8Array | null)[] = [];
     for (const i of facesFor(s, b, 0, [0], () => true)) faces[i] = noise;
@@ -555,9 +558,20 @@ it('loads a few profile pictures, the sender first', () => {
   expect(facesFor(table(0, { phase: 'ended' }), null, -1, [-1], all)).toEqual([]);
 });
 
+const pixels = (png: Buffer) => inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+
+/** Whether the corner that Messages covers is left blank. */
+function cornerClear(png: Buffer) {
+  const px = pixels(png);
+  for (let y = 0; y < BADGE_CORNER.h; y++)
+    if (px.subarray(y * 3601 + 1, y * 3601 + 1 + BADGE_CORNER.w * 3).some((v) => v !== px[1]))
+      return false;
+  return true;
+}
+
 /** Whether any pixel of a drawn picture has a hue. */
 function colorful(png: Buffer) {
-  const px = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+  const px = pixels(png);
   for (let y = 0; y < 630; y++)
     for (let x = 0; x < 1200; x++) {
       const at = y * 3601 + 1 + x * 3;
