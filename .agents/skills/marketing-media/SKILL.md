@@ -34,7 +34,7 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 
 1. Run `pnpm marketing shots app-store` and capture each file on an iPhone or simulator in portrait, with a clean status bar (`xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`). Use made-up players and keep phone numbers out of Messages.
 2. Put the files in one folder and run `pnpm marketing preview app-store --captures <dir>`. Adjust timing, touch rings, and sounds in `cuts.json` there.
-3. Save the app's catalog beside the captures with `curl -o <dir>/catalog.json https://zolvery.com/api/app/catalog`, then render with `pnpm marketing render app-store --captures <dir>`. The count shown comes from that catalog. `--games <n>` overrides it.
+3. Save the app's catalog beside the captures with `curl -o <dir>/catalog.json https://zolvery.com/api/app/catalog`, then render with `pnpm marketing render app-store --captures <dir>`. The run stops if the catalog lacks a featured game or has fewer games than the shared count claims.
 4. Before real captures exist, `--draft` renders marked drafts from stand-ins.
 
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.

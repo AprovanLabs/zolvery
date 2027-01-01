@@ -51,7 +51,6 @@ if (out) process.env.MARKETING_OUT = resolve(process.env.INIT_CWD ?? '.', out);
 const captures = flag('captures');
 if (captures) process.env.MARKETING_CAPTURES = resolve(process.env.INIT_CWD ?? '.', captures);
 if (has('draft')) process.env.MARKETING_DRAFT = '1';
-if (captures) await import('./kit/device.mjs');
 const only = flag('only'), jobs = +(flag('jobs') ?? 3), force = has('recapture'), resume = has('resume');
 const [cmd = 'help', ...rest] = args;
 if (cmd === 'help' || has('help')) { console.log(HELP); process.exit(0); }
@@ -117,7 +116,6 @@ async function produce(mode) {
   let list = select(await load(), rest);
   if (resume) list = list.filter((i) => !existsSync(fileOf(i)));
   if (mode === 'preview') list = list.filter((i) => i.kind === 'videos' || rest.some((t) => i.id.endsWith(t)));
-  if (list.some((i) => i.device && !i.device.draft && !i.device.counted)) die('Say how many games the app offers: save its catalog as catalog.json beside the captures, or pass --games <n>');
   const lacking = shotsFor(list.filter((i) => !i.device?.draft)).filter((s) => !s.found);
   if (lacking.length) die(`${captures ? `Captures missing from ${captures}` : 'These need device captures. Pass --captures <dir>, or --draft to use stand-ins'}:\n${lacking.map(shotLine).join('\n')}`);
   const ix = await B.index(list.filter((i) => i.slug).map((i) => i.slug));

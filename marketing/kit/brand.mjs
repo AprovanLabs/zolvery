@@ -5,7 +5,7 @@ import { KIT, REPO } from './env.mjs';
 // ---- Settings. Edit these, or override them for one run with --games 200 or --stores off.
 
 export const settings = {
-  games: 170, // Size of the whole catalog, rounded down.
+  games: 150, // Catalog size shown in all copy, rounded down.
   stores: true, // App Store and Google Play badges on video endings. Apple licenses its badge only for live apps.
 };
 

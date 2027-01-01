@@ -144,7 +144,7 @@ pnpm marketing render app-store --captures ~/captures
 
 Name each file after its capture, such as `ur.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `ur.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
 
-The app offers fewer games than the site, so final media needs its own count. `catalog.json` beside the captures supplies it, rounded down to ten, and stops the run if a capture's `slug` isn't in it. `--games <n>` sets the count by hand.
+Store media shows the same count as everything else, set in `kit/brand.mjs`. With the app's catalog saved as `catalog.json` beside the captures, the run stops if a capture's `slug` isn't in it or if it lists fewer games than the copy claims.
 
 | Output | Size | Limit |
 | --- | --- | --- |

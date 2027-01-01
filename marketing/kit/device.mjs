@@ -12,9 +12,6 @@ export const DRAFT = process.env.MARKETING_DRAFT === '1';
 /** Slugs of the games the app offers, from its catalog saved as catalog.json beside the captures. */
 const saved = DEVICE && `${DEVICE}/catalog.json`;
 export const OFFERED = saved && existsSync(saved) ? new Set(json(saved).games.map((g) => g.slug)) : null;
-/** Whether the count in copy was given for this run. The app offers fewer games than the site. */
-export const COUNTED = !!process.env.MARKETING_GAMES || !!OFFERED;
-if (OFFERED && !process.env.MARKETING_GAMES) process.env.MARKETING_GAMES = String(OFFERED.size >= 20 ? Math.floor(OFFERED.size / 10) * 10 : OFFERED.size);
 
 const IMAGES = ['.png', '.jpg', '.jpeg'], VIDEOS = ['.mov', '.mp4', '.m4v'];
 /** Recordings are kept no wider than this. Screenshots keep their full size. */
