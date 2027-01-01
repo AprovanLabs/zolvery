@@ -1,6 +1,6 @@
 // How each kind of part measures itself and is drawn.
 import type { Scene, SceneShape, Seat } from '../../api';
-import type { MiniMark, MiniPaint } from '../../mini';
+import type { MiniMark, MiniPaint, MiniTone } from '../../mini';
 import { sceneMarks } from '../../play/outline';
 import { lookOf, PAINTS } from '../../play/scene';
 import type { Accent } from '../../ui/pieces';
@@ -139,6 +139,7 @@ export function button(
     off?: boolean;
     mark?: MiniMark;
     art?: string;
+    artTone?: MiniTone;
     value?: string;
     sub?: string;
     seat?: Seat;
@@ -169,7 +170,14 @@ export function button(
   }
   const drawIcon = (x: number) => {
     if (o.seat !== undefined) c.who(o.seat, x, cy, icon * 1.2, o.off);
-    else if (!pen.drawn(o.art, x, cy, icon * 1.2, PAPER) && o.mark)
+    else if (
+      !pen.drawn(o.art, x, cy, icon * 1.2, PAPER, {
+        tone: o.artTone,
+        dim: o.off,
+        dark: fill === INK,
+      }) &&
+      o.mark
+    )
       pen.mark(
         o.mark,
         x,
@@ -238,7 +246,7 @@ const pageOf = (c: Ctx, p: Part, pages: number) => clamp(c.held.pages?.[p.id] ??
 
 /** Empty cells stay silent unless they can be tapped. */
 const blank = (c: Cell | null) =>
-  !(c?.piece || c?.card || c?.text || c?.label || c?.a11y || c?.count);
+  !(c?.piece || c?.card || c?.text || c?.label || c?.a11y || c?.count || c?.art);
 
 function cellFill(
   cell: Cell | null,
@@ -285,6 +293,13 @@ function cellBody(
     if (cell.count !== undefined && cell.count > 1) badge(pen, cell.count, x, y, s);
     return;
   }
+  const ground =
+    !!cell?.art &&
+    pen.drawn(cell.art, x, y, s * 0.9, PAPER, {
+      tone: cell.artTone,
+      dim: cell.faint,
+      dark: under === INK,
+    });
   const full = cell?.piece || cell?.text;
   if (marked) {
     if (full) pen.disc(x, y, s * 0.46, undefined, mix(INK, under, 0.55), Math.max(2, s * 0.08));
@@ -317,7 +332,9 @@ function cellBody(
       cell.faint && cell.piece.mark && cell.piece.seat === undefined
         ? { ...cell.piece, tone: 'light' }
         : cell.piece;
-    pen.piece(p, x, y - (held ? s * 0.03 : 0), s * (held ? 1.04 : 1), cell.span ?? 1);
+    // Smaller and flat over a drawing on the cell, so that its edge shows evenly around it.
+    const k = (held ? 1.04 : 1) * (ground ? 0.72 : 1);
+    pen.piece(p, x, y - (held && !ground ? s * 0.03 : 0), s * k, cell.span ?? 1, ground);
   }
   if (cell.count !== undefined && cell.count > 1) badge(pen, cell.count, x, y, s);
 }
@@ -586,7 +603,8 @@ function track(c: Ctx, p: Of<'track'>, i: number): Laid {
 // Hand
 
 /** What tells one card from another across a move. */
-const faceKey = (f: Face) => JSON.stringify([f.card, f.domino, f.label, f.mark, f.art, f.back]);
+const faceKey = (f: Face) =>
+  JSON.stringify([f.card, f.domino, f.label, f.mark, f.art, f.artTone, f.back]);
 
 function hand(c: Ctx, now: Of<'hand'>, i: number): Laid {
   // Right after a move the cards that stay keep their places.
@@ -713,9 +731,15 @@ const statText = (s: Stat) =>
   (s.value ?? '') + (s.of !== undefined && s.value !== undefined ? `/${s.of}` : '');
 const pipCount = (s: Stat) => s.pips?.length ?? clamp(Math.round(s.of ?? 0), 0, 20);
 
-function statWidth(s: Stat, small: boolean) {
+const statRow = (small: boolean) => (small ? 20 : 28);
+/** How large a stat's drawing may grow into spare room. */
+const statArt = (small: boolean) => (small ? 32 : 56);
+const statInk = (s: Stat) => ({ tone: s.artTone ?? s.tone });
+
+function statWidth(s: Stat, small: boolean, side = statRow(small)) {
   const lw = s.label ? measure(s.label, 12, 'body') + 6 : 0;
-  const iw = s.mark ? 20 : 0;
+  const bare = !s.label && s.value === undefined && s.look === 'number';
+  const iw = s.art ? side + (bare ? 0 : 6) : s.mark ? 20 : 0;
   if (s.look === 'pips') return lw + iw + pipCount(s) * (small ? 11 : 14);
   if (s.look === 'meter') return lw + iw + 70;
   return lw + iw + measure(statText(s), small ? 16 : 19);
@@ -731,7 +755,15 @@ function prize(c: Ctx, s: Stat, r: Rect) {
   if (lab) pen.text(s.label!, cx, b.y + 13, 12, { face: 'body', fill: MUTED, width: b.w - 8 });
   const y = b.y + b.h / 2 + (lab ? 7 : 0);
   const v = statText(s);
-  if (s.mark && !v)
+  if (s.art && !v)
+    pen.drawn(s.art, cx, y, Math.min(b.w - 12, b.h - (lab ? 26 : 12)), PAPER, statInk(s));
+  else if (s.art) {
+    const k = Math.min(b.h - (lab ? 26 : 12), b.w * 0.42);
+    pen.drawn(s.art, b.x + 8 + k / 2, y, k, PAPER, statInk(s));
+    const left = b.x + 12 + k;
+    const room = b.x + b.w - 6 - left;
+    pen.text(v, left + room / 2, y, 22, { width: room });
+  } else if (s.mark && !v)
     pen.mark(
       s.mark,
       cx,
@@ -752,14 +784,17 @@ function prize(c: Ctx, s: Stat, r: Rect) {
   c.areas.push({ r: b, label: spoken(c.tell.stat(s)) });
 }
 
-function stat(c: Ctx, s: Stat, r: Rect) {
+function stat(c: Ctx, s: Stat, r: Rect, side: number) {
   if (s.look === 'prize') return prize(c, s, r);
   const { pen } = c;
   const cy = r.y + r.h / 2;
-  const want = statWidth(s, c.watch);
+  const want = statWidth(s, c.watch, side);
   let x = r.x + Math.max(0, (r.w - want) / 2);
   const end = r.x + r.w;
-  if (s.mark) {
+  if (s.art) {
+    pen.drawn(s.art, x + side / 2, cy, side, PAPER, statInk(s));
+    x += side + 6;
+  } else if (s.mark) {
     pen.mark(
       s.mark,
       x + 8,
@@ -803,22 +838,34 @@ function stat(c: Ctx, s: Stat, r: Rect) {
 
 function stats(c: Ctx, p: Of<'stats'>): Laid {
   const tall = p.items.some((s) => s.look === 'prize');
-  const h = tall ? (c.watch ? 44 : 64) : c.watch ? 20 : 28;
+  const h = tall ? (c.watch ? 44 : 64) : statRow(c.watch);
   const rows = (w: number) =>
     p.items.length > 1 &&
     p.items.reduce((a, s) => a + statWidth(s, c.watch) + 12, 0) > w * 1.15 &&
     !tall
       ? 2
       : 1;
+  const drawn = tall ? 0 : p.items.filter((s) => s.art).length;
+  /** The largest side drawings can have while the row still fits `w`. */
+  const widest = (w: number) => {
+    if (!drawn || rows(w) > 1) return h;
+    const used = p.items.reduce((a, s) => a + statWidth(s, c.watch) + 16, 0);
+    return clamp(h + (w - used) / drawn, h, statArt(c.watch));
+  };
   return {
-    grow: 0,
-    size: (w) => [h * rows(w), h * rows(w), h * rows(w)],
+    grow: drawn ? 1 : 0,
+    size: (w) => {
+      const n = rows(w);
+      return [h * n, h * n, widest(w) * n];
+    },
     draw(r) {
       const n = rows(r.w);
+      // In steps, so that the same few sizes come back from turn to turn.
+      const side = Math.floor(Math.min(r.h / n, widest(r.w)) / 4) * 4;
       const per = Math.ceil(p.items.length / n);
       for (let k = 0; k < n; k++) {
         const list = p.items.slice(k * per, k * per + per);
-        const ws = list.map((s) => (tall ? 90 : statWidth(s, c.watch) + 16));
+        const ws = list.map((s) => (tall ? 90 : statWidth(s, c.watch, side) + 16));
         const sum = ws.reduce((a, b) => a + b, 0);
         const scale = Math.min(1, r.w / sum);
         const spare = Math.max(0, r.w - sum) / Math.max(1, list.length);
@@ -826,7 +873,7 @@ function stats(c: Ctx, p: Of<'stats'>): Laid {
         list.forEach((s, j) => {
           const w = ws[j] * scale + Math.min(spare, 40);
           if (j === 0) x += Math.max(0, spare - 40) * list.length * 0.5;
-          stat(c, s, { x: x + 4, y: r.y + (k * r.h) / n, w: w - 8, h: r.h / n });
+          stat(c, s, { x: x + 4, y: r.y + (k * r.h) / n, w: w - 8, h: r.h / n }, side);
           x += w;
         });
       }

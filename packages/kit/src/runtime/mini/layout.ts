@@ -217,16 +217,18 @@ function arrange(
   column(all, r, gap);
 }
 
-/** Draws a restart arrow. */
+/** Draws a restart arrow: most of a circle, clockwise, ending in an arrowhead at the top right. */
 function again(pen: Pen, x: number, y: number, r: number, color: string) {
   const pts: number[] = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = -Math.PI * 0.15 + (i / 16) * Math.PI * 1.6;
+  const end = Math.PI * 1.75;
+  for (let i = 0; i <= 20; i++) {
+    const a = end - Math.PI * 1.7 * (1 - i / 20);
     pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r);
   }
-  pen.stroke(pts, color, 2);
   const [ex, ey] = pts.slice(-2);
-  pen.stroke([ex - r * 0.75, ey - r * 0.1, ex + 0.5, ey + 0.5, ex, ey - r * 0.8], color, 2);
+  const k = r * 0.75;
+  pen.stroke([...pts, ex, ey - k], color, 2);
+  pen.stroke([ex - k, ey, ex, ey], color, 2);
 }
 
 const touches = (a: Area) =>
@@ -379,7 +381,7 @@ function lay(
 
   /** `bare` leaves out the bar's own buttons, and `only` the parts opened input doesn't use. */
   const build = (passive: boolean, bare = false, only = false) => {
-    const pen = new Pen(setup.art, setup.accent);
+    const pen = new Pen(setup.art, setup.accent, setup.files);
     let tight: string | undefined;
     let cut: string | undefined;
     plan.length = 0;
@@ -411,6 +413,7 @@ function lay(
           ...m,
           fill: m.fill && mix(m.fill, PAPER, 0.45),
           line: m.line && mix(m.line, PAPER, 0.45),
+          ...(m.image ? { alpha: 0.55 } : {}),
         };
       }
     };

@@ -4,6 +4,7 @@ import {
   type Cell,
   Dice,
   defineGame,
+  Figure,
   Grid,
   grid,
   type Race,
@@ -104,17 +105,6 @@ export const game = defineGame({
 
 const board = grid(3, 8);
 
-function Rosette() {
-  return (
-    <svg className="u-rosette" viewBox="-12 -12 24 24" aria-hidden="true">
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-        <ellipse key={a} cx="0" cy="-6.2" rx="2.3" ry="4" transform={`rotate(${a})`} />
-      ))}
-      <circle r="2.4" />
-    </svg>
-  );
-}
-
 /** Seat 1's pieces carry a ring, so color isn't the only difference. */
 const Piece = ({ seat, count }: { seat: number; count?: number }) => (
   <Token seat={seat} crowned={seat === 1 && count === undefined} count={count} />
@@ -206,7 +196,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
       className: was ? 'u-was' : undefined,
       content: (
         <>
-          {rosette && <Rosette />}
+          {rosette && <Figure art="rosette" className="u-rosette" />}
           {holder >= 0 && <Piece seat={holder} />}
         </>
       ),

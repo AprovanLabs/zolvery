@@ -1,7 +1,9 @@
 // Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
 import { type Scene, type SceneMark, sceneMarks } from 'zolvery/runtime';
-import { resizeSquare } from '../core/png';
+import { BUDGET } from '../core/config';
+import { resizeSquare, unpackPixels } from '../core/png';
 import { band, Canvas, circle, Outline, outset, type Rgb, rect, rgb } from './canvas';
+import { ART_SIDE } from './files';
 import { capHeight, drawableText, fit, measure, text } from './text';
 
 /** Pixels one scene may visit before the rest of its shapes are left out. */
@@ -27,6 +29,41 @@ export function drawScene(
 export interface MarkImage {
   px: Uint8Array;
   side: number;
+  /**
+   * Set when `px` has clear parts, as `Canvas.blend()` takes them. Such a
+   * picture is laid over the rest, and the number tells it from every other.
+   */
+  clear?: number;
+}
+
+let cleared = 0;
+/** A picture `gameArt()` stored. */
+export function artImage(packed: Buffer): MarkImage {
+  const px = unpackPixels(packed, ART_SIDE, 5, 4);
+  return { px, side: ART_SIDE, clear: ++cleared };
+}
+
+/** Resized copies of clear pictures, since a board draws the same ones after every tap. */
+const resized = new Map<string, Buffer>();
+let kept = 0;
+
+function sized(img: MarkImage, side: number) {
+  const src = Buffer.from(img.px.buffer, img.px.byteOffset, img.px.byteLength);
+  if (side === img.side) return src;
+  const key = `${img.clear}:${side}`;
+  let px = resized.get(key);
+  if (px) resized.delete(key);
+  else {
+    px = resizeSquare(src, img.side, side, src.length / (img.side * img.side));
+    kept += px.length;
+    for (const [k, old] of resized) {
+      if (kept <= BUDGET.widgets.artSizedBytes) break;
+      resized.delete(k);
+      kept -= old.length;
+    }
+  }
+  resized.set(key, px);
+  return px;
 }
 
 const STAND_INS: Record<string, string> = {
@@ -156,6 +193,11 @@ function drawMarks(
           const img = images.get(m.image);
           const side = Math.round(BW);
           const [ix, iy] = [Math.round(X), Math.round(Y)];
+          if (img?.clear) {
+            if (side >= 4 && side <= Math.max(w, h))
+              cv.blend(sized(img, side), side, ix, iy, m.alpha, m.fill ? rgb(m.fill) : undefined);
+            continue;
+          }
           if (img && side >= 4 && ix >= 0 && iy >= 0 && ix + side <= w && iy + side <= h) {
             const src = Buffer.from(img.px.buffer, img.px.byteOffset, img.px.byteLength);
             cv.paste(resizeSquare(src, img.side, side), side, ix, iy, shape);

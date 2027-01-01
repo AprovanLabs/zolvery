@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
@@ -31,6 +31,20 @@ attachData(null, read);
 export const attach = (game) => attachData(game, read);`;
       },
       transform(code, id) {
+        // Tells a mini view which pictures its game keeps in `art/`.
+        if (/\/games\/[^/]+\/mini\.[jt]s$/.test(id)) {
+          const art = `${dirname(id)}/art`;
+          if (!existsSync(art)) return null;
+          const names = readdirSync(art)
+            .filter((f) => /\.(svg|png)$/.test(f))
+            .map((f) => f.slice(0, -4))
+            .sort();
+          return `${code.replace(/export default /, 'const __mini = ')}
+import { attachArt as __attachArt } from 'zolvery/runtime';
+__attachArt(__mini, ${JSON.stringify(names)});
+export default __mini;
+`;
+        }
         if (!/\/games\/[^/]+\/game\.[jt]sx?$/.test(id)) return null;
         const dir = dirname(id);
         if (!existsSync(`${dir}/data`)) return null;

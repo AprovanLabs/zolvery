@@ -32,9 +32,9 @@ import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { BOARD_ART, withTags } from '.';
-import { gameCard, gameIcon, gameIconPng, gameTile, siteCard } from './build';
+import { figureArt, gameArt, gameCard, gameIcon, gameIconPng, gameTile, siteCard } from './build';
 import { BADGE_CORNER, drawPlace, drawSummary, facesFor } from './draw';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, GAME_TILE, ICON_SIDE } from './files';
+import { GAME_ART, GAME_CARD, GAME_ICON, GAME_ICON_PNG, GAME_TILE, ICON_SIDE } from './files';
 import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
 import { drawableText } from './text';
@@ -270,6 +270,53 @@ it("serves a game's icon as a PNG", async () => {
   expect(res.headers.get('content-type')).toBe('image/png');
   expect(res.headers.get('cache-control')).toBe(IMMUTABLE);
   expect(decodeSquare(Buffer.from(await res.arrayBuffer()), ICON_SIDE)).not.toBeNull();
+});
+
+it("lays the pictures in a game's art folder over mini pictures", async () => {
+  const draw = a.app.services.get(BOARD_ART);
+  const v = (await a.app.catalog.get('odd'))!.version;
+  const dir = join(a.app.config.distDir, 'games', v, GAME_ART);
+  mkdirSync(dir, { recursive: true });
+  const data = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="4" height="8" fill="#f00" fill-opacity="0.5"/></svg>`;
+  writeFileSync(join(dir, 'half.rgba'), await gameArt({ type: 'image/svg+xml', data }));
+  const at = async (image: string, x: number, alpha?: number) => {
+    const marks = [
+      { fill: '#000000', width: 0, paths: [], box: [0, 0, 32, 32, 0] as const },
+      { image, width: 0, paths: [], box: [0, 0, 32, 32, 0] as const, alpha },
+    ];
+    const png = await draw.picture({ marks: marks as any, w: 32, h: 32 }, 1, { icon: v });
+    const px = decodeSquare(png, 32)!;
+    return [...px.subarray((16 * 32 + x) * 3, (16 * 32 + x) * 3 + 3)];
+  };
+  const [r, g, b] = await at('art:half', 4);
+  expect(Math.abs(r - 128)).toBeLessThan(4);
+  expect([g, b]).toEqual([0, 0]);
+  expect(await at('art:half', 28)).toEqual([0, 0, 0]);
+  expect(Math.abs((await at('art:half', 4, 0.5))[0] - 64)).toBeLessThan(4);
+  expect(await at('art:none', 4)).toEqual([0, 0, 0]);
+  expect(await at('art:../half', 4)).toEqual([0, 0, 0]);
+  const blank = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>';
+  await expect(gameArt({ type: 'image/svg+xml', data: blank })).rejects.toThrow('empty');
+});
+
+it("fills the body of the kit's figures with the color asked for", async () => {
+  const draw = a.app.services.get(BOARD_ART);
+  const dir = join(a.app.config.distDir, 'games', GAME_ART);
+  mkdirSync(dir, { recursive: true });
+  const figures = new Map(await figureArt());
+  writeFileSync(join(dir, 'square.rgba'), figures.get('square')!);
+  const at = async (fill: string) => {
+    const box = [0, 0, 32, 32, 0];
+    const marks = [{ image: 'figure:square', fill, width: 0, paths: [], box }];
+    const px = decodeSquare(await draw.picture({ marks: marks as any, w: 32, h: 32 }, 1), 32)!;
+    const px1 = (x: number, y: number) => [...px.subarray((y * 32 + x) * 3, (y * 32 + x) * 3 + 3)];
+    return [px1(16, 16), px1(1, 1)];
+  };
+  expect(await at('#ff0000')).toEqual([
+    [255, 0, 0],
+    [255, 255, 255],
+  ]);
+  expect((await at('#0000ff'))[0]).toEqual([0, 0, 255]);
 });
 
 it('serves icon tiles for widgets, named by their contents', async () => {

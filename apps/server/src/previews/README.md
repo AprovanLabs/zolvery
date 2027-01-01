@@ -21,6 +21,10 @@ Table previews ring each avatar in the player's seat color and keep a question m
 
 To show a picture on another card, get its id from `faceOf()`, put the id in the card's key, load the pixels with `pixelsOf()` inside `draw()`, and set `personal`. Load only the few a card shows. `faceOf()` answers through `PICTURES` from `../pictures/service.ts` for an anonymous visitor and leaves out players the viewer blocked. Cards with a profile picture may be cached for ten minutes. A photo adds up to about 100 KB to a card. See [profile pictures](../pictures/README.md), and keep the privacy page in step.
 
+## Drawings in mini mode
+
+The build turns the kit's figures and the pictures in each game's `art/` folder into pixels (`gameArt()` in `build.ts`). `scene.ts` lays them over mini pictures. A figure keeps how much of each pixel is its body, so one copy serves every color. `BUDGET.widgets.artBytes` and `artSizedBytes` bound the copies kept in memory. See [the decision](../../../../docs/decisions/2027-01-01-shared-game-art.md).
+
 ## Summarizing a game
 
 Any turn-based game may add `summary.ts` beside `game.tsx`:

@@ -324,6 +324,33 @@ export class Canvas {
     }
   }
 
+  /**
+   * Lays square RGBA pixels, their colors multiplied by alpha, over what is
+   * drawn at `x0`, `y0`. A fifth byte in each pixel says how much `tint` it takes.
+   */
+  blend(px: Uint8Array, side: number, x0: number, y0: number, alpha = 1, tint?: Rgb) {
+    const d = this.data;
+    const [left, top, right, bottom] = this.clip;
+    const depth = px.length / (side * side);
+    const f = alpha / 255;
+    const [tr, tg, tb] = (tint ?? [0, 0, 0]).map((v) => v * f);
+    const [xa, xb] = [Math.max(0, left - x0), Math.min(side, right - x0)];
+    for (let y = Math.max(0, top - y0); y < side && y0 + y < bottom; y++) {
+      const row = (y0 + y) * this.stride + 1 + x0 * 3;
+      for (let x = xa; x < xb; x++) {
+        const j = (y * side + x) * depth;
+        const a = px[j + 3];
+        if (!a) continue;
+        const i = row + x * 3;
+        const keep = 1 - a * f;
+        const t = depth === 5 ? px[j + 4] : 0;
+        d[i] = Math.min(255, px[j] * alpha + tr * t + d[i] * keep + 0.5);
+        d[i + 1] = Math.min(255, px[j + 1] * alpha + tg * t + d[i + 1] * keep + 0.5);
+        d[i + 2] = Math.min(255, px[j + 2] * alpha + tb * t + d[i + 2] * keep + 0.5);
+      }
+    }
+  }
+
   /** A shape with an ink outline and, when `drop` is set, a hard shadow. */
   inked(s: Shape, fill: Rgb, ink: Rgb, width: number, drop = 0) {
     if (drop) this.fill(moved(s, 0, drop), ink);
