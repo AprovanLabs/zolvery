@@ -11,7 +11,7 @@ import {
   type StepsAnswered,
   stepPuzzle,
 } from './sheet';
-import { rejoin, replaySteps, storedAnswers } from './stored';
+import { replaySteps, storedAnswers } from './stored';
 
 /** A way to walk: 0 up, 1 right, 2 down, 3 left, as in `ORTHO`. */
 export type PushWay = number;
@@ -32,6 +32,29 @@ export interface PushPos {
   kinds: string[];
   /** Anything else your rules track. */
   extra?: any;
+}
+
+/** What stands on one cell of a pushing board. */
+export interface PushSpot {
+  cell: number;
+  /** The floor character. */
+  floor: string;
+  /** Index of the block here, or -1. */
+  block: number;
+  /** The block's letter, or ''. */
+  kind: string;
+  walker: boolean;
+}
+
+export function pushSpot(room: PushRoom, pos: PushPos, cell: number): PushSpot {
+  const block = pos.blocks.indexOf(cell);
+  return {
+    cell,
+    floor: room.floor[cell],
+    block,
+    kind: block >= 0 ? pos.kinds[block] : '',
+    walker: pos.at === cell,
+  };
 }
 
 /** The fixed part of a pushing puzzle. */
@@ -451,13 +474,40 @@ export function pushBoard<E = undefined>(r: PushRules<E> = {}): PushBoard<E> {
       },
       help(s: PushPuzzle & StepsAnswered<PushWay>) {
         const m = room(s);
-        const out = rejoin(
-          s,
-          (steps) => replay(s, steps),
-          (p) => key(m, p),
-          (a, b) => shifted(m, a, b),
-        );
-        return out.length > most ? s.solution.slice(0, 1) : out;
+        const mine = replay(s, s.steps);
+        const best = replay(s, s.solution);
+        const on = new Map<string, number>();
+        best.forEach((at, i) => {
+          on.set(key(m, at), i);
+        });
+        // Go back only as far as a position on the answer.
+        let k = mine.length - 1;
+        while (k > 0 && !on.has(key(m, mine[k]))) k--;
+        const from = on.get(key(m, mine[k])) ?? 0;
+        let to = Math.min(from + 1, best.length - 1);
+        while (to < best.length - 1 && !shifted(m, best[to - 1], best[to])) to++;
+        let out: PushWay[] | null = null;
+        if (mine[k].at === best[from].at) out = s.solution.slice(from, to);
+        else {
+          // The walker stands elsewhere in the same area, so walk over first.
+          const way = walk(m, mine[k]);
+          const stand = best[to - 1].at;
+          if (way.has(stand)) {
+            out = [...way.way(stand), ...s.solution.slice(to - 1, to)];
+            let at: PushPos | null = mine[k];
+            for (const d of out) at = at && step(m, at, d);
+            if (!at || key(m, at) !== key(m, best[to])) out = null;
+          }
+        }
+        if (!out) {
+          k = 0;
+          while (k < s.steps.length && s.steps[k] === s.solution[k]) k++;
+          to = Math.min(k + 1, best.length - 1);
+          while (to < best.length - 1 && !shifted(m, best[to - 1], best[to])) to++;
+          out = s.solution.slice(k, to);
+        }
+        const all = [...s.steps.slice(0, k), ...out];
+        return all.length > most ? s.solution.slice(0, to) : all;
       },
     };
   }

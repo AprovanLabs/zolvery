@@ -2,7 +2,15 @@ import { type ReactNode, useRef } from 'react';
 import type { Outcome } from '../api';
 import { cellOutline } from '../play/celloutline';
 import { type Dir, ORTHO } from '../play/grid';
-import type { PushBoard, PushPos, PushPuzzle, PushRoom, PushWay } from '../play/push';
+import {
+  type PushBoard,
+  type PushPos,
+  type PushPuzzle,
+  type PushRoom,
+  type PushSpot,
+  type PushWay,
+  pushSpot,
+} from '../play/push';
 import type { Steps } from '../play/sheet';
 import { cx } from './base';
 import { type Cell, Grid, Token, type Trail } from './grid';
@@ -133,18 +141,6 @@ export function usePush<E>(
   };
 }
 
-/** What stands on one cell of a `PushGrid`. */
-export interface PushSpot {
-  cell: number;
-  /** The floor character. */
-  floor: string;
-  /** Index of the block here, or -1. */
-  block: number;
-  /** The block's letter, or ''. */
-  kind: string;
-  walker: boolean;
-}
-
 const wayOf = (d: Dir) => ORTHO.findIndex((o) => o[0] === d[0] && o[1] === d[1]);
 
 /**
@@ -193,14 +189,8 @@ export function PushGrid<E>({
       })
     : '';
   const describe = (c: number): Cell => {
-    const i = pos.blocks.indexOf(c);
-    const spot: PushSpot = {
-      cell: c,
-      floor: room.floor[c],
-      block: i,
-      kind: i >= 0 ? pos.kinds[i] : '',
-      walker: pos.at === c,
-    };
+    const spot = pushSpot(room, pos, c);
+    const i = spot.block;
     const goal = spot.floor === 'o';
     const under = floor ? floor(spot) : goal && <span className="z-push-goal" aria-hidden="true" />;
     const piece = spot.walker ? (

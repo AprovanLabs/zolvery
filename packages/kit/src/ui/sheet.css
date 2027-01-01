@@ -490,9 +490,9 @@
   overflow: visible;
 }
 .z-push-walls {
-  fill: var(--z-used);
+  fill: color-mix(in srgb, var(--z-used) 85%, var(--z-faint));
   stroke: var(--z-ink);
-  stroke-width: 0.05;
+  stroke-width: 0.04;
   stroke-linejoin: round;
 }
 .z-push-goal {

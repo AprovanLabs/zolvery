@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chance, deriveSeed } from 'zolvery/runtime';
 import type {
@@ -90,7 +91,7 @@ export async function inParallel(
   const size = Math.max(1, Math.min(20, Math.ceil(count / workers)));
   const run = async (from: number, to: number): Promise<(string | null)[]> => {
     if (workers === 1) return batch(slug, make, level, from, to);
-    const args = [process.argv[1], slug, BATCH, level, `${from}`, `${to}`];
+    const args = [fileURLToPath(import.meta.url), BATCH, level, `${from}`, `${to}`];
     const { stdout } = await promisify(execFile)(process.execPath, args, {
       maxBuffer: 1 << 26,
     });
@@ -230,12 +231,6 @@ export interface Vetting {
   count?: number;
   /** Makes one candidate as a line of text, or null to skip this try. */
   make(group: string, random: Random): string | null;
-  /**
-   * A seeded generator from `puzzleMaker`, in place of `make`. Puzzles are
-   * made side by side in several processes, and the bank comes out the same
-   * however many there are.
-   */
-  maker?: PuzzleMaker;
   /** The same text for every turned or mirrored copy of a map. */
   same?(map: string): string;
   /** How a map is tried, the same for every group or chosen per group. */

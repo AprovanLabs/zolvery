@@ -87,6 +87,8 @@ The build holds every game to the server's budget: about 20 seconds for all its 
 
 Puzzles and maps that take long to make or test are made ahead of time. `pnpm puzzles <slug>` runs `scripts/puzzles/<slug>.ts`, `--count N` tries a few, and `--yes` writes the result. In that script, `fill` from `bank.ts` writes `puzzles.txt`. `vet` keeps maps that play well and writes `maps.txt`: `vet(slug, { make, trial: botTrial(game, { setup }), keep: [0.4, 0.6] })` has the game's bots play each candidate and keeps those where the first seat wins about half the time. `groups` fills one set per player count or level. The game reads the file with `puzzleBank` or splits it into lines.
 
+Write a new generator as `puzzleMaker((level, random) => ...)` in a file of its own, free of Node and the DOM, and pass it as `fill(slug, { maker, same })`. Puzzles are then made in several processes, each from its own seed, and a server can call the same function. `explorePuzzle`, `solvePuzzle`, `beamSearch`, `trialWins`, and `setbacks` search and grade puzzles solved move by move. `pushBoard` holds the rules of a block pushing puzzle.
+
 For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run for one player. With two to six seats and a `realtime.bot`, everyone plays at once against bots or friends, in casual matches that run on players' devices. See [real-time games](../apps/server/src/replay/README.md) and the examples [`games/pinball`](../games/pinball) and [`games/hockey`](../games/hockey).
 
 Games play [tabletop sounds](sound.md) by themselves. For more, pick from the shared catalog with `useSound` or `playSound`.
