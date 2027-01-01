@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
   type APIRequestContext,
   type BrowserContext,
@@ -7,7 +8,7 @@ import {
   test,
 } from '@playwright/test';
 import { billingServer } from './billing-server';
-import { fits, signIn, unique } from './people';
+import { fits, signIn, signInOnPage, unique } from './people';
 
 test.describe('matches in widgets', () => {
   let s: Awaited<ReturnType<typeof billingServer>>;
@@ -123,4 +124,72 @@ test.describe('matches in widgets', () => {
     await page.goto('/widget/_nothing');
     await expect(page.getByText('No widget for this game')).toBeVisible();
   });
+
+  test('connects the widgets of the Android app @phone', async () => {
+    const verifier = randomBytes(32).toString('base64url');
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    const inApp = 'shell=android&pair=1';
+    const app = '#Intent;scheme=app.aprovan.zolvery;package=app.aprovan.zolvery;end';
+    const latest = page.locator('a[href="/widget/pick/_latest"]');
+
+    // An app from before pairing lists games only.
+    await page.goto('/widget/pick?shell=android');
+    await expect(page.locator('a[href^="/widget/pick/"]').first()).toBeVisible();
+    await expect(latest).toHaveCount(0);
+    await page.goto(`/widget/pick?${inApp}`);
+    await expect(latest).toContainText('Latest game');
+    await expect(page.getByRole('heading', { name: 'Against the computer' })).toBeVisible();
+
+    await page.goto(`/widget/connect?challenge=${challenge}&${inApp}`);
+    await expect(page.getByRole('link', { name: 'Go back' })).toHaveAttribute(
+      'href',
+      `intent://widget/cancel${app}`,
+    );
+    await page.getByRole('main').getByRole('link', { name: 'Sign in', exact: true }).click();
+    const ada = unique('ada');
+    await signInOnPage(page, ada);
+    await expect(page.getByRole('heading', { name: 'Connect your widget' })).toBeVisible();
+    await expect(page.locator('.widget-who')).toHaveText(new RegExp(ada));
+    expect(await fits(page)).toBe(true);
+
+    await page.route('**/api/widget-key/pair', (r) =>
+      r.request().method() === 'POST'
+        ? r.fulfill({ status: 503, json: { error: 'Try again later.' } })
+        : r.fallback(),
+    );
+    const connect = page.getByRole('button', { name: 'Connect' });
+    await connect.click();
+    await expect(page.getByText('Try again later.')).toBeVisible();
+    await page.unroute('**/api/widget-key/pair');
+
+    await connect.click();
+    const done = page.getByRole('link', { name: 'Finish connecting' });
+    await expect(done).toHaveAttribute('href', /^intent:\/\/widget\/paired\?code=/);
+    const code = /code=([^#]+)/.exec((await done.getAttribute('href'))!)![1];
+    const device = await request.newContext({ baseURL: s.url });
+    const { key } = await post(device, '/widget-key/claim', { code, verifier });
+    const list = await device.get('/api/widgets', {
+      headers: { 'x-zolvery-widget': '2', authorization: `Bearer ${key}` },
+    });
+    expect((await list.json()).games[0].slug).toBe('_latest');
+    await device.dispose();
+
+    await page.goto(`/account?${inApp}`);
+    await page.getByRole('link', { name: 'Connect your widget' }).click();
+    await expect(page.getByRole('link', { name: 'Connect', exact: true })).toHaveAttribute(
+      'href',
+      `intent://widget/start?entry=_latest${app}`,
+    );
+  });
+});
+
+test('offers no pairing while matches in widgets are off', async ({ page }) => {
+  await signIn(page.request, unique('ada'));
+  await page.goto('/widget/connect');
+  await expect(page.getByRole('heading', { name: 'Connect from your phone' })).toBeVisible();
+  await page.goto(`/widget/connect?challenge=${'a'.repeat(43)}&shell=android&pair=1`);
+  await expect(page.getByRole('heading', { name: "Matches aren't in widgets yet" })).toBeVisible();
+  await page.goto('/account');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Connect your widget' })).toHaveCount(0);
 });

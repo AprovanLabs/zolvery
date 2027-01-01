@@ -89,6 +89,14 @@ final class AgeScreen {
         frame(box);
     }
 
+    /** Says something and offers to close. */
+    void told(int title, int text) {
+        LinearLayout box = box();
+        words(box, title, text);
+        button(box, R.string.age_close, true, activity::finishAndRemoveTask);
+        frame(box);
+    }
+
     void show(AgeCheck.Outcome outcome) {
         LinearLayout box = box();
 

@@ -113,19 +113,42 @@ final class WidgetBar {
         me = side(0);
         them = sides > 1 ? side(lit > 0 ? lit : 1) : null;
 
-        strong = over || lit != 0 || note != null;
-        if (over) {
+        JSONObject game = state.optJSONObject("game");
+        String name = game == null ? "" : game.optString("name");
+        String result = over ? text(p.opt("result")) : null;
+        String title = text(p.opt("title"));
+        boolean live = refreshes(state);
+        if (result != null) {
+            words = result;
+            strong = true;
+        } else if (live && !over) {
+            // A wait of hours shows words. Only the moment after a tap shows dots.
+            boolean dots = before && lit > 0;
+            words = dots ? null : note != null ? note : title != null ? title : name;
+            strong = dots || note != null;
+        } else if (!over && title != null && note == null && !before && lit <= 0) {
+            words = title;
+            strong = false;
+        } else if (over) {
+            strong = true;
             if (winner == 0) words = c.getString(R.string.widget_you_won);
             else if (winner > 0) words = c.getString(R.string.widget_computer_won);
             else words = note != null ? note : c.getString(R.string.widget_draw);
         } else if (lit == 0) {
-            JSONObject game = state.optJSONObject("game");
-            words = note != null ? note : game == null ? "" : game.optString("name");
+            words = note != null ? note : name;
+            strong = note != null;
         } else if (lit > 0) {
             words = null;
+            strong = true;
         } else {
             words = note != null ? note : c.getString(R.string.widget_stuck);
+            strong = true;
         }
+    }
+
+    /** Whether an answer can change without a tap. */
+    static boolean refreshes(JSONObject state) {
+        return state != null && state.opt("refresh") instanceof Number;
     }
 
     private Side side(int seat) {
@@ -146,7 +169,7 @@ final class WidgetBar {
         return n >= 0 && n < sides ? n : NONE;
     }
 
-    private static String text(Object v) {
+    static String text(Object v) {
         return v instanceof String && !((String) v).trim().isEmpty() ? (String) v : null;
     }
 }

@@ -24,12 +24,14 @@ import java.util.concurrent.TimeUnit;
  * that only a broadcast woke, and lets through an expedited job that asks for a network.
  * Work starts at once and the job joins it, so a slow or missing job delays nothing that
  * works without one. A second, patient job brings widgets back once the app may use the
- * network again.
+ * network again. A third looks for news in widgets that can change by themselves.
  *
  * Everything here happens on the main thread unless it says otherwise.
  */
 public class WidgetJob extends JobService {
-    static final int NOW = 0x2a01, LATER = 0x2a02;
+    static final int NOW = 0x2a01, LATER = 0x2a02, REFRESH = 0x2a03;
+    /** The least time between two timed refreshes. */
+    static final long SOONEST_MS = 900_000;
     /** How long a failed request waits for the job. */
     static final long WAIT_MS = 3_000;
     /** After a job failed to come, requests stop waiting for one this long. */
@@ -51,14 +53,14 @@ public class WidgetJob extends JobService {
     private static JobParameters job;
     private static CountDownLatch coming;
     private static volatile CountDownLatch awaited;
-    private static volatile boolean running, resuming;
+    private static volatile boolean running, resuming, refreshing;
     private static volatile long doubtUntil;
     private static int under;
     private static long asked;
 
     /** From any thread. */
     static boolean running() {
-        return running || resuming;
+        return running || resuming || refreshing;
     }
 
     static void reset() {
@@ -66,6 +68,7 @@ public class WidgetJob extends JobService {
         end();
         settle();
         resuming = false;
+        refreshing = false;
         doubtUntil = 0;
         under = 0;
         settleMs = 2_000;
@@ -185,6 +188,36 @@ public class WidgetJob extends JobService {
         }
     }
 
+    /** From any thread: asks for the next refresh when the soonest widget is due. */
+    static void plan(Context context) {
+        // The job under way plans the next when it ends.
+        if (refreshing) return;
+        JobScheduler jobs = context.getSystemService(JobScheduler.class);
+        if (jobs == null) return;
+        try {
+            long due = GameWidget.due(context);
+            if (due < 0) {
+                if (jobs.getPendingJob(REFRESH) != null) jobs.cancel(REFRESH);
+                return;
+            }
+            jobs.schedule(info(context, REFRESH).setMinimumLatency(Math.max(SOONEST_MS, due)).build());
+        } catch (RuntimeException e) {
+            WidgetFailure.warn("Couldn't schedule a refresh", e);
+        }
+    }
+
+    private boolean refresh(JobParameters params) {
+        final Context c = getApplicationContext();
+        refreshing = true;
+        WidgetFailure.note("Refreshing widgets");
+        MAIN.post(() -> GameWidget.refresh(c, () -> {
+            refreshing = false;
+            jobFinished(params, false);
+            plan(c);
+        }));
+        return true;
+    }
+
     private boolean resume(JobParameters params) {
         final Context c = getApplicationContext();
         Set<String> all = awaited(c);
@@ -209,6 +242,7 @@ public class WidgetJob extends JobService {
 
     boolean start(int id, JobParameters params) {
         if (id == LATER) return resume(params);
+        if (id == REFRESH) return refresh(params);
         // The work it was for has ended, or its process has died.
         if (coming == null) return false;
         service = this;
@@ -229,6 +263,10 @@ public class WidgetJob extends JobService {
         if (params.getJobId() == LATER) {
             resuming = false;
             return !awaited(this).isEmpty();
+        }
+        if (params.getJobId() == REFRESH) {
+            refreshing = false;
+            return true;
         }
         // The work under way ends by itself. A tap must never run again later.
         end();

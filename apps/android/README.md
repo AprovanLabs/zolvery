@@ -40,17 +40,27 @@ The manifest removes the library's shortcut activities, which would open the sit
 
 ## Home screen widget
 
-**Zolvery game** in the widget picker puts a board game against the computer on the home screen. It starts with the first game the server offers. The bar under the board shows each side's piece and lights the one whose turn it is. The button at its left end chooses another game, the one at its right end starts over, and the rest of the bar opens the full game through `LauncherActivity`.
+**Zolvery game** in the widget picker puts a board game on the home screen. It starts with the first game the server offers. The bar under the board shows each side's piece and lights the one whose turn it is. The button at its left end chooses another game, the one at its right end starts over, and the rest of the bar opens the full game through `LauncherActivity`.
 
-`GameWidget` shows the picture the server draws and sends back the cell tapped, as [widgets](../../docs/widgets.md) describes. `WidgetBar` works out what the bar shows, also for answers and kept games from before servers sent `pieces`. The widget needs a connection and doesn't refresh on its own, except to recover as described below. Each widget's game stays in a file on the device.
+`GameWidget` shows the picture the server draws and sends back the cell tapped, as [widgets](../../docs/widgets.md) describes. `WidgetBar` works out what the bar shows, also for answers and kept games from before servers sent `pieces`. The widget needs a connection. A game against the computer doesn't refresh on its own, except to recover as described below. Each widget's game stays in a file on the device.
 
 Before its first request the widget asks Google Play whether the age check applies. Where it does, the widget says **Tap to play** and `WidgetSetupActivity` runs the full check. A pass lasts 30 minutes in memory.
 
-The same screen chooses a game by showing the site's `/widget/pick` page in a WebView (`WidgetPicker`). Each choice there is a link to `/widget/pick/<id>`, which the app catches. The page can't navigate anywhere else, and Back leaves the game as it was. When the page can't load, the app says so and offers another try. The WebView has no session, so the page lists what a signed-out visitor sees. [Widgets](../../docs/widgets.md#choosing-a-game) describes the page.
+The same screen chooses a game by showing the site's `/widget/pick` page in a WebView (`WidgetPicker`). Each choice there is a link to `/widget/pick/<id>`, which the app catches. The page can't navigate anywhere else, and Back leaves the game as it was. When the page can't load, the app says so and offers another try. The WebView has no session. [Widgets](../../docs/widgets.md#choosing-a-game) describes the page.
 
 Battery Saver cuts off the network of an app that only a broadcast woke. So on Android 12 and later the widget asks for an expedited job (`WidgetJob`) alongside its work. The work doesn't wait for the job unless a request fails, and then waits up to three seconds for it before trying again. `WidgetApi` tries once more after a network failure or a 5xx other than 503. [This decision](../../docs/decisions/2027-01-01-widget-expedited-job.md) has the reasons.
 
 When the phone is online but Android still keeps the network from the app, the widget names the cause when it can: Data Saver, restricted battery use, or Battery Saver. Whenever that happens, and when offline, an ordinary job waits for the network and then loads the board or clears the message under it. A tap that failed isn't repeated. `adb logcat -s ZolveryWidget ZolveryAge` shows failures and what the app knew of the network.
+
+### Matches in the widget
+
+The widget follows [level 2 of the widget contract](../../docs/widget-contract.md), so players the `zolvery-widget-matches` flag includes can play their turn-based matches in it. [This decision](../../docs/decisions/2027-01-01-android-widget-pairing.md) explains the choices.
+
+The app can't read the session in Chrome. Choosing **Latest game** in the picker, tapping a card that asks to sign in, or **Connect your widget** on the account page opens `/widget/connect` through `LauncherActivity`. The player approves there, and the page returns through `app.aprovan.zolvery://widget`. `LauncherActivity` reads only that address and hands it to `WidgetSetupActivity`, which runs the age check and collects the key. `WidgetKey` keeps the key in a file excluded from backups. Signing out in the app ends the key.
+
+With a key, `WidgetPicker` answers the page's one request for the list natively, so the player's matches appear there and the key never enters the WebView.
+
+A widget showing a match refreshes when a notification passes through `DelegationService`, when the player leaves the site, when they tap an idle cell, and on a timer that `WidgetJob` keeps at the server's interval, at least 15 minutes apart. Where the age check applies, these refreshes run only within 30 minutes of a pass in the app or the widget. Otherwise the board stays as it was until the next tap.
 
 To try it against a local server from an emulator, build with `ANDROID_WIDGET_ORIGIN=http://10.0.2.2:3700`. `ANDROID_WIDGET_SERVER=http://127.0.0.1:3700 ANDROID_SHOTS=/tmp/shots ./gradlew testDebugUnitTest` plays a real game in the tests and draws each step.
 
