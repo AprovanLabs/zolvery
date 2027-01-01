@@ -76,7 +76,7 @@ test('plays Upslope at an online table', async ({ page, browser, baseURL }) => {
 
   const host = page.frameLocator('iframe');
   const away = guest.frameLocator('iframe');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   // Each player's climb sits at the bottom.
   await expect(away.getByRole('region').last()).toHaveAccessibleName('Your climb');
   await stack(host, 2).click();

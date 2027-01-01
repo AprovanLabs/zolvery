@@ -4,6 +4,10 @@
 
 A game's compiled rules may be at most 384 KB, and so may its compiled view with its styles. `pnpm build` and the publish checks enforce this. The rules are parsed again on every move, so a smaller bundle is also a faster one. Keep small tables in the code and put bulky content, such as question banks, puzzle banks, and maps, in data files.
 
+## Content limit
+
+A first-party game in this repository holds at most 512 KB of content, counting everything in `data/` and the `.txt` and `.json` files its code imports. A unit test enforces this. The few games that were larger when the limit began may not grow; `scripts/content/limits.ts` lists them. Deliver further puzzles privately through [puzzle supply](../apps/server/src/supply/README.md).
+
 ## Data files
 
 First-party games keep data in `games/<slug>/data/`. Each `.json` file is one chunk, named by its path without the extension:
@@ -77,6 +81,7 @@ The build starts matches on several days, including dated ones, and with each ch
 - The app serves a dated file only once its day has begun.
 - Picking with `random` hides which file a future day gets, because the daily seed is secret on the server. A rotation by `dayNumber` is predictable.
 - For answers that must stay private, a moderator uploads content for a day at `/boards/<slug>/content`. Uploaded content replaces the loaded data for that day and never reaches players, so give it the same shape.
+- `pnpm export-content` copies stored content out of a backup and publishes only a small sample of past days. See [exporting content](content-export.md).
 - During play, `view` keeps answers out of what the server sends.
 
 ## Offline and elsewhere

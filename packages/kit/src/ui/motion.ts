@@ -1,6 +1,7 @@
 // Short movements for cards, pieces, and dice. They use `translate`, `scale`,
 // and `rotate`, which leave `transform` to styles.
 import { useLayoutEffect, useRef } from 'react';
+import { quicken } from '../view/prefer';
 
 export const still = () =>
   typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,7 +19,7 @@ export function animate(
   easing = EASE,
 ) {
   if (!el || still() || !el.animate) return null;
-  const a = el.animate(frames, { duration: ms, delay, easing, fill });
+  const a = el.animate(frames, { duration: quicken(ms), delay: quicken(delay), easing, fill });
   a.id = 'z';
   return a;
 }
@@ -153,10 +154,13 @@ export const pulse = (el: Element | null | undefined, delay = 0) =>
 // When the pieces now moving on a board will have landed.
 let busyUntil = 0;
 export const occupy = (ms: number) => {
-  busyUntil = Date.now() + ms;
+  busyUntil = Date.now() + quicken(ms);
 };
-/** Milliseconds left before moving pieces land, so what follows can wait. */
-export const pending = () => Math.max(0, busyUntil - Date.now());
+/**
+ * Milliseconds left before moving pieces land, so what follows can wait.
+ * Like every time given to `animate`, it is in the units players see.
+ */
+export const pending = () => Math.max(0, busyUntil - Date.now()) / quicken(1);
 
 /** Runs `then` once an animation ends or is cancelled. */
 export function after(a: Animation | null, then: () => void) {
@@ -365,7 +369,7 @@ export function tumble(die: HTMLElement, value: number, order = 0, delay = 0) {
   let n = order * 2 + value;
   const flash = () => show(pyramid ? n++ % 2 : ((n++ * 5) % 6) + 1);
   flash();
-  const timers = [0.2, 0.4].map((t) => setTimeout(flash, wait + ms * t));
+  const timers = [0.2, 0.4].map((t) => setTimeout(flash, quicken(wait + ms * t)));
   let over = false;
   const rest = () => {
     if (over) return;
@@ -373,7 +377,7 @@ export function tumble(die: HTMLElement, value: number, order = 0, delay = 0) {
     for (const t of timers) clearTimeout(t);
     show(null);
   };
-  timers.push(setTimeout(rest, wait + ms * 0.6));
+  timers.push(setTimeout(rest, quicken(wait + ms * 0.6)));
   after(a, rest);
   return () => {
     rest();

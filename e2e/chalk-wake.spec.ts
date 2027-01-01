@@ -67,7 +67,7 @@ function slip(night: Night, path: number[]) {
   throw new Error('No mistake is possible');
 }
 
-test('traces, undoes, and solves Chalk Wake @phone', async ({ page }) => {
+test('traces, undoes, and solves Harbor Thief @phone', async ({ page }) => {
   const { game, cells, night, path, clock, at, trace, status, button, errors } = await open(page);
   const { hours, loops, thefts } = night;
   await expect(clock(hours)).toBeVisible();
@@ -127,13 +127,13 @@ test('traces, undoes, and solves Chalk Wake @phone', async ({ page }) => {
     game.getByRole('button', { name: `Theft at hour ${first.hour}, explained` }),
   ).toBeVisible();
   await trace(path.slice(j));
-  await expect(page.getByText('Solved medium Chalk Wake with 1 hint')).toBeVisible();
+  await expect(page.getByText('Solved medium Harbor Thief with 1 hint')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(button('Undo')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
-test('plays Chalk Wake by keyboard', async ({ page }) => {
+test('plays Harbor Thief by keyboard', async ({ page }) => {
   const { game, cells, night, path, clock, at, finish, errors } = await open(page);
   const early = night.thefts[night.thefts.length - 1];
   await game.getByRole('button', { name: `Theft at hour ${early.hour}`, exact: true }).focus();
@@ -152,7 +152,7 @@ test('plays Chalk Wake by keyboard', async ({ page }) => {
   await page.keyboard.press('Backspace');
   await at(0);
   await finish();
-  await expect(page.getByText('Solved medium Chalk Wake')).toBeVisible();
+  await expect(page.getByText('Solved medium Harbor Thief')).toBeVisible();
   await reconfigure(page, 'Difficulty', 'easy');
   await expect(game.getByRole('button', { name: /skiff caught/ })).toHaveAccessibleName(
     /hour [78]/,
@@ -160,7 +160,7 @@ test('plays Chalk Wake by keyboard', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('ranks a daily Chalk Wake', async ({ page }) => {
+test('ranks a daily Harbor Thief', async ({ page }) => {
   await signIn(page.request, unique('cw'));
   const { cells, path, button, finish, status } = await open(page, 'daily');
   await button('Hint').click();

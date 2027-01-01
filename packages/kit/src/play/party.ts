@@ -2,6 +2,7 @@
 // of players or teams kept inside a one-seat game, and timed turns.
 import type { GameDef, MoveContext, Random, Result, Seat } from '../api';
 import { refuse } from '../core';
+import { TEAM_NAMES } from '../runtime/teams';
 import { leaders } from './pad';
 import { isSeat, seatOrder } from './roles';
 
@@ -350,20 +351,16 @@ export interface RosterLimits {
   start?: RosterChoice;
 }
 
-const TEAM_NAMES = [
-  'Blue team',
-  'Orange team',
-  'Green team',
-  'Purple team',
-  'Pink team',
-  'Teal team',
-];
 /** Longest name a player may type. */
 export const LONGEST_NAME = 16;
 
 /** The default name of a player or team: `Player 2`, `Orange team`. */
 export const sideName = (kind: PartyKind, i: number): string =>
-  kind === 'teams' ? (TEAM_NAMES[i] ?? `Team ${i + 1}`) : `Player ${i + 1}`;
+  kind === 'teams'
+    ? TEAM_NAMES[i]
+      ? `${TEAM_NAMES[i]} team`
+      : `Team ${i + 1}`
+    : `Player ${i + 1}`;
 
 /** Limits filled in, with the choice offered first. */
 export function rosterLimits(l: RosterLimits = {}): Required<RosterLimits> {

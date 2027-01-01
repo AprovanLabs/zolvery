@@ -91,6 +91,8 @@ export interface Session {
   signIn?: boolean;
   /** Flags on for this actor that the browser may know about. Absent when there are none. */
   flags?: string[];
+  /** Present only on a development server, where browser tests may hurry play. */
+  dev?: true;
   /** True when the server is out of reach and the app runs from this device. */
   offline?: boolean;
 }

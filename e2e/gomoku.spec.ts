@@ -64,7 +64,7 @@ test('finishes a game of Gomoku between two people', async ({ page }) => {
 
 test('plays Gomoku at an online table', async ({ page, browser, baseURL }) => {
   const t = await seatTwo(page, browser, baseURL!, 'gomoku');
-  await expect(t.host.getByRole('status')).toContainText(/Choose a color|choosing a color/);
+  await expect(t.host.getByRole('status')).toContainText(/Choose a color|Choosing a color/);
   const hostPicks = (await t.host.getByRole('status').textContent())?.includes('Choose');
   const [one, two] = hostPicks ? [t.host, t.away] : [t.away, t.host];
   await one.getByRole('button', { name: 'Play black' }).click();

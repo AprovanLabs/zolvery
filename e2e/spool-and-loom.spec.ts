@@ -92,7 +92,7 @@ test('waits for another player at an online table', async ({ page, browser, base
   await cards(away).nth(2).click();
   await cards(host).first().click();
   await keep(host).click();
-  await expect(host.getByRole('status')).toContainText(`Waiting for ${bo}`);
+  await expect(host.getByRole('status')).toContainText('Waiting');
   await expect(away.locator('.sl-ready')).toHaveCount(1);
   await expect(cards(away).nth(2)).toHaveAttribute('aria-pressed', 'true');
   await keep(away).click();

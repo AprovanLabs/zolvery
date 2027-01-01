@@ -74,15 +74,15 @@ test('plays Cassino by keyboard in a longer match', async ({ page }) => {
 
 test('plays Cassino at an online table', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
-  const { ada, bo, host, away, close } = await seatTwo(page, browser, baseURL!, 'cassino');
+  const { host, away, close } = await seatTwo(page, browser, baseURL!, 'cassino');
   await expect(hand(host)).toHaveCount(4);
   await expect(hand(away)).toHaveCount(4);
-  await expect(away.getByRole('status')).toContainText(ada);
+  await expect(away.getByRole('status')).toContainText('Waiting…');
   await expect(can(away)).toHaveCount(0);
   await can(host).first().click();
   await host.getByRole('button', { name: 'Lay down' }).click();
   await expect(away.locator('.z-cardgroup')).toHaveCount(5);
-  await expect(host.getByRole('status')).toContainText(bo);
+  await expect(host.getByRole('status')).toContainText('Waiting…');
   await turn(away);
   await expect(hand(away)).toHaveCount(3);
   await expect(can(host).first()).toBeVisible();

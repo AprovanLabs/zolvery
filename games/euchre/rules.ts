@@ -14,6 +14,8 @@ import {
   type Suit,
   suitOf,
   type TrickRules,
+  teamOf,
+  teamWins,
   trickWinner,
   without,
 } from 'zolvery';
@@ -25,7 +27,7 @@ export const RULES = Object.fromEntries(SUITS.map((s) => [s, euchreRules(s)])) a
   Required<TrickRules>
 >;
 
-export const teamOf = (seat: Seat) => seat % 2;
+export { teamOf };
 export const partnerOf = (seat: Seat) => (seat + 2) % 4;
 
 export interface Scored {
@@ -206,10 +208,7 @@ export function next(s: State, seat: Seat, random: Random) {
 export function outcome(s: State): Result | null {
   if (s.phase !== 'over') return null;
   const t = s.scores[0] > s.scores[1] ? 0 : 1;
-  return {
-    winners: [t, t + 2],
-    label: `Winning team, ${s.scores[t]} to ${s.scores[1 - t]}`,
-  };
+  return teamWins(t, 4, `Winning team, ${s.scores[t]} to ${s.scores[1 - t]}`);
 }
 
 export const see = ({ hands, ...t }: State, seat: Seat | null): View => ({

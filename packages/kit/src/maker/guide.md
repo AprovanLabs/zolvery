@@ -31,8 +31,18 @@ Write `rules.md` for someone about to play for the first time, who should be rea
 - Check every move argument (`g.isCell(i)`, `isCard(c)`, `Number.isInteger`) and call `refuse('That cell is taken')` with a short reason. Never throw an `Error` for a bad move.
 - Use `view` to hide other players' cards, the deck, and puzzle answers. Spectators get `seat` null. Keep secrets and puzzle answers out of `Result.label`, which players can share.
 - Give a game for several players a `bot`, so people can play against the computer. Give a solo puzzle one too, so the checks can play it. A bot sees only what `view` returns, so a puzzle's bot must be able to solve it from that, one sure step at a time. Publishing plays full games with bots, and each must end within 1000 moves. Add a draw or a turn limit where play could go on forever, and always leave the active seat a legal move.
+- For fixed teams that win together, set `teams: 2` (or a list of names) with `seats` such as `4` or `[2, 6]`. Seats alternate between teams, so `teamOf(seat)` gives a seat's team, and players choose teams before an online match. End with `teamWins(team, seats)`, which needs no label. Show one score per team with `<Seats sides={...} scores={...} />` and `seatColor(seat)` gives each seat its team's color.
 - Build solvable puzzles backward from a solution. `setup` must return an unsolved position several moves away from it: `end` is null at the start. Keep generation bounded with a fixed number of tries.
 - A daily game uses `daily: {}` when the shared seed is enough. Rank daily solves by time with `boards: { today: FASTEST_SOLVE }`, which needs `hints: 0` in state, and end with `solved(s.hints)`. Add hints only when the maker asks for them. Any other daily board has `period: 'day'` and `keep: 'first'`.
+
+## Settings
+
+`settings` holds choices players make before a game, and rules read them from `ctx.settings`. Offer only a few, with the most common first. The platform already offers the number of players and the computer's level.
+
+- Keep labels and options to a few words, so the chosen one fits beside its label on a phone.
+- When someone new to the game may not know what a setting does, add a `description`: `opening: { type: 'toggle', label: 'Quiet night', description: 'Nobody is taken out on the first night.', default: false }`. It shows under the label and works on `choice`, `number`, and `toggle` settings.
+- Write one plain sentence of at most 160 characters. Say what turning it on does, or how the options differ. Leave it out for obvious settings such as difficulty, board size, or the number of rounds.
+- Put the explanation in the description and keep the label to a few words.
 
 ## Speed and bots
 
@@ -57,29 +67,40 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Always give a new game's `Board` an `accent`. It colors the pieces, tightens spacing, and grows the play area to fill the screen. Use `stone` when seat colors or other meaningful colors fill the board, as in most games for several players. Otherwise pick the one that suits the theme.
 - Use few colors. Keep to that one accent, seat colors, `hold` for selection, and `good` and `bad` for outcomes. Give a `tone` or color only when it tells the player something, and leave `<Panel>`, `<Stat>`, `<Badge>`, `<Meter>`, and most `<Tile>`s plain. Leave most surfaces white. Don't tint backgrounds for decoration, color categories that a shape or label already tells apart, or borrow `--z-seat-*` colors for anything but players.
 - Prefer to use the screen. With an `accent`, `Grid`, cards, dice, and tiles grow by themselves into spare space, so keep `width`, `maxCell`, and card sizes modest and don't add fixed heights, `vh` units, or measuring code. For a play area you draw yourself, give its outer element `className="z-grow"`, an `aspect-ratio`, and a `max-width`, or multiply its sizes by `var(--z-grow, 1)`, which is between 1 and 1.5.
-- Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
+- Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
 - Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. When no figure truly fits the theme, such as a frog or an island, draw the main piece yourself as a small inline SVG component on a 48 by 48 viewBox with `stroke="var(--z-ink)" strokeWidth={2.8} strokeLinejoin="round" strokeLinecap="round"` and flat fills from `var(--z-accent)` or `seatColor(seat)`. One or two well-drawn custom pieces give a game its character.
 - Each player keeps `seatColor(seat)`. Where two players' pieces would otherwise look alike, give each its own shape or figure.
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
+- Set any other words with `<Text>` in place of a bare `<p>` or styled `<span>`: `look="quiet"` for an aside, `"label"` for a few words over a group, `"title"` for a short name, `"number"` for a figure. Give it a `tone` only for an outcome. Stack a label over its group with `<Column gap="tight">`. Plain headings, paragraphs, and lists in a `Board` already take the house type and no margins, so don't restyle them. Keep text at 12px or more and let long words wrap.
 - Keep one `<Button primary>` at most. Name what a button does and its value, such as "Bank 15".
-- Use `useTable()` for names and turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
+- Use `useTable()` for turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
 - Don't show a disabled primary button for most of the game.
 - Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-hidden` hides text visually.
 
 ## Steady layout
 
 Nothing should jump when a turn passes or a player chooses. The board, the players, and the buttons stay where they were.
 
-- `Heading`, `Status`, `Seats`, and `Controls` keep their height by themselves as words and buttons change. Leave them mounted in every phase and put only their contents behind a condition: `<Controls status={hint}>{myTurn && <Button primary>Bank</Button>}</Controls>`.
-- Keep one arrangement for the whole match. Return the same tree in every phase, with the same `Board` width, and keep the same number of `<Stat>`s and lines of `notes`.
-- Put buttons that come and go below the play area. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
-- Wrap anything else that changes between phases, such as choices that replace a summary, in one `<Steady height={120}>`. It keeps the height of its tallest content.
-- Keep guidance to one short sentence. In custom CSS, hold changing text to a fixed number of lines, use `font-variant-numeric: tabular-nums` for numbers, and mark selection with `box-shadow` or `outline` so that borders keep their width. Move things with `transform`, which shifts no layout.
+- `Board` holds the height of what sits directly inside it: tables, panels, rows, and parts you draw yourself. `Heading`, `Status`, `Seats`, and `Controls` keep their height as words and buttons change. Put these parts straight inside `Board`, leave them mounted in every phase, and put only their contents behind a condition: `<Controls status={hint}>{myTurn && <Button primary>Bank</Button>}</Controls>`.
+- Keep one arrangement for the whole match. Return the same tree in every phase, with the same `Board` width, and keep the same number of `<Stat>`s and lines of `notes`. Don't add or remove whole parts above the play area.
+- Put buttons that come and go below the play area, inside `Controls`. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
+- Wrap parts that replace each other between phases, such as choices that give way to a summary and its verdict, in one `<Steady height={120}>`. It keeps the height of its tallest content. A `Board` holds up to 200px of empty room by itself and treats a larger change as a new phase.
+- Keep guidance to one short sentence. Give changing text a fixed number of lines with `<Text lines={2}>`. Numbers already keep an even width. In custom CSS, mark selection with `box-shadow` or `outline` so that borders keep their width, and move things with `transform`, which shifts no layout.
+
+## Player names
+
+Name each player once, in `<Seats>`. The rest of the view points to players by their mark, their place, or a pronoun.
+
+- While another seat plays, show `table.waiting` in `<Status>`. `Seats` lights that seat, so `Status` leaves the name out by itself. Don't add a second "Ada's turn" label elsewhere.
+- To show whose cards, pile, side, or column something is, use `<SeatTag seat={s} />`, which draws the same mark `Seats` shows. Add a word only when needed: `<SeatTag seat={s}>+8</SeatTag>`. `<Trick>` and the `columns` of `<Scorecard>` do this by themselves. Never write `{table.name(s)}` as a label.
+- Mention a name in at most one sentence on screen, to tell what someone did: "Ada took 8 and won 4." After that, or where the mark already shows who, leave the name out: "Nobody beat that."
+- With one opponent, use `table.them(s)` and `table.their(s)` mid-sentence: "Pass it to them", "Call their card".
+- Keep full names in `label` and `aria-label` for screen readers. Hidden-role games, where talk is about who did what, may name players more freely.
 
 ## Motion
 
@@ -191,11 +212,21 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Build `view` with `entriesSeen(s.entries, seats, me, { open })`. It keeps written text from spectators. Keep player text out of `result.label` and `summary.ts`, and give such games no leaderboard.
 - Compare entries with `groupEntries(entries)`, which gathers matches. `sameWord` ignores case and plurals, `nearWord` forgives small typos in a guess, and `sharesRoot` catches a clue built from the answer. End a cooperative game with `togetherResult(seats, score, goal)`.
 - Take text with `<EntryField label="Your clue" id={round} limits={LIMITS} check={(t) => problem} onSend={(t) => move('clue', t)} onError={setError} />` and show entries with `<EntryList id={round} entries={[{ seat, text, sealed, struck }]} />`. Reserve room for both with `Steady`.
+- So one absent player can't hold up the game, add `carryOn: { play: (s, absent, ctx) => { ... } }`. After a minute without a move (`after` sets the seconds), a waiting player may carry on, and `play` skips or fills in for the `absent` seats and moves on. `fillEntries(s.entries, from, (seat) => entry)` fills in for them. Let absent players act again next round. Test it with `await m.carryOn()`.
+- `<EntryField>` keeps unsent text across a reload. Give `useDraft(empty, round, 'name')` a name to keep other unsent choices too.
 - Let the rules start the next round at once and keep the finished one in `view`. `const recap = useRecap(finished)` holds it on each screen until `recap.next()`, so no extra round of moves is needed.
 
 ### Real-time games
 
 - A real-time game declares `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`. For a second action, such as passing beside shooting, give `Playfield` an `altButton` and `readPad` a list of `alts`. `controls="steer"` suits team sports. `swapButton` and `picks` switch whom a player controls, heard through `swaps`, and `showKeys` labels the buttons with their keys. `hud` lays a menu or readout over the field. The field is neutral grey, so draw players in `seatColor(seat)`. Since nobody takes turns, give `<Seats>` `turn={[]}` while play goes on, so no wide score panel stays filled, and name a role such as the server in `notes`.
+
+### Team sports
+
+- Build a real-time game where each player steers one member of a team on `teamSport({ court, size, net })`, created once at the top of the file. Times in its options are seconds. Return `sport.start({ goal, seconds }, random)` from `setup`, set `realtime: { rate: sport.rate, maxSteps: sport.maxSteps, tick, bot }`, and `end: sport.end`. `tick` calls `sport.tick(s, inputs, random, hooks)`, and `bot` calls a function made once with `sport.bot({ canShoot, worth })`. Players without the ball switch only by hand, so always offer `swapButton` and `picks`.
+- `net` gives plain goals. For your own shooting, add `hooks.shoot`, which calls `sport.send()`, and `hooks.meet` with `hooks.met`, which call `sport.score()`. Keep extra fields in an interface extending `SportState`.
+- In the view, `useRealtime({ glide: sport.glide() })` and `lookAtSport(sport, s, me)` give `flip`, `picks`, and whether to show Shoot and Pass or Check and Switch on a `<Playfield controls="steer">`. Draw `<RunnerFigure>` inside `<RunnerLayer>`, `<SportBallMark>`, and `<SportTimer>` in `overlay`, and `<TargetMark>` and `<SportTrail>` inside the field.
+- To let several people share a side, set `seats: [2, 6]` and `teams: 2`, keep `size` at least half the most seats, and pass `sides: seats` to `sport.start`. Label the second button Call while `look.supporting`, and Dash while `look.crowded` and defending. `useSportNames(sport, s, me)` gives each side's `name`, callouts with `say(side, 'score', 'scores')`, and a `tag(i)` for `RunnerFigure`.
+- For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
 
 ### Map games
 
@@ -204,9 +235,10 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Drawing games
 
-- In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it.
+- In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it, and in online matches it survives a reload.
 - Send `pad.take()` in a move and check it there with `readDrawing(args)`. A `Drawing` is one short string of at most 4000 characters. Show a finished one with `<DrawingView drawing label />`, adding `crop` for thumbnails.
 - Match state holds about 250,000 characters in all. When a match keeps many drawings, declare `const LIMITS = { size: 2500 }` and pass it to both `useSketchPad` and `readDrawing`. `strokes: 1` allows a single line. Keep unrevealed drawings out of other seats' views and set `serverHosted: true`.
+- `drawingBudget(count)` works out limits that fit `count` drawings in one match. To pass drawings around the table, keep `newRelay(seats)` in state and add each seat's entry with `addToRelay`, which moves every page on once all are in. Its `entries` work with `awaitingVotes` and `entriesSeen`. Show a seat only `passedTo`, and use `pageAuthor` to say who made each entry. In `carryOn.play`, `fillRelay(relay, () => '')` ends the round without absent seats, and `passedTo(relay, seat, (e) => e === '')` looks past what they missed.
 - Paper is square. `aspect` changes its shape, and `aspect: 'fill'` fills a sized parent when drawings stay on one device. Bots and tests make drawings with `encodeDrawing({ width: 320, height: 320, strokes: [{ points: [80, 80, 240, 240] }] })`.
 
 ### Community voting

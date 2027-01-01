@@ -47,6 +47,7 @@ export const game = defineGame({
     format: {
       type: 'choice',
       label: 'Match',
+      description: 'A tiebreak is one long game to 7 points, won by two.',
       default: '2',
       options: [
         { value: '1', label: 'One game' },

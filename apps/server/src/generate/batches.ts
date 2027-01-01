@@ -140,17 +140,16 @@ export function createBatches(store: Store, budget: number) {
     running: () =>
       store.all<BatchRow>("SELECT * FROM generate_batches WHERE status = 'running' ORDER BY id"),
     add(game: string, series: string, count: number, most: number, replace: boolean) {
-      store.run(
+      return store.get<BatchRow>(
         `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at)
-         VALUES (?, ?, ?, ?, 'running', ?, ?)`,
+         VALUES (?, ?, ?, ?, 'running', ?, ?) RETURNING *`,
         game,
         series,
         count,
         most,
         replace ? 1 : 0,
         Date.now(),
-      );
-      return get(store.get<{ id: number }>('SELECT last_insert_rowid() AS id')!.id)!;
+      )!;
     },
     stop(id: number, error: string) {
       store.run(

@@ -162,7 +162,7 @@ test('plays chess at an online table', async ({ page, browser, baseURL }) => {
   const white = side(page);
   const black = side(guest);
   await expect(white.status).toHaveText('Your turn. Pick a piece.');
-  await expect(black.status).toHaveText(`${ada} is playing…`);
+  await expect(black.status).toHaveText('Waiting…');
   // Each player sees their own side at the bottom.
   await expect(
     black.game.getByRole('group', { name: 'Chessboard' }).getByRole('button').first(),
@@ -172,7 +172,7 @@ test('plays chess at an online table', async ({ page, browser, baseURL }) => {
   await white.sq('e4').click();
   await expect(black.sq('e4')).toHaveAccessibleName('e4, white pawn');
   await black.button('Offer draw').click();
-  await expect(black.status).toHaveText(`Draw offered. Waiting for ${ada}…`);
+  await expect(black.status).toHaveText('Draw offered. Waiting…');
   await white.button('Accept draw').click();
   await expect(black.status).toHaveText('Both players agreed to a draw.');
   await other.close();

@@ -1,21 +1,37 @@
 import {
   CATEGORIES,
+  CATEGORY_INFO,
   type Category,
   currentSlugs,
   formerSlugs,
   type GameSummary,
+  isBroad,
   isCategory,
   isLength,
   isPublic,
   isTag,
   LENGTHS,
   type Length,
+  playerRange,
+  TAG_IDS,
   TAGS,
   type Tag,
+  tagInfo,
 } from 'zolvery/platform';
 import { plural } from '../app/format';
-import { facts, fold, picks, roots, type Suggestion } from '../discovery/model';
-import { players } from '../play/model';
+import {
+  facts,
+  fold,
+  kinds,
+  offers,
+  picks,
+  roots,
+  type Suggestion,
+  similar,
+  tagCounts,
+} from '../discovery/model';
+import { playersOf } from '../play/model';
+import { search, type Topic } from './search';
 
 /** Catalogs longer than this offer filters and shelves. */
 export const MANY = 10;
@@ -30,6 +46,7 @@ const CAP = {
   shelf: 3,
   rest: 6,
   collections: 3,
+  spot: 5,
 };
 
 export interface Shelf {
@@ -51,14 +68,20 @@ export interface Shelves {
   moreToday: boolean;
   again: GameSummary[];
   picks: Suggestion[];
+  /** Categories to browse. Empty when the catalog is short or has too few. */
+  groups: Group[];
+  /** The tag featured today. */
+  spot: Spot | null;
   shelves: Shelf[];
+  /** How many games the full list holds, when the page shows only some. */
+  total: number;
 }
+
+const dayNumber = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000) || 0;
 
 /** A stable pick that changes with the day. */
 function pick<T>(items: T[], day: string): T | null {
-  if (!items.length) return null;
-  const n = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000) || 0;
-  return items[n % items.length];
+  return items.length ? items[dayNumber(day) % items.length] : null;
 }
 
 /**
@@ -91,6 +114,145 @@ export function categories(games: readonly GameSummary[]): Category[] {
 
 function collections(games: readonly GameSummary[]): string[] {
   return [...new Set(games.flatMap((g) => g.collections ?? []))];
+}
+
+/** One category as browsing shows it. */
+export interface Group {
+  category: Category;
+  count: number;
+  /** The game whose icon stands for the category. */
+  face: GameSummary;
+  /** Tags listed under it. */
+  tags: Tag[];
+}
+
+/** The category most of `known` belong to, once at least two do. */
+function favorite(known: readonly GameSummary[]): Category | undefined {
+  const n = new Map<Category, number>();
+  for (const g of known) {
+    const c = g.meta?.category;
+    if (isCategory(c)) n.set(c, (n.get(c) ?? 0) + 1);
+  }
+  const [top] = [...n].sort((a, b) => b[1] - a[1]);
+  return top && top[1] > 1 ? top[0] : undefined;
+}
+
+/**
+ * The categories of a catalog, largest first after the one `known` games favor.
+ * Each tag sits under its home category, or where most of its games are.
+ */
+export function groups(all: readonly GameSummary[], known: readonly GameSummary[] = []): Group[] {
+  const games = fold(all.filter(isPublic)).kept;
+  const order = categories(games);
+  const first = favorite(known);
+  if (first && order.includes(first)) order.splice(0, 0, ...order.splice(order.indexOf(first), 1));
+  const within = (c: Category) => games.filter((g) => g.meta?.category === c);
+  const under = new Map<Category, Tag[]>(order.map((c) => [c, []]));
+  for (const t of offeredTags(all)) {
+    const home = tagInfo(t).home!;
+    const at = under.has(home)
+      ? home
+      : categories(games.filter((g) => g.meta?.tags?.includes(t)))[0];
+    if (at) under.get(at)!.push(t);
+  }
+  return order.map((category) => {
+    const list = within(category);
+    const house = list.filter((g) => g.ownerId === null && g.icon);
+    return {
+      category,
+      count: list.length,
+      face: house.find((g) => g.slug === CATEGORY_INFO[category].face) ?? house[0] ?? list[0],
+      tags: under.get(category)!,
+    };
+  });
+}
+
+/** Collections and styles for the end of the list of categories. */
+export function extras(all: readonly GameSummary[]) {
+  const games = fold(all.filter(isPublic)).kept;
+  const counts = tagCounts(all);
+  return {
+    collections: collections(games).map((name) => ({
+      name,
+      count: games.filter((g) => g.collections?.includes(name)).length,
+    })),
+    styles: TAG_IDS.filter((t) => isBroad(t) && offers(counts, t)),
+  };
+}
+
+/** A tag in the spotlight. */
+export interface Spot {
+  tag: Tag;
+  /** A few of its games. */
+  games: GameSummary[];
+  count: number;
+  /** The fewest and most players across its games. */
+  players: { min: number; max: number };
+}
+
+/** Games a tag needs to be featured, while any tag has that many. */
+const SPOT_LEAST = 4;
+
+function hash(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** `items` in an order that looks random and is the same for everyone. */
+function shuffled<T>(items: readonly T[], seed: string): T[] {
+  const out = [...items];
+  let h = hash(seed);
+  for (let i = out.length - 1; i > 0; i--) {
+    h = hash(`${h}:${i}`);
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** The tag for `day`. Every tag has its turn before any comes round again. */
+export function spotOf(tags: readonly Tag[], day: string): Tag | null {
+  if (!tags.length) return null;
+  const sorted = [...tags].sort();
+  const n = dayNumber(day);
+  const len = sorted.length;
+  const round = (k: number) => shuffled(sorted, `spot${k}`);
+  const k = Math.floor(n / len);
+  const order = round(k);
+  // A new round never opens with the tag that closed the one before.
+  if (len > 2 && order[0] === round(k - 1)[len - 1]) [order[0], order[1]] = [order[1], order[0]];
+  return order[n % len];
+}
+
+function spotlight(
+  all: readonly GameSummary[],
+  day: string,
+  skip: (g: GameSummary) => boolean,
+): Spot | null {
+  const counts = tagCounts(all);
+  const offered = TAG_IDS.filter((t) => !isBroad(t) && offers(counts, t));
+  const full = offered.filter((t) => counts.get(t)! >= SPOT_LEAST);
+  const tag = spotOf(full.length ? full : offered, day);
+  if (!tag) return null;
+  const list = fold(all.filter(isPublic)).kept.filter((g) => g.meta?.tags?.includes(tag));
+  const open = list.filter((g) => !skip(g));
+  const pool = open.length >= 3 ? open : list;
+  // Games this tag describes best lead.
+  const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1);
+  const ranges = list.map(playerRange);
+  return {
+    tag,
+    games: shuffled(pool, day)
+      .sort((a, b) => rank(a) - rank(b))
+      // One more icon says more than "+1".
+      .slice(0, list.length === CAP.spot + 1 && pool.length > CAP.spot ? CAP.spot + 1 : CAP.spot),
+    count: list.length,
+    players: {
+      min: Math.min(...ranges.map((r) => r.min)),
+      max: Math.max(...ranges.map((r) => r.max)),
+    },
+  };
 }
 
 /** The public games among `slugs`, in that order. Games that are gone drop out. */
@@ -166,6 +328,9 @@ export function arrange(
         )
       : [];
   const base = {
+    groups: [] as Group[],
+    spot: null,
+    total: 0,
     favorites: shelf.length
       ? {
           title: 'Favorites',
@@ -205,6 +370,9 @@ export function arrange(
     });
   };
   if (elsewhere) add('Today', daily, CAP.today, { daily: true });
+  const played = [...new Set([...loved, ...recent.flatMap((s) => bySlug.get(s) ?? [])])];
+  const grid = groups(shown, played);
+  const spot = spotlight(shown, day, (g) => skip(g) || recent.includes(g.slug));
   add('Popular', games, CAP.popular, { sort: 'popular' });
   add(
     'New',
@@ -212,6 +380,8 @@ export function arrange(
     CAP.shelf,
     { sort: 'newest' },
   );
+  if (grid.length > 1)
+    return { ...base, again, picks: chosen, groups: grid, spot, shelves, total: games.length };
   for (const c of collections(games).slice(0, CAP.collections))
     add(
       c,
@@ -237,69 +407,15 @@ export function arrange(
         ? { games: rest.slice(0, CAP.rest), more: { sort: 'popular' } }
         : { games: rest }),
     });
-  return { ...base, again, picks: chosen, shelves };
-}
-
-// ---- Search
-
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['’]/g, '')
-    .replace(/[-_]/g, ' ');
-
-/** Other words players use for a category. */
-const ALSO: Record<Category, string> = {
-  word: 'words letters',
-  logic: 'puzzle puzzles',
-  cards: 'card deck',
-  board: 'boards',
-  dice: 'die',
-  party: 'group social',
-  sports: 'sport skill physics',
-  trivia: 'quiz knowledge geography facts',
-};
-
-function about(g: GameSummary) {
-  const m = g.meta ?? {};
-  return [
-    isCategory(m.category) ? `${CATEGORIES[m.category]} ${ALSO[m.category]}` : '',
-    ...(m.tags ?? []).map((t) => TAGS[t] ?? ''),
-    ...(g.collections ?? []),
-  ].join(' ');
-}
-
-export function search(games: GameSummary[], query: string): GameSummary[] {
-  const words = plain(query).split(/\s+/).filter(Boolean);
-  const whole = words.join(' ');
-  const every = (text: string) => words.every((w) => text.includes(w));
-  const score = (g: GameSummary) => {
-    const name = plain(g.manifest.name);
-    const aliases = (g.meta?.aliases ?? []).map(plain);
-    const kind = plain(about(g));
-    const all = `${name} ${aliases.join(' ')} ${kind} ${plain(`${g.manifest.description} ${g.author}`)}`;
-    if (!every(all)) return 0;
-    if (name === whole) return 6;
-    if (aliases.includes(whole)) return 5;
-    if (every(name)) return 4;
-    if (aliases.some(every)) return 3;
-    return every(`${name} ${kind}`) ? 2 : 1;
-  };
-  return games
-    .map((g) => [score(g), g] as const)
-    .filter(([n]) => n > 0)
-    .sort((a, b) => b[0] - a[0])
-    .map(([, g]) => g);
+  return { ...base, again, picks: chosen, spot, shelves };
 }
 
 export function byline(g: GameSummary, remixes = 0): string {
-  const { daily, seats } = g.manifest;
+  const { daily } = g.manifest;
   const parts = [];
   if (daily) parts.push('Daily');
   // A daily match has one seat, so only games for more players need their count.
-  if (!daily || (daily.optional && seats.max > 1)) parts.push(players(g.manifest));
+  if (!daily || (daily.optional && playerRange(g).max > 1)) parts.push(playersOf(g));
   if (isLength(g.meta?.length)) parts.push(LENGTHS[g.meta.length]);
   if (g.ownerId) parts.push(`by ${g.author}`);
   if (g.liked !== undefined) parts.push(`${g.liked}% liked it`);
@@ -328,11 +444,15 @@ export const SWITCHES = {
   daily: 'Daily game',
   computer: 'Play the computer',
   offline: 'Works offline',
+  shared: 'Pass and play',
+  realtime: 'Real-time',
 } as const;
 export type Switch = keyof typeof SWITCHES;
 
 /** What the home page's address asks for. */
 export interface Browse {
+  /** Lists every game, as search does before anything is typed. */
+  all?: true;
   q?: string;
   /** Only the player's favorites. */
   favorites?: true;
@@ -343,9 +463,13 @@ export interface Browse {
   daily?: true;
   computer?: true;
   offline?: true;
+  shared?: true;
+  realtime?: true;
   collection?: string;
   /** The slug of a game whose remixes to show. */
   remixes?: string;
+  /** The slug of a game whose similar games to show. */
+  like?: string;
   sort?: Sort;
 }
 
@@ -356,6 +480,7 @@ const SWITCH_IDS = Object.keys(SWITCHES) as Switch[];
 export function readBrowse(query: string): Browse {
   const p = new URLSearchParams(query);
   const b: Browse = {};
+  if (p.get('all') === '1') b.all = true;
   const q = p.get('q')?.slice(0, 80);
   if (q) b.q = q;
   if (p.get('favorites') === '1') b.favorites = true;
@@ -372,6 +497,8 @@ export function readBrowse(query: string): Browse {
   if (collection) b.collection = collection;
   const remixes = p.get('remixes');
   if (remixes) b.remixes = remixes;
+  const like = p.get('like');
+  if (like) b.like = like;
   const sort = own(SORTS, p.get('sort'));
   if (sort) b.sort = sort;
   return b;
@@ -384,12 +511,36 @@ export function browsePath(b: Browse): string {
   return s ? `/?${s}` : '/';
 }
 
+// ---- Pages for one category or tag
+
+/** The category or tag a page such as `/browse/solitaire` is about. */
+export function topicOf(id: string | undefined): Topic | null {
+  if (isCategory(id)) return { category: id };
+  return isTag(id) ? { tag: id } : null;
+}
+
+/** What a page's address asks for, with its own category or tag fixed. */
+export function readPage(topic: Topic, query: string): Browse {
+  const { all: _a, q: _q, remixes: _r, like: _l, collection: _c, ...b } = readBrowse(query);
+  return { ...b, ...topic };
+}
+
+/** The page listing every category. */
+export const GROUPS_PATH = '/browse';
+
+/** The page for a category or tag, narrowed by the rest of `b`. */
+export function pagePath(topic: Topic, b: Browse = {}): string {
+  const own = topic.category ? 'category' : 'tag';
+  const query = browsePath({ ...b, [own]: undefined }).slice(1);
+  return `/browse/${topic.category ?? topic.tag}${query}`;
+}
+
 /** Whether the address asks for a list in place of the shelves. */
 export const browsing = (b: Browse) =>
   Object.entries(b).some(([k, v]) => (k === 'q' ? !!(v as string)?.trim() : !!v));
 
 function fitsCount(g: GameSummary, c: Count) {
-  const { min, max } = g.manifest.seats;
+  const { min, max } = playerRange(g);
   if (c === 'solo') return min === 1;
   if (c === 'multiplayer') return max > 1;
   const n = Number(c);
@@ -409,6 +560,9 @@ export function matches(g: GameSummary, b: Browse): boolean {
   return true;
 }
 
+/** The most similar games listed for one game. */
+const ALIKE = 24;
+
 /**
  * The games a browse asks for, and the remixes folded under each. Favorites
  * come newest first and each stands for itself.
@@ -418,6 +572,11 @@ export function browse(all: GameSummary[], b: Browse, favorites: readonly string
   const family = roots(shown);
   let list = (b.favorites ? kept(shown, favorites) : shown).filter((g) => matches(g, b));
   if (b.remixes) list = list.filter((g) => family.get(g.slug) === b.remixes);
+  if (b.like) {
+    const from = shown.find((g) => g.slug === b.like);
+    const allowed = new Set(list);
+    list = from ? similar(from, shown, (g) => !allowed.has(g), ALIKE) : [];
+  }
   const q = b.q?.trim();
   if (q) list = search(list, q);
   const { kept: found, count } =
@@ -431,7 +590,7 @@ export function browse(all: GameSummary[], b: Browse, favorites: readonly string
         ? [...found].sort((x, y) =>
             x.manifest.name.localeCompare(y.manifest.name, 'en', { numeric: true }),
           )
-        : b.sort === 'popular' && (q || b.favorites)
+        : b.sort === 'popular' && (q || b.favorites || b.like)
           ? shown.filter((g) => found.includes(g))
           : found;
   return { games, count };
@@ -451,17 +610,32 @@ export function active(b: Browse): { label: string; without: Browse }[] {
   return out;
 }
 
-/** Choices in the Filter control that would narrow this catalog. */
-export function choices(all: GameSummary[]) {
-  const games = all.filter(isPublic);
+/** Specific tags offered to players, those of the most popular games first. */
+export function offeredTags(all: readonly GameSummary[], among = all): Tag[] {
+  const counts = tagCounts(all);
+  const weight = new Map<Tag, number>();
+  fold(among.filter(isPublic)).kept.forEach((g, i) => {
+    for (const t of g.meta?.tags ?? [])
+      if (isTag(t) && !isBroad(t) && offers(counts, t))
+        weight.set(t, (weight.get(t) ?? 0) + 1 + 1 / (1 + i / 20));
+  });
+  return [...weight.keys()].sort((a, b) => weight.get(b)! - weight.get(a)!);
+}
+
+/** Choices in the Filter control that would narrow this catalog, or the part of it `within`. */
+export function choices(all: GameSummary[], within: Browse = {}) {
+  const games = all.filter(isPublic).filter((g) => matches(g, within));
   const narrows = (b: Browse) => {
     const n = games.filter((g) => matches(g, b)).length;
     return n > 0 && n < games.length;
   };
+  const counts = tagCounts(all);
   return {
+    categories: categories(games).filter((category) => narrows({ category })),
     counts: COUNT_IDS.filter((players) => narrows({ players })),
     lengths: (Object.keys(LENGTHS) as Length[]).filter((length) => narrows({ length })),
-    tags: (Object.keys(TAGS) as Tag[]).filter((tag) => narrows({ tag })),
+    tags: offeredTags(all, games).filter((tag) => narrows({ tag })),
+    styles: TAG_IDS.filter((tag) => isBroad(tag) && offers(counts, tag) && narrows({ tag })),
     switches: SWITCH_IDS.filter((s) => narrows({ [s]: true })),
   };
 }
@@ -542,4 +716,76 @@ function kindsOf(games: GameSummary[], b: Browse): Quick[] {
     });
   if (!out.length) return [];
   return [{ id: 'all', label: 'All', is: (x) => !out.some((o) => o.is(x)), to: off }, ...out];
+}
+
+/** The one row of choices that narrows a category's page by tag, or a tag's by players. */
+export function narrowing(all: GameSummary[], topic: Topic): Quick[] {
+  const c = choices(all, topic);
+  const chip = <K extends 'tag' | 'players' | 'length'>(
+    k: K,
+    v: NonNullable<Browse[K]>,
+    label: string,
+  ): Quick => ({
+    id: v,
+    label,
+    is: (x) => x[k] === v,
+    to: (x) => ({ ...x, [k]: v }),
+  });
+  let k: 'tag' | 'players' | 'length' = 'tag';
+  let out: Quick[] = [];
+  if (topic.category) {
+    const away = (t: Tag) => (tagInfo(t).home === topic.category ? 0 : 1);
+    out = [...c.tags].sort((x, y) => away(x) - away(y)).map((t) => chip('tag', t, TAGS[t]));
+  }
+  if (!out.length) {
+    k = 'players';
+    out = c.counts
+      .filter((n) => n !== 'multiplayer')
+      .map((n) => chip('players', n, n === '5' ? '5+ players' : COUNTS[n]));
+  }
+  if (out.length < 2) {
+    k = 'length';
+    out = c.lengths.map((l) => chip('length', l, LENGTHS[l]));
+  }
+  if (!out.length) return [];
+  return [
+    { id: 'all', label: 'All', is: (x) => !x[k], to: (x) => ({ ...x, [k]: undefined }) },
+    ...out,
+  ];
+}
+
+/** Categories with more games than this open with shelves. */
+const ROOMY = 15;
+
+export interface Overview {
+  /** The game to start with. */
+  lead: GameSummary;
+  shelves: { tag: Tag; games: GameSummary[] }[];
+  /** Games none of the shelves shows. */
+  rest: GameSummary[];
+}
+
+/**
+ * A large category as one game to start with and a short shelf for each of its
+ * tags. Null for smaller groups, which read better as one list.
+ */
+export function overview(all: GameSummary[], topic: Topic): Overview | null {
+  if (!topic.category) return null;
+  const games = browse(all, topic).games;
+  if (games.length <= ROOMY) return null;
+  const house = games.filter((g) => g.ownerId === null);
+  const lead = games.find((g) => g.featured) ?? house.find((g) => !g.manifest.realtime) ?? games[0];
+  const taken = new Set([lead.slug]);
+  const shelves: Overview['shelves'] = [];
+  for (const { id } of narrowing(all, topic)) {
+    if (!isTag(id)) continue;
+    const open = games.filter((g) => !taken.has(g.slug) && g.meta?.tags?.includes(id));
+    if (open.length < 2) continue;
+    const rank = (g: GameSummary) => (kinds(g)[0] === id ? 0 : 1);
+    const got = open.sort((a, b) => rank(a) - rank(b)).slice(0, CAP.shelf);
+    for (const g of got) taken.add(g.slug);
+    shelves.push({ tag: id, games: got });
+  }
+  if (shelves.length < 2) return null;
+  return { lead, shelves, rest: games.filter((g) => !taken.has(g.slug)) };
 }

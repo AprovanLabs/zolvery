@@ -136,6 +136,8 @@ describe('routing', () => {
   });
 
   it('handles pages, the catalog, and game files', () => {
+    expect(kind(`/g/${hash(1)}/icon`)).toBe('file');
+    expect(kind(`/g/${hash(1)}/icon/${'a'.repeat(16)}`)).toBe('file');
     expect(kind('/play/one?mode=local', 'navigate', 'document')).toBe('page');
     expect(kind('/api/games/one')).toBe('api');
     expect(kind(`/f/${hash(1)}`, 'navigate', 'iframe')).toBe('file');
@@ -357,6 +359,27 @@ describe('library', () => {
       `/f/${hash(3)}`,
       `/g/${hash(3)}/rules.js`,
     ]);
+  });
+
+  it('follows a new icon of the same version', async () => {
+    const { lib: l, w, all } = lib();
+    const at = `/g/${hash(1)}/icon`;
+    const [old, next] = [`${at}/${'a'.repeat(16)}`, `${at}/${'b'.repeat(16)}`];
+    w.games = [game('one', 1, { icon: at })];
+    await l.save('one', true);
+    for (const icon of [old, next]) {
+      w.games = [game('one', 1, { icon })];
+      expect(await l.sync()).toMatchObject([{ kept: true, game: { icon } }]);
+      expect(await (await l.file(icon))!.text()).toBe(icon);
+    }
+    const kept = [...all.get(LIBRARY)!.keys()];
+    expect(kept).not.toContain(at);
+    expect(kept).not.toContain(old);
+
+    // An icon replaced during the download waits for the next sync.
+    w.games = [game('one', 1, { icon: old })];
+    w.control = 'no-cache';
+    expect(await l.sync()).toMatchObject([{ kept: true, game: { icon: next } }]);
   });
 });
 

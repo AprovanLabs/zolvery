@@ -410,3 +410,33 @@ it('limits the tables guests host and the games only guests play', async () => {
   const v = await open('ann', 'duel');
   expect((await act('Hal', v, 'join')).body.status).toBe('playing');
 });
+
+it('keeps one open report per target when a guest signs in to an existing account', async () => {
+  BUDGET.guests.reports = 10;
+  const t = await open();
+  await guest(t);
+  const report = (who: string, about: string, note: string) =>
+    a.as(who)('/reports', {
+      target: { kind: 'player', player: a.ids[about] },
+      reason: 'spam',
+      note,
+    });
+  // A closed report of the guest moves beside the account's open one.
+  await report('Gus', 'ann', 'closed');
+  const [c] = (await a.as('mod')('/moderation')).body.cases;
+  await a.as('mod')(`/moderation/${c.subject.key}`, { action: 'dismiss' });
+  await report('bob', 'ann', 'held');
+  await report('Gus', 'ann', 'twice');
+  await report('Gus', 'maker', 'moved');
+  await report('bob', 'maker', 'earlier');
+  const cases = (await a.as('mod')('/moderation')).body.cases;
+  const both = cases.find((x: any) => x.subject.player.id === a.ids.maker);
+  await a.as('mod')(`/moderation/${both.subject.key}`, { action: 'dismiss' });
+  await report('Gus', 'maker', 'fresh');
+  await upgrade('Gus', 'bob');
+  const left = a.app.store.all<{ reporter: string; note: string }>(
+    'SELECT reporter, note FROM mod_reports ORDER BY id',
+  );
+  expect(left.map((r) => r.note)).toEqual(['closed', 'held', 'moved', 'earlier', 'fresh']);
+  expect(new Set(left.map((r) => r.reporter))).toEqual(new Set([a.ids.bob]));
+});

@@ -65,6 +65,8 @@ export interface Slots {
   'home.game': { game: GameSummary };
   /** A `RowButton` beside a game's row or on its featured card on the home page. */
   'home.actions': { game: GameSummary };
+  /** `ChipLinks` under a game's name on its setup screen. */
+  'setup.tags': GameSlot;
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
   'setup.waiting': GameSlot;
   /** A `Section` below the choices on a game's setup screen, such as past days. */
@@ -88,6 +90,8 @@ export interface Slots {
   'game.boards': GameSlot;
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
+  /** Somewhere else to play, last under the result on a game page. Tables leave it out. */
+  'game.next': GameSlot;
   /** A `Section` at the end of a game's details dialog, such as similar games. */
   'game.more': GameSlot;
   /** More `Detail`s in the About section of a game page. */

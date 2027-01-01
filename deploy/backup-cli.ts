@@ -1,60 +1,20 @@
-import { createReadStream, createWriteStream, existsSync, mkdirSync } from 'node:fs';
-import { rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-import { dataDirOf } from '../apps/server/src/core/config';
-import { WORK_DIR } from '../apps/server/src/core/store';
-import { createBackup, type Manifest, restoreBackup } from './backup';
+import type { Scope } from '../apps/server/src/core/db/schema';
+import { command } from './command';
 
-const USAGE = `Usage:
-  zolvery-backup create [file]          Write a backup of DATA_DIR (default: stdout)
-  zolvery-backup restore [file] --yes   Replace DATA_DIR with a backup (default: stdin)
-Without --yes, restore only verifies the backup.`;
+/**
+ * Turns on `migrate` and remote storage. Hosts take a working `migrate` to mean
+ * that this release can move to remote storage, so leave it off until every
+ * feature runs on Aurora DSQL. While off, `migrate` exits 2.
+ */
+const REMOTE = false;
 
-const describe = (m: Manifest) =>
-  `backup from ${m.created} with ${Object.keys(m.files).length - 1} stored files`;
-const say = (s: string) => console.error(s);
+/** Every feature's migrations as JSON, filled in by scripts/build.ts. */
+declare const ZOLVERY_MIGRATIONS: string | undefined;
 
-async function main(args: string[]) {
-  const yes = args.includes('--yes');
-  const [command, file = '-', ...rest] = args.filter((a) => a !== '--yes');
-  if (rest.length || file.startsWith('--') || !['create', 'restore'].includes(command)) {
-    say(USAGE);
-    process.exit(2);
-  }
-  const dataDir = dataDirOf(process.env);
-  // SQLite's temporary files belong on disk. A container's /tmp is memory.
-  if (command === 'restore' || existsSync(dataDir))
-    mkdirSync(join(dataDir, WORK_DIR), { recursive: true });
-  process.env.SQLITE_TMPDIR ??= join(dataDir, WORK_DIR);
+const scopes = (): Scope[] => {
+  if (typeof ZOLVERY_MIGRATIONS === 'undefined')
+    throw new Error('This zolvery-backup was built without migrations');
+  return JSON.parse(ZOLVERY_MIGRATIONS);
+};
 
-  if (command === 'create') {
-    if (file === '-') {
-      if (process.stdout.isTTY) throw new Error('Name a file or redirect the output');
-      say(`Wrote ${describe(await createBackup(dataDir, process.stdout))}`);
-      return;
-    }
-    const part = `${file}.part`;
-    try {
-      const m = await createBackup(dataDir, createWriteStream(part, { mode: 0o600, flush: true }));
-      await rename(part, file);
-      say(`Wrote ${describe(m)} to ${file}`);
-    } finally {
-      await rm(part, { force: true });
-    }
-    return;
-  }
-
-  if (file === '-' && process.stdin.isTTY) throw new Error('Name a file or pipe in a backup');
-  const input = file === '-' ? process.stdin : createReadStream(file);
-  const m = await restoreBackup(dataDir, input, yes);
-  say(
-    yes
-      ? `Restored ${describe(m)} into ${dataDir}`
-      : `Verified ${describe(m)}. Dry run: nothing changed. Add --yes to replace ${dataDir}.`,
-  );
-}
-
-main(process.argv.slice(2)).catch((e) => {
-  say(`zolvery-backup: ${e instanceof Error ? e.message : e}`);
-  process.exit(1);
-});
+process.exit(await command(process.argv.slice(2), { remote: REMOTE, scopes }));

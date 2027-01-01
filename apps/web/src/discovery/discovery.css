@@ -10,3 +10,67 @@
   display: grid;
   gap: 12px;
 }
+.entry-head:has(+ .chip-links) {
+  margin-bottom: 16px;
+}
+.entry > .chip-links {
+  margin-bottom: 28px;
+}
+.play-next .section-title {
+  margin-bottom: 2px;
+}
+.play-next .section > .links {
+  margin-top: 4px;
+}
+.play-next > .links {
+  justify-content: center;
+}
+.about-tags {
+  margin-top: 10px;
+}
+.tag-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.tag-picker-title {
+  color: var(--muted-strong);
+  font-weight: 500;
+}
+.tag-picker .options-more {
+  margin-top: -4px;
+}
+.tag-groups {
+  display: grid;
+  gap: 14px;
+  max-height: 260px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tag-groups .chips legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.tag-meanings {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tag-meanings b {
+  margin-right: 4px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.group-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}

@@ -6,7 +6,7 @@ import { accepts, parse } from './grow';
 // embark landmark market marketing parking sparkle
 const content = 'ark 30 landmark marketing|AembarkAlandmarkAmarketGingAparkingAsparkle';
 
-describe('grow a word', () => {
+describe('long-winded', () => {
   it('reads packed words', () => {
     const { packed } = parse(content);
     for (const w of ['embark', 'market', 'marketing', 'sparkle'])

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Doodles Astray</title>
+  <rect x="30" y="52" width="160" height="170" rx="22"/>
+  <path fill="none" d="M62 184c14-34 34-34 34-12s-22 18-10-8 40-20 44 6 18 14 24 4"/>
+  <path fill="#f5cf6b" d="M112 128l10-38 76-62a14 14 0 0 1 20 2l10 12a14 14 0 0 1-2 20l-76 62z"/>
+  <path fill="none" d="M122 90l32 34M184 40l32 34"/>
+</svg>

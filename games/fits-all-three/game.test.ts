@@ -11,7 +11,7 @@ const content = [
   'cake: cupcake, pancake, birthday cake',
 ].join('; ');
 
-describe('fits all three', () => {
+describe('triple duty', () => {
   it('reads which side each clue goes on', () => {
     expect(parseRound('moon: moonlight, full moon, honeymoon').clues).toEqual([
       { word: 'light', before: false, spaced: false },

@@ -1,4 +1,4 @@
-// Generates Chalk Wake puzzles: sets lanterns patrolling, sails a skiff in
+// Generates Harbor Thief puzzles: sets lanterns patrolling, sails a skiff in
 // from the edge past them, and adds thefts and barges until only that wake fits.
 import type { Random, Strength } from 'zolvery';
 import {

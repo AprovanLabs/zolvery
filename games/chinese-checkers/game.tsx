@@ -47,6 +47,8 @@ export const game = defineGame({
     jumps: {
       type: 'choice',
       label: 'Jumps',
+      description:
+        'Long jumps let you jump a distant marble and land as far beyond it as you started before it.',
       options: [
         { value: 'classic', label: 'Classic' },
         { value: 'long', label: 'Long jumps' },

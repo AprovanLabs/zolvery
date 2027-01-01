@@ -36,6 +36,34 @@ jobs:
           restore-keys: passed-games-
       - run: pnpm check
 
+  postgres:
+    name: Database tests on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:pg
+        env:
+          ZOLVERY_TEST_POSTGRES: postgres://postgres:postgres@localhost:5432/postgres
+
   # Every run in the organization shares about 20 runners, and a dozen runs often
   # overlap. Keep the job count low: each extra job repeats setup and waits in line.
   e2e:
@@ -48,17 +76,38 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
+        with:
+          # A pull request's checkout merges it into its base, the first parent.
+          fetch-depth: 2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # Pull requests run only the tests their changes can affect, and all of
+      # them when that is unclear. Every other run tests everything.
+      - id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          JOB: ${{ matrix.shard }}
+          JOBS: ${{ strategy.job-total }}
+        run: |
+          base=
+          if [ "$EVENT" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            base=HEAD^1
+          fi
+          args=$(node scripts/select-e2e.ts "$base" "$JOB" "$JOBS" "$RUNNER_TEMP/e2e.txt") || args=
+          echo "args=${args:---shard=$JOB/$JOBS}" >> "$GITHUB_OUTPUT"
+      - if: steps.select.outputs.args != 'skip'
+        run: pnpm install --frozen-lockfile
       # Each shard builds for itself, so none waits on another job.
       # The unit job runs the publish checks on this same commit.
-      - run: pnpm build --skip-checks
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - if: steps.select.outputs.args != 'skip'
+        run: pnpm build --skip-checks
+      - if: steps.select.outputs.args != 'skip'
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - if: steps.select.outputs.args != 'skip'
+        run: pnpm e2e ${{ steps.select.outputs.args }}
 
   container:
     name: Container

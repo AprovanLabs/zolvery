@@ -2,6 +2,7 @@
 import { type JSX, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Outcome, Seat } from '../api';
 import { cleanText, longestText, type TextLimits, textProblem } from '../play/submissions';
+import { dropDraft } from '../view/drafts';
 import { Button, cx, vars } from './base';
 import type { Cover } from './council';
 import { useKeys } from './keys';
@@ -12,7 +13,7 @@ import { useDraft, useSend, useTable } from './table';
 /**
  * A text box with a send button for an answer players write. It checks the
  * text with `textProblem` before sending and keeps the draft while others
- * move. A new `id` clears it. `check` adds the game's own reasons to refuse.
+ * move and across a reload. A new `id` clears it. `check` adds the game's own reasons to refuse.
  * With `onError`, show refusals yourself, as in `Controls`; otherwise they
  * appear under the box.
  */
@@ -23,6 +24,7 @@ export function EntryField({
   check,
   onError,
   id = '',
+  initial = '',
   button = 'Send',
   placeholder,
   disabled: off,
@@ -39,6 +41,8 @@ export function EntryField({
   check?: (text: string) => string | null | undefined;
   onError?: (problem: string | null) => void;
   id?: string | number;
+  /** Text the box starts with, as when a player comes back to edit it. */
+  initial?: string;
   button?: ReactNode;
   placeholder?: string;
   disabled?: boolean;
@@ -48,7 +52,8 @@ export function EntryField({
 }): JSX.Element {
   const masked = !!cover && !cover.open;
   const disabled = off || masked;
-  const [text, setText] = useDraft('', id);
+  const kept = `entry:${label}`.slice(0, 100);
+  const [text, setText] = useDraft(initial, id, kept);
   const [problem, setProblem] = useDraft<string | null>(null, id);
   const box = useRef<HTMLInputElement>(null);
   const tell = (why: string | null) => {
@@ -57,8 +62,10 @@ export function EntryField({
     if (why && box.current) shake(box.current);
   };
   const send = useSend((o) => {
-    if (o.ok) setText('');
-    else tell(o.reason);
+    if (o.ok) {
+      setText('');
+      dropDraft(kept, id);
+    } else tell(o.reason);
   });
   const submit = () => {
     if (disabled) return;

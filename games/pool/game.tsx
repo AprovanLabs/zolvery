@@ -43,6 +43,8 @@ export const game = defineGame({
     game: {
       type: 'choice',
       label: 'Game',
+      description:
+        'In eight-ball, clear solids or stripes. In nine-ball, hit the lowest ball first and sink the 9.',
       default: 'eight',
       options: [
         { value: 'eight', label: 'Eight-ball' },

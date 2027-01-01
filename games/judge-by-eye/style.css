@@ -3,8 +3,11 @@
   --j-width: 330px;
   gap: 10px;
 }
-.judge:has(.j-answer) .z-heading > p {
+.judge .z-heading > p {
   min-height: 2.7em;
+}
+.judge .j-turn {
+  gap: 10px;
 }
 .j-named {
   white-space: nowrap;

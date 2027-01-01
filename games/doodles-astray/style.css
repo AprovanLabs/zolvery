@@ -1,0 +1,257 @@
+.da.z-board {
+  gap: 12px;
+}
+.da-head {
+  width: 100%;
+  min-height: 78px;
+}
+.da .da-head h2 {
+  font-size: clamp(21px, 5.6vw, 26px);
+}
+
+.da-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--da-stage);
+}
+.da-stage[data-screen="draw"] {
+  justify-content: flex-start;
+  min-height: 0;
+}
+.da-stage[data-screen="over"] {
+  justify-content: flex-start;
+  min-height: 0;
+}
+
+.da-offers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 420px);
+}
+.da-offers .z-tile {
+  flex: none;
+  max-width: none;
+  min-height: 76px;
+  padding: 12px 18px;
+}
+
+.da-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: min(100%, var(--da-side));
+  min-height: min(var(--da-side), 80vw);
+  padding: 24px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+  text-align: center;
+}
+.da-stage[data-screen="reveal"] {
+  height: calc(var(--da-stage) + 44px);
+}
+.da-fill-card {
+  height: 100%;
+  min-height: 0;
+  width: min(100%, 480px);
+}
+.da-drift {
+  gap: 8px;
+}
+.da-doodle,
+.da-wander {
+  flex: none;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.da-doodle {
+  width: 84px;
+  stroke-width: 2.4;
+}
+.da-doodle .da-fill {
+  fill: var(--z-accent);
+}
+.da-wander {
+  width: 52px;
+  stroke-width: 3.5;
+}
+
+.da-guess {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, var(--da-side));
+}
+.da-guess .z-drawing,
+.da-frame .z-drawing {
+  border-width: var(--z-line);
+  border-radius: var(--z-radius-lg);
+}
+.da .z-actions:has(> .z-entry) {
+  max-width: max(var(--da-side), 360px);
+}
+.da .z-entry .z-button {
+  padding-inline: 14px;
+}
+.da-card p {
+  margin: 0;
+  color: var(--z-muted);
+}
+
+.da-wait,
+.da-watch {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 480px);
+}
+.da-mine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.da-mine .z-drawing {
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+.da-mine span {
+  display: grid;
+  min-width: 0;
+}
+.da-mine small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.da-mine b,
+.da-line b,
+.da-whole b {
+  font: var(--z-font-number);
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.da-by {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.da-by .z-tag {
+  min-width: 0;
+  max-width: 18ch;
+  padding: 0 8px;
+}
+
+.da-moment {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 80px;
+  gap: 10px;
+  width: min(100%, max(var(--da-side), 340px));
+  height: 100%;
+}
+.da-frame {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.da-frame .z-drawing {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+.da-line,
+.da-line > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+.da-line[data-open] {
+  border: var(--z-line-thin) dashed var(--z-used);
+  border-radius: var(--z-radius);
+}
+
+.da-line b[data-long] {
+  font-size: 16px;
+}
+
+.da-browse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.da-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 600px;
+}
+.da-thumbs button {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  cursor: pointer;
+}
+.da-thumbs button[aria-pressed="true"] {
+  background: var(--z-accent);
+  box-shadow: 0 0 0 2px var(--z-ink);
+}
+.da-thumbs .z-drawing {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.da-whole {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  justify-content: center;
+  gap: 20px 14px;
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .da-whole[data-pairs="3"] {
+    grid-template-columns: repeat(3, minmax(0, 220px));
+  }
+}
+.da-whole li,
+.da-said {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.da-said {
+  margin-top: 6px;
+}
+.da-whole b {
+  font-size: 17px;
+}
+.da-stage[data-screen="pick"] .da-card {
+  width: min(100%, 460px);
+  padding: 24px 16px;
+}

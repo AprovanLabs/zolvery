@@ -16,7 +16,7 @@ import { arena } from '../matches/testing';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
 import { CREDIT, CREDITS_SQL, createCredits, periodOf } from './credits';
-import { createJobs, JOBS_SQL } from './jobs';
+import { createJobs, JOB_ORDER_SQL, JOBS_SQL } from './jobs';
 import { LEDGER_SQL } from './ledger';
 import { MICROS, ModelError, type ModelProvider, type ModelRequest } from './provider';
 
@@ -25,10 +25,12 @@ const edit = (from: string, to: string) =>
   `SUMMARY: Now ${to}.\n<<<EDIT game.tsx\n'${from}'\n=======\n'${to}'\n>>>END`;
 const whole = "SUMMARY: Made it.\n<<<WRITE game.tsx\nexport const game = { name: 'Made' };\n>>>END";
 
-function store() {
+const STEPS = [LEDGER_SQL, CREDITS_SQL + JOBS_SQL, JOB_ORDER_SQL];
+
+function store(steps = STEPS) {
   const s = openStore(':memory:');
   s.migrate('auth', MIGRATIONS);
-  s.migrate('assist', [LEDGER_SQL, CREDITS_SQL + JOBS_SQL]);
+  s.migrate('assist', steps);
   for (const id of ['x', 'y'])
     s.run(
       `INSERT INTO players (id, subject, email, name, name_key, created) VALUES (?, ?, '', ?, ?, 0)`,
@@ -120,6 +122,43 @@ describe('credits', () => {
     jobs.trim('x');
     expect(jobs.of('x', 'g').map((j) => j.id)).toEqual(['j3', 'j2']);
     expect(jobs.get('y', 'j3')).toBeNull();
+  });
+
+  it('orders requests made at the same moment as they were stored', () => {
+    const jobs = createJobs(store(), { kept: 2, keepMs: DAY });
+    const put = (id: string, accepted?: true) =>
+      jobs.put({
+        owner: 'x',
+        title: 't',
+        paid: false,
+        view: { id, game: 'g', prompt: 'p', at: 5, seq: 1, status: 'done', accepted },
+        suggestion: { prompt: 'p', summary: '', answer: '', model: 'm' },
+      });
+    for (const id of ['b', 'c', 'a']) put(id);
+    put('b', true);
+    expect(jobs.of('x', 'g').map((j) => j.id)).toEqual(['a', 'c', 'b']);
+    jobs.trim('x');
+    expect(jobs.of('x', 'g').map((j) => j.id)).toEqual(['a', 'c']);
+  });
+
+  it('keeps icon requests stored before their kind had a column apart', () => {
+    const db = store(STEPS.slice(0, 2));
+    for (const [at, id, icon] of [
+      [5, 'a', true],
+      [6, 'b', false],
+      [7, 'c', false],
+    ] as const)
+      db.run(
+        `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion)
+         VALUES (?, 'x', 'g', 't', ?, 0, 0, ?, '{}')`,
+        id,
+        at,
+        JSON.stringify({ id, game: 'g', at, status: 'done', ...(icon ? { icon } : {}) }),
+      );
+    db.migrate('assist', STEPS);
+    const jobs = createJobs(db, { kept: 1, keepMs: DAY });
+    jobs.trim('x');
+    expect(jobs.of('x', 'g').map((j) => j.id)).toEqual(['c', 'a']);
   });
 });
 

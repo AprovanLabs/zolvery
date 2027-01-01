@@ -6,6 +6,7 @@ import {
   Grid,
   refuse,
   Seats,
+  Status,
   seatColor,
   Token,
   useKeys,
@@ -114,11 +115,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
         motion="drop"
         onCell={(i) => drop(G.col(i))}
       />
-      {hint && (
-        <p className="f-hint" role="status">
-          {hint}
-        </p>
-      )}
+      {hint && <Status>{hint}</Status>}
     </Board>
   );
 }

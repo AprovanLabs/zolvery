@@ -7,7 +7,7 @@ import { BUDGET } from '../core/config';
 import { everyDay } from '../matches/series';
 import { MATCH_LIMITS, MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
-import archive from '.';
+import archive, { ARCHIVE } from '.';
 
 const L = BUDGET.backfill;
 const START = BUDGET.archive.backfillDays;
@@ -246,4 +246,13 @@ it('skips days waiting for review and carries days through a first listing', asy
   expect((await status('daily')).first).toBe(one.day);
   expect(content.put('daily', two.day, two.content, two)).toBe(true);
   expect((await status('daily')).first).toBe(two.day);
+});
+
+it('forgets built-in days added when the archive starts over', async () => {
+  const start = () =>
+    a.app.store.get('SELECT day, origin, built FROM archive_starts WHERE game = ?', 'official');
+  expect((await fill('official', { source: 'builtin', count: 2 }, 'mod')).status).toBe(200);
+  expect(start()).toMatchObject({ built: 2 });
+  a.app.services.get(ARCHIVE).startOn('official', past(5));
+  expect(start()).toEqual({ day: past(5), origin: past(5), built: 0 });
 });

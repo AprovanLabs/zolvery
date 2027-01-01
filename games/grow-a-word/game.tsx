@@ -44,7 +44,7 @@ const unknown = (w: string) => `${w.toUpperCase()} isn't in the word list`;
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 
 export const game = defineGame({
-  name: 'Grow a Word',
+  name: 'Long-Winded',
   description: 'Grow the longest words you can around a few given letters.',
   daily: { optional: true, attempts: 1, distinct: PUZZLES },
   data: ({ daily, day, keys, random }) =>

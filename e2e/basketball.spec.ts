@@ -118,8 +118,8 @@ test('finishes a solo shootout', async ({ page }) => {
 });
 
 test('plays Basketball at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, close, guest } = await seatTwo(page, browser, baseURL!, 'basketball', false, true);
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  const { close, guest } = await seatTwo(page, browser, baseURL!, 'basketball', false, true);
+  await expect(status(guest)).toHaveText('Waiting…');
   await airball(page);
   await settle(page);
   await airball(page);

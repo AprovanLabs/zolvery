@@ -56,9 +56,9 @@ test('plays Sourcomb with computer players @phone', async ({ page }) => {
   await expect(roster.getByRole('listitem').first()).toContainText('Backs the crew');
   await expect(game.locator('.z-roster-seat[data-team]')).toHaveCount(2);
   await approve.click();
-  await expect(roster.getByRole('img', { name: 'voted yes' }).first()).toBeVisible({
-    timeout: 10_000,
-  });
+  // Votes show only until the next step, which computer players may take at once.
+  const votes = roster.getByRole('img', { name: 'voted yes' });
+  await expect(votes.or(game.getByText(/^Comb [2-5] /)).first()).toBeVisible({ timeout: 10_000 });
   await expect(game.getByRole('region', { name: 'Crews and votes' })).toHaveCount(0);
   expect(await overflow(game)).toBeLessThanOrEqual(0);
 

@@ -12,6 +12,7 @@ import {
   type PeerAction,
   type PeerClaim,
   type PeerEvent,
+  relayPace,
   type Signal,
   type TablePeers,
 } from 'zolvery/platform';
@@ -52,11 +53,11 @@ import {
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
 import { fetchRules } from '../app/local';
-import { speed } from '../app/prefer';
+import { hurry, speed } from '../app/prefer';
 import { type LiveHost, liveHost } from '../boards/live';
 import { type Connection, path } from './connection';
 import { keep, keptOf, reporter, settle, unkeep } from './device';
-import { LIVE, liveCopy, liveLink, liveSeq, relayPace } from './realtime';
+import { LIVE, liveCopy, liveLink, liveSeq } from './realtime';
 
 const CONNECT_MS = 8000;
 const REPLY_MS = 10_000;
@@ -505,7 +506,7 @@ export function directHost(
       const shared = {
         fail: giveUp,
         // Hidden tabs slow timers down, so don't pace bots there.
-        botDelayMs: { speed: () => (document.hidden ? null : speed()) },
+        botDelayMs: { speed: () => (document.hidden ? null : speed()), hurry: () => hurry() },
         audience: () => [
           seat,
           ...[...links.values()].filter((l) => l.open).map((l) => seatOf(l.who)),

@@ -1,4 +1,4 @@
-// Computer players for Four Sluices. They see only their own seat's view.
+// Computer players for Canal Pirate. They see only their own seat's view.
 import {
   bestOf,
   deduce,

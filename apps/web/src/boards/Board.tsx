@@ -2,20 +2,36 @@ import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
 import {
   type GameDetail,
   hasAccount,
+  isPublic,
+  isTopPlace,
   type Leaderboard,
+  ordinal,
   profilePath,
   type Standing,
   signInPath,
 } from 'zolvery/platform';
-import type { ManifestBoard } from 'zolvery/runtime';
+import { type ManifestBoard, periodKey } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Avatar, Button, Icon, Load, Notice, Problem, Strip, Tabs, TextButton } from '../app/ui';
+import {
+  Avatar,
+  Button,
+  ButtonLink,
+  Icon,
+  Load,
+  Notice,
+  Problem,
+  Strip,
+  Tabs,
+  TextButton,
+} from '../app/ui';
+import { playPath } from '../play/model';
 import { Entry } from './Entry';
 import {
+  cheer,
   closes,
   describe,
   duration,
@@ -25,6 +41,7 @@ import {
   shift,
   shownDay,
 } from './format';
+import { SharePlace, TopLine } from './TopPlace';
 import { announce, useChanges, Voting } from './Voting';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
@@ -99,11 +116,14 @@ function Rows({
   data,
   limit,
   compact,
+  honored,
   extra,
 }: {
   data: Leaderboard;
   limit: number;
   compact: boolean;
+  /** The player whose place is being celebrated. */
+  honored?: string;
   extra: (r: Standing, i: number) => ReactNode;
 }) {
   const { rows, gap } = layout(data, limit, compact);
@@ -130,6 +150,7 @@ function Rows({
               className="board-row"
               aria-current={mine || undefined}
               data-lead={r.rank === 1 || undefined}
+              data-honored={r.player === honored || undefined}
             >
               <div className="board-line">
                 <span className="board-rank">{r.rank}</span>
@@ -184,11 +205,13 @@ function One({
   ranksOnly,
   past,
   titled,
+  shared,
   note,
   more,
 }: {
   game: GameDetail;
   past?: string;
+  shared?: string;
   /** Whether the heading names the board. */
   titled: boolean;
   board: ManifestBoard;
@@ -202,8 +225,10 @@ function One({
   const { actor, day: today } = useSession();
   const limit = compact ? (board.kind === 'votes' ? 4 : 6) : 50;
   const periodic = ['day', 'week', 'month'].includes(board.period as string);
+  const earlier = (d: string) =>
+    d < today && periodKey(board.period, d) !== periodKey(board.period, today);
   const [day, setDay] = useState(
-    past && periodic && past < today ? past : shownDay(board.period, today),
+    past && periodic && earlier(past) ? past : shownDay(board.period, today),
   );
   const [tab, setTab] = useState<'vote' | 'ranks'>(vote ? 'vote' : 'ranks');
   const [voted, setVoted] = useState(0);
@@ -245,6 +270,14 @@ function One({
   const offer = tabs && data?.period !== null;
   // An empty board says the note itself, unless it has an action of its own.
   const folded = !!note && !!shown && !shown.rows.length && !offer;
+  const open = isPublic(game);
+  const period = (d?: string) => periodKey(board.period, d ?? today);
+  const visitor =
+    open && shared && shared !== actor.id && period(past) === period(day)
+      ? shown?.rows.find((r) => r.player === shared && isTopPlace(r))
+      : undefined;
+  const mine = open && !visitor && isTopPlace(shown?.me) ? shown!.me! : undefined;
+  const over = !!day;
   const total = shown?.rows.length
     ? votes
       ? plural(shown.total, 'entry', 'entries')
@@ -307,28 +340,54 @@ function One({
           {(d) => {
             if (d.rows.length)
               return (
-                <Rows
-                  data={d}
-                  limit={limit}
-                  compact={compact}
-                  extra={(r, i) => (
-                    <Slot
-                      name="board.entry"
-                      props={{
-                        game,
-                        board,
-                        day,
-                        entry: r,
-                        label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
-                        changed: () => {
-                          loaded.retry();
-                          announce(path, self);
-                        },
-                        hide: () => void hide(r, true),
-                      }}
-                    />
+                <>
+                  {visitor && (
+                    <TopLine
+                      action={
+                        <ButtonLink small to={playPath(game.slug)}>
+                          Play
+                        </ButtonLink>
+                      }
+                    >
+                      <b>{visitor.name}</b> {over ? 'finished' : 'is'} in {ordinal(visitor.rank)}{' '}
+                      place
+                    </TopLine>
                   )}
-                />
+                  {mine && (
+                    <TopLine
+                      action={
+                        <SharePlace game={game} of={d} day={day ?? today} small>
+                          Share<span className="sr-only"> your place</span>
+                        </SharePlace>
+                      }
+                    >
+                      <b>{cheer(mine.rank, d.total, over)}</b>
+                    </TopLine>
+                  )}
+                  <Rows
+                    data={d}
+                    limit={limit}
+                    compact={compact}
+                    honored={(visitor ?? mine)?.player}
+                    extra={(r, i) => (
+                      <Slot
+                        name="board.entry"
+                        props={{
+                          game,
+                          board,
+                          day,
+                          entry: r,
+                          label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
+                          changed: () => {
+                            loaded.retry();
+                            announce(path, self);
+                          },
+                          hide: () => void hide(r, true),
+                        }}
+                      />
+                    )}
+                  />
+                </>
               );
             const said = emptiness(board, {
               period: d.period,
@@ -400,12 +459,15 @@ export function Boards({
   vote = false,
   votedElsewhere,
   day,
+  shared,
   note,
   more,
 }: {
   game: GameDetail;
   /** A past day whose standings show first. */
   day?: string;
+  /** A player who shared their place on the `first` board. */
+  shared?: string;
   compact?: boolean;
   version?: number;
   first?: string | null;
@@ -443,6 +505,7 @@ export function Boards({
       <One
         key={`${board.id}@${day ?? ''}`}
         past={day}
+        shared={board.id === first ? shared : undefined}
         titled={boards.length === 1}
         game={game}
         board={board}

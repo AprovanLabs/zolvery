@@ -81,7 +81,7 @@ test('plays Carryover at an online table', async ({ page, browser, baseURL }) =>
 
   const host = page.frameLocator('iframe');
   const away = guest.frameLocator('iframe');
-  await expect(away.getByRole('status')).toHaveText(`${ada} leads…`);
+  await expect(away.getByRole('status')).toHaveText('Leading…');
   const mine = host.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   const theirs = away.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   await expect(theirs).toHaveCount(9);

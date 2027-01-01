@@ -12,22 +12,18 @@
 }
 .u-climb header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 4px;
   font-size: 13.5px;
 }
-.u-climb header b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.u-climb header span {
+.u-climb header span:not(.z-tag) {
   color: var(--z-muted);
   font-weight: 600;
   white-space: nowrap;
 }
-.u-climb[data-now] header span {
+.u-climb[data-now] header span:not(.z-tag) {
   color: var(--z-ink);
 }
 .u-climb ol {

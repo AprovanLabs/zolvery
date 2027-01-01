@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import {
   Badge,
   Board,
@@ -11,7 +10,6 @@ import {
   Seats,
   SeatTag,
   Status,
-  seatColor,
   TableBar,
   useDraft,
   useKeepFocus,
@@ -185,29 +183,14 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
 
   return (
     <Board accent="stone" width={520} className="liar">
-      {v.solo ? (
-        <ul
-          className="z-seats"
-          data-compact
-          aria-label="Dice left"
-          style={{ '--z-cols': 3 } as CSSProperties}
-        >
-          {left.map((n, i) => (
-            <li
-              key={i}
-              className="z-seat"
-              aria-current={(turn ?? (result ? (v.left[0] ? [0] : []) : [v.turn])).includes(i)}
-              style={{ '--z-seat': seatColor(i) } as CSSProperties}
-            >
-              <span className="z-seat-name">{name(i)}</span>
-              <span className="z-seat-score">{n}</span>
-              <small className="z-seat-note">{notes[i]}</small>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Seats compact scores={left} notes={notes} turn={turn} label="Dice left" />
-      )}
+      <Seats
+        compact
+        names={v.solo ? RIVALS : undefined}
+        scores={left}
+        notes={notes}
+        turn={v.solo && !turn ? (result ? (v.left[0] ? [0] : []) : [v.turn]) : turn}
+        label="Dice left"
+      />
       <TableBar>
         <span>Round {v.round}</span>
         <span>{all} dice in play</span>
@@ -237,7 +220,7 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
               {shown.dice.map((d, i) =>
                 d.length ? (
                   <li key={i}>
-                    <SeatTag seat={i}>{name(i)}</SeatTag>
+                    <SeatTag seat={i} />
                     <span className="l-row">
                       {d.map((x, k) => (
                         <Die
@@ -257,9 +240,7 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
           <div className="l-claim" key={bids.length}>
             {now ? (
               <>
-                <span>
-                  <SeatTag seat={now.seat}>{name(now.seat)}</SeatTag> bid
-                </span>
+                <SeatTag seat={now.seat}>Bid</SeatTag>
                 <div
                   className="l-big z-bump"
                   role="img"

@@ -37,7 +37,7 @@ export function keptLeases(store: Store) {
   return {
     add: (match: string, table: string, term: number) =>
       void store.run(
-        'INSERT OR IGNORE INTO table_leases (match, tbl, term) VALUES (?, ?, ?)',
+        'INSERT INTO table_leases (match, tbl, term) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
         match,
         table,
         term,
@@ -88,7 +88,7 @@ export function keptLeases(store: Store) {
     tidy: () =>
       void store.run(
         `DELETE FROM table_leases WHERE disputed = 1 AND NOT EXISTS
-         (SELECT 1 FROM tables t WHERE t.id = tbl AND t.match = table_leases.match)`,
+         (SELECT 1 FROM tables t WHERE t.id = table_leases.tbl AND t.match = table_leases.match)`,
       ),
   };
 }

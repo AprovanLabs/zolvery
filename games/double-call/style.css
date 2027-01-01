@@ -131,36 +131,14 @@
   width: 100%;
   height: 56px;
 }
-.d-who {
-  max-width: 100%;
-  overflow: hidden;
-  font: 700 14px / 1.3 var(--z-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.d-who::before {
-  content: "";
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 6px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: 50%;
-  background: var(--seat);
-}
 .d-guess {
   display: flex;
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  height: 20px;
+  height: 22px;
   font: 600 14px / 1.3 var(--z-body);
   white-space: nowrap;
-}
-.d-guess > span:not(.d-called) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .d-guess .d-called {
   gap: 2px;
@@ -185,6 +163,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.d-gain:has(.z-tag) {
+  padding-left: 3px;
+}
+.d-gain > .z-tag {
+  border-color: transparent;
 }
 .d-gain[data-open] {
   border: var(--z-line-thin) dashed var(--z-muted);

@@ -37,7 +37,8 @@ export interface InviteRow {
 
 export function createInvites(store: Store, now: () => number) {
   // Each table's pace decides how long its invitations wait.
-  const fresh = `at > (CASE WHEN (SELECT unhurried FROM tables WHERE id = tbl) THEN ? ELSE ? END)`;
+  const fresh = `EXISTS (SELECT 1 FROM tables t WHERE t.id = table_invites.tbl
+    AND ((t.unhurried = 1 AND table_invites.at > ?) OR (t.unhurried = 0 AND table_invites.at > ?)))`;
   const since = () => [now() - INVITE_LIMITS.unhurriedKeepMs, now() - INVITE_LIMITS.keepMs];
   const count = (sql: string, ...args: (string | number)[]) =>
     store.get<{ n: number }>(`SELECT count(*) AS n FROM table_invites WHERE ${sql}`, ...args)!.n;
@@ -69,7 +70,7 @@ export function createInvites(store: Store, now: () => number) {
         INVITE_LIMITS.perPlayer,
     add: (tbl: string, player: string, sender: string) =>
       void store.run(
-        'INSERT OR IGNORE INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?)',
+        'INSERT INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
         tbl,
         player,
         sender,

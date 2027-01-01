@@ -1,8 +1,9 @@
 // Pure decisions behind the game page.
-import type { GameDetail } from 'zolvery/platform';
+import { type GameDetail, type GameSummary, playerRange } from 'zolvery/platform';
 import {
   counts,
   fits,
+  isVersus,
   type Manifest,
   type MatchSeat,
   type Observation,
@@ -11,7 +12,10 @@ import {
   resolveSettings,
   type Settings,
   type Strength,
+  seatCounts,
   tableMinimum,
+  teamOf,
+  winningTeam,
 } from 'zolvery/runtime';
 import type { TableSetup } from '../app/features';
 import { names } from '../app/format';
@@ -41,12 +45,17 @@ export interface Choices {
 export const opponentsFor = (m: Manifest, online = false) =>
   OPPONENTS.filter((o) => (o === 'person' ? m.shared && !online : m.hasBot));
 
-/** Seat counts one person can fill. */
-export function countsFor(m: Manifest, online = false): number[] {
-  const { min, max } = m.seats;
-  const top = opponentsFor(m, online).length ? max : min;
-  return Array.from({ length: top - min + 1 }, (_, i) => min + i);
+/** Seat counts one person can fill. `every` offers them all, as in a preview. */
+export function countsFor(m: Manifest, online = false, every = false): number[] {
+  if (!opponentsFor(m, online).length) return [m.seats.min];
+  // In a real-time team game, more seats are for more people.
+  if (m.teams && isVersus(m) && !every) return [m.seats.min];
+  return seatCounts(m);
 }
+
+/** "2 v 2" for a game with teams. */
+export const sidesOf = (m: Pick<Manifest, 'teams'>, seats: number) =>
+  m.teams ? m.teams.map(() => seats / m.teams!.length).join(' v ') : String(seats);
 
 /** Why this game can't be played on one device, or null when it can. */
 export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' | 'rules'>) {
@@ -70,8 +79,13 @@ export const canPractice = (g: Pick<GameDetail, 'manifest'>) =>
   !localBlock({ manifest: g.manifest, rules: 'unknown' });
 
 /** Valid choices for a game, keeping whatever of `saved` still fits. */
-export function choicesFor(m: Manifest, saved?: Partial<Choices> | null, online = false): Choices {
-  const counts = countsFor(m, online);
+export function choicesFor(
+  m: Manifest,
+  saved?: Partial<Choices> | null,
+  online = false,
+  every = false,
+): Choices {
+  const counts = countsFor(m, online, every);
   const opponents = opponentsFor(m, online);
   const settings = resolveSettings(m.settings);
   for (const [id, def] of Object.entries(m.settings)) {
@@ -110,7 +124,8 @@ export function choicesOf(m: Manifest, { seats, settings }: TableSetup): Choices
 /** A few words on a table, such as "3 players · Hard · One hand". */
 export function summarize(m: Manifest, { count, opponent, settings }: Choices): string {
   const parts: string[] = [];
-  if (countsFor(m).length > 1) parts.push(count === 1 ? 'Solo' : `${count} players`);
+  if (countsFor(m).length > 1)
+    parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : `${count} players`);
   if (count > 1)
     parts.push(opponent === 'person' ? 'Pass and play' : `${levelName(opponent)} computer`);
   for (const [id, def] of Object.entries(m.settings))
@@ -121,20 +136,21 @@ export function summarize(m: Manifest, { count, opponent, settings }: Choices): 
   return parts.join(' · ');
 }
 
-/** What playing on this device offers in a game. */
-export function localAbout(m: Manifest): string {
-  if (m.seats.max === 1 || !opponentsFor(m).length) return 'On your own';
-  if (!m.hasBot) return 'Pass and play on one device';
-  return m.shared ? 'Computer or pass and play' : 'Against the computer';
-}
-
-export function verdict({ result, seats }: Observation): string {
+export function verdict({ result, seats }: Observation, teams?: readonly string[]): string {
   if (!result) return '';
   if (result.label) return result.label;
   const { winners, forfeit } = result;
   const mine = seats.filter((s) => s.local);
   const me = mine.length === 1 ? mine[0].seat : -1;
   const name = (s: number) => (s === me ? 'You' : seats[s].name);
+  const team =
+    teams && seats.length > teams.length ? winningTeam(winners, seats.length, teams.length) : -1;
+  if (team >= 0) {
+    const who =
+      me < 0 ? teams![team] : teamOf(me, teams!.length) === team ? 'Your team' : teams![team];
+    if (forfeit === undefined) return `${who} won`;
+    return who === 'Your team' ? 'Your team won by forfeit' : `${name(forfeit)} forfeited`;
+  }
   if (forfeit !== undefined) {
     if (forfeit === me || winners.length !== 1) return `${name(forfeit)} forfeited`;
     return `${name(winners[0])} won by forfeit`;
@@ -150,6 +166,10 @@ export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): strin
   if (min !== max) return `${min}–${max} players`;
   return min === 1 ? '1 player' : `${min} players`;
 }
+
+/** How many people play a game, counting a group around one device. */
+export const playersOf = (g: Pick<GameSummary, 'manifest' | 'meta'>) =>
+  players({ seats: playerRange(g) });
 
 /** The game page, optionally opened in one mode. */
 export const playPath = (slug: string, mode?: string, more?: Record<string, string>) =>
@@ -187,7 +207,8 @@ export function rankedNote(m: Manifest): string {
   const lines = boards.map((b) => {
     const facts = [typeof b.period === 'string' && EVERY[b.period]];
     // With more than two players a forfeit leaves no single winner.
-    if (b.kind === 'score' && b.forfeits && tableMinimum(m) === 2)
+    if (b.kind === 'score' && b.forfeits && m.teams?.length === 2) facts.push('counts forfeits');
+    else if (b.kind === 'score' && b.forfeits && tableMinimum(m) === 2)
       facts.push(m.seats.max > 2 ? 'counts forfeits between two players' : 'counts forfeits');
     const said = facts.filter(Boolean).join(' and ');
     return `- **${b.title}**${said ? ` ${said}.` : ''}`;

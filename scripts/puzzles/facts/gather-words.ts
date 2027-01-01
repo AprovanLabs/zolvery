@@ -1,4 +1,4 @@
-// Gathers new secret words for Close in Meaning from facts/words.txt.
+// Gathers new secret words for Homing In from facts/words.txt.
 import { indexOf, type Puzzle } from '../../../games/close-in-meaning/meaning';
 import type { Fact } from './bank';
 import { excluded } from './exclude';
