@@ -2,8 +2,17 @@
 import type { Seat } from '../api';
 import type { Play } from '../play/cards';
 
+/** A card in a `<Trick>`. */
+export interface TrickPlay extends Play {
+  /**
+   * Draws the card face down. Text says what it is to screen readers, such as
+   * "Face-down trump". Give any card as `card` when the real one is secret.
+   */
+  down?: boolean | string;
+}
+
 export interface Taken {
-  plays: readonly Play[];
+  plays: readonly TrickPlay[];
   /** Null for a tied trick. */
   winner: Seat | null;
 }
@@ -21,7 +30,7 @@ type Id = string | number | null;
 
 export interface Table<T extends Taken = Taken> {
   /** Cards in the trick being played. */
-  plays: readonly Play[];
+  plays: readonly TrickPlay[];
   /** The latest finished trick. */
   last: T | null;
   /** Names the latest finished trick. Null before the first. */
@@ -34,7 +43,7 @@ export interface Pace<T extends Taken = Taken> {
   /** A finished trick still being shown. */
   held: T | null;
   /** Cards of the trick on the table that show. */
-  shown: readonly Play[];
+  shown: readonly TrickPlay[];
   stage: 'play' | 'hold' | 'sweep';
   /** True while cards wait to be shown. */
   late: boolean;
@@ -48,13 +57,14 @@ export const start = <T extends Taken>(t: Table<T>): Pace<T> => ({
   late: false,
 });
 
-const begins = (part: readonly Play[], all: readonly Play[]) =>
+// A face-down card may turn out to be any card.
+const begins = (part: readonly TrickPlay[], all: readonly TrickPlay[]) =>
   part.length <= all.length &&
-  part.every((p, i) => p.card === all[i].card && p.seat === all[i].seat);
+  part.every((p, i) => (p.card === all[i].card || !!p.down) && p.seat === all[i].seat);
 
 export const goal = (p: Pace, t: Table) => (p.held ? p.held.plays : t.plays);
 
-const filled = <T extends Taken>(p: Pace<T>, t: Table<T>, shown: readonly Play[]): Pace<T> => {
+const filled = <T extends Taken>(p: Pace<T>, t: Table<T>, shown: readonly TrickPlay[]): Pace<T> => {
   const late = shown.length < goal(p, t).length;
   return { ...p, shown, late, stage: p.held && !late ? 'hold' : 'play' };
 };
