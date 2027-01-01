@@ -61,7 +61,6 @@ it('deals one player’s clue to another', async () => {
     day: '2026-01-02',
     dealt: [{ entry: e.entry, secret: e.secret, group: e.group }],
   });
-  expect(b.state.rounds[0].example).toBe(false);
   expect((await b.view(0)).now!.clue).toEqual([e.secret.clue[0]]);
   await b.move(['open']);
   await b.move(['guess', e.secret.word]);

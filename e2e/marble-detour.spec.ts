@@ -140,7 +140,7 @@ test('builds, adjusts, and finishes a marble run @phone', async ({ page }) => {
   await t.button('Finish').click();
   await expect(page.getByText(/Solved with \d pieces/)).toBeVisible();
   await t.button('See another way').click();
-  await expect(t.game.getByText('Another way, 1 of 5')).toBeVisible();
+  await expect(t.game.getByText('Another way, 1 of 6')).toBeVisible();
   expect(t.errors).toEqual([]);
 });
 

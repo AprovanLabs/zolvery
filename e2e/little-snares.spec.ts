@@ -250,7 +250,7 @@ test.describe('on the weekly board', () => {
     // Guests play examples.
     const guest = await browser.newPage({ viewport: page.viewportSize() });
     const g = await open(guest, slug);
-    await expect(g.game.getByText('Puzzle 1 of 3 · Example')).toBeVisible();
+    await expect(g.game.getByText('Puzzle 1 of 3', { exact: true })).toBeVisible();
     await g.button('Skip ahead and build my own').click();
     await g.button('Skip').click();
     await g.button('Finish').click();

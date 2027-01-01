@@ -94,12 +94,12 @@ describe('syllables', () => {
 });
 
 describe('prompts', () => {
-  it('holds valid prompts with three examples each', () => {
+  it('holds valid prompts with eight examples each', () => {
     expect(promptCount).toBeGreaterThanOrEqual(50);
     const seen = new Set<string>();
     for (let i = 0; i < promptCount; i++) {
       const p = promptAt(i);
-      expect(p.examples).toHaveLength(3);
+      expect(p.examples).toHaveLength(8);
       for (const e of p.examples) {
         expect(
           e.map((l) => words(l).reduce((n, w) => n + syllables(w), 0)),

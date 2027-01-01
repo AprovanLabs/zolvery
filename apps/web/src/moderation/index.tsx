@@ -159,8 +159,7 @@ function EntryAction({ game, board, day, entry, own, label, changed, hide }: Slo
           ...shared,
           target: { ...at, entry: entry.id },
           person: null,
-          anonymous: !entry.example,
-          example: entry.example,
+          anonymous: true,
         };
   return <More about={about} />;
 }

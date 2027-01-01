@@ -54,7 +54,6 @@ export interface Shown {
   title: string;
   board: string;
   limit: number;
-  example: boolean;
   used: number | null;
   /** The moves to show once the round is over. */
   way: string;
@@ -196,7 +195,6 @@ export const game = defineGame({
       title: titleOf(r.board, r.name),
       board: i <= s.at ? r.board : '',
       limit: r.way.length,
-      example: r.example,
       used: r.used,
       way: r.used === null ? '' : r.used ? r.mine : r.way,
     })),

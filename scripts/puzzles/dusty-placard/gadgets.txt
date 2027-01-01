@@ -3,6 +3,11 @@
 > Bone-shaped relic through which ancestors shouted at their cousins.
 > Oracle consulted by turning a wheel and waiting patiently.
 > Household pet with a curly tail that rang when lonely.
+> Kitchen scale. The curved weight on top was lifted to begin measuring.
+> A lopsided dumbbell.
+> The numbered wheel may have been used to choose what to cook for dinner.
+> Its coiled cord let it follow the owner exactly four steps.
+> Ten finger holes, one for each finger. Coincidence seems unlikely.
 ~ M36 84C14 100 34 112 18 128C8 146 20 158 32 158
 a M60 80H140L172 170H28Z
 a M24 74C24 40 70 36 100 36C130 36 176 40 176 74V84H140V66C120 58 80 58 60 66V84H24Z
@@ -17,6 +22,11 @@ d c 100 128 10
 > Crown of the bards, clamping songs directly to the skull.
 > Device for pretending not to hear one's family.
 > Twin cushions that embraced the head during long journeys.
+> Yoke for harnessing two squirrels to a cart.
+> With this handle, a waiter could carry two puddings at once.
+> Padded melon tongs.
+> Found tangled in a gym bag, still faintly smelling of effort.
+> Worn around the neck on warm days as a rather stiff scarf.
 =m10 M40 120V100A60 60 0 0 1 160 100V120
 [both 100]
 a r 26 104 36 64 16
@@ -28,6 +38,11 @@ d r 56 112 16 48 7
 > Ribbon of memories wound between twin spools.
 > Flat idol whose eyes rolled slowly as it chanted.
 > Scroll of songs, rewound in emergencies with a pencil.
+> Bus ticket punched twice by an overzealous conductor.
+> When unraveled, the brown ribbon inside could cross a tennis court.
+> See-through building brick.
+> Marked A on one side and B on the other, like an exam.
+> Many bear handwritten titles such as "Road Trip" and "Summer Mix," now considered poetry.
 a r 20 50 160 110 10
 w r 36 64 128 56 6
 m r 60 80 80 26 13
@@ -40,6 +55,11 @@ d M54 160L64 134H136L146 160Z
 > Scepter fought over by every member of the household.
 > Jeweled tablet most often excavated from between sofa cushions.
 > Talisman for silencing bards from across the room.
+> The rows of rubber bumps suggest it was a stamp for printing in code.
+> An overcomplicated shoehorn.
+> The red button is worn smooth. We have agreed not to press it.
+> Chocolate bar that disappointed everyone.
+> Households owned three of these and knew how to use one.
 [turn 15 100 100]
 m r 70 14 60 176 18
 a c 100 38 9
@@ -57,6 +77,11 @@ a c 100 80 7
 > Smooth stone stroked by clerks to move the invisible.
 > Pet beetle on a leash, clicked to show affection.
 > Palm-sized oracle answering yes on the left and no on the right.
+> Bar of soap on a string, built for slippery customers.
+> Toy car with its only wheel on the roof.
+> Usually found resting on its own little mat, a sign of great respect.
+> Half an avocado, sculpted in plastic.
+> Probably a doorbell.
 ~ M100 50C100 20 140 30 150 10
 w M56 110C56 70 76 50 100 50C124 50 144 70 144 110V140C144 170 124 186 100 186C76 186 56 170 56 140Z
 a M56 112C56 70 76 50 100 50V112Z
@@ -68,6 +93,11 @@ m r 93 70 14 26 7
 > Thin shield with a sliding visor.
 > Coaster of great importance, holding up to one poem.
 > Sacred tile on which scribes stored their unfinished thoughts.
+> Roof shingle with a built-in mail slot.
+> One corner is notched. A rival museum insists this was a bite.
+> Square sandwich, badly burnt.
+> Found in boxes of ten, each labeled with a different homework assignment.
+> Definitely not a napkin.
 a M36 30H156L172 46V172H36Z
 f r 66 30 76 52 3
 m r 116 38 14 34 2
@@ -79,6 +109,11 @@ w r 56 106 96 66 4
 > Box of trapped actors, fed through two antennae.
 > Window into other people's living rooms.
 > One-eyed insect god that hypnotized entire villages.
+> Aquarium for fish that preferred to stay dry.
+> Bread oven with a viewing panel and surprisingly few crumbs.
+> Some researchers argue the two rods on top were for roasting marshmallows.
+> Bulky, gray, and humming.
+> Wealthier families kept a larger one and sat farther away from it.
 - M100 52L70 18; M100 52L134 22
 =m7 M60 164L50 184; M140 164L150 184
 a r 24 52 152 114 16
@@ -92,6 +127,11 @@ w c 155 86 9; c 155 114 9
 > One-eyed relic. Those it gazed upon were compelled to smile.
 > Trap for catching light and the occasional relative.
 > Mechanical eye used to prove one had visited somewhere.
+> Birdhouse with a round entrance and a neck strap.
+> Pepper grinder held sideways, according to one unpopular theory.
+> The sudden flash may have been meant to wake sleepy audiences.
+> Lantern with no stamina.
+> Dozens lay in a seaside gift shop, each sealed in cardboard.
 m r 40 50 30 16 3
 a M70 66L80 46H120L130 66Z
 a r 24 64 152 104 14
@@ -107,6 +147,11 @@ w r 142 74 20 12 3
 > Music hive with a single antenna for sensing melodies.
 > Oracle that spoke all day and never listened.
 > Shrine whose resident choir performed on request.
+> A humming lunchbox.
+> Its telescoping rod was likely used to point at things on high shelves.
+> Turning one knob slowly produced a hiss like frying onions.
+> Portable heater. Families leaned in close on winter evenings.
+> Recovered from a garage shelf between a paint can and a jar of screws.
 - M60 70L150 22
 =m7 M64 72V60H136V72
 a r 24 72 152 104 14
@@ -121,6 +166,11 @@ w c 130 146 9; c 154 146 9
 > Two-handled relic used to slay dragons without standing up.
 > Ritual object blamed aloud whenever its holder lost.
 > Boomerang that never needed throwing.
+> Handlebars from a bicycle that was never built.
+> Bakers may have used this to press patterns into dough.
+> A fossilized crab.
+> The left side is more worn than the right. Theories abound.
+> Probably a musical instrument.
 a M60 60H140C170 60 184 100 188 140C190 166 164 172 150 152L136 132H64L50 152C36 172 10 166 12 140C16 100 30 60 60 60Z
 w M54 80H66V94H80V106H66V120H54V106H40V94H54Z
 w c 140 84 8; c 140 116 8
@@ -132,6 +182,11 @@ d c 124 100 8; c 156 100 8
 > Power idol buried in pairs inside hungry machines.
 > Metal cocoon from which energy never hatched.
 > Cylinder of vigor, licked by the brave to test its strength.
+> Preserved metal pickle.
+> Game piece from a pastime whose rules were stored in the same drawer.
+> Often found in pairs, lying head to toe like sleepy otters.
+> Ancient worry weight, carried in the pocket during exams.
+> The plus sign on one end marked it as the optimistic one.
 [turn 20 100 100]
 f r 86 18 28 18 4
 m r 64 32 72 152 12
@@ -145,6 +200,11 @@ w M106 98L82 136H98L92 166L118 124H102Z
 > Leashed serpent that bit the wall to feed.
 > Key for unlocking the lightning hidden in houses.
 > Feeding tail of a machine that could not roam far.
+> Two-tined fork, useless for peas.
+> Skipping rope that came with only one handle.
+> Ancient walls are dotted with little faces that this was made to fit.
+> Kite string for flying kites indoors.
+> Always found in a knot, however carefully it was put away.
 =m9 M100 140C100 180 150 160 160 190
 f r 78 24 12 44 3; r 110 24 12 44 3
 a M62 64H138V104Q138 136 112 140H88Q62 136 62 104Z
@@ -156,6 +216,11 @@ d r 86 138 28 16 4
 > Pocket oracle carried everywhere and consulted constantly.
 > Glass slab that held the owner's friends, maps, and memories.
 > Worry stone that glowed whenever someone, somewhere, approved.
+> Serving tray for a single cracker.
+> Pocket ice rink.
+> Owners held it at arm's length and made faces at it.
+> Was it a mirror, a tray, or a tile? The committee meets again in spring.
+> Many survive inside brightly colored cases decorated with cartoon frogs.
 m r 56 14 88 176 16
 t r 64 32 72 136 6
 [rep 3 0 30]
@@ -171,6 +236,11 @@ w r 72 142 56 14 7
 > Glowing book with one page and a hundred buttons.
 > Heated tray upon which cats longed to sit.
 > Clamshell altar for sending urgent messages about lunch.
+> Waffle iron for making extremely flat waffles.
+> Dressing table mirror that came with its own set of buttons.
+> A folding chessboard.
+> Crumbs recovered from between the keys have taught us much about ancient lunches.
+> The lid is covered in faded stickers from national parks.
 m r 40 36 120 92 8
 t r 50 46 100 72 3
 a M64 104L86 78L100 92L116 70L136 104Z
@@ -183,6 +253,11 @@ s r 12 164 176 10 5
 > Ceremonial platter. Spinning it released the voices of the past.
 > Wheel from a very flat, very musical cart.
 > Round shield engraved with one long spiral spell.
+> Placemat for people who liked round tables.
+> Flying disc that wobbled and hummed.
+> The paper circle in the middle is thought to be a portrait frame.
+> A very thin cushion.
+> Found in cardboard sleeves showing people with enormous hair.
 m c 100 100 80
 ~f M44 100A56 56 0 0 1 100 44; M156 100A56 56 0 0 1 100 156; M60 112A42 42 0 0 0 88 140; M140 88A42 42 0 0 0 112 60
 a c 100 100 28
@@ -193,6 +268,11 @@ w c 100 100 6
 > Scepter that made any opinion louder.
 > Silver beehive held up to catch applause.
 > Talking stick. Whoever held it was legally the most interesting.
+> Seed head of a metal dandelion.
+> A silent maraca.
+> The mesh head was probably used to strain a single spoonful of tea.
+> Found on stages, often lying on the floor as if dropped on purpose.
+> Stand-mounted examples may have been perches for tame parrots.
 [turn 30 100 100]
 m M84 90H116L108 188H92Z
 a r 92 116 16 22 4
@@ -206,6 +286,11 @@ a r 70 84 60 14 6
 > Bracelet oracle that told its owner they were late.
 > Tiny sundial strapped to the arm of the anxious.
 > Portable tyrant ticking away on every wrist.
+> Compass worn on the arm, though north kept moving.
+> Joggers glanced at it constantly, perhaps to admire their own arms.
+> Belt for a cucumber.
+> Commonly given as a retirement gift, for reasons nobody wrote down.
+> Most examples stopped at a different moment, which has confused our historians.
 a r 78 12 44 176 10
 ~d M88 30H112; M88 170H112
 f r 144 92 12 16 3
@@ -219,6 +304,11 @@ w c 100 100 38
 > Twin bulbs through which time poured itself a drink.
 > Instrument proving that waiting can be beautiful.
 > Waisted vessel holding one beach in two installments.
+> Salt shaker that could never be emptied.
+> Goggles for a creature with one eye above the other.
+> Double egg cup.
+> Turning it over was apparently the only way to fix it.
+> Baby rattle that needed patience.
 t M64 34H136C136 76 108 88 108 100C108 112 136 124 136 166H64C64 124 92 112 92 100C92 88 64 76 64 34Z
 .a M76 62H124C118 80 104 88 100 98C96 88 82 80 76 62Z
 .a M70 162C74 140 92 132 100 124C108 132 126 140 130 162Z

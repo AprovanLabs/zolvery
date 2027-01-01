@@ -104,7 +104,7 @@ describe('boards', () => {
         const bare = run(course, []);
         if (bare.end === 'cup' || rung(bare) > 1) bad.push(`${course.name} is too easy`);
         if (course.cup[0] > 210) bad.push(`${course.name} hides its cup under the replay button`);
-        if (runs.length < 4) bad.push(`${course.name} has few examples`);
+        if (runs.length < 6) bad.push(`${course.name} has few examples`);
         for (const ps of runs) {
           const r = run(course, ps);
           if (!r.solved || r.time > LONGEST) bad.push(`${course.name} fails`);

@@ -1,6 +1,7 @@
 // Generates boards for Marble Detour: pnpm puzzles marble-detour [--yes] [--count N]
 // Each board is laid along one made-up run. A search then finds other runs,
-// and only boards with several forgiving ones are kept.
+// and only boards with several forgiving ones are kept. A sixth run, often a
+// longer detour, is found afterward.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Point, Random } from 'zolvery';
@@ -455,51 +456,105 @@ function make(r: Random, kind: number): Day | null {
   ])
     for (const ps of solve(c, r, mix).slice(0, 4)) pool.push(trim(c, ps));
   if (pool.some((ps) => ps.length < 2)) return null;
-  const kept = [{ ps: first.ps, sh: shape(c, first.ps) }];
+  const kept: Way[] = [{ ps: first.ps, sh: shape(c, first.ps) }];
   const scored = pool
     .filter((ps) => !loopy(c, ps))
     .map((ps) => ({ ps, sh: shape(c, ps), score: steady(c, ps) }))
     .filter((x) => x.score >= 0.3)
     .sort((a, b) => b.score - a.score);
   while (kept.length < 5 && scored.length) {
-    let bi = -1;
-    let bv = 0;
-    scored.forEach((x, i) => {
-      const far = Math.min(...kept.map((k) => apart(k.sh, x.sh)));
-      if (far < 22) return;
-      const kinds = x.ps
-        .map((p) => p[0])
-        .sort()
-        .join();
-      const fresh = kept.some(
-        (k) =>
-          k.ps
-            .map((p) => p[0])
-            .sort()
-            .join() === kinds,
-      )
-        ? 0
-        : 15;
-      const springs = x.ps.filter((p) => p[0] === SPRING).length;
-      const v = far + fresh + x.score * 30 - Math.max(0, springs - 1) * 25;
-      if (v > bv) {
-        bv = v;
-        bi = i;
-      }
-    });
+    const bi = pick(kept, scored, 22);
     if (bi < 0) break;
     kept.push(scored.splice(bi, 1)[0]);
   }
   if (kept.length < 5) return null;
-  // In the order the marble meets them.
-  const ordered = (ps: Piece[]) => {
-    const { hits } = run(c, ps);
-    return ps
-      .map((p, i) => ({ p, t: hits[i] }))
-      .sort((a, b) => a.t - b.t)
-      .map((o) => o.p);
+  return { course: c, runs: kept.map((k) => ordered(c, k.ps)) };
+}
+
+type Way = { ps: Piece[]; sh: Point[]; score?: number };
+const kindsOf = (ps: Piece[]) =>
+  ps
+    .map((p) => p[0])
+    .sort()
+    .join();
+
+/** The index of the most distinct run left in `scored`, or -1. */
+function pick(kept: Way[], scored: Way[], least: number) {
+  let bi = -1;
+  let bv = 0;
+  scored.forEach((x, i) => {
+    const far = Math.min(...kept.map((k) => apart(k.sh, x.sh)));
+    if (far < least) return;
+    const fresh = kept.some((k) => kindsOf(k.ps) === kindsOf(x.ps)) ? 0 : 15;
+    const springs = x.ps.filter((p) => p[0] === SPRING).length;
+    const v = far + fresh + x.score! * 30 - Math.max(0, springs - 1) * 25;
+    if (v > bv) {
+      bv = v;
+      bi = i;
+    }
+  });
+  return bi;
+}
+
+/** In the order the marble meets them. */
+function ordered(c: Course, ps: Piece[]) {
+  const { hits } = run(c, ps);
+  return ps
+    .map((p, i) => ({ p, t: hits[i] }))
+    .sort((a, b) => a.t - b.t)
+    .map((o) => o.p);
+}
+
+/** Runs on each board, one for every rating a player gives. */
+const RUNS = 6;
+const MIXES = [
+  [4, 2, 2],
+  [2, 3, 2],
+  [3, 1, 3],
+  [1, 0, 0],
+  [3, 3, 1],
+];
+
+/** A known run with one piece swapped for another kind, or one more in the way. */
+function varied(c: Course, ps: Piece[], r: Random): Piece[] | null {
+  const i = r.int(0, ps.length - 1);
+  const before = ps.slice(0, i);
+  const was = run(c, ps);
+  const mix = r.pick(MIXES);
+  const swap = r.next() < 0.6;
+  const base = swap ? ps.filter((_, j) => j !== i) : ps;
+  const from = swap ? Math.max(0, was.hits[i] - 0.5) : r.next() * was.time * 0.7;
+  const p = candidate(c, base, run(c, swap ? before : ps), r, mix, from);
+  return p ? [...base, p] : null;
+}
+
+/** Adds runs until the board has `RUNS`, easing off on how distinct they must be. */
+async function more({ course: c, runs }: Day): Promise<Day> {
+  const r = chance(await deriveSeed('zolvery-puzzles', 'marble-detour', c.name));
+  const kept: Way[] = runs.map((ps) => ({ ps, sh: shape(c, ps) }));
+  const scored: Way[] = [];
+  const consider = (ps: Piece[] | null) => {
+    if (!ps || ps.length < 2) return;
+    const now = run(c, ps);
+    if (!now.solved || now.time > 6.5 || now.hits.some((h) => h < 0) || loopy(c, ps)) return;
+    scored.push({ ps, sh: shape(c, ps), score: steady(c, ps) });
   };
-  return { course: c, runs: kept.map((k) => ordered(k.ps)) };
+  for (let round = 0; kept.length < RUNS; round++) {
+    if (round > 40) throw new Error(`No further run through ${c.name}`);
+    for (const ps of solve(c, r, MIXES[round % MIXES.length], 8, 30, 5).slice(0, 4)) {
+      consider(ps);
+      consider(trim(c, ps));
+    }
+    for (let k = 0; k < 150; k++) consider(varied(c, r.pick(runs), r));
+    const ease = Math.min(1, round / 12);
+    const fair = scored.filter((x) => x.score! >= 0.3 * (1 - ease));
+    while (kept.length < RUNS) {
+      const bi = pick(kept, fair, Math.max(4, 22 * (1 - ease)));
+      if (bi < 0) break;
+      kept.push(fair.splice(bi, 1)[0]);
+    }
+  }
+  return { course: c, runs: [...runs, ...kept.slice(runs.length).map((k) => ordered(c, k.ps))] };
 }
 
 const at = process.argv.indexOf('--count');
@@ -509,16 +564,16 @@ const r = chance(await deriveSeed('zolvery-puzzles', 'marble-detour'));
 const lines: string[] = [];
 let tries = 0;
 const began = Date.now();
+const file = resolve('games/marble-detour/boards.txt');
 while (lines.length < count) {
   tries++;
   const d = make(r, lines.length % 8);
   if (!d) continue;
   d.course.name = NAMES[lines.length % NAMES.length];
-  lines.push(pack(d));
+  lines.push(pack(await more(d)));
   if (trial) console.log(lines.at(-1));
 }
 console.log(`${count} boards in ${tries} tries, ${Date.now() - began} ms`);
-const file = resolve('games/marble-detour/boards.txt');
 if (!trial && process.argv.includes('--yes')) {
   writeFileSync(file, `${lines.join('\n')}\n`);
   console.log(`Wrote ${file}`);

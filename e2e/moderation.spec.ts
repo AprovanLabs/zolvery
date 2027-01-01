@@ -267,7 +267,7 @@ test.describe('on its own server', () => {
       .first()
       .getByRole('button', { name: /^Options for entry/ })
       .click();
-    await expect(page.getByText('This example comes from the game itself.')).toBeVisible();
+    await expect(page.getByText('Entries are anonymous while voting is open.')).toBeVisible();
     await report(page, 'entry', 'Something else');
 
     await page.goto(`${s.url}/boards/${slug}?board=today`);

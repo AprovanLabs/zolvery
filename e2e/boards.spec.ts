@@ -388,19 +388,24 @@ test('writes and judges haiku in Poetry Slam @phone', async ({ page }) => {
   await expect(cards).toHaveCount(2);
   await expect(ballot.getByText('Example')).toHaveCount(0);
   await expect(ballot).toContainText(/Your entry · Results in/);
-  await expect(ballot.getByRole('status')).toHaveText('1 of 5');
+  await expect(ballot.getByRole('status')).toHaveText('1 of 3');
 
   await page.route('**/entries/*', (r) => r.fulfill({ status: 503, json: { error: 'Busy' } }));
   await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
   await expect(ballot.getByRole('alert')).toHaveText('Busy');
   await page.unroute('**/entries/*');
   await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
-  await expect(ballot.getByRole('status')).toHaveText('2 of 5');
-  await expect(ballot.getByText('Example')).toHaveCount(2);
+  await expect(ballot.getByRole('status')).toHaveText('2 of 3');
+  // Examples fill in, unmarked.
+  await expect(cards).toHaveCount(2);
+  await expect(ballot).not.toContainText('soft rain');
+  await expect(ballot.getByText('Example')).toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await ballot.getByRole('button', { name: 'Pick entry 2' }).click();
-  await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
+  await expect(ballot.getByRole('status')).toHaveText('3 of 3');
+  await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+  await expect(page.getByText("You've judged 3.")).toBeVisible();
   await page.getByRole('link', { name: 'See results' }).click();
   await expect(page.getByText('No results yet')).toBeVisible();
 

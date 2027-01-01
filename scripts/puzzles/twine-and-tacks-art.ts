@@ -1,5 +1,5 @@
 // One-line drawings for each subject. See twine-and-tacks-pen.ts.
-// Each subject has one or two drawings, shared out among the four hands.
+// Each subject has one or two drawings, shared out among the eight hands.
 
 export const ART: Record<string, string[]> = {
   Snail: [

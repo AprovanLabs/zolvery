@@ -21,7 +21,9 @@ import { ANY_WORDS, WORDS } from './words';
 
 export const BUDGET = 8;
 export const MAX_EXTRAS = 3;
-export const EXAMPLES = 4;
+/** Examples that shape the tray, and all examples of a day. */
+const SHAPING = 4;
+export const EXAMPLES = 8;
 const TRAY: Record<Kind, number> = { body: 4, legs: 4, eyes: 4, extra: 8 };
 const NAMES = 8;
 
@@ -114,11 +116,32 @@ export function entryOf(b: Beast, d: Day): Entry {
 
 const fits = (p: Part, needs: Trait[]) => p.traits.filter((t) => needs.includes(t)).length;
 
+/** How many parts two creatures share. */
+const shared = (a: Build, b: Build) =>
+  (a.body === b.body ? 2 : 0) +
+  (a.legs === b.legs ? 1 : 0) +
+  (a.eyes === b.eyes ? 1 : 0) +
+  a.extras.filter((x) => b.extras.includes(x)).length;
+
+/** Tastes of the builders behind the later examples: weight on needs and on spending. */
+const TASTES = [
+  [10, 0.5],
+  [4, -1],
+  [10, 1.5],
+  [2, 0.5],
+];
+
 /** A creature from the tray that tries to meet the needs within budget. */
-export function invent(tray: Tray, needs: Trait[], r: () => number): Build {
+export function invent(
+  tray: Tray,
+  needs: Trait[],
+  r: () => number,
+  among: Build[] = [],
+  [care, spend] = TASTES[0],
+): Build {
   const any = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   let best: Build | null = null;
-  let top = -1;
+  let top = -Infinity;
   for (let i = 0; i < 12; i++) {
     let b: Build = { body: any(tray.body), legs: any(tray.legs), eyes: any(tray.eyes), extras: [] };
     const want = 1 + Math.floor(r() * MAX_EXTRAS);
@@ -130,7 +153,11 @@ export function invent(tray: Tray, needs: Trait[], r: () => number): Build {
       if (b.extras.some((x) => extra[x].spot === extra[id].spot)) continue;
       if (costOf(b) + part[id].cost <= BUDGET) b = wear(b, 'extra', id);
     }
-    const score = met(b, needs).length * 10 + costOf(b) * 0.5 + r() * 3;
+    let score = met(b, needs).length * care + costOf(b) * spend + r() * 3;
+    if (among.length) {
+      score -= 4 * Math.max(...among.map((o) => shared(o, b)));
+      if (among.some((o) => sameBuild(o, b))) score -= 1000;
+    }
     if (score > top) [best, top] = [b, score];
   }
   return best!;
@@ -222,7 +249,7 @@ export function makeDay(i: number, seed: number): Day {
     .sort((a, b) => b.s - a.s);
   const chosen = [p.star];
   for (const o of others) {
-    if (chosen.length === EXAMPLES) break;
+    if (chosen.length === SHAPING) break;
     if (chosen.some((c) => c.body === o.b.body)) continue;
     const b = adapt(o.b, p.needs, r);
     if (met(b, p.needs).length < p.needs.length) continue;
@@ -276,7 +303,10 @@ export function makeDay(i: number, seed: number): Day {
   };
   const first = words(0, p.first);
   const second = words(1, p.second);
-  while (chosen.length < EXAMPLES) chosen.push(invent(tray, p.needs, r));
+  while (chosen.length < SHAPING) chosen.push(invent(tray, p.needs, r));
+  // Others built from the finished tray, each by a builder of another taste.
+  while (chosen.length < EXAMPLES)
+    chosen.push(invent(tray, p.needs, r, chosen, TASTES[chosen.length % TASTES.length]));
   const examples = chosen.map((b, n) => ({ ...b, name: `${first[n]} ${second[n]}` }));
   return {
     place: p.place,

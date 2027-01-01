@@ -66,7 +66,7 @@ test('builds and names a Muddlebeast @phone', async ({ page }) => {
   await expect(game.locator('.m-card')).toContainText(name);
   await expect(page.getByText('Practice creature finished')).toBeVisible();
   await button('See examples').click();
-  await expect(game.locator('.m-card')).toHaveCount(5);
+  await expect(game.locator('.m-card')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
 
@@ -222,7 +222,9 @@ test.describe('daily', () => {
     expect(await fits(page)).toBe(true);
     await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
     await expect(ballot.getByRole('status')).toHaveText(/^2 of /);
-    await expect(ballot.getByText('Example', { exact: true })).toHaveCount(2);
+    await expect(ballot.getByText(today.others[0].card.title, { exact: true })).toHaveCount(0);
+    await expect(ballot.getByRole('article')).toHaveCount(2);
+    await expect(ballot.getByText('Example', { exact: true })).toHaveCount(0);
     await drawn(ballot.locator('svg.z-scene').first());
 
     const panel = await openPanel(page);
@@ -235,6 +237,21 @@ test.describe('daily', () => {
     await drawn(ranked.first().locator('svg.z-scene'));
     await expect(page.getByText(past.problem)).toBeVisible();
     expect(await fits(page)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('gives a lone player three full ballots', async ({ page }) => {
+    const slug = await s.real('muddlebeast');
+    await page.context().addCookies([await s.cookie('ann')]);
+    const { errors } = await release(page, `${s.url}/play/${slug}?mode=daily`);
+    const ballot = page.getByRole('region', { name: 'Which creature do you like best?' });
+    for (let i = 1; i <= 3; i++) {
+      await expect(ballot.getByRole('status')).toHaveText(`${i} of 3`);
+      await expect(ballot.getByRole('article')).toHaveCount(2);
+      await expect(ballot).not.toContainText(/example/i);
+      await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+    }
+    await expect(page.getByText("You've judged 3.")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
