@@ -1,5 +1,6 @@
-// Plays a game through its widget: one person against bots, by tapping cells.
-import type { Json, Seat, Settings, Strength } from '../api';
+// Plays a game through its widget by tapping cells: one person against bots,
+// or any seat of a match that others play in.
+import type { Json, Move, Seat, Settings, Strength } from '../api';
 import { inArtBox, readPath } from '../play/outline';
 import type { Summarizer } from '../summary';
 import {
@@ -13,6 +14,7 @@ import {
   type WidgetMove,
   type WidgetPiece,
 } from '../widget';
+import { prepareTurn, stateSeen } from './ahead';
 import type { Seed } from './chance';
 import { check, checkMove, copy, isId, isInt, isNum, isObject, oneOf } from './check';
 import { botsAlone, playBots, playsLocally } from './host';
@@ -40,7 +42,7 @@ export const WIDGET_LIMITS = {
   sides: 4,
 } as const;
 
-/** The seat a person holds in every widget game. */
+/** The seat a person holds in every widget game against bots. */
 export const WIDGET_SEAT: Seat = 0;
 
 /** What a widget keeps the same through every match. */
@@ -122,7 +124,13 @@ function drawn(given: any, seats: number): WidgetPiece {
 }
 
 /** Rebuilds a widget's view from untrusted output. Throws when it doesn't fit. */
-export function checkWidget(v: any, m: Match, me: Seat, setup: boolean): WidgetShown {
+export function checkWidget(
+  v: any,
+  m: Match,
+  me: Seat,
+  setup: boolean,
+  watch = false,
+): WidgetShown {
   check(isObject(v), 'A widget must return an object');
   check(v.board != null, 'A widget needs a board, its own or the summary’s');
   const board: WidgetBoard = sketch(v.board, m.seats.length);
@@ -146,12 +154,12 @@ export function checkWidget(v: any, m: Match, me: Seat, setup: boolean): WidgetS
   });
   check(!(v.flip && board.cells.some((c) => c?.span)), "A board with spans can't flip");
   check(
-    Array.isArray(v.moves) && v.moves.length <= WIDGET_LIMITS.moves,
+    watch || (Array.isArray(v.moves) && v.moves.length <= WIDGET_LIMITS.moves),
     `moves is a list of at most ${WIDGET_LIMITS.moves}`,
   );
   const last = board.cells.length - 1;
   const moves: WidgetMove[] = [];
-  if (!m.result && m.turn.includes(me))
+  if (!watch && !m.result && m.turn.includes(me))
     for (const g of v.moves) {
       check(isObject(g) && isInt(g.to, 0, last), 'A widget move needs a cell `to` on the board');
       const one: WidgetMove = { to: g.to, move: checkMove(g.move) };
@@ -234,6 +242,22 @@ const look = async (rules: Rules, m: Manifest, match: Match, setup = false) => {
   return rules.widget(match, view, WIDGET_SEAT, setup);
 };
 
+// Everything below that knows how taps map to the board is in `holding`,
+// `tap`, and `laid`. Callers treat `held` and `cell` as opaque numbers.
+
+/** What is held, while something can still move from it. */
+const holding = (s: WidgetShown, held: number | null) =>
+  held !== null && s.moves.some((x) => x.from === held) ? held : null;
+
+/** What tapping `cell`, as shown, does while `held` is held. */
+function tap(s: WidgetShown, held: number | null, cell: number | null) {
+  if (cell === null || !isInt(cell, 0, s.board.cells.length - 1)) return { held, move: null };
+  const picked = pickCell(s.moves, held, place(s, cell));
+  return picked.hits.length
+    ? { held: null, move: picked.hits[0].move }
+    : { held: picked.held, move: null };
+}
+
 const place = (s: WidgetShown, i: number) => (s.flip ? s.board.cells.length - 1 - i : i);
 
 /** `own` marks an ending that neither a winner nor a draw describes. */
@@ -251,13 +275,23 @@ function ending(
   return { said: "It's a draw", won: false };
 }
 
-function frame(m: Manifest, match: Match, s: WidgetShown, held: number | null): WidgetFrame {
+/** The board as shown, with what a tap can do on it. */
+function laid(s: WidgetShown, held: number | null) {
   const at = (i: number) => place(s, i);
   const unique = (list: number[]) => [...new Set(list.map(at))].sort((a, b) => a - b);
   const ahead = s.moves.filter((x) => x.from === (held ?? undefined));
   const froms = s.moves.flatMap((x) => (x.from === undefined ? [] : [x.from]));
   const free = s.moves.flatMap((x) => (x.from === undefined ? [x.to] : []));
   const board = s.flip ? { ...s.board, cells: s.board.cells.slice().reverse() } : s.board;
+  return {
+    board,
+    held: held === null ? null : at(held),
+    targets: unique(ahead.filter((x) => !x.unmarked).map((x) => x.to)),
+    taps: unique([...froms, ...free, ...ahead.map((x) => x.to)]),
+  };
+}
+
+function frame(m: Manifest, match: Match, s: WidgetShown, held: number | null): WidgetFrame {
   const end = match.result ? ending(m, match) : null;
   const bot = match.turn.find((i) => match.seats[i].bot);
   const score = s.scores?.join(' to ');
@@ -270,10 +304,7 @@ function frame(m: Manifest, match: Match, s: WidgetShown, held: number | null): 
   else status = told(s.note ?? (score ? 'Your turn' : undefined)) || 'Your turn';
   const most = WIDGET_LIMITS.sides;
   const out: WidgetFrame = {
-    board,
-    held: held === null ? null : at(held),
-    targets: unique(ahead.filter((x) => !x.unmarked).map((x) => x.to)),
-    taps: unique([...froms, ...free, ...ahead.map((x) => x.to)]),
+    ...laid(s, held),
     status,
     over: !!end,
     won: !!end?.won,
@@ -327,15 +358,19 @@ export async function tapWidget(
   let { match, held } = game;
   if (botsAlone(match)) match = await settle(rules, match);
   const s = await look(rules, m, match);
-  if (held !== null && !s.moves.some((x) => x.from === held)) held = null;
-  if (cell === null || !isInt(cell, 0, s.board.cells.length - 1))
-    return { game: { match, held }, frame: frame(m, match, s, held) };
-  const picked = pickCell(s.moves, held, place(s, cell));
-  if (!picked.hits.length) {
-    held = picked.held;
+  const tapped = tap(s, holding(s, held), cell);
+  const { move } = tapped;
+  if (!move) {
+    held = tapped.held;
     return { game: { match, held }, frame: frame(m, match, s, held) };
   }
-  const step = await rules.call('move', { match, seat: WIDGET_SEAT, move: picked.hits[0].move });
+  const ready = await prepareTurn(rules, {
+    match,
+    move: { seat: WIDGET_SEAT, move },
+    bots: WIDGET_LIMITS.botMoves,
+    ...(m.hasView ? { seats: [WIDGET_SEAT], between: WIDGET_LIMITS.botMoves } : {}),
+  });
+  const step = await ready.call('move', { match, seat: WIDGET_SEAT, move });
   if (!step.ok) {
     const still = frame(m, match, s, null);
     return {
@@ -343,10 +378,124 @@ export async function tapWidget(
       frame: { ...still, status: step.reason, note: step.reason },
     };
   }
-  const after = await settle(rules, step.match);
-  const now = frame(m, after, await look(rules, m, after), null);
+  const after = await settle(ready, step.match);
+  const now = frame(m, after, await look(ready, m, after), null);
   const next = { game: { match: after, held: null }, frame: now };
   if (after === step.match) return next;
-  const between = frame(m, step.match, await look(rules, m, step.match), null);
+  const between = frame(m, step.match, await look(ready, m, step.match), null);
   return { ...next, before: { ...between, targets: [], taps: [] } };
+}
+
+export interface SeatLook {
+  /** What an earlier `SeatWidget` left held, or null. Callers only carry it. */
+  held: number | null;
+  /** What was tapped, as the client names it, or null to only look. */
+  cell: number | null;
+  /** Also asks for what the widget keeps the same through every match. */
+  setup?: boolean;
+  /** Draws what spectators see, without taps, still turned and ordered for this seat. */
+  watch?: boolean;
+  /**
+   * What this seat, or with `watch` a spectator, sees of the match, such as
+   * the state of an `Observation`. Worked out here when left out.
+   */
+  view?: Json;
+}
+
+/** A match others play in, as one seat's widget shows it. */
+export interface SeatWidget {
+  /**
+   * `sides`, `up`, `winner`, and `scores` count from this seat, which is 0.
+   * Pieces keep the game's own `seat`.
+   * `note` is the game's own, also once over, and `status` names nobody.
+   */
+  frame: WidgetFrame;
+  /** The seat behind each of `frame.sides`. */
+  seats: Seat[];
+  /** What is held after this tap. Carry it to the next look. */
+  held: number | null;
+  /** The move this tap makes. The caller plays it and looks again. */
+  move: Move | null;
+  /** True when this seat is to move and the widget offers no move. */
+  stuck: boolean;
+  setup?: WidgetSetup;
+}
+
+/** `me` and then the seats after it, keeping `also` among those shown. */
+function sidesFrom(me: Seat, n: number, also: Seat | undefined): Seat[] {
+  const all = Array.from({ length: n }, (_, i) => (me + i) % n);
+  const shown = all.slice(0, WIDGET_LIMITS.sides);
+  if (also !== undefined && !shown.includes(also)) shown[shown.length - 1] = also;
+  return shown;
+}
+
+/**
+ * Shows `match` to seat `me`, or works out what a tap does. Plays no moves and
+ * no bots. Throws a `RulesError` when the widget can't show this match.
+ */
+export async function seatWidget(
+  rules: Rules,
+  m: Manifest,
+  match: Match,
+  me: Seat,
+  { held, cell, setup = false, watch = false, view }: SeatLook,
+): Promise<SeatWidget> {
+  const n = match.seats.length;
+  if (!rules.widget) throw new RulesError('This game has no widget');
+  if (!isInt(me, 0, n - 1)) throw new RulesError('No such seat in this match');
+  const seen =
+    view !== undefined ? view : await stateSeen(rules, match, watch ? null : me, m.hasView);
+  const shown = await rules.widget(match, seen, me, setup, watch);
+  const s = watch ? { ...shown, moves: [] } : shown;
+  const tapped = tap(s, holding(s, held), cell);
+  const now = tapped.move ? null : tapped.held;
+
+  const r = match.result;
+  const turn = r ? [] : match.turn;
+  const mine = turn.includes(me);
+  const up = mine ? me : turn[0];
+  // Whoever is left after a forfeit won, even when several are.
+  const w = !r || r.coop ? [] : r.forfeit !== undefined ? r.winners : victors(r, n, m.teams);
+  const won = r?.coop ? r.coop === 'won' : w.includes(me);
+  const winner = w.includes(me) ? me : w[0];
+  const seats = sidesFrom(me, n, up ?? winner);
+  const stuck = mine && !watch && !s.moves.length;
+
+  const said = r
+    ? r.coop
+      ? coopVerdict(r, n)
+      : won
+        ? 'You won!'
+        : n === 1
+          ? (r.label ?? 'Game over')
+          : w.length
+            ? 'You lost'
+            : "It's a draw"
+    : now !== null
+      ? 'Choose where to move'
+      : mine
+        ? 'Your turn'
+        : 'Waiting for others';
+  const scores = s.scores && seats.map((i) => s.scores![i]);
+  const frame: WidgetFrame = {
+    ...laid(s, now),
+    status: now !== null ? said : [said, s.note, scores?.join(' to ')].filter(Boolean).join(' · '),
+    over: !!r,
+    won,
+    sides: seats.map((i) => s.sides[i]),
+  };
+  if (up !== undefined) frame.up = seats.indexOf(up);
+  if (winner !== undefined) frame.winner = seats.indexOf(winner);
+  if (scores) frame.scores = scores;
+  if (s.note) frame.note = s.note;
+  const out: SeatWidget = { frame, seats, held: now, move: tapped.move, stuck };
+  if (setup && shown.setup) out.setup = shown.setup;
+  return out;
+}
+
+/** Each distinct move a widget offers, however it is tapped. */
+export function widgetMoves(s: WidgetShown): Move[] {
+  const seen = new Map<string, Move>();
+  for (const { move } of s.moves) seen.set(JSON.stringify(move), move);
+  return [...seen.values()];
 }

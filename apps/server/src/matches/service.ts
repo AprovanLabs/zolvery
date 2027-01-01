@@ -36,15 +36,18 @@ import {
   lateMove,
   type Manifest,
   type Match,
+  type MatchConfig,
   type MatchSeat,
   MOVED_ON,
   type Move,
   newSeed,
   type Observation,
   observe,
+  type PreparedRules,
   periodEnd,
   platformDay,
   playBots,
+  prepareTurn,
   type Result,
   RULES_FAILED,
   type Rules,
@@ -58,6 +61,8 @@ import {
   seatsFit,
   startOf,
   type Tape,
+  type TurnPlan,
+  thinSteps,
   type VoteManifest,
   victors,
 } from 'zolvery/runtime';
@@ -195,6 +200,8 @@ export interface Moved {
   ok: boolean;
   reason?: string;
   record: MatchRecord;
+  /** True when a strict move found the match past its `seq`, or ended. */
+  stale?: true;
 }
 
 /** Takes a move sent to the server for a casual match. Null leaves it to the server. */
@@ -263,9 +270,11 @@ export interface Matches {
   /**
    * Applies `player`'s move and any bot replies. With `seq`, a repeated
    * request succeeds without applying twice. A move sent while other seats
-   * were moving at the same time still applies if this seat may act.
+   * were moving at the same time still applies if this seat may act. A
+   * `strict` move applies only at exactly `seq`, and otherwise answers
+   * `stale` unless it repeats the move applied there.
    */
-  move(id: MatchRef, player: string, move: unknown, seq?: number): Promise<Moved>;
+  move(id: MatchRef, player: string, move: unknown, seq?: number, strict?: boolean): Promise<Moved>;
   /**
    * Carries a match on without the seats holding it up, through the game's
    * `carryOn`, for a waiting `player`. Refuses if the match has moved past
@@ -505,13 +514,21 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     viewed -= views.get(k)?.size ?? 0;
     views.delete(k);
   };
-  function stateFor(rules: Rules, r: MatchRecord, m: Match, me: Seat | null) {
+  function stateFor(
+    rules: Rules,
+    r: Pick<MatchRecord, 'id' | 'manifest'>,
+    m: Match,
+    me: Seat | null,
+    known?: Json,
+  ) {
     // Without a view, everyone sees the state as it is.
     if (r.manifest.hasView === false) return m.state;
     const k = `${r.id}:${m.seq}:${me}`;
     const hit = views.get(k);
     if (hit) return hit.state;
-    const entry = { state: rules.call('view', { match: m, seat: me }), size: 100 };
+    const state =
+      known === undefined ? rules.call('view', { match: m, seat: me }) : Promise.resolve(known);
+    const entry = { state, size: 100 };
     views.set(k, entry);
     viewed += entry.size;
     entry.state.then(
@@ -527,6 +544,24 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     trimViews();
     return entry.state;
   }
+  /** Works out the calls of a turn in one rules run. */
+  const planTurn = (
+    rules: Rules,
+    r: Pick<MatchRecord, 'ranked' | 'manifest' | 'seats'>,
+    from: TurnPlan,
+    between: number = BUDGET.steps.most,
+  ) =>
+    prepareTurn(rules, {
+      ...from,
+      bots: from.bots ?? BOT_MOVES,
+      seats: r.manifest.hasView === false ? [] : r.seats.flatMap((s, i) => (s.player ? [i] : [])),
+      between,
+      entries: r.ranked && r.manifest.boards.length > 0,
+    });
+  /** Keeps the views a turn worked out, before anyone hears of it. */
+  const keepViews = (rules: PreparedRules, r: Pick<MatchRecord, 'id' | 'manifest'>) => {
+    for (const v of rules.seen ?? []) stateFor(rules, r, v.match, v.seat, v.state);
+  };
   function trimViews() {
     for (const k of views.keys()) {
       if (viewed <= L.viewCacheChars) break;
@@ -648,8 +683,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const S = BUDGET.steps;
     const between = passed.filter((m) => m.seq < after.seq && !m.result);
     if (!between.length) return;
-    const every = Math.ceil(between.length / S.most);
-    const steps = between.filter((_, i) => (between.length - 1 - i) % every === 0);
+    const steps = thinSteps(between, S.most);
     const size = steps.reduce((n, m) => n + JSON.stringify(m.state).length, 0);
     if (size > S.runChars) return;
     runs.set(id, { seq: after.seq, at: now(), steps, size });
@@ -779,8 +813,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     conceded = false,
     botting: number | null = null,
     replace = false,
+    ready?: PreparedRules,
   ) {
     const next = await write(r, before, m, played, entries, conceded, botting, replace);
+    if (ready) keepViews(ready, r);
     await watchers.get(r.id)?.tell(next);
     await movers.tell(next, r);
     if (next.result) await finishers.tell(next);
@@ -938,7 +974,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     };
     const most = Math.min(BOT_MOVES, L.botRun - ran, L.moves - before.seq);
     if (most <= 0 || logged >= L.logChars) return endless();
-    const rules = await rulesFor(r.version);
+    const rules = await planTurn(await rulesFor(r.version), r, { match: before, bots: most }, 0);
     const played: LoggedMove[] = [];
     const after = await watched(r.game, r.version, bots(rules, before, played, most), passing);
     const entries = await entriesFor(rules, r, after);
@@ -948,7 +984,17 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const size = logged + played.reduce((n, p) => n + JSON.stringify(p.move).length, 0);
     if (owes && (ran + played.length >= L.botRun || after.seq >= L.moves || size >= L.logChars))
       return endless();
-    await save(r, before.seq, after, played, entries, false, owes ? ran + played.length : null);
+    await save(
+      r,
+      before.seq,
+      after,
+      played,
+      entries,
+      false,
+      owes ? ran + played.length : null,
+      false,
+      rules,
+    );
     return owes;
   }
 
@@ -1004,9 +1050,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     }
   }
 
-  async function play(r: MatchRecord, player: string, raw: unknown, seq?: number): Promise<Moved> {
+  async function play(
+    r: MatchRecord,
+    player: string,
+    raw: unknown,
+    seq?: number,
+    strict = false,
+  ): Promise<Moved> {
     const { id } = r;
     const over: Moved = { ok: false, reason: 'This game is over', record: r };
+    if (strict) over.stale = true;
     const seat = r.seats.findIndex((s) => s.player === player);
     if (seat < 0) throw new HttpError(403, "You're not in this game");
     if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
@@ -1020,6 +1073,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     }
     const stale: Moved = { ok: false, reason: MOVED_ON, record: r };
     const late = seq !== undefined && !!r.match && seq !== r.match.seq;
+    if (strict) {
+      stale.stale = true;
+      if (r.direct) return { ok: false, reason: "This game runs on players' devices", record: r };
+      if (late) {
+        const [next] = r.match!.seq > seq! ? await db.since(id, seq!, 1) : [];
+        return next?.seat === seat && next.move === JSON.stringify(move)
+          ? { ok: true, record: r }
+          : stale;
+      }
+    }
     if (late && raw === PAST) return stale;
     if (late) {
       const now = r.match!;
@@ -1033,7 +1096,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const before = open(r, 'live');
     if (before.seq >= L.moves || source(r).logged + JSON.stringify(move).length > L.logChars)
       return { ok: false, reason: 'This game has gone on too long', record: r };
-    const rules = await rulesFor(r.version);
+    const rules = await planTurn(await rulesFor(r.version), r, {
+      match: before,
+      move: { seat, move },
+    });
     const step = await watched(
       r.game,
       r.version,
@@ -1054,7 +1120,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const owes = botsOwe(after, ran) ? ran : null;
     if (ran && !owes) keepRun(r.id, passed, after);
     try {
-      return { ok: true, record: await save(r, before.seq, after, played, entries, false, owes) };
+      return {
+        ok: true,
+        record: await save(r, before.seq, after, played, entries, false, owes, false, rules),
+      };
     } catch (e) {
       // Someone may have conceded while the rules ran.
       if (e instanceof MovedOn && (await db.conceded(id)) !== null) return over;
@@ -1164,7 +1233,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         extra = found.content;
       }
       const seen = resets;
-      const rules = await rulesFor(version);
+      let rules: PreparedRules = await rulesFor(version);
       const digest = cache.get(version)?.digest;
       const list = seats.map((s) => ({
         player: s.player,
@@ -1189,6 +1258,11 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           !challenge &&
           !!dealer &&
           (await leftEntry(slug, manifest, dealer, people[0], day));
+      const begin = async (start: MatchConfig) => {
+        if (mode === 'live')
+          rules = await planTurn(rules, { ranked, manifest, seats: list }, { start });
+        return rules.call('start', start);
+      };
       let match: Match = device
         ? {
             seed: '',
@@ -1207,7 +1281,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         : await watched(
             slug,
             version,
-            rules.call('start', {
+            begin({
               seed: daily
                 ? await deriveSeed(secret, ...(begins?.seedParts ?? [slug, day]))
                 : newSeed(),
@@ -1284,6 +1358,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           : added;
       });
       if (played.length && !owes) keepRun(id, passed, match);
+      keepViews(rules, { id, manifest });
       if (made.result) await finishers.tell(made);
       if (made.botting) carryOn(id);
       return made;
@@ -1429,17 +1504,22 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       };
     },
 
-    move: (ref, player, raw, seq) =>
+    move: (ref, player, raw, seq, strict) =>
       locked(idOf(ref), async (): Promise<Moved> => {
         const given = fresh(ref);
         if (given)
           try {
-            return await play(given, player, raw, seq);
+            return await play(given, player, raw, seq, strict);
           } catch (e) {
             // Another process or an untracked change got there first.
             if (!(e instanceof MovedOn)) throw e;
           }
-        return play(await need(idOf(ref)), player, raw, seq);
+        try {
+          return await play(await need(idOf(ref)), player, raw, seq, strict);
+        } catch (e) {
+          if (!strict || !(e instanceof MovedOn)) throw e;
+          return { ok: false, reason: MOVED_ON, record: await need(idOf(ref)), stale: true };
+        }
       }),
 
     async carryOn(id, player, seq, relayed = false) {

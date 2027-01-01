@@ -8,6 +8,7 @@ import { appleTeam } from '../core/jwt';
 import { FAVORITES } from '../favorites/service';
 import { MATCHES } from '../matches/service';
 import { USAGE } from '../usage/service';
+import { WIDGET_KEYS } from '../widgetkeys/service';
 import { appBrowser } from './browse';
 import { appCatalog, chatGames, offered, type Personal, RECENT } from './catalog';
 
@@ -65,9 +66,11 @@ export default defineFeature({
     app.route('GET /api/app/catalog', async ({ url, actor }) => {
       const games = await app.catalog.list();
       const q = url.searchParams;
+      // The same for everyone, like the rest of the app's catalog.
+      const offer = app.services.find(WIDGET_KEYS)?.offered() ? { widget: { keys: true } } : {};
       if (q.get('for') === 'chat')
-        return appCatalog(games, q, await personal(app, actor, chatGames(games)));
-      return { ...appCatalog(games, q), browse: browser.finder(offered(games)) };
+        return { ...appCatalog(games, q, await personal(app, actor, chatGames(games))), ...offer };
+      return { ...appCatalog(games, q), browse: browser.finder(offered(games)), ...offer };
     });
     app.route('GET /api/app/browse', async ({ url, actor, req }) => {
       pace(req);

@@ -196,6 +196,12 @@ export const BUDGET = {
     workerHeapMb: 32,
     /** The worker exits after this long idle. */
     idleMs: 60_000,
+    /**
+     * Publish checks wait behind other runs, but keep this share of the worker's
+     * time. `mostMs` covers what one run of `timeoutMs` earns them, since one
+     * run may play a whole turn.
+     */
+    behind: { share: 1 / 3, mostMs: 2_500, waitMs: 20_000 },
   },
   /** Steps between a move and the end of the bot moves after it, shown one by one. */
   steps: {
@@ -377,7 +383,7 @@ export const BUDGET = {
     remembered: 5000,
     /** Addresses of unlisted files last between one and two of these. */
     fileMs: 6 * 3600_000,
-    /** Wall-clock time for the extra checks before review. */
+    /** Time the extra checks before review may spend running a game's rules. */
     scanMs: 12_000,
     /** Submissions and scans one maker may start an hour. */
     perHour: 40,
@@ -458,8 +464,10 @@ export const BUDGET = {
     memoryBytes: 40 * 1024 * 1024,
     /** Largest request carrying a game's source. */
     bodyBytes: 896 * 1024,
-    /** Wall-clock time for one game's publish checks. */
+    /** Time one game's publish checks may spend running its rules. */
     checkMs: 20_000,
+    /** Wall-clock time for those checks, waits included. Past it the server is busy. */
+    checkWaitMs: 60_000,
     /** Preview frames kept on disk. */
     previews: 24,
     /** Drafts one account may keep without an invitation to make games. */
@@ -519,6 +527,21 @@ export const BUDGET = {
     /** Games whose widget is remembered, and recent boards kept for the next tap. */
     games: 1000,
     boards: 64,
+  },
+  /** Keys that let a device's widgets reach its player's matches. */
+  widgetKeys: {
+    /** Keys kept in all and for one player. A player's oldest go first. */
+    total: 20_000,
+    perPlayer: 5,
+    /** Past this many keys, guests get no more. */
+    guestsBelow: 16_000,
+    /** How long a key lasts at most. */
+    lastsMs: 30 * 86_400_000,
+    /** Asks a minute by one player, and new keys an hour from one client address. */
+    asksPerMinute: 20,
+    perClientHour: 60,
+    /** Keys remembered in memory. */
+    cached: 2000,
   },
   /** Email the server sends. */
   mail: {

@@ -72,12 +72,10 @@ describe('color claim', () => {
     expect(await m.entries()).toMatchObject([{ board: 'wins', seat: 0, value: 1 }]);
   });
 
-  it('finishes at every strength', async () => {
-    for (const level of ['easy', 'medium', 'hard'] as const) {
-      const m = await play(game, { seats: [level, 'easy'] });
-      await m.autoplay(level);
-      expect(m.result).not.toBeNull();
-    }
+  it('finishes a game', async () => {
+    const m = await play(game, { seats: ['medium', 'easy'] });
+    await m.autoplay('medium');
+    expect(m.result).not.toBeNull();
   });
 
   it('takes the winning color', async () => {

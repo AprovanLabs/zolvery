@@ -1,4 +1,5 @@
 // What other features may learn about tables. See docs/decisions/0050-unhurried-tables.md.
+import type { IncomingMessage } from 'node:http';
 import type {
   Actor,
   GameDetail,
@@ -28,6 +29,20 @@ export type Happening =
 /** `table` is how the table stood right after. */
 export type TableEvent = Happening & { table: TableBrief };
 
+/** One of a player's unhurried tables and its latest match. */
+export interface RecentTable {
+  /** Always has a `match`. */
+  brief: TableBrief;
+  /** The game's current version. The match may run an earlier one. */
+  game: GameDetail;
+  /** True for every match that isn't casual, even one that outlived a reset of the boards. */
+  ranked: boolean;
+  /** When the match ended, or null while it goes on. */
+  ended: number | null;
+  /** Whether `rematch` could work now and the player hasn't asked yet. */
+  rematch: boolean;
+}
+
 /** Tables, for other features. Every check the HTTP API makes applies here too. */
 export interface Tables {
   /** Where a table stands, as `actor` may see it. Null when it is gone or closed to them. */
@@ -49,6 +64,19 @@ export interface Tables {
   /** The player's waiting and playing tables. */
   list(actor: Actor): Promise<TableSummary[]>;
   open(actor: Actor, o: Partial<OpenTable>): Promise<Table>;
+  /**
+   * Unhurried tables where `actor` sits and plays in a match the server runs:
+   * those going on and those that ended since `endedSince`. Newest
+   * `brief.match.at` first. Runs no rules. Leaves out tables closed to them
+   * and matches with anyone either side blocked.
+   */
+  recent(actor: Actor, o: { endedSince: number; limit: number }): Promise<RecentTable[]>;
+  /**
+   * Asks for a rematch after `match`, with the checks and limits of the HTTP
+   * API. Does nothing when the player already asked, or when the table has
+   * moved on to another match, kind of table, or settings.
+   */
+  rematch(actor: Actor, req: IncomingMessage, id: string, match: string): Promise<void>;
 }
 export const TABLES = serviceKey<Tables>('tables');
 

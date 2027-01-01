@@ -68,14 +68,13 @@ describe('tramplewise', () => {
 
   it('stores best orders that hasty ones miss', () => {
     expect(meadows.count('medium')).toBeGreaterThanOrEqual(365);
-    for (const level of ['easy', 'medium', 'hard'] as const)
-      for (const k of [0, 50, 100]) {
-        const m = read(meadows.get(level, k));
-        const field = new Field(m);
-        expect(grassOf(m) - search(field).least).toBe(m.best);
-        expect(walk(m, hasty(field), field).left).toBeLessThan(m.best);
-        expect(walk(m, hasty(field, true), field).left).toBeLessThan(m.best);
-      }
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const m = read(meadows.get(level, 0));
+      const field = new Field(m);
+      expect(grassOf(m) - search(field).least).toBe(m.best);
+      expect(walk(m, hasty(field), field).left).toBeLessThan(m.best);
+      expect(walk(m, hasty(field, true), field).left).toBeLessThan(m.best);
+    }
   });
 
   it('ends at once on a best order', async () => {

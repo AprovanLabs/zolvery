@@ -8,7 +8,16 @@ import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
 import { markWidget, SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
+import {
+  buildFrameKit,
+  type FrameKit,
+  type FrameUse,
+  markedFacade,
+  readMarks,
+  spoilsMarks,
+} from './frame';
 import { facade, importedNames, type KitModules, mentionedNames, splitKit } from './modules';
+import { namedClasses } from './styles';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -38,9 +47,8 @@ export interface KitBuild {
   whole?: string;
   /** For each view module, the names that exist only in views. */
   viewExports: Record<string, string[]>;
-  /** Script and styles every game frame carries. */
-  runtime: string;
-  css: string;
+  /** Script and styles game frames carry. `frameKit` joins what one game uses. */
+  frame: FrameKit;
   /**
    * Modules that run a game's tests in the sandbox. They hold their own copy
    * of `guest`, so tests carry one copy of the code it shares.
@@ -58,6 +66,8 @@ export interface CompiledGame {
   css: string;
   /** True when built for real-time play: fixed `Math` and rules in the view. */
   realtime?: boolean;
+  /** What the view takes from the kit. Absent when that can't be told, so it takes it all. */
+  uses?: FrameUse;
 }
 
 /** Modules the frame runtime provides to a view. */
@@ -167,7 +177,7 @@ function plugin(
   realtime: boolean,
   keys: readonly string[],
   data: DataFiles,
-  names: Set<string>,
+  names: Set<string> | null,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -220,7 +230,10 @@ function plugin(
             ],
           };
         }
-        if (target === 'view') return { path: spec, external: true };
+        if (target === 'view')
+          return names && spec === 'zolvery'
+            ? { path: spec, namespace: 'kit', sideEffects: false }
+            : { path: spec, external: true };
         return { path: spec, namespace: 'kit', sideEffects: false };
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
@@ -241,6 +254,7 @@ function plugin(
         contents: modules.files[a.path],
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
+        if (target === 'view') return { loader: 'js', contents: markedFacade(kit.frame, names!) };
         const only = kit.viewExports[a.path] ?? [];
         if (kit.whole !== undefined && a.path === 'zolvery')
           return { loader: 'js', contents: `${kit.whole}\n${stub(only, a.path)}` };
@@ -249,10 +263,10 @@ function plugin(
             loader: 'js',
             contents: `${stub(only, a.path)}\nexport default /* @__PURE__ */ __no("default");`,
           };
-        const used = only.filter((n) => names.has(n));
+        const used = only.filter((n) => names!.has(n));
         return {
           loader: 'js',
-          contents: `${facade(modules, a.path, names)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
+          contents: `${facade(modules, a.path, names!)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
         };
       });
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
@@ -277,17 +291,43 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
+const textOf = (body: string | Uint8Array) =>
+  typeof body === 'string' ? body : new TextDecoder().decode(body);
+
 /** The source of a game's code files. */
 const codeOf = (files: GameSource) =>
   Object.entries(files)
     .filter(([path]) => isCode(CODE[posix.extname(path)]))
-    .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
+    .map(([, body]) => textOf(body));
 
 /** Adds the names the entry itself imports. */
 function withEntry(names: Set<string>) {
   for (const n of ['createGuest', 'createSummary', 'createWidget', 'fixMath', 'runTests'])
     names.add(n);
   return names;
+}
+
+/**
+ * Builds with the kit names `code` imports, then with every name it mentions
+ * when the first reading missed one. `attempt` returns null for a miss.
+ */
+async function narrowed<T>(
+  code: string[],
+  specs: string[],
+  attempt: (names: Set<string>, wide: boolean) => Promise<T | null>,
+): Promise<T | null> {
+  const names = importedNames(code, specs);
+  const out = names && (await attempt(names, false));
+  return out ?? attempt(mentionedNames(code), true);
+}
+
+const missed = (e: unknown) =>
+  e instanceof CompileError && e.problems.some((p) => /No matching export/.test(p.message));
+
+interface Bundle {
+  js: string;
+  css: string;
+  uses?: FrameUse;
 }
 
 async function bundle(
@@ -297,24 +337,52 @@ async function bundle(
   kit: KitBuild,
   realtime = false,
   data: DataFiles = {},
-) {
-  const using = (names: Set<string>) =>
+): Promise<Bundle> {
+  const using = (names: Set<string> | null) =>
     bundleWith(files, entry, target, kit, realtime, data, names);
-  if (target === 'view' || kit.whole !== undefined) return using(new Set());
+  if (kit.whole !== undefined) return using(target === 'view' ? null : new Set());
   const code = codeOf(files);
-  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
-  const names = importedNames(code, specs);
-  // However a game reaches the kit, it gets at most the names its code mentions.
-  const wide = () => using(withEntry(mentionedNames(code)));
-  if (!names) return wide();
-  try {
-    return await using(withEntry(names));
-  } catch (e) {
-    // Reading imports from the source only saves memory, so a miss costs a second build.
-    if (e instanceof CompileError && e.problems.some((p) => /No matching export/.test(p.message)))
-      return wide();
-    throw e;
+  if (target === 'view') {
+    if (spoilsMarks(code)) return using(null);
+    const found = await narrowed<Bundle>(code, ['zolvery'], async (names, wide) => {
+      // Whatever can't be read for certain gets the whole kit.
+      const unsure = () => (wide ? using(null) : null);
+      let out: Bundle;
+      try {
+        out = await using(names);
+      } catch (e) {
+        if (!missed(e)) throw e;
+        return unsure();
+      }
+      const read = readMarks(out.js);
+      if (read === 'more') return unsure();
+      if (!read) return using(null);
+      const texts = [read.view, out.css, ...Object.values(data)];
+      for (const [path, body] of Object.entries(files)) {
+        const ext = posix.extname(path);
+        if (ext in CODE || ext === '.css') texts.push(textOf(body));
+      }
+      const classes = namedClasses(texts);
+      return {
+        js: read.view,
+        css: out.css,
+        uses: { names: read.names, classes: classes && [...classes].sort() },
+      };
+    });
+    return found!;
   }
+  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
+  // However a game reaches the kit, it gets at most the names its code mentions.
+  const out = await narrowed(code, specs, async (names, wide) => {
+    try {
+      return await using(withEntry(names));
+    } catch (e) {
+      // Reading imports from the source only saves memory, so a miss costs a second build.
+      if (!wide && missed(e)) return null;
+      throw e;
+    }
+  });
+  return out!;
 }
 
 async function bundleWith(
@@ -324,7 +392,7 @@ async function bundleWith(
   kit: KitBuild,
   realtime: boolean,
   data: DataFiles,
-  names: Set<string>,
+  names: Set<string> | null,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -424,6 +492,7 @@ async function compileParts(
       view: `(function(Math){\n${view.js}\n})(require("zolvery/view").fixedMath);`,
       css: view.css,
       realtime: true,
+      ...(view.uses ? { uses: view.uses } : {}),
     };
   }
   const view = await bundle(files, entry, 'view', kit, false, data);
@@ -445,6 +514,7 @@ async function compileParts(
     rules: program,
     view: view.js,
     css: view.css,
+    ...(view.uses ? { uses: view.uses } : {}),
   };
 }
 
@@ -511,22 +581,22 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   for (const name of VIEW_IMPORTS.filter((n) => n.startsWith('react'))) {
     viewExports[name] = Object.keys(require(name)).filter((k) => /^[A-Za-z]\w*$/.test(k));
   }
-  const script = (file: string) =>
-    build({
-      entryPoints: [posix.join(dir, file)],
-      bundle: true,
-      write: false,
-      format: 'iife',
-      minify: true,
-      target: 'es2022',
-      charset: 'ascii',
-      jsx: 'automatic',
-      legalComments: 'none',
-      define: { 'process.env.NODE_ENV': '"production"' },
-      logLevel: 'silent',
-    });
-  const runtime = await script('view/runtime.ts');
-  const probe = await script('view/probe.ts');
+  const browser = {
+    minify: true,
+    target: 'es2022',
+    charset: 'ascii',
+    jsx: 'automatic',
+    legalComments: 'none',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  } as const;
+  const probe = await build({
+    ...browser,
+    entryPoints: [posix.join(dir, 'view/probe.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    logLevel: 'silent',
+  });
   const seed = resolve(dir, 'maker/harness/seed.ts');
   const harness = await splitKit(
     build,
@@ -551,12 +621,12 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   return {
     guest,
     viewExports,
-    runtime: runtime.outputFiles[0].text,
-    css: css.outputFiles[0].text,
+    frame: await buildFrameKit(build, dir, browser, css.outputFiles[0].text),
     probe: probe.outputFiles[0].text,
     harness,
   };
 }
 
 export * from './data';
+export { type FrameKit, type FrameUse, frameKit } from './frame';
 export * from './pack';

@@ -9,11 +9,15 @@ Moderators and Zolvery Max subscribers who aren't invited makers may keep up to 
 List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up with `app.services.find` at request time. Callers check `can()` themselves.
 
 - **AI help:** `draft(id)`, `create`, `save`, and `remove` handle drafts. `check(owner, files)` runs the publish checks on proposed files and `preview(id, files)` builds them.
-- **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id.
+- **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id and a `meter` to run rules through.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Listing:** `LISTINGS.listedAt(slug)` says when a maker game was listed, or null while it is private. `onChange(fn)` runs inside the transaction that lists or unlists one. Listing starts leaderboards fresh. `catalog.list()` omits private games, and `catalog.get()` returns them marked `private`, so use `gameFor()` for anything a caller names. Files of unlisted versions have expiring addresses from `catalog.files`.
 - **Unlisting:** `LISTINGS.setUnlisted(slug, on)` takes any listed game out of the catalog without changing its listing or firing `onChange`. The game is then served as private and marked `unlisted`. `withheld(slug)` gives what `can()` needs for it, and `onUnlist(fn)` hears of changes. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md).
 - **Stats:** `game(idOrSlug)`, `games(owner)`, `release(version)`, and `onRetire(fn)`.
+
+## Time for checks
+
+A game's checks may spend `BUDGET.compile.checkMs` running its rules. Time spent waiting behind other runs doesn't count. Checks run through `app.rules.behind()`, so live moves go first while checks keep a third of the worker's time. If waiting stretches the checks past `checkWaitMs`, they fail as busy and the caller gets a 503 to retry. The extra checks before review and the replay check count time the same way. See the [decision](../../../../docs/decisions/2027-01-01-fair-check-budget.md).
 
 ## Matches and leaderboards
 

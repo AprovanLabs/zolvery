@@ -32,15 +32,26 @@ export const widget = defineWidget<State>({
 });
 ```
 
-- `view` gets what the player in seat `ctx.me` sees. Players always hold seat 0, against easy bots.
+- `view` gets what the player in seat `ctx.me` sees. Against easy bots the player holds seat 0. At a table they may hold any seat, so read `ctx.me`.
 - `board` is a [summary sketch](../packages/kit/src/summary.ts) and defaults to the summary's. It has at most 10 cells a side. Cells add `alert` and a `label` for screen readers.
 - Each move has a cell `to`. With `from`, the player picks up that piece first. `unmarked` hides the dot on a target. Of several moves between the same cells the first is played, so chess lists only promotion to a queen.
 - `flip` turns the board around. `note` adds a few words, such as "Check!". Leave out whose turn it is and the score.
 - `sides` names one piece for each seat to show under the board. By default it is the seat's first piece on the board, or a plain disc. Declare them when the board starts empty or a seat's pieces differ. `scored: true` shows the summary's `scores` beside them.
 - `art` holds drawings of pieces in a 100 by 100 box, which a piece names in its own `art`. Keep them in a file both the view and the widget import, as [`games/chess/art.ts`](../games/chess/art.ts) does.
-- `settings` fixes the settings of every widget game. `order` sorts the list, and the first game is the default.
+- `settings` fixes the settings of every widget game against bots. Tables keep their own. `order` sorts the list, and the first game is the default.
 
-The game must be turn-based, admitted to the phone apps, playable locally, and either have a bot or be for one player. The build checks the widget and tries a sample of its moves. In tests, `await m.widget(widget, summary)` returns the checked view. Editing a widget leaves open matches running.
+The game must be turn-based, admitted to the phone apps, playable locally, and either have a bot or be for one player. The build checks the widget from every seat and tries a sample of its moves. In tests, `await m.widget(widget, summary)` returns the checked view. Editing a widget leaves open matches running.
+
+## Matches at tables
+
+No route uses these yet. They prepare widgets to show a player's matches at unhurried tables.
+
+- `seatWidget` in `runtime/widget.ts` shows a match to any seat and works out what a tap does. It plays nothing itself. The seat comes first in `sides`, and `seats` maps each side back. `stuck` marks a turn the widget has no move for. `watch` draws what spectators see, without taps. Callers carry `held` and `cell` as opaque numbers.
+- [`boards.ts`](../apps/server/src/widgets/boards.ts) remembers recent views apart for each match, move, seat, and kind of view.
+- `MOVES` in [`caller.ts`](../apps/server/src/matches/caller.ts) plays a move with the checks and limits of `POST /api/matches/:id/moves`, and only at the exact `seq` shown.
+- `recent` and `rematch` of the [`TABLES` service](../apps/server/src/tables/README.md) list a player's matches and ask for another.
+
+For games played at tables, the build also plays a few moves through the widget from each seat and with other values of each setting. A refused move fails it. Settings the widget can't show, and a widget that can't read the spectator's view, only warn, since those matches can open the full game.
 
 ## Routes
 

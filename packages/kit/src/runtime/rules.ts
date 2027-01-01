@@ -2,6 +2,7 @@ import type { Game, Json, Seat } from '../api';
 import { checkTrace } from '../realtime/trace';
 import type { Summarizer, Summary } from '../summary';
 import type { Widget } from '../widget';
+import { AHEAD, batchAhead, type PreparedRules, type TurnPlan } from './ahead';
 import {
   check,
   checkExamples,
@@ -35,11 +36,8 @@ export interface Rules {
   call<K extends Operation>(op: K, input: Operations[K]['in']): Promise<Operations[K]['out']>;
   /** Plays several moves in one run, when these rules can. See `replayMoves`. */
   replay?(match: Match, moves: readonly LoggedMove[], before?: () => void): Promise<Replayed>;
-  /**
-   * The same rules for one move and the bot's answer after it. The move also
-   * runs that answer in the same sandbox run, and the calls that follow take it.
-   */
-  ahead?(): Rules;
+  /** Works out a turn's calls in one run, when these rules can. See `prepareTurn`. */
+  ahead?(plan: TurnPlan): Promise<PreparedRules>;
   /**
    * The game's own summary of a match, when it has one. `view` is what a
    * spectator sees of `match`, and is all of its state the summary reads.
@@ -47,9 +45,16 @@ export interface Rules {
   summarize?(match: Match, view: Json): Promise<Summary | null>;
   /**
    * The game's widget for seat `me`, when it has one. `view` is what that
-   * seat sees. `setup` adds what stays the same through every match.
+   * seat sees. `setup` adds what stays the same through every match. With
+   * `watch`, `view` is what spectators see and no moves come back.
    */
-  widget?(match: Match, view: Json, me: Seat, setup?: boolean): Promise<WidgetShown>;
+  widget?(
+    match: Match,
+    view: Json,
+    me: Seat,
+    setup?: boolean,
+    watch?: boolean,
+  ): Promise<WidgetShown>;
 }
 
 /** How far a replay got. */
@@ -221,6 +226,14 @@ function answer<T>(reply: unknown, guard: (value: any) => T): T {
   }
 }
 
+/** The content a starting match asked for. */
+async function wanted(reply: unknown, load?: LoadData): Promise<{ content: Json } | undefined> {
+  if (!load || !isObject(reply) || reply.ok === true || !reply.data) return undefined;
+  const asked = answer({ ok: true, value: reply.data }, checkWanted);
+  const values = await Promise.all(asked.keys.map((k) => load(k)));
+  return { content: answer({ ok: true, value: values }, (v) => gather(asked, v)) };
+}
+
 function rules(
   send: (op: Operation, input: unknown) => unknown,
   summarize?: (input: unknown) => unknown,
@@ -230,13 +243,8 @@ function rules(
   const out: Rules = {
     async call(op, input) {
       let reply = await send(op, input);
-      if (load && op === 'start' && isObject(reply) && reply.ok !== true && reply.data) {
-        const asked = reply.data;
-        const wanted = answer({ ok: true, value: asked }, checkWanted);
-        const values = await Promise.all(wanted.keys.map((k) => load(k)));
-        const content = answer({ ok: true, value: values }, (v) => gather(wanted, v));
-        reply = await send(op, { ...input, content });
-      }
+      const more = op === 'start' ? await wanted(reply, load) : undefined;
+      if (more) reply = await send(op, { ...input, ...more });
       return answer(reply, (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
@@ -246,9 +254,9 @@ function rules(
         checkSummary(v, match.seats.length),
       );
   if (summarize && widget)
-    out.widget = async (match, view, me, setup = false) =>
+    out.widget = async (match, view, me, setup = false, watch = false) =>
       answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
-        checkWidget(v, match, me, setup),
+        checkWidget(v, match, me, setup, watch),
       );
   return out;
 }
@@ -264,7 +272,13 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
   );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
-  let batch: string | undefined;
+  // Joined for each run, since keeping the result would hold the program twice.
+  const batch = () => program + BATCH;
+  batchAhead(one, {
+    run: (args) => executor.run(batch(), args),
+    guard: (op, value, input) => (guards[op] as Guard<Operation>)(value, input),
+    content: (reply) => wanted(reply, load),
+  });
   let size = 32;
   one.replay = async (start, moves, before) => {
     let match = start;
@@ -273,8 +287,7 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
       const part = moves.slice(at, at + size);
       let out: any;
       try {
-        batch ??= program + REPLAY;
-        out = await executor.run(batch, [match, part]);
+        out = await executor.run(batch(), [match, part]);
       } catch (e) {
         const kind = (e as { kind?: string } | null)?.kind;
         if ((kind === 'budget' || kind === 'memory') && part.length > 1) {
@@ -297,81 +310,13 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
     }
     return { match, played: moves.length };
   };
-  // Null once one run proved too small for a move and its answer.
-  let paired: string | null | undefined;
-  one.ahead = () => {
-    let next: { match: Match; seat: Seat; bot: unknown; chosen?: string; second: unknown } | null =
-      null;
-    return {
-      ...one,
-      async call(op, input: any) {
-        if (op !== 'bot' && op !== 'move') return one.call(op, input);
-        const known = next;
-        next = null;
-        const m: Match = input.match;
-        if (
-          known &&
-          input.seat === known.seat &&
-          m.seq === known.match.seq &&
-          m.state === known.match.state
-        ) {
-          if (op === 'bot' && known.chosen === undefined && input.strength === undefined) {
-            const move = answer(known.bot, (v) => guards.bot(v, input));
-            if (move && isObject(known.second)) next = { ...known, chosen: JSON.stringify(move) };
-            return move as any;
-          }
-          if (op === 'move' && known.chosen === JSON.stringify(input.move))
-            return answer(known.second, (v) => guards.move(v, input)) as any;
-        }
-        if (
-          op !== 'move' ||
-          paired === null ||
-          m.group ||
-          m.seats[input.seat]?.bot ||
-          !m.seats.some((x) => x.bot)
-        )
-          return one.call(op, input);
-        let out: any;
-        try {
-          paired ??= program + PAIRED;
-          out = await executor.run(paired, ['~paired', input]);
-        } catch (e) {
-          const kind = (e as { kind?: string } | null)?.kind;
-          if (kind !== 'budget' && kind !== 'memory' && kind !== 'size') throw e;
-          paired = null;
-          return one.call(op, input);
-        }
-        if (!isObject(out) || !isObject(out.first)) return one.call(op, input);
-        const step = answer(out.first, (v) => guards.move(v, input));
-        if (step.ok && isInt(out.seat, 0, m.seats.length - 1) && isObject(out.bot))
-          next = { match: step.match, seat: out.seat, bot: out.bot, second: out.second };
-        return step as any;
-      },
-    };
-  };
   return one;
 }
 
-// Plays a move and the first bot's answer to it inside one sandbox run.
-const PAIRED = `;(function (run) {
-  return function (_, input) {
-    var first = run('move', input);
-    if (!first.ok || !first.value.ok) return { first: first };
-    var match = first.value.match;
-    var seat = -1;
-    for (var i = 0; i < match.turn.length && seat < 0; i++)
-      if (match.seats[match.turn[i]].bot) seat = match.turn[i];
-    if (match.result || seat < 0) return { first: first };
-    var bot = run('bot', { match: match, seat: seat });
-    if (!bot.ok || !bot.value) return { first: first, seat: seat, bot: bot };
-    var second = run('move', { match: match, seat: seat, move: bot.value });
-    return { first: first, seat: seat, bot: bot, second: second };
-  };
-})(globalThis.__run);`;
-
-// Plays several moves inside one sandbox run, which saves reparsing the program.
-const REPLAY = `;(function (run) {
-  return function (match, moves) {
+// Answers several calls inside one sandbox run, which saves reparsing the program.
+const BATCH = `;(function (run, ahead) {
+  return function (match, moves, plan) {
+    if (plan !== undefined) return ahead(run, match, moves, plan);
     for (var i = 0; i < moves.length; i++) {
       var r = run('move', { match: match, seat: moves[i].seat, move: moves[i].move });
       if (!r.ok) return { match: match, error: String(r.error).slice(0, 300), played: i };
@@ -380,7 +325,7 @@ const REPLAY = `;(function (run) {
     }
     return { match: match };
   };
-})(globalThis.__run);`;
+})(globalThis.__run, ${AHEAD});`;
 
 /**
  * Plays moves in order until one doesn't go through. `before` runs ahead of

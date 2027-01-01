@@ -32,7 +32,7 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, requireCan } from '../core/http';
 import { crowded, limiter } from '../core/limit';
 import { body, gameFor, intParam, offered, serializer, withinAllowance } from '../core/shared';
-import { caller, ownMatch, requireMove } from './caller';
+import { caller, createMoves, MOVES, ownMatch } from './caller';
 import {
   APART_SQL,
   ARRIVAL_SQL,
@@ -117,7 +117,6 @@ export default defineFeature({
           if (who) await guests.played(who);
         }
       });
-    const guestMoves = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
     const D = BUDGET.guests.daily;
     const HOUR = 3600_000;
     const guestStarts = app.clientLimit(D.perClientHour, HOUR);
@@ -139,7 +138,8 @@ export default defineFeature({
       }
     };
     const starts = limiter(30, 60_000);
-    const moves = limiter(300, 60_000);
+    const moves = createMoves(app, matches);
+    app.services.provide(MOVES, moves.service);
 
     // Once every feature has set up the catalog, and before conceded matches settle.
     app.onStart(async () => {
@@ -261,13 +261,9 @@ export default defineFeature({
     });
 
     app.route('POST /api/matches/:id/moves', async (ctx): Promise<MoveReply> => {
-      const { r, game, player, actor } = await mine(ctx);
-      requireMove(actor, r, game);
-      const { move, seq } = body<SendMove>(await ctx.body());
-      if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
-      moves(player);
-      if (actor.guest) guestMoves(ctx.req);
-      const out = await matches.submit(r, player, move, seq!);
+      const actor = await caller(app, ctx);
+      const sent = () => ctx.body().then((b) => body<SendMove>(b));
+      const { out, game, player } = await moves.take(actor, ctx.req, ctx.params.id, sent);
       return {
         ok: out.ok,
         ...(out.reason ? { reason: out.reason } : {}),

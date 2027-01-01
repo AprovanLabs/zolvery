@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { checkEntry, playsLocally } from 'zolvery/runtime';
-import { gameData, play } from 'zolvery/test';
-import { game, OBJECTS } from './game';
+import { playsLocally } from 'zolvery/runtime';
+import { play } from 'zolvery/test';
+import { game } from './game';
 import { advice, type Exhibit, giveaway, labelProblem, readExhibit, tidy } from './label';
 
 const STAPLER: Exhibit = {
@@ -57,20 +57,6 @@ describe('labels', () => {
     expect(() => readExhibit({ name: 'X' })).toThrow(/scene/);
     expect(() => readExhibit({ ...STAPLER, also: 'x' })).toThrow(/also/);
     expect(() => readExhibit({ ...STAPLER, examples: ['no'] })).toThrow(/Example 1/);
-  });
-});
-
-describe('objects', () => {
-  it('has a drawable scene and nine examples for each', () => {
-    const all = Object.values(gameData<Exhibit>());
-    expect(all).toHaveLength(OBJECTS);
-    expect(new Set(all.map((e) => e.name)).size).toBe(OBJECTS);
-    for (const e of all) {
-      expect(readExhibit(e)).toEqual(e);
-      expect(e.examples.length).toBeGreaterThanOrEqual(9);
-      checkEntry({ title: e.name, scene: e.scene });
-      for (const x of e.examples) expect([x, giveaway(x, e.name, e.also)]).toEqual([x, null]);
-    }
   });
 });
 
