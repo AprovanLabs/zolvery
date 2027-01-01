@@ -132,7 +132,9 @@ The file must be served over HTTPS without redirects or sign-in. Without it the 
 
 ### Links that open the app
 
-With asset links in place, the app opens the links every phone app claims: `APP_LINKS` in `zolvery/platform`, which covers tables, short table links, and games. `AndroidManifest.xml` repeats them, and `scripts/app-links.test.ts` checks that both agree. Other pages, such as sign-in callbacks, embeds, and the editor, stay in the browser.
+With asset links in place, the app opens the links every phone app claims: `APP_LINKS` in `zolvery/platform`, which covers tables, short table links, and games. `AppLinks` repeats them, and `scripts/app-links.test.ts` checks that both agree.
+
+The manifest claims every page on the host, because Chrome hands notifications to the app only for addresses claimed there. `LauncherActivity` sends links to other pages, such as the home page, embeds, and the editor, on to the browser before the age check. The manifest leaves out `/api/`, so sign-in callbacks go straight to the browser. The app keeps the page of a widget pairing under way and any page a notification opens. See [this decision](../../docs/decisions/2027-01-01-android-whole-host-links.md).
 
 ## Notifications
 

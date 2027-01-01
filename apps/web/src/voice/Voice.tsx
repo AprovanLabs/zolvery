@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   type GameDetail,
   VOICE_READERS,
@@ -27,7 +27,7 @@ import { type Control, createControl, type Face } from './control';
 import { Marks, pointsAt } from './Highlights';
 import { announce, Pill } from './Pill';
 import { useRoom } from './room';
-import { findRecognizer, type Recognizer, speak } from './speech';
+import { findRecognizer, handedOver, type Recognizer, speak } from './speech';
 import { preferVoice, setVoice, useOffer, useVoice, voiceOn, voiceState } from './state';
 import './voice.css';
 
@@ -156,6 +156,7 @@ export function Toggle({ game }: MatchSlot) {
         compact
         icon="mic"
         label="Voice control"
+        data-replay="hide"
         aria-pressed={v.on}
         onClick={() => v.turn(!v.on)}
       />
@@ -172,6 +173,7 @@ export function Preference({ game, mode }: GameSlot) {
     <>
       <ModeBar<'touch' | 'voice'>
         label="Voice control"
+        replay="block"
         value={v.on ? 'voice' : 'touch'}
         modes={[
           { id: 'touch', label: 'Touch', icon: 'touch', hint: 'Tap to move' },
@@ -271,6 +273,8 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
   const restart = useRef(again);
   restart.current = again;
   const canAgain = !!again;
+  // One open microphone serves every match played here.
+  const mic = useMemo(() => (r ? handedOver(r) : null), [r]);
   const dock = useRef<HTMLElement>(null);
   const held = useRef(waits);
   held.current = waits;
@@ -303,14 +307,15 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
       look,
       session,
       decide: decider(game.slug),
-      recognizer: typed ? null : r,
+      recognizer: typed ? null : mic,
       wait: () => voiceState().prefs.wait,
       linger: 450,
       wide: () => Math.min(560, (dock.current?.clientWidth || innerWidth) - 16),
       points: (list, ask) => pointsAt(dock.current?.previousElementSibling, list, ask),
       once: () => voiceState().prefs.once,
       again: canAgain ? () => restart.current?.() : undefined,
-      say: prefs.speak ? speak : undefined,
+      say: speak,
+      speaks: () => voiceState().prefs.speak,
       over: (e) =>
         e instanceof ApiFailure && (e.code === 'limit' || [401, 403, 404].includes(e.status)),
       explain,
@@ -318,15 +323,27 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
     set(c);
     // A microphone opened from elsewhere, or out of sight, waits for a tap.
     if (typed || !(voiceState().prefs.once || held.current || document.hidden)) c.start();
+    mic?.free();
     const hide = () => document.hidden && !typed && c.pause();
     document.addEventListener('visibilitychange', hide);
     return () => {
       document.removeEventListener('visibilitychange', hide);
-      c.close();
+      if (mic) mic.hand(c.close);
+      else c.close();
       session.close();
       set(null);
     };
-  }, [host, game, version, r, typed, prefs.speak, canAgain]);
+  }, [host, game, version, r, mic, typed, canAgain]);
+
+  useEffect(() => {
+    if (!mic) return;
+    const hide = () => document.hidden && mic.free();
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      mic.close();
+    };
+  }, [mic]);
 
   const beside = useBeside(dock);
   const face = useSyncExternalStore(control?.subscribe ?? none, () => control?.get() ?? WAITING);

@@ -205,6 +205,20 @@ it('listens once in tap to talk and starts again after the end', async () => {
   expect(again).toHaveBeenCalledOnce();
 });
 
+it('follows the choice of spoken replies without starting over', async () => {
+  const said: string[] = [];
+  let on = false;
+  const t = await start(buttons, { say: async (x) => void said.push(x), speaks: () => on });
+  const ear = t.ear();
+  await t.say('cancel');
+  expect(said).toEqual([]);
+  expect(t.ear()).toBe(ear);
+  on = true;
+  await t.say('cancel');
+  expect(said).toEqual(['Nothing to cancel']);
+  expect(t.ear()).not.toBeNull();
+});
+
 it('enters digits and numbers directly', async () => {
   const t = await start({
     parts: [{ keys: { keys: '0123456789' } }],

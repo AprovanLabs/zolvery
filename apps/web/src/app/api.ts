@@ -113,9 +113,17 @@ async function answerFor<T>(path: string, body: unknown, method: string): Promis
   return send<T>(path, body, method);
 }
 
+let heard: ((path: string, data: unknown) => void) | undefined;
+/** Tells `fn` the answer to every read of the API. */
+export function onRead(fn: (path: string, data: unknown) => void) {
+  heard = fn;
+}
+
 async function request<T>(path: string, body: unknown, method: string) {
   try {
-    return await answerFor<T>(path, body, method);
+    const got = await answerFor<T>(path, body, method);
+    if (heard && method === 'GET') heard(path, got.data);
+    return got;
   } catch (e) {
     if (unreachable(e)) for (const fn of lost) fn();
     const r = e instanceof ApiFailure && e.code ? remedies.get(e.code) : undefined;

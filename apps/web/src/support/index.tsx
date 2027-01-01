@@ -31,7 +31,7 @@ const back = () =>
 function Support() {
   return (
     <Page narrow title="Support" back={back()}>
-      <main className="column privacy support prose">
+      <main className="column privacy support prose" data-replay="show">
         <h2>Help with Zolvery</h2>
         <p>Answers to common questions about playing in your browser or the app.</p>
 
@@ -143,7 +143,7 @@ function GameIndex() {
   const catalog = useApi<AppCatalog>('/app/catalog');
   return (
     <Page narrow title="Game index" back={back()}>
-      <main className="column privacy support">
+      <main className="column privacy support" data-replay="show">
         <h2>All games</h2>
         <Load of={catalog}>
           {(c) =>

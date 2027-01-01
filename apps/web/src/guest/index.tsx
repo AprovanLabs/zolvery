@@ -149,6 +149,7 @@ function GuestMenu() {
       <button
         type="button"
         className="guest-me"
+        data-replay="block"
         aria-label={`Guest menu: ${actor.name}`}
         aria-haspopup="dialog"
         onClick={() => setAt(path)}

@@ -12,7 +12,7 @@ import {
   SHELL_PARAM,
   WIDGET_PAIRING,
 } from 'zolvery/platform';
-import { bridge } from './bridge';
+import { bridge, hosted } from './bridge';
 import { marked, recall, remember } from './memory';
 
 /** `store` is an app from an app store. `embed` is a page inside another site. */
@@ -53,6 +53,31 @@ export function shellOf(at: Surroundings): Shell {
   const store = storeOf(at);
   if (at.framed || /^\/embed(\/|$)/.test(at.url.pathname)) return 'embed';
   return store ? 'store' : 'web';
+}
+
+/**
+ * Whether this page is surely in an ordinary browser, for what must never run
+ * in a phone app. Stricter than `shellOf`: any sign of an app, an older build,
+ * a widget, or a sign-in an app began rules the tab out.
+ */
+export function openWeb(at: Surroundings, hosted: boolean, doubt: (now: boolean) => boolean) {
+  const { pathname, searchParams: q } = at.url;
+  const shell = shellOf(at);
+  const doubtful =
+    hosted ||
+    shell === 'store' ||
+    /zolvery/i.test(at.agent) ||
+    q.has(SHELL_PARAM) ||
+    q.get('from') === 'widget' ||
+    /^android-app:\/\/[^/]*zolvery/i.test(at.referrer) ||
+    // An installed window on a device the app has run on may be the app's.
+    (at.installed && at.known(false)) ||
+    // Android's web views, such as the one that picks a widget.
+    (/Android/.test(at.agent) && /; wv\)/.test(at.agent)) ||
+    /^\/(widget|chat)(\/|$)/.test(pathname) ||
+    // Where a sign-in begun in an app ends when its browser sheet lost track of it.
+    (pathname === '/signin' && (q.has('error') || q.has('done')));
+  return !doubt(doubtful) && shell === 'web';
 }
 
 /** The one answer to whether prices and ways to buy may be shown. */
@@ -121,7 +146,12 @@ export const installed = () =>
   document.referrer.startsWith('android-app://');
 
 /** Read once, before anything rewrites the address. */
-function here(): { shell: Shell; platform: AppPlatform | null; pairs?: boolean } {
+function here(): {
+  shell: Shell;
+  platform: AppPlatform | null;
+  pairs?: boolean;
+  open?: boolean;
+} {
   if (
     typeof document === 'undefined' ||
     typeof location === 'undefined' ||
@@ -145,6 +175,7 @@ function here(): { shell: Shell; platform: AppPlatform | null; pairs?: boolean }
   const found = {
     shell: bridge ? ('store' as const) : shellOf(at),
     platform: platformOf(at, bridge?.platform),
+    open: openWeb(at, hosted(), (now) => marked('closed', now)),
   };
   const pairs =
     found.platform === 'android' && marked('pairs', opened.searchParams.has(WIDGET_PAIRING.mark));
@@ -162,3 +193,5 @@ const now = here();
 export const { shell: SHELL, platform: PLATFORM } = now;
 /** Whether the app this tab runs in can connect its widgets. */
 export const PAIRS = !!now.pairs;
+/** Whether this tab is surely an ordinary browser's. False where that can't be told. */
+export const OPEN_WEB = !!now.open;

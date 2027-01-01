@@ -64,6 +64,7 @@ test.describe('voice control', () => {
             this.onresult?.({ results: isFinal ? done : [...done, r] });
           };
           w.__mic = true;
+          w.__mics = (w.__mics ?? 0) + 1;
         }
         abort() {
           w.__mic = false;
@@ -163,6 +164,33 @@ test.describe('voice control', () => {
     await expect(pill()).toHaveCount(0);
     await toggle().click();
     await expect(pill()).toBeVisible();
+  });
+
+  test('keeps the microphone open through a restart @phone', async () => {
+    await microphone();
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const mics = () => page.evaluate(() => (window as any).__mics);
+    expect(await mics()).toBe(1);
+    await say('move my pawn to e4');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+    await page.locator('.topbar').getByRole('button', { name: 'Restart' }).click();
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+    await expect(pill()).toHaveText('Listening');
+    await say('move my pawn to d4');
+    await expect(sq('d4')).toHaveAccessibleName('d4, white pawn');
+
+    const panel = await openPanel(page);
+    const replies = panel.getByRole('switch', { name: 'Spoken replies' });
+    await replies.check();
+    await replies.uncheck();
+    await closePanel(page);
+    expect(await mics()).toBe(1);
+
+    await toggle().click();
+    await expect(pill()).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).__mic)).toBe(false);
   });
 
   test('points out moves on the board @phone', async () => {

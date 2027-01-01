@@ -130,6 +130,8 @@ export interface Setup {
   again?(): void;
   /** Reads text aloud when the player asked for that. */
   say?(text: string): Promise<void>;
+  /** Whether the player wants replies read aloud now. Defaults to true. */
+  speaks?(): boolean;
   /** Whether a failure ends voice control for now. */
   over(e: unknown): boolean;
   explain(e: unknown): string;
@@ -216,6 +218,8 @@ export function createControl(s: Setup) {
     aim = null;
   };
 
+  const speaks = () => (s.speaks?.() === false ? undefined : s.say);
+
   let talking = false;
   const listening = () => !!stop || talking || !s.recognizer;
 
@@ -259,12 +263,13 @@ export function createControl(s: Setup) {
 
   /** Says something aloud with the microphone off, so it isn't heard back. */
   const aloud = async (text: string) => {
-    if (!s.say || !text) return;
+    const say = speaks();
+    if (!say || !text) return;
     const was = !!stop || talking;
     const n = ++spoke;
     hush();
     talking = was;
-    await s.say(text);
+    await say(text);
     if (n !== spoke) return;
     talking = false;
     if (was && !closed) wake();
@@ -476,7 +481,7 @@ export function createControl(s: Setup) {
     const ms = c.caution ? 0 : s.wait();
     pending = { c, seq: at, heard, ms };
     aim = { list: [c], ask: false };
-    if (s.say) {
+    if (speaks()) {
       const p = pending;
       show({ ...pendingFace(), held: !!ms });
       void aloud(ms ? c.label : question(c.label, c.caution)).then(() => {

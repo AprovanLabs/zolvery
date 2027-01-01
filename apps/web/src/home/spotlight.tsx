@@ -97,6 +97,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
 
   return (
     <Section
+      replay="show"
       title="Featured"
       aside={
         last > 0 && (

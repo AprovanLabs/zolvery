@@ -92,7 +92,7 @@ const DRAFT: typeof TERMS = {
 export function BillingTerms() {
   return (
     <Page narrow title="Terms" back={{ to: PLANS_PATH, label: 'Plans' }}>
-      <main className="column privacy terms terms-page prose">
+      <main className="column privacy terms terms-page prose" data-replay="show">
         <h2>Subscription terms</h2>
         <p className="privacy-date">{BILLING_TERMS_DRAFT ? 'Draft' : ''}</p>
         {BILLING_TERMS_DRAFT && (

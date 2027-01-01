@@ -52,12 +52,32 @@ const ENDS: Record<string, Deaf> = {
   network: 'offline',
 };
 
+/** Phrases in a row that a session on trial leaves open before it is given up. */
+const OPEN = 2;
+
+/**
+ * Whether one session can hear phrase after phrase. Android beeps whenever a
+ * session starts. Before Chrome 157 its continuous sessions repeated results.
+ */
+export function keepsListening(agent = globalThis.navigator?.userAgent ?? ''): boolean {
+  if (!/Android/i.test(agent)) return true;
+  return Number(/Chrome\/(\d+)/.exec(agent)?.[1] ?? 0) >= 157;
+}
+
+/** Errors that say nothing against a continuous session. */
+const ORDINARY = new Set(['not-allowed', 'no-speech', 'no-match']);
+
 /** The browser's own recognition, restarted whenever a session ends. */
 export function browserRecognizer(
   Make: Engine,
-  // Android repeats results in continuous sessions.
-  continuous = !/Android/i.test(globalThis.navigator?.userAgent ?? ''),
+  continuous = keepsListening(),
+  // Whether to go back to one phrase a session if continuous ones fail here.
+  trial = continuous && /Android/i.test(globalThis.navigator?.userAgent ?? ''),
 ): Recognizer {
+  let cut = 0;
+  const single = () => {
+    trial = continuous = false;
+  };
   return {
     listen(to) {
       let live = true;
@@ -112,6 +132,7 @@ export function browserRecognizer(
             const text: string = res[0]?.transcript ?? '';
             if (res.isFinal) {
               next = i + 1;
+              cut = 0;
               finish(open + text);
               open = '';
               if (r !== now) return;
@@ -123,17 +144,23 @@ export function browserRecognizer(
           to.partial(held);
           quiet = setTimeout(() => {
             const text = held;
+            if (trial && ++cut >= OPEN) single();
             later(0);
             finish(text);
           }, QUIET);
         };
         now.onerror = ({ error }) => {
+          if (trial && !heard && !ORDINARY.has(error)) {
+            single();
+            return later(300);
+          }
           if (Object.hasOwn(ENDS, error)) end(ENDS[error]);
         };
         now.onend = () => {
           if (held) finish(held);
           if (r !== now) return;
           quick = !heard && Date.now() - began < 1000 ? quick + 1 : 0;
+          if (trial && quick) single();
           if (quick >= TRIES) return end('failed');
           later(quick ? 300 * quick : 100);
         };
@@ -184,6 +211,81 @@ export function nativeRecognizer(ear: Ear): Recognizer {
         void ear.listen(false);
       };
     },
+  };
+}
+
+/** A recognizer that can pass one open session from a listener to the next. */
+export interface Handed extends Recognizer {
+  /** Runs `fn`. A session it ends stays open for the next `listen`. */
+  hand(fn: () => void): void;
+  /** Ends a session that nobody took over. */
+  free(): void;
+  close(): void;
+}
+
+/** Longest a session waits for its next listener. */
+const GAP = 5000;
+
+/**
+ * Lets listeners follow one another without closing the microphone between
+ * them. Words heard in between are dropped.
+ */
+export function handedOver(r: Recognizer): Handed {
+  let to: Hearing | null = null;
+  let stop: (() => void) | null = null;
+  let handing = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const close = () => {
+    clearTimeout(timer);
+    const end = stop;
+    stop = null;
+    to = null;
+    end?.();
+  };
+  return {
+    listen(next, hints) {
+      clearTimeout(timer);
+      if (to) close();
+      to = next;
+      if (!stop) {
+        let gone = false;
+        const end = r.listen(
+          {
+            partial: (text) => to?.partial(text),
+            final: (text) => to?.final(text),
+            stopped(why) {
+              gone = true;
+              const was = to;
+              stop = null;
+              close();
+              was?.stopped(why);
+            },
+          },
+          hints,
+        );
+        if (gone) return () => {};
+        stop = end;
+      }
+      return () => {
+        if (to !== next) return;
+        if (!handing) return close();
+        to = null;
+        timer = setTimeout(close, GAP);
+      };
+    },
+    hand(fn) {
+      handing = true;
+      try {
+        fn();
+      } finally {
+        handing = false;
+      }
+    },
+    free() {
+      if (!to) close();
+    },
+    close,
   };
 }
 

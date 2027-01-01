@@ -44,6 +44,7 @@ export function RulesDialog({
   return (
     <Dialog
       title="How to play"
+      replay="show"
       onClose={onClose}
       footer={
         <>

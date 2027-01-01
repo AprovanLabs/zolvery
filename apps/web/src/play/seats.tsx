@@ -19,7 +19,7 @@ export function Seat({
   children?: ReactNode;
 }) {
   return (
-    <li className="seat" data-kind={kind}>
+    <li className="seat" data-replay="block" data-kind={kind}>
       {face}
       <span className="seat-who">
         {name}

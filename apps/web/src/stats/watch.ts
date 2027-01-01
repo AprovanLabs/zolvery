@@ -7,11 +7,8 @@ import {
   hasAccount,
   type LiveMatch,
 } from 'zolvery/platform';
-import { ExecError, type LocalHost, type MatchHost } from 'zolvery/runtime';
 import type { MatchWatch } from '../app/features';
-
-/** Failures that say more about the connection or the device than about the game. */
-const NOISE = /took too long to start|The widget was closed|needs one person per device/;
+import { followPlay, noise } from '../app/progress';
 
 let sent: Promise<unknown> = Promise.resolve();
 /** Resolves once every count sent so far has arrived or failed. */
@@ -30,13 +27,6 @@ function send(slug: string, body: Activity) {
   );
 }
 
-const moved = (host: MatchHost) => {
-  const log = (host as Partial<LocalHost>).log;
-  if (!log) return host.get().seq > 0;
-  const seats = host.get().seats;
-  return log.some((m) => seats[m.seat]?.local);
-};
-
 export function watchGame(
   game: GameDetail,
   mode: string,
@@ -52,46 +42,16 @@ export function watchGame(
   let failed = false;
   return {
     open(host) {
-      if (!(local || guest) || host.get().result) return undefined;
+      if (!(local || guest)) return undefined;
       // A match continued from before was counted then.
-      let started = moved(host);
-      if (started && counts) tell({ kind: 'resume' });
-      let over = false;
-      // A play counts from the player's first move, or the start of a real-time run.
-      const start = () => {
-        if (started) return;
-        started = true;
-        tell({ kind: 'start' });
-      };
-      const run = host.run;
-      if (run)
-        host.run = {
-          ...run,
-          begin() {
-            start();
-            return run.begin();
-          },
-          finish: (tape, marks) => run.finish(tape, marks),
-        };
-      const off = host.subscribe(() => {
-        if (over) return;
-        const done = !!host.get().result;
-        if (done || moved(host)) start();
-        if (done) {
-          over = true;
-          tell({ kind: 'finish' });
-        }
+      return followPlay(host, (kind) => {
+        if (kind !== 'resume' || counts) tell({ kind });
       });
-      return () => {
-        off();
-        if (run) host.run = run;
-      };
     },
     fail(source, error, host) {
       // The server records failures in the rules it runs.
       if (!game.ownerId || failed || (source === 'rules' && !local)) return;
-      if (error instanceof ExecError && (error.kind === 'busy' || error.kind === 'engine')) return;
-      if (NOISE.test(error.message)) return;
+      if (noise(error)) return;
       failed = true;
       const live = (host as { live?: LiveMatch } | null)?.live;
       tell({

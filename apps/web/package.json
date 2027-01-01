@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@aprovan/patchwork": "0.4.0",
     "@aprovan/rules-sandbox": "0.2.0",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
@@ -16,7 +17,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@lezer/highlight": "^1.2.5",
-    "@aprovan/patchwork": "0.4.0",
+    "posthog-js": "1.469.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zolvery": "workspace:*"

@@ -25,12 +25,15 @@ export interface TargetBoardProps {
   label?: string;
 }
 
+/** How far the aim wavers over the dartboard. */
+export const WAVER = 56;
+
 /** Where an unsteady aim has wandered `t` seconds in, within a circle of radius 1. */
 export function wander(t: number, seed: number): Point {
   const a = seed * 2.4;
   return [
-    0.62 * Math.sin(t * 2.3 + a) + 0.38 * Math.sin(t * 4.1 + a * 1.7),
-    0.62 * Math.sin(t * 1.9 + a * 0.6 + 1) + 0.38 * Math.sin(t * 3.7 + a * 2.3),
+    0.62 * Math.sin(t * 4.6 + a) + 0.38 * Math.sin(t * 8.2 + a * 1.7),
+    0.62 * Math.sin(t * 3.8 + a * 0.6 + 1) + 0.38 * Math.sin(t * 7.4 + a * 2.3),
   ];
 }
 
@@ -192,7 +195,7 @@ export function TargetBoard({
   );
 
   const m = mark(at, t);
-  const u = size / 14;
+  const u = size / 20;
   const ring = `M${-u * 1.5} 0H${-u * 0.5}M${u * 0.5} 0H${u * 1.5}M0 ${-u * 1.5}V${-u * 0.5}M0 ${u * 0.5}V${u * 1.5}`;
   return (
     <div className={'darts-target'}>

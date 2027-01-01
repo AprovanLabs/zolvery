@@ -33,8 +33,6 @@ import org.json.JSONObject;
 final class WidgetView {
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     private static final int MOST_SIDE = 12;
-    /** The pages every phone app opens: APP_LINKS in zolvery/platform. */
-    private static final Pattern LINKS = Pattern.compile("/(table/.+|t/.+|play/.+|tables)([?#].*)?");
     private static final Pattern ACTION = Pattern.compile("[a-z0-9_-]{1,40}");
 
     private final Context context;
@@ -60,10 +58,6 @@ final class WidgetView {
         // A launcher reuses the views of an earlier message.
         v.setViewVisibility(R.id.widget_switch, View.GONE);
         return v;
-    }
-
-    static boolean opens(String path) {
-        return LINKS.matcher(path).matches();
     }
 
     static boolean acts(String action) {
@@ -234,7 +228,7 @@ final class WidgetView {
 
     /** The full game, through the launcher and its age check. */
     private Intent open(String path) {
-        if (LINKS.matcher(path).matches()) return LauncherActivity.opening(context, path);
+        if (AppLinks.claims(path)) return LauncherActivity.opening(context, path);
         return new Intent(context, LauncherActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .setAction(Intent.ACTION_MAIN);

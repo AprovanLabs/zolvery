@@ -119,7 +119,9 @@ export function useRelated(
 
 /** A game's tags and category as links. Draws nothing when it has none to offer. */
 export function TagLinks({ game }: { game: GameSummary }) {
-  return <ChipLinks label="More like this" links={useRelated(game, { most: 0 }).links} />;
+  return (
+    <ChipLinks replay="show" label="More like this" links={useRelated(game, { most: 0 }).links} />
+  );
 }
 
 /** One fresh game to try after a match, and the tags that lead to more. */

@@ -131,6 +131,13 @@ final class WidgetKey {
         }
     }
 
+    /** Whether `page` is where the pairing under way is approved. */
+    static boolean awaits(Context c, Uri page) {
+        if (!PAGE.equals(page.getEncodedPath())) return false;
+        Pending p = pending(c);
+        return p != null && digest(p.verifier).equals(page.getQueryParameter("challenge"));
+    }
+
     static void end(Context c) {
         synchronized (LOCK) {
             new AtomicFile(file(c, "widget-pairing")).delete();

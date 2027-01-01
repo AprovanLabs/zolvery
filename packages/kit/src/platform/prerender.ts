@@ -1,5 +1,6 @@
 // Pages rendered at build time, so readers that run no scripts find their text.
 import { SIGN_IN_PROVIDERS, type SignInProvider } from './accounts';
+import { ANALYTICS_CONSENTS } from './analytics';
 import { billingOn } from './billing';
 import { type Actor, GUEST } from './can';
 import type { PrivacyContact } from './privacy';
@@ -78,6 +79,7 @@ const VARIES: Record<string, Varies> = {
  */
 const PRIVACY_CHOICES: Record<string, readonly (string | number)[]> = {
   voice: Object.keys(VOICE_READERS),
+  analytics: ANALYTICS_CONSENTS,
 };
 
 const ABSENT = '-';
