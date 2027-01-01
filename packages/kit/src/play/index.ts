@@ -143,4 +143,5 @@ export * from './terrain';
 export * from './territory';
 export * from './tiles';
 export * from './tracks';
+export * from './tricks';
 export * from './words';

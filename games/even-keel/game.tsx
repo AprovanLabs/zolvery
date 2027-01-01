@@ -492,7 +492,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             secret,
           )}
         >
-          <CardTable className={v.seats > 4 ? 'k-table k-wide' : 'k-table'}>
+          <CardTable className="k-table">
             <Gauge
               range={v.ranges[at]}
               next={v.ranges[at + 1]}
