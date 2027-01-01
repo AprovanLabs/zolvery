@@ -281,7 +281,7 @@ function rules(
   if (summarize && mini)
     out.mini = async (match, view, me, room = 'square', setup = false, watching = false) =>
       answer(await summarize(miniInput(match, view, me, room, setup, watching)), (v) =>
-        checkMini(v, match, me, setup, watching),
+        checkMini(v, match, me, setup, watching, view),
       );
   return out;
 }

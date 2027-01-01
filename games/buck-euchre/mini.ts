@@ -239,10 +239,14 @@ export default defineMini<View>({
             : v.tricks[me] === 0 && 'your first trick'),
       ],
     });
-    const face = (card: PlayingCard): MiniFace => ({
-      card,
-      a11y: { value: power(card), thing: bower(card) },
-    });
+    const face = (card: PlayingCard, marked = false): MiniFace => {
+      const b = bower(card);
+      return {
+        card,
+        sub: marked && b ? 'Bower' : undefined,
+        a11y: { value: power(card), thing: b },
+      };
+    };
     const table = (t.parts[0] as { table: MiniTable }).table;
     const shown = v.trick.length ? v.trick : (v.lastTrick?.plays ?? []);
     const need = v.bid - v.tricks[bidder];
@@ -292,7 +296,9 @@ export default defineMini<View>({
           ...t.parts[0],
           table: { ...table, trick: shown.map((p) => ({ seat: p.seat, card: face(p.card) })) },
         },
-        ...(watching ? [] : [{ a11y: 'Your hand', hand: { cards: cards.map(face), most: HAND } }]),
+        ...(watching
+          ? []
+          : [{ a11y: 'Your hand', hand: { cards: cards.map((c) => face(c, true)), most: HAND } }]),
       ],
     };
   },

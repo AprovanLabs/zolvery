@@ -1,56 +1,47 @@
-import { defineMini, type MiniPiece, type MiniTone, miniGrid, type PieceLayer } from 'zolvery';
+import { defineMini, type MiniColor, type MiniPiece, miniGrid, type PieceLayer } from 'zolvery';
 import { COLORS, choices, GOAL, gain, HOMES, SIZE, type State } from './rules';
 
-// The full game's shapes, with the nearest colors a mini board has. Black and
-// white stand in for orange and blue, and answer to those names too.
+// The full game's colors and shapes.
 const KINDS: {
-  color: string;
+  color: MiniColor;
   shape: string;
-  tint: MiniTone;
   also: string[];
   art: PieceLayer;
 }[] = [
   {
     color: 'red',
     shape: 'heart',
-    tint: 'bad',
     also: ['pink'],
     art: { d: 'M50 78C26 60 20 50 20 38C20 20 44 18 50 32C56 18 80 20 80 38C80 50 74 60 50 78Z' },
   },
   {
-    color: 'black',
+    color: 'orange',
     shape: 'triangle',
-    tint: 'dark',
-    also: ['orange', 'dark'],
+    also: [],
     art: { d: 'M50 22L78 72H22Z' },
   },
   {
     color: 'yellow',
     shape: 'star',
-    tint: 'hold',
     also: ['gold'],
     art: { d: 'M50 20L58 40L80 42L63 56L68 78L50 66L32 78L37 56L20 42L42 40Z' },
   },
-  { color: 'green', shape: 'square', tint: 'good', also: ['box'], art: { d: 'M26 26H74V74H26Z' } },
+  { color: 'green', shape: 'square', also: ['box'], art: { d: 'M26 26H74V74H26Z' } },
   {
-    color: 'white',
+    color: 'blue',
     shape: 'circle',
-    tint: 'light',
-    also: ['blue', 'round'],
+    also: ['round'],
     art: { d: 'M50 24C65 24 76 35 76 50C76 65 65 76 50 76C35 76 24 65 24 50C24 35 35 24 50 24Z' },
   },
   {
     color: 'purple',
     shape: 'diamond',
-    tint: 'accent',
     also: ['violet'],
     art: { d: 'M50 20L80 50L50 80L20 50Z' },
   },
 ];
 const shape = (c: number, off = false): MiniPiece =>
-  off
-    ? { art: `${KINDS[c].shape}-off` }
-    : { art: KINDS[c].shape, tone: KINDS[c].tint === 'dark' ? 'light' : 'dark' };
+  off ? { art: `${KINDS[c].shape}-off` } : { art: KINDS[c].shape, tone: 'dark' };
 
 const many = (n: number) => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -90,13 +81,13 @@ export default defineMini<State>({
         if (who < 0) {
           const k = KINDS[tiles[i]];
           return {
-            tint: k.tint,
+            tint: k.color,
             piece: { ...shape(tiles[i]), a11y: { label: `${k.color} ${k.shape}`, thing: k.color } },
             a11y: { about: ['unclaimed'] },
           };
         }
         return {
-          tint: who,
+          tint: KINDS[held[who]].color,
           piece: HOMES[who] === i ? { seat: who, a11y: { thing: 'home' } } : undefined,
           a11y: { about: [`{${who}'s} patch, now ${KINDS[held[who]].color}`] },
         };
@@ -113,13 +104,13 @@ export default defineMini<State>({
         const name = `${cap(k.color)} ${k.shape}`;
         if (by >= 0)
           return {
-            tint: by,
+            tint: k.color,
             piece: { seat: by },
             a11y: { label: `${name}, held by {${by}}`, thing: k.color },
           };
         const n = total(c);
         return {
-          tint: myTurn && !gains[c] ? 'quiet' : k.tint,
+          tint: myTurn && !gains[c] ? 'quiet' : k.color,
           piece: shape(c, myTurn && !gains[c]),
           a11y: {
             label: name,

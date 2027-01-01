@@ -327,6 +327,7 @@ export function miniLayout(matches: Matches, draw: BoardArt, all: Minis, boards:
           seats: miniSides(frame),
           held: stuck ? null : heldOf(s.held),
           move: stuck || frame.over ? null : s.move,
+          mended: s.mended && heldOf(s.mended),
           feel: s.feel,
           stuck,
           whole: true,

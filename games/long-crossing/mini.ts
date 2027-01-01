@@ -10,7 +10,6 @@ import {
   type MiniSpot,
   type MiniTap,
   type PlayingCard,
-  type Suit,
   suitName,
   suitOf,
 } from 'zolvery';
@@ -30,25 +29,6 @@ import {
   type View,
   value,
 } from './rules';
-
-// Outlines of the suits in a box from -10 to 10.
-const SUIT_PATHS: Record<Suit, number[]> = {
-  H: [0, 9, -9, 0, -10, -4, -8, -8, -4, -9, 0, -5, 4, -9, 8, -8, 10, -4, 9, 0],
-  D: [0, -10, 7.5, 0, 0, 10, -7.5, 0],
-  S: [
-    0, -10, 9, 0, 9.5, 3, 7, 6, 3.5, 6, 1.5, 4.5, 3.5, 10, -3.5, 10, -1.5, 4.5, -3.5, 6, -7, 6,
-    -9.5, 3, -9, 0,
-  ],
-  C: [
-    0, -10, 3.5, -8.5, 4.5, -5, 3, -2, 6.5, -3, 9.5, -1, 10, 2.5, 8, 5.5, 4.5, 6, 1.5, 4, 3.5, 10,
-    -3.5, 10, -1.5, 4, -4.5, 6, -8, 5.5, -10, 2.5, -9.5, -1, -6.5, -3, -3, -2, -4.5, -5, -3.5, -8.5,
-  ],
-};
-const suit = (s: Suit, x: number, y: number, size: number, fill: MiniPaint): MiniShape => ({
-  path: SUIT_PATHS[s].map((n, i) => Math.round(((i % 2 ? y : x) + (n * size) / 20) * 10) / 10),
-  closed: true,
-  fill,
-});
 
 const NAMES: Record<Kind, string> = { dune: 'Dune', well: 'Well', cask: 'Cask' };
 const said = (c: PlayingCard) => cardName(c).toLowerCase();
@@ -171,8 +151,9 @@ export default defineMini<View>({
         } else
           moves.push({
             ...tap,
-            path: [`lanes:${m.lane}`, `lanes:${m.lane}`],
-            ask: small ? 'Dry! Tap again' : 'That runs you dry. Tap again',
+            confirm: true,
+            label: 'Run dry',
+            ask,
           });
       } else moves.push({ ...tap, unmarked: true });
     }
@@ -303,22 +284,20 @@ export default defineMini<View>({
       shapes.push(
         line ? { rect: [...r, round], fill, line, width: 2 } : { rect: [...r, round], fill },
       );
-    const ink = (c: PlayingCard): MiniPaint => (kindOf(c) === 'dune' ? 'deep' : 'ink');
-    /** A card with its value and suit side by side. */
-    const card = (c: PlayingCard, x: number, y: number, w: number, h: number, fill: MiniPaint) => {
-      box([x, y, w, h], fill);
-      const k = Math.min(h * 0.5, w * 0.4);
-      text(String(value(c)), x + w * 0.35, y + h / 2, value(c) > 9 ? k * 0.9 : k, ink(c));
-      shapes.push(suit(suitOf(c), x + w * 0.73, y + h / 2, k * 0.72, ink(c)));
-    };
+    const card = (
+      c: PlayingCard,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      more: Partial<MiniFace> = {},
+    ) => shapes.push({ card: face(c, { label: String(value(c)), ...more }), r: [x, y, w, h] });
 
     if (won) {
       v.trail.forEach((c, i) => {
         const x = 4 + (i % 8) * 37;
         const y = 6 + Math.floor(i / 8) * 60;
-        box([x, y, 33, 52], kindOf(c) === 'dune' ? 'paper' : 'soft', 'ink', 6);
-        text(String(value(c)), x + 16.5, y + 16, 18, ink(c));
-        shapes.push(suit(suitOf(c), x + 16.5, y + 37, 15, ink(c)));
+        card(c, x, y, 33, 52, kindOf(c) === 'dune' ? {} : { tone: 'quiet' });
       });
       return {
         score: `${done}/${LENGTH}`,
@@ -355,15 +334,11 @@ export default defineMini<View>({
         });
         return;
       }
-      if (next) {
-        box([x + 14, 9, 60, 30], 'paper', 'faint', 6);
-        text(String(value(next)), cx - 9, 24, 16, ink(next));
-        shapes.push(suit(suitOf(next), cx + 11, 24, 13, ink(next)));
-      }
+      if (next) card(next, x + 14, 9, 60, 30);
       const e = effect(v, c);
       const kind = kindOf(c);
       const dry = !result && take(v, c).water <= 0;
-      card(c, x + 6, 46, 76, 62, 'paper');
+      card(c, x + 6, 46, 76, 62);
       if (result) text(NAMES[kind], cx, 134, 16, 'muted');
       else {
         const fill: MiniPaint =
@@ -385,7 +360,7 @@ export default defineMini<View>({
     const Y = 174;
     const CH = 52;
     const under = (t: string, cx: number) => text(t, cx, Y + CH + 13, 13, 'muted');
-    if (last) card(last, 6, Y, 64, CH, striding && !result ? 'hold' : 'paper');
+    if (last) card(last, 6, Y, 64, CH, { on: striding && !result });
     else {
       box([6, Y, 64, CH], 'soft', 'faint');
       shapes.push({ piece: { mark: 'flag', tone: 'light' }, at: [38, Y + CH / 2], size: 40 });
@@ -407,7 +382,7 @@ export default defineMini<View>({
       a11y: `Water, ${water} of ${most}`,
     });
 
-    if (cask) card(cask, 154, Y, 64, CH, 'paper');
+    if (cask) card(cask, 154, Y, 64, CH);
     else box([154, Y, 64, CH], 'soft', 'faint');
     under(cask ? (pourable ? 'Use cask' : 'Cask') : 'No cask', 186);
     spots.push({ id: 'cask', r: [154, Y, 64, CH], label: 'Cask', a11y: caskWords });

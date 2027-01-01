@@ -153,7 +153,6 @@ export default defineMini<Seen>({
     s.names.forEach((n, i) => {
       const y = i * row;
       const name = short(n, 44);
-      // Chosen answers get a dark outline, so the rest go without one.
       shapes.push({ rect: [2, y + 2, W - 4, row - 4, 8], fill: 'soft' });
       shapes.push({ text: name, at: [W / 2, y + row / 2], size: fit(name, W - 30, 15) });
       spots.push({ id: `f${i}`, r: [2, y + 0.5, W - 4, row - 1], label: short(n, 48), a11y: n });
@@ -182,6 +181,7 @@ export default defineMini<Seen>({
             min: 2,
             max: 2,
             submit: 'go:check',
+            label: 'Check these two',
             move: ['pick', MINI_INPUT],
             a11y: {
               label: `Pick the two answers either side of ${target}`,

@@ -256,7 +256,7 @@ export default defineMini<Seen>({
             free.length === 1
               ? `Pick a home for the ${life}`
               : many
-                ? `Place ${land}, then the ${life}`
+                ? [`Place the ${land}`, `Pick a home for the ${life}`]
                 : `Place the ${land}`,
           a11y: {
             label: `Lay ${land} at ${where(lay)}${put < 0 ? `, no home for ${life}` : put === lay ? ` with the ${life}` : `, ${life} at ${where(put)}`}`,
