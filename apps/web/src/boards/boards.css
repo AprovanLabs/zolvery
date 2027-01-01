@@ -736,6 +736,15 @@ a.board-who:hover .board-name {
 }
 .board-entry[data-compact] .entry-scene {
   --most: 128px;
+  --again: 22px;
+  --again-inset: 4px;
+  --again-edge: 1.5px;
+}
+/* Keeps a small replay button easy to press. */
+.board-entry[data-compact] .z-scene-again::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px -6px -10px;
 }
 .entry-reveal {
   padding-left: 10px;

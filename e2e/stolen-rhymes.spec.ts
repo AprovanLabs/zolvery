@@ -26,9 +26,7 @@ async function open(page: Page, url = '/play/stolen-rhymes?mode=local', start?: 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
-    // The shared editor asks for focus before the first press, which the frame may decline.
-    if (m.type() === 'error' && !m.text().includes('focus-without-user-activation'))
-      errors.push(m.text());
+    if (m.type() === 'error') errors.push(m.text());
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(url);

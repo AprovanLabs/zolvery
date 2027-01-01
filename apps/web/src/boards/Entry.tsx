@@ -91,7 +91,7 @@ function Picture({ of }: { of: Json }) {
       className="entry-scene"
       style={{ '--aspect': scene.width / scene.height } as CSSProperties}
     >
-      <SceneView scene={scene} calm={calm} bare />
+      <SceneView scene={scene} calm={calm} waits bare />
     </div>
   );
 }
