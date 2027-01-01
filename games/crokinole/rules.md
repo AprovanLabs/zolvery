@@ -16,6 +16,5 @@ Flick discs toward the center and knock the other side away.
 - Hitting one of your own discs into an opposing one counts.
 - With no opposing disc on the board, any disc already in the inner ring makes your shot good.
 - Each player has six discs a round. In doubles, partners sit opposite and take four each.
-- With three players, the first plays alone from two sides against the other two.
 - The opening shot moves around the board each round.
 - After eight rounds the leader wins. A tie plays on for up to two more.

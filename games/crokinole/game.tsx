@@ -12,6 +12,9 @@ import {
   Status,
   seatColor,
   TableBar,
+  TEAM_NAMES,
+  teamOf,
+  teamSeats,
   useSend,
   useShots,
   useTable,
@@ -32,7 +35,6 @@ import {
   LINE,
   MID,
   MIDDLE,
-  members,
   nextDisc,
   outcome,
   type Play,
@@ -48,7 +50,6 @@ import {
   start,
   type Tally,
   tally,
-  teamOf,
   turnOf,
   worth,
 } from './board';
@@ -59,6 +60,7 @@ export const game = defineGame({
   name: 'Crokinole',
   description: 'Flick discs toward the center and knock your opponents off the board.',
   seats: [2, 4],
+  teams: 2,
   settings: {
     goal: {
       type: 'choice',
@@ -232,17 +234,17 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
 
   /** Says what a side does. */
   const does = (s: number, plain: string, third: string) => {
-    const who = members(n, s);
+    const who = teamSeats(s, n);
     if (alone && who.includes(table.bottom)) return `You ${plain}`;
     if (who.length === 1) return table.say(who[0], plain, third);
     if (alone) return `They ${plain}`;
-    return `${s ? 'Orange' : 'Blue'} ${third}`;
+    return `${TEAM_NAMES[s]} ${third}`;
   };
 
   const look = (i: number): Ball => {
     const s = sideOf(i);
     const p = resting?.[i];
-    const who = members(n, s);
+    const who = teamSeats(s, n);
     return {
       seat: s,
       puck: true,
@@ -254,7 +256,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
             ? who.includes(table.bottom)
               ? "Your team's disc"
               : "Other team's disc"
-            : `${s ? 'Orange' : 'Blue'} disc`,
+            : `${TEAM_NAMES[s]} disc`,
     };
   };
 
@@ -264,7 +266,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
         ? `${does(p.tally.side, 'score', 'scores')} ${p.tally.points}.`
         : 'Nobody scores.';
     const other = alone && p.seat !== table.bottom;
-    const mate = teamOf(n, p.seat) === teamOf(n, table.bottom);
+    const mate = teamOf(p.seat) === teamOf(table.bottom);
     const who = mate ? 'Partner' : 'Opponent';
     if (p.foul === 'miss') return other ? `${who} missed.` : 'Missed, so the disc is out.';
     if (p.foul === 'short') return other ? `${who} fell short.` : 'Short of the inner ring.';
@@ -297,7 +299,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     if (state.replays.count === 0)
       next =
         alone && n > 2
-          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} The guide shows halfway.`
+          ? 'Your partner sits opposite. The guide shows halfway.'
           : 'Pull the power bar down. The guide shows halfway.';
     else if (state.left.reduce((x, y) => x + y, 0) === 1) next = `Last disc. ${next}`;
     hint = before ? `${before} ${who}${next}` : `${who}${next}`;
@@ -324,7 +326,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
       ),
     });
 
-  const sides = state.left.map((_, i) => teamOf(n, i));
+  const sides = state.left.map((_, i) => teamOf(i));
   const toward: Point | undefined =
     plan && origin ? [plan.to[0] - origin[0], plan.to[1] - origin[1]] : undefined;
 
@@ -332,16 +334,9 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
 
   const spare = (i: number) => (
     <span className="crok-left" title={`${left[i]} left`} key={i}>
-      {share(n, i) > 6 ? (
-        <>
-          <BallIcon seat={sides[i]} size={14} />
-          {` ${left[i]} left`}
-        </>
-      ) : (
-        Array.from({ length: share(n, i) }, (_, k) => (
-          <BallIcon key={k} seat={sides[i]} size={14} gone={k >= left[i]} />
-        ))
-      )}
+      {Array.from({ length: share(n) }, (_, k) => (
+        <BallIcon key={k} seat={sides[i]} size={14} gone={k >= left[i]} />
+      ))}
     </span>
   );
 
@@ -349,7 +344,6 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     <Board accent="stone" width={760} className="crok">
       <Seats
         turn={shots.lit}
-        colors={sides}
         compact={n > 2}
         label={`First to ${state.goal}`}
         scores={sides.map((s, i) =>
@@ -372,7 +366,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
           This round
           {[0, 1].map((s) => (
             <b key={s} data-side={s}>
-              <BallIcon seat={s} size={16} name={s ? 'Orange' : 'Blue'} />
+              <BallIcon seat={s} size={16} name={TEAM_NAMES[s]} />
               {now.totals[s]}
             </b>
           ))}

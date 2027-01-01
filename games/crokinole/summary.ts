@@ -1,8 +1,8 @@
-import { defineSummary } from 'zolvery';
-import { type State, teamOf } from './board';
+import { defineSummary, teamOf } from 'zolvery';
+import type { State } from './board';
 
 export default defineSummary<State>((s, { result }) => ({
-  scores: s.left.map((_, i) => s.scores[teamOf(s.seats, i)]),
+  scores: s.left.map((_, i) => s.scores[teamOf(i)]),
   unit: 'points',
   note: result ? undefined : `Round ${s.round} · First to ${s.goal}`,
 }));

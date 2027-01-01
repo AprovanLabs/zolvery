@@ -123,6 +123,7 @@ describe('crokinole', () => {
 
   it('plays doubles around the board', async () => {
     const m = await play(game, { seats: 4 });
+    expect(m.manifest.teams).toEqual(['Blue', 'Orange']);
     expect(m.state.left).toEqual([4, 4, 4, 4]);
     for (const seat of [0, 1, 2, 3, 0]) {
       expect(m.turn).toEqual([seat]);
@@ -139,16 +140,6 @@ describe('crokinole', () => {
     const end = await from(s);
     await end.move(['flick', shot(3, MID, 100)]);
     expect(end.result?.winners).toEqual([1, 3]);
-    expect(end.result?.label).toMatch(/Winning team/);
-  });
-
-  it('lets one player face a pair with three', async () => {
-    const m = await play(game, { seats: 3 });
-    expect(m.state.left).toEqual([8, 4, 4]);
-    for (const seat of [0, 1, 0, 2, 0]) {
-      expect(m.turn).toEqual([seat]);
-      await m.move(['flick', shot(m.state.quarter, MID, 100)]);
-    }
   });
 
   it('offers a sensible first aim', () => {
