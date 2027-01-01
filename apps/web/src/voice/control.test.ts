@@ -9,7 +9,7 @@ import {
   observedMini,
 } from 'zolvery/runtime';
 import type { VoiceAsk, VoiceDecision } from 'zolvery/voice';
-import { MINI_INPUT, type MiniView, miniGrid } from '../../../../packages/kit/src/mini';
+import { MINI_INPUT, type MiniView } from '../../../../packages/kit/src/mini';
 import { choicesOf, type Moment, seatNames } from './choices';
 import { createControl, type Face, listed, type Setup } from './control';
 import type { Hearing } from './speech';
@@ -572,6 +572,54 @@ it('undoes and reports checks in a puzzle', async () => {
   expect(t.asks).toEqual([]);
 });
 
+it('tells the news of a move and keeps a lone letter capitalized', async () => {
+  const g = defineGame({
+    name: 'Find',
+    setup: () => ({ got: [] as number[] }),
+    turn: () => 0,
+    moves: {
+      find(s, cells: number[]) {
+        s.got = cells;
+      },
+    },
+    end: () => null,
+  });
+  const t = await beside(g, (s: { got: number[] }) => ({
+    parts: [
+      {
+        choices: {
+          items: ['A', 'B', 'C'].map((c, i) => ({
+            id: c,
+            label: c,
+            a11y: `${c}, column ${i + 1}`,
+          })),
+        },
+      },
+    ],
+    moves: [
+      {
+        pick: {
+          from: [0, 1, 2],
+          min: 2,
+          max: 2,
+          move: ['find', MINI_INPUT],
+          suggest: [],
+          a11y: 'Mark a word',
+        },
+      },
+    ],
+    news: s.got.length ? [{ move: ['find', s.got], says: 'Found ABC' }] : [],
+  }));
+  t.will({ kind: 'go', pick: 0 });
+  await t.say('mark a word');
+  await t.say('the first one');
+  expect(t.c.get()).toMatchObject({ label: 'Chose A, column 1' });
+  t.will({ kind: 'go', pick: 1 });
+  await t.play('the last one');
+  expect((t.host.get().state as { got: number[] }).got).toEqual([0, 2]);
+  expect(t.c.get()).toEqual({ kind: 'done', label: 'Found ABC' });
+});
+
 it('edits a draft and then plays with it', async () => {
   const g = defineGame({
     name: 'Plan',
@@ -613,42 +661,4 @@ it('edits a draft and then plays with it', async () => {
   await t.play('go with 3');
   expect((t.host.get().state as { got: number }).got).toBe(3);
   expect(t.asks).toEqual([]);
-});
-
-it('tells the news of a move and keeps a lone letter capitalized', async () => {
-  const g = defineGame({
-    name: 'Find',
-    setup: () => ({ got: [] as number[] }),
-    turn: () => 0,
-    moves: {
-      find(s, cells: number[]) {
-        s.got = cells;
-      },
-    },
-    end: () => null,
-  });
-  const t = await beside(g, (s: { got: number[] }) => ({
-    parts: [miniGrid(1, 3, (i) => ({ text: 'ABC'[i], a11y: `${'ABC'[i]}, column ${i + 1}` }))],
-    moves: [
-      {
-        pick: {
-          from: [0, 1, 2],
-          min: 2,
-          max: 2,
-          move: ['find', MINI_INPUT],
-          suggest: [],
-          a11y: 'Mark a word',
-        },
-      },
-    ],
-    news: s.got.length ? [{ move: ['find', s.got], says: 'Found ABC' }] : [],
-  }));
-  t.will({ kind: 'go', pick: 0 });
-  await t.say('mark a word');
-  await t.say('the first one');
-  expect(t.c.get()).toMatchObject({ label: 'Chose A, column 1' });
-  t.will({ kind: 'go', pick: 1 });
-  await t.play('the last one');
-  expect((t.host.get().state as { got: number[] }).got).toEqual([0, 2]);
-  expect(t.c.get()).toEqual({ kind: 'done', label: 'Found ABC' });
 });

@@ -1,11 +1,5 @@
 // Follows spoken commands through one match: hear, decide, count down, play.
-import {
-  isDrafting,
-  type MatchHost,
-  type MiniAction,
-  type MiniSession,
-  type Outcome,
-} from 'zolvery/runtime';
+import type { MatchHost, MiniAction, MiniSession, Outcome } from 'zolvery/runtime';
 import {
   type Decider,
   fixedCommand,
@@ -414,7 +408,7 @@ export function createControl(s: Setup) {
     const news =
       !out.ok || !s.session
         ? undefined
-        : c.move![0] === 'check' || isDrafting(c.move!)
+        : c.move![0] === 'check'
           ? await look().then(() => s.session!.news())
           : s.session.news();
     playing = false;
