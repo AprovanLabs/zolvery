@@ -10,7 +10,7 @@ Clients know nothing about matches, tables, or turns. They show what the server 
 
 Send `X-Zolvery-Widget: 2` with every request to `/api/widgets` and `/api/widgets/:slug`. `v` in answers stays `1`.
 
-Without the header the server answers at level 1: it lists no entries and sends none of the fields this page adds. The bar's own fields (`pieces`, `up`, `winner`, `scores`, `note`) belong to both levels. It answers a higher level at the highest it knows.
+Without the header the server answers at level 1: it lists no entries and sends none of the fields this page adds. The bar's own fields (`pieces`, `up`, `winner`, `scores`, `note`) and a listed item's `subtitle` belong to both levels. It answers a higher level at the highest it knows.
 
 ## Entries
 
@@ -20,6 +20,16 @@ An id that starts with `_` is an entry the server fills in. No game's slug start
 - Keep state under the id asked for. `game.slug` in the answer repeats it.
 - `game.name`, `game.icon`, and `game.path` describe what is shown now and can change with each answer. Open the `path` of the answer on screen, with its query. Entries use any path in `APP_LINKS` (`/table/…`, `/t/…`, `/play/…`, `/tables`), so accept all of them.
 - The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list.
+
+## Choosing
+
+[Choosing a game](widgets.md#choosing-a-game) describes icons, `subtitle`, and the shared page. Level 2 adds one optional field to items in `GET /api/widgets`: `section`, a heading of up to 30 characters.
+
+- Keep the server's order and start a new group whenever `section` differs from the item before. An item without one stands under no heading.
+- `subtitle` and `section` appear only in the list. Ignore them in an answer's `game`.
+- Decode both leniently, dropping only a malformed field, and keep them with the saved list.
+
+In the list, `_latest` has a fixed icon and a `_table_<id>` has its game's. In an answer, `game.icon` is the icon of the game shown. The server lists at most 40 items, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
 
 ## Widget key
 

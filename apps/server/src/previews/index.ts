@@ -470,21 +470,23 @@ export default defineFeature({
     // Tiles are named by their own contents, since phones keep them for good.
     const tiles = remember<string, { body: Buffer; digest: string }>(L.tiles);
     const stock = (name: string): name is StockTile => name === 'latest' || name === 'plain';
-    async function tileOf(name: string) {
+    const tileDraws = app.clientLimit(L.tilesPerClientMinute, 60_000);
+    async function tileOf(name: string, req?: IncomingMessage) {
       if (!stock(name) && !(await builtIn(name))) return null;
       const hit = tiles.get(name);
       if (hit) return hit;
-      const art = stock(name) ? name : await iconFor(name);
+      const art = stock(name) ? name : await iconOf(name).catch(() => null);
       if (!art) return null;
+      if (req) tileDraws(req);
       const body = drawTile(art);
       if (body.length > WIDGET_CONTRACT.iconBytes) return null;
       const made = { body, digest: contentDigest('image/png', body) };
       tiles.set(name, made);
       return made;
     }
-    app.route('GET /preview/tile/:file', async ({ params }) => {
+    app.route('GET /preview/tile/:file', async ({ params, req }) => {
       const [name, asked, ...rest] = version(params.file).split('-');
-      const found = rest.length ? null : await tileOf(name);
+      const found = rest.length ? null : await tileOf(name, req);
       return png(found?.body ?? null, namesIcon(found, asked) ? IMMUTABLE : 'no-cache');
     });
     app.services.provide(BOARD_ART, {

@@ -293,9 +293,9 @@ it('serves icon tiles for widgets, named by their contents', async () => {
     expect(size(png)).toEqual([n, n]);
     expect(png[25]).toBe(6);
     expect(png.length).toBeLessThan(WIDGET_CONTRACT.iconBytes);
-    // A tile's ground is opaque and its art shows in the middle.
     expect(decodeSquare(png, n)).not.toBeNull();
   }
+  // The game's art shows in the middle.
   const n = WIDGET_CONTRACT.icon;
   const px = decodeSquare(Buffer.from(await (await fetchPath(own)).arrayBuffer()), n)!;
   const mid = ((n / 2) * n + n / 2) * 3;
