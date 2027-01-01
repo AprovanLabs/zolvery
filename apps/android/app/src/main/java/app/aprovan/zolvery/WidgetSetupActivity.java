@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.SystemClock;
 import java.io.IOException;
 import java.util.Arrays;
 import org.json.JSONArray;
@@ -87,6 +88,7 @@ public class WidgetSetupActivity extends Activity {
         screen.waiting();
         final WidgetApi api = WidgetApi.of(this);
         GameWidget.worker.execute(() -> {
+            final long began = SystemClock.elapsedRealtime();
             try {
                 JSONArray games = api.games();
                 String[] names = new String[games.length()], slugs = new String[games.length()];
@@ -109,9 +111,11 @@ public class WidgetSetupActivity extends Activity {
                     });
                 });
             } catch (IOException | JSONException e) {
+                final WidgetBar.Trouble trouble = WidgetFailure.of(
+                        getApplicationContext(), "Listing games", e, SystemClock.elapsedRealtime() - began);
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed())
-                        screen.failed(R.string.widget_offline, R.string.age_failed_text);
+                        screen.failed(trouble.title, R.string.age_failed_text);
                 });
             }
         });

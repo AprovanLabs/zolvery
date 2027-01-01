@@ -3,6 +3,7 @@ package app.aprovan.zolvery;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.play.agesignals.AgeSignalsAccessRequest;
@@ -98,7 +99,10 @@ final class AgeCheck {
                         settle(Outcome.PASSED);
                     }
                 },
-                code -> settle(Outcome.PASSED));
+                code -> {
+                    Log.w("ZolveryAge", "Play didn't say whether the check applies: " + code);
+                    settle(Outcome.PASSED);
+                });
     }
 
     void cancel() {
