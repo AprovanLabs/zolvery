@@ -257,7 +257,7 @@ function Card({
       <div className="shown-foot">
         <small role="status">{said}</small>
         {may.play && !e.played && (
-          <ButtonLink kind="secondary" small to={challengePath(game.slug, e.link)}>
+          <ButtonLink kind="secondary" small deeper to={challengePath(game.slug, e.link)}>
             Try it<span className="sr-only">: {labelOf(e)}</span>
           </ButtonLink>
         )}
@@ -504,6 +504,11 @@ function After({ game, given }: { game: GameDetail; given: SharedEntry }) {
   const may = useMay(game, e);
   const said = told(e.board, e);
   const now = CADENCE[cadenceOf(game.manifest)].own;
+  const join = joinPath(game, e.board);
+  // Whoever came from that match goes back to it.
+  const came = !!wayBack({ to: '', label: '' }, (path) =>
+    path === playPath(game.slug) ? 'Back' : null,
+  ).to;
   return (
     <div className="board-outcome">
       <p className="muted">
@@ -511,7 +516,7 @@ function After({ game, given }: { game: GameDetail; given: SharedEntry }) {
       </p>
       <Problem>{error}</Problem>
       <div className="actions-even">
-        <ButtonLink to={joinPath(game, e.board)}>Play {now} game</ButtonLink>
+        {!came && <ButtonLink to={join}>Play {now} game</ButtonLink>}
         {may.react && <Like e={e} busy={busy} send={send} />}
       </div>
     </div>

@@ -62,7 +62,7 @@ test('shares an entry, which a visitor likes before making their own @phone', as
   await page.getByRole('button', { name: 'Share your entry' }).click();
   const [{ url }] = await sent();
   expect(url).toBe(`${s.url}/e/${await s.link(slug, 'today', 'mira')}?ref=entry`);
-  expect(await (await page.request.get(url)).text()).toContain("mira's entry in Pond Lines");
+  expect(await (await page.request.get(url)).text()).toContain('mira&#39;s entry in Pond Lines');
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(url);
@@ -184,7 +184,10 @@ test('plays one shared entry as a challenge @phone', async ({ page }) => {
   await page.getByRole('link', { name: 'Play a full round' }).click();
   await finish(page);
   const shelf = page.getByRole('region', { name: 'Favorites from past rounds' });
-  await shelf.getByRole('link', { name: /^Try it/ }).first().click();
+  await shelf
+    .getByRole('link', { name: /^Try it/ })
+    .first()
+    .click();
   await finish(page);
   await page.getByRole('link', { name: 'Back', exact: true }).last().click();
   await expect(page).toHaveURL(/mode=daily/);

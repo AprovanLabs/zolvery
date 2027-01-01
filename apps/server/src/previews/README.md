@@ -5,6 +5,7 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 - `GET /api/preview?path=/t/:id` returns a `LinkPreview`. Other features get the same from `PREVIEWS`.
 - `/play/:slug` and `/boards/:slug` describe the game, `/t/:id` and `/table/:id` describe the table, `/browse/:id` describes a category or tag beside Zolvery's picture, and everything else gets Zolvery's own preview.
 - `/boards/:slug?board=&player=&day=` describes one player's place in the top five of that leaderboard, read as it stands now. `placePath()` makes the link. Once the place is gone the link describes the game.
+- `/e/:link` describes one [shared entry](../showcase/README.md) as anyone with the link sees it. `entry.ts` gathers what is told and `scene.ts` draws its scene or drawing at its last moment, with the geometry in the kit's `play/outline.ts`. These pictures are cached briefly and go when the entry is hidden.
 - A table's preview carries a `MatchSummary` in `summary`. Its words and its picture both come from that.
 - Pictures live under `/preview/`. A game's picture is named by its version and a digest of its icon, so a redrawn icon gets a new address. Every table and top place gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out. Summaries are kept in the shared `cache` from `core/shared.ts`. When the engine or the database is briefly unavailable, the next request asks for the summary again.
 
@@ -12,7 +13,7 @@ Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0
 
 ## Profile pictures
 
-`avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. The top five card uses it. Table previews still draw seat tokens. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).
+`avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. The top five card and shared entries use it. Table previews still draw seat tokens. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).
 
 To show a picture on another card, get its id from `faceOf()`, put the id in the card's key, load the pixels with `pixelsOf()` inside `draw()`, and set `personal`. Load only the few a card shows. `faceOf()` answers through `PICTURES` from `../pictures/service.ts` for an anonymous visitor and leaves out players the viewer blocked. Cards with a profile picture may be cached for ten minutes. A photo adds up to about 100 KB to a card. See [profile pictures](../pictures/README.md), and keep the privacy page in step.
 

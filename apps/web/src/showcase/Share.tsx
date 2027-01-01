@@ -6,11 +6,13 @@ export function ShareEntry({ game, link, own, over, label, compact }: Slots['boa
   if (!isPublic(game)) return null;
   const kind: ShareKind = !own ? 'fan' : over ? 'result' : 'entry';
   const name = game.manifest.name;
+  const says = `Share ${own ? 'your entry' : (label ?? 'this entry')}`;
   return (
     <ShareButton
       small
       preview={{ kind: 'entry', file: `${game.slug}-entry` }}
-      label={compact ? `Share ${own ? 'your entry' : (label ?? 'this entry')}` : undefined}
+      label={compact ? says : undefined}
+      name={says}
       // The preview says it all, and messengers show it best for a link alone.
       of={{
         url: location.origin + entryPath(link, kind),
@@ -19,7 +21,7 @@ export function ShareEntry({ game, link, own, over, label, compact }: Slots['boa
         bare: true,
       }}
     >
-      Share<span className="sr-only"> {own ? 'your entry' : (label ?? 'this entry')}</span>
+      Share
     </ShareButton>
   );
 }

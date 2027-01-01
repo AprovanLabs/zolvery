@@ -33,6 +33,9 @@
 .showcase .shown-foot {
   margin: -6px 0;
 }
+.shown-card .entry-body:has(> .entry-verse) {
+  text-align: center;
+}
 .shown-card .btn[aria-pressed="true"] {
   background: var(--soft);
 }

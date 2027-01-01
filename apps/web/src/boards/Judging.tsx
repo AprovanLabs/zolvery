@@ -404,7 +404,7 @@ export function Judging({
       <Problem>{error}</Problem>
       {undo}
       {voting ? (
-        <div className="judge-stage" ref={stage.attach}>
+        <div key="stage" className="judge-stage" ref={stage.attach}>
           <div
             className="judge-batch"
             key={shown.map((e) => e.id).join()}

@@ -48,6 +48,7 @@ export function ButtonLink({
   kind = 'primary',
   small,
   steps,
+  deeper,
   children,
 }: {
   to: string;
@@ -55,10 +56,17 @@ export function ButtonLink({
   small?: boolean;
   /** Returns through history, as a `Back` does. */
   steps?: number;
+  /** Leads back here even when only the query changes. */
+  deeper?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Link to={to} steps={steps} className={`btn btn-${kind}${small ? ' btn-small' : ''}`}>
+    <Link
+      to={to}
+      steps={steps}
+      deeper={deeper}
+      className={`btn btn-${kind}${small ? ' btn-small' : ''}`}
+    >
       {children}
     </Link>
   );
@@ -582,6 +590,7 @@ export function ShareButton({
   preview,
   onSent,
   label,
+  name,
   children,
 }: {
   of: Shared;
@@ -590,6 +599,8 @@ export function ShareButton({
   icon?: IconName;
   /** Shows the icon alone as a `RowButton` with this name. */
   label?: string;
+  /** Names the button more fully than its text does. */
+  name?: string;
   /**
    * Where there is no share sheet, shows the link's preview in a dialog
    * when it is of this kind. `file` names the saved picture.
@@ -627,7 +638,7 @@ export function ShareButton({
           {...press}
         />
       ) : (
-        <Button kind={kind} small={small} {...press}>
+        <Button kind={kind} small={small} aria-label={copied ? undefined : name} {...press}>
           <Icon name={copied ? 'check' : icon} />
           <span aria-live="polite">{copied ? 'Copied' : children}</span>
         </Button>
