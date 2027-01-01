@@ -161,6 +161,22 @@ test.describe('voice control', () => {
     ).toHaveCount(1);
   });
 
+  test('asks before a hint in a daily puzzle @phone', async () => {
+    await microphone();
+    await open('/play/wider-tower?mode=daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('play a hint move');
+    await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
+    expect(await fits(page)).toBe(true);
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await say('play a hint move');
+    const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
+    await pill().getByRole('button', { name: 'Play' }).click();
+    expect((await sent).ok()).toBe(true);
+  });
+
   test('listens through a native app that can', async () => {
     const app = await nativeApp(page, s.url, 'app', [...CALLS, 'listen']);
     await open('/play/chess?mode=local');

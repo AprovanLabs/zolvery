@@ -202,6 +202,11 @@
   font-weight: 500;
   letter-spacing: -0.01em;
 }
+.voice-text span[data-why] {
+  -webkit-line-clamp: 3;
+  color: #e4e4e7;
+  font-size: 13px;
+}
 .voice-said span {
   display: inline-block;
   white-space: pre;
@@ -310,6 +315,10 @@
   color: #e4e4e7;
   font-size: 14px;
   font-weight: 500;
+}
+.voice-list[data-many] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
 }
 .voice-type.field {
   display: flex;

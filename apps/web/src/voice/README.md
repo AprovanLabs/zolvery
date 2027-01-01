@@ -15,6 +15,9 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - `index.tsx` fills the `match.bar`, `match.dock`, and `match.settings` slots and loads the rest only for players with the `zolvery-voice` flag.
 - `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, so players' names stay on the device.
 - `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
+- `local.ts` understands words to enter, several picks in one breath ("two aces"), and "undo" without the model. Only when several moves could be the undo does the model choose among them.
+- A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
+- `wording.ts` shapes labels and the help list.
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
 - `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. Its strip keeps one height, so the game doesn't move. On a wide window it sits beside a game too tall to leave room below.
 - `state.ts` keeps consent and preferences on the device.

@@ -4,6 +4,7 @@ import type { MiniIcon } from '../../mini';
 import { cardName } from '../../play/cards';
 import { dominoName } from '../../play/dominoes';
 import type { Accent } from '../../ui/pieces';
+import { warn } from './caution';
 import {
   type Cell,
   EDGE,
@@ -124,6 +125,8 @@ export interface MiniAction extends MiniWords {
   once?: true;
   /** Which pick or part the input belongs to. */
   of?: number;
+  /** Why this move needs a yes first. */
+  caution?: string;
 }
 
 export interface MiniSide extends MiniWords {
@@ -1193,6 +1196,7 @@ export function describeMini(
     });
     for (const go of later) go();
     compare(s, actions, kin);
+    warn(s, actions, f.seats, tell.fill);
   }
 
   const typed = entered(s, held);

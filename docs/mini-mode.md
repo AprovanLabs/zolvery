@@ -120,6 +120,7 @@ a11y: {
   aliases: ['knock it off'],               // other names players use
   icon: 'attack',                          // the kind of action
   value: 7,                                // a rank, count, or points
+  caution: "Ends today's run",             // why a move needs a yes first, or false
   thing: 'rosette',                        // an entry of the game's `things`
 }
 ```
@@ -143,8 +144,13 @@ Much is worked out already, so leave it out:
 - Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
 - Some sets of a free pick without `suggest`: every combination when there are at most 20, otherwise each single thing.
 - Whose turn it is, the scores, and what is chosen or unavailable.
+- A `caution` for moves that cost something: the first hint or check of a daily puzzle, starting over, clearing everything, resigning, accepting a draw, ending a daily run while other moves remain, and a move that asks first with `confirm: true` or by tapping one target twice.
 
 Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
+
+`caution` on an action of `describeMini()` is the reason to ask before playing it. Voice control shows that reason and waits for a yes. Give one on a move, on its `thing`, or on the target it taps. `false` turns off a worked-out one. Tapping in widgets ignores it.
+
+A move with `confirm: true` takes its reason from a fact about its cost or from the question in `ask`. Moves in the `'menu'` target and menus that ask which move, such as "What will you do?", get none from that.
 
 Say the rest, as facts this player can see. Leave out advice and anything hidden.
 
@@ -157,7 +163,7 @@ Say the rest, as facts this player can see. Leave out advice and anything hidden
 
 `icon` is one of `up`, `down`, `left`, `right`, `move`, `place`, `attack`, `defend`, `card`, `draw`, `discard`, `roll`, `keep`, `score`, `bid`, `pass`, `challenge`, `yes`, `swap`, `build`, `word`, `number`, `choose`, and `undo`.
 
-Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 100, `aliases` 6 of 40, and `things` 60 entries. Going over, or naming an unknown icon or thing, is an error.
+Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 100, `aliases` 6 of 40, `caution` 80, and `things` 60 entries. Going over, or naming an unknown icon or thing, is an error.
 
 ## Sizes and tables
 
