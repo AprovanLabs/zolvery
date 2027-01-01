@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
 import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
@@ -141,6 +141,71 @@ test.describe('voice control', () => {
     await expect(pill()).toHaveCount(0);
     await toggle().click();
     await expect(pill()).toBeVisible();
+  });
+
+  test('points out moves on the board @phone', async () => {
+    await microphone();
+    await page.addInitScript(() => {
+      if (window === top) localStorage.setItem('zolvery.voice', '{"wait":0}');
+    });
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const marks = page.locator('.voice-mark');
+    const box = async (l: Locator) => (await l.boundingBox())!;
+    /** Whether a mark sits over a square. */
+    const over = (mark: Locator, name: string) =>
+      expect.poll(async () => {
+        const [m, q] = [await box(mark), await box(sq(name))];
+        const [x, y] = [m.x + m.width / 2, m.y + m.height / 2];
+        return x > q.x && x < q.x + q.width && y > q.y && y < q.y + q.height;
+      });
+    const clear = () =>
+      expect.poll(async () => {
+        const p = await box(pill());
+        for (const m of await marks.all()) {
+          const b = await box(m);
+          if (
+            b.x < p.x + p.width &&
+            p.x < b.x + b.width &&
+            b.y < p.y + p.height &&
+            p.y < b.y + b.height
+          )
+            return false;
+        }
+        return true;
+      });
+
+    await say('move my pawn to e4');
+    await expect(marks).toHaveCount(2);
+    await over(marks.first(), 'e2').toBe(true);
+    await over(page.locator('.voice-mark[data-to]'), 'e4').toBe(true);
+    await expect(page.locator('.voice-arrow')).toBeAttached();
+    await say('cancel');
+    await expect(page.locator('.voice-marks')).toHaveCount(0);
+
+    await say('knight');
+    await expect(pill()).toContainText('Which one?');
+    const options = await pill().locator('.voice-opt').count();
+    await expect(page.locator('.voice-num')).toHaveCount(options);
+    await clear().toBe(true);
+    await say('the first one');
+    await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect(marks).toHaveCount(0);
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    // A short window puts the pill over the bottom of the board.
+    const { width } = page.viewportSize()!;
+    await page.setViewportSize({ width: Math.min(width, 400), height: 420 });
+    await page.waitForTimeout(600);
+    await say('move my pawn to e4');
+    await expect(marks).toHaveCount(2);
+    await over(marks.first(), 'e2').toBe(true);
+    await clear().toBe(true);
+    await say('yes');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
   });
 
   test('takes typed commands in a match the server runs', async () => {

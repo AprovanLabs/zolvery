@@ -56,6 +56,7 @@ export function announce(f: Face): string {
     case 'go':
       return f.ms ? `${f.label}. Say cancel to stop.` : question(f.label, f.caution);
     case 'ask':
+      if (f.chosen !== undefined) return f.options[f.chosen];
       return `${f.title} ${f.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`;
     case 'done':
       return f.label;
@@ -137,12 +138,13 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
             <Text title={f.title} sub={quote(f.heard)} />
             <Act onClick={c.cancel}>Cancel</Act>
           </div>
-          <div className="voice-opts">
+          <div className="voice-opts" data-chosen={f.chosen !== undefined || undefined}>
             {f.options.map((o, i) => (
               <button
                 key={o}
                 type="button"
                 className="voice-opt"
+                data-on={f.chosen === i || undefined}
                 style={{ '--i': i } as CSSProperties}
                 onClick={() => c.choose(i)}
               >

@@ -75,7 +75,10 @@ function taking(m: Moment, a: MiniAction, before: number[], more: number[]): Cho
   if (!one) return null;
   if (more.length === 1) return one;
   const at = thingsOf(m);
-  return { ...one, label: `Choose ${more.map((t) => at.get(t)?.label ?? '').join(', ')}` };
+  return {
+    ...one,
+    label: `Choose ${more.map((t) => at.get(t)?.label ?? '').join(', ')}`,
+  };
 }
 
 /** Several things, or one, named for pick `a`. */

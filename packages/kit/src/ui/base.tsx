@@ -75,6 +75,7 @@ export function Piece({
   'data-pyramid'?: boolean;
   'data-stick'?: boolean;
   'data-spent'?: boolean;
+  'data-die'?: number;
 }) {
   const common = { ref, className: cx(base, className), 'aria-label': label, ...data, ...more };
   if (!onClick) {
@@ -147,6 +148,7 @@ export function Die({
         base="z-die"
         label={`Stick showing ${value}`}
         data-stick
+        data-die={value}
         data-spent={spent || undefined}
         {...piece}
       >
@@ -169,6 +171,7 @@ export function Die({
         base="z-die"
         label={`Die showing ${value}`}
         data-pyramid
+        data-die={value}
         data-spent={spent || undefined}
         {...piece}
       >
@@ -188,6 +191,7 @@ export function Die({
       ref={ref}
       base="z-die"
       label={`Die showing ${value}`}
+      data-die={value}
       data-spent={spent || undefined}
       {...piece}
     >
