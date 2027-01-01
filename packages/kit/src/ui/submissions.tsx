@@ -252,14 +252,15 @@ function Editor({
   });
   const latest = useRef(draft);
   latest.current = draft;
-  const [at, setAt] = useDraft(
-    Math.max(
-      0,
-      draft.findIndex((b) => !b.t.trim()),
-    ),
-    id,
+  const [at, setAt] = useDraft<number | null>(null, id);
+  const here = Math.min(
+    at ??
+      Math.max(
+        0,
+        draft.findIndex((b) => !b.t.trim()),
+      ),
+    parts.length - 1,
   );
-  const here = Math.min(at, parts.length - 1);
   const typed = draft.map(typedOf);
   const clean = cleanOf(draft, rules);
   const full = clean.every(Boolean);
@@ -270,6 +271,8 @@ function Editor({
   const said = advice?.(typed, here);
   const tip: EntryAdvice | null = !said ? null : typeof said === 'string' ? { text: said } : said;
   const loud = live ? liveFault(clean, all, here) : null;
+  const counted = (f: EntryProblem) =>
+    !!meter && f.at >= 0 && countWords(clean[f.at]) < (rules[f.at].limits.fewest ?? 1);
   const bad = (i: number) =>
     problem?.at === i ||
     (live &&
@@ -409,7 +412,7 @@ function Editor({
       },
       id: inline ? undefined : `${help}-${i}`,
       'aria-label': ending ? `${p.label}, ending in ${ending}` : p.label,
-      'aria-invalid': bad(i) || undefined,
+      'aria-invalid': (inline ? !!problem : bad(i)) || undefined,
       'aria-describedby': inline ? undefined : help,
       placeholder: masked ? 'Hidden' : (p.placeholder ?? (inline ? p.label : undefined)),
       value: masked ? '' : draft[i].t,
@@ -420,9 +423,8 @@ function Editor({
       ...(inline ? { autoCorrect: 'off', spellCheck: false } : {}),
       enterKeyHint: hint as 'send',
       onFocus: () => {
-        if (i === here) return;
-        setAt(i);
-        if (idea.on) setIdea({ ...idea, on: false });
+        if (at !== i) setAt(i);
+        if (i !== here && idea.on) setIdea({ ...idea, on: false });
       },
       onBlur: () => {
         if (!marked) return;
@@ -442,7 +444,7 @@ function Editor({
       onChange: (e: { target: { value: string } }) => {
         const t = tall ? e.target.value : e.target.value.replace(/\s*[\r\n]+\s*/g, ' ');
         update(i, { t, m: t.trim() ? latest.current[i].m : '' });
-        if (here !== i) setAt(i);
+        if (at !== i) setAt(i);
       },
     };
     if (!wraps) return <input {...props} />;
@@ -704,7 +706,12 @@ function Editor({
               )}
               <Button
                 primary
-                disabled={disabled || !full || (live && !ready)}
+                disabled={
+                  disabled ||
+                  !full ||
+                  // What nothing on screen explains is explained on a press.
+                  (live && all.some((f) => !f.unfinished || counted(f)))
+                }
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={submit}
               >

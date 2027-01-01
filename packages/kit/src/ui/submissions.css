@@ -207,6 +207,25 @@
   font: 800 15px / 1 var(--z-display);
   cursor: pointer;
 }
+/* Room for the swap button, so it covers no text. */
+.z-entry-sheet[data-columns]:has(> .z-entry-swap) {
+  gap: 14px;
+}
+.z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:first-child label {
+  padding-right: 20px;
+}
+.z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:nth-child(2) label {
+  padding-left: 20px;
+}
+.z-entry-sheet:not([data-columns]):has(> .z-entry-swap) {
+  gap: 16px;
+}
+.z-entry-sheet:not([data-columns]):has(> .z-entry-swap) > .z-entry-part:first-child label {
+  padding-bottom: 16px;
+}
+.z-entry-sheet:not([data-columns]):has(> .z-entry-swap) > .z-entry-part:nth-child(2) label {
+  padding-top: 16px;
+}
 .z-entry-swap:disabled {
   color: var(--z-muted);
   cursor: default;
