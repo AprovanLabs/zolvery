@@ -1,0 +1,46 @@
+{
+  "name": "Hourglass",
+  "also": ["timer", "sandglass"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Hourglass",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          136, 46, 224, 46, 222, 65, 217, 81, 209, 96, 192, 118, 190, 126, 192, 134, 209, 156, 217,
+          171, 222, 187, 224, 206, 136, 206, 138, 187, 143, 171, 151, 156, 168, 134, 170, 126, 168,
+          118, 151, 96, 143, 81, 138, 65
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [151, 80, 209, 80, 202, 94, 184, 117, 180, 124, 176, 117, 158, 94],
+        "closed": true,
+        "fill": "accent"
+      },
+      {
+        "path": [
+          144, 201, 147, 189, 153, 179, 162, 169, 180, 155, 198, 169, 207, 179, 213, 189, 216, 201
+        ],
+        "closed": true,
+        "fill": "accent"
+      },
+      { "path": [180, 124, 180, 162], "line": "accent", "width": 3 },
+      { "rect": [122, 29, 116, 19, 7], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [122, 203, 116, 19, 7], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Glass prison where a desert slowly escaped downstairs.",
+    "Twin bulbs through which time poured itself a drink.",
+    "Instrument proving that waiting can be beautiful.",
+    "Waisted vessel holding one beach in two installments."
+  ]
+}

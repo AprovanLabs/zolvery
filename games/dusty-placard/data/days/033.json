@@ -1,0 +1,52 @@
+{
+  "name": "Rubber duck",
+  "also": ["duck", "ducky"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Rubber duck",
+    "shapes": [
+      { "rect": [74, 238, 211, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [62, 226, 235, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          94, 139, 96, 130, 101, 126, 106, 123, 120, 121, 140, 125, 129, 116, 120, 102, 116, 87,
+          117, 73, 122, 57, 131, 45, 143, 36, 149, 33, 159, 31, 178, 31, 194, 35, 206, 43, 211, 48,
+          217, 57, 219, 63, 222, 73, 222, 83, 221, 90, 215, 106, 211, 112, 203, 122, 222, 126, 241,
+          125, 259, 119, 277, 108, 277, 129, 275, 149, 269, 167, 261, 182, 250, 195, 233, 208, 217,
+          215, 199, 220, 174, 222, 153, 220, 136, 215, 121, 206, 109, 194, 101, 179, 96, 161
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [120, 73, 106, 75, 94, 78, 85, 85, 83, 90, 92, 97, 102, 100, 114, 100, 128, 96],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [157, 73, 8.6] },
+      { "circle": [160, 70, 2.9], "fill": "paper" },
+      {
+        "path": [
+          151, 159, 160, 156, 173, 154, 195, 153, 208, 155, 219, 159, 227, 164, 231, 168, 224, 176,
+          213, 183, 200, 187, 186, 188, 174, 185, 165, 180, 156, 169
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Admiral of the bathtub fleet.",
+    "Plump idol consulted on all matters of plumbing.",
+    "Deity of small ponds. Squeezing it produced prophecy.",
+    "Guardian of bathers, said to have never once sunk."
+  ]
+}

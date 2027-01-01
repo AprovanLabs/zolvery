@@ -1,0 +1,50 @@
+{
+  "name": "Stapler",
+  "also": ["staple"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Stapler",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [72, 202, 300, 202, 305, 203, 308, 206, 309, 222, 63, 222, 64, 206, 67, 203],
+        "closed": true,
+        "fill": "soft",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [258, 206, 29, 6, 3], "fill": "faint" },
+      {
+        "path": [
+          83, 158, 269, 111, 271, 111, 273, 113, 276, 123, 275, 126, 273, 128, 87, 174, 84, 174, 82,
+          171, 80, 162, 80, 159
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          58, 170, 52, 145, 52, 135, 58, 127, 70, 123, 265, 86, 273, 87, 281, 92, 284, 98, 288, 112
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [79, 135, 185, 114], "line": "paper", "width": 3 },
+      { "rect": [60, 131, 63, 91, 20], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [92, 176, 10], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Ceremonial jaw for binding oaths with a single iron tooth.",
+    "Tame metal crocodile, fed one sheet at a time.",
+    "Instrument for marrying two documents against their will.",
+    "Handheld anvil. Scholars believe it was struck in anger at meetings."
+  ]
+}

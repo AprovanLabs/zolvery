@@ -1,0 +1,49 @@
+{
+  "name": "Ladle",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Ladle",
+    "shapes": [
+      { "rect": [86, 238, 187, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [74, 226, 211, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [179, 189, 234, 39, 238, 35, 242, 32, 251, 32, 257, 34, 262, 39, 264, 44, 262, 55],
+        "width": 19.1
+      },
+      {
+        "path": [179, 189, 234, 39, 238, 35, 242, 32, 251, 32, 257, 34, 262, 39, 264, 44, 262, 55],
+        "line": "faint",
+        "width": 10.1
+      },
+      {
+        "path": [
+          100, 146, 195, 181, 186, 199, 180, 208, 173, 214, 165, 219, 157, 222, 148, 223, 138, 222,
+          124, 217, 114, 212, 107, 206, 101, 200, 95, 186, 94, 170, 96, 159
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          195, 181, 190, 184, 177, 183, 161, 180, 143, 174, 126, 167, 112, 160, 103, 153, 100, 149,
+          100, 146, 102, 145, 106, 144, 118, 144, 133, 147, 151, 153, 168, 160, 185, 169, 193, 176
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Long-necked bird that drank only soup.",
+    "Scoop for measuring out one portion of mercy.",
+    "Helmet on a pole, used to signal over castle walls.",
+    "Ceremonial spoon for feeding a giraffe."
+  ]
+}

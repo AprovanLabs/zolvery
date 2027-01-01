@@ -1,0 +1,40 @@
+{
+  "name": "Suitcase",
+  "also": ["luggage", "baggage", "valise"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Suitcase",
+    "shapes": [
+      { "rect": [82, 238, 195, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [70, 226, 219, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          154, 63, 154, 42, 156, 36, 160, 33, 167, 32, 193, 32, 197, 32, 203, 34, 205, 39, 206, 63
+        ],
+        "width": 19.3
+      },
+      {
+        "path": [
+          154, 63, 154, 42, 156, 36, 160, 33, 167, 32, 193, 32, 197, 32, 203, 34, 205, 39, 206, 63
+        ],
+        "line": "muted",
+        "width": 10.3
+      },
+      { "circle": [123, 212, 10.3], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [237, 212, 10.3], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [90, 63, 180, 142, 18], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [131, 63, 21, 142], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [208, 63, 21, 142], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [180, 119, 16.8], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [239, 94, 18, 28, 4], "fill": "tint", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Portable home carried by handles during the great migrations.",
+    "Box of folded hopes taken on every voyage.",
+    "Treasure chest containing mostly spare socks.",
+    "Brick-shaped companion that followed travelers on tiny wheels."
+  ]
+}

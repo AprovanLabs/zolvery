@@ -1,0 +1,45 @@
+{
+  "name": "Wheelbarrow",
+  "also": ["barrow"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Wheelbarrow",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [200, 144, 307, 127], "width": 19.4 },
+      { "path": [200, 144, 307, 127], "line": "deep", "width": 10.4 },
+      { "path": [206, 147, 224, 219, 241, 219], "width": 17.9 },
+      { "path": [206, 147, 224, 219, 241, 219], "line": "muted", "width": 8.9 },
+      { "path": [105, 189, 135, 138], "width": 17.9 },
+      { "path": [105, 189, 135, 138], "line": "muted", "width": 8.9 },
+      {
+        "path": [
+          81, 79, 86, 70, 91, 64, 98, 58, 108, 54, 119, 52, 129, 52, 139, 54, 149, 58, 160, 50, 167,
+          47, 177, 46, 184, 46, 195, 49, 209, 55, 221, 66, 230, 79
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [51, 76, 259, 76, 221, 153, 111, 153],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [108, 189, 32.7], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [108, 189, 11.9], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "One-wheeled chariot for hauling reluctant soil.",
+    "Throne in which prize pumpkins were paraded.",
+    "Cart for a horse with only one leg and great patience.",
+    "Portable bathtub of the head gardener."
+  ]
+}

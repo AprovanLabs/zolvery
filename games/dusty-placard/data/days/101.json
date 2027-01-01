@@ -1,0 +1,49 @@
+{
+  "name": "Thumbtack",
+  "also": ["pushpin", "tack"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Thumbtack",
+    "shapes": [
+      { "rect": [105, 238, 150, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [93, 226, 174, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [149, 147, 160, 153, 112, 223],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          177, 38, 240, 74, 231, 90, 220, 89, 214, 90, 209, 92, 204, 96, 197, 105, 182, 132, 189,
+          142, 195, 154, 196, 163, 193, 175, 114, 129, 120, 122, 131, 117, 144, 116, 156, 117, 174,
+          87, 177, 77, 177, 71, 176, 65, 172, 59, 168, 54
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          184, 30, 245, 66, 248, 73, 246, 77, 244, 81, 237, 84, 232, 83, 172, 48, 169, 41, 171, 34,
+          177, 29
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [187, 85, 167, 118], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "One-legged dancer who performed only on walls.",
+    "Tiny throne for a mouse with sharp opinions.",
+    "Hat pin for nailing down runaway ideas.",
+    "Royal seal pressed into cork to claim new land."
+  ]
+}

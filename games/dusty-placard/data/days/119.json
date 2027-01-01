@@ -1,0 +1,51 @@
+{
+  "name": "Blender",
+  "also": ["blend"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Blender",
+    "shapes": [
+      { "rect": [111, 238, 138, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [99, 226, 162, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [218, 75, 240, 75, 240, 134, 211, 134], "width": 18.6 },
+      { "path": [218, 75, 240, 75, 240, 134, 211, 134], "line": "faint", "width": 9.6 },
+      {
+        "path": [123, 55, 223, 55, 206, 165, 139, 165],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          132, 103, 142, 99, 152, 97, 164, 99, 179, 106, 188, 109, 201, 108, 214, 103, 206, 165,
+          139, 165
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [173, 161, 173, 144], "width": 3 },
+      { "path": [156, 151, 190, 158], "width": 3 },
+      { "rect": [118, 41, 110, 17, 7], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [159, 29, 29, 14, 5], "fill": "muted", "line": "ink", "width": 4.5 },
+      {
+        "path": [137, 165, 209, 165, 226, 223, 120, 223],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [173, 197, 12], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Glass tornado kept on the counter for emergencies.",
+    "Trophy cup that shredded whatever prize was placed inside.",
+    "Weather machine for brewing small fruity hurricanes.",
+    "Vase with a violent temper."
+  ]
+}

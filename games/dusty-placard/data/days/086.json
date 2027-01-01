@@ -1,0 +1,75 @@
+{
+  "name": "Ladder",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Ladder",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [164, 52, 225, 65, 223, 75, 161, 62],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [157, 85, 218, 98, 216, 108, 154, 95],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [150, 117, 211, 130, 209, 141, 147, 128],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [143, 150, 204, 163, 202, 174, 141, 160],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [136, 183, 197, 196, 195, 206, 134, 193],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          165, 29, 172, 31, 173, 33, 173, 36, 137, 206, 135, 209, 131, 210, 125, 208, 123, 206, 123,
+          203, 159, 33, 161, 29
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          229, 42, 235, 44, 237, 46, 237, 49, 201, 219, 199, 223, 195, 223, 188, 221, 187, 219, 187,
+          216, 223, 46, 225, 43
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Portable staircase to nowhere in particular.",
+    "Instrument with many rungs, played by climbing.",
+    "Frame on which ambitious ancients rose through the ranks.",
+    "Rack for drying very long scarves."
+  ]
+}

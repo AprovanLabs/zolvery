@@ -1,0 +1,47 @@
+{
+  "name": "Power plug",
+  "also": ["plug", "cord", "cable"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Power plug",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          166, 163, 168, 177, 172, 183, 176, 187, 187, 193, 212, 200, 222, 205, 231, 212, 235, 220
+        ],
+        "width": 19.4
+      },
+      {
+        "path": [
+          166, 163, 168, 177, 172, 183, 176, 187, 187, 193, 212, 200, 222, 205, 231, 212, 235, 220
+        ],
+        "line": "muted",
+        "width": 10.4
+      },
+      { "rect": [141, 29, 14, 51, 3], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "rect": [178, 29, 14, 51, 3], "fill": "faint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          122, 75, 210, 75, 210, 125, 208, 136, 207, 142, 202, 150, 197, 156, 192, 159, 180, 163,
+          152, 163, 140, 159, 131, 152, 127, 145, 124, 136, 122, 121
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [150, 160, 32, 18, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [138, 94, 138, 121], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Two-pronged snout through which machines drank from walls.",
+    "Leashed serpent that bit the wall to feed.",
+    "Key for unlocking the lightning hidden in houses.",
+    "Feeding tail of a machine that could not roam far."
+  ]
+}

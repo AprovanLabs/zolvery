@@ -1,0 +1,51 @@
+{
+  "name": "Necktie",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Necktie",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [134, 29, 180, 45, 157, 71],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [226, 29, 180, 45, 203, 71],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [168, 73, 192, 73, 208, 191, 180, 223, 152, 191],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [164, 117, 196, 98], "line": "deep", "width": 3 },
+      { "path": [159, 154, 201, 131], "line": "deep", "width": 3 },
+      { "path": [157, 188, 205, 163], "line": "deep", "width": 3 },
+      {
+        "path": [164, 43, 196, 43, 192, 75, 168, 75],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Decorative collar tail worn by merchants to appear trustworthy.",
+    "Silk arrow pointing helpfully toward the wearer's trousers.",
+    "Ceremonial leash the ancients tied on themselves each morning.",
+    "Banner of a very narrow nation, flown from the neck."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Comb",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Comb",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          52, 116, 292, 52, 303, 91, 291, 94, 308, 160, 293, 164, 277, 104, 262, 108, 278, 168, 263,
+          172, 247, 112, 232, 116, 248, 176, 233, 180, 217, 120, 202, 124, 218, 184, 203, 188, 187,
+          128, 172, 132, 188, 192, 173, 196, 157, 136, 142, 140, 158, 200, 143, 204, 127, 144, 112,
+          148, 128, 208, 113, 213, 97, 152, 82, 156, 98, 217, 80, 221
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [74, 129, 207, 94], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Fence for keeping very small livestock in rows.",
+    "Jawbone of a fish that ate only hair.",
+    "Rake for the gardens ancient people grew on their heads.",
+    "Many-legged insect fossil, unusually tidy."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "Rubber stamp",
+  "also": ["stamp"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Rubber stamp",
+    "shapes": [
+      { "rect": [93, 238, 174, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [81, 226, 198, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          157, 154, 159, 142, 158, 132, 154, 119, 144, 100, 140, 87, 138, 76, 138, 64, 141, 56, 145,
+          49, 153, 40, 160, 35, 168, 32, 180, 30, 192, 32, 200, 35, 207, 40, 215, 49, 219, 56, 222,
+          64, 222, 76, 220, 87, 216, 100, 206, 119, 202, 132, 201, 142, 203, 154
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [101, 151, 158, 51, 11], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [109, 202, 141, 20, 4], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "path": [160, 70, 163, 62, 167, 56, 172, 52, 180, 50], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Seal of office that bruised documents with approval.",
+    "Mushroom-handled press for making decisions look official.",
+    "Foot of bureaucracy, leaving the same print everywhere.",
+    "Handheld altar that kissed each page it blessed."
+  ]
+}

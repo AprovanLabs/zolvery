@@ -1,0 +1,50 @@
+{
+  "name": "High heel",
+  "also": ["heel", "stiletto"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "High heel",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [61, 77, 84, 77, 81, 221, 69, 221],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          64, 47, 105, 94, 123, 111, 142, 126, 159, 136, 176, 144, 195, 149, 214, 151, 198, 188, 81,
+          97
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          54, 41, 64, 41, 71, 44, 77, 49, 89, 63, 111, 99, 126, 118, 142, 134, 159, 146, 179, 153,
+          195, 155, 204, 154, 211, 149, 219, 146, 228, 144, 238, 145, 248, 147, 258, 152, 276, 162,
+          290, 174, 301, 188, 307, 203, 308, 221, 194, 221, 187, 214, 180, 206, 157, 168, 145, 151,
+          135, 139, 123, 127, 109, 118, 94, 110, 76, 105, 61, 104, 56, 91, 53, 77, 52, 58
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [248, 174, 267, 182, 278, 191, 285, 198], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Hoof worn by priestesses to tower over rivals.",
+    "Elegant doorstop balanced on a single spike.",
+    "Shoe designed to keep its owner from fleeing banquets.",
+    "Ceremonial claw for crossing marble floors."
+  ]
+}

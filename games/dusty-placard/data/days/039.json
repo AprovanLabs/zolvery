@@ -1,0 +1,50 @@
+{
+  "name": "Horseshoe magnet",
+  "also": ["magnet", "magnetic"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Horseshoe magnet",
+    "shapes": [
+      { "rect": [81, 238, 198, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [69, 226, 222, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          112, 122, 148, 101, 188, 170, 192, 176, 198, 180, 205, 182, 215, 181, 221, 178, 226, 173,
+          230, 164, 231, 157, 229, 151, 188, 78, 223, 58, 264, 127, 269, 139, 272, 153, 272, 166,
+          270, 176, 265, 189, 259, 198, 252, 205, 242, 214, 232, 218, 219, 222, 206, 223, 192, 221,
+          179, 216, 168, 209, 158, 200, 152, 191
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [112, 122, 148, 101, 165, 131, 130, 151],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [188, 78, 223, 58, 241, 87, 205, 108],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [122, 97, 114, 84], "width": 4.5 },
+      { "path": [198, 54, 190, 40], "width": 4.5 },
+      { "path": [102, 112, 88, 107], "width": 4.5 },
+      { "path": [221, 43, 223, 29], "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Sacred arch that called iron home to it.",
+    "Lyre whose silent music attracted only nails.",
+    "Colorful horseshoe for a horse that collected cutlery.",
+    "Gateway through which spoons dared not pass."
+  ]
+}

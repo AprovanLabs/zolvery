@@ -1,0 +1,55 @@
+{
+  "name": "Rotary phone",
+  "also": ["phone", "telephone", "dial"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Rotary phone",
+    "shapes": [
+      { "rect": [57, 238, 247, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [45, 226, 271, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          95, 99, 86, 107, 81, 114, 79, 124, 78, 146, 75, 154, 67, 166, 64, 178, 65, 189, 70, 197,
+          77, 202, 89, 205
+        ],
+        "width": 3
+      },
+      {
+        "path": [129, 93, 244, 93, 289, 222, 83, 222],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          78, 84, 79, 73, 84, 61, 93, 51, 104, 44, 118, 38, 136, 34, 160, 31, 186, 30, 213, 31, 236,
+          34, 255, 38, 269, 44, 280, 51, 289, 61, 294, 73, 295, 84, 295, 99, 244, 99, 244, 73, 230,
+          69, 213, 66, 196, 65, 173, 65, 147, 68, 129, 73, 129, 99, 78, 99
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [186, 162, 45.8], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [186, 130, 7.2] },
+      { "circle": [209, 140, 7.2] },
+      { "circle": [218, 162, 7.2] },
+      { "circle": [209, 184, 7.2] },
+      { "circle": [186, 193, 7.2] },
+      { "circle": [164, 184, 7.2] },
+      { "circle": [155, 162, 7.2] },
+      { "circle": [164, 140, 7.2] },
+      { "circle": [186, 162, 14.3], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Speaking altar. Worshippers spun the wheel to reach distant spirits.",
+    "Bone-shaped relic through which ancestors shouted at their cousins.",
+    "Oracle consulted by turning a wheel and waiting patiently.",
+    "Household pet with a curly tail that rang when lonely."
+  ]
+}

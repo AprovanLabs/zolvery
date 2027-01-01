@@ -1,0 +1,68 @@
+{
+  "name": "Guitar",
+  "also": ["ukulele", "lute"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Guitar",
+    "shapes": [
+      { "rect": [95, 238, 170, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [83, 226, 194, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [224, 54, 238, 64, 175, 154, 161, 144],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          241, 30, 256, 41, 258, 46, 257, 49, 241, 71, 239, 73, 236, 73, 219, 62, 217, 60, 216, 57,
+          217, 54, 234, 31, 237, 29
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          194, 113, 200, 118, 206, 126, 209, 134, 210, 142, 209, 147, 205, 153, 199, 159, 192, 162,
+          195, 171, 195, 183, 193, 192, 187, 204, 180, 211, 174, 216, 164, 221, 157, 223, 148, 223,
+          139, 221, 124, 213, 111, 201, 106, 193, 103, 185, 102, 177, 103, 167, 106, 160, 111, 151,
+          119, 141, 128, 136, 139, 132, 148, 132, 149, 123, 152, 116, 157, 110, 161, 108, 168, 105,
+          177, 106, 187, 109
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [187, 108, 201, 118, 173, 158, 159, 148],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [159, 163, 15.8], "fill": "ink", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          127, 180, 154, 199, 155, 202, 152, 206, 151, 207, 148, 206, 121, 187, 120, 185, 122, 181,
+          125, 179
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Hollow-bellied instrument stroked until it sang.",
+    "Waisted wooden box holding six sighs.",
+    "Wooden torso serenaded by wandering suitors.",
+    "Paddle strung with wires to frighten off silence."
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "Corkscrew",
+  "also": ["cork", "opener"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Corkscrew",
+    "shapes": [
+      { "rect": [96, 238, 168, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [84, 226, 192, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 149, 189, 153, 192, 156, 192, 158, 187, 162, 171, 166, 168, 168, 168, 171, 169, 174,
+          173, 176, 189, 180, 192, 183, 192, 186, 191, 188, 187, 190, 171, 195, 168, 197, 168, 200,
+          171, 204, 183, 207, 188, 210, 188, 212, 188, 216, 182, 223
+        ],
+        "width": 4.5
+      },
+      {
+        "path": [163, 120, 116, 66, 104, 47, 103, 44, 104, 40, 108, 39, 111, 39, 130, 54, 175, 106],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [125, 78, 118, 82], "width": 3 },
+      { "path": [135, 88, 128, 93], "width": 3 },
+      { "path": [144, 99, 137, 104], "width": 3 },
+      {
+        "path": [197, 120, 244, 66, 256, 47, 257, 42, 256, 40, 252, 39, 249, 39, 230, 54, 185, 106],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [235, 78, 242, 82], "width": 3 },
+      { "path": [225, 88, 232, 93], "width": 3 },
+      { "path": [216, 99, 223, 104], "width": 3 },
+      { "rect": [174, 59, 12, 48], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "circle": [180, 47, 15.5], "line": "ink", "width": 18.5 },
+      { "circle": [180, 47, 15.5], "line": "accent", "width": 9.5 },
+      {
+        "path": [161, 101, 199, 101, 192, 151, 168, 151],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [180, 123, 7.1], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Dancer with raised arms who bowed to open celebrations.",
+    "Metal scarecrow guarding the vineyard.",
+    "Spiral key to the kingdom of grape juice.",
+    "Figurine of a priest cheering as the harvest was uncorked."
+  ]
+}

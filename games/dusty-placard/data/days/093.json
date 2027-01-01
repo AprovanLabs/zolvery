@@ -1,0 +1,47 @@
+{
+  "name": "Bow tie",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Bow tie",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          167, 137, 139, 117, 111, 102, 97, 96, 84, 93, 73, 92, 67, 92, 62, 94, 57, 109, 54, 128,
+          52, 154, 53, 180, 57, 203, 62, 219, 67, 220, 73, 221, 84, 220, 97, 216, 111, 211, 139,
+          196, 167, 176
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [88, 130, 137, 150], "line": "deep", "width": 3 },
+      { "path": [88, 183, 137, 163], "line": "deep", "width": 3 },
+      {
+        "path": [
+          193, 137, 221, 117, 249, 102, 263, 96, 276, 93, 287, 92, 293, 92, 298, 94, 303, 109, 306,
+          128, 308, 154, 307, 180, 303, 203, 298, 219, 293, 220, 287, 221, 276, 220, 263, 216, 249,
+          211, 221, 196, 193, 176
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [272, 130, 223, 150], "line": "deep", "width": 3 },
+      { "path": [272, 183, 223, 163], "line": "deep", "width": 3 },
+      { "rect": [157, 127, 46, 59, 13], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Petrified butterfly that fed on formal collars.",
+    "Propeller worn at the throat in case of sudden flight.",
+    "Knot of great complexity signaling a fondness for trivia.",
+    "Ribbon awarded for winning at getting dressed."
+  ]
+}

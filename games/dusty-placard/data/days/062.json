@@ -1,0 +1,34 @@
+{
+  "name": "Smartphone",
+  "also": ["phone", "mobile", "cellphone"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Smartphone",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [131, 29, 97, 195, 18], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [140, 49, 80, 150, 7], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "rect": [149, 62, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [193, 62, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [171, 62, 18, 18, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [149, 95, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [193, 95, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [171, 95, 18, 18, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [149, 128, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [193, 128, 18, 18, 4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [171, 128, 18, 18, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [149, 170, 62, 15, 8], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [171, 39, 189, 39], "line": "paper", "width": 3 },
+      { "circle": [180, 211, 5.5], "fill": "faint" }
+    ]
+  },
+  "examples": [
+    "Black mirror gazed into for hours in search of meaning.",
+    "Pocket oracle carried everywhere and consulted constantly.",
+    "Glass slab that held the owner's friends, maps, and memories.",
+    "Worry stone that glowed whenever someone, somewhere, approved."
+  ]
+}

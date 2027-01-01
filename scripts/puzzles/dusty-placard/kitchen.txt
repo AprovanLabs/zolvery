@@ -1,0 +1,272 @@
+## Toaster | toast
+> Shrine that launched offerings of bread toward the heavens.
+> Two-slot treasury. Deposits came back warmer and browner.
+> Small furnace for punishing bread that had misbehaved.
+> Household oracle that announced its verdict with a loud pop.
+t M62 90V62Q52 40 80 40H120Q148 40 138 62V90Z
+.a M72 90V64Q66 50 84 50H116Q134 50 128 64V90Z
+f r 172 104 16 12 4
+a r 28 80 148 92 30
+- M58 82H142
+w c 140 140 11
+~ M140 140L146 134
+~w M48 140V112Q48 100 60 98
+m r 44 172 20 10 3; r 140 172 20 10 3
+
+## Whisk | whisking
+> Cage for a bird made entirely of air.
+> Scepter of the cloud herders, used to beat fog into shape.
+> Wire lantern with the candle long since escaped.
+> Rattle for summoning a small indoor storm.
+[turn 30 100 100]
+- M100 120C30 70 60 14 100 14C140 14 170 70 100 120
+- M100 120C62 70 78 14 100 14C122 14 138 70 100 120
+- M100 120V14
+f r 90 112 20 14 3
+a r 90 126 20 66 10
+]
+
+## Teapot | tea, kettle
+> Clay elephant trained to pour hot rain from its trunk.
+> Round idol with one arm raised in greeting.
+> Vessel for steeping leaves until they confessed.
+> Plump bird that nested on the stove and sang at dawn.
+=a10 M146 92C190 84 190 150 144 144
+a M62 130C40 128 34 100 18 84L32 78C46 96 52 104 70 104Z
+a M100 66C150 66 160 110 154 136C150 156 136 168 124 170H76C64 168 50 156 46 136C40 110 50 66 100 66Z
+d r 74 168 52 12 4
+w M70 74Q100 44 130 74Z
+d c 100 52 9
+~w M66 112Q68 96 82 88
+t M52 128Q100 142 154 128L152 140Q100 154 54 140Z
+
+## Fork
+> Four-pronged trident of a very minor sea god.
+> Comb for giants who preferred to eat their hair.
+> Tiny pitchfork for harvesting peas.
+> Back scratcher issued to soldiers of the breakfast legion.
+[turn 30 100 100]
+=s4 M80 18V66; M93 18V70; M107 18V70; M120 18V66
+s M76 62H124V72Q124 94 106 100L108 130H92L94 100Q76 94 76 72Z
+a r 90 124 20 70 10
+]
+
+## Rolling pin | roller
+> Club of the bakers' guild, feared by lumps everywhere.
+> Axle from a chariot that carried only dough.
+> Smoothing wand for flattening arguments.
+> Log rolled across the table to announce that winter baking had begun.
+[turn -25 100 100]
+d r 4 92 40 16 8; r 156 92 40 16 8
+a r 40 78 120 44 10
+~w M54 90H120
+~d M110 110H140
+]
+
+## Cheese grater | grater, grate
+> Armored tower with a hundred tiny windows.
+> Helmet for a knight who feared only dairy.
+> Musical instrument scraped to imitate applause.
+> Iron beehive. The bees left through the bottom.
+=a9 M78 50V34Q78 24 90 24H110Q122 24 122 34V50
+s M66 50H134L154 176H46Z
+[rep 5 0 22]
+~ M80 74q6 -8 12 0; M108 74q6 -8 12 0
+]
+[rep 4 0 22]
+~ M94 85q6 -8 12 0; M70 85q4 -6 9 0; M121 85q4 -6 9 0
+]
+a r 40 174 120 12 5
+
+## Frying pan | pan, skillet
+> Shield carried by cooks into the breakfast wars.
+> Shallow black pond where eggs went to sunbathe.
+> Drum struck once to call the household to supper.
+> Hand mirror for someone who disliked their reflection.
+[turn -20 100 100]
+d r 130 92 74 18 9
+.k c 192 101 3
+m c 80 100 58
+f c 80 100 47
+w M62 76C76 64 92 74 102 80C118 90 114 112 100 120C88 132 66 128 60 114C48 104 50 86 62 76Z
+a c 82 100 13
+]
+
+## Ladle
+> Long-necked bird that drank only soup.
+> Scoop for measuring out one portion of mercy.
+> Helmet on a pole, used to signal over castle walls.
+> Ceremonial spoon for feeding a giraffe.
+[turn 20 100 100]
+=f8 M120 150V30Q120 14 134 14Q146 14 146 28
+a M50 140H130Q130 186 90 186Q50 186 50 140Z
+d o 90 140 40 9
+]
+
+## Spatula | turner
+> Oar for rowing a very small boat through batter.
+> Fly swatter with windows, so the fly could see it coming.
+> Paddle used to applaud pancakes.
+> Handheld fan for cooling a single egg.
+[turn 30 100 100]
+f r 95 96 10 40
+a r 89 130 22 66 10
+s M70 20H130Q136 20 136 28L128 88Q126 100 112 100H88Q74 100 72 88L64 28Q64 20 70 20Z
+k r 80 36 7 46 3; r 97 36 7 46 3; r 113 36 7 46 3
+]
+
+## Colander | strainer
+> Helmet of the rain worshippers, who wished to feel every drop.
+> Bowl for carrying water, designed by an optimist.
+> Star map of the night sky, best viewed from inside.
+> Throne room for noodles after their bath.
+=f7 M34 84H20Q14 84 16 94L36 100; M166 84H180Q186 84 184 94L164 100
+d M76 150H124L132 172H68Z
+a M32 82H168Q166 156 100 158Q34 156 32 82Z
+.k c 64 104 5; c 88 106 5; c 112 106 5; c 136 104 5; c 76 126 5; c 100 128 5; c 124 126 5; c 100 146 4
+a r 26 74 148 14 7
+
+## Mug | coffee
+> One-eared chalice from which the ancients drank their courage.
+> Bucket for a hot brown potion that made mornings legal.
+> Hand warmer disguised as a small well.
+> Trophy awarded each dawn for getting out of bed.
+~f M76 52C66 40 86 34 76 20; M100 52C90 40 110 34 100 20
+=a12 M136 86H152Q172 86 172 112Q172 140 150 140H136
+a M48 68H140V156Q140 176 120 176H68Q48 176 48 156Z
+w M94 146C70 128 70 104 84 104Q92 104 94 112Q96 104 104 104C118 104 118 128 94 146Z
+
+## Pizza cutter | pizza
+> Chariot wheel for a mouse who loved cheese.
+> Ceremonial moon rolled across flatbreads to divide the harvest.
+> One-wheeled cart that left a trail of equal slices.
+> Compass that drew only straight lines through dinner.
+[turn 40 100 100]
+s c 100 60 46
+w c 100 60 34
+f M100 56L112 120H88Z
+f M66 104Q100 124 134 104L130 116Q100 134 70 116Z
+a r 88 124 24 74 12
+d c 100 60 8
+]
+
+## Salt shaker | salt, pepper
+> Tiny lighthouse that snowed when shaken.
+> Rattle filled with ground-up sea.
+> Tower that wept white sand over every feast.
+> Shrine to winter, kept beside the soup.
+w M66 76H134L146 170Q146 182 134 182H66Q54 182 54 170Z
+.s M62 130H138L142 170Q142 178 134 178H66Q58 178 58 170Z
+.f c 84 146 3; c 104 156 3; c 120 142 3; c 92 166 3; c 122 166 3
+a M64 78Q64 30 100 30Q136 30 136 78Z
+a r 60 72 80 14 5
+.k c 90 52 4; c 110 52 4; c 100 62 4; c 100 42 3
+
+## Funnel
+> Hat worn by inventors during thunderstorms.
+> Megaphone for whispering instructions to ants.
+> Horn that taught rivers to walk single file.
+> Goblet for guests who had overstayed their welcome.
+a M36 50H164L112 120V176L88 186V120Z
+d o 100 50 64 14
+~w M60 74L90 112
+
+## Corkscrew | cork, opener
+> Dancer with raised arms who bowed to open celebrations.
+> Metal scarecrow guarding the vineyard.
+> Spiral key to the kingdom of grape juice.
+> Figurine of a priest cheering as the harvest was uncorked.
+- M100 116c14 4 14 10 0 12c-14 2 -14 10 0 12c14 2 14 10 0 12c-14 2 -14 10 0 12c10 2 8 8 2 14
+[both 100]
+f M86 92L46 46L36 30Q34 22 42 24L58 36L96 80Z
+~ M54 56l-6 4; M62 65l-6 4; M70 74l-6 4
+]
+f r 95 40 10 40
+=a8 c 100 30 13
+a M84 76H116L110 118H90Z
+w c 100 94 6
+
+## Oven mitt | mitt
+> Gauntlet of the dragon tamers.
+> Padded throne for one hand of royalty.
+> Hand puppet too shy to speak.
+> Mitten for a land where winter was extremely hot.
+a M64 160V120C40 110 30 84 40 76C50 68 60 84 66 92V56C66 20 140 20 140 60V160Z
+~d M80 60L126 106; M80 100L126 146; M126 60L80 106; M126 100L80 146
+w r 58 156 88 26 8
+=d5 M146 168q16 0 14 14
+
+## Popsicle | lolly, icepop
+> Frozen tongue of a summer god, mounted for display.
+> Sacred tablet that melted if admired too long.
+> Shield on a stick issued to children in July.
+> Sweet relic. Sadly, only the stick survives in most collections.
+t r 90 130 20 64 10
+a M60 142V62Q60 20 100 20Q116 20 126 30Q118 44 132 50Q132 60 140 62V142Z
+~d M84 60V120; M100 52V120; M116 70V120
+
+## Ice cream cone | ice cream
+> Torch carried in the midsummer games, cold to the touch.
+> Edible tower topped with a captured cloud.
+> Dunce cap awarded upside down to the best-behaved child.
+> Bouquet of frozen milk presented to visiting queens.
+a M64 96H136L100 194Z
+~d M76 110L112 150; M96 100L122 128; M124 110L88 150; M104 100L78 128
+w M60 100C44 96 50 70 66 70C62 40 90 30 100 34C112 30 138 40 134 70C150 70 156 96 140 100Q130 112 120 102Q110 116 100 102Q90 114 80 102Q70 112 60 100Z
+d c 100 28 11
+~ M100 18Q104 8 114 6
+
+## Teabag | tea
+> Tiny sandbag used to hold back floods of hot water.
+> Sachet of dreams lowered into a well on a string.
+> Anchor for a very small ship in a very hot harbor.
+> Prisoner of dried leaves, dunked until it talked.
+~ M100 70C100 30 150 20 156 60V110
+a r 142 108 30 36 4
+t M80 70H120L140 92V176H60V92Z
+.a M66 130Q100 118 134 130V170H66Z
+~ M90 70L100 84L110 70
+.d c 84 150 3; c 100 144 3; c 116 154 3; c 96 160 3
+
+## Blender | blend
+> Glass tornado kept on the counter for emergencies.
+> Trophy cup that shredded whatever prize was placed inside.
+> Weather machine for brewing small fruity hurricanes.
+> Vase with a violent temper.
+=f8 M138 60H156V110H132
+t M58 44H142L128 136H72Z
+a M66 84Q84 74 100 84T134 84L128 136H72Z
+~ M100 132V118; M86 124L114 130
+m r 54 32 92 14 6
+m r 88 22 24 12 4
+a M70 136H130L144 184H56Z
+w c 100 162 10
+
+## Microwave | oven
+> Glowing cave where offerings rode a carousel.
+> Television that showed only one program: spinning soup.
+> Small sun in a box, worshipped in thirty-second bursts.
+> Shrine whose single chime ended all fasting.
+a r 16 50 168 116 12
+m r 30 64 100 88 6
+.f r 40 74 80 68 4
+w M58 118H102Q100 134 80 134Q60 134 58 118Z
+w r 142 66 30 18 3
+[rep 3 0 16]
+w r 142 94 12 10 2; r 160 94 12 10 2
+]
+m r 34 166 18 10 3; r 148 166 18 10 3
+
+## Refrigerator | fridge
+> Cold wardrobe where leftovers went to be forgotten.
+> Upright tomb of last week's soup.
+> Household winter, kept behind two doors.
+> Monolith decorated with the artwork of the youngest priest.
+w r 54 16 92 172 12
+- M54 76H146
+=f5 M70 44V62; M70 92V124
+a c 118 40 8
+t r 100 100 30 36 2
+d c 115 100 5
+~ M107 114H123; M107 124H118
+m r 64 188 14 8; r 122 188 14 8

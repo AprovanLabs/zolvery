@@ -1,0 +1,62 @@
+{
+  "name": "Candle",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Candle",
+    "shapes": [
+      { "rect": [87, 238, 186, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [75, 226, 210, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          234, 192, 246, 192, 255, 194, 261, 198, 264, 205, 261, 210, 255, 214, 246, 215, 234, 214
+        ],
+        "width": 18.5
+      },
+      {
+        "path": [
+          234, 192, 246, 192, 255, 194, 261, 198, 264, 205, 261, 210, 255, 214, 246, 215, 234, 214
+        ],
+        "line": "faint",
+        "width": 9.5
+      },
+      { "oval": [170, 206, 75.7, 16.6], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "rect": [144, 98, 52, 106, 5], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          144, 102, 146, 97, 151, 95, 191, 95, 194, 97, 196, 102, 196, 121, 191, 125, 189, 126, 186,
+          124, 184, 121, 184, 138, 180, 142, 176, 142, 172, 138, 172, 117, 170, 115, 166, 115, 158,
+          124, 154, 126, 152, 124, 151, 121, 144, 121
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [170, 95, 170, 81], "width": 4.5 },
+      {
+        "path": [
+          170, 29, 176, 38, 181, 48, 184, 57, 185, 65, 184, 72, 181, 78, 177, 82, 170, 83, 163, 82,
+          158, 78, 155, 72, 155, 65, 156, 57, 159, 48, 163, 38
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [170, 55, 174, 62, 176, 71, 174, 76, 170, 78, 166, 76, 164, 71, 166, 62],
+        "closed": true,
+        "fill": "tint"
+      }
+    ]
+  },
+  "examples": [
+    "Wax pillar that slowly sacrificed itself for the evening.",
+    "Edible-looking tower. Museum staff ask that you stop trying.",
+    "Timer that wept as the hours passed.",
+    "Torch for celebrating one more trip around the sun."
+  ]
+}

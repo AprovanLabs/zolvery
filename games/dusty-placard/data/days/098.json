@@ -1,0 +1,50 @@
+{
+  "name": "Pizza cutter",
+  "also": ["pizza"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Pizza cutter",
+    "shapes": [
+      { "rect": [86, 238, 189, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [74, 226, 213, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [209, 87, 57.6], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "circle": [209, 87, 42.5], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [213, 83, 173, 154, 150, 135],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          141, 102, 147, 115, 153, 124, 166, 139, 183, 149, 196, 154, 207, 156, 193, 165, 179, 161,
+          167, 156, 156, 148, 147, 138, 141, 130, 136, 116
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          158, 148, 162, 154, 163, 157, 163, 163, 160, 169, 117, 220, 114, 221, 108, 223, 101, 221,
+          98, 219, 96, 217, 93, 211, 93, 204, 97, 198, 139, 148, 145, 145, 149, 145, 152, 145
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [209, 87, 10], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Chariot wheel for a mouse who loved cheese.",
+    "Ceremonial moon rolled across flatbreads to divide the harvest.",
+    "One-wheeled cart that left a trail of equal slices.",
+    "Compass that drew only straight lines through dinner."
+  ]
+}

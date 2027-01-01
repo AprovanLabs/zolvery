@@ -1,0 +1,38 @@
+{
+  "name": "Padlock",
+  "also": ["lock"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Padlock",
+    "shapes": [
+      { "rect": [106, 238, 148, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [94, 226, 172, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          139, 115, 139, 73, 143, 58, 150, 49, 158, 42, 169, 37, 180, 36, 191, 37, 202, 42, 210, 49,
+          217, 58, 221, 73, 221, 115
+        ],
+        "width": 26.9
+      },
+      {
+        "path": [
+          139, 115, 139, 73, 143, 58, 150, 49, 158, 42, 169, 37, 180, 36, 191, 37, 202, 42, 210, 49,
+          217, 58, 221, 73, 221, 115
+        ],
+        "line": "faint",
+        "width": 17.9
+      },
+      { "rect": [113, 107, 133, 115, 20], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [180, 153, 15.4] },
+      { "path": [172, 159, 188, 159, 193, 194, 167, 194], "closed": true }
+    ]
+  },
+  "examples": [
+    "Iron purse that opened only for its one true friend.",
+    "Earring of a giant who valued privacy.",
+    "Heavy pendant worn to show one had nothing more to say.",
+    "Small stern face guarding the secrets of a shed."
+  ]
+}

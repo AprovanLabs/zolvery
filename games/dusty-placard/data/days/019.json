@@ -1,0 +1,61 @@
+{
+  "name": "Spray bottle",
+  "also": ["spray", "sprayer"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Spray bottle",
+    "shapes": [
+      { "rect": [97, 238, 167, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [85, 226, 191, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [176, 57, 159, 96, 171, 96, 190, 62],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [154, 30, 232, 30, 232, 62, 190, 62, 154, 52],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [141, 33, 15, 20, 4], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [193, 62, 34, 20], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          193, 81, 227, 81, 228, 90, 231, 98, 247, 122, 252, 132, 256, 148, 256, 208, 254, 217, 248,
+          222, 241, 223, 170, 223, 164, 221, 159, 215, 159, 208, 159, 152, 160, 141, 163, 132, 167,
+          125, 184, 104, 189, 97, 192, 90
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          159, 145, 256, 145, 256, 212, 254, 217, 250, 221, 241, 223, 170, 223, 162, 219, 159, 215,
+          159, 208
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [122, 35, 4.9], "fill": "accent" },
+      { "circle": [110, 47, 4.9], "fill": "accent" },
+      { "circle": [124, 54, 4.9], "fill": "accent" },
+      { "circle": [105, 30, 3.7], "fill": "accent" }
+    ]
+  },
+  "examples": [
+    "Squirt-powered rain cloud for misbehaving cats.",
+    "Pistol that dueled only with smudges.",
+    "Dragon in a bottle, spitting lemon mist.",
+    "Holy water dispenser of the window-cleaning order."
+  ]
+}

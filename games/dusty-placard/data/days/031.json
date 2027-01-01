@@ -1,0 +1,58 @@
+{
+  "name": "Teddy bear",
+  "also": ["teddy"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Teddy bear",
+    "shapes": [
+      { "rect": [108, 238, 144, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [96, 226, 168, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [142, 49, 20.1], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [142, 49, 9.5], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          149, 157, 141, 167, 134, 172, 129, 174, 125, 174, 121, 173, 118, 170, 116, 166, 115, 159,
+          116, 153, 121, 140, 129, 130, 134, 126, 141, 123, 145, 123, 149, 124, 152, 127, 154, 131,
+          155, 141, 153, 147
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [218, 49, 20.1], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [218, 49, 9.5], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          211, 157, 217, 165, 221, 169, 231, 174, 235, 174, 239, 173, 242, 170, 244, 166, 245, 161,
+          244, 153, 239, 140, 231, 130, 226, 126, 219, 123, 215, 123, 211, 124, 208, 127, 206, 131,
+          205, 141, 207, 147
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "oval": [180, 160, 44.9, 49.7], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "oval": [180, 167, 26, 28.4], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "circle": [145, 201, 22.5], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [145, 201, 11.8], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "circle": [215, 201, 22.5], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [215, 201, 11.8], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "circle": [180, 87, 47.3], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "oval": [180, 101, 21.3, 16.6], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "circle": [162, 78, 5.9] },
+      { "circle": [198, 78, 5.9] },
+      { "oval": [180, 95, 8.3, 5.9] },
+      { "path": [180, 101, 180, 109], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Stuffed guardian posted at the beds of the young.",
+    "Forest predator rendered harmless and extremely huggable.",
+    "Pot-bellied idol that kept every childhood secret.",
+    "Soft ambassador from the kingdom of naps."
+  ]
+}

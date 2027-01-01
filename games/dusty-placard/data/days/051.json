@@ -1,0 +1,51 @@
+{
+  "name": "Microphone",
+  "also": ["mic"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Microphone",
+    "shapes": [
+      { "rect": [104, 238, 152, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [92, 226, 176, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [164, 102, 199, 122, 129, 223, 111, 213],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          161, 137, 170, 143, 172, 147, 162, 164, 158, 167, 147, 161, 144, 157, 155, 138, 158, 137
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [201, 77, 47.5], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "path": [172, 43, 246, 85], "width": 3 },
+      { "path": [155, 67, 233, 112], "width": 3 },
+      { "path": [209, 33, 167, 106], "width": 3 },
+      { "path": [235, 48, 193, 121], "width": 3 },
+      {
+        "path": [
+          159, 90, 213, 121, 215, 127, 211, 134, 208, 136, 202, 135, 149, 104, 146, 99, 149, 93,
+          153, 89
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Frozen lollipop licked by singers before crowds.",
+    "Scepter that made any opinion louder.",
+    "Silver beehive held up to catch applause.",
+    "Talking stick. Whoever held it was legally the most interesting."
+  ]
+}

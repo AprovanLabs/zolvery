@@ -1,0 +1,34 @@
+{
+  "name": "Cassette tape",
+  "also": ["cassette", "tape"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Cassette tape",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [52, 45, 256, 176, 16], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [77, 67, 205, 90, 10], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [116, 93, 128, 42, 21], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [142, 114, 14.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [218, 114, 14.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [106, 221, 122, 180, 238, 180, 254, 221],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [148, 202, 6.4] },
+      { "circle": [212, 202, 6.4] }
+    ]
+  },
+  "examples": [
+    "Two-eyed tablet that sang when fed to a machine.",
+    "Ribbon of memories wound between twin spools.",
+    "Flat idol whose eyes rolled slowly as it chanted.",
+    "Scroll of songs, rewound in emergencies with a pencil."
+  ]
+}

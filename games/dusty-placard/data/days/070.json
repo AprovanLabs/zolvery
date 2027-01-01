@@ -1,0 +1,48 @@
+{
+  "name": "Fork",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Fork",
+    "shapes": [
+      { "rect": [108, 238, 145, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [96, 226, 169, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [204, 29, 176, 78], "width": 13.7 },
+      { "path": [218, 36, 187, 90], "width": 13.7 },
+      { "path": [232, 45, 201, 98], "width": 13.7 },
+      { "path": [246, 52, 217, 102], "width": 13.7 },
+      { "path": [204, 29, 176, 78], "line": "soft", "width": 4.7 },
+      { "path": [218, 36, 187, 90], "line": "soft", "width": 4.7 },
+      { "path": [232, 45, 201, 98], "line": "soft", "width": 4.7 },
+      { "path": [246, 52, 217, 102], "line": "soft", "width": 4.7 },
+      {
+        "path": [
+          174, 72, 224, 100, 213, 117, 206, 124, 195, 129, 183, 128, 167, 160, 150, 151, 170, 121,
+          165, 113, 162, 104, 164, 92, 168, 82
+        ],
+        "closed": true,
+        "fill": "soft",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          162, 149, 165, 151, 168, 157, 168, 163, 167, 166, 135, 219, 130, 223, 127, 223, 121, 221,
+          116, 217, 115, 214, 115, 208, 116, 205, 148, 151, 150, 149, 156, 148
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Four-pronged trident of a very minor sea god.",
+    "Comb for giants who preferred to eat their hair.",
+    "Tiny pitchfork for harvesting peas.",
+    "Back scratcher issued to soldiers of the breakfast legion."
+  ]
+}

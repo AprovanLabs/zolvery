@@ -1,0 +1,61 @@
+{
+  "name": "Electric fan",
+  "also": ["fan"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Electric fan",
+    "shapes": [
+      { "rect": [101, 238, 157, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [89, 226, 181, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [171, 156, 189, 156, 194, 205, 166, 205],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [129, 202, 102, 21, 10], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [180, 101, 71.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 101, 173, 92, 169, 83, 166, 74, 165, 63, 167, 53, 171, 48, 178, 43, 185, 43, 191, 45,
+          196, 49, 198, 55, 199, 62, 198, 70, 193, 82, 187, 93
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          180, 101, 191, 99, 201, 100, 210, 102, 220, 106, 228, 113, 231, 119, 231, 127, 228, 133,
+          223, 138, 217, 140, 210, 139, 204, 136, 197, 131, 190, 122, 183, 110
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          180, 101, 176, 111, 170, 119, 164, 126, 155, 133, 145, 136, 139, 135, 132, 131, 128, 125,
+          126, 119, 127, 112, 131, 107, 137, 103, 145, 100, 157, 98, 170, 99
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [180, 101, 57.8], "line": "faint", "width": 3 },
+      { "circle": [180, 101, 12.7], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Caged flower that spun to make its own breeze.",
+    "Windmill kept indoors as a pet.",
+    "Shrine to the four winds, humming on hot days.",
+    "Propeller from an airship that preferred the bedroom."
+  ]
+}

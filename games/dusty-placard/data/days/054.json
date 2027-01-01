@@ -1,0 +1,46 @@
+{
+  "name": "Vacuum cleaner",
+  "also": ["vacuum", "hoover"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Vacuum cleaner",
+    "shapes": [
+      { "rect": [70, 238, 220, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [58, 226, 244, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [130, 181, 119, 183, 111, 187, 105, 194, 97, 208, 91, 213, 84, 216, 76, 216],
+        "width": 3
+      },
+      { "path": [201, 181, 154, 30, 128, 30], "width": 17.2 },
+      { "path": [201, 181, 154, 30, 128, 30], "line": "faint", "width": 8.2 },
+      {
+        "path": [
+          168, 66, 181, 66, 189, 69, 197, 72, 204, 77, 209, 84, 214, 92, 221, 113, 223, 130, 223,
+          148, 221, 164, 216, 178, 215, 181, 191, 181
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [187, 87, 195, 100, 201, 114, 204, 131, 205, 150], "line": "paper", "width": 3 },
+      {
+        "path": [142, 181, 266, 181, 274, 185, 279, 191, 282, 196, 283, 207, 142, 207],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [158, 204, 18.8], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [158, 204, 7], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Wheeled beast that inhaled dust and roared for more.",
+    "Pet anteater kept to tidy the carpets.",
+    "Wind instrument that sucked in applause.",
+    "Household dragon with a bag for a belly."
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "name": "Spatula",
+  "also": ["turner"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Spatula",
+    "shapes": [
+      { "rect": [103, 238, 154, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [91, 226, 178, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [169, 119, 179, 125, 156, 165, 146, 159],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          153, 155, 158, 158, 161, 163, 161, 169, 159, 172, 131, 220, 126, 223, 123, 223, 118, 222,
+          113, 219, 110, 214, 110, 208, 111, 205, 140, 157, 145, 154, 151, 154
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          187, 30, 247, 64, 250, 69, 248, 75, 206, 130, 200, 135, 195, 136, 186, 135, 157, 117, 151,
+          111, 149, 106, 151, 98, 177, 34, 182, 29
+        ],
+        "closed": true,
+        "fill": "soft",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          191, 53, 193, 55, 193, 58, 171, 98, 168, 100, 166, 99, 164, 97, 164, 94, 186, 54, 189, 53
+        ],
+        "closed": true,
+        "fill": "ink",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          208, 63, 210, 65, 210, 68, 187, 108, 185, 109, 183, 109, 180, 107, 180, 104, 203, 64, 205,
+          62
+        ],
+        "closed": true,
+        "fill": "ink",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          224, 72, 226, 74, 226, 77, 203, 117, 201, 118, 199, 118, 196, 116, 196, 113, 219, 73, 221,
+          72
+        ],
+        "closed": true,
+        "fill": "ink",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Oar for rowing a very small boat through batter.",
+    "Fly swatter with windows, so the fly could see it coming.",
+    "Paddle used to applaud pancakes.",
+    "Handheld fan for cooling a single egg."
+  ]
+}

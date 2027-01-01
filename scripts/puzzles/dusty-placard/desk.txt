@@ -1,0 +1,213 @@
+## Stapler | staple
+> Ceremonial jaw for binding oaths with a single iron tooth.
+> Tame metal crocodile, fed one sheet at a time.
+> Instrument for marrying two documents against their will.
+> Handheld anvil. Scholars believe it was struck in anger at meetings.
+s M30 150H190Q196 150 196 156V164H24V156Q24 150 30 150Z
+.f r 160 153 20 4 2
+[turn -14 44 140]
+f r 40 118 140 12 3
+a M24 122V104Q24 92 40 92L176 100Q190 102 190 114V122Z
+~w M44 102L120 106
+]
+a r 22 100 44 64 14
+w c 44 132 7
+
+## Paper clip | clip
+> Tiny racetrack for very small, very patient chariots.
+> Silver maze with no prize at its center.
+> Bent talisman worn by scribes to keep their thoughts together.
+> Hook for catching fish that live in filing cabinets.
+[turn 60 100 100]
+=f7 M88 70V140A12 12 0 0 0 112 140V50A24 24 0 0 0 64 50V150A36 36 0 0 0 136 150V80
+]
+
+## Scissors | scissor
+> Twin blades that argued in circles and cut everything between them.
+> Metal bird whose beak opened only for two fingers.
+> Ritual shears for dividing a kingdom along the dotted line.
+> Dancing partners who crossed legs and never let go.
+[turn 35 100 100]
+s M92 116L112 12Q124 50 112 116Z
+f M108 116L88 12Q76 50 88 116Z
+=a10 M106 114Q112 132 126 142; M94 114Q88 132 74 142
+=a10 c 70 160 18; c 130 160 18
+w c 100 108 5
+]
+
+## Pencil
+> Wand that wrote in gray smoke and ate its own mistakes.
+> Spear of the scribes, sharpened before every battle of spelling.
+> Measuring stick that grew shorter the more its owner thought.
+> Small wooden tower with a soft rubbery roof.
+[turn 40 100 100]
+a M86 40V26Q86 14 98 14H102Q114 14 114 26V40Z
+f r 86 40 28 20
+~ M86 47H114; M86 53H114
+a r 86 60 28 96
+.d r 104 63 7 90
+t M86 156H114L100 194Z
+k M95 180H105L100 194Z
+~ M96 64V152
+]
+
+## Calculator
+> Oracle of numbers. Each button asked the gods a different sum.
+> Tiny abacus that had swallowed its beads.
+> Shrine with many doors and one window where the answer appeared.
+> Device for telling merchants how sad to be.
+a r 50 20 100 164 14
+w r 64 34 72 36 5
+- M84 44V60M92 44V60; M104 44H114V52H104V60H114; M122 44H130V60H122V44
+[rep 3 0 24]
+[rep 3 24 0]
+w r 66 84 18 16 4
+]
+]
+w r 66 156 42 14 4
+d r 114 156 18 14 4
+
+## Magnifying glass | magnifier, magnify
+> Portable eye for a one-eyed giant.
+> Window that made ants feel important.
+> Mirror for people who wished to look closer at their regrets.
+> Sun trap used to frighten very small leaves.
+[turn -40 100 100]
+f r 93 118 14 18
+a r 88 134 24 66 10
+a c 100 76 50
+t c 100 76 39
+_w6 M76 70A25 25 0 0 1 96 52
+]
+
+## Globe
+> Ball on which kings spun to choose their next holiday.
+> Model of the world, tilted because someone leaned on it.
+> Toy planet kept on a desk for company.
+> Map that refused to lie flat.
+=f6 M100 160V178
+a M70 192Q72 176 100 176Q128 176 130 192Z
+[turn 22 100 92]
+=f6 M100 22A70 70 0 0 1 100 162
+t c 100 92 58
+a M70 50Q92 44 104 58Q110 72 94 78Q86 90 96 100Q100 118 86 132Q78 116 76 104Q60 98 58 80Q58 62 70 50Z
+a M124 62Q146 70 150 96Q150 116 136 128Q128 112 130 100Q114 96 116 82Q116 70 124 62Z
+]
+
+## Thumbtack | pushpin, tack
+> One-legged dancer who performed only on walls.
+> Tiny throne for a mouse with sharp opinions.
+> Hat pin for nailing down runaway ideas.
+> Royal seal pressed into cork to claim new land.
+[turn 30 100 100]
+f M95 120H105L100 190Z
+a M70 30H130V46Q112 50 112 70V96Q136 104 138 122H62Q64 104 88 96V70Q88 50 70 46Z
+a r 64 22 72 18 8
+~w M96 60V92
+]
+
+## Ruler
+> Notched wand for judging whether a line was honest.
+> Ceremonial plank marked with the days of a very short year.
+> Scepter of a minor king who cared deeply about edges.
+> Ladder for ants, with every rung counted.
+[turn -30 100 100]
+a r 10 76 180 48 5
+[rep 7 20 0]
+~ M26 78V100; M36 78V90
+]
+~ M166 78V100
+w c 172 110 5
+]
+
+## Eraser | rubber
+> Brick of forgetting. Rub it and the past crumbles away.
+> Rubbery loaf that shrank whenever someone was wrong.
+> Soft stone for polishing away bad decisions.
+> Pillow for a very small, very forgetful scholar.
+[turn -20 100 100]
+a r 30 70 140 60 12
+w r 90 70 80 60 10
+.w r 90 73 20 54
+- M90 70V130
+d r 112 70 22 60
+~ M44 116H70
+.a c 22 140 4; c 34 148 3; c 14 152 3
+]
+
+## Envelope
+> Paper pouch for secrets, sealed with a lick.
+> Folded tent that carried news from one village to the next.
+> Flat purse. Whatever it held was usually bad news.
+> Sleeping bag for a single sheet of gossip.
+w r 20 50 160 110 8
+~ M26 154L84 108; M174 154L116 108
+t M28 50H172Q180 50 180 58L108 114Q100 120 92 114L20 58Q20 50 28 50Z
+a c 100 114 15
+d c 100 114 7
+
+## Tape dispenser | tape
+> Snail with a see-through shell that bit off its own trail.
+> Altar holding a sacred ring of sticky air.
+> Machine that dispensed invisible ribbon to the faithful.
+> Small boat carrying one clear wheel to market.
+t M96 60L172 112V124L110 110Z
+a c 84 96 38
+w c 84 96 20
+a M20 160Q18 112 56 106Q84 124 112 106Q132 112 140 130H164L172 112H188V160Z
+~w M40 146H110
+~ M172 112l4 -6l4 6l4 -6l4 6
+
+## Clipboard
+> Shield of the inspectors, who wrote down your sins.
+> Portable altar with a metal jaw guarding the day's orders.
+> Board carried by officials to look busy while walking.
+> Serving tray for a single course of paperwork.
+a r 46 30 108 160 10
+w r 60 48 80 128 3
+f M78 26H122V50H78Z
+w c 100 24 9
+[rep 4 0 26]
+~ M72 76l5 6l9 -12; M96 78H128
+]
+
+## Paintbrush | brush, paint
+> Feather duster for tidying very small rooms in color.
+> Wand that left a streak of sunset wherever it pointed.
+> Tail of an unknown animal, mounted on a stick.
+> Spear dipped in jam before ceremonies.
+[turn 40 100 100]
+d M94 90H106L104 196Q100 204 96 196Z
+f r 88 64 24 30 3
+~ M88 74H112; M88 84H112
+a M88 64Q80 40 100 10Q120 40 112 64Z
+~d M100 30V58
+]
+
+## Fountain pen | pen, quill
+> Dagger that bled ink on important promises.
+> Beak of a scribe bird, used to sign away fortunes.
+> Arrow for piercing contracts.
+> Stylus through which the ancients poured their finest lies.
+[turn 40 100 100]
+m r 86 10 28 100 12
+a r 86 60 28 10
+=a4 M114 24H122V70
+f r 88 110 24 14
+a M88 124H112Q118 150 100 190Q82 150 88 124Z
+~ M100 152V186
+.k c 100 150 4
+]
+
+## Book
+> Stack of thin doors, each hiding another room.
+> Brick of pressed thoughts, opened only by the patient.
+> Hinged box of whispers bound in cloth.
+> Nesting place for pressed flowers and forgotten receipts.
+a r 44 24 116 156 8
+w M52 164H160V184H52Q40 184 40 174Q40 164 52 164Z
+a M52 20H160V164H52Q40 164 40 176V32Q40 20 52 20Z
+d r 40 30 16 136
+w r 76 50 64 34 4
+~ M88 62H128; M94 72H122
+d M120 164V200L128 192L136 200V164Z

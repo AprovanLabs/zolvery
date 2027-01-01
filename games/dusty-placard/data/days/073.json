@@ -1,0 +1,36 @@
+{
+  "name": "Anchor",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Anchor",
+    "shapes": [
+      { "rect": [85, 238, 189, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [73, 226, 213, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 45, 15], "line": "ink", "width": 17.1 },
+      { "circle": [180, 45, 15], "line": "faint", "width": 8.1 },
+      {
+        "path": [
+          172, 62, 188, 62, 188, 193, 198, 191, 210, 187, 219, 183, 228, 175, 237, 163, 242, 152,
+          228, 149, 254, 124, 268, 158, 256, 154, 254, 164, 249, 176, 242, 186, 233, 196, 223, 204,
+          210, 212, 195, 218, 180, 223, 165, 218, 150, 212, 137, 204, 127, 196, 118, 186, 111, 176,
+          106, 164, 104, 154, 92, 158, 106, 124, 132, 149, 118, 152, 123, 163, 132, 175, 141, 183,
+          150, 187, 162, 191, 172, 193
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [141, 80, 78, 16, 7], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Heavy hook for tying a ship to the planet.",
+    "Iron pendant of a sailor with a very strong neck.",
+    "Paperweight for maps on extremely windy days.",
+    "Grappling hook thrown overboard to catch the sea floor."
+  ]
+}
