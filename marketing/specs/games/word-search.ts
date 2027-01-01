@@ -5,8 +5,8 @@ const PARTS = [['tiger', 'giraffe'], ['camel', 'ostrich'], ['gorilla', 'elephant
 const LEN = 4.6;
 
 export default video({
-  hook: 'Eight safari animals are hiding in here',
-  caption: 'Every grid has its own theme, and there is a new word search each day.',
+  hook: 'Six safari animals are still hiding',
+  caption: 'Words can run diagonally, cross each other, or read backward. This grid is full of safari animals.',
   takes: {
     main: {
       open: { seed: 40, w: 420, h: 640, dpr: 2.4, speed: 'normal', css: '.search.z-board{padding:12px!important;gap:12px!important;min-height:0!important;height:auto!important;justify-content:flex-start!important}.z-controls{display:none!important}' },

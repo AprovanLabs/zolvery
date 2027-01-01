@@ -20,7 +20,7 @@ const opening = rack;
 
 export default video({
   hook: 'Play a word and its A becomes an E',
-  caption: 'Spell PEANUT and the A turns into an E. Every tile you use changes. Six words, one goal.',
+  caption: 'Spell PEANUT and its A turns into an E. Each tile shows the letter it will become next.',
   takes: {
     main: {
       open: { patch: { ...d, rack: d.start }, replay, w: 460, h: 600, dpr: 2.4, speed: 'normal', css: '.afterletter{justify-content:flex-start!important}.afterletter .z-status{display:none!important}.afterletter .z-controls{min-height:0!important}.a-word > span{visibility:hidden}' },

@@ -25,7 +25,7 @@ const fill = async (c: Cap, k: string) => { const left = LEN - (c.n - c.marks[k]
 
 export default video({
   hook: 'A crossword where numbers hide the letters',
-  caption: 'Every number in the grid stands for one letter. There is a new codeword each day.',
+  caption: 'No clues here. A few letters are filled in, and every number in the grid stands for one letter.',
   takes: {
     main: {
       open: { content, daily: true, w: 400, h: 700, dpr: 2.4, speed: 'normal', css: '.codeword.z-board{padding:10px!important;justify-content:flex-start!important}.z-sheet-head,.z-controls{display:none!important}' },

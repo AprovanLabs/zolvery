@@ -20,7 +20,7 @@ const fill = async (c: Cap, k: string) => { const left = LEN - (c.n - c.marks[k]
 
 export default video({
   hook: 'Which word goes with all three clues?',
-  caption: 'LIGHT, WALK, and FULL all pair with MOON. Five new rounds come out every day.',
+  caption: 'LIGHT, WALK, and FULL all pair with MOON. The dashed boxes show which side the answer goes on.',
   takes: {
     main: {
       open: { content, daily: true, patch: { at: 2, done: [{ points: 3 }, { points: 3 }] }, w: 400, h: 700, dpr: 2.4, speed: 'normal', css: '.fits.z-board{padding:12px!important;gap:10px!important;min-height:0!important;justify-content:flex-start!important}.z-controls:has([data-tool]){display:none!important}.z-controls{min-height:0!important}.z-controls .z-toolbar,.z-status:not([data-tone]){visibility:hidden!important}' },
@@ -57,6 +57,6 @@ export default video({
   parts: [
     { from: 's0', to: 's1', cap: 'CAKE turns PAN into PANCAKE' },
     { from: 's1', to: 's2', cap: 'A wrong guess gives away a letter', cut: true },
-    { from: 's2', to: 'end', cut: true, cap: 'SWEET finishes the day with 14 points' },
+    { from: 's2', to: 'end', cut: true, cap: 'SWEET ends the game with 14 points' },
   ],
 });

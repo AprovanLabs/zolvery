@@ -27,7 +27,7 @@ async function aim(c: Cap, w: string, quiet = false) {
 
 export default video({
   hook: 'A mini crossword you can finish on a break',
-  caption: 'Ten clues in a five by five grid, with a new crossword every day.',
+  caption: 'Ten short clues share a five by five grid, so every answer gives you letters for the next.',
   takes: {
     main: {
       open: { content, daily: true, replay: [{ seat: 0, move: ['fill', pre] }], w: 400, h: 700, dpr: 2.4, speed: 'normal', css: '.crossword.z-board{padding:10px!important;justify-content:flex-start!important}.z-controls,.c-lists{display:none!important}' },

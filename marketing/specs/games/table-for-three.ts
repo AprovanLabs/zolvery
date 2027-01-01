@@ -15,7 +15,7 @@ const fill = async (c: Cap, k: string) => { const left = LEN - (c.n - c.marks[k]
 
 export default video({
   hook: 'Seat each word next to the one it pairs with',
-  caption: 'SUN goes with FLOWER and HOT goes with DOG. You get four tries to seat every word.',
+  caption: 'GOLD CHAIN and RAIN CHECK belong at different tables. Each miss tells you how many words are misplaced.',
   takes: {
     main: {
       open: { content, patch: { guests, level: 'easy' }, w: 420, h: 700, dpr: 2.4, speed: 'normal', css: '.seating.z-board{padding:12px!important;gap:12px!important;min-height:0!important;height:auto!important;justify-content:flex-start!important}.s-head,.z-toolbar{display:none!important}.z-controls{min-height:0!important}.z-status:not([data-tone]){visibility:hidden!important}' },

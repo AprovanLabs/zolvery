@@ -20,7 +20,7 @@ async function guess(c: Cap, w: string, pace: number) {
 
 export default video({
   hook: 'Find the secret word by its meaning',
-  caption: 'Each guess tells you how many words away you are. There is a new secret word every day.',
+  caption: 'Everyone hunts for the same secret word each day, and each guess shows how many words away you are.',
   takes: {
     main: {
       open: { content, patch: { guesses: [{ ...g('beach'), given: 'start' }, g('sword')] }, w: 420, h: 700, dpr: 2.4, speed: 'normal', css: '.meaning.z-board{padding:12px!important;justify-content:flex-start!important;min-height:0!important}.z-controls{display:none!important}' },

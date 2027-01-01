@@ -10,7 +10,7 @@ const LEN = 4.6;
 
 export default video({
   hook: 'Trace words to collect numbered gems',
-  caption: 'A five-letter word collects every gem marked 5 on its path. Can you clear the board at par?',
+  caption: 'A five-letter word collects every gem marked 5 on its path, so the length of your word matters.',
   takes: {
     main: {
       open: { content, daily: true, replay: [{ seat: 0, move: ['step', [[0, [first]]]] }], w: 440, h: 680, dpr: 2.4, speed: 'normal', css: '.gemcount.z-board{padding:12px!important;gap:12px!important;min-height:0!important;justify-content:flex-start!important}.g-bar .z-button,.z-controls,.g-word em{display:none!important}.z-sheet-head>span:first-child{display:none!important}' },

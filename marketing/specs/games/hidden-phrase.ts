@@ -7,7 +7,7 @@ const LEN = 4.6;
 
 export default video({
   hook: 'Guess the saying one letter at a time',
-  caption: 'How early did you recognize this one? There is a new hidden saying every day.',
+  caption: 'The category above the blanks is your only clue. Did you get this one before the B?',
   takes: {
     main: {
       open: { content: `Animals: ${text}`, daily: true, patch: { tried: 'thain' }, w: 400, h: 640, dpr: 2.4, speed: 'normal', css: '.phrase.z-board{padding:12px!important;gap:10px!important;min-height:0!important;justify-content:flex-start!important}.z-controls{min-height:0!important}' },
