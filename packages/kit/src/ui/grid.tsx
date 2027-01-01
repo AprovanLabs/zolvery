@@ -26,7 +26,7 @@ import {
 } from './hex';
 import { useKeys } from './keys';
 import { Emblem } from './named';
-import { type Link, type Places, Points, placesLayout } from './points';
+import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
 import { type Trail, TrailLayer, trailShares } from './trail';
 
 export type { Places, Trail };
@@ -135,8 +135,11 @@ interface GridProps extends Box {
   maxCell?: number;
   /** Cells each piece passed through in the latest move, like `[[from, to]]`. Moves are guessed without it. */
   paths?: readonly (readonly number[])[];
-  /** `'drop'` drops new pieces from above, `'place'` never slides them, `false` is still. */
-  motion?: boolean | 'drop' | 'place';
+  /**
+   * `'drop'` drops new pieces from above, `'place'` never slides them, `'glide'`
+   * slides them smoothly along long `paths`, and `false` is still.
+   */
+  motion?: boolean | 'drop' | 'place' | 'glide';
   label?: string;
 }
 
@@ -435,10 +438,11 @@ function Cells({
     ? Math.round(plan.width * maxCell)
     : cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
   useFit(ref, widest);
+  const bends = free?.bends?.length ? placesRoute(free, flip) : null;
   useShifts(
     ref,
     (root) => {
-      const boxes: HTMLElement[] = new Array(size);
+      const boxes: HTMLElement[] = new Array(bends ? bends.x.length : size);
       for (const c of root.children) {
         const i = c.getAttribute('data-cell');
         if (i !== null) boxes[Number(i)] = c as HTMLElement;
@@ -446,7 +450,20 @@ function Cells({
       return Array.from(boxes);
     },
     (_, i) => cells[i],
-    { paths, motion, shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}` },
+    {
+      paths,
+      motion,
+      shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}`,
+      where:
+        free && plan
+          ? (root, i) => {
+              const box = root.getBoundingClientRect();
+              const unit = box.width / plan.width;
+              const { x, y } = bends ?? plan;
+              return { x: box.left + x[i] * unit, y: box.top + y[i] * unit };
+            }
+          : undefined,
+    },
   );
   const line: ReactNode[] = [];
   const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
@@ -483,8 +500,8 @@ function Cells({
       <TrailLayer
         key="trail"
         routes={trail}
-        x={plan?.x ?? x}
-        y={plan?.y ?? y}
+        x={bends?.x ?? plan?.x ?? x}
+        y={bends?.y ?? plan?.y ?? y}
         width={plan?.width ?? cols}
         height={plan?.height ?? rows}
       />,
