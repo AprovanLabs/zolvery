@@ -14,6 +14,7 @@ export { Button, Die, seatColor } from './base';
 export * from './battle';
 export * from './beat';
 export { useBoardMotion } from './board';
+export * from './bouts';
 export * from './cards';
 export * from './council';
 export * from './crossword';
