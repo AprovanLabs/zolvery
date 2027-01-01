@@ -12,7 +12,6 @@ import {
   SportBallMark,
   SportTrail,
   seatColor,
-  TargetMark,
   useRealtime,
   useTable,
   type ViewProps,
@@ -21,27 +20,26 @@ import { choose } from './bot';
 import { tableSounds } from './sounds';
 import './style.css';
 import {
-  BODY,
-  CUT,
-  CUT_IN,
+  CORNER,
   clock,
   controls,
+  FOOT,
   focusOf,
-  goalX,
   H,
-  HOLD,
+  inReach,
+  lifted,
   MID,
   MOUTH,
   manId,
   manY,
-  NET,
-  quick,
+  nearest,
+  pace,
   R,
   RATE,
   RODS,
-  receiver,
-  rodOf,
-  SWING,
+  type Side,
+  SPEEDS,
+  staleLeft,
   start,
   step,
   W,
@@ -51,7 +49,7 @@ import { useThumb } from './thumb';
 
 export const game = defineGame({
   name: 'Foosball',
-  description: 'Slide your rods, pass up the table, and shoot past the keeper.',
+  description: 'Slide your rods and strike a free ball past the keeper.',
   seats: 2,
   settings: {
     goal: {
@@ -78,15 +76,19 @@ export const game = defineGame({
 
 const GLIDE: Glide = { paths: ['ball.x', 'ball.y', 'sides.*.u'], jump: 150 };
 const HINT = {
-  touch: 'Drag sideways to slide your rods. Flick up to shoot where you aim. Flick down to pass.',
-  keys: 'Slide with the mouse or arrow keys. Click or Space shoots. Right-click or E passes.',
+  touch:
+    'Drag sideways to slide your rods. Flick up to kick: harder flicks hit harder. Tap to kick.',
+  keys: 'Slide with the mouse or arrow keys. Click or Space kicks. Kick while sliding to angle it.',
 };
+/** Depth of each goal behind the end wall. */
+const NET = 32;
 
 /** Cabinet around the playing surface. */
 const END = 50;
 const RAIL = 30;
 
-const PITCH = `M${CUT} 0H${W - CUT}L${W} ${CUT_IN}V${H - CUT_IN}L${W - CUT} ${H}H${CUT}L0 ${H - CUT_IN}V${CUT_IN}Z`;
+const arc = (x: number, y: number) => `A${CORNER} ${CORNER} 0 0 1 ${x} ${y}`;
+const PITCH = `M${CORNER} 0H${W - CORNER}${arc(W, CORNER)}V${H - CORNER}${arc(W - CORNER, H)}H${CORNER}${arc(0, H - CORNER)}V${CORNER}${arc(CORNER, 0)}Z`;
 
 function Cabinet() {
   const end = (side: number) => (
@@ -111,7 +113,7 @@ function Cabinet() {
         strokeLinejoin="round"
       />
       <path
-        d={[-3, -2, -1, 0, 1, 2, 3].map((i) => `M${-NET + 4} ${MID + i * 26}H0`).join('')}
+        d={[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => `M${-NET + 4} ${MID + i * 26}H0`).join('')}
         stroke="var(--z-muted)"
         strokeWidth={2.5}
       />
@@ -146,40 +148,44 @@ function Cabinet() {
 }
 const CABINET = <Cabinet />;
 
-/** How far a player's foot swings out, in field units. */
-function stride(swing: number) {
-  if (swing <= 0) return 24;
-  const k = 1 - swing / SWING;
-  return k < 0.25 ? 24 + (k / 0.25) * 26 : 50 - ((k - 0.25) / 0.75) * 26;
-}
-
 function RodArt({
   i,
-  u,
-  swing,
+  t,
   up,
-  has,
+  ready,
 }: {
   i: number;
-  u: number;
-  swing: number;
+  t: Side;
   up: boolean;
-  has: number;
+  /** The player who can kick the ball now, or -1. */
+  ready: number;
 }) {
   const r = RODS[i];
+  const u = t.u;
   const shift = u * r.travel;
-  const foot = up ? 40 : stride(swing);
+  const swinging = t.kick > 0 && (t.rod === i || t.rod < 0);
+  const out = swinging ? t.out : 0;
+  // The toe of the foot sits where the foot meets the ball.
+  const toe = out + FOOT;
+  const heel = Math.min(0, out - 6);
+  const tilt = swinging && t.kick >= 2 ? t.angle * 30 * way(r.side) : 0;
   // Each side's handles stick out on its own right.
   const grip = r.side ? -1 : 1;
   const edge = grip > 0 ? H : 0;
-  const out = RAIL - 6 - 10 + grip * u * 8;
+  const handle = RAIL - 6 - 10 + grip * u * 8;
   return (
-    <g data-rod={i} data-side={r.side} data-rank={r.rank} data-shift={shift.toFixed(1)}>
+    <g
+      data-rod={i}
+      data-side={r.side}
+      data-rank={r.rank}
+      data-shift={shift.toFixed(1)}
+      data-ready={ready >= 0 || undefined}
+    >
       <line x1={r.x} y1={-RAIL} x2={r.x} y2={H + RAIL} stroke="var(--z-ink)" strokeWidth={7} />
       <line x1={r.x} y1={-RAIL} x2={r.x} y2={H + RAIL} stroke="var(--z-used)" strokeWidth={3} />
       <rect
         x={r.x - 10}
-        y={grip > 0 ? edge + out - 26 : edge - out}
+        y={grip > 0 ? edge + handle - 26 : edge - handle}
         width={20}
         height={26}
         rx={7}
@@ -190,30 +196,39 @@ function RodArt({
       {r.men.map((_, k) => {
         const id = manId(i, k);
         const y = manY(i, k, u);
+        const front = up ? 44 : Math.max(toe, 27);
         return (
           <g key={id} data-man={id} transform={`translate(${r.x} ${y}) scale(${way(r.side)} 1)`}>
-            {has === id && (
-              <circle r={BODY + 15} fill="var(--z-hold)" stroke="var(--z-ink)" strokeWidth={3.5} />
+            {ready === k && (
+              <circle
+                r={FOOT + 15}
+                fill="none"
+                stroke="var(--z-ink)"
+                strokeOpacity={0.35}
+                strokeWidth={4}
+              />
             )}
             <rect
-              x={0}
-              y={-9}
-              width={foot}
-              height={18}
-              rx={6}
+              x={heel}
+              y={-11}
+              width={front - heel}
+              height={22}
+              rx={9}
+              transform={tilt ? `rotate(${tilt})` : undefined}
               fill={up ? 'var(--z-used)' : 'var(--z-ink)'}
               stroke="var(--z-ink)"
               strokeWidth={3.5}
             />
             <rect
               x={-14}
-              y={-BODY - 7}
+              y={-FOOT - 5}
               width={28}
-              height={(BODY + 7) * 2}
+              height={(FOOT + 5) * 2}
               rx={12}
               fill={seatColor(r.side)}
               stroke="var(--z-ink)"
               strokeWidth={4.5}
+              opacity={up ? 0.6 : undefined}
             />
             <circle cx={-1} r={12} fill="var(--z-paper)" stroke="var(--z-ink)" strokeWidth={3.5} />
             <SideMark side={r.side} x={-1} y={0} r={5.5} />
@@ -232,9 +247,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const side = me ?? 0;
   const mine = s.sides[side];
   const live = me !== null && !result && !run.over && !run.hold && !s.over;
-  const holding = b.has >= 0 ? rodOf(b.has) : -1;
-  const ours = live && s.phase === 'play' && holding >= 0 && b.side === side;
-  const fast = ours && quick(s);
 
   // The rod that matters now follows the finger.
   const focus = focusOf(s, side);
@@ -245,20 +257,26 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     travel: Math.max(95, Math.min(125, RODS[focus].travel)),
     width: H + 2 * RAIL,
     sign: way(side),
-    encode: controls,
+    encode: (move, c) =>
+      controls(move, {
+        ...c,
+        slope: (c.slope ?? 0) * 0.8,
+        // The softest kick is kept for a pass.
+        power: 1 + Math.round((c.force ?? 0.5) * (SPEEDS.length - 2)),
+      }),
     send: run.input,
   });
 
-  const to = ours && RODS[holding].rank < 3 ? receiver(s, holding) : -1;
-  // From deep in your own half only the start of the aim shows.
-  const shown = ours && RODS[holding].rank < 2 ? 0.3 : 1;
+  const playing = s.phase === 'play' && !s.over;
+  const ready = live && playing && inReach(s, focus) ? nearest(focus, mine.u, b.y) : -1;
+  const stale = staleLeft(s);
   const scored = table.say(s.last, 'score', 'scores');
   const call = result
     ? null
     : s.call === 'goal'
       ? `${scored}!`
-      : s.call === 'quick'
-        ? `${scored} on a one-touch shot!`
+      : s.call === 'bank'
+        ? `${scored} off the wall!`
         : s.call === 'extra'
           ? 'Overtime. Next goal wins'
           : s.over
@@ -266,14 +284,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             : null;
   const inner = (v: FieldView): FieldView => ({ ...v, at: (x, y) => v.at(x + END, y + RAIL) });
   const left = Math.ceil(s.clock / RATE);
-  const lifted = (i: number) =>
-    b.has < 0 &&
-    s.phase === 'play' &&
-    !!b.flight &&
-    RODS[i].side === b.side &&
-    i !== b.by &&
-    i !== b.to &&
-    (RODS[i].x - b.x) * b.vx > 0;
 
   return (
     <Board accent="stone" width={960} className="foos">
@@ -290,7 +300,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         label={`Foosball table. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}`}
         background="var(--z-wood)"
         controls="stick"
-        button="Shoot"
+        button="Kick"
         altButton="Pass"
         showKeys
         onInput={thumb.onPad}
@@ -302,7 +312,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             <div
               className="foos-grab"
               role="application"
-              aria-label="Drag to slide your rods. Tap to shoot."
+              aria-label="Drag to slide your rods. Flick up or tap to kick."
               {...thumb.surface}
             />
           )
@@ -349,12 +359,12 @@ export default function View({ me, result }: ViewProps<typeof game>) {
               <SportBallMark
                 view={v}
                 at={b}
-                r={R + 2}
+                r={R + 1}
                 data-ball
-                data-has={b.has}
                 data-side={b.side}
                 data-phase={s.phase}
-                data-flight={b.flight}
+                data-flow={['', 'pass', 'shot', ''][b.flow]}
+                data-kicks={mine.kicks}
               />
             </g>
           );
@@ -362,58 +372,17 @@ export default function View({ me, result }: ViewProps<typeof game>) {
       >
         <g transform={`translate(${END} ${RAIL})`}>
           {CABINET}
-          {to >= 0 && (
-            <TargetMark
-              data-to={to}
-              at={{ x: RODS[rodOf(to)].x, y: manY(rodOf(to), to % 8, mine.u) }}
-              from={b}
-              r={BODY + 16}
-            />
-          )}
-          {ours && (
-            <g data-aim={fast ? 'quick' : 'shot'} data-y={mine.aim}>
-              <line
-                x1={b.x}
-                y1={b.y}
-                x2={b.x + (goalX(side) - b.x) * shown}
-                y2={b.y + (mine.aim - b.y) * shown}
-                stroke="var(--z-ink)"
-                strokeOpacity={fast ? 1 : 0.4}
-                strokeWidth={fast ? 5 : 4}
-                strokeLinecap="round"
-              />
-              {shown === 1 && (
-                <circle
-                  cx={goalX(side) - way(side) * 8}
-                  cy={mine.aim}
-                  r={11}
-                  fill={fast ? 'var(--z-hold)' : 'var(--z-paper)'}
-                  stroke="var(--z-ink)"
-                  strokeWidth={4}
-                />
-              )}
-            </g>
-          )}
-          {b.has < 0 && <SportTrail ball={b} r={R} bright={b.flight === 'quick'} />}
+          <SportTrail ball={b} r={R} bright={b.flow === 2 && pace(b) > 1100} />
           {RODS.map((r, i) => (
             <RodArt
               key={i}
               i={i}
-              u={s.sides[r.side].u}
-              swing={
-                s.sides[r.side].rod === i || s.sides[r.side].rod < 0 ? s.sides[r.side].swing : 0
-              }
-              up={lifted(i)}
-              has={b.has}
+              t={s.sides[r.side]}
+              up={playing && b.flow !== 3 && lifted(s, i) && (r.x - b.x) * b.vx > 0}
+              ready={i === focus ? ready : -1}
             />
           ))}
-          {holding >= 0 && s.phase === 'play' && b.age > HOLD / 3 && (
-            <CountdownRing
-              at={{ x: RODS[holding].x, y: manY(holding, b.has % 8, s.sides[b.side].u) }}
-              left={1 - b.age / HOLD}
-              r={BODY + 23}
-            />
-          )}
+          {stale >= 0 && <CountdownRing at={b} left={stale / (RATE * 2)} r={R + 12} />}
         </g>
       </Playfield>
     </Board>

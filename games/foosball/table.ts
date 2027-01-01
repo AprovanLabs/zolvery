@@ -2,21 +2,18 @@ import {
   approach,
   type Body,
   clampTo,
-  court,
   drawLuck,
+  type Mallet,
+  malletTable,
   type Pad,
   type PadInput,
-  type Point,
   type Random,
   readPad,
   roundTo,
   type SportFlow,
   type SportSide,
   sportClock,
-  sway,
-  sweep,
   toPad,
-  type Wall,
 } from 'zolvery';
 
 export const RATE = 60;
@@ -25,70 +22,71 @@ const DT = 1 / RATE;
 export const W = 900;
 /** Width of the table along the rods. */
 export const H = 600;
-export const MID = H / 2;
+export const CORNER = 90;
 /** Half the width of a goal. */
-export const MOUTH = 104;
-/** Depth of each goal behind the end wall. */
-export const NET = 32;
-/** How far the slanted corners reach along and across the table. */
-export const CUT = 70;
-export const CUT_IN = 110;
-export const R = 11;
-/** Half the width of a player. */
-export const BODY = 17;
-/** How far in front of a rod a held ball rests. */
-const FOOT = 33;
-/** How far beside a player's middle a ball still meets them. */
-const REACH = 27;
-/** How far in front of or behind a rod a kick reaches a loose ball. */
-const KICK = 50;
+export const MOUTH = 118;
+export const R = 12;
+/** Radius of a player's foot. */
+export const FOOT = 18;
 
-const SHOT = 950;
-const QUICK = 1200;
-const PASS = 640;
-/** Fastest the rods slide, in shares of their travel a second. */
-const SLIDE = 7;
-const KEYS = 4.2;
-/** Steps a player may hold the ball. */
-export const HOLD = RATE * 3;
-/** Steps after taking a pass in which a kick is a quicker one-touch shot. */
-const ONE_TOUCH = 30;
-export const SWING = 12;
-const BUFFER = 10;
-const COOL = 24;
-/** Steepest slope of an aimed shot, across over along. */
-const STEEP = 1.6;
-const AIMS = 60;
-
-export const clock = sportClock({ rate: RATE, ready: 0.7, pause: 1.5, overtime: 30 });
-const secondsFor = (goal: number) => (goal <= 3 ? 75 : goal <= 5 ? 120 : 150);
-
-const TABLE = court({ width: W, height: H });
-export const { way, at, depth } = TABLE;
-
-const end = (side: SportSide): Wall[] => {
-  const x = (d: number) => at(side, d);
-  const wall = (a: Point, b: Point): Wall => ({ from: [x(a[0]), a[1]], to: [x(b[0]), b[1]] });
-  return [
-    wall([CUT, 0], [0, CUT_IN]),
-    wall([0, CUT_IN], [0, MID - MOUTH]),
-    wall([0, MID - MOUTH], [-NET * 3, MID - MOUTH]),
-    wall([CUT, H], [0, H - CUT_IN]),
-    wall([0, H - CUT_IN], [0, MID + MOUTH]),
-    wall([0, MID + MOUTH], [-NET * 3, MID + MOUTH]),
-  ];
-};
-const ARENA = TABLE.arena({
-  radius: R,
-  cushion: 0.72,
-  edges: 'none',
-  walls: [
-    { from: [CUT, 0], to: [W - CUT, 0] },
-    { from: [CUT, H], to: [W - CUT, H] },
-    ...end(0),
-    ...end(1),
-  ],
+export const table = malletTable({
+  width: W,
+  height: H,
+  corner: CORNER,
+  mouth: MOUTH,
+  puck: R,
+  mallet: FOOT,
+  rate: RATE,
+  halves: false,
+  fastest: 1500,
+  speed: 1500,
+  bounce: 0.55,
+  power: 1.3,
+  carry: 0.3,
+  cushion: 0.82,
+  drag: 0.55,
 });
+export const { way, at, depth, mid: MID } = table.court;
+/** Distance between a foot and the ball when they touch. */
+export const D = table.reach;
+
+/** How far in front of each rod the table's shallow dip lies. */
+export const REST = 38;
+/** Furthest a foot swings forward, and furthest behind a rod a kick reaches. */
+export const FRONT = 30;
+export const BACK = -36;
+/** How far beside a player's middle a kick still meets the ball. */
+export const WIDE = D + 10;
+/** How much of that a swinging foot leans across to meet the ball. */
+const LEAN = 14;
+
+/** Speed the ball leaves the foot at, for each strength of kick. */
+export const SPEEDS = [520, 760, 1000, 1250];
+export const SOFT = 0;
+export const PLAIN = 2;
+/** Steepest slope of a kick, across over along. */
+export const STEEP = 0.9;
+/** How far off-center contact turns a kick. */
+const CURVE = 0.4;
+/** How far a sliding rod turns a kick. */
+const CARRY = 0.45;
+
+/** Fastest the rods slide, in shares of their travel a second. */
+const SLIDE = 8;
+const KEYS = 4.5;
+const BUFFER = 9;
+const COOL = 8;
+const RETURN = 220;
+/** Steps a foot stays out after a kick. */
+const FOLLOW = 5;
+/** Steps a ball may lie idle before it rolls to a player, and before it is served again. */
+const DRIFT = 70;
+/** Steps a ball may go unplayed before it rolls over to the other side. */
+export const STALE = RATE * 5;
+const WARN = RATE * 2;
+
+export const clock = sportClock({ rate: RATE, ready: 0.7, pause: 1.4, overtime: 30 });
+const secondsFor = (goal: number) => (goal <= 3 ? 90 : goal <= 5 ? 120 : 150);
 
 interface Rod {
   side: SportSide;
@@ -104,10 +102,10 @@ interface Rod {
 const row = (n: number, gap: number) =>
   Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * gap);
 const FORM = [
-  { d: 50, men: row(1, 0), travel: 90 },
-  { d: 164, men: row(2, 240), travel: 140 },
-  { d: 392, men: row(4, 134), travel: 70 },
-  { d: 622, men: row(3, 180), travel: 92 },
+  { d: 44, men: row(1, 0), travel: 108 },
+  { d: 148, men: row(2, 250), travel: 135 },
+  { d: 384, men: row(3, 190), travel: 80 },
+  { d: 620, men: row(3, 180), travel: 88 },
 ];
 /** Every rod in order along the table. */
 export const RODS: Rod[] = [0, 1]
@@ -121,13 +119,14 @@ export const LINEUP = [0, 1].map((side) =>
 );
 
 export const manId = (rod: number, k: number) => rod * 8 + k;
-export const rodOf = (id: number) => Math.floor(id / 8);
 export const manY = (rod: number, k: number, u: number) =>
   MID + RODS[rod].men[k] + u * RODS[rod].travel;
-export const footX = (rod: number) => RODS[rod].x + way(RODS[rod].side) * FOOT;
 /** The slide that puts player `k` of `rod` at `y`. */
 export const slideFor = (rod: number, k: number, y: number) =>
   clampTo((y - MID - RODS[rod].men[k]) / RODS[rod].travel, -1, 1);
+/** How far in front of `rod` the place `x` lies. */
+export const ahead = (rod: number, x: number) => (x - RODS[rod].x) * way(RODS[rod].side);
+export const restX = (rod: number) => RODS[rod].x + way(RODS[rod].side) * REST;
 
 /** The player of `rod` nearest `y` with the rod slid to `u`. */
 export function nearest(rod: number, u: number, y: number) {
@@ -137,139 +136,146 @@ export function nearest(rod: number, u: number, y: number) {
   return best;
 }
 
-interface Side {
+export interface Side {
   /** How far the rods are slid, from -1 to 1. */
   u: number;
-  /** The target last pointed at, and whether to ignore it until it changes. */
-  held: number;
-  rest: boolean;
-  /** Speed of the slide. */
+  /** Speed of the slide, evened out. */
   v: number;
-  /** Which way a recent slide bends a shot, from -1 to 1. */
+  /** 0 at rest, 1 wound up, 2 swinging through, 3 coming back. */
+  kick: number;
+  /** How far forward of the rod the feet are. */
+  out: number;
+  /** How far across the swinging foot leans. */
   lean: number;
-  /** Steps left of a swing. */
-  swing: number;
-  /** The rod swinging, or -1 for all of them. */
+  /** The rod swinging, or -1 for all of them at nothing. */
   rod: number;
-  cool: number;
-  /** Steps left in which an early kick or pass still counts. */
-  queue: number;
-  /** What was asked early: 1 kick, 2 pass. */
-  want: number;
-  /** The slope asked for with that kick, or 9 for none. */
-  slope: number;
-  /** Where on the goal line a plain kick would go. */
-  aim: number;
+  /** Strength of the kick, an index of SPEEDS, and its slope. */
+  power: number;
+  angle: number;
+  /** Whether this kick has met the ball. */
+  met: boolean;
+  /** Steps left of a wind-up, a follow-through, or the rest before the next kick. */
+  wait: number;
+  /** Kicks made, for the view. */
+  kicks: number;
   taps: number;
   alts: number;
   aims: number;
 }
 
-interface Ball extends Body {
-  /** The player holding the ball, or -1. */
-  has: number;
-  /** The rod that last played it, or -1. */
+export interface Ball extends Body {
+  /** The rod that last touched it, or -1. */
   by: number;
-  /** The side that last played it, or -1. */
+  /** The side that last touched it, or -1. */
   side: SportSide;
-  flight: '' | 'pass' | 'shot' | 'quick';
-  /** The rod a pass is meant for, or -1. */
-  to: number;
-  /** Steps since it was last played or taken. */
+  /** 0 loose, 1 kicked softly, 2 kicked hard, 3 given away after lying unplayed. */
+  flow: number;
+  /** Steps since it was last touched. */
   age: number;
-  /** Whether it was taken from a pass. */
-  fed: boolean;
-  /** Steps it has rolled loose and slowly. */
+  /** Steps it has rolled slowly. */
   idle: number;
+  /** Steps since anyone kicked it. */
+  stale: number;
 }
 
 export interface State extends SportFlow {
   sides: Side[];
   ball: Ball;
-  /** The side the next kickoff goes to. */
+  /** The side the next serve goes to. */
   next: SportSide;
   luck: number[];
-  /** Counts kicks, passes, catches, and blocks, for sounds. */
-  n: number;
+  /** How hard the ball was struck and met a wall in this step, in hundredths. */
+  hit: number;
+  rail: number;
+  /** Whether that strike was a kick. */
+  kicked: boolean;
+  /** Whether the ball came off a side wall since it was kicked. */
+  banked: boolean;
 }
-
-const NONE = 9;
 
 const newSide = (): Side => ({
   u: 0,
-  held: 0,
-  rest: false,
   v: 0,
+  kick: 0,
+  out: 0,
   lean: 0,
-  swing: 0,
   rod: -1,
-  cool: 0,
-  queue: 0,
-  want: 0,
-  slope: NONE,
-  aim: MID,
+  power: PLAIN,
+  angle: 0,
+  met: false,
+  wait: 0,
+  kicks: 0,
   taps: 0,
   alts: 0,
   aims: 0,
+});
+
+const fresh = (x: number, y: number): Ball => ({
+  ...table.rest({ x, y }),
+  by: -1,
+  side: -1,
+  flow: 0,
+  age: 0,
+  idle: 0,
+  stale: 0,
 });
 
 export function start(goal: number, random: Random): State {
   const s: State = {
     ...clock.start({ goal, seconds: secondsFor(goal) }),
     sides: [newSide(), newSide()],
-    ball: {
-      x: W / 2,
-      y: MID,
-      vx: 0,
-      vy: 0,
-      has: -1,
-      by: -1,
-      side: -1,
-      flight: '',
-      to: -1,
-      age: 0,
-      fed: false,
-      idle: 0,
-    },
+    ball: fresh(W / 2, MID),
     next: 0,
     luck: drawLuck(random),
-    n: 0,
+    hit: 0,
+    rail: 0,
+    kicked: false,
+    banked: false,
   };
   serve(s, 0, random);
   return s;
 }
 
-function serve(s: State, side: SportSide, random: Random) {
+/** Rolls the ball in from the middle toward a midfielder of `side`. */
+export function serve(s: State, side: SportSide, random: Random) {
   for (const t of s.sides) {
-    t.u = 0;
-    t.rest = true;
-    t.v = 0;
-    t.lean = 0;
-    t.swing = 0;
-    t.queue = 0;
+    t.kick = t.out = t.lean = t.wait = 0;
+    t.rod = -1;
+    t.met = false;
   }
   const rod = LINEUP[side][2];
-  take(s, manId(rod, 1 + random.int(0, 1)), false, random);
-  place(s, 1);
+  const u = s.sides[side].u;
+  const k = nearest(rod, u, MID + (random.next() - 0.5) * 200);
+  const y = clampTo(manY(rod, k, u), 80, H - 80);
+  const b = fresh(restX(rod) + way(side) * 16, y);
+  b.vx = -way(side) * 80;
+  s.ball = b;
+  s.banked = false;
+  s.luck = drawLuck(random);
 }
 
 // Controls
 
-/** The input that slides the rods to `u`. */
-export function controls(
-  move: { u: number } | { push: number },
-  c: { taps: number; alts: number; aims: number; slope?: number },
-): PadInput {
-  const pick =
-    c.slope === undefined
-      ? -1
-      : Math.round(((clampTo(c.slope, -STEEP, STEEP) / STEEP + 1) / 2) * AIMS);
-  const base = { taps: c.taps, altTaps: c.alts, swapTaps: c.aims, pick };
+const ANGLES = 15;
+
+export interface Counts {
+  taps: number;
+  alts: number;
+  aims: number;
+  /** Slope and strength of the latest aimed kick. */
+  slope?: number;
+  power?: number;
+}
+
+/** The input that slides the rods to `u`, or pushes them. */
+export function controls(move: { u: number } | { push: number }, c: Counts): PadInput {
+  const a = Math.round(((clampTo(c.slope ?? 0, -STEEP, STEEP) / STEEP + 1) / 2) * (ANGLES - 1));
+  const p = clampTo(Math.round(c.power ?? PLAIN), 0, SPEEDS.length - 1);
+  const base = { taps: c.taps, altTaps: c.alts, swapTaps: c.aims, pick: p * ANGLES + a };
   return 'u' in move
     ? toPad({ ...base, x: W / 2, y: MID + clampTo(move.u, -1, 1) * 250, pointing: true })
     : toPad({ ...base, y: move.push });
 }
-const slopeOf = (pick: number) => ((clampTo(pick, 0, AIMS) / AIMS) * 2 - 1) * STEEP;
 
 function read(t: Side, input: unknown): Pad {
   const a = [t.taps];
@@ -284,425 +290,404 @@ function read(t: Side, input: unknown): Pad {
 
 function slide(t: Side, pad: Pad) {
   const was = t.u;
-  if (pad.pointing) {
-    const to = roundTo(clampTo((pad.y - MID) / 250, -1, 1), 3);
-    if (to !== t.held) t.rest = false;
-    t.held = to;
-    if (!t.rest) t.u = approach(t.u, to, SLIDE * DT);
-  } else t.u = clampTo(t.u + pad.y * KEYS * DT, -1, 1);
+  if (pad.pointing) t.u = approach(t.u, clampTo((pad.y - MID) / 250, -1, 1), SLIDE * DT);
+  else t.u = clampTo(t.u + pad.y * KEYS * DT, -1, 1);
   t.u = roundTo(t.u, 4);
   const v = (t.u - was) * RATE;
-  t.v = roundTo(t.v + (v - t.v) * 0.35);
-  // A slide bends the next shot its way, and the bend lingers a moment.
-  const push = clampTo(t.v / 2.2, -1, 1);
-  if (Math.abs(push) > Math.abs(t.lean) || push * t.lean < -0.1)
-    t.lean = approach(t.lean, push, 0.2);
-  else t.lean = approach(t.lean, push, 0.025);
-  t.lean = roundTo(t.lean, 3);
+  // Pointer updates come in bursts, so the slide's speed is evened out and lingers briefly.
+  const k = Math.abs(v) > Math.abs(t.v) || v * t.v < 0 ? 0.4 : 0.12;
+  t.v = roundTo(t.v + (v - t.v) * k, 3);
+  if (Math.abs(t.v) < 0.02) t.v = 0;
 }
 
 // Reading the table
+
+export const pace = (b: Body) => Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+
+/** The rod whose dip a slow ball at `x` rolls into. */
+export function rodNear(x: number) {
+  let best = 0;
+  let least = Infinity;
+  for (let i = 0; i < RODS.length; i++) {
+    const a = ahead(i, x);
+    // A ball just behind a rod belongs in front of it.
+    const d = a < 0 ? REST * 0.5 - a : Math.abs(a - REST);
+    if (d < least) {
+      least = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** The rod of `side` nearest the ball. */
+export function focusOf(s: State, side: SportSide) {
+  let best = LINEUP[side][0];
+  for (const i of LINEUP[side])
+    if (Math.abs(ahead(i, s.ball.x) - 15) < Math.abs(ahead(best, s.ball.x) - 15)) best = i;
+  return best;
+}
+
+/** Whether a kick by `rod` would meet the ball now. */
+export function inReach(s: State, rod: number) {
+  const b = s.ball;
+  const a = ahead(rod, b.x);
+  if (a < BACK || a > FRONT + D - 8) return false;
+  const u = s.sides[RODS[rod].side].u;
+  return Math.abs(manY(rod, nearest(rod, u, b.y), u) - b.y) < WIDE;
+}
+
+/** The next rod of the same side in front of `rod`, or -1. */
+export const nextRod = (rod: number) => LINEUP[RODS[rod].side][RODS[rod].rank + 1] ?? -1;
+
+/** Whether `rod` has its feet up to let its own side's kick through. */
+export function lifted(s: State, rod: number) {
+  const b = s.ball;
+  const r = RODS[rod];
+  if (b.flow === 3) return !(s.sides[r.side].kick && s.sides[r.side].rod === rod);
+  if (!b.flow || r.side !== b.side || rod === b.by) return false;
+  const t = s.sides[r.side];
+  if (t.kick && t.kick < 3 && t.rod === rod) return false;
+  return r.rank > RODS[b.by].rank;
+}
 
 /** Room beside the straight line from (x0, y0) to (x1, y1) past `side`'s opponents. */
 export function room(s: State, side: SportSide, x0: number, y0: number, x1: number, y1: number) {
   let least = 200;
   const span = x1 - x0;
   if (Math.abs(span) < 1) return least;
+  const u = s.sides[1 - side].u;
   for (const i of LINEUP[1 - side]) {
     const f = (RODS[i].x - x0) / span;
     if (f <= 0 || f > 1) continue;
     const y = y0 + (y1 - y0) * f;
-    const u = s.sides[1 - side].u;
     for (let k = 0; k < RODS[i].men.length; k++)
-      least = Math.min(least, Math.abs(manY(i, k, u) - y) - REACH);
+      least = Math.min(least, Math.abs(manY(i, k, u) - y) - D);
   }
   return least;
 }
 
-const EDGE = MOUTH - R - 8;
-export const goalX = (side: SportSide) => at(1 - side, 0);
-
-/** The place on the goal line with the most room, near `prefer`. */
-export function openAim(
-  s: State,
-  side: SportSide,
-  x: number,
-  y: number,
-  prefer = MID,
-  pull = 0.15,
-) {
-  let best = MID;
-  let top = -Infinity;
-  for (let i = -4; i <= 4; i++) {
-    const g = MID + (i / 4) * EDGE;
-    const score = Math.min(60, room(s, side, x, y, goalX(side), g)) - Math.abs(g - prefer) * pull;
-    if (score > top) {
-      top = score;
-      best = g;
-    }
-  }
-  return best;
+/** The slope of a kick that meets the ball `off` beside the middle of the foot. */
+export function kickSlope(angle: number, off: number) {
+  return clampTo(angle + clampTo(off / D, -1, 1) * CURVE, -1.4, 1.4);
 }
 
-/**
- * Where a plain kick from (x, y) goes: on toward goal, bent the way the rods
- * just slid, and drawn a little toward any gap nearby.
- */
-function plainAim(s: State, side: SportSide, x: number, y: number) {
-  const lean = s.sides[side].lean;
-  const want = clampTo(MID + (y - MID) * 0.8 + lean * EDGE * 1.2, MID - EDGE, MID + EDGE);
-  let best = want;
-  let top = -Infinity;
-  for (let i = -2; i <= 2; i++) {
-    const g = clampTo(want + i * 14, MID - EDGE, MID + EDGE);
-    const score = Math.min(20, room(s, side, x, y, goalX(side), g)) - Math.abs(g - want) * 0.5;
-    if (score > top) {
-      top = score;
-      best = g;
-    }
-  }
-  return best;
+// Kicking
+
+function begin(t: Side, power: number, angle: number) {
+  t.kick = 1;
+  t.power = power;
+  t.angle = roundTo(angle, 3);
+  t.met = false;
+  t.wait = BUFFER;
+  t.rod = -1;
+  t.lean = 0;
+  t.kicks = (t.kicks + 1) % 1000;
 }
 
-/** The teammate a pass from `rod` goes to: up the table, or back to midfield from the forwards. */
-export function receiver(s: State, rod: number, x = s.ball.x, y = s.ball.y) {
-  const { side, rank } = RODS[rod];
-  const u = s.sides[side].u;
-  let best = -1;
-  let top = -Infinity;
-  const back = rank === 3;
-  for (let r = back ? 2 : rank + 1; r <= (back ? 2 : Math.min(3, rank + 2)); r++) {
-    const to = LINEUP[side][r];
-    for (let k = 0; k < RODS[to].men.length; k++) {
-      const ty = manY(to, k, u);
-      const across = Math.abs(ty - y);
-      const along = Math.abs(RODS[to].x - x);
-      const score =
-        Math.min(50, room(s, side, x, y, RODS[to].x, ty)) * 2 -
-        across * 0.25 -
-        (across > along * 1.1 ? 200 : 0) -
-        (back ? 0 : (r - rank - 1) * 30);
-      if (score > top) {
-        top = score;
-        best = manId(to, k);
-      }
-    }
-  }
-  return best;
-}
-
-export const quick = (s: State) => s.ball.has >= 0 && s.ball.fed && s.ball.age < ONE_TOUCH;
-
-// Playing the ball
-
-function take(s: State, id: number, fed: boolean, random: Random) {
+/** Whether the ball will be in reach of `rod` within a few steps. */
+function coming(s: State, rod: number, steps: number) {
   const b = s.ball;
-  const rod = rodOf(id);
-  b.has = id;
-  b.by = rod;
-  b.side = RODS[rod].side;
-  b.flight = '';
-  b.to = -1;
-  b.age = 0;
-  b.fed = fed;
-  b.idle = 0;
-  b.vx = 0;
-  b.vy = 0;
-  s.n++;
-  s.luck = drawLuck(random);
-  s.sides[b.side].aim = roundTo(
-    plainAim(s, b.side, footX(rod), manY(rod, id % 8, s.sides[b.side].u)),
-    1,
-  );
+  const v = b.vx * way(RODS[rod].side);
+  const a = ahead(rod, b.x);
+  const later = a + v * steps * DT;
+  if (a > FRONT + D - 8) return later < FRONT + D - 8;
+  if (a < BACK) return later > BACK;
+  return false;
 }
 
-function place(s: State, k: number) {
+function swing(s: State, side: SportSide) {
+  const t = s.sides[side];
   const b = s.ball;
-  const rod = rodOf(b.has);
-  const x = footX(rod);
-  const y = clampTo(manY(rod, b.has % 8, s.sides[b.side].u), R, H - R);
-  b.x = roundTo(b.x + (x - b.x) * k);
-  b.y = roundTo(b.y + (y - b.y) * k);
-}
-
-function send(
-  s: State,
-  rod: number,
-  dx: number,
-  dy: number,
-  speed: number,
-  flight: Ball['flight'],
-  random: Random,
-) {
-  const b = s.ball;
-  const d = Math.sqrt(dx * dx + dy * dy) || 1;
-  b.has = -1;
-  b.by = rod;
-  b.side = RODS[rod].side;
-  b.flight = flight;
-  b.to = -1;
-  b.age = 0;
-  b.fed = false;
-  b.idle = 0;
-  b.vx = roundTo((dx / d) * speed);
-  b.vy = roundTo((dy / d) * speed);
-  s.n++;
-  s.luck = drawLuck(random);
-  const t = s.sides[b.side];
-  t.swing = SWING;
-  t.rod = rod;
-  t.queue = 0;
-}
-
-/** The slope of a shot from (x, y) toward `g` on the goal line. */
-export const slopeTo = (side: SportSide, x: number, y: number, g: number) =>
-  (g - y) / Math.max(40, Math.abs(goalX(side) - x));
-
-function shoot(s: State, rod: number, slope: number, random: Random, soft = false) {
-  const b = s.ball;
-  const side = RODS[rod].side;
-  const fast = quick(s);
-  if (b.has >= 0) place(s, 1);
-  // A ball behind the rod comes through to the front.
-  if ((b.x - RODS[rod].x) * way(side) < FOOT) b.x = footX(rod);
-  const far = Math.abs(goalX(side) - b.x);
-  let k: number;
-  if (slope === NONE) k = slopeTo(side, b.x, b.y, plainAim(s, side, b.x, b.y));
-  else {
-    k = slope;
-    // A flick close to the goal is drawn inside the posts.
-    const g = b.y + k * far;
-    const inside = clampTo(g, MID - EDGE, MID + EDGE);
-    if (Math.abs(g - inside) < 70 + far * 0.12) k = slopeTo(side, b.x, b.y, inside);
-  }
-  const spread = (soft ? 0.12 : 0.03) + (far / W) * 0.08;
-  k += sway(random) * spread * (fast ? 0.6 : 1);
-  send(
-    s,
-    rod,
-    way(side),
-    k,
-    fast ? QUICK : soft ? SHOT * 0.8 : SHOT,
-    fast ? 'quick' : 'shot',
-    random,
-  );
-}
-
-function pass(s: State, rod: number, random: Random) {
-  const b = s.ball;
-  if (b.has >= 0) place(s, 1);
-  const side = RODS[rod].side;
-  if ((b.x - RODS[rod].x) * way(side) < FOOT) b.x = footX(rod);
-  const to = receiver(s, rod);
-  const r = rodOf(to);
-  send(s, rod, footX(r) - b.x, manY(r, to % 8, s.sides[side].u) - b.y, PASS, 'pass', random);
-  b.to = r;
-}
-
-function act(s: State, rod: number, random: Random) {
-  const t = s.sides[RODS[rod].side];
-  if (t.want === 2) pass(s, rod, random);
-  else shoot(s, rod, t.slope, random);
-}
-
-/** The rod of `side` that can kick the loose ball now, or -1. */
-function inReach(s: State, side: SportSide) {
-  const b = s.ball;
+  let rod = -1;
   for (const i of LINEUP[side]) {
-    if (Math.abs(b.x - RODS[i].x) > KICK) continue;
-    if (b.by === i && b.age < 15) continue;
-    const k = nearest(i, s.sides[side].u, b.y);
-    if (Math.abs(manY(i, k, s.sides[side].u) - b.y) < REACH + 10) return i;
+    if (inReach(s, i)) {
+      rod = i;
+      break;
+    }
+  }
+  if (rod < 0 && t.wait > 0) {
+    for (const i of LINEUP[side])
+      if (coming(s, i, t.wait)) {
+        t.wait--;
+        t.rod = i;
+        t.out = approach(t.out, -14, 6);
+        return;
+      }
+  }
+  t.kick = 2;
+  t.rod = rod;
+  t.wait = 0;
+  if (rod < 0) {
+    t.out = Math.min(t.out, -10);
+    return;
+  }
+  const off = b.y - manY(rod, nearest(rod, t.u, b.y), t.u);
+  t.lean = roundTo(clampTo(off * 0.5, -LEAN, LEAN), 1);
+  // The foot comes through from behind the ball.
+  t.out = roundTo(Math.min(-6, ahead(rod, b.x) - D - 1), 1);
+}
+
+/** Moves a side's feet through one step of a kick. */
+function stride(s: State, side: SportSide) {
+  const t = s.sides[side];
+  if (t.kick === 1) return;
+  if (t.kick === 0) {
+    if (t.wait > 0) t.wait--;
+    return;
+  }
+  if (t.kick === 2) {
+    const v = Math.max(900, SPEEDS[t.power]);
+    t.out = roundTo(Math.min(FRONT, t.out + v * DT), 1);
+    return;
+  }
+  if (t.wait > 0) {
+    t.wait--;
+    return;
+  }
+  t.out = roundTo(approach(t.out, 0, RETURN * DT), 1);
+  t.lean = roundTo(approach(t.lean, 0, 2), 1);
+  if (t.out === 0 && t.lean === 0) {
+    t.kick = 0;
+    t.rod = -1;
+    t.wait = t.met ? 2 : COOL;
+  }
+}
+
+/** Sends the ball off a swinging foot. */
+function strike(s: State, rod: number, footY: number, vx: number, vy: number) {
+  const b = s.ball;
+  const side = RODS[rod].side;
+  const t = s.sides[side];
+  const w = way(side);
+  const off = b.y - footY;
+  const edge = Math.min(1, Math.abs(off) / D);
+  // An incoming ball adds some of its pace, and a glancing touch loses some.
+  const into = Math.max(0, -vx * w);
+  const v = Math.min(table.fastest, SPEEDS[t.power] * (1 - 0.2 * edge * edge) + into * 0.2);
+  const slope = kickSlope(t.angle, off) + clampTo(vy / 2500, -0.2, 0.2);
+  const n = Math.sqrt(1 + slope * slope);
+  b.vx = roundTo((w * v) / n, 1);
+  b.vy = roundTo((slope * v) / n, 1);
+  b.by = rod;
+  b.side = side;
+  b.flow = t.power === SOFT ? 1 : 2;
+  b.age = b.idle = b.stale = 0;
+  t.met = true;
+  s.hit = Math.round((v / table.fastest) * 100);
+  s.kicked = true;
+  s.banked = false;
+}
+
+const still: Pad = { x: 0, y: 0, pointing: true, held: false, pressed: false };
+
+/** Plays one step of the ball among the feet near it. Returns the goal it went into, or -1. */
+function roll(s: State, was: number[], random: Random) {
+  const b = s.ball;
+  const feet: Mallet[] = [];
+  const pads: Pad[] = [];
+  const ids: number[] = [];
+  const span = D + FRONT + 40 + pace(b) * DT;
+  for (let i = 0; i < RODS.length; i++) {
+    const r = RODS[i];
+    if (Math.abs(b.x - r.x) > span || lifted(s, i)) continue;
+    const t = s.sides[r.side];
+    const w = way(r.side);
+    const mine = t.rod === i;
+    const striking = mine && t.kick === 2 && !t.met;
+    if (mine && t.kick === 1) continue;
+    if (mine && t.met && t.kick >= 2 && b.by === i) continue;
+    const x1 = r.x + w * (mine ? t.out : 0);
+    const x0 = striking ? r.x + w * was[2 + r.side] : x1;
+    const lean = mine ? t.lean : 0;
+    const near = nearest(i, t.u, b.y);
+    for (let k = 0; k < r.men.length; k++) {
+      const shift = k === near ? lean : 0;
+      const y1 = roundTo(manY(i, k, t.u) + shift, 1);
+      if (Math.abs(y1 - b.y) > D + 50) continue;
+      const y0 = roundTo(manY(i, k, was[r.side]) + shift, 1);
+      if (mine && t.kick === 3) {
+        // A foot coming back lets a ball under it be.
+        const dx = b.x - x1;
+        const dy = b.y - y1;
+        if (dx * dx + dy * dy < D * D) continue;
+      }
+      const m = table.place({ x: x0, y: y0 });
+      m.tx = roundTo(x1, 1);
+      m.ty = y1;
+      m.idle = 0;
+      m.pace = table.speed;
+      m.vx = striking ? w * SPEEDS[t.power] * 0.75 : 0;
+      m.vy = roundTo(t.v * r.travel * 0.6, 0);
+      feet.push(m);
+      pads.push({ ...still, x: m.tx, y: m.ty });
+      ids.push(i);
+    }
+  }
+  const { vx, vy } = b;
+  const got = table.step(b, feet, pads);
+  s.rail = Math.round(got.rail * 100);
+  if (got.rail > 0 && vy * b.vy < 0 && Math.abs(b.y - MID) > MID - CORNER) s.banked = true;
+  if (got.into >= 0) return got.into;
+  if (got.by >= 0) {
+    const i = ids[got.by];
+    const side = RODS[i].side;
+    const t = s.sides[side];
+    if (t.rod === i && t.kick === 2 && !t.met) {
+      strike(s, i, feet[got.by].y - t.lean, vx, vy);
+      s.luck = drawLuck(random);
+    } else if (got.force >= 0.06) {
+      if (b.by !== i || b.age > 10) s.luck = drawLuck(random);
+      s.hit = Math.max(1, Math.round(got.force * 100));
+      const w = way(side);
+      if (RODS[i].rank === 0 && ahead(i, b.x) > -6 && b.vx * w < 160) {
+        // The keeper turns a save back out.
+        b.vx = roundTo(w * Math.max(160, Math.abs(b.vx) * 0.6), 1);
+      }
+      b.by = i;
+      b.side = side;
+      b.flow = 0;
+      b.age = 0;
+      s.banked = false;
+    }
+  }
+  // A ball squeezed between a foot and a wall squirts out along the table.
+  for (let j = 0; j < feet.length; j++) {
+    const i = ids[j];
+    if (s.kicked && b.by === i) continue;
+    const dx = b.x - pads[j].x;
+    const dy = b.y - pads[j].y;
+    if (dx * dx + dy * dy >= (D - 3) * (D - 3)) continue;
+    const dir = Math.abs(dx) > 2 ? Math.sign(dx) : way(RODS[i].side);
+    b.x = roundTo(pads[j].x + dir * (D + 1));
+    b.vx = dir * 380;
+    b.vy = roundTo((MID - b.y) * 0.8, 1);
+    table.court.fence(b, R);
+    b.flow = 0;
+    break;
   }
   return -1;
 }
 
-const pace = (b: Body) => Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-
-/** Whether `rod` lets the ball through. */
-function lifted(b: Ball, rod: number) {
-  if (rod === b.by && b.age < 12) return true;
-  if (RODS[rod].side !== b.side) return false;
-  if (b.flight === 'pass') return rod !== b.to;
-  return b.flight !== '' && b.vx * way(b.side) > 0;
-}
-
-const loose = (b: Ball) => !b.flight;
-
-function reachOf(b: Ball, rod: number) {
-  const r = RODS[rod];
-  if (b.flight === 'pass' && rod === b.to) return REACH + 22;
-  if (loose(b)) return REACH + 8;
-  return r.rank === 0 ? REACH + 8 : r.rank === 1 ? REACH + 3 : REACH;
-}
-
-/** Whether the ball arrives as a pass up the table. */
-const fed = (b: Ball, rod: number) =>
-  b.flight === 'pass' && b.to === rod && RODS[b.by].rank < RODS[rod].rank;
-
-function meet(s: State, rod: number, random: Random) {
+/** Keeps a slowing ball rolling to where a player can reach it. */
+function settle(s: State) {
   const b = s.ball;
-  const { side } = RODS[rod];
-  const t = s.sides[side];
-  const k = nearest(rod, t.u, b.y);
-  const off = b.y - manY(rod, k, t.u);
-  const v = pace(b);
-  const shot = (b.flight === 'shot' || b.flight === 'quick') && b.side !== side;
-  if (t.queue > 0) {
-    take(s, manId(rod, k), fed(b, rod), random);
-    // Meeting an opponent's ball first time is hurried.
-    if (b.fed || t.want === 2) act(s, rod, random);
-    else shoot(s, rod, t.slope, random, true);
-    return;
-  }
-  if (shot && v > 500 && Math.abs(off) > REACH * 0.55) {
-    // A glancing block sends the ball away.
-    const dir = off < 0 ? -1 : 1;
-    const out = Math.max(300, v * 0.42);
-    const spread = 0.5 + random.next() * 0.9;
-    const n = Math.sqrt(1 + spread * spread);
-    b.x = footX(rod);
-    b.vx = (way(side) * out) / n;
-    b.vy = (dir * spread * out) / n;
-    b.by = rod;
-    b.side = side;
-    b.flight = '';
-    b.to = -1;
-    b.age = 0;
-    s.n++;
-    s.luck = drawLuck(random);
-    return;
-  }
-  take(s, manId(rod, k), fed(b, rod), random);
-}
-
-function fly(s: State, random: Random) {
-  const b = s.ball;
-  let done = false;
-  ARENA.fly(b, DT, {
-    drag: b.flight ? 0.15 : 1.1,
-    meet(body, within) {
-      if (done) return null;
-      const look = sweep(body, within);
-      const dir = body.vx > 0 ? 1 : -1;
-      for (let i = 0; i < RODS.length; i++) {
-        const face = RODS[i].x - dir * 14;
-        if (Math.abs(face - body.x) > 40 || lifted(b, i)) continue;
-        const reach = reachOf(b, i);
-        const u = s.sides[RODS[i].side].u;
-        for (let k = 0; k < RODS[i].men.length; k++) {
-          const y = manY(i, k, u);
-          look.cross(face, dir, y - reach, y + reach, i);
-        }
-      }
-      look.cross(-R, -1, MID - MOUTH, MID + MOUTH, 100);
-      look.cross(W + R, 1, MID - MOUTH, MID + MOUTH, 101);
-      return look.found();
-    },
-    bump(body, hit) {
-      if (hit.kind !== 'block') {
-        if (b.flight === 'pass') {
-          b.flight = '';
-          b.to = -1;
-        }
-        return;
-      }
-      if (hit.index >= 100) {
-        const scorer = 1 - (hit.index - 100);
-        clock.score(s, scorer, 1, b.flight === 'quick' && b.side === scorer ? 'quick' : 'goal');
-        s.next = 1 - scorer;
-        b.x = scorer ? -NET + R + 4 : W + NET - R - 4;
-        b.y = clampTo(b.y, MID - MOUTH + R, MID + MOUTH - R);
-        done = true;
-      } else {
-        meet(s, hit.index, random);
-        if (b.has >= 0) done = true;
-      }
-      if (done) {
-        body.vx = 0;
-        body.vy = 0;
-      }
-      return true;
-    },
-  });
-}
-
-/** The rod a loose ball at `x` drifts to. */
-export function rodNear(x: number) {
-  let best = 0;
-  for (let i = 1; i < RODS.length; i++)
-    if (Math.abs(RODS[i].x - x) < Math.abs(RODS[best].x - x)) best = i;
-  return best;
-}
-
-/** Keeps a loose ball moving toward somewhere a player can reach it. */
-function settle(s: State, random: Random) {
-  const b = s.ball;
-  if (
-    b.flight &&
-    (pace(b) < 320 || (b.flight === 'pass' && (b.x - footX(b.to)) * Math.sign(b.vx) > 20))
-  ) {
-    b.flight = '';
-    b.to = -1;
-  }
-  if (b.flight) return;
-  // A player slid into the ball takes it.
-  for (let i = 0; i < RODS.length; i++) {
-    if (Math.abs(b.x - RODS[i].x) > FOOT + 8 || lifted(b, i)) continue;
-    const u = s.sides[RODS[i].side].u;
-    const k = nearest(i, u, b.y);
-    if (Math.abs(manY(i, k, u) - b.y) < REACH + 6) {
-      meet(s, i, random);
+  let v = pace(b);
+  if (b.flow === 3) {
+    b.vx *= 0.975;
+    b.vy *= 0.975;
+    v = pace(b);
+    if (v > 200 && b.age < 90) {
+      b.vx = roundTo(b.vx, 1);
+      b.vy = roundTo(b.vy, 1);
       return;
     }
+    b.flow = 0;
   }
-  b.idle++;
-  if (pace(b) > 260) return;
+  if (b.flow) {
+    const w = way(b.side);
+    if (b.vx * w < 150 || b.age > 150) b.flow = 0;
+    else if (b.flow === 1) {
+      // The next teammate cushions a soft pass as it rolls under.
+      const to = nextRod(b.by);
+      if (to >= 0 && ahead(to, b.x) > 0) {
+        b.flow = 0;
+        b.by = to;
+        b.age = 0;
+        const u = s.sides[b.side].u;
+        if (Math.abs(manY(to, nearest(to, u, b.y), u) - b.y) < WIDE + 10) {
+          b.vx *= 0.35;
+          b.vy *= 0.35;
+          v = pace(b);
+          s.hit = 12;
+        }
+      }
+    }
+  }
+  if (v > 320) {
+    b.idle = 0;
+    // A ball bouncing straight across drifts along the table.
+    if (Math.abs(b.vx) < v * 0.15 && b.age > 15)
+      b.vx = roundTo(b.vx + (b.vx < 0 ? -5 : b.vx > 0 ? 5 : way(table.court.half(b.x)) * 5), 1);
+    return;
+  }
+  b.idle = Math.min(999, b.idle + 1);
   const i = rodNear(b.x);
   const r = RODS[i];
-  // The table slopes gently toward each rod and into its reach.
-  const outer = r.men[r.men.length - 1] + r.travel;
-  const gy = clampTo(b.y, MID - outer, MID + outer);
-  let gx = footX(i);
-  let ty = gy;
-  if (b.idle > RATE * 1.5) {
-    // Left alone, it rolls on to the nearest player.
-    ty = manY(i, nearest(i, s.sides[r.side].u, b.y), s.sides[r.side].u);
-    gx = r.x + way(r.side) * 10;
+  const u = s.sides[r.side].u;
+  const outer = r.men[r.men.length - 1] + r.travel - 6;
+  let gy = clampTo(b.y, MID - outer, MID + outer);
+  gy = clampTo(gy, 40, H - 40);
+  if (b.idle > DRIFT) gy = manY(i, nearest(i, u, b.y), u);
+  const dx = restX(i) - b.x;
+  const dy = gy - b.y;
+  // The dip pulls harder the slower the ball rolls.
+  const grip = (1 - v / 320) * 0.1 + 0.03;
+  const pull = b.idle > DRIFT ? 200 : 170;
+  const tx = clampTo(dx * 4, -pull, pull);
+  const ty = clampTo(dy * 4, -pull, pull);
+  b.vx += (tx - b.vx) * grip;
+  b.vy += (ty - b.vy) * grip;
+  // Under a rod, a ball beside a player slips past rather than resting on them.
+  const a = ahead(i, b.x);
+  if (a < D && a > -D - 10) {
+    const off = b.y - manY(i, nearest(i, u, b.y), u);
+    if (Math.abs(off) < D + 2) {
+      const out = off === 0 ? (b.y < MID ? 1 : -1) : Math.sign(off);
+      b.vy += out * 14;
+    }
   }
-  const dx = gx - b.x;
-  const dy = ty - b.y;
-  const d = Math.sqrt(dx * dx + dy * dy);
-  const pull = b.idle > RATE * 1.5 ? 230 : 150;
-  const f = d < 1 ? 0 : Math.min(pull, d * 5) / d;
-  b.vx = roundTo(b.vx + (dx * f - b.vx) * 0.08);
-  b.vy = roundTo(b.vy + (dy * f - b.vy) * 0.08);
+  b.vx = roundTo(b.vx, 1);
+  b.vy = roundTo(b.vy, 1);
 }
 
-/** The rod of `side` that matters most now. */
-export function focusOf(s: State, side: SportSide) {
+/** Rolls a ball nobody plays over to the nearest rod of the other side. */
+function giveAway(s: State) {
   const b = s.ball;
-  if (b.has >= 0 && b.side === side) return rodOf(b.has);
-  if (b.to >= 0 && b.side === side) return b.to;
-  let best = LINEUP[side][0];
-  for (const i of LINEUP[side])
-    if (Math.abs(RODS[i].x - b.x) < Math.abs(RODS[best].x - b.x)) best = i;
-  return best;
+  const from = rodNear(b.x);
+  const to = focusOf(s, 1 - RODS[from].side);
+  const u = s.sides[RODS[to].side].u;
+  const dx = restX(to) - b.x;
+  const dy = manY(to, nearest(to, u, b.y), u) - b.y;
+  const d = Math.sqrt(dx * dx + dy * dy) || 1;
+  const v = 220 + d * 2;
+  b.vx = roundTo((dx / d) * v, 1);
+  b.vy = roundTo((dy / d) * v, 1);
+  b.by = from;
+  b.side = RODS[from].side;
+  b.flow = 3;
+  b.age = b.idle = b.stale = 0;
+}
+
+/** Steps left before an unplayed ball rolls over, or -1 while that is far off. */
+export function staleLeft(s: State) {
+  const left = STALE - s.ball.stale;
+  return s.phase === 'play' && !s.over && left <= WARN ? Math.max(0, left) : -1;
 }
 
 export function step(s: State, inputs: unknown[], random: Random) {
   if (s.over) return;
   const b = s.ball;
-  const phase = clock.tick(s, b.has < 0 && (b.flight === 'shot' || b.flight === 'quick'));
+  s.hit = s.rail = 0;
+  s.kicked = false;
+  const phase = clock.tick(s, b.flow === 2 && b.age < 60);
   const pads = s.sides.map((t, i) => read(t, inputs[i]));
   if (phase === 'over') return;
-  for (const t of s.sides) {
-    if (t.swing > 0) t.swing--;
-    if (t.cool > 0) t.cool--;
-  }
+  const was = [s.sides[0].u, s.sides[1].u, s.sides[0].out, s.sides[1].out];
+  for (let i = 0; i < 2; i++) slide(s.sides[i], pads[i]);
   if (phase === 'restart') {
     serve(s, s.next, random);
     clock.ready(s, 0.5);
+    return;
+  }
+  if (phase === 'pause') {
+    if (b.vx !== 0 || b.vy !== 0) {
+      table.coast(b);
+      if (b.x < -R * 1.6 || b.x > W + R * 1.6) {
+        b.x = clampTo(b.x, -R * 1.6, W + R * 1.6);
+        b.vx = b.vy = 0;
+      }
+    }
     return;
   }
   if (phase !== 'play') return;
@@ -710,49 +695,43 @@ export function step(s: State, inputs: unknown[], random: Random) {
   for (let i = 0; i < 2; i++) {
     const t = s.sides[i];
     const pad = pads[i];
-    slide(t, pad);
-    if (t.queue > 0) t.queue--;
-    const aimed = pad.swap && (pad.pick ?? -1) >= 0;
-    // Swinging again and again at nothing tires the wrist.
-    const holding = b.has >= 0 && b.side === i;
-    if ((pad.pressed || pad.alt || aimed) && (holding || t.rod >= 0 || t.cool <= 0)) {
-      t.cool = COOL;
-      t.want = pad.alt && !pad.pressed && !aimed ? 2 : 1;
-      t.slope = aimed ? roundTo(slopeOf(pad.pick!), 3) : NONE;
-      t.queue = BUFFER;
-      t.swing = SWING;
-      t.rod = -1;
+    const aimed = !!pad.swap && (pad.pick ?? -1) >= 0 && pad.pick! < ANGLES * SPEEDS.length;
+    const free = (t.kick === 0 && t.wait === 0) || (t.kick === 3 && t.met);
+    if (free && (pad.pressed || pad.alt || aimed)) {
+      const push = pad.pointing ? clampTo(t.v / 3, -1, 1) : pad.y;
+      const carry = push * CARRY;
+      if (aimed) {
+        const p = pad.pick!;
+        const slope = (((p % ANGLES) / (ANGLES - 1)) * 2 - 1) * STEEP;
+        begin(t, Math.floor(p / ANGLES), slope + carry * 0.3);
+      } else begin(t, pad.pressed ? PLAIN : SOFT, carry);
     }
+    if (t.kick === 1) {
+      // Measure the stroke from where the wind-up leaves the foot.
+      swing(s, i);
+      was[2 + i] = t.out;
+    }
+    stride(s, i);
   }
 
   b.age = Math.min(b.age + 1, 999);
-  if (b.has >= 0) {
-    const rod = rodOf(b.has);
-    const t = s.sides[b.side];
-    place(s, b.age < 6 ? 0.45 : 1);
-    if (t.queue > 0) act(s, rod, random);
-    else if (b.age >= HOLD) shoot(s, rod, NONE, random, true);
-    else {
-      if (b.age % 2 === 0) t.aim = roundTo(plainAim(s, b.side, b.x, b.y), 1);
-      return;
+  b.stale++;
+  const vy = b.vy;
+  const into = roll(s, was, random);
+  for (const t of s.sides)
+    if (t.kick === 2 && t.out >= FRONT) {
+      t.kick = 3;
+      t.wait = FOLLOW;
     }
+  if (into >= 0) {
+    const scorer = 1 - into;
+    const bank = s.banked && b.flow > 0 && b.side === scorer;
+    b.vx = -way(into) * 300;
+    b.vy = roundTo(vy * 0.3, 1);
+    clock.score(s, scorer, 1, bank ? 'bank' : 'goal');
+    s.next = into;
     return;
   }
-  for (let i = 0; i < 2; i++) {
-    if (s.sides[i].queue <= 0) continue;
-    const rod = inReach(s, i);
-    // A ball on its way in is met as it arrives.
-    if (rod >= 0 && (!b.flight || (b.x - RODS[rod].x) * b.vx > 0 || pace(b) < 400)) {
-      if (s.sides[i].want === 2) pass(s, rod, random);
-      else shoot(s, rod, s.sides[i].slope, random, true);
-      return;
-    }
-  }
-  fly(s, random);
-  if (s.phase !== 'play' || b.has >= 0) return;
-  settle(s, random);
-  if (b.has < 0 && (b.idle > RATE * 5 || b.x < -NET * 2 || b.x > W + NET * 2)) {
-    const i = rodNear(b.x);
-    take(s, manId(i, nearest(i, s.sides[RODS[i].side].u, b.y)), false, random);
-  }
+  settle(s);
+  if (b.stale > STALE) giveAway(s);
 }
