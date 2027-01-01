@@ -120,3 +120,17 @@ it('replays many moves in few sandbox runs', async () => {
   const part = await replayMoves(rules, start, [...all.slice(0, 40), { seat: 0, move: ['nope'] }]);
   expect(part).toMatchObject({ played: 40, match: { seq: 40 }, refused: 'Unknown move' });
 });
+
+it('warns about audio of its own', async () => {
+  const with_ = (view: string) => ({
+    ...game(),
+    'game.tsx': (game()['game.tsx'] as string).replace('<p>hi</p>', view),
+  });
+  expect((await scan(game())).of('sound')).toBeUndefined();
+  expect((await scan(with_('<audio />'))).of('sound')).toBe('warn');
+  expect((await scan(with_('<p onClick={() => new AudioContext()} />'))).of('sound')).toBe('warn');
+  expect((await scan(with_("<p onClick={() => new Audio('')} />"))).of('sound')).toBe('warn');
+  const own =
+    "bot: () => ['inc'], settings: { fx: { type: 'toggle', label: 'Sound effects', default: true } },";
+  expect((await scan(game(own))).of('sound')).toBe('warn');
+});

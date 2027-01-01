@@ -28,6 +28,7 @@ export const TOPICS: Topic[] = [
       'ui/piles',
       'ui/turns',
       'ui/pace',
+      'ui/sounds:TableSound',
     ],
     words: w(
       'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
@@ -100,6 +101,7 @@ export const TOPICS: Topic[] = [
     id: 'aim',
     title: 'Aiming games',
     parts: ['play/physics', 'ui/aim', 'ui/replay'],
+    with: ['sounds'],
     words: w(
       'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|archery|replay',
     ),
@@ -125,7 +127,6 @@ export const TOPICS: Topic[] = [
       'play/party',
       'ui/party',
       'ui/partyview',
-      'ui/cues',
       'view/tilt:useAwake',
     ],
     words: w(
@@ -154,12 +155,12 @@ export const TOPICS: Topic[] = [
     words: w(
       'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper',
     ),
-    with: ['aim'],
+    with: ['aim', 'sounds'],
   },
   {
     id: 'sports',
     title: 'Team sports',
-    parts: ['play/sport', 'play/team', 'ui/sport'],
+    parts: ['play/sport', 'play/team', 'ui/sport', 'ui/sportSounds'],
     words: w(
       'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper',
     ),
@@ -231,6 +232,23 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'sounds',
+    title: 'More sounds',
+    parts: [
+      'ui/sounds:KnockSound',
+      'ui/sounds:BounceSound',
+      'ui/sounds:SlideSound',
+      'ui/sounds:WhooshSound',
+      'ui/sounds:ChimeSound',
+      'ui/sounds:DrumSound',
+      'ui/sounds:LoopSound',
+      'ui/sound:useSoundLoop',
+    ],
+    words: w(
+      'sounds?\\b|audio|sfx|nois|music|melod|chimes?\\b|drums?\\b|sports?\\b|soccer|football|hockey|basketball|tennis|baseball|bowling|racing|race cars?|coins?\\b|treasure|jump|splash',
+    ),
+  },
+  {
     id: 'previews',
     title: 'Link previews',
     parts: ['summary'],
@@ -297,6 +315,7 @@ export function readReference(text: string): Reference {
       if (/\brealtime\s*:/.test(code)) add('realtime');
       if (/\bvotes\s*:/.test(code)) add('votes');
       if (/\borientation\s*:\s*['"]any/.test(code)) add('sideways');
+      if (/\b(?:playSound|useSound)\b/.test(code)) add('sounds');
       const out = text
         .replace(BLOCK, (_, id: string, body: string) => (want.has(id) ? `${body}\n\n` : ''))
         .trimEnd();

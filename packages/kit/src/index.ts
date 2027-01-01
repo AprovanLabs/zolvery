@@ -4,10 +4,14 @@ export { defineGame, refuse } from './core';
 export * from './play';
 export {
   type Glide,
+  type Heard,
+  jolt,
   type RealtimeOptions,
   type RealtimeRun,
   type RunHold,
   type RunPhase,
+  type StepLoops,
+  type StepSounds,
   useLoop,
   useRealtime,
 } from './realtime';

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { sound } from '../view/sound';
 import { carry } from './motion';
 
 export interface DragDrop {
@@ -93,6 +94,7 @@ export function useDragDrop(
       });
       (from.parentElement ?? root).append(ghost);
       from.setAttribute('data-lifted', '');
+      sound('tap', { at: from });
       return ghost;
     };
     const finish = () => {

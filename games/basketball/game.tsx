@@ -46,6 +46,7 @@ import {
   toHoop,
   W,
 } from './play';
+import { courtSounds } from './sounds';
 
 const { at, way } = sport.court;
 
@@ -392,7 +393,7 @@ function Note({ p, v, text, under }: { p: SportSpot; v: FieldView; text: string;
 }
 
 export default function View({ me, result }: ViewProps<typeof game>) {
-  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000 });
+  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000, ...courtSounds(me) });
   const s = run.state;
   const b = s.ball;
   const look = lookAtSport(sport, s, me, { done: !!result, held: !!run.hold });

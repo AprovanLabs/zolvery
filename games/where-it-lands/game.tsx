@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   Board,
   Button,
@@ -9,13 +9,12 @@ import {
   PartyScores,
   Row,
   regroup,
-  SoundSwitch,
   useAwake,
-  useCue,
   useDraft,
   useKeepFocus,
   useRoom,
   useSend,
+  useSound,
   type ViewProps,
 } from 'zolvery';
 import {
@@ -81,7 +80,6 @@ const bandsAt = (spot: number, tries: number): Band[] => {
 export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof game>) {
   const send = useSend();
   const room = useRoom();
-  const cue = useCue();
   const upright = room.portrait;
   const low = !upright && room.height < 480;
   const n = s.past.length;
@@ -106,14 +104,9 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
   useKeepFocus(myTurn && screen);
   useAwake(myTurn && s.phase !== 'over');
 
-  const heard = useRef(s.phase);
-  useEffect(() => {
-    if (heard.current === s.phase) return;
-    heard.current = s.phase;
-    if (s.phase === 'missed') cue('pass');
-    else if (s.phase === 'shown') cue(pointsOf(t) ? 'got' : 'pass');
-    else if (s.phase === 'over') cue('end');
-  });
+  useSound(s.phase, (_, now) =>
+    now === 'missed' ? 'bad' : now === 'shown' ? (pointsOf(t) ? 'good' : 'bad') : null,
+  );
 
   if (s.phase === 'over') {
     return (
@@ -270,7 +263,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
           <span>
             Turn {n + 1} of {TURNS}
           </span>
-          <SoundSwitch />
           <PartyScores roster={s.roster} strip />
         </div>
         {handed ? body : table()}

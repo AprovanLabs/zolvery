@@ -3,6 +3,7 @@ import {
   Board,
   defineGame,
   type Glide,
+  jolt,
   leaders,
   type PadInput,
   Playfield,
@@ -28,6 +29,7 @@ import {
   RATE,
   start,
   step,
+  TOP,
   W,
 } from './race';
 
@@ -254,7 +256,37 @@ function Racer({ car, seat, n, c }: { car: Car; seat: number; n: number; c: Circ
 
 export default function View({ me, result }: ViewProps<typeof game>) {
   const table = useTable();
-  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 900 });
+  const seat = me ?? 0;
+  const run = useRealtime<typeof game>({
+    glide: GLIDE,
+    holdMs: 900,
+    sounds: {
+      clatter: (was, now) => {
+        const i = now.cars.findIndex((c, k) => c.off > was.cars[k].off);
+        return i < 0 ? 0 : i === seat ? 1 : 0.5;
+      },
+      bump: (was, now) => {
+        const [a, b] = [was.cars[seat], now.cars[seat]];
+        return a.off > 0 && b.off > 0 ? jolt(a, b, TOP) : 0;
+      },
+      click: (was, now) => was.cars[seat].off > 0 && now.cars[seat].off === 0,
+      ding: (was, now) => {
+        const lap = lapOf(now, seat);
+        return lap > lapOf(was, seat) && { force: 0.8, pitch: lap === now.laps ? 5 : 0 };
+      },
+    },
+    loops: {
+      whirring: (now) => {
+        const v = now.cars[seat].v / TOP;
+        return v > 0.05 && { force: 0.3 + v * 0.6, pitch: v * 14 - 7 };
+      },
+      sliding: (now) => {
+        const c = now.cars[seat];
+        if (c.off > 0) return Math.min(1, Math.hypot(c.vx, c.vy) / 400);
+        return c.slip > 0.1 && Math.min(1, c.slip + 0.2);
+      },
+    },
+  });
   const s = run.state;
   const c = circuit(s.track);
   const n = s.cars.length;

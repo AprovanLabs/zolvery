@@ -288,6 +288,8 @@ export interface TeamSport<S extends SportState = SportState> {
   readonly size: number;
   readonly radius: number;
   readonly speed: number;
+  /** Half the width of each plain net, or 0. */
+  readonly net: number;
   /** Whole steps in `seconds`. */
   steps(seconds: number): number;
 
@@ -1570,6 +1572,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     size,
     radius: R,
     speed,
+    net,
     steps,
     start({ goal, seconds, sides: given = 2, first = 0 }, random) {
       const list = typeof given === 'number' ? alternateSides(given) : given;

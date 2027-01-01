@@ -136,6 +136,7 @@ export const MAHJONG_FACES: CardFaces<MahjongTile> = {
   name: mahjongName,
   back: 'Face-down tile',
   className: 'z-mj',
+  material: 'stone',
 };
 
 /** One mahjong tile, such as `<MahjongFace tile="5d" />`. Null is face down. */

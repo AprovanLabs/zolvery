@@ -3,11 +3,13 @@ import {
   Board,
   defineGame,
   type Glide,
+  jolt,
   Playfield,
   type Point,
   Stat,
   Stats,
   Status,
+  type StepSounds,
   useRealtime,
   type ViewProps,
   withCommas,
@@ -16,6 +18,7 @@ import type { Flipper } from './flipper';
 import { pilot } from './pilot';
 import {
   create,
+  FASTEST,
   GOALS,
   goalFor,
   LAUNCH,
@@ -109,6 +112,37 @@ const KEYS: Record<string, number> = {
 };
 
 const GLIDE: Glide = { paths: ['ball.x', 'ball.y', 'swing.*'], jump: 120 };
+/** The slot among `hits` struck on this step, counted from the first of its kind, or -1. */
+function struck(was: State, s: State, kind: 'bumpers' | 'targets' | 'slings') {
+  const t = tableOf(s.plan);
+  const from =
+    kind === 'bumpers' ? 0 : t.bumpers.length + (kind === 'slings' ? t.targets.length : 0);
+  const to = kind === 'slings' ? s.hits.length : from + t[kind].length;
+  for (let i = from; i < to; i++) if (s.hits[i] !== was.hits[i]) return i - from;
+  return -1;
+}
+const told = (was: State, s: State, what: string) =>
+  s.newsAt !== was.newsAt && s.news.startsWith(what);
+const SOUNDS: StepSounds<State> = {
+  click: (was, s) => s.swing.some((a, i) => was.swing[i] === 0 && a > 0) && 0.8,
+  twang: (was, s) => was.mode === 'ready' && s.mode === 'live',
+  pop: (was, s) => {
+    const i = struck(was, s, 'bumpers');
+    return i >= 0 && { force: 0.9, pitch: (i % 4) * 2 - 2 };
+  },
+  ding: (was, s) => struck(was, s, 'targets') >= 0 && 0.7,
+  bounceLight: (was, s) => struck(was, s, 'slings') >= 0,
+  bump: (was, s) =>
+    was.mode === 'live' && s.mode === 'live' && s.score === was.score
+      ? jolt(was.ball, s.ball, FASTEST * 1.5, 250)
+      : 0,
+  sparkle: (was, s) => told(was, s, 'prize'),
+  powerUp: (was, s) => told(was, s, 'set'),
+  bonus: (was, s) => told(was, s, 'goal'),
+  oops: (was, s) => told(was, s, 'saved'),
+  drop: (was, s) => was.mode === 'live' && s.mode === 'lost',
+  powerDown: (was, s) => s.balls < was.balls && s.balls > 0 && { force: 0.8, delay: 200 },
+};
 const M = 10;
 const path = (pts: Point[], close = true) =>
   `M${pts.map((p) => `${p[0]} ${p[1]}`).join('L')}${close ? 'Z' : ''}`;
@@ -221,6 +255,7 @@ export default function View(_: ViewProps<typeof game>) {
     running: going,
     glide: GLIDE,
     holdMs: 900,
+    sounds: SOUNDS,
     onStep() {
       c.sent = 0;
       if (c.dirty) send(0);
