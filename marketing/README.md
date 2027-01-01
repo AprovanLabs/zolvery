@@ -79,6 +79,7 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `ga
 | `specs/<set>/` | Capture scripts (`.ts`) and the videos and stills made from them (`.mjs`) |
 | `specs/store-lineup/` | The scenes and headlines Google Play and the App Store share |
 | `specs/games/` | One file per single-game video, searches included |
+| `specs/games/shared/` | Filming helpers that several single-game specs import |
 | `tools/`, `templates/` | Helpers for finding moments, and starting points for `new` |
 
 ## Takes
@@ -100,7 +101,7 @@ In a set, each `.ts` file exports `takes`, an object of capture functions. Names
 
 ## Single-game videos
 
-`specs/games/<slug>.ts` holds everything about one game's video. `capture/spec.ts` documents every field. Workers on different games touch different files, and a run loads only the specs it needs.
+`specs/games/<slug>.ts` holds what is particular to one game's video. `capture/spec.ts` documents every field. Workers on different games touch different files, and a run loads only the specs it needs. Put helpers that several games share in `specs/games/shared/` and import them as `./shared/<name>`.
 
 These videos form one series whose results get compared, so `kit/series.mjs` fixes what they share. Each runs 14.6 seconds: 12 seconds of play, then the end card with the game's name, "Free. No ads.", and the catalog count. The game's category sets its format, and specs can't override it.
 
@@ -113,10 +114,11 @@ These videos form one series whose results get compared, so `kit/series.mjs` fix
 - `hook`, `caption`, and each part's `cap` are the only words. Play-along parts add `say`, and `head` for the second round. The toolkit appends the link and hashtags to the post caption.
 - Music styles are grouped by mood in `MOODS` in `audio/styles.mjs`. Each category has a mood, and a listing tag can pick another, such as sneaky music for bluffing games. A spec's `mood` may ask for another mood its category allows. Games of one category and mood take turns through its styles, composed from the game's slug at a tempo that fits 12 seconds.
 - `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored, either the next one or the one at a chosen step (`at`), where `set` and `clock` can stage the scoreboard. `points()` plays matches offline to find those steps. All three are in `capture/moments.ts`.
+- `specs/games/shared/` holds the helpers groups of games film with. `film()` in `cards.ts` finds the best-rated moment over many seeds and films it. `paced()` in `paced.ts` spreads a stretch of a match over one part, and `steady()` in `steady.ts` leaves a set gap after each move. Both also search seeds for good stretches. `sports.ts` has helpers for aimed shots and seeded randomness.
 - A take can also play `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
 - Each part plays from `from` to `to`, or through `seg`, sped to fit. Moments are seconds, a mark, `mark+0.5`, `end`, or `50%`. `crop` trims a part, `cam` zooms and pans, and `aspect` forces a shape.
 - `find` keeps searches for seeds and moments in the same file. Run one with `pnpm marketing tool find <slug> [name]`.
-- Takes record again by themselves when the code behind them or the game changes.
+- Takes record again by themselves when the code behind them, a shared helper they import, or the game changes.
 
 `preview` and `render` check the footage and the words. They flag blank frames, wide empty margins, boards that are too small, parts that hold still, a slow start, taps outside the frame, stray text such as "Bot" or "Player 2", capture errors, odd speeds, and copy that is too long, repeats the ending, or names pieces by number. `render` also checks the file's size, length, and loudness. `deliver` copies only videos that passed.
 

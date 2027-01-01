@@ -1,17 +1,7 @@
 import { video, drag, type Take, type Cap } from 'kit';
+import { chance } from './shared/sports';
 import * as F from 'repo/games/american-football/field';
 import * as P from 'repo/games/american-football/plan';
-
-function chance(seed: number): any {
-  let a = (seed * 2654435761) >>> 0;
-  const next = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return { next, int: (x: number, y: number) => x + Math.floor(next() * (y - x + 1)), pick: (l: any[]) => l[Math.floor(next() * l.length)] };
-}
 
 type Down = {
   seed: number; los: number; poss?: number; atk: P.Plan; cov: P.Plan;

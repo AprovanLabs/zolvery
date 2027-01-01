@@ -52,6 +52,7 @@ function stampOf(slug: string, name: string, t: Take) {
     const body = at < 0 ? '' : src.slice(at).split(/\n(?=  \S)/);
     const kept = body.filter((f) => !/^  (hook|caption|parts|find|quiet|mood):/.test(f));
     h.update(body.some((f) => f.startsWith('  takes:')) ? src.slice(0, at) + kept.join('\n') : src);
+    for (const [, mod] of src.matchAll(/from ['"]\.\/shared\/([\w-]+)/g)) h.update(readFileSync(`${KIT}/specs/games/shared/${mod}.ts`));
   }
   return h.digest('hex').slice(0, 12);
 }

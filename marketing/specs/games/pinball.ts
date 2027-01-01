@@ -1,19 +1,9 @@
 import { video, type Take } from 'kit';
+import { chance } from './shared/sports';
 import * as P from 'repo/games/pinball/play';
 import { pilot } from 'repo/games/pinball/pilot';
 import { touch } from 'repo/games/pinball/flipper';
 import { FLIPPERS, MID, R, tableOf } from 'repo/games/pinball/table';
-
-function chance(seed: number): any {
-  let a = (seed * 2654435761) >>> 0;
-  const next = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return { next, int: (x: number, y: number) => x + Math.floor(next() * (y - x + 1)), pick: (l: any[]) => l[Math.floor(next() * l.length)] };
-}
 
 const copy = (s: P.State): P.State => ({ ...structuredClone({ ...s, plan: null }), plan: s.plan });
 

@@ -1,23 +1,9 @@
-import { video, drag, type Take, type Cap } from 'kit';
+import { video, drag, type Take } from 'kit';
+import { lens, exact } from './shared/sports';
 import { toShot } from 'zolvery';
 import * as P from 'repo/games/pool/table';
 
 const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-/** Maps table units to the page. */
-async function lens(c: Cap) {
-  const m: number[] = await c.fev(() => {
-    const t = (document.querySelector('.z-shots-table > g') as any).getScreenCTM();
-    return [t.a, t.b, t.c, t.d, t.e, t.f];
-  });
-  return ([x, y]: number[]) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] });
-}
-
-/** Makes the next shot the controls send the exact one chosen. */
-const exact = (c: Cap, move: any) => c.ev((move) => {
-  const rules = (window as any).cap.rules, call = (rules.plain ??= rules.call);
-  rules.call = (op: string, a: any) => call.call(rules, op, op === 'move' && a.seat === 0 ? { ...a, move } : a);
-}, move);
 
 /** One shot from move `at` of a seeded match, framed on the stretch of table it uses. */
 function shot(seed: number, at: number, o: { shot?: any; swing?: number; after?: number } = {}): Take {

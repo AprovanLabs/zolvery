@@ -1,19 +1,7 @@
-import { video, drag, type Take, type Cap } from 'kit';
+import { video, drag, type Take } from 'kit';
+import { lens, exact } from './shared/sports';
 import { toShot } from 'zolvery';
 import { COURSES, ground } from 'repo/games/mini-golf/course';
-
-async function lens(c: Cap) {
-  const m: number[] = await c.fev(() => {
-    const t = (document.querySelector('.z-shots-table > g') as any).getScreenCTM();
-    return [t.a, t.b, t.c, t.d, t.e, t.f];
-  });
-  return ([x, y]: number[]) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] });
-}
-
-const exact = (c: Cap, move: any) => c.ev((move) => {
-  const rules = (window as any).cap.rules, call = (rules.plain ??= rules.call);
-  rules.call = (op: string, a: any) => call.call(rules, op, op === 'move' && a.seat === 0 ? { ...a, move } : a);
-}, move);
 
 const holes = [5, 3, 4, 1, 8].map((i) => COURSES[i]);
 
