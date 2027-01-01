@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Actor } from 'zolvery/platform';
+import type { Actor, SignInProvider } from 'zolvery/platform';
 
 export interface Identity {
   /** Stable id from the issuer. */
@@ -10,18 +10,43 @@ export interface Identity {
   name: string;
   /** Removes this identity at the issuer. Present only when the exchange asked for it. */
   remove?: () => Promise<void>;
+  /** A further trip that removing this identity needs first. Present only beside `remove`. */
+  release?: Release;
+}
+
+/** A trip to an outside provider for leave to end its connection to an identity. */
+export interface Release {
+  authorizeUrl(o: { state: string; redirectUri: string; nonce: string }): string;
+  /** Exchanges the returned code. Resolves to what ends the connection, or null for another account. */
+  exchange(o: {
+    code: string;
+    redirectUri: string;
+    nonce: string;
+  }): Promise<(() => Promise<void>) | null>;
 }
 
 /** An OpenID-style sign-in provider. Cognito implements this; development uses `fakeIssuer`. */
 export interface Issuer {
-  /** Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete. */
+  /** Outside providers this issuer offers. */
+  providers?: readonly SignInProvider[];
+  /**
+   * Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete.
+   * `provider` goes straight to one provider, and `plain` offers none of them.
+   */
   authorizeUrl(o: {
     state: string;
     challenge: string;
     redirectUri: string;
     nonce?: string;
     remove?: { email: string };
+    provider?: SignInProvider;
+    plain?: boolean;
   }): string;
+  /**
+   * Explains an error the issuer sent back: `retry` names a provider to try once more with,
+   * and `error` is a code for the sign-in page.
+   */
+  explain?(description: string): { retry: SignInProvider } | { error: string } | undefined;
   /** Exchanges the returned code for an identity. */
   exchange(o: {
     code: string;
@@ -29,6 +54,7 @@ export interface Issuer {
     redirectUri: string;
     nonce?: string;
     remove?: boolean;
+    plain?: boolean;
   }): Promise<Identity>;
   /** Where to send the browser to end the issuer's own session. */
   signOutUrl?(returnTo: string): string;

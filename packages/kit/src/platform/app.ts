@@ -36,6 +36,18 @@ export type AppPages = { [K in keyof typeof APP_PAGES]: string };
 /** Paths a phone app claims as its own links. */
 export const APP_LINKS = ['/table/*', '/t/*', '/play/*', APP_PAGES.turns] as const;
 
+/**
+ * How a phone app signs in through the system's browser sheet. The app adds `agent` to its
+ * web view's user agent, opens `start` in the sheet with a PKCE `challenge`, receives a code
+ * at `callback`, and loads `finish` in the web view with that code and its `verifier`.
+ */
+export const HANDOFF = {
+  agent: 'ZolveryHandoff/1',
+  start: '/api/auth/handoff',
+  finish: '/api/auth/handoff/finish',
+  callback: `${IOS_BUNDLE}://signin`,
+} as const;
+
 /** A preset with every default filled in. */
 export interface ResolvedPreset {
   players: number;

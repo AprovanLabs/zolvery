@@ -1,6 +1,13 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { type Actor, type Allowance, GUEST, type PaidPlan, type Plan } from 'zolvery/platform';
+import {
+  type Actor,
+  type Allowance,
+  GUEST,
+  type PaidPlan,
+  type Plan,
+  type SignInProvider,
+} from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
@@ -217,6 +224,10 @@ export interface Grant {
 
 /** The release flags on for an actor that the browser may know about, offered by the flags feature. */
 export const VISIBLE_FLAGS = serviceKey<(actor: Actor) => string[]>('visible-flags');
+
+/** Outside providers the sender of a request may sign in with, offered by the auth feature. */
+export const OFFERED_PROVIDERS =
+  serviceKey<(req: IncomingMessage) => SignInProvider[]>('offered-providers');
 
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {

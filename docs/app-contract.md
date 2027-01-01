@@ -19,7 +19,19 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 
 `ios` and `android` share one catalog. The iOS app hosts the site in its own web view. The Android app is a Trusted Web Activity: Chrome opens the site with `?shell=android`, so it uses the catalog and the site's own pages and no native bridge. Its links are proven through [asset links](../apps/android/README.md#asset-links).
 
-Sign-in is by email through Cognito. Keep it that way, or revisit App Review guideline 4.8 and Google's refusal of embedded web views first.
+## Sign-in
+
+Sign-in goes through Cognito. A server with `SIGN_IN_PROVIDERS` also offers Apple and Google, listed as `providers` in `GET /api/session`. Google refuses embedded web views, so an app that supports this hands sign-in to the system's browser sheet. The Android app needs nothing, since it runs in Chrome.
+
+A web view whose user agent has `ZolveryApp/` and lacks `ZolveryHandoff/1` gets email sign-in alone, inside the web view. Keep `ZolveryApp/` in every web view and keep allowing `*.amazoncognito.com` there.
+
+1. Add `ZolveryHandoff/1` as a separate word in the user agent of web views that support this: `Mobile/15E148 ZolveryApp/2 ZolveryHandoff/1`.
+2. When a main-frame navigation targets the site's path `/api/auth/handoff`, cancel it. It comes as a redirect from `/api/auth/signin` or `/api/auth/finish`, or as a load after `POST /api/account/delete`. Ignore a second one while the first is open.
+3. Make a PKCE pair. `verifier` is 32 random bytes in base64url without padding, and `challenge` is the base64url SHA-256 of that text. Both are 43 characters.
+4. Add `challenge=<challenge>` to that URL's query and open it in an `ASWebAuthenticationSession` for the scheme `app.aprovan.zolvery`, with `prefersEphemeralWebBrowserSession` on. The server relies on that by skipping Cognito's sign-out.
+5. The sheet ends at `app.aprovan.zolvery://signin?code=<code>` or `?error=<error>`. With a code, load `/api/auth/handoff/finish?code=<code>&verifier=<verifier>` in the same web view. The server sets or clears the session cookie and redirects to the usual page, also when sign-in failed inside the sheet. With an error, load `/signin?error=expired`. When the player closes the sheet, stay on the page.
+
+A code works once, for two minutes, and only with the session cookie the web view had at the start. Don't log these URLs. The scheme needs no registration.
 
 ## Requests
 
@@ -63,4 +75,4 @@ PORT=3799 HOST=127.0.0.1 ORIGIN=http://127.0.0.1:3799 DATA_DIR=$(mktemp -d) \
   node --max-old-space-size=96 dist/server.mjs
 ```
 
-Without APNs keys this server accepts `apns` subscriptions and logs notifications.
+Without APNs keys this server accepts `apns` subscriptions and logs notifications. Add `SIGN_IN_PROVIDERS=apple,google` to try the sign-in handoff.

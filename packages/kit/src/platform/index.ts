@@ -1,5 +1,6 @@
 // Contracts shared by the server, the web app, and the CLI.
 import type { Manifest } from '../runtime/protocol';
+import type { SignInProvider } from './accounts';
 import type { Actor } from './can';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
@@ -95,6 +96,8 @@ export interface Session {
   frameOrigin: string | null;
   /** True when this server offers sign-in. */
   signIn?: boolean;
+  /** Other accounts players may sign in with here. Absent when there are none. */
+  providers?: SignInProvider[];
   /** Flags on for this actor that the browser may know about. Absent when there are none. */
   flags?: string[];
   /** Present only on a development server, where browser tests may hurry play. */

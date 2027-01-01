@@ -3,6 +3,7 @@
 import { ANDROID_PACKAGE, APP_LINKS, IOS_BUNDLE } from 'zolvery/platform';
 import { defineFeature } from '../core/app';
 import { Reply } from '../core/http';
+import { appleTeam } from '../core/jwt';
 import { appCatalog } from './catalog';
 
 const list = (raw: string) => raw.split(/[,\s]+/).filter(Boolean);
@@ -25,14 +26,6 @@ export function packages(raw = ''): string[] {
     if (!/^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/.test(id))
       throw new Error(`ANDROID_PACKAGE has a malformed application id: ${id}`);
   return ids.length ? [...new Set(ids)] : [ANDROID_PACKAGE];
-}
-
-/** Reads an Apple Developer team id. Empty means none. */
-export function appleTeam(raw = ''): string | null {
-  const id = raw.trim();
-  if (id && !/^[A-Z0-9]{10}$/.test(id))
-    throw new Error('APPLE_TEAM_ID is the ten-character team id from Apple');
-  return id || null;
 }
 
 const published = (body: unknown) =>

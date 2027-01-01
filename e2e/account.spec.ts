@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInOnPage as signIn, unique } from './people';
+import { fits, signInOnPage as signIn, unique } from './people';
 
 test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }) => {
   const code = unique('ada');
@@ -88,4 +88,31 @@ test('explains a failed sign-in', async ({ page }) => {
   await page.goto('/api/auth/callback?code=x&state=y');
   await expect(page.getByRole('heading', { name: "Couldn't sign in" })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Try again' })).toBeVisible();
+});
+
+test('names Apple and Google where they are offered @phone', async ({ page }) => {
+  const section = page.getByRole('heading', { name: 'Signing in with Apple or Google' });
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { name: 'Privacy at Zolvery' })).toBeVisible();
+  await expect(section).toHaveCount(0);
+
+  await page.route('**/api/session', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({
+      response: res,
+      json: { ...(await res.json()), providers: ['apple', 'google'] },
+    });
+  });
+  await page.reload();
+  await expect(section).toBeVisible();
+  expect(await fits(page)).toBe(true);
+
+  await page.goto('/signin?error=unlinked');
+  await expect(page.getByText(/Sign in the way you did before/)).toBeVisible();
+  await page.goto('/signin');
+  const go = page.getByRole('link', { name: 'Continue with Apple, Google, or email' });
+  await expect(go).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await go.click();
+  await expect(page.getByLabel('Test account')).toBeVisible();
 });

@@ -57,11 +57,85 @@ Anyone can ask for a code to be sent to any address. Watch the bounce rate on th
 
 Besides Cognito's `UpdateUserPool`, these flags need `ses:GetAccount`, `ses:GetEmailIdentity`, `ses:CreateEmailIdentity`, `ses:TagResource`, `ses:PutEmailIdentityMailFromAttributes`, `ses:SendEmail`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets`, `cloudwatch:GetMetricStatistics`, and `iam:CreateServiceLinkedRole`, which lets Cognito create the role it sends with.
 
+## Apple and Google sign-in
+
+Both are optional. Cognito's managed login shows their buttons beside the email form. See the [decision](../../../../docs/decisions/2027-01-01-apple-and-google-sign-in.md). Google can be on only beside Apple, because App Store guideline 4.8 asks for an equivalent private login.
+
+1. With the pool already created, run the setup script. It prints the redirect URI both providers need, `https://<domain>/oauth2/idpresponse`.
+2. In the Apple Developer account, enable **Sign in with Apple** on the app's App ID. Create a **Services ID**, enable Sign in with Apple on it, and register `<domain>` and the site's host as domains, with the printed address and `https://<site>/api/auth/callback` as return URLs. Create a key with Sign in with Apple and download its `.p8` file.
+3. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add `amazoncognito.com` under authorized domains, add only the `openid` and `.../auth/userinfo.email` scopes, and publish the app. Create a **Web application** client with `https://<domain>` as a JavaScript origin and the printed address as a redirect URI. Download its JSON at once, because Google shows the secret only then.
+4. Run, first without `--yes`:
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com \
+  --apple ~/AuthKey_ABCDE12345.p8 --apple-client com.example.signin --apple-team TEAM123456 \
+  --google ~/client_secret.json --yes
+```
+
+`--apple` and `--google` take a file or the name of an SSM SecureString, such as `/secrets/google`. The key id comes from the file name or `--apple-key-id`. Keep both outside the repository.
+
+The script creates the CloudFormation stack `zolvery-players-linking`, attaches its trigger to the pool while keeping the pool's other settings, creates the providers, waits up to 70 seconds for the trigger to take effect, and creates a second client, `zolvery-social`, that offers them. That client gets a copy of the login style of `zolvery-web`. `zolvery-web` stays email-only, so nothing changes for players yet. Secrets go to the AWS CLI in a temporary file readable only by you and are never printed. Don't enable `cli_history` in the AWS CLI for this run.
+
+5. Deploy the server with the printed `COGNITO_SOCIAL_CLIENT_ID` and `SIGN_IN_PROVIDERS`, and with `APPLE_TEAM_ID`, `APPLE_SIGNIN_CLIENT_ID` (the Services ID), `APPLE_SIGNIN_KEY_ID`, and `APPLE_SIGNIN_PRIVATE_KEY`. The server uses the Apple key to end the Apple connection when an account is deleted. It never sees the Google secret.
+
+`GET /api/session` then lists `providers`, the sign-in button names them, and `/privacy` explains them.
+
+Rerunning with the same credentials changes nothing. New credentials update a provider, and a change to `linking.cjs` updates the stack. Runs without these flags keep the providers on. If a run stops partway, rerun it. Change email settings in a separate run.
+
+### Permissions
+
+Besides the Cognito permissions the script already uses, these flags need:
+
+- Cognito: `DescribeIdentityProvider`, `CreateIdentityProvider`, `UpdateIdentityProvider`, `UpdateUserPool`.
+- CloudFormation: `DescribeStacks`, `GetTemplate`, `CreateStack`, `UpdateStack`, `DeleteStack` and `DescribeStackEvents`.
+- IAM: `CreateRole`, `GetRole`, `PutRolePolicy`, `GetRolePolicy`, `ListRolePolicies`, `ListAttachedRolePolicies`, `DeleteRolePolicy`, `DeleteRole`, and `PassRole` for `lambda.amazonaws.com`.
+- Lambda: `CreateFunction`, `GetFunction`, `GetRuntimeManagementConfig`, `GetFunctionCodeSigningConfig`, `GetFunctionRecursionConfig`, `UpdateFunctionCode`, `UpdateFunctionConfiguration`, `DeleteFunction`, `AddPermission`, `GetPolicy`, `RemovePermission`.
+- CloudWatch Logs: `CreateLogGroup`, `DescribeLogGroups`, `PutRetentionPolicy`, `DeleteLogGroup`, `ListTagsForResource`.
+- SSM: `GetParameter`, when credentials come from SSM.
+
+A dry run needs only `DescribeIdentityProvider`, `DescribeStacks`, `GetTemplate`, and any `GetParameter` of these. The trigger's own role may call `ListUsers` and `AdminLinkProviderForUser` on this pool and write to its log group.
+
+### Cost
+
+Cognito bills these sign-ins like password sign-ins: free for the first 10,000 monthly active users per AWS account or organization, then $0.015 each on Essentials. A linked player counts once. The trigger runs only on sign-ups and fits in Lambda's free tier.
+
+### One account per email
+
+`linking.cjs` runs before Cognito creates a user.
+
+- On a first Apple or Google sign-in, if exactly one user has that email and both sides verified it, the new identity is linked to that user. That user may have begun with a password or with the other provider. The `sub` stays the same, so the player keeps their Zolvery account and roles.
+- `UNCONFIRMED` password sign-ups are ignored. Anyone can start one for someone else's address, and an unconfirmed user can't own a Zolvery account. If its owner confirms it later, that becomes a separate account.
+- If the existing user can't be linked safely, the sign-in is refused and no user is created. That covers disabled and unverified users, users awaiting a password reset or a first password change, several matches, and a user that already has a different account at the same provider.
+- An outside account without a verified email is refused.
+- Apple's Hide My Email gives a forwarding address, so that player gets a separate account.
+- A password sign-up for an email held by a user who began with Apple or Google is refused, and managed login says which to use. Users an operator creates with `admin-create-user` skip this check.
+
+Cognito copies the email from the provider onto a linked user at each such sign-in. If the trigger fails, new sign-ups fail until it recovers. Existing sign-ins don't use it. Its logs, kept 7 days, hold outcomes without emails or ids. CloudFormation takes at most 4096 characters of inline code.
+
+### Phone apps
+
+Google refuses embedded web views. An app that adds `ZolveryHandoff/1` to its user agent signs in through the system's browser sheet, as the [app contract](../../../../docs/app-contract.md#sign-in) describes. A web view with `ZolveryApp/` and without that token uses `zolvery-web` and sees email sign-in alone.
+
+### Turn it off
+
+Unset `SIGN_IN_PROVIDERS` and deploy. Then run `provision.ts --origin https://zolvery.com --no-google --no-apple --yes`, or `--no-google` alone. Linked players keep using their password. Players without one can't sign in until it is back on. Keep the `APPLE_SIGNIN_*` settings while any user has an Apple identity, so deleting their account still ends the Apple connection.
+
+To remove everything, first turn both off. Then, in the Cognito console, detach the pre sign-up trigger under **Extensions** and delete the providers under **Social and external providers**. Finally run `aws cloudformation delete-stack --stack-name zolvery-players-linking`. Detach the trigger before deleting the stack, or every sign-up fails.
+
 ## Deletion
 
-Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in.
+Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in. This works the same for Apple, Google, and linked users. Cognito ignores its own session, but a provider may reuse the browser's session there. The server still checks that the same user came back.
 
-`deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one with `aws cognito-idp admin-delete-user --user-pool-id <pool> --username <sub>`.
+When the user has an Apple identity, the server sends the player to Apple once more, because Cognito doesn't share Apple's tokens. It checks that the same Apple account answered, removes the account, revokes the Apple token, and then removes the Cognito user. No Apple token is stored. Cancelling at Apple deletes nothing. If revocation fails, the Cognito user stays and finishing the deletion asks Apple again.
+
+`deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one by looking up its username, which differs from `<sub>` for users who began with Apple or Google. This leaves any Apple connection in place.
+
+```sh
+aws cognito-idp list-users --user-pool-id <pool> --filter 'sub = "<sub>"' --query 'Users[0].Username' --output text
+aws cognito-idp admin-delete-user --user-pool-id <pool> --username <username>
+```
+
+`None` from the first command means the user is already gone.
 
 The server writes entries with `journal.record()` before the deletion commits, so a copy in S3 has them too when storage is remote.
 
@@ -88,7 +162,7 @@ Deletion runs as one transaction, and a hook that throws refuses it. When that t
 
 ## Development
 
-`pnpm dev` uses a fake issuer where any name signs in. Run `ZOLVERY_MODERATOR=dev@example.test pnpm dev` to try moderation. The server refuses `ZOLVERY_DEV=1` in production, on a non-loopback `ORIGIN` or `HOST`, alongside `COGNITO_*` settings, or with a database that holds real accounts.
+`pnpm dev` uses a fake issuer where any name signs in. Run `ZOLVERY_MODERATOR=dev@example.test pnpm dev` to try moderation, and `SIGN_IN_PROVIDERS=apple,google pnpm dev` to try the pages and the phone app handoff that go with those providers. The server refuses `ZOLVERY_DEV=1` in production, on a non-loopback `ORIGIN` or `HOST`, alongside `COGNITO_*` settings, or with a database that holds real accounts.
 
 ## Use accounts from another feature
 

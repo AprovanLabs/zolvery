@@ -1,13 +1,22 @@
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, sign, verify } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
+import { HANDOFF } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { JOURNAL_FILE } from '../core/journal';
 import { testServer } from '../core/testing';
-import { cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
-import { hash } from './players';
-import { auth, cookieFrom, visit } from './testing';
+import { APPLE, appleConfig, appleRelease } from './apple';
+import {
+  cognitoConfig,
+  cognitoIssuer,
+  REFUSALS,
+  signInProviders,
+  UnverifiedEmail,
+} from './cognito';
+import { HANDOFF_MS } from './flow';
+import { hash, token } from './players';
+import { auth, cookieFrom, rewrite, visit } from './testing';
 
 const env = {
   ZOLVERY_DEV: '',
@@ -226,4 +235,489 @@ it('tries again when removing a user fails for a moment', async () => {
   state.flaky = [0];
   state.deleteType = 'UserNotFoundException';
   expect(await tries()).toEqual([true, 2]);
+});
+
+const ec = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const appleEnv = {
+  APPLE_TEAM_ID: 'TEAM123456',
+  APPLE_SIGNIN_CLIENT_ID: 'com.example.signin',
+  APPLE_SIGNIN_KEY_ID: 'KEY1234567',
+  APPLE_SIGNIN_PRIVATE_KEY: ec.privateKey
+    .export({ format: 'der', type: 'pkcs8' })
+    .toString('base64'),
+};
+const SOCIAL = 'social1234567890';
+const socialEnv = {
+  ...env,
+  ...appleEnv,
+  COGNITO_SOCIAL_CLIENT_ID: SOCIAL,
+  SIGN_IN_PROVIDERS: 'google,apple',
+};
+const OLD_APP = 'Mozilla/5.0 Mobile/15E148 ZolveryApp/1';
+const APP = `Mozilla/5.0 Mobile/15E148 ZolveryApp/2 ${HANDOFF.agent}`;
+const linked = { identities: [{ providerName: 'SignInWithApple', userId: '001.abc.1' }] };
+
+function fakeApple() {
+  const state = {
+    claims: {} as Record<string, unknown>,
+    revokeStatus: 200,
+    calls: [] as { path: string; body: URLSearchParams }[],
+  };
+  const http = (async (url: string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    state.calls.push({ path, body: new URLSearchParams(String(init.body)) });
+    if (path === '/auth/revoke') return new Response('', { status: state.revokeStatus });
+    const claims = {
+      iss: APPLE,
+      aud: appleEnv.APPLE_SIGNIN_CLIENT_ID,
+      sub: '001.abc.1',
+      exp: Math.floor(Date.now() / 1000) + 600,
+      nonce: 'n',
+      ...state.claims,
+    };
+    return Response.json({
+      id_token: `${enc({})}.${enc(claims)}.sig`,
+      refresh_token: 'refresh',
+      access_token: 'short',
+    });
+  }) as typeof fetch;
+  return { state, http };
+}
+
+it('reads provider settings strictly', async () => {
+  expect(signInProviders()).toEqual([]);
+  expect(signInProviders('Google, apple')).toEqual(['apple', 'google']);
+  expect(() => signInProviders('facebook')).toThrow(/SIGN_IN_PROVIDERS/);
+  expect(() => cognitoConfig({ ...env, COGNITO_SOCIAL_CLIENT_ID: config.clientId })).toThrow(
+    /second client/,
+  );
+  expect(appleConfig({ APPLE_TEAM_ID: 'TEAM123456' })).toBeNull();
+  expect(() => appleConfig({ ...appleEnv, APPLE_TEAM_ID: '' })).toThrow(/APPLE_TEAM_ID/);
+  expect(() => appleConfig({ ...appleEnv, APPLE_SIGNIN_KEY_ID: '' })).toThrow(/all of/);
+  expect(() => appleConfig({ ...appleEnv, APPLE_SIGNIN_PRIVATE_KEY: 'nope' })).toThrow(/\.p8/);
+  await expect(testServer([auth], { env: { ...env, SIGN_IN_PROVIDERS: 'apple' } })).rejects.toThrow(
+    /COGNITO_SOCIAL_CLIENT_ID/,
+  );
+  await expect(
+    testServer([auth], {
+      env: { ...env, COGNITO_SOCIAL_CLIENT_ID: SOCIAL, SIGN_IN_PROVIDERS: 'apple' },
+    }),
+  ).rejects.toThrow(/APPLE_SIGNIN_/);
+});
+
+it('uses the second client only while providers are on', async () => {
+  const { state, http } = fakeCognito();
+  const both = cognitoConfig(socialEnv)!;
+  const client = (i: ReturnType<typeof cognitoIssuer>, plain?: boolean) =>
+    new URL(i.authorizeUrl({ ...ask, state: 's', challenge: 'c', plain })).searchParams.get(
+      'client_id',
+    );
+  expect(client(cognitoIssuer(both, http))).toBe(config.clientId);
+  const on = cognitoIssuer(both, http, { providers: ['apple'] });
+  expect(client(on)).toBe(SOCIAL);
+  expect(client(on, true)).toBe(config.clientId);
+  await expect(on.exchange(ask)).rejects.toThrow(/another use/);
+  await on.exchange({ ...ask, plain: true });
+  state.token = jwt({ aud: SOCIAL });
+  await on.exchange(ask);
+  expect(new URLSearchParams(state.calls.at(-1)!.body).get('client_id')).toBe(SOCIAL);
+});
+
+it('finds the Apple account behind a user being deleted', async () => {
+  const { state, http } = fakeCognito();
+  const seen: string[] = [];
+  const apple = (id: string) => {
+    seen.push(id);
+    return appleRelease(appleConfig(appleEnv)!)(id);
+  };
+  const issuer = cognitoIssuer(config, http, { apple });
+  const needs = async (claims: object, remove = true) => {
+    state.token = jwt(claims);
+    return !!(await issuer.exchange({ ...ask, remove })).release;
+  };
+  expect(await needs(linked)).toBe(true);
+  expect(await needs({ 'cognito:username': 'signinwithapple_002.def' })).toBe(true);
+  expect(await needs(linked, false)).toBe(false);
+  expect(await needs({ identities: [{ providerName: 'Google', userId: '1' }] })).toBe(false);
+  expect(await needs({ 'cognito:username': 'sub-1' })).toBe(false);
+  expect(seen).toEqual(['001.abc.1', '002.def']);
+});
+
+it('revokes the token of the same Apple account', async () => {
+  const { state, http } = fakeApple();
+  const release = appleRelease(appleConfig(appleEnv)!, http)('001.ABC.1');
+  const q = new URL(release.authorizeUrl({ ...ask, state: 's' })).searchParams;
+  expect(Object.fromEntries(q)).toEqual({
+    client_id: 'com.example.signin',
+    redirect_uri: ask.redirectUri,
+    response_type: 'code',
+    response_mode: 'query',
+    state: 's',
+    nonce: 'n',
+  });
+  const end = (await release.exchange(ask))!;
+  const [h, p, sig] = state.calls[0].body.get('client_secret')!.split('.');
+  const read = (s: string) => JSON.parse(Buffer.from(s, 'base64url').toString());
+  expect(read(h)).toEqual({ alg: 'ES256', kid: 'KEY1234567' });
+  expect(read(p)).toMatchObject({ iss: 'TEAM123456', aud: APPLE, sub: 'com.example.signin' });
+  const key = { key: ec.publicKey, dsaEncoding: 'ieee-p1363' as const };
+  expect(verify('sha256', Buffer.from(`${h}.${p}`), key, Buffer.from(sig, 'base64url'))).toBe(true);
+  expect(state.calls).toHaveLength(1);
+  await end();
+  expect(state.calls[1].path).toBe('/auth/revoke');
+  expect(state.calls[1].body.get('token')).toBe('refresh');
+  expect(state.calls[1].body.get('token_type_hint')).toBe('refresh_token');
+  state.revokeStatus = 400;
+  await expect(end()).rejects.toThrow(/revocation answered 400/);
+
+  for (const claims of [
+    { iss: 'x' },
+    { aud: 'x' },
+    { exp: 1 },
+    { nonce: 'x' },
+    { nonce: undefined },
+  ]) {
+    state.claims = claims;
+    await expect(release.exchange(ask)).rejects.toThrow(/Apple ID token/);
+  }
+  state.claims = { nonce: undefined, nonce_supported: false };
+  expect(await release.exchange(ask)).toBeTypeOf('function');
+  state.claims = { sub: 'someone-else' };
+  expect(await release.exchange(ask)).toBeNull();
+});
+
+type Trip = { q: URLSearchParams; flow: string; to: URL };
+
+async function socialServer(settings: NodeJS.ProcessEnv = socialEnv) {
+  const real = globalThis.fetch;
+  const cognito = fakeCognito();
+  const apple = fakeApple();
+  const order: string[] = [];
+  vi.stubGlobal('fetch', (u: any, i: any) => {
+    const url = String(u);
+    if (url.startsWith('http://127.0.0.1')) return real(u, i);
+    if (url.endsWith('/auth/revoke')) order.push('apple');
+    if (String(i?.body).includes('AccessToken')) order.push('cognito');
+    return (url.startsWith(APPLE) ? apple.http : cognito.http)(u, i);
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const s = await testServer([auth], { env: settings });
+  let claims: object = {};
+  const get = (path: string, cookie = '', agent = '') =>
+    real(s.url + path, { redirect: 'manual', headers: { cookie, 'user-agent': agent } });
+  const post = async (path: string, cookie: string, agent = '') => {
+    const res = await real(s.url + path, {
+      method: 'POST',
+      headers: { cookie, 'user-agent': agent, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    return { res, to: (await res.json()).to as string };
+  };
+  const trip = (res: Response, to = res.headers.get('location')!): Trip => ({
+    to: new URL(to),
+    q: new URL(to).searchParams,
+    flow: cookieFrom(res, 'flow')!,
+  });
+  const back = (t: Trip, answer: Record<string, string> = { code: 'c' }, cookie = '') => {
+    cognito.state.token = jwt({ nonce: t.q.get('nonce'), aud: t.q.get('client_id'), ...claims });
+    apple.state.claims = { ...apple.state.claims, nonce: t.q.get('nonce') };
+    const q = new URLSearchParams({ state: t.q.get('state')!, ...answer });
+    return visit(s, `/api/auth/callback?${q}`, `${t.flow}; ${cookie}`);
+  };
+  const where = async (r: Promise<Response>) => (await r).headers.get('location')!;
+  const signin = async (cookie = '', agent = '') =>
+    trip(await get('/api/auth/signin?next=/games', cookie, agent));
+  const removal = async (cookie: string, agent = '') => {
+    const { res, to } = await post('/api/account/delete', cookie, agent);
+    return trip(res, to);
+  };
+  const login = async () => cookieFrom(await back(await signin()), 'session')!;
+  /** Plays the phone app's part up to the open sheet. */
+  const sheet = async (start: string) => {
+    expect(start.startsWith(`${HANDOFF.start}?ticket=`)).toBe(true);
+    const verifier = token();
+    const t = trip(await get(`${start}&challenge=${hash(verifier)}`));
+    const collect = (res: Response, cookie = '', v = verifier) => {
+      const to = new URL(res.headers.get('location')!);
+      expect(`${to.protocol}//${to.host}`).toBe(HANDOFF.callback);
+      expect(cookieFrom(res, 'session')).toBeUndefined();
+      const code = to.searchParams.get('code')!;
+      expect(code).toMatch(/^[\w-]{43}$/);
+      return get(`${HANDOFF.finish}?${new URLSearchParams({ code, verifier: v })}`, cookie, APP);
+    };
+    return { t, collect };
+  };
+  const providers = async (agent = '') =>
+    (await (await get('/api/session', '', agent)).json()).providers;
+  const players = () => s.app.store.all('SELECT id, subject FROM players');
+  return {
+    s,
+    cognito: cognito.state,
+    apple: apple.state,
+    order,
+    get,
+    post,
+    trip,
+    back,
+    where,
+    signin,
+    removal,
+    login,
+    sheet,
+    providers,
+    players,
+    as: (c: object) => {
+      claims = c;
+    },
+  };
+}
+
+it('retries once through the provider after linking and keeps the purpose', async () => {
+  const w = await socialServer();
+  const clash = {
+    error: 'invalid_request',
+    error_description: 'Already found an entry for username google_123 ',
+  };
+  const retry = async (t: Trip, cookie = '') => {
+    expect(t.q.has('identity_provider')).toBe(false);
+    const res = await w.back(t, clash, cookie);
+    expect(res.headers.getSetCookie()).toHaveLength(1);
+    const again = w.trip(res);
+    expect(again.q.get('identity_provider')).toBe('Google');
+    for (const k of ['state', 'nonce', 'code_challenge'])
+      expect(again.q.get(k)).not.toBe(t.q.get(k));
+    for (const k of ['client_id', 'scope', 'prompt', 'login_hint', 'redirect_uri'])
+      expect(again.q.get(k)).toBe(t.q.get(k));
+    return again;
+  };
+  try {
+    const first = await w.signin();
+    const again = await retry(first);
+    expect(await w.where(w.back(again, clash))).toBe('/signin?error=failed&next=%2Fgames');
+    expect(await w.where(w.back(first, { error: 'access_denied' }))).toContain('error=cancelled');
+    const refused = (text: string) =>
+      w.where(
+        w.back(first, {
+          error: 'invalid_request',
+          error_description: `PreSignUp failed with error ${text}. `,
+        }),
+      );
+    expect(await refused(REFUSALS.unlinked)).toContain('error=unlinked');
+    expect(await refused(REFUSALS.unverified)).toContain('error=unverified');
+    expect(await refused('something else')).toContain('error=failed');
+
+    // A guest keeps their id.
+    const now = Date.now();
+    const guest = token();
+    await rewrite(
+      w.s,
+      `INSERT INTO players (id, subject, email, name, name_key, named, created, guest)
+       VALUES ('g1', 'guest:g1', '', 'Gus', '~g1', 1, ?, ?)`,
+      now,
+      now + 3600_000,
+    );
+    await rewrite(
+      w.s,
+      'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
+      hash(guest),
+      'g1',
+      now + 3600_000,
+    );
+    const asGuest = `__Host-zolvery_session=${guest}`;
+    const done = await w.back(await retry(await w.signin(asGuest), asGuest), undefined, asGuest);
+    expect(done.headers.get('location')).toBe('/games');
+    expect(await w.players()).toEqual([{ id: 'g1', subject: 'us-east-2_Pool1:sub-1' }]);
+    const cookie = cookieFrom(done, 'session')!;
+
+    // Deletion stays a deletion.
+    const removal = await w.removal(cookie);
+    expect(removal.q.get('login_hint')).toBe('ada@example.com');
+    expect(await w.where(w.back(removal, clash))).toBe('/signin?error=expired');
+    const removalAgain = await retry(removal, cookie);
+    expect(await w.where(w.back(removalAgain, clash, cookie))).toBe('/account?error=failed');
+    w.cognito.deleteStatus = 400;
+    expect(await w.where(w.back(removalAgain, undefined, cookie))).toBe('/signin?done=partial');
+    w.cognito.deleteStatus = 200;
+    const finish = await retry(w.trip(await w.get('/api/auth/finish')));
+    expect(finish.q.get('scope')).toContain('aws.cognito.signin.user.admin');
+    expect(await w.where(w.back(finish))).toBe('/signin?done=deleted');
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('keeps outside providers from app builds that cannot hand off', async () => {
+  const w = await socialServer();
+  try {
+    expect(await w.providers()).toEqual(['apple', 'google']);
+    expect(await w.providers(APP)).toEqual(['apple', 'google']);
+    for (const agent of [OLD_APP, `${OLD_APP} ${HANDOFF.agent}0`]) {
+      expect(await w.providers(agent)).toBeUndefined();
+      const t = await w.signin('', agent);
+      expect(t.q.get('client_id')).toBe(config.clientId);
+      const clash = {
+        error: 'invalid_request',
+        error_description: 'Already found an entry for username google_1',
+      };
+      expect(await w.where(w.back(t, clash))).toContain('error=failed');
+      const cookie = cookieFrom(await w.back(t), 'session')!;
+      const removal = await w.removal(cookie, agent);
+      expect(removal.q.get('client_id')).toBe(config.clientId);
+      expect(await w.where(w.back(removal, undefined, cookie))).toBe('/signin?done=deleted');
+      const finish = w.trip(await w.get('/api/auth/finish', '', agent));
+      expect(finish.q.get('client_id')).toBe(config.clientId);
+    }
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('revokes Apple before removing the user, and only for the same account', async () => {
+  const w = await socialServer();
+  w.as(linked);
+  try {
+    const cookie = await w.login();
+    const detour = async () => {
+      const res = await w.back(await w.removal(cookie), undefined, cookie);
+      expect(res.headers.getSetCookie()).toHaveLength(1);
+      const t = w.trip(res);
+      expect(t.to.origin).toBe(APPLE);
+      return t;
+    };
+    w.as({ ...linked, sub: 'sub-2' });
+    expect(await w.where(w.back(await w.removal(cookie), undefined, cookie))).toBe(
+      '/account?error=mismatch',
+    );
+    w.as(linked);
+    expect(await w.where(w.back(w.trip(await w.get('/api/auth/finish'))))).toBe(
+      '/signin?error=settled',
+    );
+    const cancelled = await detour();
+    expect(await w.where(w.back(cancelled, { error: 'user_cancelled_authorize' }, cookie))).toBe(
+      '/account?error=cancelled',
+    );
+    expect(await w.where(w.back(cancelled, undefined, cookie))).toBe('/account?error=expired');
+    w.apple.claims = { sub: 'other' };
+    expect(await w.where(w.back(await detour(), undefined, cookie))).toBe(
+      '/account?error=mismatch',
+    );
+    w.apple.claims = {};
+    expect(await w.where(w.back(await detour()))).toBe('/signin?error=expired');
+    expect(await w.players()).toHaveLength(1);
+    expect(w.order).toEqual([]);
+
+    // A failed revocation leaves the Cognito user, so finishing tries again.
+    w.apple.revokeStatus = 400;
+    expect(await w.where(w.back(await detour(), undefined, cookie))).toBe('/signin?done=partial');
+    expect(w.order).toEqual(['apple']);
+    w.apple.revokeStatus = 200;
+    const again = w.trip(await w.back(w.trip(await w.get('/api/auth/finish'))));
+    expect(await w.where(w.back(again))).toBe('/signin?done=deleted');
+    expect(w.order).toEqual(['apple', 'apple', 'cognito']);
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('hands sign-in and deletion to the phone app and back', async () => {
+  const w = await socialServer();
+  w.as(linked);
+  const start = (cookie = '') => w.where(w.get('/api/auth/signin?next=/games', cookie, APP));
+  const expired = '/signin?error=expired';
+  try {
+    const first = await start();
+    for (const bad of [
+      first,
+      `${first}&challenge=short`,
+      `${HANDOFF.start}?ticket=x&challenge=${token()}`,
+    ])
+      expect(await w.where(w.get(bad))).toBe(`${HANDOFF.callback}?error=expired`);
+
+    const open = async () => {
+      const h = await w.sheet(await start());
+      expect(h.t.q.get('client_id')).toBe(SOCIAL);
+      return { ...h, res: await w.back(h.t) };
+    };
+    let h = await open();
+    expect(await w.where(h.collect(h.res, '', token()))).toBe(expired);
+    expect(await w.where(h.collect(h.res))).toBe(expired);
+    h = await open();
+    expect(await w.where(h.collect(h.res, '__Host-zolvery_session=other'))).toBe(expired);
+    h = await open();
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + HANDOFF_MS + 1);
+    expect(await w.where(h.collect(h.res))).toBe(expired);
+    later.mockRestore();
+    expect(await w.players()).toEqual([]);
+
+    const quit = await w.sheet(await start());
+    expect(await w.where(quit.collect(await w.back(quit.t, { error: 'access_denied' })))).toBe(
+      '/signin?error=cancelled&next=%2Fgames',
+    );
+
+    const retry = await w.sheet(await start());
+    const again = w.trip(
+      await w.back(retry.t, {
+        error: 'invalid_request',
+        error_description: 'Already found an entry for username signinwithapple_1',
+      }),
+    );
+    expect(again.q.get('identity_provider')).toBe('SignInWithApple');
+    const res = await w.back(again);
+    const done = await retry.collect(res);
+    expect(done.headers.get('location')).toBe('/welcome?next=%2Fgames');
+    const cookie = cookieFrom(done, 'session')!;
+    expect(await w.where(retry.collect(res))).toBe(expired);
+    expect((await w.post('/api/auth/signout', cookie, APP)).to).toBe('/');
+
+    h = await open();
+    const next = cookieFrom(await h.collect(h.res), 'session')!;
+    const removal = await w.sheet((await w.post('/api/account/delete', next, APP)).to);
+    expect(removal.t.q.get('login_hint')).toBe('ada@example.com');
+    const detour = w.trip(await w.back(removal.t));
+    expect(detour.to.origin).toBe(APPLE);
+    const back = await w.back(detour);
+    expect(await w.players()).toHaveLength(1);
+    const gone = await removal.collect(back, next);
+    expect(gone.headers.get('location')).toBe('/signin?done=deleted');
+    expect(cookieFrom(gone, 'session')).toBe('__Host-zolvery_session=');
+    expect(w.order).toEqual(['apple', 'cognito']);
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('still hands deletion off after providers are turned off', async () => {
+  const w = await socialServer({ ...socialEnv, SIGN_IN_PROVIDERS: '' });
+  try {
+    expect(await w.providers(APP)).toBeUndefined();
+    expect((await w.signin('', APP)).q.get('client_id')).toBe(config.clientId);
+    const cookie = await w.login();
+    const h = await w.sheet((await w.post('/api/account/delete', cookie, APP)).to);
+    expect(h.t.q.get('client_id')).toBe(config.clientId);
+    expect(await w.where(h.collect(await w.back(h.t), cookie))).toBe('/signin?done=deleted');
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('offers the handoff in development when asked', async () => {
+  const s = await testServer([auth], { env: { SIGN_IN_PROVIDERS: 'apple,google' } });
+  try {
+    const headers = { 'user-agent': APP };
+    expect((await s.call('/api/session', undefined, headers)).body.providers).toHaveLength(2);
+    const res = await fetch(`${s.url}/api/auth/signin`, { redirect: 'manual', headers });
+    const verifier = token();
+    const open = await visit(s, `${res.headers.get('location')}&challenge=${hash(verifier)}`);
+    const state = new URL(open.headers.get('location')!, s.url).searchParams.get('state');
+    const back = await visit(
+      s,
+      `/api/auth/callback?state=${state}&code=ada`,
+      cookieFrom(open, 'flow'),
+    );
+    const code = new URL(back.headers.get('location')!).searchParams.get('code');
+    const done = await visit(s, `${HANDOFF.finish}?code=${code}&verifier=${verifier}`);
+    expect(cookieFrom(done, 'session')).toBeTruthy();
+  } finally {
+    await s.close();
+  }
 });

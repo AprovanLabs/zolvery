@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { isLoopback } from '../core/config';
+import { BUDGET, isLoopback } from '../core/config';
+import { cache } from '../core/shared';
 
 export function readCookie(req: IncomingMessage, name: string): string | undefined {
   for (const pair of (req.headers.cookie ?? '').split(';')) {
@@ -31,11 +32,8 @@ export const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/** One trip to the issuer and back. */
-export interface Flow {
-  state: string;
-  verifier: string;
-  nonce: string;
+/** What a trip to the issuer is for. */
+export interface Purpose {
   next: string;
   /** The player deleting their account, when that is the purpose. */
   remove?: string;
@@ -45,24 +43,66 @@ export interface Flow {
   guest?: string;
 }
 
-export const FLOW_MS = 15 * 60_000;
+/** A trip in the system's browser sheet on behalf of a phone app. */
+export interface Handoff {
+  /** PKCE challenge from the app. */
+  challenge: string;
+  /** Hash of the session the app's web view held at the start. */
+  from: string;
+}
 
-/** Seals flows into cookies, so starting a sign-in costs the server no storage. */
-export function flowSealer() {
+/** One trip to the issuer and back. */
+export interface Flow extends Purpose {
+  state: string;
+  verifier: string;
+  nonce: string;
+  /** This flow repeats one that the issuer said to try again. */
+  retried?: true;
+  /** Offers no outside providers. */
+  plain?: true;
+  handoff?: Handoff;
+  /** Key of the identity waiting for this second trip to an outside provider. */
+  held?: string;
+}
+
+export const FLOW_MS = 15 * 60_000;
+/** How long a finished sign-in waits for the phone app to collect it. */
+export const HANDOFF_MS = 2 * 60_000;
+
+/** Seals values into cookies and links, so starting a sign-in costs the server no storage. */
+export function sealer<T extends object>(ms = FLOW_MS) {
   const key = randomBytes(32);
   const mac = (s: string) => createHmac('sha256', key).update(s).digest('base64url');
   return {
-    seal(f: Flow) {
-      const body = Buffer.from(JSON.stringify({ ...f, until: Date.now() + FLOW_MS })).toString(
+    seal(f: T) {
+      const body = Buffer.from(JSON.stringify({ ...f, until: Date.now() + ms })).toString(
         'base64url',
       );
       return `${body}.${mac(body)}`;
     },
-    open(sealed: string | undefined): Flow | null {
+    open(sealed: string | null | undefined): T | null {
       const [body, sig] = (sealed ?? '').split('.');
       if (!body || !sig || !same(sig, mac(body))) return null;
       const f = JSON.parse(Buffer.from(body, 'base64url').toString());
       return f.until > Date.now() ? f : null;
+    },
+  };
+}
+
+/** Holds values in memory for a while, each to be taken once. */
+export function holding<T>(ms: number) {
+  const held = cache<string, { value: T; until: number }>(BUDGET.auth.held);
+  return {
+    put(value: T) {
+      const key = randomBytes(32).toString('base64url');
+      held.set(key, { value, until: Date.now() + ms });
+      return key;
+    },
+    take(key: string | null | undefined): T | undefined {
+      const h = key ? held.get(key) : undefined;
+      if (!h) return undefined;
+      held.delete(key!);
+      return h.until > Date.now() ? h.value : undefined;
     },
   };
 }

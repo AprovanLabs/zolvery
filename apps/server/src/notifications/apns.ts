@@ -1,5 +1,5 @@
 // Apple Push Notification service: token authentication over HTTP/2.
-import { createPrivateKey, type KeyObject } from 'node:crypto';
+import type { KeyObject } from 'node:crypto';
 import { type ClientHttp2Session, connect } from 'node:http2';
 import {
   type ApnsEnvironment,
@@ -9,8 +9,9 @@ import {
 } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { appleKey, es256 } from '../core/jwt';
 import type { Alert, Delivery, Device, Transport } from './service';
-import { es256, outcome } from './webpush';
+import { outcome } from './webpush';
 
 const HOSTS: Record<ApnsEnvironment, string> = {
   production: 'https://api.push.apple.com',
@@ -35,21 +36,6 @@ export interface ApnsKeys {
   key: KeyObject;
 }
 
-/** Reads the `.p8` key Apple issues: as PEM, with `\n` for line breaks, or its base64 alone. */
-function privateKey(raw: string): KeyObject {
-  const body = raw
-    .replace(/\\n/g, '\n')
-    .replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '')
-    .replace(/\s+/g, '');
-  let key: KeyObject | undefined;
-  try {
-    key = createPrivateKey({ key: Buffer.from(body, 'base64'), format: 'der', type: 'pkcs8' });
-  } catch {}
-  if (key?.asymmetricKeyType !== 'ec' || key.asymmetricKeyDetails?.namedCurve !== 'prime256v1')
-    throw new Error('APNS_PRIVATE_KEY is not the .p8 key Apple issued');
-  return key;
-}
-
 /** The keys for APNs, or null when none are set. */
 export function apnsKeys(env: NodeJS.ProcessEnv): ApnsKeys | null {
   const id = env.APNS_KEY_ID?.trim();
@@ -59,7 +45,7 @@ export function apnsKeys(env: NodeJS.ProcessEnv): ApnsKeys | null {
   const team = env.APPLE_TEAM_ID?.trim();
   if (!team) throw new Error('APNs needs APPLE_TEAM_ID');
   if (!/^[A-Z0-9]{10}$/.test(id)) throw new Error('APNS_KEY_ID is the ten-character key id');
-  return { team, id, key: privateKey(raw) };
+  return { team, id, key: appleKey(raw, 'APNS_PRIVATE_KEY') };
 }
 
 export function apnsMessage(a: Alert): ApnsMessage {
