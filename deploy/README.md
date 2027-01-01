@@ -15,7 +15,7 @@ Aprovan hosts production and handles DNS, certificates, the proxy, rollouts, and
 Get Aprovan's agreement before changing any of these:
 
 - `deploy/compose.yml`. Aprovan deploys with this file and refuses one that raises the limits, publishes a port, or leaves its network.
-- The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given.
+- The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given. Aprovan takes exit code 2 from `migrate` to mean a release without remote storage, so `migrate` must never exit 2, and every release with it accepts `restore --yes --rebuild-schema`. The host also looks for `.backup/swapping` in the volume to recognize an interrupted restore.
 - `deploy/zolvery.caddy`. Aprovan's Caddy configuration follows it and has to be updated to match.
 - `FRAME_ORIGIN`. Production uses `https://frames.zolvery.com` once Aprovan has routed that hostname. See [Frame origin](#frame-origin).
 
@@ -106,7 +106,7 @@ Every variable in this file reaches the server.
 | `STRIPE_SECRET_KEY`                          | none                            | Secret or restricted Stripe key for paid plans. Opening paid plans to everyone needs a live key. Only test keys work while the subscription terms are a draft.                                                                                                                                           |
 | `STRIPE_WEBHOOK_SECRET`                      | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                                           |
 | `STRIPE_PRICES`                              | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b,max-month=price_c,max-year=price_d`.                                                                                                                                                                                            |
-| `ZOLVERY_DB`                                 | `sqlite`                        | Where the database lives: `sqlite` in `DATA_DIR`, or `dsql`. Not in use yet. See [Remote storage](#remote-storage).                                                                                                                                                                                      |
+| `ZOLVERY_DB`                                 | `sqlite`                        | Where the database lives: `sqlite` in `DATA_DIR`, or `dsql`. See [Remote storage](#remote-storage).                                                                                                                                                                                                      |
 | `ZOLVERY_DSQL_ENDPOINT`                      | unset                           | Hostname of the Aurora DSQL cluster, such as `<id>.dsql.us-east-2.on.aws`. Required with `dsql`.                                                                                                                                                                                                         |
 | `ZOLVERY_DSQL_USER`                          | `zolvery`                       | Database role to connect as.                                                                                                                                                                                                                                                                             |
 | `ZOLVERY_DSQL_SCHEMA`                        | `zolvery`                       | Schema that holds every table.                                                                                                                                                                                                                                                                           |
@@ -250,15 +250,13 @@ Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --ye
 
 `ZOLVERY_STORAGE=s3` keeps published games, profile pictures, feedback screenshots, and editor previews in a bucket. The database, `deletions.jsonl`, and the locks stay in `DATA_DIR`, so keep the volume. Keys match the local paths: `[prefix/]<folder>/<aa>/<sha256>`. The server serves every file itself, so the bucket stays private. Run one server per bucket or prefix.
 
-`zolvery-backup` leaves out files kept in S3 until [remote storage](#remote-storage) is turned on, so don't rely on it with `s3` before then.
+`zolvery-backup` includes files kept in S3. Set up or move to a bucket with the commands under [Remote storage](#remote-storage).
 
 Give the server a dedicated bucket with default encryption and a key allowed `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. Don't narrow `s3:ListBucket` with an `s3:prefix` condition, because S3 then answers 403 for missing files. The server refuses to start when it can't list the bucket, and answers 503 while S3 is failing. `ZOLVERY_S3_*` settings without `ZOLVERY_STORAGE=s3` are refused.
 
 `pnpm test:s3`, with those settings in the environment, runs the storage tests against a bucket. It writes only under a prefix of its own and removes what it wrote.
 
 ### Remote storage
-
-**This is built but switched off.** `REMOTE` in `apps/server/src/core/db/remote.ts` turns it on in the server and in `zolvery-backup` once every feature runs on Aurora DSQL. Until then `zolvery-backup migrate` exits 2, `zolvery-backup` works on `DATA_DIR` alone, and the server ignores `ZOLVERY_DB`.
 
 `ZOLVERY_DB=dsql` keeps the database on Aurora DSQL and `ZOLVERY_STORAGE=s3` keeps files in S3. Switch both together. The volume stays: it holds the locks, `deletions.jsonl`, staging for backups, and `storage.json`, which records that data lives remotely. Run one server per cluster and prefix. Give `zolvery-backup` the same storage settings and network access as the server.
 
@@ -285,6 +283,12 @@ A restore into DSQL checks every value against DSQL's limits before changing any
 
 **Returning to an older release.** A plain restore refuses a DSQL schema that a newer release has migrated, even partway. Run `zolvery-backup restore --yes --rebuild-schema < archive` with the older release and its settings. After checking the whole archive, it drops every table in the schema, builds this release's schema, and fills it. Everything written since the archive is lost, as in any restore. The flag changes nothing when the schema isn't newer or storage is local, so a host can pass it on every rollback. If the rebuild is interrupted, run the restore again.
 
+**Recovering an unfinished rollout in production.** When a rollout on remote storage stops the server, Aprovan's host records the backup taken beforehand in its `migrating` marker, and removes the marker just before it next starts a server. If the rollout dies in between, or its rollback fails, the schema may be one the configured release can't back up. While the marker exists and no server runs, `deploy --restore NAME` goes ahead without a fresh backup. Normally name the recorded backup. The host accepts any other backup too, which an older release needs when the recorded one is too new for it. Whatever came after that backup is lost, and deletions stay deleted.
+
+- `serve` restarts only the proxy and leaves the marker in place.
+- Moves between local and remote storage use the host's `moving` marker. Finish an interrupted move with `deploy --storage local|cloud --restore NAME`.
+- The host ignores `migrating` while a server started by hand is running. Don't start one by hand while the marker exists. Once that server stops, the marker counts again although data has changed since the recorded backup.
+
 **Guards.** While `storage.json` exists, the server and `create` refuse local settings, and only a local `restore --yes` clears it. While `DATA_DIR` holds a local database, remote `migrate --yes` refuses and points to `restore`. On an empty volume, `migrate --yes` sets up a new installation.
 
 **Deletions.** With S3, `deletions.jsonl` is mirrored to `[prefix/]journal/deletions.jsonl` before a deletion takes effect. Startup and restore merge the mirror back, so a replacement host keeps it.
@@ -305,7 +309,7 @@ Building the schema the first time can take many minutes. Neither command limits
 
 Aprovan runs every production rollout, so ask for each one. Merging to `main` deploys nothing. A rollout takes a backup, replaces the server, and waits for `/health`. If the new release fails, it restores that backup and the previous release.
 
-Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
+Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup, or through `zolvery-backup migrate --yes` on DSQL, and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
 
 ## Moving zolvery.com from GitHub Pages
 

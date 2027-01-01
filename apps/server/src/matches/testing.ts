@@ -7,7 +7,7 @@ import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import type { Feature } from '../core/app';
 import type { Catalog } from '../core/catalog';
-import type { StoreOptions } from '../core/db/store';
+import type { Store, StoreOptions } from '../core/db/store';
 import { testServer } from '../core/testing';
 import matches from '.';
 
@@ -18,6 +18,7 @@ export async function arena(
   env?: NodeJS.ProcessEnv,
   limitClients = false,
   db?: StoreOptions,
+  store?: Store,
 ) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
@@ -61,6 +62,7 @@ export async function arena(
     env,
     limitClients,
     db,
+    store,
     executor: {
       run: (p, args) =>
         clone(

@@ -7,7 +7,6 @@ import {
   platformDay,
 } from 'zolvery/runtime';
 import { type App, blockedBy, serviceKey } from '../core/app';
-import { inTransaction } from '../core/db/store';
 import { HttpError } from '../core/http';
 import {
   type BoardRef,
@@ -19,7 +18,7 @@ import {
 } from '../core/ranking';
 import * as sequential from '../core/seq';
 import { listeners, lookups, namer } from '../core/shared';
-import { isStoreError } from '../core/store';
+import { inTransaction, isStoreError } from '../core/store';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (

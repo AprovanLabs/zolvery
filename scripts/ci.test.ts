@@ -8,6 +8,8 @@ it('finds the jobs it runs itself in the workflow', () => {
   expect(steps('unit')).toEqual(['pnpm check']);
   expect(steps('container')).toEqual(['deploy/smoke.sh']);
   expect(steps('e2e')).toBeDefined();
+  const pg = jobs.find((j) => j.id === 'postgres');
+  expect(pg).toMatchObject({ steps: ['pnpm test:pg'], services: true, unclear: false });
 });
 
 it('reads other jobs and marks those it cannot', () => {

@@ -36,6 +36,7 @@ jobs:
           restore-keys: passed-games-
       - run: pnpm check
 
+  # Every server test on Postgres, which stands in for Aurora DSQL. Keep it unconditional.
   postgres:
     name: Database tests on Postgres
     runs-on: ubuntu-latest

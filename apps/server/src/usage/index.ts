@@ -133,30 +133,30 @@ export const usageFeature = ({
         await store.guard(`usage:${player}`);
         const now = Date.now();
         const day = platformDay(now);
-        const key = [game, player, day, +testing];
-        const { changes } = await store.run(
-          `UPDATE usage_days SET served = CASE WHEN served > ? THEN served ELSE ? END, at = ?
-           WHERE game = ? AND player = ? AND day = ? AND testing = ?`,
-          +served,
-          +served,
-          now,
-          ...key,
-        );
-        if (changes) return;
-        const { n } = (await store.get<{ n: number }>(
-          'SELECT count(*) AS n FROM usage_days WHERE player = ? AND day = ?',
-          player,
-          day,
-        ))!;
-        if (n >= L.gamesPerDay) return;
+        // One statement updates the day's row or adds it while the player is under the cap.
         await store.run(
-          'INSERT INTO usage_days (game, player, day, served, testing, at) VALUES (?, ?, ?, ?, ?, ?)',
+          `INSERT INTO usage_days (game, player, day, served, testing, at)
+           SELECT CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS TEXT), CAST(? AS INTEGER),
+             CAST(? AS INTEGER), CAST(? AS BIGINT)
+           FROM (SELECT count(*) AS n,
+               count(CASE WHEN game = ? AND testing = ? THEN 1 END) AS mine
+             FROM usage_days WHERE player = ? AND day = ?) d
+           WHERE d.mine > 0 OR d.n < ?
+           ON CONFLICT (game, player, day, testing) DO UPDATE SET
+             served = CASE WHEN excluded.served > usage_days.served
+               THEN excluded.served ELSE usage_days.served END,
+             at = excluded.at`,
           game,
           player,
           day,
           +served,
           +testing,
           now,
+          game,
+          +testing,
+          player,
+          day,
+          L.gamesPerDay,
         );
       };
 

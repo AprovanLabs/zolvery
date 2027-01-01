@@ -7,10 +7,15 @@ import type { Scope } from './schema';
 import { sqliteAdapter } from './sqlite';
 import { type Adapter, createStore, retrying, type Store, type StoreOptions } from './store';
 
+/** Every feature, in the order the server sets them up. */
+export function allFeatures(): Feature[] {
+  const found = import.meta.glob<{ default: Feature }>('../../*/index.ts', { eager: true });
+  return order(Object.values(found).map((m) => m.default));
+}
+
 /** Every feature's migrations, in the order the server applies them. */
 export async function featureScopes(): Promise<Scope[]> {
-  const found = import.meta.glob<{ default: Feature }>('../../*/index.ts', { eager: true });
-  return order(Object.values(found).map((m) => m.default))
+  return allFeatures()
     .filter((f) => f.migrations?.length)
     .map((f) => ({ scope: f.name, steps: f.migrations! }));
 }
