@@ -2,85 +2,20 @@
 // and prizes spread fairly between the two ends. The game reads only what
 // `makeField` returns.
 
-import { flood, type GridShape, generate, grid, type Random, routes, scatter } from 'zolvery';
+import {
+  type GridShape,
+  generate,
+  grid,
+  landmasses,
+  makeBarrier,
+  makeLandforms,
+  type Random,
+  routes,
+} from 'zolvery';
 
 /** Steps between two cells of `b` without diagonals. */
 export const walk = (b: GridShape, x: number, y: number) =>
   Math.abs(b.row(x) - b.row(y)) + Math.abs(b.col(x) - b.col(y));
-
-/**
- * A channel one cell wide that winds across a grid from one edge to the
- * opposite one, in order. `upright` runs it from top to bottom, otherwise
- * from left to right. `bend` from 0 to 1 sets how readily it swerves.
- */
-export function channel(b: GridShape, random: Random, upright: boolean, bend = 0.5): number[] {
-  const length = upright ? b.rows : b.cols;
-  const width = upright ? b.cols : b.rows;
-  const cell = (along: number, across: number) =>
-    upright ? b.at(along, across) : b.at(across, along);
-  const lo = 1;
-  const hi = width - 2;
-  const inward = (x: number) => (x * 2 < width - 1 ? 1 : -1);
-  let across = random.int(lo, hi);
-  let way = inward(across);
-  let straight = random.int(0, 1);
-  const out = [cell(0, across)];
-  for (let along = 1; along < length; along++) {
-    out.push(cell(along, across));
-    straight++;
-    // Two straight cells between bends keep the channel from folding onto itself.
-    if (along === length - 1 || straight < 2) continue;
-    if (straight < 3 && random.next() >= bend) continue;
-    if (random.next() < 0.25) way = -way;
-    const room = way > 0 ? hi - across : across - lo;
-    if (room < 2) way = inward(across);
-    const n = random.int(1, 3);
-    for (let k = 0; k < n && across + way >= lo && across + way <= hi; k++) {
-      across += way;
-      out.push(cell(along, across));
-    }
-    way = -way;
-    straight = 0;
-  }
-  return out;
-}
-
-/** Grows a compact patch of up to `size` cells from `seed` over cells `free` accepts. */
-export function patch(
-  b: GridShape,
-  random: Random,
-  seed: number,
-  size: number,
-  free: (cell: number) => boolean,
-): number[] {
-  const out = [seed];
-  while (out.length < size) {
-    const edge: number[] = [];
-    for (const i of out)
-      for (const j of b.neighbors(i)) {
-        if (out.includes(j) || !free(j)) continue;
-        edge.push(j);
-        // Cells that touch the patch twice keep it round.
-        if (b.neighbors(j).filter((k) => out.includes(k)).length > 1) edge.push(j, j);
-      }
-    if (!edge.length) break;
-    out.push(random.pick(edge));
-  }
-  return out;
-}
-
-/** Every connected area of cells that `inside` accepts. */
-export function areas(b: GridShape, inside: (cell: number) => boolean): number[][] {
-  const seen = new Uint8Array(b.size);
-  const out: number[][] = [];
-  for (const i of b.cells) {
-    if (seen[i] || !inside(i)) continue;
-    const area = [i, ...flood(b, i, inside)];
-    for (const j of area) seen[j] = 1;
-    out.push(area);
-  }
-  return out;
-}
 
 // The field of this game.
 
@@ -109,22 +44,19 @@ const lean = (i: number) => 2 * g.row(i) - (g.rows - 1);
 const homes = () => [g.cells.slice(-g.cols), g.cells.slice(g.cols, 2 * g.cols)];
 
 function make(random: Random): Field | null {
-  const ground = g.fill(SNOW);
-  const stream = channel(g, random, random.next() < 0.65, 0.3 + random.next() * 0.4);
-  for (const i of stream) ground[i] = STREAM;
-
+  const stream = makeBarrier(random, g, {
+    lay: random.next() < 0.65 ? 'down' : 'across',
+    wander: 0.5 + random.next() * 0.4,
+  })!.line;
   // Patches keep a cell of snow between them, so each is a hiding place of its own.
-  const free = (i: number) => ground[i] === SNOW && g.neighbors(i).every((j) => ground[j] === SNOW);
-  const want = random.int(12, 16);
-  let laid = 0;
-  for (const seed of scatter(random, 9, { from: g.cells, gap: 3, apart, fits: free })) {
-    if (laid >= want) break;
-    if (!free(seed)) continue;
-    const grown = patch(g, random, seed, Math.min(random.int(3, 5), want - laid + 1), free);
-    if (grown.length < 2) continue;
-    for (const i of grown) ground[i] = ROCK;
-    laid += grown.length;
-  }
+  const made = makeLandforms(random, g, {
+    ground: SNOW,
+    taken: stream,
+    joined: false,
+    forms: [{ kind: ROCK, size: [3, 5], cover: random.int(12, 16), optional: true }],
+  })!;
+  const ground = made.tiles;
+  for (const i of stream) ground[i] = STREAM;
 
   // One prize on the middle row and two pairs, each pair as far from either end.
   const open = g.cells.filter((i) => ground[i] === SNOW);
@@ -158,7 +90,7 @@ export function playable(f: Field): boolean {
   let balance = 0;
   for (const i of cover) balance += Math.sign(lean(i));
   if (Math.abs(balance) > 4) return false;
-  if (areas(g, (i) => f.ground[i] === ROCK).length < 3) return false;
+  if (landmasses(g, (i) => f.ground[i] === ROCK).length < 3) return false;
   return routes(g, cover).steps.every((d) => d <= 4);
 }
 

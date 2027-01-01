@@ -21,7 +21,7 @@ import {
   ways,
 } from './rules';
 import summary from './summary';
-import { areas, channel, g, knownField, makeField, PRIZES, playable, ROCK, SNOW } from './terrain';
+import { g, knownField, makeField, PRIZES, playable, ROCK, SNOW } from './terrain';
 
 const at = (r: number, c: number) => g.at(r, c);
 const seeded = (k: number) => chance(k.toString(16).padStart(64, '0'));
@@ -58,17 +58,6 @@ describe('fields', () => {
     const f = knownField();
     expect(playable(f)).toBe(true);
     for (let j = 1; j < f.stream.length; j++) expect(steps(f.stream[j - 1], f.stream[j])).toBe(1);
-  });
-
-  it('winds channels from edge to edge without touching themselves', () => {
-    for (let k = 1; k <= 20; k++) {
-      const c = channel(g, seeded(k), k % 2 === 0, 1);
-      const along = k % 2 === 0 ? g.row : g.col;
-      expect(along(c[0])).toBe(0);
-      expect(along(c[c.length - 1])).toBe((k % 2 === 0 ? g.rows : g.cols) - 1);
-      for (const i of c) expect(g.neighbors(i).filter((j) => c.includes(j)).length).toBeLessThan(3);
-      expect(areas(g, (i) => c.includes(i))).toHaveLength(1);
-    }
   });
 });
 

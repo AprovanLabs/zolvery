@@ -52,6 +52,7 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('A strategy game with terrain and biomes', '')).toContain('function terrain');
   expect(r.pick('A game like Scrabble', '')).toContain('function findPlays');
   expect(r.pick('A game like Scrabble', '')).toContain('<LetterRack>');
+  expect(r.pick('A board with ridges and chokepoints', '')).toContain('function makeLandforms');
   expect(r.pick('A maze game', '')).toContain('function generateMaze');
   expect(r.pick('Add fog of war', '')).toContain('function hideInFog');
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');

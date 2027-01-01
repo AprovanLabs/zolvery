@@ -5,6 +5,7 @@ import type { Random } from '../api';
 import { type FloodBoard, flood, routes } from './flood';
 import { distanceToPath, generate, randomLoop, scatter } from './generate';
 import { inPolygon, type Point } from './physics';
+import { namer } from './placenames';
 
 /**
  * The lay of the land. `mainland` is one continent with bays and a
@@ -505,37 +506,6 @@ function grow(m: Mesh, plan: Plan, count: number, d: Dice, strict: boolean): num
     }
   }
   return cells;
-}
-
-// Names
-
-const HEADS =
-  'Ash Bel Cor Dun Elm Fen Gar Hal Ith Kel Lor Mar Nor Oak Pel Quin Ros Sel Tam Ul Ver Wil Yor Brin Cal Dor Esk Fal Glen Holl Iver Jun Kes Lin Mor Nim Orr Pen Ril Sor Tor Wes'.split(
-    ' ',
-  );
-const TAILS: Record<string, string[]> = {
-  plain: ['ford', 'dale', 'mere', 'wick', 'by', 'stead', 'holm', 'vale', 'ley', 'ton'],
-  mountain: ['fell', 'crag', 'tor', 'horn', 'pike', 'scar'],
-  coast: ['haven', 'mouth', 'ness', 'port', 'cove', 'strand', 'quay'],
-  pass: ['gate', 'gap', 'narrows', 'bridge', 'way'],
-  region: ['mark', 'land', 'reach', 'wold', 'shire', 'moor', 'march', 'fold'],
-};
-
-function namer(d: Dice) {
-  const used = new Set<string>();
-  let h = roll(d, HEADS.length);
-  return (kind: string) => {
-    const tails = TAILS[kind];
-    for (let tries = 0; ; tries++) {
-      // Seven shares no factor with the number of heads, so each comes up in turn.
-      h = (h + 7) % HEADS.length;
-      const name = HEADS[h] + tails[roll(d, tails.length)];
-      if (!used.has(name) || tries > 60) {
-        used.add(name);
-        return name;
-      }
-    }
-  };
 }
 
 // Building one map

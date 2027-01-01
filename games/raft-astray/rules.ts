@@ -1,6 +1,7 @@
 // The rules of Raft Astray, shared by the engine, the computer players, and the view.
 import {
   forTable,
+  generate,
   hiddenRoles,
   isSeat,
   type Random,
@@ -173,16 +174,13 @@ function judge(r: River, t: Table) {
 export function makeRiver(seats: number, random: Random): River {
   const t = tableFor(seats);
   const home = random.int(0, 1);
-  return braid<River>(
-    random,
-    (r) => ({ length: t.length, shortest: SHORTEST, lean: r.next() * 2 - 1 }),
-    {
-      shape: (b, r) => shape(b, home, t.pull, r),
-      score: (r) => judge(r, t),
-      tries: 24,
-      fallback: (b) => shape(b, home, t.pull, null),
-    },
-  );
+  return generate<River>(random, {
+    make: (r) =>
+      shape(braid(r, t.length, { shortest: SHORTEST, lean: r.next() * 2 - 1 }), home, t.pull, r),
+    score: (r) => judge(r, t),
+    tries: 24,
+    fallback: () => shape(braid(random, t.length, { shortest: SHORTEST }), home, t.pull, null),
+  });
 }
 
 // State

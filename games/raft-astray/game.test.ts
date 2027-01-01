@@ -3,7 +3,7 @@ import type { Settings, Strength } from 'zolvery';
 import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { choose, suspicion } from './bot';
-import { braid, netOf, plainBraid } from './braid';
+import { braid, netOf } from './braid';
 import { game } from './game';
 import {
   chances,
@@ -72,10 +72,7 @@ const sail = async (m: M, who: number, drop: number, card: number) => {
 describe('braided rivers', () => {
   it('run downhill without crossing', () => {
     for (let k = 0; k < 30; k++) {
-      const o = { length: 6 + (k % 3), shortest: 4, lean: (k % 5) / 2 - 1 };
-      const b = k
-        ? braid(seed(k), o, { shape: (x) => x, fallback: () => plainBraid(o) })
-        : plainBraid(o);
+      const b = braid(seed(k), 7 + (k % 2), { shortest: 4, lean: (k % 5) / 2 - 1 });
       expect(b.forks.filter((f) => !f.down.length)).toHaveLength(2);
       expect(shortest(b)).toBeGreaterThanOrEqual(4);
       // Where each channel crosses each row, to check that none cross.
