@@ -11,9 +11,11 @@ import {
   isFresh,
   MID,
   PEAK,
+  STEADY,
   type State,
   sport,
   start,
+  steadiness,
   step,
   windowOf,
 } from './play';
@@ -174,6 +176,52 @@ describe('basketball', () => {
     guard(s, s.p[0].x + 50, MID);
     expect(contest(s, 0)).toBeGreaterThan(0.8);
     expect(windowOf(s)).toBeLessThan(plain);
+  });
+
+  it('widens the window near the hoop and narrows it farther out', () => {
+    const at = (far: number) => windowOf(open(far));
+    expect(at(120)).toBeGreaterThan(at(180) + 1);
+    expect(at(180)).toBeGreaterThan(at(ARC + 20) + 1);
+    expect(at(ARC + 20)).toBeGreaterThan(at(400));
+    // Even a long shot keeps a window worth aiming for.
+    const s = open(450);
+    expect(windowOf(s)).toBeGreaterThanOrEqual(2);
+    const taps = s.seats[0].taps + 1;
+    for (let i = 1; i < PEAK; i++) step(s, [toPad({ held: true, taps })], fixed(0.1));
+    step(s, [toPad({ taps })], fixed(0.1));
+    expect(s.rel).toBe(0);
+    expect(s.good).toBe(true);
+  });
+
+  it('steadies a shot while standing still and starts over on moving', () => {
+    const s = open(220);
+    s.still = 0;
+    const wait = (n: number) => {
+      run(s, n);
+      for (let i = 3; i < 6; i++) put(s, i, 100 + i * 60, H - 40);
+    };
+    const plain = windowOf(s);
+    wait(STEADY / 2);
+    const half = windowOf(s);
+    expect(half).toBeGreaterThan(plain);
+    wait(STEADY / 2);
+    const full = windowOf(s);
+    expect(full).toBeGreaterThan(half);
+    wait(STEADY);
+    expect(steadiness(s)).toBe(1);
+    expect(windowOf(s)).toBe(full);
+
+    run(s, 1, toPad({ y: 1 }));
+    expect(s.still).toBe(0);
+    put(s, 0, target - 220, MID);
+    expect(windowOf(s)).toBe(plain);
+
+    // The shot keeps what standing still earned.
+    wait(STEADY);
+    hold(s, PEAK + Math.floor(full));
+    expect(s.win).toBe(full);
+    expect(s.rel).toBe(0);
+    expect(s.still).toBe(0);
   });
 
   it('steals from a careless dribbler', () => {

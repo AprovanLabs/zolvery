@@ -40,6 +40,10 @@ export const PEAK = 28;
 export const MOST = 48;
 /** A release sooner than this leaves the meter running for a second press. */
 const TAP = 11;
+/** Steps of standing still after which the perfect window stops growing. */
+export const STEADY = RATE;
+/** Distance from the hoop at which the perfect window is narrowest. */
+const DEEP = 340;
 export const JUMP = 30;
 /** Steps a rebound hangs in the air. */
 export const HANG = 48;
@@ -65,6 +69,8 @@ export interface State extends SportState {
   latch: boolean;
   /** Half the width of the perfect window, in steps. */
   win: number;
+  /** Steps the carrier has stood still, up to `STEADY`. */
+  still: number;
   /** The hand that dribbles, 1 or -1. */
   hand: number;
   /** The way the carrier has been driving. */
@@ -153,6 +159,7 @@ function carry(s: State) {
 
 function settle(s: State) {
   s.rise = 0;
+  s.still = 0;
   s.latch = false;
   s.kind = '';
   s.rel = 2;
@@ -214,6 +221,7 @@ export function start(goal: number, random: Random, seats = 2): State {
     rise: 0,
     latch: false,
     win: 4,
+    still: 0,
     hand: 1,
     drive: [0, 0],
     due: 0,
@@ -257,13 +265,17 @@ export function odds(far: number) {
   return Math.max(0.03, 0.45 - (far - ARC) * 0.003);
 }
 
+/** Half the perfect window, in steps, for an open jump shot from `far`. */
+export const windowAt = (far: number) => 7.5 - clampTo((far - CLOSE) / (DEEP - CLOSE), 0, 1) * 5;
+
+/** How steady the carrier is, from 0 on the move to 1 after standing still for `STEADY`. */
+export const steadiness = (s: State) => Math.min(1, s.still / STEADY);
+
 /** Half the perfect window, in steps, for the carrier's shot. */
-export function windowOf(s: State) {
+export function windowOf(s: State, steady = steadiness(s)) {
   const b = s.ball;
-  const far = toHoop(b.side, s.p[b.has]);
-  const w =
-    6 - clampTo((far - CLOSE) / 200, 0, 1.5) * 2 - contest(s, b.has) * 3 + (isFresh(s) ? 2 : 0);
-  return Math.max(2, Math.round(w));
+  const w = windowAt(toHoop(b.side, s.p[b.has])) * (1 - contest(s, b.has) * 0.5);
+  return roundTo(clampTo(w + (isFresh(s) ? 2 : 0) + steady * 2.5, 2, 11), 1);
 }
 
 function pass(s: State, to: number, pad: Pad) {
@@ -739,6 +751,8 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
       return;
     }
     dribble(s, t.side, dx, dy, random);
+    const still = dx * dx + dy * dy < 0.01 && !sport.dashing(p);
+    s.still = still ? Math.min(STEADY, s.still + 1) : 0;
     return;
   }
 

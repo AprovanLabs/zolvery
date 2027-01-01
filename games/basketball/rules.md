@@ -14,6 +14,8 @@ Score more points than your opponent in a three-on-three game.
 - Mouse: click and hold to shoot, right-click to pass or switch, and click a teammate to pick them.
 - You can also tap Shoot once to start the meter and again to let go.
 - Shots from beyond the arc are worth 3. Others are worth 2.
+- The green zone is larger near the hoop and smaller farther away.
+- Stand still with the ball to steady your shot. The green zone grows for up to a second, and moving starts it over.
 - Open shots and shots right after a catch are easier. A defender in front makes them harder.
 - Cut sharply in front of a defender for a crossover.
 - Press Shoot while a pass is on its way to a teammate near the hoop for an alley-oop.
