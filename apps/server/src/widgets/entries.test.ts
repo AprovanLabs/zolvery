@@ -9,7 +9,7 @@ import {
   type WidgetListing,
   type WidgetState,
 } from 'zolvery/platform';
-import type { Summarizer, Widget } from 'zolvery/runtime';
+import { joinSentences, type Summarizer, type Widget } from 'zolvery/runtime';
 import { rewrite } from '../auth/testing';
 import { BUDGET } from '../core/config';
 import { ALL } from '../flags/contract';
@@ -204,9 +204,19 @@ it('plays a match from both seats', async () => {
   const asked = await ask('bob', { token: lost.token, action: 'rematch' });
   expect(asked.action).toBeNull();
   expect(asked.status).toContain('Waiting for a rematch');
+  expect(asked).toMatchObject({ result: 'Rematch asked', winner: 1 });
   const won = await ask('ann');
-  expect(won).toMatchObject({ won: true, result: 'You won', winner: 0 });
+  expect(won).toMatchObject({
+    won: true,
+    result: 'Rematch?',
+    winner: 0,
+    action: { id: 'rematch', label: 'Accept rematch' },
+  });
+  expect(won.status).toMatch(/^You won! 3 to 2\. /);
   expect(won.status).toContain('Bob wants a rematch');
+  expect(joinSentences(['Ready?', '', 'Go!', 'Now', undefined, 'Done.'])).toBe(
+    'Ready? Go! Now. Done.',
+  );
   const next = await ask('ann', { token: won.token, action: 'rematch' });
   expect(next.over).toBe(false);
   expect((await t.see('ann', x)).match!.id).not.toBe(x.match!.id);

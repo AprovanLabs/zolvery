@@ -20,11 +20,21 @@ export interface WidgetListing {
   subtitle?: string;
   /** A heading over neighbors that share it. Only in `WidgetCatalog`, at level 2. */
   section?: string;
+  /** On a watch, marks an entry where the player is to move. Only in `WidgetCatalog`. */
+  strong?: true;
 }
+
+/** Level 3. A kind of device with a layout of its own. */
+export type WidgetSurface = 'watch';
+
+/** On a watch, how a tap that made no move went. */
+export type WidgetFeel = 'select' | 'nope' | 'none';
 
 /** `GET /api/widgets`. The first game is the one a new widget starts with. */
 export interface WidgetCatalog {
   v: 1;
+  /** Repeats the `surface` asked for, when the server filtered the list for it. */
+  surface?: WidgetSurface;
   games: WidgetListing[];
 }
 
@@ -46,6 +56,8 @@ export interface WidgetTap {
   room?: [number, number];
   /** Level 3. The client has a game picker of its own, which a `pick` spot opens. */
   picker?: true;
+  /** Level 3. Asks for the layout of this kind of device. */
+  surface?: WidgetSurface;
 }
 
 /**
@@ -69,6 +81,10 @@ export interface WidgetSpot {
   pick?: true;
   /** The area is the ellipse inside `r`. */
   round?: true;
+  /** On a watch, left out when the crown steps through spots. */
+  crown?: false;
+  /** On a watch, the one spot most likely to be chosen. */
+  main?: true;
 }
 
 /**
@@ -174,6 +190,10 @@ export interface WidgetState extends WidgetPicture {
   action?: WidgetAction | null;
   /** Shown in place of the board, whose fields then hold an empty 1 by 1 picture. */
   card?: WidgetCard;
+  /** On a watch, how the tap answered went when it made no move. */
+  feel?: WidgetFeel;
+  /** On a watch, seconds until asking again while the answer is on screen. 0 stops asking. */
+  live?: number;
 }
 
 /**
@@ -184,20 +204,20 @@ export interface WidgetSame {
   v: 1;
   same: true;
   refresh: number;
+  live?: number;
 }
 
 /** The header in which a client names the highest level of this contract it follows. */
 export const WIDGET_LEVEL_HEADER = 'x-zolvery-widget';
 /** Level 2 adds keys, refreshing, actions, and cards. Requests without the header are level 1. */
 export const WIDGET_LEVEL = 2;
-/** Level 3 adds stages. Until the server sends them, it answers these clients at level 2. */
+/** Level 3 adds stages. */
 export const WIDGET_STAGE_LEVEL = 3;
 
 /** The level to answer a request at, from its header. */
-export function widgetLevel(header: unknown): 1 | 2 {
-  return typeof header === 'string' && /^[0-9]{1,4}$/.test(header) && +header >= WIDGET_LEVEL
-    ? 2
-    : 1;
+export function widgetLevel(header: unknown): 1 | 2 | 3 {
+  if (typeof header !== 'string' || !/^[0-9]{1,4}$/.test(header)) return 1;
+  return +header >= WIDGET_STAGE_LEVEL ? 3 : +header >= WIDGET_LEVEL ? 2 : 1;
 }
 
 export const WIDGET_CONTRACT = {
@@ -218,8 +238,9 @@ export const WIDGET_CONTRACT = {
   /** Characters of a `subtitle` and a `section`. */
   subtitle: 80,
   section: 30,
-  /** The most items one list holds, and the most tables among them. */
+  /** The most items one list holds, the same at level 3, and the most tables among them. */
   listed: 40,
+  listedMore: 200,
   tables: 10,
   /** Where an app with a session asks for a widget key. */
   keyPath: '/api/widget-key',
@@ -240,6 +261,8 @@ export const WIDGET_STAGE = {
   cellMax: 9999,
   /** Pixels along the longer side of a stage's picture. */
   pixels: 960,
+  /** The same on a watch. */
+  watchPixels: 520,
 } as const;
 
 /** Whether a spot or `idle` may send this `cell`. */

@@ -4,10 +4,11 @@ import type { Seed } from '../chance';
 import { seatsFor, tableMinimum } from '../manifest';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
+import { deriveSeed } from '../seed';
 import type { MiniSetup, MiniShown } from './check';
 import { describeMini, miniGaps, miniInputMove } from './describe';
 import { layMini, type MiniFrame, miniRoom } from './layout';
-import { miniFrame, showMini } from './play';
+import { miniFrame, miniSetup, showMini } from './play';
 import { miniMoves, offered, offers } from './select';
 
 /** What a trial of a mini view found. */
@@ -188,6 +189,38 @@ export async function tryMini(
   out.gaps = [...gaps];
   out.end = match;
   return out;
+}
+
+/** Where a game stands in lists of mini games. */
+export interface MiniListing {
+  /** Whether it has a mini view of its own, beside or in place of a widget. */
+  own: boolean;
+  order?: number;
+  /** Whether its layout fits a watch. */
+  watch: boolean;
+}
+
+/**
+ * Works out a game's place in lists with a short trial, which `stop` may cut
+ * short. A game whose trial fails is still listed, off watches.
+ */
+export async function miniListing(
+  rules: Rules,
+  m: Manifest,
+  stop?: () => boolean,
+): Promise<MiniListing> {
+  const seed = await deriveSeed('zolvery-test', 'mini');
+  const day = '2027-01-01';
+  const t = await tryMini(rules, m, { seed, day, moves: 12, sample: 0, stop }).catch(async (e) => {
+    if (!(e instanceof RulesError)) throw e;
+    return { setup: await miniSetup(rules, m, { seed, day }), watch: undefined };
+  });
+  const { order } = t.setup;
+  return {
+    own: !!rules.mini,
+    ...(order === undefined ? {} : { order }),
+    watch: t.watch ?? t.setup.watch ?? false,
+  };
 }
 
 /** Each other value of each setting, one at a time. */

@@ -29,7 +29,7 @@ import {
   tagInfo,
   WIDGET_CONTRACT,
 } from 'zolvery/platform';
-import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
+import { cadenceOf, ExecError, isDay, platformDay, type SceneMark } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { contentDigest, isHash, namesIcon } from '../core/catalog';
@@ -41,7 +41,7 @@ import { cache as remember } from '../core/shared';
 import { escapeHtml } from '../core/static';
 import { isStoreError } from '../core/store';
 import { MATCHES, type MatchRecord } from '../matches/service';
-import { PICTURES } from '../pictures/service';
+import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
 import {
@@ -59,6 +59,7 @@ import {
 import { entryWording, summarizeEntry } from './entry';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
+import { drawPicture, type MarkImage } from './scene';
 import { castOf, summarize, wording } from './summary';
 
 export interface Previews {
@@ -74,6 +75,15 @@ export interface BoardArt {
   tile(of: { version: string } | StockTile): Promise<string>;
   face: typeof drawFace;
   glance: typeof drawGlance;
+  /**
+   * A PNG of a laid out picture. Marks may name the game's `icon` and the
+   * profile pictures in `faces` as images.
+   */
+  picture(
+    l: { marks: readonly SceneMark[]; w: number; h: number },
+    k: number,
+    o?: { icon?: string; faces?: Record<string, string> },
+  ): Promise<Buffer>;
   /** The pixels of a game's icon. */
   icon(version: string): Promise<Uint8Array | null>;
   /** The id of `player`'s profile picture as `viewer` sees it. */
@@ -501,6 +511,22 @@ export default defineFeature({
       piece: drawPiece,
       face: drawFace,
       glance: drawGlance,
+      async picture(l, k, { icon, faces = {} } = {}) {
+        const images = new Map<string, MarkImage>();
+        const named = new Set(l.marks.flatMap((m) => (m.image ? [m.image] : [])));
+        await Promise.all(
+          [...named].map(async (name) => {
+            if (name === 'icon' && icon) {
+              const px = await iconOf(icon).catch(() => null);
+              if (px) images.set(name, { px, side: ICON_SIDE });
+            } else if (Object.hasOwn(faces, name)) {
+              const px = await pixelsOf(faces[name]);
+              if (px) images.set(name, { px, side: PIXELS_SIDE });
+            }
+          }),
+        );
+        return drawPicture(l.marks, l.w, l.h, k, images);
+      },
       icon: (v) => iconOf(v).catch(() => null),
       faceOf,
       pixels: pixelsOf,

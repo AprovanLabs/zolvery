@@ -10,6 +10,8 @@ import {
   type WidgetListing,
   type WidgetPicture,
   type WidgetSame,
+  type WidgetSpot,
+  type WidgetStage,
   type WidgetState,
   type WidgetTap,
   widgetPickPath,
@@ -31,6 +33,8 @@ const decoded = (image: string) => {
   return img.decode().catch(() => {});
 };
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** The room a stage is laid out in. */
+const ROOM: [number, number] = [320, 340];
 
 const MARKS: Record<keyof typeof TROUBLE, IconName> = {
   offline: 'offline',
@@ -158,6 +162,8 @@ function Widget({
   const working = useRef(false);
   const held = useRef<{ state: WidgetState; at: number } | null>(null);
   const [due, setDue] = useState<{ after: number; at: number } | null>(null);
+  const picks = useRef(others);
+  picks.current = others;
 
   const send = useCallback(
     async (tap: WidgetTap, quiet = false) => {
@@ -175,12 +181,13 @@ function Widget({
       };
       try {
         let next: WidgetState | WidgetSame;
+        const screen: WidgetTap = { room: ROOM, ...(picks.current ? { picker: true } : {}) };
         try {
-          next = await api<WidgetState | WidgetSame>(path, tap);
+          next = await api<WidgetState | WidgetSame>(path, { ...screen, ...tap });
         } catch (e) {
           const gone = e instanceof ApiFailure && e.status >= 400 && e.status < 500;
           if (!entry || !tap.token || !gone || (e as ApiFailure).status === 429) throw e;
-          next = await api<WidgetState>(path, {});
+          next = await api<WidgetState>(path, screen);
         }
         if ('same' in next) {
           if (held.current) {
@@ -188,7 +195,7 @@ function Widget({
             if (live.current) setFailed(null);
             return;
           }
-          next = await api<WidgetState>(path, {});
+          next = await api<WidgetState>(path, screen);
         }
         remember(key, next.token);
         got(next, next.refresh);
@@ -290,6 +297,57 @@ function Widget({
     if (h && due && Date.now() - h.at >= WIDGET_CONTRACT.reuse * 1000)
       void send({ token: h.state.token });
   };
+  if (shown.stage) {
+    const stage = shown.stage;
+    const live = shown === state;
+    const stopped = failed?.kind === 'stopped';
+    return (
+      <section
+        className="widget widget-staged"
+        aria-label={`${game.name} widget`}
+        aria-busy={busy !== null}
+      >
+        <div className="widget-stage" style={{ aspectRatio: `${stage.w} / ${stage.h}` }}>
+          <img src={png(shown.image)} alt="" draggable={false} />
+          <button
+            type="button"
+            className="widget-opens"
+            tabIndex={stopped ? 0 : -1}
+            aria-hidden={!stopped || undefined}
+            aria-label={stopped ? 'Start over' : undefined}
+            onClick={() =>
+              stopped
+                ? send({})
+                : live && stage.idle !== undefined
+                  ? send({ token: state.token, cell: stage.idle })
+                  : idle()
+            }
+          />
+          {!stopped &&
+            stage.spots.map((spot, i) => (
+              <Spot
+                key={i}
+                spot={spot}
+                stage={stage}
+                live={live}
+                busy={spot.cell !== undefined && busy === spot.cell}
+                pick={widgetPickPath(listed.slug)}
+                tap={(t) => send(t ? { token: state.token, ...t } : {})}
+              />
+            ))}
+          {failed && (
+            <span className="widget-trouble" aria-hidden="true">
+              <Icon name={MARKS[failed.kind]} size={14} />
+              {stopped ? `${TROUBLE.stopped.short}. Tap to start over` : TROUBLE[failed.kind].short}
+            </span>
+          )}
+        </div>
+        <span className="sr-only" role="status">
+          {said}
+        </span>
+      </section>
+    );
+  }
   return (
     <section className="widget" aria-label={`${game.name} widget`} aria-busy={busy !== null}>
       <div className="widget-board" style={{ aspectRatio: `${shown.cols} / ${shown.rows}` }}>
@@ -374,6 +432,51 @@ function Widget({
       </div>
     </section>
   );
+}
+
+/** One area of a stage. `tap(null)` starts over. */
+function Spot({
+  spot,
+  stage,
+  live,
+  busy,
+  pick,
+  tap,
+}: {
+  spot: WidgetSpot;
+  stage: WidgetStage;
+  live: boolean;
+  busy: boolean;
+  pick: string;
+  tap: (t: WidgetTap | null) => void;
+}) {
+  const [x, y, w, h] = spot.r;
+  const part = (v: number, of: number) => `${(v / of) * 100}%`;
+  const look = {
+    className: 'widget-spot',
+    'aria-label': spot.label,
+    'data-round': spot.round || undefined,
+    style: {
+      left: part(x, stage.w),
+      top: part(y, stage.h),
+      width: part(w, stage.w),
+      height: part(h, stage.h),
+    },
+  };
+  const { cell, action, open } = spot;
+  if (cell !== undefined || action || spot.again)
+    return (
+      <button
+        type="button"
+        {...look}
+        data-busy={busy || undefined}
+        disabled={!live}
+        onClick={() => tap(cell !== undefined ? { cell } : action ? { action } : null)}
+      />
+    );
+  const to = spot.pick ? pick : open;
+  if (to) return <Link to={to} {...look} />;
+  return <span role="img" {...look} data-still />;
 }
 
 function Seat({ side, far }: { side: Side | null; far?: boolean }) {

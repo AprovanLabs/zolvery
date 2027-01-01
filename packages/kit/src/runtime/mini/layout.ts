@@ -4,7 +4,7 @@ import type { MiniRoom } from '../../mini';
 import type { SceneMark } from '../../play/outline';
 import { sidesFrom } from '../widget';
 import { MINI_LIMITS, type MiniSetup, type MiniShown, type Part } from './check';
-import { nameSeats, scoreWords, spoken, teller, turnWords } from './describe';
+import { nameSeats, scoreWords, sentences, spoken, teller, turnWords } from './describe';
 import {
   centered,
   FAINT,
@@ -67,6 +67,8 @@ export interface MiniChrome {
   people?: boolean;
   /** Replaces the words worked out here. */
   words?: string;
+  /** Stands in the bar in place of the game's name. */
+  title?: string;
   /** Null leaves the place empty. */
   tool?: MiniTool | null;
   /** Adds a button that opens the picker. */
@@ -75,6 +77,8 @@ export interface MiniChrome {
   opens?: boolean;
   /** Words on the button shown when a turn can't be played here. */
   elsewhere?: string;
+  /** Shows the game's icon and name in place of parts. */
+  cover?: boolean;
 }
 
 export interface MiniLayout {
@@ -355,16 +359,21 @@ export function layMini(
       }
     } else {
       if (f.over) [inBar, strong] = [verdict, true];
-      else if (!lines) [inBar, strong] = prompt ? [prompt, true] : [chrome.name, false];
-      else inBar = chrome.people && !mine && other !== undefined ? name(other) : chrome.name;
+      else if (!lines)
+        [inBar, strong] = prompt ? [prompt, true] : [chrome.title ?? chrome.name, false];
+      else
+        inBar =
+          chrome.title ??
+          (chrome.people && !mine && other !== undefined ? name(other) : chrome.name);
       // Words that have nowhere else to go take a line of their own.
-      const n = lines || (f.said && sides.length > 2 ? 1 : 0);
+      const crowded = sides.length > 2 && !solo;
+      const n = lines || (crowded && (f.said || (f.over && chrome.words)) ? 1 : 0);
       if (n) {
         const lh = 20;
         const q = take(n * lh + 4);
         const text =
           f.over && sides.length > 2 && !solo
-            ? [verdict, prompt].filter(Boolean).join(' · ')
+            ? [verdict, prompt.startsWith(verdict) ? '' : prompt].filter(Boolean).join(' · ')
             : prompt || (f.over ? '' : stock);
         const fs = n === 1 ? fit(text, q.w, 15, 12) : fit(text, q.w * n * 0.9, 15, 12);
         const ls = wrap(text, q.w, fs, n);
@@ -386,10 +395,11 @@ export function layMini(
       const q = centered(take(foot, true), Math.min(body.w, 220), foot);
       button(c, q, label, { main: true });
       areas.push({ r: q, label, open: true, main: true });
-    } else if (f.over && watch && tool) {
+    } else if (watch && tool && f.over) {
       const q = take(foot, true);
-      button(c, q, 'again' in tool ? 'Play again' : tool.label, { main: true });
-      areas.push({ r: q, main: true, ...toolArea(tool, 'Play again') });
+      const label = 'again' in tool ? 'Play again' : tool.label;
+      button(c, q, label, { main: true });
+      areas.push({ r: q, main: true, ...toolArea(tool, label) });
     }
 
     if (menu.length && !passive) {
@@ -429,6 +439,15 @@ export function layMini(
         }
       button(c, back, 'Back');
       areas.push({ r: back, label: 'Back', cell: CONTROL.back, aside: true });
+    } else if (chrome.cover) {
+      const line = watch ? 20 : 28;
+      const side = Math.max(0, Math.min(body.w, body.h - line - gap, watch ? 72 : 140));
+      const top = body.y + (body.h - side - gap - line) / 2;
+      if (chrome.icon && side > 16)
+        pen.image(chrome.icon, { x: (w - side) / 2, y: top, w: side, h: side }, false);
+      const q = { x: body.x, y: top + side + gap, w: body.w, h: line };
+      pen.text(chrome.name, w / 2, q.y + line / 2, watch ? 15 : 20, { width: q.w, least: 11 });
+      areas.push({ r: body, label: chrome.name });
     } else {
       let items = s.parts
         .map((p, i) => ({ p: passive && p.kind === 'choices' ? { ...p, range: undefined } : p, i }))
@@ -448,11 +467,15 @@ export function layMini(
     return { pen, areas, tight };
   };
 
-  let out = build(f.stuck && !f.still);
+  // A match that can only be watched offers the way to the full game.
+  let out = build((f.stuck || (!!f.watching && !f.over)) && !f.still);
   const tight = f.stuck ? undefined : out.tight;
   const many = out.areas.filter(touches).length > MINI_LIMITS.taps;
   if ((tight || many) && acting) out = build(true);
   let areas = finish(out.areas, w, h);
+  // Where only a way to another page is left, the crown has to reach it.
+  const cells = areas.filter((a) => a.cell !== undefined);
+  if (watch && cells.every((a) => a.aside)) for (const a of cells) delete a.aside;
   if (f.still) areas = areas.map(({ r, label }) => ({ r, label }));
   return {
     w,
@@ -473,6 +496,15 @@ interface Side {
   seat: Seat;
   seats: Seat[];
   name?: string;
+}
+
+/** The seat that stands for each side the bar shows, the player's first. */
+export const miniSides = (f: MiniFrame): Seat[] => sidesOf(f).map((s) => s.seat);
+
+/** Which of those sides `seat` is on, if the bar shows it. */
+export function miniSideOf(f: MiniFrame, seat: Seat | undefined): number | undefined {
+  const i = seat === undefined ? -1 : sidesOf(f).findIndex((s) => s.seats.includes(seat));
+  return i < 0 ? undefined : i;
 }
 
 /** The sides the bar shows, the player's first. */
@@ -549,7 +581,7 @@ function drawBar(
     } else right -= 8;
   }
   const mid = { x: left, y: bar.y, w: right - left, h: bar.h };
-  const about = [
+  const about = sentences([
     scoreWords(f, chrome.names),
     ...s.sides.map((q, k) => {
       if (!q.a11y) return '';
@@ -557,16 +589,15 @@ function drawBar(
       const said = [w.label, ...(w.about ?? [])].filter(Boolean).join(', ');
       return said && `${c.name(k)}: ${said}`;
     }),
-  ]
-    .filter(Boolean)
-    .join('. ');
+  ]);
   if (!watch && chrome.opens)
     c.areas.push({
       r: mid,
       label: about ? `Open ${chrome.name}. ${about}` : `Open ${chrome.name}`,
       open: true,
     });
-  else if (about) c.areas.push({ r: mid, label: watch && words ? `${words}. ${about}` : about });
+  else if (about)
+    c.areas.push({ r: mid, label: watch && words ? sentences([words, about]) : about });
   else if (watch && words) c.areas.push({ r: mid, label: words });
 
   const mark = (side: Side, x: number) => {

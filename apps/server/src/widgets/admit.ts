@@ -28,7 +28,7 @@ export function admission(
     if (time.left() < 0.5) throw tooMany();
   });
 
-  return async <T>(
+  const admit = async <T>(
     req: IncomingMessage,
     seed: string | null,
     work: () => Promise<T>,
@@ -57,4 +57,6 @@ export function admission(
       release();
     }
   };
+  /** The share of time left for taps. */
+  return Object.assign(admit, { left: () => (app.config.dev ? 1 : time.left()) });
 }

@@ -13,12 +13,13 @@ import {
   turnPath,
   type WidgetAction,
   type WidgetCard,
+  type WidgetFeel,
   type WidgetListing,
   type WidgetPicture,
   type WidgetSame,
   type WidgetState,
 } from 'zolvery/platform';
-import type { Move } from 'zolvery/runtime';
+import { joinSentences, type Move } from 'zolvery/runtime';
 import type { App } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
@@ -36,11 +37,13 @@ import { type admission, busy } from './admit';
 import type { Boards } from './boards';
 import {
   after,
+  briefStanding,
   choose,
   endingFor,
   isMine,
   listedAs,
   ordered,
+  REMATCH_WORDS,
   type Seen,
   seatOf,
   settled,
@@ -59,7 +62,8 @@ import {
   passing,
   type Screen,
 } from './layout';
-import type { listings } from './listing';
+import { type listings, WATCH_LINE } from './listing';
+import { coverLayout, type Minis, miniLayout, onWatch, shapeOf, staged } from './mini';
 import { vault } from './seal';
 
 /** What a device keeps between requests. */
@@ -86,6 +90,12 @@ const CARDS = {
   signedOut: { icon: 'signin', title: 'Play friends here', text: 'Tap to open Zolvery' },
   empty: { icon: 'play', title: 'No games going', text: 'Tap to invite a friend' },
   ended: { icon: 'info', title: 'This game has ended', text: 'Tap to see your games' },
+} satisfies Record<string, WidgetCard>;
+
+const WATCH_CARDS = {
+  signedOut: { icon: 'signin', title: 'Play friends here', text: 'Sign in on your iPhone' },
+  empty: { icon: 'play', title: 'No games going', text: 'Invite a friend from your iPhone' },
+  ended: { icon: 'info', title: 'This game has ended', text: 'See your games on your iPhone' },
 } satisfies Record<string, WidgetCard>;
 
 const NEXT: WidgetAction = { id: 'next', icon: 'next', label: 'Next game' };
@@ -129,6 +139,7 @@ export async function entries(
     admit: ReturnType<typeof admission>;
     listing: ReturnType<typeof listings>;
     boards: Boards;
+    minis: Minis;
   },
 ) {
   const L = BUDGET.widgetMatches;
@@ -139,10 +150,12 @@ export async function entries(
   const perKey = limiter(L.perKeyMinute, 60_000);
   const one = serializer();
   const layouts: Layout[] = [
+    miniLayout(matches, draw, o.minis, o.boards),
+    coverLayout(draw),
     gridLayout(matches, (v) => app.catalog.rules(v), draw, o.boards),
     glanceLayout(draw),
   ];
-  const fitted = layouts.some((l) => l.fits);
+  const cardsFor = (s: Screen) => (onWatch(s) ? WATCH_CARDS : CARDS);
   const pictures = cache<string, Drawn>(L.pictures);
   /** Moves just played from here, so a retry of one isn't called stale. */
   const landed = cache<string, Move>(L.landed);
@@ -174,7 +187,33 @@ export async function entries(
     );
   };
 
-  async function list(h: WidgetHolder): Promise<WidgetListing[]> {
+  /** Matches for a watch, those that can be played there first. */
+  async function watchList(h: WidgetHolder, screen: Screen): Promise<WidgetListing[]> {
+    const me = h.actor.id!;
+    const all = await Promise.all(
+      (await recent(h)).map(async (t) => ({
+        t,
+        fits: !t.ranked && staged(await o.minis.listing(t.game.version, t.game.manifest), screen),
+      })),
+    );
+    all.sort((a, b) => Number(b.fits) - Number(a.fits));
+    return Promise.all(
+      all.slice(0, C.tables).map(({ t, fits }) => {
+        const m = t.brief.match!;
+        const seat = seatOf(m, me);
+        return listing.tableListing(t.game, {
+          table: t.brief.id,
+          name: listedAs(t.brief, seat),
+          path: tablePath(t.brief.id),
+          subtitle: fits || m.winners ? briefStanding(m, seat, WATCH_LINE) : 'On iPhone',
+          strong: fits && isMine(t, me),
+        });
+      }),
+    );
+  }
+
+  async function list(h: WidgetHolder, screen: Screen): Promise<WidgetListing[]> {
+    if (onWatch(screen)) return watchList(h, screen);
     const mine = (await recent(h)).slice(0, C.tables);
     return Promise.all([
       listing.latestListing(),
@@ -263,7 +302,9 @@ export async function entries(
     screen: Screen,
     visit: Visit | null,
   ): Promise<WidgetState | WidgetSame> {
-    const shape = fitted ? screen : null;
+    const shape = shapeOf(screen);
+    const watch = onWatch(screen);
+    const cards = cardsFor(screen);
     const me = h.actor.id!;
     const base = { who: h.id, entry };
     const pinned = TABLE.exec(entry)?.[1];
@@ -306,12 +347,12 @@ export async function entries(
       visit?.done({ all: !pinned && !tapped, match }).catch((e) => console.error(e));
     if (!t) {
       await answered();
-      return card(base, was, pinned ? CARDS.ended : CARDS.empty, quiet);
+      return card(base, was, pinned ? cards.ended : cards.empty, quiet);
     }
     let found = await tables.read(h.actor, t.brief.id);
     if (!found?.record?.match || !found.brief.match || seatOf(found.brief.match, me) < 0) {
       // The table closed between the two reads.
-      if (pinned) return card(base, was, CARDS.ended, quiet);
+      if (pinned) return card(base, was, cards.ended, quiet);
       throw busy();
     }
     const take = () => {
@@ -356,6 +397,7 @@ export async function entries(
 
     let got: Awaited<ReturnType<typeof lay>> = null;
     let held = same() && seen!.seq === now.match.seq ? seen!.held : null;
+    let feel: WidgetFeel | undefined = cell === null ? undefined : 'none';
     if (cell !== null && same()) {
       if (seen!.seq !== now.match.seq) {
         const again = landed.get(`${h.id}:${seen!.match}:${seen!.seq}:${cell}`);
@@ -369,6 +411,7 @@ export async function entries(
               )
             : null;
         if (!retry?.ok) note = 'Board updated';
+        else feel = undefined;
       } else if (seen!.plays && allowed()) {
         const tried = await work(() => lay(look(held, cell), seen!.layout));
         held = tried?.laid.held ?? null;
@@ -376,26 +419,47 @@ export async function entries(
         if (move) {
           const seq = now.match.seq;
           const r = await play(move);
-          held = null;
+          held = tried!.layout.carry?.(held) ?? null;
           if (r?.ok) {
+            feel = undefined;
             landed.set(`${h.id}:${seen!.match}:${seq}:${cell}`, move);
             // Steps that follow a move and need no decision.
             for (let i = 0; i < L.followUps && now.match.turn.includes(now.me); i++) {
-              got = await work(() => lay(look(null, null), seen!.layout));
+              got = await work(() => lay({ ...look(held, null), follow: true }, seen!.layout));
               const next = got?.laid.move;
               if (!next) break;
               got = null;
               if (!(await play(next))?.ok) break;
             }
-          } else note = r && !r.stale && r.reason ? clip(r.reason, 40) : 'Board updated';
-        } else got = tried;
+          } else {
+            const why = r && !r.stale && r.reason;
+            note = why ? clip(why, 40) : 'Board updated';
+            if (why) feel = 'nope';
+          }
+        } else {
+          got = tried;
+          feel = tried?.laid.feel ?? feel;
+        }
       }
     }
 
     const table = t!;
     const { match: m, me: seat, record } = now;
-    const act = actionFor(table, all, me, !!pinned);
+    const asked = m.winners
+      ? table.brief.players.filter((p) => p.ready && p.id !== me).map((p) => p.name)
+      : [];
+    const waiting = !!m.winners && table.brief.players.some((p) => p.ready && p.id === me);
+    const pending = waiting ? 'waiting' : asked.length && table.rematch ? 'asked' : undefined;
+    const offered = actionFor(table, all, me, !!pinned);
+    const act =
+      pending === 'asked' && offered?.id === REMATCH.id
+        ? { ...REMATCH, label: 'Accept rematch' }
+        : offered;
     const refresh = spread(m.winners || m.turn.includes(seat) ? L.idle : L.waiting);
+    const live =
+      watch && !m.winners && !m.turn.includes(seat)
+        ? { live: admit.left() < 0.5 ? L.liveBusy : L.live }
+        : {};
     const ids = await Promise.all(
       m.seats.map((s) =>
         s.player && !s.bot && !s.open
@@ -407,10 +471,6 @@ export async function entries(
       ),
     );
     const may = allowed();
-    const asked = m.winners
-      ? table.brief.players.filter((p) => p.ready && p.id !== me).map((p) => p.name)
-      : [];
-    const waiting = !!m.winners && table.brief.players.some((p) => p.ready && p.id === me);
     const key = (h2: Held) =>
       digest([
         table.brief.id,
@@ -424,18 +484,21 @@ export async function entries(
         act?.strong,
         ids,
         asked,
-        waiting,
+        pending,
         h2,
         shape,
       ]);
     if (quiet && was!.shown === key(held)) {
       await answered(m.id);
-      return { v: 1, same: true, refresh };
+      return { v: 1, same: true, refresh, ...live };
     }
 
+    // A stage draws what only this look settled, so it is kept under all of that.
     const memo = (h2: Held) =>
-      digest([record.version, record.id, record.status, seat, may, h2, m, table.game.version]);
-    const cached = !got && !fitted ? pictures.get(memo(held)) : undefined;
+      shape
+        ? `${seat}:${key(h2)}`
+        : digest([record.version, record.id, record.status, seat, may, h2, m, table.game.version]);
+    const cached = got || (shape && note) ? undefined : pictures.get(memo(held));
     const g = cached ? null : (got ?? (await work(() => lay(look(held, null)))));
     if (!cached && !g) throw busy();
     const shown: Omit<Drawn, 'drawn'> = cached ?? {
@@ -452,7 +515,6 @@ export async function entries(
     const opens = !end && (!may || !shown.plays || shown.stuck);
     const p = shown.facts;
     const standingNow = standing(m, seat);
-    const scores = p.scores?.length ? `, ${p.scores.join(' to ')}` : '';
     const why = end
       ? aside(summarize(table.brief, { note: p.note }, record.result?.label))
       : undefined;
@@ -462,8 +524,18 @@ export async function entries(
           waiting ? 'Waiting for a rematch' : asked.length ? `${asked[0]} wants a rematch` : '',
         ]
       : [table.ranked ? 'Ranked game' : '', p.note ?? ''];
-    const lead = p.holding && !opens ? 'Choose where to move' : standingNow.said + scores;
-    const status = [note, lead, ...extra, opens ? 'Tap to open' : ''].filter(Boolean).join('. ');
+    const said = standingNow.said;
+    const scores = p.scores?.length ? p.scores.join(' to ') : '';
+    const lead =
+      p.holding && !opens
+        ? 'Choose where to move'
+        : !scores
+          ? said
+          : /[.!?…]$/.test(said)
+            ? joinSentences([said, scores])
+            : `${said}, ${scores}`;
+    const way = watch ? 'Continue on iPhone' : 'Tap to open';
+    const status = joinSentences([note, lead, ...extra, opens ? way : '']);
 
     // A summary's note often holds all game, and would hide who the opponent is.
     let shownNote = shown.plays ? p.note : undefined;
@@ -478,7 +550,9 @@ export async function entries(
       over: !!end,
       won: !!end?.won,
       note: shownNote,
-      ...(end ? { result: end.short } : { title: titleFor(m, seat) }),
+      ...(end
+        ? { result: pending ? REMATCH_WORDS[pending] : end.short }
+        : { title: titleFor(m, seat) }),
       ...(opens ? { opens: true as const, taps: [], holding: false } : {}),
       ...(end ? { taps: [], holding: false } : {}),
     };
@@ -502,12 +576,16 @@ export async function entries(
       faces: await Promise.all(shown.seats.map((i) => face(table, i, ids[i]))),
       action: act,
       path,
+      pictures: ids,
+      note,
     };
     let picture: WidgetPicture;
-    if (cached) picture = { ...cached.drawn, note: undefined, ...facts };
+    if (cached?.drawn.stage) picture = cached.drawn;
+    else if (cached) picture = { ...cached.drawn, note: undefined, ...facts };
     else {
       picture = await work(() => g!.laid.draw(facts, chrome));
-      if (shown.whole && !fitted) pictures.set(memo(shown.held), { ...shown, drawn: picture });
+      if (shown.whole && !(shape && note))
+        pictures.set(memo(shown.held), { ...shown, drawn: picture });
     }
     await answered(m.id);
     return {
@@ -521,12 +599,19 @@ export async function entries(
       pieces: chrome.faces,
       refresh,
       action: act,
+      ...(watch && feel ? { feel } : {}),
+      ...live,
     };
   }
 
+  const withMini = (h: WidgetHolder, screen: Screen): Screen => ({
+    ...screen,
+    mini: o.minis.on(h.actor),
+  });
+
   return {
     holderOf: (ctx: Ctx) => guard(holderOf(ctx)),
-    list: (h: WidgetHolder) => guard(list(h)),
+    list: (h: WidgetHolder, screen: Screen) => guard(list(h, withMini(h, screen))),
 
     /** Answers `POST /api/widgets/:entry`. Fields it doesn't know are ignored. */
     async answer(ctx: Ctx, h: WidgetHolder | null, given: any, screen: Screen) {
@@ -545,7 +630,9 @@ export async function entries(
       if (!h) {
         // While only some accounts have it, nobody else learns of it.
         if (!keys.everyone()) throw unoffered();
-        return guard(card({ who, entry }, was, CARDS.signedOut, !!was && c === null && !a));
+        return guard(
+          card({ who, entry }, was, cardsFor(screen).signedOut, !!was && c === null && !a),
+        );
       }
       return guard(
         one(h.id, async () => {
@@ -553,7 +640,7 @@ export async function entries(
           const visit =
             push == null ? null : ((await app.services.find(WIDGET_PUSH)?.visit(h, push)) ?? null);
           try {
-            return await answer(ctx.req, h, entry, was, c, a, screen, visit);
+            return await answer(ctx.req, h, entry, was, c, a, withMini(h, screen), visit);
           } finally {
             visit?.end();
           }

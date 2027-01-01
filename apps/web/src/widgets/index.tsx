@@ -1,4 +1,4 @@
-import { WIDGET_CONTRACT, WIDGET_LEVEL, WIDGET_LEVEL_HEADER } from 'zolvery/platform';
+import { WIDGET_CONTRACT, WIDGET_LEVEL_HEADER, WIDGET_STAGE_LEVEL } from 'zolvery/platform';
 import { markRequests } from '../app/api';
 import { defineFeature } from '../app/features';
 import { PLATFORM } from '../app/shell';
@@ -9,7 +9,7 @@ const Widgets = later(() => import('./Widgets').then((m) => m.Widgets));
 const Picker = later(() => import('./Picker').then((m) => m.Picker));
 
 // In a browser the widget shows the player's own matches. Apps' own widgets choose for themselves.
-if (!PLATFORM) markRequests('/widgets', { [WIDGET_LEVEL_HEADER]: String(WIDGET_LEVEL) });
+if (!PLATFORM) markRequests('/widgets', { [WIDGET_LEVEL_HEADER]: String(WIDGET_STAGE_LEVEL) });
 
 // The Android app shows the picker too. Only the widget itself stays on the website.
 export default defineFeature({

@@ -46,6 +46,16 @@ it('keeps entries and unknown games apart and follows the order of the list', ()
   expect(c.title).toBe('Against the computer');
 });
 
+it('takes a long list and gives games of several kinds one heading', () => {
+  const long = Array.from({ length: 250 }, (_, i) => item(`g${i}`));
+  expect(readable(long)).toHaveLength(200);
+  const c = choices(
+    [item('a', { section: 'Board' }), item('b', { section: 'Cards' })],
+    [game('a'), game('b')],
+  );
+  expect(c.title).toBe('Against the computer');
+});
+
 it('reads the choice back from its address', () => {
   expect(chosenIn(chosenPath('_table_x1'))).toBe('_table_x1');
   for (const p of ['/widget/pick', '/widget/pick/', '/widget/pick/a/b', '/widget/a'])

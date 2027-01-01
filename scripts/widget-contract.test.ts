@@ -40,7 +40,14 @@ const states = known as Record<string, WidgetState>;
 
 /** Fails to compile when a field is missing here. */
 const fields = <T>(all: Record<keyof T, true>) => Object.keys(all);
-const TAP = fields<WidgetTap>({
+/** Fields only watches use, with examples under `watch`. */
+const watch = fixtures.watch as {
+  catalog: WidgetCatalog;
+  request: WidgetTap;
+  state: WidgetState;
+  same: WidgetSame;
+};
+const TAP = fields<Omit<WidgetTap, 'surface'>>({
   token: true,
   cell: true,
   action: true,
@@ -72,7 +79,8 @@ const listing = (g: WidgetListing) => {
 
 it('answers older and unreadable clients at level 1', () => {
   for (const h of [undefined, '', '1', '0', 'two', '2.5', ['2']]) expect(widgetLevel(h)).toBe(1);
-  for (const h of ['2', String(WIDGET_STAGE_LEVEL), '4']) expect(widgetLevel(h)).toBe(2);
+  expect(widgetLevel('2')).toBe(2);
+  for (const h of [String(WIDGET_STAGE_LEVEL), '4']) expect(widgetLevel(h)).toBe(3);
 });
 
 it('keeps entries apart from games', () => {
@@ -104,7 +112,7 @@ it('gives examples of stages', () => {
     hideBar: true,
     private: true,
   });
-  const SPOT = fields<WidgetSpot>({
+  const SPOT = fields<Omit<WidgetSpot, 'crown' | 'main'>>({
     r: true,
     label: true,
     cell: true,
@@ -192,7 +200,7 @@ it('gives examples of keys, lists, and requests', () => {
   const catalog = fixtures.catalog as WidgetCatalog;
   expect(catalog.v).toBe(1);
   catalog.games.forEach(listing);
-  const LISTED = fields<WidgetListing>({
+  const LISTED = fields<Omit<WidgetListing, 'strong'>>({
     slug: true,
     name: true,
     icon: true,
@@ -277,9 +285,41 @@ it('gives the bar its sides', () => {
 
 it('gives an example of an unchanged board', () => {
   const same = fixtures.same as WidgetSame;
-  expect(Object.keys(same)).toEqual(fields<WidgetSame>({ v: true, same: true, refresh: true }));
+  expect(Object.keys(same)).toEqual(
+    fields<Omit<WidgetSame, 'live'>>({ v: true, same: true, refresh: true }),
+  );
   expect(same).toMatchObject({ v: 1, same: true });
   expect(same.refresh).toBeGreaterThanOrEqual(C.refreshMin);
+});
+
+it('gives examples for watches', () => {
+  const doc = readFileSync('docs/widget-contract.md', 'utf8');
+  const names = [
+    ...fields<Pick<WidgetCatalog, 'surface'>>({ surface: true }),
+    ...fields<Pick<WidgetListing, 'strong'>>({ strong: true }),
+    ...fields<Pick<WidgetSpot, 'crown' | 'main'>>({ crown: true, main: true }),
+    ...fields<Pick<WidgetState, 'feel' | 'live'>>({ feel: true, live: true }),
+  ];
+  const { catalog, request, state, same } = watch;
+  const seen = new Set(
+    [catalog, request, state, same, ...catalog.games, ...state.stage!.spots].flatMap(Object.keys),
+  );
+  for (const n of names) {
+    expect(seen).toContain(n);
+    expect(doc).toMatch(new RegExp(`\`${n}[\`:]`));
+  }
+  for (const feel of ['select', 'nope', 'none']) expect(doc).toContain(`\`${feel}\``);
+  for (const s of [`${C.listedMore} items`, `${S.watchPixels} pixels`, 'surface=watch'])
+    expect(doc).toContain(s);
+  expect(catalog.surface).toBe(request.surface);
+  catalog.games.forEach(listing);
+  listing(state.game);
+  png(state.image);
+  expect(state.stage!.hideBar).toBe(true);
+  expect(state.labels).toHaveLength(state.rows * state.cols);
+  for (const p of state.stage!.spots)
+    if (p.cell !== undefined) expect(isWidgetStageCell(p.cell)).toBe(true);
+  expect(same).toMatchObject({ v: 1, same: true });
 });
 
 it('gives examples clients must tolerate', () => {

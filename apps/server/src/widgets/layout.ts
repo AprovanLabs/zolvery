@@ -1,6 +1,6 @@
 // Ways of showing a player's match in a widget. The first layout that can show
 // a match does, so a layout of another shape goes ahead of these.
-import type { WidgetAction, WidgetPicture } from 'zolvery/platform';
+import type { WidgetAction, WidgetFeel, WidgetPicture } from 'zolvery/platform';
 import {
   ExecError,
   hasWidget,
@@ -31,6 +31,8 @@ export interface Screen {
   surface: string | null;
   /** Whether the client has its own picker. */
   picker: boolean;
+  /** Whether the player asking gets games with a mini view. */
+  mini?: boolean;
 }
 
 /** A selection half made, kept in the token between taps. Null when there is none. */
@@ -46,6 +48,10 @@ export interface Chrome {
   action: WidgetAction | null;
   /** The page that opens the full game. */
   path: string;
+  /** The id of each seat's profile picture, by seat. */
+  pictures?: (string | null)[];
+  /** Passing words, such as why a move was refused. */
+  note?: string;
 }
 
 /** One look at a match from seat `me`. */
@@ -58,6 +64,8 @@ export interface Look {
   /** What this layout handed out before, and the target tapped. */
   held: Held;
   cell: number | null;
+  /** True right after a move from here landed. */
+  follow?: boolean;
   screen: Screen;
   /** The version whose art stands for the game. */
   art: string;
@@ -72,6 +80,8 @@ export interface Laid {
    * was played. The caller plays it and looks again.
    */
   move: Move | null;
+  /** How a tap that made no move went. */
+  feel?: WidgetFeel;
   /** True when it is `me`'s turn and this layout offers no move. */
   stuck: boolean;
   /** False when part of it is missing for now and should be asked for again. */
@@ -87,6 +97,8 @@ export interface Layout {
   plays: boolean;
   /** True when what it draws depends on `screen` and `Chrome`. */
   fits?: boolean;
+  /** What of a half-made selection outlives the move it led to. */
+  carry?(held: Held): Held;
   /** Null when this layout can't show the match. */
   look(l: Look): Promise<Laid | null>;
 }

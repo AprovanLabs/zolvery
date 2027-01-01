@@ -575,7 +575,12 @@ function hand(c: Ctx, p: Of<'hand'>, i: number): Laid {
       const ch = Math.min(rowH - pad, big * ratio);
       const cw = ch / ratio;
       if (live && cw < 24) c.tight(`Cards are ${Math.floor(cw)} pt wide`);
-      const page = c.watch ? (c.held.pages?.[p.id] ?? 0) % pages : pageOf(c, p, pages);
+      // A watch starts on the first page with a card to play.
+      const first =
+        c.watch && paged ? p.cards.findIndex((_, k) => c.reach.used.has(i * SPAN + k)) : 0;
+      const page = c.watch
+        ? (Math.floor(Math.max(0, first) / cap) + (c.held.pages?.[p.id] ?? 0)) % pages
+        : pageOf(c, p, pages);
       const from = page * cap;
       const shown = p.cards.slice(from, from + cap);
       const per = Math.ceil(Math.min(n, cap) / rows);

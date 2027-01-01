@@ -3,30 +3,40 @@
 
 import type { IncomingMessage } from 'node:http';
 import {
+  WIDGET_CONTRACT as C,
   can,
   formerSlugs,
   type GameSummary,
   GUEST,
   inApp,
   isWidgetEntry,
+  isWidgetStageCell,
   WIDGET_LEVEL_HEADER,
   WIDGET_STAGE,
+  WIDGET_STAGE_LEVEL,
   type WidgetCatalog,
   type WidgetPicture,
   type WidgetState,
   widgetLevel,
 } from 'zolvery/platform';
 import {
+  botNames,
   botWait,
   deriveSeed,
   ExecError,
   fitsWidget,
   hasWidget,
   LIMITS,
+  layMini,
+  type MiniFrame,
+  type MiniGame,
+  type MiniSetup,
   newSeed,
   platformDay,
+  playMini,
   RULES_FAILED,
   RulesError,
+  startMini,
   startWidget,
   tapWidget,
   type WidgetFrame,
@@ -35,16 +45,17 @@ import {
 } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
+import { type Ctx, HttpError } from '../core/http';
 import { cache } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
 import { admission, busy } from './admit';
-import { boardCache, remembering } from './boards';
+import { boardCache, remembering, rememberingMini } from './boards';
 import { isSealed, ownDigest, type Sealed } from './carry';
 import { entries } from './entries';
 import { gridPicture, type Screen } from './layout';
-import { listings, sectioned } from './listing';
+import { byKind, listings, sectioned } from './listing';
+import { miniFacts, minis, onWatch, sizeOf, staged, stagePicture } from './mini';
 import { vault } from './seal';
 
 const offered = (g: GameSummary | null): g is GameSummary =>
@@ -62,7 +73,7 @@ const screenOf = (req: IncomingMessage, given: any): Screen => {
   const side = (n: unknown) =>
     Number.isInteger(n) && (n as number) > 0 && (n as number) <= WIDGET_STAGE.side;
   return {
-    level: Number(req.headers[WIDGET_LEVEL_HEADER]),
+    level: levelOf(req),
     surface:
       typeof given?.surface === 'string' && /^[a-z]{1,20}$/.test(given.surface)
         ? given.surface
@@ -80,7 +91,8 @@ export default defineFeature({
     const matches = app.services.get(MATCHES);
     const draw = app.services.get(BOARD_ART);
     const listing = listings(draw.tile);
-    const { gameListing, shownGame } = listing;
+    const { gameListing, watchListing, shownGame } = listing;
+    const all = minis(app, matches);
     const sealed = vault<Sealed>(await matches.key('widgets'), LIMITS.stateBytes * 2);
     const perClient = app.clientLimit(L.perClientMinute, 60_000);
     const admit = admission(app);
@@ -131,19 +143,36 @@ export default defineFeature({
       return job;
     }
 
-    // One search at a time, since the first reads every game's rules.
-    let finding: Promise<WidgetCatalog> | null = null;
-    async function find(): Promise<WidgetCatalog> {
+    // One search of each kind at a time, since the first reads every game's rules.
+    const finding = new Map<string, Promise<WidgetCatalog>>();
+    async function find(screen: Screen): Promise<WidgetCatalog> {
+      const watch = onWatch(screen);
+      const more = screen.level >= WIDGET_STAGE_LEVEL && (watch || !!screen.mini);
       const found: { g: GameSummary; order: number }[] = [];
       for (const g of await app.catalog.list()) {
         if (!offered(g)) continue;
-        const s = await setupOf(g);
+        let s: { order?: number } | null = null;
+        if (more) {
+          const l = await all.listing(g.version, g.manifest);
+          if (staged(l, screen)) s = l;
+          else if (watch || !l) continue;
+          else s = await setupOf(g);
+        } else s = await setupOf(g);
         if (s) found.push({ g, order: s.order ?? Number.MAX_SAFE_INTEGER });
       }
       found.sort((a, b) => a.order - b.order || a.g.manifest.name.localeCompare(b.g.manifest.name));
+      const most = more ? C.listedMore : C.listed;
+      const items = await Promise.all(
+        found.slice(0, most).map(async ({ g }) => ({
+          g,
+          item: await (watch ? watchListing(g) : gameListing(g)),
+        })),
+      );
+      const games = items.length > C.listed ? byKind(items) : items.map((i) => i.item);
       return {
         v: 1,
-        games: sectioned([], await Promise.all(found.map(({ g }) => gameListing(g)))),
+        ...(watch ? { surface: 'watch' as const } : {}),
+        games: sectioned([], games, most),
       };
     }
 
@@ -161,11 +190,13 @@ export default defineFeature({
 
     const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => gridPicture(draw, f, s.art);
 
-    async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
-      const rules = remembering(await matches.rules(g.version), g.version, boards);
+    const wait = () => botWait({ speed: () => 'brisk' });
+
+    /** What every way of playing a game against computers shares. */
+    async function carrying(g: GameSummary, was: Sealed | null) {
       const digest = await matches.digest(g.version);
       const own = await ownOf(g.version);
-      const seal = (game: WidgetGame) => {
+      const seal = (game: WidgetGame & Pick<Sealed, 'chosen'>) => {
         const token = sealed.seal({ ...game, slug: g.slug, rules: digest, own });
         if (token.length > L.tokenChars)
           throw new HttpError(422, 'This game is too long for a widget. Open it in Zolvery.');
@@ -173,15 +204,88 @@ export default defineFeature({
       };
       const head = { v: 1 as const, game: await shownGame(g) };
       const same = was?.rules === digest;
-      const kept = was && (same || (own && was.own === own)) ? await setupOf(g) : null;
-      // A game carried over a change in the kit starts over if it no longer plays.
+      const goes = !!was && (same || (!!own && was.own === own));
+      /** A game carried over a change in the kit starts over if it no longer plays. */
+      const over = (e: unknown) => {
+        if (same || !failed(e)) throw e;
+        return null;
+      };
+      return { seal, head, goes, over };
+    }
+
+    async function playStaged(
+      g: GameSummary,
+      was: Sealed | null,
+      cell: number | null,
+      stale: boolean,
+      screen: Screen,
+    ): Promise<WidgetState> {
+      const rules = rememberingMini(await matches.rules(g.version), g.version, boards);
+      const { seal, head, goes, over } = await carrying(g, was);
+      const size = sizeOf(screen);
+      const watch = onWatch(screen);
+      const paint = (f: MiniFrame, s: MiniSetup) => {
+        const names = botNames(f.seats);
+        const l = layMini(f, s, size, {
+          name: g.manifest.name,
+          names,
+          icon: 'icon',
+          tool: { again: true, label: f.over ? 'Play again' : 'New game' },
+          picker: screen.picker && !watch,
+          opens: !watch,
+        });
+        return stagePicture(draw, l, size, miniFacts(f, names), head.game.path, {
+          icon: g.version,
+        });
+      };
+      const token = (game: MiniGame) =>
+        seal({
+          match: game.match,
+          held: null,
+          ...(Object.keys(game.held).length ? { chosen: game.held } : {}),
+        });
+      const tap = isWidgetStageCell(cell) ? cell : null;
       const played =
-        was && kept
-          ? await tapWidget(rules, g.manifest, was, cell).catch((e) => {
-              if (same || !failed(e)) throw e;
-              return null;
-            })
+        was && goes
+          ? await playMini(
+              rules,
+              g.manifest,
+              { match: was.match, held: was.chosen ?? {} },
+              tap,
+              size.room,
+            ).catch(over)
           : null;
+      if (played) {
+        const s = await all.setup(g.version, g.manifest, rules);
+        const out: WidgetState = {
+          ...head,
+          ...(await paint(played.frame, s)),
+          token: token(played.game),
+        };
+        if (played.before) {
+          out.before = await paint(played.before, s);
+          out.wait = wait();
+        }
+        const feel = played.feel ?? (cell !== null && tap === null ? 'none' : undefined);
+        if (watch && feel) out.feel = feel;
+        return out;
+      }
+      const r = await startMini(rules, g.manifest, {
+        seed: newSeed(),
+        day: platformDay(),
+        room: size.room,
+        setup: all.kept(g.version),
+      });
+      all.keep(g.version, r.setup);
+      const frame = was || stale ? { ...r.frame, said: 'Started a new game' } : r.frame;
+      return { ...head, ...(await paint(frame, r.setup)), token: token(r.game) };
+    }
+
+    async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
+      const rules = remembering(await matches.rules(g.version), g.version, boards);
+      const { seal, head, goes, over } = await carrying(g, was);
+      const kept = goes ? await setupOf(g) : null;
+      const played = was && kept ? await tapWidget(rules, g.manifest, was, cell).catch(over) : null;
       if (played && kept) {
         const s = kept;
         const r = played;
@@ -193,7 +297,7 @@ export default defineFeature({
         };
         if (r.before) {
           out.before = picture(r.before, s);
-          out.wait = botWait({ speed: () => 'brisk' });
+          out.wait = wait();
         }
         return out;
       }
@@ -209,19 +313,32 @@ export default defineFeature({
       return out;
     }
 
-    const filled = await entries(app, { draw, admit, listing, boards });
+    const filled = await entries(app, { draw, admit, listing, boards, minis: all });
+    /** Game slugs read only a browser's session, so a widget key alone unlocks nothing. */
+    const screenFor = (ctx: Ctx, given: unknown): Screen => {
+      const s = screenOf(ctx.req, given);
+      return s.level >= WIDGET_STAGE_LEVEL ? { ...s, mini: all.on(ctx.actor) } : s;
+    };
 
     app.route('GET /api/widgets', async (ctx) => {
       const h = levelOf(ctx.req) >= 2 ? await filled.holderOf(ctx) : null;
       if (!h) perClient(ctx.req);
-      finding ??= find().finally(() => {
-        finding = null;
-      });
-      const all = await finding.catch((e) => {
+      const screen = screenFor(ctx, { surface: ctx.url.searchParams.get('surface') });
+      const kind = `${onWatch(screen)}:${!!screen.mini}`;
+      let job = finding.get(kind);
+      if (!job) {
+        job = find(screen).finally(() => finding.delete(kind));
+        finding.set(kind, job);
+      }
+      const list = await job.catch((e) => {
         throw passing(e) ? busy() : e;
       });
-      if (!h) return all;
-      const out: WidgetCatalog = { v: 1, games: sectioned(await filled.list(h), all.games) };
+      if (!h) return list;
+      const most = screen.mini || onWatch(screen) ? C.listedMore : C.listed;
+      const out: WidgetCatalog = {
+        ...list,
+        games: sectioned(await filled.list(h, screen), list.games, most),
+      };
       return out;
     });
 
@@ -249,13 +366,20 @@ export default defineFeature({
         const opened = token ? sealed.open(token) : null;
         const mine = isSealed(opened) && (former.get(opened.slug) ?? opened.slug) === g.slug;
         const was = mine ? opened : null;
-        const setup = await setupOf(g).catch((e) => {
+        const screen = screenFor(ctx, given);
+        const later = (e: unknown) => {
           throw passing(e) ? busy() : e;
-        });
-        if (!setup) throw new HttpError(404, 'This game has no widget');
+        };
+        const free =
+          (screen.mini || onWatch(screen)) &&
+          staged(await all.listing(g.version, g.manifest).catch(later), screen);
+        if (!free && (onWatch(screen) || !(await setupOf(g).catch(later))))
+          throw new HttpError(404, 'This game has no widget');
         try {
           const out = await admit(req, was?.match.seed ?? null, () =>
-            play(g, was, cell ?? null, !!token && !was),
+            free
+              ? playStaged(g, was, cell ?? null, !!token && !was, screen)
+              : play(g, was, cell ?? null, !!token && !was),
           );
           // Phones keep the game under the name they asked for.
           out.game.slug = params.slug;

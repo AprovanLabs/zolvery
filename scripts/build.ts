@@ -21,7 +21,16 @@ import {
   readListing,
   resolvePreset,
 } from 'zolvery/platform';
-import { type DataFiles, resolveSettings } from 'zolvery/runtime';
+import {
+  type DataFiles,
+  fitsWidget,
+  hasMini,
+  hasWidget,
+  loaderOf,
+  type MiniListing,
+  miniListing,
+  resolveSettings,
+} from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
 import { type BuiltGame, rulesDigest } from '../apps/server/src/core/catalog';
 import { scopesOf } from '../apps/server/src/core/db/remote';
@@ -42,9 +51,13 @@ const wasm = createRequire(
   createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
 ).resolve('quickjs-wasi/quickjs.wasm');
 
-/** Games that passed these checks before. Only passes are kept. */
+/** Games that passed these checks before, and what was found out about mini games. */
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
 let checking = true;
+const spentSince = (rules: Checker, ms: number) => {
+  const from = rules.spent();
+  return () => rules.spent() - from > ms;
+};
 
 const meterFile = resolve('node_modules/.cache/zolvery/meter-worker.mjs');
 const newChecker = () => checker(pathToFileURL(meterFile), wasm);
@@ -175,12 +188,18 @@ async function buildGames() {
     .update(await readFile('pnpm-lock.yaml'))
     .update(process.versions.node)
     .digest('hex');
-  const before = new Set<string>(await readFile(passedFile, 'utf8').then(JSON.parse, () => []));
+  const cached: string[] | { passed: string[]; mini: Record<string, MiniListing> } = await readFile(
+    passedFile,
+    'utf8',
+  ).then(JSON.parse, () => []);
+  const before = new Set<string>(Array.isArray(cached) ? cached : cached.passed);
+  const known = Array.isArray(cached) ? {} : cached.mini;
   const passed: string[] = [];
-  const save = async (keys: Iterable<string>) => {
+  const minis: Record<string, MiniListing> = {};
+  const save = async (keys: Iterable<string>, mini = minis) => {
     if (!checking) return;
     await mkdir(dirname(passedFile), { recursive: true });
-    await writeFile(passedFile, JSON.stringify([...new Set(keys)]));
+    await writeFile(passedFile, JSON.stringify({ passed: [...new Set(keys)], mini }));
   };
 
   const buildOne = async (slug: string, rules: Checker): Promise<BuiltGame> => {
@@ -219,6 +238,21 @@ async function buildGames() {
       if (!before.has(key)) await checkRules(rules, kit, source, data).catch(fail);
       passed.push(key);
     }
+    let mini: MiniListing | undefined;
+    if (listed?.app && fitsWidget(g.manifest) && (hasMini(g.rules) || hasWidget(g.rules))) {
+      mini =
+        known[key] ??
+        (await miniListing(
+          rules.rules(g.rules, kept ? loaderOf(data) : undefined),
+          g.manifest,
+          spentSince(rules, 2500),
+        ).catch((e) => {
+          if (checking && hasMini(g.rules)) return fail(e);
+          // A widget that can't be tried here is only left off watches.
+          return { own: hasMini(g.rules), watch: false };
+        }));
+      minis[key] = mini;
+    }
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
@@ -256,6 +290,7 @@ async function buildGames() {
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
       earlierRules: rulesDigest(g.earlier!),
+      ...(mini ? { mini } : {}),
       ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),
@@ -296,7 +331,7 @@ async function buildGames() {
       }),
     );
   } catch (e) {
-    await save([...before, ...passed]);
+    await save([...before, ...passed], { ...known, ...minis });
     throw e;
   } finally {
     for (const w of workers) w.close();

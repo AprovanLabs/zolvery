@@ -18,6 +18,7 @@ export {
   miniGaps,
   miniInputMove,
   nameSeats,
+  sentences as joinSentences,
 } from './describe';
 export {
   layMini,
@@ -26,8 +27,17 @@ export {
   type MiniLayout,
   type MiniTool,
   miniRoom,
+  miniSideOf,
+  miniSides,
 } from './layout';
 export type { Area as MiniArea } from './parts';
 export * from './play';
-export { type MiniHeld, miniMoves, tapMini } from './select';
-export { type MiniTrial, type MiniTrialOptions, tryMini, tryMiniTables } from './trial';
+export { carry as carryMini, type MiniHeld, miniMoves, tapMini } from './select';
+export {
+  type MiniListing,
+  type MiniTrial,
+  type MiniTrialOptions,
+  miniListing,
+  tryMini,
+  tryMiniTables,
+} from './trial';

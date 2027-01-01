@@ -463,3 +463,20 @@ it('refuses what does not fit', async () => {
   expect(miniRoom([10, 10], true)).toMatchObject({ w: 140, h: 120, room: 'watch' });
   expect(miniRoom([480, 300]).room).toBe('wide');
 });
+
+it('opens a long hand on a watch where a card can be played', async () => {
+  const cards = [...'23456789TJQK'].map((r) => `${r}S` as '2S');
+  const { shown, frame } = await setup({
+    parts: [{ hand: { cards } }],
+    moves: [{ to: 'hand:11', move: ['go', 1] }],
+  });
+  const cells = (held: MiniHeld = {}) =>
+    layMini(frame(held), shown.setup!, miniRoom(undefined, true), {
+      name: 'Count',
+      names,
+    }).areas.filter((a) => a.cell !== undefined);
+  expect(cells()).toMatchObject([{ cell: 11 }, { cell: CONTROL.cycle, aside: true }]);
+  const [only] = cells(taps(shown, CONTROL.cycle).held);
+  expect(only.cell).toBe(CONTROL.cycle);
+  expect(only.aside).toBeUndefined();
+});

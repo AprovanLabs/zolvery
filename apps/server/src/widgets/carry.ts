@@ -1,6 +1,6 @@
 // Decides whether a kept widget game goes on after a deploy.
 import { createHash } from 'node:crypto';
-import { RUNTIME_VERSION, splitSummary, type WidgetGame } from 'zolvery/runtime';
+import { type MiniHeld, RUNTIME_VERSION, splitSummary, type WidgetGame } from 'zolvery/runtime';
 
 /**
  * What a token holds. Phones keep tokens for as long as a widget stays on a
@@ -12,6 +12,8 @@ export interface Sealed extends WidgetGame {
   rules: string;
   /** The digest of the game's own code alone. Absent in the first tokens. */
   own?: string;
+  /** What is half chosen in a mini layout, where `held` stays null. */
+  chosen?: MiniHeld;
 }
 
 /** Whether an opened token has the shape this server plays. */

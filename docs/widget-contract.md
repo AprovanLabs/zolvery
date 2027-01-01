@@ -31,7 +31,7 @@ An id that starts with `_` is an entry the server fills in. No game's slug start
 - `subtitle` and `section` appear only in the list. Ignore them in an answer's `game`.
 - Decode both leniently, dropping only a malformed field, and keep them with the saved list.
 
-In the list, `_latest` has a fixed icon and a `_table_<id>` has its game's. In an answer, `game.icon` is the icon of the game shown. The server lists at most 40 items, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
+In the list, `_latest` has a fixed icon and a `_table_<id>` has its game's. In an answer, `game.icon` is the icon of the game shown. The server lists at most 40 items at level 2, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
 
 ## Widget key
 
@@ -158,11 +158,13 @@ Ignore unknown fields. Decode icons as strings. Treat a path the app wouldn't op
 
 ## Level 3: stages
 
-Level 3 lets the server draw any layout into `image` and place tap areas freely over it. Clients that follow it send `X-Zolvery-Widget: 3` and do everything level 2 asks. The server sends no stages yet and answers level 3 as level 2. `stages` in the fixtures has examples, two of them malformed.
+Level 3 lets the server draw any layout into `image` and place tap areas freely over it. Clients that follow it send `X-Zolvery-Widget: 3` and do everything level 2 asks. The server sends stages for games with [mini mode](mini-mode.md) to players the release flag `zolvery-mini-mode` includes, and answers everyone else as at level 2, except on [watches](#watches). Games that have only a grid widget keep their grid on phones. `stages` in the fixtures has examples, two of them malformed.
+
+Where the server sends stages, `GET /api/widgets` lists up to 200 items. Past 40 games they are grouped by kind of game under `section`. Load icons as they come into view.
 
 ### Room
 
-Every `POST /api/widgets/:slug` may carry `room: [width, height]`, the whole points a client has inside its margins for the picture and the bar together. Clients keep it with the saved answer so that taps can send it, and leave it out when they don't know it. Servers may ignore it.
+Every `POST /api/widgets/:slug` may carry `room: [width, height]`, the whole points a client has inside its margins for the picture and the bar together. Clients keep it with the saved answer so that taps can send it, and leave it out when they don't know it. The server holds it between 280 and 480 wide and 280 and 640 tall, and assumes 320 by 340 without it.
 
 Clients with a game picker inside the widget also send `picker: true` with every such request. Servers draw a `pick` spot only for them.
 
@@ -204,6 +206,19 @@ With `hideBar`, the server draws the bar and supplies `open` and `pick` spots an
 
 `result` wins once `over`, with or without `refresh`. Without `refresh`, `title` takes the place of the game's name and of "No moves left", after `note` and outside `before`. `action` works for games as well as entries.
 
+### Watches
+
+A watch is a level 3 client. It asks for `GET /api/widgets?surface=watch` and adds `surface: "watch"` to every `POST`. `watch` in the fixtures has examples. Every field here is optional and sent only to watches.
+
+- The list repeats `surface: "watch"` when the server filtered it, also while mini mode is off. It holds only games that fit a watch, leaves out `_latest`, puts matches that can be played there first, and keeps each `subtitle` to about 18 characters. `strong: true` marks an entry where the player is to move.
+- `room` is held between 140 and 240 wide and 120 and 260 tall. Without it the server assumes 176 by 160.
+- Every answer but a card has a `stage` with `hideBar`. Its picture is an opaque PNG on white, at most 520 pixels on the longer side.
+- `crown: false` leaves a spot, such as Back or a paging arrow, out when the crown steps through spots. `main: true` marks at most one spot, the likeliest choice.
+- `feel` on the answer to a tap that made no move is `select` when only the selection or page changed, `nope` when the rules refused the move, and `none` when nothing happened.
+- `live` is the seconds to wait before asking again while a match that waits on someone else is on screen. It comes with `same` too, grows while the server is busy, and `0` stops asking.
+- An `open` spot leads to the phone. The client supplies its own way to start over, and the server draws "Play again" once a game ends.
+- A watch shares its phone's widget key and sends no `push`.
+
 ## What the server promises
 
 ### Play
@@ -211,8 +226,8 @@ With `hideBar`, the server draws the bar and supplies `open` and `pick` spots an
 - Only these two routes accept a key. It can list the player's turn-based tables, show their own board, play a move offered there, ask for a rematch, and register for pushes.
 - A key ends with its session.
 - Pictures for play come from the player's own view. Boards that only open the app come from what spectators see. Any cache of boards tells seats apart.
-- Whatever needs the app, such as signing in, accepting new terms, a ranked match, or a move the widget can't make, arrives as a card or a board with `opens`.
-- Every answer for an entry has `refresh` and `action`. Every finished board has `result`. Shorten names to fit.
+- Whatever needs the app, such as signing in, accepting new terms, a ranked match, or a move the widget can't make, arrives as a card, a board with `opens`, or a stage with an `open` spot.
+- Every answer for an entry has `refresh` and `action`. Every finished board has `result`, which tells of a pending rematch while there is one. Shorten names to fit.
 - Boards have at most 10 cells a side.
 - The website's own widget page may use the session cookie in place of a key.
 

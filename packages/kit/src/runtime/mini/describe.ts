@@ -149,6 +149,12 @@ export function nameSeats(text: string, me: Seat, names: readonly string[], uppe
   return upper ? out.replace(/^(.)/, (c) => c.toUpperCase()) : out;
 }
 
+/** Sentences one after another, with a full stop only where one has no ending of its own. */
+export const sentences = (all: readonly (string | false | null | undefined)[]) =>
+  all
+    .filter((s): s is string => !!s)
+    .reduce((out, s) => (!out ? s : `${out}${/[.!?…]["'”’)]?$/.test(out) ? ' ' : '. '}${s}`), '');
+
 const join = (...l: (string | false | undefined | null)[]) => l.filter(Boolean).join(', ');
 const uniq = (...l: (readonly (string | false | undefined | null)[] | undefined)[]) => [
   ...new Set(l.flatMap((x) => (x ?? []).filter((y): y is string => !!y))),
@@ -1046,7 +1052,7 @@ export function describeMini(
     if (text) things.unshift({ label: `Entered: ${text}`, guessed: true });
     return { ...tell.group(p), id: p.id, kind: p.kind, things };
   });
-  const about = own(s.a11y, [turn, prompt !== turn ? prompt : ''].filter(Boolean).join('. '));
+  const about = own(s.a11y, sentences([turn, prompt !== turn ? prompt : '']));
   return {
     ...about,
     ...some('derived', uniq([turn, prompt !== turn && prompt, score && `Score: ${score}`])),
