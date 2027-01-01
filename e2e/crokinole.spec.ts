@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { choose, seatTwo, startGame, toSetup } from './people';
+import { tablePath } from 'zolvery/platform';
+import { choose, seatTwo, signIn, startGame, toSetup, unique } from './people';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const status = (page: Page) => frame(page).getByRole('status');
@@ -168,4 +169,35 @@ test('plays Crokinole at an online table', async ({ page, browser, baseURL }) =>
   // Each player sits at the bottom.
   expect((await mid(guest, 1)).y).toBeGreaterThan((await mid(guest)).y);
   await close();
+});
+
+test('teams up with a friend in Crokinole', async ({ page, browser, baseURL }) => {
+  const other = await browser.newContext({ baseURL });
+  const guest = await other.newPage();
+  const bo = unique('bo');
+  await signIn(page.request, unique('ada'));
+  await signIn(guest.request, bo);
+  const r = await page.request.post('/api/tables', { data: { game: 'crokinole' } });
+  const { id } = await r.json();
+  await page.goto(tablePath(id));
+  await guest.goto(tablePath(id));
+  await guest.getByRole('button', { name: 'Join table' }).click();
+  await guest.getByRole('button', { name: 'Switch to Blue' }).click();
+  await expect(page.getByRole('list', { name: 'Blue' })).toContainText(bo);
+  await page.getByRole('button', { name: 'Start with 2 computer players' }).click();
+  for (const p of [page, guest]) {
+    await expect(p.locator('.game-frame[data-ready]')).toBeVisible();
+    const seats = frame(p).locator('.z-seat');
+    await expect(seats).toHaveCount(4);
+    const color = (i: number) =>
+      seats.nth(i).evaluate((el) => (el as HTMLElement).style.getPropertyValue('--z-seat'));
+    expect(await color(2)).toBe(await color(0));
+    expect(await color(1)).not.toBe(await color(0));
+  }
+  await expect(status(page)).toHaveText('Your partner sits opposite. The guide shows halfway.');
+  await flick(page);
+  // Partners sit opposite, each seeing the board from their own side.
+  await expect(disc(guest, 0)).toBeVisible({ timeout: 10000 });
+  expect((await mid(guest, 0)).y).toBeLessThan((await mid(guest)).y);
+  await other.close();
 });

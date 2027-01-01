@@ -14,6 +14,8 @@ import {
   type Shot,
   type ShotPlay,
   type Spots,
+  teamOf,
+  teamWins,
   type Zone,
 } from 'zolvery';
 
@@ -27,7 +29,7 @@ export const MIDDLE = 300;
 export const LINE = 440;
 export const EDGE = 480;
 /** How near the center a disc must pass to drop in. */
-export const HOLE = 9;
+export const HOLE = 14;
 export const POST = 9;
 /** Discs each side shoots in a round, alone and in doubles. */
 export const EACH = 6;
@@ -156,41 +158,34 @@ export interface Flick extends Shot {
 /** The side a disc belongs to. */
 export const sideOf = (i: number) => i % 2;
 
-// Who shoots from each quarter, by number of seats.
-const SEATING: number[][] = [[], [], [0, -1, 1, -1], [0, 1, 0, 2], [0, 1, 2, 3]];
-
-/** The seat that shoots from a quarter. With three players, the first plays both quarters of a side. */
-export function seatAt(seats: number, quarter: number): number {
-  return SEATING[seats][quarter];
-}
-export const teamOf = (seats: number, seat: number) => (seats === 3 ? (seat ? 1 : 0) : seat % 2);
+const step = (seats: number) => 4 / seats;
+/** The seat that shoots from a quarter, or -1. Two players sit opposite each other. */
+export const seatAt = (seats: number, quarter: number) =>
+  quarter % step(seats) ? -1 : quarter / step(seats);
 /** The quarter a seat sits at. */
-export const homeOf = (seats: number, seat: number) => SEATING[seats].indexOf(seat);
+export const homeOf = (seats: number, seat: number) => seat * step(seats);
 export const turnOf = (s: State) => seatAt(s.seats, s.quarter);
 /** The side that shoots from a quarter. */
-export const sideAt = (seats: number, quarter: number) => teamOf(seats, seatAt(seats, quarter));
+export const sideAt = (seats: number, quarter: number) => teamOf(seatAt(seats, quarter));
 
 export function nextDisc(s: State) {
   const side = sideAt(s.seats, s.quarter);
   let gone = 0;
-  for (let i = 0; i < s.seats; i++)
-    if (teamOf(s.seats, i) === side) gone += share(s.seats, i) - s.left[i];
+  for (let i = 0; i < s.seats; i++) if (teamOf(i) === side) gone += share(s.seats) - s.left[i];
   return gone * 2 + side;
 }
 
 const perSide = (seats: number) => (seats > 2 ? EACH_PAIR : EACH);
 /** Discs a seat shoots in each round. */
-export const share = (seats: number, seat: number) =>
-  seats === 2 || (seats === 3 && seat === 0) ? perSide(seats) : perSide(seats) / 2;
-const fresh = (seats: number) => Array.from({ length: seats }, (_, i) => share(seats, i));
+export const share = (seats: number) => (perSide(seats) * 2) / seats;
+const fresh = (seats: number) => Array.from({ length: seats }, () => share(seats));
 
 /** Discs a side has left. */
 export function sideLeft(s: State, side: number) {
   let n = 0;
-  for (let i = 0; i < s.seats; i++) if (teamOf(s.seats, i) === side) n += s.left[i];
+  for (let i = 0; i < s.seats; i++) if (teamOf(i) === side) n += s.left[i];
   return n;
 }
-const step = (seats: number) => (seats === 2 ? 2 : 1);
 export const after = (seats: number, quarter: number) => (quarter + step(seats)) % 4;
 
 /** Turns an offset from the center by `n` quarter turns clockwise. */
@@ -360,15 +355,8 @@ export function flick(s: State, args: unknown) {
   remember(s.replays, play, 6);
 }
 
-/** The seats on a side. */
-export const members = (seats: number, side: number) =>
-  Array.from({ length: seats }, (_, i) => i).filter((i) => teamOf(seats, i) === side);
-
 export function outcome(s: State): Result | null {
   if (!s.over) return null;
   const [a, b] = s.scores;
-  if (a === b) return { winners: [] };
-  const winners = members(s.seats, a > b ? 0 : 1);
-  if (winners.length === 1) return { winners };
-  return { winners, label: `Winning team, ${Math.max(a, b)} to ${Math.min(a, b)}` };
+  return teamWins(a === b ? -1 : a > b ? 0 : 1, s.seats);
 }

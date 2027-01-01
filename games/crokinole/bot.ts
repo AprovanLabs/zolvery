@@ -39,6 +39,8 @@ import {
 
 interface Level {
   aim: number;
+  /** How far the aim strays on an open board. */
+  open: number;
   power: number;
   /** Most plans tried. */
   tries: number;
@@ -50,9 +52,9 @@ interface Level {
 }
 
 const LEVEL: Record<Strength, Level> = {
-  easy: { aim: 0.12, power: 0.32, tries: 6, checks: 0, work: 12000, hide: false },
-  medium: { aim: 0.085, power: 0.25, tries: 14, checks: 3, work: 30000, hide: true },
-  hard: { aim: 0.045, power: 0.16, tries: 20, checks: 4, work: 40000, hide: true },
+  easy: { aim: 0.12, open: 0.2, power: 0.32, tries: 6, checks: 0, work: 12000, hide: false },
+  medium: { aim: 0.085, open: 0.13, power: 0.25, tries: 14, checks: 3, work: 30000, hide: true },
+  hard: { aim: 0.045, open: 0.075, power: 0.16, tries: 20, checks: 4, work: 40000, hide: true },
 };
 
 /** How far past the center a shot for twenty would run. */
@@ -304,7 +306,8 @@ function plan(s: State, L: Level, random: Random): Flick {
   let best = scored[0].p;
   // Prefer a plan that survives a shaky hand.
   let top = -Infinity;
-  const turn = L.aim * 0.4;
+  const aim = enemies.length ? L.aim : L.open;
+  const turn = aim * 0.4;
   const k = L.power * 0.4;
   for (const c of scored.slice(0, L.checks)) {
     if (work.spent > L.work * 1.6 && top > -Infinity) break;
@@ -319,7 +322,7 @@ function plan(s: State, L: Level, random: Random): Flick {
       best = c.p;
     }
   }
-  return { ...wobble(shotOf(best), random, L.aim, L.power), at: best.at };
+  return { ...wobble(shotOf(best), random, aim, L.power), at: best.at };
 }
 
 /** Where a player would likely start and aim. On an open board the aim starts beside the center. */
