@@ -9,9 +9,22 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
+import android.app.ActivityManager;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
+import org.robolectric.shadows.ShadowNetworkInfo;
+import android.os.PowerManager;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import org.robolectric.shadows.ShadowLog;
+import org.robolectric.shadows.ShadowNetwork;
+import org.robolectric.shadows.ShadowNetworkCapabilities;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Bundle;
@@ -57,6 +70,9 @@ public class GameWidgetTest {
     private static final class Server extends WidgetApi {
         final List<String> calls = new ArrayList<>();
         IOException fail;
+        /** Fails only the next call. */
+        IOException once;
+        Runnable meanwhile;
         boolean over;
         int games;
         boolean empty;
@@ -70,6 +86,12 @@ public class GameWidgetTest {
         JSONObject call(String path, JSONObject body) throws IOException {
             calls.add(path + (body == null ? "" : " " + body));
             if (fail != null) throw fail;
+            if (once != null) {
+                IOException e = once;
+                once = null;
+                if (meanwhile != null) meanwhile.run();
+                throw e;
+            }
             try {
                 if (body == null && empty) return new JSONObject().put("games", new JSONArray());
                 if (body == null)
@@ -123,6 +145,9 @@ public class GameWidgetTest {
         AgeSource.given = play;
         WidgetApi.given = server;
         GameWidget.worker = Runnable::run;
+        WidgetJob.settleMs = 0;
+        ShadowLog.clear();
+        connect(app.getSystemService(ConnectivityManager.class).getActiveNetwork());
         id = shadowOf(AppWidgetManager.getInstance(app))
                 .createWidget(GameWidget.class, R.layout.widget_message);
         idle();
@@ -143,6 +168,24 @@ public class GameWidgetTest {
     private void receive(Intent i) {
         new GameWidget().onReceive(app, i);
         idle();
+    }
+
+    private JobScheduler jobs() {
+        return app.getSystemService(JobScheduler.class);
+    }
+
+    private void connect(Network n) {
+        NetworkCapabilities c = ShadowNetworkCapabilities.newInstance();
+        shadowOf(c).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        shadowOf(c).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        shadowOf(app.getSystemService(ConnectivityManager.class)).setNetworkCapabilities(n, c);
+    }
+
+    private void disconnect() {
+        ConnectivityManager net = app.getSystemService(ConnectivityManager.class);
+        shadowOf(net).setDefaultNetworkActive(false);
+        shadowOf(net).setActiveNetworkInfo(null);
+        shadowOf(net).clearAllNetworks();
     }
 
     private void add() {
@@ -270,14 +313,209 @@ public class GameWidgetTest {
         server.fail = new WidgetApi.Refused(422, "Broken");
         tap(cell(0));
         assertEquals("Game stopped", spoken(shown()));
-        shadowOf(app.getSystemService(ConnectivityManager.class)).setDefaultNetworkActive(false);
-        shadowOf(app.getSystemService(ConnectivityManager.class)).setActiveNetworkInfo(null);
+        disconnect();
         server.fail = new IOException("offline");
+        int calls = server.calls.size();
         tap(cell(0));
         assertEquals("Offline", spoken(shown()));
+        assertEquals(calls + 1, server.calls.size());
         server.fail = null;
         tap(cell(0));
         assertEquals("Choose where to move", spoken(shown()));
+    }
+
+    @Test
+    public void triesOnceMoreAfterAPassingFailure() {
+        server.once = new SocketTimeoutException("slow");
+        add();
+        assertEquals("Your turn", spoken(shown()));
+        assertEquals(3, server.calls.size());
+
+        server.once = new WidgetApi.Refused(502, "");
+        tap(cell(0));
+        assertEquals("Choose where to move", spoken(shown()));
+        assertEquals(server.calls.get(3), server.calls.get(4));
+
+        server.fail = new SocketTimeoutException("slow");
+        tap(cell(1));
+        assertEquals(7, server.calls.size());
+        assertEquals("Can't connect", spoken(shown()));
+
+        server.fail = new WidgetApi.Refused(503, "Busy");
+        tap(cell(1));
+        assertEquals(8, server.calls.size());
+
+        server.fail = new IOException(new JSONException("secret token"));
+        tap(cell(1));
+        assertEquals(9, server.calls.size());
+        assertNull(jobs().getPendingJob(WidgetJob.LATER));
+
+        StringBuilder log = new StringBuilder();
+        for (ShadowLog.LogItem i : ShadowLog.getLogsForTag(WidgetFailure.TAG)) log.append(i.msg).append('\n');
+        assertTrue(log.toString().contains("TAP first failed after"));
+        assertTrue(log.toString().contains("java.net.SocketTimeoutException: slow"));
+        assertTrue(log.toString().contains("HTTP 503"));
+        assertFalse(log.toString().contains("secret token"));
+    }
+
+    private static NetworkInfo mobile() {
+        return ShadowNetworkInfo.newInstance(
+                NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_MOBILE, 0, true, true);
+    }
+
+    /** The phone is online, Android keeps the network from the app, and no expedited job is left. */
+    private void withhold() {
+        disconnect();
+        Network n = ShadowNetwork.newInstance(7);
+        shadowOf(app.getSystemService(ConnectivityManager.class)).addNetwork(n, mobile());
+        connect(n);
+        shadowOf(jobs()).failExpeditedJob(true);
+        server.fail = new UnknownHostException("zolvery.com");
+    }
+
+    private WidgetJob giveBack() {
+        ConnectivityManager net = app.getSystemService(ConnectivityManager.class);
+        shadowOf(net).setActiveNetworkInfo(mobile());
+        shadowOf(net).setDefaultNetworkActive(true);
+        connect(net.getActiveNetwork());
+        shadowOf(jobs()).failExpeditedJob(false);
+        server.fail = null;
+        return resume();
+    }
+
+    private WidgetJob resume() {
+        assertNotNull(jobs().getPendingJob(WidgetJob.LATER));
+        jobs().cancel(WidgetJob.LATER);
+        WidgetJob service = Robolectric.buildService(WidgetJob.class).create().get();
+        assertTrue(service.start(WidgetJob.LATER, null));
+        idle();
+        assertTrue(shadowOf(service).getIsJobFinished());
+        return service;
+    }
+
+    private String hint() {
+        return ((TextView) shown().findViewById(R.id.widget_hint)).getText().toString();
+    }
+
+    @Test
+    public void saysWhatKeepsTheNetworkFromTheApp() {
+        withhold();
+        add();
+        assertEquals("Can't reach Zolvery", status(shown()));
+        assertFalse(WidgetJob.awaited(app).isEmpty());
+
+        shadowOf(app.getSystemService(PowerManager.class)).setIsPowerSaveMode(true);
+        add();
+        assertEquals("Battery Saver is on", status(shown()));
+        assertEquals("Turn it off to play", hint());
+
+        shadowOf(app.getSystemService(ActivityManager.class)).setBackgroundRestricted(true);
+        add();
+        assertEquals("Battery use is restricted", status(shown()));
+
+        shadowOf(app.getSystemService(ConnectivityManager.class))
+                .setRestrictBackgroundStatus(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED);
+        add();
+        assertEquals("Data Saver is on", status(shown()));
+    }
+
+    @Test
+    public void comesBackByItself() {
+        withhold();
+        shadowOf(app.getSystemService(PowerManager.class)).setIsPowerSaveMode(true);
+        add();
+        JobInfo later = jobs().getPendingJob(WidgetJob.LATER);
+        assertFalse(later.isExpedited());
+        assertNotNull(later.getRequiredNetwork());
+
+        // Too soon: it keeps waiting.
+        assertTrue(shadowOf(resume()).getIsRescheduleNeeded());
+        assertEquals("Battery Saver is on", status(shown()));
+        WidgetJob.await(app, id, true);
+
+        assertFalse(shadowOf(giveBack()).getIsRescheduleNeeded());
+        assertEquals("Your turn", spoken(shown()));
+        assertTrue(WidgetJob.awaited(app).isEmpty());
+
+        withhold();
+        tap(cell(0));
+        assertEquals("Battery Saver", spoken(shown()));
+        int calls = server.calls.size();
+        giveBack();
+        assertEquals("Your turn", spoken(shown()));
+        assertEquals(calls, server.calls.size());
+
+        withhold();
+        tap(cell(0));
+        receive(new Intent(AppWidgetManager.ACTION_APPWIDGET_DELETED)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
+        assertTrue(WidgetJob.awaited(app).isEmpty());
+    }
+
+    @Test
+    public void holdsAnExpeditedJobWhileWorking() {
+        List<Runnable> later = new ArrayList<>();
+        GameWidget.worker = later::add;
+        receive(GameWidget.intent(app, GameWidget.SHOW, id));
+        JobInfo job = jobs().getPendingJob(WidgetJob.NOW);
+        assertTrue(job.isExpedited());
+        assertNotNull(job.getRequiredNetwork());
+        assertEquals(1, later.size());
+
+        WidgetJob service = Robolectric.buildService(WidgetJob.class).create().get();
+        assertTrue(service.start(WidgetJob.NOW, null));
+        assertTrue(WidgetJob.running());
+        assertTrue(WidgetJob.joined(false));
+        assertFalse(WidgetJob.joined(true));
+        later.remove(0).run();
+        idle();
+        assertTrue(shadowOf(service).getIsJobFinished());
+        assertFalse(shadowOf(service).getIsRescheduleNeeded());
+        assertFalse(WidgetJob.running());
+        assertEquals("Your turn", spoken(shown()));
+    }
+
+    @Test
+    public void dropsAJobThatComesTooLate() {
+        add();
+        assertEquals("Your turn", spoken(shown()));
+        assertNull(jobs().getPendingJob(WidgetJob.NOW));
+        assertFalse(Robolectric.buildService(WidgetJob.class).create().get().start(WidgetJob.NOW, null));
+        assertFalse(WidgetJob.joined(false));
+    }
+
+    @Test
+    public void triesAgainOnceTheJobOpensTheNetwork() {
+        withhold();
+        shadowOf(jobs()).failExpeditedJob(false);
+        server.once = server.fail;
+        server.fail = null;
+        server.meanwhile = () -> {
+            shadowOf(app.getSystemService(ConnectivityManager.class)).setActiveNetworkInfo(mobile());
+            shadowOf(app.getSystemService(ConnectivityManager.class)).setDefaultNetworkActive(true);
+            assertTrue(Robolectric.buildService(WidgetJob.class).create().get().start(WidgetJob.NOW, null));
+        };
+        add();
+        assertEquals("Your turn", spoken(shown()));
+        assertEquals(3, server.calls.size());
+        assertFalse(WidgetJob.running());
+    }
+
+    @Test
+    public void givesTheNetworkAMomentToOpen() {
+        withhold();
+        WidgetJob.settleMs = 5_000;
+        ConnectivityManager net = app.getSystemService(ConnectivityManager.class);
+        new Thread(() -> {
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                return;
+            }
+            shadowOf(net).setActiveNetworkInfo(mobile());
+            shadowOf(net).setDefaultNetworkActive(true);
+        }).start();
+        assertTrue(WidgetFailure.opens(app));
     }
 
     @Test
@@ -394,6 +632,15 @@ public class GameWidgetTest {
         deliver();
         assertTrue(a.isFinishing());
         assertEquals("/api/widgets/second {}", lastCall());
+    }
+
+    @Test
+    public void saysWhyGamesCouldNotBeListed() {
+        add();
+        server.fail = new UnknownHostException("zolvery.com");
+        shown().findViewById(R.id.widget_switch).performClick();
+        View root = openSetup().getWindow().getDecorView();
+        assertNotNull(find(root, "Can't reach Zolvery"));
     }
 
     private static View find(View v, String text) {
@@ -520,9 +767,9 @@ public class GameWidgetTest {
         }
         WidgetView view = new WidgetView(app, id);
         shoot(dir, view.locked().apply(app, new FrameLayout(app)), "locked");
-        shoot(dir, view.failed(WidgetBar.Trouble.UNREACHABLE).apply(app, new FrameLayout(app)), "failed");
+        shoot(dir, view.failed(WidgetBar.Trouble.BATTERY).apply(app, new FrameLayout(app)), "failed");
         JSONObject s = store.read(id).getJSONObject("state");
-        shoot(dir, view.board(s, s, 0, true, WidgetBar.Trouble.OFFLINE)
+        shoot(dir, view.board(s, s, 0, true, WidgetBar.Trouble.BATTERY)
                 .apply(app, new FrameLayout(app)), "offline");
         s.put("over", true).put("won", true).put("winner", 0).put("status", "You won!")
                 .put("taps", new JSONArray());

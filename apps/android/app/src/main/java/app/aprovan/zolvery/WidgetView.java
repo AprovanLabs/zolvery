@@ -64,7 +64,7 @@ final class WidgetView {
     }
 
     RemoteViews failed(WidgetBar.Trouble trouble) {
-        return message(trouble.icon, trouble.title, R.string.widget_retry, send(GameWidget.SHOW, 0, -1));
+        return message(trouble.icon, trouble.title, trouble.hint, send(GameWidget.SHOW, 0, -1));
     }
 
     RemoteViews none() {
