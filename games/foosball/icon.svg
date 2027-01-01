@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Foosball</title>
+  <path d="M16 112h224" fill="none"/>
+  <rect x="14" y="94" width="44" height="36" rx="12" fill="#111"/>
+  <path d="M112 150h40v52l22 14v18h-62z" fill="#111"/>
+  <path d="M92 96q0-14 14-14h52q14 0 14 14v44q0 22-22 22h-36q-22 0-22-22z" fill="#7aa2ff"/>
+  <circle cx="132" cy="52" r="28"/>
+  <circle cx="212" cy="206" r="26"/>
+</svg>
