@@ -1,0 +1,181 @@
+.scoop {
+  --s-earth: #b9a58c;
+  --s-h1: color-mix(in srgb, var(--s-earth) 12%, white);
+  --s-h2: color-mix(in srgb, var(--s-earth) 30%, white);
+  --s-h3: color-mix(in srgb, var(--s-earth) 50%, white);
+  --s-h4: color-mix(in srgb, var(--s-earth) 72%, white);
+  --s-h5: var(--s-earth);
+  --s-w1: color-mix(in srgb, var(--z-accent) 62%, white);
+  --s-w2: color-mix(in srgb, var(--z-accent) 74%, white);
+  --s-w3: color-mix(in srgb, var(--z-accent) 86%, white);
+  --s-w4: var(--z-accent);
+  --s-w5: color-mix(in srgb, var(--z-accent) 85%, var(--z-deep));
+}
+.scoop .z-cells {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.scoop .z-cells[data-look] .s-cell {
+  box-shadow: inset 0 0 0 0.5px rgb(22 22 22 / 0.12);
+  cursor: grab;
+}
+.scoop .z-cells[data-look] span.s-cell {
+  cursor: default;
+}
+.scoop .s-cell:focus-visible {
+  outline-offset: -4px;
+}
+
+.s-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.s-water,
+.s-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.s-water {
+  background: var(--s-water);
+  box-shadow: inset 0 0 0 0.5px rgb(48 89 212 / 0.18);
+}
+.s-fresh {
+  animation: z-land calc(var(--z-speed) * 2.5) var(--z-ease) backwards;
+}
+.s-edges {
+  overflow: hidden;
+}
+.s-ledge {
+  fill: rgb(22 22 22 / 0.16);
+}
+.s-wet .s-ledge {
+  fill: rgb(48 89 212 / 0.3);
+}
+.s-edge {
+  fill: none;
+  stroke: rgb(22 22 22 / 0.55);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.s-shore {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+.s-fall {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+}
+
+.s-height {
+  position: relative;
+  font: 800 calc(var(--z-c) * 0.36) / 1 var(--z-display);
+  color: var(--z-ink);
+}
+.s-in:has(.s-moved) .s-height {
+  translate: 0 -22%;
+}
+.s-in:not([data-kind="ground"]) .s-height {
+  position: absolute;
+  top: 7%;
+  left: 9%;
+  font-size: max(13px, calc(var(--z-c) * 0.25));
+}
+.s-thing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  translate: 8% 12%;
+}
+.scoop .s-thing .z-figure {
+  --z-fig: calc(var(--z-c) * 0.66);
+}
+
+.s-moved,
+.s-badge {
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  display: grid;
+  place-items: center;
+  height: max(15px, calc(var(--z-c) * 0.27));
+  min-width: max(15px, calc(var(--z-c) * 0.27));
+  border-radius: var(--z-pill);
+  font: 800 max(10px, calc(var(--z-c) * 0.18)) / 1 var(--z-display);
+  font-style: normal;
+}
+.s-moved {
+  top: auto;
+  right: auto;
+  bottom: 7%;
+  left: 50%;
+  translate: -50% 0;
+  padding-inline: 0.4em;
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.s-badge {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--z-ink);
+  background: var(--z-good);
+}
+.s-badge[data-tone="bad"] {
+  background: var(--z-bad);
+}
+.s-badge svg {
+  width: 80%;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Held and aimed squares keep their ground and take a ring. */
+.s-held .s-in::after,
+.s-target .s-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: max(4px, calc(var(--z-c) * 0.08)) solid var(--z-hold);
+  box-shadow:
+    inset 0 0 0 2px var(--z-ink),
+    0 0 0 2px var(--z-ink);
+}
+.s-held .s-height,
+.s-target .s-height {
+  z-index: 1;
+  padding: 0.06em 0.28em;
+  font-size: calc(var(--z-c) * 0.3);
+  border: 2px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-hold);
+}
+.s-held .s-moved,
+.s-target .s-moved {
+  z-index: 1;
+  bottom: 14%;
+}
+.s-held .s-in:has(.s-moved) .s-height,
+.s-target .s-in:has(.s-moved) .s-height {
+  translate: 0 -32%;
+}
+@media (hover: hover) {
+  .scoop button.s-cell:not(.s-held, .s-target):hover .s-in::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 2px var(--z-ink);
+  }
+}
