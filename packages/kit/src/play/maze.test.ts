@@ -35,6 +35,16 @@ describe('generateMaze', () => {
     expect(ends(0)).toBeGreaterThan(ends(1));
   });
 
+  it('leans passages across or down', () => {
+    const g = edgeGrid(10);
+    const across = (grain: number) => {
+      const { walls } = generateMaze(seed(), { rows: 10, grain });
+      return g.edges.filter((e) => !walls[e] && !g.flat(e)).length;
+    };
+    expect(across(1)).toBeGreaterThan(across(0));
+    expect(across(-1)).toBeLessThan(across(0));
+  });
+
   it('opens loops and rooms', () => {
     const looped = generateMaze(seed(), { rows: 8, loops: 1 });
     expect(openings(looped.walls)).toBeGreaterThan(63);

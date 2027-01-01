@@ -1,16 +1,23 @@
 import { expect, type Page, test } from '@playwright/test';
 import { edgeGrid, readMaze } from 'zolvery';
 import { LEVELS, solve } from '../games/blunt-shears/hedge';
-import { signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 import { openSheet } from './sheet';
 
 const SIDES = ['up', 'right', 'down', 'left'];
 const KEYS = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'];
 
-async function open(page: Page, mode = 'local') {
+async function open(page: Page, mode = 'local', level: 'medium' | 'hard' = 'medium') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const sheet = await openSheet(page, 'blunt-shears', 'Hedge maze', mode);
-  const { rows, cols, snips } = LEVELS.medium;
+  const { rows, cols, snips } = LEVELS[level];
+  if (level !== 'medium') {
+    await reconfigure(page, 'Difficulty', level);
+    await expect(sheet.cells).toHaveCount(rows * cols);
+    sheet.labels = await sheet.cells.evaluateAll((els) =>
+      els.map((e) => e.getAttribute('aria-label')!),
+    );
+  }
   const g = edgeGrid(rows, cols);
   const walls = g.fillEdges(1);
   sheet.labels.forEach((l, i) => {
@@ -86,6 +93,18 @@ test('steers through Blunt Shears by keyboard', async ({ page }) => {
     await o.moved(k + 1);
     a = b;
   }
+  await expect(page.getByText(`Out in ${o.best.length} steps, the shortest way`)).toBeVisible();
+  expect(o.errors).toEqual([]);
+});
+
+test('plays the largest Blunt Shears maze @phone', async ({ page }) => {
+  const o = await open(page, 'local', 'hard');
+  await o.left(o.snips);
+  await o.trace([o.start, ...o.long.slice(0, 3)]);
+  await o.moved(3);
+  await o.cells.nth(o.start).click();
+  await o.moved(0);
+  await o.walk(o.best);
   await expect(page.getByText(`Out in ${o.best.length} steps, the shortest way`)).toBeVisible();
   expect(o.errors).toEqual([]);
 });

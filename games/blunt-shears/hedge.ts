@@ -22,25 +22,67 @@ interface Level {
   rows: number;
   cols: number;
   snips: number;
+  /** How much passages lean across the way up. */
+  grain: number;
   /** Fewest steps each snip should save. */
   saves: number;
   /** Steps the best way should wind beyond a straight walk. */
   winds: number;
+  /** Turns the best way should take. */
+  turns: number;
   /** Most hedges that should serve as the first snip of a best way. */
   choices: number;
-  /** Whether taking the best snip one at a time should fall short. */
-  sly: boolean;
+  /** How much it matters that the obvious snips fall short. */
+  sly: number;
+  /** Mazes looked over, and how many of the most promising are studied. */
   tries: number;
+  study: number;
 }
 
 export const LEVELS: Record<Strength, Level> = {
-  easy: { rows: 6, cols: 6, snips: 1, saves: 5, winds: 4, choices: 3, sly: false, tries: 10 },
-  medium: { rows: 8, cols: 7, snips: 2, saves: 3, winds: 6, choices: 3, sly: true, tries: 30 },
-  hard: { rows: 10, cols: 8, snips: 2, saves: 4, winds: 10, choices: 2, sly: true, tries: 30 },
+  easy: {
+    rows: 8,
+    cols: 7,
+    snips: 1,
+    grain: 0,
+    saves: 6,
+    winds: 6,
+    turns: 6,
+    choices: 3,
+    sly: 0,
+    tries: 20,
+    study: 6,
+  },
+  medium: {
+    rows: 11,
+    cols: 9,
+    snips: 2,
+    grain: 0.15,
+    saves: 4,
+    winds: 10,
+    turns: 12,
+    choices: 2,
+    sly: 1,
+    tries: 36,
+    study: 12,
+  },
+  hard: {
+    rows: 13,
+    cols: 10,
+    snips: 3,
+    grain: 0.4,
+    saves: 2,
+    winds: 12,
+    turns: 14,
+    choices: 2,
+    sly: 1.5,
+    tries: 30,
+    study: 10,
+  },
 };
 
 /** The most steps a walk may take. */
-export const LIMIT = 150;
+export const LIMIT = 180;
 
 /** For each cell, its neighbors on foot and through a hedge. */
 function links(m: MazeBoard) {
@@ -48,8 +90,10 @@ function links(m: MazeBoard) {
   const cut: number[][] = [];
   for (let i = 0; i < m.size; i++) {
     const o = m.neighbors(i);
+    const c: number[] = [];
+    for (const j of m.grid.neighbors(i)) if (!o.includes(j)) c.push(j);
     near.push(o);
-    cut.push(m.grid.neighbors(i).filter((j) => !o.includes(j)));
+    cut.push(c);
   }
   return { n: m.size, near, cut };
 }
@@ -200,32 +244,41 @@ function greedy(from: Links, start: number, exit: number, snips: number): number
 interface Try {
   hedge: Hedge;
   score: number;
+  all: Links;
+  ahead: ReturnType<typeof layers>;
 }
 
+/** Steps between two cells with no hedges in the way. */
+const apart = (cols: number, a: number, b: number) =>
+  Math.abs(Math.floor(a / cols) - Math.floor(b / cols)) + Math.abs((a % cols) - (b % cols));
+
+/** Carves a maze and picks the gate that makes the best puzzle of it. */
 function attempt(random: Random, L: Level): Try {
-  const { rows, cols, snips } = L;
+  const { rows, cols, snips, grain } = L;
   const start = (rows - 1) * cols + random.int(0, cols - 1);
-  const maze = generateMaze(random, { rows, cols, start, winding: 1 });
+  const maze = generateMaze(random, { rows, cols, start, winding: 1, grain });
   const m = readMaze(maze);
-  const g = m.grid;
   const all = links(m);
   const ahead = layers(all, start, snips);
 
   // The way out lies in the top rows, where every snip earns its keep.
   let exit = maze.exit;
   let top = -Infinity;
-  for (let i = 0; i < 2 * cols; i++) {
+  for (let i = 0; i < 3 * cols; i++) {
     const par = ahead.best(i);
     let least = Infinity;
     for (let k = 1; k <= snips; k++)
       least = Math.min(least, ahead.best(i, k - 1) - ahead.best(i, k));
-    const winds = par - (g.row(start) - g.row(i)) - Math.abs(g.col(start) - g.col(i));
+    const winds = par - apart(cols, start, i);
     const s =
-      Math.min(least, L.saves) * 6 +
-      Math.min(Math.max(0, least - L.saves), 3) +
+      Math.min(least, L.saves) * 10 +
+      Math.min(Math.max(0, least - L.saves), 2) -
+      // A snip that saves a great deal is easy to spot.
+      (L.sly ? Math.min(Math.max(0, least - L.saves - 4), 10) * 2 : 0) +
       Math.min(winds, L.winds) * 6 +
-      Math.min(Math.max(0, winds - L.winds), 4) * 2 +
-      Math.min(par, rows + L.winds) * 3 +
+      // Easy mazes stay short.
+      (L.sly ? Math.min(Math.max(0, winds - L.winds), 4) : -Math.max(0, winds - L.winds - 2) * 10) +
+      (L.sly ? Math.min(par, rows + L.winds) * 2 : 0) +
       random.next() * 2;
     if (s > top) {
       top = s;
@@ -237,37 +290,86 @@ function attempt(random: Random, L: Level): Try {
 
   // Snips spread along a way that turns read better than one straight cut.
   const way = ahead.way(exit)!;
+  const plain = new Set(ahead.way(exit, 0)!);
   let last = -9;
   let turns = 0;
+  let run = 0;
+  let longest = 0;
+  let sly = 0;
   for (let x = 1; x < way.length; x++) {
-    if (x > 1 && way[x] - way[x - 1] !== way[x - 1] - way[x - 2]) turns++;
-    if (!all.cut[way[x - 1]].includes(way[x])) continue;
-    if (x - last < 3) score -= 12;
-    if (x === 1 || x === way.length - 1) score -= 10;
+    const a = way[x - 1];
+    const b = way[x];
+    if (x > 1 && b - a !== a - way[x - 2]) {
+      turns++;
+      run = 1;
+    } else run++;
+    longest = Math.max(longest, run);
+    if (!all.cut[a].includes(b)) continue;
+    if (x - last < 4) score -= 16;
+    if (x <= 2 || x >= way.length - 2) score -= 14;
+    // Snips away from the gate, off the line to it, or off the plain way surprise.
+    if (apart(cols, b, exit) > apart(cols, a, exit)) sly += 3;
+    else if (b !== a - cols) sly += 2;
+    if (apart(cols, start, a) + apart(cols, a, exit) - apart(cols, start, exit) >= 6) sly += 1;
+    if (!plain.has(a)) sly += 1;
     last = x;
   }
-  score += Math.min(turns, 8) * 3;
+  score += Math.min(turns, L.turns) * 4 - Math.max(0, longest - 5) * 6;
+  score += Math.min(sly, 3 + snips) * 6 * L.sly;
+  // A nearly straight way is too plain, however sly its snips.
+  score -= Math.max(0, L.winds - 4 - (par - apart(cols, start, exit))) * 15;
 
-  // Few hedges should serve as the first snip of a shortest way.
+  return { hedge: { ...maze, exit, snips, par }, score, all, ahead };
+}
+
+/** Looks closer at a promising maze: how hard its snips are to spot. */
+function study(t: Try, L: Level): number {
+  const { hedge, all, ahead } = t;
+  const { cols, start, exit, snips, par } = hedge;
+  let score = t.score;
+  const firsts: number[] = [];
+
+  // Few hedges should serve as the first snip of a shortest way, while
+  // others elsewhere come temptingly close.
   const back = layers(all, exit, snips - 1);
-  let choices = 0;
-  for (let i = 0; i < g.size; i++)
-    for (const j of all.cut[i]) if (ahead.at(i, 0) + 1 + back.best(j) === par) choices++;
-  score -= Math.max(0, choices - L.choices) * 3;
-
+  const solo = ahead.best(exit, 1);
+  const near: number[] = [];
+  let obvious = false;
+  for (let i = 0; i < all.n; i++)
+    for (const j of all.cut[i]) {
+      const d = ahead.at(i, 0) + 1 + back.best(j);
+      if (d === par) {
+        firsts.push(i);
+        if (ahead.at(i, 0) + 1 + back.best(j, 0) === solo) obvious = true;
+      } else if (d <= par + 4) near.push(i);
+    }
+  score -= Math.max(0, firsts.length - L.choices) * 6;
   if (L.sly) {
+    let decoys = 0;
+    const taken = firsts.slice();
+    for (const i of near) {
+      if (decoys >= 4) break;
+      if (taken.some((j) => apart(cols, i, j) < 3)) continue;
+      taken.push(i);
+      decoys++;
+    }
+    score += decoys * 4 * L.sly;
+    if (!obvious) score += 12 * L.sly;
     const lost = greedy(all, start, exit, snips) - par;
-    if (lost > 0) score += 8 + Math.min(lost, 4) * 2;
+    if (lost > 0) score += (30 + Math.min(lost, 6) * 4) * L.sly;
   }
-  return { hedge: { ...maze, exit, snips, par }, score };
+  return score;
 }
 
 export function makeHedge(level: Strength, random: Random): Hedge {
   const L = LEVELS[level] ?? LEVELS.medium;
+  const seen: Try[] = [];
+  for (let k = 0; k < L.tries; k++) seen.push(attempt(random, L));
+  seen.sort((a, b) => b.score - a.score);
   return generate<Try>(random, {
-    make: (r) => attempt(r, L),
-    score: (t) => t.score,
-    tries: L.tries,
-    fallback: () => attempt(random, L),
+    make: (_, k) => seen[k],
+    score: (t) => study(t, L),
+    tries: L.study,
+    fallback: seen[0],
   }).hedge;
 }

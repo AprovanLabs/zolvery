@@ -153,7 +153,7 @@ export default function View({ move, result }: ViewProps<typeof game>) {
   if (steps.length)
     trail.push({
       cells: path,
-      width: 0.24,
+      width: 0.28,
       color: result ? 'var(--z-good)' : 'var(--z-accent)',
     });
   const preview = aimed < 0 ? null : marked.includes(aimed) ? [aimed] : wayTo(ways, aimed);
@@ -206,7 +206,7 @@ export default function View({ move, result }: ViewProps<typeof game>) {
   else status = 'No snips left. Follow the paths to the gate.';
 
   return (
-    <Board accent="leaf" width={460} className="shears">
+    <Board accent="leaf" width={480} className={cols > 8 ? 'shears bs-dense' : 'shears'}>
       <Stats>
         <Stat label="Steps" value={n} />
         <Stat label="Par" value={par} />
@@ -224,7 +224,7 @@ export default function View({ move, result }: ViewProps<typeof game>) {
       <Grid
         label="Hedge maze"
         walls={{ rows, cols, walls: shown, marked: marked.map((i) => g.between(here, i)) }}
-        maxCell={Math.ceil(340 / rows)}
+        maxCell={Math.ceil(380 / rows)}
         cell={cell}
         trail={trail}
         paths={seen.current.glide}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { edgeGrid, readMaze } from 'zolvery';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { cuts, LEVELS, problem, solve } from './hedge';
+import { cuts, LEVELS, problem, shortest, solve } from './hedge';
 
 describe('blunt shears', () => {
   it('makes mazes where snipping saves steps', async () => {
@@ -12,9 +12,31 @@ describe('blunt shears', () => {
       expect(s.snips).toBe(LEVELS[level].snips);
       expect(s.solution).toHaveLength(s.par);
       expect(s.solution[s.par - 1]).toBe(s.exit);
-      expect(cuts(m, s.start, s.solution).length).toBeLessThanOrEqual(s.snips);
+      expect(cuts(m, s.start, s.solution)).toHaveLength(s.snips);
       expect(m.path(s.start, s.exit)!.length - 1).toBeGreaterThan(s.par);
+      const straight =
+        Math.abs(m.grid.row(s.start) - m.grid.row(s.exit)) +
+        Math.abs(m.grid.col(s.start) - m.grid.col(s.exit));
+      expect(s.par).toBeGreaterThan(straight);
     }
+  });
+
+  it('hides the best snips on hard', async () => {
+    const { state: s } = await play(game, {
+      daily: false,
+      settings: { level: 'hard' },
+      seed: 'sly',
+    });
+    // Taking the single best snip each time falls short.
+    const walls = s.walls.slice();
+    let length = 0;
+    for (let k = 0; k < s.snips; k++) {
+      const m = readMaze({ ...s, walls });
+      const way = shortest(m, s.start, s.exit, 1)!;
+      length = way.length;
+      for (const e of cuts(m, s.start, way)) walls[e] = 0;
+    }
+    expect(length).toBeGreaterThan(s.par);
   });
 
   it('refuses bad steps', async () => {

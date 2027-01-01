@@ -184,6 +184,11 @@ export interface MazeOptions extends Pick<GenerateOptions<Maze>, 'playable' | 's
   /** From 0 for many short branches to 1 for long winding passages. Defaults to 0.8. */
   winding?: number;
   /**
+   * From -1 for passages that mostly run up and down to 1 for passages that
+   * mostly run across. Defaults to 0, with no leaning.
+   */
+  grain?: number;
+  /**
    * The share of dead ends, from 0 to 1, opened into loops so there is more
    * than one way through. Defaults to 0, which leaves exactly one way.
    */
@@ -206,6 +211,7 @@ export interface MazeOptions extends Pick<GenerateOptions<Maze>, 'playable' | 's
 function carveMaze(random: Random, g: EdgeGrid, o: MazeOptions, start: number, inside: boolean[]) {
   const walls = g.fillEdges(() => 1);
   const winding = o.winding ?? 0.8;
+  const grain = o.grain ?? 0;
   const seen = new Uint8Array(g.size);
   const active = [start];
   seen[start] = 1;
@@ -222,6 +228,17 @@ function carveMaze(random: Random, g: EdgeGrid, o: MazeOptions, start: number, i
     if (!fresh.length) {
       active.splice(k, 1);
       continue;
+    }
+    if (grain && fresh.length > 1 && random.next() < Math.abs(grain)) {
+      // Crossing a wall that runs down goes across.
+      let n = 0;
+      for (let d = 0; d < fresh.length; d++) if (g.flat(fresh[d]) === grain < 0) n++;
+      if (n && n < fresh.length) {
+        n = 0;
+        for (let d = 0; d < fresh.length; d++)
+          if (g.flat(fresh[d]) === grain < 0) fresh[n++] = fresh[d];
+        fresh.length = n;
+      }
     }
     const e = fresh[random.int(0, fresh.length - 1)];
     const j = g.across(e, i);
