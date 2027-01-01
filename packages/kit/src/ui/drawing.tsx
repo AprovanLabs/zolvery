@@ -349,7 +349,9 @@ export function SketchPad({
       className={cx('z-sketchpad', className)}
       data-locked={locked || undefined}
       data-fill={fills || undefined}
-      data-beside={(fills && !room.portrait && room.height < 480) || undefined}
+      data-beside={
+        (fills && (room.landscape || (!room.portrait && room.height < 480))) || undefined
+      }
       style={style}
     >
       <div className="z-sketchpad-paper" ref={area} data-full={ink.full || undefined}>

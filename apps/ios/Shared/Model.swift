@@ -133,6 +133,8 @@ enum BridgeEvent: Equatable {
   case route(String)
   case ready(String)
   case share(URL)
+  /// Whether the page shows a game that also plays sideways.
+  case orientation(turns: Bool)
 
   private struct Wire: Decodable {
     var v: Int
@@ -146,6 +148,7 @@ enum BridgeEvent: Equatable {
     var reason: String?
     var path: String?
     var url: String?
+    var turns: Bool?
   }
 
   init?(_ text: String) {
@@ -170,6 +173,9 @@ enum BridgeEvent: Equatable {
     case "share":
       guard let u = w.url.flatMap({ URL(string: $0) }) else { return nil }
       self = .share(u)
+    case "orientation":
+      guard let turns = w.turns else { return nil }
+      self = .orientation(turns: turns)
     default: return nil
     }
   }

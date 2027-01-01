@@ -40,3 +40,12 @@ export const roomBridge =
           ...(portrait ? { portrait: portrait() } : {}),
         }
       : next(namespace, operation, args);
+
+/**
+ * The input that tells a view its game is shown on a phone held sideways. It
+ * travels with the match, so the first drawing already knows.
+ */
+export const LANDSCAPE = 'landscape';
+/** Adds to a frame's inputs that it is shown sideways. */
+export const withLandscape = (inputs: Record<string, unknown>, on: boolean) =>
+  on ? { ...inputs, [LANDSCAPE]: true } : inputs;

@@ -316,6 +316,13 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * on multiples of the number of teams, and only multiples are played.
    */
   teams?: number | readonly string[];
+  /**
+   * How a phone may be held to play. Every game plays upright (`portrait`, the
+   * default). `any` also plays with the phone held sideways, where the page
+   * gives the game the whole height of the screen. `useRoom().landscape` says
+   * when that happens.
+   */
+  orientation?: 'portrait' | 'any';
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
   /**

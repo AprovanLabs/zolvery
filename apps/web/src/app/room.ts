@@ -43,7 +43,7 @@ export function roomAround(frame: HTMLElement): number {
   return Math.max(0, Math.floor(tall - used) - 1);
 }
 
-const upright = () => window.innerHeight > window.innerWidth;
+const tall = () => window.innerHeight > window.innerWidth;
 
 /**
  * Calls `tell` with the room around `frame`, and again when it changes.
@@ -53,6 +53,7 @@ export function watchRoom(
   frame: HTMLElement,
   tell: (room: number) => void,
   turned?: (portrait: boolean) => void,
+  upright: () => boolean = tall,
 ) {
   let last = 0;
   let portrait = upright();
@@ -70,19 +71,21 @@ export function watchRoom(
     return now;
   };
   let told = read();
+  const update = () => {
+    clearTimeout(timer);
+    const now = read();
+    if (upright() !== portrait) {
+      portrait = !portrait;
+      turned?.(portrait);
+    }
+    if (now && now !== told) {
+      told = now;
+      tell(now);
+    }
+  };
   const check = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      const now = read();
-      if (upright() !== portrait) {
-        portrait = !portrait;
-        turned?.(portrait);
-      }
-      if (now && now !== told) {
-        told = now;
-        tell(now);
-      }
-    }, 120);
+    timer = setTimeout(update, 120);
   };
   const sizes = new ResizeObserver(check);
   const box = frame.parentElement?.closest<HTMLElement>('[data-room]') ?? frame.parentElement;
@@ -109,6 +112,8 @@ export function watchRoom(
       told = read();
       return told;
     },
+    /** Looks again after the layout around the frame changed. */
+    update,
     stop() {
       clearTimeout(timer);
       sizes.disconnect();

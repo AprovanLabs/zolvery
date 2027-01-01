@@ -209,6 +209,7 @@ export function Countdown({
   label = 'Time left',
   controls,
   onEnd,
+  middle,
   children,
   className,
 }: {
@@ -220,6 +221,8 @@ export function Countdown({
   /** Shows start and pause. On unless `clock` is given. */
   controls?: boolean;
   onEnd?: () => void;
+  /** A short line centered between the time and the children, as on a wide screen. */
+  middle?: ReactNode;
   children?: ReactNode;
   className?: string;
 }): JSX.Element {
@@ -230,11 +233,12 @@ export function Countdown({
   const steered = controls ?? !clock;
   return (
     <div className={cx('z-countdown', className)} data-low={low || undefined}>
-      <div className="z-countdown-bar">
+      <div className="z-countdown-bar" data-middle={middle ? true : undefined}>
         <span className="z-countdown-time" role="timer" aria-label={label}>
           <Figure name="clock" />
           {steered && c.over ? "Time's up" : clockText(c.left)}
         </span>
+        {middle && <div className="z-countdown-middle">{middle}</div>}
         {(children || steered) && (
           <div className="z-countdown-side">
             {children}
@@ -1139,7 +1143,7 @@ export function TimedTurn({
 
   const got = countMarks(marks);
   const tall = height ?? Math.max(240, Math.min(680, room.height - 32));
-  const wide = !!turned || (!room.portrait && tall < 440);
+  const wide = !!turned || room.landscape || (!room.portrait && tall < 440);
   const index = Math.min(marks.length - (shown ? 1 : 0), prompts.length - 1);
   const at = prompts[Math.max(0, index)];
   const said: Record<string, string> = { '1': w.got, '0': w.pass, x: w.foul };

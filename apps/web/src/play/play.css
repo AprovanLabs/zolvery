@@ -458,3 +458,61 @@
     width: 34px;
   }
 }
+
+/* A game that plays sideways, on a phone held that way: the bar stands at the
+   side and the game takes the whole height. */
+.page:has(> .play[data-sideways]) {
+  flex-direction: row;
+}
+.page:has(> .play[data-sideways]) > .topbar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex-direction: column;
+  gap: 0;
+  width: 52px;
+  height: 100dvh;
+  padding: 6px 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+}
+.page:has(> .play[data-sideways]) > .topbar .topbar-end {
+  flex-direction: column;
+  gap: 0;
+  margin: auto 0 0;
+}
+.page:has(> .play[data-sideways]) > .topbar .topbar-end > .bar-btn,
+.page:has(> .play[data-sideways]) > .topbar > .bar-btn {
+  width: 42px;
+  height: 40px;
+  padding: 0;
+}
+.page:has(> .play[data-sideways]) > .topbar .topbar-end > .bar-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.page:has(> .play[data-sideways]) > .topbar :is(.topbar-title, .topbar-end > .bar-btn .bar-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.play[data-sideways] {
+  min-width: 0;
+  align-content: stretch;
+}
+.play[data-sideways] .play-main,
+.play-main[data-sideways] {
+  justify-content: center;
+  padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+}
+.play[data-sideways] .play-main .notice {
+  margin: 16vh auto 0;
+}
+.page:has(> .play[data-sideways]) .dialog {
+  max-height: calc(100dvh - 16px);
+}

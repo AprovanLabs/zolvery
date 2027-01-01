@@ -49,6 +49,7 @@ export const game = defineGame({
   name: 'Above Your Eyes',
   description:
     'Hold the screen to your forehead and guess the card while friends give clues. Thousands of cards in themed decks.',
+  orientation: 'any',
   setup: (): State => begin(),
   moves: {
     deal(s, arg: { deck: string; seconds: number; players: number }, { random }) {
@@ -125,7 +126,7 @@ function Big({ text }: { text: string }) {
     const word = el.firstElementChild as HTMLElement;
     const fit = () => {
       let low = 14;
-      let high = Math.max(low, Math.min(140, el.clientHeight * 0.55, el.clientWidth * 0.3));
+      let high = Math.max(low, Math.min(160, el.clientHeight * 0.62, el.clientWidth * 0.3));
       for (let i = 0; i < 9; i++) {
         const mid = (low + high) / 2;
         word.style.fontSize = `${mid}px`;
@@ -237,8 +238,10 @@ function Play({
   });
 
   const got = marks.split('1').length - 1;
-  const height = Math.max(220, Math.min(640, room.height - 32));
-  const wide = !!turned || (!room.portrait && height < 440);
+  const height = room.landscape
+    ? Math.max(200, room.height - 12)
+    : Math.max(220, Math.min(640, room.height - 32));
+  const wide = !!turned || room.landscape || (!room.portrait && height < 440);
   const live = count <= 0 && !over;
   const text = over
     ? left === 0
@@ -265,6 +268,18 @@ function Play({
           : 'pass'
         : 'card';
 
+  const note = (
+    <p className="a-hint">
+      {failed
+        ? 'The round was not saved.'
+        : over
+          ? points(got)
+          : count > 0
+            ? 'Face the screen toward everyone else'
+            : hint}
+    </p>
+  );
+
   return (
     <div ref={frame} className="a-stage" style={{ height }}>
       <div
@@ -274,7 +289,7 @@ function Play({
         style={turned ? { width: height, height: across } : undefined}
       >
         <div className="a-card" data-tone={tone}>
-          <Countdown clock={clock}>
+          <Countdown clock={clock} middle={wide && note}>
             <span>
               <Figure name="check" label="Correct" />
               {got}
@@ -283,15 +298,7 @@ function Play({
           <div className="a-face" aria-live="polite">
             <Big text={text} />
           </div>
-          <p className="a-hint">
-            {failed
-              ? 'The round was not saved.'
-              : over
-                ? points(got)
-                : count > 0
-                  ? 'Face the screen toward everyone else'
-                  : hint}
-          </p>
+          {!wide && note}
         </div>
         {failed ? (
           <Button primary className="a-pass" onClick={send}>
@@ -363,7 +370,7 @@ function Recap({ r, onFix }: { r: Round; onFix: (i: number) => void }) {
 export default function View({ state: s, move, myTurn, result, seq }: ViewProps<typeof game>) {
   const send = useSend();
   const room = useRoom();
-  const low = !room.portrait && room.height < 480;
+  const low = room.landscape || (!room.portrait && room.height < 480);
   const [picked, setPicked] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(s.seconds);
   const [players, setPlayers] = useState(s.players);
@@ -427,7 +434,12 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
 
   if (screen === 'play') {
     return (
-      <Board accent="sky" width={960} fill={false} className="above">
+      <Board
+        accent="sky"
+        width={room.landscape ? 1200 : 960}
+        fill={false}
+        className={room.landscape ? 'above a-full' : 'above'}
+      >
         <div ref={top} className="a-top" />
         <Play
           cards={s.stack}
@@ -462,7 +474,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   if (screen === 'ready' && deck) {
     const d = deckOf(deck);
     return (
-      <Board accent="sky" width={low ? 760 : 480} fill={false} className="above">
+      <Board accent="sky" width={low ? 800 : 480} fill={false} className="above">
         <div ref={top} className="a-top" />
         <div className="a-setup" data-low={low || undefined}>
           <Heading key="ready" kicker={kicker} detail={`${d.hint}.`}>
@@ -535,35 +547,43 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   if (screen === 'recap' && last) {
     const again = more && left[last.deck] >= FEWEST;
     return (
-      <Board accent="sky" width={480} fill={false} className="above">
+      <Board accent="sky" width={low ? 800 : 480} fill={false} className="above">
         <div ref={top} className="a-top" />
-        <Heading
-          key="recap"
-          kicker={`${s.players > 1 ? `Player ${((n - 1) % s.players) + 1}` : `Round ${n}`} · ${deckOf(last.deck).name}`}
-          detail={last.cards.length ? 'Tap a card to fix a mistake.' : 'No cards were answered.'}
-        >
-          {score(last)} correct
-        </Heading>
-        {more && (
-          <Row className="a-actions">
-            <Button primary={!again} onClick={back}>
-              Other deck
-            </Button>
-            {again && (
-              <Button primary onClick={() => setPicked(last.deck)}>
-                {s.players > 1 ? `Next: ${turn}` : 'Next round'}
-              </Button>
+        <div className="a-after" data-low={low || undefined}>
+          <div className="a-side">
+            <Heading
+              key="recap"
+              kicker={`${s.players > 1 ? `Player ${((n - 1) % s.players) + 1}` : `Round ${n}`} · ${deckOf(last.deck).name}`}
+              detail={
+                last.cards.length ? 'Tap a card to fix a mistake.' : 'No cards were answered.'
+              }
+            >
+              {score(last)} correct
+            </Heading>
+            {more && (
+              <Row className="a-actions">
+                <Button primary={!again} onClick={back}>
+                  Other deck
+                </Button>
+                {again && (
+                  <Button primary onClick={() => setPicked(last.deck)}>
+                    {s.players > 1 ? `Next: ${turn}` : 'Next round'}
+                  </Button>
+                )}
+              </Row>
             )}
-          </Row>
-        )}
-        <Recap r={last} onFix={(i) => send(() => move('fix', i))} />
-        {n > 1 && (
-          <>
-            <h3 className="a-sub">{s.players > 1 ? 'Scores' : 'All rounds'}</h3>
-            <Standings s={s} />
-          </>
-        )}
-        <Row className="a-actions">{endButton}</Row>
+          </div>
+          <div className="a-list">
+            <Recap r={last} onFix={(i) => send(() => move('fix', i))} />
+            {n > 1 && (
+              <>
+                <h3 className="a-sub">{s.players > 1 ? 'Scores' : 'All rounds'}</h3>
+                <Standings s={s} />
+              </>
+            )}
+          </div>
+          <Row className="a-actions a-end">{endButton}</Row>
+        </div>
       </Board>
     );
   }
@@ -589,7 +609,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
     );
   };
   return (
-    <Board accent="sky" width={760} fill={false} className="above">
+    <Board accent="sky" width={low ? 960 : 760} fill={false} className="above">
       <div ref={top} className="a-top" />
       <Heading
         key="pick"
@@ -603,7 +623,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         Pick a deck
       </Heading>
       {n > 0 && <Row className="a-actions">{endButton}</Row>}
-      <div className="a-decks">
+      <div className="a-decks" data-low={low || undefined}>
         {tile(MIXED)}
         {bank().decks.map(tile)}
       </div>

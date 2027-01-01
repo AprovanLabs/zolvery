@@ -103,7 +103,7 @@ export function PartyView<X extends object>({
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
   const room = useRoom();
-  const low = !room.portrait && room.height < 480;
+  const low = room.landscape || (!room.portrait && room.height < 480);
   const [picked, setPicked] = useState<string | null>(null);
   const [choices, setChoices] = useState<PartyChoices>(s.choices);
   const [draft, setDraft] = useState<RosterChoice>(party.roster.start);

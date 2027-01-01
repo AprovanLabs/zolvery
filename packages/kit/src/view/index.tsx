@@ -7,10 +7,12 @@ import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
 import { DRAFTS } from '../runtime/drafts';
 import { PREFER, type Preferences } from '../runtime/prefer';
+import { LANDSCAPE } from '../runtime/room';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
 import { receiveDrafts } from './drafts';
 import { receive } from './prefer';
+import { hearLandscape } from './room';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
 
@@ -36,11 +38,14 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     }, []);
     return null;
   }
-  function MatchView(given: Observation & { [PREFER]?: Preferences; [DRAFTS]?: unknown }) {
-    const { [PREFER]: preferred, [DRAFTS]: drafts, ...rest } = given;
+  function MatchView(
+    given: Observation & { [PREFER]?: Preferences; [DRAFTS]?: unknown; [LANDSCAPE]?: boolean },
+  ) {
+    const { [PREFER]: preferred, [DRAFTS]: drafts, [LANDSCAPE]: sideways, ...rest } = given;
     const props = rest as Observation;
     receive(preferred, keep);
     receiveDrafts(drafts, keepDraft);
+    hearLandscape(sideways === true);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
     const result = props.result;
     useEffect(() => {

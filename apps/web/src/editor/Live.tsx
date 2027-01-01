@@ -10,11 +10,13 @@ import {
   type LogLine,
   type Manifest,
   type MatchSeat,
+  playsSideways,
   previewRules,
 } from 'zolvery/runtime';
 import { useSession } from '../app/api';
 import { useObservation } from '../app/GameFrame';
 import { localExecutor } from '../app/local';
+import { Sideways } from '../app/orientation';
 import { BarButton, Button, Notice } from '../app/ui';
 import {
   type Choices,
@@ -152,6 +154,9 @@ export function Preview({
   }));
   const [round, setRound] = useState(0);
   const [more, setMore] = useState(false);
+  const [turned, setTurned] = useState(false);
+  const turns = playsSideways(manifest);
+  const sideways = turns && turned;
   const [live, setLive] = useState<{ host: LocalHost; build: Build } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const kept = useRef<{ key: string; host: LocalHost } | null>(null);
@@ -282,6 +287,17 @@ export function Preview({
             </select>
           </Control>
         )}
+        {turns && (
+          <Control label="Phone">
+            <select
+              value={turned ? 'sideways' : 'upright'}
+              onChange={(e) => setTurned(e.target.value === 'sideways')}
+            >
+              <option value="upright">Upright</option>
+              <option value="sideways">Sideways</option>
+            </select>
+          </Control>
+        )}
         {settings && simple && (
           <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
             Settings
@@ -352,7 +368,12 @@ export function Preview({
           )}
         </div>
       )}
-      <div className="ed-stage" data-room data-stale={stale || undefined}>
+      <div
+        className="ed-stage"
+        data-room
+        data-stale={stale || undefined}
+        data-sideways={sideways || undefined}
+      >
         {stale && <p className="ed-stale">Showing the last version that built</p>}
         {blocked ? (
           <Notice title={blocked.title}>
@@ -365,19 +386,21 @@ export function Preview({
             Enter one day's content above to preview this game.
           </Notice>
         ) : (
-          <Stage
-            src={live?.build.frame ?? build.frame}
-            title={live?.build.manifest.name ?? manifest.name}
-            teams={(live?.build.manifest ?? manifest).teams}
-            host={live?.host ?? null}
-            failed={failed}
-            onFail={(text) => {
-              setFailed(text);
-              log.current([{ level: 'error', text, from: 'view' }]);
-            }}
-            onRestart={restart}
-            onLog={onLog}
-          />
+          <Sideways value={sideways}>
+            <Stage
+              src={live?.build.frame ?? build.frame}
+              title={live?.build.manifest.name ?? manifest.name}
+              teams={(live?.build.manifest ?? manifest).teams}
+              host={live?.host ?? null}
+              failed={failed}
+              onFail={(text) => {
+                setFailed(text);
+                log.current([{ level: 'error', text, from: 'view' }]);
+              }}
+              onRestart={restart}
+              onLog={onLog}
+            />
+          </Sideways>
         )}
       </div>
       {live && !idle && !simple && <Steps host={live.host} restart={restart} />}

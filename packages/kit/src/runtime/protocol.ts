@@ -80,6 +80,8 @@ export interface Manifest {
   teams?: string[];
   /** Seconds without a move before waiting players may carry on without the rest. */
   carryOn?: number;
+  /** Present when the game also plays on a phone held sideways. */
+  orientation?: 'any';
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.
