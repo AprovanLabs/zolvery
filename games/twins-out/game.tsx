@@ -3,6 +3,7 @@ import {
   Board,
   Button,
   Controls,
+  Covered,
   countOf,
   defineGame,
   type EntryCard,
@@ -10,12 +11,14 @@ import {
   EntryList,
   groupEntries,
   Heading,
+  HideButton,
   Scorecard,
   Stat,
   Stats,
   Steady,
   SureButton,
   seatOrder,
+  useCover,
   useDraft,
   useKeepFocus,
   useKeys,
@@ -46,6 +49,7 @@ export const game = defineGame({
   name: 'Twins Out',
   description: 'Write one-word clues together. Matching clues cancel out.',
   seats: [3, 8],
+  coop: true,
   serverHosted: true,
   setup: ({ seats, random }) => setup(seats, random),
   turn,
@@ -76,6 +80,7 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
   const score = scoreOf(past ? v.rounds.slice(0, recap.at! + 1) : v.rounds);
   const key = `${done}:${v.phase}`;
   const [error, setError] = useDraft<string | null>(null, key);
+  const cover = useCover(true, done);
   useKeepFocus(past ? `recap${recap.at}` : false);
   useKeys(
     past
@@ -102,7 +107,7 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
 
   if (result) {
     const last = recap.at === null ? null : v.rounds[done - 1];
-    const won = result.winners.length === v.seats && result.forfeit === undefined;
+    const won = result.coop === 'won';
     return (
       <Board width={560} accent="sea" className="twins">
         <Heading
@@ -146,6 +151,7 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
   const guessing = me === v.guesser;
   const writing = v.phase === 'write' || v.phase === 'rewrite';
   const solving = !past && guessing && v.phase === 'guess';
+  const secret = !past && me !== null && !guessing;
   const waiting = v.writers.filter((s) => !v.ready[s]).length;
   const left = `Waiting for ${countOf(waiting, 'clue')}`;
 
@@ -257,6 +263,7 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
       controls = (
         <EntryField
           id={key}
+          cover={cover}
           label="Your clue"
           limits={CLUE}
           check={(t) => clueProblem(t, v.answers, v.clues)}
@@ -290,20 +297,23 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
             <EntryList id={id} label="Clues" columns={2} compact={compact} entries={cards} />
           </div>
         ) : (
-          <>
-            <div className="g-word" data-got={past ? (past.got ? 'yes' : 'no') : undefined}>
-              <small>{label}</small>
-              <BigText text={word} most={56} />
-            </div>
-            <EntryList
-              id={id}
-              label="Clues"
-              columns={2}
-              compact={compact}
-              entries={cards}
-              empty={past ? 'Clues stay with the players' : 'The clues are in'}
-            />
-          </>
+          <div className="g-secret" data-secret={secret || undefined}>
+            <Covered cover={secret && cover} className="g-held">
+              <div className="g-word" data-got={past ? (past.got ? 'yes' : 'no') : undefined}>
+                <small>{label}</small>
+                <BigText text={word} most={56} />
+              </div>
+              <EntryList
+                id={id}
+                label="Clues"
+                columns={2}
+                compact={compact}
+                entries={cards}
+                empty={past ? 'Clues stay with the players' : 'The clues are in'}
+              />
+            </Covered>
+            {secret && <HideButton cover={cover} shortcut={!controls} />}
+          </div>
         )}
       </Steady>
       <Controls className="g-controls" status={status} error={past ? null : error} height={96}>

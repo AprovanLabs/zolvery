@@ -3,11 +3,14 @@ import { defineGame } from 'zolvery/guest';
 import { type Archive, type BackfillStatus, type DailyContent, dayRef } from 'zolvery/platform';
 import { addDays, type Game, periodEnd, platformDay } from 'zolvery/runtime';
 import { BILLING_ON, billing, billingPreview, flags } from '../billing/testing';
+import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { everyDay } from '../matches/series';
 import { MATCH_LIMITS, MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import archive, { ARCHIVE } from '.';
+import { createBackfill } from './backfill';
+import { createCalendar } from './calendar';
 
 const L = BUDGET.backfill;
 const START = BUDGET.archive.backfillDays;
@@ -225,7 +228,8 @@ it('skips days waiting for review and carries days through a first listing', asy
   const held = new Map<string, DailyContent>();
   content.hold({
     async keep(_, __, day, c, info) {
-      held.set(day, { day, content: c, ...info });
+      // Like review's table, this keeps only what commits.
+      a.app.store.afterCommit(() => held.set(day, { day, content: c, ...info }));
       return true;
     },
     list: async () => [...held.values()],
@@ -255,4 +259,39 @@ it('forgets built-in days added when the archive starts over', async () => {
   expect(await start()).toMatchObject({ built: 2 });
   await a.app.services.get(ARCHIVE).startOn('official', past(5));
   expect(await start()).toEqual({ day: past(5), origin: past(5), built: 0 });
+});
+
+it('keeps the first start stored when two callers look at once', async () => {
+  const calendar = createCalendar(a.app);
+  const g = (await a.app.catalog.get('daily'))!;
+  await a.app.store.run("DELETE FROM archive_starts WHERE game = 'daily'");
+  vi.spyOn(matches(), 'firstDaily').mockImplementationOnce(async () => {
+    await calendar.startOn('daily', '2020-01-01');
+    return null;
+  });
+  expect(await calendar.oldest(g, 'daily')).toBe('2020-01-01');
+  expect(await calendar.oldest(g, 'daily')).toBe('2020-01-01');
+});
+
+it('holds concurrent backfills to the limits', async () => {
+  const maker = (await a.app.services.get(PLAYERS).get(a.ids.maker))!;
+  // Separate instances share no queue, so only the transaction keeps them apart.
+  const both = [1, 2].map(() => createBackfill(a.app, createCalendar(a.app)));
+  const race = async (slug: string, body: object) => {
+    const g = (await a.app.catalog.get(slug))!;
+    const got = await Promise.allSettled(
+      both.map((b) => b.backfill(maker, g, { confirm: true, ...body })),
+    );
+    return got.filter((r) => r.status === 'fulfilled').length;
+  };
+  expect(await race('few', { source: 'builtin', count: 3 })).toBe(1);
+  expect((await status('few')).builtin).toMatchObject({ used: 3 });
+  const most = L.uploads;
+  L.uploads = 3;
+  try {
+    expect(await race('daily', up('one', 'two'))).toBe(1);
+    expect((await status('daily')).upload).toMatchObject({ used: 2 });
+  } finally {
+    L.uploads = most;
+  }
 });

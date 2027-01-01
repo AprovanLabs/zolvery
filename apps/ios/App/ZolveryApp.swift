@@ -2,8 +2,34 @@ import SwiftUI
 import UIKit
 import WebKit
 
+/// Keeps the app upright, except while a game that also plays sideways is open.
+@MainActor
+final class Turning: NSObject, UIApplicationDelegate {
+  private static var mask: UIInterfaceOrientationMask = .portrait
+
+  static func allow(_ turns: Bool) {
+    let next: UIInterfaceOrientationMask = turns ? .allButUpsideDown : .portrait
+    guard next != mask else { return }
+    mask = next
+    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+      for window in scene.windows {
+        window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+      }
+      if !turns { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in } }
+    }
+  }
+
+  func application(
+    _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
+  ) -> UIInterfaceOrientationMask {
+    Turning.mask
+  }
+}
+
 @main
 struct ZolveryApp: App {
+  @UIApplicationDelegateAdaptor(Turning.self) private var turning
+
   init() {
     #if DEBUG
       Launch.prepare()
@@ -50,6 +76,7 @@ final class HomeModel: ObservableObject {
     }
     let h = WebHost(site: api.site, chat: false)
     h.onOutside = { UIApplication.shared.open($0) }
+    h.onTurns = { Turning.allow($0) }
     page = h
     h.load(path)
   }
@@ -57,6 +84,8 @@ final class HomeModel: ObservableObject {
   func close() {
     guard let h = page else { return }
     page = nil
+    h.onTurns = nil
+    Turning.allow(false)
     Task {
       await h.session.sync()
       h.close()
@@ -73,6 +102,7 @@ final class HomeModel: ObservableObject {
 struct HomeView: View {
   @StateObject private var model = HomeModel()
   @Environment(\.scenePhase) private var phase
+  @Environment(\.verticalSizeClass) private var height
   @State private var notes = false
 
   var body: some View {
@@ -88,6 +118,8 @@ struct HomeView: View {
               }
             }
             .navigationBarTitleDisplayMode(.inline)
+            // Sideways, the game has the whole height and its own way back.
+            .toolbar(height == .compact ? .hidden : .automatic, for: .navigationBar)
         } else {
           home.navigationTitle("Zolvery")
         }

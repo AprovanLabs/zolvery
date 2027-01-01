@@ -43,6 +43,28 @@ export const TOPICS: Topic[] = [
     with: ['cards'],
   },
   {
+    id: 'effects',
+    title: 'Abilities and card effects',
+    parts: ['play/effects'],
+    words: w('abilit|card (effect|power)|superpowers?|special powers?|cast(ing)? spells?|mana\\b'),
+  },
+  {
+    id: 'battle',
+    title: 'Card battles and deck building',
+    parts: [
+      'play/decklist',
+      'play/lanes',
+      'play/search:planTurn',
+      'play/search:PlanOptions',
+      'play/search:TurnPlanResult',
+      'ui/battle',
+    ],
+    words: w(
+      'tcg\\b|ccg\\b|(trading|collectible|collectable|battle|battling|duel(l)?ing|fantasy|strategy) card|card (battl|duel|fighter)|battler|auto.?battl|deck.?build|build(ing)? (a |an |your |their |my )?(own )?decks?|custom decks?|lanes?\\b|summon|creatures?\\b|minions?\\b|factions?\\b',
+    ),
+    with: ['cards', 'effects'],
+  },
+  {
     id: 'dice',
     title: 'Dice games',
     parts: ['play/dice', 'ui/dice', 'ui/autoplay:useRoll', 'ui/autoplay:RollOptions'],
@@ -132,6 +154,23 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'layouts',
+    title: 'Generated layouts',
+    parts: ['play/generate'],
+    words: w(
+      'procedural|roguelike|rogue-like|infinite|endless|random(ly)?[ -](generat|layout|level|board|map|table|course|track|maze|dungeon|island|arena)|randomi[sz]ed (layout|level|board|map|course|track)|generat(e|ed|es|ing) (a |new |random |the )?(layout|level|board|map|table|course|track|maze|dungeon|island|arena)|(new|different|unique|fresh) (layout|level|board|map|table|course|track|maze|dungeon)s? (each|every|for each|for every)|(layout|level|board|map|course|track|maze|dungeon)s? (that )?(changes?|differs?|varies|vary) (each|every)|level generat|map generat|pinball|slot cars?|race ?tracks?|race course|golf|putting|fairway|bunker',
+    ),
+  },
+  {
+    id: 'abilities',
+    title: 'Strategy games with abilities',
+    parts: ['play/abilities', 'ui/abilities'],
+    words: w(
+      'abilit|superpowers?|special powers?|cast(ing)? spells?|mana\\b|tactic|roguelike|rogue-?lite|dungeon|rpg\\b|tower defen[cs]e|defend|defen[cs]e|invad|invasion|co-?op|cooperative|heroes|hero\\b|playable characters?|choose (a |your )?(character|hero)|loadout|strategy (board |card )?game|waves? of',
+    ),
+    with: ['cards', 'boards', 'effects'],
+  },
+  {
     id: 'maps',
     title: 'Map games',
     parts: ['play/geo', 'ui/map'],
@@ -168,6 +207,14 @@ export const TOPICS: Topic[] = [
     ],
     words: w(
       'vote on|voted on|votes? for (the|their|each)|community|rate (each|other|one)|rating|judg|contest|competition|haiku|poem|poetry|caption|creative|submission|entries|would you rather|leaderboard.*vot|players vote',
+    ),
+  },
+  {
+    id: 'sideways',
+    title: 'Sideways play and tilt',
+    parts: ['view/room', 'view/tilt:useTilt'],
+    words: w(
+      'landscape (mode|orientation|layout|view|play)|in landscape|horizontal(ly)?\\b|sideways|orientation|widescreen|wide screen|full.?screen|fill(s|ing)? the (whole )?screen|tilt|forehead|heads.?up|charades',
     ),
   },
   {
@@ -236,6 +283,7 @@ export function readReference(text: string): Reference {
         }
       if (/\brealtime\s*:/.test(code)) add('realtime');
       if (/\bvotes\s*:/.test(code)) add('votes');
+      if (/\borientation\s*:\s*['"]any/.test(code)) add('sideways');
       const out = text
         .replace(BLOCK, (_, id: string, body: string) => (want.has(id) ? `${body}\n\n` : ''))
         .trimEnd();

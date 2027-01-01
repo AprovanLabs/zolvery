@@ -1,8 +1,9 @@
 // The game page's frame: top bar, centered game, and the dialogs the bar opens.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type GameDetail, profilePath } from 'zolvery/platform';
-import { msLeftInDay } from 'zolvery/runtime';
+import { msLeftInDay, playsSideways } from 'zolvery/runtime';
 import { timeLeft } from '../app/format';
+import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
 import { BarButton, Detail, Dialog, Page, Section } from '../app/ui';
@@ -114,6 +115,8 @@ export function GameLayout({
   const close = () => setOpen(null);
   const rules = useMemo(() => hasRules(game), [game.guide]);
   const more = scores ? 'Scores' : 'Details';
+  const turns = playsSideways(game.manifest);
+  const sideways = useSideways(turns && !setup);
 
   const done = () => {
     close();
@@ -165,14 +168,19 @@ export function GameLayout({
         </>
       }
     >
-      <div className="play" data-setup={setup || undefined}>
+      <div
+        className="play"
+        data-setup={setup || undefined}
+        data-turns={turns || undefined}
+        data-sideways={sideways || undefined}
+      >
         <main className="play-main" data-room>
           {filled('game.notice') && (
             <div className="play-notice">
               <Slot name="game.notice" props={{ game }} />
             </div>
           )}
-          {children}
+          <Sideways value={sideways}>{children}</Sideways>
         </main>
       </div>
       {rules && (shown === 'rules' || intro) && (

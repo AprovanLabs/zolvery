@@ -26,10 +26,10 @@ import {
 } from './hex';
 import { useKeys } from './keys';
 import { Emblem } from './named';
-import { type Link, Points } from './points';
+import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
 import { type Trail, TrailLayer, trailShares } from './trail';
 
-export type { Trail };
+export type { Places, Trail };
 
 export interface Cell {
   content?: ReactNode;
@@ -67,7 +67,7 @@ export interface Cell {
 }
 
 interface GridProps extends Box {
-  /** Needed unless `hex` is given. */
+  /** Needed unless `hex` or `places` is given. */
   columns?: number;
   /** Draws this hex board in place of rows and columns. */
   hex?: HexShape;
@@ -80,6 +80,13 @@ interface GridProps extends Box {
    * `true` joins every neighbor. A list such as `[[0, 6], [0, 42]]` draws only those lines.
    */
   points?: boolean | readonly Link[];
+  /**
+   * Sets each cell wherever you choose on a board of points, in place of rows
+   * and columns. `points` joins them with lines. Create it once at the top of a file.
+   */
+  places?: Places;
+  /** SVG drawn beneath the cells of a `places` board, in its units, such as curved tracks. */
+  ground?: ReactNode;
   /** Hears the cell under the mouse or keyboard focus that can be pressed. */
   onAim?: (index: number | null) => void;
   gap?: number;
@@ -128,8 +135,11 @@ interface GridProps extends Box {
   maxCell?: number;
   /** Cells each piece passed through in the latest move, like `[[from, to]]`. Moves are guessed without it. */
   paths?: readonly (readonly number[])[];
-  /** `'drop'` drops new pieces from above, `'place'` never slides them, `false` is still. */
-  motion?: boolean | 'drop' | 'place';
+  /**
+   * `'drop'` drops new pieces from above, `'place'` never slides them, `'glide'`
+   * slides them smoothly along long `paths`, and `false` is still.
+   */
+  motion?: boolean | 'drop' | 'place' | 'glide';
   label?: string;
 }
 
@@ -178,7 +188,7 @@ const MOVES: Record<string, [number, number]> = {
  */
 export function Grid(props: GridProps) {
   // Points replace tiles. Only `pegs` keeps its look.
-  if (props.cell && props.points && !props.hex)
+  if (props.cell && (props.points || props.places) && !props.hex)
     return (
       <Cells {...props} cell={props.cell} look={props.look === 'pegs' ? 'pegs' : 'plain'} gap={0} />
     );
@@ -213,6 +223,8 @@ function Cells({
   turn = 0,
   trail,
   points,
+  places,
+  ground,
   onAim,
   cell,
   onCell: press,
@@ -237,15 +249,17 @@ function Cells({
   className,
   style,
 }: GridProps & { cell: (index: number) => Cell | ReactNode }) {
-  const size = hex ? hex.size : rows * cols;
+  const free = hex ? undefined : places;
+  const size = hex ? hex.size : free ? free.at.length : rows * cols;
   const sixths = turn + (flip ? 3 : 0);
   const margin = look === 'pegs' ? PEG_MARGIN : look === 'framed' ? FRAME_MARGIN : TILE_MARGIN;
-  const plan = hex ? hexLayout(hex, sixths, margin) : null;
+  const plan = hex ? hexLayout(hex, sixths, margin) : free ? placesLayout(free, flip) : null;
   const told = useRef<number | null>(null);
+  const pressed = useRef<{ el: Element; i: number } | null>(null);
   // Only rows and columns have room for these.
-  const coords = !hex && letters;
-  const clues = hex ? undefined : hints;
-  const regions = hex ? undefined : areas;
+  const coords = !plan && letters;
+  const clues = plan ? undefined : hints;
+  const regions = plan ? undefined : areas;
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
@@ -425,10 +439,11 @@ function Cells({
     ? Math.round(plan.width * maxCell)
     : cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
   useFit(ref, widest);
+  const bends = free?.bends?.length ? placesRoute(free, flip) : null;
   useShifts(
     ref,
     (root) => {
-      const boxes: HTMLElement[] = new Array(size);
+      const boxes: HTMLElement[] = new Array(bends ? bends.x.length : size);
       for (const c of root.children) {
         const i = c.getAttribute('data-cell');
         if (i !== null) boxes[Number(i)] = c as HTMLElement;
@@ -436,11 +451,24 @@ function Cells({
       return Array.from(boxes);
     },
     (_, i) => cells[i],
-    { paths, motion, shape: plan ? `hex:${sixths}` : `${cols}:${!!flip}` },
+    {
+      paths,
+      motion,
+      shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}`,
+      where:
+        free && plan
+          ? (root, i) => {
+              const box = root.getBoundingClientRect();
+              const unit = box.width / plan.width;
+              const { x, y } = bends ?? plan;
+              return { x: box.left + x[i] * unit, y: box.top + y[i] * unit };
+            }
+          : undefined,
+    },
   );
   const line: ReactNode[] = [];
   const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
-  if (plan)
+  if (hex && plan)
     line.push(
       <HexGround
         key="ground"
@@ -451,9 +479,14 @@ function Cells({
         live={live}
       />,
     );
-  if (points && !plan)
+  if ((points || free) && !hex)
     line.push(
-      <Points key="points" {...{ points, rows, cols, flip }} shown={(i) => !cells[i].hidden} />,
+      <Points
+        key="points"
+        points={points || true}
+        {...{ rows, cols, flip, plan, ground }}
+        shown={(i) => !cells[i].hidden}
+      />,
     );
   // Boards with clear cells draw routes in one layer over their ground.
   const layered = !!plan || !!points;
@@ -468,8 +501,8 @@ function Cells({
       <TrailLayer
         key="trail"
         routes={trail}
-        x={plan?.x ?? x}
-        y={plan?.y ?? y}
+        x={bends?.x ?? plan?.x ?? x}
+        y={bends?.y ?? plan?.y ?? y}
         width={plan?.width ?? cols}
         height={plan?.height ?? rows}
       />,
@@ -488,7 +521,9 @@ function Cells({
     const row = Math.floor(i / cols);
     const col = i % cols;
     const dark = !plan && (rows - 1 - row + col) % 2 === 0;
-    const name = x.label ?? (hex ? hex.name(i) : `${String.fromCharCode(97 + col)}${rows - row}`);
+    const name =
+      x.label ??
+      (hex ? hex.name(i) : free ? `${i + 1}` : `${String.fromCharCode(97 + col)}${rows - row}`);
     const wall = (q: number) => !!regions && regions[i] !== regions[at(q)];
     const right = !plan && c < cols - 1 && ((blocks && (c + 1) % blocks[1] === 0) || wall(p + 1));
     const below =
@@ -583,7 +618,8 @@ function Cells({
       aria-label={label}
       className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
-      data-hex={plan ? true : undefined}
+      data-hex={hex ? true : undefined}
+      data-places={free ? true : undefined}
       data-drag={drags || undefined}
       data-regions={regions ? true : undefined}
       style={{
@@ -601,6 +637,24 @@ function Cells({
       onBlur={onAim ? () => tell(-1) : undefined}
       onPointerOver={onAim ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
       onPointerLeave={onAim ? () => tell(-1) : undefined}
+      onPointerDown={
+        onAim && !drags
+          ? (e) => {
+              pressed.current = e.button === 0 ? { el: e.target as Element, i: aimed(e) } : null;
+            }
+          : undefined
+      }
+      onPointerUp={
+        onAim && !drags
+          ? (e) => {
+              // A preview may redraw what was pressed, and then no click follows.
+              const p = pressed.current;
+              pressed.current = null;
+              if (!p || p.el.isConnected || p.i < 0 || cells[p.i]?.disabled) return;
+              if (aimed(e) === p.i) onCell?.(p.i);
+            }
+          : undefined
+      }
       onClick={
         plan && onCell && !drags
           ? (e) => {

@@ -258,7 +258,7 @@ Give the server a dedicated bucket with default encryption and a key allowed `s3
 
 ### Remote storage
 
-**This is built but switched off.** `REMOTE` in `backup-cli.ts` turns it on once every feature runs on Aurora DSQL. Until then `zolvery-backup migrate` exits 2, `zolvery-backup` works on `DATA_DIR` alone, and the server ignores `ZOLVERY_DB`.
+**This is built but switched off.** `REMOTE` in `apps/server/src/core/db/remote.ts` turns it on in the server and in `zolvery-backup` once every feature runs on Aurora DSQL. Until then `zolvery-backup migrate` exits 2, `zolvery-backup` works on `DATA_DIR` alone, and the server ignores `ZOLVERY_DB`.
 
 `ZOLVERY_DB=dsql` keeps the database on Aurora DSQL and `ZOLVERY_STORAGE=s3` keeps files in S3. Switch both together. The volume stays: it holds the locks, `deletions.jsonl`, staging for backups, and `storage.json`, which records that data lives remotely. Run one server per cluster and prefix. Give `zolvery-backup` the same storage settings and network access as the server.
 

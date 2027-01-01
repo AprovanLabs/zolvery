@@ -7,7 +7,6 @@ import {
   closeTurn,
   countMarks,
   fixMark,
-  hiddenTime,
   partyGame,
   partyResult,
   partyRoster,
@@ -94,7 +93,11 @@ describe('roster', () => {
     expect(partyResult(r)).toEqual({ winners: [0], label: 'Orange team wins with 1 point' });
     const all = partyRoster({ kind: 'together', count: 4 });
     addPoints(all, 3, 5);
-    expect(partyResult(all, { goal: 8 })).toEqual({ winners: [], label: '5 of 8 points' });
+    expect(partyResult(all, { goal: 8 })).toEqual({
+      winners: [],
+      label: '5 of 8 points',
+      coop: 'lost',
+    });
   });
 });
 
@@ -113,7 +116,6 @@ describe('timed turns', () => {
     expect(seenPrompts([t]).size).toBe(4);
     expect(() => readMarks('2', 4)).toThrow();
     expect(() => readMarks('111', 2)).toThrow();
-    expect(hiddenTime(random, [40, 60])).toBeGreaterThanOrEqual(40);
   });
 
   it('gives steals to the next side', () => {

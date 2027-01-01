@@ -18,7 +18,7 @@ import {
   quick,
   readBrowse,
   readPage,
-  spotOf,
+  spotOrder,
   topicOf,
 } from './shelves';
 
@@ -179,12 +179,17 @@ const days = (n: number) =>
 
 it('features another tag each day and gives every tag a turn', () => {
   const tags: Tag[] = ['solitaire', 'capture', 'paths', 'numbers', 'arcade'];
-  expect(spotOf([], '2027-01-01')).toBeNull();
-  expect(spotOf(['paths'], '2027-01-01')).toBe('paths');
+  expect(spotOrder([], '2027-01-01')).toEqual([]);
+  expect(spotOrder(['paths'], '2027-01-01')).toEqual(['paths']);
+  const spotOf = (t: Tag[], d: string) => spotOrder(t, d)[0];
   const run = days(60).map((d) => spotOf(tags, d));
   expect(days(60).map((d) => spotOf([...tags].reverse(), d))).toEqual(run);
   for (let i = 1; i < run.length; i++) expect(run[i]).not.toBe(run[i - 1]);
   expect(new Set(run.slice(0, 10)).size).toBe(5);
+  for (const d of days(10)) expect([...spotOrder(tags, d)].sort()).toEqual([...tags].sort());
+  // The next in line is tomorrow's, until the round ends.
+  const ahead = days(10).filter((d, i) => spotOrder(tags, d)[1] === run[i + 1]);
+  expect(ahead.length).toBeGreaterThanOrEqual(7);
 
   const list = catalog(12, (i) =>
     withMeta(game(i, i % 2 ? 1 : 2, i % 2 ? 1 : 4), {
@@ -192,11 +197,13 @@ it('features another tag each day and gives every tag a turn', () => {
       tags: [i < 6 ? 'solitaire' : 'capture', 'classic'],
     }),
   );
-  const spot = arrange(list, '2027-01-01', []).spot!;
-  expect(['solitaire', 'capture']).toContain(spot.tag);
+  const { spots } = arrange(list, '2027-01-01', []);
+  const [spot] = spots;
+  expect(spots.map((x) => x.tag).sort()).toEqual(['capture', 'solitaire']);
+  expect(arrange(list, '2027-01-02', []).spots[0].tag).toBe(spots[1].tag);
   expect(spot).toMatchObject({ count: 6, players: { min: 1, max: 4 } });
   expect(spot.games).toHaveLength(6);
-  expect(arrange(catalog(12), '2027-01-01', []).spot).toBeNull();
+  expect(arrange(catalog(12), '2027-01-01', []).spots).toEqual([]);
 });
 
 it('groups categories with their tags', () => {

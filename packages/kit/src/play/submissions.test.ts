@@ -51,9 +51,14 @@ describe('submissions', () => {
     expect(togetherResult(2, 5, 4)).toEqual({
       winners: [0, 1],
       label: 'Won together with 5 points',
+      coop: 'won',
     });
-    expect(togetherResult(2, 3, 4)).toEqual({ winners: [], label: '3 of 4 points needed' });
-    expect(togetherResult(3, 1).winners).toEqual([0, 1, 2]);
+    expect(togetherResult(2, 3, 4)).toEqual({
+      winners: [],
+      label: '3 of 4 points needed',
+      coop: 'lost',
+    });
+    expect(togetherResult(3, 1)).toEqual({ winners: [], label: '1 point', coop: 'done' });
   });
 });
 

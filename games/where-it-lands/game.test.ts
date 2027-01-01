@@ -13,7 +13,7 @@ async function started(seed?: string) {
 const away = (spot: number) => (spot > 50 ? spot - 40 : spot + 40);
 const near = (spot: number, by: number) => (spot > 50 ? spot - by : spot + by);
 
-describe('where it lands', () => {
+describe('sliding scale', () => {
   it('has hundreds of short, distinct pairs', () => {
     expect(bank.size).toBeGreaterThanOrEqual(300);
     for (const d of bank.decks) expect(bank.count(d.id)).toBeGreaterThanOrEqual(TURNS * 2);
@@ -105,6 +105,7 @@ describe('where it lands', () => {
     expect(new Set(m.state.past.map((t) => endsOf(t).join())).size).toBe(TURNS);
     expect(new Set(m.state.past.map((t) => bank.home(t.prompt).id)).size).toBeGreaterThan(4);
     expect(m.result?.label).toBe('16 of 24 points');
+    expect(m.result?.coop).toBe('done');
   });
 
   it('plays itself to the end', async () => {

@@ -22,6 +22,7 @@ export {
   isVersus,
   matchKinds,
   normalizeManifest,
+  playsSideways,
   rankBy,
   ranks,
   seatCounts,
@@ -45,7 +46,7 @@ export {
   withPreferences,
 } from './prefer';
 export * from './protocol';
-export { roomBridge, roomNotice, shapeNotice } from './room';
+export { roomBridge, roomNotice, shapeNotice, withLandscape } from './room';
 export * from './rules';
 export * from './seed';
 export * from './summary';

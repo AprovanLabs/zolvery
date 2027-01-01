@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Two Errands</title>
+  <path d="M84 104V84a44 44 0 0 1 88 0v20" fill="none"/>
+  <circle cx="100" cy="96" r="26" fill="#ff7b72"/>
+  <path d="M36 108h184l-20 116H56z" fill="#d9a877"/>
+  <path d="M104 146v44M152 146v44" fill="none"/>
+</svg>

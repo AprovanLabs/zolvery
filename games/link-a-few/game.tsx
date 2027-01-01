@@ -57,6 +57,7 @@ export const game = defineGame({
   name: 'Link a Few',
   description:
     'Secretly pick a few words and link them with one spoken clue. Everyone else tries to find them.',
+  coop: true,
   setup: (): State => blank(),
   moves: {
     begin(s, arg: Start, { random }) {
@@ -93,7 +94,7 @@ const MARKS = {
 
 const GAP = 6;
 /** Height of everything in the frame besides the board. */
-const FRAME = 136;
+const FRAME = 144;
 /** Height of everything around the frame. */
 const AROUND = 140;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));

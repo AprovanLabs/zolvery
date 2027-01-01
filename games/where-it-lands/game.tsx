@@ -49,9 +49,10 @@ import './style.css';
 const FIRST = rosterLimits(LIMITS).start;
 
 export const game = defineGame({
-  name: 'Where It Lands',
+  name: 'Sliding Scale',
   description:
     'Give one clue that points to a hidden spot between two opposites, and see if your friends can find it.',
+  coop: true,
   setup: ({ random }): State => begin(random),
   moves: {
     start: (s, choice: RosterChoice) => start(s, choice),
@@ -77,18 +78,6 @@ const bandsAt = (spot: number, tries: number): Band[] => {
     { from: spot - DEAD_ON, to: spot + DEAD_ON, label: String(w.dead), strong: true },
   ];
 };
-
-/** Takes over keyboard focus from the button that opened the private panel. */
-function TakeFocus({ on }: { on: boolean }) {
-  const here = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (on)
-      here.current?.parentElement
-        ?.querySelector<HTMLElement>('button[data-primary]')
-        ?.focus({ preventScroll: true });
-  }, [on]);
-  return <i ref={here} hidden />;
-}
 
 export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof game>) {
   const send = useSend();
@@ -117,7 +106,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
     if (settled()) send(f);
   };
   useKeepFocus(myTurn && screen);
-  const keyed = useRef(false);
   useAwake(myTurn && s.phase !== 'setup' && s.phase !== 'over');
 
   const heard = useRef(s.phase);
@@ -272,40 +260,36 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
           : 'You give the clue. Only you may see the spot.'
       }
       peek="Show the spot"
-      done={false}
+      actions={({ done }) => (
+        <>
+          {!retry && (
+            <Button disabled={s.swapped} onClick={() => send(() => move('swap'))}>
+              Swap pair
+            </Button>
+          )}
+          <Button primary onClick={done}>
+            Hide spot
+          </Button>
+        </>
+      )}
       height={low ? 200 : 280}
       onDone={() => setLeft(left + 1)}
       after={table()}
     >
-      {({ done }) => (
-        <>
-          <TakeFocus on={keyed.current} />
-          <p className="w-ask">
-            {retry
-              ? 'Think of another thing that belongs here.'
-              : 'Think of one thing that belongs here.'}
-          </p>
-          <Slider
-            ends={ends}
-            max={LENGTH}
-            value={null}
-            bands={bandsAt(t.spot, tries + 1)}
-            ghost={ghost}
-            upright={upright}
-            label={label}
-          />
-          <Row className="z-party-actions">
-            {!retry && (
-              <Button disabled={s.swapped} onClick={() => send(() => move('swap'))}>
-                Swap pair
-              </Button>
-            )}
-            <Button primary onClick={done}>
-              Hide spot
-            </Button>
-          </Row>
-        </>
-      )}
+      <p className="w-ask">
+        {retry
+          ? 'Think of another thing that belongs here.'
+          : 'Think of one thing that belongs here.'}
+      </p>
+      <Slider
+        ends={ends}
+        max={LENGTH}
+        value={null}
+        bands={bandsAt(t.spot, tries + 1)}
+        ghost={ghost}
+        upright={upright}
+        label={label}
+      />
     </Handoff>
   );
 
@@ -316,8 +300,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
         data-upright={upright || undefined}
         data-low={low || undefined}
         style={{ height }}
-        onKeyDownCapture={() => (keyed.current = true)}
-        onPointerDownCapture={() => (keyed.current = false)}
       >
         <div className="w-bar">
           <span>

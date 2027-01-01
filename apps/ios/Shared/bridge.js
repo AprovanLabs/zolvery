@@ -24,6 +24,7 @@
       seats: (o.seats ?? []).map((s) => ({ name: s.name, bot: !!s.bot })),
       winners: o.result ? (o.result.winners ?? []) : null,
       botting: !!m.botting,
+      coop: o.result?.coop ? (o.result.forfeit != null ? 'early' : o.result.coop) : null,
     };
   };
 
@@ -152,11 +153,22 @@
     ready = location.pathname;
     post('ready', { path: ready });
   };
-  new MutationObserver(look).observe(document, {
+  // The app stays upright except on the page of a game that also plays sideways.
+  let turns = false;
+  const turn = () => {
+    const now = !config.chat && !!document.querySelector('.play[data-turns]');
+    if (now === turns) return;
+    turns = now;
+    post('orientation', { turns });
+  };
+  new MutationObserver(() => {
+    look();
+    turn();
+  }).observe(document, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-ready'],
+    attributeFilter: ['data-ready', 'data-turns'],
   });
 
   if (config.chat) {

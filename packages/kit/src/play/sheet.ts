@@ -329,6 +329,8 @@ export interface Steps<T = any> {
   hints: number;
   /** The difficulty chosen in practice. Null in the daily match. */
   level: Strength | null;
+  /** Set once the player settles for a solve in a puzzle ranked by `fewest`. */
+  settled?: boolean;
 }
 
 export type StepsAnswered<T = any> = Steps<T> & { solution: T[] };
@@ -370,11 +372,21 @@ export interface StepPuzzle<P extends object, T> {
   done(s: P & Steps<T>): boolean;
   /** The steps after a hint. Defaults to the right ones so far and the next. */
   help?(s: P & StepsAnswered<T>): T[];
+  /**
+   * Ranks daily solves by fewest steps, then time, on a board with this title.
+   * `solve` gives a shortest solution. A longer solve waits for the `finish`
+   * move, so players may go back and improve it.
+   */
+  fewest?: string;
+  /** Words for a solve, such as "Finished in 8 moves". */
+  label?(s: P & StepsAnswered<T>): string;
 }
 
 export type StepMoves<S, T> = {
   step: (s: S, edits: StepEdit<T>[]) => void;
   hint: (s: S) => void;
+  /** Only in puzzles ranked by `fewest`. */
+  finish: (s: S) => void;
 };
 
 export type StepGame<P, T> = GameDef<
@@ -390,6 +402,13 @@ export type StepGame<P, T> = GameDef<
 export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P, T> {
   type S = P & StepsAnswered<T>;
   const { daily, begin } = source(o);
+  const fewest = o.fewest;
+  const finish = {
+    finish(s: S) {
+      if (!o.done(s)) refuse('Finish the puzzle first');
+      s.settled = true;
+    },
+  };
   return {
     name: o.name,
     description: o.description,
@@ -402,6 +421,7 @@ export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P
       return { ...p, steps: [], hints: 0, level, solution } as unknown as S;
     },
     moves: {
+      ...((fewest ? finish : {}) as typeof finish),
       step(s, edits) {
         if (!Array.isArray(edits) || !edits.length || edits.length > MOST_STEPS) {
           refuse('Choose a step');
@@ -430,13 +450,27 @@ export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P
       },
     },
     view: ({ solution: _, ...seen }) => seen as unknown as P & Steps<T>,
-    end: (s) => (o.done(s) ? won(s, o.name) : null),
+    end(s) {
+      if (!o.done(s)) return null;
+      if (fewest && !s.settled && s.steps.length > s.solution.length) return null;
+      return o.label ? solved(s.hints, o.label(s)) : won(s, o.name);
+    },
     bot(v) {
       const answer = o.solve(v);
       if (!answer) return null;
       const keep = sharedSteps(v.steps, answer);
       return ['step', [[keep, answer.slice(keep, keep + MOST_STEPS)]]];
     },
-    boards: { today: FASTEST_SOLVE },
+    boards: {
+      today: fewest
+        ? {
+            ...FASTEST_SOLVE,
+            title: fewest,
+            order: 'asc',
+            tiebreak: 'time',
+            score: (s: S) => s.steps.length,
+          }
+        : FASTEST_SOLVE,
+    },
   };
 }

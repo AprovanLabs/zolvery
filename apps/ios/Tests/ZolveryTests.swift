@@ -55,6 +55,9 @@ final class BridgeTests: XCTestCase {
   }
 
   func testRefuses() {
+    XCTAssertEqual(
+      BridgeEvent(#"{"v":1,"type":"orientation","turns":true}"#), .orientation(turns: true))
+    XCTAssertNil(BridgeEvent(#"{"v":1,"type":"orientation"}"#))
     XCTAssertNil(BridgeEvent("nonsense"))
     XCTAssertNil(BridgeEvent(#"{"v":2,"type":"auth"}"#))
     XCTAssertNil(BridgeEvent(#"{"v":1,"type":"other"}"#))
@@ -70,6 +73,11 @@ final class BridgeTests: XCTestCase {
     let t = try JSONDecoder().decode(ServerTable.self, from: Data(json.utf8)).state
     XCTAssertEqual(t.match?.winners, [0])
     XCTAssertNil(t.match?.me)
+    XCTAssertNil(t.match?.coop)
+    let quit = json.replacingOccurrences(
+      of: #"{"winners":[0]}"#, with: #"{"winners":[],"coop":"lost","forfeit":0}"#)
+    let q = try JSONDecoder().decode(ServerTable.self, from: Data(quit.utf8)).state
+    XCTAssertEqual(q.match?.coop, "early")
     XCTAssertFalse(t.isAhead)
     let early = #"{"id":"abc","game":"chess","rev":5,"status":"playing","players":[{"id":"p","ready":false,"name":"Ada"}],"invitation":{"players":2,"open":[1]},"match":{"id":"m","observation":{"me":0,"seats":[{"name":"Ada","bot":false},{"name":"Opponent","bot":false}],"turn":[0],"result":null,"seq":0}}}"#
     XCTAssertTrue(try JSONDecoder().decode(ServerTable.self, from: Data(early.utf8)).state.isAhead)
@@ -153,6 +161,23 @@ final class TurnsTests: XCTestCase {
     XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada won")
     XCTAssertTrue(t.take(table(5, match(4, turn: [], winners: [0]), ready: true), action: "rematch"))
     XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada wants a rematch")
+  }
+
+  func testWordsTogether() {
+    var over = match(4, turn: [], winners: [0, 1])
+    over.coop = "won"
+    var t = Turns(table: table(1, over), me: "a")
+    XCTAssertEqual(t.status, "You won together")
+    XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Won together")
+    XCTAssertEqual(t.bubble(game: "Chess")?.summary, "Everyone won Chess together")
+    XCTAssertTrue(t.take(table(2, over, ready: true), action: "rematch"))
+    XCTAssertEqual(t.status, "Asked to play again")
+    XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada wants to play again")
+    over.winners = []
+    over.coop = "lost"
+    XCTAssertEqual(Turns(table: table(1, over), me: "a").status, "You lost together")
+    over.coop = "early"
+    XCTAssertEqual(Turns(table: table(1, over), me: "a").status, "Game ended early")
   }
 
   func testFirstMoveInvites() {

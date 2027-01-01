@@ -81,6 +81,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
   /// Called with a path when the page heads somewhere this host doesn't show.
   var onLeave: ((String) -> Void)?
   var onOutside: ((URL) -> Void)?
+  /// Called when the page starts or stops allowing the phone to be held sideways.
+  var onTurns: ((Bool) -> Void)?
   var allows: (String) -> Bool = { _ in true }
 
   @Published var failed = false
@@ -150,6 +152,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
 
   func close() {
     onEvent = nil
+    onTurns = nil
     session.stop()
     view.stopLoading()
     view.configuration.userContentController.removeAllScriptMessageHandlers()
@@ -200,6 +203,9 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
         Journal.note(String(format: "board ready in %.2fs", Date().timeIntervalSince(opened)))
       }
       crashes = 0
+    case .orientation(let turns):
+      onTurns?(turns)
+      return
     case .auth, .session:
       Task {
         await session.sync()
@@ -237,6 +243,11 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
     return .cancel
   }
 
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    // A new page says for itself whether it turns.
+    onTurns?(false)
+  }
+
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     loading = false
     Task { await session.sync() }
@@ -258,12 +269,14 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
     // Cancelled, or stopped by the policy above.
     if e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) { return }
     Journal.note("page failed: \(e.domain) \(e.code)")
+    onTurns?(false)
     loading = false
     failed = true
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     crashes += 1
+    onTurns?(false)
     Journal.note("web content process ended (\(crashes))")
     if crashes <= 1 { reload() } else { failed = true }
   }

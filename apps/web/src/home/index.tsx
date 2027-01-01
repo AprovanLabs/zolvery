@@ -45,7 +45,7 @@ import { GameRows } from '../discovery/rows';
 import { useTaste } from '../discovery/taste';
 import { useFavorites } from '../favorites/use';
 import { backFromHere, DayLeft } from '../play/layout';
-import { players, playPath } from '../play/model';
+import { playPath } from '../play/model';
 import { search, type Topic, topicAbout, topicName, topics } from './search';
 import {
   active,
@@ -74,10 +74,10 @@ import {
   readPage,
   SORTS,
   type Sort,
-  type Spot,
   SWITCHES,
   topicOf,
 } from './shelves';
+import { Spotlight } from './spotlight';
 import './home.css';
 
 const status = (game: GameSummary) => <Slot name="home.game" props={{ game }} />;
@@ -469,34 +469,6 @@ const Face = ({ group, size }: { group: Group; size: number }) => (
   <GameIcon src={group.face.icon} name={CATEGORIES[group.category]} size={size} />
 );
 
-function Spotlight({ spot }: { spot: Spot }) {
-  const topic = { tag: spot.tag };
-  const left = spot.count - spot.games.length;
-  return (
-    <Link className="spot" to={pagePath(topic)}>
-      <div>
-        <h3>{topicName(topic)}</h3>
-        <p>{topicAbout(topic)}</p>
-      </div>
-      <span className="spot-icons" aria-hidden="true">
-        {spot.games.map((g) => (
-          <GameIcon key={g.slug} src={g.icon} name={g.manifest.name} lazy />
-        ))}
-        {left > 0 && <i>+{left}</i>}
-      </span>
-      <span className="spot-foot">
-        <span>
-          {plural(spot.count, 'game')} · {players({ seats: spot.players })}
-        </span>
-        <b>
-          Browse
-          <Icon name="next" size={14} />
-        </b>
-      </span>
-    </Link>
-  );
-}
-
 function Shelves({ games, loved }: Omit<View, 'b'>) {
   const { day } = useSession();
   const taste = useTaste();
@@ -535,7 +507,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
         </Section>
       )}
       <Section
-        title={s.daily ? 'Today' : s.spot ? 'Start here' : 'Featured'}
+        title={s.daily ? 'Today' : s.spots.length ? 'Start here' : 'Featured'}
         aside={
           s.daily && (
             <>
@@ -613,11 +585,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
           </nav>
         </Section>
       )}
-      {s.spot && (
-        <Section title="Featured">
-          <Spotlight spot={s.spot} />
-        </Section>
-      )}
+      {s.spots.length > 0 && <Spotlight key={day} spots={s.spots} />}
       {s.shelves.map((x) => (
         <Section
           key={x.title}

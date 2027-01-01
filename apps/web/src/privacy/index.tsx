@@ -81,9 +81,10 @@ function Privacy() {
         <p>
           Replacing or removing your picture in your account settings deletes the old one, and
           deleting your account deletes it too. Browsers that showed it may keep a copy for up to 10
-          minutes, and other people may have saved their own. If a moderator removes your picture,
-          we keep it out of public view so a moderator can review or restore it, and you can't add
-          another until then.
+          minutes, and other people may have saved their own. A messaging app may keep a link
+          preview that includes it for longer. If a moderator removes your picture, we keep it out
+          of public view so a moderator can review or restore it, and you can't add another until
+          then.
         </p>
 
         <h3>What other people see</h3>
@@ -96,8 +97,9 @@ function Privacy() {
           <li>
             Leaderboards are public, except in private games. They show your name with your scores,
             times, and entries. When someone shares a link to a place in the top five of a
-            leaderboard, the messaging app can show a preview with that player's name, place, and
-            score, and may keep it after the place changes or the account is deleted.
+            leaderboard, the messaging app can show a preview with that player's name, profile
+            picture, place, and score, and may keep it after the place changes, the picture is
+            removed, or the account is deleted.
           </li>
           <li>
             Anyone with the link to an online table can watch it, unless the game is private. They

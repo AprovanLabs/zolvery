@@ -80,6 +80,8 @@ export interface Manifest {
   description: string;
   seats: { min: number; max: number };
   shared: boolean;
+  /** Present when every seat plays on one side. */
+  coop?: true;
   /** Present when the game is played only at online tables. */
   onlineOnly?: true;
   /** Present when only the server runs this game's matches at online tables. */
@@ -88,6 +90,8 @@ export interface Manifest {
   teams?: string[];
   /** Seconds without a move before waiting players may carry on without the rest. */
   carryOn?: number;
+  /** Present when the game also plays on a phone held sideways. */
+  orientation?: 'any';
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

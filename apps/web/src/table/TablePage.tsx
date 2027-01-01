@@ -68,8 +68,9 @@ import {
   myTables,
   ONLINE,
   offer,
+  PACED,
+  PaceChoice,
   PaceDetail,
-  PaceRow,
   planned,
   privy,
   rankedHint,
@@ -396,7 +397,7 @@ function Setup({ table, game, me, act }: Props) {
       {isVersus(m) ? null : table.pace && (table.players.length > 1 || actor.guest || inChat()) ? (
         pace
       ) : (
-        <PaceRow
+        <PaceChoice
           on={!!table.pace}
           onChange={(on) =>
             act(
@@ -496,7 +497,7 @@ const Stir = () => (
 function Facts({ table, game }: Props) {
   const m = game.manifest;
   const facts: [IconName, string][] = [];
-  if (table.pace) facts.push(['hourglass', `Turn-based · ${UNHURRIED_DAYS} days a move`]);
+  if (table.pace) facts.push(['hourglass', PACED]);
   if (ranks(m, 'online')) facts.push(table.casual ? ['people', 'Casual'] : ['trophy', 'Ranked']);
   if (!facts.length) return null;
   return (
@@ -840,7 +841,7 @@ function Next(props: Props) {
   if (!mine.ready)
     return (
       <Button kind="primary" disabled={busy} onClick={() => act('rematch', { ready: true })}>
-        {ready.length ? 'Accept rematch' : 'Rematch'}
+        {game.manifest.coop ? 'Play again' : ready.length ? 'Accept rematch' : 'Rematch'}
       </Button>
     );
   return (
@@ -869,7 +870,8 @@ function afterword({ table, game, me }: Props): string | null {
       : "There aren't enough players for another game.";
   const keen = table.players.filter((p) => p.ready && p.id !== me).map((p) => p.name);
   if (mine.ready || !keen.length) return uncounted;
-  return `${names(keen)} ${keen.length === 1 ? 'wants' : 'want'} a rematch.`;
+  const what = game.manifest.coop ? 'to play again' : 'a rematch';
+  return `${names(keen)} ${keen.length === 1 ? 'wants' : 'want'} ${what}.`;
 }
 
 /** True once `at` has passed. */
@@ -938,7 +940,7 @@ function Banner({
       const held = past ? o.turn.map((s) => o.seats[s]).filter((s) => !s.bot) : [];
       const label = past
         ? 'Carry on'
-        : o.seats.length === 2 || game.manifest.teams?.length === 2
+        : (o.seats.length === 2 && !game.manifest.coop) || game.manifest.teams?.length === 2
           ? 'Claim win'
           : 'End game';
       strip = (
@@ -1116,7 +1118,8 @@ function Room({
   const lobby = table.status === 'waiting' || (ahead && !seated);
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
-  const two = match?.observation.seats.length === 2;
+  // Whether forfeiting hands the other player a win.
+  const two = match?.observation.seats.length === 2 && !game.manifest.coop;
   const pass = handoff(table, game, me, location.origin);
   // At live tables, wait out a moment's absence.
   const settled = useSettled(!!pass);

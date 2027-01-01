@@ -213,14 +213,37 @@ function route(points: Point[], rest: Point, hop: number): Keyframe[] {
   return frames;
 }
 
+/** How far along the way each of `points` lies. */
+function lengths(points: Point[]): number[] {
+  const far = [0];
+  for (let i = 1; i < points.length; i++)
+    far.push(far[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  return far;
+}
+
+/** Keyframes that glide through `points` without stopping, for long ways and pieces carried as one. */
+function glide(points: Point[], rest: Point): Keyframe[] {
+  const far = lengths(points);
+  const all = far[far.length - 1] || 1;
+  return points.map((p, i) => ({
+    translate: `${(p.x - rest.x).toFixed(1)}px ${(p.y - rest.y).toFixed(1)}px`,
+    offset: far[i] / all,
+  }));
+}
+
+type Where = (root: HTMLElement, i: number) => Point;
+
 function play(
   root: HTMLElement,
   old: Seen,
   now: Seen,
   shifts: Shifts,
-  drop: boolean,
+  motion: Motion,
   done: () => void,
+  together = false,
+  find?: Where,
 ) {
+  const drop = motion === 'drop';
   let layer: HTMLElement | null = null;
   let origin: DOMRect;
   const runs: (Animation | null)[] = [];
@@ -244,11 +267,11 @@ function play(
   };
   const where = (i: number): Point => {
     const b = now.boxes[i];
-    return b ? middle(b.getBoundingClientRect()) : { x: 0, y: 0 };
+    return b ? middle(b.getBoundingClientRect()) : (find?.(root, i) ?? { x: 0, y: 0 });
   };
 
   const many = shifts.moves.filter((m) => m.after < 0).length;
-  const gap = many > 1 ? Math.min(90, 300 / many) : 0;
+  const gap = many > 1 && !together ? Math.min(90, 300 / many) : 0;
   let order = 0;
   const ends: number[] = [];
   // The latest arrival at each place is the one drawn on top.
@@ -270,10 +293,19 @@ function play(
     const points = path.map((i, j) => (j === 0 && a) || (j === hops && b) || where(i));
     if (hops === 1 && a) points[0] = carriedFrom(points[0]);
     const far = Math.hypot(points[hops].x - points[0].x, points[hops].y - points[0].y);
-    const ms = hops > 1 ? Math.min(460, 120 * hops) : Math.min(300, 180 + far * 0.4);
+    const long = motion === 'glide' && hops > 1;
+    const ms = long
+      ? Math.min(1100, 320 + (lengths(points)[hops] / Math.max(1, start.h)) * 32)
+      : together
+        ? Math.min(640, 260 + 130 * hops)
+        : hops > 1
+          ? Math.min(460, 120 * hops)
+          : Math.min(300, 180 + far * 0.4);
     ends[k] = delay + ms;
     const hop = Math.min(10, start.h * 0.25);
-    const ease = hops > 1 ? 'linear' : GLIDE;
+    const ease = long ? 'ease-in-out' : hops > 1 && !together ? 'linear' : GLIDE;
+    const frames = (rest: Point) =>
+      together || long ? glide(points, rest) : route(points, rest, hop);
     const last = final.get(to) === k;
     // A copy travels when the drawn piece stays put or looks unlike the one that left.
     const counted = !!b && b.count > b.drawn && old.spots[to]?.kind === b.kind;
@@ -281,8 +313,13 @@ function play(
       !!a && !!b && !b.el.matches('.z-token, .z-figure') && (b.h < a.h / 2 || b.w < a.w / 2);
 
     if (b && last && !counted && !unlike) {
-      const run = animate(b.el, route(points, b, hop), ms, delay, 'backwards', ease);
+      const run = animate(b.el, frames(b), ms, delay, 'backwards', ease);
       lift(b.el, run);
+      // Marks on the place wait for a piece with far to go.
+      if (long && run) {
+        b.box.setAttribute('data-awaiting', '');
+        after(run, () => b.box.removeAttribute('data-awaiting'));
+      }
       runs.push(run);
       reached.add(to);
       return;
@@ -290,7 +327,7 @@ function play(
     const look = a && (counted || unlike || !b || a.count === 1) ? a : (b ?? a)!;
     const g = float(look);
     g.style.zIndex = '1';
-    const run = animate(g, route(points, look, hop), ms, delay, 'both', ease);
+    const run = animate(g, frames(look), ms, delay, 'both', ease);
     after(run, () => g.remove());
     runs.push(run);
     if (!b) return;
@@ -340,7 +377,7 @@ function play(
     const b = now.spots[at];
     if (b) runs.push(flip(b.el));
   }
-  occupy(Math.min(latest, 600));
+  occupy(Math.min(latest, motion === 'glide' ? 1100 : 600));
   const live = runs.filter((r): r is Animation => !!r);
   Promise.allSettled(live.map((r) => r.finished)).then(() => {
     clear();
@@ -352,7 +389,7 @@ function play(
   };
 }
 
-type Motion = boolean | 'drop' | 'place';
+type Motion = boolean | 'drop' | 'place' | 'glide';
 
 /** Animates the places of a board between renders. */
 export function useShifts(
@@ -363,7 +400,16 @@ export function useShifts(
     paths,
     motion = true,
     shape = '',
-  }: { paths?: readonly (readonly number[])[]; motion?: Motion; shape?: string } = {},
+    together = false,
+    where,
+  }: {
+    paths?: readonly (readonly number[])[];
+    motion?: Motion;
+    shape?: string;
+    together?: boolean;
+    /** Where on screen a place without a box lies. */
+    where?: Where;
+  } = {},
 ) {
   const seq = useContext(MatchContext)?.seq ?? 0;
   const seen = useRef<Seen | null>(null);
@@ -405,10 +451,19 @@ export function useShifts(
       now.spots = boxes.map((b, i) => (b ? read(b, places[i]) : null));
       const shifts =
         (fresh && paths && follow(old.spots, now.spots, paths)) ||
-        infer(old.spots, now.spots, motion === true);
-      const end = play(root, old, now, shifts, motion === 'drop', () => {
-        if (stop.current === end) stop.current = null;
-      });
+        infer(old.spots, now.spots, motion === true || motion === 'glide');
+      const end = play(
+        root,
+        old,
+        now,
+        shifts,
+        motion,
+        () => {
+          if (stop.current === end) stop.current = null;
+        },
+        together,
+        where,
+      );
       stop.current = end;
     } else if (stop.current) {
       // Keep resting positions while pieces are in flight.
@@ -446,16 +501,20 @@ export const useMarked = (
   ref: { current: HTMLElement | null },
   paths?: readonly (readonly number[])[],
   motion?: Motion,
-) => useShifts(ref, marked, marks, { paths, motion });
+  together?: boolean,
+) => useShifts(ref, marked, marks, { paths, motion, together });
 
 /**
  * Animates pieces on a board you draw yourself. Mark each place with
  * `data-place={n}` and each piece inside with `data-piece="kind"`. `paths`
  * works as on `Grid`. `data-count` and `data-won` on a place work as on a cell.
+ * With `together`, every path is travelled at once in one smooth glide, as
+ * when a piece carries others on its back.
  */
 export function useBoardMotion(
   ref: { current: HTMLElement | null },
   paths?: readonly (readonly number[])[],
+  { together }: { together?: boolean } = {},
 ): void {
-  useMarked(ref, paths);
+  useMarked(ref, paths, true, together);
 }

@@ -2,9 +2,9 @@
 // of players or teams kept inside a one-seat game, and timed turns.
 import type { GameDef, MoveContext, Random, Result, Seat } from '../api';
 import { refuse } from '../core';
-import { TEAM_NAMES } from '../runtime/teams';
+import { coopResult, TEAM_NAMES } from '../runtime/teams';
 import { leaders } from './pad';
-import { isSeat, seatOrder } from './roles';
+import { isSeat } from './roles';
 
 // Prompts
 
@@ -428,8 +428,8 @@ export const countOf = (n: number, one = 'point', many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
 /**
- * The result of a game every seat plays together: all win on reaching `goal`,
- * or always when there is none. `label` replaces the wording.
+ * The `coopResult` of a game scored together: all win on reaching `goal`, and
+ * without one the game is simply `done`. `label` replaces the wording.
  */
 export function togetherResult(
   seats: number,
@@ -437,17 +437,13 @@ export function togetherResult(
   goal?: number,
   label?: string,
 ): Result {
-  const won = goal === undefined || score >= goal;
-  return {
-    winners: won ? seatOrder(seats) : [],
-    label:
-      label ??
-      (goal === undefined
-        ? countOf(score)
-        : won
-          ? `Won together with ${countOf(score)}`
-          : `${score} of ${countOf(goal)} needed`),
-  };
+  if (goal === undefined) return coopResult(seats, 'done', label ?? countOf(score));
+  const won = score >= goal;
+  return coopResult(
+    seats,
+    won,
+    label ?? (won ? `Won together with ${countOf(score)}` : `${score} of ${countOf(goal)} needed`),
+  );
 }
 
 /**
@@ -596,10 +592,6 @@ export function seenPrompts(turns: readonly PartyTurn[]): Set<number> {
   }
   return seen;
 }
-
-/** A random length in whole seconds between two bounds, for a hidden timer. */
-export const hiddenTime = (random: Random, [low, high]: readonly [number, number]): number =>
-  random.int(low, high);
 
 // A whole game of timed turns
 

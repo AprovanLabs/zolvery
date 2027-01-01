@@ -1,5 +1,15 @@
 // Small validators shared by the engine and its host. No Date, so they run in the sandbox.
-import type { Json, Move, Period, Result, Seat, Setting, Settings, SettingValue } from '../api';
+import type {
+  CoopOutcome,
+  Json,
+  Move,
+  Period,
+  Result,
+  Seat,
+  Setting,
+  Settings,
+  SettingValue,
+} from '../api';
 import { LIMITS } from './protocol';
 
 export function fail(message: string): never {
@@ -72,13 +82,29 @@ export function checkSeats(value: unknown, seats: number, what: string): Seat[] 
   return list.slice() as Seat[];
 }
 
-export function checkResult(value: unknown, seats: number): Result | null {
+const COOP: readonly CoopOutcome[] = ['won', 'lost', 'done'];
+
+/** `coop` marks the result of a cooperative game that left `coop` out. */
+export function checkResult(value: unknown, seats: number, coop = false): Result | null {
   if (value === null || value === undefined) return null;
   check(isObject(value), 'A result must be an object or null');
   const result: Result = { winners: checkSeats(value.winners, seats, 'winners') };
   if (value.label !== undefined) {
     check(isText(value.label, 80), 'A result label must be short text');
     result.label = value.label;
+  }
+  const n = result.winners.length;
+  const outcome: unknown = value.coop ?? (coop ? (n ? 'won' : 'lost') : undefined);
+  if (outcome !== undefined) {
+    check(
+      COOP.includes(outcome as CoopOutcome),
+      `A result's coop must be one of ${COOP.join(', ')}`,
+    );
+    check(
+      n === (outcome === 'won' ? seats : 0),
+      'In a cooperative game every seat wins or none does',
+    );
+    result.coop = outcome as CoopOutcome;
   }
   return result;
 }

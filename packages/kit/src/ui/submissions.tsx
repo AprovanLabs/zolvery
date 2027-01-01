@@ -4,6 +4,7 @@ import type { Outcome, Seat } from '../api';
 import { cleanText, longestText, type TextLimits, textProblem } from '../play/submissions';
 import { dropDraft } from '../view/drafts';
 import { Button, cx, vars } from './base';
+import type { Cover } from './council';
 import { useKeys } from './keys';
 import { flip, land, shake, useChange } from './motion';
 import type { Tone } from './pieces';
@@ -26,7 +27,8 @@ export function EntryField({
   initial = '',
   button = 'Send',
   placeholder,
-  disabled,
+  disabled: off,
+  cover,
   className,
 }: {
   /** What a screen reader calls the box, such as "Your clue". */
@@ -44,8 +46,12 @@ export function EntryField({
   button?: ReactNode;
   placeholder?: string;
   disabled?: boolean;
+  /** Masks the draft while this `useCover` is shut, as beside a `<HideButton>`. */
+  cover?: Cover;
   className?: string;
 }): JSX.Element {
+  const masked = !!cover && !cover.open;
+  const disabled = off || masked;
   const kept = `entry:${label}`.slice(0, 100);
   const [text, setText] = useDraft(initial, id, kept);
   const [problem, setProblem] = useDraft<string | null>(null, id);
@@ -96,8 +102,8 @@ export function EntryField({
           ref={box}
           aria-label={label}
           aria-invalid={!!problem || undefined}
-          placeholder={placeholder ?? label}
-          value={text}
+          placeholder={masked ? 'Hidden' : (placeholder ?? label)}
+          value={masked ? '' : text}
           maxLength={longestText(limits)}
           disabled={disabled}
           autoComplete="off"

@@ -55,8 +55,12 @@ export function fakePublishing() {
           async save(id, seq, files) {
             const g = games.get(id);
             if (!g || g.seq !== seq) return null;
-            g.files = files;
-            return ++g.seq;
+            // As in the database, a save inside a transaction counts only once it commits.
+            app.store.afterCommit(() => {
+              g.files = files;
+              g.seq = seq + 1;
+            });
+            return seq + 1;
           },
           remove: async (id) => void games.delete(id),
           preview: async () => ({ ok: false, problems: [] }),

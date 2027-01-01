@@ -356,6 +356,12 @@ export interface TeamSport<S extends SportState = SportState> {
   free(s: S, seat: Seat): number[];
   /** Whether every runner of `side` has a seat of its own, so nobody switches. */
   crowded(s: S, side: SportSide): boolean;
+  /**
+   * The second button without the ball when seats share a side. Asks for the
+   * ball while another seat of the side carries it, or dashes when `crowded`.
+   * False when neither applies, so the press is free to switch.
+   */
+  askOrDash(s: S, seat: Seat, push: Point): boolean;
   /** Switches when `manual` (by default a `swap` press), to the runner picked or the one nearest `at`. True when control changed. */
   switchFor(s: S, seat: Seat, pad: Pad, at?: SportSpot, manual?: boolean): boolean;
   /** Makes sure some seat of runner `i`'s side steers it. */
@@ -766,6 +772,19 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     let n = 0;
     for (const t of s.seats) if (t.side === side) n++;
     return n > 1 && n >= size;
+  };
+  const askOrDash = (s: S, seat: Seat, [dx, dy]: Point) => {
+    if (s.seats.length <= 2) return false;
+    const t = s.seats[seat];
+    const b = s.ball;
+    // With another seat on the ball, the second button asks for it.
+    if (b.has >= 0 && b.has !== t.on && sideOf(b.has) === t.side && seatOf(s, b.has) >= 0) {
+      t.ask = steps(1.2);
+      return true;
+    }
+    if (!crowded(s, t.side)) return false;
+    dash(s.p[t.on], dx, dy);
+    return true;
   };
   const switchFor = (s: S, seat: Seat, pad: Pad, at: SportSpot = s.ball, manual = !!pad.swap) => {
     if (!sw || !manual) return false;
@@ -1285,17 +1304,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       claim(s, b.recv);
       if (t.on === b.recv) return;
     }
-    let own = !!pad.alt && h.alt?.(s, seat, pad, dir) === true;
-    if (pad.alt && !own && s.seats.length > 2) {
-      // With another seat on the ball, the second button asks for it.
-      if (b.has >= 0 && sideOf(b.has) === t.side && seatOf(s, b.has) >= 0) {
-        t.ask = steps(1.2);
-        own = true;
-      } else if (crowded(s, t.side)) {
-        dash(p, dx, dy);
-        own = true;
-      }
-    }
+    const own = !!pad.alt && (h.alt?.(s, seat, pad, dir) === true || askOrDash(s, seat, dir));
     if (switchFor(s, seat, pad, b, !!pad.swap || (!!pad.alt && !own))) return;
 
     if (pad.pressed && h.defend?.(s, seat, pad, dir) !== true && dashO && p.rest === 0) {
@@ -1636,6 +1645,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     free,
     switchFor,
     crowded,
+    askOrDash,
     claim,
     bench(s, i) {
       s.p[i].out = true;

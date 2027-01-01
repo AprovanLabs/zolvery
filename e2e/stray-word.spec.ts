@@ -12,6 +12,10 @@ async function look(g: Awaited<ReturnType<typeof openParty>>, names: string[]) {
     await g.peek();
     await g.fits();
     words.push((await secret.textContent())!);
+    if (i === 0) {
+      await g.hideAndShow(secret);
+      await expect(secret).toHaveText(words[0]);
+    }
     if (await g.game.getByText(/^You are (the|a) Stray$/).count()) strays.push(i);
     await g.button(i < names.length - 1 ? 'Hide and pass' : 'Hide and continue').click();
   }

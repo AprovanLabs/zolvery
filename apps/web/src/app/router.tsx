@@ -38,8 +38,19 @@ interface Kept {
   from?: { to: string; steps: number };
   /** Where this entry was scrolled to when the player left it. */
   y?: number;
+  /** Other places on the page, such as how far a carousel was turned. */
+  places?: Record<string, number>;
 }
 const kept = (): Kept => history.state ?? {};
+
+// Written to history only on leaving, since browsers limit how often it may change.
+let places: Record<string, number> = {};
+
+/** Remembers a place on this page for when the player comes back to it. */
+export function keepPlace(key: string, at: number) {
+  places = { ...places, [key]: at };
+}
+export const placeKept = (key: string): number | undefined => places[key] ?? kept().places?.[key];
 
 let restoring = 0;
 /** Scrolls back once the page has loaded enough to reach `y`. */
@@ -59,6 +70,7 @@ function restore(y: number) {
 
 let returning = false;
 window.addEventListener('popstate', () => {
+  places = {};
   emit();
   const { y } = kept();
   if (returning && y) restore(y);
@@ -70,13 +82,22 @@ const pathOf = (to: string) => to.split(/[?#]/)[0];
 /** `stay` keeps the scroll position, as when filters change in the address. */
 export function navigate(to: string, replace = false, stay = false) {
   cancelAnimationFrame(restoring);
-  const { from } = kept();
+  const { from, places: before } = kept();
+  const left = { ...before, ...places };
+  places = {};
   if (replace) history.replaceState(from ? { from } : null, '', to);
   else {
     const here = location.pathname + location.search;
     const same = pathOf(to) === location.pathname;
     const next = same ? from && { ...from, steps: from.steps + 1 } : { to: here, steps: 1 };
-    history.replaceState({ ...(from ? { from } : {}), y: window.scrollY }, '');
+    history.replaceState(
+      {
+        ...(from ? { from } : {}),
+        y: window.scrollY,
+        ...(Object.keys(left).length ? { places: left } : {}),
+      },
+      '',
+    );
     history.pushState(next ? { from: next } : null, '', to);
   }
   if (!stay) window.scrollTo(0, 0);

@@ -1,0 +1,17 @@
+.sk-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sk-rim {
+  stroke: color-mix(in srgb, var(--z-deep) 45%, transparent);
+  stroke-width: 2px;
+}
+.sk-line {
+  stroke: color-mix(in srgb, var(--z-deep) 60%, var(--z-ink));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.surakarta.surakarta {
+  gap: 10px;
+}

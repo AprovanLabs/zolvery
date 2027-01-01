@@ -1,5 +1,5 @@
 import { checkShot, type Point, type Replays, remember, replays, type ShotPlay } from 'zolvery';
-import { COURSES, ground } from './course';
+import { type Course, ground } from './course';
 
 /** Strokes allowed on one hole. */
 export const MOST = 6;
@@ -17,8 +17,8 @@ export interface Putt extends ShotPlay {
 }
 
 export interface State {
-  /** Indexes of the holes played. */
-  holes: number[];
+  /** The holes played, in order. */
+  holes: Course[];
   at: number;
   balls: (Point | null)[];
   strokes: number[];
@@ -32,11 +32,11 @@ export interface State {
 export const dist = (a: Point, b: Point) =>
   Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
 export const total = (card: number[]) => card.reduce((a, b) => a + b, 0);
-export const parOf = (holes: number[]) => total(holes.map((h) => COURSES[h].par));
+export const parOf = (holes: Course[]) => total(holes.map((h) => h.par));
 export const totals = (s: State) => s.cards.map((c, i) => total(c) + s.strokes[i]);
 
-export function start(seats: number, holes: number[]): State {
-  const tee = COURSES[holes[0]].tee;
+export function start(seats: number, holes: Course[]): State {
+  const tee = holes[0].tee;
   return {
     holes,
     at: 0,
@@ -51,7 +51,7 @@ export function start(seats: number, holes: number[]): State {
 
 /** The ball farthest from the cup plays next. */
 function next(s: State, first: number) {
-  const cup = COURSES[s.holes[s.at]].cup;
+  const cup = s.holes[s.at].cup;
   let best = -1;
   let far = -1;
   for (let k = 0; k < s.balls.length; k++) {
@@ -70,16 +70,15 @@ function next(s: State, first: number) {
 export function putt(s: State, args: unknown) {
   const { x, y, power } = checkShot(args);
   const shot = { x, y, power };
-  const hole = s.holes[s.at];
   const seat = s.turn;
   const from = s.balls[seat]!;
-  const roll = ground(hole).roll([from], 0, shot);
+  const roll = ground(s.holes[s.at]).roll([from], 0, shot);
   const drop = roll.drops[0];
   const play: Putt = {
     seat,
     from: [from],
     shot,
-    hole,
+    hole: s.at,
     strokes: 0,
     totals: totals(s),
     counts: s.strokes.slice(),
@@ -114,7 +113,7 @@ export function putt(s: State, args: unknown) {
   let lead = 0;
   for (let i = 1; i < n; i++) if (s.strokes[i] < s.strokes[lead]) lead = i;
   s.at++;
-  const tee = COURSES[s.holes[s.at]].tee;
+  const tee = s.holes[s.at].tee;
   s.balls = s.balls.map(() => [tee[0], tee[1]] as Point);
   s.strokes = s.strokes.map(() => 0);
   s.turn = lead;

@@ -9,9 +9,10 @@ Finish the course in as few strokes as you can.
 
 ## Good to know
 
+- Every round has a new course, with the easiest holes first. Choose Classic holes to play the hand-made ones.
 - Sand slows the ball, ice lets it slide farther, and arrows show which way a slope pulls.
 - Red bumpers bounce the ball away faster.
 - Water costs one penalty stroke and puts the ball back where you putted from.
 - With others, the player farthest from the cup putts next. Balls pass through each other.
 - You can also tap to aim and pull the power bar.
-- Daily leaderboard: fewest strokes over five holes wins.
+- Daily leaderboard: everyone plays the same five holes, and the fewest strokes wins.

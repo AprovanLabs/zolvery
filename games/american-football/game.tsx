@@ -1,68 +1,121 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type PointerEvent as Press, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Board,
   Button,
+  CountdownRing,
   defineGame,
-  type FieldView,
   type Glide,
-  leaders,
   Meter,
   type PadInput,
-  Panel,
   Playfield,
   readPad,
   Seats,
   SeatTag,
   seatColor,
+  sideWinners,
+  TEAM_NAMES,
   Tile,
+  useCue,
   useKeys,
   useRealtime,
+  useRoom,
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { Diagram, Football, LookDiagram, Player } from './art';
+import { arrow, Football, line, Player, Stroke } from './art';
 import { choose } from './bot';
 import {
-  ALL,
-  BRIEF_STEP,
+  ARCS,
+  aimAt,
+  arcOf,
+  attacking,
+  base,
+  blocked,
+  CHARGE,
   CMD,
+  callable,
+  canAct,
   canKick,
+  captain,
   drivesLeft,
   eligible,
-  FREE,
-  H,
   type Input,
   input,
+  isRun,
   KICK,
   kickLength,
   kickOdds,
   LENGTH,
+  lay,
+  lead,
   MOST_PLAYS,
+  mates,
+  opening,
   overtime,
-  PICK_TIME,
+  owns,
   PLAN_TIME,
+  planBody,
+  planOf,
   RATE,
   room,
-  routeOf,
-  SIDE,
-  SPAN,
   type State,
-  spotOf,
+  SWEET,
+  shared,
+  spotAt,
   start,
   step,
+  throwBody,
   toGo,
-  UNIT,
-  W,
+  usual,
+  withCall,
+  ZONE_R,
 } from './field';
-import { KIND_NAMES, LOOKS, MID, PLAYS, WIDE } from './plays';
+import {
+  ALL,
+  ATTACKS,
+  type Attack,
+  assign,
+  attackOf,
+  BACK,
+  BEATS,
+  BOOK,
+  beatenBy,
+  bookPlay,
+  COVERS,
+  type Cover,
+  copyPlan,
+  coverOf,
+  draw,
+  GUARD,
+  type Job,
+  job,
+  LINEUP,
+  LOSES,
+  MID,
+  NAMES,
+  NONE,
+  PATH,
+  type Plan,
+  QB,
+  QUICK,
+  ROLES,
+  RUSH,
+  SIDE,
+  type Spot,
+  stoppedBy,
+  WHY,
+  WIDE,
+  ZONE,
+} from './plan';
 import './style.css';
 
 export const game = defineGame({
   name: 'American Football',
   description:
-    'Call a play, find the open receiver, and dodge tacklers on the way to the end zone.',
-  seats: 2,
+    'Sketch your play in secret, outguess the other side, then take the field and throw.',
+  seats: [2, 6],
+  teams: 2,
   settings: {
     drives: {
       type: 'choice',
@@ -75,19 +128,8 @@ export const game = defineGame({
         { value: '3', label: '3 drives' },
       ],
     },
-    defense: {
-      type: 'choice',
-      label: "Computer's drives",
-      description:
-        "Quick settles the computer's drive with one call. Play defense lets you play it live.",
-      default: 'quick',
-      options: [
-        { value: 'quick', label: 'Quick' },
-        { value: 'live', label: 'Play defense' },
-      ],
-    },
   },
-  setup: ({ settings, random }) => start(Number(settings.drives) || 2, random),
+  setup: ({ settings, random, seats }) => start(Number(settings.drives) || 2, random, seats),
   moves: {},
   realtime: {
     rate: RATE,
@@ -95,106 +137,138 @@ export const game = defineGame({
     tick: (s, inputs: (Input | null)[], { random }) => step(s, inputs, random),
     bot: (s, { seat, strength, random }) => choose(s, seat, strength, random),
   },
-  end: (s) => (s.over ? { winners: leaders(s.scores) } : null),
+  end: (s) => (s.over ? { winners: sideWinners(s.scores, s.team) } : null),
 });
 
-const GLIDE: Glide = { paths: ['x.*', 'y.*', 'bx', 'by', 'cam'], jump: 8 };
+const GLIDE: Glide = { paths: ['x.*', 'y.*', 'bx', 'by'], jump: 8 };
 const HINT = {
-  touch: 'Pick a play, tap a receiver to throw, and drag to steer your runner.',
-  keys: 'Pick a play, click a receiver to throw, and steer your runner with the mouse or arrow keys.',
+  touch: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
+  keys: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
 };
-/** View units kept above a wide field for the scoreboard. */
-const BAND = 44;
+const TEAM_HINT = {
+  touch: 'Sketch for your own players. Take turns passing, and call for the ball as a receiver.',
+  keys: 'Sketch for your own players. Take turns passing, and call for the ball as a receiver.',
+};
+
+/** View units in a yard, and yards of field in view. */
+const U = 16;
+const SPAN = 41;
+const BEHIND = 10;
+const W = WIDE * U;
+const H = SPAN * U;
+const SIZE = 1.15;
+
 const DOWNS = ['1st', '2nd', '3rd', '4th'];
 const yards = (n: number) => `${n} ${Math.abs(n) === 1 ? 'yard' : 'yards'}`;
 const signed = (n: number) => (n > 0 ? `+${yards(n)}` : n < 0 ? `−${yards(-n)}` : 'No gain');
-
+const CALLS: Record<string, string> = {
+  touchdown: 'Touchdown! +7',
+  kick: "It's good! +3",
+  miss: 'No good',
+  picked: 'Intercepted',
+  downs: 'Turnover on downs',
+  time: 'Out of plays',
+  broken: 'Broken up',
+  tipped: 'Tipped away',
+  incomplete: 'Incomplete',
+};
 function callOf(s: State) {
-  switch (s.call) {
-    case 'touchdown':
-      return 'Touchdown! +7';
-    case 'kick':
-      return "It's good! +3";
-    case 'miss':
-      return 'No good';
-    case 'picked':
-      return 'Intercepted';
-    case 'downs':
-      return 'Turnover on downs';
-    case 'time':
-      return 'Out of plays';
-    case 'stopped':
-      return 'Stopped';
-    case 'first':
-      return `First down · ${signed(s.gain)}`;
-    case 'sack':
-      return `Sacked · ${signed(s.gain)}`;
-    case 'broken':
-      return 'Broken up';
-    case 'incomplete':
-      return 'Incomplete';
-    default:
-      return signed(s.gain);
-  }
+  if (s.call === 'first') return `First down · ${signed(s.gain)}`;
+  if (s.call === 'sack') return `Sacked · ${signed(s.gain)}`;
+  return CALLS[s.call] ?? signed(s.gain);
+}
+const downText = (s: State) => `${DOWNS[s.down - 1]} & ${s.first >= 100 ? 'goal' : toGo(s)}`;
+
+type Style = Attack | Cover;
+const beats = (k: Style): Style => (k in BEATS ? BEATS[k as Attack] : stoppedBy(k as Cover));
+const loses = (k: Style): Style => (k in LOSES ? LOSES[k as Attack] : beatenBy(k as Cover));
+
+const ABOUT: Record<Style, string> = {
+  run: 'A line from the passer hands off to the back.',
+  quick: 'Most routes end short of the dashed line.',
+  deep: 'Most routes end past the dashed line.',
+  blitz: 'Two or more defenders rush the passer.',
+  man: 'Most defenders guard one receiver each.',
+  zone: 'Most defenders cover an area of the field.',
+};
+const THROWS = [
+  'Floats into open space for a receiver to chase',
+  'Let go now for the most accurate throw',
+  'Fastest throw, hard for defenders to reach',
+];
+const THROWN = ['Lob away', 'Perfect spiral!', 'Bullet!'];
+
+function matchup(s: State) {
+  const a = ATTACKS[s.atk];
+  const c = COVERS[s.cov];
+  return {
+    title:
+      s.edge > 0
+        ? `${NAMES[a]} beats ${NAMES[c]}`
+        : s.edge < 0
+          ? `${NAMES[c]} stops ${NAMES[a]}`
+          : `${NAMES[a]} vs ${NAMES[c]}`,
+    why: WHY[`${a}-${c}`] ?? 'An even matchup. Execution decides it.',
+    side: s.edge > 0 ? s.poss : s.edge < 0 ? 1 - s.poss : null,
+  };
 }
 
-const downText = (s: State) => `${DOWNS[s.down - 1]} & ${s.first >= 100 ? 'goal' : toGo(s)}`;
-const spotText = (x: number) => (x === 50 ? 'Midfield' : x < 50 ? `Own ${x}` : `Opp ${100 - x}`);
+const home = (s: State) => Math.min(s.snap - BEHIND, 116 - SPAN);
 
-const brief = (s: State) =>
-  s.phase === 'plan' || s.phase === 'quick' || (s.phase === 'dead' && s.ball === 4);
-
-/** Turf, lines, and end zones in field units. Each end zone takes its defender's color. */
-function Turf({ s, show }: { s: State; show: boolean }) {
-  const X = (x: number) => (x - s.cam) * UNIT;
-  const from = Math.max(0, Math.floor(s.cam / 5) * 5);
+function Turf({ s, cam }: { s: State; cam: number }) {
+  const Y = (x: number) => (cam + SPAN - x) * U;
   let lines = '';
   let hash = '';
   const bands: ReactNode[] = [];
-  for (let x = from; x <= Math.min(100, s.cam + SPAN + 5); x += 5) {
+  const nums: ReactNode[] = [];
+  for (let x = Math.max(0, Math.floor(cam / 5) * 5); x <= Math.min(100, cam + SPAN); x += 5) {
     if (x % 10 === 0 && x < 100)
       bands.push(
-        <rect
-          key={x}
-          x={X(x)}
-          y={0}
-          width={5 * UNIT}
-          height={H}
-          fill="var(--z-soft)"
-          opacity={0.6}
-        />,
+        <rect key={x} y={Y(x + 5)} width={W} height={5 * U} fill="var(--z-soft)" opacity={0.6} />,
       );
-    if (x > 0 && x < 100) lines += `M${X(x)} 0V${H}`;
+    if (x > 0 && x < 100) lines += `M0 ${Y(x)}H${W}`;
     for (let k = 1; k < 5 && x < 100; k++)
-      hash += `M${X(x + k)} ${12 * UNIT}v10M${X(x + k)} ${24 * UNIT - 10}v10`;
+      hash += `M${12 * U} ${Y(x + k)}h10M${24 * U - 10} ${Y(x + k)}h10`;
+    if (x % 10 === 0 && x > 0 && x < 100)
+      for (const y of [2.4, WIDE - 2.4])
+        nums.push(
+          <text
+            key={`${x}-${y}`}
+            className="fb-num"
+            transform={`translate(${y * U} ${Y(x)}) rotate(${y < MID ? 90 : -90})`}
+          >
+            <tspan x={-15}>{Math.floor((x > 50 ? 100 - x : x) / 10)}</tspan>
+            <tspan x={15}>0</tspan>
+          </text>,
+        );
   }
-  const zone = (x: number, seat: number) => (
-    <g>
-      <rect x={X(x)} y={0} width={10 * UNIT} height={H} fill={seatColor(seat)} opacity={0.3} />
-      <path d={`M${X(x)} 0V${H}M${X(x + 10)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={4} />
-    </g>
-  );
+  const show = !(s.phase === 'dead' && s.ended) && !s.over;
   return (
     <g>
       <rect width={W} height={H} fill="var(--z-paper)" />
       {bands}
       <path d={lines} stroke="var(--z-used)" strokeWidth={3} />
       <path d={hash} stroke="var(--z-used)" strokeWidth={3} strokeLinecap="round" />
-      {s.cam + SPAN > 100 && zone(100, 1 - s.poss)}
-      {s.cam < 0 && zone(-10, s.poss)}
-      {s.cam + SPAN > 110 && (
+      {nums}
+      {cam + SPAN > 100 && (
         <g>
-          <rect x={X(110)} y={0} width={SPAN * UNIT} height={H} fill="var(--z-used)" />
-          <path d={`M${X(110)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={4} />
+          <rect y={Y(110)} width={W} height={10 * U} fill={seatColor(1 - s.poss)} opacity={0.3} />
+          <path d={`M0 ${Y(100)}H${W}`} stroke="var(--z-ink)" strokeWidth={4} />
+        </g>
+      )}
+      {cam + SPAN > 110 && (
+        <g>
+          <rect y={Y(110) - H} width={W} height={H} fill="var(--z-used)" />
+          <path d={`M0 ${Y(110)}H${W}`} stroke="var(--z-ink)" strokeWidth={4} />
         </g>
       )}
       {show && (
         <>
-          <path d={`M${X(s.los)} 0V${H}`} stroke="var(--z-deep)" strokeWidth={4} />
-          {s.first < 100 && (
+          <path d={`M0 ${Y(s.snap)}H${W}`} stroke="var(--z-deep)" strokeWidth={4} />
+          {s.first < 100 && s.phase !== 'dead' && (
             <>
-              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={11} />
-              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-hold)" strokeWidth={6} />
+              <path d={`M0 ${Y(s.first)}H${W}`} stroke="var(--z-ink)" strokeWidth={11} />
+              <path d={`M0 ${Y(s.first)}H${W}`} stroke="var(--z-hold)" strokeWidth={6} />
             </>
           )}
         </>
@@ -203,437 +277,1165 @@ function Turf({ s, show }: { s: State; show: boolean }) {
   );
 }
 
-function arrow(pts: [number, number][]) {
-  const [ax, ay] = pts[pts.length - 2];
-  const [bx, by] = pts[pts.length - 1];
-  const a = Math.atan2(by - ay, bx - ax);
-  const h = (o: number) => `${bx - 16 * Math.cos(a + o)} ${by - 16 * Math.sin(a + o)}`;
-  return `M${pts.map((p) => p.join(' ')).join('L')}M${h(0.55)}L${bx} ${by}L${h(-0.55)}`;
+type Mode = 'idle' | 'plan' | 'wait' | 'pass' | 'move' | 'watch';
+
+interface Charge {
+  at: number;
+  /** The receiver locked on, or -1 for a spot. */
+  to: number;
+  x: number;
+  y: number;
+  from: [number, number];
+  key: string;
 }
 
-export default function View({ me, seats, result, settings }: ViewProps<typeof game>) {
+export default function View({ me, result }: ViewProps<typeof game>) {
   const table = useTable();
-  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1200 });
+  const cue = useCue();
+  const space = useRoom();
+  const [paused, setPaused] = useState(false);
+  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1200, running: !paused });
   const s = run.state;
   const mine = me ?? 0;
-  const rival = 1 - mine;
-  const quick = settings.defense !== 'live' && seats[rival]?.bot && !run.online ? 1 : 0;
+  const side = s.team[mine];
   const live = me !== null && !run.hold && !run.over && !result && !s.over;
-  const attacking = s.poss === mine;
+  const off = attacking(s, mine);
   const [touch] = useState(
     () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
   );
-  const [preview, setPreview] = useState(-1);
-  const [aim, setAim] = useState(-1);
+  const [, redraw] = useState(0);
+  const refresh = () => redraw((n) => n + 1);
 
   const c = useRef({
-    pad: [0, 0, 0, 0] as PadInput,
-    taps: 0,
+    n: s.counts[mine] ?? 0,
+    taps: s.taps[mine] ?? 0,
     seen: 0,
     cmd: 0,
-    n: s.counts[mine] ?? 0,
+    body: '',
+    sent: '',
+    pad: {} as { x?: number; y?: number; pointing?: boolean },
+    mode: '' as string,
     engaged: false,
-    mode: '',
-    from: [0, 0],
+    rest: [0, 0],
+    // Planning
+    down: 0,
+    plan: null as Plan | null,
+    // With teammates: the players changed here, the play called, and a chosen player.
+    edited: 0,
+    call: -1,
+    nth: 0,
+    chosen: false,
+    locked: 0,
+    variant: 0,
+    stroke: null as null | { i: number; id: number; pts: Spot[]; far: number },
+    // Throwing
+    charge: null as Charge | null,
     aim: -1,
-    turned: false,
+    cam: home(s),
+    camFor: s.n,
   }).current;
   const now = useRef(s);
   now.current = s;
 
-  const modeOf = (st: State) =>
-    st.phase !== 'live' ? st.phase : st.poss !== mine ? 'defend' : st.ball === 2 ? 'carry' : 'pass';
-  const enter = (m: string) => {
-    if (m === c.mode) return;
-    c.mode = m;
-    c.engaged = false;
-    c.from = [c.pad[0], c.pad[1]];
-    c.aim = -1;
+  // A fresh sketch for each down.
+  if (s.phase === 'plan' && c.down !== s.n) {
+    c.down = s.n;
+    c.plan = opening(s, mine);
+    c.edited = 0;
+    c.call = -1;
+    c.chosen = false;
+    c.stroke = null;
+    c.variant = s.n;
+  }
+
+  const modeOf = (st: State): Mode => {
+    if (!live) return 'idle';
+    if (st.phase === 'plan') return st.ready[mine] || c.locked === st.n ? 'wait' : 'plan';
+    if (st.phase !== 'live') return 'idle';
+    const k = st.ctrl[mine];
+    if (k < 0) return 'watch';
+    if (k >= SIDE) return 'move';
+    if (k === QB) return st.ball === 0 ? 'pass' : 'watch';
+    if (st.ball === 2) return k === st.carrier || st.team.length > 2 ? 'move' : 'watch';
+    return st.ball === 0 ? 'move' : 'watch';
   };
+  const mode = modeOf(s);
+
+  // Against the computer there is no clock on sketching.
+  const rest = !run.online && live && mode === 'plan' && s.t > 1;
+  useEffect(() => setPaused(rest), [rest]);
 
   const send = () => {
-    const p = readPad(c.pad);
-    const m = modeOf(now.current);
-    let pad: { x?: number; y?: number; pointing?: boolean; held?: boolean } = p;
-    if (p.pointing && !c.turned) pad = { ...p, y: Math.max(0, ((p.y - BAND) * H) / (H - BAND)) };
-    // A resting mouse leaves the runner alone until it moves.
-    if (p.pointing && !((m === 'carry' || m === 'defend') && c.engaged)) pad = {};
-    run.input(input({ ...pad, taps: c.taps }, c.cmd, c.n, 0, quick));
+    const out = input({ ...c.pad, taps: c.taps }, c.cmd, c.n, 0, c.body);
+    const key = JSON.stringify(out);
+    if (key === c.sent) return;
+    c.sent = key;
+    run.input(out);
   };
-  const command = (cmd: number) => {
+  const command = (cmd: number, body = '') => {
     if (!live) return;
     c.cmd = cmd;
+    c.body = body;
     c.n = Math.max(c.n, now.current.counts[mine]) + 1;
-    setPreview(-1);
     send();
   };
 
-  const mode = modeOf(s);
   useEffect(() => {
+    c.mode = mode;
+    c.engaged = false;
+    c.pad = {};
+    c.charge = null;
+    c.aim = -1;
+    if (mode !== 'plan') c.stroke = null;
+    if (live && s.phase !== 'plan') {
+      c.cmd = 0;
+      c.body = '';
+    }
     if (live) send();
-  }, [live]);
+  }, [mode, live]);
+
+  // Sounds
+  const heard = `${s.n}:${s.phase}:${s.ball}`;
   useEffect(() => {
-    enter(mode);
-    setAim(-1);
-    if (live) send();
-  }, [mode]);
+    if (!live) return;
+    if (s.phase === 'live' && s.t < 4) cue('go');
+    else if (s.phase === 'live' && s.ball === 2 && !isRun(s)) cue('got');
+    else if (s.phase === 'dead') {
+      const good = off ? s.mood : -s.mood;
+      if (s.call === 'touchdown' || s.call === 'picked') cue(good > 0 ? 'got' : 'foul');
+      else if (good > 0) cue('got');
+    }
+  }, [heard]);
+
+  // Camera
+  if (c.camFor !== s.n) {
+    c.camFor = s.n;
+    c.cam = home(s);
+  }
+  if (s.phase === 'live' || s.phase === 'kick') {
+    const want = Math.min(116 - SPAN, Math.max(home(s), s.bx - 14));
+    c.cam += (want - c.cam) * 0.1;
+  }
+  const cam = c.cam;
+  const at = (x: number, y: number): [number, number] => [y * U, (cam + SPAN - x) * U];
+  const rel = (p: Spot) => at(...spotAt(s, p));
+
+  /** Field yards under a pointer. */
+  const under = (e: Press<HTMLElement>): Spot => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const vx = ((e.clientX - r.left) / r.width) * W;
+    const vy = ((e.clientY - r.top) / r.height) * H;
+    return [c.cam + SPAN - vy / U, vx / U];
+  };
+  /** Distance from a press to the body of player `i`, in yards. */
+  const reach = (st: State, i: number, [x, y]: Spot) => Math.hypot(st.x[i] + 0.8 - x, st.y[i] - y);
+
+  // Planning
+
+  const team = shared(s, mine);
+  const boss = captain(s, side) === mine;
+  const half = off ? 0 : 1;
+  const plan = (): Plan => {
+    const own = c.plan ?? opening(s, mine);
+    if (!team) return own;
+    const both = copyPlan(planOf(s, half));
+    const sent = Math.floor(withCall(0, c.call, c.nth) / 10);
+    if (boss && sent && sent !== s.called[half])
+      lay(both, bookPlay(off, c.call)!, callable(s, mine), off);
+    for (let i = 0; i < SIDE; i++)
+      if (c.edited & (1 << i) && owns(s, mine, i)) both.jobs[i] = own.jobs[i];
+    if (boss && c.edited & (1 << BACK)) both.run = own.run;
+    if (both.run && both.jobs[both.run].kind !== PATH) both.run = 0;
+    both.ctrl =
+      c.chosen && (own.ctrl < 0 || owns(s, mine, own.ctrl)) ? own.ctrl : usual(s, mine, both);
+    return both;
+  };
+  const post = (cmd: number, p: Plan) =>
+    team
+      ? command(withCall(cmd, boss ? c.call : -1, c.nth), planBody(s, mine, p, c.edited))
+      : command(cmd, planBody(s, mine, p));
+  const edit = (p: Plan, changed = 0) => {
+    c.plan = p;
+    c.edited |= changed;
+    if (run.online) post(CMD.draft, p);
+    refresh();
+  };
+  const styles: readonly Style[] = off ? ATTACKS : COVERS;
+  const styleOf = (p: Plan): Style => (off ? attackOf(p) : coverOf(p));
+  const barred = (k: Style) => team && !boss && k === 'run';
+  const preset = (k: Style) => {
+    if (barred(k)) return;
+    const cur = plan();
+    const book = BOOK[k];
+    c.variant++;
+    const v = c.variant % book.length;
+    if (team && boss) {
+      c.call = styles.indexOf(k) * 4 + v;
+      c.nth++;
+      c.edited = 0;
+      return edit(plan());
+    }
+    const next = copyPlan(book[v]);
+    next.ctrl = cur.ctrl;
+    if (!team) return edit(next);
+    let changed = 0;
+    const both = copyPlan(cur);
+    for (let i = 1; i < SIDE; i++)
+      if (owns(s, mine, i)) {
+        both.jobs[i] = next.jobs[i];
+        changed |= 1 << i;
+      }
+    edit(both, changed);
+  };
+  const clear = () => {
+    const cur = copyPlan(plan());
+    let changed = 0;
+    for (let i = 1; i < SIDE; i++)
+      if (owns(s, mine, i)) {
+        cur.jobs[i] = job();
+        changed |= 1 << i;
+      }
+    if (boss) cur.run = 0;
+    edit(cur, changed);
+  };
+  const toggle = (i: number) => {
+    const cur = copyPlan(plan());
+    cur.ctrl = cur.ctrl === i ? -1 : i;
+    c.chosen = true;
+    edit(cur);
+  };
+  const cycle = () => {
+    const cur = copyPlan(plan());
+    const order = [0, 1, 2, 3, 4].filter((i) => owns(s, mine, i));
+    const k = order.indexOf(cur.ctrl);
+    cur.ctrl = k + 1 < order.length ? order[k + 1] : -1;
+    c.chosen = true;
+    edit(cur);
+  };
+  const lock = (kick = false) => {
+    if (modeOf(now.current) !== 'plan') return;
+    const p = { ...plan(), kick };
+    c.locked = s.n;
+    c.stroke = null;
+    c.pad = {};
+    post(CMD.ready, p);
+    setPaused(false);
+    refresh();
+  };
+  /** Applies a stroke from player `i` of this side. */
+  const apply = (p: Plan, i: number, pts: Spot[]): Plan => {
+    if (off) {
+      return draw(p, i, pts);
+    }
+    const j = assign(i, pts);
+    if (!j) return p;
+    const jobs = p.jobs.slice();
+    jobs[i] = j;
+    return { ...p, jobs };
+  };
+
+  // Throwing
+
+  const power = () =>
+    c.charge ? Math.min(100, ((performance.now() - c.charge.at) / CHARGE) * 100) : 0;
+  const openest = (st: State) => {
+    if (st.want > 0 && eligible(st, st.want)) return st.want;
+    let best = -1;
+    for (let i = 1; i < SIDE; i++)
+      if (eligible(st, i) && (best < 0 || room(st, i) > room(st, best))) best = i;
+    return best;
+  };
+  const wind = (to: number, x: number, y: number, key = '') => {
+    c.charge = { at: performance.now(), to, x, y, from: [x, y], key };
+    cue('tick');
+    refresh();
+  };
+  const target = (st: State, arc: number) => {
+    const ch = c.charge!;
+    if (ch.to > 0) {
+      const [x, y] = lead(st, ch.to, arc);
+      return { x, y, to: ch.to };
+    }
+    return { x: ch.x, y: ch.y, to: -1 };
+  };
+  const fire = (fixed?: number) => {
+    const st = now.current;
+    if (!c.charge) return;
+    const pw = fixed ?? power();
+    const t = target(st, arcOf(pw));
+    c.charge = null;
+    if (modeOf(st) === 'pass') command(CMD.throw, throwBody(t.x, t.y, pw, t.to));
+  };
+  const act = () => {
+    c.taps++;
+    send();
+  };
+
+  // Keys held to charge a throw.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (c.charge?.key && c.charge.key === e.key) fire();
+  };
+  useEffect(() => {
+    const up = (e: KeyboardEvent) => keys.current(e);
+    addEventListener('keyup', up);
+    return () => removeEventListener('keyup', up);
+  }, []);
+
+  useKeys((key, e) => {
+    if (!live || e.repeat) return;
+    const n = Number(key);
+    if (mode === 'plan') {
+      if (n >= 1 && n <= 3) preset(styles[n - 1]);
+      else if (key === 'c') cycle();
+      else if (key === 'Backspace' && off) clear();
+      else if (key === 'k' && off && boss && canKick(s)) lock(true);
+      else return;
+      return true;
+    }
+    if (mode === 'pass' && n >= 1 && n <= 4 && eligible(s, n) && !c.charge) {
+      c.aim = n;
+      wind(n, s.x[n], s.y[n], key);
+      return true;
+    }
+  });
 
   const onPad = (raw: PadInput) => {
     const st = now.current;
     const p = readPad(raw);
     const tapped = raw[3] !== c.seen;
     c.seen = raw[3];
-    c.pad = raw;
     const m = modeOf(st);
-    enter(m);
-    if (m === 'carry' || m === 'defend') {
-      if (p.pointing && (tapped || Math.hypot(raw[0] - c.from[0], raw[1] - c.from[1]) > 6))
-        c.engaged = true;
-      if (tapped && m === 'carry') c.taps++;
-      return send();
+    if (m === 'plan') {
+      if (tapped) lock();
+      return;
     }
-    if (m === 'pass' && !p.pointing) {
-      if (p.x || p.y) {
-        c.aim = pickToward(st, p.x, p.y);
-        setAim(c.aim);
+    if (m === 'pass') {
+      if (!p.pointing && (p.x || p.y)) {
+        // Arrow keys pick the receiver lying that way.
+        let best = -1;
+        let top = -9;
+        for (let i = 1; i < SIDE; i++) {
+          if (!eligible(st, i)) continue;
+          const dx = st.y[i] - st.y[QB];
+          const dy = st.x[QB] - st.x[i];
+          const v = (dx * p.x + dy * p.y) / (Math.hypot(dx, dy) || 1);
+          if (v > top) {
+            top = v;
+            best = i;
+          }
+        }
+        c.aim = best;
+        if (c.charge) c.charge.to = best;
       }
-      if (tapped) {
-        if (c.aim > 0) return command(CMD.pass + c.aim);
-        // The first press only marks a receiver.
-        c.aim = 2;
-        setAim(2);
+      if (tapped && !c.charge) {
+        const i = c.aim > 0 ? c.aim : openest(st);
+        c.aim = i;
+        if (i > 0) wind(i, st.x[i], st.y[i], 'pad');
+      } else if (!p.held && c.charge?.key === 'pad') fire();
+      return;
+    }
+    if (m !== 'move') return;
+    if (p.pointing) {
+      if (!c.engaged) {
+        if (c.mode !== 'moved') {
+          c.mode = 'moved';
+          c.rest = [raw[0], raw[1]];
+        }
+        // A resting mouse leaves the player alone until it moves.
+        if (tapped || Math.hypot(raw[0] - c.rest[0], raw[1] - c.rest[1]) > 24) c.engaged = true;
       }
-    } else if (m === 'pass' && tapped) {
-      const i = pickAt(st, p.x, p.y, c.turned);
-      if (i > 0) return command(CMD.pass + i);
-    } else if (tapped) c.taps++;
+      c.pad = c.engaged ? { x: c.cam + SPAN - p.y / U, y: p.x / U, pointing: true } : {};
+    } else c.pad = { x: -p.y, y: p.x };
+    if (tapped) c.taps++;
     send();
   };
 
-  // Choices for this moment, shared by buttons and number keys.
-  type Option = {
-    key: string;
-    label: string;
-    caption: string;
-    art: ReactNode;
-    cmd: number;
-    play?: number;
-  };
-  let options: Option[] = [];
-  if (live && s.phase === 'pick' && attacking) {
-    options = s.menu.map((p, i) => ({
-      key: `p${i}`,
-      label: PLAYS[p].name,
-      caption: KIND_NAMES[PLAYS[p].kind],
-      art: <Diagram play={p} mirror={s.mirror} />,
-      cmd: CMD.pick + i,
-      play: p,
-    }));
-    if (canKick(s))
-      options.push({
-        key: 'kick',
-        label: 'Field goal',
-        caption: `${kickLength(s)} yd · ${Math.round(kickOdds(s) * 100)}%`,
-        art: (
-          <svg className="fb-diagram" viewBox="-1 -2 38 32" aria-hidden="true">
-            <path
-              d="M10 2v14h16V2M18 16v12"
-              fill="none"
-              stroke="var(--z-ink)"
-              strokeWidth={2.6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        ),
-        cmd: CMD.kick,
-      });
-  } else if (live && !attacking && (s.phase === 'plan' || (s.phase === 'pick' && !quick))) {
-    const plan = s.phase === 'plan';
-    options = LOOKS.map((l, i) => ({
-      key: `l${i}`,
-      label: l.call,
-      caption: ['Stops runs', 'Rushes the passer', 'Covers deep'][i],
-      art: <LookDiagram look={i} />,
-      cmd: (plan ? CMD.plan : CMD.look) + i,
-    }));
-  }
+  // Pointer on the field while sketching or throwing.
 
-  const juking = live && mode === 'carry';
-  /** Draws the routes of the play under the pointer or focus. */
-  const show = (target: EventTarget, group: HTMLElement) => {
-    const tile = (target as Element).closest('button');
-    const i = tile ? Array.from(group.querySelectorAll('button')).indexOf(tile) : -1;
-    setPreview(options[i]?.play ?? -1);
-  };
-
-  useKeys((key, e) => {
-    if (!live || e.repeat) return;
-    const n = Number(key);
-    if (!Number.isInteger(n) || n < 1) return;
-    if (options[n - 1]) {
-      command(options[n - 1].cmd);
-      return true;
-    }
-    if (mode === 'pass' && s.ball === 0 && eligible(s, n)) {
-      command(CMD.pass + n);
-      return true;
-    }
-  });
-
-  let prompt = '';
-  if (live) {
-    if (s.phase === 'pick' && !attacking) prompt = 'Waiting for their play…';
-    else if (s.phase === 'set') prompt = attacking ? PLAYS[s.play].name : 'Get set';
-    else if (s.phase === 'live') {
-      if (!attacking)
-        prompt = touch ? 'Drag to move your defender' : 'Move your defender with mouse or arrows';
-      else if (s.ball === 2) prompt = touch ? 'Drag to steer' : 'Steer with mouse or arrows';
-      else if (s.ball === 0)
-        prompt = touch ? 'Tap a receiver to throw' : 'Click a receiver or press 1–4';
-    }
-  }
-
-  const summary = brief(s);
-  const timer =
-    live && attacking && s.phase === 'pick'
-      ? Math.ceil((PICK_TIME - s.t) / RATE)
-      : live && !attacking && s.phase === 'plan'
-        ? Math.ceil((PLAN_TIME - s.t) / RATE)
-        : 99;
-  const hurry = timer <= 5 ? <Badge tone="hold">{`${timer}s`}</Badge> : undefined;
-
-  const note = (i: number) => {
-    if (s.over || result) return '\u00a0';
-    const n = drivesLeft(s, i);
-    if (overtime(s)) return i === s.poss ? 'Overtime · ball' : 'Overtime';
-    const left = `${n} ${n === 1 ? 'drive' : 'drives'} left`;
-    return i === s.poss ? `Ball · ${left}` : left;
-  };
-
-  const shown = s.phase === 'set' ? s.play : s.phase === 'pick' && attacking ? preview : -1;
-  const call = s.phase === 'dead' && !result ? callOf(s) : null;
-  const callSeat = s.mood > 0 ? s.poss : s.mood < 0 ? 1 - s.poss : null;
-
-  const draw = (v: FieldView) => {
-    c.turned = v.turned;
-    const at = (x: number, y: number) => v.at((x - s.cam) * UNIT, across(y, v.turned));
-    if (summary) return null;
-    const size = sizeOf(v.turned);
-    const forward = Math.sign(at(s.cam + 1, MID)[0] - at(s.cam, MID)[0]) || 1;
-    const things: ReactNode[] = [];
-
-    for (let x = 10; x <= 90; x += 10) {
-      if (x < s.cam - 2 || x > s.cam + SPAN + 2) continue;
-      for (const y of v.turned ? [2.6, WIDE - 2.6] : [WIDE - 1.8]) {
-        const [px, py] = at(x, y);
-        things.push(
-          <text
-            key={`n${x}-${y}`}
-            className="fb-num"
-            transform={`translate(${px} ${py}) rotate(${v.turned ? (y < MID ? 90 : -90) : 0})`}
-          >
-            <tspan x={-15}>{Math.floor((x > 50 ? 100 - x : x) / 10)}</tspan>
-            <tspan x={15}>0</tspan>
-          </text>,
-        );
+  const onDown = (e: Press<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const pt = under(e);
+    if (mode === 'plan') {
+      if (c.stroke) return;
+      let best = -1;
+      let near = 4;
+      for (let i = 0; i < SIDE; i++) {
+        if (!owns(s, mine, i)) continue;
+        const d = reach(s, base(s, mine) + i, pt);
+        if (d < near) {
+          near = d;
+          best = i;
+        }
       }
+      if (best < 0) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      c.stroke = { i: best, id: e.pointerId, pts: [LINEUP[base(s, mine) + best]], far: 0 };
+      refresh();
+    } else if (mode === 'pass' && !c.charge) {
+      let best = -1;
+      let near = 5;
+      for (let i = 1; i < SIDE; i++) {
+        if (!eligible(s, i)) continue;
+        const d = reach(s, i, pt);
+        if (d < near) {
+          near = d;
+          best = i;
+        }
+      }
+      if (best < 0 && pt[0] < s.x[QB] + 2) return;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      wind(best, pt[0], pt[1]);
     }
-    if (s.cam + SPAN > 108) {
-      const [px, py] = at(v.turned ? 108.5 : 111, MID);
-      const d = 'M-44 -110V-58q0 8 8 8h72q8 0 8-8V-110M0 -50V0';
+  };
+  const onMove = (e: Press<HTMLDivElement>) => {
+    const pt = under(e);
+    const k = c.stroke;
+    if (k && k.id === e.pointerId) {
+      const q: Spot = [pt[0] - s.snap, pt[1]];
+      const o = k.pts[0];
+      const l = k.pts[k.pts.length - 1];
+      k.far = Math.max(k.far, Math.hypot(q[0] - o[0], q[1] - o[1]));
+      if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.6 && k.pts.length < 200) {
+        k.pts.push(q);
+        refresh();
+      }
+    } else if (c.charge && !c.charge.key) {
+      const ch = c.charge;
+      if (ch.to > 0 && Math.hypot(pt[0] - ch.from[0], pt[1] - ch.from[1]) > 4) ch.to = -1;
+      ch.x = pt[0];
+      ch.y = pt[1];
+    }
+  };
+  const onUp = (e: Press<HTMLDivElement>, cancel = false) => {
+    const k = c.stroke;
+    if (k && k.id === e.pointerId) {
+      c.stroke = null;
+      if (!cancel && mode === 'plan') {
+        if (k.far < 3) toggle(k.i);
+        else {
+          const cur = plan();
+          const next = apply(cur, k.i, k.pts);
+          if (next !== cur) edit(next, 1 << (off && k.i === QB ? BACK : k.i));
+        }
+      }
+      refresh();
+    } else if (c.charge && !c.charge.key) {
+      if (cancel) c.charge = null;
+      else fire();
+    }
+  };
+
+  // Drawing
+
+  const planning = s.phase === 'plan';
+  const sketching = planning && live;
+  let shown: Plan | null = sketching
+    ? team && mode === 'wait'
+      ? { ...planOf(s, half), ctrl: plan().ctrl }
+      : plan()
+    : null;
+  const stroke = c.stroke && c.stroke.far >= 3 ? c.stroke : null;
+  if (shown && stroke && !off) shown = apply(shown, stroke.i, stroke.pts);
+
+  const things: ReactNode[] = [];
+  const drawJob = (i: number, j: Job, p: Plan, faint: boolean) => {
+    const who = i < SIDE ? s.poss : 1 - s.poss;
+    const o = rel(LINEUP[i]);
+    if (j.kind === PATH) {
+      const pts = [o, ...j.pts.map(rel)];
       things.push(
-        <g
-          key="posts"
-          transform={`translate(${px} ${py}) scale(${v.turned ? 0.75 : 1})`}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={d} stroke="var(--z-ink)" strokeWidth={13} />
-          <path d={d} stroke="var(--z-paper)" strokeWidth={6} />
+        <g key={`j${i}`} data-route={i}>
+          <Stroke d={arrow(pts)} seat={who} wide={p.run === i} faint={faint} />
         </g>,
       );
-    }
-    if (shown >= 0 && attacking) {
-      for (let i = 1; i <= 4; i++) {
-        const route = PLAYS[shown].routes[i - 1];
-        if (!route.length) continue;
-        const d = arrow([
-          at(s.x[i], s.y[i]),
-          ...route.map((_, k) => at(...spotOf(s, shown, i, k))),
-        ]);
-        things.push(
-          <path
-            key={`r${i}`}
-            d={d}
-            fill="none"
-            stroke="var(--z-ink)"
-            strokeWidth={4.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />,
-        );
-      }
-    }
-    const passing = s.phase === 'live' && s.ball === 0 && attacking;
-    const flying = s.phase === 'live' && s.ball === 1;
-    if (flying) {
-      const [px, py] = at(s.tx, s.ty);
+    } else if (j.kind === NONE && i > QB && i < SIDE && sketching) {
       things.push(
-        <circle
-          key="t"
-          cx={px}
-          cy={py}
-          r={16}
-          fill="var(--z-paper)"
-          fillOpacity={0.6}
-          stroke="var(--z-ink)"
-          strokeWidth={3.5}
-          strokeDasharray="7 7"
+        <path
+          key={`j${i}`}
+          d={`M${o[0] - 12} ${o[1] - 50}h24M${o[0]} ${o[1] - 50}v8`}
+          stroke="var(--z-muted)"
+          strokeWidth={4}
           strokeLinecap="round"
         />,
       );
-    }
-    const order = Array.from({ length: ALL }, (_, i) => i).sort(
-      (a, b) => at(s.x[a], s.y[a])[1] - at(s.x[b], s.y[b])[1],
-    );
-    const feet = (y: number) => y + 12 * size;
-    for (const i of order) {
-      const [px, py] = at(s.x[i], s.y[i]);
-      const ring = { cx: px, cy: feet(py), rx: 23 * size, ry: 10 * size };
-      if (passing && eligible(s, i)) {
-        const open = room(s, i) > 2.6;
-        const held = i === aim;
-        things.push(
+    } else if (j.kind === RUSH) {
+      const q = rel(LINEUP[QB]);
+      const d = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
+      const end: [number, number] = [
+        q[0] - ((q[0] - o[0]) / d) * 46,
+        q[1] - ((q[1] - o[1]) / d) * 46,
+      ];
+      things.push(
+        <g key={`j${i}`} data-route={i} data-job="rush">
+          <Stroke d={arrow([o, end])} seat={who} wide faint={faint} />
+        </g>,
+      );
+    } else if (j.kind === GUARD) {
+      const q = rel(LINEUP[j.on]);
+      things.push(
+        <g key={`j${i}`} data-route={i} data-job="guard" opacity={faint ? 0.45 : 1}>
+          <Stroke d={line([o, q])} seat={who} dashed />
           <ellipse
-            key={`o${i}`}
-            {...ring}
-            fill={held ? 'var(--z-hold)' : open ? 'var(--z-good)' : 'none'}
+            cx={q[0]}
+            cy={q[1] + 14}
+            rx={27}
+            ry={12}
+            fill="none"
+            stroke={seatColor(who)}
+            strokeWidth={6}
+          />
+          <ellipse
+            cx={q[0]}
+            cy={q[1] + 14}
+            rx={31}
+            ry={16}
+            fill="none"
             stroke="var(--z-ink)"
-            strokeWidth={held ? 4 : 3}
-            strokeDasharray={open ? undefined : '5 6'}
-            strokeLinecap="round"
-          />,
-        );
-      }
-      const lit =
-        (s.phase === 'live' && s.ball === 2 && i === s.carrier && attacking) ||
-        (s.phase === 'live' && !attacking && i === (s.mine || FREE));
-      if (lit)
-        things.push(
+            strokeWidth={2.5}
+          />
+        </g>,
+      );
+    } else if (j.kind === ZONE) {
+      const q = rel(j.pts[0]);
+      things.push(
+        <g key={`j${i}`} data-route={i} data-job="zone" opacity={faint ? 0.5 : 1}>
           <ellipse
-            key={`l${i}`}
-            {...ring}
-            fill="var(--z-hold)"
+            cx={q[0]}
+            cy={q[1]}
+            rx={ZONE_R * U}
+            ry={ZONE_R * U * 0.8}
+            fill={seatColor(who)}
+            fillOpacity={0.22}
             stroke="var(--z-ink)"
             strokeWidth={3}
-          />,
-        );
-    }
-    for (const i of order) {
-      const [px, py] = at(s.x[i], s.y[i]);
-      const seat = i < SIDE ? s.poss : 1 - s.poss;
-      const speed = Math.hypot(s.vx[i], s.vy[i]);
-      const moving = s.phase === 'live' && speed > 1.5;
-      const stride = moving ? Math.sin(s.clock / 2.2 + i * 1.7) : 0;
-      const [qx] = at(s.x[i] + s.vx[i] * 0.1, s.y[i] + s.vy[i] * 0.1);
-      const face =
-        moving && Math.abs(qx - px) > 2 ? Math.sign(qx - px) : i < SIDE ? forward : -forward;
-      const down = s.phase === 'dead' && s.ball === 2 && i === s.carrier && s.call !== 'touchdown';
-      const sacked = s.phase === 'dead' && s.ball === 0 && i === 0;
-      const cheer = s.phase === 'dead' && s.call === 'touchdown' && i < SIDE;
-      const hop = cheer ? Math.abs(Math.sin(s.t / 4 + i)) * 8 : Math.abs(stride) * 2;
-      things.push(
-        <g
-          key={i}
-          data-man={i}
-          data-x={s.x[i].toFixed(1)}
-          data-y={s.y[i].toFixed(1)}
-          transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}
-        >
-          <path
-            d={`M${-9 * size} ${feet(2)}h${18 * size}`}
-            stroke="var(--z-ink)"
-            strokeOpacity={0.15}
-            strokeWidth={6}
-            strokeLinecap="round"
+            strokeDasharray="10 8"
           />
-          <g
-            transform={`translate(0 ${(-hop).toFixed(1)}) scale(${face * size} ${size}) rotate(${moving ? 6 : 0})`}
-          >
-            <Player
-              seat={seat}
-              stride={stride}
-              pose={down || sacked ? 'down' : cheer ? 'cheer' : 'stand'}
-            />
-            {i === s.carrier && s.ball !== 1 && s.phase !== 'kick' && !down && !sacked && (
-              <Football x={cheer ? 18 : 12} y={cheer ? -24 : -3} angle={-35} size={0.9} />
-            )}
-          </g>
+          <Stroke d={arrow([o, q], 12)} seat={who} />
         </g>,
       );
     }
-    if (passing)
-      for (let i = 1; i <= 4; i++) {
+  };
+
+  if (cam + SPAN > 108) {
+    const [px, py] = at(110, MID);
+    const d = 'M-44 -110V-58q0 8 8 8h72q8 0 8-8V-110M0 -50V0';
+    things.push(
+      <g
+        key="posts"
+        transform={`translate(${px} ${py}) scale(0.7)`}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={d} stroke="var(--z-ink)" strokeWidth={13} />
+        <path d={d} stroke="var(--z-paper)" strokeWidth={6} />
+      </g>,
+    );
+  }
+
+  if (shown) {
+    if (off && s.snap + QUICK < 108) {
+      const y = at(s.snap + QUICK + 0.5, 0)[1];
+      things.push(
+        <g key="deep">
+          <path
+            d={`M0 ${y}H${W}`}
+            stroke="var(--z-faint)"
+            strokeWidth={3}
+            strokeDasharray="12 10"
+          />
+          <text className="fb-mark" x={W * 0.62} y={y - 12}>
+            Deep
+          </text>
+        </g>,
+      );
+    }
+    const b = base(s, mine);
+    for (let i = 0; i < SIDE; i++) {
+      if (off && stroke && (stroke.i === i || (stroke.i === QB && i === 1))) continue;
+      drawJob(b + i, shown.jobs[i], shown, !owns(s, mine, i));
+    }
+    if (off && stroke)
+      things.push(
+        <Stroke key="ink" d={arrow(stroke.pts.map(rel))} seat={side} wide={stroke.i === QB} />,
+      );
+  } else if (s.phase === 'reveal') {
+    const a = planOf(s, 0);
+    const d = planOf(s, 1);
+    for (let i = 0; i < SIDE; i++) drawJob(SIDE + i, d.jobs[i], d, false);
+    for (let i = 1; i < SIDE; i++) drawJob(i, a.jobs[i], a, false);
+  }
+
+  const passing = mode === 'pass';
+  const flying = s.phase === 'live' && s.ball === 1;
+  const pw = power();
+  const arc = arcOf(pw);
+  const ctrl = sketching
+    ? shown!.ctrl >= 0
+      ? base(s, mine) + shown!.ctrl
+      : -1
+    : live && (s.phase === 'reveal' || s.phase === 'live')
+      ? s.ctrl[mine]
+      : -1;
+
+  if (flying) {
+    const [px, py] = at(s.tx, s.ty);
+    const u = s.air / Math.max(1, s.flight);
+    things.push(<CountdownRing key="t" at={{ x: px, y: py }} left={1 - u} r={14} close={40} />);
+  }
+
+  /** The player each teammate controls, by player. */
+  const pals = new Map<number, number>();
+  if (live && (sketching || s.phase === 'reveal' || s.phase === 'live'))
+    for (const m of mates(s, side)) {
+      if (m === mine || s.level[m]) continue;
+      let k = s.ctrl[m];
+      if (sketching && !s.took[m]) {
+        const u = usual(s, m, planOf(s, half));
+        k = u < 0 ? -1 : base(s, m) + u;
+      }
+      if (k >= 0) pals.set(k, m);
+    }
+  const calling = s.phase === 'live' && s.ball === 0 && off ? s.want : -1;
+
+  const order = Array.from({ length: ALL }, (_, i) => i).sort((a, b) => s.x[b] - s.x[a]);
+  for (const i of order) {
+    const [px, py] = at(s.x[i], s.y[i]);
+    const ring = { cx: px, cy: py + 12 * SIZE, rx: 24 * SIZE, ry: 10.5 * SIZE };
+    if (i === ctrl)
+      things.push(
+        <ellipse
+          key={`l${i}`}
+          data-ctrl={i}
+          {...ring}
+          fill="var(--z-hold)"
+          stroke="var(--z-ink)"
+          strokeWidth={3.5}
+        />,
+      );
+    else if (passing && eligible(s, i)) {
+      const open = room(s, i) > 2.6;
+      const held = (c.charge?.to ?? c.aim) === i;
+      things.push(
+        <ellipse
+          key={`o${i}`}
+          data-target={i}
+          {...ring}
+          fill={held ? 'var(--z-hold)' : open ? 'var(--z-good)' : 'none'}
+          stroke="var(--z-ink)"
+          strokeWidth={held ? 4.5 : 3}
+          strokeDasharray={open || held ? undefined : '5 6'}
+          strokeLinecap="round"
+        />,
+      );
+    } else if (pals.has(i) || calling === i)
+      things.push(
+        <ellipse
+          key={`w${i}`}
+          data-mate={i}
+          {...ring}
+          fill="var(--z-paper)"
+          stroke="var(--z-ink)"
+          strokeWidth={3}
+        />,
+      );
+  }
+  for (const i of order) {
+    const [px, py] = at(s.x[i], s.y[i]);
+    const who = i < SIDE ? s.poss : 1 - s.poss;
+    const speed = Math.hypot(s.vx[i], s.vy[i]);
+    const moving = s.phase === 'live' && speed > 1.5;
+    const stride = moving ? Math.sin(s.clock / 1.5 + i * 1.7) : 0;
+    const face =
+      moving && Math.abs(s.vy[i]) > 1.5 ? Math.sign(s.vy[i]) : s.y[i] > MID + 0.5 ? -1 : 1;
+    const down =
+      s.phase === 'dead' &&
+      i === s.carrier &&
+      ((s.ball === 2 && s.call !== 'touchdown') || s.call === 'sack');
+    const cheer = s.phase === 'dead' && s.call === 'touchdown' && i < SIDE;
+    const hop = cheer ? Math.abs(Math.sin(s.t / 3 + i)) * 8 : Math.abs(stride) * 2;
+    const other = sketching && i < SIDE !== off;
+    const lean = i === QB && c.charge ? -10 * (pw / 100) : moving ? 6 : 0;
+    things.push(
+      <g
+        key={i}
+        data-man={i}
+        data-x={s.x[i].toFixed(1)}
+        data-y={s.y[i].toFixed(1)}
+        transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}
+        data-mine={(sketching && !other && owns(s, mine, i % SIDE)) || undefined}
+        opacity={
+          other && off ? 0.4 : team && sketching && !other && !owns(s, mine, i % SIDE) ? 0.55 : 1
+        }
+      >
+        <path
+          d={`M-10 ${14 * SIZE}h20`}
+          stroke="var(--z-ink)"
+          strokeOpacity={0.15}
+          strokeWidth={6}
+          strokeLinecap="round"
+        />
+        <g
+          transform={`translate(0 ${(-hop).toFixed(1)}) scale(${face * SIZE} ${SIZE}) rotate(${lean.toFixed(1)})`}
+        >
+          <Player seat={who} stride={stride} pose={down ? 'down' : cheer ? 'cheer' : 'stand'} />
+          {i === s.carrier && s.ball !== 1 && s.phase !== 'kick' && !down && (
+            <Football
+              x={cheer ? 18 : c.charge && i === QB ? -16 : 12}
+              y={cheer || (c.charge && i === QB) ? -24 : -3}
+              angle={-35}
+              size={0.9}
+            />
+          )}
+        </g>
+      </g>,
+    );
+  }
+
+  if (ctrl >= 0 && (sketching || s.phase === 'reveal')) {
+    const [px, py] = at(s.x[ctrl], s.y[ctrl]);
+    things.push(
+      <g key="you" transform={`translate(${px} ${py + 38})`}>
+        <rect
+          x={-26}
+          y={-13}
+          width={52}
+          height={26}
+          rx={13}
+          fill="var(--z-hold)"
+          stroke="var(--z-ink)"
+          strokeWidth={2.5}
+        />
+        <text className="fb-badge" y={1}>
+          You
+        </text>
+      </g>,
+    );
+  }
+
+  for (const [i, m] of pals) {
+    const [px, py] = at(s.x[i], s.y[i]);
+    const who = table.name(m);
+    const short = who.length > 9 ? `${who.slice(0, 8)}…` : who;
+    const asks = calling === i;
+    things.push(
+      <text
+        key={`m${i}`}
+        className="fb-mark fb-mate"
+        data-asks={asks || undefined}
+        x={Math.min(W - 50, Math.max(50, px))}
+        y={Math.min(H - 8, py + 44)}
+      >
+        {asks ? `${short}!` : short}
+      </text>,
+    );
+  }
+
+  if (passing) {
+    // Time left before the rush arrives.
+    const [qx, qy] = at(s.x[QB], s.y[QB]);
+    const left = Math.max(0, 1 - s.t / Math.max(1, s.pocket));
+    things.push(
+      <CountdownRing
+        key="pocket"
+        at={{ x: qx, y: qy - 10 }}
+        left={left}
+        r={36}
+        color={left < 0.3 ? 'var(--z-bad)' : 'var(--z-muted)'}
+      />,
+    );
+    if (!touch)
+      for (let i = 1; i < SIDE; i++) {
         if (!eligible(s, i)) continue;
         const [px, py] = at(s.x[i], s.y[i]);
-        const open = room(s, i) > 2.6;
         things.push(
-          <g
-            key={`b${i}`}
-            data-target={i}
-            transform={`translate(${px + 24 * size} ${Math.max((v.turned ? 0 : BAND) + 14, py - 30 * size)})`}
-          >
-            <circle
-              r={12}
-              fill={i === aim ? 'var(--z-hold)' : open ? 'var(--z-ink)' : 'var(--z-paper)'}
-              stroke="var(--z-ink)"
-              strokeWidth={2.5}
-            />
-            <text
-              className="fb-badge"
-              y={1}
-              fill={open && i !== aim ? 'var(--z-paper)' : 'var(--z-ink)'}
-            >
+          <g key={`b${i}`} transform={`translate(${px + 28} ${Math.max(16, py - 34)})`}>
+            <circle r={13} fill="var(--z-paper)" stroke="var(--z-ink)" strokeWidth={2.5} />
+            <text className="fb-badge" y={1}>
               {i}
             </text>
           </g>,
         );
       }
-    if (flying || s.phase === 'kick') {
-      const [px, py] = at(s.bx, s.by);
-      const u = flying ? s.air / s.flight : Math.min(1, s.t / (KICK * 0.7));
-      const far = flying ? Math.hypot(s.tx - s.fx, s.ty - s.fy) : 40;
-      const z = Math.sin(Math.PI * u) * (14 + far * 1.8);
-      const [ex, ey] = flying ? at(s.tx, s.ty) : at(s.bx + 1, s.by);
-      const [sx, sy] = flying ? at(s.fx, s.fy) : [px, py];
-      const angle = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;
-      things.push(
-        <g key="ball">
-          <ellipse cx={px} cy={py} rx={9} ry={4} fill="var(--z-ink)" opacity={0.2} />
-          <Football
-            x={px}
-            y={py - 10 - z * (v.turned ? 0.6 : 1) - (flying ? 0 : u * (v.turned ? 30 : 60))}
-            angle={angle}
-            size={1.3 + z / 150}
+  }
+
+  let warning = false;
+  let lost = false;
+  if (passing && c.charge) {
+    const t = target(s, arc);
+    const [tx, ty, , to] = aimAt(s, t.x, t.y, arc, t.to);
+    const d = blocked(s, tx, ty, arc);
+    warning = d >= 0;
+    lost = to < 0;
+    const [ax, ay] = at(s.x[QB], s.y[QB]);
+    const [bx, by] = at(tx, ty);
+    const far = Math.hypot(bx - ax, by - ay) || 1;
+    const bow = [0.35, 0.12, 0][arc] * far * (bx < ax ? -1 : 1);
+    const mx = (ax + bx) / 2 + ((by - ay) / far) * -bow;
+    const my = (ay - 20 + by) / 2 + ((bx - ax) / far) * bow - [50, 16, 0][arc];
+    const path = `M${ax} ${ay - 20}Q${mx} ${my} ${bx} ${by}`;
+    const R = 30;
+    things.push(
+      <g key="aim" data-aim={ARCS[arc]} fill="none" strokeLinecap="round">
+        {to > 0 && (
+          <g opacity={0.5}>
+            <path
+              d={line([at(s.x[to], s.y[to]), [bx, by]])}
+              stroke={seatColor(s.poss)}
+              strokeWidth={8}
+            />
+            <g transform={`translate(${bx} ${by}) scale(${SIZE})`}>
+              <Player seat={s.poss} />
+            </g>
+          </g>
+        )}
+        <path d={path} stroke="var(--z-paper)" strokeWidth={9} opacity={0.8} />
+        <path
+          d={path}
+          stroke="var(--z-ink)"
+          strokeWidth={arc === 2 ? 6 : 4}
+          strokeDasharray={arc === 2 ? undefined : '3 11'}
+        />
+        <g transform={`translate(${bx} ${by})`}>
+          <circle
+            r={R}
+            fill={arc === 1 ? 'var(--z-good)' : 'var(--z-paper)'}
+            fillOpacity={0.55}
+            stroke="var(--z-used)"
+            strokeWidth={8}
           />
-        </g>,
+          <CountdownRing at={{ x: 0, y: 0 }} left={pw / 100} r={R} />
+          {lost && <path d="M-9 -9l18 18M9 -9l-18 18" stroke="var(--z-ink)" strokeWidth={4} />}
+        </g>
+        {warning && (
+          <circle
+            cx={at(s.x[d], s.y[d])[0]}
+            cy={at(s.x[d], s.y[d])[1] - 12}
+            r={34}
+            stroke="var(--z-bad)"
+            strokeWidth={6}
+          />
+        )}
+      </g>,
+    );
+  }
+
+  if (flying || s.phase === 'kick') {
+    const [px, py] = at(s.bx, s.by);
+    const u = flying ? s.air / Math.max(1, s.flight) : Math.min(1, s.t / (KICK * 0.7));
+    const far = flying ? Math.hypot(s.tx - s.fx, s.ty - s.fy) : 40;
+    const lift = flying ? [1.8, 0.9, 0.35][s.arc] : 1;
+    const z = Math.sin(Math.PI * u) * (10 + far * 1.4) * lift;
+    const [ex, ey] = flying ? at(s.tx, s.ty) : at(s.bx + 1, s.by);
+    const [sx, sy] = flying ? at(s.fx, s.fy) : [px, py];
+    const angle = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;
+    const back = Math.max(0, u - (s.arc === 2 ? 0.5 : 0.3));
+    const bz = Math.sin(Math.PI * back) * (10 + far * 1.4) * lift;
+    things.push(
+      <g key="ball">
+        <ellipse cx={px} cy={py} rx={9} ry={4} fill="var(--z-ink)" opacity={0.2} />
+        {flying && (
+          <path
+            d={`M${sx + (ex - sx) * back} ${sy + (ey - sy) * back - 10 - bz}L${px} ${py - 10 - z}`}
+            stroke={s.arc === 1 ? 'var(--z-good)' : 'var(--z-faint)'}
+            strokeWidth={s.arc === 2 ? 10 : 7}
+            strokeLinecap="round"
+            opacity={0.8}
+          />
+        )}
+        <Football x={px} y={py - 10 - z} angle={angle} size={1.3 + z / 120} />
+        {flying && s.arc === 1 && off && s.ctrl[mine] === QB && (
+          <text className="fb-mark" x={Math.min(W - 60, Math.max(60, sx))} y={sy - 56}>
+            Perfect!
+          </text>
+        )}
+      </g>,
+    );
+  }
+
+  // The dock beside or below the field.
+
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [tall, setTall] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const arena = el.querySelector('.z-arena-box');
+    const o = new ResizeObserver(() => {
+      setWidth(el.clientWidth);
+      setTall(arena?.getBoundingClientRect().height ?? 0);
+    });
+    o.observe(el);
+    if (arena) o.observe(arena);
+    setWidth(el.clientWidth);
+    return () => o.disconnect();
+  }, []);
+  const beside = width >= 680 && !(space.portrait && space.height > width * 1.3);
+
+  const over = !!result || s.over;
+  const timer = Math.max(0, Math.ceil((PLAN_TIME - s.t) / RATE));
+  const blur = (f: () => void) => () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    f();
+  };
+  const versus = matchup(s);
+  const kicked = s.phase === 'kick' || s.call === 'kick' || s.call === 'miss';
+  const steerHint = touch ? 'Drag to steer' : 'Steer with the mouse or arrow keys';
+
+  let body: ReactNode;
+  if (over)
+    body = <Note title="Final whistle" text={`${s.scores[side]} – ${s.scores[1 - side]}`} />;
+  else if (!live)
+    body = <Note title="Sketch your play" text="Both sides plan in secret, then the play runs." />;
+  else if (mode === 'plan' && shown) {
+    const k = styleOf(shown);
+    const empty = off && !shown.run && !shown.jobs.some((j) => j.kind === PATH);
+    const kick = off && boss && canKick(s);
+    body = (
+      <>
+        <p className="fb-say">
+          {team
+            ? boss
+              ? beside
+                ? 'You call this play. Pick one for the team or sketch for your players.'
+                : 'You call this play for the team.'
+              : off
+                ? beside
+                  ? "Draw routes for your players. Faded ones are a teammate's."
+                  : 'Draw routes for your players.'
+                : beside
+                  ? "Assign your defenders. Faded ones are a teammate's."
+                  : 'Assign your defenders.'
+            : off
+              ? 'Drag from a player to draw a route. Tap one to play as them.'
+              : 'Drag to a receiver to guard, the passer to rush, or open grass for a zone.'}
+        </p>
+        <fieldset className="fb-styles" aria-label={off ? 'Offense' : 'Defense'}>
+          {styles.map((st, n) => (
+            <Tile
+              key={st}
+              className="fb-style"
+              label={`${NAMES[st]}, beats ${NAMES[beats(st)]}`}
+              caption={`Beats ${NAMES[beats(st)]}`}
+              selected={!empty && st === k}
+              disabled={barred(st) && st !== k}
+              onClick={blur(() => preset(st))}
+            >
+              {beside && !touch && <kbd>{n + 1}</kbd>}
+              {NAMES[st]}
+            </Tile>
+          ))}
+        </fieldset>
+        <p className="fb-about">
+          {empty ? (
+            'Draw at least one route.'
+          ) : (
+            <>
+              <b>{NAMES[k]}</b> beats {NAMES[beats(k)]}, loses to {NAMES[loses(k)]}.
+              {beside && <span>{ABOUT[k]}</span>}
+            </>
+          )}
+        </p>
+        <div className="fb-row">
+          <Button
+            className="fb-small"
+            onClick={blur(cycle)}
+            aria-label={`Change who you control: ${shown.ctrl < 0 ? 'watching' : ROLES[base(s, mine) + shown.ctrl]}`}
+          >
+            {shown.ctrl < 0
+              ? 'Watching'
+              : `${width < 370 ? '' : 'Play as '}${ROLES[base(s, mine) + shown.ctrl]}`}
+          </Button>
+          {kick ? (
+            <Button
+              className="fb-small"
+              aria-label={`Kick a ${kickLength(s)}-yard field goal, ${Math.round(kickOdds(s) * 100)}%`}
+              onClick={blur(() => lock(true))}
+            >
+              Kick {Math.round(kickOdds(s) * 100)}%
+            </Button>
+          ) : (
+            off && (
+              <Button className="fb-small" onClick={blur(clear)} disabled={empty}>
+                Clear
+              </Button>
+            )
+          )}
+          <Button primary className="fb-go" disabled={empty && !team} onClick={blur(() => lock())}>
+            {off && boss ? 'Snap' : 'Ready'}
+            {run.online && <small>{timer}s</small>}
+          </Button>
+        </div>
+        {beside && kick && (
+          <p className="fb-about">A {kickLength(s)}-yard field goal is worth 3.</p>
+        )}
+      </>
+    );
+  } else if (mode === 'wait')
+    body = (
+      <Note
+        title="Locked in"
+        text={`Waiting for ${mates(s, side).some((m) => m !== mine && !s.ready[m]) ? 'your teammates' : 'the other side'}${run.online ? ` · ${timer}s` : '…'}`}
+      />
+    );
+  else if (kicked) body = <Note title="Field goal" text={`${kickLength(s)} yards`} />;
+  else {
+    const k = s.ctrl[mine];
+    let say = '';
+    let extra: ReactNode = null;
+    if (s.phase === 'reveal')
+      say =
+        k < 0
+          ? 'Watch your plan unfold.'
+          : isRun(s) && k === QB
+            ? 'You take the handoff.'
+            : team && isRun(s) && k < SIDE
+              ? 'Block for your teammate.'
+              : `You control the ${ROLES[k].toLowerCase()}.`;
+    else if (s.phase === 'dead') say = s.ended ? 'The drive is over.' : 'Next down coming up.';
+    else if (passing) {
+      say = c.charge
+        ? warning
+          ? 'A defender can tip that bullet.'
+          : lost
+            ? 'Nobody can reach that spot.'
+            : THROWS[arc]
+        : calling > 0
+          ? `A teammate is calling for the ball${touch ? '' : ` on ${calling}`}.`
+          : touch
+            ? 'Hold on a receiver, then let go in the green.'
+            : 'Hold on a receiver or press 1–4, then let go in the green.';
+      extra = <Gauge power={pw} on={!!c.charge} />;
+    } else if (flying)
+      say =
+        off && s.ctrl[mine] === QB
+          ? THROWN[s.arc]
+          : k > 0 && s.target === k
+            ? 'The ball is coming to you!'
+            : 'Ball in the air…';
+    else if (mode === 'move' && s.ball === 2 && k < SIDE && k !== s.carrier)
+      say = 'Steer into a defender to block.';
+    else if (mode === 'move')
+      say =
+        team && k > QB && k < SIDE && s.ball === 0 && !s.used[mine]
+          ? `${steerHint}. Call for the ball.`
+          : steerHint;
+    else say = 'Your team is running the plan.';
+    if (
+      s.phase === 'live' &&
+      k >= 0 &&
+      !passing &&
+      (canAct(s, mine) || (s.used[mine] && !(k < SIDE && s.ball === 2 && k !== s.carrier)))
+    ) {
+      const name = k >= SIDE ? 'Dive' : s.ball === 2 ? 'Juke' : team ? 'Call' : 'Burst';
+      extra = (
+        <Button
+          primary
+          className="fb-act"
+          disabled={!!s.used[mine]}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            if (!s.used[mine]) act();
+          }}
+          onClick={(e) => e.detail === 0 && act()}
+        >
+          {s.used[mine] ? (name === 'Call' ? 'Called' : `${name} used`) : name}
+          {!touch && !s.used[mine] && <small>Space</small>}
+        </Button>
       );
     }
-    return <g>{things}</g>;
-  };
+    body = (
+      <>
+        <div className="fb-versus" data-versus>
+          <b style={{ background: versus.side === null ? undefined : seatColor(versus.side) }}>
+            {versus.title}
+          </b>
+          <span>{versus.why}</span>
+        </div>
+        <p className="fb-say" role="status">
+          {say}
+        </p>
+        {extra}
+      </>
+    );
+  }
 
-  const hud = (v: FieldView) => {
-    const over = !!result || s.over;
-    return (
+  const note = (t: number) => {
+    if (over) return '\u00a0';
+    const n = drivesLeft(s, t);
+    if (overtime(s)) return t === s.poss ? 'Overtime · ball' : 'Overtime';
+    const left = `${n} ${n === 1 ? 'drive' : 'drives'} left`;
+    return t === s.poss ? `Ball · ${left}` : left;
+  };
+  const call = s.phase === 'dead' && !result ? callOf(s) : null;
+  const callSeat = s.mood > 0 ? s.poss : s.mood < 0 ? 1 - s.poss : null;
+  const grabs = mode === 'plan' || mode === 'pass';
+  const many = s.team.length > 2;
+  const sideName = (t: number) => (many ? TEAM_NAMES[t] : table.name(t));
+  const whose = many ? `${TEAM_NAMES[s.poss]}'s` : table.whose(s.poss);
+
+  return (
+    <Board accent="stone" width={960} className="fb">
+      <Seats
+        label={`${s.each} ${s.each === 1 ? 'drive' : 'drives'} each`}
+        sides={s.team}
+        scores={s.scores}
+        notes={[note(0), note(1)]}
+        turn={result ? undefined : []}
+        compact
+      />
       <div
-        className="fb-hud"
-        data-turned={v.turned || undefined}
-        data-plan={s.phase === 'plan' || undefined}
+        ref={box}
+        className="fb-stage"
+        data-beside={beside || undefined}
+        data-phase={s.phase}
+        data-ball={s.ball}
+        data-side={off ? 'offense' : 'defense'}
+        style={
+          beside && tall
+            ? { paddingLeft: Math.max(0, (width - 336 - (tall * W) / H) / 2) }
+            : undefined
+        }
       >
-        {!summary && (
-          <div className="fb-bar" style={{ height: BAND / v.px }}>
+        <div className="fb-field">
+          <Playfield
+            width={W}
+            height={H}
+            turn={false}
+            label={`Football field. ${sideName(0)} ${s.scores[0]}, ${sideName(1)} ${s.scores[1]}. ${s.over ? 'Final.' : `${whose} ball, ${downText(s)}.`}`}
+            background="var(--z-paper)"
+            controls="steer"
+            onInput={onPad}
+            hint={many ? TEAM_HINT : HINT}
+            call={call}
+            callSeat={callSeat}
+            overlay={() => <g>{things}</g>}
+            hud={() => (
+              <>
+                {grabs && (
+                  <div
+                    className="fb-grab"
+                    role="application"
+                    aria-label={mode === 'plan' ? 'Sketch plays on the field' : 'Aim a throw'}
+                    onPointerDown={onDown}
+                    onPointerMove={onMove}
+                    onPointerUp={(e) => onUp(e)}
+                    onPointerCancel={(e) => onUp(e, true)}
+                    onContextMenu={(e) => e.preventDefault()}
+                  />
+                )}
+              </>
+            )}
+          >
+            <Turf s={s} cam={cam} />
+          </Playfield>
+        </div>
+        <div className="fb-dock">
+          <div className="fb-bar">
             {over ? (
               <Badge>Final</Badge>
             ) : s.phase === 'dead' && s.ended ? (
@@ -641,223 +1443,51 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
             ) : (
               <>
                 <SeatTag seat={s.poss}>{downText(s)}</SeatTag>
-                {prompt ? (
-                  <span className="fb-prompt" role="status">
-                    {prompt}
-                  </span>
-                ) : (
-                  <span className="fb-prompt">
-                    {v.turned && s.left === 1 ? 'Last play' : spotText(s.los)}
-                  </span>
-                )}
-                {!(v.turned && prompt) && (
-                  <span className="fb-left">
-                    <Meter
-                      label={s.left === 1 ? 'Last play' : 'Plays left'}
-                      hideLabel={v.turned}
-                      value={s.left}
-                      max={MOST_PLAYS}
-                    />
-                  </span>
-                )}
+                <span className="fb-where">{off ? 'Offense' : 'Defense'}</span>
+                <span className="fb-left">
+                  <Meter
+                    label={s.left === 1 ? 'Last play' : 'Plays left'}
+                    hideLabel
+                    value={s.left}
+                    max={MOST_PLAYS}
+                  />
+                </span>
               </>
             )}
           </div>
-        )}
-        {options.length > 0 && (
-          <Panel
-            className="fb-menu z-rise"
-            title={attacking ? `${LOOKS[s.look].name} defense` : 'Call your defense'}
-            aside={hurry}
-          >
-            <p className="fb-hint">
-              {attacking
-                ? LOOKS[s.look].hint
-                : s.phase === 'plan'
-                  ? 'One call covers their whole drive'
-                  : `${yards(toGo(s))} to go`}
-            </p>
-            <fieldset
-              className="fb-options"
-              data-count={options.length}
-              onPointerOver={(e) => {
-                if (e.pointerType === 'mouse') show(e.target, e.currentTarget);
-              }}
-              onPointerLeave={() => setPreview(-1)}
-              onFocus={(e) => show(e.target, e.currentTarget)}
-              onBlur={() => setPreview(-1)}
-            >
-              <legend className="z-hidden">{attacking ? 'Plays' : 'Defense'}</legend>
-              {options.map((o, i) => (
-                <Tile
-                  key={o.key}
-                  className="fb-option"
-                  label={`${o.label}, ${o.caption}`}
-                  caption={o.caption}
-                  selected={
-                    !attacking && s.phase === 'pick' ? !!s.called && s.look === i : undefined
-                  }
-                  onClick={() => {
-                    // Leaves Space free for the play.
-                    (document.activeElement as HTMLElement | null)?.blur();
-                    command(o.cmd);
-                  }}
-                >
-                  {o.art}
-                  <span>{o.label}</span>
-                  {!touch && <kbd>{i + 1}</kbd>}
-                </Tile>
-              ))}
-            </fieldset>
-          </Panel>
-        )}
-        {summary && s.phase !== 'plan' && (
-          <div className="fb-brief" data-brief>
-            <Panel title="Their drive" aside={<Badge>{`Your call: ${LOOKS[s.look].call}`}</Badge>}>
-              <Brief s={s} />
-              <strong
-                data-on={s.phase === 'dead' || undefined}
-                style={{
-                  background:
-                    s.phase === 'dead' && callSeat !== null ? seatColor(callSeat) : undefined,
-                }}
-              >
-                {s.phase === 'dead' ? callOf(s) : `${100 - Math.round(s.bx)} yards to go`}
-              </strong>
-            </Panel>
-          </div>
-        )}
-        {juking && (
-          <Button
-            className="fb-juke"
-            primary
-            disabled={s.juke > 0}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              if (!s.juke) command(CMD.juke);
-            }}
-            onClick={(e) => e.detail === 0 && command(CMD.juke)}
-          >
-            {s.juke ? 'Juke used' : 'Juke'}
-            {!touch && !s.juke && <small>Space</small>}
-          </Button>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <Board accent="stone" width={960} className="fb">
-      <Seats
-        label={`${s.each} ${s.each === 1 ? 'drive' : 'drives'} each`}
-        scores={s.scores}
-        notes={[note(0), note(1)]}
-        turn={result ? undefined : []}
-      />
-      <div className="fb-stage" data-phase={s.phase} data-ball={s.ball}>
-        <Playfield
-          width={W}
-          height={H}
-          label={`Football field. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}. ${s.over ? 'Final.' : `${table.whose(s.poss)} ball, ${downText(s)}.`}`}
-          background="var(--z-paper)"
-          tap
-          controls={mode === 'carry' || mode === 'defend' ? 'steer' : 'point'}
-          onInput={onPad}
-          hint={HINT}
-          call={summary ? null : call}
-          callSeat={callSeat}
-          overlay={draw}
-          hud={hud}
-        >
-          {(v) => (
-            <g
-              transform={
-                v.turned || summary ? undefined : `translate(0 ${BAND}) scale(1 ${(H - BAND) / H})`
-              }
-            >
-              <Turf s={s} show={!summary && !(s.phase === 'dead' && s.ended)} />
-            </g>
-          )}
-        </Playfield>
+          <div className="fb-body">{body}</div>
+        </div>
       </div>
     </Board>
   );
 }
 
-/** Where `y` yards across the field is drawn. */
-const across = (y: number, turned: boolean) =>
-  turned ? y * UNIT : BAND + (y * UNIT * (H - BAND)) / H;
-const sizeOf = (turned: boolean) => (turned ? 1.25 : 1.1);
-
-/** The receiver whose body or badge is nearest a press, in view units. */
-function pickAt(s: State, x: number, y: number, turned: boolean) {
-  let best = -1;
-  let near = 9 * UNIT;
-  const up = 12 * sizeOf(turned);
-  for (let i = 1; i <= 4; i++) {
-    if (!eligible(s, i)) continue;
-    const mx = (s.x[i] - s.cam) * UNIT + (turned ? up : 0);
-    const my = across(s.y[i], turned) - (turned ? 0 : up);
-    const d = Math.hypot(mx - x, my - y);
-    if (d < near) {
-      near = d;
-      best = i;
-    }
-  }
-  return best;
-}
-
-/** The receiver lying most in the direction pushed. */
-function pickToward(s: State, dx: number, dy: number) {
-  let best = -1;
-  let top = -Infinity;
-  for (let i = 1; i <= 4; i++) {
-    if (!routeOf(s, i).length) continue;
-    const rx = s.x[i] - s.x[0];
-    const ry = s.y[i] - s.y[0];
-    const d = Math.hypot(rx, ry) || 1;
-    const v = (rx * dx + ry * dy) / d;
-    if (v > top) {
-      top = v;
-      best = i;
-    }
-  }
-  return best;
-}
-
-/** A computer's drive drawn on a small field. */
-function Brief({ s }: { s: State }) {
-  const lo = 30;
-  const X = (x: number) => ((Math.max(lo, Math.min(100, x)) - lo) / (100 - lo)) * 300;
-  const Y = (k: number) => (k === 0 ? 50 : k % 2 ? 34 : 66);
-  const path = s.path;
-  const going = s.phase === 'quick';
-  const n = going ? Math.min(path.length - 1, Math.floor(s.t / BRIEF_STEP)) : path.length - 1;
-  const pts = path.slice(0, n + 1).map((x, k) => [X(x), Y(k)]);
-  if (going && n < path.length - 1) {
-    const u = (s.t % BRIEF_STEP) / BRIEF_STEP;
-    pts.push([X(s.bx), Y(n) + (Y(n + 1) - Y(n)) * u]);
-  }
-  const [hx, hy] = pts[pts.length - 1];
-  const d = `M${pts.map((p) => p.join(' ')).join('L')}`;
+function Note({ title, text }: { title: string; text: string }) {
   return (
-    <svg viewBox="-4 -4 338 108" aria-hidden="true">
-      <rect width={330} height={100} rx={8} fill="var(--z-paper)" />
-      <path d="M300 0h22q8 0 8 8v84q0 8-8 8h-22Z" fill={seatColor(1 - s.poss)} opacity={0.3} />
-      <path
-        d={[40, 50, 60, 70, 80, 90].map((x) => `M${X(x)} 0V100`).join('')}
-        stroke="var(--z-used)"
-        strokeWidth={2}
-      />
-      <path d="M300 0V100" stroke="var(--z-ink)" strokeWidth={2.5} />
-      <rect width={330} height={100} rx={8} fill="none" stroke="var(--z-ink)" strokeWidth={3} />
-      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <path d={d} stroke="var(--z-ink)" strokeWidth={9} />
-        <path d={d} stroke={seatColor(s.poss)} strokeWidth={4} />
-      </g>
-      <g transform={`translate(${hx} ${hy}) scale(0.85)`}>
-        <Player seat={s.poss} stride={going ? Math.sin(s.t / 2.2) : 0} />
-      </g>
-    </svg>
+    <div className="fb-note">
+      <b>{title}</b>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function Gauge({ power, on }: { power: number; on: boolean }) {
+  const cuts = [0, SWEET[0], SWEET[1], 100];
+  return (
+    <div className="fb-gauge" data-on={on || undefined} aria-hidden="true">
+      <div className="fb-track">
+        {ARCS.map((a, i) => (
+          <span
+            key={a}
+            data-arc={i}
+            data-now={(on && arcOf(power) === i) || undefined}
+            style={{ flexGrow: cuts[i + 1] - cuts[i] }}
+          >
+            {a}
+          </span>
+        ))}
+        <i style={{ width: `${power}%` }} />
+      </div>
+    </div>
   );
 }

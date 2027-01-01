@@ -104,34 +104,26 @@
 .t-card[data-tone="pass"] {
   background: var(--z-soft);
 }
-.t-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font: 800 24px / 1.1 var(--z-display);
-}
-.t-bar b {
+.t-team {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 1.1;
+  text-align: right;
+  text-wrap: balance;
 }
-.t-fuse {
-  display: flex;
-  transform-origin: 50% 90%;
-}
-.t-fuse .z-figure {
-  --z-fill: var(--z-paper);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .t-card[data-tone="card"] .t-fuse {
-    animation: t-flicker 0.5s ease-in-out infinite alternate;
+@media (max-width: 380px) {
+  .t-team {
+    font-size: 16px;
   }
 }
-@keyframes t-flicker {
-  to {
-    transform: scale(1.12) rotate(4deg);
-  }
+.t-face {
+  flex: 1;
+  gap: inherit;
 }
 .t-off {
   align-self: center;
@@ -196,6 +188,9 @@
 }
 .t-round[data-wide] {
   flex-direction: row;
+}
+.t-round[data-wide] .z-countdown {
+  gap: 6px;
 }
 .t-round[data-wide] .t-card {
   padding: 10px 14px;

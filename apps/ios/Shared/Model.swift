@@ -14,6 +14,8 @@ struct MatchState: Decodable, Equatable {
   var seats: [Seat]
   var winners: [Int]?
   var botting: Bool
+  /// How a match ended that every seat played together: won, lost, done, or early after a forfeit.
+  var coop: String? = nil
 
   var over: Bool { winners != nil }
   var myTurn: Bool { !over && me.map { turn.contains($0) } ?? false }
@@ -56,7 +58,11 @@ struct TableState: Decodable, Equatable {
 struct ServerTable: Decodable {
   struct Match: Decodable {
     struct Observation: Decodable {
-      struct Outcome: Decodable { var winners: [Int]? }
+      struct Outcome: Decodable {
+        var winners: [Int]?
+        var coop: String?
+        var forfeit: Int?
+      }
       var seq: Int
       var me: Int?
       var turn: [Int]
@@ -84,7 +90,8 @@ struct ServerTable: Decodable {
         let o = m.observation
         return MatchState(
           id: m.id, seq: o.seq, me: o.me, turn: o.turn, seats: o.seats,
-          winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false)
+          winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false,
+          coop: o.result?.coop.map { o.result?.forfeit == nil ? $0 : "early" })
       },
       ahead: !(invitation?.open ?? []).isEmpty)
   }
@@ -133,6 +140,8 @@ enum BridgeEvent: Equatable {
   case route(String)
   case ready(String)
   case share(URL)
+  /// Whether the page shows a game that also plays sideways.
+  case orientation(turns: Bool)
 
   private struct Wire: Decodable {
     var v: Int
@@ -146,6 +155,7 @@ enum BridgeEvent: Equatable {
     var reason: String?
     var path: String?
     var url: String?
+    var turns: Bool?
   }
 
   init?(_ text: String) {
@@ -170,6 +180,9 @@ enum BridgeEvent: Equatable {
     case "share":
       guard let u = w.url.flatMap({ URL(string: $0) }) else { return nil }
       self = .share(u)
+    case "orientation":
+      guard let turns = w.turns else { return nil }
+      self = .orientation(turns: turns)
     default: return nil
     }
   }

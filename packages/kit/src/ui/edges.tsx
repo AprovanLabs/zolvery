@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import type { Seat } from '../api';
-import type { EdgeGrid } from '../play/edges';
+import type { EdgeGrid, EdgeNet } from '../play/edges';
 import { cx, seatColor, vars } from './base';
 import { useShifts } from './board';
 import { useFit } from './fit';
@@ -27,17 +27,29 @@ export interface Edge {
   last?: boolean;
   /** Crosses the line out, for one ruled out. */
   crossed?: boolean;
+  /** Marks the line as part of a suggested or chosen way. */
+  hint?: boolean;
+  /** Fades the line back. */
+  dim?: boolean;
+  /** Something small drawn upright at the middle of the line, such as a pip or a price. */
+  content?: ReactNode;
   /** Defaults to a name such as `a5 top`. */
   label?: string;
   /** Can't be pressed, though arrow keys still reach it. */
   disabled?: boolean;
   hidden?: boolean;
+  className?: string;
 }
 
-/** A cell between the lines of an `EdgeBoard`. */
+/** A cell between the lines of an `EdgeBoard`, or a point of an `edgeNet`. */
 export type EdgeCell = Pick<Cell, 'content' | 'label' | 'tone' | 'seat' | 'color' | 'last' | 'won'>;
 
 const MARGIN = 0.36;
+const NET_MARGIN = 0.32;
+const NODE = 0.38;
+
+type Shape = EdgeGrid | EdgeNet;
+const isNet = (g: Shape): g is EdgeNet => 'around' in g;
 const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],
@@ -51,14 +63,45 @@ interface EdgePlan {
   x: number[];
   y: number[];
   order: number[];
+  /** On a network: each edge's direction and length, and where points sit. */
+  net?: { ux: number[]; uy: number[]; len: number[]; px: number[]; py: number[] };
 }
 
-const plans = new WeakMap<EdgeGrid, EdgePlan>();
+const plans = new WeakMap<Shape, EdgePlan>();
+
+function netPlan(g: EdgeNet): EdgePlan {
+  const xs = g.at.map((p) => p[0]);
+  const ys = g.at.map((p) => p[1]);
+  const x0 = Math.min(...xs) - NET_MARGIN;
+  const y0 = Math.min(...ys) - NET_MARGIN;
+  const px = xs.map((v) => v - x0);
+  const py = ys.map((v) => v - y0);
+  const dx = g.edges.map((e) => px[g.beside(e)[1]] - px[g.beside(e)[0]]);
+  const dy = g.edges.map((e) => py[g.beside(e)[1]] - py[g.beside(e)[0]]);
+  const len = g.edges.map((e) => Math.hypot(dx[e], dy[e]) || 1);
+  const x = g.edges.map((e) => px[g.beside(e)[0]] + dx[e] / 2);
+  const y = g.edges.map((e) => py[g.beside(e)[0]] + dy[e] / 2);
+  return {
+    width: Math.max(...px) + NET_MARGIN,
+    height: Math.max(...py) + NET_MARGIN,
+    x,
+    y,
+    order: g.edges
+      .slice()
+      .sort((a, b) => Math.round(y[a] * 4) - Math.round(y[b] * 4) || x[a] - x[b]),
+    net: { ux: dx.map((v, e) => v / len[e]), uy: dy.map((v, e) => v / len[e]), len, px, py },
+  };
+}
 
 /** Where the middle of each edge sits, in cells. */
-export function edgePlan(g: EdgeGrid): EdgePlan {
+export function edgePlan(g: Shape): EdgePlan {
   let plan = plans.get(g);
   if (plan) return plan;
+  if (isNet(g)) {
+    plan = netPlan(g);
+    plans.set(g, plan);
+    return plan;
+  }
   const x = g.edges.map((e) => MARGIN + g.edgeAt(e)[1] + (g.flat(e) ? 0.5 : 0));
   const y = g.edges.map((e) => MARGIN + g.edgeAt(e)[0] + (g.flat(e) ? 0 : 0.5));
   plan = {
@@ -77,7 +120,7 @@ export function edgePlan(g: EdgeGrid): EdgePlan {
  * closed and an open one is nearly as close. -1 when none is near.
  */
 export function edgeNear(
-  g: EdgeGrid,
+  g: Shape,
   x: number,
   y: number,
   shown: (e: number) => boolean,
@@ -88,6 +131,21 @@ export function edgeNear(
   let least = 0.75;
   for (const e of g.edges) {
     if (!shown(e)) continue;
+    if (plan.net) {
+      const { ux, uy, len } = plan.net;
+      const rx = x - plan.x[e];
+      const ry = y - plan.y[e];
+      const half = len[e] / 2;
+      const t = Math.max(-half, Math.min(half, rx * ux[e] + ry * uy[e]));
+      const off = Math.hypot(rx - t * ux[e], ry - t * uy[e]);
+      const d = off + (Math.abs(t) / half) * 0.12 + (open(e) ? 0 : 0.12);
+      if (d < least) {
+        least = d;
+        best = e;
+      }
+      continue;
+    }
+    if (isNet(g)) continue;
     const dx = Math.abs(x - plan.x[e]);
     const dy = Math.abs(y - plan.y[e]);
     const along = g.flat(e) ? dx : dy;
@@ -108,20 +166,22 @@ export function edgeNear(
  * edge can be reached.
  */
 export function edgeToward(
-  g: EdgeGrid,
+  g: Shape,
   e: number,
   [down, right]: readonly [number, number],
   ok: (j: number) => boolean,
 ) {
-  const { x, y } = edgePlan(g);
-  const follow = g.flat(e) === (right !== 0);
+  const { x, y, net } = edgePlan(g);
+  const follow = isNet(g)
+    ? Math.abs(net!.ux[e] * right + net!.uy[e] * down) > 0.7
+    : g.flat(e) === (right !== 0);
   let best = -1;
   let least = Infinity;
   for (const j of g.edges) {
     if (j === e || !ok(j)) continue;
     const along = (x[j] - x[e]) * right + (y[j] - y[e]) * down;
     const side = (x[j] - x[e]) * down + (y[j] - y[e]) * right;
-    if (along < 0.1 || Math.abs(side) > along) continue;
+    if (along < 0.1 || Math.abs(side) > along * (net ? 1.6 : 1)) continue;
     const cost = along + Math.abs(side) * (follow ? 1.5 : 0.5) + (side > 0 ? 0.01 : 0);
     if (cost < least) {
       least = cost;
@@ -136,7 +196,8 @@ const pct = (n: number, of: number) => `${Math.round((n / of) * 100000) / 1000}%
 
 /**
  * A board played on the lines between cells, for Dots and Boxes, mazes, and
- * loop puzzles. `grid` comes from `edgeGrid`. A press anywhere picks the
+ * loop puzzles, or on the lines of a network. `grid` comes from `edgeGrid`,
+ * or from `edgeNet`, whose points `cell` describes. A press anywhere picks the
  * nearest line, and a finger may slide to adjust before letting go.
  */
 export function EdgeBoard({
@@ -152,10 +213,10 @@ export function EdgeBoard({
   label = 'Board',
   className,
 }: {
-  grid: EdgeGrid;
+  grid: EdgeGrid | EdgeNet;
   /** Describes one line. `true` draws it. */
   edge: (index: number) => Edge | boolean;
-  /** Describes the space between lines. */
+  /** Describes the space between lines, or a point of an `edgeNet`. */
   cell?: (index: number) => EdgeCell | ReactNode;
   /** Omit for a read-only board. */
   onEdge?: (index: number) => void;
@@ -173,6 +234,8 @@ export function EdgeBoard({
   className?: string;
 }) {
   const plan = edgePlan(g);
+  const net = plan.net;
+  const flat = (e: number) => isNet(g) || g.flat(e);
   const ref = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState(-1);
   const [hover, setHover] = useState(-1);
@@ -215,7 +278,7 @@ export function EdgeBoard({
     fresh.forEach((e, k) => {
       animate(
         ref.current!.querySelector(`[data-line="${e}"] > i`),
-        [{ scale: g.flat(e) ? '0 1' : '1 0' }, { scale: '1 1' }],
+        [{ scale: flat(e) ? '0 1' : '1 0' }, { scale: '1 1' }],
         200,
         k * 40,
         'backwards',
@@ -314,7 +377,8 @@ export function EdgeBoard({
   });
 
   let corners = '';
-  if (dots)
+  if (dots && net) for (const i of g.cells) corners += `M${net.px[i]} ${net.py[i]}h0`;
+  else if (dots && !isNet(g))
     for (let r = 0; r <= g.rows; r++)
       for (let c = 0; c <= g.cols; c++) corners += `M${MARGIN + c} ${MARGIN + r}h0`;
 
@@ -324,7 +388,8 @@ export function EdgeBoard({
       ref={ref}
       role="group"
       aria-label={label}
-      className={cx('z-edges', className)}
+      className={cx(net ? 'z-edges z-grow' : 'z-edges', className)}
+      data-net={net ? true : undefined}
       data-guides={guides || undefined}
       data-aim={open(aimed) || undefined}
       data-live={plan.order.some(open) || undefined}
@@ -362,7 +427,9 @@ export function EdgeBoard({
             data-color={c.color === undefined ? undefined : true}
             data-last={c.last || undefined}
             style={{
-              ...place(MARGIN + g.col(i), MARGIN + g.row(i), 1, 1),
+              ...(isNet(g)
+                ? place(net!.px[i] - NODE / 2, net!.py[i] - NODE / 2, NODE, NODE)
+                : place(MARGIN + g.col(i), MARGIN + g.row(i), 1, 1)),
               ...vars({ '--z-c-own': fill }),
             }}
             {...(c.label ? { role: 'img', 'aria-label': c.label } : {})}
@@ -374,24 +441,36 @@ export function EdgeBoard({
       {plan.order.map((e) => {
         const x = edges[e];
         if (x.hidden) return null;
-        const flat = g.flat(e);
-        const [w, h] = flat ? [0.8, 0.5] : [0.5, 0.8];
+        const level = flat(e);
+        const [w, h] = net ? [net.len[e] * 0.8, 0.4] : level ? [0.8, 0.5] : [0.5, 0.8];
+        const turn = net ? Math.round((Math.atan2(net.uy[e], net.ux[e]) * 1800) / Math.PI) / 10 : 0;
         const ink = x.color ?? (x.seat === undefined ? undefined : seatColor(x.seat));
         const props = {
-          className: 'z-edge',
+          className: cx('z-edge', x.className),
           'data-line': e,
-          'data-way': flat ? 'across' : 'down',
+          'data-way': level ? 'across' : 'down',
+          'data-hint': x.hint || undefined,
+          'data-dim': x.dim || undefined,
           'data-on': isOn(x) || undefined,
           'data-own': ink === undefined ? undefined : true,
           'data-last': x.last || undefined,
           'data-crossed': x.crossed || undefined,
           'data-aim': (e === aimed && open(e)) || undefined,
-          'aria-label': x.label ?? g.edgeName(e),
+          'aria-label':
+            x.label ??
+            (isNet(g) ? `${g.beside(e)[0] + 1} to ${g.beside(e)[1] + 1}` : g.edgeName(e)),
           style: {
             ...place(plan.x[e] - w / 2, plan.y[e] - h / 2, w, h),
-            ...vars({ '--z-ink-of': ink }),
+            ...(net ? { rotate: `${turn}deg` } : {}),
+            ...vars({ '--z-ink-of': ink, '--z-turn': net ? `${-turn}deg` : undefined }),
           },
         };
+        const inner = (
+          <>
+            <i />
+            {x.content != null && <b>{x.content}</b>}
+          </>
+        );
         return onEdge ? (
           <button
             key={e}
@@ -404,11 +483,11 @@ export function EdgeBoard({
               if (ev.currentTarget.matches(':focus-visible')) tell(e);
             }}
           >
-            <i />
+            {inner}
           </button>
         ) : (
           <span key={e} {...props} role={x.label || isOn(x) ? 'img' : undefined}>
-            <i />
+            {inner}
           </span>
         );
       })}

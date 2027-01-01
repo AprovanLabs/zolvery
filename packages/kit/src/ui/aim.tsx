@@ -55,11 +55,13 @@ export interface ShotTableProps {
   /** Takes a shot. Leave out while this player can't shoot. */
   onShoot?: (shot: Shot, from: Point) => void;
   /**
-   * `cue`: drag to turn the aim and pull the power bar. `pull`: drag back
-   * anywhere on the table and let go. `push`: drag forward anywhere and let
-   * go, and drag sideways near the body to place it. Defaults to `cue`.
+   * `cue`: drag to turn the aim and pull the power bar. `flick`: the same
+   * without a cue, and a press anywhere `place` accepts moves the body there.
+   * `pull`: drag back anywhere on the table and let go. `push`: drag forward
+   * anywhere and let go, and drag sideways near the body to place it.
+   * Defaults to `cue`.
    */
-  gesture?: 'cue' | 'pull' | 'push';
+  gesture?: 'cue' | 'flick' | 'pull' | 'push';
   /** Degrees the aim may turn to either side of `toward`. */
   arc?: number;
   /** The span of power, from 0 to 1, that the controls cover. Narrow it for finer control. */
@@ -74,9 +76,19 @@ export interface ShotTableProps {
   place?: (p: Point) => Point | null;
   /** Offers follow and draw. */
   spin?: boolean;
-  /** `hit` shows where bodies go after contact, `path` the way ahead, `line` a straight stretch, `none` only a stub. */
-  guide?: 'hit' | 'path' | 'line' | 'none';
-  /** How far the guide reaches, in table units. */
+  /**
+   * `hit` shows where bodies go after contact, `path` the way ahead, `line` a
+   * straight stretch, `half` the first half of the way this power carries,
+   * leaving the rest to the player's judgment, `none` only a stub.
+   */
+  guide?: 'hit' | 'path' | 'line' | 'half' | 'none';
+  /**
+   * Leaves aiming to the player's hand. A tap aims exactly where pressed,
+   * without snapping to a body or hole, and moving the body carries the aim
+   * along without holding on to a target.
+   */
+  freehand?: boolean;
+  /** How far the guide reaches, in table units. With `half`, how far a faint line carries on. */
   sight?: number;
   /**
    * Draws the aim in place of the guide and the pull band, such as the arc of
@@ -98,8 +110,12 @@ export interface ShotTableProps {
   onSkip?: () => void;
   /** Space drawn around the table, in table units. */
   margin?: number;
-  /** Turns the table a quarter so its left side is at the bottom: `auto` stands a wide table upright on portrait screens. */
-  turn?: 'auto' | boolean;
+  /**
+   * Turns the table a quarter so its left side is at the bottom: `auto` stands
+   * a wide table upright on portrait screens. A number turns it that many
+   * quarters counterclockwise, so `turn={1}` brings the left side to the bottom.
+   */
+  turn?: 'auto' | boolean | number;
   /** Tallest the table is drawn, in pixels. By default it fills the height the screen has. */
   tall?: number;
   /** SVG drawn beneath the bodies, in table units. */
@@ -123,9 +139,30 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const wrap = (a: number) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 const unit = (a: number): Point => [Math.cos(a), Math.sin(a)];
 
-/** Maps table units to the drawn picture and back. */
-export function framing(w: number, h: number, turned: boolean) {
-  return turned
+/** Maps table units to the drawn picture and back. A number counts quarter turns counterclockwise. */
+export function framing(w: number, h: number, turned: boolean | number) {
+  const n = typeof turned === 'number' ? ((turned % 4) + 4) % 4 : turned ? 1 : 0;
+  if (n === 2)
+    return {
+      w,
+      h,
+      transform: `matrix(-1 0 0 -1 ${w} ${h})`,
+      toView: (p: Point): Point => [w - p[0], h - p[1]],
+      toTable: (p: Point): Point => [w - p[0], h - p[1]],
+      dirToTable: (p: Point): Point => [-p[0] + 0, -p[1] + 0],
+      dirToView: (p: Point): Point => [-p[0] + 0, -p[1] + 0],
+    };
+  if (n === 3)
+    return {
+      w: h,
+      h: w,
+      transform: `matrix(0 1 -1 0 ${h} 0)`,
+      toView: (p: Point): Point => [h - p[1], p[0]],
+      toTable: (p: Point): Point => [p[1], h - p[0]],
+      dirToTable: (p: Point): Point => [p[1], -p[0] + 0],
+      dirToView: (p: Point): Point => [-p[1] + 0, p[0]],
+    };
+  return n === 1
     ? {
         w: h,
         h: w,
@@ -191,7 +228,12 @@ const MARKS = ['dot', 'ring', 'bar', 'diamond'] as const;
 
 /** One ball or puck, centered on the origin. */
 function BallFace({ ball, r }: { ball: Ball; r: number }) {
-  if (ball.art) return <g className="z-ball">{ball.art}</g>;
+  if (ball.art)
+    return (
+      <g className="z-ball" data-probe-seat={ball.seat}>
+        {ball.art}
+      </g>
+    );
   const mark =
     ball.mark ??
     (ball.seat !== undefined && ball.label === undefined ? MARKS[ball.seat % 4] : undefined);
@@ -318,6 +360,7 @@ export function ShotTable({
   place,
   spin: spins,
   guide = 'hit',
+  freehand,
   sight,
   preview,
   onTap,
@@ -344,10 +387,19 @@ export function ShotTable({
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const column = tools ? WIDE_COLUMN : COLUMN;
-  const stance = useStance(box, { w: arena.width, h: arena.height, margin: m, turn, tall, column });
-  const turned = stance?.turned ?? turn === true;
+  const quarters = typeof turn === 'number' ? ((turn % 4) + 4) % 4 : 0;
+  const lie = typeof turn === 'number' ? quarters % 2 === 1 : turn;
+  const stance = useStance(box, {
+    w: arena.width,
+    h: arena.height,
+    margin: m,
+    turn: lie,
+    tall,
+    column,
+  });
+  const turned = stance?.turned ?? lie === true;
   const beside = !!stance?.beside;
-  const f = framing(arena.width, arena.height, turned);
+  const f = framing(arena.width, arena.height, typeof turn === 'number' ? quarters : turned);
   const vw = f.w + 2 * m;
   const vh = f.h + 2 * m;
 
@@ -356,6 +408,7 @@ export function ShotTable({
     toward ?? (home ? [arena.width / 2 - home[0], arena.height / 2 - home[1]] : [1, 0]);
   const axis = Math.atan2(facing[1], facing[0]);
   const pushes = gesture === 'push';
+  const flicks = gesture === 'flick';
   const limit = (a: number) => {
     if (arc === undefined) return a;
     const most = (arc * Math.PI) / 180;
@@ -364,13 +417,26 @@ export function ShotTable({
   // Controls run from 0 to 1 across `range`.
   const [lo, hi] = range ?? [0, 1];
   const real = (p: number) => lo + (hi - lo) * p;
+  /** The point an aim holds on to while the body moves. */
+  const markOf = (list: readonly (Point | null)[], u: Point): Point => {
+    const o = list[body];
+    if (freehand && o) {
+      const l = Math.hypot(u[0], u[1]) || 1;
+      const d = Math.hypot(arena.width / 2 - o[0], arena.height / 2 - o[1]);
+      return [o[0] + (u[0] / l) * d, o[1] + (u[1] / l) * d];
+    }
+    const c = arena.cast(list, body, u[0], u[1]);
+    if (!flicks) return c.at;
+    if (c.body >= 0) return list[c.body]!;
+    return c.hole >= 0 ? arena.options.holes![c.hole].at : c.at;
+  };
   const opening = (): Draft => ({
     round,
     angle: axis,
     power: clamp((opening0 - lo) / (hi - lo), 0, 1),
     spin: 0,
     at: null,
-    mark: place && home && !pushes ? arena.cast(spots, body, facing[0], facing[1]).at : null,
+    mark: place && home && !pushes ? markOf(spots, facing) : null,
   });
   const [kept, setKept] = useState<Draft>(opening);
   const draft = kept.round === round ? kept : opening();
@@ -427,15 +493,16 @@ export function ShotTable({
     // A press near a body aims at its center.
     let best = p;
     let near = Math.max(R * 1.6, 22 / scale());
-    spots.forEach((q, i) => {
-      if (!q || i === body) return;
-      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (d < near) {
-        near = d;
-        best = q;
-      }
-    });
-    for (const h of arena.options.holes ?? []) {
+    if (!freehand)
+      spots.forEach((q, i) => {
+        if (!q || i === body) return;
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (d < near) {
+          near = d;
+          best = q;
+        }
+      });
+    for (const h of freehand ? [] : (arena.options.holes ?? [])) {
       const d = Math.hypot(h.at[0] - p[0], h.at[1] - p[1]);
       if (d < Math.max(near, h.r)) {
         near = d;
@@ -498,13 +565,19 @@ export function ShotTable({
     svg.current?.setPointerCapture?.(e.pointerId);
     const p = toTable(e);
     const at: Point = [e.clientX, e.clientY];
-    if (
-      place &&
-      !pushes &&
-      Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.max(R * 1.8, 26 / scale())
-    ) {
+    const grip = Math.max(R * 1.8, 26 / scale());
+    const spot = place && flicks ? place(p) : null;
+    const gap = (q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (place && !pushes && Math.hypot(p[0] - from[0], p[1] - from[1]) < grip) {
       drag.current = { kind: 'place', id: e.pointerId, grab: [from[0] - p[0], from[1] - p[1]] };
-    } else if (gesture !== 'cue') {
+    } else if (
+      spot &&
+      gap(spot) < grip &&
+      !spots.some((q, i) => q && i !== body && gap(q) < gap(spot))
+    ) {
+      put(spot);
+      drag.current = { kind: 'place', id: e.pointerId, grab: [spot[0] - p[0], spot[1] - p[1]] };
+    } else if (gesture === 'pull' || pushes) {
       drag.current = {
         grip: place && inBand(p) ? p : undefined,
         kind: 'pull',
@@ -619,7 +692,7 @@ export function ShotTable({
   const nudge = (by: number) => {
     const angle = limit(latest.current.angle + by);
     const u = unit(angle);
-    edit({ angle, mark: place && !pushes ? arena.cast(now, body, u[0], u[1]).at : null });
+    edit({ angle, mark: place && !pushes ? markOf(now, u) : null });
   };
   const strengthen = (by: number) => {
     setKeyed(true);
@@ -799,6 +872,34 @@ export function ShotTable({
           {guideLine(from, along(from, dir, Math.min(c.distance, reachGuide)), ink, true)}
         </g>
       );
+    } else if (guide === 'half') {
+      const half = arena.distanceFor(Math.round(real(power) * 1000)) / 2;
+      const blocked = c.hole < 0 && c.distance < half;
+      const end = along(from, dir, blocked ? c.distance : half);
+      const side: Point = [-dir[1], dir[0]];
+      // A faint stretch beyond helps with direction and tells nothing of distance.
+      const far = sight === undefined ? 0 : c.hole < 0 ? Math.min(sight, c.distance) : sight;
+      aimLayer = (
+        <g className="z-guide">
+          {far > half && (
+            <Line
+              a={end}
+              b={along(from, dir, far)}
+              stroke="var(--z-ink)"
+              strokeOpacity={0.55}
+              strokeWidth={stroke * 1.3}
+              strokeLinecap="round"
+              strokeDasharray={`${stroke * 0.5} ${stroke * 3.5}`}
+            />
+          )}
+          <g className="z-guide-reach">{guideLine(from, end)}</g>
+          {!blocked && (
+            <g className="z-guide-half">
+              {guideLine(along(end, side, -R * 0.7), along(end, side, R * 0.7))}
+            </g>
+          )}
+        </g>
+      );
     } else if (guide === 'path') {
       const s = toShot(dir[0], dir[1], Math.max(real(power), 0.02), draft.spin);
       const trial = arena.roll(now, body, s, { record: true, until: 3 });
@@ -870,7 +971,7 @@ export function ShotTable({
           />
         </g>
       );
-    } else if (pushes && pull === null && !keyed) {
+    } else if (flicks || (pushes && pull === null && !keyed)) {
       if (place) {
         const u = unit(axis);
         const side: Point = [-u[1], u[0]];
@@ -1028,7 +1129,7 @@ export function ShotTable({
           const held = live && !!place && !pushes && i === body;
           return (
             <g key={i} transform={`translate(${v[0]} ${v[1]})`} data-ball={i}>
-              {held && (
+              {held && !flicks && (
                 <circle
                   r={R * 1.9}
                   fill="var(--z-paper)"

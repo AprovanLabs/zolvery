@@ -14,7 +14,7 @@ A rejected try is repeated at once, telling the model why. When the model servic
 
 ## Budget
 
-Spending has its own ledger, separate from AI help, with the same reservation before each call. `ZOLVERY_GENERATE_BUDGET` caps all games at up to $10 a day, and each generator's `budget` caps its game. When a call doesn't fit, that game waits for the next day. Moderators can lower the cap at `/moderation/puzzles`, and $0 pauses generation.
+Spending has its own ledger (`core/ledger.ts`), separate from AI help, with the same guarded reservation before each call. `ZOLVERY_GENERATE_BUDGET` caps all games at up to $10 a day, and each generator's `budget` caps its game. When a call doesn't fit, that game waits for the next day. Moderators can lower the cap at `/moderation/puzzles`, and $0 pauses generation.
 
 ## Checks
 
@@ -39,13 +39,15 @@ A day under way keeps its content, so every player gets the same puzzle. Once th
 
 `ZOLVERY_BACKFILL_BUDGET` sets the dollars that may ever be spent generating days for the [archive](../archive/README.md#adding-past-days), up to $25. It needs generation on and is off by default. Moderators start a batch of up to 30 days under Add past days. A game may have 90 generated past days and one running batch.
 
-Batches draw on a ledger of their own that never renews, through the same reservation before each call. A batch stops at its ceiling, $2 at most, and a game at $5. What was finished stays.
+Batches draw on a ledger of their own that never renews, through the same reservation before each call. A batch stops at its ceiling, $2 at most, and a game at $5. What was finished stays. A batch's total is written in the same transaction as each reservation and cost.
 
 Upcoming days go first, and then one past day is made at a time with the same checks. A day is assigned only when its content passes, so failures leave no gaps. Three failed days in a row stop the batch. Moderators can stop a batch, page through its days, and approve them one by one or all at once.
 
 ## Storage
 
 Content lives in `generate_days`, keyed by game, series, and key (the day), and is kept indefinitely. It never enters a game's rules or source. This feature supplies it through `MATCHES.series.supply`, so today's match and [replays of past days](../archive/README.md) read the same content. `GENERATE.get(game, day)` from `service.ts` returns one day's record, including its content and model. List `generate` in `after` to use it.
+
+Every change to a game's days checks the day and writes it in one transaction under `daysGuard`, the guard [adding past days](../archive/README.md#adding-past-days) also takes. Model calls and rules run outside it. When a game is dropped, `dropped.ts` records that in `generate_dropped` and deletes its days in batches after the commit. Startup or the next run finishes a cleanup that was cut off.
 
 Content checked against another version of its game is tried again before it is served, even with generation off. Upcoming days are tried at startup, and one that fails is generated again. A current or past day that fails falls back to built-in content and keeps its stored content in case a later version can play it.
 

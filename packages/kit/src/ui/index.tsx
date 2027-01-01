@@ -7,9 +7,11 @@ import { bump, cheer, pending, pulse, still, useChange } from './motion';
 import { Emblem, useShowSeats } from './named';
 import { useSteady } from './steady';
 
+export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
+export * from './battle';
 export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
@@ -28,7 +30,7 @@ export {
 export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';
-export { Board, Choice } from './frame';
+export { Beside, Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';
@@ -146,7 +148,7 @@ export function Seats({
     for (const s of active) if (!before.includes(String(s))) bump(seatAt(s), 0, 1.04);
   });
   useChange(!!result, (_, wait) => {
-    if (result && group(result.winners).length < seats.length)
+    if (result && (result.coop === 'won' || group(result.winners).length < seats.length))
       for (const s of group(result.winners)) cheer(seatAt(s), wait + 80, 6);
   });
   const scored = useRef<string[] | null>(null);

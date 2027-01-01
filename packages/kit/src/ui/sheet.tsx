@@ -194,6 +194,8 @@ export interface StepsPlay<V extends Steps> extends SheetBar {
   keep(count: number): void;
   /** Replaces the steps taken. */
   set(steps: V['steps']): void;
+  /** Settles for the solve reached, in a puzzle ranked by `fewest`. */
+  finish(): void;
   /** Says why a press did nothing. The next step clears it. */
   say(error: string | null): void;
 }
@@ -239,6 +241,10 @@ export function useSteps<V extends Steps>(
     hint() {
       say(null);
       void edits.after(() => move('hint'));
+    },
+    finish() {
+      say(null);
+      void edits.after(() => move('finish'));
     },
     canUndo: s.steps.length > 0,
     started: s.steps.length > 0,

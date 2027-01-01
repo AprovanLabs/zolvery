@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { bank, FEWEST, FUSE, holder, offLimits, used } from './rules';
+import { bank, FEWEST, holder, offLimits, used } from './rules';
 
 describe('toss around', () => {
   it('has plenty of words and sidestep cards', () => {
@@ -31,8 +31,6 @@ describe('toss around', () => {
     await m.refused(['record', '1']);
     await m.refused(['deal', { deck: 'mix', target: 4 }]);
     await m.move(['deal', { deck: 'mix', target: 3 }]);
-    expect(m.state.fuse).toBeGreaterThanOrEqual(FUSE.classic[0]);
-    expect(m.state.fuse).toBeLessThanOrEqual(FUSE.classic[1]);
     await m.refused(['record', '0000']);
     await m.refused(['record', 'x']);
     const dealt = m.state.stack;

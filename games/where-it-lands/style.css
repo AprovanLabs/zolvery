@@ -71,10 +71,6 @@
 .w-bar .z-party-shared {
   width: auto;
 }
-/* Swap and hide share one row inside the private panel. */
-.w-play > .z-handoff[data-open] > .z-party-actions {
-  display: none;
-}
 .lands *,
 .lands *::before,
 .lands *::after {

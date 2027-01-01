@@ -1,6 +1,5 @@
-// Players, the ball, and play diagrams.
+// Players, the ball, and sketched lines.
 import { seatColor } from 'zolvery';
-import { LINEUP, MID, PLAYS, WIDE } from './plays';
 
 const INK = 'var(--z-ink)';
 const PAPER = 'var(--z-paper)';
@@ -113,90 +112,47 @@ export function Football({
   );
 }
 
-/** A small drawing of a play, running up the card. */
-export function Diagram({ play, mirror }: { play: number; mirror: number }) {
-  const p = PLAYS[play];
-  const at = ([dx, y]: readonly [number, number]) =>
-    `${(mirror ? WIDE - y : y).toFixed(1)} ${(22 - Math.min(dx, 22) * 0.95).toFixed(1)}`;
-  return (
-    <svg className="fb-diagram" viewBox="-1 -2 38 32" aria-hidden="true">
-      <path d="M0 22H36" stroke="var(--z-used)" strokeWidth={1.4} strokeLinecap="round" />
-      {p.routes.map((route, k) => {
-        if (!route.length) return null;
-        const pts = [LINEUP[k + 1], ...route];
-        const [ax, ay] = at(pts[pts.length - 2])
-          .split(' ')
-          .map(Number);
-        const [bx, by] = at(pts[pts.length - 1])
-          .split(' ')
-          .map(Number);
-        const a = Math.atan2(by - ay, bx - ax);
-        const head = (o: number) =>
-          `${(bx - 3.2 * Math.cos(a + o)).toFixed(1)} ${(by - 3.2 * Math.sin(a + o)).toFixed(1)}`;
-        return (
-          <path
-            key={k}
-            d={`M${pts.map(at).join('L')}M${head(0.6)}L${bx} ${by}L${head(-0.6)}`}
-            fill="none"
-            stroke="var(--z-ink)"
-            strokeWidth={p.kind === 'run' ? 2.6 : 1.7}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        );
-      })}
-      {LINEUP.map((s, i) => {
-        const [x, y] = at(s).split(' ');
-        return <circle key={i} cx={x} cy={y} r={1.7} fill="var(--z-ink)" />;
-      })}
-    </svg>
-  );
+type P = readonly [number, number];
+const f = (p: P) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+export const line = (pts: readonly P[]) => `M${pts.map(f).join('L')}`;
+
+/** A line ending in an arrowhead. */
+export function arrow(pts: readonly P[], head = 15) {
+  const [ax, ay] = pts[pts.length - 2];
+  const [bx, by] = pts[pts.length - 1];
+  const a = Math.atan2(by - ay, bx - ax);
+  const h = (o: number) => f([bx - head * Math.cos(a + o), by - head * Math.sin(a + o)]);
+  return `${line(pts)}M${h(0.55)}L${f([bx, by])}L${h(-0.55)}`;
 }
 
-const LOOK_SPOTS = [
-  [
-    [16, 4],
-    [20, 4],
-    [6, 6],
-    [30, 6],
-    [12, 8],
-    [24, 8],
-    [18, 12],
-  ],
-  [
-    [16, 4],
-    [20, 4],
-    [6, 7],
-    [30, 7],
-    [12, 7],
-    [24, 5],
-    [18, 17],
-  ],
-  [
-    [16, 4],
-    [20, 4],
-    [6, 13],
-    [30, 13],
-    [12, 14],
-    [24, 11],
-    [18, 20],
-  ],
-];
-
-export function LookDiagram({ look }: { look: number }) {
+/** A sketched line in a side's color, outlined in ink. */
+export function Stroke({
+  d,
+  seat,
+  wide = false,
+  dashed = false,
+  faint = false,
+}: {
+  d: string;
+  seat: number;
+  wide?: boolean;
+  dashed?: boolean;
+  faint?: boolean;
+}) {
+  const w = wide ? 7 : 4.5;
   return (
-    <svg className="fb-diagram" viewBox="-1 -2 38 32" aria-hidden="true">
-      <path d="M0 25H36" stroke="var(--z-used)" strokeWidth={1.4} strokeLinecap="round" />
-      <circle cx={MID} cy={28.5} r={1.7} fill="var(--z-ink)" />
-      {LOOK_SPOTS[look].map(([x, d]) => (
-        <path
-          key={`${x}-${d}`}
-          d={`M${x - 1.8} ${23.2 - d}l3.6 3.6m0 -3.6l-3.6 3.6`}
-          stroke="var(--z-ink)"
-          strokeWidth={1.6}
-          strokeLinecap="round"
-        />
-      ))}
-    </svg>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={faint ? 0.45 : 1}>
+      {dashed ? (
+        <>
+          <path d={d} stroke={INK} strokeWidth={7} strokeDasharray="9 9" />
+          <path d={d} stroke={seatColor(seat)} strokeWidth={3} strokeDasharray="9 9" />
+        </>
+      ) : (
+        <>
+          <path d={d} stroke={INK} strokeWidth={w + 5} />
+          <path d={d} stroke={seatColor(seat)} strokeWidth={w} />
+        </>
+      )}
+    </g>
   );
 }

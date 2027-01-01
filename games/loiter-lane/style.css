@@ -1,0 +1,297 @@
+.loiter-lane {
+  gap: 12px;
+}
+.ll-mark {
+  display: block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+/* Finds under each score */
+.ll-finds {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 3px 3px 2px;
+}
+.ll-find {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+}
+.ll-find b {
+  min-width: 0.6em;
+  font: 800 1em / 1 var(--z-display);
+  text-align: center;
+}
+.ll-find[data-none] {
+  opacity: 0.28;
+}
+.ll-find[data-add] {
+  border-radius: 4px;
+  background: var(--z-paper);
+  box-shadow: 0 0 0 2px var(--z-paper);
+}
+
+/* Order of play */
+.ll-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.ll-line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+}
+.ll-line li {
+  display: grid;
+  place-items: center;
+  flex: 0 1 30px;
+  min-width: 0;
+  height: 36px;
+  border-radius: 9px;
+}
+.ll-line li[data-first] {
+  background: var(--z-soft);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.ll-line li[data-moved] {
+  background: var(--z-hold);
+}
+.ll-line li[data-out] {
+  opacity: 0.3;
+}
+.ll-line .ll-walker {
+  width: 22px;
+  max-width: 90%;
+  height: 27px;
+}
+.ll-key {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--z-ink);
+}
+.ll-key .ll-mark {
+  width: 16px;
+  height: 16px;
+}
+.ll-key b {
+  margin-left: 2px;
+  font: 800 16px / 1 var(--z-display);
+}
+
+/* The lane */
+.loiter-lane .ll-lane.z-cells {
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.loiter-lane .ll-lane .ll-cell {
+  border-radius: 22%;
+}
+.loiter-lane .ll-lane .ll-cell::before {
+  display: none;
+}
+.ll-place {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.ll-place > * {
+  grid-area: 1 / 1;
+}
+.ll-onward {
+  position: absolute;
+  z-index: 0;
+  width: max(9px, 15%);
+  height: max(9px, 15%);
+  fill: none;
+  stroke: var(--z-muted);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.ll-onward[data-way="right"] {
+  translate: calc(var(--z-c) * 0.5) 0;
+}
+.ll-onward[data-way="left"] {
+  translate: calc(var(--z-c) * -0.5) 0;
+  rotate: 180deg;
+}
+.ll-onward[data-way="down"] {
+  translate: 0 calc(var(--z-c) * 0.5);
+  rotate: 90deg;
+}
+
+.ll-stop {
+  --s: calc(var(--z-c) * 0.76);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--s) * 0.04);
+  box-sizing: border-box;
+  width: var(--s);
+  height: var(--s);
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 28%;
+  background: var(--z-paper);
+  transition:
+    transform var(--z-speed),
+    background var(--z-speed);
+}
+.ll-stop .ll-mark {
+  width: 40%;
+  height: 40%;
+}
+.ll-stop b {
+  min-width: 1.7em;
+  border-radius: var(--z-pill);
+  font: 800 max(13px, calc(var(--s) * 0.3)) / 1.15 var(--z-display);
+  text-align: center;
+}
+.ll-stop[data-bonus] b {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.ll-place[data-open] .ll-stop {
+  box-shadow: var(--z-shadow-sm);
+}
+.ll-place[data-aim] .ll-stop {
+  background: var(--z-hold);
+  transform: translateY(-2px);
+  transition: transform var(--z-speed);
+}
+.ll-cell:active .ll-place[data-open] .ll-stop {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.ll-stop[data-behind] {
+  border-color: var(--z-used);
+  background: var(--z-soft);
+  color: var(--z-faint);
+}
+.ll-taken {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.44);
+  aspect-ratio: 1;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--seat);
+}
+.ll-taken .ll-mark {
+  width: 56%;
+  height: 56%;
+}
+
+/* Walkers */
+.ll-walker {
+  display: block;
+  overflow: visible;
+}
+.ll-place .ll-walker {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--z-c) * 0.66);
+  height: calc(var(--z-c) * 0.8);
+}
+.ll-body {
+  fill: var(--seat);
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.ll-hat {
+  fill: var(--z-ink);
+}
+.ll-pip {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 2;
+}
+.ll-pip[data-on] {
+  fill: var(--z-ink);
+}
+.ll-tray {
+  fill: var(--z-paper);
+}
+.ll-place:is([data-now], [data-next])::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 26%;
+  background: color-mix(in srgb, var(--seat) 35%, white);
+}
+.ll-place[data-next]::before {
+  border-style: dashed;
+  background: var(--z-paper);
+}
+.ll-place[data-now][data-next]::before {
+  border-style: solid;
+  background: var(--z-hold);
+}
+.ll-place .ll-walker[data-home] {
+  width: calc(var(--z-c) * 0.44);
+  height: calc(var(--z-c) * 0.53);
+}
+.ll-place[data-won] .ll-walker[data-home] {
+  width: calc(var(--z-c) * 0.6);
+  height: calc(var(--z-c) * 0.72);
+}
+
+.ll-hint.z-status {
+  min-height: 44px;
+}
+
+.ll-4 .ll-finds {
+  gap: 6px;
+}
+.ll-4 .ll-find {
+  gap: 2px;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .loiter-lane {
+    gap: 8px;
+  }
+  :is(.ll-3, .ll-4) .ll-finds {
+    gap: 6px;
+  }
+  :is(.ll-3, .ll-4) .ll-find {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .ll-stop {
+    --s: calc(var(--z-c) * 0.8);
+  }
+  .ll-stop .ll-mark {
+    width: 42%;
+    height: 42%;
+  }
+  .ll-4 .ll-label {
+    display: none;
+  }
+}

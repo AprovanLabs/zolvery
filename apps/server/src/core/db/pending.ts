@@ -3,7 +3,7 @@
  * SQL is ported: that turns on the SQL check, DSQL's limits, and forced conflicts for
  * its tests, and includes them in `pnpm test:pg`.
  */
-export const PENDING: readonly string[] = ['archive', 'assist', 'generate', 'supply'];
+export const PENDING: readonly string[] = [];
 
 /**
  * Steps written before DSQL support, by scope. A new database builds these in one go,

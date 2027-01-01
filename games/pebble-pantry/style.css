@@ -1,0 +1,462 @@
+.pebble-pantry.z-board {
+  --u: calc(var(--z-grow, 1) * 1px);
+  --c: calc(46 * var(--u));
+  --p: calc(25 * var(--u));
+  --m: calc(16 * var(--u));
+  gap: 8px;
+}
+.pebble-pantry button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.pebble-pantry button:not(:disabled, [aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* Pebbles */
+.pp-pebble {
+  display: block;
+  flex: none;
+  width: var(--p);
+  height: var(--p);
+  overflow: visible;
+}
+.pp-body {
+  stroke: var(--z-ink);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+}
+.pp-shine {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.pp-pebble[data-shape="0"] .pp-body {
+  fill: var(--z-ink);
+}
+.pp-pebble[data-shape="0"] .pp-shine {
+  stroke: var(--z-paper);
+}
+.pp-pebble[data-shape="1"] .pp-body {
+  fill: var(--z-paper);
+}
+.pp-pebble[data-shape="1"] .pp-shine {
+  display: none;
+}
+.pp-pebble[data-shape="2"] .pp-body {
+  fill: var(--z-accent);
+}
+.pp-pebble[data-shape="2"] .pp-shine {
+  stroke: var(--z-paper);
+}
+
+/* Other racks */
+.pp-rivals {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.pp-2 .pp-rivals {
+  --m: calc(18 * var(--u));
+}
+.pp-3 .pp-rivals {
+  --n: 3;
+}
+.pp-4 .pp-rivals {
+  --n: 4;
+}
+.pp-rival,
+.pp-clock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pp-clock b {
+  font: 800 calc(28 * var(--u)) / 1.1 var(--z-display);
+}
+.pp-clock small {
+  color: var(--z-muted);
+  font-size: 0.55em;
+}
+.pp-mini.z-grid {
+  --p: calc(var(--m) - 2px);
+  box-sizing: content-box;
+  width: calc(var(--m) * 4 + 3px);
+  padding: 3px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-bottom: 6px solid var(--seat);
+  border-radius: 8px;
+  background: var(--z-paper);
+  outline: var(--z-line-thin) solid var(--z-ink);
+  outline-offset: -2px;
+}
+.pp-mini .pp-shine {
+  display: none;
+}
+.pp-mini .pp-body {
+  stroke-width: 4.5;
+}
+.pp-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--c);
+  height: var(--c);
+}
+.pp-mini .pp-slot {
+  width: var(--m);
+  height: var(--m);
+  border-radius: 3px;
+  background: var(--z-soft);
+}
+.pp-slot[data-fresh] {
+  background: color-mix(in srgb, var(--seat) 45%, white);
+}
+.pp-slot[data-full] {
+  background: var(--z-good);
+}
+.pp-gain {
+  position: absolute;
+  right: max(0px, calc(50% - var(--m) * 2 - 22px));
+  bottom: -4px;
+  z-index: 1;
+  padding: 1px 6px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-good);
+  font: 800 13px / 1.2 var(--z-display);
+}
+.pp-gain[data-bad] {
+  background: var(--z-bad);
+}
+
+.pp-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  width: 100%;
+}
+
+/* Bowls */
+.pp-bowls {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(4 * var(--u)) calc(12 * var(--u));
+  width: 100%;
+  max-width: calc(440 * var(--u));
+}
+.pp-bowl {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0 4px calc(12 * var(--u));
+}
+/* The dish the pebbles sit in. */
+.pp-bowl::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% 0;
+  height: calc(20 * var(--u));
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 5px 5px 50% 50% / 5px 5px 100% 100%;
+  background: var(--z-paper);
+}
+.pp-bowl[data-empty]::after {
+  border-color: var(--z-used);
+}
+.pp-bowl[data-used]::after {
+  border-color: var(--z-ink);
+  background: var(--seat);
+}
+.pp-in {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+  height: calc(var(--p) * 1.85 + 12px);
+}
+
+.pebble-pantry .pp-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--p) + 14px);
+  min-height: calc(var(--p) + 12px);
+  padding: 4px 5px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-radius-sm);
+  transition:
+    transform var(--z-speed),
+    background var(--z-speed);
+}
+.pp-heap {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  width: calc(var(--p) * 2);
+}
+.pp-group[data-n="3"] .pp-heap .pp-pebble:last-child {
+  margin-bottom: calc(var(--p) * -0.15);
+}
+.pp-group[data-n="1"] .pp-heap {
+  width: var(--p);
+}
+@media (hover: hover) {
+  .pebble-pantry .pp-group:hover:not(:disabled) {
+    background: var(--z-soft);
+  }
+}
+.pebble-pantry .pp-group[aria-pressed="true"],
+.pebble-pantry .pp-group[aria-pressed="true"]:hover {
+  border-color: var(--z-ink);
+  background: var(--z-hold);
+  box-shadow: var(--z-shadow-sm);
+  transform: translateY(-3px);
+}
+
+/* Shared pile */
+.pp-pile {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--z-radius);
+  background: var(--z-soft);
+}
+.pp-pile-name {
+  padding: 0 4px;
+}
+.pp-bin {
+  display: flex;
+  justify-content: center;
+  height: calc(var(--p) + 14px);
+}
+.pp-bin .pp-group .pp-heap {
+  flex-wrap: nowrap;
+  width: auto;
+}
+.pp-bin .pp-heap .pp-pebble + .pp-pebble {
+  margin-left: calc(var(--p) * -0.15);
+}
+@media (hover: hover) {
+  .pebble-pantry .pp-bin .pp-group:hover:not(:disabled, [aria-pressed="true"]) {
+    background: var(--z-paper);
+  }
+}
+
+/* Your rack */
+.pp-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: calc(16 * var(--u));
+  width: 100%;
+}
+.pp-key {
+  display: flex;
+  flex-direction: column;
+  justify-self: end;
+  gap: calc(10 * var(--u));
+  padding-bottom: 12px;
+}
+.pp-key li {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.pp-key-name {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+}
+.pp-key .pp-key-combo {
+  padding-top: calc(8 * var(--u));
+  border-top: var(--z-line-thin) solid var(--z-rule);
+}
+.pp-key-combo .pp-key-name {
+  grid-column: auto;
+}
+.pp-key-row {
+  --p: calc(15 * var(--u));
+  display: flex;
+  gap: 1px;
+}
+.pp-key .pp-shine {
+  display: none;
+}
+.pp-key .pp-body {
+  stroke-width: 4.5;
+}
+.pp-key b {
+  font: 800 calc(18 * var(--u)) / 1 var(--z-display);
+}
+
+.pp-rack {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  --p: calc(var(--c) * 0.82);
+  --tip: calc(26 * var(--u));
+  position: relative;
+  display: flex;
+  gap: 6px;
+}
+.pp-cols.z-grid {
+  position: relative;
+  width: calc(var(--c) * 4);
+  padding: 0 4px 12px;
+  box-sizing: content-box;
+}
+.pp-cols::before {
+  content: "";
+  position: absolute;
+  inset: var(--tip) 0 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-top: 0;
+  border-bottom-width: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--z-paper);
+  box-shadow:
+    inset 0 -10px 0 var(--seat),
+    inset 0 -12px 0 var(--z-ink),
+    0 2.5px 0 var(--z-ink);
+}
+.pebble-pantry .pp-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pp-col .pp-slot::before {
+  content: "";
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: var(--z-soft);
+}
+.pp-col .pp-slot:has(.pp-pebble)::before {
+  display: none;
+}
+.pp-col + .pp-col .pp-slot {
+  box-shadow: inset 1px 0 0 var(--z-rule);
+}
+.pp-rack[data-ready] .pp-col[data-aim] .pp-slot:not([data-full]) {
+  background: color-mix(in srgb, var(--z-hold) 35%, white);
+}
+.pp-slot[data-ghosted] .pp-pebble {
+  opacity: 0.65;
+}
+.pp-tip {
+  display: grid;
+  place-items: center;
+  height: var(--tip);
+}
+.pp-tip b {
+  padding: 0 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-good);
+  font: 800 calc(14 * var(--u)) / 1.3 var(--z-display);
+}
+.pp-tip b[data-bad] {
+  background: var(--z-bad);
+}
+.pp-tip i {
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top: 9px solid var(--z-ink);
+  border-bottom: 0;
+}
+.pp-worths {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+}
+.pp-worths span:not(.pp-tip) {
+  display: grid;
+  place-items: center;
+  width: calc(26 * var(--u));
+  height: var(--c);
+  color: var(--z-muted);
+  font: 600 calc(16 * var(--u)) / 1 var(--z-display);
+}
+.pp-worths span[data-full]::before {
+  content: "+";
+}
+.pp-worths span[data-full] {
+  color: var(--z-ink);
+  font-weight: 800;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.pp-rack > .pp-gain {
+  top: 0;
+  right: auto;
+  left: calc(var(--c) * 2 + 4px);
+  bottom: auto;
+  translate: -50% 0;
+  font-size: calc(15 * var(--u));
+}
+
+@media (max-width: 480px) {
+  .pebble-pantry.z-board {
+    --c: 45px;
+    --p: 22px;
+    --m: 15px;
+    gap: 8px;
+  }
+  .pp-rivals {
+    gap: 5px;
+  }
+  .pp-home {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pp-bowl::after {
+    inset: auto 5% 0;
+  }
+  .pp-key .pp-key-combo {
+    padding-top: calc(8 * var(--u));
+    border-top: var(--z-line-thin) solid var(--z-rule);
+  }
+  .pp-key-combo .pp-key-name {
+    grid-column: auto;
+  }
+  .pp-key-row {
+    --p: 12px;
+  }
+  .pp-key li {
+    gap: 5px;
+  }
+  .pp-bowls {
+    gap: 4px 6px;
+  }
+  .pp-in {
+    gap: 0;
+  }
+  .pebble-pantry .pp-group {
+    padding: 3px;
+  }
+}

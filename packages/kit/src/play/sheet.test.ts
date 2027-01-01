@@ -218,6 +218,31 @@ describe('stepPuzzle', () => {
     expect(m.result?.label).toBe('Solved medium Count with 1 hint');
   });
 
+  it('ranks by fewest steps and lets a longer solve wait', async () => {
+    const race = defineGame(
+      stepPuzzle<{ top: number }, number>({
+        name: 'Race',
+        description: 'Reach the top.',
+        make: () => ({ top: 4 }),
+        solve: () => [2, 2],
+        problem: () => '',
+        done: (s) => s.steps.reduce((a, b) => a + b, 0) >= s.top,
+        fewest: 'Fewest steps',
+        label: (s) => `Done in ${s.steps.length}`,
+      }),
+    );
+    const m = await play(race, { daily: true });
+    expect(await m.refused(['finish'])).toMatch(/Finish/);
+    await m.move(['step', [[0, [1, 1, 2]]]]);
+    expect(m.result).toBeNull();
+    await m.move(['finish']);
+    expect(m.result?.label).toBe('Done in 3');
+    expect(await m.entries()).toMatchObject([{ board: 'today', value: 3 }]);
+    const quick = await play(race, { daily: true });
+    await quick.move(['step', [[0, [2, 2]]]]);
+    expect(quick.result?.label).toBe('Done in 2');
+  });
+
   it('compares and edits sequences', async () => {
     expect(sharedSteps([[1, 2], [3]], [[1, 2], [4]])).toBe(1);
     const s = { steps: [1, 2], hints: 0, level: null };

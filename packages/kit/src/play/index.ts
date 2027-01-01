@@ -1,7 +1,17 @@
 // Helpers that run in both rules and views. No Date, no DOM.
 
-export { TEAM_NAMES, type TeamSplit, teamOf, teamSeats, teamWins } from '../runtime/teams';
+export {
+  coopResult,
+  coopVerdict,
+  TEAM_NAMES,
+  type TeamSplit,
+  teamOf,
+  teamSeats,
+  teamWins,
+} from '../runtime/teams';
+export * from './abilities';
 export * from './cards';
+export * from './decklist';
 export * from './dice';
 export * from './dominoes';
 export {
@@ -18,11 +28,14 @@ export {
   readDrawing,
 } from './drawing';
 export * from './edges';
+export * from './effects';
 export * from './flood';
+export * from './generate';
 export * from './geo';
 export * from './grid';
 export * from './hex';
 export * from './jumps';
+export * from './lanes';
 export * from './lines';
 export * from './mahjong';
 export * from './pad';

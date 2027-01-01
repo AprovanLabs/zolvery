@@ -146,3 +146,11 @@
     display: none;
   }
 }
+.page:has(> .play[data-sideways]) .guest-me {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+.page:has(> .play[data-sideways]) .guest-me-name {
+  display: none;
+}

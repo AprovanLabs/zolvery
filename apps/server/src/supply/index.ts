@@ -6,7 +6,8 @@ import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { body } from '../core/shared';
-import { BAND_SQL, createSupply, SUPPLIES, SUPPLY_SQL } from './service';
+import { droppedSql } from '../generate/dropped';
+import { BAND_SQL, createSupply, LOADING_SQL, SUPPLIES, SUPPLY_SQL } from './service';
 
 /** The folder in the build output that holds batches shipped with the server. */
 export const BATCHES_DIR = 'supply';
@@ -24,7 +25,7 @@ export function supplyFeature({ manual = false } = {}) {
   return defineFeature({
     name: 'supply',
     after: ['matches', 'generate'],
-    migrations: [SUPPLY_SQL, BAND_SQL],
+    migrations: [SUPPLY_SQL, BAND_SQL, LOADING_SQL + droppedSql('supply')],
     setup(app) {
       const supply = createSupply(app, { manual });
       app.services.provide(SUPPLIES, supply);

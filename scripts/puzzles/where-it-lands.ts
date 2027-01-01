@@ -1,4 +1,4 @@
-// Checks the pairs of Where It Lands in where-it-lands.txt and writes
+// Checks the pairs of Sliding Scale in where-it-lands.txt and writes
 // games/where-it-lands/prompts.txt. `pnpm puzzles where-it-lands` reports; `--yes` writes.
 import { readList, writeBank } from './party/source';
 

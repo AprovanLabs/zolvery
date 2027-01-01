@@ -1,6 +1,8 @@
 // Pure decisions behind the game page.
 import { type GameDetail, type GameSummary, playerRange } from 'zolvery/platform';
 import {
+  coopHeadline,
+  coopVerdict,
   counts,
   fits,
   isVersus,
@@ -92,7 +94,10 @@ export function choicesFor(
     const v = saved?.settings?.[id];
     if (fits(def, v)) settings[id] = v;
   }
-  const usual = Math.max(m.seats.min, Math.min(2, counts[counts.length - 1]));
+  // Teammates are welcome, but a cooperative game that seats one starts alone.
+  const usual = m.coop
+    ? m.seats.min
+    : Math.max(m.seats.min, Math.min(2, counts[counts.length - 1]));
   return {
     count: saved?.count !== undefined && counts.includes(saved.count) ? saved.count : usual,
     opponent:
@@ -121,13 +126,32 @@ export function choicesOf(m: Manifest, { seats, settings }: TableSetup): Choices
   return choicesFor(m, { count: seats.length, opponent, settings });
 }
 
+/** What setup calls the other seats and how well the computer plays them. */
+export function seatWords(m: Manifest, count: number) {
+  const many = count > 2;
+  if (m.coop)
+    return {
+      others: many ? 'Teammates' : 'Teammate',
+      level: 'Teammate skill',
+    };
+  const taken = Object.values(m.settings).some((d) => /difficulty/i.test(d.label));
+  return {
+    others: many ? 'Opponents' : 'Opponent',
+    level: taken ? 'Computer level' : 'Difficulty',
+  };
+}
+
+const company = (m: Manifest, count: number, level: Strength) =>
+  m.coop
+    ? `${levelName(level)} computer ${count > 2 ? 'teammates' : 'teammate'}`
+    : `${levelName(level)} computer`;
+
 /** A few words on a table, such as "3 players · Hard · One hand". */
 export function summarize(m: Manifest, { count, opponent, settings }: Choices): string {
   const parts: string[] = [];
   if (countsFor(m).length > 1)
     parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : `${count} players`);
-  if (count > 1)
-    parts.push(opponent === 'person' ? 'Pass and play' : `${levelName(opponent)} computer`);
+  if (count > 1) parts.push(opponent === 'person' ? 'Pass and play' : company(m, count, opponent));
   for (const [id, def] of Object.entries(m.settings))
     if (def.type === 'choice') {
       const o = def.options.find((x) => x.value === settings[id]);
@@ -155,6 +179,7 @@ export function verdict({ result, seats }: Observation, teams?: readonly string[
     if (forfeit === me || winners.length !== 1) return `${name(forfeit)} forfeited`;
     return `${name(winners[0])} won by forfeit`;
   }
+  if (result.coop) return (mine.length ? coopVerdict : coopHeadline)(result, seats.length);
   if (seats.length === 1) return winners.length ? 'You did it' : 'Game over';
   if (!winners.length || winners.length === seats.length) return "It's a draw";
   // The player comes first: "You and Bo".

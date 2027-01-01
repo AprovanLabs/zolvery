@@ -22,6 +22,7 @@ import {
   periodEnd,
   periodKey,
   platformDay,
+  playsSideways,
   rankBy,
   ranks,
   sandboxRules,
@@ -261,6 +262,21 @@ describe('engine', () => {
     await expect(play(defineGame({ ...g, daily: {} }))).rejects.toThrow(/daily/);
     await expect(play(defineGame({ ...g, shared: true }))).rejects.toThrow(/share/);
     expect('onlineOnly' in (await play(dice)).manifest).toBe(false);
+  });
+
+  it('lets games add sideways play to upright play', async () => {
+    const g = { name: 'Wide', setup: () => ({}), moves: {} };
+    const wide = (await play(defineGame({ ...g, orientation: 'any' }))).manifest;
+    expect(wide.orientation).toBe('any');
+    expect(playsSideways(wide)).toBe(true);
+    for (const orientation of [undefined, 'portrait'] as const) {
+      const { manifest } = await play(defineGame({ ...g, orientation }));
+      expect('orientation' in manifest).toBe(false);
+      expect(playsSideways(manifest)).toBe(false);
+    }
+    await expect(play(defineGame({ ...g, orientation: 'landscape' as any }))).rejects.toThrow(
+      /every game plays upright/,
+    );
   });
 
   it('marks games whose table matches stay on the server', async () => {

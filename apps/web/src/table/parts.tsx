@@ -40,6 +40,7 @@ import type { LobbyProps, LobbySource } from '../app/sources';
 import {
   Button,
   ButtonLink,
+  Cards,
   Detail,
   GameIcon,
   Icon,
@@ -67,33 +68,48 @@ export const rankedHint = (m: Manifest, casual: boolean) =>
     ? `Just for fun${m.hasBot ? ', with computer players if you like' : ''}.`
     : 'Results count on the leaderboard.';
 
-const TURNS = `Take turns over chat, with up to ${UNHURRIED_DAYS} days for each move.`;
+/** Says that a table is turn-based. */
+export const PACED = `Turn-based · ${UNHURRIED_DAYS} days a move`;
+
+const PACES = [
+  {
+    value: 'live',
+    label: 'Live',
+    about: 'Everyone plays together at the same time.',
+    icon: 'bolt',
+  },
+  {
+    value: 'unhurried',
+    label: 'Turn-based',
+    about: `Play anytime and send moves over chat. Up to ${UNHURRIED_DAYS} days a turn.`,
+    icon: 'chat',
+  },
+] as const;
 
 /** Says that a table is turn-based where that can't be changed. */
 export const PaceDetail = () => (
   <Detail label="Pace">
     <span className="table-pace">
       <Icon name="hourglass" size={14} />
-      Turn-based · {UNHURRIED_DAYS} days a move
+      {PACED}
     </span>
   </Detail>
 );
 
-/** Chooses between playing now and taking turns over days. */
-export const PaceRow = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
-  <SelectRow<TablePace>
-    label="Pace"
+/** Chooses between playing now and taking turns over days. Without `onChange`, only the second is open. */
+export const PaceChoice = ({ on, onChange }: { on: boolean; onChange?: (on: boolean) => void }) => (
+  <Cards<TablePace>
+    label="When to play"
     value={on ? 'unhurried' : 'live'}
-    options={[
-      { value: 'live', label: 'Live' },
-      { value: 'unhurried', label: 'Turn-based' },
-    ]}
-    hint={on ? TURNS : 'Everyone plays together right now.'}
-    onChange={(v) => {
-      if ((v === 'unhurried') === on) return;
-      remember('table.unhurried', v === 'unhurried');
-      onChange(v === 'unhurried');
-    }}
+    options={onChange ? PACES : PACES.slice(1)}
+    onChange={
+      onChange &&
+      ((v) => {
+        if ((v === 'unhurried') === on) return;
+        remember('table.unhurried', v === 'unhurried');
+        onChange(v === 'unhurried');
+      })
+    }
   />
 );
 
@@ -347,7 +363,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
       ) : guest && !live && !actor.hidden && (!actor.id || can) ? (
         <>
           <div className="options">
-            {!host.chat && <PaceDetail />}
+            {!host.chat && <PaceChoice on />}
             {sizing}
             {settings}
           </div>
@@ -388,7 +404,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
       ) : can ? (
         <>
           <div className="options">
-            {!host.chat && !live && <PaceRow on={unhurried} onChange={setUnhurried} />}
+            {!host.chat && !live && <PaceChoice on={unhurried} onChange={setUnhurried} />}
             {sizing}
             {settings}
             {ranked && !host.chat && (

@@ -38,7 +38,12 @@ export async function testServer(
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: dir, ...o.env }, dir);
   const executor = o.executor ?? { run: () => Promise.reject(new Error('No executor')) };
   const made = await createApp(config, [routes, ...features], {
-    store: o.store ?? (await testStore(o.dataDir ? join(dir, DB_FILE) : ':memory:', o.db)),
+    store:
+      o.store ??
+      (o.placement
+        ? undefined
+        : await testStore(o.dataDir ? join(dir, DB_FILE) : ':memory:', o.db)),
+    placement: o.placement,
     catalog: o.catalog ?? empty,
     limitClients: o.limitClients,
     spawn: o.spawn ?? (() => inProcess(executor)),

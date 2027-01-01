@@ -56,6 +56,10 @@ export function outcome(
 ) {
   if (result?.label) return result.label;
   if (forfeited) return 'Forfeited';
+  if (result?.coop) {
+    if (result.forfeit !== undefined) return 'Ended early';
+    return result.coop === 'won' ? 'Won' : result.coop === 'lost' ? 'Lost' : 'Finished';
+  }
   if (won) return result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
   if (!result) return 'Finished';
   if (result.winners.length === 1) return 'Lost';

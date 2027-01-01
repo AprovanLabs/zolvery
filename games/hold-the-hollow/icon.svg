@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hold the Hollow</title>
+  <path d="M128 18l95 55v110l-95 55-95-55V73z" fill="#6fd3e0"/>
+  <path d="M80 132l48-44 48 44v52H80z"/>
+  <path d="M66 140l62-58 62 58" fill="none"/>
+  <path d="M128 176c-14 0-20-9-20-19 0-12 12-18 20-34 8 16 20 22 20 34 0 10-6 19-20 19z" fill="#111" stroke-width="6"/>
+</svg>

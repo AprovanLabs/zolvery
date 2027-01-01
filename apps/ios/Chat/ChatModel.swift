@@ -252,7 +252,7 @@ final class ChatModel: ObservableObject {
       } else {
         Task { try? await conversation?.stage(text: url.absoluteString) }
       }
-    case .ready, .auth: break
+    case .ready, .auth, .orientation: break
     }
   }
 

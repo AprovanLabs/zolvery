@@ -21,7 +21,7 @@ import * as sequential from '../core/seq';
 import { body, serializer } from '../core/shared';
 import type { Filling } from '../matches/fill';
 import { MATCHES } from '../matches/service';
-import type { createCalendar } from './calendar';
+import { type createCalendar, daysGuard } from './calendar';
 
 const L = BUDGET.backfill;
 
@@ -208,6 +208,7 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
       );
       if (done)
         await store.tx(async () => {
+          await store.guard(daysGuard(game.slug));
           await free();
           countOf(n, await builtinRoom(game));
           if ((await calendar.before(game, 1))[0] !== keys[0]) throw changed();
@@ -231,6 +232,7 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
       );
       if (!done) return result(keys);
       const held = await store.tx(async () => {
+        await store.guard(daysGuard(game.slug));
         countOf(n, await uploadRoom(game));
         for (const k of keys) await matches.fill.require(game.slug, k, how);
         let held = false;
@@ -317,8 +319,11 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
         return;
       // An open day keeps its puzzle unless a moderator withdraws it.
       requireCan(actor, 'moderate');
-      if (!(await store.tx(async () => content.withdraw(game.slug, key))))
-        throw new HttpError(404, 'Nothing was added for that day');
+      const gone = await store.tx(async () => {
+        await store.guard(daysGuard(game.slug));
+        return content.withdraw(game.slug, key);
+      });
+      if (!gone) throw new HttpError(404, 'Nothing was added for that day');
     },
   };
 }

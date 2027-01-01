@@ -109,17 +109,26 @@ export function wordsFor(n: News, t: TableBrief): { title: string; body: string 
       const seat = m.seats.findIndex((s) => s.player === n.to);
       const won = m.winners;
       const draw = !won.length || won.length === m.seats.length;
-      const title = draw
-        ? `${t.title} ended in a draw`
-        : won.includes(seat)
-          ? `You won at ${t.title}`
-          : `${outcome(m)} at ${t.title}`;
+      const title = m.outcome
+        ? m.forfeit !== undefined
+          ? `${t.title} ended early`
+          : m.outcome === 'done'
+            ? `${t.title} is over`
+            : `You ${m.outcome} ${t.title} together`
+        : draw
+          ? `${t.title} ended in a draw`
+          : won.includes(seat)
+            ? `You won at ${t.title}`
+            : `${outcome(m)} at ${t.title}`;
       const quit = m.forfeit === undefined ? null : m.seats[m.forfeit].name;
       return said(title, `${lineup(m)} · ${quit ? `${quit} forfeited` : 'Game over'}`);
     }
     case 'rematch':
       if (!who || me.ready || t.status !== 'over') return null;
       if (!t.players.find((p) => p.id === n.by)?.ready) return null;
-      return said(`${who} wants a rematch`, `${t.title} · ${lineup(m)}`);
+      return said(
+        `${who} wants ${m.coop ? 'to play again' : 'a rematch'}`,
+        `${t.title} · ${lineup(m)}`,
+      );
   }
 }

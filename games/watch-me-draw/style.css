@@ -26,12 +26,6 @@
   font: 800 16px / 1.15 var(--z-display);
   color: var(--z-ink);
 }
-.w-bar .w-peek {
-  flex: none;
-  width: 76px;
-  min-height: 38px;
-  padding: 0;
-}
 .w-cover {
   display: flex;
   flex-direction: column;
@@ -57,6 +51,7 @@
 
 .w-cover .w-secret {
   box-sizing: border-box;
+  width: 100%;
   max-width: 320px;
   padding-bottom: 16px;
 }
@@ -75,9 +70,6 @@
 .w-face[data-low] .w-what {
   flex: 0 1 auto;
   -webkit-line-clamp: 5;
-}
-.w-face[data-low] .w-peek {
-  width: auto;
 }
 .w-face[data-low] .w-cover {
   gap: 6px;

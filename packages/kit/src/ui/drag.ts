@@ -20,6 +20,19 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
+/** The `[data-drop]` target inside `root` at or near a point. */
+export function dropAt(root: ParentNode, x: number, y: number, ok?: (target: string) => boolean) {
+  let hit: HTMLElement | null = null;
+  let gap = 16;
+  for (const t of root.querySelectorAll<HTMLElement>('[data-drop]')) {
+    if (ok && !ok(t.dataset.drop!)) continue;
+    const r = t.getBoundingClientRect();
+    const g = Math.max(r.left - x, 0, x - r.right) + Math.max(r.top - y, 0, y - r.bottom);
+    if (g < gap) [hit, gap] = [t, g];
+  }
+  return hit;
+}
+
 /**
  * Lets pieces be dragged onto targets inside `ref`, by mouse or finger. Mark
  * pieces `data-grab="id"` and targets `data-drop="id"`. The target under a
@@ -53,17 +66,8 @@ export function useDragDrop(
     } | null = null;
     let dropped = false;
 
-    const find = (piece: string, x: number, y: number) => {
-      let hit: HTMLElement | null = null;
-      let gap = 16;
-      for (const t of root.querySelectorAll<HTMLElement>('[data-drop]')) {
-        if (latest.current.accepts && !latest.current.accepts(piece, t.dataset.drop!)) continue;
-        const r = t.getBoundingClientRect();
-        const g = Math.max(r.left - x, 0, x - r.right) + Math.max(r.top - y, 0, y - r.bottom);
-        if (g < gap) [hit, gap] = [t, g];
-      }
-      return hit;
-    };
+    const find = (piece: string, x: number, y: number) =>
+      dropAt(root, x, y, (t) => latest.current.accepts?.(piece, t) ?? true);
     const lift = (from: HTMLElement) => {
       const r = from.getBoundingClientRect();
       const ghost = from.cloneNode(true) as HTMLElement;

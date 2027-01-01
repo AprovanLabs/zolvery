@@ -208,6 +208,8 @@ export function normalizeManifest(m: any): Manifest {
   const optional = m.daily?.optional === true;
   check(!optional || min === 1, 'A game with an optional daily match needs to allow one seat');
 
+  check(m.coop === undefined || typeof m.coop === 'boolean', 'coop must be true or false');
+
   check(
     m.onlineOnly === undefined || typeof m.onlineOnly === 'boolean',
     'onlineOnly must be true or false',
@@ -234,6 +236,10 @@ export function normalizeManifest(m: any): Manifest {
       `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
     );
   }
+  check(
+    m.orientation === undefined || m.orientation === 'portrait' || m.orientation === 'any',
+    'orientation must be portrait or any, since every game plays upright',
+  );
 
   if (m.realtime && max > 1) {
     check(
@@ -260,6 +266,7 @@ export function normalizeManifest(m: any): Manifest {
       `With ${n} teams, seats must start and end on multiples of ${n} and reach at least ${n * 2}`,
     );
     check(!m.daily, 'A game with teams has no daily match');
+    check(!m.coop, 'A cooperative game has one side, so it has no teams');
   }
 
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
@@ -271,10 +278,12 @@ export function normalizeManifest(m: any): Manifest {
     description,
     seats: { min, max },
     shared: m.shared === true && !(m.realtime && max > 1),
+    ...(m.coop ? { coop: true as const } : {}),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
     ...(m.teams ? { teams: m.teams.slice() } : {}),
     ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
+    ...(m.orientation === 'any' ? { orientation: 'any' as const } : {}),
     settings,
     daily: m.daily
       ? {
@@ -334,6 +343,9 @@ export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
 
 /** Whether a player's device may run a casual match of this game. */
 export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHosted;
+
+/** Whether a game also plays on a phone held sideways. */
+export const playsSideways = (m: Pick<Manifest, 'orientation'>) => m.orientation === 'any';
 
 /** The fewest people an online match needs. */
 export const tableMinimum = (m: Manifest) => Math.max(2, m.seats.min);

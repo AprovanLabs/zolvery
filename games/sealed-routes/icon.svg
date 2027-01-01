@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sealed Routes</title>
+  <path d="M52 196L92 84l76 60 36-92" fill="none" stroke-width="34"/>
+  <path d="M52 196L92 84l76 60 36-92" fill="none" stroke="#ffd84d" stroke-width="12"/>
+  <path d="M52 196l116-52" fill="none" stroke-dasharray="4 26"/>
+  <circle cx="92" cy="84" r="20"/>
+  <circle cx="168" cy="144" r="20"/>
+  <circle cx="52" cy="196" r="30" fill="#111"/>
+  <circle cx="204" cy="52" r="30" fill="#111"/>
+  <circle cx="52" cy="196" r="9" stroke="none"/>
+  <circle cx="204" cy="52" r="9" stroke="none"/>
+</svg>

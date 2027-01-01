@@ -61,7 +61,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Whether two results agree. */
 export const sameResult = (a: Result | null | undefined, b: Result | null | undefined) =>
-  !!a && !!b && a.label === b.label && same([...a.winners].sort(), [...b.winners].sort());
+  !!a &&
+  !!b &&
+  a.label === b.label &&
+  a.coop === b.coop &&
+  same([...a.winners].sort(), [...b.winners].sort());
 
 /** A short fingerprint of where a match stands. */
 export function digestOf(m: Match): string {

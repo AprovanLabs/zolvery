@@ -16,4 +16,5 @@ Keep the ball in play and score as many points as you can in three balls.
 
 - A ball lost in its first four seconds comes back once.
 - A game lasts at most three minutes.
-- Everyone plays the same table each day, with one twist. Your best of three tries counts.
+- Every game has a newly made table.
+- In the daily challenge, everyone plays the same table each day, with one twist. Your best of three tries counts.
