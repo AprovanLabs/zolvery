@@ -148,6 +148,21 @@ export const BUDGET = {
     /** Reports a day from all guests at one client address, and from all guests. */
     reportsPerClient: 10,
     reportsPerDay: 100,
+    /** Daily matches played without an account, counted apart from guests at tables. */
+    daily: {
+      /** Visitors without a name alive at once. */
+      visitors: 20_000,
+      /** New visitors an hour, in all and from one client address. */
+      visitorsPerHour: 3000,
+      visitorsPerClientHour: 20,
+      visitorsPerClientDay: 60,
+      /** Matches started an hour, in all and from one client address. */
+      perHour: 6000,
+      perClientHour: 60,
+      /** Matches one guest may start in an hour and in all. */
+      each: 30,
+      kept: 300,
+    },
   },
   rules: {
     /** Rules run one at a time in a single worker. */

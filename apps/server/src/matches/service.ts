@@ -21,6 +21,7 @@ import {
   type DeviceReport,
   deriveSeed,
   ExecError,
+  entersVote,
   forfeit,
   isDaily,
   isVersus,
@@ -123,6 +124,8 @@ export interface NewMatch {
   daily?: boolean;
   /** Defaults to true. */
   ranked?: boolean;
+  /** Today's daily match for someone without an account. Never ranked, even once they sign in. */
+  guest?: boolean;
   /** Marks a match the HTTP API may resume. */
   solo?: boolean;
   /** A casual live match. Never ranked or daily. */
@@ -153,6 +156,8 @@ export interface MatchRecord {
   day: string;
   status: MatchStatus;
   ranked: boolean;
+  /** True in a daily match started without an account. */
+  guest: boolean;
   solo: boolean;
   daily: boolean;
   casual: boolean;
@@ -266,14 +271,24 @@ export interface Matches {
   report(id: string, report: DeviceReport): Promise<MatchRecord>;
   /** Players who shared recent matches with `player`, latest first. */
   partners(player: string, limit?: number): Promise<string[]>;
-  /** How many matches `player` has a seat in, and how many of those started since `since`. */
-  count(player: string, since: number): Promise<{ all: number; recent: number }>;
+  /**
+   * How many matches `player` has a seat in, and how many of those started
+   * since `since`. `guest` counts only daily matches started as a guest, which
+   * are otherwise left out.
+   */
+  count(player: string, since: number, guest?: boolean): Promise<{ all: number; recent: number }>;
   /**
    * Gives `from`'s seats in casual matches to `into`, skipping matches `into`
    * played in. With `only`, moves just that match, even while open. Otherwise
    * moves finished ones.
    */
   transfer(from: string, into: string, only?: string): Promise<void>;
+  /**
+   * Keeps the daily matches `from` played as a guest for `into`, the account
+   * they signed in to, which may share their id. Matches without a move and
+   * entries for a vote are dropped, and so are days `into` had already started.
+   */
+  settleGuest(from: string, into: string): Promise<void>;
   /** Seats `player` in the first vacant seat of an open match and returns that seat. */
   take(id: string, player: string, name: string): Promise<Seat>;
   /**
@@ -322,8 +337,8 @@ export interface Matches {
   playedToday(player: string): Promise<Map<string, MatchStatus>>;
   /**
    * Finished matches, newest first. `only` limits them to these games. Casual
-   * matches stay out, since a player's device may have run them. `casual`
-   * lists only those instead.
+   * matches stay out, since a player's device may have run them, and so do
+   * daily matches started as a guest. `casual` lists only those instead.
    */
   history(
     player: string,
@@ -567,6 +582,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       day: s.day,
       status: expired ? 'closed' : s.status,
       ranked: s.ranked,
+      guest: s.guest,
       solo: s.solo,
       casual: s.casual,
       direct: s.casual && !!s.direct,
@@ -747,7 +763,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       const s = await db.save(source(r), before, change);
       if (!s) throw new MovedOn();
       if (!m.result) return record(s);
-      if (!s.ranked && r.daily) await refund(r.id);
+      if (!s.ranked && r.daily && !r.guest) await refund(r.id);
       await db.won(r.id, [...victors(m.result, r.seats.length, r.manifest.teams)]);
       const scored = entries.flatMap((e) => {
         const seat = r.seats[e.seat];
@@ -1004,6 +1020,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       mode,
       daily: want,
       ranked = true,
+      guest = false,
       solo = false,
       casual = false,
       direct = true,
@@ -1068,7 +1085,12 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         throw new HttpError(400, 'This game can only be played once a day');
       const daily = shared ? manifest.daily : null;
       const limited = archived ? null : daily;
-      if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
+      if (guest) {
+        if (!limited || people.length !== 1)
+          throw new HttpError(400, 'Guests play daily matches alone');
+        ranked = false;
+        solo = true;
+      } else if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
       if (limited)
         for (const p of people)
           if ((await db.used(slug, p, day)) >= limited.attempts)
@@ -1159,6 +1181,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               mode,
               day,
               ranked: ranked && (lastReset.get(slug) ?? 0) <= seen,
+              guest,
               solo,
               daily: shared,
               casual,
@@ -1236,6 +1259,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         ...(gated && { rules: gated.rules }),
         ranked: r.ranked,
         daily: r.daily,
+        ...(r.guest && { guest: true as const }),
         ...(r.archived && { archived: true as const }),
         ...(Object.keys(info).length > 0 && { info }),
         status: r.status,
@@ -1403,6 +1427,14 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       await store.tx(async () => {
         await db.transfer(from, into, only);
         if (!only) await kept.trimSoon([into]);
+      });
+    },
+
+    async settleGuest(from, into) {
+      await store.tx(async () => {
+        // An entry nobody could vote on gives way to one they can.
+        await db.settleGuest(from, into, BUDGET.guests.daily.kept, entersVote);
+        if (from !== into) await kept.trimSoon([into]);
       });
     },
 

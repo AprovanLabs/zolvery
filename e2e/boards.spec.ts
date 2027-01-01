@@ -125,8 +125,8 @@ test('shows guests the board and pages through earlier days @phone', async ({ pa
   await s.score(slug, 'today', 'otto', 40, platformDay(Date.now() - 86400_000));
   await page.goto(`${s.url}/play/${slug}`);
   const invite = page.getByRole('link', { name: 'Sign in to compete' });
-  await expect(invite).toHaveAttribute('href', `/signin?next=%2Fplay%2F${slug}%3Fmode%3Ddaily`);
-  await expect(invite).toHaveCount(1);
+  await expect(page.getByRole('button', { name: "Play today's game" })).toBeVisible();
+  await expect(invite).toHaveCount(0);
   await openPanel(page);
   await expect(page.getByText('mira')).toBeVisible();
   await page.getByRole('link', { name: 'Full leaderboard' }).click();
@@ -139,30 +139,78 @@ test('shows guests the board and pages through earlier days @phone', async ({ pa
   await expect(invite).toBeVisible();
 });
 
-test('signs in from the game page and switches modes @phone', async ({ page }) => {
-  const slug = s.add('dice');
-  await page.goto(`${s.url}/play/${slug}?mode=local`);
-  await page.getByRole('link', { name: 'Sign in to compete' }).click();
-  await page.getByRole('link', { name: /Continue with email/ }).click();
-  await page.getByLabel('Test account').fill(`guest-${slug}`);
+const signUp = async (page: Page, name: string) => {
+  await page.getByRole('link', { name: 'Create a free account' }).click();
+  await page.getByLabel('Test account').fill(name);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByLabel('Display name').fill(`guest-${slug}`);
+  await page.getByLabel('Display name').fill(name);
   await agree(page);
   await page.getByRole('button', { name: 'Continue' }).click();
+};
+
+test("plays today's game without an account and keeps the result @phone", async ({
+  page,
+  browser,
+}) => {
+  const slug = s.add('dice');
+  await s.moves(slug, 'mira', [['bank'], ['bank'], ['bank']]);
+  const member = await browser.newPage();
+  await signIn(member, 'mira');
+  await member.goto(`${s.url}/play/${slug}?mode=daily`);
+  const theirs = await member.getByText(/^Banked/).textContent();
+  await member.close();
+
+  await page.goto(`${s.url}/play/${slug}`);
+  await today(page);
+  const offer = page.getByRole('link', { name: 'Create a free account' });
+  await bank(page, 1);
+  await page.reload();
+  await expect(page.frameLocator('iframe').getByText('Round 2 of 3')).toBeVisible();
   await expect(page.getByText('One attempt a day')).toBeVisible();
+  await expect(offer).toHaveCount(0);
+
+  await bank(page, 2);
+  await expect(page.getByText(/^Banked/)).toHaveText(theirs!);
+  await expect(page.getByText('Next game in')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Share result' })).toBeVisible();
+  await expect(page.getByText('to keep this result')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const panel = await openPanel(page);
+  await expect(panel.getByText("Games started without an account don't count here.")).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(1);
+  await closePanel(page);
+
+  await signUp(page, `guest-${slug}`);
+  await expect(page.getByText(/^Banked/)).toHaveText(theirs!);
+  await expect(offer).toHaveCount(0);
 
   await toSetup(page);
   await page.getByRole('switch', { name: 'Ranked' }).uncheck();
   await startGame(page);
   await openPanel(page);
   await page.getByRole('button', { name: "Play today's game" }).click();
-  await expect(page.getByText('One attempt a day')).toBeVisible();
+  await expect(page.getByText(/^Banked/)).toBeVisible();
+
+  await page.goto(`${s.url}/account`);
+  await expect(page.getByText('Unranked games')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Lucky Five/ })).toContainText('Daily');
 });
 
-test('asks guests to sign in once for a game played only online', async ({ page }) => {
-  await page.goto(`${s.url}/play/${s.add('poem')}`);
-  await expect(page.getByRole('heading', { name: 'Sign in to play' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in to compete' })).toHaveCount(0);
+test('keeps a guest entry private until they sign up to enter', async ({ page }) => {
+  const slug = s.add('poem');
+  await page.goto(`${s.url}/play/${slug}`);
+  await expect(page.getByRole('heading', { name: 'Nothing to play today' })).toBeVisible();
+  await s.content(slug, 'Rain');
+  await page.reload();
+  const game = page.frameLocator('iframe');
+  await expect(game.getByText('Prompt: Rain')).toBeVisible();
+  await game.getByLabel('Your line').fill('Wet socks again');
+  await game.getByRole('button', { name: 'Enter' }).click();
+  await expect(page.getByText('Only you can see this entry.')).toBeVisible();
+  await signUp(page, `guest-${slug}`);
+  await expect(game.getByLabel('Your line')).toBeVisible();
+  await expect(page.getByText('One attempt a day')).toBeVisible();
 });
 
 test('recovers from a failed board', async ({ page }) => {
@@ -238,7 +286,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
     ['guess', 'plant'],
   ]);
   await page.goto(`${s.url}/play/${slug}`);
-  await expect(page.getByRole('link', { name: 'Sign in to compete' })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Play today's game" })).toBeVisible();
 
   await signIn(page, 'mod');
   await page.reload();

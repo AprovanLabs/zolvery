@@ -30,10 +30,21 @@ function Privacy() {
 
         <h3>Playing without an account</h3>
         <p>
-          You can play without an account. Games you play on your own run on your device, and we
-          don't keep your moves or scores, apart from any feedback you choose to send. To limit
-          abuse, our server holds your IP address in memory, usually for up to a day, and doesn't
-          store it. Our hosting provider may keep ordinary server logs, such as IP addresses.
+          You can play without an account. Apart from daily games, games you play on your own run on
+          your device, and we don't keep your moves or scores, except for any feedback you choose to
+          send. To limit abuse, our server holds your IP address in memory, usually for up to a day,
+          and doesn't store it. Our hosting provider may keep ordinary server logs, such as IP
+          addresses.
+        </p>
+        <p>
+          Daily games run on our server, so everyone gets the same one. When you start one without
+          an account, we store your moves or inputs, the state of the game, its result, and the
+          attempts you used, under a random id with no name or email. A cookie ties them to this
+          browser for {GUEST_DAYS} days, and then we delete them. Other players don't see them, and
+          they stay off leaderboards. Clearing this site's cookies cuts you off from them sooner. If
+          you sign in or become a guest before then, the games you played move with you, except
+          entries made for a vote and days your account had already started. They stay private and
+          unranked.
         </p>
 
         <h3>Playing as a guest</h3>
@@ -47,7 +58,7 @@ function Privacy() {
         </p>
         <p>
           We delete your guest name and data the same way we delete an account after {GUEST_DAYS}{' '}
-          days. Each move you make moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
+          days. Each move you make at a table moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
           {GUEST_MAX_DAYS} days after you started. The date we keep shows roughly when you last
           played. You can delete them sooner: open the menu under your initial, choose Your games
           and data, then Delete guest data.

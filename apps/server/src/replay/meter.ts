@@ -9,6 +9,8 @@ export const REPLAY_LIMITS = {
   traces: 4,
   /** Share of one CPU that replays may use over time. */
   share: 0.08,
+  /** Replays of guests running or waiting at once. They leave the rest to accounts. */
+  guests: 2,
   /** Work that may be spent at once after a quiet spell. */
   burstMs: 3000,
   /** Longest one replay may take. */
@@ -19,7 +21,9 @@ export const REPLAY_LIMITS = {
   perMinute: 20,
 };
 
-type Limits = Pick<typeof REPLAY_LIMITS, 'waiting' | 'share' | 'burstMs' | 'runMs'>;
+type Limits = Pick<typeof REPLAY_LIMITS, 'waiting' | 'share' | 'burstMs' | 'runMs'> & {
+  guests?: number;
+};
 
 const busy = () => new ExecError('busy', 'The server is busy');
 
@@ -31,6 +35,9 @@ export function createMeter(L: Limits = REPLAY_LIMITS, now = () => performance.n
   let credit = L.burstMs;
   let at = now();
   const active = new Set<string>();
+  const guests = new Set<string>();
+  // Guests stop while half the allowance is left for accounts.
+  const spent = (guest: boolean) => credit <= (guest ? L.burstMs / 2 : 0);
   let tail: Promise<unknown> = Promise.resolve();
 
   const refill = () => {
@@ -40,13 +47,19 @@ export function createMeter(L: Limits = REPLAY_LIMITS, now = () => performance.n
   };
 
   return {
-    async run<T>(who: string, work: (between: () => void) => Promise<T>): Promise<T> {
+    async run<T>(
+      who: string,
+      work: (between: () => void) => Promise<T>,
+      guest = false,
+    ): Promise<T> {
       refill();
-      if (active.has(who) || active.size >= L.waiting || credit <= 0) throw busy();
+      if (active.has(who) || active.size >= L.waiting || spent(guest)) throw busy();
+      if (guest && guests.size >= (L.guests ?? REPLAY_LIMITS.guests)) throw busy();
       active.add(who);
+      if (guest) guests.add(who);
       const job = tail.then(async () => {
         refill();
-        if (credit <= 0) throw busy();
+        if (spent(guest)) throw busy();
         const start = now();
         try {
           return await work(() => {
@@ -62,6 +75,7 @@ export function createMeter(L: Limits = REPLAY_LIMITS, now = () => performance.n
         return await job;
       } finally {
         active.delete(who);
+        guests.delete(who);
       }
     },
   };

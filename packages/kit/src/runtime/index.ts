@@ -18,6 +18,7 @@ export * from './host';
 export {
   counts,
   dealOf,
+  entersVote,
   hasTables,
   isDaily,
   isVersus,
