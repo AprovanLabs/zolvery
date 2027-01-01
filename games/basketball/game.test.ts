@@ -338,14 +338,14 @@ describe('basketball', () => {
   it('plays out with two to a team', async () => {
     const m = await play(game, {
       seats: ['hard', 'easy', 'hard', 'easy'],
-      settings: { goal: '7' },
+      settings: { goal: '11' },
     });
     await m.autoplay();
     expect(m.result?.winners).toHaveLength(2);
   });
 
   it('plays out between computers', async () => {
-    const m = await play(game, { seats: ['hard', 'easy'], settings: { goal: '7' } });
+    const m = await play(game, { seats: ['hard', 'easy'], settings: { goal: '11' } });
     await m.autoplay();
     expect(m.result).toBeTruthy();
     expect(m.state.scores[0] + m.state.scores[1]).toBeGreaterThan(0);

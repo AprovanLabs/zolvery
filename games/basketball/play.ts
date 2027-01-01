@@ -45,7 +45,9 @@ export const JUMP = 30;
 export const HANG = 48;
 export const SHOT_CLOCK = 14 * RATE;
 
-export const secondsFor = (goal: number) => (goal <= 7 ? 100 : goal <= 11 ? 140 : 190);
+export const GOAL = 21;
+/** Seconds on the clock. Stoppages add about a fifth, so the usual game lasts two to three minutes. */
+export const secondsFor = (goal: number) => (goal <= 11 ? 100 : goal <= GOAL ? 150 : 200);
 
 export type Ball = SportBall & AirBody;
 

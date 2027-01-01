@@ -119,7 +119,7 @@ test('plays Basketball online', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
   const errors = watchErrors(page);
   const t = await seatLive(page, browser, baseURL!, 'basketball', {
-    settings: { goal: '7' },
+    settings: { goal: '11' },
     start: true,
   });
   // Each player defends the left end.
@@ -162,6 +162,7 @@ test('teams up with a friend in Basketball', async ({ page, browser, baseURL }) 
   await Promise.all([playing(page), playing(guest)]);
   await expect(mine(guest, 0)).toBeAttached();
   await expect(frameOf(page).locator('.z-seats')).toContainText(`You, ${bo}`);
+  await expect(field(page).locator('[data-tag]')).toHaveText(/^bo/);
   await expect(ball(page)).toHaveAttribute('data-phase', 'play');
   await expect(button(guest, 'Call')).toBeVisible();
   await expect(button(guest, 'Cut')).toBeVisible();

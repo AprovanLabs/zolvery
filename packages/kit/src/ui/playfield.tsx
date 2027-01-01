@@ -25,6 +25,8 @@ export interface FieldView {
   at(x: number, y: number): Point;
   /** Field units in one screen pixel. */
   px: number;
+  /** Width and height of the field in the picture. */
+  size?: Point;
 }
 
 /** Something on the field a player can tap or click to pick. */
@@ -220,6 +222,7 @@ export function Playfield({
     turned,
     at: (x, y) => f.toView(spin([x, y])),
     px: stance?.width ? vw / stance.width : vw / 600,
+    size: [f.w, f.h],
   };
   const transform = [f.transform, flip && `rotate(180 ${width / 2} ${height / 2})`]
     .filter(Boolean)

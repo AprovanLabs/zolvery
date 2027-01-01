@@ -29,6 +29,7 @@ import {
   CLOSE,
   CX,
   contest,
+  GOAL,
   H,
   HANG,
   HOOP,
@@ -57,15 +58,11 @@ export const game = defineGame({
     goal: {
       type: 'choice',
       label: 'First to',
-      default: '11',
-      options: [
-        { value: '7', label: '7 points' },
-        { value: '11', label: '11 points' },
-        { value: '15', label: '15 points' },
-      ],
+      default: String(GOAL),
+      options: [11, 21, 31].map((n) => ({ value: String(n), label: `${n} points` })),
     },
   },
-  setup: ({ settings, random, seats }) => start(Number(settings.goal) || 11, random, seats),
+  setup: ({ settings, random, seats }) => start(Number(settings.goal) || GOAL, random, seats),
   moves: {},
   realtime: {
     rate: sport.rate,
