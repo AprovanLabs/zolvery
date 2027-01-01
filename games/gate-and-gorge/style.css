@@ -1,0 +1,14 @@
+.gorge {
+  gap: 8px;
+}
+.gorge-setup {
+  gap: 16px;
+}
+.gorge-hand {
+  --z-paint: var(--gorge-seat);
+}
+@media (max-width: 460px) {
+  .gorge-income {
+    display: none;
+  }
+}

@@ -245,3 +245,76 @@ export function sample<S, M>(o: SampleOptions<S, M>): SearchResult<M> {
     .sort((a, b) => b.score - a.score);
   return { move: ranked[0].move, score: ranked[0].score, depth: rounds, nodes: rounds * n, ranked };
 }
+
+export interface PlanOptions<S, M> {
+  /** Moves that continue the turn. Leave out the move that ends it. */
+  moves(state: S): M[];
+  /** Returns the next state and leaves `state` alone. */
+  apply(state: S, move: M): S;
+  /** How good it is to end the turn in `state`. Play out what ending it does here. */
+  score(state: S): number;
+  /** Names a position, so the same moves in another order are tried once. */
+  key?(state: S): string;
+  /** Most positions to visit. Defaults to 200. */
+  nodes?: number;
+  /** Most moves in one plan. Defaults to 4. */
+  depth?: number;
+  /** How many of the best lines to follow further. Defaults to 4. */
+  width?: number;
+  /** `easy` uses a tenth of `nodes` and `medium` a third. Defaults to `hard`. */
+  strength?: Strength;
+  /** Breaks ties. */
+  random?: Random;
+}
+
+export interface TurnPlanResult<M> {
+  /** The moves to make before ending the turn. Empty when stopping now is best. */
+  moves: M[];
+  score: number;
+  nodes: number;
+}
+
+/**
+ * Plans a turn made of several moves by one player, such as playing cards
+ * until the coins run out. It follows the most promising lines and stops
+ * wherever stopping scores best.
+ */
+export function planTurn<S, M>(root: S, o: PlanOptions<S, M>): TurnPlanResult<M> {
+  const limit = Math.max(1, Math.floor((o.nodes ?? 200) * SHARE[o.strength ?? 'hard']));
+  const depth = Math.min(12, o.depth ?? 4);
+  const width = Math.max(1, o.width ?? 4);
+  const seen = new Set<string>();
+  if (o.key) seen.add(o.key(root));
+  let best: M[] = [];
+  let top = o.score(root);
+  let nodes = 0;
+  let lines: { state: S; moves: M[]; score: number }[] = [{ state: root, moves: [], score: top }];
+  for (let d = 0; d < depth && lines.length && top < WIN / 2; d++) {
+    const next: typeof lines = [];
+    for (const line of lines) {
+      let list = o.moves(line.state);
+      if (o.random && list.length > 1) list = o.random.shuffle(list);
+      for (const m of list) {
+        // Every first move is tried once.
+        if (d > 0 && nodes >= limit) break;
+        const state = o.apply(line.state, m);
+        if (o.key) {
+          const k = o.key(state);
+          if (seen.has(k)) continue;
+          seen.add(k);
+        }
+        nodes++;
+        const score = o.score(state);
+        const moves = line.moves.concat([m]);
+        if (score > top) {
+          top = score;
+          best = moves;
+        }
+        next.push({ state, moves, score });
+      }
+    }
+    if (nodes >= limit) break;
+    lines = next.sort((a, b) => b.score - a.score).slice(0, width);
+  }
+  return { moves: best, score: top, nodes };
+}

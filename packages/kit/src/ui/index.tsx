@@ -10,6 +10,7 @@ import { useSteady } from './steady';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
+export * from './battle';
 export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
