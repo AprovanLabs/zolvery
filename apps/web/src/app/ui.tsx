@@ -823,8 +823,11 @@ export const More = ({ onClick, children }: { onClick: () => void; children: Rea
   </Button>
 );
 
-/** A choice between a few large options, each with a line about it. */
-export function Cards<T extends string>({
+/**
+ * A choice between a few large options, each with a line about it. For the
+ * choice that shapes the rest of a form. Without `onChange` it only shows them.
+ */
+export const Cards = <T extends string>({
   label,
   value,
   options,
@@ -833,25 +836,30 @@ export function Cards<T extends string>({
   label: string;
   value: T;
   options: readonly { value: T; label: string; about: string; icon?: IconName }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="cards" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-        >
+  onChange?: (value: T) => void;
+}) => (
+  <fieldset className="cards" aria-label={label}>
+    {options.map((o) => {
+      const on = o.value === value;
+      const body = (
+        <>
           {o.icon && <Icon name={o.icon} size={20} />}
-          <b>{o.label}</b>
-          <small>{o.about}</small>
+          <b>{o.label}</b> <small>{o.about}</small>
+        </>
+      );
+      return onChange ? (
+        <button key={o.value} type="button" aria-pressed={on} onClick={() => onChange(o.value)}>
+          {body}
+          <span className="cards-mark" aria-hidden="true">
+            {on && <Icon name="check" size={12} />}
+          </span>
         </button>
-      ))}
-    </fieldset>
-  );
-}
+      ) : (
+        <div key={o.value}>{body}</div>
+      );
+    })}
+  </fieldset>
+);
 
 /** A detail row with an on/off switch. */
 export function SwitchRow({

@@ -66,7 +66,11 @@ test('sends each move with a link of its own @phone', async ({ page, browser }) 
   await expect(button(ada.page, 'Rematch')).toBeVisible();
 });
 
-const pace = (p: Page) => p.getByLabel('Pace', { exact: true }).selectOption('unhurried');
+const pace = (p: Page) =>
+  p
+    .getByRole('group', { name: 'When to play' })
+    .getByRole('button', { name: /^Turn-based/ })
+    .click();
 
 test('invites a friend with the first move @phone', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
