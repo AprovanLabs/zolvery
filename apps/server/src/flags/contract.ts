@@ -25,6 +25,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: false,
   },
+  'zolvery-widget-matches': {
+    title: 'Matches in widgets',
+    about:
+      "Lets home screen widgets show and play a player's turn-based matches. Guests get it only when it is on for everyone.",
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: false,
+  },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
 

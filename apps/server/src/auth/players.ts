@@ -871,11 +871,17 @@ export function createPlayers(
         if (await endSessions('hash = ?', id)) for (const hook of enders) await hook(id);
       });
     },
+    /** The player a live session with this id signs in, and when it ends. */
+    async holder(id: string) {
+      const s = await liveSession(id);
+      const p = s && (await row(s.player));
+      return p && !isSuspended(p) ? { player: p, expires: s.expires } : null;
+    },
     sessions: {
       player: async (id) => (await liveSession(id))?.player ?? null,
       onEnd: (hook) => void enders.push(hook),
       onReplace: (hook) => void replacers.push(hook),
-    } satisfies Omit<Sessions, 'of'>,
+    } satisfies Omit<Sessions, 'of' | 'holder'>,
 
     async acceptTerms(id: string, version: unknown) {
       checkTerms(version);
