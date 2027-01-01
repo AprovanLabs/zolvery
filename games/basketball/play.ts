@@ -41,7 +41,9 @@ export const MOST = 48;
 /** A release sooner than this leaves the meter running for a second press. */
 const TAP = 11;
 /** Steps of standing still after which the perfect window stops growing. */
-export const STEADY = RATE;
+export const STEADY = RATE / 2;
+/** The most standing still widens the perfect window, as a share of it. */
+export const CALM = 0.3;
 /** Distance from the hoop at which the perfect window is narrowest. */
 const DEEP = 340;
 export const JUMP = 30;
@@ -69,6 +71,8 @@ export interface State extends SportState {
   latch: boolean;
   /** Half the width of the perfect window, in steps. */
   win: number;
+  /** The same before standing still widens it, fixed as the shot begins. */
+  base: number;
   /** Steps the carrier has stood still, up to `STEADY`. */
   still: number;
   /** The hand that dribbles, 1 or -1. */
@@ -221,6 +225,7 @@ export function start(goal: number, random: Random, seats = 2): State {
     rise: 0,
     latch: false,
     win: 4,
+    base: 4,
     still: 0,
     hand: 1,
     drive: [0, 0],
@@ -266,17 +271,26 @@ export function odds(far: number) {
 }
 
 /** Half the perfect window, in steps, for an open jump shot from `far`. */
-export const windowAt = (far: number) => 7.5 - clampTo((far - CLOSE) / (DEEP - CLOSE), 0, 1) * 5;
+export const windowAt = (far: number) => 5.8 - clampTo((far - CLOSE) / (DEEP - CLOSE), 0, 1) * 3.9;
 
-/** How steady the carrier is, from 0 on the move to 1 after standing still for `STEADY`. */
-export const steadiness = (s: State) => Math.min(1, s.still / STEADY);
+/** How steady the carrier is, from 0 on the move to 1 after `STEADY` steps. Most comes early. */
+export function steadiness(s: State) {
+  const left = 1 - Math.min(1, s.still / STEADY);
+  return 1 - left * left;
+}
 
-/** Half the perfect window, in steps, for the carrier's shot. */
-export function windowOf(s: State, steady = steadiness(s)) {
+function baseOf(s: State) {
   const b = s.ball;
   const w = windowAt(toHoop(b.side, s.p[b.has])) * (1 - contest(s, b.has) * 0.5);
-  return roundTo(clampTo(w + (isFresh(s) ? 2 : 0) + steady * 2.5, 2, 11), 1);
+  return roundTo(clampTo(w + (isFresh(s) ? 1.5 : 0), 1.6, 8));
 }
+
+/** Widens the whole window, which spans `2 * base + 1` steps. */
+const widen = (base: number, steady: number) =>
+  roundTo(((base * 2 + 1) * (1 + CALM * steady) - 1) / 2);
+
+/** Half the perfect window, in steps, for the carrier's shot. */
+export const windowOf = (s: State, steady = steadiness(s)) => widen(baseOf(s), steady);
 
 function pass(s: State, to: number, pad: Pad) {
   const b = s.ball;
@@ -731,6 +745,9 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
 
     if (s.rise > 0) {
       s.rise++;
+      // Rising for the shot counts as standing still.
+      s.still = Math.min(STEADY, s.still + 1);
+      s.win = widen(s.base, steadiness(s));
       sport.move(p, 0, 0, 0, 0.3);
       face(p, sport.court.goal(t.side));
       if (pad.pressed || s.rise >= MOST) return shoot(s, seat, random);
@@ -742,7 +759,8 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
     }
     if (pad.pressed || (t.queued && b.age >= 2)) {
       if (toHoop(t.side, p) < CLOSE) return shoot(s, seat, random);
-      s.win = windowOf(s);
+      s.base = baseOf(s);
+      s.win = widen(s.base, steadiness(s));
       s.rise = 1;
       s.latch = !pad.held;
       s.rel = 2;

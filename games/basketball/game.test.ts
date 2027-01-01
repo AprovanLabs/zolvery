@@ -6,6 +6,7 @@ import { game } from './game';
 import {
   ARC,
   action,
+  CALM,
   contest,
   H,
   isFresh,
@@ -179,16 +180,18 @@ describe('basketball', () => {
   });
 
   it('widens the window near the hoop and narrows it farther out', () => {
-    const at = (far: number) => windowOf(open(far));
-    expect(at(120)).toBeGreaterThan(at(180) + 1);
+    const at = (far: number, steady = 0) => windowOf(open(far), steady);
+    expect(at(120)).toBeGreaterThan(at(180) + 0.8);
     expect(at(180)).toBeGreaterThan(at(ARC + 20) + 1);
     expect(at(ARC + 20)).toBeGreaterThan(at(400));
+    // Distance matters more than standing still.
+    expect(at(120)).toBeGreaterThan(at(ARC + 20, 1));
     // Even a long shot keeps a window worth aiming for.
     const s = open(450);
-    expect(windowOf(s)).toBeGreaterThanOrEqual(2);
     const taps = s.seats[0].taps + 1;
     for (let i = 1; i < PEAK; i++) step(s, [toPad({ held: true, taps })], fixed(0.1));
     step(s, [toPad({ taps })], fixed(0.1));
+    expect(s.win).toBeGreaterThan(2);
     expect(s.rel).toBe(0);
     expect(s.good).toBe(true);
   });
@@ -203,10 +206,11 @@ describe('basketball', () => {
     const plain = windowOf(s);
     wait(STEADY / 2);
     const half = windowOf(s);
-    expect(half).toBeGreaterThan(plain);
+    expect(half - plain).toBeGreaterThan(windowOf(s, 1) - half);
     wait(STEADY / 2);
     const full = windowOf(s);
     expect(full).toBeGreaterThan(half);
+    expect((full * 2 + 1) / (plain * 2 + 1)).toBeCloseTo(1 + CALM, 1);
     wait(STEADY);
     expect(steadiness(s)).toBe(1);
     expect(windowOf(s)).toBe(full);
@@ -216,12 +220,40 @@ describe('basketball', () => {
     put(s, 0, target - 220, MID);
     expect(windowOf(s)).toBe(plain);
 
-    // The shot keeps what standing still earned.
-    wait(STEADY);
+    // Holding the shot steadies it too.
     hold(s, PEAK + Math.floor(full));
     expect(s.win).toBe(full);
     expect(s.rel).toBe(0);
     expect(s.still).toBe(0);
+  });
+
+  it('gives an open shooter most of the bonus with defenders closing in', () => {
+    for (const pause of [0, STEADY / 2]) {
+      const s = start(11, random);
+      until(s, () => s.phase === 'play');
+      const tick = (input: unknown = null) => step(s, [input, choose(s, 1, 'medium')], random);
+      // Catch a pass on the wing while the defense recovers.
+      put(s, 0, target - 330, MID);
+      put(s, 1, target - 180, MID - 180);
+      put(s, 2, target - 180, MID + 180);
+      put(s, 3, target - 270, MID);
+      put(s, 4, target - 90, MID - 70);
+      put(s, 5, target - 110, MID + 90);
+      tick(toPad({ swapTaps: 1, pick: 1 }));
+      for (let i = 0; i < 60 && s.ball.has !== 1; i++) tick();
+      expect(s.ball.has).toBe(1);
+      expect(contest(s, 1)).toBeLessThan(0.2);
+      for (let i = 0; i < pause; i++) tick();
+      if (pause) expect(steadiness(s)).toBeGreaterThanOrEqual(0.75);
+      tick(toPad({ held: true, taps: 1 }));
+      const first = s.win;
+      for (let i = 1; i < PEAK - 1; i++) tick(toPad({ held: true, taps: 1 }));
+      expect(steadiness(s)).toBeGreaterThan(0.9);
+      expect(s.win).toBeGreaterThan(first);
+      tick(toPad({ taps: 1 }));
+      expect(s.ball.flight).toBe('shot');
+      expect(s.rel).toBe(0);
+    }
   });
 
   it('steals from a careless dribbler', () => {

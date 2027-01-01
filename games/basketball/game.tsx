@@ -320,7 +320,7 @@ function bounds(v: FieldView) {
 }
 
 /** Steps of standing still before the meter shows what a shot would get. */
-const PREVIEW = 8;
+const PREVIEW = 3;
 
 /**
  * The shot meter. With `most` it previews the window while the carrier stands
@@ -526,7 +526,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
                 rise={0}
                 win={windowOf(s)}
                 most={windowOf(s, 1)}
-                fade={Math.min(0.85, (s.still - PREVIEW) / 10)}
+                fade={Math.min(0.85, (s.still - PREVIEW) / 6)}
               />
             )}
             {note && noted && (

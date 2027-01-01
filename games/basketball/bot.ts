@@ -17,7 +17,6 @@ import {
   type State,
   sport,
   spread,
-  steadiness,
   toHoop,
 } from './play';
 
@@ -30,8 +29,6 @@ interface Skill extends SportSkill {
   block: number;
   /** How near the dribbler a set defender stands. */
   tight: number;
-  /** How steady, from 0 to 1, to get before a shot with room. */
-  plant: number;
 }
 
 const RATE = sport.rate;
@@ -75,11 +72,10 @@ export const choose = sport.bot<Skill>({
       check: 0.12,
       smart: 0.4,
       guard: 55,
-      err: 22,
+      err: 24,
       want: 0.85,
       block: 0.15,
       tight: 62,
-      plant: 0.15,
     },
     medium: {
       speed: 0.88,
@@ -88,11 +84,10 @@ export const choose = sport.bot<Skill>({
       check: 0.2,
       smart: 0.7,
       guard: 32,
-      err: 14,
+      err: 16,
       want: 1.15,
       block: 0.35,
       tight: 50,
-      plant: 0.3,
     },
     hard: {
       speed: 0.96,
@@ -101,11 +96,10 @@ export const choose = sport.bot<Skill>({
       check: 0.25,
       smart: 0.95,
       guard: 14,
-      err: 9,
+      err: 10,
       want: 1.15,
       block: 0.5,
       tight: 36,
-      plant: 0.4,
     },
   },
   follow(s, h) {
@@ -140,20 +134,7 @@ export const choose = sport.bot<Skill>({
       const late = s.shot < 2.5 * RATE || s.clock < 1.5 * RATE;
       if (late && b.age > 6) return fire();
       if (far < CLOSE - 15 && b.age > 4 && (c < 0.6 || !smart || b.age > 60)) return fire();
-      // With room, plant the feet for a moment before shooting.
-      const set = steadiness(s);
-      const shoot = () =>
-        far >= CLOSE && c < (set > 0 ? 0.35 : 0.2) && set < (smart ? k.plant : k.plant / 2)
-          ? h.stay()
-          : fire();
-      if (isFresh(s) && b.age >= k.think / 2 && urge < 0.7) {
-        // Having planted, follow through even as a defender closes in.
-        const planted = far >= CLOSE && set > 0 && b.age > k.think / 2 + 1;
-        if (planted || now > k.want + 0.1) return shoot();
-      }
-      const want = k.want - Math.max(0, b.age - 120) * 0.004 - Math.max(0, s.poss - 300) * 0.0015;
-      const ready = now > want && (urge > 0.3 || !smart || b.age > 120);
-      if (far >= CLOSE && far <= ARC + 50 && b.age > k.think && set > 0) return shoot();
+      if (isFresh(s) && b.age >= k.think / 2 && now > k.want + 0.1 && urge < 0.7) return fire();
 
       if (b.age >= k.think && h.every(1 / 6)) {
         let mate = -1;
@@ -168,7 +149,8 @@ export const choose = sport.bot<Skill>({
             mate = i;
           }
         }
-        if (ready) return shoot();
+        const want = k.want - Math.max(0, b.age - 120) * 0.004 - Math.max(0, s.poss - 300) * 0.0015;
+        if (now > want && (urge > 0.3 || !smart || b.age > 120)) return fire();
         if (mate >= 0 && s.poss < 600 && top > now + (c > 0.5 ? 0.2 : 0.4))
           return h.aim(s.p[mate].x, s.p[mate].y, 'alt');
       }
