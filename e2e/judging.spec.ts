@@ -83,13 +83,14 @@ test('picks favorites, rests after five, and reads results @phone', async ({ pag
   const rows = page.getByRole('list', { name: 'Favorites' }).getByRole('listitem');
   await expect(rows).toHaveCount(7);
   await expect(rows.first()).toContainText(/^1.*Picked \d+ of \d+/);
-  await expect(rows.nth(3)).toHaveText(/^[^1-9]/);
+  for (const rank of await rows.locator('.board-rank').allTextContents())
+    expect(rank).toMatch(/^[1-3]?$/);
   await page.getByRole('button', { name: 'Earlier' }).click();
   await expect(page.getByText('No one entered then')).toBeVisible();
   await page.getByRole('button', { name: 'Later' }).click();
   await page.getByRole('button', { name: 'Vote', exact: true }).click();
   await expect(page.getByText('A windy cliff')).toBeVisible();
-  await expect(page.getByText('Mine', { exact: true })).toBeVisible();
+  await expect(page.getByText('Critter 0', { exact: true })).toBeVisible();
   expect(await fits(page)).toBe(true);
 });
 
@@ -178,4 +179,23 @@ test('deals entries into matches and lists what was played @phone', async ({ pag
   await expect(after).not.toContainText('Secret truth');
   await after.getByRole('button', { name: 'Options for entry 1' }).click();
   await expect(page.getByRole('button', { name: 'Report entry' })).toBeVisible();
+});
+
+test('speaks of the week in a weekly game and veils previews @phone', async ({ page }) => {
+  const slug = await fixture(
+    'Weekly',
+    `{ period: 'week', entry: () => 'Mine', votes: { style: 'rate' } }`,
+  );
+  const day = s.finished(slug, 'today');
+  await s.put(slug, 'today', 'mira', { text: 'The whole story', preview: 'A teaser' }, { day });
+  await signIn(page, 'ann');
+  await page.goto(`${s.url}/play/${slug}?mode=daily`);
+  await expect(page.getByText('One attempt a week')).toBeVisible();
+  await page.frameLocator('iframe').getByRole('button', { name: 'Enter' }).click();
+  await expect(page.getByText('Done for this week')).toBeVisible();
+  await page.goto(`${s.url}/boards/${slug}`);
+  await expect(page.getByText('A teaser')).toBeVisible();
+  await expect(page.getByText('The whole story')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reveal' }).click();
+  await expect(page.getByText('The whole story')).toBeVisible();
 });

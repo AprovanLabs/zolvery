@@ -1,8 +1,8 @@
 // The game page's frame: top bar, centered game, and the dialogs the bar opens.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type GameDetail, profilePath } from 'zolvery/platform';
-import { msLeftInDay, playsSideways } from 'zolvery/runtime';
-import { timeLeft } from '../app/format';
+import { type Cadence, cadenceOf, periodEnd, playsSideways } from 'zolvery/runtime';
+import { spanLeft } from '../app/format';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
@@ -23,14 +23,19 @@ export const backFromHere = (): Back =>
         ? 'Back'
         : null,
   );
-/** Time until the next platform day, such as "6h 12m". */
-export function DayLeft() {
-  const [left, setLeft] = useState(() => msLeftInDay());
+const leftIn = (c: Cadence) => {
+  const now = Date.now();
+  return periodEnd(c, now)! - now;
+};
+/** Time until the next platform day, or week for weekly games, such as "6h 12m". */
+export function DayLeft({ cadence = 'day' }: { cadence?: Cadence }) {
+  const [left, setLeft] = useState(() => leftIn(cadence));
   useEffect(() => {
-    const t = setInterval(() => setLeft(msLeftInDay()), 20_000);
+    setLeft(leftIn(cadence));
+    const t = setInterval(() => setLeft(leftIn(cadence)), 20_000);
     return () => clearInterval(t);
-  }, []);
-  return <>{timeLeft(left)}</>;
+  }, [cadence]);
+  return <>{spanLeft(left)}</>;
 }
 
 export function About({
@@ -63,7 +68,7 @@ export function About({
       {!brief && <Detail label="Players">{playersOf(game)}</Detail>}
       {m.daily && !brief && (
         <Detail label="New game in">
-          <DayLeft />
+          <DayLeft cadence={cadenceOf(m)} />
         </Detail>
       )}
       {game.hidden && <Detail label="Who can see it">Hidden from players</Detail>}

@@ -8,10 +8,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { hasPreview, previewOf } from 'zolvery/platform';
 import { type EntryFormat, type Json, pictureOf } from 'zolvery/runtime';
-import { later } from '../app/ui';
+import { later } from '../app/later';
 
-const SceneView = later(() => import('zolvery/scene').then((m) => m.SceneView), null);
+const SceneView = later(() => import('zolvery/scene').then((m) => m.SceneView));
 
 interface Look {
   calm?: boolean;
@@ -90,7 +91,7 @@ function Picture({ of }: { of: Json }) {
       className="entry-scene"
       style={{ '--aspect': scene.width / scene.height } as CSSProperties}
     >
-      <SceneView scene={scene} calm={calm} />
+      <SceneView scene={scene} calm={calm} bare />
     </div>
   );
 }
@@ -251,6 +252,7 @@ function Fields({
   const bold = take('bold', scalars)?.map(say);
   const choices = take('choices', scalars)?.map(say);
   const reveal = take('reveal', str);
+  used.add('preview');
   const pictured = !!pictureOf(o);
   if (pictured) {
     used.add('scene');
@@ -310,13 +312,19 @@ export function Entry({
   calm = compact,
   bare,
   split,
+  veiled,
 }: Look & {
   entry: Json | undefined;
   format?: EntryFormat;
   compact?: boolean;
   /** Never folds. */
   whole?: boolean;
+  /** Starts with the entry's preview, when it has one. */
+  veiled?: boolean;
 }) {
+  const [opened, setOpened] = useState(false);
+  const veils = !!veiled && hasPreview(entry);
+  const shown = veils && !opened ? previewOf(entry!) : entry;
   const body = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -329,7 +337,7 @@ export function Entry({
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [open, entry, whole]);
+  }, [open, shown, whole]);
 
   return (
     <div className="board-entry" data-format={format} data-compact={compact || undefined}>
@@ -338,17 +346,23 @@ export function Entry({
         className="entry-body"
         data-fold={open || whole ? undefined : long ? 'cut' : 'on'}
       >
-        <Looking value={{ calm, bare, split }}>{draw(entry ?? null, format, 0)}</Looking>
+        <Looking value={{ calm, bare, split }}>{draw(shown ?? null, format, 0)}</Looking>
       </div>
-      {long && (
-        <button
-          type="button"
-          className="text-link"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? 'Show less' : 'Show more'}
+      {veils && !opened ? (
+        <button type="button" className="text-link" onClick={() => setOpened(true)}>
+          Reveal
         </button>
+      ) : (
+        long && (
+          <button
+            type="button"
+            className="text-link"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Show less' : 'Show more'}
+          </button>
+        )
       )}
     </div>
   );

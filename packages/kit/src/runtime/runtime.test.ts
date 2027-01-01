@@ -17,7 +17,6 @@ import {
   isDay,
   lateMove,
   matchKinds,
-  msLeftInDay,
   newSeed,
   periodEnd,
   periodKey,
@@ -89,7 +88,6 @@ describe('day', () => {
     const t = Date.parse('2026-12-30T15:00:00Z');
     expect(platformDay(t - 1)).toBe('2026-12-30');
     expect(platformDay(t)).toBe('2026-12-31');
-    expect(msLeftInDay(t - 5)).toBe(5);
     expect(isDay('2028-02-29')).toBe(true);
     expect(isDay('2026-02-29')).toBe(false);
     expect(periodKey('week', '2026-12-30')).toBe('w2026-12-28');

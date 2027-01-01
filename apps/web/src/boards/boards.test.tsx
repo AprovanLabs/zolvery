@@ -28,6 +28,22 @@ describe('entries', () => {
     expect(html('<b>x</b>')).toContain('&lt;b&gt;');
   });
 
+  it('keeps a preview apart from the whole entry', () => {
+    const entry = {
+      lines: ['Sly half', 'Plain half'],
+      caption: '5 letters',
+      reveal: 'otter',
+      preview: 'Sly half',
+    };
+    const veiled = renderToStaticMarkup(<Entry entry={entry} veiled />);
+    expect(veiled).toContain('Sly half');
+    expect(veiled).toContain('5 letters');
+    expect(veiled).toContain('Reveal');
+    expect(veiled).not.toMatch(/Plain half|otter/);
+    expect(html(entry)).toContain('Plain half');
+    expect(html(entry)).not.toContain('Preview');
+  });
+
   it('draws known fields and labels the rest', () => {
     const out = html({
       title: 'T',

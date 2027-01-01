@@ -98,6 +98,26 @@ export function sealed(e: Json): Json {
   return rest;
 }
 
+/** Whether an entry has a `preview` for people who haven't played or opened it. */
+export const hasPreview = (e: Json | undefined) => partsOf(e).preview != null;
+
+/** What people see of an entry before they play or open it. */
+export function previewOf(e: Json): Json {
+  if (!hasPreview(e)) return sealed(e);
+  const { title, caption, tags, drawing, scene, preview } = partsOf(e);
+  const shown = partsOf(preview as Json);
+  const out: Record<string, Json> = {};
+  const keep = {
+    title,
+    caption,
+    tags,
+    ...(shown.drawing || shown.scene ? {} : { drawing, scene }),
+  };
+  for (const [k, v] of Object.entries({ ...keep, ...shown }))
+    if (v !== undefined && k !== 'reveal' && k !== 'preview') out[k] = v as Json;
+  return out;
+}
+
 /** Whole percentages of the two answers of a split entry. `sum` counts the second. */
 export function splitOf(sum: number, votes: number): [number, number] {
   if (!votes) return [50, 50];

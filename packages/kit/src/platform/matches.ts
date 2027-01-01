@@ -86,6 +86,7 @@ export interface MoveReply {
 
 /** `GET /api/games/:slug/today` */
 export interface Today {
+  /** The first day of the week or month in games that renew that often (`cadenceOf`). */
   day: string;
   attempts: number;
   used: number;
@@ -93,7 +94,7 @@ export interface Today {
   available: boolean;
   /** The player's latest match today. */
   match: { id: string; status: MatchStatus; result: Result | null } | null;
-  /** When the next day starts, in epoch milliseconds. */
+  /** When the next match opens, in epoch milliseconds. */
   endsAt: number;
 }
 

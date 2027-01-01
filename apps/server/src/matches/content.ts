@@ -7,7 +7,15 @@ import {
   type EntryRef,
   type GameDetail,
 } from 'zolvery/platform';
-import { type Json, LIMITS, type Match, takesContent } from 'zolvery/runtime';
+import {
+  cadenceDay,
+  cadenceOf,
+  isDay,
+  type Json,
+  LIMITS,
+  type Match,
+  takesContent,
+} from 'zolvery/runtime';
 import type { App } from '../core/app';
 import { HttpError } from '../core/http';
 import * as sequential from '../core/seq';
@@ -78,7 +86,6 @@ export function createContent(
   entries: Entries,
   fill: Fill,
   past: () => Past | null,
-  today: () => string,
   refilled: (ref: EntryRef) => void,
   forget: (game: string, days: string[]) => Promise<void>,
 ): Content {
@@ -137,7 +144,7 @@ export function createContent(
       rows('key BETWEEN ? AND ? ORDER BY key LIMIT 100', game, from, to),
     async pending(game) {
       const live = await sequential.filter(
-        await content.list(game, today(), '9999-12-31'),
+        await content.list(game, await fill.current(game), '9999-12-31'),
         async (d) => fill.fillable(game, d.day, { any: true }),
       );
       return [...live, ...(await backfilled(game))];
@@ -146,6 +153,11 @@ export function createContent(
       const { daily } = game.manifest;
       if (!daily) throw new HttpError(400, 'This is not a daily game');
       if (!takesContent(game.manifest)) throw new HttpError(400, "This game doesn't use content");
+      if (isDay(day) && !how?.backfill && cadenceDay(game.manifest, day) !== day)
+        throw new HttpError(
+          400,
+          `Use ${cadenceDay(game.manifest, day)}, the first day of that ${cadenceOf(game.manifest)}`,
+        );
       await editable(game.slug, day, how);
       if (content === null || content === undefined) throw new HttpError(400, 'Add some content');
       const json = JSON.stringify(content);
@@ -161,7 +173,11 @@ export function createContent(
         before.filter((d) => d.backfill).map((d) => d.day),
       );
       await store.run('DELETE FROM daily_content WHERE game = ? AND series = ?', game, CALENDAR);
-      await store.run('DELETE FROM daily_attempts WHERE game = ? AND day >= ?', game, today());
+      await store.run(
+        'DELETE FROM daily_attempts WHERE game = ? AND day >= ?',
+        game,
+        await fill.current(game),
+      );
       await past()?.cleared(game);
       const kept = new Map<string, string>();
       const same = (d: DailyContent) => JSON.stringify([d.content, d.title]);

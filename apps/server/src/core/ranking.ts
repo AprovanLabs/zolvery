@@ -156,6 +156,8 @@ export interface JudgedRanking extends VoteRanking {
   rest(ref: BoardRef, limit: number, first?: string, examples?: boolean): Promise<Ranked[]>;
   /** The period an entry of this board belongs to. */
   periodOf(game: string, board: string, entry: string): Promise<string | null>;
+  /** Whether `player` has an entry in this round, hidden or not. */
+  entered(ref: BoardRef, player: string): Promise<boolean>;
   /** Chooses entries for a match. */
   choose(ref: BoardRef, voter: string, skip: ReadonlySet<string>): Promise<DealtEntry[]>;
   /**

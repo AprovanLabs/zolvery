@@ -1,25 +1,36 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { openRounds, roundOf, verdict } from 'zolvery/platform';
-import { addDays, type Game, type Json, periodEnd, type VoteManifest } from 'zolvery/runtime';
+import {
+  addDays,
+  cadenceDay,
+  cadenceOf,
+  type Game,
+  type Json,
+  periodEnd,
+  platformDay,
+  type VoteManifest,
+} from 'zolvery/runtime';
 import { signInFrom } from '../auth/testing';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { BOARDS, type Boards, createBoards } from './service';
 import { votes } from './votes';
 
-const creative = (board: object): Game =>
+const creative = (board: object, daily: object = {}): Game =>
   defineGame({
     name: 'Creative',
-    daily: {},
-    setup: ({ dealt, personal }) => ({
+    daily,
+    setup: ({ dealt, personal, content, entered }) => ({
       dealt,
+      entered,
+      content: content ?? null,
       mine: personal.int(0, 1e9),
       line: null as string | null,
       done: false,
     }),
     moves: {
-      enter(s, line: string | null) {
+      enter(s: any, line: string | null) {
         s.line = line;
         s.done = true;
       },
@@ -36,8 +47,9 @@ const creative = (board: object): Game =>
       },
     },
   });
-const riddle = (after = false) =>
+const riddle = (after = false, period = 'day') =>
   creative({
+    period,
     entry: (s: any) => s.line && { text: s.line, reveal: 'cat' },
     examples: () => [{ entry: 'House riddle', secret: 'dog' }],
     votes: { style: 'play', unit: 'fooled', judging: { after } },
@@ -58,6 +70,8 @@ const games = {
   }),
   riddle: riddle(),
   later: riddle(true),
+  snares: riddle(false, 'week'),
+  weekly: creative({ period: 'week', votes: { style: 'pick' } }, { content: () => 'Built in' }),
 };
 
 const HOUR = 3600_000;
@@ -76,7 +90,10 @@ beforeEach(async () => {
   );
   b = createBoards(a.app, () => clock);
 });
-afterEach(() => a.close());
+afterEach(async () => {
+  vi.useRealTimers();
+  await a.close();
+});
 
 const manifest = async (g: string) => (await a.app.catalog.get(g))!.manifest;
 const def = async (g: string) => (await manifest(g)).boards[0] as VoteManifest;
@@ -318,4 +335,89 @@ it('runs matches with dealt entries and refuses unfit text', async () => {
   a.cookies.w = (await signInFrom(a, 'cy', a.cookies.w, '/')).cookie;
   const fresh = (await a.as('w')('/matches', { game: 'later' })).body;
   expect(fresh).toMatchObject({ status: 'open', ranked: true });
+});
+
+it('gives everyone one match for the whole of a weekly round', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const end = periodEnd('week')!;
+  const monday = platformDay(end - 7 * 24 * HOUR);
+  vi.setSystemTime(end - 5 * 24 * HOUR - 12 * HOUR);
+  a.app.rankings.set('votes', votes(a.app.store));
+  const m = await manifest('weekly');
+  expect([cadenceOf(m), cadenceDay(m, DAY)]).toEqual(['week', '2027-03-08']);
+  const month = { boards: [{ ...m.boards[0], period: 'month' as const }] };
+  expect(cadenceDay(month, DAY)).toBe('2027-03-01');
+  // Games that deal entries keep a match each day.
+  const dealing = (await manifest('riddle')).boards[0];
+  expect(cadenceOf({ boards: [{ ...dealing, period: 'week' }] })).toBe('day');
+
+  const saved = await a.as('maker')(
+    `/games/weekly/content/${platformDay()}`,
+    { content: 'Owls' },
+    'PUT',
+  );
+  expect(saved.body, JSON.stringify(saved.body)).toMatchObject({ day: monday });
+  expect((await a.as('maker')('/games/weekly/content')).body).toHaveLength(1);
+
+  const one = await a.play('ann', 'weekly', ['enter', 'Hoot']);
+  expect(one.observation).toMatchObject({ day: monday, state: { content: 'Owls' } });
+  const open = await a.play('bo', 'weekly');
+  const g = await a.visitor('v', 'weekly');
+  await a.as('v')(`/matches/${g.id}/moves`, { move: ['enter', 'Tu-whit'], seq: 0 });
+
+  vi.setSystemTime(end - 3 * 24 * HOUR);
+  const ann = a.as('ann');
+  expect((await ann('/games/weekly/today')).body).toMatchObject({
+    day: monday,
+    used: 1,
+    match: { id: one.id },
+    endsAt: end,
+  });
+  expect((await ann('/today')).body).toEqual({ weekly: { status: 'finished', rank: null } });
+  expect((await ann('/matches', { game: 'weekly', fresh: true })).body.id).toBe(one.id);
+  const late = await a.as('bo')(`/matches/${open.id}/moves`, { move: ['enter', 'Owl'], seq: 0 });
+  expect(late.body.ok).toBe(true);
+  a.cookies.v = (await signInFrom(a, 'cy', a.cookies.v, '/')).cookie;
+  expect((await a.as('v')('/matches', { game: 'weekly' })).body).toMatchObject({
+    id: g.id,
+    ranked: true,
+  });
+  const live = a.app.services.get(BOARDS);
+  expect((await live.sheet('weekly', await def('weekly'), a.ids.cy)).own).toBe('Tu-whit');
+
+  vi.setSystemTime(end + HOUR);
+  expect((await ann('/games/weekly/today')).body).toMatchObject({
+    day: addDays(monday, 7),
+    used: 0,
+  });
+});
+
+it('tells later matches of a weekly round that the player entered, and counts each judgment', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const end = periodEnd('week')!;
+  vi.setSystemTime(end - 5 * 24 * HOUR - 12 * HOUR);
+  a.app.rankings.set('votes', votes(a.app.store));
+  const live = a.app.services.get(BOARDS);
+  b = live;
+  const d = await def('snares');
+  await put('snares', 'x', 'alpha', { group: 'a' }, platformDay());
+  await put('snares', 'y', 'beta', { group: 'b' }, platformDay());
+  const one = await a.play('ann', 'snares', ['enter', 'cat']);
+  expect(one.observation.state.entered).toBe(false);
+  const g = await a.visitor('v', 'snares');
+  await a.as('v')(`/matches/${g.id}/moves`, { move: ['enter', 'dog'], seq: 0 });
+
+  vi.setSystemTime(end - 3 * 24 * HOUR);
+  await put('snares', 'z', 'eel', { group: 'e' }, platformDay());
+  const two = await a.play('ann', 'snares', ['enter', 'fox']);
+  expect(two.observation.state.entered).toBe(true);
+  const s = await live.sheet('snares', d, a.ids.ann);
+  expect(s.own).toMatchObject({ text: 'cat' });
+  // More judgments than one deal holds.
+  expect(s.entries).toHaveLength(3);
+
+  a.cookies.v = (await signInFrom(a, 'cy', a.cookies.v, '/')).cookie;
+  const back = (await a.as('v')('/matches', { game: 'snares' })).body;
+  expect(back.observation.state.entered).toBe(true);
+  expect((await live.sheet('snares', d, a.ids.cy)).own).toMatchObject({ text: 'dog' });
 });

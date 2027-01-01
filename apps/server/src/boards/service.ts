@@ -135,6 +135,8 @@ export interface Boards {
   ): Promise<BallotEntry | null>;
   /** Entries to deal into a match `player` starts on `day`. */
   deal(game: string, board: VoteManifest, player: string, day: string): Promise<DealtEntry[]>;
+  /** Whether `player` already entered the round of `day`. */
+  entered(game: string, board: VoteManifest, player: string, day: string): Promise<boolean>;
   /** Drops what closed rounds no longer need. */
   sweep(): Promise<void>;
   /** Starts a board over. Earlier results are kept but no longer shown. */
@@ -533,6 +535,12 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       if (!rk || !round || now() >= round.closes) return [];
       const r = await ref(game, board, round.day);
       return r ? rk.choose(r, player, await blockedBy(app, player)) : [];
+    },
+
+    async entered(game, board, player, day) {
+      const rk = judge(board);
+      const r = rk && (await ref(game, board, day));
+      return !!r && rk.entered(r, player);
     },
 
     async sweep() {

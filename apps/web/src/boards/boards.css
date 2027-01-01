@@ -714,6 +714,11 @@ a.board-who:hover .board-name {
   width: min(100%, calc(var(--most) * var(--aspect)));
   aspect-ratio: var(--aspect);
   justify-self: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  box-sizing: border-box;
 }
 .board-row .entry-scene {
   --most: 220px;

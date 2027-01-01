@@ -22,7 +22,10 @@ const strings = (v: unknown, most: number, long: number) =>
 
 /** A detached copy of an entry for a board with a `style`. */
 export function checkEntry(value: unknown, style?: VoteStyle, what = 'The entry'): Json {
-  const e = copy<any>(value, what, LIMITS.moveBytes);
+  return checkShape(copy<any>(value, what, LIMITS.moveBytes), style, what, false);
+}
+
+function checkShape(e: any, style: VoteStyle | undefined, what: string, inner: boolean): Json {
   if (style === 'split')
     check(
       isObject(e) &&
@@ -53,7 +56,10 @@ export function checkEntry(value: unknown, style?: VoteStyle, what = 'The entry'
         `${k} holds up to ${LISTS[k][0]} texts of ${LISTS[k][1]} characters`,
       );
     else if (k === 'drawing') check(unpack(v), `${what} has an unreadable drawing`);
-    else if (k === 'scene') {
+    else if (k === 'preview' && !inner) {
+      check(!isObject(v) || !('reveal' in v), 'A preview has no reveal');
+      checkShape(v, undefined, 'The preview', true);
+    } else if (k === 'scene') {
       const why = sceneProblem(v);
       check(!why, why ?? '');
     } else check(false, `${what} can't have ${k}`);
@@ -103,9 +109,12 @@ export function entryProblem(e: Json | undefined): string | null {
     if (unfit(t)) return 'Choose different words';
   }
   // Words split across lines.
-  const lines = Array.isArray(e) ? e : isObject(e) ? (e as any).lines : null;
-  if (Array.isArray(lines) && lines.length > 1 && unfit(lines.join(' ').normalize('NFKC')))
-    return 'Choose different words';
+  const o: any = e;
+  for (const part of [o, isObject(o) ? o.preview : null]) {
+    const lines = Array.isArray(part) ? part : isObject(part) ? part.lines : null;
+    if (Array.isArray(lines) && lines.length > 1 && unfit(lines.join(' ').normalize('NFKC')))
+      return 'Choose different words';
+  }
   return null;
 }
 

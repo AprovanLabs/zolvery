@@ -24,7 +24,7 @@ import {
   type VoteManifest,
   type VoteStyle,
 } from 'zolvery/runtime';
-import { number, plural, timeLeft } from '../app/format';
+import { number, plural, spanLeft } from '../app/format';
 
 const DAY = 86400_000;
 
@@ -93,7 +93,7 @@ export function closes(endsAt: number | null, now = Date.now()): string | undefi
   if (endsAt === null) return undefined;
   const left = endsAt - now;
   if (left <= 0) return 'Ended';
-  return left < 2 * DAY ? `${timeLeft(left)} left` : `${Math.floor(left / DAY)} days left`;
+  return `${spanLeft(left)} left`;
 }
 
 /** What a board without results says. `past` is true once its period is over. */
@@ -285,7 +285,7 @@ export const JUDGING: Record<VoteStyle, { ask: string; tab: string; more: string
 /** "in 6h 12m" or "in 3 days". */
 export function until(at: number, now = Date.now()): string {
   const left = Math.max(0, at - now);
-  return `in ${left < 2 * DAY ? timeLeft(left) : `${Math.floor(left / DAY)} days`}`;
+  return `in ${spanLeft(left)}`;
 }
 
 /** "Today", "Yesterday", or the date of a round. */

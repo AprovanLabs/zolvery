@@ -335,6 +335,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         },
         dealt: dealt ?? [],
         challenge: !!dealt && config.challenge === true,
+        entered: !!dealt && config.challenge !== true && config.entered === true,
       };
       return settle(m, game.setup(start), random);
     },

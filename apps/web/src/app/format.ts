@@ -30,3 +30,35 @@ export function timeLeft(ms: number): string {
   const h = Math.floor(mins / 60);
   return h ? `${h}h ${mins % 60}m` : `${mins}m`;
 }
+
+/** Like `timeLeft`, counting whole days from two days on. */
+export const spanLeft = (ms: number) =>
+  ms < 2 * 86400_000 ? timeLeft(ms) : `${Math.floor(ms / 86400_000)} days`;
+
+/** Words for how often a game renews. */
+export const CADENCE = {
+  day: {
+    label: 'Daily',
+    now: 'today',
+    own: "today's",
+    Own: "Today's",
+    last: "Yesterday's",
+    next: 'tomorrow',
+  },
+  week: {
+    label: 'Weekly',
+    now: 'this week',
+    own: "this week's",
+    Own: "This week's",
+    last: "Last week's",
+    next: 'next week',
+  },
+  month: {
+    label: 'Monthly',
+    now: 'this month',
+    own: "this month's",
+    Own: "This month's",
+    last: "Last month's",
+    next: 'next month',
+  },
+};

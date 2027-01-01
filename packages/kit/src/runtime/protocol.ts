@@ -132,6 +132,8 @@ export interface MatchConfig {
   dealt?: Sample<Json, Json>[];
   /** Plays only the dealt entry, unranked. */
   challenge?: boolean;
+  /** The player already entered this period of the board that deals. */
+  entered?: boolean;
 }
 
 /** The complete, serializable state of a match. Holds secrets; never send it to a view. */

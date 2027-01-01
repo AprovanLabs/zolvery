@@ -216,6 +216,7 @@ function Rows({
                   entry={r.entry}
                   format={board.kind === 'votes' ? board.format : undefined}
                   compact={compact}
+                  veiled={judged && !mine}
                   split={
                     board.kind === 'votes' && board.votes.style === 'split' && r.votes
                       ? splitOf(r.sum ?? 0, r.votes)

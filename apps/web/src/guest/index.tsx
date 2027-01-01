@@ -14,10 +14,11 @@ import {
   type Table,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import { entersVote, ranks, victors } from 'zolvery/runtime';
+import { cadenceOf, entersVote, ranks, victors } from 'zolvery/runtime';
 import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
+import { CADENCE } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { recall, remember } from '../app/memory';
 import { Link, usePath } from '../app/router';
@@ -195,7 +196,7 @@ function AfterGame({ host, game }: Slots['game.result']) {
       </a>
     );
     const judged = game.manifest.boards.find(isJudged);
-    const span = judged?.period === 'week' ? "this week's" : "today's";
+    const span = CADENCE[cadenceOf(game.manifest)].own;
     return (
       <p className="guest-nudge">
         {entersVote(game.manifest) ? (

@@ -11,10 +11,19 @@ import {
   placesShown,
   type Today,
 } from 'zolvery/platform';
-import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
+import {
+  type Cadence,
+  cadenceOf,
+  counts,
+  dealOf,
+  type ManifestBoard,
+  type MatchHost,
+  type MatchKind,
+  ranks,
+} from 'zolvery/runtime';
 import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
-import { plural } from '../app/format';
+import { CADENCE, plural } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
 import { BarButton, Button, ButtonLink, ShareButton, Strip } from '../app/ui';
@@ -94,7 +103,7 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
                   action: back && {
                     label:
                       back.id === DAILY
-                        ? "Play today's game"
+                        ? `Play ${CADENCE[cadenceOf(game.manifest)].own} game`
                         : back.ranks === 'online'
                           ? 'Play with friends'
                           : 'Play ranked',
@@ -108,28 +117,38 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
   );
 }
 
-const DONE = 'Done for today';
-
-function attempts(t: Today, open: boolean) {
+function attempts(t: Today, open: boolean, c: Cadence, round?: string) {
   const left = Math.max(0, t.attempts - t.used);
-  if (open) return t.attempts === 1 ? 'One attempt a day' : `Attempt ${t.used} of ${t.attempts}`;
-  return left ? `${plural(left, 'attempt')} left` : DONE;
+  if (open && round) return `One entry a ${round}`;
+  if (open) return t.attempts === 1 ? `One attempt a ${c}` : `Attempt ${t.used} of ${t.attempts}`;
+  return left ? `${plural(left, 'attempt')} left` : `Done for ${CADENCE[c].now}`;
 }
 
-function DailyStrip({ host }: { host: MatchHost }) {
+function DailyStrip({
+  host,
+  cadence,
+  round,
+}: {
+  host: MatchHost;
+  cadence: Cadence;
+  /** The longer round that daily matches of this game enter. */
+  round?: string;
+}) {
   useObservation(host);
   const live = liveOf(host);
   if (!live?.daily || !live.today || live.archived) return null;
-  const end = attempts(live.today, live.status === 'open');
-  if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
+  const open = live.status === 'open';
+  const end = attempts(live.today, open, cadence, round);
+  const w = CADENCE[cadence];
+  if (live.today.match?.id !== live.id) return <Strip end={end}>{w.last} game</Strip>;
   return (
     <Strip end={end}>
-      {end === DONE ? (
+      {!open && live.today.used >= live.today.attempts ? (
         <>
-          Next game in <DayLeft />
+          Next game in <DayLeft cadence={cadence} />
         </>
       ) : (
-        "Today's game"
+        `${w.Own} game`
       )}
     </Strip>
   );
@@ -139,7 +158,16 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
   const { actor } = useSession();
   const live = liveModes(game);
   useEffect(() => forget, []);
-  if (mode === DAILY) return host ? <DailyStrip host={host} /> : null;
+  const cadence = cadenceOf(game.manifest);
+  const round = dealOf(game.manifest)?.period;
+  if (mode === DAILY)
+    return host ? (
+      <DailyStrip
+        host={host}
+        cadence={cadence}
+        round={round === 'week' || round === 'month' ? round : undefined}
+      />
+    ) : null;
   // With no mode at all, the game page itself asks the guest to sign in.
   if (hasAccount(actor) || mode !== 'local' || !modes.length || !live.length) return null;
   // Today's game is open to them, and asks for an account once it ends.
@@ -149,7 +177,7 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
     <SignIn next={next}>This game isn't ranked</SignIn>
   ) : (
     <SignIn next={next} label="Sign in to play">
-      Today's game is online
+      {CADENCE[cadence].Own} game is online
     </SignIn>
   );
 }
@@ -204,7 +232,9 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
       {shareable ? 'Share result' : 'Share your place'}
     </SharePlace>
   ) : (
-    shareable && (
+    shareable &&
+    // Results of judged rounds are still sealed.
+    !order.some(isJudged) && (
       <ShareButton
         kind={shareKind}
         of={{
@@ -288,7 +318,13 @@ export function Outcome(props: Slots['game.result']) {
 export function ContentAction({ game }: GameSlot) {
   const { actor } = useSession();
   if (suppliesContent(actor, game))
-    return <BarButton icon="edit" label="Daily content" to={contentPage(game.slug)} />;
+    return (
+      <BarButton
+        icon="edit"
+        label={`${CADENCE[cadenceOf(game.manifest)].label} content`}
+        to={contentPage(game.slug)}
+      />
+    );
   if (addsPastDays(actor, game))
     return <BarButton icon="clock" label="Add past days" to={contentPage(game.slug)} />;
   return null;
@@ -297,12 +333,12 @@ export function ContentAction({ game }: GameSlot) {
 // Every row on the home page shares one request.
 const { get: progress, forget } = shared<Progress>(() => api<Progress>('/today').catch(() => ({})));
 
-function Status({ slug, who }: { slug: string; who: string }) {
+function Status({ slug, who, now }: { slug: string; who: string; now: string }) {
   const loaded = useLoad(who, () => progress(who));
   const p = loaded.status === 'ready' ? loaded.data[slug] : undefined;
   if (!p) return null;
   if (p.rank !== null) return `#${p.rank} today`;
-  return p.status === 'open' ? 'In progress' : 'Played today';
+  return p.status === 'open' ? 'In progress' : `Played ${now}`;
 }
 
 export function HomeStatus({ game }: Slots['home.game']) {
@@ -310,5 +346,11 @@ export function HomeStatus({ game }: Slots['home.game']) {
   const { daily, boards } = game.manifest;
   const ranks = hasAccount(actor) && boards.some((b) => b.period === 'day');
   if (!daily && !ranks) return null;
-  return <Status slug={game.slug} who={`${actor.id}@${day}`} />;
+  return (
+    <Status
+      slug={game.slug}
+      who={`${actor.id}@${day}`}
+      now={CADENCE[cadenceOf(game.manifest)].now}
+    />
+  );
 }

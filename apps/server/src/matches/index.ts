@@ -15,6 +15,7 @@ import {
   type Unfinished,
 } from 'zolvery/platform';
 import {
+  cadenceDay,
   isDaily,
   isDay,
   platformDay,
@@ -184,6 +185,7 @@ export default defineFeature({
       // The caller passed `game.rank`, so an entry begun as a guest may now be published.
       const claim = (r: MatchRecord) => (guest ? r : matches.claim(r, actor.name));
       if (daily) {
+        if (!guest) await matches.claimEarlier(game, player, actor.name);
         if (current) return (await claim(current)) ?? current;
         const today = await matches.today(game, player);
         const last = today.match && (await matches.get(today.match.id));
@@ -269,9 +271,9 @@ export default defineFeature({
       const who = await caller(app, ctx);
       const player = who.id;
       if (!player) return {};
-      const played = await matches.playedToday(player);
       const boards = app.services.get(BOARDS);
       const games = (await app.catalog.list()).filter((g) => can(actor, 'game.view', g));
+      const played = await matches.playedToday(player, games);
       const asked = (hasAccount(who) ? games : []).flatMap((g) => {
         const board = g.manifest.boards.find((b) => b.period === 'day');
         return board ? [{ game: g.slug, board }] : [];
@@ -325,7 +327,7 @@ export default defineFeature({
     const base = '/api/games/:slug/content';
     app.route(`GET ${base}`, async (ctx) => {
       const game = await authored(ctx);
-      const from = ctx.url.searchParams.get('from') ?? platformDay();
+      const from = ctx.url.searchParams.get('from') ?? cadenceDay(game.manifest, platformDay());
       const to = ctx.url.searchParams.get('to') ?? '9999-12-31';
       if (!isDay(from) || !isDay(to)) throw new HttpError(400, 'Use days like 2026-01-31');
       const days = new Map(
@@ -339,7 +341,10 @@ export default defineFeature({
       const game = await authored(ctx);
       ctx.require('game.author', game);
       const { content } = body<DailyContent>(await ctx.body());
-      const { day } = ctx.params;
+      // Weekly games keep content under the first day of the week.
+      const day = isDay(ctx.params.day)
+        ? cadenceDay(game.manifest, ctx.params.day)
+        : ctx.params.day;
       const hold = matches.content.held;
       if (hold) {
         const checked = await matches.content.check(game, day, content);

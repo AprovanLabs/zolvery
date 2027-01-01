@@ -1,7 +1,7 @@
 // Judged boards: vote boards with a style. Entries are dealt least judged first,
 // votes are final and count only on dealt entries, and examples never rank.
 import { randomUUID } from 'node:crypto';
-import { dayOfPeriod, roundOf, sealed } from 'zolvery/platform';
+import { dayOfPeriod, previewOf, roundOf, sealed } from 'zolvery/platform';
 import { entryProblem, type Json, type VoteManifest } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
@@ -128,7 +128,8 @@ export function judged(
     const mine = row.mine ?? null;
     return {
       id: row.id,
-      entry: sealed(JSON.parse(row.entry)),
+      // Before judging, only the preview shows.
+      entry: (mine === null ? previewOf : sealed)(JSON.parse(row.entry)),
       mine,
       ...(mine !== null && rules(r).style === 'split' ? { votes: row.votes, sum: row.total } : {}),
       ...marked(row.player),
@@ -412,6 +413,8 @@ export function judged(
       );
       return rows.map((row) => ({ rank: 0, ...shape(row, r) }));
     },
+
+    entered: async (r, player) => (await own(r, player)).entered,
 
     async choose(r, voter, skip) {
       const { count, each } = (r.board as VoteManifest).deal!;

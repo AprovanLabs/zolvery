@@ -24,6 +24,8 @@ export interface TestOptions {
   dealt?: Sample[];
   /** Starts the match as one opened from a shared entry. */
   challenge?: boolean;
+  /** Starts the match as one whose player already entered this period. */
+  entered?: boolean;
 }
 
 type StateOf<G> = G extends Game<infer S, any, any, any> ? S : never;
@@ -91,6 +93,7 @@ export async function play<G extends Game>(
       : { personal: await deriveSeed('zolvery-test', options.seed ?? 'test', options.player) }),
     dealt: options.dealt,
     challenge: options.challenge,
+    entered: options.entered,
   });
   const step = (move: any, seat = match.turn[0] ?? 0) =>
     rules.call('move', { match, seat, move }).then((r) => {

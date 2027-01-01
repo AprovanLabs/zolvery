@@ -4,9 +4,7 @@ import {
   type ComponentType,
   type InputHTMLAttributes,
   type KeyboardEvent,
-  lazy,
   type ReactNode,
-  Suspense,
   useContext,
   useEffect,
   useId,
@@ -19,6 +17,7 @@ import { initial, type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/pl
 import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
+import { later as deferred } from './later';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
 import { type Back, Link, usePath } from './router';
@@ -1452,10 +1451,5 @@ export function later<P extends object>(
   load: () => Promise<ComponentType<P>>,
   fallback: ReactNode = <Spinner />,
 ) {
-  const C = lazy<ComponentType<P>>(() => load().then((c) => ({ default: c })));
-  return (props: P) => (
-    <Suspense fallback={fallback}>
-      <C {...props} />
-    </Suspense>
-  );
+  return deferred(load, fallback);
 }

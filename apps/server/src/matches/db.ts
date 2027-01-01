@@ -820,16 +820,34 @@ export function matchDb(store: Store) {
       if (await changes('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id)) return;
       await store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
     },
-    playedOn: async (player: string, day: string) =>
+    /** Finished matches a player began as a guest on days from `from` up to `before`, oldest first. */
+    unclaimed: async (game: string, player: string, from: string, before: string) =>
+      (
+        await store.all<{ id: string }>(
+          `SELECT m.id FROM daily_attempts a JOIN matches m ON m.id = a.match
+           WHERE a.game = ? AND a.player = ? AND a.day >= ? AND a.day < ?
+             AND m.guest = 1 AND m.status = 'finished' AND m.state IS NOT NULL
+           ORDER BY a.day LIMIT 31`,
+          game,
+          player,
+          from,
+          before,
+        )
+      ).map((r) => r.id),
+    /** `since` names games whose attempts are kept under an earlier day. */
+    playedOn: async (player: string, day: string, since: ReadonlyMap<string, string> = new Map()) =>
       new Map(
         (
-          await store.all<{ game: string; status: MatchStatus }>(
-            `SELECT a.game, ${STATUS} AS status FROM daily_attempts a JOIN matches m ON m.id = a.match
-             WHERE a.player = ? AND a.day = ?`,
+          await store.all<{ game: string; day: string; status: MatchStatus }>(
+            `SELECT a.game, a.day, ${STATUS} AS status FROM daily_attempts a JOIN matches m ON m.id = a.match
+             WHERE a.player = ? AND a.day IN (?)${since.size ? ' AND (a.day = ? OR a.game IN (?))' : ''}`,
             player,
-            day,
+            [...new Set([day, ...since.values()])],
+            ...(since.size ? [day, [...since.keys()]] : []),
           )
-        ).map((r) => [r.game, r.status]),
+        )
+          .filter((r) => r.day === (since.get(r.game) ?? day))
+          .map((r) => [r.game, r.status]),
       ),
 
     // Finding matches.
@@ -964,13 +982,14 @@ export function matchDb(store: Store) {
         players,
       ),
     /** A player's kept matches, newest first. `today` marks attempts since `since`. */
-    kept: (player: string, since: string) =>
+    kept: (player: string, since: string, t: number) =>
       store.all<{ id: string; size: number; today: number }>(
         `SELECT m.id, ${HELD} AS size, CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
-           WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND a.day >= ?) THEN 1 ELSE 0 END AS today
+           WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND (a.day >= ? OR m.expires > ?)) THEN 1 ELSE 0 END AS today
          ${MINE} AND m.status != 'open' AND m.state IS NOT NULL
          ORDER BY m.ended DESC NULLS LAST, m.arrival DESC, m.id DESC`,
         since,
+        t,
         player,
       ),
     stripIds: (ids: string[], r: Room) =>

@@ -415,7 +415,9 @@ export function Judging({
         !sheet.locked && (
           <div className="board-round">
             <p className="muted">
-              {resting ? `You've judged ${given}. Results ${until(round.closes)}.` : quiet}
+              {resting
+                ? `You've judged ${given}.${inline && own && ownRound === round ? '' : ` Results ${until(round.closes)}.`}`
+                : quiet}
             </p>
             <div className="actions board-next">
               {resting && (

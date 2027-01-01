@@ -24,7 +24,7 @@ import {
   tablePath,
   tagInfo,
 } from 'zolvery/platform';
-import { ExecError, isDay, platformDay } from 'zolvery/runtime';
+import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { isHash, namesIcon } from '../core/catalog';
@@ -180,11 +180,13 @@ export default defineFeature({
       const want = q.get('mode') ?? '';
       const mode = /^[a-z]{1,16}$/.test(want) && (want !== 'daily' || daily) ? want : null;
       const today = !!daily && (mode === 'daily' || !daily.optional);
+      const every = cadenceOf(g.manifest);
+      const own = every === 'day' ? "today's" : `this ${every}'s`;
       return {
         kind: 'game',
-        title: clip(today && daily?.optional ? `${name}: today's game` : name, 60),
+        title: clip(today && daily?.optional ? `${name}: ${own} game` : name, 60),
         description: clip(
-          description || (today ? 'A new game every day.' : 'Play on Zolvery.'),
+          description || (today ? `A new game every ${every}.` : 'Play on Zolvery.'),
           120,
         ),
         url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
