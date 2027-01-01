@@ -47,8 +47,8 @@ export interface Invitee extends Person {
  * `POST .../invites/link` with `{ on }` makes a new link or turns it off,
  * `POST .../invites` with `{ player }` invites a recent opponent, and
  * `POST .../invites/:player/remove` takes access away.
- * `GET /api/shared` lists the private games the caller can play, unlisted ones first, and
- * `POST /api/shared/:slug/leave` gives one up.
+ * `GET /api/shared` lists the private games the caller made or was invited to, leaving out
+ * those a moderator hid or unlisted, and `POST /api/shared/:slug/leave` gives one up.
  */
 export interface GameInvites {
   /** Token of the open link, or null while there is none. */
@@ -195,6 +195,7 @@ export interface Delist {
 /**
  * `POST /api/games/:slug/unlisted`, for moderators. Takes any listed game out
  * of the catalog or puts it back, keeping everything about it.
+ * `GET /api/unlisted` lists the unlisted games for moderators, newest first.
  */
 export interface SetUnlisted {
   on: boolean;
