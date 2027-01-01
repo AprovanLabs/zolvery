@@ -397,7 +397,10 @@ test.describe('with AI building on', () => {
     await cap.fill('1.5');
     await button('Set cap').click();
     await expect(page.getByText('Cap updated')).toBeVisible();
-    await expect(page.locator('.kv', { hasText: /^Spent today/ })).toContainText('of $1.50');
+    const budget = page.locator('section', {
+      has: page.getByRole('heading', { name: 'AI budget' }),
+    });
+    await expect(budget.locator('.kv', { hasText: /^Spent today/ })).toContainText('of $1.50');
     await expect(page.locator('.kv', { hasText: 'Most per maker' })).toContainText('$0.75');
     await expect(page.getByText('Subscribers with credits')).toBeVisible();
     expect(await fits(page)).toBe(true);

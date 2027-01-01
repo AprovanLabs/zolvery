@@ -35,6 +35,7 @@ enum Call: Equatable {
   case haptic(Feel)
   case orientation(turns: Bool)
   case appTransaction
+  case listen(on: Bool, hints: [String])
 }
 
 enum BridgeError: String, Error { case unsupported, invalid, failed }
@@ -51,7 +52,7 @@ enum Bridge {
     ]
     switch s {
     case .chat: return both + ["table", "turnDone", "expand"]
-    case .app: return both + ["pushState", "enablePush", "disablePush", "badge", "seen", "orientation"]
+    case .app: return both + ["pushState", "enablePush", "disablePush", "badge", "seen", "orientation", "listen"]
     }
   }
 
@@ -82,6 +83,24 @@ enum Bridge {
     var count: Int?
     var kind: String?
     var turns: Bool?
+  }
+  private struct ListenArgs: Decodable {
+    var on: Bool
+    var hints: [String]
+    enum CodingKeys: String, CodingKey { case on, hints }
+    private struct Hint: Decodable {
+      var text: String?
+      init(from d: Decoder) { text = try? d.singleValueContainer().decode(String.self) }
+    }
+    init(from d: Decoder) throws {
+      let c = try d.container(keyedBy: CodingKeys.self)
+      on = try c.decode(Bool.self, forKey: .on)
+      // Hints only help, so unusable ones are skipped.
+      let all = (try? c.decode([Hint].self, forKey: .hints)) ?? []
+      let usable = all.compactMap { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty && $0.utf16.count <= 80 }
+      hints = on ? Array(usable.prefix(40)) : []
+    }
   }
   private struct TableArgs: Decodable {
     var table: ChatTable
@@ -124,6 +143,9 @@ enum Bridge {
     case "disablePush": return .disablePush
     case "ready":
       return .ready(path: trim((try? d.decode(Body<Args>.self, from: data))?.args.path, 2000))
+    case "listen":
+      let l = try d.decode(Body<ListenArgs>.self, from: data).args
+      return .listen(on: l.on, hints: l.hints)
     case "table": return .table(try d.decode(Body<TableArgs>.self, from: data).args.table)
     case "turnDone":
       let t = try d.decode(Body<TableArgs>.self, from: data).args
