@@ -8,6 +8,7 @@ import {
   type VoiceBudget,
   type VoiceReply,
   type VoiceRequest,
+  type VoiceSetting,
   type VoiceSetup,
 } from 'zolvery/platform';
 import { hasMini, hasWidget, periodEnd } from 'zolvery/runtime';
@@ -31,6 +32,9 @@ const USED_UP: Record<Shortfall, string> = {
   share: "You've reached today's limit for voice commands. It renews tomorrow.",
   balance: 'Voice control is resting for today. It comes back tomorrow.',
 };
+// Accounts that have voice control on.
+const SQL = 'CREATE TABLE voice_on (account TEXT PRIMARY KEY);';
+
 const COUNT = { go: 'played', ask: 'asked', miss: 'missed' } as const;
 
 /** Builds the feature. Tests pass their own model, clock, and reporter. */
@@ -46,7 +50,7 @@ export const voiceFeature = (
   defineFeature({
     name: 'voice',
     after: ['auth', 'flags'],
-    migrations: [tallySql('voice')],
+    migrations: [tallySql('voice'), SQL],
     async setup(app) {
       const { config } = app;
       const L = BUDGET.voice;
@@ -67,7 +71,13 @@ export const voiceFeature = (
         calls: L.perDay,
         accounts: L.accounts,
       });
-      app.services.get(PLAYERS).onDelete((id) => tally.forget(id));
+      const { store } = app;
+      const people = app.services.get(PLAYERS);
+      const drop = (id: string) => store.run('DELETE FROM voice_on WHERE account = ?', id);
+      people.onDelete(async (id) => {
+        await drop(id);
+        return tally.forget(id);
+      });
       app.services.provide(VOICE, {
         offered: () => (model && flags.anyone(VOICE_FLAG) ? model.reader : null),
         reporting: !!reporter,
@@ -122,15 +132,50 @@ export const voiceFeature = (
         return yes;
       };
 
+      const setting = async (account: string): Promise<VoiceSetting> => ({
+        account,
+        on: !!(await store.get('SELECT account FROM voice_on WHERE account = ?', account)),
+      });
+
       app.route(
         'GET /api/voice',
         async ({ actor, url }): Promise<VoiceSetup> => {
-          const setup = { reader: model!.reader, left: tally.left(actor.id!) };
           const slug = url.searchParams.get('game');
-          if (slug === null) return setup;
-          return { ...setup, offered: await offers(await gameFor(app, actor, slug, 'game.voice')) };
+          const game = slug === null ? null : await gameFor(app, actor, slug, 'game.voice');
+          const setup = {
+            ...(await setting(actor.id!)),
+            reader: model!.reader,
+            left: tally.left(actor.id!),
+          };
+          return game ? { ...setup, offered: await offers(game) } : setup;
         },
         { shown: on, allow: 'game.voice' },
+      );
+
+      const switches = limiter(L.switchesPerMinute, 60_000, now);
+      app.route(
+        'POST /api/voice',
+        async (ctx): Promise<VoiceSetting> => {
+          const me = ctx.actor.id!;
+          switches(me);
+          const sent = body<VoiceSetting>(await ctx.body());
+          if (sent.account !== me)
+            throw new HttpError(409, 'You signed in to another account. Reload the page.');
+          if (typeof sent.on !== 'boolean')
+            throw new HttpError(400, 'Say whether voice control is on');
+          if (!sent.on) await drop(me);
+          else
+            await store.tx(async () => {
+              // The account may have gone while the request arrived.
+              if (!(await people.get(me))) throw new HttpError(401, 'Sign in first');
+              await store.run(
+                'INSERT INTO voice_on (account) VALUES (?) ON CONFLICT DO NOTHING',
+                me,
+              );
+            });
+          return { account: me, on: sent.on };
+        },
+        { shown: on, allow: 'game.voice', bodyBytes: 1024 },
       );
 
       app.route(

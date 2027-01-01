@@ -241,6 +241,7 @@ export function Entry({
                         }}
                       />
                     )}
+                    <Slot name="game.preferences" props={slot} off={offline} />
                   </div>
                   <Button kind={kind} onClick={() => enter(slug, host.id, true)}>
                     {practice ? 'Start practice' : 'Start game'}

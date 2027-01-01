@@ -16,8 +16,18 @@ export type VoiceReply = VoiceDecision;
 /** Who reads the words a player says. */
 export type VoiceReader = 'google' | 'typesafe' | 'openrouter' | 'own';
 
+/**
+ * Whether an account has voice control on, in every game and on every device.
+ * `POST /api/voice` changes it and answers the same.
+ */
+export interface VoiceSetting {
+  /** The account it belongs to. */
+  account: string;
+  on: boolean;
+}
+
 /** `GET /api/voice`, with `?game=<slug>` to ask about one game. */
-export interface VoiceSetup {
+export interface VoiceSetup extends VoiceSetting {
   reader: VoiceReader;
   /** Commands left today. */
   left: number;

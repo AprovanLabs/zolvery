@@ -1,12 +1,17 @@
 // Whether this device gets notifications, shared by every control.
 import { useEffect, useSyncExternalStore } from 'react';
-import { can, type Table } from 'zolvery/platform';
+import { can } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { type AlertsState, host } from '../app/host';
+import { recall, remember } from '../app/memory';
+
+const LAST = 'alerts.last';
 
 let held: { who: string | null; state: AlertsState | null } = { who: null, state: null };
 let asking: Promise<void> | null = null;
 let asked = 0;
+/** The change under way. Checks wait for it, so none answers from before it. */
+let turning: Promise<unknown> | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -14,16 +19,14 @@ const subscribe = (l: () => void) => {
 };
 function set(who: string | null, state: AlertsState | null) {
   held = { who, state };
+  if (who && state) remember(LAST, { who, state });
   for (const l of listeners) l();
 }
 
-/** `again` asks anew, but only when something has asked before. */
-export function look(who: string, again = false) {
-  if (again ? held.who !== who : held.who === who) return asking;
-  if (held.who !== who) set(who, null);
+function ask(who: string) {
   const alerts = host.alerts;
   const mine = ++asked;
-  asking = (alerts ? alerts.state() : Promise.resolve<AlertsState>('none')).then(
+  asking = (alerts ? alerts.state(who) : Promise.resolve<AlertsState>('none')).then(
     (s) => {
       if (mine === asked) set(who, s);
     },
@@ -35,56 +38,55 @@ export function look(who: string, again = false) {
   return asking;
 }
 
-/** Null while unknown. */
-export function useAlerts(ask = true): AlertsState | null {
+/** `again` asks anew, but only when something has asked before. */
+export function look(who: string, again = false) {
+  if (again ? held.who !== who : held.who === who) return asking;
+  if (held.who !== who) set(who, null);
+  if (turning) {
+    asking = turning.then(() => ask(who));
+    return asking;
+  }
+  return ask(who);
+}
+
+/** What this device last said for `who`, so that what depends on it can be drawn at once. */
+function guessed(who: string): AlertsState | null {
+  const last = recall<{ who: string; state: AlertsState }>(LAST);
+  return last?.who === who ? last.state : null;
+}
+
+/** Null while unknown. `guess` answers with what was last seen until then. */
+export function useAlerts(ask = true, guess = false): AlertsState | null {
   const { actor, offline } = useSession();
   const who = !offline && can(actor, 'account.notify') ? actor.id : null;
   const now = useSyncExternalStore(subscribe, () => held);
   useEffect(() => {
     if (who && ask) void look(who);
   }, [who, ask]);
-  return who && now.who === who ? now.state : null;
+  if (!who) return null;
+  const state = now.who === who ? now.state : null;
+  return state ?? (guess && ask && host.alerts ? guessed(who) : null);
 }
 
 /** Call straight from a tap. Resolves to whether notifications are now as asked. */
 export async function turn(who: string, on: boolean) {
   const alerts = host.alerts;
   if (!alerts) return false;
-  if (!on) {
-    await alerts.disable();
+  asked++;
+  const change = on ? alerts.enable(who) : alerts.disable(who).then(() => true);
+  const over = change.catch(() => {});
+  turning = over;
+  let done = false;
+  try {
+    done = await change;
+  } finally {
+    if (turning === over) turning = null;
     asked++;
-    set(who, 'off');
-    return true;
+    if (done) set(who, on ? 'on' : 'off');
+    else if (on || held.state === null) {
+      if (held.who !== who) set(who, null);
+      await ask(who);
+    }
   }
-  if (await alerts.enable()) {
-    asked++;
-    set(who, 'on');
-    return true;
-  }
-  await look(who, true);
-  return false;
-}
-
-const moved = new Set<string>();
-
-/** Whether this match may bring an offer of notifications. */
-export function mayOffer(t: Table, me: string | null): boolean {
-  const o = t.match?.observation;
-  return (
-    !!t.pace &&
-    t.status === 'playing' &&
-    !!o &&
-    o.me !== null &&
-    !o.result &&
-    (!!t.invitation?.open || t.players.some((p) => p.id !== me))
-  );
-}
-
-/** Whether to offer notifications: the viewer has moved in this match and waits on someone. */
-export function offers(t: Table, me: string | null): boolean {
-  if (!mayOffer(t, me)) return false;
-  const m = t.match!;
-  const o = m.observation;
-  if (t.mover === o.me) moved.add(m.id);
-  return moved.has(m.id) && !m.botting && !o.turn.includes(o.me!);
+  return done;
 }

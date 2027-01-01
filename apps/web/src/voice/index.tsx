@@ -1,13 +1,14 @@
+import type { ComponentType } from 'react';
 import { can, suitsVoice, VOICE_FLAG, VOICE_READERS } from 'zolvery/platform';
 import { useSession } from '../app/api';
-import { defineFeature, type MatchSlot, type Slots } from '../app/features';
+import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { host } from '../app/host';
 import { later } from '../app/ui';
 
 /** Loads a part of voice control only for players who have it. */
-const part = (name: 'Toggle' | 'Dock' | 'Settings') => {
-  const Part = later<MatchSlot>(() => import('./Voice').then((m) => m[name]), null);
-  return (props: MatchSlot) => {
+const part = <P extends GameSlot>(load: (m: typeof import('./Voice')) => ComponentType<P>) => {
+  const Part = later<P>(() => import('./Voice').then(load), null);
+  return (props: P) => {
     const { actor, flags } = useSession();
     const g = props.game;
     return flags?.includes(VOICE_FLAG) &&
@@ -27,8 +28,9 @@ function Privacy({ voice, voiceTotals }: Slots['privacy.section']) {
     <>
       <h3>Voice control</h3>
       <p>
-        Voice control is optional and listens only after you turn it on. Your browser or device
-        turns what you say into text. Depending on which one you use, that happens on your device or
+        Voice control is optional. It listens only after you turn it on and agree on that device,
+        and then in each game that offers it until you turn it off. Your browser or device turns
+        what you say into text. Depending on which one you use, that happens on your device or
         through its maker's speech service, such as Google's in Chrome or Apple's in Safari and on
         iPhone, under that maker's privacy policy. Zolvery never receives or stores audio.
       </p>
@@ -42,11 +44,12 @@ function Privacy({ voice, voiceTotals }: Slots['privacy.section']) {
       </p>
       <p>
         To prevent abuse we keep how many commands your account sent each day and what they cost,
-        for about 90 days. Deleting your account deletes that record.
+        for about 90 days. We also keep with your account whether you have voice control on, so that
+        it follows you to your other devices. Deleting your account deletes both.
         {voiceTotals &&
           ' Our server sends PostHog totals across all players, such as the number of commands and their cost, with nothing that identifies you.'}{' '}
-        Your device remembers that you agreed to use voice control and the settings you chose for
-        it.
+        Your device remembers that you agreed to use voice control and how you chose to use it, such
+        as how long a move waits.
       </p>
     </>
   );
@@ -56,8 +59,8 @@ export default defineFeature({
   moderation: [{ area: 'settings', order: 20, component: Budget }],
   slots: {
     'privacy.section': [{ order: 5, component: Privacy }],
-    'match.bar': [{ component: part('Toggle') }],
-    'match.dock': [{ component: part('Dock') }],
-    'match.settings': [{ component: part('Settings') }],
+    'game.preferences': [{ component: part((m) => m.Preference) }],
+    'match.bar': [{ component: part((m) => m.Toggle) }],
+    'match.dock': [{ component: part((m) => m.Dock) }],
   },
 });

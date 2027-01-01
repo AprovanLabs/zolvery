@@ -343,6 +343,9 @@
   padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
   background: var(--paper);
 }
+.table-dock:empty {
+  display: none;
+}
 .table-dock::before {
   content: "";
   position: absolute;
@@ -351,7 +354,7 @@
   pointer-events: none;
 }
 /* Keeps whatever has focus clear of the bar. */
-html:has(.table-dock) {
+html:has(.table-dock:not(:empty)) {
   scroll-padding-bottom: 96px;
 }
 .table-dock > .btn {

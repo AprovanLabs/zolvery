@@ -5,8 +5,8 @@ import { can, GUEST, inApp, LATEST_WIDGET, tableWidget, WIDGET_CONTRACT, WIDGET_
 import * as R from 'zolvery/runtime';
 import { unpackPixels } from '../../apps/server/src/core/png';
 import { drawBoard, drawFace, drawGlance, drawPiece, drawTile } from '../../apps/server/src/previews/draw';
-import { GAME_ICON, GAME_TILE, ICON_SIDE } from '../../apps/server/src/previews/files';
-import { drawPicture } from '../../apps/server/src/previews/scene';
+import { GAME_ART, GAME_ICON, GAME_TILE, ICON_SIDE } from '../../apps/server/src/previews/files';
+import { artImage, drawPicture, type MarkImage } from '../../apps/server/src/previews/scene';
 import { boardCache } from '../../apps/server/src/widgets/boards';
 import { entries } from '../../apps/server/src/widgets/entries';
 import { gridPicture, type Screen } from '../../apps/server/src/widgets/layout';
@@ -40,14 +40,30 @@ const tileOf = (of: any): string => {
 };
 const listing = listings(async (of) => tileOf(of));
 
+const pictures = new Map<string, MarkImage | null>();
+/** A figure of the kit, or one of the pictures in a game's `art/` folder. */
+function artOf(image: string, v?: string): MarkImage | null {
+  const figure = image.startsWith(R.FIGURE_IMAGE);
+  if (!figure && !(image.startsWith(R.ART_IMAGE) && v && byVersion.has(v))) return null;
+  const name = `${GAME_ART}/${image.slice((figure ? R.FIGURE_IMAGE : R.ART_IMAGE).length)}.rgba`;
+  const at = figure ? `${(byVersion.get(v ?? '') ?? catalog[0]).root}/${name}` : file(v!, name);
+  if (!pictures.has(at)) pictures.set(at, existsSync(at) ? artImage(readFileSync(at)) : null);
+  return pictures.get(at)!;
+}
+
 /** Draws as the server does. Videos show pictures larger than a device does, so they are drawn sharper. */
 export function art(k: number) {
   const seen = new Set<string>(), stray = new RegExp(STRAY, 'i');
   const draw: any = {
     picture: async (l: any, _: number, o: any = {}) => {
-      for (const m of l.marks) if (m.text && stray.test(m.text.text)) seen.add(`the game shows "${m.text.text}"`);
-      const px = o.icon && iconOf(o.icon);
-      return drawPicture(l.marks, l.w, l.h, k, new Map(px ? [['icon', { px, side: ICON_SIDE }]] : []));
+      const images = new Map<string, MarkImage>(), px = o.icon && iconOf(o.icon);
+      if (px) images.set('icon', { px, side: ICON_SIDE });
+      for (const m of l.marks) {
+        if (m.text && stray.test(m.text.text)) seen.add(`the game shows "${m.text.text}"`);
+        const img = m.image && artOf(m.image, o.icon);
+        if (img) images.set(m.image, img);
+      }
+      return drawPicture(l.marks, l.w, l.h, k, images);
     },
     board: (b: any, a: any) => drawBoard(b, a, 960),
     piece: drawPiece, face: (f: any) => drawFace(f, 96), glance: drawGlance,

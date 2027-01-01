@@ -6,6 +6,7 @@ import {
   Choice,
   Controls,
   defineGame,
+  Figure,
   Grid,
   refuse,
   Stat,
@@ -93,21 +94,7 @@ export const game = defineGame({
   },
 });
 
-const Monkey = () => (
-  <svg className="m-monkey" viewBox="0 0 48 48" aria-hidden="true">
-    <circle className="fur" cx="8" cy="24" r="6" />
-    <circle className="fur" cx="40" cy="24" r="6" />
-    <circle className="fur" cx="24" cy="24" r="17" />
-    <path
-      className="face"
-      d="M24 17c-4-6-13-3-12 5 0 3 2 4 2 6 0 6 5 9 10 9s10-3 10-9c0-2 2-3 2-6 1-8-8-11-12-5z"
-    />
-    <circle className="ink" cx="19" cy="22" r="1.6" />
-    <circle className="ink" cx="29" cy="22" r="1.6" />
-    <path d="M19 30c3 3 7 3 10-1" />
-  </svg>
-);
-
+const Monkey = () => <Figure art="monkey" className="m-monkey" />;
 export default function View({ state: s, move, myTurn, result, seq }: ViewProps<typeof game>) {
   const send = useSend();
   const live = myTurn && !result;

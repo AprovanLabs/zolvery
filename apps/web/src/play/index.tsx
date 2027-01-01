@@ -352,6 +352,7 @@ function Table({
     offline || t.none || t.choosing || t.closed || t.failed || t.start
       ? null
       : { ...slot, version: t.version, again: t.again };
+  const speeds = !!host && paced(manifest) && host.get().seats.some((s) => s.bot);
 
   return (
     <GameLayout
@@ -378,14 +379,14 @@ function Table({
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
-          {host && paced(manifest) && host.get().seats.some((s) => s.bot) && (
-            <Section title="Preferences" aside="For every game">
+          {(speeds || match) && (
+            <Section title="Preferences" aside="For every game" optional>
               <div className="options">
-                <SpeedRow />
+                {speeds && <SpeedRow />}
+                {match && <Slot name="game.preferences" props={match} />}
               </div>
             </Section>
           )}
-          {match && <Slot name="match.settings" props={match} />}
           <About
             game={game}
             brief={t.choosing}

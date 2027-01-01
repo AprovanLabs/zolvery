@@ -1,5 +1,6 @@
 // The parts and moves a mini view is made of.
 import type { Json, Move, ScenePaint, SceneShape, Seat, Settings } from '../api';
+import type { FigureName } from '../figures';
 import type { PlayingCard } from '../play/cards';
 import type { Faces, Race } from '../play/dice';
 import type { Domino } from '../play/dominoes';
@@ -131,8 +132,22 @@ export interface MiniDescribed {
   a11y?: string | MiniA11y;
 }
 
+/**
+ * A drawing by name: one in the mini view's `art`, a picture in the game's
+ * `art/` folder, or any drawing `Figure` knows, such as `'crown'`. Give
+ * `{ name, tone }` to fill a figure's body, or the `currentColor` of an SVG
+ * in `art/`, with that tone or with an exact color such as `'#d9a877'`.
+ */
+export type MiniArt =
+  FigureName | (string & {}) | { name: FigureName | (string & {}); tone: MiniTone | `#${string}` };
+
 /** A piece, as on a widget's board, or one of the shared marks. */
-export interface MiniPiece extends Omit<WidgetPiece, 'tone'>, MiniDescribed {
+export interface MiniPiece extends Omit<WidgetPiece, 'tone' | 'art'>, MiniDescribed {
+  /**
+   * A drawing in place of the piece. A figure takes the piece's seat or tone.
+   * A figure or a picture from `art/` shows the piece's `label` in its corner.
+   */
+  art?: MiniArt;
   tone?: WidgetPiece['tone'] | MiniColor;
   mark?: MiniMark;
 }
@@ -144,8 +159,7 @@ export interface MiniFace extends MiniDescribed {
   /** A smaller line under the label or the playing `card`, up to 16 characters. */
   sub?: string;
   mark?: MiniMark;
-  /** The name of one of the drawings in `art`. */
-  art?: string;
+  art?: MiniArt;
   /** Draws a domino. */
   domino?: Domino;
   /** Draws this playing card, for when other fields are needed too. */
@@ -170,8 +184,13 @@ export interface MiniCell extends Omit<WidgetCell, 'tint' | 'piece'>, MiniDescri
   text?: string;
   /** Up to 6 smaller characters in the corner, such as a cage sum. */
   note?: string;
-  /** Writes `text` faintly. */
+  /** Writes `text` faintly, and fades `art`. */
   faint?: boolean;
+  /**
+   * A drawing on the cell itself, under any piece and `text`. A piece over it
+   * is drawn smaller.
+   */
+  art?: MiniArt;
 }
 
 /** A board of cells, at most 12 each way. Targets are cell indexes. */
@@ -293,7 +312,7 @@ export interface MiniChoice extends MiniDescribed {
   /** Up to 40 characters under the label. */
   sub?: string;
   mark?: MiniMark;
-  art?: string;
+  art?: MiniArt;
   seat?: Seat;
   /** The main action. */
   main?: boolean;
@@ -341,6 +360,8 @@ export interface MiniStat extends MiniDescribed {
   pips?: (MiniTone | null)[];
   tone?: MiniTone;
   mark?: MiniMark;
+  /** A drawing in place of `mark`. It grows into spare room. */
+  art?: MiniArt;
 }
 
 export interface MiniKey extends MiniDescribed {
@@ -384,8 +405,11 @@ export interface MiniRoster {
   look?: 'strip';
 }
 
-/** A scene's paint, a seat's color, a named color, or the color of something chosen. */
-export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good' | MiniColor;
+/**
+ * A scene's paint, a seat's color, a named color, the color of something
+ * chosen, or an exact color such as `'#cfe2ff'` to match the game's art.
+ */
+export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good' | MiniColor | `#${string}`;
 
 export type MiniShape =
   | (SceneShape extends infer S
@@ -398,6 +422,14 @@ export type MiniShape =
       piece: MiniPiece;
       at: [x: number, y: number];
       size: number;
+    }
+  | {
+      /** A drawing centered on `at`, in a square `size` across. It is silent, so give a spot over it words. */
+      art: MiniArt;
+      at: [x: number, y: number];
+      size: number;
+      /** Fades it. */
+      dim?: boolean;
     }
   | {
       /**
@@ -533,6 +565,8 @@ export interface MiniTap extends MiniDescribed {
    */
   label?: string;
   mark?: MiniMark;
+  /** A drawing beside the label in a menu, in place of `mark`. */
+  art?: MiniArt;
   /**
    * What to do next once the first target is tapped. A list gives words after
    * each tap. Words after the last tap are the question its menu asks.
@@ -720,6 +754,7 @@ export interface MiniView extends MiniDescribed {
 }
 
 export interface Mini<V = any> {
+  /** Drawings of your own. Names here come before pictures in `art/` and figures. */
   art?: Record<string, PieceArt>;
   /**
    * Words for kinds of pieces, places, and actions, written once. Name one

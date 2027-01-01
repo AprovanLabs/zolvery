@@ -8,11 +8,12 @@ The [flag](../flags/README.md) `zolvery-voice` releases it. It is off until some
 
 ## API
 
-- `GET /api/voice` says who reads commands and how many the caller has left today. With `?game=<slug>` it also says whether that game has a mini view or widget to describe its moves.
+- `GET /api/voice` says whether the caller has voice on, who reads commands, and how many the caller has left today. With `?game=<slug>` it also says whether that game has a mini view or widget to describe its moves.
+- `POST /api/voice` takes `{ account, on }` and keeps that choice for every game and device. `voice_on` holds one row for each account that has it on, removed with the account.
 - `POST /api/voice/decide` takes `{ game, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. The server fills in the game's name and rules.
 - `GET /api/voice/budget` and `POST` with `{ cap }` let moderators watch and cap spending on `/moderation/settings`.
 
-The first two answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games, whatever their plan.
+The first three answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games, whatever their plan.
 
 ## Models
 
@@ -24,7 +25,7 @@ The first two answer 404 while the flag is off for the caller. `game.voice` in `
 
 ## Limits
 
-`BUDGET.voice` bounds commands per account each minute and day, commands per address, and calls under way. All players share a daily ceiling of $5, which moderators can set between $0 and $100. `createTally()` in `core/ledger.ts` counts in memory and saves one row per account and day every 30 seconds, so a crash can lose that much. Rows last 90 days and go with the account.
+`BUDGET.voice` bounds commands per account each minute and day, changes to the setting, commands per address, and calls under way. All players share a daily ceiling of $5, which moderators can set between $0 and $100. `createTally()` in `core/ledger.ts` counts in memory and saves one row per account and day every 30 seconds, so a crash can lose that much. Rows last 90 days and go with the account.
 
 ## Monitoring
 

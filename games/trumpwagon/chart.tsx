@@ -1,7 +1,6 @@
 import { type CSSProperties, useMemo, useRef } from 'react';
 import {
   Figure,
-  type FigureLayers,
   type Point,
   type Seat,
   SeatTag,
@@ -14,27 +13,17 @@ import {
 import type { Land } from './map';
 import { outlines, SPACING } from './regions';
 
-// A covered wagon. The canopy carries the trump suit.
-const WAGON: FigureLayers = [
-  'pM7 27V17C7 8 13 4 24 4s17 4 17 13v10z',
-  'sM41 31h5',
-  'wM4 27h40l-3 9H7z',
-  'pM13 35a5 5 0 1 0 .01 0z',
-  'pM35 35a5 5 0 1 0 .01 0z',
-  'kM13 39a1 1 0 1 0 .01 0z',
-  'kM35 39a1 1 0 1 0 .01 0z',
-];
-
 export const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const path = (poly: Point[]) =>
   `M${poly.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 
+// The wagon's canopy carries the trump suit.
 function Wagon({ suit }: { suit: Suit }) {
   return (
     <span className="tw-wagon" data-piece="wagon">
-      <Figure layers={WAGON} />
+      <Figure art="wagon" />
       <SuitMark suit={suit} />
     </span>
   );

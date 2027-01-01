@@ -1,7 +1,10 @@
 // Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
+import { createHash } from 'node:crypto';
 import { type Scene, type SceneMark, sceneMarks } from 'zolvery/runtime';
-import { resizeSquare } from '../core/png';
+import { BUDGET } from '../core/config';
+import { resizeSquare, unpackPixels } from '../core/png';
 import { band, Canvas, circle, Outline, outset, type Rgb, rect, rgb } from './canvas';
+import { ART_SIDE } from './files';
 import { capHeight, drawableText, fit, measure, text } from './text';
 
 /** Pixels one scene may visit before the rest of its shapes are left out. */
@@ -27,6 +30,69 @@ export function drawScene(
 export interface MarkImage {
   px: Uint8Array;
   side: number;
+  /**
+   * Set when `px` holds pixels with clear parts, as `Canvas.blend()` takes
+   * them, still packed. Such a picture is laid over the rest, and the digest
+   * tells it from every other.
+   */
+  clear?: string;
+}
+
+const view = (px: Uint8Array) => Buffer.from(px.buffer, px.byteOffset, px.byteLength);
+
+/** A picture `gameArt()` stored. It stays packed until a size of it is missing. */
+export function artImage(packed: Buffer): MarkImage {
+  // Apart from Node's shared pool, which a few long-lived bytes would pin.
+  const px = Buffer.allocUnsafeSlow(packed.length);
+  packed.copy(px);
+  return {
+    px,
+    side: ART_SIDE,
+    clear: createHash('sha256').update(px).digest('base64').slice(0, 16),
+  };
+}
+
+/**
+ * Resized copies of clear pictures, since a board draws the same ones after
+ * every tap. They fill one block in turn and start over at its end, writing
+ * over the oldest, so that many games in turn need no new memory.
+ */
+const ROOM = BUDGET.widgets.artSizedBytes;
+let block: Buffer | undefined;
+let next = 0;
+const resized = new Map<string, { at: number; px: Buffer }>();
+/** The same, oldest first. */
+const order: string[] = [];
+
+/** The pixels of a clear picture at side `side`, good until the next call. */
+function sized(img: MarkImage, side: number) {
+  const key = `${img.clear}:${side}`;
+  const have = resized.get(key);
+  if (have) return have.px;
+  const src = unpackPixels(view(img.px), img.side, 5, 4);
+  const depth = src.length / (img.side * img.side);
+  const n = side * side * depth;
+  // One large copy would write over many others.
+  if (n > ROOM / 8) return resizeSquare(src, img.side, side, depth);
+  block ??= Buffer.allocUnsafeSlow(ROOM);
+  // Copies from the last lap are the oldest and lie at or after `next`.
+  const clearTo = (end: number) => {
+    while (order.length) {
+      const { at } = resized.get(order[0])!;
+      if (at < next || at >= end) break;
+      resized.delete(order.shift()!);
+    }
+  };
+  if (next + n > ROOM) {
+    clearTo(ROOM);
+    next = 0;
+  }
+  clearTo(next + n);
+  const px = resizeSquare(src, img.side, side, depth, block.subarray(next, next + n));
+  resized.set(key, { at: next, px });
+  order.push(key);
+  next += n;
+  return px;
 }
 
 const STAND_INS: Record<string, string> = {
@@ -156,8 +222,13 @@ function drawMarks(
           const img = images.get(m.image);
           const side = Math.round(BW);
           const [ix, iy] = [Math.round(X), Math.round(Y)];
+          if (img?.clear) {
+            if (side >= 4 && side <= Math.max(w, h))
+              cv.blend(sized(img, side), side, ix, iy, m.alpha, m.fill ? rgb(m.fill) : undefined);
+            continue;
+          }
           if (img && side >= 4 && ix >= 0 && iy >= 0 && ix + side <= w && iy + side <= h) {
-            const src = Buffer.from(img.px.buffer, img.px.byteOffset, img.px.byteLength);
+            const src = view(img.px);
             cv.paste(resizeSquare(src, img.side, side), side, ix, iy, shape);
           }
           continue;

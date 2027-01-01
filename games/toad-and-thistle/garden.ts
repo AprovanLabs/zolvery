@@ -16,6 +16,8 @@ export const SNAIL = 2;
 
 export const GROUNDS = ['Pond', 'Thistle', 'Clover'];
 export const CREATURES = ['Toad', 'Bee', 'Snail'];
+/** Soft ground for pond, thistle, and clover. */
+export const TINTS = ['#cfe2ff', '#e6d9ff', '#d3efcf'] as const;
 /** Each creature lives on the ground of the same number. */
 export const suits = (creature: number, ground: number) => ground === creature;
 

@@ -40,7 +40,7 @@ The manifest removes the library's shortcut activities, which would open the sit
 
 ## Home screen widget
 
-**Zolvery game** in the widget picker puts a board game on the home screen. It starts with the first game the server offers. The bar under the board shows each side's piece and lights the one whose turn it is. The button at its left end chooses another game, the one at its right end starts over, and the rest of the bar opens the full game through `LauncherActivity`.
+**Zolvery game** in the widget picker puts a game on the home screen. It starts with the first game the server offers. The bar under the board shows each side's piece and lights the one whose turn it is. The button at its left end chooses another game, the one at its right end starts over, and the rest of the bar opens the full game through `LauncherActivity`.
 
 `GameWidget` shows the picture the server draws and sends back the cell tapped, as [widgets](../../docs/widgets.md) describes. `WidgetBar` works out what the bar shows, also for answers and kept games from before servers sent `pieces`. The widget needs a connection. A game against the computer doesn't refresh on its own, except to recover as described below. Each widget's game stays in a file on the device.
 
@@ -58,11 +58,17 @@ The widget follows [level 2 of the widget contract](../../docs/widget-contract.m
 
 The app can't read the session in Chrome. Choosing **Latest game** in the picker, tapping a card that asks to sign in, or **Connect your widget** on the account page opens `/widget/connect` through `LauncherActivity`. The player approves there, and the page returns through `app.aprovan.zolvery://widget`. `LauncherActivity` reads only that address and hands it to `WidgetSetupActivity`, which runs the age check and collects the key. `WidgetKey` keeps the key in a file excluded from backups. Signing out in the app ends the key.
 
-With a key, `WidgetPicker` answers the page's one request for the list natively, so the player's matches appear there and the key never enters the WebView.
+`WidgetPicker` answers the page's one request for the list natively, at the widget's level and with the key when there is one. The player's matches appear there and the key never enters the WebView.
 
 A widget showing a match refreshes when a notification passes through `DelegationService`, when the player leaves the site, when they tap an idle cell, and on a timer that `WidgetJob` keeps at the server's interval, at least 15 minutes apart. Where the age check applies, these refreshes run only within 30 minutes of a pass in the app or the widget. Otherwise the board stays as it was until the next tap.
 
-To try it against a local server from an emulator, build with `ANDROID_WIDGET_ORIGIN=http://10.0.2.2:3700`. `ANDROID_WIDGET_SERVER=http://127.0.0.1:3700 ANDROID_SHOTS=/tmp/shots ./gradlew testDebugUnitTest` plays a real game in the tests and draws each step.
+### Mini mode in the widget
+
+The widget also follows [level 3](../../docs/widget-contract.md#level-3-stages), so once the `zolvery-mini-mode` flag is on for everyone it offers every game with a [mini view](../../docs/mini-mode.md#in-widgets). Accounts the flag includes one by one see those games only in their matches. While the flag is off the widget behaves as before, and a kept mini game gives way to the first game offered. [This decision](../../docs/decisions/2027-01-01-android-mini-widget.md) explains the choices.
+
+`WidgetStage` reads a stage and lays its spots over the picture. Each length is set by the shape of a clear picture, so spots stay on their targets at any size on every Android version. The widget asks for a layout shaped like its upright size, at least as large as, and in shape at least as tall as, the 320 by 340 every mini view is tried in, and asks again after a resize.
+
+To try it against a local server from an emulator, build with `ANDROID_WIDGET_ORIGIN=http://10.0.2.2:3700`. `ANDROID_WIDGET_SERVER=http://127.0.0.1:3700 ANDROID_SHOTS=/tmp/shots ./gradlew testDebugUnitTest` plays a real game in the tests and draws each step. Start that server with `ZOLVERY_FLAGS=zolvery-mini-mode` to check mini games too.
 
 ## Install a test build
 
@@ -130,7 +136,7 @@ With asset links in place, the app opens the links every phone app claims: `APP_
 
 ## Notifications
 
-`enableNotifications` in `twa-manifest.json` has the app show the site's [turn notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
+`enableNotifications` in `twa-manifest.json` has the app show the site's [notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
 
 ## Before a store listing
 

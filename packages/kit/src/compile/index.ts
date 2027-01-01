@@ -14,6 +14,7 @@ import {
   splitSummary,
   withSummary,
 } from '../runtime/summary';
+import { artAddresses, artFiles, artNames } from './art';
 import {
   buildFrameKit,
   type FrameKit,
@@ -152,6 +153,20 @@ const miniOf = (files: GameSource) =>
 /** Whether a summary's source also defines a widget. */
 const definesWidget = (body: unknown) => typeof body === 'string' && body.includes('defineWidget');
 
+/** What a build carries of the pictures in `art/`. Rules carry nothing. */
+function artFor(files: GameSource, target: Target, mini?: string) {
+  if (target !== 'view' && !(target === 'summary' && mini)) return '';
+  let art: ReturnType<typeof artFiles>;
+  try {
+    art = artFiles(files);
+  } catch (e) {
+    return problem((e as Error).message);
+  }
+  const names = artNames(art);
+  if (!names.length) return '';
+  return JSON.stringify(target === 'view' ? artAddresses(art) : names);
+}
+
 function entryCode(
   entry: string,
   target: Target,
@@ -159,14 +174,26 @@ function entryCode(
   keys: readonly string[],
   widget = false,
   mini?: string,
+  art = '',
 ) {
   if (target === 'summary' && mini) {
     const own = `import mini from "./${mini}";`;
+    // The mini view learns only the names of the pictures in `art/`.
+    const made = (a: string, b: string, n: number) =>
+      art
+        ? `createMini(mini, ${a}, ${b}, ${art})`
+        : `createMini(${['mini', a, b].slice(0, n).join(', ')})`;
     if (mini === entry)
-      return `${CONSOLE}${own} import { createMini } from "zolvery"; globalThis.__sum = createMini(mini);`;
+      return `${CONSOLE}${own} import { createMini } from "zolvery"; globalThis.__sum = ${made('null', 'undefined', 1)};`;
     return widget
-      ? `${CONSOLE}${own} import summary, { widget } from "./${entry}"; import { createMini, createWidget } from "zolvery"; globalThis.__sum = createMini(mini, summary, createWidget(summary, widget));`
-      : `${CONSOLE}${own} import summary from "./${entry}"; import { createMini } from "zolvery"; globalThis.__sum = createMini(mini, summary);`;
+      ? `${CONSOLE}${own} import summary, { widget } from "./${entry}"; import { createMini, createWidget } from "zolvery"; globalThis.__sum = ${made('summary', 'createWidget(summary, widget)', 3)};`
+      : `${CONSOLE}${own} import summary from "./${entry}"; import { createMini } from "zolvery"; globalThis.__sum = ${made('summary', 'undefined', 2)};`;
+  }
+  if (target === 'view' && art) {
+    const head = `import { keepArt, withMatch } from "zolvery/view"; keepArt(${art});`;
+    return realtime
+      ? `import View, { game } from "./${entry}"; ${head} export default withMatch(View, game);`
+      : `import View from "./${entry}"; ${head} export default withMatch(View);`;
   }
   const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
   if (target === 'test')
@@ -260,7 +287,15 @@ function plugin(
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime, keys, definesWidget(files[entry]), mini),
+        contents: entryCode(
+          entry,
+          target,
+          realtime,
+          keys,
+          definesWidget(files[entry]),
+          mini,
+          artFor(files, target, mini),
+        ),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
         loader: 'json',
@@ -678,6 +713,7 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   };
 }
 
+export * from './art';
 export * from './data';
 export { type FrameKit, type FrameUse, frameKit } from './frame';
 export * from './pack';

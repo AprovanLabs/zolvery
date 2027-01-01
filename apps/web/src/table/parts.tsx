@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   type Actor,
   ALLOWANCES,
@@ -181,7 +181,17 @@ function TableRows({
 /** The signed-in player's waiting and playing tables. */
 export const myTables = polled<TableSummary>('/tables');
 
-function Mine({ games, title, here }: { games: GameSummary[]; title: string; here?: boolean }) {
+function Mine({
+  games,
+  title,
+  here,
+  after,
+}: {
+  games: GameSummary[];
+  title: string;
+  here?: boolean;
+  after?: ReactNode;
+}) {
   const shown = myTables
     .use(useSession().actor.id)
     .filter((t) => games.some((g) => g.slug === t.game))
@@ -190,6 +200,7 @@ function Mine({ games, title, here }: { games: GameSummary[]; title: string; her
   return (
     <Section title={title}>
       <TableRows tables={shown} games={games} here={here} />
+      {after}
     </Section>
   );
 }
@@ -205,11 +216,13 @@ function useAllGames(games: GameSummary[]) {
 export function HomeTables({ games }: Slots['home.sections']) {
   const { actor } = useSession();
   const all = useAllGames(games);
+  const any = myTables.use(actor.id).some((t) => all.some((g) => g.slug === t.game));
   if (!actor.id) return null;
+  const beside = <Slot name="tables.beside" props={{}} />;
   return (
     <>
-      <Invitations games={all} />
-      <Mine key={actor.id} games={all} title="Your tables" />
+      <Invitations games={all} after={!any && beside} />
+      <Mine key={actor.id} games={all} title="Your tables" after={beside} />
     </>
   );
 }
@@ -228,17 +241,20 @@ function AllTables({ games }: { games: GameSummary[] }) {
         Invite a friend to a game, and it shows up here when it's your turn.
       </Notice>
     );
+  const beside = <Slot name="tables.beside" props={{}} />;
   return (
     <main className="column">
       {mine.length > 0 && (
         <Section title="Your turn">
           <TableRows tables={mine} games={all} />
+          {beside}
         </Section>
       )}
-      <Invitations games={all} />
+      <Invitations games={all} after={!mine.length && beside} />
       {rest.length > 0 && (
         <Section title="Other games">
           <TableRows tables={rest} games={all} />
+          {!mine.length && !invited && beside}
         </Section>
       )}
     </main>

@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.widget.RemoteViews;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,6 +41,8 @@ public class GameWidget extends AppWidgetProvider {
     static final String TURN = "turn";
     static final String CELL = "cell";
     static final String SLUG = "slug";
+    /** The action of a spot on a stage. */
+    static final String SPOT = "spot";
     /** Android allows a foreground broadcast ten seconds. */
     static final long HOLD_MS = 8_000;
     private static final long MOST_WAIT_MS = 1_500;
@@ -210,6 +213,9 @@ public class GameWidget extends AppWidgetProvider {
         int turn = kept.optInt("turn");
         long at = kept.optLong("at");
         String mark = kept.optString("key");
+        WidgetStage stage = WidgetStage.of(state);
+        int[] asked = WidgetStage.kept(kept.optJSONArray("room"));
+        int[] room = view.stageRoom();
 
         final boolean chose = CHOOSE.equals(what);
         if (chose) {
@@ -243,9 +249,10 @@ public class GameWidget extends AppWidgetProvider {
         int cell = TAP.equals(what) ? intent.getIntExtra(CELL, -1) : -1;
         String action = null;
         if (ACT.equals(what)) {
+            String spot = intent.getStringExtra(SPOT);
             JSONObject offered = state.optJSONObject("action");
-            if (offered == null) return;
-            action = offered.optString("id");
+            if (spot != null ? stage == null || !stage.offers(spot) : offered == null) return;
+            action = spot != null ? spot : offered.optString("id");
         }
         boolean refreshes = WidgetBar.refreshes(state);
         boolean looking = refreshes && (!acting || (TAP.equals(what) && cell < 0));
@@ -254,6 +261,10 @@ public class GameWidget extends AppWidgetProvider {
         if (quiet && state != null && (!refreshes || fresh)) return;
         if (acting && looking && fresh) return;
         boolean entry = WidgetKey.isEntry(slug) || refreshes;
+        // A tap means what the stage on screen showed, so it goes with the room that stage was made for.
+        boolean resized = SHOW.equals(what) && stage != null && room != null && !Arrays.equals(room, asked);
+        api.room = acting && !AGAIN.equals(what) && stage != null ? asked : room;
+        store.room = api.room;
 
         final long began = SystemClock.elapsedRealtime();
         if (!quiet) WidgetJob.await(app, id, false);
@@ -261,7 +272,7 @@ public class GameWidget extends AppWidgetProvider {
             if (SHOW.equals(what) && state != null) {
                 try {
                     draw(app, id, view.board(state, state, turn, true, null));
-                    if (!refreshes || fresh) return;
+                    if ((!refreshes || fresh) && !resized) return;
                 } catch (JSONException e) {
                     WidgetFailure.warn("Couldn't draw a kept game", e);
                     // Asks the server for a fresh picture below.
@@ -285,20 +296,23 @@ public class GameWidget extends AppWidgetProvider {
             try {
                 next = api.play(slug, token, cell, action, silent);
             } catch (WidgetApi.Refused e) {
-                if (!entry || !WidgetApi.refuses(e)) throw e;
-                boolean bare = token == null || api.bared;
+                // A game leaves the widget when it is removed or mini mode is turned off.
+                boolean gone = e.status == 404;
+                if (!WidgetApi.refuses(e) || !(entry || gone)) throw e;
+                boolean bare = token == null || api.bared || !entry;
                 if (!bare) {
                     state = null;
                     store.write(id, slug, null, ++turn);
                 }
                 token = null;
+                api.room = store.room = room;
                 try {
                     if (bare) throw e;
                     next = api.play(slug, null, -1, null, silent);
-                } catch (WidgetApi.Refused gone) {
-                    if (gone.status != 404) throw gone;
+                } catch (WidgetApi.Refused lost) {
+                    if (lost.status != 404) throw lost;
                     String other = other(api.games(), slug);
-                    if (other == null) throw gone;
+                    if (other == null) throw lost;
                     slug = other;
                     store.write(id, slug, null, ++turn);
                     next = api.play(slug, null, -1, null, silent);
@@ -342,7 +356,7 @@ public class GameWidget extends AppWidgetProvider {
                 state = null;
                 store.write(id, slug, null, ++turn);
             }
-            if (state != null && !acting && entry) return;
+            if (state != null && !acting && (entry || resized)) return;
             if (trouble.waits) WidgetJob.await(app, id, true);
             if (state != null) {
                 try {

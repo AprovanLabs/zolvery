@@ -79,6 +79,21 @@ Anyone can ask for a code to be sent to any address. Watch the bounce rate on th
 
 Besides Cognito's `UpdateUserPool`, these flags need `ses:GetAccount`, `ses:GetEmailIdentity`, `ses:CreateEmailIdentity`, `ses:TagResource`, `ses:PutEmailIdentityMailFromAttributes`, `ses:SendEmail`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets`, `cloudwatch:GetMetricStatistics`, and `iam:CreateServiceLinkedRole`, which lets Cognito create the role it sends with.
 
+## Branded email
+
+A pool that sends through SES can carry codes in an email with Zolvery's logo. Cognito uses this one email for sign-up, password reset, and a changed address. It costs nothing extra and needs no server settings.
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --branded-email        # dry run
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --branded-email --yes  # apply
+```
+
+The run changes only the pool's verification email and leaves its other settings, sign-in domain, and clients alone. The logo and the help link point at `--origin`, and the script first checks that the site serves the logo. It refuses an email someone else wrote. Then request a password reset or sign up to see it.
+
+`--plain-email --yes` brings back the one-line email. `--no-ses --yes` does that too. Rerun `--branded-email --yes` after the email's design changes, and after a redrawn logo is deployed, since `pnpm icons` moves its address.
+
+These flags need `cognito-idp:ListUserPools`, `cognito-idp:DescribeUserPool`, and `cognito-idp:UpdateUserPool`.
+
 ## Apple and Google sign-in
 
 Both are optional. Cognito's managed login shows their buttons beside the email form. See the [decision](../../../../docs/decisions/2027-01-01-apple-and-google-sign-in.md). Google can be on only beside Apple, because App Store guideline 4.8 asks for an equivalent private login.

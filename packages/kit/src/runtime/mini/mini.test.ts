@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { defineGame, refuse } from '../../core';
 import { MINI_INPUT, type Mini, type MiniView, miniGrid, miniPlaces, miniTrick } from '../../mini';
 import { directRules } from '../rules';
-import { runMini, SUBMIT } from './check';
+import { attachArt, runMini, SUBMIT } from './check';
 import { describeMini, miniGaps, miniInputMove, nameSeats, teller } from './describe';
 import { layMini, miniRoom } from './layout';
 import { miniFrame, playMini, seatMini, startMini } from './play';
@@ -848,4 +848,116 @@ it('keeps the dot of a marked spot off its text', async () => {
   };
   expect(await dots(false)).toBe(1);
   expect(await dots(true)).toBe(0);
+});
+
+it('draws pictures from the art folder on cells, pieces, and stats', async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(2, 2, (i) =>
+        i === 0
+          ? { art: 'rose', piece: { seat: 0 }, a11y: 'Knight on a rose' }
+          : i === 1
+            ? { piece: { art: 'rose' }, a11y: 'Rose' }
+            : null,
+      ),
+      { stats: [{ art: 'rose', label: 'Roses', value: 2 }] },
+    ],
+    moves: [{ to: 0, move: ['go', 1] }],
+  };
+  await expect(setup(view)).rejects.toThrow('No drawing named rose');
+  const { m, match } = await setup({ parts: [board] });
+  const mini: Mini = { view: () => view };
+  attachArt(mini, ['rose']);
+  const shown = runMini(mini, match, match.state, 0);
+  expect(shown.setup!.files).toEqual(['rose']);
+  const l = layMini(miniFrame(m, match, 0, shown, {}), shown.setup!, miniRoom(undefined), {
+    name: 'Count',
+    names,
+  });
+  expect(l.marks.filter((k) => k.image === 'art:rose')).toHaveLength(3);
+});
+
+it("draws the kit's figures in their own color or the one given", async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(
+        2,
+        2,
+        (i) =>
+          [
+            { art: 'crown' },
+            { art: { name: 'crown', tone: 'accent' as const } },
+            { piece: { art: 'cat', seat: 0 } },
+            { art: 'pawn' },
+          ][i],
+      ),
+      { choices: { items: [{ label: 'Go', art: { name: 'key', tone: 'bad' } }] } },
+    ],
+    sides: [{ seat: 0 }, { seat: 1 }],
+    moves: [{ to: 0, move: ['go', 1] }],
+  };
+  const fills = async (more: Partial<Mini>) => {
+    const { shown, frame } = await setup(view, more);
+    const l = layMini(frame(), shown.setup!, miniRoom(undefined), { name: 'Count', names });
+    return l.marks.filter((k) => k.image?.startsWith('figure:')).map((k) => [k.image, k.fill]);
+  };
+  expect(await fills({ accent: 'leaf' })).toEqual([
+    ['figure:crown', '#ffd84d'],
+    ['figure:crown', '#8fd694'],
+    ['figure:cat', '#7aa2ff'],
+    ['figure:pawn', '#8fd694'],
+    ['figure:key', '#ff7b72'],
+  ]);
+  // A game's own drawing of the same name comes first.
+  const own = await fills({ art: { pawn: [{ circle: [50, 50, 40] }] } });
+  expect(own.map(([n]) => n)).not.toContain('figure:pawn');
+});
+
+it('recolors pictures from the art folder and draws them in scenes and menus', async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(2, 2, (i) =>
+        i === 0
+          ? { art: 'rose', text: '7', a11y: 'Seven on a rose' }
+          : i === 1
+            ? { piece: { art: { name: 'rose', tone: '#ABCDEF' }, label: '3' }, a11y: 'Rose' }
+            : null,
+      ),
+      {
+        scene: {
+          width: 100,
+          height: 50,
+          shapes: [
+            { rect: [0, 0, 100, 50], fill: '#cfe2ff' },
+            { art: { name: 'rose', tone: 'bad' }, at: [50, 25], size: 40, dim: true },
+          ],
+          spots: [{ r: [30, 5, 40, 40], label: 'Garden' }],
+        },
+      },
+    ],
+    moves: [
+      { to: 0, move: ['go', 1], label: 'One', art: 'key' },
+      { to: 0, move: ['go', 2], label: 'Two' },
+    ],
+  };
+  const { m, match } = await setup({ parts: [board] });
+  const mini: Mini = { view: () => view };
+  attachArt(mini, [['rose', '#d9a877']]);
+  const shown = runMini(mini, match, match.state, 0);
+  expect(shown.setup!.files).toEqual(['rose']);
+  const lay = (held: MiniHeld = {}) =>
+    layMini(miniFrame(m, match, 0, shown, held), shown.setup!, miniRoom(undefined), {
+      name: 'Count',
+      names,
+    }).marks;
+  const marks = lay();
+  const roses = marks.filter((k) => k.image === 'art:rose');
+  expect(roses.map((k) => k.fill)).toEqual(['#d9a877', '#abcdef', '#ff7b72']);
+  expect(roses[2].alpha).toBeLessThan(1);
+  expect(marks.some((k) => k.fill === '#cfe2ff')).toBe(true);
+  expect(marks.map((k) => k.text?.text)).toEqual(expect.arrayContaining(['7', '3']));
+  expect(lay(taps(shown, 0).held).some((k) => k.image === 'figure:key')).toBe(true);
+  await expect(
+    setup({ parts: [board], moves: [{ to: 0, move: ['go', 1], label: 'Go', art: 'nothing' }] }),
+  ).rejects.toThrow('No drawing named nothing');
 });

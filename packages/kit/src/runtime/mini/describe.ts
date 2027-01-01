@@ -358,6 +358,7 @@ export function teller(
       p && (p.guessed || !(c?.piece ?? c?.card)?.a11y?.label ? soft(p.label) : p.label),
       c?.text,
       c?.note,
+      c?.art && spelled(c.art),
       !p && c?.count !== undefined && String(c.count),
       typeof c?.tint === 'number' && c.tint !== c.piece?.seat && whose(c.tint),
       isColor(c?.tint) && c.tint,
@@ -385,7 +386,7 @@ export function teller(
         ? x.value + (x.of !== undefined ? ` of ${x.of}` : '')
         : x.look === 'pips'
           ? `${x.pips?.filter((q) => q != null).length ?? 0} of ${n}`
-          : (x.mark ?? '');
+          : (x.mark ?? (x.art ? spelled(x.art) : ''));
     const seat = typeof x.tone === 'number' ? x.tone : undefined;
     return {
       ...words(x.a11y, cap([x.label, v].filter(Boolean).join(' ')) || 'Status', {
@@ -963,6 +964,7 @@ function thingsOf(p: Part, i: number, tell: Teller, seats: number, me: Seat): Mi
         ...p.shapes.flatMap((sh, n): MiniThing[] => {
           if ('card' in sh)
             return p.spots.some((q) => q.card === n) ? [] : [{ ...tell.face(sh.card) }];
+          if ('art' in sh) return [];
           if ('piece' in sh) {
             const a = sh.piece.a11y;
             return named(a)

@@ -8,8 +8,8 @@ import {
   type Subscribe,
 } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
 import { appleKey, es256 } from '../core/jwt';
+import { Refused } from './outcomes';
 import type { Alert, Delivery, Device, Transport } from './service';
 import { outcome } from './webpush';
 
@@ -81,8 +81,10 @@ export function apnsOutcome(status: number, reason: string): Delivery {
 }
 
 function accept({ endpoint, environment = 'production' }: Partial<Subscribe>): Device {
-  if (!isToken(endpoint)) throw new HttpError(400, "This device's notification token isn't valid");
-  if (!isEnvironment(environment)) throw new HttpError(400, 'environment is production or sandbox');
+  if (!isToken(endpoint))
+    throw new Refused('device', 400, "This device's notification token isn't valid");
+  if (!isEnvironment(environment))
+    throw new Refused('device', 400, 'environment is production or sandbox');
   return { endpoint: endpoint.toLowerCase(), keys: environment };
 }
 

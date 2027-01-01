@@ -162,11 +162,15 @@ export function encodePixels(px: Buffer, width: number, height: number, alpha = 
 /** Square RGB pixels as one deflated stream, which `unpackPixels()` reads with no decoding. */
 export const packPixels = (px: Buffer): Buffer => deflateSync(px);
 
-/** The pixels of a square `side` pixels wide that `packPixels()` stored. Throws on anything else. */
-export function unpackPixels(data: Buffer, side: number): Buffer {
-  const size = side * side * 3;
-  const px = inflateSync(data, { maxOutputLength: size });
-  if (px.length !== size) throw new Error('Wrong number of pixels');
+/**
+ * The pixels of a square `side` pixels wide that `packPixels()` stored, with
+ * `depth` bytes each or else `other`. Throws on anything else.
+ */
+export function unpackPixels(data: Buffer, side: number, depth = 3, other = depth): Buffer {
+  const size = side * side;
+  const px = inflateSync(data, { maxOutputLength: size * depth });
+  if (px.length !== size * depth && px.length !== size * other)
+    throw new Error('Wrong number of pixels');
   return px;
 }
 
@@ -183,31 +187,59 @@ function coverage(side: number, to: number) {
   });
 }
 
-/** Square RGB pixels averaged over the area each new pixel covers, at side `to`. */
-export function resizeSquare(px: Buffer, side: number, to: number): Buffer {
-  if (to === side) return px;
+/** Room for the rows `resizeSquare()` works on, kept so that resizing needs little new memory. */
+let spare = new Float32Array(0);
+/** Most numbers kept that way. */
+const SPARE = 16 * 1024;
+
+/**
+ * Square RGB pixels averaged over the area each new pixel covers, at side `to`.
+ * With a larger `depth`, pixels whose colors are already multiplied by their alpha.
+ * Writes into `into` when given.
+ */
+export function resizeSquare(
+  px: Buffer,
+  side: number,
+  to: number,
+  depth = 3,
+  into?: Buffer,
+): Buffer {
+  if (to === side) {
+    if (!into) return px;
+    px.copy(into);
+    return into;
+  }
   const cover = coverage(side, to);
-  // Across first, then down.
-  const wide = new Float32Array(to * side * 3);
-  for (let y = 0; y < side; y++)
+  const stride = to * depth;
+  const need = stride * 2;
+  if (spare.length < need && need <= SPARE) spare = new Float32Array(need);
+  const room = need <= SPARE ? spare : new Float32Array(need);
+  const wide = room.subarray(0, stride);
+  const row = room.subarray(stride, need);
+  let at = -1;
+  // Across for one source row, then down.
+  const across = (y: number) => {
+    if (at === y) return;
+    at = y;
+    wide.fill(0);
     for (let x = 0; x < to; x++) {
       const { first, weights } = cover[x];
-      const o = (y * to + x) * 3;
+      const o = x * depth;
       for (let j = 0; j < weights.length; j++) {
-        const i = (y * side + first + j) * 3;
-        for (let c = 0; c < 3; c++) wide[o + c] += px[i + c] * weights[j];
+        const i = (y * side + first + j) * depth;
+        for (let c = 0; c < depth; c++) wide[o + c] += px[i + c] * weights[j];
       }
     }
-  const out = Buffer.allocUnsafe(to * to * 3);
-  const row = new Float32Array(to * 3);
+  };
+  const out = into ?? Buffer.allocUnsafe(to * stride);
   for (let y = 0; y < to; y++) {
     const { first, weights } = cover[y];
     row.fill(0);
     for (let j = 0; j < weights.length; j++) {
-      const i = (first + j) * to * 3;
-      for (let n = 0; n < row.length; n++) row[n] += wide[i + n] * weights[j];
+      across(first + j);
+      for (let n = 0; n < stride; n++) row[n] += wide[n] * weights[j];
     }
-    for (let n = 0; n < row.length; n++) out[y * to * 3 + n] = Math.min(255, Math.round(row[n]));
+    for (let n = 0; n < stride; n++) out[y * stride + n] = Math.min(255, Math.round(row[n]));
   }
   return out;
 }

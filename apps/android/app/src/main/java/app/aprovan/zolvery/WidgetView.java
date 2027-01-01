@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -28,7 +29,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Draws one moment of a widget game: the server's picture under a grid of tap targets. */
+/** Draws one moment of a widget game: the server's picture under a grid or a stage of tap targets. */
 final class WidgetView {
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     private static final int MOST_SIDE = 12;
@@ -59,6 +60,14 @@ final class WidgetView {
         // A launcher reuses the views of an earlier message.
         v.setViewVisibility(R.id.widget_switch, View.GONE);
         return v;
+    }
+
+    static boolean opens(String path) {
+        return LINKS.matcher(path).matches();
+    }
+
+    static boolean acts(String action) {
+        return ACTION.matcher(action).matches();
     }
 
     private PendingIntent choose() {
@@ -112,27 +121,45 @@ final class WidgetView {
         JSONObject game = state.getJSONObject("game");
         JSONObject card = state.optJSONObject("card");
         if (card != null) return card(game, card);
-        int rows = p.getInt("rows"), cols = p.getInt("cols");
-        if (rows < 1 || cols < 1 || rows > MOST_SIDE || cols > MOST_SIDE)
+        WidgetStage stage = WidgetStage.of(p);
+        int rows = stage == null ? p.getInt("rows") : 0, cols = stage == null ? p.getInt("cols") : 0;
+        if (stage == null && (rows < 1 || cols < 1 || rows > MOST_SIDE || cols > MOST_SIDE))
             throw new JSONException("Bad board");
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget);
-        v.setImageViewBitmap(R.id.widget_board, picture(p.getString("image")));
+        boolean barless = stage != null && stage.hideBar;
+        RemoteViews v = new RemoteViews(context.getPackageName(),
+                barless ? R.layout.widget_stage : R.layout.widget);
+        v.setImageViewBitmap(R.id.widget_board, picture(p.getString("image"), stage));
 
         Set<Integer> taps = new HashSet<>();
-        JSONArray t = p.getJSONArray("taps");
-        for (int i = 0; i < t.length(); i++) taps.add(t.getInt(i));
+        JSONArray t = stage == null ? p.getJSONArray("taps") : null;
+        for (int i = 0; t != null && i < t.length(); i++) taps.add(t.getInt(i));
         boolean opens = p.optBoolean("opens");
-        boolean holding = !opens && p.optBoolean("holding");
+        boolean holding = !opens && stage == null && p.optBoolean("holding");
+        // Without a bar, only starting over mends a game that stopped.
+        boolean restart = barless && live && trouble == WidgetBar.Trouble.STOPPED;
         PendingIntent page = activity(open(game.optString("path")));
         // Elsewhere on the board, a tap opens the game or looks for news.
-        PendingIntent idle = !live ? null : opens ? page
+        PendingIntent idle = !live ? null : restart ? send(GameWidget.AGAIN, turn, -1) : opens ? page
+                : stage != null && stage.idle >= 0 ? send(GameWidget.TAP, turn, stage.idle)
                 : WidgetBar.refreshes(state) && !holding ? send(GameWidget.TAP, turn, -1) : null;
         v.setOnClickPendingIntent(R.id.widget_cells, idle);
-        if (opens) v.setContentDescription(R.id.widget_cells,
+        if (restart) v.setContentDescription(R.id.widget_cells, context.getString(R.string.widget_play_again));
+        else if (opens) v.setContentDescription(R.id.widget_cells,
                 context.getString(R.string.widget_open, game.optString("name"), p.optString("status")));
         else v.setContentDescription(R.id.widget_cells, null);
         JSONArray labels = p.optJSONArray("labels");
         v.removeAllViews(R.id.widget_cells);
+        if (stage != null && live && !opens && !restart)
+            stage.lay(context.getPackageName(), v, R.id.widget_cells, across(stage),
+                    (one, at, s) -> one.setOnClickPendingIntent(at, target(s, turn)));
+        if (barless) {
+            v.setViewVisibility(R.id.widget_trouble, trouble != null ? View.VISIBLE : View.GONE);
+            if (trouble != null) {
+                v.setImageViewBitmap(R.id.widget_trouble, pill(trouble));
+                v.setContentDescription(R.id.widget_trouble, context.getString(trouble.title));
+            }
+            return v;
+        }
         // A board that only opens the game is one target.
         for (int r = 0; r < rows && !opens; r++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
@@ -195,6 +222,16 @@ final class WidgetView {
         return v;
     }
 
+    private PendingIntent target(WidgetStage.Spot s, int turn) {
+        switch (s.does) {
+            case WidgetStage.OPEN: return activity(open(s.what));
+            case WidgetStage.AGAIN: return send(GameWidget.AGAIN, turn, -1);
+            case WidgetStage.ACTION: return send(GameWidget.ACT, turn, -1, s.what);
+            case WidgetStage.PICK: return choose();
+            default: return send(GameWidget.TAP, turn, s.cell);
+        }
+    }
+
     /** The full game, through the launcher and its age check. */
     private Intent open(String path) {
         if (LINKS.matcher(path).matches()) return LauncherActivity.opening(context, path);
@@ -208,13 +245,19 @@ final class WidgetView {
     }
 
     private PendingIntent send(String action, int turn, int cell) {
+        return send(action, turn, cell, null);
+    }
+
+    private PendingIntent send(String action, int turn, int cell, String spot) {
         Intent i = GameWidget.intent(context, action, id)
                 // Intents that differ only in extras would share one PendingIntent, and a tap on an
                 // earlier board would then pass for one on this board.
-                .setData(Uri.parse("zolvery-widget://" + id + "/" + turn + "/" + cell))
+                .setData(Uri.parse("zolvery-widget://" + id + "/" + turn + "/" + cell
+                        + (spot == null ? "" : "/" + spot)))
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                 .putExtra(GameWidget.TURN, turn)
                 .putExtra(GameWidget.CELL, cell);
+        if (spot != null) i.putExtra(GameWidget.SPOT, spot);
         return PendingIntent.getBroadcast(context, id, i, FLAGS);
     }
 
@@ -230,6 +273,29 @@ final class WidgetView {
         int w = o == null ? 0 : o.getInt(
                 wide ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         return w > 0 ? w - 20 : 300;
+    }
+
+    /** The dp inside this widget's margins when held upright, or null when the launcher doesn't say. */
+    private int[] inside() {
+        Bundle o = AppWidgetManager.getInstance(context).getAppWidgetOptions(id);
+        if (o == null) return null;
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        if (h <= 0) h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+        return w > 20 && h > 20 ? new int[] {w - 20, h - 20} : null;
+    }
+
+    /** The room to ask the server to lay a stage out in, or null. */
+    int[] stageRoom() {
+        int[] in = inside();
+        return in == null ? null : WidgetStage.room(in[0], in[1]);
+    }
+
+    /** About how many pixels wide `stage` shows. */
+    private double across(WidgetStage stage) {
+        int[] in = inside();
+        double w = in == null ? 320 : in[0], h = in == null ? 340 : in[1];
+        return dp((float) Math.min(w, h * stage.w / stage.h));
     }
 
     /** A blank picture `w` by 36dp, and a canvas that draws on it in dp. */
@@ -346,6 +412,20 @@ final class WidgetView {
         return b;
     }
 
+    /** The same words on a ground of their own, to lie over a stage. */
+    private Bitmap pill(WidgetBar.Trouble trouble) {
+        Bitmap words = sign(trouble);
+        float w = 24 + words.getWidth() / context.getResources().getDisplayMetrics().density;
+        Bitmap b = Bitmap.createBitmap(dp(w), dp(44), Bitmap.Config.ARGB_8888);
+        Canvas c = canvas(b);
+        RectF edge = new RectF(0.5f, 8.5f, w - 0.5f, 35.5f);
+        c.drawRoundRect(edge, 14, 14, paint(context.getColor(R.color.widget_card)));
+        c.drawRoundRect(edge, 14, 14, stroke(0x26161616, 1));
+        new Canvas(b).drawBitmap(words, dp(12), dp(4), null);
+        words.recycle();
+        return b;
+    }
+
     private void icon(Canvas c, int res, int color, float x, float size) {
         Drawable icon = context.getDrawable(res).mutate();
         icon.setTint(color);
@@ -378,17 +458,38 @@ final class WidgetView {
         }
     }
 
-    /** The picture with rounded corners and an ink edge. */
-    private Bitmap picture(String base64) throws JSONException {
+    /** The picture with rounded corners and an ink edge, in the shape of its `stage` if it has one. */
+    private Bitmap picture(String base64, WidgetStage stage) throws JSONException {
         Bitmap raw = decode(base64);
         if (raw == null) throw new JSONException("Bad picture");
         int w = raw.getWidth(), h = raw.getHeight();
+        if (stage != null) {
+            double ratio = stage.w / stage.h;
+            // Small pictures keep enough pixels to hold the shape.
+            double longer = Math.min(WidgetStage.PIXELS, Math.max(320, Math.max(w, h)));
+            if (Math.abs((double) w / h / ratio - 1) > 0.01 || Math.max(w, h) != longer) {
+                w = (int) Math.round(ratio >= 1 ? longer : longer * ratio);
+                h = (int) Math.round(ratio >= 1 ? longer / ratio : longer);
+            }
+        }
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         float unit = Math.max(w, h) / 320f;
         float edge = 2 * unit, round = 12 * unit;
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        fill.setShader(new BitmapShader(raw, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        BitmapShader shader = new BitmapShader(raw, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        if (w != raw.getWidth() || h != raw.getHeight()) {
+            Matrix fit = new Matrix();
+            fit.setScale((float) w / raw.getWidth(), (float) h / raw.getHeight());
+            shader.setLocalMatrix(fit);
+        }
+        fill.setShader(shader);
+        if (stage != null && stage.bare) {
+            c.drawRect(0, 0, w, h, fill);
+            raw.recycle();
+            out.setDensity(40);
+            return out;
+        }
         c.drawRoundRect(new RectF(0, 0, w, h), round, round, fill);
         Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         line.setStyle(Paint.Style.STROKE);

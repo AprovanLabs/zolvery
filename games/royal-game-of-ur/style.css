@@ -7,13 +7,6 @@
 .u-rosette {
   width: 82%;
   height: 82%;
-  fill: var(--z-paper);
-  stroke: var(--z-ink);
-  stroke-width: 1.1;
-  stroke-linejoin: round;
-}
-.u-rosette circle {
-  fill: var(--z-ink);
 }
 .u-rosette + .z-token {
   --z-t: calc(var(--z-c) * 0.62);

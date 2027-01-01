@@ -82,10 +82,9 @@ export default defineMini<State>({
         const name = isShared(step) ? `Middle square ${step - 4}` : `${whose(seat)} square ${step}`;
         const held = n ? `${whose(seat)} piece` : 'empty';
         cells[i] = {
-          tint: isRosette(step) ? 'accent' : undefined,
           last: was,
-          piece: n ? { seat } : isRosette(step) ? { mark: 'flower' } : undefined,
-          faint: !n && isRosette(step),
+          art: isRosette(step) ? 'rosette' : undefined,
+          piece: n ? { seat } : undefined,
           a11y: {
             label: [name, flower(step), held].filter(Boolean).join(', '),
             thing: kind(step),
@@ -107,7 +106,8 @@ export default defineMini<State>({
       if (small)
         items.push({
           label: `${from === START ? 'Enter' : from} to ${to === HOME ? 'home' : to}`,
-          mark: hit ? 'cross' : isRosette(to) ? 'flower' : undefined,
+          mark: hit ? 'cross' : undefined,
+          art: !hit && isRosette(to) ? 'rosette' : undefined,
         });
       return {
         to: small ? `go:${k}` : at(me, to),

@@ -79,7 +79,8 @@ function Support() {
           Notifications are off until you turn them on. They tell you about invitations and when
           it's your turn in turn-based games. Turn them on or off on{' '}
           <Link to={APP_PAGES.account}>your account page</Link> or in a turn-based table's settings.
-          The app may also have its own switch. You need an account or a guest name first.
+          The app may also have its own switch. You need an account or a guest name first. If you
+          sign out and back in on the same device, they come back on.
         </p>
         <p>
           If notifications are blocked, allow them for Zolvery in your phone's settings or your

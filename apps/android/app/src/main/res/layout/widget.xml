@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The card hugs the board, whatever its shape, but stays wide enough for the bar.
-     The cells cover exactly the picture. -->
+<!-- The card hugs the board, whatever its shape, but stays wide enough for the bar. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -21,27 +20,11 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/widget_foot"
             android:minWidth="300dp">
-            <RelativeLayout
+            <include
+                layout="@layout/widget_board"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal">
-                <ImageView
-                    android:id="@+id/widget_board"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:adjustViewBounds="true"
-                    android:importantForAccessibility="no"
-                    android:scaleType="fitXY" />
-                <LinearLayout
-                    android:id="@+id/widget_cells"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_alignLeft="@id/widget_board"
-                    android:layout_alignTop="@id/widget_board"
-                    android:layout_alignRight="@id/widget_board"
-                    android:layout_alignBottom="@id/widget_board"
-                    android:orientation="vertical" />
-            </RelativeLayout>
+                android:layout_gravity="center_horizontal" />
         </FrameLayout>
         <LinearLayout
             android:id="@+id/widget_foot"

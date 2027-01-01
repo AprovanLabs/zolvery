@@ -56,7 +56,7 @@ import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
 import { beforePlay, handoff, passesTurns } from './handoff';
-import { decline, Invite, inChat, SendAhead, useInvited } from './invites';
+import { decline, Invite, inChat, SendAhead, useInvited, useSentInvite } from './invites';
 import {
   AGAIN,
   connects,
@@ -598,6 +598,7 @@ function Waiting(props: Props & { error: string | null }) {
   const size = table.invitation?.players;
   const invited = !seated && free > 0;
   const guest = joinsAsGuest(actor, table);
+  const sent = useSentInvite(table.id);
   const moved = !!table.invitation?.open && table.mover !== undefined;
   const icon = <GameIcon src={game.icon} name={manifest.name} size={56} />;
   const setBots = (next: TableBots | null) => act('setup', { bots: next });
@@ -831,11 +832,13 @@ function Waiting(props: Props & { error: string | null }) {
         </div>
       </header>
       {gather}
+      {!talk && <Slot name="table.offer" props={{ table, sent, late: false }} />}
       {!talk && options}
       {wiring}
       <Leave {...props} />
-      {(go || error) && (
+      {(go || error || (!talk && seated)) && (
         <div className="table-dock">
+          {!talk && <Slot name="table.offer" props={{ table, sent, late: true }} />}
           <Problem>{error}</Problem>
           {go}
         </div>
@@ -1090,6 +1093,7 @@ function Room({
   }, [match?.id]);
 
   const seated = table.players.some((p) => p.id === me);
+  const sent = useSentInvite(table.id);
   const mayJoin =
     joinsAsGuest(actor, table) ||
     offered(actor, 'table.join', { ...game, casual: !!table.guests }) ||
@@ -1315,7 +1319,7 @@ function Room({
                 <>
                   {ahead && <SendAhead table={table} game={game} />}
                   {passing}
-                  {playing && seated && <Slot name="table.below" props={{ table }} />}
+                  {playing && seated && <Slot name="table.below" props={{ table, sent }} />}
                 </>
               )
             }
@@ -1327,6 +1331,7 @@ function Room({
                 {passing}
                 {chat && <DeliveryNote {...chat} />}
                 <Problem>{error}</Problem>
+                {seated && !chat && <Slot name="table.offer" props={{ table, sent }} />}
                 {seated && <Slot name="game.result" props={{ ...slot, host }} />}
               </div>
             }

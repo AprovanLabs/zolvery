@@ -124,8 +124,12 @@ export interface Slots {
   'match.bar': MatchSlot;
   /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
   'match.dock': MatchSlot;
-  /** A `Section` of preferences for that way of playing, in the details dialog. */
-  'match.settings': MatchSlot;
+  /**
+   * Rows, such as a `SwitchRow` or `ModeBar`, for choices the player makes for every game.
+   * They sit among the choices on the setup screen and under Preferences in a
+   * match's details dialog. Tables leave it out.
+   */
+  'game.preferences': GameSlot;
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards in a game's Scores dialog. */
@@ -193,10 +197,19 @@ export interface Slots {
   };
   /**
    * Shown under the game to a player seated at a table while a match is played.
-   * One that appears only at times can keep room ahead with a hidden child marked
-   * `data-keep`, the height in pixels it adds, so the game keeps its size.
+   * One marked `data-keep` stands under the row kept for controls. Hiding it until
+   * it is due keeps its room ahead, so the game keeps its size.
+   * `sent` says the player sent an invitation to this table.
    */
-  'table.below': { table: Table };
+  'table.below': { table: Table; sent?: boolean };
+  /**
+   * A short offer to a player seated at a table, in its lobby and under a result.
+   * A lobby has two places for it: `late: false` among its parts for an offer due
+   * as it opens, and `late: true` in the bar at its foot for one that comes due later.
+   */
+  'table.offer': { table: Table; sent: boolean; late?: boolean };
+  /** Shown under the list of a player's invitations and tables. */
+  'tables.beside': Record<string, never>;
   /** A control among a table's settings, for a player seated there. */
   'table.settings': { table: Table };
   /**
@@ -221,6 +234,11 @@ export interface Slots {
    * otherwise leads to where they manage their plan. Empty without a plan to manage.
    */
   'plan.link': { action: Entitlement };
+  /**
+   * Choices above the links on the account page, each an `.options` list.
+   * `alone` asks for a `Section` around them, where no section holds them.
+   */
+  'account.choices': { alone: boolean };
   /** Links on the account page, each a `RowLink`. */
   'account.links': Record<string, never>;
   /** Links below the sign-in button. */

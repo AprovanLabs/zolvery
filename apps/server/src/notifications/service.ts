@@ -32,7 +32,7 @@ export type Delivery = 'sent' | 'gone' | 'retry' | 'failed';
 
 /** One way of reaching devices, such as web push. */
 export interface Transport {
-  /** Checks what a client sent. Throws an `HttpError` to refuse it. */
+  /** Checks what a client sent. Throws an `HttpError`, or a `Refused` naming why, to refuse it. */
   accept(o: Partial<Subscribe>): Device;
   send(device: Device, alert: Alert): Promise<Delivery>;
   /** Tells the device's widgets to refresh, saying nothing else. Absent where widgets get no pushes. */

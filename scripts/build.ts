@@ -8,7 +8,15 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
-import { buildKit, earlierRules, packData, packGame, readData, readGame } from 'zolvery/compile';
+import {
+  artFiles,
+  buildKit,
+  earlierRules,
+  packData,
+  packGame,
+  readData,
+  readGame,
+} from 'zolvery/compile';
 import { encodeSource } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import {
@@ -39,6 +47,8 @@ import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
 import {
+  figureArt,
+  gameArt,
   gameCard,
   gameIcon,
   gameIconPng,
@@ -46,6 +56,7 @@ import {
   siteCard,
 } from '../apps/server/src/previews/build';
 import {
+  GAME_ART,
   GAME_CARD,
   GAME_ICON,
   GAME_ICON_PNG,
@@ -283,6 +294,14 @@ async function buildGames() {
         tile = contentDigest('image/png', drawn);
       }
     }
+    const art = Object.entries(artFiles(source));
+    if (art.length && hasMini(g.rules)) {
+      await mkdir(join(dir, GAME_ART));
+      for (const [name, file] of art) {
+        const px = await gameArt(file).catch((e) => fail(new Error(`art/${name}: ${e.message}`)));
+        await writeFile(join(dir, GAME_ART, `${name}.rgba`), px);
+      }
+    }
     if (kept) {
       // Makers' games can't carry data, so there is no source to remix.
       for (const [k, text] of Object.entries(data)) {
@@ -366,6 +385,9 @@ async function buildGames() {
   await buildGenerators(index);
   await buildBatches(index);
   await writeFile(join(out, SITE_CARD), await siteCard());
+  await mkdir(join(out, GAME_ART));
+  for (const [name, px] of await figureArt())
+    await writeFile(join(out, GAME_ART, `${name}.rgba`), px);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 

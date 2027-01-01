@@ -187,6 +187,12 @@ it('validates source folders', () => {
   expect(sourceProblem({ 'a.ts': 'x'.repeat(300_000) })).toMatch(/larger/);
   expect(sourceProblem({ 'a.png': 'text' })).toMatch(/invalid/);
   expect(sourceProblem([])).toBeTruthy();
+  const many = (n: number, name: (i: number) => string) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [name(i), 'x']));
+  const code = many(40, (i) => `f${i}.ts`);
+  expect(sourceProblem({ ...code, ...many(64, (i) => `art/p${i}.svg`) })).toBeNull();
+  expect(sourceProblem({ ...code, 'art/more.ts': 'x' })).toMatch(/40 files/);
+  expect(sourceProblem(many(65, (i) => `art/p${i}.svg`))).toMatch(/64 pictures/);
   expect(guessName({ 'game.tsx': game() })).toBe('T');
 });
 

@@ -52,6 +52,19 @@
 .acct-links {
   margin-top: 8px;
 }
+.section > .options:has(~ .acct-links) {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.section > .options + .acct-links {
+  margin-top: 0;
+}
+.section > .options > .alerts-text {
+  padding: 12px 0;
+}
+.section > .options > .problem {
+  margin: 0 0 12px;
+}
 .section > .acct-card {
   margin-top: 16px;
 }

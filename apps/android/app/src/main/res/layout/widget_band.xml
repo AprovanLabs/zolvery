@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spots side by side. Clear pictures of chosen shapes set every length. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/widget_above"
+        style="@style/WidgetShape.Down" />
+    <ImageView
+        android:id="@+id/widget_tall"
+        style="@style/WidgetShape.Down"
+        android:layout_below="@id/widget_above" />
+    <LinearLayout
+        android:id="@+id/widget_row"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_alignTop="@id/widget_tall"
+        android:layout_alignBottom="@id/widget_tall"
+        android:baselineAligned="false"
+        android:orientation="horizontal" />
+</RelativeLayout>

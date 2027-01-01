@@ -3,7 +3,7 @@ import { layout, nameOf } from '../games/crossword/crossword';
 import { locate } from '../games/word-search/search';
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
-import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
+import { choose, closePanel, fits, idOf, openPanel, signIn, unique } from './people';
 import { openSheet } from './sheet';
 
 test('offers no voice control while the flag is off', async ({ page }) => {
@@ -11,6 +11,12 @@ test('offers no voice control while the flag is off', async ({ page }) => {
   await page.goto('/play/chess?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Voice control' })).toHaveCount(0);
+  const panel = await openPanel(page);
+  await expect(panel.getByText('Made by')).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Voice control' })).toHaveCount(0);
+  await page.goto('/play/chess');
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Voice control' })).toHaveCount(0);
 });
 
 test.describe('voice control', () => {
@@ -18,6 +24,7 @@ test.describe('voice control', () => {
   let context: BrowserContext;
   let page: Page;
   let errors: string[];
+  let who: string;
   test.beforeAll(async () => {
     s = await billingServer({ ZOLVERY_FLAGS: 'zolvery-voice', ZOLVERY_AI_FAKE: '1' });
   });
@@ -35,7 +42,8 @@ test.describe('voice control', () => {
     page = await context.newPage();
     errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await signIn(page.request, unique('vo'));
+    who = unique('vo');
+    await signIn(page.request, who);
   });
   test.afterEach(async () => {
     expect(errors).toEqual([]);
@@ -636,6 +644,171 @@ test.describe('voice control', () => {
     await expect(page.getByText("This version of the app can't listen yet.")).toBeVisible();
     await page.getByRole('button', { name: 'Turn on' }).click();
     await expect(page.getByLabel('Command')).toBeVisible();
+  });
+
+  const row = (on: Page | Locator = page) => on.getByRole('group', { name: 'Voice control' });
+  const mode = (name: 'Touch' | 'Voice', on?: Page | Locator) =>
+    row(on).getByRole('button', { name });
+  /** Expects the bar to show voice or touch. */
+  const shows = async (on: boolean, where?: Page | Locator) => {
+    await expect(mode('Voice', where)).toHaveAttribute('aria-pressed', String(on));
+    await expect(mode('Touch', where)).toHaveAttribute('aria-pressed', String(!on));
+  };
+  const agree = (on: Page = page) =>
+    on.getByRole('dialog', { name: 'Play by voice' }).getByRole('button', { name: 'Turn on' });
+  const kept = async () => (await (await page.request.get('/api/voice')).json()).on;
+
+  test('turns on before a game and off during it @phone', async () => {
+    await microphone();
+    await page.addInitScript(() => {
+      if (window === top) localStorage.setItem('zolvery.voice', '{"wait":0}');
+    });
+    await page.goto('/play/chess');
+    await shows(false);
+    expect(await fits(page)).toBe(true);
+    await mode('Voice').click();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await shows(false);
+    await mode('Voice').click();
+    await agree().click();
+    await shows(true);
+    await expect.poll(kept).toBe(true);
+
+    await page.getByRole('button', { name: 'Start game' }).click();
+    await expect(pill()).toHaveText('Listening');
+    await expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+
+    // Turning it off drops the move that was waiting.
+    await say('move my pawn to e4');
+    await expect(pill()).toHaveAttribute('data-kind', 'go');
+    let panel = await openPanel(page);
+    await shows(true, panel);
+    await mode('Touch', panel).click();
+    await shows(false, panel);
+    await expect(panel.getByLabel('Before a move')).toHaveCount(0);
+    await expect(pill()).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).__mic)).toBe(false);
+    await expect.poll(kept).toBe(false);
+    await closePanel(page);
+    await expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+
+    // It comes back on mid-game, and stays on after a reload and in other games.
+    panel = await openPanel(page);
+    await mode('Voice', panel).click();
+    await shows(true, panel);
+    await expect(panel.getByLabel('Before a move')).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await closePanel(page);
+    await expect(pill()).toHaveText('Listening');
+    await expect.poll(kept).toBe(true);
+    await page.reload();
+    await expect(pill()).toHaveText('Listening');
+    await page.goto('/play/checkers');
+    await shows(true);
+
+    // The marker can be dragged across.
+    const from = (await mode('Voice').boundingBox())!;
+    const to = (await mode('Touch').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await shows(false);
+    await expect.poll(kept).toBe(false);
+  });
+
+  test('asks for consent from the menu of a game', async () => {
+    await microphone();
+    await open('/play/word-search?mode=local');
+    const panel = await openPanel(page);
+    await mode('Voice', panel).click();
+    await page.keyboard.press('Escape');
+    await expect(agree()).toHaveCount(0);
+    await shows(false, panel);
+    await mode('Voice', panel).click();
+    await agree().click();
+    await shows(true, panel);
+    await closePanel(page);
+    await expect(pill()).toHaveText('Listening');
+  });
+
+  test('follows the account across tabs and devices', async ({ browser }) => {
+    await microphone();
+    await open('/play/chess?mode=local');
+    await expect(toggle()).toBeVisible();
+
+    // Another tab hears at once, and its microphone waits for a tap.
+    const tab = await context.newPage();
+    await tab.goto('/play/chess');
+    await mode('Voice', tab).click();
+    await agree(tab).click();
+    await shows(true, tab);
+    await expect.poll(kept).toBe(true);
+    await page.reload();
+    await expect(pill()).toHaveText('Listening');
+    await mode('Touch', tab).click();
+    await expect(pill()).toHaveCount(0);
+    await mode('Voice', tab).click();
+    await expect(pill()).toHaveText('Tap to talk');
+    await expect.poll(kept).toBe(true);
+    await tab.close();
+
+    // Another device asks once, then shares the choice.
+    const other = await browser.newContext({ baseURL: s.url, serviceWorkers: 'block' });
+    await signIn(other.request, who);
+    const there = await other.newPage();
+    await there.goto('/play/chess');
+    await shows(false, there);
+    await mode('Voice', there).click();
+    await agree(there).click();
+    await shows(true, there);
+    await mode('Touch', there).click();
+    await expect.poll(kept).toBe(false);
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await expect(pill()).toHaveCount(0);
+    await toggle().click();
+    await expect.poll(kept).toBe(true);
+    await there.evaluate(() => dispatchEvent(new Event('focus')));
+    await shows(true, there);
+    await other.close();
+  });
+
+  test('goes back when the choice cannot be saved', async () => {
+    await microphone();
+    await page.goto('/play/chess');
+    await page.route('**/api/voice', (r) =>
+      r.request().method() === 'POST'
+        ? r.fulfill({ status: 429, json: { error: 'Slow down' } })
+        : r.fallback(),
+    );
+    await mode('Voice').click();
+    await agree().click();
+    await expect(page.getByRole('alert')).toHaveText(/Slow down/);
+    await shows(false);
+
+    await page.request.post('/api/voice', {
+      data: { account: await idOf(page.request), on: true },
+    });
+    await open('/play/chess?mode=local');
+    await expect(pill()).toHaveText('Listening');
+    const panel = await openPanel(page);
+    await mode('Touch', panel).click();
+    await expect(panel.getByRole('alert')).toHaveText(/Slow down/);
+    await shows(true, panel);
+    await closePanel(page);
+    await expect(pill()).toHaveText('Tap to talk');
+  });
+
+  test('offers no mode bar where voice is unavailable', async () => {
+    await page.goto('/play/air-hockey');
+    await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible();
+    await expect(row()).toHaveCount(0);
+    await page.goto('/play/chess');
+    await expect(row()).toBeVisible();
+    await page.getByRole('group', { name: 'How to play' }).getByRole('button').nth(1).click();
+    await expect(page.getByRole('button', { name: 'Start game' })).toHaveCount(0);
+    await expect(row()).toHaveCount(0);
   });
 
   test('explains voice control on the privacy page', async () => {

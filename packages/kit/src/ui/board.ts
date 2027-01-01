@@ -53,7 +53,7 @@ interface Seen {
   shape: string;
 }
 
-const PIECES = '.z-token, .z-figure, [data-piece]';
+const PIECES = '.z-token, .z-figure:not([data-still]), [data-piece]';
 
 function piecesIn(box: HTMLElement, named: boolean): El[] {
   const found = [...box.querySelectorAll<El>(PIECES)].filter(

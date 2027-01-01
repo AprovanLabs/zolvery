@@ -1,8 +1,7 @@
-.sk-art,
 .sk-diamond {
   fill: none;
   stroke: var(--z-ink);
-  stroke-width: 3;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -12,17 +11,11 @@ svg.sk-art {
   width: 36px;
   height: 36px;
 }
-:is(.sk-art, .sk-diamond) .p {
+.sk-diamond .p {
   fill: var(--z-paper);
 }
-:is(.sk-art, .sk-diamond) .a {
+.sk-diamond .a {
   fill: var(--z-accent);
-}
-.sk-art .k {
-  fill: var(--z-ink);
-}
-.sk-diamond {
-  stroke-width: 2.2;
 }
 .sk-diamond .t {
   stroke-width: 1.5;
@@ -548,7 +541,7 @@ button.sk-flyer[aria-pressed="true"] {
 .sk-moves .z-tile > small {
   font-size: 12px;
 }
-.sk-moves .z-tile:disabled .sk-art {
+.sk-moves .z-tile:disabled svg.sk-art {
   opacity: 0.35;
 }
 .sk-moves .z-tile {
