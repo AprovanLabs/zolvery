@@ -347,7 +347,7 @@ it('lifts again suspensions that an older backup brought back', async () => {
     ['ada', 'bob', 'cyd'].map(async (n) => (await players.signIn(who(n))).player.id),
   );
   for (const id of [ada, bob, cyd]) await players.service.setSuspended(id, true);
-  const [{ at }] = await players.service.suspended(1);
+  const { at } = (await players.service.suspended(3)).find((s) => s.id === ada)!;
   await players.service.setSuspended(ada, false);
   await players.service.setSuspended(bob, false);
   // Suspended again later, which the earlier lift doesn't cover.
