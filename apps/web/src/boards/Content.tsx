@@ -6,6 +6,7 @@ import { api, useApi, useLoad, useSession } from '../app/api';
 import { CADENCE } from '../app/format';
 import { filled, Slot } from '../app/registry';
 import type { Params } from '../app/router';
+import { admits } from '../app/shell';
 import { Button, Load, Notice, Page, Problem, Section } from '../app/ui';
 import { playPath } from '../play/model';
 import { periodLabel, shortDay } from './format';
@@ -13,14 +14,17 @@ import { readContent, showContent } from './text';
 
 export const suppliesContent = (actor: Actor, game: GameDetail) =>
   takesContent(game.manifest) &&
-  (game.ownerId === null ? can(actor, 'moderate') : can(actor, 'game.edit', game));
+  (game.ownerId === null
+    ? can(actor, 'moderate')
+    : admits(true, actor) && can(actor, 'game.edit', game));
 
 /** Whether the author may add past days to the game's archive. */
 export const addsPastDays = (actor: Actor, game: GameDetail) =>
   filled('content.more') &&
   !game.hidden &&
   hasArchive(game.manifest) &&
-  can(actor, 'game.author', game);
+  can(actor, 'game.author', game) &&
+  (game.ownerId === null || admits(true, actor));
 
 function Editor({ game }: { game: GameDetail }) {
   const { day: now, actor } = useSession();

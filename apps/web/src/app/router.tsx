@@ -5,6 +5,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
+import type { WebOnly } from './shell';
 
 export type Params = Record<string, string>;
 
@@ -14,8 +15,8 @@ export interface Route {
   component: ComponentType<{ params: Params }>;
   /** Routes with the same `keep` share one mounted page as the address moves between them. */
   keep?: string;
-  /** True for a page phone apps leave out. */
-  webOnly?: boolean;
+  /** A page phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 }
 
 /** Another address for a page, such as a short link. Returns where it leads, or null. */

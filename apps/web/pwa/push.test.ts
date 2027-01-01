@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pathOf, shown, windowFor } from './push';
+import { alertPath, pathOf, shown, windowFor } from './push';
 
 const o = 'https://z.test';
 
@@ -46,4 +46,11 @@ it('reuses a window on the same table or at home', () => {
   expect(windowFor([home, there], '/table/t?turn=1')).toEqual({ client: there, move: false });
   expect(windowFor([other, home], '/table/t')).toEqual({ client: home, move: true });
   expect(windowFor([other], '/table/t').client).toBeUndefined();
+});
+
+it('marks a new window as opened by a notification', () => {
+  expect(alertPath('/table/t?turn=a.1')).toBe('/table/t?turn=a.1&shell=alert');
+  expect(alertPath('/')).toBe('/?shell=alert');
+  const navigate = `${o}/table/t?turn=a.1&shell=alert`;
+  expect(shown({ notification: { navigate } }, o).path).toBe('/table/t?turn=a.1');
 });

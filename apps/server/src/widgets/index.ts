@@ -2,6 +2,7 @@
 // the board, and the device keeps the game as a sealed token.
 import {
   can,
+  formerSlugs,
   type GameSummary,
   GUEST,
   inApp,
@@ -33,17 +34,12 @@ import {
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
-import { limiter, slots, tooMany } from '../core/limit';
 import { cache } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
+import { admission, busy } from './admit';
+import { isSealed, ownDigest, type Sealed } from './carry';
 import { vault } from './seal';
-
-interface Sealed extends WidgetGame {
-  slug: string;
-  /** The digest of the rules this game runs on. */
-  rules: string;
-}
 
 const listing = (g: GameSummary): WidgetListing => ({
   slug: g.slug,
@@ -55,7 +51,11 @@ const listing = (g: GameSummary): WidgetListing => ({
 const offered = (g: GameSummary | null): g is GameSummary =>
   !!g && inApp(g) && can(GUEST, 'game.view', g) && fitsWidget(g.manifest);
 
-const busy = () => new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
+/** A failure that may pass, such as a full queue or a worker that ran out of time. */
+const passing = (e: unknown) =>
+  e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine');
+const failed = (e: unknown): e is Error =>
+  (e instanceof RulesError || e instanceof ExecError) && !passing(e);
 
 export default defineFeature({
   name: 'widgets',
@@ -66,13 +66,15 @@ export default defineFeature({
     const draw = app.services.get(BOARD_ART);
     const sealed = vault<Sealed>(await matches.key('widgets'), LIMITS.stateBytes * 2);
     const perClient = app.clientLimit(L.perClientMinute, 60_000);
-    const held = app.clientGauge(L.perClient);
-    const overall = app.config.dev ? () => {} : limiter(L.perMinute, 60_000);
-    const turn = slots(L.running, L.waiting, busy);
+    const admit = admission(app);
+    // Only first-party games are renamed, and only by a deploy.
+    const former = formerSlugs(await app.catalog.list());
 
     /** Each version's widget, or null for versions without one. */
     const setups = cache<string, WidgetSetup | null>(L.games);
     const boards = cache<string, WidgetShown>(L.boards);
+    const owns = cache<string, string | null>(L.games);
+    const loading = new Map<string, Promise<WidgetSetup | null>>();
 
     /** Rules that remember what the widget showed, so picking a piece runs nothing. */
     const remembering = (rules: Rules, version: string): Rules => ({
@@ -88,23 +90,42 @@ export default defineFeature({
       },
     });
 
-    async function setupOf(g: GameSummary): Promise<WidgetSetup | null> {
-      if (setups.has(g.version)) return setups.get(g.version)!;
+    async function ownOf(version: string) {
+      if (!owns.has(version)) {
+        const program = await app.catalog.rules(version);
+        owns.set(version, program && ownDigest(program));
+      }
+      return owns.get(version) ?? undefined;
+    }
+
+    async function load(g: GameSummary): Promise<WidgetSetup | null> {
       let found: WidgetSetup | null = null;
       // Looked at here first, so games without a widget stay out of the rules cache.
       const program = await app.catalog.rules(g.version);
       if (program && hasWidget(program)) {
+        owns.set(g.version, ownDigest(program));
         const rules = await matches.rules(g.version);
         try {
           const seed = await deriveSeed('widgets', g.slug);
           found = (await startWidget(rules, g.manifest, { seed, day: platformDay() })).setup;
         } catch (e) {
-          if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) throw e;
+          if (passing(e)) throw e;
           console.error(`The widget of ${g.slug} failed: ${(e as Error).message}`);
         }
       }
       setups.set(g.version, found);
       return found;
+    }
+
+    /** Loads each version once, however many ask right after a deploy. */
+    async function setupOf(g: GameSummary): Promise<WidgetSetup | null> {
+      if (setups.has(g.version)) return setups.get(g.version)!;
+      let job = loading.get(g.version);
+      if (!job) {
+        job = load(g).finally(() => loading.delete(g.version));
+        loading.set(g.version, job);
+      }
+      return job;
     }
 
     // One search at a time, since the first reads every game's rules.
@@ -136,18 +157,30 @@ export default defineFeature({
     });
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
-      const rules = remembering(await matches.rules(g.version), g.version);
+      const base = await matches.rules(g.version);
+      const rules = remembering(base.ahead?.() ?? base, g.version);
       const digest = await matches.digest(g.version);
+      const own = await ownOf(g.version);
       const seal = (game: WidgetGame) => {
-        const token = sealed.seal({ ...game, slug: g.slug, rules: digest });
+        const token = sealed.seal({ ...game, slug: g.slug, rules: digest, own });
         if (token.length > L.tokenChars)
           throw new HttpError(422, 'This game is too long for a widget. Open it in Zolvery.');
         return token;
       };
       const head = { v: 1 as const, game: listing(g) };
-      if (was && was.rules === digest) {
-        const s = (await setupOf(g))!;
-        const r = await tapWidget(rules, g.manifest, was, cell);
+      const same = was?.rules === digest;
+      const kept = was && (same || (own && was.own === own)) ? await setupOf(g) : null;
+      // A game carried over a change in the kit starts over if it no longer plays.
+      const played =
+        was && kept
+          ? await tapWidget(rules, g.manifest, was, cell).catch((e) => {
+              if (same || !failed(e)) throw e;
+              return null;
+            })
+          : null;
+      if (played && kept) {
+        const s = kept;
+        const r = played;
         const out: WidgetState = { ...head, ...picture(r.frame, s), token: seal(r.game) };
         if (r.before) {
           out.before = picture(r.before, s);
@@ -167,7 +200,9 @@ export default defineFeature({
       finding ??= find().finally(() => {
         finding = null;
       });
-      return finding;
+      return finding.catch((e) => {
+        throw passing(e) ? busy() : e;
+      });
     });
 
     app.route(
@@ -179,25 +214,30 @@ export default defineFeature({
         if (token != null && (typeof token !== 'string' || token.length > L.tokenChars))
           throw new HttpError(400, 'Invalid token');
         if (cell != null && !Number.isInteger(cell)) throw new HttpError(400, 'Invalid cell');
-        const g = await app.catalog.get(params.slug);
+        const g = await app.catalog.get(former.get(params.slug) ?? params.slug);
         if (!offered(g)) throw new HttpError(404, 'This game has no widget');
         const opened = token ? sealed.open(token) : null;
-        const was = opened?.slug === g.slug ? opened : null;
-        if (!(await setupOf(g))) throw new HttpError(404, 'This game has no widget');
-        const release = held(req);
-        if (!release) throw tooMany();
+        const mine = isSealed(opened) && (former.get(opened.slug) ?? opened.slug) === g.slug;
+        const was = mine ? opened : null;
+        const setup = await setupOf(g).catch((e) => {
+          throw passing(e) ? busy() : e;
+        });
+        if (!setup) throw new HttpError(404, 'This game has no widget');
         try {
-          overall('all');
-          return await turn(() => play(g, was, cell ?? null, !!token && !was));
+          const out = await admit(req, was?.match.seed ?? null, () =>
+            play(g, was, cell ?? null, !!token && !was),
+          );
+          // Phones keep the game under the name they asked for.
+          out.game.slug = params.slug;
+          return out;
         } catch (e) {
-          if (e instanceof HttpError || (e instanceof ExecError && e.kind === 'busy')) throw e;
+          if (e instanceof HttpError) throw e;
+          if (passing(e)) throw busy();
           if (e instanceof RulesError || e instanceof ExecError) {
             console.error(`Widget failed for ${g.slug}: ${JSON.stringify(e.message)}`);
             throw new HttpError(422, RULES_FAILED);
           }
           throw e;
-        } finally {
-          release();
         }
       },
       { bodyBytes: L.tokenChars + 1024 },

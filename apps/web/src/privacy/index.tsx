@@ -77,11 +77,11 @@ function Privacy() {
 
         <h3>Playing without an account</h3>
         <p>
-          You can play without an account. Apart from daily games, games you play on your own run on
-          your device, and we don't keep your moves or scores, except for any feedback you choose to
-          send. To limit abuse, our server holds your IP address in memory, usually for up to a day,
-          and doesn't store it or use it to work out where you are. Our hosting provider may keep
-          ordinary server logs, such as IP addresses.
+          You can play without an account. Apart from daily games and home screen widgets, games you
+          play on your own run on your device, and we don't keep your moves or scores, except for
+          any feedback you choose to send. To limit abuse, our server holds your IP address in
+          memory, usually for up to a day, and doesn't store it or use it to work out where you are.
+          Our hosting provider may keep ordinary server logs, such as IP addresses.
         </p>
         <p>
           Daily games run on our server, so everyone gets the same one. When you start one without
@@ -93,6 +93,23 @@ function Privacy() {
           your account had already started. They stay private and unranked, apart from entries made
           for a vote. Such an entry joins that vote under your account when you return to the game
           after signing in and accepting the terms.
+        </p>
+
+        <h3>Home screen widgets</h3>
+        <p>
+          Games in a home screen widget, and in the widget preview on the website, run on our
+          server. Each tap sends us which game it is, where you tapped, and an encrypted copy of the
+          game. We use them only to play your move and draw the board, and send back the picture and
+          an updated copy. We don't store widget games, link them to an account, or count them in
+          statistics or popularity. Our server holds a few recent boards and a count of recent taps
+          only in memory, to answer faster and to limit abuse, and holds your IP address as
+          described above.
+        </p>
+        <p>
+          Your device keeps the widget's game. Anyone who can see your screen can see the board.
+          Starting a new game replaces the old one. Depending on your device, removing the widget
+          deletes it or leaves it in the app until you delete the app. On the website, clearing this
+          site's data deletes it.
         </p>
 
         <h3>Playing as a guest</h3>

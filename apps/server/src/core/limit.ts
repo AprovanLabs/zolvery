@@ -12,8 +12,18 @@ export const crowded = () =>
     'limit',
   );
 
-/** A bounded fixed-window rate limit per key. Throws a 429 past `max`. */
-export function limiter(max: number, windowMs: number, now = () => Date.now()) {
+/**
+ * A bounded fixed-window rate limit per key. Throws a 429 past `max`, or calls
+ * `past` instead, which may let the hit through.
+ */
+export function limiter(
+  max: number,
+  windowMs: number,
+  now = () => Date.now(),
+  past: () => void = () => {
+    throw tooMany();
+  },
+) {
   // Every window has the same length, so insertion order is expiry order.
   const hits = new Map<string, { n: number; until: number }>();
   return (id: string) => {
@@ -28,7 +38,7 @@ export function limiter(max: number, windowMs: number, now = () => Date.now()) {
       h = { n: 0, until: t + windowMs };
       hits.set(id, h);
     }
-    if (++h.n > max) throw tooMany();
+    if (++h.n > max) past();
   };
 }
 
@@ -60,6 +70,32 @@ export function clientKey(ip: string): string {
   return `${groups.slice(0, 4).join(':')}::/64`;
 }
 
+/**
+ * Lets work fill `share` of the time that passes. Idle time saves up to
+ * `mostMs` of work. `left()` is what remains, from 0 to 1. `spend` takes the
+ * time a piece of work that just ended took.
+ */
+export function allowance(share: number, mostMs: number, now = () => performance.now()) {
+  let saved = mostMs;
+  let at = now();
+  const fill = () => {
+    const t = now();
+    saved = Math.min(mostMs, saved + (t - at) * share);
+    at = t;
+    return saved;
+  };
+  return {
+    left: () => Math.max(0, fill()) / mostMs,
+    spend(ms: number) {
+      const t = now();
+      const before = Math.min(mostMs, saved + Math.max(0, t - ms - at) * share);
+      at = t;
+      // One slow piece can't hold back the rest for long.
+      saved = Math.max(-mostMs, Math.min(mostMs, before - ms * (1 - share)));
+    },
+  };
+}
+
 /** Runs work one piece at a time, in the order it was asked for. */
 export function serial() {
   let turn: Promise<unknown> = Promise.resolve();
@@ -70,15 +106,24 @@ export function serial() {
   };
 }
 
-/** Runs at most `max` pieces of work at once. Past `queue` more waiting, `full()` is thrown. */
-export function slots(max: number, queue: number, full: () => Error) {
+/**
+ * Runs at most `max` pieces of work at once. Past `queue` more waiting, or
+ * after waiting longer than `waitMs`, `full()` is thrown.
+ */
+export function slots(max: number, queue: number, full: () => Error, waitMs = Infinity) {
   let active = 0;
   const waiting: (() => void)[] = [];
   return async <T>(work: () => Promise<T>): Promise<T> => {
+    let late = false;
     if (active < max) active++;
     else if (waiting.length >= queue) throw full();
-    else await new Promise<void>((go) => waiting.push(go));
+    else {
+      const asked = performance.now();
+      await new Promise<void>((go) => waiting.push(go));
+      late = performance.now() - asked > waitMs;
+    }
     try {
+      if (late) throw full();
       return await work();
     } finally {
       const go = waiting.shift();

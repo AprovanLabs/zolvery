@@ -1,7 +1,8 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Actor } from 'zolvery/platform';
+import { SessionContext } from './api';
 import type { Feature, SlotEntry, Slots } from './features';
-import { PLATFORM } from './shell';
+import { admits, PLATFORM, staffed, type WebOnly } from './shell';
 
 const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../pwa/index.tsx'], {
   eager: true,
@@ -12,22 +13,30 @@ const all = Object.keys(found)
 const offered = (x: { webOnly?: boolean }) => !(PLATFORM && x.webOnly);
 const features = all.filter(offered);
 
+/** Marks what a feature left out still offers moderators. */
+function within<T extends { webOnly?: WebOnly }>(f: Feature, x: T): T {
+  if (offered(f) || x.webOnly === 'staff') return x;
+  return { ...x, webOnly: true };
+}
+const kept = (x: { webOnly?: WebOnly }) =>
+  !PLATFORM || !x.webOnly || (x.webOnly === 'staff' && staffed(PLATFORM));
+const each = <T extends { webOnly?: WebOnly }>(of: (f: Feature) => T[] | undefined) =>
+  all.flatMap((f) => (of(f) ?? []).map((x) => within(f, x)));
+
 const ordered = <T extends { order?: number }>(list: T[]) =>
   list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-// Static paths win over parameters.
-export const routes = features
-  .flatMap((f) => f.routes ?? [])
-  .filter(offered)
+const everyRoute = each((f) => f.routes);
+// Static paths win over parameters. Routes kept for staff are checked when opened.
+export const routes = everyRoute
+  .filter(kept)
   .sort((a, b) => a.path.split(':').length - b.path.split(':').length);
 /** Pages this phone app leaves to the website. */
-export const withheld = all.flatMap((f) =>
-  (f.routes ?? []).filter((r) => !offered(f) || !offered(r)).map((r) => r.path),
-);
+export const withheld = everyRoute.filter((r) => !kept(r)).map((r) => r.path);
 
 export const aliases = features.flatMap((f) => (f.alias ? [f.alias] : []));
-export const nav = ordered(features.flatMap((f) => f.nav ?? []));
-export const moderation = PLATFORM ? [] : ordered(features.flatMap((f) => f.moderation ?? []));
+export const nav = ordered(each((f) => f.nav).filter(kept));
+export const moderation = staffed(PLATFORM) ? ordered(all.flatMap((f) => f.moderation ?? [])) : [];
 export const sources = features.flatMap((f) => f.sources ?? []);
 /** Games outside the catalog that `player`'s home page offers. */
 export const unlisted = async (player: string) =>
@@ -39,7 +48,7 @@ export const Locked = features.find((f) => f.locked)?.locked;
 export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>
-  ordered(features.flatMap((f) => (f.slots?.[name] ?? []) as SlotEntry<K>[]).filter(offered));
+  ordered(each((f) => (f.slots?.[name] ?? []) as SlotEntry<K>[]).filter(kept));
 
 /** Whether any feature fills this slot. */
 export const filled = (name: keyof Slots) => entries(name).length > 0;
@@ -62,6 +71,9 @@ export function Slot<K extends keyof Slots>({
   off?: boolean;
 }) {
   const bare = useContext(Bare);
+  const actor = useContext(SessionContext)?.actor ?? null;
   if (off || bare) return null;
-  return entries(name).map(({ component: C }, i) => <C key={i} {...props} />);
+  return entries(name)
+    .filter((e) => admits(e.webOnly, actor))
+    .map(({ component: C }, i) => <C key={i} {...props} />);
 }

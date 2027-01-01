@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   cleanUp,
   fits,
+  gameAction,
   idOf,
   list,
   maker,
@@ -40,14 +41,12 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await expect(button(player, 'Unlist')).toHaveCount(0);
 
   await mod.goto(`/play/${slug}`);
-  await openPanel(mod);
-  await button(mod, 'Unlist').click();
+  await (await gameAction(mod, 'Unlist')).click();
   const ask = mod.getByRole('dialog', { name: 'Unlist this game?' });
   await expect(ask).toBeVisible();
-  // Escape closes only the question on top.
   await mod.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
-  await button(mod, 'Unlist').click();
+  await (await gameAction(mod, 'Unlist')).click();
   expect(await fits(mod)).toBe(true);
   await button(mod, 'Unlist game').click();
   await expect(notice(mod)).toContainText(`Unlisted · Only moderators and ${author} can see this`);

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
-import { gameIn, narrowed, PLATFORM } from './shell';
+import { gameIn, narrowed, PLATFORM, type Staff } from './shell';
 
 export class ApiFailure extends Error {
   constructor(
@@ -95,9 +95,15 @@ const onWeb = (path: string) =>
     () => false,
   );
 
+let staff: () => Staff = () => false;
+/** Tells the API client whether a moderator is using this phone app. */
+export function staffedBy(fn: () => Staff) {
+  staff = fn;
+}
+
 async function send<T>(path: string, body: unknown, method: string) {
   let res: Response;
-  const asked = method === 'GET' ? narrowed(path, PLATFORM) : path;
+  const asked = method === 'GET' ? narrowed(path, PLATFORM, PLATFORM ? staff() : false) : path;
   try {
     res = await fetch(`/api${asked}`, {
       method,

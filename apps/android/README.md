@@ -6,7 +6,7 @@ Its application id is `app.aprovan.zolvery`, for test builds and Google Play ali
 
 ## What it shows
 
-`LauncherActivity` adds `shell=android` to every address it opens. The site then offers only the [phone apps' catalog](../../docs/app-contract.md#admitting-a-game) and sells nothing, for that visit and for later windows the app opens from a notification. The app has no native bridge: Chrome supplies sharing, notifications, and haptics.
+`LauncherActivity` adds `shell=android` to every address it opens. The site then offers only the [phone apps' catalog](../../docs/app-contract.md#admitting-a-game) and sells nothing, for that visit and for later windows the app opens from a notification. Signed-in moderators also get [moderation and unlisting](../../docs/app-contract.md#inside-the-apps). The app has no native bridge: Chrome supplies sharing, notifications, and haptics.
 
 When a page can't load, such as on a first start without a connection, the player sees Chrome's error page and can try again.
 
@@ -124,7 +124,7 @@ Upload the bundle by hand in Play Console. A public listing also needs these:
 - **Account deletion URL:** `/account`, where players delete their account. The page explains the steps before sign-in, and the privacy page describes what remains.
 - **Terms of use:** `/terms`. Players accept them before sharing anything.
 - **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
-- **User content:** players share display names, profile pictures, scores, and things they build from fixed pieces. Signed-in players can report and block other players. Moderators review reports at `/moderation`.
+- **User content:** players share display names, profile pictures, scores, and things they build from fixed pieces. Signed-in players can report and block other players. Moderators review reports at `/moderation`, on the web or in the app. Players never see those pages in the app.
 - **Age assurance:** the [age check](#age-check) runs on the device and adds nothing to Data safety.
 - **Content rating:** it covers the games admitted to the phone apps. Check it before admitting a game with gambling, violence, or content players write or draw.
 

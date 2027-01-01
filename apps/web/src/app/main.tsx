@@ -1,13 +1,14 @@
 import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
-import { api, SessionContext, useLoad, useSession } from './api';
+import { api, SessionContext, staffedBy, useLoad, useSession } from './api';
 import { bridge } from './bridge';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
 import { allowHurry } from './prefer';
 import { aliases, routes, Slot, withheld } from './registry';
 import { follow, match, usePath } from './router';
+import { admits, PLATFORM } from './shell';
 import { Button, dismiss, Load, Missing, Notice, Outside, Page } from './ui';
 import './app.css';
 
@@ -36,12 +37,22 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+const routeAt = (path: string) => routes.find((r) => match(r.path, path));
+
 function Current() {
   const path = usePath();
   const session = useSession();
   useNativeSession(session, session.refresh);
+  // Set before the page below asks for anything.
+  if (PLATFORM) {
+    const staff = admits('staff', session.actor);
+    staffedBy(() =>
+      !staff ? false : routeAt(location.pathname)?.webOnly === 'staff' ? 'page' : 'viewer',
+    );
+  }
   for (const r of routes) {
     const params = match(r.path, path);
+    if (params && !admits(r.webOnly, session.actor)) break;
     if (params)
       return (
         <Boundary key={r.keep ?? path}>
@@ -49,7 +60,7 @@ function Current() {
         </Boundary>
       );
   }
-  if (withheld.some((p) => match(p, path)))
+  if (routeAt(path) || withheld.some((p) => match(p, path)))
     return (
       <Page narrow>
         <Outside page />
