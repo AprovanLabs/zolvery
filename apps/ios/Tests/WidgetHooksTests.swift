@@ -1,0 +1,490 @@
+import SwiftUI
+import WebKit
+import XCTest
+
+@testable import Zolvery
+
+/// Level 2 of the widget contract, over the examples in docs/widget-fixtures.json.
+final class WidgetHooksTests: XCTestCase {
+  private typealias JSON = [String: Any]
+  private let site = Site(origin: URL(string: "https://hooks.test")!)
+  private var vault: Vault { Vault(site: site) }
+  private var shelf: WidgetShelf!
+  private var table: WidgetTable!
+  private var api: API!
+  private var clock = Date()
+  private var asked: [(path: String, body: JSON, key: String?)] = []
+  private var serve: (String, JSON, String?) -> WidgetStub.Reply = { _, _, _ in .json(500, [:]) }
+
+  private static let fixtures: JSON = {
+    let url = Bundle(for: WidgetHooksTests.self).url(forResource: "widget-fixtures", withExtension: "json")!
+    return try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! JSON
+  }()
+  private var states: [String: JSON] { Self.fixtures["states"] as! [String: JSON] }
+  private var keyFixture: JSON { Self.fixtures["key"] as! JSON }
+  private var answer: JSON { keyFixture["answer"] as! JSON }
+  private var secret: String { answer["key"] as! String }
+  private let other = String(repeating: "b", count: 43)
+
+  private func fixture(_ name: String, _ more: JSON = [:]) -> JSON {
+    states[name]!.merging(more) { $1 }
+  }
+  private func decode(_ o: JSON) throws -> WidgetState {
+    try JSONDecoder().decode(WidgetState.self, from: JSONSerialization.data(withJSONObject: o))
+  }
+  private func state(_ name: String, _ more: JSON = [:]) throws -> WidgetState { try decode(fixture(name, more)) }
+  private func bar(_ name: String, _ more: JSON = [:], waiting: Bool = false) throws -> Standing {
+    let s = try state(name, more)
+    return Standing(s.picture, in: s, waiting: waiting)
+  }
+  private func request(_ name: String) -> NSDictionary {
+    (Self.fixtures["requests"] as! [String: JSON])[name]! as NSDictionary
+  }
+  private var last: NSDictionary { (asked.last?.body ?? [:]) as NSDictionary }
+
+  private func hold(_ key: String, session: String = "s1", expires: Double = 4_102_444_800_000) {
+    WidgetKey.keep(WidgetKey(key: key, expires: expires, session: WidgetKey.digest(session)), in: vault)
+  }
+  private func signIn(_ token: String?) {
+    vault.save(token.map { Credential(token: $0, expires: .now.addingTimeInterval(3600)) }, Credential.key)
+  }
+  private func catalog(_ offer: Any?) throws -> Catalog {
+    var o: JSON = ["v": 1, "terms": 1, "games": [Any]()]
+    if let offer { o["widget"] = offer }
+    return try JSONDecoder().decode(Catalog.self, from: JSONSerialization.data(withJSONObject: o))
+  }
+  private func offering() throws -> Catalog { try catalog((Self.fixtures["offer"] as! JSON)["widget"]) }
+  private func wait(_ seconds: Double = 11) { clock += seconds }
+
+  override func setUp() {
+    shelf = WidgetShelf(dir: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    let c = URLSessionConfiguration.ephemeral
+    c.protocolClasses = [WidgetStub.self]
+    api = API(site: site, config: c)
+    table = WidgetTable(api: WidgetAPI(api: api), shelf: shelf, now: { [unowned self] in clock })
+    WidgetStub.seen = []
+    WidgetStub.answer = { [unowned self] path, body in
+      let key = WidgetStub.seen.last?.value(forHTTPHeaderField: "Authorization")
+        .map { String($0.dropFirst("Bearer ".count)) }
+      asked.append((path, body, key))
+      if path == "/api/widgets" { return .json(200, Self.fixtures["catalog"]!) }
+      return serve(String(path.split(separator: "/").last!), body, key)
+    }
+    always("turn")
+  }
+
+  override func tearDown() {
+    try? FileManager.default.removeItem(at: shelf.dir)
+    for k in [Credential.key, WidgetKey.name, WidgetKeys.tried] { vault.write(k, nil) }
+    WidgetStub.answer = { _, _ in .json(500, [:]) }
+  }
+
+  private func always(_ name: String) {
+    let o = fixture(name)
+    serve = { _, _, _ in .json(200, o) }
+  }
+
+  // MARK: Answers
+
+  func testReadsAndKeepsEveryExample() throws {
+    XCTAssertGreaterThanOrEqual(states.count, 10)
+    for (name, o) in states {
+      let s = try decode(o)
+      shelf.write(s.game.slug, .init(state: s, turn: 1, got: clock, mark: "m"))
+      XCTAssertEqual(shelf.read(s.game.slug)?.state, s, name)
+      let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as! JSON
+      for field in o.keys where !["later", "game"].contains(field) {
+        XCTAssertNotNil(saved[field], "\(name) lost \(field)")
+      }
+      XCTAssertEqual(Site.path(fromAppLink: s.game.link), s.game.path, name)
+    }
+    XCTAssertEqual(try state("plain").slot, .again)
+    XCTAssertEqual(try state("opens").slot, .empty)
+    XCTAssertEqual(try state("opens").picture.opens, true)
+    XCTAssertEqual(try state("turn").slot, .action(.init(id: "next", icon: "next", label: "Next game")))
+    XCTAssertEqual(try state("empty").card?.text, "Tap to invite a friend")
+  }
+
+  func testToleratesWhatItDoesNotKnow() throws {
+    XCTAssertEqual(try bar("unknown").button?.symbol, "chevron.right")
+    XCTAssertEqual(try state("unknownCard").card?.symbol, "info.circle")
+    XCTAssertEqual(try bar("lost").button?.symbol, "arrow.counterclockwise")
+    XCTAssertEqual(WidgetAction(id: "a", icon: "refresh", label: "").symbol, "arrow.clockwise")
+    let icons = ["play", "signin", "wait", "info"].map { WidgetCard(icon: $0, title: "").symbol }
+    XCTAssertEqual(Set(icons).count, 4)
+    for i in icons { XCTAssertNotNil(UIImage(systemName: i), i) }
+    XCTAssertEqual(try state("turn", ["action": ["id": "Not OK", "icon": "next", "label": "x"]]).slot, .empty)
+    XCTAssertEqual(try state("turn", ["action": 7]).slot, .empty)
+    XCTAssertNil(try state("turn", ["refresh": "soon", "card": 3]).refresh)
+    XCTAssertTrue(WidgetGame.isEntry("_table_k3v9x2m7qa"))
+    XCTAssertFalse(WidgetGame.isEntry("chess"))
+    XCTAssertFalse(WidgetGame.isEntry("_a/b"))
+  }
+
+  func testHoldsRefreshWithinBounds() throws {
+    XCTAssertEqual(try state("unknown").patience, 900)
+    XCTAssertEqual(try state("turn").patience, 3600)
+    XCTAssertEqual(try state("turn", ["refresh": 1e9]).patience, 86400)
+    XCTAssertNil(try state("plain").patience)
+  }
+
+  func testWordsTheBar() throws {
+    XCTAssertEqual(try bar("plain").middle, .name("Tic Tac Toe"))
+    XCTAssertEqual(try bar("turn").middle, .name("vs Sam"))
+    let waiting = try bar("waiting")
+    XCTAssertEqual(waiting.middle, .name("vs Sam"))
+    XCTAssertEqual(waiting.theirs?.look, .active)
+    XCTAssertEqual(waiting.button?.tap, .action("next"))
+    XCTAssertEqual(waiting.button?.label, "Next game")
+    let moving = try bar("waiting", waiting: true)
+    XCTAssertEqual(moving.middle, .thinking)
+    XCTAssertEqual(moving.button?.tap, WidgetTap.nothing)
+    XCTAssertEqual(try bar("waiting", ["up": NSNull(), "title": NSNull()]).middle, .name("Tic Tac Toe"))
+    XCTAssertEqual(try bar("waiting", ["note": "Check!"]).middle, .note("Check!"))
+    XCTAssertEqual(try bar("opens").middle, .note("Ranked game"))
+    XCTAssertNil(try bar("opens").button)
+    XCTAssertEqual(try bar("stale").mine.score, "2")
+
+    let lost = try bar("lost")
+    XCTAssertEqual(lost.middle, .note("Sam won"))
+    XCTAssertEqual(lost.theirs?.look, .winner)
+    XCTAssertTrue(lost.restart)
+    XCTAssertEqual(try bar("lost", ["winner": NSNull(), "note": "Other"]).middle, .note("Sam won"))
+    let quiet = try bar("lost", ["action": ["id": "next", "icon": "next", "label": "Next"]])
+    XCTAssertFalse(quiet.restart, "Only `strong` fills the button")
+    let s = try state("turn")
+    XCTAssertEqual(Standing(s.picture, in: s, trouble: .busy).middle, .trouble(.busy))
+  }
+
+  // MARK: Using a key
+
+  func testSendsTheKeyOnlyWhereItBelongs() async throws {
+    signIn("s1")
+    hold(secret)
+    _ = try await table.games()
+    _ = try await table.show("_latest")
+    always("plain")
+    _ = try await table.show("tic-tac-toe")
+    XCTAssertEqual(asked.map(\.key), [secret, secret, nil])
+    for r in WidgetStub.seen {
+      XCTAssertEqual(r.value(forHTTPHeaderField: "X-Zolvery-Widget"), "2")
+      XCTAssertNil(r.value(forHTTPHeaderField: "Cookie"))
+    }
+    XCTAssertEqual(shelf.read("_latest")?.mark, WidgetKey.digest(secret))
+    XCTAssertNil(shelf.read("tic-tac-toe")?.mark)
+  }
+
+  func testSendsThePushTokenWithAKey() async throws {
+    let token = Data(repeating: 0xab, count: 32)
+    let early = await table.hear(token)
+    XCTAssertFalse(early)
+    _ = try await table.show("_latest")
+    XCTAssertEqual(last, request("start"))
+
+    hold(secret)
+    let news = await table.hear(Data(repeating: 0xcd, count: 32))
+    XCTAssertTrue(news)
+    _ = await table.hear(token)
+    _ = try await table.show("_latest")
+    wait()
+    _ = try await table.show("_latest")
+    var want = request("refresh") as! JSON
+    var push = want["push"] as! JSON
+    push["environment"] = WidgetAPI.environment
+    want["push"] = push
+    XCTAssertEqual(last, want as NSDictionary)
+    always("plain")
+    _ = try await table.show("tic-tac-toe")
+    XCTAssertEqual(last, request("start"))
+  }
+
+  func testKeepsAnswersToTheirKey() async throws {
+    hold(secret)
+    _ = try await table.show("_latest")
+    hold(other, session: "s2")
+    _ = try await table.show("_latest")
+    XCTAssertEqual(asked.count, 2)
+    XCTAssertEqual(last, request("start"))
+    XCTAssertEqual(asked.last?.key, other)
+    vault.write(WidgetKey.name, nil)
+    _ = try await table.show("_latest")
+    XCTAssertNil(asked.last?.key)
+    XCTAssertNil(shelf.read("_latest")?.mark)
+  }
+
+  func testDropsARefusedKey() async throws {
+    hold(secret)
+    let refused = Self.fixtures["refused"] as! JSON
+    let out = fixture("signedOut")
+    serve = { _, _, key in
+      key == nil ? .json(200, out) : .json(refused["status"] as! Int, refused["body"]!)
+    }
+    let first = try await table.show("_latest")
+    XCTAssertEqual(first.state.token, "fixture-out")
+    XCTAssertNil(WidgetKey.held(in: vault))
+    XCTAssertEqual(asked.map(\.key), [secret, nil])
+
+    hold(secret)
+    always("turn")
+    let kept = try await table.show("_latest")
+    _ = try await table.show("_table_k3v9x2m7qa")
+    serve = { _, _, key in key == nil ? .json(200, out) : .json(401, [:]) }
+    await table.act("_latest", turn: kept.turn, .cell(3))
+    XCTAssertNil(WidgetKey.held(in: vault))
+    XCTAssertNil(shelf.read("_table_k3v9x2m7qa"))
+    XCTAssertEqual(shelf.read("_latest")?.state.token, "fixture-out")
+    XCTAssertNil(shelf.read("_latest")?.trouble)
+    XCTAssertEqual(last, request("start"))
+
+    // A key that replaced the refused one stays.
+    hold(other)
+    WidgetKey.drop(WidgetKey(key: secret, expires: 0, session: ""), in: vault)
+    XCTAssertEqual(WidgetKey.held(in: vault)?.key, other)
+  }
+
+  // MARK: Refreshing
+
+  func testRefreshesAndReuses() async throws {
+    let start = try await table.show("_latest")
+    _ = try await table.show("_latest")
+    XCTAssertEqual(asked.count, 1)
+
+    wait()
+    serve = { _, _, _ in .json(200, Self.fixtures["same"]!) }
+    let same = try await table.show("_latest")
+    XCTAssertEqual(last, ["token": "fixture-turn"])
+    XCTAssertEqual(same.state.token, "fixture-turn")
+    XCTAssertEqual(same.state.refresh, 1800)
+    XCTAssertEqual(same.turn, start.turn)
+    XCTAssertEqual(same.got, clock)
+
+    wait()
+    always("waiting")
+    let next = try await table.show("_latest")
+    XCTAssertEqual(next.turn, start.turn + 1)
+    await table.act("_latest", turn: start.turn, .cell(3))
+    XCTAssertEqual(asked.count, 3, "A tap aimed at the earlier board is dropped")
+
+    await table.act("_latest", turn: next.turn, .action("next"))
+    XCTAssertEqual(last, request("action"))
+  }
+
+  func testAnIdleTapRefreshes() async throws {
+    let start = try await table.show("_latest")
+    await table.act("_latest", turn: start.turn, .nothing)
+    XCTAssertEqual(asked.count, 1)
+    wait()
+    serve = { _, _, _ in .json(503, [:]) }
+    await table.act("_latest", turn: start.turn, .nothing)
+    XCTAssertEqual(last, ["token": "fixture-turn"])
+    XCTAssertEqual(shelf.read("_latest")?.trouble, .busy)
+
+    always("plain")
+    let plain = try await table.show("tic-tac-toe")
+    wait()
+    let count = asked.count
+    await table.act("tic-tac-toe", turn: plain.turn, .nothing)
+    _ = try await table.show("tic-tac-toe")
+    XCTAssertEqual(asked.count, count)
+  }
+
+  func testATapOutrunsARefresh() async throws {
+    let start = try await table.show("_latest")
+    wait()
+    let (slow, fast) = (fixture("stale"), fixture("waiting"))
+    serve = { _, body, _ in body["cell"] == nil ? .later(0.4, .json(200, slow)) : .json(200, fast) }
+    let table = table!
+    async let refreshed = table.show("_latest")
+    try await Task.sleep(nanoseconds: 150_000_000)
+    await table.act("_latest", turn: start.turn, .cell(3))
+    XCTAssertEqual(last, request("tap"))
+    let shown = try await refreshed
+    XCTAssertEqual(shown.state.token, "fixture-wait")
+    XCTAssertEqual(shelf.read("_latest")?.state.token, "fixture-wait")
+  }
+
+  func testFailures() async throws {
+    let start = try await table.show("_latest")
+    wait()
+    for reply in [WidgetStub.Reply.fail(.timedOut), .json(429, [:]), .json(503, [:])] {
+      serve = { _, _, _ in reply }
+      let kept = try await table.show("_latest")
+      XCTAssertEqual(kept.state.token, "fixture-turn")
+      XCTAssertNil(kept.trouble)
+    }
+    await table.act("_latest", turn: start.turn, .cell(3))
+    XCTAssertEqual(shelf.read("_latest")?.trouble, .busy)
+
+    let fresh = fixture("waiting")
+    for status in [404, 422, 400] {
+      wait()
+      asked = []
+      serve = { _, body, _ in body["token"] == nil ? .json(200, fresh) : .json(status, [:]) }
+      let again = try await table.show("_latest")
+      XCTAssertEqual(again.state.token, "fixture-wait")
+      XCTAssertEqual(asked.count, 2)
+      XCTAssertEqual(last, request("start"))
+      XCTAssertGreaterThan(again.turn, start.turn)
+    }
+
+    // An entry that is gone gives way to the first other item.
+    serve = { id, _, _ in id == "_gone" ? .json(404, [:]) : .json(200, fresh) }
+    let gone = try await table.show("_gone")
+    XCTAssertEqual(gone.state.game.slug, "_latest")
+    wait()
+    serve = { id, _, _ in id == "_latest" ? .json(404, [:]) : .json(200, fresh) }
+    let moved = try await table.show(nil)
+    XCTAssertEqual(moved.state.game.slug, "_table_k3v9x2m7qa")
+    XCTAssertEqual(shelf.first, "_table_k3v9x2m7qa")
+  }
+
+  func testForgetsEntriesNoWidgetShows() async throws {
+    _ = try await table.show(nil)
+    _ = try await table.show("_table_k3v9x2m7qa")
+    always("plain")
+    _ = try await table.show("tic-tac-toe")
+    await table.prune(placed: [nil])
+    XCTAssertEqual(shelf.entries, ["_latest"])
+    await table.prune(placed: [])
+    XCTAssertEqual(shelf.entries, [])
+    XCTAssertNotNil(shelf.read("tic-tac-toe"))
+  }
+
+  // MARK: Getting a key
+
+  func testReadsTheOfferLeniently() throws {
+    XCTAssertEqual(try offering().widget?.keys, true)
+    for odd in [nil, "yes", 3, ["keys": "maybe"], NSNull()] as [Any?] {
+      XCTAssertNil(try catalog(odd).widget)
+    }
+  }
+
+  @MainActor
+  func testGetsAndKeepsAKey() async throws {
+    var reloads = 0
+    let keys = WidgetKeys(reload: { reloads += 1 }, now: { self.clock })
+    let given = answer
+    serve = { _, _, _ in .json(200, given) }
+    await keys.sync(api, try offering())
+    XCTAssertTrue(asked.isEmpty, "Nobody is signed in")
+
+    signIn("s1")
+    await keys.sync(api, try offering())
+    XCTAssertEqual(asked.last?.path, keyFixture["path"] as? String)
+    XCTAssertEqual(last, keyFixture["ask"] as? NSDictionary)
+    XCTAssertNotNil(WidgetStub.seen.last?.value(forHTTPHeaderField: "Cookie"))
+    XCTAssertEqual(WidgetKey.held(in: vault)?.key, secret)
+    XCTAssertEqual(reloads, 1)
+    let stored = String(decoding: try XCTUnwrap(vault.read(WidgetKey.name)), as: UTF8.self)
+    XCTAssertFalse(stored.contains("\"s1\""))
+
+    await keys.sync(api, try offering())
+    XCTAssertEqual(asked.count, 1)
+    let relaunched = WidgetKeys(reload: { reloads += 1 }, now: { self.clock })
+    await relaunched.sync(api, try offering())
+    XCTAssertEqual(last, keyFixture["renew"] as? NSDictionary)
+    XCTAssertEqual(reloads, 1)
+
+    // A widget dropped the key.
+    vault.write(WidgetKey.name, nil)
+    await keys.sync(api, try offering())
+    XCTAssertEqual(asked.count, 2)
+    wait(200)
+    await keys.sync(api, try offering())
+    XCTAssertEqual(asked.count, 3)
+    XCTAssertEqual(reloads, 2)
+
+    keys.nudge(vault)
+    XCTAssertEqual(reloads, 3)
+    await keys.sync(api, try catalog(nil))
+    XCTAssertNil(WidgetKey.held(in: vault))
+    XCTAssertEqual(reloads, 4)
+    keys.nudge(vault)
+    XCTAssertEqual(reloads, 4)
+  }
+
+  @MainActor
+  func testHandlesRefusalsAndOutages() async throws {
+    let keys = WidgetKeys(reload: {}, now: { self.clock })
+    signIn("s1")
+    hold(secret, expires: 1000)
+    serve = { _, _, _ in .json(503, [:]) }
+    await keys.sync(api, try offering())
+    XCTAssertEqual(WidgetKey.held(in: vault)?.key, secret)
+    wait(200)
+    serve = { _, _, _ in .json(403, [:]) }
+    await keys.sync(api, try offering())
+    XCTAssertNil(WidgetKey.held(in: vault))
+    XCTAssertEqual(asked.count, 2)
+    wait(1800)
+    await WidgetKeys(reload: {}, now: { self.clock }).sync(api, try offering())
+    XCTAssertEqual(asked.count, 2)
+    wait(1900)
+    let given = answer
+    serve = { _, _, _ in .json(200, given) }
+    await keys.sync(api, try offering())
+    XCTAssertEqual(WidgetKey.held(in: vault)?.key, secret)
+  }
+
+  @MainActor
+  func testAKeyEndsWithItsSession() async throws {
+    var reloads = 0
+    let keys = WidgetKeys(reload: { reloads += 1 }, now: { self.clock })
+    signIn("s1")
+    hold(secret)
+    signIn("s2")
+    let given: JSON = ["key": other, "expires": 4_102_444_800_000.0]
+    serve = { [vault] _, _, _ in
+      XCTAssertNil(WidgetKey.held(in: vault), "The old key goes first")
+      return .json(200, given)
+    }
+    await keys.sync(api, try offering())
+    XCTAssertEqual(last, keyFixture["ask"] as? NSDictionary)
+    XCTAssertEqual(WidgetKey.held(in: vault)?.key, other)
+    XCTAssertEqual(reloads, 2)
+
+    // Signing out while asking discards the answer.
+    signIn("s3")
+    serve = { [vault] _, _, _ in
+      vault.write(Credential.key, nil)
+      return .json(200, given)
+    }
+    await keys.sync(api, try offering())
+    XCTAssertNil(WidgetKey.held(in: vault))
+
+    // Signing out in a page deletes it at once.
+    signIn("s4")
+    hold(secret, session: "s4")
+    let store = WKWebsiteDataStore.nonPersistent()
+    let sync = SessionSync(site: site, store: store.httpCookieStore)
+    await sync.sync()
+    let cookies = await store.httpCookieStore.allCookies()
+    await store.httpCookieStore.deleteCookie(try XCTUnwrap(cookies.first))
+    await sync.sync()
+    sync.stop()
+    XCTAssertNil(WidgetKey.held(in: vault))
+  }
+
+  func testTheWidgetHasItsOwnKeychainGroup() throws {
+    let own = try XCTUnwrap(vault.forWidget.group)
+    XCTAssertTrue(own.hasSuffix(".widget"))
+    XCTAssertNotEqual(own, vault.group)
+  }
+
+  /// Draws each example. With `ZOLVERY_SHOTS` the pictures are kept.
+  @MainActor
+  func testDrawsEveryExample() throws {
+    for name in states.keys {
+      let s = try state(name)
+      for (size, w, h) in [("small", 321.0, 324.0), ("large", 364.0, 382.0)] {
+        let view = WidgetBoard(state: s) { _, v in v }
+        let r = ImageRenderer(content: view.frame(width: w, height: h).background(.white))
+        r.scale = 2
+        let image = try XCTUnwrap(r.uiImage, name)
+        if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
+          try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/hooks-\(size)-\(name).png"))
+        }
+      }
+    }
+  }
+}

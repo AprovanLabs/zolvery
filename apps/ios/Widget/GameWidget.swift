@@ -27,26 +27,38 @@ struct TapIntent: AppIntent {
 
   private static let nothing = -1
   private static let again = -2
+  private static let offered = -3
 
   @Parameter(title: "Game") var slug: String
   @Parameter(title: "Turn") var turn: Int
   @Parameter(title: "Cell") var cell: Int
+  @Parameter(title: "Action") var action: String?
 
   init() {}
   init(_ tap: WidgetTap, slug: String = "", turn: Int = 0) {
     self.slug = slug
     self.turn = turn
+    action = nil
     switch tap {
     case .cell(let i): cell = i
     case .again: cell = Self.again
     case .nothing: cell = Self.nothing
+    case .action(let id):
+      cell = Self.offered
+      action = id
     }
   }
 
   func perform() async throws -> some IntentResult {
-    if cell != Self.nothing, await allowed() {
-      await WidgetTable.shared.act(slug, turn: turn, cell: cell == Self.again ? nil : cell)
+    guard !slug.isEmpty, await allowed() else { return .result() }
+    let tap: WidgetTap
+    switch cell {
+    case Self.nothing: tap = .nothing
+    case Self.again: tap = .again
+    case Self.offered: tap = action.map { .action($0) } ?? .nothing
+    default: tap = .cell(cell)
     }
+    await WidgetTable.shared.act(slug, turn: turn, tap)
     return .result()
   }
 }
@@ -55,7 +67,10 @@ struct TapIntent: AppIntent {
 /// App Entities in builds signed without a team.
 struct GameOptions: DynamicOptionsProvider {
   /// The game a new widget shows.
-  func defaultResult() async -> String? { WidgetShelf().games.first?.slug }
+  func defaultResult() async -> String? {
+    let shelf = WidgetShelf()
+    return shelf.first ?? shelf.games.first?.slug
+  }
 
   func results() async throws -> ItemCollection<String> {
     let games = await allowed() ? try await WidgetTable.shared.games() : []
@@ -79,6 +94,8 @@ struct Entry: TimelineEntry {
   }
   var date = Date.now
   var shows: Shows
+  /// Seconds until the server wants to be asked again.
+  var refresh: TimeInterval?
 
   static var sample: Entry {
     Entry(shows: WidgetState.sample.map { .board($0, turn: 0, waiting: false, trouble: nil) } ?? .locked)
@@ -89,17 +106,40 @@ struct Provider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> Entry { .sample }
 
   func snapshot(for configuration: ChooseGame, in context: Context) async -> Entry {
+    // A preview never shows what an entry holds.
     if context.isPreview { return .sample }
     return await entries(configuration).last ?? .sample
   }
 
   func timeline(for configuration: ChooseGame, in context: Context) async -> Timeline<Entry> {
+    await listen()
     let all = await entries(configuration)
-    // Every move follows a tap. Only a board that never came is asked for again.
+    await tidy(keeping: all.last)
+    if let wait = all.last?.refresh {
+      return Timeline(entries: all, policy: .after(.now.addingTimeInterval(wait)))
+    }
+    // Otherwise every move follows a tap. Only a board that never came is asked for again.
     if case .trouble = all.last?.shows {
       return Timeline(entries: all, policy: .after(.now.addingTimeInterval(15 * 60)))
     }
     return Timeline(entries: all, policy: .never)
+  }
+
+  /// Picks up the push token before the first request that should carry it.
+  private func listen() async {
+    guard #available(iOS 26.0, *), WidgetShelf().push == nil,
+      WidgetKey.current(in: Vault(site: .current)) != nil
+    else { return }
+    let asked = Task<Data?, Never> { await WidgetCenter.shared.currentPushInfo?.token }
+    if let token = await soon(2, asked) { _ = await WidgetTable.shared.hear(token) }
+  }
+
+  private func tidy(keeping shown: Entry?) async {
+    guard !WidgetShelf().entries.isEmpty else { return }
+    let asked = Task<[WidgetInfo]?, Never> { try? await WidgetCenter.shared.currentConfigurations() }
+    guard let placed = await soon(2, asked), !placed.isEmpty, var keep = choices(placed) else { return }
+    if case .board(let s, _, _, _) = shown?.shows { keep.append(s.game.slug) }
+    await WidgetTable.shared.prune(placed: keep)
   }
 
   private func entries(_ configuration: ChooseGame) async -> [Entry] {
@@ -112,13 +152,23 @@ struct Provider: AppIntentTimelineProvider {
       let wait = s.before == nil ? 0 : min(Double(s.wait ?? 0), 1500) / 1000
       let last = Entry(
         date: now.addingTimeInterval(wait),
-        shows: .board(s, turn: kept.turn, waiting: false, trouble: kept.trouble))
+        shows: .board(s, turn: kept.turn, waiting: false, trouble: kept.trouble), refresh: s.patience)
       guard s.before != nil else { return [last] }
       return [Entry(date: now, shows: .board(s, turn: kept.turn, waiting: true, trouble: nil)), last]
     } catch {
       return [Entry(shows: .trouble(WidgetTrouble(error)))]
     }
   }
+}
+
+/// Each placed widget's choice, or nil when one can't be read.
+private func choices(_ placed: [WidgetInfo]) -> [String?]? {
+  var all: [String?] = []
+  for w in placed {
+    guard let c = w.widgetConfigurationIntent(of: ChooseGame.self) else { return nil }
+    all.append(c.game)
+  }
+  return all
 }
 
 struct EntryView: View {
@@ -147,15 +197,42 @@ struct EntryView: View {
   }
 }
 
-@main
+@MainActor
+private func configuration() -> some WidgetConfiguration {
+  AppIntentConfiguration(kind: WidgetKey.kind, intent: ChooseGame.self, provider: Provider()) {
+    EntryView(entry: $0)
+  }
+  .configurationDisplayName("Zolvery game")
+  .description("Play a board game from your Home Screen.")
+  .supportedFamilies([.systemLarge])
+  .contentMarginsDisabled()
+}
+
 struct GameWidget: Widget {
-  var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "game", intent: ChooseGame.self, provider: Provider()) {
-      EntryView(entry: $0)
+  var body: some WidgetConfiguration { configuration() }
+}
+
+/// The same widget, where WidgetKit takes pushes.
+@available(iOS 26.0, *)
+struct PushedGameWidget: Widget {
+  var body: some WidgetConfiguration { configuration().pushHandler(Pushes.self) }
+}
+
+@available(iOS 26.0, *)
+struct Pushes: WidgetPushHandler {
+  func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+    let token = pushInfo.token
+    let placed = choices(widgets)
+    Task {
+      if let placed { await WidgetTable.shared.prune(placed: placed) }
+      if await WidgetTable.shared.hear(token) { WidgetKey.reload() }
     }
-    .configurationDisplayName("Zolvery game")
-    .description("Play a board game against the computer.")
-    .supportedFamilies([.systemLarge])
-    .contentMarginsDisabled()
+  }
+}
+
+@main
+enum Main {
+  static func main() {
+    if #available(iOS 26.0, *) { PushedGameWidget.main() } else { GameWidget.main() }
   }
 }

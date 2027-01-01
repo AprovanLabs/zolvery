@@ -82,7 +82,8 @@ final class AgeGate: ObservableObject {
   /// Without a source nothing applies.
   init(_ place: Age.Place, vault: Vault, source: AgeSource?) {
     self.place = place
-    self.vault = vault
+    // The widget reads only its own group.
+    self.vault = vault.forWidget
     self.source = source
     state = source == nil ? .passed : .checking
   }

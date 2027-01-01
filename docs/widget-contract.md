@@ -4,6 +4,8 @@ What installed widgets do so that the server can later show a player's own match
 
 The server doesn't answer at level 2 yet. Until it does, a level 2 client gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
 
+On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift).
+
 Clients know nothing about matches, tables, or turns. They show what the server sends and report taps.
 
 ## Level

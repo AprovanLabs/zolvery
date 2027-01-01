@@ -11,6 +11,7 @@ on:
         "packages/kit/src/platform/bridge.ts",
         "packages/kit/src/platform/browse.ts",
         "packages/kit/src/platform/widgets.ts",
+        "docs/widget-fixtures.json",
       ]
   workflow_dispatch:
     inputs:
@@ -75,12 +76,18 @@ jobs:
           apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" L372MAKSL2 > apps/ios/out/archive.log 2>&1 ||
             { grep -E "error" apps/ios/out/archive.log | head -50; tail -30 apps/ios/out/archive.log; exit 1; }
           app="$RUNNER_TEMP/Zolvery.xcarchive/Products/Applications/Zolvery.app"
-          for b in "$app" "$app/PlugIns/ZolveryMessages.appex" "$app/PlugIns/ZolveryWidget.appex"; do
-            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.shared
+          widget="$app/PlugIns/ZolveryWidget.appex"
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex" "$widget"; do
+            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.widget
             test -f "$b/PrivacyInfo.xcprivacy"
             codesign -d --entitlements - "$b" | grep -q declared-age-range
           done
-          codesign -d --entitlements - "$app" | grep -q aps-environment
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
+            codesign -d --entitlements - "$b" | grep -q app.aprovan.zolvery.shared
+          done
+          # The widget must not reach the session.
+          if codesign -d --entitlements - "$widget" | grep -q app.aprovan.zolvery.shared; then exit 1; fi
+          for b in "$app" "$widget"; do codesign -d --entitlements - "$b" | grep -q aps-environment; done
       - name: Try the extension in Messages
         if: ${{ inputs.messages }}
         continue-on-error: true

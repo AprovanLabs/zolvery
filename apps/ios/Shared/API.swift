@@ -13,6 +13,14 @@ struct APIError: LocalizedError {
   var needsSite: Bool { status == 401 || status == 403 }
 }
 
+/// Leaves a redirect as the answer, so nothing sent goes on to another address.
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) { completionHandler(nil) }
+}
+
 /// Calls the server with the shared session.
 final class API {
   let site: Site
@@ -23,7 +31,7 @@ final class API {
 
   init(
     site: Site = .current, surface: Surface = .app, patience: TimeInterval = 15,
-    config c: URLSessionConfiguration = .ephemeral
+    config c: URLSessionConfiguration = .ephemeral, redirects: Bool = true
   ) {
     self.site = site
     self.surface = surface
@@ -32,13 +40,16 @@ final class API {
     c.httpShouldSetCookies = false
     c.timeoutIntervalForRequest = patience
     c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)"]
-    session = URLSession(configuration: c)
+    session = URLSession(configuration: c, delegate: redirects ? nil : NoRedirects(), delegateQueue: nil)
   }
 
   var credential: Credential? { Credential.current(in: vault) }
 
-  func data(_ path: String, body: [String: Any]? = nil, signed: Bool = true) async throws -> Data {
+  func data(
+    _ path: String, body: [String: Any]? = nil, signed: Bool = true, headers: [String: String] = [:]
+  ) async throws -> Data {
     var r = URLRequest(url: site.url(path))
+    for (name, value) in headers { r.setValue(value, forHTTPHeaderField: name) }
     if signed, let c = credential {
       r.setValue("\(site.cookieName)=\(c.token)", forHTTPHeaderField: "Cookie")
     }

@@ -50,6 +50,7 @@ final class SessionSync: NSObject, WKHTTPCookieStoreObserver {
       }
       if vault.save(now, Credential.key) {
         known = now?.token
+        WidgetKeys.forgetOthers(vault)
         Journal.note(now == nil ? "session cleared" : "session saved")
         changed?()
       }

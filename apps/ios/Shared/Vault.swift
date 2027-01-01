@@ -7,6 +7,11 @@ struct Vault {
   let site: Site
   var group: String? = Bundle.main.object(forInfoDictionaryKey: "ZolveryKeychain") as? String
 
+  /// The one group the widget can read. The session never goes here.
+  var forWidget: Vault {
+    Vault(site: site, group: Bundle.main.object(forInfoDictionaryKey: "ZolveryWidgetKeychain") as? String)
+  }
+
   private func query(_ key: String, shared: Bool) -> [String: Any] {
     var q: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,

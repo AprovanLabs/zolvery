@@ -7,6 +7,8 @@ import WidgetKit
 enum WidgetTap: Equatable {
   case cell(Int)
   case again
+  /// The action the server offered.
+  case action(String)
   /// Takes a touch that would otherwise open the app, and has the widget look again.
   case nothing
 }
@@ -72,7 +74,8 @@ struct WidgetBoard<Tap: View>: View {
     self.trouble = trouble
     self.tap = tap
     // Decoded once, outside the layout below.
-    image = WidgetArt.image(((waiting ? state.before : nil) ?? state.picture).image, most: 720)
+    image = state.card == nil
+      ? WidgetArt.image(((waiting ? state.before : nil) ?? state.picture).image, most: 720) : nil
   }
 
   static var margin: CGFloat { 10 }
@@ -82,6 +85,10 @@ struct WidgetBoard<Tap: View>: View {
   private var picture: WidgetPicture { (waiting ? state.before : nil) ?? state.picture }
 
   var body: some View {
+    if let card = state.card { WidgetNotice(card) } else { table }
+  }
+
+  private var table: some View {
     GeometryReader { room in
       let ratio = CGFloat(picture.cols) / CGFloat(picture.rows)
       let high = max(0, room.size.height - Self.bar - Self.gap)
@@ -114,7 +121,8 @@ struct WidgetBoard<Tap: View>: View {
     .accessibilityHidden(true)
     .clipShape(shape)
     .overlay { shape.strokeBorder(Color.ink, lineWidth: 2).allowsHitTesting(false) }
-    .overlay { cells }
+    // Without targets a touch opens the game, through the widget's own link.
+    .overlay { if picture.opens != true { cells } }
   }
 
   /// One target under the grid catches touches on cells that take none.
@@ -174,11 +182,13 @@ struct WidgetBar<Tap: View>: View {
       .accessibilityHint("Opens \(game.name) in Zolvery")
       .accessibilityIdentifier("widget-standing")
 
-      tap(.again, AnyView(again))
-        .accessibilityLabel(standing.restart ? "Play again" : "New game")
-        .accessibilityShowsLargeContentViewer {
-          Label(standing.restart ? "Play again" : "New game", systemImage: "arrow.counterclockwise")
-        }
+      if let b = standing.button {
+        tap(b.tap, AnyView(button(b.symbol)))
+          .accessibilityLabel(b.label)
+          .accessibilityShowsLargeContentViewer { Label(b.label, systemImage: b.symbol) }
+      } else {
+        Color.clear.frame(width: 32, height: 36).accessibilityHidden(true)
+      }
     }
   }
 
@@ -263,13 +273,13 @@ struct WidgetBar<Tap: View>: View {
       .minimumScaleFactor(0.8)
   }
 
-  private var again: some View {
+  private func button(_ symbol: String) -> some View {
     let loud = standing.restart
     return ZStack {
       if loud {
         if tinted { Circle().strokeBorder(Color.ink, lineWidth: 1.5) } else { Circle().fill(Color.ink) }
       }
-      Image(systemName: "arrow.counterclockwise")
+      Image(systemName: symbol)
         .font(.system(size: loud ? 13 : 15, weight: loud ? .bold : .semibold))
         .foregroundStyle(loud ? (tinted ? Color.ink : .white) : Color.muted)
     }
@@ -291,6 +301,12 @@ struct WidgetNotice: View {
     text = t.hint
   }
 
+  init(_ card: WidgetCard) {
+    icon = card.symbol
+    title = card.title
+    text = card.text ?? ""
+  }
+
   private init(title: String, text: String) {
     self.title = title
     self.text = text
@@ -310,7 +326,7 @@ struct WidgetNotice: View {
       }
       .padding(.bottom, 6)
       Text(title).font(.headline).foregroundStyle(Color.ink)
-      Text(text).font(.subheadline).foregroundStyle(Color.muted)
+      if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(Color.muted) }
     }
     .multilineTextAlignment(.center)
     .padding(24)
