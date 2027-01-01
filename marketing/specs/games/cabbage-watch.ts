@@ -41,8 +41,8 @@ export default video({
   caption: 'Did you spot it before the timer ran out? There is a new garden every day.',
   takes: { a: garden(213), b: garden(154) },
   parts: [
-    { take: 'a', from: 'go-0.1', to: 'end-0.6', say: 'Where does the gardener go?', cap: 'Goat 2 stops, then blocks goat 4' },
-    { take: 'b', from: 'go-0.1', to: 'end-0.6', head: 'This time, push a goat', say: 'Which goat needs a nudge?', cap: 'Goat 2 stays put and blocks goat 3' },
+    { take: 'a', from: 'go-0.1', to: 'end-0.6', say: 'Where does the gardener go?', cap: 'Stop one goat and it blocks the other' },
+    { take: 'b', from: 'go-0.1', to: 'end-0.6', head: 'This time, push a goat', say: 'Which goat needs a nudge?', cap: 'Push it aside and block the other goat' },
   ],
   find: {
     async last(s) {

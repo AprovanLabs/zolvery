@@ -145,11 +145,17 @@ export function build(spec, bpm) {
 // What the shared ending and post line already say, and names that belong to others.
 const OFF = /\b((for|play|is|it.s|totally|100%) free|free (to play|game|online|at)|no ads|ad-free|without ads|zolvery|browser|app store|google play|download|wordle|gamepigeon|scrabble|monopoly|catan|connect ?(4|four)|othello|battleship|yahtzee|uno|boggle|pictionary|taboo|heads up|stratego|jenga|mastermind|trivial pursuit|codenames|ticket to ride|new york times|nyt|minesweeper|tetris|pong|github|open source)\b|#\w|\.com\b|!|\b(the catch|here's the thing|wait for it|you won't believe|insane|obsessed|mind.?blow\w*|satisfying|immersive|seamless)\b|\bnot (just |only )?\w+[^.]*, (it's|but)\b/i;
 
+// Labels from the code or the board that nobody says aloud.
+const LABEL = /\b(goat|piece|player|seat|unit|token|pawn|tile|cell|pile|stack|slot|guard|enemy|rival|suspect|node|zone|region|lane|column|row|team|bot|npc|opponent) ?\d+\b/i;
+const IDENT = /\b[a-z]+[A-Z]\w*\b|\b[a-z]+_\w+\b/;
+
 function copy(kind, text, warn) {
   if (!text?.trim()) { warn.push(`missing ${kind}`); return; }
   if (text.length > LIMITS[kind]) warn.push(`${kind} "${text}" has ${text.length} characters, over ${LIMITS[kind]}`);
   const m = OFF.exec(text);
   if (m) warn.push(`${kind} "${text}" uses "${m[0]}"`);
+  const l = LABEL.exec(text) ?? IDENT.exec(text);
+  if (l) warn.push(`${kind} "${text}" uses the label "${l[0]}"; describe it the way a person would`);
 }
 
 export function buildGame(plan) {

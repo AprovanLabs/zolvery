@@ -71,6 +71,8 @@ export type Video = {
   caption: string;
   takes: Record<string, Take>;
   parts: Part[];
+  /** Another music mood from those the category allows in kit/series.mjs, when the usual one doesn't suit the game. */
+  mood?: string;
   /** Hide touch rings. */
   quiet?: boolean;
   /** Searches for seeds and moments, run with `pnpm marketing tool find <slug> [name] [args]`. */

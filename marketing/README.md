@@ -107,14 +107,14 @@ These videos form one series whose results get compared, so `kit/series.mjs` fix
 | `playalong` | logic, trivia | Two rounds. A 3 second countdown holds on the first frame, then 3 seconds show the answer |
 
 - `hook`, `caption`, and each part's `cap` are the only words. Play-along parts add `say`, and `head` for the second round. The toolkit appends the link and hashtags to the post caption.
-- Music comes from the category's list of styles in turn, composed from the game's slug at a tempo that fits 12 seconds.
+- Music styles are grouped by mood in `MOODS` in `audio/styles.mjs`. Each category has a mood, and a listing tag can pick another, such as sneaky music for bluffing games. A spec's `mood` may ask for another mood its category allows. Games of one category and mood take turns through its styles, composed from the game's slug at a tempo that fits 12 seconds.
 - `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored. Both are in `capture/moments.ts`.
 - A take can also play `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
 - Each part plays from `from` to `to`, or through `seg`, sped to fit. Moments are seconds, a mark, `mark+0.5`, `end`, or `50%`. `crop` trims a part, `cam` zooms and pans, and `aspect` forces a shape.
 - `find` keeps searches for seeds and moments in the same file. Run one with `pnpm marketing tool find <slug> [name]`.
 - Takes record again by themselves when the code behind them or the game changes.
 
-`preview` and `render` check the footage and the words. They flag blank frames, wide empty margins, boards that are too small, parts that hold still, a slow start, taps outside the frame, stray text such as "Bot" or "Player 2", capture errors, odd speeds, and copy that is too long or repeats the ending. `render` also checks the file's size, length, and loudness. `deliver` copies only videos that passed.
+`preview` and `render` check the footage and the words. They flag blank frames, wide empty margins, boards that are too small, parts that hold still, a slow start, taps outside the frame, stray text such as "Bot" or "Player 2", capture errors, odd speeds, and copy that is too long, repeats the ending, or names pieces by number. `render` also checks the file's size, length, and loudness. `deliver` copies only videos that passed.
 
 A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`). Drafts are for scouting and can't be delivered. Games listed as `needs-spec` have no bot to drive them. `LATER` in `kit/series.mjs` lists games waiting on a rework.
 

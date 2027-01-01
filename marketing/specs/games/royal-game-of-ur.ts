@@ -17,6 +17,7 @@ const play = (seed: number, at: number, n: number, gap = 1.1, tail = 0.8) => mom
 export default video({
   hook: 'This board game is 4,500 years old',
   caption: 'People were playing this race game in Mesopotamia 4,500 years ago.',
+  mood: 'ancient',
   takes: {
     chain: play(10, 49, 3),
     hit: play(10, 52, 3, 1.3),

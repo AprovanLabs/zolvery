@@ -50,7 +50,7 @@ function stampOf(slug: string, name: string, t: Take) {
     const at = src.indexOf('export default video(');
     // Top-level fields sit two spaces in. A file laid out otherwise is hashed whole.
     const body = at < 0 ? '' : src.slice(at).split(/\n(?=  \S)/);
-    const kept = body.filter((f) => !/^  (hook|caption|parts|find|quiet):/.test(f));
+    const kept = body.filter((f) => !/^  (hook|caption|parts|find|quiet|mood):/.test(f));
     h.update(body.some((f) => f.startsWith('  takes:')) ? src.slice(0, at) + kept.join('\n') : src);
   }
   return h.digest('hex').slice(0, 12);
@@ -98,7 +98,7 @@ const stamps: Record<string, string> = {};
 const plan = (slug: string) => {
   const g = catalog.find((x: any) => x.slug === slug);
   if (!g) throw new Error('no game ' + slug);
-  const { takes, find, ...rest } = specFor(slug);
+  const { takes, find, mood, ...rest } = specFor(slug);
   const extra = Object.keys(rest).filter((k) => !['hook', 'caption', 'parts', 'quiet'].includes(k));
   if (extra.length) throw new Error(`${slug}: unknown field ${extra.join(', ')}. The series sets format, music, length, and ending.`);
   if (!takes || !rest.parts?.length) throw new Error(`${slug} needs takes and parts`);
@@ -106,7 +106,7 @@ const plan = (slug: string) => {
     claim(`${slug}.${name}`, () => record(slug, name, t));
     stamps[`${slug}.${name}`] = stampOf(slug, name, t);
   }
-  const { post, parts, think, ...fixed } = series(slug, g.manifest.name);
+  const { post, parts, think, ...fixed } = series(slug, g.manifest.name, mood);
   return { slug, name: g.manifest.name, auto: !specs[slug], ...rest, ...fixed, text: rest.caption, caption: post(rest.caption ?? ''), takes: Object.keys(takes) };
 };
 

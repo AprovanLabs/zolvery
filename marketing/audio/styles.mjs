@@ -332,4 +332,50 @@ export const STYLES = {
       x.pat('kick', 'x....x..', 0.4); x.pat('ghost', '..X...X.', 0.26, 0.15); x.pat('shaker', '.x.x.x.x', 0.08, 0.4);
     },
   },
+  rally: {
+    title: 'Rally', about: 'Pounding piano chords, claps, and a trumpet line',
+    bpm: [118, 124], wet: 0.12, range: 65, scale: 'mixo', keys: [0, 2, 5, 7, 10],
+    progs: ['0 10 5 0 0 10 5 7', '0 5 10 5 0 5 7 7', '9m 7 5 7 9m 7 5 7'],
+    rhythms: ['0.5 0.5 1 0.5 0.5 1', '1 0.5 0.5 1 -1', '0.75 0.75 0.5 1 1', '-0.5 0.5 0.5 0.5 1.5 0.5'], cadence: '0.5 0.5 1 2', rest: '0.5 0.5 1 -2',
+    lead: ['trumpet', 0.55, { ring: true }], alt: ['marimba', 1, { ring: true, tr: 12 }], comp: 'piano',
+    bar(x) {
+      const r = x.root(36);
+      for (let j = 0; j < 8; j++) x.note('bass', j / 2, j === 7 ? fifth(r) : r, j % 2 ? 0.6 : 0.95, { dur: 0.4 });
+      for (const t of [0, 1, 1.5, 2.5, 3]) x.chord('piano', t, x.v(57, 4), 0.32, { pan: -0.3, dur: 0.4 });
+      x.arp('marimba', [0, 2, 1, 2, 0, 2, 1, 3], 60, 0.3, { pan: 0.4 });
+      x.pat('kick', 'X.x.X.x.', 0.55); x.pat('clap', '..x...x.', 0.26, 0.15); x.pat('slap', '..x...x.', 0.3);
+      x.pat('tamb', 'oxoxoxox', 0.09, -0.4);
+      if (x.k % 2) x.pat('conga', '............x.xx', 0.25, 0.4);
+    },
+    end: (s, b, e) => { s.chord('piano', b, e.v(57, 4), 0.4); s.hit('clap', b, 0.25); },
+  },
+  lounge: {
+    title: 'Lounge', about: 'Easy vibes and offbeat piano over a light Latin groove',
+    bpm: [108, 116], wet: 0.16, range: 67, keys: [0, 2, 5, 7, 10],
+    progs: ['0M7 9m7 2m7 7:7 0M7 9m7 2m7 7:7', '2m7 7:7 0M7 9m7 2m7 7:7 0M7 9:7', '0:6 2:7 2m7 7:7 4m7 9:7 2m7 7:7'], home: '0:6',
+    rhythms: ['0.75 0.75 0.5 1 -1', '-0.5 0.5 1 0.5 1 0.5', '1.5 0.5 1 1', '0.5 1 0.5 1 -1'], cadence: '0.75 0.75 0.5 2', rest: '0.5 1 0.5 -2',
+    lead: ['vibes', 0.9, { gate: 1.2, rel: 0.25 }], alt: ['flute', 0.7, { ring: true, tr: 12 }], comp: 'piano',
+    bar(x) {
+      const r = x.root(36);
+      [[0, r, 0.95], [1.5, fifth(r), 0.7], [2, fifth(r), 0.85], [3.5, r, 0.7]].forEach(([t, n, v]) => x.note('bass', t, n, v, { dur: 0.6 }));
+      for (const t of [0.5, 1.5, 3]) x.chord('piano', t, x.v(57, 4), 0.28, { pan: -0.3, dur: 0.5 });
+      x.pat('kick', 'x..ox..o', 0.42); x.pat('wood', 'x..x..x.', 0.1, 0.3); x.pat('shaker', 'xoxoxoxo', 0.1, -0.4);
+      x.pat('bongoL', '......xx', 0.2, 0.4);
+    },
+    end: (s, b, e) => s.chord('vibes', b, e.v(62, 4), 0.35, { spread: 0.04 }),
+  },
+};
+
+/** Styles grouped by how they feel. Single-game videos draw from the moods that suit their category. */
+export const MOODS = {
+  driving: ['rally', 'sprint', 'gameDay'],
+  festive: ['marbles', 'regatta', 'barn'],
+  playful: ['marbles', 'picnic', 'sundial'],
+  lounge: ['cardTable', 'lounge', 'parlor', 'postcard'],
+  sneaky: ['tiptoe', 'heist', 'clockwork'],
+  thoughtful: ['clockwork', 'lantern', 'study', 'sundial'],
+  gentle: ['porch', 'lullaby', 'orchard', 'study'],
+  folk: ['harbor', 'orchard', 'waltz'],
+  ancient: ['caravan', 'bazaar'],
+  stately: ['waltz', 'parlor', 'clockwork', 'study'],
 };
