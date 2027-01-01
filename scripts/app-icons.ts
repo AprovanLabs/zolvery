@@ -149,6 +149,7 @@ export function icons(logo = readLogo()) {
     edit(`${WEB}/manifest.webmanifest`, renamed),
     edit(`${ANDROID}/raw/web_app_manifest.json`, renamed),
     edit('apps/android/twa-manifest.json', renamed),
+    edit('apps/server/src/auth/provision.ts', renamed),
     edit(`${ANDROID}/values/colors.xml`, (s) =>
       s.replace(/(<color name="brand">)#\w+/, `$1${logo.color.toUpperCase()}`),
     ),
