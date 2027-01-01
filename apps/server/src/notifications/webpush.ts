@@ -12,8 +12,8 @@ import {
 } from 'node:crypto';
 import { APP_ICONS, markAlert, type PushMessage } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
-import { HttpError } from '../core/http';
 import { es256 } from '../core/jwt';
+import { Refused } from './outcomes';
 import type { Alert, Delivery, Device, Transport } from './service';
 
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
@@ -155,7 +155,7 @@ export function webPush(o: {
   return {
     accept({ endpoint, keys }): Device {
       const url = pushService(endpoint);
-      if (!url) throw new HttpError(400, "Notifications don't work in this browser yet");
+      if (!url) throw new Refused('service', 400, "Notifications don't work in this browser yet");
       const p256dh = key(keys?.p256dh, 65);
       const auth = key(keys?.auth, 16);
       let valid = !!p256dh && !!auth && p256dh[0] === 4;
@@ -166,7 +166,7 @@ export function webPush(o: {
           valid = false;
         }
       }
-      if (!valid) throw new HttpError(400, "This browser's notification keys aren't valid");
+      if (!valid) throw new Refused('device', 400, "This browser's notification keys aren't valid");
       return { endpoint: url.href, keys: `${b64(p256dh!)}.${b64(auth!)}` };
     },
     async send(device, alert) {

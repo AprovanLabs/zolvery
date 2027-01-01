@@ -46,7 +46,7 @@ struct YouView: View {
           Toggle(isOn: Binding(
             get: { push.state == .on },
             set: { on in Task { _ = on ? await push.enable() : await push.disable() } })
-          ) { Label("Turn notifications", systemImage: "bell") }
+          ) { Label("Notifications", systemImage: "bell") }
           .disabled(push.busy).tint(.green)
           .accessibilityIdentifier("push")
         case .blocked:

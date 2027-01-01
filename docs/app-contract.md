@@ -93,7 +93,7 @@ When a page goes to `/?<filters>`, as "See all" beside similar games does, the a
 
 ## Notifications
 
-`GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device.
+`GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device. `POST /api/notifications/failed` with `{ "reason": "app" }` adds to the server's anonymous count of attempts that failed before reaching it. `FailedNotifications` lists the reasons.
 
 On iOS, subscribe with `{ "transport": "apns", "endpoint": "<hex device token>", "environment": "production" }`, or `"sandbox"` for builds run from Xcode. The payload is an `ApnsMessage` from `packages/kit/src/platform/notifications.ts`. Open `zolvery.path` on a tap. `aps["mutable-content"]` is set when `zolvery.image` is present.
 
@@ -174,7 +174,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - `unavailable` has `reason` `closed`, `barred`, `removed`, `notInApp`, or `offline`. The page explains it too, so a native screen is optional. For `notInApp` offer only a way back.
 - `expand` asks for the expanded sheet. `close` returns to the game picker in a chat and to the tab's root in the app.
 - `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
-- The push calls (app) report, ask for, and end notifications. `seen` clears those delivered for a table.
+- The push calls (app) report, ask for, and end notifications. `enablePush` answers `blocked` when the player refuses. Answering `off` tells the page that registering failed, and the page says so. `seen` clears those delivered for a table.
 - `orientation` (app) says whether the phone may turn sideways.
 - `listen` (app) turns speech recognition on and off. See [Listening](#listening).
 - `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).

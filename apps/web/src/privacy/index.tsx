@@ -411,12 +411,26 @@ function Privacy() {
           content of each notification to deliver it, under Apple's own privacy policy.
         </p>
         <p>
-          Turn notifications off with the Turn notifications switch on your{' '}
+          Turn notifications off with the Notifications switch on your{' '}
           <Link to="/account">account page</Link>, at a table, or in the app's own settings where it
           has them. We delete the address and keys or the push token when you do, when you sign out,
           within about an hour after your sign-in expires, when the push service stops accepting
           them, or when your account or guest data is deleted. Blocking notifications only in your
           device's settings leaves them stored until one of those happens.
+        </p>
+        <p>
+          Your device remembers that you turned notifications on. When you sign in on it again, it
+          turns them back on for you and we store a new address and keys or push token. Turn them
+          off to stop that.
+        </p>
+        <p>
+          To find problems, we count in our server logs how often notifications are turned on and
+          off, sent, or missed because a player had no device set up, and how often turning them on
+          failed and why. Your device tells us the reason when that happens before it reaches us. If
+          your browser refuses without asking you, it also tells us the kind of page, such as the
+          account page, the name of the browser, and whether you were using Zolvery in an app or in
+          a browser tab. These counts don't include who you are, your device's address, or which
+          game it was.
         </p>
 
         <h3>Statistics for makers</h3>
@@ -556,13 +570,13 @@ function Privacy() {
         <p>
           Your browser remembers recently played games, games whose rules you have seen, favorites
           you marked without an account, links to entries that authors shared with you, your game
-          settings, suggestions you dismissed, whether you turned on notifications, and whether you
-          dismissed an offer to create an account or turn them on. It uses your favorites, recent
-          games, and dismissed suggestions to suggest games to you. Recent games, the games whose
-          rules you have seen, and dismissed suggestions aren't sent to us. It also stores copies of
-          games so you can play offline. Manage those in <Link to="/offline">Offline games</Link>,
-          or clear this site's data in your browser. Zolvery uses no advertising or third-party
-          tracking.
+          settings, suggestions you dismissed, whether you turned on notifications, which tables you
+          recently invited someone to or were offered notifications at, and whether you dismissed an
+          offer to create an account or turn them on. It uses your favorites, recent games, and
+          dismissed suggestions to suggest games to you. Recent games, the games whose rules you
+          have seen, and dismissed suggestions aren't sent to us. It also stores copies of games so
+          you can play offline. Manage those in <Link to="/offline">Offline games</Link>, or clear
+          this site's data in your browser. Zolvery uses no advertising or third-party tracking.
         </p>
         <p>
           On the website, searching for a game happens on your device, and we don't keep what you

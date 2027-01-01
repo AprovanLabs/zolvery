@@ -114,7 +114,7 @@ To upload from GitHub, create a Team key with Admin access under [Integrations](
 
 Then run the **iOS** workflow on `main` with **Upload a signed build to TestFlight** checked. `scripts/release.sh` only checks its settings unless given `--yes`.
 
-Turn notifications and universal links also need `APPLE_TEAM_ID`, `APNS_KEY_ID`, and `APNS_PRIVATE_KEY` on the server. See [`deploy/README.md`](../../deploy/README.md).
+Notifications and universal links also need `APPLE_TEAM_ID`, `APNS_KEY_ID`, and `APNS_PRIVATE_KEY` on the server. See [`deploy/README.md`](../../deploy/README.md).
 
 ## What to check on two iPhones
 

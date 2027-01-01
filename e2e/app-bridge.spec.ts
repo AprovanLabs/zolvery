@@ -244,7 +244,7 @@ test('leaves navigation, sharing, and notifications to the app @phone', async ({
 
   await app.tell('navigate', { path: '/account?delete=1' });
   await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeInViewport();
-  const alerts = page.getByRole('switch', { name: 'Turn notifications' });
+  const alerts = page.getByRole('switch', { name: 'Notifications' });
   await alerts.click();
   await app.find('enablePush');
   await expect(alerts).toBeChecked();
@@ -252,6 +252,27 @@ test('leaves navigation, sharing, and notifications to the app @phone', async ({
   app.says.push = 'blocked';
   await app.tell('push', { state: 'blocked' });
   await expect(alerts).toBeDisabled();
+});
+
+test('offers notifications at a table inside the app @phone', async ({ page, baseURL }) => {
+  const app = await nativeApp(page, baseURL!, 'app');
+  await signIn(page.request, unique('eve'));
+  const bo = await other(baseURL!);
+  const t = await post(bo.api, '/tables', { game: 'four-in-a-row', preset: 'chat' });
+  await post(bo.api, `/matches/${t.match!.id}/moves`, { move: ['drop', 3], seq: 0 });
+  await post(page.request, `/tables/${t.id}/join`);
+  await page.goto(`/table/${t.id}`);
+  const offer = page.getByRole('complementary', { name: 'Notifications' });
+  await expect(offer.getByText('Get notified about invites and your turn')).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  app.says.enable = 'off';
+  await offer.getByRole('button', { name: 'Turn on' }).click();
+  await expect(offer.getByRole('alert')).toHaveText("Couldn't turn them on. Try again.");
+  app.says.enable = 'on';
+  await offer.getByRole('button', { name: 'Turn on' }).click();
+  await expect(offer.getByText('Notifications are on.')).toBeVisible();
+  expect(app.all('enablePush')).toHaveLength(2);
+  await bo.api.dispose();
 });
 
 test('lists turns waiting and hides what the app leaves out', async ({ page, baseURL }) => {

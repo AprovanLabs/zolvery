@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, request, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { fits, openPanel } from './people';
+import { fits, listen, openPanel } from './people';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -10,7 +10,8 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => s?.close());
 
-const OFFER = "Tell me when it's my turn";
+const OFFER = 'Get notified about invites and your turn';
+const offer = (p: Page) => p.getByRole('complementary', { name: 'Notifications' });
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
 const cell = (p: Page, r: number, c: number) =>
   p.frameLocator('iframe').getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
@@ -26,6 +27,9 @@ async function fakePush(ctx: BrowserContext, endpoint: string, answer = 'granted
         v === null ? localStorage.removeItem(`fake.${k}`) : localStorage.setItem(`fake.${k}`, v);
       Object.defineProperty(Notification, 'permission', { get: () => get('p') ?? 'default' });
       Notification.requestPermission = async () => {
+        // Chrome's answer when it can't find the app that should ask.
+        if (answer === 'unasked') return 'denied';
+        if (answer !== 'granted') await new Promise((r) => setTimeout(r, 700));
         put('p', answer);
         return answer as NotificationPermission;
       };
@@ -59,49 +63,67 @@ let n = 0;
 async function seat(page: Page) {
   n++;
   const endpoint = `https://push.test/${n}`;
-  await page.context().addCookies([await s.cookie(`Ada${n}`)]);
+  const cookie = await s.cookie(`Ada${n}`);
+  await page.context().addCookies([cookie]);
   const c = await s.cookie(`Bo${n}`);
   const bo = await request.newContext({ extraHTTPHeaders: { cookie: `${c.name}=${c.value}` } });
-  const t = await post(page.request, '/tables', {
-    game: await s.real('tic-tac-toe'),
-    pace: 'unhurried',
-  });
+  const game = await s.real('tic-tac-toe');
+  const t = await post(page.request, '/tables', { game, pace: 'unhurried' });
   const on = await post(bo, `/tables/${t.id}/join`);
   const reply = (at: number, seq: number) =>
     post(bo, `/matches/${on.match.id}/moves`, { move: ['mark', at], seq });
-  return { endpoint, path: `/table/${t.id}`, bo, reply, match: on.match.id as string };
+  return {
+    endpoint,
+    id: t.id as string,
+    path: `/table/${t.id}`,
+    game,
+    cookie,
+    me: await s.id(`Ada${n}`),
+    bo,
+    reply,
+    match: on.match.id as string,
+  };
 }
 
-test('turns on notifications after a move @phone', async ({ page, context }) => {
+test('offers notifications at a table and turns them on @phone', async ({ page, context }) => {
   const t = await seat(page);
   await fakePush(context, t.endpoint);
   await page.goto(s.url + t.path);
   const frame = page.locator('.game-frame[data-ready][data-fill]');
   await expect(frame).toBeVisible();
   await expect(cell(page, 1, 1)).toBeVisible();
-  await expect(button(page, OFFER)).toHaveCount(0);
-  // The offer's row is kept free, so the board holds still when it appears.
-  await expect(page.locator('.play-below [data-keep]')).toBeAttached();
+  await expect(offer(page).getByText(OFFER)).toBeVisible();
+  await expect(button(page, 'Turn on')).toBeInViewport({ ratio: 1 });
+  expect(await fits(page)).toBe(true);
+  // The offer stays whoever's turn it is, and the board holds still.
   const row = page.locator('.play-below');
   const before = (await row.boundingBox())!.height;
+  const at = (await offer(page).boundingBox())!.y;
   await cell(page, 1, 1).click();
-  await expect(button(page, OFFER)).toBeInViewport({ ratio: 1 });
-  expect(await fits(page)).toBe(true);
+  await expect(button(page, 'Send your move')).toBeVisible();
+  await expect(button(page, 'Turn on')).toBeInViewport({ ratio: 1 });
   expect((await row.boundingBox())!.height).toBe(before);
-  await button(page, OFFER).click();
-  await expect(page.getByText("We'll tell you when it's your turn.")).toBeVisible();
+  expect((await offer(page).boundingBox())!.y).toBe(at);
+  await t.reply(3, 1);
+  await expect(button(page, 'Send your move')).toHaveCount(0);
+  await expect(button(page, 'Turn on')).toBeVisible();
+  expect((await row.boundingBox())!.height).toBe(before);
+  await button(page, 'Turn on').click();
+  await expect(page.getByText('Notifications are on.')).toBeVisible();
+  expect((await row.boundingBox())!.height).toBe(before);
   expect(await subscribed(page)).toBe(true);
 
   // Nothing arrives while the table is in sight.
-  await t.reply(3, 1);
-  await expect(button(page, 'Send your move')).toHaveCount(0);
   await cell(page, 1, 2).click();
   await expect(button(page, 'Send your move')).toBeVisible();
-  await expect(button(page, OFFER)).toHaveCount(0);
+  await expect(button(page, 'Turn on')).toHaveCount(0);
 
   await page.goto(`${s.url}/account`);
-  const toggle = page.getByRole('switch', { name: 'Turn notifications' });
+  const toggle = page.getByRole('switch', { name: 'Notifications' });
   await expect(toggle).toBeChecked();
+  await expect(page.getByText('Invites, and your turn in turn-based games')).toBeVisible();
+  const links = await page.getByRole('link', { name: 'View public profile' }).boundingBox();
+  expect((await toggle.boundingBox())!.y).toBeLessThan(links!.y);
   await expect.poll(() => fake(page, 'badge')).toBe('0');
   await t.reply(4, 3);
   await expect.poll(() => s.alerts(t.endpoint).length, { timeout: 10_000 }).toBe(1);
@@ -115,29 +137,186 @@ test('turns on notifications after a move @phone', async ({ page, context }) => 
   expect(await fake(page, 's')).toBeNull();
 
   await page.goto(s.url + t.path);
+  await expect(cell(page, 1, 1)).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
   await openPanel(page);
   await toggle.click();
   await expect(toggle).toBeChecked();
   expect(await subscribed(page)).toBe(true);
 });
 
+test('turns notifications back on after signing in again', async ({ page, context }) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint);
+  await page.goto(`${s.url}/account`);
+  const toggle = page.getByRole('switch', { name: 'Notifications' });
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  // As when the session ends.
+  await post(page.request, '/notifications/off');
+  await context.clearCookies();
+  await page.goto(`${s.url}/`);
+  await expect.poll(() => fake(page, 's')).toBeNull();
+  await context.addCookies([t.cookie]);
+  await page.goto(`${s.url}/account`);
+  await expect(toggle).toBeChecked();
+  await expect.poll(() => subscribed(page)).toBe(true);
+});
+
+test('offers notifications after sending an invite, in room kept for it @phone', async ({
+  page,
+  context,
+}) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint);
+  await listen(page, false);
+  const ahead = await post(page.request, '/tables', {
+    game: t.game,
+    pace: 'unhurried',
+    players: 2,
+  });
+  await page.goto(`${s.url}/table/${ahead.id}`);
+  await expect(page.locator('.game-frame[data-ready][data-fill]')).toBeVisible();
+  await expect(page.locator('.play-below .alerts-offer[data-held]')).toBeAttached();
+  await expect(button(page, 'Turn on')).toHaveCount(0);
+  const row = page.locator('.play-below');
+  const before = (await row.boundingBox())!.height;
+  await button(page, 'Copy invite').click();
+  await expect(button(page, 'Turn on')).toBeInViewport({ ratio: 1 });
+  expect((await row.boundingBox())!.height).toBe(before);
+  expect(await fits(page)).toBe(true);
+});
+
+test('offers notifications in a live lobby and after a live game', async ({ page, context }) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint);
+  await listen(page, false);
+  const live = await post(page.request, '/tables', { game: t.game, direct: false });
+  await page.goto(`${s.url}/table/${live.id}`);
+  const settings = page.getByRole('heading', { name: 'Settings' });
+  await expect(settings).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+  await page.waitForFunction(() => localStorage.getItem('zolvery.alerts.last'));
+  const before = (await settings.boundingBox())!.y;
+  await page.getByRole('button', { name: /Copy/ }).click();
+  await expect(button(page, 'Turn on')).toBeInViewport({ ratio: 1 });
+  expect((await settings.boundingBox())!.y).toBe(before);
+
+  const on = await post(t.bo, `/tables/${live.id}/join`);
+  await expect(cell(page, 1, 1)).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+  await post(t.bo, `/tables/${live.id}/forfeit`, { match: on.match.id });
+  await expect(page.locator('.table-after').getByText(OFFER)).toBeVisible();
+  await button(page, 'Turn on').click();
+  await expect(page.getByText('Notifications are on.')).toBeVisible();
+});
+
+test("a late offer joins the lobby's bar, and an early one stands in for the switch @phone", async ({
+  page,
+  context,
+}) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint);
+  await listen(page, false);
+  const game = await s.real('yacht-dice');
+  const mine = await post(page.request, '/tables', { game, casual: true, pace: 'unhurried' });
+  await page.goto(`${s.url}/table/${mine.id}`);
+  const start = page.locator('.table-dock > .btn');
+  await expect(start).toBeVisible();
+  await page.getByRole('button', { name: /Copy/ }).first().click();
+  const bar = page.locator('.table-dock').getByRole('complementary');
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(async () => {
+      const [o, b] = [(await bar.boundingBox())!, (await start.boundingBox())!];
+      return o.y + o.height <= b.y;
+    })
+    .toBe(true);
+  expect(await fits(page)).toBe(true);
+
+  const theirs = await post(t.bo, '/tables', { game, casual: true, pace: 'unhurried' });
+  await post(page.request, `/tables/${theirs.id}/join`);
+  await page.goto(`${s.url}/table/${theirs.id}`);
+  const toggle = page.getByRole('switch', { name: 'Notifications' });
+  await expect(offer(page)).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  await button(page, 'Not now').click();
+  await expect(offer(page)).toHaveCount(0);
+  await expect(toggle).toBeVisible();
+});
+
+test('offers notifications beside invitations and tables @phone', async ({ page, context }) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint);
+  await post(t.bo, `/tables/${t.id}/forfeit`, { match: t.match });
+  await post(page.request, `/tables/${t.id}/leave`);
+  await page.goto(`${s.url}/tables`);
+  await expect(page.getByRole('heading', { name: 'No games waiting' })).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+
+  const theirs = await post(t.bo, '/tables', { game: t.game, pace: 'unhurried' });
+  await post(t.bo, `/tables/${theirs.id}/invite`, { player: t.me });
+  await page.goto(`${s.url}/`);
+  await expect(page.getByRole('button', { name: /Decline/ })).toBeVisible();
+  await expect(offer(page)).toHaveCount(1);
+  await expect(offer(page)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+
+  await post(page.request, `/tables/${theirs.id}/join`);
+  await page.goto(`${s.url}/tables`);
+  await expect(page.locator(`a[href="/table/${theirs.id}"]`)).toBeVisible();
+  await button(page, 'Not now').click();
+  await expect(offer(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(`a[href="/table/${theirs.id}"]`)).toBeVisible();
+  await expect(offer(page)).toHaveCount(0);
+});
+
 test('remembers a refusal and explains blocked notifications', async ({ page, context }) => {
   const t = await seat(page);
   await fakePush(context, t.endpoint, 'denied');
   await page.goto(s.url + t.path);
-  await cell(page, 1, 1).click();
   await button(page, 'Not now').click();
-  await expect(button(page, OFFER)).toHaveCount(0);
+  await expect(offer(page)).toHaveCount(0);
   await page.reload();
+  await cell(page, 1, 1).click();
   await expect(button(page, 'Send your move')).toBeVisible();
-  await expect(button(page, OFFER)).toHaveCount(0);
+  await expect(offer(page)).toHaveCount(0);
 
   await page.goto(`${s.url}/account`);
-  const toggle = page.getByRole('switch', { name: 'Turn notifications' });
+  const toggle = page.getByRole('switch', { name: 'Notifications' });
   await toggle.click();
   await expect(page.getByText('Notifications are blocked.')).toBeVisible();
   await expect(toggle).toBeDisabled();
   expect(await subscribed(page)).toBe(false);
+});
+
+test('explains a refusal that came without a question @phone', async ({ page, context }) => {
+  const t = await seat(page);
+  await fakePush(context, t.endpoint, 'unasked');
+  await page.goto(s.url + t.path);
+  await expect(button(page, 'Turn on')).toBeVisible();
+  const before = (await offer(page).boundingBox())!.height;
+  const told = page.waitForResponse((r) => r.url().endsWith('/api/notifications/failed'));
+  await button(page, 'Turn on').click();
+  await expect(offer(page).getByRole('alert')).toHaveText("Couldn't ask for permission.");
+  expect((await offer(page).boundingBox())!.height).toBe(before);
+  const r = await told;
+  expect(r.status()).toBe(200);
+  expect(r.request().postDataJSON()).toEqual({
+    reason: 'unasked',
+    page: 'table',
+    browser: 'chrome',
+    window: 'tab',
+  });
+
+  await page.goto(`${s.url}/account`);
+  const toggle = page.getByRole('switch', { name: 'Notifications' });
+  await toggle.click();
+  await expect(page.getByText("Couldn't ask for permission.")).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toBeEnabled();
 });
 
 test('explains the Home Screen on iPhone', async ({ browser }) => {
@@ -153,8 +332,7 @@ test('explains the Home Screen on iPhone', async ({ browser }) => {
   const page = await ctx.newPage();
   const t = await seat(page);
   await page.goto(s.url + t.path);
-  await cell(page, 1, 1).click();
-  await button(page, OFFER).click();
+  await button(page, 'Turn on').click();
   const help = page.getByRole('dialog', { name: 'Add Zolvery to your Home Screen' });
   await expect(help.getByText('Choose Add to Home Screen.')).toBeVisible();
   await help.getByRole('button', { name: 'Close' }).click();

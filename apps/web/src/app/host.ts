@@ -16,7 +16,7 @@ import {
   tablePath,
   turnPath,
 } from 'zolvery/platform';
-import { webAlerts } from '../../pwa/alerts';
+import { reportFailure, webAlerts } from '../../pwa/alerts';
 import { type Bridge, bridge } from './bridge';
 
 export interface Shared {
@@ -47,10 +47,13 @@ export type AlertsState = 'on' | 'off' | 'install' | 'blocked' | 'none';
 export interface Alerts {
   /** Whether they were on when last seen, without asking anyone. */
   known(): boolean;
-  state(): Promise<AlertsState>;
+  /** Whether player `who` chose them on this device, so that `state` registers it again. */
+  wanted?(who: string): boolean;
+  /** `who` is the signed-in player, for hosts that remember each player's choice. */
+  state(who?: string): Promise<AlertsState>;
   /** Call straight from a tap. False when the player declined. */
-  enable(): Promise<boolean>;
-  disable(): Promise<void>;
+  enable(who?: string): Promise<boolean>;
+  disable(who?: string): Promise<void>;
   /** Clears what this device holds once nobody is signed in. */
   forget?(): Promise<void>;
   /** Shows how many turns are waiting on the app's icon. */
@@ -161,7 +164,12 @@ function nativeAlerts(b: Bridge): Alerts {
     state: async () => pushOf(await b.call('pushState', {})),
     async enable() {
       const r = await b.call('enablePush', {});
-      if (!r) throw new Error("Couldn't turn on notifications. Try again.");
+      // A refusal leaves them blocked. Still off means the app couldn't register.
+      if (!r || r.state === 'off') {
+        reportFailure('app');
+        throw new Error("Couldn't turn on notifications. Try again.");
+      }
+      if (r.state === 'blocked') reportFailure('denied');
       return r.state === 'on';
     },
     async disable() {

@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import {
   APNS,
   can,
+  type FailedNotifications,
   type HoldNotifications,
+  NOTIFICATION_BROWSERS,
+  NOTIFICATION_FAILURES,
+  NOTIFICATION_PAGES,
+  NOTIFICATION_WINDOWS,
   type NotificationState,
   notificationTag,
   type SentNotifications,
@@ -23,6 +28,7 @@ import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
 import { type News, newsOf, wordsFor } from './alerts';
 import { apns, apnsKeys, loggedApns } from './apns';
+import { outcomes, type Refusal, Refused, refusalOf } from './outcomes';
 import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
 import { newSigner, type Signer, signer, webPush } from './webpush';
 
@@ -126,6 +132,7 @@ export function notificationsFeature(web?: Transport) {
       const sessions = app.services.get(SESSIONS);
       const tables = app.services.get(TABLES);
       const sub = subject(origin, app.config.env.PRIVACY_CONTACT);
+      const tally = outcomes(L.logMs);
 
       // The signing key is made once and kept, since changing it strands every browser.
       let made: Promise<Signer> | undefined;
@@ -291,10 +298,13 @@ export function notificationsFeature(web?: Transport) {
         }
         if (closed) return;
         if (out === 'sent') {
+          tally.count(`sent.${r.transport}`);
           if (r.failures || again)
             await store.run(`UPDATE push_devices SET failures = 0 WHERE ${same}`, ...which(r));
-        } else if (out === 'gone') await drop(r);
-        else if (out === 'retry' && !again) {
+        } else if (out === 'gone') {
+          tally.count(`gone.${r.transport}`);
+          await drop(r);
+        } else if (out === 'retry' && !again) {
           const held = await store.get(`SELECT 1 FROM push_devices WHERE ${same}`, ...which(r));
           if (!held || closed || retries.size >= L.waiting) return;
           const timer = setTimeout(() => {
@@ -311,6 +321,7 @@ export function notificationsFeature(web?: Transport) {
           }, L.retryMs).unref();
           retries.add(timer);
         } else {
+          tally.count(`undelivered.${r.transport}`);
           await store.tx(async () => {
             await store.run(
               `UPDATE push_devices SET failures = failures + 1 WHERE ${same}`,
@@ -331,7 +342,10 @@ export function notificationsFeature(web?: Transport) {
         if (!actor || !can(actor, 'account.notify')) return;
         if (n.by && (await app.services.find(BLOCKS)?.apart(n.to, n.by))) return;
         const to = await devices(n.to);
-        if (!to.length) return;
+        if (!to.length) {
+          tally.count(`no_device.${n.kind}`);
+          return;
+        }
         const t = await tables.brief(actor, n.table);
         const words = t && wordsFor(n, t);
         if (!t || !words || closed) return;
@@ -389,9 +403,17 @@ export function notificationsFeature(web?: Transport) {
         );
         if (closed) return;
         for (const n of news) {
-          if (!reachable.has(n.to)) continue;
-          const k = pair(n.table, n.to);
           const cause = n.by ? pair(n.table, n.by) : '';
+          if (!reachable.has(n.to)) {
+            // Only news that would have gone out counts as missed.
+            if (
+              !tables.here(n.table, n.to) &&
+              !(cause && (holds.get(cause) || told.get(cause) !== undefined))
+            )
+              tally.count(`no_device.${n.kind}`);
+            continue;
+          }
+          const k = pair(n.table, n.to);
           const covered = cause ? told.get(cause) : undefined;
           if (covered === null || covered?.has(n.to)) {
             cancel(k);
@@ -410,6 +432,7 @@ export function notificationsFeature(web?: Transport) {
         retries.clear();
         queue.length = 0;
         for (const via of transports.values()) via.close?.();
+        tally.flush();
         settle();
       });
       app.services.provide(NOTIFICATIONS, {
@@ -444,65 +467,107 @@ export function notificationsFeature(web?: Transport) {
       });
 
       app.route('GET /api/notifications', async (ctx) => state(await mine(ctx)));
-      app.route(
-        'POST /api/notifications',
-        async (ctx) => {
-          const session = await mine(ctx);
-          const me = ctx.actor.id!;
-          changes(me);
-          const o = body<Subscribe>(await ctx.body());
-          const name = o.transport ?? 'web';
-          const via = typeof name === 'string' ? transports.get(name) : undefined;
-          if (!via) throw new HttpError(400, "That kind of notification isn't available");
-          const d = via.accept(o);
-          const signedIn = async () => {
-            if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
-          };
+      /** `step.why` names the reason should the step under way refuse. */
+      async function register(ctx: Ctx, step: { why: Refusal }) {
+        const session = await mine(ctx);
+        const me = ctx.actor.id!;
+        step.why = 'limited';
+        changes(me);
+        step.why = 'body';
+        const o = body<Subscribe>(await ctx.body());
+        const name = o.transport ?? 'web';
+        const via = typeof name === 'string' ? transports.get(name) : undefined;
+        if (!via) throw new Refused('transport', 400, "That kind of notification isn't available");
+        step.why = 'device';
+        const d = via.accept(o);
+        step.why = 'error';
+        const signedIn = async () => {
+          if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
+        };
+        await signedIn();
+        const count = async () =>
+          (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices'))!.n;
+        const full = () =>
+          new Refused('full', 503, "Notifications can't be turned on right now. Try again later.");
+        const most = ctx.actor.guest ? L.guestsBelow : L.total;
+        const hash = hashOf(d.endpoint);
+        const known = await store.get<Row>(
+          'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
+          name,
+          hash,
+        );
+        const adding = known?.session !== session;
+        if (adding) {
+          step.why = 'client_limited';
+          adds(ctx.req);
+          step.why = 'error';
+          if ((await count()) >= most) await sweep();
+          if ((await count()) >= most) throw full();
+        }
+        await store.tx(async () => {
+          await store.guard('push_devices');
           await signedIn();
-          const count = async () =>
-            (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices'))!.n;
-          const full = () =>
-            new HttpError(503, "Notifications can't be turned on right now. Try again later.");
-          const most = ctx.actor.guest ? L.guestsBelow : L.total;
-          const hash = hashOf(d.endpoint);
-          const known = await store.get<Row>(
-            'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
+          const a = await players.get(me);
+          if (!a) throw new HttpError(401, 'Sign in first');
+          requireCan(a, 'account.notify');
+          if (adding && (await count()) >= most) throw full();
+          // A device belongs to whoever turned notifications on there last.
+          await store.run(
+            'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',
+            session,
             name,
             hash,
           );
-          const adding = known?.session !== session;
-          if (adding) {
-            adds(ctx.req);
-            if ((await count()) >= most) await sweep();
-            if ((await count()) >= most) throw full();
+          await store.run(
+            'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            session,
+            me,
+            name,
+            d.endpoint,
+            hash,
+            d.keys,
+            Date.now(),
+          );
+          await trim(me);
+        });
+        tally.count(`${adding ? 'registered' : 'renewed'}.${name}`);
+        return state(session);
+      }
+      app.route(
+        'POST /api/notifications',
+        async (ctx) => {
+          const step: { why: Refusal } = { why: 'error' };
+          try {
+            return await register(ctx, step);
+          } catch (e) {
+            tally.count(`rejected.${refusalOf(e, step.why)}`);
+            throw e;
           }
-          await store.tx(async () => {
-            await store.guard('push_devices');
-            await signedIn();
-            const a = await players.get(me);
-            if (!a) throw new HttpError(401, 'Sign in first');
-            requireCan(a, 'account.notify');
-            if (adding && (await count()) >= most) throw full();
-            // A device belongs to whoever turned notifications on there last.
-            await store.run(
-              'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',
-              session,
-              name,
-              hash,
-            );
-            await store.run(
-              'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
-              session,
-              me,
-              name,
-              d.endpoint,
-              hash,
-              d.keys,
-              Date.now(),
-            );
-            await trim(me);
-          });
-          return state(session);
+        },
+        small,
+      );
+      const reports = limiter(L.reportsPerHour, 3600_000);
+      app.route(
+        'POST /api/notifications/failed',
+        async (ctx) => {
+          await mine(ctx);
+          reports(ctx.actor.id!);
+          const o = body<FailedNotifications>(await ctx.body());
+          const known = NOTIFICATION_FAILURES.find((f) => f === o.reason);
+          if (!known) throw new HttpError(400, 'Unknown reason');
+          const one = <T extends string>(all: readonly T[], v: unknown) =>
+            all.find((a) => a === v) ?? 'unknown';
+          tally.count(
+            known === 'unasked'
+              ? [
+                  'failed.unasked',
+                  one(NOTIFICATION_PAGES, o.page),
+                  one(NOTIFICATION_BROWSERS, o.browser),
+                  one(NOTIFICATION_WINDOWS, o.window),
+                ].join('.')
+              : `failed.${known}`,
+          );
+          return { ok: true };
         },
         small,
       );
@@ -514,7 +579,11 @@ export function notificationsFeature(web?: Transport) {
           if (!session) throw new HttpError(401, 'Sign in first');
           changes(ctx.actor.id!);
           await ctx.body();
-          await forget(session);
+          const { changes: gone } = await store.run(
+            'DELETE FROM push_devices WHERE session = ?',
+            session,
+          );
+          if (gone) tally.count('turned_off');
           return state(session);
         },
         small,

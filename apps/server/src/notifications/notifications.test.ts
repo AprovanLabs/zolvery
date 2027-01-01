@@ -435,3 +435,53 @@ it('sweeps devices of ended sessions across pages', async () => {
   await probe.sweep();
   expect((await rows()).map((r) => r.endpoint)).toEqual(['ann']);
 });
+
+it('logs counts of outcomes that name no player or device', async () => {
+  const logged = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const lines = () =>
+    logged.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith('Notifications:'));
+  try {
+    const report = (who: string | null, reason: unknown) =>
+      a.as(who)('/notifications/failed', { reason });
+    await on('bob', 'secret-endpoint');
+    await on('bob', 'secret-endpoint');
+    await a.as(null)('/notifications', { endpoint: 'x' });
+    await a.as('cy')('/notifications', { transport: 'made-up', endpoint: 'x' });
+    L.total = 1;
+    expect((await on('cy')).status).toBe(503);
+    expect((await report(null, 'subscribe')).status).toBe(401);
+    expect((await report('cy', 'subscribe')).status).toBe(200);
+    expect((await report('cy', 'made-up')).status).toBe(400);
+    const unasked = (o: object) => a.as('cy')('/notifications/failed', { reason: 'unasked', ...o });
+    await unasked({ page: 'account', browser: 'chrome', window: 'android_app' });
+    await unasked({ page: '/table/made-up', browser: 'made-up' });
+
+    const x = await t.started();
+    await t.move('ann', x);
+    await heard();
+    await a.as('bob')('/notifications/off', {});
+    await a.as('bob')('/notifications/off', {});
+    expect(lines()).toEqual([]);
+    await a.close();
+    expect(lines()).toHaveLength(1);
+    const [line] = lines();
+    for (const said of [
+      'registered.web=1',
+      'renewed.web=1',
+      'rejected.signed_out=1',
+      'rejected.transport=1',
+      'rejected.full=1',
+      'failed.subscribe=1',
+      'failed.unasked.account.chrome.android_app=1',
+      'failed.unasked.unknown.unknown.unknown=1',
+      'no_device.started=1',
+      'sent.web=1',
+      'turned_off=1',
+    ])
+      expect(line).toContain(said);
+    for (const hidden of ['secret-endpoint', 'made-up', x.id, a.ids.ann, a.ids.bob])
+      expect(line).not.toContain(hidden);
+  } finally {
+    logged.mockRestore();
+  }
+});

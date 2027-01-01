@@ -219,7 +219,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With Sign in with Apple on, it needs `appleid.apple.com`. With AI help on, it also needs `openrouter.ai`. With release flags on, it needs `us.i.posthog.com`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`. With email on, it needs `email.<region>.amazonaws.com`. With files in S3, it needs `<bucket>.s3.<region>.amazonaws.com`. With the database on DSQL, it needs TCP port 5432 to `ZOLVERY_DSQL_ENDPOINT`. `zolvery-backup` needs the same access.
 
-[Turn notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
+[Notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
 
 ## Limits
 

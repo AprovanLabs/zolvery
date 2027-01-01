@@ -24,14 +24,14 @@ import { Button, Icon, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
 
-/** The height of one row of controls, as in `play.css`. */
+/** The height of one row of controls and the gap between rows, as in `play.css`. */
 const ROW = 58;
+const GAP = 8;
 
 /**
  * Controls under the game. Their space only grows during a match, so a game
  * that fills the screen keeps its size as they come and go.
- * A part that appears at times can keep room ahead with `data-keep`,
- * the height in pixels it adds.
+ * A part marked `data-keep` stands under that row, which stays free above it.
  */
 function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -41,8 +41,9 @@ function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; chil
     const el = box.current!;
     const grow = () => {
       let kept = hold ? ROW : 0;
-      for (const c of el.querySelectorAll<HTMLElement>('[data-keep]'))
-        kept += Number(c.dataset.keep) || 0;
+      if (hold)
+        for (const c of el.querySelectorAll<HTMLElement>(':scope > [data-keep]'))
+          kept += c.offsetHeight + GAP;
       const now = Math.max(el.offsetHeight, kept);
       setHeld((h) => (h.host === host && h.most >= now ? h : { host, most: now }));
     };
