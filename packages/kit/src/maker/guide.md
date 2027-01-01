@@ -170,6 +170,16 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - Show letters as tiles with `<Keypad>`, `<Grid>`, or `<LetterRack>`, and avoid a bare text field.
 - To spell words from letter tiles, check that a rack holds a word's letters with `tilesFor(rack, word)`. In the view, `const s = useSpelling(rack, { onEnter: (w) => send(() => move('play', w)) })` handles typing, and `<LetterRack spelling={s} />` draws the tiles. `s.shuffle()` and `s.clear()` suit buttons.
 
+### Crossword tile games
+
+- Make the board once at the top of a file: `const cw = crossword(10, 9)`, or `crossword(['#...#', '.....'])` for another shape. Keep to about 11 columns. The board in state is one string that starts as `cw.blank`.
+- Deal from `letterBag({ a: 9, e: 12, t: 6 }, random)` with `dealLetters(bag, seats, 8, { fewest: 3, most: 4, copies: 2 })`, top up with `refillRack`, and trade with `swapLetters`. Hide other players' racks and the bag in `view`.
+- Ship several hundred short words that share common letters, and leave rare letters out of the bag so that most racks can make something.
+- A play is a list of `[cell, letter]`. In the move, `const p = cw.play(s.board, tiles, words, { rack })` checks it. Refuse with `p.problem`, then score `p.words` and keep `p.board`. Where each player builds freely, judge the whole board with `cw.check(board, words)`.
+- Bots take the first of `findPlays(cw, board, rack, words, { score: (p) => points(p), random })`. Give weaker bots fewer `nodes` or a play further down, and swap when none is found.
+- In the view, `const d = useCrossword(cw, board, rack, { words, key: turns, listen: active, onEnter: play })` handles tapping, dragging, and typing. Draw `<CrosswordBoard draft={d} cell={(i, letter) => ...} />` and `<LetterRack spelling={d} />`, add `<CrosswordTool draft={d} tool="shuffle" />` and `tool="clear"`, and show `d.problem` or the score of `d.play` in the status line. `line: false` lets tiles go anywhere.
+- Invent your own name, board, bonuses, and scoring. Don't copy a commercial game's board, letter values, or multipliers.
+
 ### Card games
 
 - A card is a string such as `'TH'` or `'AS'`. Use `deck('standard', random)`, `deal`, `draw`, and `sortHand`.

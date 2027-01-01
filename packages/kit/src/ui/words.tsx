@@ -32,13 +32,62 @@ export interface Spelling {
   clear(): void;
   shuffle(): void;
   enter(): void;
+  /** Set when the tiles go onto a board, which then shows the word. */
+  onBoard?: {
+    /** A tile picked up and waiting for its square, or -1. */
+    held: number;
+    /** Names a tile as a piece for `useDragDrop`. */
+    grab(tile: number): string;
+    /** Names the rack as a target that takes tiles back. */
+    drop: string;
+  };
 }
 
 const roll = (seed: { current: number }) => {
   seed.current = (seed.current * 48271 + 11) % 2147483647;
   return seed.current / 2147483647;
 };
-const inOrder = (rack: string) => Array.from(rack, (_, i) => i);
+export const inOrder = (rack: string) => Array.from(rack, (_, i) => i);
+
+/** Returns a function that shuffles the order of a rack's tiles. */
+export function useShuffler(rack: string) {
+  const seed = useRef(rack.length * 7919 + (rack.charCodeAt(0) || 1));
+  return (was: number[]) => {
+    const next = was.slice();
+    for (let tries = 0; tries < 8 && spell(rack, next) === spell(rack, was); tries++)
+      for (let i = next.length - 1; i > 0; i--) {
+        const j = Math.floor(roll(seed) * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+    return next;
+  };
+}
+
+/** Lets Enter play a typed word even while a button has focus. Set the result's `current` on typing. */
+export function useTypedEnter(listening: boolean, ready: () => boolean, enter: () => void) {
+  const typed = useRef(false);
+  const submit = useRef({ ready, enter });
+  submit.current = { ready, enter };
+  useEffect(() => {
+    if (!listening) return;
+    const on = new AbortController();
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Tab') typed.current = false;
+        else if (e.key === 'Enter' && typed.current && submit.current.ready()) {
+          if ((e.target as HTMLElement).closest?.('input, select, textarea, dialog')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) submit.current.enter();
+        }
+      },
+      { signal: on.signal, capture: true },
+    );
+    return () => on.abort();
+  }, [listening]);
+  return typed;
+}
 
 /**
  * Builds a word from the letters of `rack` by tapping or typing. Backspace
@@ -72,42 +121,12 @@ export function useSpelling(rack: string, o: SpellingOptions = {}): Spelling {
     const w = spell(rack, latest.current.tiles);
     if (w) o.onEnter?.(w);
   };
-  const seed = useRef(rack.length * 7919 + (rack.charCodeAt(0) || 1));
-  const shuffle = () => {
-    const was = latest.current.order;
-    const next = was.slice();
-    for (let tries = 0; tries < 8 && spell(rack, next) === spell(rack, was); tries++)
-      for (let i = next.length - 1; i > 0; i--) {
-        const j = Math.floor(roll(seed) * (i + 1));
-        [next[i], next[j]] = [next[j], next[i]];
-      }
-    set(latest.current.tiles, next);
-  };
+  const shuffler = useShuffler(rack);
+  const shuffle = () => set(latest.current.tiles, shuffler(latest.current.order));
 
   // After typing, Enter plays the word even while a button has focus.
-  const typed = useRef(false);
-  const submit = useRef(enter);
-  submit.current = enter;
   const listening = o.listen !== false;
-  useEffect(() => {
-    if (!listening) return;
-    const on = new AbortController();
-    const o = { signal: on.signal, capture: true };
-    addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Tab') typed.current = false;
-        else if (e.key === 'Enter' && typed.current && latest.current.tiles.length) {
-          if ((e.target as HTMLElement).closest?.('input, select, textarea, dialog')) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (!e.repeat) submit.current();
-        }
-      },
-      o,
-    );
-    return () => on.abort();
-  }, [listening]);
+  const typed = useTypedEnter(listening, () => latest.current.tiles.length > 0, enter);
 
   useKeys(
     !listening
@@ -157,6 +176,7 @@ export function LetterRack({
   shake: shaken,
   placeholder = 'Tap or type letters',
   disabled,
+  bare,
   className,
 }: {
   spelling?: Spelling;
@@ -165,8 +185,11 @@ export function LetterRack({
   shake?: number;
   placeholder?: ReactNode;
   disabled?: boolean;
+  /** Leaves out the word above the tiles. `'pick'` keeps chosen tiles lit, as when choosing some to swap. */
+  bare?: boolean | 'pick';
   className?: string;
 }) {
+  const board = spelling?.onBoard;
   const rack = spelling?.rack ?? letters ?? '';
   const order = spelling?.order ?? inOrder(rack);
   const tiles = spelling?.tiles ?? [];
@@ -190,15 +213,21 @@ export function LetterRack({
     });
   }, [rack, order]);
   useLayoutEffect(() => {
-    if (shaken && word.current) shake(word.current);
+    const el = word.current ?? row.current;
+    if (shaken && el) shake(el);
   }, [shaken]);
 
   const up = (i: number) => rack[i].toUpperCase();
   const perRow = rack.length > 8 ? Math.ceil(rack.length / 2) : Math.max(rack.length, 1);
 
   return (
-    <div className={cx('z-letters z-grow', className)} style={vars({ '--z-cols': perRow })}>
-      {spelling && (
+    <div
+      className={cx('z-letters z-grow', className)}
+      data-bare={bare === 'pick' ? 'pick' : bare || board ? true : undefined}
+      data-drop={board?.drop}
+      style={vars({ '--z-cols': perRow })}
+    >
+      {spelling && !bare && !board && (
         <fieldset
           ref={word}
           className="z-spelled"
@@ -230,7 +259,9 @@ export function LetterRack({
               type="button"
               className="z-letter"
               aria-label={up(i)}
-              aria-pressed={tiles.includes(i)}
+              aria-pressed={tiles.includes(i) || board?.held === i}
+              data-held={board?.held === i || undefined}
+              data-grab={board && !disabled && !tiles.includes(i) ? board.grab(i) : undefined}
               disabled={disabled}
               onClick={() => (tiles.includes(i) ? spelling.drop(i) : spelling.add(i))}
             >

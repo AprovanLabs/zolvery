@@ -10,7 +10,9 @@ export {
   teamWins,
 } from '../runtime/teams';
 export * from './abilities';
+export * from './bag';
 export * from './cards';
+export * from './crossword';
 export * from './decklist';
 export * from './dice';
 export * from './dominoes';

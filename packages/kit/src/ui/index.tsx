@@ -16,6 +16,7 @@ export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './council';
+export * from './crossword';
 export * from './dice';
 export * from './dominoes';
 export { type DragDrop, type DragOptions, useDragDrop } from './drag';
@@ -68,7 +69,7 @@ export * from './submissions';
 export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
-export * from './words';
+export { LetterRack, type Spelling, type SpellingOptions, useSpelling } from './words';
 
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.

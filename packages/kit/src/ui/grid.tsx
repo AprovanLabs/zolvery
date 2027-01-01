@@ -68,6 +68,10 @@ export interface Cell {
   count?: number;
   /** Marks a winning piece. Such pieces hop in turn. */
   won?: boolean;
+  /** Names what this cell holds as a piece for `useDragDrop`. */
+  grab?: string;
+  /** Names this cell as a target for `useDragDrop`. */
+  drop?: string;
   className?: string;
 }
 
@@ -631,6 +635,8 @@ function Cells({
     const props = {
       className: cx('z-cell', x.className),
       'data-cell': i,
+      'data-grab': x.grab,
+      'data-drop': x.drop,
       'data-dark': (look === 'checkered' && dark) || undefined,
       'data-tone': x.tone,
       'data-mark': x.mark,
