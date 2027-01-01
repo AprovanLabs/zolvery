@@ -22,7 +22,7 @@ import { Link } from '../app/router';
 import { BarButton, Button, ChoiceRow, Dialog, Section, SwitchRow } from '../app/ui';
 import { type Moment, seatNames } from './choices';
 import { type Control, createControl, type Face } from './control';
-import { Marks, pointsAt } from './Marks';
+import { Marks, pointsAt } from './Highlights';
 import { announce, Pill } from './Pill';
 import { useRoom } from './room';
 import { findRecognizer, type Recognizer, speak } from './speech';
