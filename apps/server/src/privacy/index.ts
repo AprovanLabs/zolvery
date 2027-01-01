@@ -4,11 +4,13 @@ import { billing, defineFeature } from '../core/app';
 
 const EMAIL = /^[^\s@<>()[\]",;:?&#%/\\]+@[^\s@<>()[\]",;:?&#%/\\]+\.[^\s@<>()[\]",;:?&#%/\\.]+$/;
 
+export const isEmail = (v: string) => EMAIL.test(v);
+
 /** Reads an email address or an https link. */
 export function contact(raw = ''): PrivacyContact['contact'] {
   const v = raw.trim().replace(/^mailto:/i, '');
   if (!v) return null;
-  if (EMAIL.test(v)) return { href: `mailto:${v}`, label: v, email: true };
+  if (isEmail(v)) return { href: `mailto:${v}`, label: v, email: true };
   const url = URL.parse(v);
   if (url?.protocol === 'https:' && !url.username && !url.password)
     return { href: url.href, label: url.host, email: false };
