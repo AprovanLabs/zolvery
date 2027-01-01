@@ -153,7 +153,7 @@ export const TOPICS: Topic[] = [
       'ui/playfield',
     ],
     words: w(
-      'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper',
+      'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper|slot cars?|race ?tracks?|car racing|racing (game|track|circuit)|go-?karts?\\b',
     ),
     with: ['aim', 'sounds'],
   },
@@ -169,9 +169,9 @@ export const TOPICS: Topic[] = [
   {
     id: 'layouts',
     title: 'Generated layouts',
-    parts: ['play/generate'],
+    parts: ['play/generate', 'play/tracks'],
     words: w(
-      'procedural|roguelike|rogue-like|infinite|endless|random(ly)?[ -](generat|layout|level|board|map|table|course|track|maze|dungeon|island|arena)|randomi[sz]ed (layout|level|board|map|course|track)|generat(e|ed|es|ing) (a |new |random |the )?(layout|level|board|map|table|course|track|maze|dungeon|island|arena)|(new|different|unique|fresh) (layout|level|board|map|table|course|track|maze|dungeon)s? (each|every|for each|for every)|(layout|level|board|map|course|track|maze|dungeon)s? (that )?(changes?|differs?|varies|vary) (each|every)|level generat|map generat|pinball|slot cars?|race ?tracks?|race course|golf|putting|fairway|bunker',
+      'procedural|roguelike|rogue-like|infinite|endless|random(ly)?[ -](generat|layout|level|board|map|table|course|track|maze|dungeon|island|arena)|randomi[sz]ed (layout|level|board|map|course|track)|generat(e|ed|es|ing) (a |new |random |the )?(layout|level|board|map|table|course|track|maze|dungeon|island|arena)|(new|different|unique|fresh) (layout|level|board|map|table|course|track|maze|dungeon)s? (each|every|for each|for every)|(layout|level|board|map|course|track|maze|dungeon)s? (that )?(changes?|differs?|varies|vary) (each|every)|level generat|map generat|pinball|slot cars?|race ?tracks?|race course|car racing|racing (game|track|circuit)|go-?karts?\\b|golf|putting|fairway|bunker',
     ),
   },
   {

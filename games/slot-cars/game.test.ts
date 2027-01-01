@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type Json, type Random, toPad } from 'zolvery';
+import { type Json, loopGap, type Random, toPad } from 'zolvery';
+import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { circuit, lapOf, OFF, placeOf, type State, start, step } from './race';
+import { circuit, lapOf, newTrack, OFF, paceOf, placeOf, type State, start, step } from './race';
 
 const random: Random = {
   next: () => 0.5,
@@ -42,6 +43,43 @@ describe('slot cars', () => {
     }
   });
 
+  it('keeps hand-made tracks unless asked for a new one', async () => {
+    expect((await play(game)).state.track).toBe('kidney');
+    expect(circuit('eight').bridge).toBeCloseTo(593, -1);
+    expect(circuit('hook').bridge).toBe(-1);
+    const settings = { track: 'new' };
+    const a = await play(game, { settings, seed: 'a' });
+    const b = await play(game, { settings, seed: 'b' });
+    expect(Array.isArray(a.state.track)).toBe(true);
+    expect(a.state.track).not.toEqual(b.state.track);
+  });
+
+  it('makes new tracks that drive like the hand-made ones', () => {
+    for (let i = 1; i <= 12; i++) {
+      const layout = newTrack(chance(i.toString(16).padStart(64, '0')));
+      expect(Array.isArray(layout)).toBe(true);
+      const c = circuit(layout);
+      const p = paceOf(c);
+      expect(p.length).toBeGreaterThan(1950);
+      expect(p.average).toBeGreaterThan(390);
+      expect(p.lifts).toBeGreaterThanOrEqual(2);
+      if (c.bridge >= 0) {
+        // The bridge lies clear of the finish line.
+        expect(c.bridge).toBeGreaterThan(180);
+      } else
+        expect(
+          loopGap(
+            c.track.points().filter((_, k) => k % 2 === 0),
+            340,
+          ),
+        ).toBeGreaterThan(180);
+      const s = start('kidney', 3, 2, random);
+      s.track = layout;
+      for (let k = 0; k < 400 && !s.cars[0].off; k++) run(s, 1);
+      expect(s.cars[0].off).toBe(OFF);
+    }
+  });
+
   it('ends when the first car finishes', async () => {
     const s = start('kidney', 3, 3, random);
     const l = circuit('kidney').track.length;
@@ -59,6 +97,16 @@ describe('slot cars', () => {
     const m = await play(game, {
       seats: ['easy', 'hard'],
       settings: { laps: '3', track: 'eight' },
+    });
+    await m.autoplay();
+    expect(m.result?.winners).toEqual([1]);
+  });
+
+  it('races computers on a new track', async () => {
+    const m = await play(game, {
+      seats: ['easy', 'hard'],
+      settings: { laps: '3', track: 'new' },
+      seed: 'a',
     });
     await m.autoplay();
     expect(m.result?.winners).toEqual([1]);
