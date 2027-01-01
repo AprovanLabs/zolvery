@@ -45,6 +45,7 @@ import {
   step,
   toHoop,
   W,
+  windowOf,
 } from './play';
 import { courtSounds } from './sounds';
 
@@ -74,7 +75,7 @@ export const game = defineGame({
   end: sport.end,
 });
 
-const GLIDE = sport.glide(['ball.z']);
+const GLIDE = sport.glide(['ball.z', 'still']);
 const HINT = {
   touch: 'Drag to dribble. Hold Shoot and let go in the green zone. Tap a teammate to pass.',
   keys: 'Move with the arrow keys or mouse. Hold Space or click to shoot. E or right-click passes. Q switches on defense.',
@@ -318,35 +319,61 @@ function bounds(v: FieldView) {
   return v.turned ? [H, W] : [W, H];
 }
 
-function Meter({ p, v, rise, win }: { p: SportSpot; v: FieldView; rise: number; win: number }) {
+/** Steps of standing still before the meter shows what a shot would get. */
+const PREVIEW = 3;
+
+/**
+ * The shot meter. With `most` it previews the window while the carrier stands
+ * still, and outlines how far standing still can grow it.
+ */
+function Meter({
+  p,
+  v,
+  rise,
+  win,
+  most,
+  fade = 1,
+}: {
+  p: SportSpot;
+  v: FieldView;
+  rise: number;
+  win: number;
+  most?: number;
+  fade?: number;
+}) {
   const [x, y] = v.at(p.x, p.y);
   const [w, h] = bounds(v);
-  const tall = 150;
-  const wide = 26;
-  const mx = x > w - 100 ? x - 74 : x + 48;
+  const k = Math.max(1, Math.min(1.3, v.px / 1.2));
+  const tall = 150 * k;
+  const wide = 26 * k;
+  const mx = x > w - 100 * k ? x - 48 - wide : x + 48;
   const my = Math.max(8, Math.min(h - tall - 8, y - tall + 30));
   const level = (n: number) => my + tall - (n / MOST) * tall;
   const inside = Math.abs(rise - PEAK) <= win;
+  const zone = (n: number) => ({
+    x: mx,
+    y: level(PEAK + n + 0.5),
+    width: wide,
+    height: ((n * 2 + 1) / MOST) * tall,
+  });
+  const mark = most === undefined ? { 'data-meter': inside ? 'in' : 'out' } : { 'data-steady': '' };
   return (
-    <g data-meter={inside ? 'in' : 'out'}>
+    <g {...mark} data-win={win} opacity={fade} pointerEvents="none">
       <rect x={mx} y={my} width={wide} height={tall} rx={9} fill="var(--z-paper)" />
-      <rect
-        x={mx}
-        y={level(PEAK + win + 0.5)}
-        width={wide}
-        height={((win * 2 + 1) / MOST) * tall}
-        fill="var(--z-good)"
-        stroke="var(--z-ink)"
-        strokeWidth={2.5}
-      />
-      <rect
-        x={mx + 9}
-        y={level(rise)}
-        width={8}
-        height={my + tall - level(rise)}
-        rx={4}
-        fill="var(--z-ink)"
-      />
+      {most !== undefined && most > win && (
+        <rect {...zone(most)} fill="var(--z-good)" fillOpacity={0.3} />
+      )}
+      <rect {...zone(win)} fill="var(--z-good)" stroke="var(--z-ink)" strokeWidth={2.5} />
+      {most === undefined && (
+        <rect
+          x={mx + wide / 2 - 4}
+          y={level(rise)}
+          width={8}
+          height={my + tall - level(rise)}
+          rx={4}
+          fill="var(--z-ink)"
+        />
+      )}
       <rect
         x={mx}
         y={my}
@@ -357,16 +384,18 @@ function Meter({ p, v, rise, win }: { p: SportSpot; v: FieldView; rise: number; 
         stroke="var(--z-ink)"
         strokeWidth={4.5}
       />
-      <rect
-        x={mx - 7}
-        y={level(rise) - 5}
-        width={wide + 14}
-        height={10}
-        rx={5}
-        fill={inside ? 'var(--z-hold)' : 'var(--z-ink)'}
-        stroke="var(--z-ink)"
-        strokeWidth={3}
-      />
+      {most === undefined && (
+        <rect
+          x={mx - 7}
+          y={level(rise) - 5}
+          width={wide + 14}
+          height={10}
+          rx={5}
+          fill={inside ? 'var(--z-hold)' : 'var(--z-ink)'}
+          stroke="var(--z-ink)"
+          strokeWidth={3}
+        />
+      )}
     </g>
   );
 }
@@ -417,6 +446,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const far = carrying && mine ? toHoop(side, mine) : 0;
   const goal = sport.court.goal(side);
   const aiming = carrying && s.rise === 0;
+  const steady = live && aiming && far >= CLOSE && far < ARC + 150 && s.still > PREVIEW;
 
   let note = '';
   let noted = mine;
@@ -489,7 +519,19 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             </RunnerLayer>
             <BallMark b={b} v={v} phase={s.phase} spin={(s.t * (b.has >= 0 ? 3 : 9)) % 360} />
             {carrying && mine && s.rise > 0 && <Meter p={mine} v={v} rise={s.rise} win={s.win} />}
-            {note && noted && <Note p={noted} v={v} text={note} under={b.flight === 'shot'} />}
+            {steady && mine && (
+              <Meter
+                p={mine}
+                v={v}
+                rise={0}
+                win={windowOf(s)}
+                most={windowOf(s, 1)}
+                fade={Math.min(0.85, (s.still - PREVIEW) / 6)}
+              />
+            )}
+            {note && noted && (
+              <Note p={noted} v={v} text={note} under={b.flight === 'shot' || steady} />
+            )}
           </g>
         )}
       >
