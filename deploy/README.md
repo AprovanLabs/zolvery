@@ -322,6 +322,26 @@ Aprovan runs every production rollout, so ask for each one. Merging to `main` de
 
 Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup, or through `zolvery-backup migrate --yes` on DSQL, and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
 
+## App review accounts
+
+`scripts/seed-review-account.mjs` prepares the accounts given to app store reviewers. It signs in as them through the normal sign-in page and uses only the public API. It puts the opponent on the Yacht Dice leaderboard and leaves casual Reversi and Four in a Row matches waiting on the review account, which the Latest game widget can play. Rerunning it is safe.
+
+Keep the accounts' addresses in a file outside the repository:
+
+```sh
+REVIEW_EMAIL=reviewer@example.com
+PARTNER_EMAIL=opponent@example.com
+DELETE_EMAIL=deletion@example.com
+REVIEW_SSM=/example/review-{n}-password
+```
+
+```sh
+node --env-file=review.env scripts/seed-review-account.mjs         # prints the plan
+node --env-file=review.env scripts/seed-review-account.mjs --yes
+```
+
+`REVIEW_SSM` names the SSM parameters that hold the passwords, with `{n}` standing for 1 to 3. `REVIEW_PASSWORD`, `PARTNER_PASSWORD`, and `DELETE_PASSWORD` work too. Turn `zolvery-widget-matches` on for the review account first, or pass `--no-widget` to leave a single Mancala match. The top of the script lists the other options. `e2e/seed-review-account.spec.ts` runs it against a local server.
+
 ## Moving zolvery.com from GitHub Pages
 
 The previous site was served by GitHub Pages. This repository no longer deploys there.
