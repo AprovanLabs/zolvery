@@ -85,7 +85,7 @@ export function Bouts<T extends string = PlayingCard>({
    * one player's turn, with the defense above the attack that followed it,
    * and `reply-across` puts the defense to its left.
    */
-  layout?: keyof typeof OFFSET;
+  layout?: 'over' | 'beside' | 'under' | 'reply' | 'reply-across' | 'single';
   /** Card width in pixels before the board grows it. Cards shrink to fit the table. */
   size?: number;
   /** Hears the index of the attack chosen. */
@@ -389,7 +389,6 @@ export interface BoutRound<T extends string = PlayingCard> {
   taken?: Seat | null;
 }
 
-type Id = string | number | null;
 interface Held<R> {
   plays: readonly Play[];
   winner: Seat;
@@ -439,7 +438,7 @@ function arrived<T extends string>(bouts: readonly Bout<T>[], shown: readonly Pl
 export function useBoutRound<R extends BoutRound<any>>(
   bouts: R['bouts'],
   last: R | null | undefined,
-  id: Id,
+  id: string | number | null,
   { hold = 1100, step = 380, keep = false }: { hold?: number; step?: number; keep?: boolean } = {},
 ) {
   const match = useContext(MatchContext);
