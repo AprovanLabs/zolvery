@@ -28,6 +28,7 @@ export * from './notifications';
 export * from './peers';
 export * from './pictures';
 export * from './players';
+export * from './prerender';
 export * from './previews';
 export * from './privacy';
 export * from './replay';

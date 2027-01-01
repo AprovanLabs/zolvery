@@ -21,7 +21,15 @@ import {
   PREVIEW_SIZE,
   picturePath,
 } from 'zolvery/platform';
-import { api, explain, type Loaded, outsideApp, SessionContext, useLoad } from './api';
+import {
+  api,
+  explain,
+  GivenContext,
+  type Loaded,
+  outsideApp,
+  SessionContext,
+  useLoad,
+} from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
@@ -410,9 +418,12 @@ export function Page({
   narrow?: boolean;
   children: ReactNode;
 }) {
+  const given = useContext(GivenContext);
   useEffect(() => {
     document.title = title ? `${title} · Zolvery` : 'Zolvery';
   }, [title]);
+  // Prerendered pages keep only their content.
+  if (given) return children;
   const heading = title && (
     <h1 className="topbar-title">
       {icon !== undefined && <GameIcon src={icon} name={title} size={30} />}

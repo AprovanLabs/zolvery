@@ -52,6 +52,7 @@ import { plural } from '../app/format';
 import { recentGames } from '../app/memory';
 import { filled, Slot, sources } from '../app/registry';
 import { Link, navigate, type Params, useSearch } from '../app/router';
+import { SHELL } from '../app/shell';
 import {
   BarButton,
   Button,
@@ -663,6 +664,29 @@ function useGames() {
   });
 }
 
+function Footer({ games }: { games: GameSummary[] }) {
+  return (
+    <footer className="foot">
+      <Slot name="home.footer" props={{ games }} />
+      {/* The apps leave out making games, and their store pages say what Zolvery is. */}
+      {SHELL === 'web' && (
+        <p className="home-about">
+          Zolvery is a place to play and make small games. Sign in to keep your scores and join
+          leaderboards.
+        </p>
+      )}
+    </footer>
+  );
+}
+
+/** The home page without its games, which load in the browser. */
+const Outline = () => (
+  <main>
+    <h1>Zolvery</h1>
+    <Footer games={[]} />
+  </main>
+);
+
 function Home() {
   const games = useGames();
   const b = readBrowse(useSearch());
@@ -720,11 +744,7 @@ function Home() {
             <Catalog games={list.data} offline={list.offline} b={b} clear={clear} field={field} />
           )}
         </Load>
-        {list && !b.q?.trim() && (
-          <footer className="foot">
-            <Slot name="home.footer" props={{ games: list.data }} />
-          </footer>
-        )}
+        {list && !b.q?.trim() && <Footer games={list.data} />}
       </main>
     </Page>
   );
@@ -925,7 +945,7 @@ function TopicPage({ params }: { params: Params }) {
 
 export default defineFeature({
   routes: [
-    { path: '/', component: Home },
+    { path: '/', component: Home, prerender: Outline },
     { path: GROUPS_PATH, component: GroupsPage },
     { path: '/browse/:topic', component: TopicPage },
   ],

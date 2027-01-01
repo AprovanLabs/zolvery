@@ -37,6 +37,7 @@ import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { unpackPixels } from '../core/png';
 import { cache as remember } from '../core/shared';
+import { escapeHtml } from '../core/static';
 import { isStoreError } from '../core/store';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { PICTURES } from '../pictures/service';
@@ -65,12 +66,6 @@ const STYLE = 4;
 const DAY_LONG = 'public, max-age=86400';
 /** As long as browsers keep a profile picture itself. */
 const BRIEF = 'private, max-age=600';
-
-const escapeHtml = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
 
 /** Puts a preview's tags at the top of the page's head, where every crawler looks. */
 export function withTags(html: string, p: LinkPreview, asked?: URL): string {
