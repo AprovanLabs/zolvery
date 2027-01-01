@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import { draft, maker, reconfigure, source } from './people';
@@ -35,7 +35,24 @@ async function listen(page: Page) {
       (window as any).latest = { clock: this.context, when: when ?? 0 };
       return start.call(this, when, from, length);
     };
+    // Meters what reaches the speakers.
+    (window as any).peak = 0;
+    const connect = AudioNode.prototype.connect as (to: AudioNode) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode) {
+      const made = connect.call(this, to);
+      if (to instanceof AudioDestinationNode) {
+        const meter = this.context.createAnalyser();
+        connect.call(this, meter);
+        const wave = new Float32Array(meter.fftSize);
+        setInterval(() => {
+          meter.getFloatTimeDomainData(wave);
+          for (const v of wave) (window as any).peak = Math.max((window as any).peak, Math.abs(v));
+        }, 10);
+      }
+      return made;
+    } as typeof AudioNode.prototype.connect;
   });
+  const peak = () => page.evaluate(() => (window as any).peak as number);
   const heard = async () =>
     (await page.evaluate(() => (window as any).started as Started[])).map(
       (s) =>
@@ -61,7 +78,7 @@ async function listen(page: Page) {
         }),
       )
       .toBeGreaterThan(0.1);
-  return { fetched, heard, forget, apart };
+  return { fetched, heard, forget, apart, peak };
 }
 
 const cell = (page: Page, col: number) =>
@@ -96,6 +113,9 @@ test('sounds moves and results, and remembers being muted @phone', async ({ page
     await ear.apart();
   }
   expect(new Set(await ear.heard())).toEqual(new Set(['place']));
+  // Every browser plays at about the same loudness.
+  await expect.poll(ear.peak).toBeGreaterThan(0.3);
+  expect(await ear.peak()).toBeLessThan(1);
   await cell(page, 1).click();
   // Both players share this device.
   await expect.poll(ear.heard).toContain('draw');
@@ -193,6 +213,44 @@ test('starts silent inside another site', async ({ page }) => {
   await expect.poll(ear.heard).toEqual(['place']);
   await mute(page).click();
   await expect(unmute(page)).toBeVisible();
+});
+
+test('decodes every pack so that its takes line up', async ({ page }) => {
+  await page.goto('/');
+  const files = readdirSync('dist/web/assets').filter((f) => f.endsWith('.mp3'));
+  expect(files).toHaveLength(Object.keys(packs).length);
+  const sent = files.map((f) => ({
+    f,
+    all: Object.values(packs[f.split('-')[0]]).flatMap((e) => e.c),
+  }));
+  const wrong = await page.evaluate(async (sent) => {
+    const wrong: string[] = [];
+    const decoder = new OfflineAudioContext(1, 1, 32000);
+    for (const { f, all } of sent) {
+      const buffer = await decoder.decodeAudioData(
+        await (await fetch(`/assets/${f}`)).arrayBuffer(),
+      );
+      const x = buffer.getChannelData(0);
+      const rate = buffer.sampleRate;
+      const loudest = (from: number, to: number) => {
+        let best = 0;
+        let at = 0;
+        for (let i = Math.floor(from * rate); i < Math.min(x.length, to * rate); i++)
+          if (Math.abs(x[i]) > best) [best, at] = [Math.abs(x[i]), i / rate];
+        return { best, at };
+      };
+      const mark = loudest(0, 0.2);
+      const shift = mark.at - 0.105;
+      if (mark.best < 0.5 || Math.abs(shift) > 0.06) wrong.push(`${f} marker`);
+      for (const [from, length] of all) {
+        const start = from + shift;
+        if (start + length > buffer.duration) wrong.push(`${f} ends early`);
+        else if (loudest(start, start + length).best < 0.02) wrong.push(`${f} silent at ${from}`);
+      }
+    }
+    return wrong;
+  }, sent);
+  expect(wrong).toEqual([]);
 });
 
 test('plays on when recordings fail to load', async ({ page }) => {

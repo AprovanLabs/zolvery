@@ -43,9 +43,6 @@ let measuring = false;
 /** Spare room a growing board lends out, which held heights leave out of account. */
 export const lent = new WeakMap<HTMLElement, <T>(work: () => T) => T>();
 
-/** Whether anything inside `root` holds its height. */
-export const holding = (root: HTMLElement) => [...holders].some((h) => root.contains(h.el));
-
 /** Holds every height inside `root` afresh. */
 export function rehold(root: HTMLElement) {
   const inside = [...holders].filter((h) => root.contains(h.el));

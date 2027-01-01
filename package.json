@@ -25,6 +25,7 @@
     "test:storage": "ZOLVERY_TEST_S3=1 node scripts/test-db.mjs dsql apps/server/src/core/db/ops/remote.test.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "e2e": "playwright test",
+    "e2e:sound": "ZOLVERY_E2E_ENGINES=1 playwright test e2e/sound.spec.ts",
     "ci:local": "node scripts/ci.ts"
   },
   "devDependencies": {
