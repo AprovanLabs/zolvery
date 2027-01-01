@@ -31,6 +31,7 @@ import type {
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
+import type { WebOnly } from './shell';
 import type { HostSource, LobbySource } from './sources';
 
 /** One way to play a game: a source, or local play with the id `local`. */
@@ -84,6 +85,12 @@ export interface Slots {
    * Save offline. A game with no setup screen shows it in the top bar with `game.tools`.
    */
   'setup.actions': GameSlot;
+  /**
+   * A `BarButton` moderators use on a game, such as Unlist. It sits beside
+   * `setup.actions` on the setup screen and with `game.tools` everywhere else
+   * on the game's page. Tables leave it out.
+   */
+  'game.staff': GameSlot;
   /** `ChipLinks` under a game's name on its setup screen. */
   'setup.tags': GameSlot;
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
@@ -290,8 +297,8 @@ export interface OtherBuild {
 export type SlotEntry<K extends keyof Slots> = {
   order?: number;
   component: ComponentType<Slots[K]>;
-  /** True for what phone apps leave out. */
-  webOnly?: boolean;
+  /** What phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 };
 
 /** A top-level destination. Shown in the top bar, or along the bottom on phones. */
@@ -302,6 +309,8 @@ export interface NavItem {
   order?: number;
   /** Hides the item from players who can't use it. */
   show?: (actor: Actor) => boolean;
+  /** A destination phone apps leave out, or keep only for moderators. */
+  webOnly?: WebOnly;
 }
 
 /** The parts of the moderation page. Each has an address under `/moderation`. */
@@ -327,7 +336,10 @@ export interface MatchWatch {
 
 /** The default export of `src/<feature>/index.tsx`. */
 export interface Feature {
-  /** True for a feature phone apps leave out, such as making games. */
+  /**
+   * True for a feature phone apps leave out, such as making games. Its
+   * `moderation` parts, and routes and slots marked `'staff'`, still reach moderators.
+   */
   webOnly?: boolean;
   routes?: Route[];
   /** Short or former addresses of this feature's pages. */

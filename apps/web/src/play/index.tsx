@@ -350,7 +350,12 @@ function Table({
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
       secondary={t.regroup?.()}
-      extra={!t.entry && !t.none && <Slot name="setup.actions" props={slot} off={offline} />}
+      extra={
+        <>
+          {!t.entry && !t.none && <Slot name="setup.actions" props={slot} off={offline} />}
+          {!t.choosing && <Slot name="game.staff" props={slot} off={offline} />}
+        </>
+      }
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}

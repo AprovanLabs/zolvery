@@ -1,5 +1,5 @@
 // Entry of /sw.js. The build fills in BUILD.
-import { pathOf, shown, windowFor } from './push';
+import { alertPath, pathOf, shown, windowFor } from './push';
 import type { Build, FrameStored, Opened, Reach, Stale, StoreFrame } from './shared';
 import { createWorker } from './worker';
 
@@ -110,7 +110,7 @@ async function open(path: string) {
       return;
     } catch {}
   }
-  await sw.clients.openWindow(path);
+  await sw.clients.openWindow(alertPath(path));
 }
 sw.addEventListener('notificationclick', (e) => {
   e.notification.close();

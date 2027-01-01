@@ -10,7 +10,7 @@ import {
   type KeyObject,
   randomBytes,
 } from 'node:crypto';
-import { APP_ICONS, type PushMessage } from 'zolvery/platform';
+import { APP_ICONS, markAlert, type PushMessage } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { es256 } from '../core/jwt';
@@ -126,7 +126,8 @@ export function message(a: Alert, origin: string): PushMessage {
       title: a.title,
       body: a.body,
       lang: 'en',
-      navigate: a.url,
+      // Marked here so that workers from before the mark carry it too.
+      navigate: markAlert(new URL(a.url)).href,
       tag: a.tag,
       renotify: true,
       icon: origin + APP_ICONS.small,

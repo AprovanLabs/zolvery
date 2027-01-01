@@ -201,7 +201,7 @@ export default defineFeature({
     'profile.section': [
       {
         order: 90,
-        webOnly: true,
+        webOnly: 'staff',
         component: ({ profile }) =>
           useModerates() && !profile.guest ? <GiftFor key={profile.id} profile={profile} /> : null,
       },

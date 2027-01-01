@@ -122,6 +122,16 @@ export const plansPath = (next?: string, more: Record<string, string> = {}) => {
 /** Marks every address the Android app opens. Nothing is sold there. */
 export const SHELL_PARAM = 'shell';
 export const ANDROID_SHELL = 'android';
+/** Marks an address a notification opens in a new window, which may be the Android app's. */
+export const ALERT_SHELL = 'alert';
+
+/** `url` with the notification mark added or taken off. */
+export function markAlert(url: URL, on = true): URL {
+  const u = new URL(url);
+  if (on) u.searchParams.set(SHELL_PARAM, ALERT_SHELL);
+  else if (u.searchParams.get(SHELL_PARAM) === ALERT_SHELL) u.searchParams.delete(SHELL_PARAM);
+  return u;
+}
 /** Part of the user agent of the iOS app's web view. */
 export const IOS_AGENT = 'ZolveryApp/';
 /** Application id of the Android app, as in `apps/android/twa-manifest.json`. */

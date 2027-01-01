@@ -178,7 +178,7 @@ test('the worker shows a push and opens its table', async ({ page, context }) =>
     notification: {
       title: 'Your turn in Tic Tac Toe',
       body: 'Bo moved',
-      navigate: `${s.url}${t.path}?turn=x.1`,
+      navigate: `${s.url}${t.path}?turn=x.1&shell=alert`,
       tag: 'table-x',
     },
   };
