@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from 'zolvery';
+import { previewOf } from 'zolvery/platform';
+import { entryProblem } from 'zolvery/runtime';
 import { gameData, play } from 'zolvery/test';
 import { coach, fibProblem, POOL, type Question, readPool, tooClose, vetQuestion } from './fibs';
 import { game } from './game';
@@ -15,6 +17,7 @@ const question = (i: number, prefix = 'q'): Question => ({
   also: ['chestnuts', 'marrons'],
 });
 const content = NAMES.map((_, i) => question(i)) as unknown as Json;
+const other = NAMES.map((_, i) => question(i, 'next')) as unknown as Json;
 const sample = (i: number, fib = 'Silver spoons') => ({
   entry: fib,
   secret: { q: question(i, 'old'), fib } as unknown as Json,
@@ -57,10 +60,10 @@ describe('fib almanac', () => {
 
   it('coaches while a fib is written', () => {
     const q = { ask: 'Why?', answer: 'To scare away crows' };
-    expect(coach('', q).ok).toBe(false);
-    expect(coach('To scare crows away', q)).toMatchObject({ ok: false, bad: true });
-    expect(coach('Keeping milk cool', q).say).toMatch(/"To"/);
-    expect(coach('To keep milk cool', q)).toMatchObject({ ok: true, bad: false });
+    expect(coach('', q)).toEqual({ text: 'Aim for something odd but believable.' });
+    expect(coach('To scare crows away', q).text).toMatch(/too close/);
+    expect(coach('Keeping milk cool', q)).toMatchObject({ tone: 'hold', text: /"To"/ });
+    expect(coach('To keep milk cool', q).tone).toBe('good');
   });
 
   it('hides answers until guessed and judges dealt fibs', async () => {
@@ -87,7 +90,7 @@ describe('fib almanac', () => {
     expect(await m.entries()).toMatchObject([{ entry: null, judged: [1, 0, 0] }]);
   });
 
-  it('carries a fib into another day and a challenge', async () => {
+  it("carries a fib into another player's day", async () => {
     const m = await play(game, { content });
     expect(m.state.rounds.every((r) => r.dealt >= 0 && !r.theirs)).toBe(true);
     await finish(m);
@@ -102,22 +105,26 @@ describe('fib almanac', () => {
     await m.move(['write', 'copper kettle.']);
     const [e] = (await m.entries()) as any[];
     expect(e).toMatchObject({
-      entry: { text: q.ask, lines: ['Copper kettle'], reveal: `The truth: ${q.answer}` },
+      entry: {
+        text: q.ask,
+        lines: ['The fib: Copper kettle'],
+        preview: q.ask,
+        reveal: `The truth: ${q.answer}`,
+      },
       group: q.id,
       judged: [0, 0, 0],
     });
 
-    const other = NAMES.map((_, i) => question(i, 'next')) as unknown as Json;
-    const n = await play(game, { content: other, dealt: [e] });
+    expect(previewOf(e.entry)).toEqual({ text: q.ask });
+
+    const n = await play(game, { content: other, dealt: [e], player: 'b' });
     expect(n.state.rounds).toHaveLength(3);
     expect(n.state.rounds[0]).toMatchObject({ theirs: true, q: { id: q.id } });
     expect(n.state.rounds[0].options).not.toContain('Copper kettles');
-
-    const c = await play(game, { content: other, dealt: [e], challenge: true });
-    expect(c.state.rounds).toHaveLength(1);
-    await c.move(['guess', c.state.rounds[0].truth]);
-    expect(c.result).toEqual({ winners: [0], label: 'Found the truth' });
-    expect((await c.view(0)).round!.told!.note).toBe(q.note);
+    await n.move(['guess', n.state.rounds[0].fib]);
+    await n.move(['next']);
+    await n.autoplay();
+    expect(((await n.entries()) as any[])[0].judged[0]).toBe(1);
   });
 
   it('fills in for an empty or unreadable deal', async () => {
@@ -168,6 +175,77 @@ describe('fib almanac', () => {
       const m = await play(game, { content: day });
       await m.autoplay();
       expect(m.state.fib).toBeTruthy();
+      for (const e of (game.boards!.today as any).examples({ content: day })) {
+        expect(entryProblem(e.entry), e.group).toBeNull();
+        const c = await play(game, { dealt: [e], challenge: true });
+        expect(c.state.rounds[0].q.id).toBe(e.group);
+      }
+    }
+  });
+});
+
+describe('a fib almanac challenge', () => {
+  const open = (dealt = [sample(0)], more = {}) =>
+    play(game, { content: other, dealt, challenge: true, ...more });
+
+  it('plays the one fib another player wrote and asks for none', async () => {
+    const m = await play(game, { content });
+    await finish(m);
+    const q = m.state.mine[0];
+    await m.move(['write', 'Brass bells']);
+    const [e] = (await m.entries()) as any[];
+
+    const c = await open([e], { day: '2026-03-01', player: 'b' });
+    const v = await c.view(0);
+    expect(v).toMatchObject({ challenge: true, total: 1, mine: null, swap: false });
+    expect(v.round).toMatchObject({ ask: q.ask, told: null });
+    expect(v.round!.options).toContain('Brass bells');
+    expect(v.round!.options).toHaveLength(4);
+    expect(JSON.stringify(v)).not.toMatch(/A note|truth/);
+    expect(await c.refused(['write', 'Tin cups'])).toMatch(/first/);
+    expect(await c.refused(['skip'])).toMatch(/first/);
+
+    const [r] = c.state.rounds;
+    await c.move(['guess', r.truth]);
+    expect(c.result).toEqual({ winners: [0], label: 'Found the truth' });
+    expect((await c.view(0)).round!.told).toEqual({
+      pick: r.truth,
+      truth: r.truth,
+      fib: r.fib,
+      theirs: true,
+      note: q.note,
+    });
+    expect(await c.entries()).toMatchObject([{ entry: null, judged: [0] }]);
+  });
+
+  it('ends on a miss or on giving up', async () => {
+    const c = await open();
+    await c.move(['guess', c.state.rounds[0].fib]);
+    expect(c.result).toEqual({ winners: [], label: 'Missed the truth' });
+    expect(await c.entries()).toMatchObject([{ entry: null, judged: [1] }]);
+
+    const d = await open();
+    await d.move(['pass']);
+    expect(d.result).toEqual({ winners: [], label: 'Missed the truth' });
+    expect(await d.entries()).toMatchObject([{ entry: null, judged: [0] }]);
+  });
+
+  it('needs nothing from the day it is played on', async () => {
+    const c = await open([sample(0), sample(1)], { content: { nope: 1 }, daily: false });
+    expect(c.state.rounds).toHaveLength(1);
+    await c.autoplay();
+    expect(c.result).toBeTruthy();
+    expect(await c.entries()).toMatchObject([{ entry: null }]);
+    expect(((await c.entries()) as any[])[0].judged[1]).toBeNull();
+  });
+
+  it('ends at once when there is nothing to play', async () => {
+    for (const dealt of [[], [{ entry: 'x', secret: null, group: '' }], [sample(0, 'Chestnuts')]]) {
+      const c = await open(dealt as any, { content: { nope: 1 } });
+      expect(c.result).toEqual({ winners: [], label: "This challenge can't be played" });
+      expect(await c.view(0)).toMatchObject({ challenge: true, round: null, mine: null });
+      for (const e of (await c.entries()) as any[])
+        expect(e).toMatchObject({ entry: null, judged: [null] });
     }
   });
 });

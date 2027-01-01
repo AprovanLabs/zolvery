@@ -189,58 +189,6 @@ button.f-option[aria-disabled] {
 .f-truth b {
   font: 700 17px / 1.25 var(--z-body);
 }
-.f-write {
-  position: relative;
-}
-.f-write input {
-  box-sizing: border-box;
-  min-height: 52px;
-  font-size: 17px;
-}
-.f-write[data-bad] input {
-  border-color: var(--z-red);
-}
-.f-count {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  color: var(--z-muted);
-  font: var(--z-font-label);
-  font-variant-numeric: tabular-nums;
-}
-.f-tip {
-  display: grid;
-  align-items: center;
-  min-height: 44px;
-}
-.f-checks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-.f-checks li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px 5px 9px;
-  border: var(--z-line-thin) dashed var(--z-faint);
-  border-radius: var(--z-pill);
-  color: var(--z-muted);
-  font: var(--z-font-label);
-  transition: background var(--z-speed) ease;
-}
-.f-checks li[data-on] {
-  border: var(--z-line-thin) solid var(--z-ink);
-  background: var(--z-accent);
-  color: var(--z-ink);
-}
-.f-checks .f-mark {
-  width: 13px;
-  height: 13px;
-}
 .f-done .f-option {
   padding-left: 16px;
 }

@@ -1,6 +1,8 @@
 // Questions for Fib Almanac and the checks on a fib.
 import {
   cleanText,
+  countWords as count,
+  type EntryAdvice,
   foldText,
   nearWord,
   sharesRoot,
@@ -101,7 +103,6 @@ export function fibProblem(raw: unknown, q: Pick<Question, 'ask' | 'answer' | 'a
 }
 
 const start = (t: string) => foldText(t).split(' ')[0];
-const count = (t: string) => t.split(' ').length;
 const SHAPES = ['to', 'a', 'an', 'the', 'because', 'for', 'in', 'by', 'with', 'from'];
 const shape = (t: string) => {
   const w = start(t);
@@ -129,21 +130,16 @@ function giveaway(fib: string, truth: string): string | null {
   return null;
 }
 
-/** Live advice while a fib is written. `ok` is true when it can be sent. */
-export function coach(raw: string, q: Asked) {
+/** Live advice while a fib is written. The editor itself says why one is refused. */
+export function coach(raw: string, q: Asked): EntryAdvice {
   const fib = tidy(raw);
-  const none = { ok: false, bad: false, fresh: false, fits: false };
-  if (!fib) return { ...none, say: 'Aim for something odd but believable.' };
+  if (!fib) return { text: 'Aim for something odd but believable.' };
   const why = fibProblem(raw, q);
-  if (why) return { ...none, bad: true, say: `${why}.` };
+  if (why) return { text: `${why}.` };
   const tip = giveaway(fib, q.answer);
-  return {
-    ok: true,
-    bad: false,
-    fresh: true,
-    fits: !tip,
-    say: tip ?? 'Looks convincing. Would you fall for it?',
-  };
+  return tip
+    ? { text: tip, tone: 'hold' }
+    : { text: 'Looks convincing. Would you fall for it?', tone: 'good' };
 }
 
 const text = (v: unknown, max: number): v is string =>

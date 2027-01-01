@@ -1,14 +1,12 @@
-import { useEffect, useId, useRef } from 'react';
 import {
   Board,
   Button,
   Column,
-  Controls,
   type Dealt,
   dayNumber,
   defineGame,
   type Entry,
-  Field,
+  EntryField,
   Heading,
   type Json,
   type Random,
@@ -20,7 +18,6 @@ import {
   Steady,
   Text,
   ToolButton,
-  useDraft,
   useKeepFocus,
   useKeys,
   useSend,
@@ -71,9 +68,11 @@ interface State {
   daily: boolean;
 }
 
+/** Before it is opened an entry shows only its question, so a friend can still try it. */
 const entryOf = ({ q, fib }: Secret): Entry => ({
   text: q.ask,
-  lines: [fib],
+  lines: [`The fib: ${fib}`],
+  preview: q.ask,
   reveal: `The truth: ${q.answer}`,
 });
 const secretOf = (s: Secret) => s as unknown as Json;
@@ -160,21 +159,23 @@ export const game = defineGame({
   setup({ content, dealt, personal, challenge, daily }): State {
     const rounds: Round[] = [];
     dealt.forEach((d, i) => {
+      if (challenge && rounds.length) return;
       const got = readSecret(d);
       if (got && !rounds.some((r) => r.q.id === got.q.id))
         rounds.push(round(got, i, !d.example, personal));
     });
     const base = { rounds, at: 0, dealt: dealt.length, fib: null, over: false, daily };
-    if (challenge && rounds.length) return { ...base, mine: [] };
+    // A challenge plays only what its secret holds. Today's content may be another day's.
+    if (challenge) return { ...base, mine: [], over: !rounds.length };
 
     const left = personal
       .shuffle(readPool(content))
       .filter((q) => !rounds.some((r) => r.q.id === q.id));
-    while (rounds.length < (challenge ? 1 : ROUNDS)) {
+    while (rounds.length < ROUNDS) {
       const q = left.shift()!;
       rounds.push(round({ q, fib: personal.pick(q.fibs) }, -1, false, personal));
     }
-    return { ...base, mine: challenge ? [] : left.slice(0, 2) };
+    return { ...base, mine: left.slice(0, 2) };
   },
 
   moves: {
@@ -234,6 +235,7 @@ export const game = defineGame({
   end(s) {
     if (!s.over) return null;
     const n = score(s.rounds);
+    if (!s.rounds.length) return { winners: [], label: "This challenge can't be played" };
     if (!s.mine.length)
       return n
         ? { winners: [0], label: 'Found the truth' }
@@ -349,6 +351,8 @@ function Guess({ s, r, move, live }: { s: Seen; r: Shown; move: Props['move']; l
       <fieldset key={s.at} className="f-options z-rise" aria-label="Answers">
         {r.options.map((o, i) => {
           const is = !t ? undefined : i === t.truth ? 'truth' : i === t.pick ? 'wrong' : 'fib';
+          // A finished challenge keeps only the answers that mattered.
+          if (s.challenge && is === 'fib' && i !== t!.fib) return null;
           const tag = !t
             ? null
             : i === t.truth
@@ -388,7 +392,8 @@ function Guess({ s, r, move, live }: { s: Seen; r: Shown; move: Props['move']; l
         })}
       </fieldset>
       <Steady height={s.challenge ? undefined : 170} className="f-below">
-        <div key={String(!!t)} className={t ? 'f-told z-rise' : 'f-told'}>
+        {/* The status stays mounted from guess to verdict, so the kit can voice it. */}
+        <div className="f-told">
           <Status
             tone={t ? (t.pick === t.truth ? 'good' : t.pick < 0 ? undefined : 'bad') : undefined}
           >
@@ -398,14 +403,18 @@ function Guess({ s, r, move, live }: { s: Seen; r: Shown; move: Props['move']; l
                 ? 'Which answer is true?'
                 : 'One answer is true. The rest are fibs.'}
           </Status>
-          {t && <Text className="f-note">{t.note}</Text>}
+          {t && (
+            <Text key={s.at} className="f-note z-rise">
+              {t.note}
+            </Text>
+          )}
           {asking && (
             <ToolButton tool="reveal" onClick={() => send(() => move('pass'))}>
               Show me
             </ToolButton>
           )}
           {live && t && (
-            <Button primary onClick={next}>
+            <Button primary className="z-rise" onClick={next}>
               {s.at < s.total - 1 ? 'Next question' : 'Write your fib'}
             </Button>
           )}
@@ -426,23 +435,7 @@ function Write({
   move: Props['move'];
   live: boolean;
 }) {
-  const [text, setText] = useDraft('', q.id, 'fib');
-  const [error, setError] = useDraft<string | null>(null);
-  const hint = useId();
-  const box = useRef<HTMLDivElement>(null);
-  const send = useSend((o) => {
-    if (o.ok) setText('');
-    else setError(o.reason);
-  });
-  const tip = coach(text, q);
-  const fib = tidy(text);
-  const submit = () => {
-    if (live && tip.ok) send(() => move('write', text));
-  };
-  useEffect(() => {
-    if (live && matchMedia('(pointer: fine)').matches)
-      box.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, [live, q.id]);
+  const send = useSend();
 
   return (
     <>
@@ -457,7 +450,7 @@ function Write({
       >
         {q.ask}
       </Heading>
-      <div className="f-desk" ref={box}>
+      <div className="f-desk">
         <div className="f-truth">
           <span className="f-letter" aria-hidden="true">
             <Mark kind="yes" />
@@ -467,57 +460,32 @@ function Write({
             <b>{q.answer}</b>
           </div>
         </div>
-        <div className="f-write" data-bad={tip.bad || undefined}>
-          <Field
-            label="Your fib"
-            value={text}
-            maxLength={FIB.longest}
-            placeholder="Make up an answer"
-            disabled={!live}
-            aria-describedby={hint}
-            onChange={(v) => {
-              setText(v);
-              if (error) setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              submit();
-            }}
-          />
-          <span className="f-count" aria-hidden="true">
-            {fib.length}/{FIB.longest}
-          </span>
-        </div>
-        <div id={hint} className="f-tip">
-          <Status error={!!error || tip.bad}>{error ?? tip.say}</Status>
-        </div>
-        <ul className="f-checks" aria-label="Fib check">
-          <li data-on={tip.fresh || undefined}>
-            <Mark kind="yes" /> Unlike the truth
-          </li>
-          <li data-on={tip.fits || undefined}>
-            <Mark kind="yes" /> Blends in
-          </li>
-        </ul>
+        <EntryField
+          id={q.id}
+          label="Your fib"
+          placeholder="Make up an answer"
+          limits={FIB}
+          rows={2}
+          meter
+          disabled={!live}
+          check={(t) => fibProblem(t, q)}
+          advice={(t) => coach(t, q)}
+          skip={{
+            onSkip: () => move('skip'),
+            ask: s.daily
+              ? "Skip writing? You can't add a fib later today."
+              : 'Finish without a fib?',
+          }}
+          button={s.daily ? 'Send fib' : 'Finish'}
+          onSend={(t) => move('write', t)}
+        >
+          {s.swap && (
+            <ToolButton tool="reset" disabled={!live} onClick={() => send(() => move('swap'))}>
+              Swap question
+            </ToolButton>
+          )}
+        </EntryField>
       </div>
-      <Controls>
-        {live && (
-          <ToolButton tool="skip" onClick={() => send(() => move('skip'))}>
-            Skip
-          </ToolButton>
-        )}
-        {live && s.swap && (
-          <ToolButton tool="reset" onClick={() => send(() => move('swap'))}>
-            Swap question
-          </ToolButton>
-        )}
-        {live && (
-          <Button primary disabled={!tip.ok} onClick={submit}>
-            {s.daily ? 'Send fib' : 'Finish'}
-          </Button>
-        )}
-      </Controls>
     </>
   );
 }
@@ -541,12 +509,15 @@ function Done({ s }: { s: Seen }) {
           </div>
           <Text look="quiet">
             {s.daily
-              ? 'Other players will try to spot it tomorrow.'
+              ? "Written to fool tomorrow's players."
               : 'This was practice, so nobody else will see it.'}
           </Text>
         </>
       ) : (
-        <Text look="quiet">No fib from you this time.</Text>
+        <>
+          {s.mine && <Text look="quiet">{s.mine.ask}</Text>}
+          <Text look="quiet">No fib from you this time.</Text>
+        </>
       )}
     </Column>
   );
@@ -581,7 +552,7 @@ export default function View({ state: s, move, myTurn, result }: Props) {
       ) : s.mine ? (
         <Write s={s} q={s.mine} move={move} live={live} />
       ) : (
-        <Status>Writing a fib…</Status>
+        <Status>{s.challenge ? 'This fib is no longer available.' : 'Writing a fib…'}</Status>
       )}
     </Board>
   );
