@@ -167,6 +167,25 @@ describe('sportPlay', () => {
     expect(s.seats[2].on).toBe(s.ball.has);
   });
 
+  it('keeps the ball in front of flush end walls', () => {
+    const walled = sportPlay({
+      court: field,
+      size: 3,
+      ready: 0,
+      air: true,
+      keepers: { mouth: 90, flush: true },
+    });
+    const r = random();
+    const s = walled.start({ goal: 3 }, r);
+    s.p[0].y = s.ball.y = 60;
+    walled.loft(s, 990, 60, { speed: 900, z: 30 });
+    for (let i = 0; i < 60; i++) {
+      walled.tick(s, [], r);
+      expect(s.ball.x).toBeLessThanOrEqual(950);
+    }
+    expect(s.scores).toEqual([0, 0]);
+  });
+
   it('never switches a defender by itself', () => {
     const s = fresh();
     const r = random();

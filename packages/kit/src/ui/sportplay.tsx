@@ -371,6 +371,7 @@ export function PlayTimers<S extends PlayState>({
   state: s,
   hold = 'Attack',
   match = true,
+  place,
 }: {
   view: FieldView;
   sport: SportPlay<S>;
@@ -378,12 +379,17 @@ export function PlayTimers<S extends PlayState>({
   /** Label of the possession clock, or false to hide it. */
   hold?: string | false;
   match?: boolean;
+  /** Where the clocks sit. Defaults to the corners of a turned field with keepers, else the top. */
+  place?: 'top' | 'corners' | 'middle';
 }) {
   const c = s.kit.hold;
   const px = Math.max(26, 14 * view.px);
-  const [w] = sizeOf(view);
+  const [w, h] = sizeOf(view);
   const both = match && s.clock >= 0 && !!c && hold !== false;
-  const shift = both ? px * 3.6 : 0;
+  const where = place ?? (sport.keepers && view.turned ? 'corners' : 'top');
+  const tight = where === 'corners' && w < px * 30;
+  const shift = where === 'corners' ? w : both ? px * 3.6 : 0;
+  const down = where === 'middle' ? h / 2 - px * 0.95 - 10 : 0;
   return (
     <g>
       {match && s.clock >= 0 && (
@@ -393,7 +399,8 @@ export function PlayTimers<S extends PlayState>({
           total={s.kit.full}
           rate={sport.rate}
           label={s.extra ? 'OT' : undefined}
-          offset={[-shift, 0]}
+          offset={[-shift, down]}
+          small={tight}
           data-timer="match"
         />
       )}
@@ -403,9 +410,10 @@ export function PlayTimers<S extends PlayState>({
           steps={c.left}
           total={sport.holdClock.full}
           rate={sport.rate}
-          label={w < px * 16 && hold.length > 6 ? undefined : hold}
+          label={tight || (w < px * 16 && hold.length > 6) ? undefined : hold}
           side={c.side}
-          offset={[shift, 0]}
+          offset={[shift, down]}
+          small={tight}
           data-timer="hold"
         />
       )}

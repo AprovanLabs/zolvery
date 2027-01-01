@@ -419,7 +419,7 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     net: keepO ? 0 : o.net,
     ball:
       keepO && !o.ball?.arena
-        ? { ...o.ball, arena: netArena(f, mouth, br, keepO.deep ?? 40 * u) }
+        ? { ...o.ball, arena: netArena(f, mouth, br, keepO.deep ?? 40 * u, 0.7, keepO.flush) }
         : o.ball,
   });
   const { steps, rate, speed, clock, sideOf, seatOf } = base;
@@ -450,6 +450,7 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
   const holdO = typeof o.hold === 'number' ? { seconds: o.hold } : o.hold;
   const hold = holdO ? holdClock({ rate, ...holdO }) : null;
   const keepers = keepO ? goalkeepers(base, { mouth, ball: br, ...keepO }) : null;
+  const flush = !!keepO?.flush;
   const shotSpeed = keepO?.shot ?? 980;
   const fastSpeed = keepO?.fast ?? 1250;
   const sky = arcs({
@@ -550,6 +551,7 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
       b.y = roundTo(b.y + p.fx * a);
       f.fence(b, br);
     }
+    if (flush) b.x = clampTo(b.x, f.line + br, f.width - f.line - br);
   };
   const take = (s: S, i: number, random: Random, ball: SportBall = s.ball) => {
     const b = ball as PlayBall;
@@ -853,7 +855,9 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     } else y = c.y ?? f.mid + (random.next() * 2 - 1) * mouth * (1.6 - q);
     s.luck = drawLuck(random);
     if (c.z !== undefined || c.curve) {
-      const over = { x: g.x + f.way(side) * 30 * u, y };
+      const span = g.x - b.x;
+      const past = f.way(side) * 30 * u;
+      const over = { x: g.x + past, y: Math.abs(span) < 1 ? y : y + ((y - b.y) * past) / span };
       loft(s, over.x, over.y, {
         flight,
         speed: v,
@@ -1281,16 +1285,27 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
           ? save(s, hit.side, random, pace, h)
           : scored(s, hit.side, random, h);
     }
+    if (flush && (b.x < f.line + br || b.x > f.width - f.line - br)) {
+      if (Math.abs(b.y - f.mid) >= mouth) {
+        b.x = clampTo(b.x, f.line + br, f.width - f.line - br);
+        b.vx = roundTo(f.way(f.half(b.x)) * Math.abs(b.vx) * 0.6);
+        if (b.bend) delete b.bend;
+        if (b.flight !== 'rebound') base.drop(s, b);
+        b.due = b.span = 0;
+      }
+    }
     const arrived = b.span > 0 && b.due === 0;
     if (b.flight === 'pass') {
       let i = -1;
       if (h.reach) i = nearestIn(s, b, from, h);
       else {
-        for (const j of roster[1 - b.side]) {
-          const q = s.p[j];
-          if (q.cool > 0 || q.stun || q.out) continue;
-          if (b.z <= (up(s, j) ? high1 : high0) && gapToLine(q, from, b) < reach.cut) i = j;
-        }
+        // A lob leaves over the head of anyone pressing the passer.
+        if (b.age > steps(0.12))
+          for (const j of roster[1 - b.side]) {
+            const q = s.p[j];
+            if (q.cool > 0 || q.stun || q.out) continue;
+            if (b.z <= (up(s, j) ? high1 : high0) && gapToLine(q, from, b) < reach.cut) i = j;
+          }
         if (
           i < 0 &&
           b.recv >= 0 &&
@@ -1500,17 +1515,19 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     return base.bot<K>({
       skill,
       canShoot:
-        (c.canShoot || o.canFire) &&
-        ((s, h, q) =>
-          (o.canFire?.(s, h.seat) ?? true) && (!c.canShoot || c.canShoot(s, hand(s, h), q))),
+        c.canShoot || o.canFire
+          ? (s, h, q) =>
+              (o.canFire?.(s, h.seat) ?? true) && (!c.canShoot || c.canShoot(s, hand(s, h), q))
+          : undefined,
       worth:
-        (c.worth || o.mates || o.freeze !== undefined) &&
-        ((s, h, i, d) =>
-          frozen(s, i) || (o.mates && !o.mates(s, s.seats[h.seat].on, i))
-            ? -1e6
-            : c.worth
-              ? c.worth(s, hand(s, h), i, d)
-              : 0),
+        c.worth || o.mates || o.freeze !== undefined
+          ? (s, h, i, d) =>
+              frozen(s, i) || (o.mates && !o.mates(s, s.seats[h.seat].on, i))
+                ? -1e6
+                : c.worth
+                  ? c.worth(s, hand(s, h), i, d)
+                  : 0
+          : undefined,
       drive: c.drive && ((s, h) => c.drive!(s, hand(s, h))),
       follow(s, h) {
         if (c.follow) return c.follow(s, hand(s, h));

@@ -25,6 +25,8 @@ export interface KeeperOptions {
   mouth?: number;
   /** Depth of the net behind the goal line. Defaults to 40. */
   deep?: number;
+  /** Whether the end walls run along the goal lines, leaving no room behind the goals. */
+  flush?: boolean;
   /** Radius of the ball. Defaults to 9. */
   ball?: number;
   /** How near the keeper stops the ball. Defaults to 27. */
@@ -113,9 +115,42 @@ export function netWalls(f: Court, mouth: number, deep = 40, bounce = 0.4): Wall
   });
 }
 
-/** An arena for a ball on `f` with nets at both ends. Give the court a `line` of at least `deep`. */
-export function netArena(f: Court, mouth: number, r = 9, deep = 40, cushion = 0.7): Arena {
-  return f.arena({ radius: r, cushion, walls: netWalls(f, mouth, deep) });
+/**
+ * An arena for a ball on `f` with nets at both ends. Give the court a `line` of
+ * at least `deep`. With `flush` the end walls run along the goal lines.
+ */
+export function netArena(
+  f: Court,
+  mouth: number,
+  r = 9,
+  deep = 40,
+  cushion = 0.7,
+  flush = false,
+): Arena {
+  const walls = netWalls(f, mouth, deep);
+  if (flush)
+    for (const side of [0, 1]) {
+      const x = f.at(side, f.line);
+      walls.push(
+        ...outlineWalls(
+          [
+            [x, 0],
+            [x, f.mid - mouth],
+          ],
+          false,
+          cushion,
+        ),
+        ...outlineWalls(
+          [
+            [x, f.mid + mouth],
+            [x, f.height],
+          ],
+          false,
+          cushion,
+        ),
+      );
+    }
+  return f.arena({ radius: r, cushion, walls });
 }
 
 /** Keepers for both goals of a `teamSport`. Create it once. */
