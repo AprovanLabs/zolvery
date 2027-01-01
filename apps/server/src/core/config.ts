@@ -46,6 +46,12 @@ export const BUDGET = {
     healthMs: 10_000,
     /** How long a migration waits for one index build. */
     buildMs: 30 * 60_000,
+    /** How long copying a whole database out may take. DSQL ends transactions at 5 minutes. */
+    snapshotMs: 270_000,
+    /** Connections a backup or restore opens. */
+    copyConnections: 2,
+    /** Problems a refused copy lists. */
+    problems: 20,
   },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
@@ -66,6 +72,8 @@ export const BUDGET = {
   },
   /** How long the journal remembers a deletion. Longer than backups are kept. */
   journalKeepMs: 40 * 86_400_000,
+  /** Largest journal mirrored to S3. */
+  journalBytes: 8 * 1024 * 1024,
   /** A response whose reader takes nothing for this long is dropped. */
   stallMs: 30_000,
   /** What one client address may use. Several people can share an address. */
