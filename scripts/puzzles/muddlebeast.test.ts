@@ -112,7 +112,7 @@ describe('Muddlebeast', () => {
     expect(entry.title).toBe(name);
     expect(e.prompt).toEqual({ title: v.day.habitat, text: v.day.problem });
     expect(entry.scene?.shapes.length).toBeGreaterThan(5);
-    expect(e.examples.length).toBe(4);
+    expect(e.examples.length).toBe(8);
   });
 
   it('refuses parts and names from elsewhere', async () => {
@@ -152,6 +152,6 @@ describe('Muddlebeast', () => {
     const p = await play(game, { daily: false });
     await p.autoplay();
     expect(await p.entries()).toEqual([]);
-    expect((await p.view(0)).day.examples.length).toBe(4);
+    expect((await p.view(0)).day.examples.length).toBe(8);
   });
 });

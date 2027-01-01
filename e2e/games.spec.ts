@@ -126,7 +126,7 @@ test('practices Poetry Slam @phone', async ({ page }) => {
   await game.getByRole('button', { name: 'Finish haiku' }).click();
   await expect(page.getByText('Practice haiku finished')).toBeVisible();
   await game.getByRole('button', { name: 'See examples' }).click();
-  await expect(game.locator('.p-example')).toHaveCount(3);
+  await expect(game.locator('.p-example')).toHaveCount(8);
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(field).toHaveValue('');
   expect(errors).toEqual([]);

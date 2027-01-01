@@ -51,8 +51,6 @@ interface Round {
   /** The option that was dealt, and its place in the deal. */
   fib: number;
   dealt: number;
-  /** True when another player wrote the dealt fib. */
-  theirs: boolean;
   /** The option chosen, -1 after giving up, or null. */
   pick: number | null;
 }
@@ -92,7 +90,7 @@ function readSecret(d: Dealt): Secret | null {
   }
 }
 
-function round({ q, fib }: Secret, dealt: number, theirs: boolean, random: Random): Round {
+function round({ q, fib }: Secret, dealt: number, random: Random): Round {
   const others = q.fibs.filter((f) => !twin(f, fib));
   // A near twin beats having too few answers.
   const rest = [...random.shuffle(others), ...q.fibs.filter((f) => !others.includes(f))];
@@ -103,7 +101,6 @@ function round({ q, fib }: Secret, dealt: number, theirs: boolean, random: Rando
     truth: options.indexOf(q.answer),
     fib: options.indexOf(fib),
     dealt,
-    theirs,
     pick: null,
   };
 }
@@ -124,7 +121,7 @@ interface Shown {
   topic: string;
   ask: string;
   options: string[];
-  told: { pick: number; truth: number; fib: number; theirs: boolean; note: string } | null;
+  told: { pick: number; truth: number; fib: number; note: string } | null;
 }
 interface Seen {
   at: number;
@@ -143,10 +140,7 @@ const show = (r: Round): Shown => ({
   topic: r.q.topic,
   ask: r.q.ask,
   options: r.options,
-  told:
-    r.pick === null
-      ? null
-      : { pick: r.pick, truth: r.truth, fib: r.fib, theirs: r.theirs, note: r.q.note },
+  told: r.pick === null ? null : { pick: r.pick, truth: r.truth, fib: r.fib, note: r.q.note },
 });
 
 export const game = defineGame({
@@ -161,8 +155,7 @@ export const game = defineGame({
     dealt.forEach((d, i) => {
       if (challenge && rounds.length) return;
       const got = readSecret(d);
-      if (got && !rounds.some((r) => r.q.id === got.q.id))
-        rounds.push(round(got, i, !d.example, personal));
+      if (got && !rounds.some((r) => r.q.id === got.q.id)) rounds.push(round(got, i, personal));
     });
     const base = { rounds, at: 0, dealt: dealt.length, fib: null, over: false, daily };
     // A challenge plays only what its secret holds. Today's content may be another day's.
@@ -173,7 +166,7 @@ export const game = defineGame({
       .filter((q) => !rounds.some((r) => r.q.id === q.id));
     while (rounds.length < ROUNDS) {
       const q = left.shift()!;
-      rounds.push(round({ q, fib: personal.pick(q.fibs) }, -1, false, personal));
+      rounds.push(round({ q, fib: personal.pick(q.fibs) }, -1, personal));
     }
     return { ...base, mine: left.slice(0, 2) };
   },
@@ -312,7 +305,7 @@ function Progress({ marks, total, at }: { marks: boolean[]; total: number; at: n
 function verdict(t: NonNullable<Shown['told']>) {
   if (t.pick === t.truth) return "That's the truth!";
   if (t.pick < 0) return "Here's the truth.";
-  return t.theirs && t.pick === t.fib ? "Another player's fib fooled you." : 'You fell for a fib.';
+  return 'You fell for a fib.';
 }
 
 type Props = ViewProps<typeof game>;
@@ -353,15 +346,7 @@ function Guess({ s, r, move, live }: { s: Seen; r: Shown; move: Props['move']; l
           const is = !t ? undefined : i === t.truth ? 'truth' : i === t.pick ? 'wrong' : 'fib';
           // A finished challenge keeps only the answers that mattered.
           if (s.challenge && is === 'fib' && i !== t!.fib) return null;
-          const tag = !t
-            ? null
-            : i === t.truth
-              ? 'Truth'
-              : t.theirs && i === t.fib
-                ? "Player's fib"
-                : i === t.pick
-                  ? 'Fib'
-                  : null;
+          const tag = !t ? null : i === t.truth ? 'Truth' : i === t.pick ? 'Fib' : null;
           return (
             <button
               key={o}

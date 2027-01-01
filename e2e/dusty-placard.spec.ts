@@ -127,10 +127,12 @@ test.describe('judging', () => {
     const ballot = page.getByRole('region', { name: 'Which label is funniest?' });
     await expect(ballot.getByRole('article')).toHaveCount(3);
     for (const r of rivals) await expect(ballot).toContainText(r);
-    await expect(ballot.getByRole('status')).toHaveText('1 of 5');
+    await expect(ballot.getByRole('status')).toHaveText('1 of 3');
     await ballot.getByRole('button', { name: 'Pick entry 2' }).click();
-    await expect(ballot.getByRole('status')).toHaveText('2 of 5');
-    await expect(ballot.getByText('Example')).toHaveCount(3);
+    await expect(ballot.getByRole('status')).toHaveText('2 of 3');
+    await expect(ballot).not.toContainText(rivals[0]);
+    await expect(ballot.getByRole('article')).toHaveCount(3);
+    await expect(ballot.getByText('Example')).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
     ).toBeLessThanOrEqual(0);
@@ -144,4 +146,37 @@ test.describe('judging', () => {
       await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
     ).toBeLessThanOrEqual(0);
   });
+});
+
+test('gives a lone player three full ballots in Dusty Placard', async ({ page }) => {
+  const s = await boardsServer();
+  try {
+    const slug = await s.real('dusty-placard');
+    const today = exhibit('032');
+    await s.content(slug, today);
+    await page.context().addCookies([await s.cookie('ann')]);
+    await page.goto(`${s.url}/play/${slug}?mode=daily`);
+    const game = page.frameLocator('iframe');
+    await game.getByRole('textbox', { name: 'Your label' }).fill(LABEL);
+    await game.getByRole('button', { name: 'Hang label' }).click();
+
+    const ballot = page.getByRole('region', { name: 'Which label is funniest?' });
+    const cards = ballot.getByRole('article');
+    const seen = new Set<string>();
+    for (let i = 1; i <= 3; i++) {
+      await expect(ballot.getByRole('status')).toHaveText(`${i} of 3`);
+      await expect(cards).toHaveCount(3);
+      await expect(ballot).not.toContainText(/example/i);
+      for (const text of await cards.allTextContents()) {
+        const label = today.examples.find((e: string) => text.includes(e));
+        expect(label).toBeTruthy();
+        seen.add(label);
+      }
+      await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+    }
+    expect(seen.size).toBe(9);
+    await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
+  } finally {
+    await s.close();
+  }
 });

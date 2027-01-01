@@ -253,9 +253,7 @@ function Round({ s, r, move, send, error }: Part & { r: Shown }) {
     return () => clearTimeout(t);
   }, [play.won, over, packed, wait]);
 
-  const kicker = s.challenge
-    ? 'Shared puzzle'
-    : `Puzzle ${s.at + 1} of ${s.rounds.length}${r.example && s.daily ? ' · Example' : ''}`;
+  const kicker = s.challenge ? 'Shared puzzle' : `Puzzle ${s.at + 1} of ${s.rounds.length}`;
   const watch = useWatch(f, r.way, over && !r.used);
 
   const status = over

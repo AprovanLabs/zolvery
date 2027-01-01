@@ -45,7 +45,6 @@ const CHOICES = 3;
 interface Round extends Secret {
   /** Place in the deal. */
   dealt: number;
-  example: boolean;
   open: boolean;
   misses: string[];
   outcome: Outcome | null;
@@ -112,7 +111,6 @@ export const game = defineGame({
         rounds.push({
           ...secret,
           dealt: i,
-          example: d.example,
           open: false,
           misses: [],
           outcome: null,
@@ -189,7 +187,6 @@ export const game = defineGame({
       answer: x.outcome ? x.word : '',
       misses: x.misses,
       outcome: x.outcome,
-      example: x.example,
     });
     return {
       at: s.at,
@@ -450,10 +447,7 @@ function Solve({ state: s, move, myTurn, seq }: Props) {
             </div>
           )}
           <div className="r-meta">
-            <span>
-              {countOf(r.length, 'letter')}
-              {r.example && !s.challenge ? ' · Example clue' : ''}
-            </span>
+            <span>{countOf(r.length, 'letter')}</span>
             {asking && open && (
               <ToolButton tool="skip" onClick={() => send(() => move('pass'))}>
                 Give up

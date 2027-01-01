@@ -23,7 +23,7 @@ import { announce, modeFor } from './shared';
 import './judging.css';
 
 /** Votes asked for before offering a rest. */
-const SITTING = 5;
+const SITTING = 3;
 /** How long a pick stays marked before the next batch. */
 const BEAT = 320;
 
@@ -166,7 +166,6 @@ export function Judging({
 
   const tools = (e: VoteEntry, label: string) => (
     <span className="board-card-tools">
-      {e.example && <span className="tag">Example</span>}
       <Slot
         name="board.entry"
         props={{

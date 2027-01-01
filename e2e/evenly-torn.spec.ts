@@ -163,7 +163,9 @@ test.describe('with other players', () => {
     );
 
     await b.getByRole('button', { name: 'Next' }).click();
-    await expect(b.getByText('Example', { exact: true })).toBeVisible();
+    await expect(b.getByText('Choose one to see how others answered.')).toBeVisible();
+    await expect(b.getByRole('button', { name: /Tea forever/ })).toHaveCount(0);
+    await expect(b.getByText('Example', { exact: true })).toHaveCount(0);
 
     await page.goto(`${s.url}/boards/${slug}`);
     const rows = page.getByRole('list', { name: 'Closest splits' }).getByRole('listitem');
@@ -200,8 +202,8 @@ test.describe('with other players', () => {
     await expect(page.getByRole('button', { name: 'Share your entry' })).toBeVisible();
     const b = ballot(page);
     const shelf = page.getByRole('region', { name: 'Favorites from past rounds' });
-    for (let i = 0; i < 5; i++) {
-      await expect(b.getByText(`${i + 1} of 5`)).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      await expect(b.getByText(`${i + 1} of 3`)).toBeVisible();
       await expect(shelf).toHaveCount(0);
       await b.locator('button.entry-choice').first().click();
       await b.getByRole('button', { name: /^(Next|Done)$/ }).click();

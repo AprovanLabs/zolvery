@@ -39,7 +39,7 @@ for (const s of all) {
     });
     checkEntry({ title: e.name, scene: e.scene });
     if (JSON.stringify(e.scene).length > 4000) say('scene is over 4,000 characters');
-    if (e.examples.length < 4) say('needs four examples');
+    if (e.examples.length < 9) say('needs nine examples');
     for (const x of e.examples) {
       const told = giveaway(x, e.name, e.also);
       if (told) say(`"${x}" says ${told}`);

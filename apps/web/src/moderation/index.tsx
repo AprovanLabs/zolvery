@@ -153,8 +153,7 @@ function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['b
           ...shared,
           target: { ...at, entry: entry.id },
           person: null,
-          anonymous: !entry.example,
-          example: entry.example,
+          anonymous: true,
         };
   return <More about={about} />;
 }

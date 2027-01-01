@@ -294,7 +294,7 @@ test.describe('with other players', () => {
     );
     for (let i = 0; i < 3; i++) {
       expect(bank).toContain(await current());
-      await expect(game.getByText('Example clue')).toBeVisible();
+      await expect(game.getByText(/^\d+ letters$/)).toBeVisible();
       await fold.click();
       await button('Give up').click();
       await button('Fine').click();

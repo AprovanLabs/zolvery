@@ -14,14 +14,14 @@ const DAY = { subject: 'Kite', tacks: TACKS, examples: [packLine([60, 60, 260, 8
 const GOOD = packLine([40, 50, 60, 62, 258, 84, 160, 255, 100, 200]);
 
 describe('days', () => {
-  it('gives every subject three spread tacks and four examples', async () => {
+  it('gives every subject three spread tacks and eight examples', async () => {
     const days = Object.values(gameData<Day>());
     const m = await play(game);
     expect(m.manifest.daily).toMatchObject({ attempts: 1, distinct: days.length });
     expect(new Set(days.map((d) => d.subject)).size).toBe(days.length);
     for (const d of days) {
       expect(readDay(d), d.subject).toEqual(d);
-      expect(new Set(d.examples).size, d.subject).toBe(4);
+      expect(new Set(d.examples).size, d.subject).toBe(8);
       for (const e of d.examples)
         expect(entryProblem(checkEntry(entryOf(e, d), 'pick')), d.subject).toBeNull();
       for (const [i, [x, y]] of d.tacks.entries()) {
@@ -88,7 +88,7 @@ describe('twine and tacks', () => {
     expect((await m.view(0)).examples).toEqual([]);
     const [e] = (await m.entries()) as any[];
     expect(e.prompt).toBe(today.subject);
-    expect(e.examples).toHaveLength(4);
+    expect(e.examples).toHaveLength(8);
     for (const x of [e.entry, ...e.examples] as Entry[]) {
       expect(x.scene!.shapes[0]).toHaveProperty('drawing');
       expect(x.scene!.shapes[0]).toHaveProperty('trace', [0, x.scene!.time]);
@@ -120,7 +120,7 @@ describe('twine and tacks', () => {
       expect((await p.view(0)).examples).toEqual([]);
       await p.autoplay();
       expect(p.result?.label).toBe('Practice drawing finished');
-      expect((await p.view(0)).examples).toHaveLength(4);
+      expect((await p.view(0)).examples).toHaveLength(8);
       expect(await p.entries()).toEqual([]);
     }
     expect(seen.size).toBeGreaterThan(1);
