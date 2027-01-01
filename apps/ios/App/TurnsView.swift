@@ -40,8 +40,8 @@ struct TurnsView: View {
     return List {
       if push.state == .off && !asked {
         VStack(alignment: .leading, spacing: 10) {
-          Text("Get notified about invites and your turn").font(.headline)
-          Text("Hear when a friend invites you or it's your move.").font(.subheadline)
+          Text("Know when it's your turn").font(.headline)
+          Text("Get a notification when a friend makes a move.").font(.subheadline)
             .foregroundStyle(Color.muted)
           HStack {
             Button("Turn on") { Task { _ = await push.enable() } }.buttonStyle(Filled())
