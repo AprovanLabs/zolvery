@@ -99,7 +99,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   useSound(v.shown.length, (was, now) => (now > was ? 'flip' : null));
 
   // Trumps stay hidden until every card of the trick has landed.
-  const plays: TrickPlay[] = shown.taken
+  const plays: readonly TrickPlay[] = shown.taken
     ? shown.trick.plays
     : shown.trick.plays.map((p) =>
         p.card[1] === trump && p.seat !== me ? cover({ seat: p.seat, card: null }) : p,
