@@ -1,6 +1,6 @@
-// Generates gardens for Thornstop. A garden is kept when planning beats
-// walling in the nearest flower bed, the brambles take several stones to
-// stop, and several first stones lead to a decent score.
+// Generates gardens for Thornstop. A garden is kept when the brambles take
+// many stones to stop, planning beats simpler players, and only a few first
+// stones lead to the target.
 import { generate, type Random, routes, type Strength, scatter, turnBoard } from 'zolvery';
 import {
   BED,
@@ -9,48 +9,70 @@ import {
   BRAMBLE,
   begin,
   COLS,
-  choices,
   type Garden,
   GRASS,
   g,
   POND,
   pave,
-  quick,
   ROWS,
+  SEED,
   tally,
   write,
 } from '../../games/thornstop/garden';
 import { fill } from './bank';
-import { type Line, plan, playOut, waller } from './thornstop-solve';
+import { type Line, likely, plan, simple } from './thornstop-solve';
 import { strips } from './thornstop-terrain';
 
 interface Level {
-  ponds: [number, number];
-  length: [number, number];
-  /** Fewest stones in the best line. */
-  stones: number;
+  /** After how many stones each seed sprouts. */
+  waits: number[];
+  /** Fewest stones laid while a flower bed is still at stake, and most in all. */
+  stones: [number, number];
   /** How far the best line must lead the simpler players. */
   lead: [number, number];
-  /** Share of the best score that counts as decent. */
-  decent: number;
-  /** First stones that must lead to a decent score. */
-  openings: number;
+  /** Lowest and highest target as a share of the best score. */
+  share: [number, number];
+  /** Width of the shallow search that sets the target. */
+  shallow: number;
+  /** Whether that search reaches the target. Otherwise the target lies just past it. */
+  gentle: boolean;
+  /** Fewest and most first stones that lead to the target. */
+  openings: [number, number];
 }
 
 const LEVELS: Record<Strength, Level> = {
-  easy: { ponds: [2, 3], length: [3, 5], stones: 4, lead: [6, 22], decent: 0.7, openings: 6 },
-  medium: { ponds: [2, 3], length: [3, 5], stones: 5, lead: [12, 99], decent: 0.75, openings: 4 },
-  hard: { ponds: [2, 3], length: [3, 4], stones: 6, lead: [16, 99], decent: 0.8, openings: 3 },
+  easy: {
+    waits: [5],
+    stones: [7, 12],
+    lead: [6, 45],
+    share: [0.72, 0.8],
+    shallow: 3,
+    gentle: true,
+    openings: [5, 99],
+  },
+  medium: {
+    waits: [5, 10],
+    stones: [10, 15],
+    lead: [15, 999],
+    share: [0.88, 0.94],
+    shallow: 3,
+    gentle: false,
+    openings: [2, 6],
+  },
+  hard: {
+    waits: [4, 8, 12],
+    stones: [12, 18],
+    lead: [20, 999],
+    share: [0.92, 0.97],
+    shallow: 6,
+    gentle: false,
+    openings: [2, 4],
+  },
 };
 
 function lay(r: Random, L: Level): number[] | null {
-  const count = r.int(L.ponds[0], L.ponds[1]);
-  const ponds = strips(g, r, {
-    count,
-    length: count === 3 ? [3, 4] : L.length,
-    edge: 0.6,
-    straight: 0.55,
-  });
+  const count = r.int(3, 4);
+  const ponds = strips(g, r, { count, length: [3, 5], edge: 0.6, straight: 0.55 });
   if (ponds.length < count) return null;
   const cells = g.fill(GRASS);
   for (const p of ponds) for (const i of p) cells[i] = POND;
@@ -58,65 +80,88 @@ function lay(r: Random, L: Level): number[] | null {
   const roomy = land.filter(
     (i) => BOARD.neighbors(i).filter((j) => cells[j] === GRASS).length >= 3,
   );
-  if (!roomy.length) return null;
-  const start = r.pick(roomy);
-  const w = routes(BOARD, start, { open: (i) => cells[i] !== POND });
+  const from = scatter(r, L.waits.length + 1, { from: roomy, gap: 4, apart: g.distance });
+  if (from.length <= L.waits.length) return null;
+  const pass = { open: (i: number) => cells[i] !== POND };
+  const first = routes(BOARD, from[0], pass);
+  const w = routes(BOARD, from, pass);
   const beds = scatter(r, BEDS, {
     from: land,
     gap: 2,
     apart: g.distance,
-    fits: (i) => w.steps[i] >= 3,
+    fits: (i) => first.steps[i] >= 3 && w.steps[i] >= 2,
   });
   if (beds.length < BEDS) return null;
   for (const b of beds) cells[b] = BED;
-  cells[start] = BRAMBLE;
+  cells[from[0]] = BRAMBLE;
+  L.waits.forEach((wait, k) => {
+    cells[from[k + 1]] = SEED + wait - 1;
+  });
   return cells;
 }
 
-/** How many first stones lead to at least `goal`, stopping at `enough`. */
-function openings(now: Garden, goal: number, enough: number): number {
-  let n = 0;
-  for (const i of choices(now).slice(0, 14)) {
-    if (plan(pave(now, i), 8).score >= goal && ++n >= enough) break;
-  }
-  return n;
+/** How a line of play unfolds. */
+function shape(now: Garden, line: Line) {
+  let at = now;
+  let busy = 0;
+  let idle = 0;
+  line.steps.forEach((i, k) => {
+    if (at.reach.some((j) => at.cells[j] === BED && at.when[j] > 1)) busy = k + 1;
+    if (!at.next.length) idle++;
+    at = pave(at, i);
+  });
+  return { busy, idle };
 }
 
-function judge(cells: number[], L: Level): Line | null {
-  const now = begin(cells);
-  const simple = Math.max(playOut(now, waller).score, playOut(now, quick).score);
-  if (simple > 82 - L.lead[0]) return null;
-  const rough = plan(now, 12);
-  if (rough.steps.length < L.stones - 1 || rough.score - simple < L.lead[0] - 6) return null;
-  const wide = plan(now, 60);
-  const best = wide.score >= rough.score ? wide : rough;
-  const lead = best.score - simple;
-  if (lead < L.lead[0] || lead > L.lead[1]) return null;
-  if (best.steps.length < L.stones || best.steps.length > 11) return null;
-  if (best.score < 50 || best.score > 82) return null;
-  const beds = tally(best.end.cells).beds;
-  if (beds < 3 || beds > 5) return null;
-  // No single stone should win most of the garden.
-  let at = now;
-  for (const i of best.steps) {
-    const after = pave(at, i);
-    if (after.safe - at.safe > best.score * 0.7) return null;
-    at = after;
+/** Whether the right number of first stones lead to `goal`. */
+function openings(now: Garden, best: Line, goal: number, L: Level) {
+  const [few, many] = L.openings;
+  let n = 1;
+  for (const i of likely(now)) {
+    if (i === best.steps[0]) continue;
+    if (plan(pave(now, i), 10).score >= goal) n++;
+    if (n > many) return false;
+    if (L.gentle && n >= few) return true;
   }
-  return best;
+  return n >= few;
+}
+
+/** The winning score, or 0 when none in range fits the level. */
+function aim(best: number, rival: number, L: Level): number {
+  const low = Math.round(best * L.share[0]);
+  const high = Math.min(best - 1, Math.round(best * L.share[1]));
+  if (L.gentle) return rival >= low ? Math.min(high, rival) : 0;
+  const goal = Math.max(low, rival + 1);
+  return goal <= high ? goal : 0;
+}
+
+function make(level: Strength, r: Random): string | null {
+  const L = LEVELS[level];
+  const cells = generate<number[] | null>(r, { make: (x) => lay(x, L), fallback: null });
+  if (!cells) return null;
+  const now = begin(cells);
+  const rough = plan(now, 10);
+  if (shape(now, rough).busy < L.stones[0] - 1) return null;
+  const shallow = plan(now, L.shallow).score;
+  if (!L.gentle && shallow > rough.score) return null;
+  const wide = plan(now, 50);
+  const best = wide.score >= rough.score ? wide : rough;
+  const { busy, idle } = shape(now, best);
+  if (busy < L.stones[0] || best.steps.length > L.stones[1]) return null;
+  if (idle > 3) return null;
+  const beds = tally(best.end.cells).beds;
+  if (beds < 4 || beds > 7) return null;
+  const plain = simple(now).score;
+  const lead = best.score - plain;
+  if (lead < L.lead[0] || lead > L.lead[1]) return null;
+  const target = aim(best.score, L.gentle ? shallow : Math.max(shallow, plain), L);
+  if (!target) return null;
+  if (!openings(now, best, target, L)) return null;
+  return write({ cells, target, best: best.steps });
 }
 
 await fill('thornstop', {
-  make(level, r) {
-    const L = LEVELS[level];
-    const cells = generate<number[] | null>(r, { make: (x) => lay(x, L), fallback: null });
-    if (!cells) return null;
-    const best = judge(cells, L);
-    if (!best) return null;
-    const target = Math.round(best.score * L.decent);
-    if (openings(begin(cells), target, L.openings) < L.openings) return null;
-    return write({ cells, target, best: best.steps });
-  },
+  make,
   same(p) {
     const map = [...p.split(' ')[0]];
     return [0, 1, 2, 3].map((w) => turnBoard(map, ROWS, COLS, w).join('')).sort()[0];

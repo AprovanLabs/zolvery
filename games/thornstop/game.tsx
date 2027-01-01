@@ -23,7 +23,7 @@ import {
   useSound,
   type ViewProps,
 } from 'zolvery';
-import { Brambles, Pond, Shoots, Stone, Tuft } from './art';
+import { Brambles, Pond, Seed, Shoots, Stone, Tuft } from './art';
 import {
   BED,
   BED_WORTH,
@@ -42,8 +42,10 @@ import {
   replay,
   STONE,
   type Stored,
+  seeded,
   tally,
   thorny,
+  waitOf,
 } from './garden';
 import bank from './puzzles.txt';
 import './style.css';
@@ -153,6 +155,7 @@ function news(before: Garden, now: Garden): { text: string; tone?: 'good' | 'bad
       tone: 'bad',
     };
   }
+  if (now.grown.some((i) => seeded(before.cells[i]))) return { text: 'A bramble seed sprouted.' };
   return null;
 }
 
@@ -167,7 +170,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
   const latest = useRef(s.steps);
   latest.current = s.steps;
 
-  const key = s.cells.join('');
+  const key = s.cells.join();
   const shown = s.best && look === 'best' ? s.best : s.steps;
   const line = shown.join();
   const { now, before } = useMemo(() => {
@@ -229,7 +232,10 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
     const can = live && v === GRASS && reach.has(i);
     const saved = (v === GRASS || v === BED) && !reach.has(i);
     const order = shown.indexOf(i) + 1;
-    const said = [g.name(i), NAMES[v]];
+    const said = [
+      g.name(i),
+      seeded(v) ? `bramble seed, sprouts in ${plural(waitOf(v), 'turn')}` : NAMES[v],
+    ];
     if (v === STONE) said.push(`number ${order}`);
     if (v === BED) said.push(plural(BED_WORTH, 'point'));
     if (soon) said.push('brambles next turn');
@@ -260,6 +266,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
               )}
             </span>
           )}
+          {seeded(v) && <Seed wait={waitOf(v)} />}
           {v === GRASS && !soon && seed % 3 === 0 && <Tuft seed={i} />}
           {soon && <Shoots from={sides(i, (j) => thorny(now.cells[j]))} bare={v === GRASS} />}
           {v === BED && (
@@ -299,8 +306,10 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
           : 'Brambles stopped. Finish, or undo and try again.';
       if (score >= s.target) tone = 'good';
     } else if (preview > 0) status = `A stone here saves ${plural(preview, 'point')}.`;
-    else if (!shown.length) status = 'Pave one square. Brambles take the marked ones next.';
-    else {
+    else if (!shown.length) status = 'Pave one square. Seeds sprout when their count ends.';
+    else if (!now.next.length && !now.cells.some((v, i) => seeded(v) && now.when[i] === 1)) {
+      status = 'Held for now. Get ready for the next seed.';
+    } else {
       const told = news(before, now);
       if (told) ({ text: status, tone } = told);
       else if (now.next.some((i) => now.cells[i] === BED))
@@ -310,7 +319,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
   }
 
   return (
-    <Board accent="rose" material="stone" width={420} className="thornstop">
+    <Board accent="rose" material="stone" width={480} className="thornstop">
       <Stats>
         <Stat
           label="Points saved"
@@ -324,7 +333,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
         columns={COLS}
         rows={ROWS}
         label="Garden"
-        maxCell={64}
+        maxCell={52}
         motion={false}
         className="ts-garden"
         cell={cell}

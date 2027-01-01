@@ -129,3 +129,17 @@ export function Stone({ order }: { order?: number }) {
     </span>
   );
 }
+
+const HUSK = burst(10, 23, 18.5, -90);
+
+/** A bramble seed counting down the turns until it sprouts. */
+export function Seed({ wait }: { wait: number }) {
+  return (
+    <span className="ts-seed" data-soon={wait === 1 || undefined}>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d={HUSK} />
+      </svg>
+      <b>{wait}</b>
+    </span>
+  );
+}

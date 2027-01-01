@@ -22,7 +22,7 @@ async function open(page: Page, mode = 'local') {
     }
     await expect(finish).toHaveText(/Finish with \d+/);
     await finish.click();
-    await expect(page.getByText(/Saved \d of 6 flower beds for \d+ points?/)).toBeVisible();
+    await expect(page.getByText(/Saved \d of 8 flower beds for \d+ points?/)).toBeVisible();
   };
   return { game, grass, stones, thorns, finish, playOut, errors, status: game.getByRole('status') };
 }
@@ -35,6 +35,11 @@ test('holds back the brambles in Thornstop @phone', async ({ page }) => {
   await expect(t.thorns).toHaveCount(1);
   await expect(t.game.getByRole('button', { name: /brambles next turn/ }).first()).toBeVisible();
 
+  await t.game
+    .getByRole('button', { name: /bramble seed/ })
+    .first()
+    .click();
+  await expect(t.status).toContainText('bramble seed');
   await t.game.getByRole('button', { name: /pond/ }).first().click();
   await expect(t.status).toContainText('Ponds already stop brambles');
 
