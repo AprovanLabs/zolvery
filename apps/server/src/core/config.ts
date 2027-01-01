@@ -222,6 +222,7 @@ export const BUDGET = {
     /**
      * Pieces and characters forwarded each 10 seconds for one table, and for all.
      * Real-time tables of more than two people get up to about twice as much.
+     * Other tables get room for one of the largest views for each guest.
      */
     forwardPieces: 400,
     forwardChars: 1024 * 1024,

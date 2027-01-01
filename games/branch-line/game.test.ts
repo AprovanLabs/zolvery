@@ -56,7 +56,6 @@ describe('branch line', () => {
 
   it('keeps roles and stations hidden', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     await m.move(['claim', 2], 2);
     const one = await m.view(1);
     expect(one.roles).toEqual([null, 'builder', null]);

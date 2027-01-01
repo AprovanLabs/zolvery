@@ -10,7 +10,7 @@ import type {
   Settings,
   SettingValue,
 } from '../api';
-import { LIMITS } from './protocol';
+import { CARRY_ON, LIMITS } from './protocol';
 
 export function fail(message: string): never {
   throw new Error(message);
@@ -59,6 +59,14 @@ export function checkMove(move: unknown): Move {
   );
   return copy<Move>(move, 'The move', LIMITS.moveBytes);
 }
+
+/** Whether a move is the reserved one by which a waiting seat carries on. */
+export const isCarryOn = (move: unknown): move is Move =>
+  Array.isArray(move) && move.length === 1 && move[0] === CARRY_ON;
+
+/** Reads a move already played or authorized, which may be the reserved `CARRY_ON`. */
+export const checkPlayed = (move: unknown): Move =>
+  isCarryOn(move) ? [CARRY_ON] : checkMove(move);
 
 /** A detached copy of a vote board's example entries. */
 export function checkExamples(value: unknown): Json[] {

@@ -9,7 +9,7 @@ import {
   type View,
 } from '../games/shared-gauge/rules';
 import { boardsServer } from './boards-server';
-import { choose, signIn, unique } from './people';
+import { choose, saved, signIn, unique } from './people';
 
 type Seen = { state: View; me: number; seq: number; turn: number[]; result: unknown };
 const left = (v: View, i: number) => remaining(current(v).hands[i]!, given(current(v), i))!;
@@ -199,7 +199,7 @@ test('finishes Shared Gauge online with bots', async ({ page }) => {
   await page.goto('/play/shared-gauge?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
   await choose(page, 'Computer players', 'medium');
   await choose(page, 'Players in total', '6');
   await page.getByRole('button', { name: 'Start with 5 computer players' }).click();
@@ -209,7 +209,7 @@ test('finishes Shared Gauge online with bots', async ({ page }) => {
   await expect(game.getByRole('button', { name: 'Say it' })).toHaveCount(0);
 
   const look = async () => (await (await page.request.get(`/api/tables/${id}`)).json()).match;
-  let match = await look();
+  let match = await saved(look, (m) => m.observation.state.phase !== 'claim');
   while (!match.observation.result) {
     const { state: v, me, seq, turn } = match.observation as Seen;
     if (turn.includes(me)) {

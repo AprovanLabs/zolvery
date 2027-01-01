@@ -49,7 +49,6 @@ describe('sourcomb', () => {
   it('shows each role only what it may see', async () => {
     const m = await start(SEVEN, { guard: true, shade: true });
     expect(m.manifest.shared).toBe(false);
-    expect(m.manifest.serverHosted).toBe(true);
     const seen = async (i: number | null) => (await m.view(i)).seats.map((s) => s.seen);
     expect(await seen(0)).toEqual(['scout', null, null, null, 'foe', 'foe', null]);
     expect(await seen(1)).toEqual(['maybe', 'guard', null, null, null, 'maybe', null]);

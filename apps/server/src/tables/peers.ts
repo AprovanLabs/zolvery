@@ -23,7 +23,9 @@ import {
   checksMoves,
   type DeviceReport,
   type DeviceSetup,
+  isCarryOn,
   isVersus,
+  MOVED_ON,
   type Move,
   PEER_LIMITS,
   type Seat,
@@ -111,6 +113,7 @@ interface Alone {
 interface Relay {
   seat: Seat;
   move: string;
+  seq: number;
   done: (r: Moved | null) => void;
 }
 
@@ -406,10 +409,12 @@ export function createPeers(
       made.term = ++terms;
       // More people in a real-time match send more through the server.
       const links = r.seats.filter((s) => s.player).length - 1;
-      const grow =
-        isVersus(r.manifest) && links > 1
+      // Others get room for one of the largest views on each link at once.
+      const grow = isVersus(r.manifest)
+        ? links > 1
           ? Math.max(1, (links * relayPace(links)) / relayPace(1))
-          : 1;
+          : 1
+        : Math.max(1, (links * PEER_LIMITS.chars) / D.forwardChars);
       const pieces = Math.ceil(D.forwardPieces * grow);
       made.alone = {
         checked: checksMoves(r.manifest),
@@ -528,7 +533,7 @@ export function createPeers(
         relaying--;
         resolve(out);
       };
-      l.relays.set(id, { seat, move: JSON.stringify(move), done });
+      l.relays.set(id, { seat, move: JSON.stringify(move), seq, done });
       send(l.host!, { kind: 'relay', term: l.term, id, seat, move, seq });
     });
   });
@@ -593,6 +598,21 @@ export function createPeers(
       }
       if (!l.claimed) throw stale();
       if (action === 'report') return report(l, a, r, here, body);
+      if (action === 'answer') {
+        const { relay, reason } = checked(() => checkAnswer(body));
+        const asked = l.relays.get(relay);
+        if (!asked) return { ok: true };
+        // Recorded first, so whoever asked sees where the match stands.
+        if (body.report !== undefined) await report(l, a, r, here, body.report);
+        const record = (await matches.get(r.id)) ?? r;
+        const moved = !record.match || record.match.seq > asked.seq;
+        asked.done(
+          reason || !moved
+            ? { ok: false, reason: reason ?? MOVED_ON, record }
+            : { ok: true, record },
+        );
+        return { ok: true };
+      }
       if (action !== 'save') throw new HttpError(400, 'This match is played another way');
       if (!isSave(body.save)) throw new HttpError(400, 'Invalid save');
       if (!Number.isInteger(body.seq) || body.seq < 0 || body.seq > PEER_LIMITS.moves)
@@ -628,8 +648,18 @@ export function createPeers(
         if (relay && (relay.seat !== m.seat || relay.move !== JSON.stringify(m.move)))
           throw new HttpError(400, 'That is not the move sent');
         let out: Moved;
+        const past = isCarryOn(m.move);
+        if (past && relay?.seq !== m.seq) {
+          // The same commit again, after its answer was lost.
+          const back = r.match.seq - m.seq;
+          const was = back > 0 ? (await matches.log(r.id)).at(-back) : undefined;
+          if (was?.seat === m.seat && isCarryOn(was.move)) return { seq: r.match.seq };
+          throw new HttpError(400, 'Nobody asked to carry on');
+        }
         try {
-          out = await matches.move(r.id, who, m.move, m.seq);
+          out = past
+            ? await matches.carryOn(r.id, who, m.seq, true)
+            : await matches.move(r.id, who, m.move, m.seq);
         } catch (e) {
           if (leases.get(l.match) === l && l.term === c.term) await bench(l);
           throw e;

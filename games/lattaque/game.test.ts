@@ -58,7 +58,6 @@ const LAYOUT = [TRAP, 3, 4, 5, 6, 0, FLAG, 2, TRAP, 1, 0, 0];
 describe("l'attaque", () => {
   it('hides both armies until setup ends and then hides ranks', async () => {
     const m = await play(game);
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     expect(m.turn).toEqual([0, 1]);
     expect((await m.view(0)).board.filter((p) => p && sideOf(p) === 1)).toHaveLength(0);

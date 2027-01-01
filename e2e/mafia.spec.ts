@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canPick, type View } from '../games/mafia/rules';
 import { boardsServer } from './boards-server';
-import { choose, reconfigure, signIn, unique } from './people';
+import { choose, reconfigure, saved, signIn, unique } from './people';
 
 test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -117,8 +117,10 @@ test('plays Mafia at an online table', async ({ page }) => {
         await game.getByRole('button', { name: 'Town', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
         await expect(game.getByRole('button', { name: 'Say it' })).toHaveCount(0);
-        // A hosting device shows its move before the server has it.
-        await expect.poll(async () => (await look(0)).seq).toBeGreaterThan(seq);
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(who, ['speak', { stance: { kind: 'suspect', target: 0 } }]);
     }
     await expect(game.getByRole('listitem').first()).toContainText('4 suspecting');
@@ -145,9 +147,8 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.goto('/play/mafia?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  // Hidden roles stay on the server, which plays bot moves at once.
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Connection settings' })).toHaveCount(0);
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connection settings' })).toBeVisible();
   await choose(page, 'Computer players', 'medium');
   await choose(page, 'Players in total', '10');
   await page.getByRole('button', { name: 'Start with 9 computer players' }).click();
@@ -162,7 +163,10 @@ test('finishes Mafia online with bots', async ({ page }) => {
 
   // The rest goes through the API. Once this player is out, the bots finish alone.
   const look = async () => (await (await page.request.get(`/api/tables/${id}`)).json()).match;
-  let match = await look();
+  let match = await saved(
+    look,
+    (m) => m.observation.state.phase !== 'night' || m.observation.state.day > 1,
+  );
   while (!match.observation.result) {
     const { state, me, seq, turn } = match.observation;
     if (turn.includes(me)) {

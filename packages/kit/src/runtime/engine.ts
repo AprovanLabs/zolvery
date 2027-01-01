@@ -95,7 +95,6 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     coop: game.coop,
     onlineOnly: game.onlineOnly,
-    serverHosted: game.serverHosted,
     teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
     carryOn: game.carryOn && (game.carryOn.after ?? CARRY_WAIT.usual),
     orientation: game.orientation,

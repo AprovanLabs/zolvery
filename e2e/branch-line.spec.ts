@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canLay, costOf, netOf, spots, type View } from '../games/branch-line/rules';
 import { boardsServer } from './boards-server';
-import { choose, signIn, unique } from './people';
+import { choose, saved, signIn, unique } from './people';
 
 test('plays Branch Line with computer players @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -103,12 +103,17 @@ test('plays Branch Line at an online table', async ({ page, browser }) => {
     await send(2, ['claim', seen[2].state.mine]);
 
     for (let k = 0; k < 3; k++) {
-      const who = (await look(0)).turn[0];
+      const { turn, seq } = await look(0);
+      const who = turn[0];
       if (who === 1) {
         await away.getByRole('list', { name: 'Players' }).getByRole('button').first().click();
         await away.getByRole('button', { name: 'Trust', exact: true }).click();
         await away.getByRole('button', { name: 'Say it' }).click();
         await expect(host.getByText('Trusts you')).toBeVisible();
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(who, ['speak', {}]);
     }
 
@@ -119,7 +124,12 @@ test('plays Branch Line at an online table', async ({ page, browser }) => {
     if (opening < 2) await frames[opening].locator(`[data-cell="${first}"]`).click();
     else await send(2, ['lay', first]);
     await expect(host.locator(`[data-cell="${first}"]`)).toHaveAttribute('aria-label', /track$/);
-    let lifter = (await look(0)).turn[0];
+    let lifter = (
+      await saved(
+        () => look(0),
+        (o) => o.state.plays.length === 1,
+      )
+    ).turn[0];
     if (lifter === 2) {
       const n = netOf((await look(0)).state);
       await send(2, ['lay', n.near[n.depot].find((c) => c !== first && canLay(n, c))]);
@@ -129,11 +139,15 @@ test('plays Branch Line at an online table', async ({ page, browser }) => {
     await expect(frames[lifter].getByRole('status')).toContainText('Pick a dead end');
     await frames[lifter].locator(`[data-cell="${first}"]`).click();
     await expect(host.getByText(/lifted/)).toBeVisible();
+    await saved(
+      () => look(0),
+      (o) => o.state.track[first] < 0,
+    );
 
     // Everyone builds toward the needed stations.
     let built = false;
     for (let k = 0; k < 30; k++) {
-      const { state: v, turn } = await look(0);
+      const { state: v, turn, seq } = await look(0);
       if (v.winner) break;
       const options = spots(netOf(v)).map((cell) => {
         const track = v.track.slice();
@@ -145,6 +159,10 @@ test('plays Branch Line at an online table', async ({ page, browser }) => {
         built = true;
         await host.locator(`[data-cell="${cell}"]`).click();
         await expect(away.getByRole('button', { name: "Ada's track" })).toBeVisible();
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(turn[0], ['lay', cell]);
     }
     await expect(page.getByText('The builders win')).toBeVisible({ timeout: 15_000 });
@@ -173,7 +191,7 @@ test('finishes Branch Line online with five computer players', async ({ page }) 
   await page.goto('/play/branch-line?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
   await choose(page, 'Computer players', 'medium');
   await choose(page, 'Players in total', '6');
   await page.getByRole('button', { name: 'Start with 5 computer players' }).click();

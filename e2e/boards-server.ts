@@ -285,6 +285,10 @@ export async function boardsServer({ split = false, billing = false, previewed =
       byVersion.set(g.version, g);
       return put('custom', g);
     },
+    /** Lets waiting players of a game carry on sooner than games may ask. */
+    hasten(slug: string, seconds = 2) {
+      games.get(slug)!.manifest = { ...games.get(slug)!.manifest, carryOn: seconds };
+    },
     /** A separate copy of a first-party game. */
     async real(from: string) {
       const slug = `${from}-${++n}`;

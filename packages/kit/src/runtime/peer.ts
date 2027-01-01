@@ -5,10 +5,21 @@
 import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
 import { checkLive, movedTo, type RunPoint } from '../realtime/link';
 import { isSeed, type Seed } from './chance';
-import { check, checkMove, checkResult, checkSeats, copy, isInt, isObject, isText } from './check';
+import {
+  check,
+  checkMove,
+  checkPlayed,
+  checkResult,
+  checkSeats,
+  copy,
+  isCarryOn,
+  isInt,
+  isObject,
+  isText,
+} from './check';
 import { BOT_MOVES, botsAlone, botsOwe, lateMove, playBots, RULES_FAILED } from './host';
 import { type BotDelay, botWait, runLimit } from './prefer';
-import { LIMITS, type LoggedMove, type Match } from './protocol';
+import { CARRY_ON, LIMITS, type LoggedMove, type Match } from './protocol';
 import type { Rules } from './rules';
 
 export const PEER_LIMITS = {
@@ -105,7 +116,7 @@ export function checkLog(v: unknown, seats: number, most: number): LoggedMove[] 
   check(Array.isArray(v) && v.length <= most, 'Invalid moves');
   return (v as unknown[]).map((p) => {
     check(isObject(p) && isInt(p.seat, 0, seats - 1), 'Invalid moves');
-    return { seat: p.seat as Seat, move: checkMove(p.move) };
+    return { seat: p.seat as Seat, move: checkPlayed(p.move) };
   });
 }
 
@@ -308,9 +319,12 @@ export function createPeerHost(o: PeerHostOptions) {
     hold: (done: Promise<unknown>) => void,
   ): Promise<Outcome> {
     if (closed) return { ok: false, reason: MOVED_ON };
-    const move = checkMove(raw);
+    // Only the referee sends the reserved move, and only for the point it saw.
+    const past = tag !== undefined && isCarryOn(raw);
+    const move: Move = past ? [CARRY_ON] : checkMove(raw);
     const at = match.seq;
     const late = seq !== at;
+    if (late && past) return { ok: false, reason: MOVED_ON };
     if (late) {
       const gap = at - seq;
       const since = gap > 0 && gap <= recent.length ? recent.slice(-gap) : [];
@@ -360,7 +374,8 @@ export function createPeerHost(o: PeerHostOptions) {
     },
     /**
      * Applies a seat's move and shows it at once. Answers once the referee
-     * has it, passing `tag` along.
+     * has it, passing `tag` along. Only a move with a `tag`, which the referee
+     * relayed, may be `CARRY_ON`.
      */
     async move(seat: Seat, move: Move, seq: number, tag?: number): Promise<Outcome> {
       let held: Promise<unknown> | undefined;

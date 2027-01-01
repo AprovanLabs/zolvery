@@ -310,12 +310,19 @@ test('keeps other tables on the server within a daily allowance @phone', async (
   page,
   browser,
 }) => {
-  const slug = await s.custom(COUNT.replace('seats: [2, 3],', 'seats: 2, serverHosted: true,'));
+  const slug = await s.custom(
+    COUNT.replace(
+      'seats: [2, 3],',
+      "seats: 2, boards: { best: { title: 'Best', score: (s) => s.n } },",
+    ),
+  );
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
   await s.exhaust(ada.name, 'tableMatches', 19);
-  const link = await openTable(ada.page, slug);
-  await expect(ada.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await ada.page.getByRole('switch', { name: 'Ranked' }).check();
+  await button(ada.page, 'Open a table').click();
+  const link = await ada.page.getByLabel('Invite link').inputValue();
   await expect(ada.page.getByText('You can start 1 more game like this today.')).toBeVisible();
   await join(bo.page, link);
   await go(ada.page);
@@ -329,14 +336,89 @@ test('keeps other tables on the server within a daily allowance @phone', async (
   expect(await fits(ada.page)).toBe(true);
 
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await ada.page.getByRole('switch', { name: 'Ranked' }).check();
   await button(ada.page, 'Open a table').click();
   await expect(ada.page.getByText(/More are available tomorrow/)).toBeVisible();
 
   // Tables between devices stay open.
-  await openTable(ada.page, await s.real('tic-tac-toe'));
+  await ada.page.goto(`${s.url}/play/${await s.real('tic-tac-toe')}?mode=online`);
+  await ada.page.getByRole('switch', { name: 'Ranked' }).uncheck();
+  await button(ada.page, 'Open a table').click();
   await choose(ada.page, 'Computer players', 'easy');
   await button(ada.page, 'Start with 1 computer player').click();
   await wire(ada.page, 'direct');
   await cell(ada.page, 1, 1).click();
   await expect(game(ada.page).getByRole('button', { name: /O$/ })).toBeVisible();
+});
+
+// Players take turns adding one, and whoever waits may skip the other.
+const SKIP = `
+import { Board, Button, defineGame } from 'zolvery';
+export const game = defineGame({
+  name: 'Skip',
+  seats: 2,
+  serverHosted: true,
+  setup: () => ({ n: 0 }),
+  turn: (s) => s.n % 2,
+  moves: { go(s) { s.n++; } },
+  carryOn: { play(s) { s.n++; } },
+  view: (s, seat) => ({ n: s.n, mine: seat }),
+  end: (s) => (s.n >= 4 ? { winners: [1], label: 'Skipped to four' } : null),
+  bot: () => ['go'],
+});
+export default function View({ state, move, myTurn }) {
+  return <Board>
+    <p>Moves: {state.n}</p>
+    <p>Seat {state.mine}</p>
+    {myTurn && <Button primary onClick={() => move('go')}>Go</Button>}
+  </Board>;
+}`;
+
+test('runs a game once marked serverHosted between devices and carries on @phone', async ({
+  page,
+  browser,
+}) => {
+  const slug = await s.custom(SKIP);
+  s.hasten(slug);
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const errors: string[] = [];
+  for (const p of [ada.page, bo.page]) p.on('pageerror', (e) => errors.push(e.message));
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await expect(ada.page.getByText(/With Zolvery Pro, Zolvery runs the game/)).toBeVisible();
+  await button(ada.page, 'Open a table').click();
+  const link = await ada.page.getByLabel('Invite link').inputValue();
+  await expect(ada.page.getByText(/holds everything hidden/)).toBeVisible();
+  await expect(ada.page.getByText(/keeps what's hidden private/)).toBeVisible();
+  expect(await fits(ada.page)).toBe(true);
+  await join(bo.page, link);
+  await wire(ada.page, 'direct');
+  await wire(bo.page, 'direct');
+  await expect(game(bo.page).getByText('Seat 1')).toBeVisible();
+
+  await go(ada.page);
+  await moves(bo.page, 1);
+  await button(ada.page, 'Carry on').click();
+  await moves(bo.page, 2);
+  expect((await tableAt(bo.page, link)).match).toMatchObject({
+    device: true,
+    observation: { seq: 2, turn: [0] },
+  });
+  // The host remembers the skipped turn.
+  await ada.page.reload();
+  await wire(bo.page, 'direct');
+  await moves(ada.page, 2);
+  await button(bo.page, 'Carry on').click();
+  await moves(ada.page, 3);
+  await button(ada.page, 'Carry on').click();
+  for (const p of [ada.page, bo.page]) {
+    await expect(p.getByText('Skipped to four')).toBeVisible();
+    await moves(p, 4);
+  }
+  expect(errors).toEqual([]);
+
+  // With a plan the same game runs on the server.
+  await subscribe(ada);
+  await openTable(ada.page, slug);
+  await expect(ada.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
 });

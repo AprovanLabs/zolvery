@@ -55,9 +55,8 @@ describe('crossed beacons', () => {
     }
   });
 
-  it('keeps secrets on the server', async () => {
+  it('keeps secrets hidden', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     await m.move(['search', { cell: 1, fake: FAR }]);
     await m.move(['search', { cell: 0 }]);

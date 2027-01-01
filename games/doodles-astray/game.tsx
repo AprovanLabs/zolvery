@@ -52,7 +52,6 @@ export const game = defineGame({
     'Draw a prompt, pass it on, and guess what the next drawing shows. Then see how far each idea wandered.',
   seats: [MIN_SEATS, MAX_SEATS],
   onlineOnly: true,
-  serverHosted: true,
   settings: {
     theme: {
       type: 'choice',

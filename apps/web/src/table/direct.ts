@@ -636,6 +636,7 @@ export function directHost(
         }
         void runner.move(e.seat, e.move, e.seq, e.id).then((r) => {
           if (over || !runner) return;
+          if (reports) return reports.answer(e.id, r.ok ? undefined : r.reason);
           // A committed move needs no answer; the server ignores a late one.
           void call('answer', { relay: e.id, reason: r.ok ? undefined : r.reason }).catch(() => {});
         });

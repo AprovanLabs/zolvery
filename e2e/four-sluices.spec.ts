@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { NAMES, type View } from '../games/four-sluices/rules';
-import { signIn, unique } from './people';
+import { saved, signIn, unique } from './people';
 
 test('plays a round of Canal Pirate with bots @phone', async ({ page }) => {
   test.setTimeout(45_000);
@@ -119,7 +119,8 @@ test('plays Canal Pirate online to the final vote', async ({ page, baseURL }) =>
 
     const target = pirate === 0 ? 1 : pirate;
     for (let k = 0; k < 4; k++) {
-      const who = (await look(0)).turn[0];
+      const { turn, seq } = await look(0);
+      const who = turn[0];
       if (who === 0) {
         await expect(status).toHaveText('Pick a player to speak about, or stay quiet.', {
           timeout: 15_000,
@@ -128,6 +129,10 @@ test('plays Canal Pirate online to the final vote', async ({ page, baseURL }) =>
         await game.getByRole('button', { name: 'Suspect', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
         await expect(seats.first()).toContainText('Suspects');
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(who, ['speak', {}]);
     }
 
