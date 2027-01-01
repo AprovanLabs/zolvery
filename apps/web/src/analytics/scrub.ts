@@ -241,7 +241,8 @@ export function cleanProps(props: Props, known: Known, top = true): Props {
     } else if (key === '$heatmap_data' && v && typeof v === 'object') {
       const data: Props = {};
       for (const [url, points] of Object.entries(v)) {
-        const at = cleanUrl(url, known);
+        // PostHog matches heatmap pages exactly, so campaign labels would split them.
+        const at = cleanUrl(url, known).split('?')[0];
         if (at) data[at] = [...(data[at] ?? []), ...(points as unknown[])];
       }
       out[key] = data;

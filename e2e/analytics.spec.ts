@@ -110,6 +110,7 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()));
   await page.goto(`${server.url}/?utm_source=news&secret=hunter2`);
   await expect(ask(page)).toBeVisible();
+  await ask(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await ask(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -157,6 +158,10 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   await move(page, '/privacy');
   const toggle = page.getByRole('switch', { name: 'Share website analytics' });
   await expect(toggle).toBeChecked();
+  const records = page.getByText('OpenRouter tells PostHog when it happened');
+  await expect(records).toContainText('kept apart from it, and so are the request records');
+  await expect(records).toContainText('. Deleting your account');
+  await expect(records).not.toContainText('never contact PostHog');
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   expect(await kept(page)).toEqual([]);
@@ -208,13 +213,36 @@ test('a refusal is remembered', async ({ page, context }) => {
   const ph = await posthog(context);
   await page.goto(`${server.url}/play/four-in-a-row?mode=local`);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  await expect(page.locator('.analytics-ask')).toBeAttached();
   await expect(ask(page)).toBeHidden();
   await move(page, '/');
   await ask(page).getByRole('button', { name: 'No thanks' }).click();
   await page.reload();
   await expect(page.locator('a[href^="/play/"]').first()).toBeVisible();
+  // Longer than the prompt waits before it appears.
+  await page.waitForTimeout(1500);
   await expect(ask(page)).toHaveCount(0);
   expect(ph.asked).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+  test('the prompt leaves the main button clear', async ({ page, context }) => {
+    await posthog(context);
+    await page.goto(`${server.url}/play/four-in-a-row`);
+    const start = page.getByRole('button', { name: 'Start game' });
+    await expect(start).toBeVisible();
+    await expect(page.locator('.analytics-ask')).toBeAttached();
+    const before = (await start.boundingBox())!;
+    // Put the button where the prompt rests.
+    await page.setViewportSize({ width: 390, height: Math.ceil(before.y + before.height + 20) });
+    await expect(ask(page)).toBeVisible();
+    await ask(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const box = (await ask(page).boundingBox())!;
+    const now = (await start.boundingBox())!;
+    expect(now.y).toBe(before.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(now.y);
+  });
 });
 
 test('honors Global Privacy Control', async ({ page, context }) => {
@@ -226,6 +254,8 @@ test('honors Global Privacy Control', async ({ page, context }) => {
   await expect(page.getByRole('switch', { name: 'Share website analytics' })).not.toBeChecked();
   await move(page, '/');
   await expect(page.locator('a[href^="/play/"]').first()).toBeVisible();
+  // Longer than the prompt waits before it appears.
+  await page.waitForTimeout(1500);
   await expect(ask(page)).toHaveCount(0);
   expect(ph.asked).toEqual([]);
 });

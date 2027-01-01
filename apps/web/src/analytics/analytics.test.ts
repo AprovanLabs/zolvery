@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { inUs, standing } from './consent';
 import { DAILY, gate, spend } from './gate';
 import { maskAttribute, maskText } from './mask';
+import { liftFor } from './room';
 import { cleanProps, cleanText, cleanUrl, type Known, PAGES, pageOf, UNSEEN } from './scrub';
 
 const O = 'https://z.test';
@@ -143,7 +144,7 @@ it('lets through only expected events', () => {
   expect(gate(at('$pageview', '/account'), known, {}, yes)).not.toBeNull();
   expect(gate(at('$pageview', '/'), known, {}, () => false)).toBeNull();
   expect(gate(at('$snapshot', '/'), known, {}, () => false)).not.toBeNull();
-  const heat = { $heatmap_data: { [`${O}/`]: [1], [`${O}/account`]: [2] } };
+  const heat = { $heatmap_data: { [`${O}/?utm_source=news`]: [1], [`${O}/account`]: [2] } };
   expect(gate(at('$$heatmap', '/', heat), known, {}, yes)?.properties).toMatchObject({
     $heatmap_data: { [`${O}/`]: [1] },
   });
@@ -204,4 +205,15 @@ it('masks recordings except where marked', () => {
   expect(m('aria-pressed', 'true', el('hide'))).toBe('false');
   expect(m('fill', 'currentColor', el('hide'))).toBe('none');
   expect(m('class', 'btn bar-filled', el('hide'))).toBe('btn');
+});
+
+it('keeps the prompt clear of key controls', () => {
+  const box = { left: 10, top: 600, right: 380, bottom: 700 };
+  const at = (top: number, left = 20) => ({ left, top, right: left + 300, bottom: top + 40 });
+  expect(liftFor(box, [at(300), at(620, 500)], 140)).toBe(0);
+  expect(liftFor(box, [at(650)], 140)).toBe(60);
+  expect(liftFor(box, [at(650), at(580)], 140)).toBe(130);
+  expect(liftFor(box, [at(560)], 140)).toBeNull();
+  expect(liftFor(box, [at(650)], 140, 60)).toBe(60);
+  expect(liftFor(box, [at(640)], 140, 60)).toBeNull();
 });

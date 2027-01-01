@@ -8,13 +8,13 @@ The server only hands out settings. The browser side is in `apps/web/src/analyti
 
 It is off unless `ZOLVERY_ANALYTICS` is set. `POSTHOG_PROJECT_TOKEN` alone does nothing here, because [voice control](../voice/README.md#monitoring) uses the same token.
 
-| `ZOLVERY_ANALYTICS` | Behavior                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| unset or `off`      | Nothing loads and the content security policy stays closed.                                         |
-| `ask`               | Nothing loads or is sent until the visitor chooses Allow. The question waits while a match is open. |
-| `notice`            | On at once for browsers in US time zones, with a notice that offers Turn off. Elsewhere it asks.    |
+| `ZOLVERY_ANALYTICS` | Behavior                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| unset or `off`      | Nothing loads and the content security policy stays closed.                                      |
+| `ask`               | Nothing loads or is sent until the visitor chooses Allow.                                        |
+| `notice`            | On at once for browsers in US time zones, with a notice that offers Turn off. Elsewhere it asks. |
 
-Both modes honor Global Privacy Control and Do Not Track, and both put a switch on `/privacy` and `/account`. `ZOLVERY_ANALYTICS_REPLAY` sets the share of sessions recorded.
+The question appears on the home page, browsing pages, and the setup screen of a game, and waits everywhere else. It steps aside while a dialog or toast is open, while someone types, and when it would cover a main button. Both modes honor Global Privacy Control and Do Not Track, and both put a switch on `/privacy` and `/account`. `ZOLVERY_ANALYTICS_REPLAY` sets the share of sessions recorded.
 
 Development servers and servers whose `ORIGIN` is localhost ignore the setting. Automated browsers (`navigator.webdriver`) never load it.
 
@@ -25,7 +25,7 @@ Before turning it on:
 1. Enable session replay and autocapture in the project. Both need the project setting as well as the code. Heatmaps, web vitals, dead clicks, and exception capture are switched on in code.
 2. On a paid plan, set billing limits for product analytics, session replay, and error tracking to keep within the free allowance. The free plan stops ingesting by itself. Limits cover the whole organization, so reaching one also stops voice totals.
 3. Turn on **Discard client IP data**. The privacy page says PostHog may store IP addresses, which covers either choice.
-4. Add the site's origin to the authorized URLs in the project settings, and make sure any replay triggers or authorized domains in an older project include it. On the free plan, list up to three pages in the heatmap capture settings. The site refuses to be framed, so PostHog shows heatmaps over a screenshot or a recording.
+4. Add the site's origin to the authorized URLs in the project settings, and make sure any replay triggers or authorized domains in an older project include it. On the free plan PostHog keeps heatmaps for up to three exact pages, without wildcards. List them in the heatmap capture settings or save a heatmap for each. The site refuses to be framed, so PostHog shows heatmaps over a screenshot or a recording.
 5. Check retention. The privacy page promises up to 30 days for recordings and up to a year for everything else, which matches the free plan. Change that text in `apps/web/src/analytics/index.tsx` if the project keeps data longer.
 6. Update the date at the top of `/privacy` (`apps/web/src/privacy/index.tsx`) in the release that turns it on.
 

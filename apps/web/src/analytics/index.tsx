@@ -4,18 +4,16 @@ import { hasAccount, isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { followPlay, noise } from '../app/progress';
-import { Link, usePath } from '../app/router';
+import { usePath } from '../app/router';
 import { OPEN_WEB } from '../app/shell';
-import { Button, Section, SwitchRow } from '../app/ui';
+import { Section, SwitchRow } from '../app/ui';
+import { ASKS, Prompt, QUIET } from './prompt';
 import { begin, decide, learn, listen, tell, useStanding } from './state';
 import './analytics.css';
 
 // Automated browsers, such as tests and those that render previews, stay out.
 const offered = OPEN_WEB && !navigator.webdriver;
 if (offered) listen();
-
-/** Pages where a question would get in the way, or where the switch is already shown. */
-const QUIET = /^\/(privacy|signin|welcome|widget|chat|embed|table|invite|join)(\/|$)/;
 
 function Overlay() {
   const { analytics, actor, offline } = useSession();
@@ -25,32 +23,10 @@ function Overlay() {
   useEffect(() => {
     if (analytics && !offline) begin(analytics, actor.id, signedIn);
   }, [analytics, offline, actor.id, signedIn]);
-  if (!now?.prompt || QUIET.test(path)) return null;
+  if (!now?.prompt) return null;
   const ask = now.prompt === 'ask';
-  const what = analytics?.replay
-    ? 'which games people play, record visits with personal details hidden, and find errors'
-    : 'which games people play and find errors';
-  return (
-    <aside
-      className="analytics-ask"
-      aria-label="Website analytics"
-      data-replay="show"
-      data-waits={ask || undefined}
-    >
-      <div>
-        <h2>{ask ? 'Help us improve Zolvery?' : 'We measure visits to improve Zolvery'}</h2>
-        <p>
-          {ask ? 'Allow us to see ' : 'We look at '}
-          {what}. Nothing is tied to your name or account.{' '}
-          <Link to="/privacy#analytics">Learn more</Link>
-        </p>
-      </div>
-      <div className="actions-even">
-        <Button onClick={() => decide('off')}>{ask ? 'No thanks' : 'Turn off'}</Button>
-        <Button onClick={() => decide('on')}>{ask ? 'Allow' : 'OK'}</Button>
-      </div>
-    </aside>
-  );
+  if (ask ? !ASKS.test(path) : QUIET.test(path)) return null;
+  return <Prompt ask={ask} records={!!analytics?.replay} />;
 }
 
 function Choice() {
