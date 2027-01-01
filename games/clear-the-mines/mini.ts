@@ -134,6 +134,7 @@ export default defineMini<Seen>({
           });
     const struck = s.last >= 0 && s.seen[s.last] === MINE;
     return {
+      hints: s.hints || s.hits,
       score: `${found}/${safe}`,
       prompt: result
         ? ''

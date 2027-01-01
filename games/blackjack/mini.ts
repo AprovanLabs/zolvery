@@ -244,7 +244,7 @@ export default defineMini<View>({
           a11y: { label: 'Sit out this hand', about: ['keeps your points'] },
         });
       }
-      const step = max <= 401 ? 1 : Math.ceil(max / 400);
+      const step = max <= 2001 ? 1 : Math.ceil(max / 2000);
       const min = step === 1 ? 1 : step;
       const start = Math.min(max, Math.max(min, staked || 10));
       parts.push({

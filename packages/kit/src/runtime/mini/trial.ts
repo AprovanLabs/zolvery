@@ -7,9 +7,9 @@ import { type Rules, RulesError } from '../rules';
 import { deriveSeed } from '../seed';
 import type { MiniSetup, MiniShown } from './check';
 import { describeMini, miniGaps, miniInputMove } from './describe';
-import { layMini, type MiniFrame, miniRoom } from './layout';
+import { layMini, type MiniChrome, type MiniFrame, miniRoom } from './layout';
 import { miniFrame, miniSetup, showMini } from './play';
-import { miniMoves, offered, offers } from './select';
+import { CONTROL, miniMoves, offered, offers, sideMoves } from './select';
 
 /** What a trial of a mini view found. */
 export interface MiniTrial {
@@ -57,6 +57,15 @@ const tapsFor = (s: MiniShown, move: Move) => {
   const t = s.taps.find((x) => x.move && JSON.stringify(x.move) === key);
   return t ? t.path.length : s.auto ? 0 : 2;
 };
+
+/** A layout that doesn't fit once input that waits for taps is opened, if there is one. */
+function inner(f: MiniFrame, setup: MiniSetup, room: typeof PHONE, chrome: MiniChrome) {
+  for (const t of f.shown.taps.filter((x) => x.into).slice(0, 4))
+    for (const path of [t.path, [...t.path, CONTROL.via]]) {
+      const l = layMini({ ...f, held: { path } }, setup, room, chrome);
+      if (l.tight) return l;
+    }
+}
 
 /** A move for a view that offers only free input. */
 async function anyMove(rules: Rules, m: Manifest, match: Match, f: MiniFrame, i: number) {
@@ -127,7 +136,8 @@ export async function tryMini(
     each?.(f, setup, match);
     if (i % 3 === 0 || match.result) {
       const laid = layMini({ ...f, shown: offered(f.shown) }, setup, PHONE, chrome);
-      if (laid.tight) out.tight ??= laid.tight;
+      const tight = laid.tight ?? inner(f, setup, PHONE, chrome)?.tight;
+      if (tight) out.tight ??= tight;
       for (const g of miniGaps(f)) gaps.add(g);
       if (out.watch && setup.watch !== false) {
         const small = miniFrame(
@@ -137,7 +147,8 @@ export async function tryMini(
           offered(await showMini(rules, m, match, seat, { room: 'watch' })),
           {},
         );
-        if (layMini(small, setup, WATCH, chrome).tight) out.watch = false;
+        if (layMini(small, setup, WATCH, chrome).tight || inner(small, setup, WATCH, chrome)?.tight)
+          out.watch = false;
       }
     }
     return f;
@@ -150,21 +161,29 @@ export async function tryMini(
     const offered = miniMoves(f.shown);
     if (!offers(f.shown)) out.stuck++;
     const step = Math.max(1, Math.ceil(offered.length / sample));
-    for (let k = i % step; k < offered.length && sample > 0; k += step) {
-      const r = await rules.call('move', { match, seat, move: offered[k] });
+    const tried: Move[] = sample > 0 && i % 3 === 0 ? sideMoves(f.shown).slice(0, 2) : [];
+    for (let k = i % step; k < offered.length && sample > 0; k += step) tried.push(offered[k]);
+    for (const move of tried) {
+      const r = await rules.call('move', { match, seat, move });
       if (!r.ok)
         throw new MiniRefused(`The mini view offers seat ${seat} a refused move: ${r.reason}`);
     }
-    let move = offered.length
+    const any = offered.length
       ? offered[(i * 7 + 3) % offered.length]
       : await anyMove(rules, m, match, f, i);
+    let move = any;
     // A lone player's random moves rarely finish, so the bot steers now and then.
     if (offered.length > 1 && m.hasBot && match.seats.length === 1 && i % 4 === 3) {
       const best = await rules.call('bot', { match, seat, strength: 'medium' });
       if (best) move = best;
     }
     if (!move) break;
-    const r = await rules.call('move', { match, seat, move });
+    let r = await rules.call('move', { match, seat, move });
+    // A bot's mistake says nothing about the view.
+    if (!r.ok && any && move !== any) {
+      move = any;
+      r = await rules.call('move', { match, seat, move });
+    }
     if (!r.ok) {
       if (offered.length)
         throw new MiniRefused(`The mini view offers seat ${seat} a refused move: ${r.reason}`);

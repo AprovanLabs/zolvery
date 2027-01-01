@@ -12,7 +12,16 @@ import { coopVerdict, victors } from '../teams';
 import { WIDGET_SEAT } from '../widget';
 import { MINI_LIMITS, type MiniSetup, type MiniShown, miniOfWidget } from './check';
 import type { MiniFrame } from './layout';
-import { carry, type MiniHeld, offered, offers, settleHeld, tapMini } from './select';
+import {
+  carry,
+  type MiniHeld,
+  mended,
+  offered,
+  offers,
+  opened,
+  settleHeld,
+  tapMini,
+} from './select';
 
 /** Whether rules can be shown in mini mode, through a mini view or a widget. */
 export const hasMiniView = (rules: Rules) => !!(rules.mini || rules.widget);
@@ -245,7 +254,7 @@ export async function playMini(
   const step = await ready.call('move', { match, ...move });
   if (!step.ok) {
     // What was entered stays, so it can be mended.
-    const kept = held.keys ? held : next;
+    const kept = mended(s, held);
     const frame = miniFrame(m, match, WIDGET_SEAT, s, kept);
     return {
       game: { match, held: kept },
@@ -283,6 +292,8 @@ export interface SeatMini {
   held: MiniHeld;
   /** The move this tap makes, or an automatic one with `follow`. The caller plays it and looks again. */
   move: Move | null;
+  /** What to keep of the selection if the rules refuse `move`. */
+  mended?: MiniHeld;
   /** How a tap went, when it made no move. */
   feel?: MiniPlayed['feel'];
   stuck: boolean;
@@ -304,6 +315,7 @@ export async function seatMini(
   const t = follow && raw.auto ? { held: carry(was), move: raw.auto } : tapMini(s, was, cell);
   const frame = miniFrame(m, match, me, s, t.held, { watching });
   const out: SeatMini = { frame, held: t.held, move: t.move, stuck: frame.stuck };
+  if (t.move && (was.order || opened(s, was))) out.mended = mended(s, was);
   if (cell !== null && !t.move) out.feel = same(was, t.held) ? 'none' : 'select';
   if (setup && s.setup) out.setup = s.setup;
   return out;

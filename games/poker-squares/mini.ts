@@ -1,37 +1,14 @@
 import {
   cardName,
   defineMini,
-  isRed,
   type MiniA11y,
   type MiniMove,
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
   type PlayingCard,
-  rankLabel,
-  type Suit,
-  suitOf,
 } from 'zolvery';
 import { cardsIn, GOAL, HANDS, handOf, LINES, SIZE, type View } from './rules';
-
-// Outlines of the suits in a box from -10 to 10.
-const SUIT_PATHS: Record<Suit, number[]> = {
-  H: [0, 9, -9, 0, -10, -4, -8, -8, -4, -9, 0, -5, 4, -9, 8, -8, 10, -4, 9, 0],
-  D: [0, -10, 7.5, 0, 0, 10, -7.5, 0],
-  S: [
-    0, -10, 9, 0, 9.5, 3, 7, 6, 3.5, 6, 1.5, 4.5, 3.5, 10, -3.5, 10, -1.5, 4.5, -3.5, 6, -7, 6,
-    -9.5, 3, -9, 0,
-  ],
-  C: [
-    0, -10, 3.5, -8.5, 4.5, -5, 3, -2, 6.5, -3, 9.5, -1, 10, 2.5, 8, 5.5, 4.5, 6, 1.5, 4, 3.5, 10,
-    -3.5, 10, -1.5, 4, -4.5, 6, -8, 5.5, -10, 2.5, -9.5, -1, -6.5, -3, -3, -2, -4.5, -5, -3.5, -8.5,
-  ],
-};
-const suit = (s: Suit, x: number, y: number, size: number, fill: MiniPaint): MiniShape => ({
-  path: SUIT_PATHS[s].map((n, i) => Math.round(((i % 2 ? y : x) + (n * size) / 20) * 10) / 10),
-  closed: true,
-  fill,
-});
 
 const said = (c: PlayingCard) => cardName(c).toLowerCase();
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
@@ -65,19 +42,6 @@ export default defineMini<View>({
     const moves: MiniMove[] = [];
     const text = (t: string, x: number, y: number, size: number, fill: MiniPaint = 'ink') =>
       shapes.push({ text: t, at: [x, y], size, fill });
-    const card = (
-      c: PlayingCard,
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-      fill: MiniPaint = 'paper',
-    ) => {
-      const ink: MiniPaint = isRed(c) ? 'deep' : 'ink';
-      shapes.push({ rect: [x, y, w, h, 6], fill, line: 'ink', width: 1.6 });
-      text(rankLabel(c), x + w / 2, y + h * 0.32, h * 0.44, ink);
-      shapes.push(suit(suitOf(c), x + w / 2, y + h * 0.73, h * 0.3, ink));
-    };
 
     v.grid.forEach((c, i) => {
       const r = Math.floor(i / 5);
@@ -88,11 +52,10 @@ export default defineMini<View>({
       const at = where(i);
       const cap = at[0].toUpperCase() + at.slice(1);
       if (c) {
-        card(c, ...box, i === v.last && !result ? 'tint' : 'paper');
+        shapes.push({ card: i === v.last && !result ? { card: c, tone: 'accent' } : c, r: box });
         spots.push({
           id: `c${i}`,
           r: box,
-          label: cardName(c),
           a11y: {
             label: `${cardName(c)} in ${at}`,
             about: [i === v.last && !result && 'placed last'],
@@ -154,11 +117,10 @@ export default defineMini<View>({
     if (v.card) {
       text('Next', cx, 12, 14, 'muted');
       shapes.push({ rect: [2, 22, 56, 72, 9], fill: 'hold', line: 'ink', width: 1.6 });
-      card(v.card, 6, 26, 48, 64);
+      shapes.push({ card: v.card, r: [6, 26, 48, 64] });
       spots.push({
         id: 'next',
         r: [6, 26, 48, 64],
-        label: cardName(v.card),
         a11y: `Next card, ${said(v.card)}`,
       });
       text(String(left), cx, 112, 22);

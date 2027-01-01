@@ -62,13 +62,7 @@ function latest(w: Waters, by: number): Shot | null {
   return { by, at, hit: w.hits.includes(at), sank };
 }
 
-function waters(
-  w: Waters,
-  seat: number,
-  id: string,
-  label: string,
-  host = new Map<number, number>(),
-): MiniPart {
+function waters(w: Waters, seat: number, id: string, label: string): MiniPart {
   const m = marks(w);
   const map = chart(w.ships);
   return {
@@ -98,22 +92,10 @@ function waters(
           cell.piece = { mark: 'cross', a11y: { thing: 'hit' } };
         } else if (m[c] === SUNK) cell.tint = 'dark';
         else if (i >= 0) cell.tint = seat;
-        else if (host.has(c) || host.has(c + 1)) {
-          cell.tint = 'quiet';
-          cell.a11y = {
-            label: `${name(c)}, ${what}`,
-            about: ['shares a tap with the cell beside it'],
-          };
-          if (!host.has(c)) cell.piece = { mark: 'plus', tone: 'light' };
-        }
+
         return cell;
       },
-      {
-        look: 'framed',
-        regions: map.map((v, c) =>
-          host.has(c) ? host.get(c)! + 10 : host.has(c + 1) ? c + 10 : v,
-        ),
-      },
+      { look: 'framed', regions: map },
     ),
   };
 }
@@ -121,31 +103,12 @@ function waters(
 const left = (w: Waters) =>
   FLEET.flatMap((f, i) => (sunkIn(w)[i] ? [] : [`${ship(i)} ${f.length}`])).join(', ') || 'none';
 
-/** A picture holds 100 places to tap, and the bar takes up to three. */
-const MOST = 97;
-
-/** While there are too many open cells, the last few share a tap with the cell beside them. */
-function shared(m: number[]): Map<number, number> {
-  const open = sea.cells.filter((c) => m[c] === UNKNOWN);
-  const host = new Map<number, number>();
-  const used = new Set<number>();
-  for (let c = sea.size - 1; c > 0 && host.size < open.length - MOST; c--) {
-    const h = c - 1;
-    if (!sea.col(c) || m[c] !== UNKNOWN || m[h] !== UNKNOWN || used.has(c)) continue;
-    host.set(c, h);
-    used.add(h);
-  }
-  return host;
-}
-
-function shots(m: number[], host: Map<number, number>): MiniMove[] {
-  const hosts = new Set(host.values());
+function shots(m: number[]): MiniMove[] {
   return sea.cells
     .filter((c) => m[c] === UNKNOWN)
     .map((c) => ({
-      to: host.get(c) ?? c,
+      to: c,
       move: ['fire', c] as Move,
-      label: host.has(c) ? 'Right square' : hosts.has(c) ? 'Left square' : undefined,
       a11y: {
         label: `Fire at ${name(c)}`,
         thing: 'fire',
@@ -228,7 +191,6 @@ export default defineMini<Seen>({
     }
 
     const m = marks(theirs);
-    const host = myTurn ? shared(m) : new Map<number, number>();
     const ours = latest(theirs, me);
     const hurt = latest(mine, them);
     const open = m.filter((x) => x === HIT).length;
@@ -253,8 +215,8 @@ export default defineMini<Seen>({
           damaged.length > 0 && `your damage: ${damaged.join(', ')}`,
         ],
       },
-      parts: [waters(theirs, them, 'sea', 'Enemy waters', host)],
-      moves: myTurn ? shots(m, host) : [],
+      parts: [waters(theirs, them, 'sea', 'Enemy waters')],
+      moves: myTurn ? shots(m) : [],
     };
   },
 });

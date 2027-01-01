@@ -1,6 +1,7 @@
 import {
   defineMini,
   type MiniFace,
+  type MiniGroupItem,
   type MiniMove,
   type MiniPart,
   type MiniPile,
@@ -97,40 +98,82 @@ export default defineMini<View>({
             ],
           },
         }));
-        const keep = small ? 3 : 4;
+        if (small)
+          return {
+            private: true,
+            prompt: 'Pick a lineup',
+            a11y: {
+              label: 'Choose a lineup',
+              about: [rounds, 'the spare can turn around one lost clash'],
+            },
+            parts: [
+              {
+                a11y: 'Lineups',
+                choices: {
+                  look: 'list',
+                  items: drafts.slice(0, 3).map((l, i) => ({
+                    id: `p${i}`,
+                    label: say(l),
+                    value: `S${l.spare}`,
+                  })),
+                },
+              },
+            ],
+            moves: moves.slice(0, 3),
+          };
+        const plan: Lineup = drafts[0] ?? {
+          rounds: worths.map((_, r) => CARDS.slice(r * CLASHES, (r + 1) * CLASHES)),
+          spare: CARDS[TOTAL],
+        };
+        const item = (c: number): MiniGroupItem => ({
+          label: c,
+          a11y: {
+            label: plain(c),
+            value: c,
+            thing: c === KING ? 'king' : c === SQUIRE ? 'squire' : undefined,
+          },
+        });
         return {
           private: true,
-          prompt: small ? 'Pick a lineup' : 'Pick a lineup for rounds 1 / 2 / 3',
+          prompt: 'Swap any two cards, or start as you are',
           a11y: {
-            label: 'Choose a lineup',
+            label: 'Plan your lineup',
             about: [rounds, 'the spare can turn around one lost clash'],
           },
           parts: [
-            ...(small
-              ? []
-              : [
-                  {
-                    a11y: 'Points in each round',
-                    stats: worths.map((w, r) => ({
-                      label: `Round ${r + 1}`,
-                      value: w,
-                      a11y: `Round ${r + 1}, clashes worth ${prizesIn(v.prizes, r).join(', ')}`,
-                    })),
-                  },
-                ]),
             {
-              a11y: 'Lineups',
-              choices: {
-                look: 'list',
-                items: drafts.slice(0, keep).map((l, i) => ({
-                  id: `p${i}`,
-                  label: say(l),
-                  value: small ? `S${l.spare}` : `Spare ${l.spare}`,
-                })),
+              a11y: 'Your lineup',
+              groups: {
+                groups: [
+                  ...plan.rounds.map((r, k) => ({
+                    label: `R${k + 1} · ${worths[k]}`,
+                    items: r.map(item),
+                    a11y: {
+                      label: `round ${k + 1}`,
+                      about: [`clashes worth ${prizesIn(v.prizes, k).join(', ')}`],
+                    },
+                  })),
+                  {
+                    label: 'Spare',
+                    items: [item(plan.spare)],
+                    a11y: { label: 'the spare', about: ['can turn around one lost clash'] },
+                  },
+                ],
+                move: [
+                  'arrange',
+                  { rounds: plan.rounds.map((_, k) => `$mini.${k}`), spare: `$mini.${ROUNDS}.0` },
+                ],
+                label: 'Start',
+                does: { label: 'Start with this lineup', thing: 'plan' },
               },
             },
           ],
-          moves: moves.slice(0, keep),
+          moves: drafts.map((l, i) => ({
+            ...moves[i],
+            to: 'menu',
+            label: `${say(l)} · S${l.spare}`,
+            ask: 'Start with a suggested lineup',
+          })),
         };
       }
       return {

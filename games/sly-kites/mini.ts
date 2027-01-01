@@ -261,38 +261,23 @@ export default defineMini<View>({
           prompt = 'At the top. Choose a string to cut';
           for (const p of plays) moves.push({ ...say(p), to: `roster:${p.target}` });
         } else {
-          // A menu needs two moves, so a rival open to one move is reached from its button.
-          const lone = (p: Play) =>
-            aimed(p.act) && plays.filter((q) => q.target === p.target).length === 1;
-          const row = ACTS.filter((a) => !aimed(a) || plays.some((p) => p.act === a && lone(p)));
-          const wide = row.length > 2;
+          const row = ACTS.filter((a) => !aimed(a));
           parts.push({
             a11y: 'Moves',
             choices: {
               cols: row.length,
-              items: row.map((a) => {
-                const gain = a === 'climb' ? '+1' : a === 'crane' ? `+${SOAR}` : 'Peek';
-                return {
-                  id: a,
-                  label: LABEL[a],
-                  ...(wide ? { sub: gain } : { mark: MARK[a], value: gain }),
-                  on: isKite(a) && hand.includes(a),
-                };
-              }),
+              items: row.map((a) => ({
+                id: a,
+                label: LABEL[a],
+                mark: MARK[a],
+                value: a === 'climb' ? '+1' : `+${SOAR}`,
+                on: isKite(a) && hand.includes(a),
+              })),
             },
           });
           for (const p of plays) {
             if (!aimed(p.act)) {
               moves.push({ ...say(p), to: `choices:${p.act}` });
-              continue;
-            }
-            if (lone(p)) {
-              moves.push({
-                ...say(p),
-                from: `choices:${p.act}`,
-                to: `roster:${p.target}`,
-                ask: 'Whose kite will you peek at?',
-              });
               continue;
             }
             const bluff = isKite(p.act) && !hand.includes(p.act);
@@ -303,12 +288,14 @@ export default defineMini<View>({
             moves.push({
               ...say(p),
               to: `roster:${p.target}`,
+              confirm: true,
+              ask: `What will you do to {${p.target}}?`,
               label: bluff ? `${what} (bluff)` : what,
               mark: MARK[p.act],
             });
           }
           parts.push(...mine.map((m) => ({ ...m, optional: true })));
-          prompt = last ? news(last) : wide ? 'Choose a move' : 'Climb, or pick a rival';
+          prompt = last ? news(last) : 'Climb, or pick a rival';
         }
       } else parts.push(...mine);
     } else if (now) {
