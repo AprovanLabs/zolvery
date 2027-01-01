@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameMeta, GameSummary } from 'zolvery/platform';
-import { facts, fold, offers, picks, roots, sharedTag, similar, tagCounts } from './model';
+import { facts, fold, offers, picks, roots, sharedTag, similar, tagCounts } from './likeness';
 
 const game = (slug: string, meta?: GameMeta, more: object = {}, seats = 4) =>
   ({

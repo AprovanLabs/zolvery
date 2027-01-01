@@ -1,10 +1,10 @@
 // Words for counts, lists, and spans of time.
 
-export const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
-const list = new Intl.ListFormat('en', { type: 'conjunction' });
+import { CADENCE_LABELS, number, plural } from 'zolvery/browse';
 
-export const plural = (n: number, word: string, many = `${word}s`) =>
-  `${number.format(n)} ${n === 1 ? word : many}`;
+export { number, plural };
+
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** "Ada, Bo, and Cy" */
 export const names = (all: readonly string[]) => list.format(all);
@@ -38,7 +38,7 @@ export const spanLeft = (ms: number) =>
 /** Words for how often a game renews. */
 export const CADENCE = {
   day: {
-    label: 'Daily',
+    label: CADENCE_LABELS.day,
     now: 'today',
     own: "today's",
     Own: "Today's",
@@ -46,7 +46,7 @@ export const CADENCE = {
     next: 'tomorrow',
   },
   week: {
-    label: 'Weekly',
+    label: CADENCE_LABELS.week,
     now: 'this week',
     own: "this week's",
     Own: "This week's",
@@ -54,7 +54,7 @@ export const CADENCE = {
     next: 'next week',
   },
   month: {
-    label: 'Monthly',
+    label: CADENCE_LABELS.month,
     now: 'this month',
     own: "this month's",
     Own: "This month's",

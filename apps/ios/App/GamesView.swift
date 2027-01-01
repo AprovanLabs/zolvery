@@ -2,8 +2,9 @@ import SwiftUI
 
 struct GamesView: View {
   @ObservedObject var model: AppModel
-  @State private var search = ""
-  @State private var category: String?
+  @ObservedObject var browser: Browser
+  @State private var finding = false
+  @State private var filtering = false
   @AppStorage("helpSeen") private var helpSeen = false
 
   var body: some View {
@@ -11,8 +12,11 @@ struct GamesView: View {
       if let c = model.catalog {
         list(c)
           .searchable(
-            text: $search, placement: .navigationBarDrawer(displayMode: .always),
+            text: $browser.text, isPresented: $finding,
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: "Search \(c.games.count) games")
+          // The server reads typos itself, and game names are often made up.
+          .autocorrectionDisabled()
       } else if model.offline {
         Notice.offline { Task { await model.reload() } }
       } else {
@@ -20,6 +24,7 @@ struct GamesView: View {
       }
     }
     .background(Color.white)
+    .sheet(isPresented: $filtering) { FilterSheet(browser: browser) }
     .navigationTitle("Zolvery")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -35,32 +40,126 @@ struct GamesView: View {
   }
 
   private func list(_ c: Catalog) -> some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 24) {
-        if model.offline {
-          Label("You're offline. Games need a connection.", systemImage: "wifi.slash")
-            .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 16)
-        }
-        if !search.trimmingCharacters(in: .whitespaces).isEmpty {
-          let found = c.games.filter { $0.matches(search) }
-          if found.isEmpty {
-            ContentUnavailableView.search(text: search)
-          } else {
-            rows(found)
+    let b = browser.shown
+    return ScrollViewReader { page in
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 24) {
+          if model.offline {
+            Label("You're offline. Games need a connection.", systemImage: "wifi.slash")
+              .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 16)
           }
-        } else {
-          chips(c)
-          if let category {
-            rows(c.games.filter { $0.category == category })
+          controls(b)
+          if browser.active {
+            results(c, b)
           } else {
             home(c)
           }
         }
+        .padding(.vertical, 12)
+        .id("top")
       }
-      .padding(.vertical, 12)
+      .scrollDismissesKeyboard(.immediately)
+      .refreshable { await model.reload() }
+      .onChange(of: browser.opened) {
+        finding = false
+        page.scrollTo("top", anchor: .top)
+      }
     }
-    .scrollDismissesKeyboard(.immediately)
-    .refreshable { await model.reload() }
+  }
+
+  /// A choice that empties the search field ends the search. Any other puts the keyboard away.
+  private func pick(_ c: Choice) {
+    guard !browser.choosing else { return }
+    browser.choose(c)
+    if c.fresh == true {
+      finding = false
+    } else if finding {
+      UIApplication.shared.sendAction(
+        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+  }
+
+  @ViewBuilder
+  private func controls(_ b: Browse) -> some View {
+    let ideas = browser.active ? (browser.listing ? b.ideas : []) : (finding ? b.ideas : [])
+    if !b.tabs.isEmpty || b.filter != nil || !ideas.isEmpty {
+      VStack(alignment: .leading, spacing: 10) {
+        if !b.tabs.isEmpty || b.filter != nil {
+          if let f = b.filter {
+            ChipRow(choices: b.tabs, prefix: "category", choose: pick) {
+              Chip(
+                label: "Filter", on: f.count > 0, icon: "line.3.horizontal.decrease",
+                count: f.count, id: "filter"
+              ) { filtering = true }
+            }
+          } else {
+            ChipRow(choices: b.tabs, prefix: "category", choose: pick)
+          }
+        }
+        if browser.active && browser.listing {
+          if !b.narrow.isEmpty {
+            ChipRow(choices: b.narrow, prefix: "narrow", choose: pick)
+              .id(b.narrow.map(\.id).joined(separator: " "))
+          }
+          if !b.chosen.isEmpty {
+            ChipRow(choices: b.chosen, prefix: "chosen", removes: true, choose: pick)
+          }
+        }
+        if !ideas.isEmpty {
+          ChipRow(choices: ideas, prefix: "idea", choose: pick)
+        }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func results(_ c: Catalog, _ b: Browse) -> some View {
+    if let problem = browser.problem {
+      Notice(
+        icon: "wifi.slash", title: "Couldn't load games", text: problem, action: "Try again",
+        other: ("Back to all games", { leave() }), run: { browser.retry() })
+    } else if !browser.listing {
+      ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+    } else {
+      let found = c.listed(b.games)
+      if found.isEmpty {
+        let e = b.empty
+        Notice(
+          icon: "magnifyingglass", title: e?.title ?? "No games found",
+          text: e?.text ?? "Try another search.", action: e?.action?.label ?? "Clear search",
+          run: { if let a = e?.action { pick(a) } else { leave() } })
+        if let ways = e?.ways, !ways.choices.isEmpty {
+          section(ways.title) {
+            Wrap {
+              ForEach(ways.choices) { w in
+                Chip(label: w.label, id: "way-\(w.id)") { pick(w) }
+              }
+            }
+            .padding(.horizontal, 16)
+          }
+        }
+      } else {
+        VStack(alignment: .leading, spacing: 4) {
+          VStack(alignment: .leading, spacing: 8) {
+            if let about = b.about, !about.isEmpty {
+              Text(about).font(.subheadline).foregroundStyle(Color.ink)
+            }
+            Text(b.title).font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+              .accessibilityAddTraits(.isHeader).accessibilityIdentifier("results-title")
+          }
+          .padding(.horizontal, 16)
+          rows(found)
+        }
+        .opacity(browser.stale ? 0.6 : 1)
+        // Quick answers arrive before anything dims.
+        .animation(browser.stale ? .easeIn(duration: 0.2).delay(0.4) : nil, value: browser.stale)
+      }
+    }
+  }
+
+  private func leave() {
+    browser.reset()
+    finding = false
   }
 
   @ViewBuilder
@@ -141,32 +240,6 @@ struct GamesView: View {
       }
     }
     .padding(.horizontal, 12)
-  }
-
-  private func chips(_ c: Catalog) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        chip("All", nil)
-        ForEach(c.categories) { chip($0.name, $0.id) }
-      }
-      .padding(.horizontal, 16)
-    }
-  }
-
-  private func chip(_ name: String, _ id: String?) -> some View {
-    let on = category == id
-    return Button {
-      Haptics.play(.tap)
-      withAnimation(.easeOut(duration: 0.12)) { category = id }
-    } label: {
-      Text(name).font(.subheadline.weight(.medium))
-        .foregroundStyle(on ? Color.white : Color.ink)
-        .padding(.horizontal, 14).frame(height: 36)
-        .background(on ? Color.ink : Color.soft, in: Capsule())
-    }
-    .buttonStyle(Pressed())
-    .accessibilityAddTraits(on ? .isSelected : [])
-    .accessibilityIdentifier("category-\(id ?? "all")")
   }
 
   private func section<V: View>(_ title: String, @ViewBuilder _ content: () -> V) -> some View {

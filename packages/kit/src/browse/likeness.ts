@@ -10,7 +10,18 @@ import {
   TAGS,
   type Tag,
 } from 'zolvery/platform';
-import { canPractice } from '../play/model';
+import { playsLocally } from '../runtime/host';
+import type { Manifest } from '../runtime/protocol';
+
+/** Why a game can't be played on one device, or null when it can. */
+export function localNeed(m: Manifest): 'online' | 'players' | 'content' | null {
+  if (m.onlineOnly) return 'online';
+  if (m.seats.min > 1 && !m.hasBot && !m.shared) return 'players';
+  return playsLocally(m) ? null : 'content';
+}
+
+/** Whether a listed game can be played on one device. */
+export const canPractice = (g: Pick<GameSummary, 'manifest'>) => !localNeed(g.manifest);
 
 /** Facts read from a game's rules. */
 export const facts = ({ manifest: m }: Pick<GameSummary, 'manifest'>) => {

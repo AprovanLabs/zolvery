@@ -2,12 +2,14 @@
 // site's links, and their catalog.
 import { type Actor, ANDROID_PACKAGE, APP_LINKS, can, IOS_BUNDLE } from 'zolvery/platform';
 import { type App, defineFeature } from '../core/app';
+import { BUDGET } from '../core/config';
 import { Reply } from '../core/http';
 import { appleTeam } from '../core/jwt';
 import { FAVORITES } from '../favorites/service';
 import { MATCHES } from '../matches/service';
 import { USAGE } from '../usage/service';
-import { appCatalog, chatGames, type Personal, RECENT } from './catalog';
+import { appBrowser } from './browse';
+import { appCatalog, chatGames, offered, type Personal, RECENT } from './catalog';
 
 const list = (raw: string) => raw.split(/[,\s]+/).filter(Boolean);
 
@@ -38,12 +40,17 @@ const published = (body: unknown) =>
     'x-content-type-options': 'nosniff',
   });
 
+const favoritesOf = async (app: App, actor: Actor) =>
+  (await app.services.find(FAVORITES)?.of(actor)) ?? [];
+const hasAccount = (actor: Actor) =>
+  actor.id !== null && can(actor, 'account.edit', { ownerId: actor.id });
+
 /** What the asking player's own favorites and matches add to a chat's list. */
 async function personal(app: App, actor: Actor, games: string[]): Promise<Personal> {
   const usage = app.services.find(USAGE);
   const rank = usage && ((slugs: string[], prior: string[]) => usage.rank(slugs, prior));
-  if (actor.id === null || !can(actor, 'account.edit', { ownerId: actor.id })) return { rank };
-  const favorites = (await app.services.find(FAVORITES)?.of(actor)) ?? [];
+  if (actor.id === null || !hasAccount(actor)) return { rank };
+  const favorites = await favoritesOf(app, actor);
   const loved = new Set(favorites);
   const rest = games.filter((g) => !loved.has(g));
   const recent = (await app.services.find(MATCHES)?.recent(actor.id, rest, RECENT)) ?? [];
@@ -53,14 +60,20 @@ async function personal(app: App, actor: Actor, games: string[]): Promise<Person
 export default defineFeature({
   name: 'mobile',
   setup(app) {
+    const browser = appBrowser();
+    const pace = app.clientLimit(BUDGET.discovery.browsePerMinute, 60_000);
     app.route('GET /api/app/catalog', async ({ url, actor }) => {
       const games = await app.catalog.list();
       const q = url.searchParams;
-      return appCatalog(
-        games,
-        q,
-        q.get('for') === 'chat' ? await personal(app, actor, chatGames(games)) : {},
-      );
+      if (q.get('for') === 'chat')
+        return appCatalog(games, q, await personal(app, actor, chatGames(games)));
+      return { ...appCatalog(games, q), browse: browser.finder(offered(games)) };
+    });
+    app.route('GET /api/app/browse', async ({ url, actor, req }) => {
+      pace(req);
+      const games = offered(await app.catalog.list());
+      const favorites = hasAccount(actor) ? await favoritesOf(app, actor) : null;
+      return browser.ask(games, url.searchParams, favorites);
     });
     const team = appleTeam(app.config.env.APPLE_TEAM_ID);
     if (team) {

@@ -22,6 +22,8 @@ Types are in `packages/kit/src/platform/favorites.ts`. Every answer is `Favorite
 - `POST /api/favorites` with `AdoptFavorites`
 - `POST /api/favorites/:slug` with `SetFavorite`
 
+Other features read an actor's favorites through `FAVORITES` in `service.ts`.
+
 ## Web
 
 `apps/web/src/favorites` holds the controls, in the `game.tools` and `home.actions` slots. Other features read favorites with `useFavorites()`. `/?favorites=1` filters the catalog to them.

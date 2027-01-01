@@ -9,6 +9,7 @@ on:
         ".github/workflows/ios.yml",
         "packages/kit/src/platform/app.ts",
         "packages/kit/src/platform/bridge.ts",
+        "packages/kit/src/platform/browse.ts",
       ]
   workflow_dispatch:
     inputs:

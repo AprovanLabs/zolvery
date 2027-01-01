@@ -125,7 +125,7 @@ private struct Tabs: View {
 
   var body: some View {
     TabView(selection: $model.tab) {
-      stack(.games) { GamesView(model: model) }
+      stack(.games) { GamesView(model: model, browser: model.browser) }
         .tabItem { Label("Games", systemImage: "square.grid.2x2") }.tag(Tab.games)
       stack(.turns) { TurnsView(model: model, push: model.push) }
         .tabItem { Label("Your turn", systemImage: "hourglass") }.tag(Tab.turns)

@@ -21,8 +21,10 @@ What the catalog shows is kept in memory and changes only after the transaction 
 - `GET /api/discovery/games/:id` (maker or moderator), `POST` to propose (maker)
 - `GET /api/discovery/proposals`, `POST /api/discovery/curate/:id` (moderators)
 
-## In the browser
+## Finding games
 
-`apps/web/src/home` filters, sorts, searches, and shelves the catalog, keeping filters in the address. `/?all=1` lists every game with search and filters. `/browse` lists every category, and each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
+`zolvery/browse` (`packages/kit/src/browse`) filters, sorts, searches, and shelves the catalog. `filters.ts` describes what the Filter control offers. The website runs this in the browser, and `GET /api/app/browse` in `../mobile/browse.ts` runs it for native apps, so a filter added there reaches both.
+
+`apps/web/src/home` draws it and keeps filters in the address. `/?all=1` lists every game with search and filters. `/browse` lists every category, and each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
 
 Screens that lead from one game to others use `apps/web/src/discovery/related.tsx`: `useRelated(game, { most, fresh })` for the data, or `TagLinks` and `SimilarGames` to draw it.

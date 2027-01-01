@@ -1,5 +1,5 @@
+import { plain } from 'zolvery/browse';
 import type { AppCatalog, AppGame } from 'zolvery/platform';
-import { plain } from '../home/search';
 
 const byName = (a: AppGame, b: AppGame) => a.name.localeCompare(b.name, 'en');
 /**

@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
 
   let api = API()
   let push: Push
+  let browser: Browser
   let age: AgeGate
   @Published var tab: Tab = .games
   @Published var catalog: Catalog?
@@ -39,13 +40,18 @@ final class AppModel: ObservableObject {
 
   private let network = NWPathMonitor()
   private var catalogAt = Date.distantPast
+  /// Whose favorites the browser last asked with. Nil asks again.
+  private var browsedFor: String?
   /// Where a link or notification wanted to go before the age check was over.
   private var held: (() -> Void)?
 
   private init() {
     push = Push(api: api)
+    let client = api
+    browser = Browser { try await client.get(Browse.self, $0) }
     age = AgeGate(surface: .app, vault: api.vault)
     catalog = api.cachedCatalog
+    if let catalog { browser.use(catalog, personal: false) }
     push.changed = { [weak self] s in
       guard let self else { return }
       objectWillChange.send()
@@ -56,7 +62,9 @@ final class AppModel: ObservableObject {
     network.pathUpdateHandler = { [weak self] path in
       guard path.status == .satisfied else { return }
       Task { @MainActor in
-        guard let self, self.offline || self.top?.host.failed == true else { return }
+        guard let self else { return }
+        if self.browser.problem != nil { self.browser.retry() }
+        guard self.offline || self.top?.host.failed == true else { return }
         if let h = self.top?.host, h.failed { h.reload() }
         await self.refresh()
       }
@@ -91,6 +99,8 @@ final class AppModel: ObservableObject {
         await p.host.session.sync()
         p.host.close()
       }
+      // Favorites change inside pages.
+      if actor?.hasAccount == true { browsedFor = nil }
       await refresh()
     }
   }
@@ -103,9 +113,15 @@ final class AppModel: ObservableObject {
       if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
         catalog = try await api.catalog()
         catalogAt = Date()
+        browsedFor = nil
       }
       let a = try await api.actor()
       actor = a
+      let who = a.hasAccount ? a.id ?? "" : ""
+      if let catalog, browsedFor != who {
+        browsedFor = who
+        browser.use(catalog, personal: a.hasAccount)
+      }
       if a.id == nil {
         tables = []
         invites = []
@@ -166,7 +182,7 @@ final class AppModel: ObservableObject {
     guard age.open else { return held = { [weak self] in self?.open(path) } }
     help = false
     let parts = Site.parts(path)
-    if parts.isEmpty {
+    if browser.follow(path) || parts.isEmpty {
       show(.games)
     } else if path == info.turns {
       show(.turns)
@@ -248,7 +264,16 @@ final class AppModel: ObservableObject {
     case .route(let p, _, _):
       if let slug = Site.game(inPath: p) { played(slug) }
       if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
-      if !page.host.following, arrived(page, at: p) { Task { pop(page, t) } }
+      guard !page.host.following else { break }
+      // Tags, similar games, and favorites link to lists, which this app draws itself.
+      if !page.signingIn, pages[t]?.contains(page) == true, browser.follow(p) {
+        Task {
+          if t != .games { pop(page, t) }
+          show(.games)
+        }
+      } else if arrived(page, at: p) {
+        Task { pop(page, t) }
+      }
     case .session(let a):
       if a != actor {
         actor = a

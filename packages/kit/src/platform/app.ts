@@ -4,6 +4,7 @@ import type { Settings } from '../api';
 import { resolveSettings } from '../runtime/check';
 import { hasTables, isVersus, seatsFit, seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
+import type { AppFinder } from './browse';
 import type { AppListing, ChatPreset, Length } from './discovery';
 import { isPublic } from './review';
 import { movesAhead, type OpenTable } from './tables';
@@ -137,6 +138,8 @@ export interface AppGame {
   featured: boolean;
   /** True for a favorite of the player asking, with `for=chat`. */
   favorite?: true;
+  /** With `for=app`, a line for under its name, such as "Daily · Under 5 min". */
+  detail?: string;
   chat?: { players: number; sizes: number[]; firstMove: boolean; start: string };
 }
 
@@ -158,4 +161,6 @@ export interface AppCatalog {
   games: AppGame[];
   /** With `for=chat`: every game once, in the same order as `games`. */
   sections?: AppSection[];
+  /** Search and filters, with `for=app`. */
+  browse?: AppFinder;
 }

@@ -386,6 +386,10 @@ export const BUDGET = {
     together: 10,
     /** Such suggestions kept per game. */
     togetherEach: 5,
+    /** Searches a minute from one client address in a native app. */
+    browsePerMinute: 300,
+    /** Recent answers to such filters kept in memory. */
+    browseAnswers: 40,
   },
   favorites: {
     /** Changes to favorites one account may send a minute. */

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { byline } from 'zolvery/browse';
 import { useAction } from '../src/app/actions';
 import { onUnreachable, useSession } from '../src/app/api';
 import { defineFeature, type GameSlot, type Slots } from '../src/app/features';
@@ -21,7 +22,6 @@ import {
   Spinner,
   Toast,
 } from '../src/app/ui';
-import { byline } from '../src/home/shelves';
 import { BACK } from '../src/play/layout';
 import { canPractice, localBlock, playPath } from '../src/play/model';
 import {

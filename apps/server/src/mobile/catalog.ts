@@ -1,4 +1,5 @@
 // The games the phone apps offer, in the shape native code reads.
+import { byline } from 'zolvery/browse';
 import {
   APP_PAGES,
   type AppCatalog,
@@ -68,7 +69,8 @@ export interface Personal {
   recent?: readonly string[];
 }
 
-const offered = (games: readonly GameSummary[]) =>
+/** The games the phone apps offer, in the order given. */
+export const offered = (games: readonly GameSummary[]) =>
   games.filter((g) => inApp(g) && can(GUEST, 'game.view', g));
 
 /** Slugs of the games a chat offers. */
@@ -142,7 +144,7 @@ export function appCatalog(
     list = parts.flatMap((s) => s.games.map((slug) => bySlug.get(slug)!));
   } else {
     list = offered(games)
-      .map((g) => entry(g))
+      .map((g) => ({ ...entry(g), detail: byline(g) }))
       .filter((g) => players === undefined || (g.seats.min <= players && players <= g.seats.max))
       .sort((a, b) => Number(b.featured) - Number(a.featured));
   }
