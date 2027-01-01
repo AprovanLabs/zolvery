@@ -8,6 +8,7 @@ import {
   type TiltWant,
   tiltReader,
 } from 'zolvery/runtime';
+import { host } from './host';
 
 type Sensor = { requestPermission?: () => Promise<string> };
 const sensor = () => (globalThis as { DeviceOrientationEvent?: Sensor }).DeviceOrientationEvent;
@@ -114,7 +115,8 @@ export function tiltFor(
       const g = read(up, performance.now());
       if (!g) return;
       // Whoever tips the screen usually can't see it.
-      navigator.vibrate?.(g === 'down' ? 60 : [40, 60, 40]);
+      if (!host.feel?.(g === 'down' ? 'success' : 'warning'))
+        navigator.vibrate?.(g === 'down' ? 60 : [40, 60, 40]);
       tell(g);
     };
     addEventListener('deviceorientation', hear);

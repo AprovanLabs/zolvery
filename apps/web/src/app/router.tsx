@@ -1,4 +1,10 @@
-import { type AnchorHTMLAttributes, type ComponentType, useSyncExternalStore } from 'react';
+import {
+  type AnchorHTMLAttributes,
+  type ComponentType,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 
 export type Params = Record<string, string>;
 
@@ -8,6 +14,8 @@ export interface Route {
   component: ComponentType<{ params: Params }>;
   /** Routes with the same `keep` share one mounted page as the address moves between them. */
   keep?: string;
+  /** True for a page phone apps leave out. */
+  webOnly?: boolean;
 }
 
 /** Another address for a page, such as a short link. Returns where it leads, or null. */
@@ -40,6 +48,8 @@ interface Kept {
   y?: number;
   /** Other places on the page, such as how far a carousel was turned. */
   places?: Record<string, number>;
+  /** How many entries lie between this one and the first page opened here. */
+  depth?: number;
 }
 const kept = (): Kept => history.state ?? {};
 
@@ -79,16 +89,25 @@ window.addEventListener('popstate', () => {
 
 const pathOf = (to: string) => to.split(/[?#]/)[0];
 
+let divert: (to: string) => boolean = () => false;
+/** Lets `fn` take over going somewhere. True means it did. */
+export function diverting(fn: (to: string) => boolean) {
+  divert = fn;
+}
+
 /**
  * `stay` keeps the scroll position, as when filters change in the address.
  * `deeper` remembers this address as the way back even when only the query changes.
  */
 export function navigate(to: string, replace = false, stay = false, deeper = false) {
+  if (divert(to)) return;
   cancelAnimationFrame(restoring);
-  const { from, places: before } = kept();
+  const { from, places: before, depth } = kept();
   const left = { ...before, ...places };
   places = {};
-  if (replace) history.replaceState(from ? { from } : null, '', to);
+  const deep = depth ? { depth } : {};
+  if (replace)
+    history.replaceState(from || depth ? { ...(from ? { from } : {}), ...deep } : null, '', to);
   else {
     const here = location.pathname + location.search;
     const same = !deeper && pathOf(to) === location.pathname;
@@ -96,12 +115,13 @@ export function navigate(to: string, replace = false, stay = false, deeper = fal
     history.replaceState(
       {
         ...(from ? { from } : {}),
+        ...deep,
         y: window.scrollY,
         ...(Object.keys(left).length ? { places: left } : {}),
       },
       '',
     );
-    history.pushState(next ? { from: next } : null, '', to);
+    history.pushState({ ...(next ? { from: next } : {}), depth: (depth ?? 0) + 1 }, '', to);
   }
   if (!stay) window.scrollTo(0, 0);
   emit();
@@ -128,6 +148,51 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
+
+/** Hears every change of address. */
+export const onMove = subscribe;
+
+/** A step back inside the page, such as from a match to its setup. */
+let inner: { current: () => void } | null = null;
+const stepWatchers = new Set<() => void>();
+const stepped = () => {
+  for (const l of stepWatchers) l();
+};
+export function onStep(l: () => void) {
+  stepWatchers.add(l);
+  return () => void stepWatchers.delete(l);
+}
+
+/** Offers `go` as the way back within this page while it is given and no history lies behind it. */
+export function useStepBack(go: (() => void) | null) {
+  const ref = useRef(go ?? (() => {}));
+  if (go) ref.current = go;
+  const on = !!go;
+  useEffect(() => {
+    if (!on) return;
+    inner = ref;
+    stepped();
+    return () => {
+      if (inner === ref) inner = null;
+      stepped();
+    };
+  }, [on]);
+}
+
+/** Whether there is somewhere to go back to since the first page opened here. */
+export const canGoBack = () => !!inner || !!kept().depth;
+
+/** Goes back one step. False when there is nowhere to go. */
+export function goBack() {
+  if (inner && !kept().depth) {
+    inner.current();
+    return true;
+  }
+  if (!kept().depth) return false;
+  returning = true;
+  history.go(-1);
+  return true;
+}
 
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
 /** The query of the address, such as `?mode=daily`. */

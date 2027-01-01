@@ -2051,3 +2051,19 @@ a.row:active {
     height: 46px;
   }
 }
+
+/* Inside a native app, which draws its own navigation around the page. */
+[data-surface] .page:not(:has(> .play[data-sideways])) > .topbar {
+  padding-left: 16px;
+}
+[data-surface] .page[data-narrow] > .topbar {
+  height: 52px;
+  padding: 4px 16px 0 20px;
+}
+[data-surface="chat"] .page > .topbar {
+  height: 48px;
+  padding-left: 14px;
+}
+[data-surface="chat"] .page > .topbar .topbar-title {
+  flex: 1;
+}

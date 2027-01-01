@@ -178,6 +178,6 @@ export default defineFeature({
     'game.about': [{ order: 10, component: Mine }],
     'review.panel': [{ order: 10, component: ({ game }) => <ForReview id={game.slug} /> }],
     'stats.more': [{ component: Totals }],
-    'profile.section': [{ order: 100, component: ExcludeAction }],
+    'profile.section': [{ order: 100, component: ExcludeAction, webOnly: true }],
   },
 });

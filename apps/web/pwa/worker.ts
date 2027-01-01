@@ -1,8 +1,11 @@
 // Caching rules of the service worker. See README.md.
 import {
+  APP_PARAM,
   type GameSummary,
   GUEST,
   gatewayDown,
+  inApp,
+  isAppPlatform,
   OFFLINE_HEADER,
   type Session,
 } from 'zolvery/platform';
@@ -19,6 +22,13 @@ const DOWN_MS = 10_000;
 const SERVER = /^\/(api|g|f|embed|preview|\.well-known)(\/|$)|^\/health$/;
 const GAME = /^\/api\/games\/([^/]+)$/;
 
+const isCatalog = (path: string) => path === '/api/games' || GAME.test(path);
+/** Whether a query only narrows the catalog to a phone app's. */
+const narrows = (url: URL) =>
+  isCatalog(url.pathname) &&
+  [...url.searchParams.keys()].join() === APP_PARAM &&
+  isAppPlatform(url.searchParams.get(APP_PARAM));
+
 export type Kind = 'page' | 'asset' | 'api' | 'file' | null;
 
 /** How a request is handled. Null leaves it to the browser untouched. */
@@ -32,9 +42,9 @@ export function kindOf(
   const path = url.pathname;
   if (req.mode === 'navigate' && req.destination === 'document')
     return SERVER.test(path) || /\.[a-z0-9]+$/i.test(path) ? null : 'page';
-  if (url.search) return null;
+  if (url.search) return narrows(url) ? 'api' : null;
   if (path.startsWith('/assets/') || files.has(path)) return 'asset';
-  if (path === '/api/session' || path === '/api/games' || GAME.test(path)) return 'api';
+  if (path === '/api/session' || isCatalog(path)) return 'api';
   return isGameFile(path) ? 'file' : null;
 }
 
@@ -150,8 +160,11 @@ export function createWorker(env: Env) {
   };
 
   /** Has pages check stored games that an answer suggests are gone. Nothing of it is kept. */
-  async function watch(path: string, res: Response) {
-    const saved = (await library.list()).map((g) => g.game.slug);
+  async function watch(path: string, res: Response, narrow: boolean) {
+    // A phone app's catalog leaves out games the browser may keep.
+    const saved = (await library.list())
+      .filter((g) => !narrow || inApp(g.game))
+      .map((g) => g.game.slug);
     if (!saved.length) return;
     if (path === '/api/games') {
       if (!res.ok) return;
@@ -168,11 +181,14 @@ export function createWorker(env: Env) {
     if (gone) env.stale?.(slug);
   }
 
-  async function fallback(path: string): Promise<Response> {
+  async function fallback(path: string, narrow: boolean): Promise<Response> {
     if (path === '/api/session') return offlineJson(offlineSession(await library.frameOrigin()));
-    if (path === '/api/games') return offlineJson(await library.catalog());
+    const shown = (g: GameSummary) => !narrow || inApp(g);
+    if (path === '/api/games') return offlineJson((await library.catalog()).filter(shown));
     const slug = slugOf(path);
-    const game = await library.game(slug);
+    const stored = await library.game(slug);
+    if (stored && !shown(stored)) return offlineJson({ error: 'Not found' }, 404);
+    const game = stored;
     if (!game && (await library.onlineOnly(slug)))
       return offlineJson({ error: 'This game needs a connection.' }, ONLINE_ONLY);
     return game
@@ -180,18 +196,18 @@ export function createWorker(env: Env) {
       : offlineJson({ error: "This game isn't saved on this device." }, 503);
   }
 
-  async function api(path: string, req: Request) {
+  async function api(path: string, req: Request, narrow: boolean) {
     // The session is what the app polls to notice the connection is back.
     const probe = path === '/api/session';
-    if (!probe && Date.now() < downUntil) return fallback(path);
+    if (!probe && Date.now() < downUntil) return fallback(path, narrow);
     const res = await network(req);
     if (res && !gatewayDown(res)) {
       setOffline(false);
-      if (!probe && env.stale) watch(path, res.clone()).catch(() => {});
+      if (!probe && env.stale) watch(path, res.clone(), narrow).catch(() => {});
       return res;
     }
     setOffline(true);
-    return fallback(path);
+    return fallback(path, narrow);
   }
 
   async function file(path: string, req: Request) {
@@ -232,14 +248,14 @@ export function createWorker(env: Env) {
     },
 
     handle(req: Request): Promise<Response> | null {
-      const path = new URL(req.url).pathname;
+      const { pathname: path, search } = new URL(req.url);
       switch (kindOf(req, env.origin, files)) {
         case 'page':
           return page(req);
         case 'asset':
           return asset(path, req);
         case 'api':
-          return api(path, req);
+          return api(path, req, !!search);
         case 'file':
           return file(path, req);
         default:

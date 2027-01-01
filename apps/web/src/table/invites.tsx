@@ -1,6 +1,7 @@
 // Inviting people to a table, and answering invitations.
 import { type ReactNode, useState } from 'react';
 import {
+  APP_PAGES,
   type GameDetail,
   type GameSummary,
   type Partner,
@@ -10,13 +11,14 @@ import {
   tablePath,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, useLoad, useSession } from '../app/api';
+import { api, shared, useLoad, useSession } from '../app/api';
 import { ago } from '../app/format';
 import { host } from '../app/host';
 import { recall, remember } from '../app/memory';
 import { leaves } from '../app/motion';
 import { Slot } from '../app/registry';
 import { navigate, usePath } from '../app/router';
+import { PLATFORM } from '../app/shell';
 import {
   Avatar,
   Button,
@@ -38,7 +40,9 @@ import { polled } from './polled';
 const FEW = 4;
 const inbox = polled<TableInvite>('/table-invites');
 
-function useInbox(): TableInvite[] {
+export const loadInbox = (who: string) => inbox.load(who);
+
+export function useInbox(): TableInvite[] {
   const { actor, offline } = useSession();
   return inbox.use(offline || actor.hidden ? null : actor.id);
 }
@@ -108,13 +112,30 @@ export function Invitations({ games }: { games: GameSummary[] }) {
 }
 
 const hidden = new Set<string>();
+const catalog = shared(
+  async () => new Set((await api<GameSummary[]>('/games')).map((g) => g.slug)),
+  60_000,
+);
 
 /** A passing notice of a new invitation on other pages. */
 export function InviteNotice() {
-  const list = useInbox();
+  const all = useInbox();
   const here = usePath();
   const [, hide] = useState(0);
-  if (here === '/' || here.startsWith('/table/') || here.startsWith('/embed/')) return null;
+  const asks = !!PLATFORM && all.length > 0;
+  const offered = useLoad(asks ? 'app' : '', () =>
+    asks ? catalog.get('') : Promise.resolve(null),
+  );
+  if (
+    here === '/' ||
+    here === APP_PAGES.turns ||
+    here.startsWith('/table/') ||
+    here.startsWith('/embed/') ||
+    host.talk
+  )
+    return null;
+  const only = offered.status === 'ready' ? offered.data : null;
+  const list = PLATFORM ? all.filter((x) => only?.has(x.game)) : all;
   const i = list.find((x) => !hidden.has(`${x.table}:${x.at}`));
   if (!i) return null;
   const close = () => {

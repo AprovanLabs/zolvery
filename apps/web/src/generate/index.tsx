@@ -8,6 +8,7 @@ const Generated = later(() => import('./Generated').then((m) => m.Generated), nu
 const GeneratedDays = later(() => import('./Generated').then((m) => m.GeneratedDays));
 
 export default defineFeature({
+  webOnly: true,
   moderation: [
     {
       area: 'puzzles',

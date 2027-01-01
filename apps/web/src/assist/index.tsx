@@ -27,6 +27,7 @@ function Locked({ otherwise }: { otherwise: ReactNode }) {
 }
 
 export default defineFeature({
+  webOnly: true,
   moderation: [{ area: 'settings', component: Budget }],
   assists: async (actor) => mayAsk(actor) && (await assistStatus(actor)).enabled,
   locked: Locked,

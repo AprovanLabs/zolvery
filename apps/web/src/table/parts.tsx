@@ -30,7 +30,7 @@ import {
   tableMinimum,
 } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { api, useLoad, useSession } from '../app/api';
+import { api, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
 import { host } from '../app/host';
@@ -45,16 +45,21 @@ import {
   Detail,
   GameIcon,
   Icon,
+  Load,
+  Notice,
+  Page,
   Problem,
   Row,
   Rows,
   Section,
   SelectRow,
   SwitchRow,
+  WayOut,
 } from '../app/ui';
 import { GuestJoin } from '../guest';
+import { BACK } from '../play/layout';
 import { canPractice, playPath } from '../play/model';
-import { Invitations } from './invites';
+import { Invitations, loadInbox, useInbox } from './invites';
 import { polled } from './polled';
 
 export const ONLINE = 'online';
@@ -189,17 +194,71 @@ function Mine({ games, title, here }: { games: GameSummary[]; title: string; her
   );
 }
 
+/** The catalog with the games outside it that this player may open. */
+function useAllGames(games: GameSummary[]) {
+  const { actor } = useSession();
+  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
+  return more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
+}
+
 /** Tables to return to, on the home page. */
 export function HomeTables({ games }: Slots['home.sections']) {
   const { actor } = useSession();
-  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
+  const all = useAllGames(games);
   if (!actor.id) return null;
-  const all = more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
   return (
     <>
       <Invitations games={all} />
       <Mine key={actor.id} games={all} title="Your tables" />
     </>
+  );
+}
+
+function AllTables({ games }: { games: GameSummary[] }) {
+  const { actor } = useSession();
+  const all = useAllGames(games);
+  const known = (slug: string) => all.some((g) => g.slug === slug);
+  const tables = myTables.use(actor.id).filter((t) => known(t.game));
+  const invited = useInbox().some((i) => known(i.game));
+  const mine = tables.filter((t) => t.myTurn);
+  const rest = tables.filter((t) => !t.myTurn);
+  if (!tables.length && !invited)
+    return (
+      <Notice title="No games waiting" action={<WayOut />}>
+        Invite a friend to a game, and it shows up here when it's your turn.
+      </Notice>
+    );
+  return (
+    <main className="column">
+      {mine.length > 0 && (
+        <Section title="Your turn">
+          <TableRows tables={mine} games={all} />
+        </Section>
+      )}
+      <Invitations games={all} />
+      {rest.length > 0 && (
+        <Section title="Other games">
+          <TableRows tables={rest} games={all} />
+        </Section>
+      )}
+    </main>
+  );
+}
+
+/** Every table this player is at, those waiting on them first. */
+export function TablesPage() {
+  const { actor } = useSession();
+  const games = useApi<GameSummary[]>('/games');
+  // The first answer decides whether the page is empty.
+  const first = useLoad(actor.id ?? '', async () => {
+    if (!actor.id) return;
+    const [tables, invites] = await Promise.all([myTables.load(actor.id), loadInbox(actor.id)]);
+    return [tables, invites];
+  });
+  return (
+    <Page narrow title="Your games" back={BACK}>
+      <Load of={games}>{(list) => <Load of={first}>{() => <AllTables games={list} />}</Load>}</Load>
+    </Page>
   );
 }
 

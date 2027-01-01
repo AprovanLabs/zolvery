@@ -8,6 +8,7 @@ const Import = later(() => import('./Supply').then((m) => m.Import), null);
 const Review = later(() => import('./Supply').then((m) => m.Review));
 
 export default defineFeature({
+  webOnly: true,
   routes: [{ path: '/moderation/puzzles/:slug', component: Review }],
   moderation: [
     {

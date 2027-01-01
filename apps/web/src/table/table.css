@@ -584,3 +584,25 @@ html:has(.table-dock) {
     display: none;
   }
 }
+
+/* Opening a table for a chat, and playing at one there. */
+.table-start {
+  display: flex;
+  justify-content: center;
+  padding: 28px 20px 32px;
+}
+.table-talk {
+  min-height: 60px;
+  padding: 8px 8px 8px 14px;
+}
+.table-talk b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-talk > div:empty {
+  display: none;
+}
+.table-after > .table-told {
+  margin-top: -8px;
+}

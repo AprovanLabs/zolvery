@@ -2,11 +2,13 @@ import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
 import { api, SessionContext, useLoad, useSession } from './api';
+import { bridge } from './bridge';
 import { feelPresses } from './motion';
+import { attach, useNativeSession } from './native';
 import { allowHurry } from './prefer';
-import { aliases, routes, Slot } from './registry';
+import { aliases, routes, Slot, withheld } from './registry';
 import { follow, match, usePath } from './router';
-import { Button, Load, Missing, Notice, Page } from './ui';
+import { Button, dismiss, Load, Missing, Notice, Outside, Page } from './ui';
 import './app.css';
 
 function Crashed() {
@@ -36,6 +38,8 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 function Current() {
   const path = usePath();
+  const session = useSession();
+  useNativeSession(session, session.refresh);
   for (const r of routes) {
     const params = match(r.path, path);
     if (params)
@@ -45,6 +49,12 @@ function Current() {
         </Boundary>
       );
   }
+  if (withheld.some((p) => match(p, path)))
+    return (
+      <Page narrow>
+        <Outside page />
+      </Page>
+    );
   return <Missing />;
 }
 
@@ -85,6 +95,7 @@ function Root() {
 }
 
 follow(aliases);
+if (bridge) attach(bridge, dismiss);
 feelPresses();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

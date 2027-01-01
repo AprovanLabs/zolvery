@@ -506,3 +506,18 @@
 body:has(.play[data-sideways]) > .dialog {
   max-height: calc(100dvh - 16px);
 }
+
+/* Inside a native app. */
+[data-surface] .play[data-setup] .play-main {
+  padding-top: 4px;
+}
+[data-surface="chat"] .play:not([data-setup]) .play-main {
+  padding-top: 8px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+[data-surface="chat"] .play-below {
+  padding-top: 8px;
+}
+[data-surface="chat"][data-style="compact"] .play:not([data-setup]) .play-main {
+  padding-top: 4px;
+}

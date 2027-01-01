@@ -171,7 +171,11 @@ function Keeper() {
     };
     clear();
     document.addEventListener('visibilitychange', back);
-    return () => document.removeEventListener('visibilitychange', back);
+    const unwatch = host.alerts?.watch?.(back);
+    return () => {
+      unwatch?.();
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [who, on, path]);
   return null;
 }

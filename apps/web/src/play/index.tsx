@@ -3,14 +3,14 @@ import { type GameDetail, GUEST, hasAccount, type Session, signInPath } from 'zo
 import { cadenceOf, type MatchHost, playsSideways } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
-import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
+import { ApiFailure, apiOrStored, outsideApp, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall, remember } from '../app/memory';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot, sources, watchers } from '../app/registry';
-import { navigate, type Params, useSearch } from '../app/router';
+import { navigate, type Params, useSearch, useStepBack } from '../app/router';
 import { SoundButton } from '../app/SoundButton';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
 import {
@@ -21,10 +21,12 @@ import {
   Load,
   Logo,
   Notice,
+  Outside,
   Page,
   Section,
   Strip,
   TextButton,
+  WayOut,
 } from '../app/ui';
 import {
   Entry,
@@ -310,6 +312,8 @@ function Table({
   const other = modes.find((m) => m.id !== mode);
   const spareMode = modes.find((m) => m.id === LOCAL);
   const home = { to: playPath(game.slug), label: 'Back' };
+  const inside = t.back ?? (t.entry && !t.choosing && !copy ? home : null);
+  useStepBack(inside && (() => navigate(inside.to, true)));
   useEffect(() => {
     if (!host) return;
     played(game.slug);
@@ -336,7 +340,7 @@ function Table({
   return (
     <GameLayout
       game={game}
-      back={t.back ?? (t.entry && !t.choosing && !copy ? home : backFromHere())}
+      back={inside ?? backFromHere()}
       setup={t.choosing}
       version={t.version}
       offline={offline}
@@ -557,7 +561,11 @@ function WithGame({
   const offline = !!useSession().offline;
   // A match started offline stays local until the player chooses otherwise.
   const game = useLoad(slug, () => apiOrStored<GameDetail>(`/games/${encodeURIComponent(slug)}`));
-  const missing = game.status === 'error' && game.error instanceof ApiFailure && game.error.offline;
+  const missing =
+    game.status === 'error' &&
+    game.error instanceof ApiFailure &&
+    game.error.offline &&
+    !outsideApp(game.error);
   const { retry } = game;
   useEffect(() => {
     if (missing && !offline) retry();
@@ -571,6 +579,7 @@ function WithGame({
       </Notice>,
     );
   if (game.status === 'error') {
+    if (outsideApp(game.error)) return frame(<Outside />);
     const status = game.error instanceof ApiFailure ? game.error.status : 0;
     if ([401, 403, 404].includes(status))
       return frame(
@@ -584,11 +593,7 @@ function WithGame({
 }
 
 const Play = ({ params }: { params: Params }) => (
-  <WithGame
-    slug={params.slug}
-    frame={(body) => <Page back={BACK}>{body}</Page>}
-    away={<ButtonLink to="/">See all games</ButtonLink>}
-  >
+  <WithGame slug={params.slug} frame={(body) => <Page back={BACK}>{body}</Page>} away={<WayOut />}>
     {(game, offline, rejoin) => <Table game={game} offline={offline} rejoin={rejoin} />}
   </WithGame>
 );

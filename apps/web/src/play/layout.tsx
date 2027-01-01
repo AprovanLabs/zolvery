@@ -4,6 +4,7 @@ import { type GameDetail, playersOf, profilePath } from 'zolvery/platform';
 import { type Cadence, cadenceOf, periodEnd, playsSideways } from 'zolvery/runtime';
 import { useMedia } from '../app/actions';
 import { spanLeft } from '../app/format';
+import { host } from '../app/host';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
@@ -20,9 +21,11 @@ export const backFromHere = (): Back =>
   wayBack(BACK, (path) =>
     path === '/' || path === '/browse' || path.startsWith('/browse/')
       ? 'Games'
-      : path.startsWith('/play/')
-        ? 'Back'
-        : null,
+      : path === '/tables'
+        ? 'Your games'
+        : path.startsWith('/play/')
+          ? 'Back'
+          : null,
   );
 const leftIn = (c: Cadence) => {
   const now = Date.now();
@@ -126,9 +129,17 @@ export function GameLayout({
   const more = scores ? 'Scores' : 'Details';
   const turns = playsSideways(game.manifest);
   const sideways = useSideways(turns && !setup);
+  const mayTurn = turns && !setup;
+  useEffect(() => {
+    if (!mayTurn) return;
+    host.turns?.(true);
+    return () => host.turns?.(false);
+  }, [mayTurn]);
+  // A chat keeps every action in one menu.
+  const chat = !!host.talk;
   // A phone's bar keeps the game's name readable by folding less common actions away.
   // The rail of a phone held sideways shows no name.
-  const narrow = useMedia('(max-width: 600px)') && !setup && !sideways;
+  const narrow = (useMedia('(max-width: 600px)') && !setup && !sideways) || chat;
   const title = narrow ? 'More' : more;
 
   // Keys go back to the game. A dialog has returned focus by the next frame.
@@ -161,13 +172,31 @@ export function GameLayout({
       )}
     </>
   );
+  const guide = rules && (
+    <BarButton
+      compact={!chat}
+      icon="rules"
+      label="Rules"
+      aria-haspopup="dialog"
+      onClick={show('rules')}
+    />
+  );
   const folded = useFolded(
-    narrow && (
+    chat ? (
       <>
+        {guide}
+        <SoundButton labeled />
         {secondary}
-        {tools}
-        {asked}
+        {primary}
       </>
+    ) : (
+      narrow && (
+        <>
+          {secondary}
+          {tools}
+          {asked}
+        </>
+      )
     ),
     close,
   );
@@ -179,19 +208,11 @@ export function GameLayout({
       back={back}
       actions={
         <>
-          {rules && (
-            <BarButton
-              compact
-              icon="rules"
-              label="Rules"
-              aria-haspopup="dialog"
-              onClick={show('rules')}
-            />
-          )}
-          {!setup && <SoundButton then={refocus} />}
+          {!chat && guide}
+          {!setup && !chat && <SoundButton then={refocus} />}
           {!narrow && asked}
           {!narrow && secondary}
-          {primary}
+          {!chat && primary}
           {!narrow && tools}
           <BarButton
             icon={narrow ? 'more' : scores ? 'trophy' : 'info'}
@@ -210,7 +231,7 @@ export function GameLayout({
         data-sideways={sideways || undefined}
       >
         <main className="play-main" data-room>
-          {filled('game.notice') && (
+          {!chat && filled('game.notice') && (
             <div className="play-notice">
               <Slot name="game.notice" props={{ game }} />
             </div>

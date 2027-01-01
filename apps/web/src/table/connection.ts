@@ -9,7 +9,8 @@ import {
   type Table,
   type TableAction,
 } from 'zolvery/platform';
-import { ApiFailure, api } from '../app/api';
+import { ApiFailure, api, outsideApp } from '../app/api';
+import { host } from '../app/host';
 
 export type Via = 'shield' | 'relay';
 
@@ -158,7 +159,7 @@ export function connect(id: string, peer?: string, via?: Via) {
           slug &&
           (await api(`/games/${encodeURIComponent(slug)}`).then(
             () => false,
-            (f: ApiFailure) => f.status === 404,
+            (f: ApiFailure) => f.status === 404 && !outsideApp(f),
           ));
         return gone(removed ? 410 : 404);
       }
@@ -179,6 +180,11 @@ export function connect(id: string, peer?: string, via?: Via) {
   addEventListener('online', wake);
   addEventListener('offline', offline);
   document.addEventListener('visibilitychange', wake);
+  const unwake = host.onWake?.((table) => {
+    if (tries < 0 || (table !== undefined && table !== id)) return;
+    void load();
+    wake();
+  });
 
   void load();
   open();
@@ -246,6 +252,7 @@ export function connect(id: string, peer?: string, via?: Via) {
       done = true;
       stop();
       listeners.clear();
+      unwake?.();
       removeEventListener('online', wake);
       removeEventListener('offline', offline);
       document.removeEventListener('visibilitychange', wake);

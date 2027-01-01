@@ -39,9 +39,9 @@ export default defineFeature({
     { path: '/signin/dev', component: DevSignIn },
     { path: '/welcome', component: Welcome },
     { path: '/account', component: Settings },
-    { path: '/account/makers', component: ManageMakers },
+    { path: '/account/makers', component: ManageMakers, webOnly: true },
     { path: '/players/:id', component: ProfilePage },
-    { path: '/invite/:token', component: AcceptInvite },
+    { path: '/invite/:token', component: AcceptInvite, webOnly: true },
   ],
   slots: { header: [{ order: 100, component: HeaderAccount }] },
 });

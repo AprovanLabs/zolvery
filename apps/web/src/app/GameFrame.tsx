@@ -27,6 +27,7 @@ import { picturable } from './capture';
 import { gameDataAt } from './data';
 import { drafts } from './drafts';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
+import { host as around } from './host';
 import { Sideways } from './orientation';
 import { hurry, prefer, preferred, speed } from './prefer';
 import { watchRoom } from './room';
@@ -230,6 +231,10 @@ export function GameFrame({
       frame.unmount();
     };
   }, [src, title, host, frameOrigin, debug, ending]);
+
+  useEffect(() => {
+    if (ready && !debug) around.ready?.();
+  }, [ready, debug]);
 
   useEffect(() => {
     turn.current(sideways);

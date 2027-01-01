@@ -11,6 +11,7 @@ import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { usePath } from '../app/router';
+import { PLATFORM } from '../app/shell';
 import { BarButton, Detail, Icon, later, Strip, TextButton } from '../app/ui';
 import { resourceOf, useBlocks } from './blocks';
 import './moderation.css';
@@ -241,8 +242,8 @@ const DeskPage = later(() => import('./Desk').then((m) => m.DeskPage));
 
 export default defineFeature({
   routes: [
-    { path: '/moderation', component: DeskPage, keep: 'moderation' },
-    { path: '/moderation/:area', component: DeskPage, keep: 'moderation' },
+    { path: '/moderation', component: DeskPage, keep: 'moderation', webOnly: true },
+    { path: '/moderation/:area', component: DeskPage, keep: 'moderation', webOnly: true },
   ],
   moderation: [
     {
@@ -262,7 +263,7 @@ export default defineFeature({
       label: 'Moderation',
       icon: 'shield',
       order: 90,
-      show: (actor) => can(actor, 'moderate'),
+      show: (actor) => !PLATFORM && can(actor, 'moderate'),
     },
   ],
   slots: {

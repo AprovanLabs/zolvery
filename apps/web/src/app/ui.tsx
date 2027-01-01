@@ -14,8 +14,14 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { initial, type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
-import { api, explain, type Loaded, SessionContext, useLoad } from './api';
+import {
+  type GoneReason,
+  initial,
+  type LinkPreview,
+  PREVIEW_SIZE,
+  picturePath,
+} from 'zolvery/platform';
+import { api, explain, type Loaded, outsideApp, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
@@ -298,6 +304,14 @@ const tellModals = () => {
   for (const l of modalWatchers) l();
 };
 
+/** Closes the topmost dialog. False when none is open. */
+export function dismiss() {
+  const d = topModal();
+  if (!d) return false;
+  d.dispatchEvent(new Event('cancel', { cancelable: true }));
+  return true;
+}
+
 /** A passing notice at the foot of the page. */
 export function Toast({
   icon,
@@ -395,6 +409,25 @@ export function Page({
   useEffect(() => {
     document.title = title ? `${title} · Zolvery` : 'Zolvery';
   }, [title]);
+  const heading = title && (
+    <h1 className="topbar-title">
+      {icon !== undefined && <GameIcon src={icon} name={title} size={30} />}
+      <span>{title}</span>
+    </h1>
+  );
+  // A native app draws its own navigation around the page.
+  if (host.surface)
+    return (
+      <div className="page" data-narrow={narrow || undefined}>
+        {(title || actions) && (
+          <header className="topbar">
+            {heading}
+            <div className="topbar-end">{actions}</div>
+          </header>
+        )}
+        {children}
+      </div>
+    );
   return (
     <div className="page" data-narrow={narrow || undefined}>
       <header className="topbar">
@@ -410,12 +443,7 @@ export function Page({
           </Link>
         )}
         {!back && <Nav />}
-        {title && (
-          <h1 className="topbar-title">
-            {icon !== undefined && <GameIcon src={icon} name={title} size={30} />}
-            <span>{title}</span>
-          </h1>
-        )}
+        {heading}
         <div className="topbar-end">
           {actions}
           <Slot name="header" props={{}} />
@@ -451,11 +479,56 @@ export function Notice({
 /** What an address with no page shows. */
 export const Missing = () => (
   <Page narrow>
-    <Notice title="Nothing here" action={<ButtonLink to="/">See all games</ButtonLink>}>
+    <Notice title="Nothing here" action={<WayOut />}>
       That page doesn't exist.
     </Notice>
   </Page>
 );
+
+/** The way out of a page that has nothing to show. */
+export const WayOut = () =>
+  host.leave ? (
+    <Button kind="primary" onClick={() => host.leave?.()}>
+      Go back
+    </Button>
+  ) : (
+    <ButtonLink to="/">See all games</ButtonLink>
+  );
+
+/** Explains why a page can't be shown, here and to a native app that prefers to say so itself. */
+export function Absent({
+  reason,
+  title,
+  art,
+  children,
+}: {
+  reason: GoneReason;
+  title: string;
+  art?: ReactNode;
+  children: string;
+}) {
+  useEffect(() => {
+    void host.unavailable?.(reason, children);
+  }, [reason, children]);
+
+  return (
+    <Notice title={title} art={art} action={<WayOut />}>
+      {children}
+    </Notice>
+  );
+}
+
+/** Stands in for what this phone app leaves out. */
+export const Outside = ({ page }: { page?: boolean }) =>
+  page ? (
+    <Absent reason="notInApp" title="Not in the app">
+      This page isn't available in the app.
+    </Absent>
+  ) : (
+    <Absent reason="notInApp" title="Not in the app">
+      This game isn't available in the app.
+    </Absent>
+  );
 
 export function Spinner() {
   return <div className="loading" aria-busy="true" aria-label="Loading" role="status" />;
@@ -473,6 +546,7 @@ export function Load<T>({
 }) {
   if (of.status === 'loading') return loading;
   if (of.status === 'error') {
+    if (outsideApp(of.error)) return <Outside />;
     return (
       <Notice title="That didn't load" action={<Button onClick={of.retry}>Try again</Button>}>
         {explain(of.error)}

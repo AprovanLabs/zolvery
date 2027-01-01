@@ -60,11 +60,11 @@ function BoardsPage({ params }: { params: Params }) {
 export default defineFeature({
   routes: [
     { path: '/boards/:slug', component: BoardsPage },
-    { path: '/boards/:slug/content', component: ContentPage },
+    { path: '/boards/:slug/content', component: ContentPage, webOnly: true },
   ],
   slots: {
     'home.game': [{ component: HomeStatus }],
-    'game.actions': [{ component: ContentAction }],
+    'game.actions': [{ component: ContentAction, webOnly: true }],
     'game.banner': [{ component: Banner }],
     'game.boards': [{ component: PanelBoards }],
     'game.result': [{ component: Outcome }],

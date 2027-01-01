@@ -20,7 +20,7 @@ import {
 } from 'zolvery/platform';
 import { cadenceOf, type VoteManifest } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { ApiFailure, api, useApi, useLoad, useSession } from '../app/api';
+import { ApiFailure, api, outsideApp, useApi, useLoad, useSession } from '../app/api';
 import type { Slots } from '../app/features';
 import { CADENCE, plural } from '../app/format';
 import { marked } from '../app/memory';
@@ -460,7 +460,7 @@ export function EntryPage({ params: { link } }: { params: Params }) {
         const game = await api<GameDetail>(`/games/${encodeURIComponent(e.game)}`);
         return { e, game };
       } catch (err) {
-        if (err instanceof ApiFailure && err.status === 404) return null;
+        if (err instanceof ApiFailure && err.status === 404 && !outsideApp(err)) return null;
         throw err;
       }
     },

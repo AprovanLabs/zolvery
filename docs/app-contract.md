@@ -1,6 +1,6 @@
 # Phone app contract
 
-What native phone apps use from the server and the web app. The TypeScript types are in `packages/kit/src/platform/app.ts`. Installed apps lag behind the site, so changes here add fields and never rename or remove them. Native code ignores fields it doesn't know.
+What native phone apps use from the server and the web app. The TypeScript types are in `packages/kit/src/platform/app.ts` and `bridge.ts` beside it. Installed apps lag behind the site, so changes here add fields and never rename or remove them. Native code ignores fields it doesn't know.
 
 ## Admitting a game
 
@@ -49,6 +49,102 @@ Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×
 `GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device.
 
 On iOS, subscribe with `{ "transport": "apns", "endpoint": "<hex device token>", "environment": "production" }`, or `"sandbox"` for builds run from Xcode. The payload is an `ApnsMessage` from `packages/kit/src/platform/notifications.ts`. Open `zolvery.path` on a tap. `aps["mutable-content"]` is set when `zolvery.image` is present.
+
+## Inside the apps
+
+The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It recognizes an app by the bridge below, or on Android by `?shell=android`, the `android-app://app.aprovan.zolvery` referrer, or a remembered mark in an installed window. There it adds `?app=` to catalog reads, so search, suggestions, favorites, history, tables, invitations, leaderboards, and the archive show only admitted games.
+
+- Features, routes, and slots marked `webOnly` are left out: the editor, remixing, review, AI help, and moderation tools. Players can still report and block.
+- A link to a game or page left out explains that it isn't available in the app and offers only a way back. Never offer to open it in a browser.
+- Nothing is sold. Prices and links to buy are hidden, as `sells()` decides.
+- The Android app keeps the site's own navigation, sharing, and web push. Its service worker answers narrowed reads offline and hides saved games the apps leave out.
+
+## Entry pages
+
+Addresses are the same as on the web. The bridge's `surface` decides the layout.
+
+| Path                                     | Shows                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat. |
+| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is, a Send button, and a menu with rules, sound, forfeit, report, and block.                                                 |
+| `/`                                      | The catalog.                                                                                                                                                              |
+| `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                           |
+| `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                        |
+| `/account?delete=1`                      | Account settings with deletion opened, for accounts and guests.                                                                                                           |
+| `/signin?next=<path>`                    | Sign-in.                                                                                                                                                                  |
+
+## Bridge
+
+A native app that hosts the site in a web view talks to it through bridge v2. The types are in `packages/kit/src/platform/bridge.ts`, and `e2e/native-app.ts` is a working stand-in.
+
+### Setup
+
+Before the page loads, set this in the main frame only:
+
+```js
+window.__zolveryHost = { v: 2, origin: 'https://zolvery.com', surface: 'chat', build: '1.0 (1)' };
+```
+
+`surface` is `app` or `chat`. `platform` is `ios` (the default) or `android`. The page ignores a host whose `origin` differs from its own. On iOS, also end the user agent with `ZolveryApp/2`.
+
+- WebKit: register a `WKScriptMessageHandlerWithReply` named `zolveryBridge`. The page posts a JSON string and awaits one. Accept calls only from the main frame at the site's origin.
+- Elsewhere: expose `window.zolveryBridge.postMessage(json)`. Calls carry an `id`, and the app answers through `window.__zolveryBridge.reply(json)` with the same `id`.
+
+A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"result":{...}}` or `{"ok":false,"error":"unsupported"|"invalid"|"failed"}`. Always reply, with `{}` where there is no result and `unsupported` for unknown calls. Validate every field and cap messages at 32 KB. IDs and slugs match `[A-Za-z0-9_-]{1,80}`.
+
+### Calls from the page
+
+`hello` comes first. After it the page makes only calls listed in `capabilities`, and does without the rest.
+
+| Call                                     | Args                                    | Result                                                         |
+| ---------------------------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| `hello`                                  | `{ versions: [2], surface }`            | `{ v: 2, capabilities: [call], style: "compact"\|"expanded" }` |
+| `route`                                  | `{ path, title, canGoBack }`            | `{}`                                                           |
+| `ready`                                  | `{ path }`                              | `{}`                                                           |
+| `sessionChanged`                         | `{ id: string\|null, name, guest }`     | `{}`                                                           |
+| `share`                                  | `{ url, title, text?, table? }`         | `{ outcome: "sent"\|"staged"\|"cancelled"\|"failed" }`         |
+| `table`                                  | `{ table: ChatTable }`                  | `{}`                                                           |
+| `turnDone`                               | `{ reason, table: ChatTable }`          | `{ outcome: "sent"\|"staged"\|"needsTap"\|"failed" }`          |
+| `unavailable`                            | `{ reason, message }`                   | `{}`                                                           |
+| `expand`, `close`                        | `{}`                                    | `{}`                                                           |
+| `openApp`                                | `{ path }`                              | `{}`                                                           |
+| `openOutside`                            | `{ url }`                               | `{}`                                                           |
+| `pushState`, `enablePush`, `disablePush` | `{}`                                    | `{ state: "on"\|"off"\|"blocked"\|"none" }`                    |
+| `badge`                                  | `{ count }`                             | `{}`                                                           |
+| `seen`                                   | `{ table }`                             | `{}`                                                           |
+| `haptic`                                 | `{ kind: "tap"\|"success"\|"warning" }` | `{}`                                                           |
+| `orientation`                            | `{ turns }`                             | `{}`                                                           |
+
+- `route` follows each load and navigation. The app draws the back button and the page hides its own, though it keeps its title. While `canGoBack` is true, send `back`. Otherwise, or when `back` returns false, leave the page.
+- `ready` says a board can be played.
+- `sessionChanged` comes on load and when the player changes. Keep the cookie before replying. An anonymous daily player has `id: null` and still has a cookie.
+- `share` carries an absolute URL on this site. In the app, show the share sheet. In a chat with `table`, send that table's bubble; without one, stage the URL.
+- `table` (chat) reports the table on opening and on every change.
+- `turnDone` (chat) follows something this player did that the chat should hear. `reason` is `invite`, `move`, `over`, `rematch`, or `start`. Send a bubble. Reply `needsTap` when the chat app refuses without a touch, and the page offers Send, which calls `share`. Reply `staged` when the bubble waits in the compose field. Collapse after `sent` or `staged`, except for `over`. The page holds back duplicate notifications itself.
+- `unavailable` has `reason` `closed`, `barred`, `removed`, `notInApp`, or `offline`. The page explains it too, so a native screen is optional. For `notInApp` offer only a way back.
+- `expand` asks for the expanded sheet. `close` returns to the game picker in a chat and to the tab's root in the app.
+- `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
+- The push calls (app) report, ask for, and end notifications. `seen` clears those delivered for a table.
+- `orientation` (app) says whether the phone may turn sideways.
+
+A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`waiting`, `playing`, `over`), `seated`, `myTurn`, `invite`, `players: [{ id, name }]`, `match: { id, seq } | null`, and `caption`, `subcaption`, and `summary`, which read correctly for everyone and fit 80, 80, and 160 characters. Build the bubble's URL as `<origin>/table/<id>`, adding `?turn=<first 8 of match.id>.<seq>` when there is a match. For its image ask `GET /api/preview?path=<path>` without a cookie and fall back to the game's icon. Never capture the web view.
+
+### Events to the page
+
+Call `window.__zolveryBridge?.receive(json) ?? false` with `{"v":2,"event":"<name>","data":{...}}`. It returns whether the page took the event.
+
+| Event       | Data        | The page                                                                   |
+| ----------- | ----------- | -------------------------------------------------------------------------- |
+| `style`     | `{ style }` | Adapts its layout.                                                         |
+| `bubble`    | `{ table }` | Reads that table again.                                                    |
+| `resume`    | `{}`        | Reads the session and table again. Reload instead when the cookie changed. |
+| `sent`      | `{ table }` | Marks a staged bubble sent.                                                |
+| `withdrawn` | `{ table }` | Offers Send again.                                                         |
+| `navigate`  | `{ path }`  | Goes to a path on this site without reloading.                             |
+| `back`      | `{}`        | Closes a dialog or goes back one step.                                     |
+| `push`      | `{ state }` | Updates notification controls.                                             |
+
+In a chat the page draws its own controls and sends other links through `openApp` or `close`. As a backstop, refuse main-frame navigation there outside `/chat/*`, `/table/*`, and `/t/*`. The page registers no service worker under the bridge.
 
 ## Links
 
