@@ -6,11 +6,13 @@ import { choose } from './bot';
 import { game } from './game';
 import {
   BOWLS,
+  COMBO,
   drop,
   fill,
   OTHER,
   outcome,
   over,
+  PILE_MAX,
   rowHope,
   rowScore,
   SAME,
@@ -49,6 +51,7 @@ describe('pebble pantry', () => {
       expect(m.manifest.shared).toBe(true);
       expect(m.state.racks).toHaveLength(seats);
       expect(m.state.bowls).toHaveLength(BOWLS + 1);
+      expect([...m.state.bowls[BOWLS]].sort()).toEqual([0, 2, 3]);
       expect(m.turn).toEqual([0]);
     }
   });
@@ -57,8 +60,8 @@ describe('pebble pantry', () => {
     const r = chance('ab'.repeat(32));
     for (let i = 0; i < 100; i++) {
       const bowls = fill(BOWLS, r);
-      expect(bowls[BOWLS]).toEqual([1, 1, 1]);
-      for (const b of bowls.slice(0, BOWLS)) {
+      expect(bowls).toHaveLength(BOWLS);
+      for (const b of bowls) {
         expect(total(b)).toBe(4);
         expect(Math.max(...b)).toBeLessThan(4);
       }
@@ -76,6 +79,13 @@ describe('pebble pantry', () => {
     expect(m.state.racks[1][0]).toEqual([1, 1]);
     expect(turnsLeft(m.state, 0)).toBe(TURNS - 1);
     expect(await m.summary(summary)).toMatchObject({ scores: [0, 0], note: `Turn 2 of ${TURNS}` });
+  });
+
+  it('holds at most three of a shape in the pile', async () => {
+    const m = await set();
+    m.state.bowls[BOWLS] = [0, 2, 0];
+    await m.move(go(1, 2, 0));
+    expect(m.state.bowls[BOWLS]).toEqual([0, PILE_MAX, 0]);
   });
 
   it('refuses bad moves', async () => {
@@ -106,25 +116,28 @@ describe('pebble pantry', () => {
       [1, 1, 1, 1],
       [0, 1, 2, 1],
     ]);
-    expect(m.state.scores[0]).toBe(SAME + VARIED);
+    expect(m.state.scores[0]).toBe(SAME + VARIED + COMBO);
     expect(m.state.racks[0]).toEqual([[2], [], [], [1]]);
     const d = drop([[0, 0, 0], [], [], []], 0, 1, 3);
     expect(d.spilled).toBe(2);
     expect(d.gain).toBe(-2);
   });
 
-  it('refills an empty table and ends after the last turn', async () => {
+  it('refills once the last bowl empties and ends after the last turn', async () => {
     const m = await set();
     m.state.bowls = [
-      [0, 0, 0],
+      [2, 1, 1],
       [0, 0, 0],
       [0, 0, 0],
       [0, 0, 0],
       [1, 0, 0],
     ];
     await m.move(go(BOWLS, 0, 0));
+    expect(m.state.last!.refilled).toBe(false);
+    await m.move(go(0, 1, 0));
     expect(m.state.last!.refilled).toBe(true);
-    expect(total(m.state.bowls[0])).toBe(4);
+    for (const b of m.state.bowls.slice(0, BOWLS)) expect(total(b)).toBe(4);
+    expect(m.state.bowls[BOWLS]).toEqual([2, 0, 1]);
     m.state.moves = TURNS * 2 - 1;
     m.state.scores = [5, 9];
     await m.move(go(BOWLS, 0, 0));
@@ -180,7 +193,8 @@ describe('pebble pantry bot', () => {
   it('finishes at every table size', async () => {
     for (const seats of [2, 3, 4]) {
       const m = await play(game, { seats });
-      await m.autoplay(seats === 2 ? 'hard' : 'medium');
+      // A whole match of searching takes long in the sandbox.
+      await m.autoplay(seats === 4 ? 'hard' : 'medium');
       expect(m.state.moves).toBe(TURNS * seats);
     }
   });
@@ -195,5 +209,10 @@ describe('pebble pantry bot', () => {
   it('beats random play', () => {
     expect(share(bot('easy'), any, 2, 20)).toBeGreaterThan(0.8);
     expect(share(bot('medium'), any, 4, 8)).toBeGreaterThan(0.7);
+  });
+
+  it('plays harder at bigger tables', () => {
+    expect(share(bot('hard'), bot('medium'), 3, 24)).toBeGreaterThan(0.45);
+    expect(share(bot('hard'), bot('medium'), 4, 24)).toBeGreaterThan(0.35);
   });
 });

@@ -19,6 +19,7 @@ import {
 import { count, NAMES, Pebble, tint } from './art';
 import { choose } from './bot';
 import {
+  COMBO,
   type Drop,
   drop,
   type Last,
@@ -38,6 +39,7 @@ import {
   turnOf,
   turnsLeft,
   VARIED,
+  worthOf,
 } from './rules';
 import './style.css';
 
@@ -69,7 +71,7 @@ export const game = defineGame({
 const COLS = [0, 1, 2, 3];
 const DOWN = [3, 2, 1, 0];
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
-const earned = (l: Last) => l.rows.reduce((a, r) => a + rowScore(r), 0) - l.spilled;
+const earned = (l: Last) => worthOf(l.rows) - l.spilled;
 const rowAt = (r: Rack, y: number) => r.flatMap((c) => (y < c.length ? [c[y]] : []));
 const describe = (r: Rack) =>
   r.every((c) => !c.length)
@@ -112,6 +114,12 @@ function Key() {
           <b>{k.worth}</b>
         </li>
       ))}
+      <li className="pp-key-combo" aria-label={`Two or more rows at once: ${COMBO} extra`}>
+        <Text look="label" align="start" className="pp-key-name">
+          2+ rows
+        </Text>
+        <b>{signed(COMBO)}</b>
+      </li>
     </ul>
   );
 }
@@ -141,7 +149,10 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
     return {
       by: l.seat,
       text: tell(l),
-      detail: l.refilled ? 'Bowls refilled.' : undefined,
+      detail:
+        [l.rows.length > 1 && `Includes ${signed(COMBO)} bonus.`, l.refilled && 'Bowls refilled.']
+          .filter(Boolean)
+          .join(' ') || undefined,
       tone: earned(l) > 0 ? 'good' : 'bad',
     };
   });
@@ -236,25 +247,23 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
     if (!c) return null;
     const id = b * 3 + k;
     const on = chosen === id;
-    const drawn = Math.min(c, 4);
     return (
       <button
         key={k}
         type="button"
         className="pp-group"
         data-grab={live ? id : undefined}
-        data-n={drawn}
+        data-n={c}
         aria-pressed={on}
         aria-label={`${count(k, c)} from ${b === pile ? 'the pile' : `bowl ${b + 1}`}`}
         disabled={!live}
         onClick={(e) => select(id, e.detail === 0)}
       >
         <span className="pp-heap">
-          {Array.from({ length: drawn }, (_, i) => (
+          {Array.from({ length: c }, (_, i) => (
             <Pebble key={i} shape={k} />
           ))}
         </span>
-        {b === pile && <b>{c}</b>}
       </button>
     );
   };
@@ -283,7 +292,6 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
     hint = table.shared || !last ? `${table.turnOf(now)} ${ask}` : `${news} ${ask}`;
   }
 
-  const bare = !over(s) && s.bowls.slice(0, pile).every((b) => !total(b));
   const mine = last && last.seat === home && !result ? earned(last) : 0;
   const turnNo = Math.min(TURNS, Math.floor(s.moves / n) + 1);
 
@@ -352,11 +360,6 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
               <div className="pp-in">{b.map((_, k) => group(i, k))}</div>
             </section>
           ))}
-          {bare && (
-            <Text look="quiet" className="pp-bare">
-              Bowls refill once the pile is empty.
-            </Text>
-          )}
         </div>
         <section className="pp-pile" aria-label="Shared pile">
           <Text look="label" className="pp-pile-name">
@@ -437,7 +440,9 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
               })}
             </Grid>
             <div className="pp-worths" aria-hidden="true">
-              <span className="pp-tip" />
+              <span className="pp-tip" data-full={full > 1 || undefined}>
+                {full > 1 ? COMBO : ''}
+              </span>
               {DOWN.map((y) => {
                 const row = rowAt(shown, y);
                 return (

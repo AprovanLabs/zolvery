@@ -8,6 +8,10 @@ export const PER_BOWL = 4;
 export const SAME = 6;
 export const VARIED = 4;
 export const OTHER = 1;
+/** Extra points for clearing two or more rows with one drop. */
+export const COMBO = 2;
+/** Most pebbles of one shape the shared pile holds. */
+export const PILE_MAX = 3;
 /** Turns each player gets. */
 export const TURNS = 12;
 
@@ -70,10 +74,14 @@ export function rowHope(row: readonly number[]): number {
   return mask === 7 || row.length < SIZE ? VARIED : OTHER;
 }
 
-/**
- * Fills the bowls from an even mix, with at most three of a shape in any
- * bowl, and starts the pile with one of each shape so the first pick is fair.
- */
+/** Points for the rows one drop clears, before spills. */
+export function worthOf(rows: readonly (readonly number[])[]): number {
+  let v = rows.length > 1 ? COMBO : 0;
+  for (const row of rows) v += rowScore(row);
+  return v;
+}
+
+/** Fills the bowls from an even mix, with at most three of a shape in any bowl. */
 export function fill(count: number, random: Random): number[][] {
   const shift = random.int(0, SHAPES - 1);
   const bag: number[] = [];
@@ -99,14 +107,18 @@ export function fill(count: number, random: Random): number[][] {
       break;
     }
   }
-  bowls.push([1, 1, 1]);
   return bowls;
 }
 
 export function start(seats: number, random: Random): State {
   const line = Array.from({ length: seats }, (_, i) => i);
+  // Three pebbles of one shape and two of another wait in the pile, which evens out the opening.
+  const pile = [0, 0, 0];
+  const k = random.int(0, SHAPES - 1);
+  pile[k] = 3;
+  pile[(k + random.int(1, 2)) % SHAPES] = 2;
   return {
-    bowls: fill(BOWLS, random),
+    bowls: [...fill(BOWLS, random), pile],
     racks: line.map(() => [[], [], [], []]),
     scores: line.map(() => 0),
     moves: 0,
@@ -135,12 +147,8 @@ export function drop(rack: Rack, col: number, shape: number, count: number): Dro
   let low = SIZE;
   for (const c of filled) low = Math.min(low, c.length);
   const rows: number[][] = [];
-  let gain = fit - count;
-  for (let y = 0; y < low; y++) {
-    const row = filled.map((c) => c[y]);
-    rows.push(row);
-    gain += rowScore(row);
-  }
+  for (let y = 0; y < low; y++) rows.push(filled.map((c) => c[y]));
+  const gain = worthOf(rows) - (count - fit);
   return {
     filled,
     rack: low ? filled.map((c) => c.slice(low)) : filled,
@@ -166,15 +174,16 @@ export function take(s: State, seat: number, arg: Take, random: Random) {
   if (src === pile) pile[shape] = 0;
   else
     for (let k = 0; k < SHAPES; k++) {
-      if (k !== shape) pile[k] += src[k];
+      if (k !== shape) pile[k] = Math.min(PILE_MAX, pile[k] + src[k]);
       src[k] = 0;
     }
   const d = drop(s.racks[seat], col, shape, count);
   s.racks[seat] = d.rack;
   s.scores[seat] += d.gain;
   s.moves++;
-  const refilled = !over(s) && s.bowls.every((b) => !total(b));
-  if (refilled) s.bowls = fill(pileOf(s), random);
+  const bowls = pileOf(s);
+  const refilled = !over(s) && s.bowls.every((b, i) => i === bowls || !total(b));
+  if (refilled) s.bowls = [...fill(bowls, random), pile];
   s.last = {
     seat,
     from,

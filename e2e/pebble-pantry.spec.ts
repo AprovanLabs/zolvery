@@ -41,7 +41,9 @@ test('fills rows against the bot to the end @phone', async ({ page, isMobile }) 
   test.setTimeout(60_000);
   const { game, errors, status } = await start(page);
   await expect(status).toContainText('Pick pebbles to take.');
-  await expect(game.getByRole('list', { name: 'Points for a full row' })).toContainText('6');
+  const key = game.getByRole('list', { name: 'Points for a full row' });
+  await expect(key).toContainText('6');
+  await expect(key).toContainText('+2');
   const place = () => rack(game).evaluate((el) => el.getBoundingClientRect().top + scrollY);
   await page.waitForTimeout(500);
   const top = await place();
@@ -93,12 +95,15 @@ test('two people share a device by keyboard and dragging', async ({ page }) => {
   await reconfigure(page, 'Opponent', 'person');
   await page.mouse.move(0, 0);
   await expect(status).toContainText("Player 1's turn.");
-  const circle = pile(game).getByRole('button', { name: '1 circle from the pile' });
-  await circle.focus();
+  const shapeIn = async (l: ReturnType<typeof col>) =>
+    (await l.getAttribute('aria-label'))!.split(' ')[1].replace(/s$/, '');
+  const three = pile(game).getByRole('button', { name: /^3 / });
+  const one = await shapeIn(three);
+  await three.focus();
   await page.keyboard.press('Enter');
   await expect(col(game, 1)).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(circle).toBeFocused();
+  await expect(three).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(col(game, 1)).toBeFocused();
   await page.keyboard.press('ArrowRight');
@@ -107,16 +112,28 @@ test('two people share a device by keyboard and dragging', async ({ page }) => {
 
   await expect(status).toContainText("Player 2's turn.");
   await expect(rack(game)).toHaveAccessibleName("Player 2's rack");
-  await expect(game.getByRole('img', { name: /Player 1's rack:.*column 2 circle/ })).toBeVisible();
-  await pile(game).getByRole('button', { name: '1 triangle from the pile' }).dragTo(col(game, 4));
+  await expect(rival(game)).toHaveAccessibleName(new RegExp(`Player 1's rack:.*column 2 ${one}`));
+  const two = pile(game).getByRole('button', { name: /^2 / });
+  const other = await shapeIn(two);
+  await two.dragTo(col(game, 4));
   await expect(status).toContainText("Player 1's turn.");
-  await expect(col(game, 2)).toHaveAccessibleName('Column 2, circle');
-  await expect(
-    game.getByRole('img', { name: /Player 2's rack:.*column 4 triangle/ }),
-  ).toBeVisible();
-  await pile(game).getByRole('button').first().click();
+  await expect(col(game, 2)).toHaveAccessibleName(`Column 2, ${one}, ${one}, ${one}`);
+  await expect(rival(game)).toHaveAccessibleName(new RegExp(`Player 2's rack:.*column 4 ${other}`));
+  const next = bowl(game, 1).getByRole('button').first();
+  const third = await shapeIn(next);
+  await next.click();
   await page.keyboard.press('3');
-  await expect(game.getByRole('img', { name: /Player 1's rack:.*column 3 diamond/ })).toBeVisible();
+  await expect(rival(game)).toHaveAccessibleName(new RegExp(`Player 1's rack:.*column 3 ${third}`));
+
+  // Emptying the other bowls refills them all and leaves the pile.
+  for (const i of [2, 3, 4]) {
+    await bowl(game, i).getByRole('button').first().click();
+    await page.keyboard.press(String(i - 1));
+    await expect(status).toContainText(`Player ${i % 2 ? 2 : 1}'s turn.`);
+  }
+  await expect(status).toContainText('Bowls refilled.');
+  await expect(game.locator('.pp-bowl[data-empty]')).toHaveCount(0);
+  await expect(pile(game).getByRole('button').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
