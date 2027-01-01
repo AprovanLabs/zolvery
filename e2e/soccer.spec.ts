@@ -111,6 +111,8 @@ test('plays Soccer with the mouse', async ({ page }) => {
   await page.mouse.click(mate.x, mate.y, { button: 'right' });
   await expect(mine(page)).toHaveAttribute('data-player', '2');
   await expect.poll(() => has(page)).toBe(2);
+  const open = await spot(page, 0.3, 0.8);
+  await page.mouse.move(open.x, open.y);
   await page.mouse.down();
   await page.waitForTimeout(450);
   await page.mouse.up();
