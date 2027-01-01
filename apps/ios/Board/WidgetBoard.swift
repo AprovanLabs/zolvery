@@ -11,6 +11,8 @@ enum WidgetTap: Equatable {
   case action(String)
   /// Takes a touch that would otherwise open the app, and has the widget look again.
   case nothing
+  /// Opens the picker or acts inside it.
+  case pick(WidgetPicking)
 }
 
 /// Decodes pictures no larger than they are shown, since widgets get little memory.
@@ -49,11 +51,30 @@ enum WidgetArt {
       }
     }
   }()
+
+  /// Marks the current game in the picker.
+  static let check: UIImage = {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 3
+    let box = CGRect(x: 0, y: 0, width: 22, height: 22)
+    return UIGraphicsImageRenderer(size: box.size, format: format).image { _ in
+      UIColor.white.setFill()
+      UIBezierPath(ovalIn: box).fill()
+      UIColor(Color.ink).setFill()
+      UIBezierPath(ovalIn: box.insetBy(dx: 2, dy: 2)).fill()
+      let look = UIImage.SymbolConfiguration(pointSize: 9, weight: .bold)
+      if let mark = UIImage(systemName: "checkmark", withConfiguration: look)?
+        .withTintColor(.white, renderingMode: .alwaysOriginal)
+      {
+        mark.draw(at: CGPoint(x: (22 - mark.size.width) / 2, y: (22 - mark.size.height) / 2))
+      }
+    }
+  }()
 }
 
 extension Image {
   /// Keeps a game's colors on tinted and clear Home Screens.
-  fileprivate func full() -> some View { resizable().widgetAccentedRenderingMode(.fullColor) }
+  func full() -> some View { resizable().widgetAccentedRenderingMode(.fullColor) }
 }
 
 /// The board, a grid of tap targets over it, and the bar under it. `tap` wraps each target
@@ -86,7 +107,7 @@ struct WidgetBoard<Tap: View>: View {
   private var picture: WidgetPicture { (waiting ? state.before : nil) ?? state.picture }
 
   var body: some View {
-    if let card = state.card { WidgetNotice(card) } else { table }
+    if let card = state.card { WidgetNotice(card).picking(tap) } else { table }
   }
 
   private var table: some View {
@@ -106,7 +127,7 @@ struct WidgetBoard<Tap: View>: View {
             standing: Standing(picture, in: state, waiting: waiting, trouble: trouble),
             game: state.game, pieces: state.pieces, tap: tap
           )
-          .frame(width: max(wide, min(room.size.width, 260)), height: Self.bar)
+          .frame(width: max(wide, min(room.size.width, 300)), height: Self.bar)
         }
       }
       .frame(width: room.size.width, height: room.size.height)
@@ -254,7 +275,8 @@ struct WidgetBar<Tap: View>: View {
   private var tinted: Bool { mode == .accented }
 
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 4) {
+      WidgetPickButton(tap: tap)
       Link(destination: game.link) {
         sides
           .accessibilityElement(children: .ignore)
@@ -288,11 +310,11 @@ struct WidgetBar<Tap: View>: View {
     .contentShape(Rectangle())
   }
 
-  private var room: CGFloat { standing.mine.score == nil ? 32 : 64 }
+  private var room: CGFloat { standing.mine.score == nil ? 32 : 60 }
 
   private func side(_ s: Standing.Side, leading: Bool) -> some View {
     let strong = s.look == .active || s.look == .winner
-    return HStack(spacing: 6) {
+    return HStack(spacing: 4) {
       if leading { mark(s, strong) }
       if let score = s.score {
         Text(score)

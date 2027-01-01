@@ -6,6 +6,38 @@ struct WidgetGame: Codable, Hashable {
   let slug: String
   let name: String
   let path: String
+  /// The path of a finished tile.
+  var icon: String?
+  /// Only in the list of games.
+  var subtitle: String?
+  var section: String?
+
+  private enum Keys: String, CodingKey { case slug, name, path, icon, subtitle, section }
+
+  init(slug: String, name: String, path: String, icon: String? = nil, subtitle: String? = nil, section: String? = nil) {
+    self.slug = slug
+    self.name = name
+    self.path = path
+    self.icon = icon
+    self.subtitle = subtitle
+    self.section = section
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    slug = try c.decode(String.self, forKey: .slug)
+    name = try c.decode(String.self, forKey: .name)
+    path = try c.decode(String.self, forKey: .path)
+    func words(_ k: Keys, _ most: Int) -> String? {
+      guard let s = (try? c.decodeIfPresent(String.self, forKey: k))?
+        .trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty
+      else { return nil }
+      return String(s.prefix(most))
+    }
+    icon = (try? c.decodeIfPresent(String.self, forKey: .icon)).flatMap { WidgetIcons.valid($0) ? $0 : nil }
+    subtitle = words(.subtitle, 80)
+    section = words(.section, 30)
+  }
 
   /// Opens the full game in the app.
   var link: URL { Site.appLink(Site.validPage(path) ? path : "/") }
@@ -131,6 +163,8 @@ struct WidgetState: Codable, Equatable {
     let c = try decoder.container(keyedBy: Keys.self)
     v = try c.decode(Int.self, forKey: .v)
     game = try c.decode(WidgetGame.self, forKey: .game)
+    game.subtitle = nil
+    game.section = nil
     token = try c.decode(String.self, forKey: .token)
     pieces = try c.decodeIfPresent([Data].self, forKey: .pieces)
     before = try c.decodeIfPresent(WidgetPicture.self, forKey: .before)

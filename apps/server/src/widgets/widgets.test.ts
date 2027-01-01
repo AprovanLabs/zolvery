@@ -140,8 +140,8 @@ describe('widget routes', () => {
     await admit('race', widget);
     expect((await tap({ token: s.token })).status).toBe('Started a new game');
     expect((await a.as(null)('/widgets/race', { cell: 'x' })).status).toBe(400);
-    // Newer clients report their room.
-    expect((await tap({ room: [334, 368] })).token).toBeTruthy();
+    // Newer clients report their room and picker.
+    expect((await tap({ room: [334, 368], picker: true })).token).toBeTruthy();
     expect((await a.as(null)('/widgets/race', { token: 5 })).status).toBe(400);
   });
 

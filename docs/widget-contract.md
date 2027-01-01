@@ -154,6 +154,8 @@ Level 3 lets the server draw any layout into `image` and place tap areas freely 
 
 Every `POST /api/widgets/:slug` may carry `room: [width, height]`, the whole points a client has inside its margins for the picture and the bar together. Clients keep it with the saved answer so that taps can send it, and leave it out when they don't know it. Servers may ignore it.
 
+Clients with a game picker inside the widget also send `picker: true` with every such request. Servers draw a `pick` spot only for them.
+
 ### The stage
 
 `stage` is an optional object on a picture, so `before` can have one. The server keeps `rows`, `cols`, `taps`, `holding`, and `labels` valid beside it. A client that can't read the stage as a whole shows that grid.
@@ -179,13 +181,14 @@ Clients fit the picture to `w / h` and center it. On tinted and clear Home Scree
 | `open`   | Opens this page in the app, with its query.                                            |
 | `again`  | `true`: starts over with `{}`.                                                         |
 | `action` | Sends `{ token, action }`, as the bar's action does. The id follows the same rule.     |
+| `pick`   | `true`: opens the client's game picker. Only for clients that sent `picker`.           |
 | `round`  | `true`: only the ellipse inside `r` takes taps.                                        |
 
-A spot has at most one of `cell`, `open`, `again`, and `action`. With none it only speaks its `label` and lets taps through. An `open` path the app wouldn't open, an `action` that breaks the rule, or a kind of spot the client doesn't know, does the same. Clients skip a malformed spot and keep the rest.
+A spot has at most one of `cell`, `open`, `again`, `action`, and `pick`. With none it only speaks its `label` and lets taps through. An `open` path the app wouldn't open, an `action` that breaks the rule, or a kind of spot the client doesn't know, does the same. Clients skip a malformed spot and keep the rest.
 
 Without `idle`, a tap outside every spot does what a tap on an idle cell does. `opens` and `before` turn every spot off.
 
-With `hideBar`, the server draws the bar and supplies `open` spots and `again` or `action` spots. When a tap fails, the client shows its usual few words over the bottom of the stage. After a failure only a new game mends, a tap anywhere on the stage starts over.
+With `hideBar`, the server draws the bar and supplies `open` and `pick` spots and `again` or `action` spots. When a tap fails, the client shows its usual few words over the bottom of the stage. After a failure only a new game mends, a tap anywhere on the stage starts over.
 
 ### The bar and actions
 
