@@ -5,6 +5,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { END, FPS, REPO, json } from '../kit/env.mjs';
 import { COUNT, GAMES, drawing } from '../kit/brand.mjs';
 import { DEVICE, DRAFT, OFFERED, cut, image, importImage, importRecording, recording } from '../kit/device.mjs';
+import { PHONE_OF, sceneStill, sceneTake } from '../kit/phones.mjs';
 import { plan } from '../audio/music.mjs';
 import { frame, frameOf, meta, nameOf, pic, still } from './takes.mjs';
 import { check } from './timeline.mjs';
@@ -68,13 +69,41 @@ function admitted() {
 }
 
 /**
+ * Builds storefront() input for one store from a lineup several stores share.
+ * scenes:      { name: { slug?, head, alt?, timing? } }  Recorded by scenes() in capture/phone.ts.
+ * screenshots: [name | { shot, head?, ... }]  In upload order.
+ * preview:     { music, scenes: [{ shot, beats, head? }], transition?, end? }
+ * device:      { name: capture }  Scenes taken from device captures. A capture's `file` names the file when it differs.
+ */
+export function lineup(store, { scenes, screenshots = [], preview, device = {} }) {
+  const phone = PHONE_OF[store], captures = {};
+  const use = (entry, kind) => {
+    const { shot, ...o } = typeof entry === 'string' ? { shot: entry } : entry;
+    const s = scenes[shot];
+    if (!s) throw new Error(`The lineup has no scene "${shot}"`);
+    if (device[shot]) captures[shot] = { slug: s.slug, ...device[shot] };
+    else captures[shot] = { slug: s.slug, timing: s.timing, ...captures[shot], [kind]: (kind === 'take' ? sceneTake : sceneStill)(phone, shot) };
+    return { shot, head: s.head, ...o };
+  };
+  const alt = STOREFRONTS[store].alt;
+  return {
+    captures,
+    screenshots: screenshots.map((e) => { const s = use(e, 'still'); return { name: s.shot, ...(alt ? { alt: scenes[s.shot].alt } : {}), ...s }; }),
+    previews: preview ? { overview: { ...preview, scenes: preview.scenes.map((e) => use(e, 'take')) } } : {},
+  };
+}
+
+/**
  * store:       'apple' (default) or 'google'.
- * captures:    { name: { show, slug?, sound?, standIn, still?, take? } }  What to capture on the device, and what stands in for drafts.
+ * captures:    { name: { show, slug?, sound?, standIn, file?, still?, take? } }  What to capture on the device, and what stands in for drafts.
+ *              `file` names a device capture's file when it differs from the capture's name.
  *              `still` and `take` name a whole screen the toolkit records itself, in place of a device capture.
+ *              `timing` ({ from, to, speed, at, sfx, gain }) cuts that take, as cuts.json does for a device recording.
  * screenshots: [{ name, shot, head, at?, kicker?, alt? }]  `alt` describes the image and goes in the report.
  * imessage:    the same, for the App Store for iMessage.
- * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed? }], end? } }
- * demos:       { name: { music, scenes: [{ shot, head, from?, to?, speed? }], end? } }  Longer walkthroughs for reviewers,
+ * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed?, enter? }], transition?, end? } }
+ *              `transition` is 'push' (default) or 'cut', and a scene's `enter` picks its own (transitions.mjs).
+ * demos:       { name: { music, scenes: [{ shot, head, from?, to?, speed?, enter? }], transition?, end? } }  Longer walkthroughs for reviewers,
  *              drawn like previews. Each scene lasts as long as its footage.
  * graphics:    { name: () => ({ html, css, head?, alt?, games? }) }  Other art the store asks for. `true` takes the ready-made one.
  * Times are seconds into a recording, or a mark in a take such as 'score-2.5'.
@@ -115,8 +144,11 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     return { ...base, ...size, src: frame(take, frameOf(m, o.at ?? at, 0, FPS)) };
   }
 
+  const fileOf = (name) => cap(name).file ?? name;
+  const timing = (name) => (recorded(cap(name)) ? cap(name).timing ?? {} : cut(fileOf(name)));
+
   function screen(s) {
-    const c = cap(s.shot), k = cut(s.shot), warn = copy([s.head, s.kicker]);
+    const c = cap(s.shot), k = timing(s.shot), warn = copy([s.head, s.kicker]);
     offered(s.shot, c.slug);
     altFits(s.name, s.alt);
     let clip;
@@ -125,9 +157,9 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
       const m = meta(c.take), w = m.clip.width, h = m.clip.height;
       warn.push(...odd(s.shot, w, h));
       clip = { src: frame(c.take, frameOf(m, at, 0, FPS)), w, h };
-    } else if (c.still || image(s.shot) || recording(s.shot)) {
-      const m = c.still || image(s.shot) ? null : meta(importRecording(s.shot));
-      const name = c.still ?? importImage(s.shot, m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
+    } else if (c.still || image(fileOf(s.shot)) || recording(fileOf(s.shot))) {
+      const m = c.still || image(fileOf(s.shot)) ? null : meta(importRecording(fileOf(s.shot)));
+      const name = c.still ?? importImage(fileOf(s.shot), m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
       warn.push(...odd(s.shot, w, h));
       clip = { src: pic(name), w, h };
     } else clip = standIn(s.shot, s, false);
@@ -144,10 +176,10 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     const scenes = p.scenes.map(({ shot, from, to, speed, ...s }) => {
       const c = cap(shot);
       offered(shot, c.slug);
-      if (!c.take && !recording(shot)) return { ...s, ...standIn(shot, {}, true) };
-      const k = c.take ? {} : cut(shot), take = c.take ?? importRecording(shot), m = meta(take);
+      if (!c.take && !recording(fileOf(shot))) return { ...s, ...standIn(shot, {}, true) };
+      const k = timing(shot), take = c.take ?? importRecording(fileOf(shot)), m = meta(take);
       warn.push(...odd(shot, m.clip.width, m.clip.height));
-      const o = { from, to, speed, ...Object.fromEntries(['from', 'to', 'speed'].filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) };
+      const o = { from, to, speed, ...Object.fromEntries(['from', 'to', 'speed', 'gain'].filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) };
       const a = frameOf(m, o.from, 0, FPS), b = frameOf(m, o.to, m.frames - 1, FPS);
       const need = s.beats * beat;
       if (s.head && need < 1.9) warn.push(`"${s.head}" shows for only ${need.toFixed(1)}s`);
@@ -155,19 +187,20 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
       const fit = o.to !== undefined && o.speed === undefined;
       if (!fit && (b - a) / FPS / (o.speed ?? 1) < need - 0.25) warn.push(`${shot} has ${((b - a) / FPS).toFixed(1)}s of footage for a ${need.toFixed(1)}s scene, so its last frame holds`);
       // The toolkit's own takes carry the game's sounds.
-      const sfx = c.take ? s.sfx : k.sfx ?? (c.sound ? m.onsets.map((f) => [f / FPS, c.sound, 0.7]) : []);
+      const sfx = c.take ? s.sfx ?? k.sfx : k.sfx ?? (c.sound ? m.onsets.map((f) => [f / FPS, c.sound, 0.7]) : []);
       return { ...s, ...o, take, fit, sfx, taps: true };
     });
-    return { ...size, look: R.moving ?? R.look, layout: 'store', format: 'app-preview', drags: true, unit: FPS, music: p.music, scenes, end, warn, draft, badges: false, caption: p.scenes.map((s) => s.head).join(' / ') };
+    return { ...size, look: R.moving ?? R.look, layout: 'store', transition: p.transition ?? 'push', format: 'app-preview', drags: true, unit: FPS, music: p.music, scenes, end, warn, draft, badges: false, caption: p.scenes.map((s) => s.head).join(' / ') };
   }
 
   function demo(p) {
     const beat = 60 / plan(p.music).bpm;
     const scenes = p.scenes.map(({ to, ...s }) => {
       const c = cap(s.shot);
-      if (!c.take && !recording(s.shot)) throw new Error(`The demo needs a recording of ${s.shot}`);
-      const m = meta(c.take ?? importRecording(s.shot));
-      return { ...s, speed: s.speed ?? 1, beats: (frameOf(m, to, m.frames - 1, FPS) - frameOf(m, s.from, 0, FPS)) / FPS / (s.speed ?? 1) / beat };
+      if (!c.take && !recording(fileOf(s.shot))) throw new Error(`The demo needs a recording of ${s.shot}`);
+      const m = meta(c.take ?? importRecording(fileOf(s.shot)));
+      const { from, speed = 1, to: end = to } = { from: s.from, ...(s.speed ? { speed: s.speed } : {}), ...timing(s.shot) };
+      return { ...s, from, speed, beats: (frameOf(m, end, m.frames - 1, FPS) - frameOf(m, from, 0, FPS)) / FPS / speed / beat };
     });
     // The closing chord lands on a whole beat.
     const total = scenes.reduce((a, s) => a + s.beats, 0);
@@ -214,9 +247,9 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     const want = new Map();
     for (const id of ids) for (const { shot, moving } of needs[id] ?? []) {
       if (recorded(captures[shot])) continue;
-      const e = want.get(shot) ?? { name: shot, show: captures[shot].show, image: false, video: false };
+      const name = fileOf(shot), e = want.get(name) ?? { name, show: captures[shot].show, image: false, video: false };
       e[moving ? 'video' : 'image'] = true;
-      want.set(shot, e);
+      want.set(name, e);
     }
     return [...want.values()].map((e) => ({ ...e, found: e.video ? recording(e.name) : image(e.name) ?? recording(e.name) }));
   };

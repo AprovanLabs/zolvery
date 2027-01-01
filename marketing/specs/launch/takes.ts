@@ -9,13 +9,18 @@ import * as A from 'repo/games/afterletter/words';
 
 export const takes: Record<string, Capture> = {};
 
-/** Records the seconds before seat 0 scores in a real-time sport. */
-export async function sport(name: string, slug: string, o: any) {
+/** Opens a real-time sport `seek.lead` seconds before seat 0 scores, with play under way. */
+export async function kickoff(slug: string, o: any) {
   const c = await open(slug, { w: 480, h: 860, dpr: 2, autopilot: 'hard', level: 'easy', ...o });
   const found = await c.ev(() => (window as any).cap.found);
   await c.freeze();
   await c.click(c.btn('Start'), { mark: false });
   await c.until(() => c.loc('.z-arena[data-live]').count());
+  return { c, found };
+}
+/** Records the seconds before seat 0 scores in a real-time sport. */
+export async function sport(name: string, slug: string, o: any) {
+  const { c, found } = await kickoff(slug, o);
   await c.fit('.z-arena-svg', 6);
   await c.start(name);
   await c.rec(found.lead);
@@ -64,7 +69,8 @@ async function eye(name: string, seed: number, task: string, o: any = {}) {
 }
 takes.tank = makes(['tank', 'tank-pre'], () => eye('tank', 8, 'tank'));
 
-async function cabbage(name: string, seed: number, o: any = {}) {
+/** Places the gardeners of a Cabbage Watch puzzle. `press` taps Go, which is off the usual crop. */
+export async function cabbage(name: string, seed: number, o: any = {}) {
   const c = await open('cabbage-watch', { seed, w: 440, h: 640, dpr: 2.2 });
   const st = await c.state();
   const a = C.acts(st.solution);
@@ -98,7 +104,7 @@ async function cabbage(name: string, seed: number, o: any = {}) {
   for (let k = pre; k < a.length; k++) await act(k, true);
   await c.rec(0.3);
   c.mark('charge');
-  await c.key('g');
+  if (o.press) await c.click(c.btn('Go')); else await c.key('g');
   await c.rec(3);
   await c.stop();
   await c.close();
@@ -278,7 +284,7 @@ async function football(name: string, seed: number) {
 }
 takes.football = () => football('football', 24);
 
-async function ur(name: string, seed: number, at: number, n: number, gap = 1.1) {
+export async function ur(name: string, seed: number, at: number, n: number, gap = 1.1) {
   const s = sim('royal-game-of-ur');
   const o = { seed, level: 'easy' };
   const r = await s.play(await s.start(o), undefined, at + n + 2);

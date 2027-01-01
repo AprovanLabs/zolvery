@@ -37,15 +37,17 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 3. Save the app's catalog beside the captures with `curl -o <dir>/catalog.json https://zolvery.com/api/app/catalog`, then render with `pnpm marketing render app-store --captures <dir>`. The run stops if the catalog lacks a featured game or has fewer games than the shared count claims.
 4. Before real captures exist, `--draft` renders marked drafts from stand-ins.
 
+`storeLineup('apple', device)` in `marketing/specs/store-lineup/lineup.mjs` supplies the lineup shared with Google Play. The toolkit records its game scenes on an iPhone screen, and `device` supplies the native ones. See "Shared store lineup" in the toolkit README.
+
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, which App Review rejects under guideline 2.3.7, along with web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
 
 ## Make Google Play media
 
-Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines, alt text, and video scenes are in `marketing/specs/play-store/store.mjs`, and `pnpm marketing report` collects the alt text for upload. For new preview footage, reuse a gameplay take through `app.insideApp()` in `moving.ts`.
+Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines, alt text, and the order of scenes are in `marketing/specs/store-lineup/lineup.mjs`, which the App Store shares, and `pnpm marketing report` collects the alt text for upload. Script new footage in `scenes.ts` beside it with `gameScene()`, or reuse a gameplay take through `p.inside()`.
 
 The App Store rules above apply here too. Google also asks for at least three screenshots of actual gameplay, headlines that take no more than a fifth of the image, and no device frames. Leave out "best", "new", "top", "sale", and calls to action such as "play now". Keep the feature graphic colorful, with its main content near the center and without a large copy of the app icon. Avoid cartoon animals there, since art that appeals to children can draw a rejection for an app meant for ages 13 and up.
 
-Google takes one preview video and autoplays its first 30 seconds muted. Show gameplay within 10 seconds, give at least 80% of the time to the app itself, and keep each headline up long enough to read. Leave out hands or fingers on a device. The feature graphic is the video's cover. Upload the video to YouTube as public or unlisted, with ads and age restriction off and embedding on.
+Google takes one preview video and autoplays its first 30 seconds muted. Open on gameplay, give at least 80% of the time to the app itself, and keep each headline up long enough to read. Leave out hands or fingers on a device. The feature graphic is the video's cover. Upload the video to YouTube as public or unlisted, with ads and age restriction off and embedding on.
 
 ## Rerender existing media
 

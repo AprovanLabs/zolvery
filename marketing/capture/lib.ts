@@ -12,12 +12,12 @@ export type Cap = Awaited<ReturnType<typeof open>>;
 
 /** A whole app screen around the harness: its picture, where the game goes, and how tall it may grow. */
 export type Surround = { w: number; h: number; dpr: number; png: Buffer; at: Rect; room: number };
-type Framing = { around: (slug: string) => Promise<Surround>; name: (take: string) => string };
+type Framing = { around: (slug: string) => Promise<Surround>; name: (take: string, kind: 'take' | 'still') => string | null };
 let framing: Framing | null = null;
 
 /**
  * Runs any capture script with each game it opens shown inside a whole app screen. Crops are
- * ignored, so takes and stills show the full screen, and `name` renames them.
+ * ignored, so takes and stills show the full screen, and `name` renames them or, with null, drops a still.
  */
 export async function within<T>(f: Framing, run: () => Promise<T>): Promise<T> {
   framing = f;
@@ -95,9 +95,9 @@ export async function open(slug: string, o: any = {}) {
       c.setClip({ x, y, width: Math.min(w, b.x1 + pad) - x, height: Math.min(h, b.y1 + pad) - y });
       return r.clip;
     },
-    async still(name: string, clip?: Rect) { await shoot(F ? F.name(name) : name, clip); },
+    async still(name: string, clip?: Rect) { const to = F ? F.name(name, 'still') : name; if (to) await shoot(to, clip); },
     async start(name: string) {
-      await start(F ? F.name(name) : name);
+      await start(F ? F.name(name, 'take')! : name);
       await page.evaluate(() => { (window as any).frameNo = 0; });
     },
     async stop(extra: any = {}) {

@@ -154,6 +154,7 @@ function endcard(s, node) {
   // Store badges fade in place. They never move or scale.
   const badges = S.stores ? [S.stores.badges, S.stores.credit].map((html) => e.appendChild(el('div', '', html).firstElementChild)) : [];
   return (t) => {
+    t -= s.wait ?? 0;
     parts.forEach((p, k) => { const a = out5((t - 0.05 - k * 0.12) / 0.55); put(p, a, 0, (1 - a) * 36, k === 0 ? 0.92 + 0.08 * a : 1); });
     const dr = io((t - 0.1) / 0.5);
     z.style.strokeDashoffset = 1 - dr; z.style.opacity = dr > 0 ? 1 : 0;
@@ -162,7 +163,7 @@ function endcard(s, node) {
   };
 }
 
-/** Runs a list of scenes, each overlapping the next by `tail(k)` seconds. */
+/** Runs a list of scenes, each overlapping the next by its transition's tail or by `tail(k)` seconds. */
 function sequence(make, tail) {
   const n = S.scenes.length;
   const list = S.scenes.map((s, k) => {
@@ -170,7 +171,7 @@ function sequence(make, tail) {
     return { s, node, draw: s.type === 'end' ? endcard(s, node) : make(s, node, k) };
   });
   return (t) => list.forEach(({ s, node, draw }, k) => {
-    const lt = t - s.t0, vis = lt >= -1e-6 && (k === n - 1 || lt < s.dur + tail(k === n - 2));
+    const lt = t - s.t0, vis = lt >= -1e-6 && (k === n - 1 || lt < s.dur + (s.leave ? s.leave.tail : tail(k === n - 2)));
     node.style.display = vis ? 'block' : 'none';
     if (vis) draw(Math.max(0, lt), k === 0, S.scenes[k - 1], S.scenes[k + 1]);
   });
