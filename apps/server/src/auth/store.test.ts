@@ -11,9 +11,8 @@ import { mirrorJournal, openJournal } from '../core/journal';
 import { lookups } from '../core/shared';
 import { inBatches, insertRows, type Store, StoreError } from '../core/store';
 import { testServer } from '../core/testing';
-import { createPlayers, MIGRATIONS, toActor } from './players';
+import { createPlayers, MIGRATIONS } from './players';
 import { auth, cookieFrom, signIn, visit } from './testing';
-import { createTokens } from './tokens';
 
 const limits = { auth: { ...BUDGET.auth }, guests: { ...BUDGET.guests }, db: { ...BUDGET.db } };
 const closers: (() => unknown)[] = [];
@@ -254,7 +253,7 @@ it('finishes an interrupted deletion later and keeps refusals', async () => {
   expect(await count(db, 'players')).toBe(0);
 });
 
-it('clears expired sessions and tokens in batches', async () => {
+it('clears expired sessions in batches', async () => {
   const { db, sent, players } = await direct();
   BUDGET.db.batchRows = 4;
   const { player } = await players.signIn(who('ada'));
@@ -263,25 +262,33 @@ it('clears expired sessions and tokens in batches', async () => {
     'sessions',
     many(10, (i) => ({ hash: `s${i}`, player: player.id, expires: 1 })),
   );
-  await insertRows(
-    db,
-    'api_tokens',
-    many(10, (i) => ({
-      id: `t${i}`,
-      hash: `t${i}`,
-      player: player.id,
-      name: 'CLI',
-      scope: 'drafts',
-      created: 0,
-      expires: 1,
-    })),
-  );
   sent.length = 0;
   await players.tidy();
   expect(await count(db, 'sessions')).toBe(1);
-  expect(await count(db, 'api_tokens')).toBe(0);
   expect(sent.filter((q) => q.startsWith('DELETE FROM sessions')).length).toBeGreaterThan(2);
-  expect(sent.filter((q) => q.startsWith('DELETE FROM api_tokens')).length).toBeGreaterThan(2);
+});
+
+it('drops the retired API tokens and keeps players and sessions', async () => {
+  const file = join(await folder(), 'z.db');
+  const old = await testStore(file);
+  const drop = MIGRATIONS.findIndex((m) => m.includes('DROP TABLE api_tokens'));
+  await old.migrate('auth', MIGRATIONS.slice(0, drop));
+  await old.run(
+    "INSERT INTO players (id, subject, email, name, name_key, maker, created) VALUES ('p', 'p', '', 'p', 'p', 1, 0)",
+  );
+  await old.run("INSERT INTO sessions (hash, player, expires) VALUES ('s', 'p', 1)");
+  await old.run(
+    "INSERT INTO api_tokens (id, hash, player, name, scope, created, expires) VALUES ('t', 'h', 'p', 'n', 'drafts', 0, 1)",
+  );
+  await old.close();
+  const db = await testStore(file);
+  closers.push(() => db.close());
+  await db.migrate('auth', MIGRATIONS);
+  await expect(count(db, 'api_tokens')).rejects.toThrow();
+  expect(await count(db, 'players')).toBe(1);
+  expect(await count(db, 'sessions')).toBe(1);
+  await db.run("DELETE FROM players WHERE id = 'p'");
+  expect(await count(db, 'sessions')).toBe(0);
 });
 
 it('looks up more players than one statement holds', async () => {
@@ -312,7 +319,6 @@ it('holds its limits under concurrent calls', async () => {
   const { db, players } = await direct();
   BUDGET.guests.total = 2;
   BUDGET.auth.openInvites = 2;
-  BUDGET.auth.tokensPerPlayer = 2;
   const admits = many(4, () => vi.fn());
   expect(
     await won(admits.map((admit, i) => players.addGuest(`Gus${i}`, TERMS_VERSION, admit))),
@@ -323,9 +329,6 @@ it('holds its limits under concurrent calls', async () => {
 
   const { player } = await players.signIn(who('ada'));
   expect(await won(many(4, () => players.createInvite(player.id, '')))).toBe(2);
-  const tokens = createTokens(db);
-  const maker = { ...toActor(player), maker: true, terms: undefined };
-  expect(await won(many(4, () => tokens.create(maker, { scope: 'drafts' })))).toBe(2);
 });
 
 it('extends a guest and forgets the guest who signs up', async () => {

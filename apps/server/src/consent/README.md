@@ -30,7 +30,7 @@ On `RESCIND_CONSENT` the server suspends every player linked to that install in 
 
 ## Suspension
 
-`people.setSuspended(id, true)` ends the player's sessions and API tokens, refuses sign-in, withholds maker and moderator roles, and hides the player. Hiding runs every `onHide` hook, which removes push registrations, takes the player out of open tables, and hides their results.
+`people.setSuspended(id, true)` ends the player's sessions, refuses sign-in, withholds maker and moderator roles, and hides the player. Hiding runs every `onHide` hook, which removes push registrations, takes the player out of open tables, and hides their results.
 
 Signing in to a suspended account leads to `/signin?error=suspended&until=<ms>`, which shows when the account will be deleted. There its owner can delete it at once: `POST /api/auth/leave` starts a fresh sign-in and deletes the account only if it is suspended. It takes the same path as any deletion, including the phone app's sign-in handoff and revoking Sign in with Apple.
 

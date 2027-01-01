@@ -59,7 +59,6 @@ import {
   toActor,
   token,
 } from './players';
-import { bearer, createTokens } from './tokens';
 
 const redirect = (to: string) =>
   new Reply(
@@ -175,13 +174,12 @@ export default defineFeature({
       return p && !isVisitor(p) ? p : undefined;
     };
     const visitor = async (req: IncomingMessage) => {
-      const p = bearer(req) ? undefined : await current(req);
+      const p = await current(req);
       return p && isVisitor(p) && p.guest! > Date.now() ? p : undefined;
     };
     app.services.provide(SESSIONS, {
       ...players.sessions,
-      of: async (req) =>
-        !bearer(req) && (await known(req)) ? hash(jar.get(req, 'session')!) : null,
+      of: async (req) => ((await known(req)) ? hash(jar.get(req, 'session')!) : null),
     });
     const G = BUDGET.guests;
     const HOUR = 3600_000;
@@ -277,14 +275,7 @@ export default defineFeature({
       },
     });
 
-    const tokens = createTokens(app.store);
     app.identify = async (req, res) => {
-      const secret = bearer(req);
-      if (secret)
-        return tokens.identify(
-          secret,
-          (p) => allowed(req) && p.subject.startsWith(FAKE_PREFIX) === dev,
-        );
       const p = await current(req);
       // Guests from before their time could grow hold shorter cookies.
       if (res && p?.guest && req.url === '/api/session')
@@ -701,26 +692,6 @@ export default defineFeature({
           return { to: '/signin?done=guest' };
         }
         return { to: begin(ctx, { next: '/', remove: p.id }, p.email) };
-      },
-      small,
-    );
-
-    route('GET /api/tokens', async (ctx) => tokens.list(self(ctx)));
-    route(
-      'POST /api/tokens',
-      async (ctx) => {
-        self(ctx);
-        return tokens.create(ctx.actor, await fields(ctx));
-      },
-      small,
-    );
-    route(
-      'POST /api/tokens/:id/revoke',
-      async (ctx) => {
-        const id = self(ctx);
-        await fields(ctx);
-        await tokens.revoke(id, ctx.params.id);
-        return { ok: true };
       },
       small,
     );

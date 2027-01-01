@@ -449,7 +449,7 @@ export default defineFeature({
 
     // Makers
 
-    const maker = { allow: 'game.create' as const, token: true };
+    const maker = { allow: 'game.create' as const };
     const owned = async (ctx: Ctx, action: Action = 'game.edit'): Promise<MakerGame> => {
       const g = await publishing.game(ctx.params.id);
       if (!g || g.id !== ctx.params.id || !can(ctx.actor, 'game.edit', g))

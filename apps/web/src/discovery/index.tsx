@@ -74,7 +74,7 @@ export default defineFeature({
     'editor.panel': [
       {
         order: -10,
-        component: ({ draft }) => !draft.local && <Mine key={draft.id} draft={draft} />,
+        component: ({ draft }) => <Mine key={draft.id} draft={draft} />,
       },
     ],
     'review.submit': [{ component: ({ draft }) => <Mine key={draft.id} draft={draft} /> }],

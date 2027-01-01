@@ -85,9 +85,7 @@ export class DraftStore {
   open() {
     this.closed = false;
     void this.rebuild();
-    const poll = this.state.draft.local ? setInterval(() => void this.pull(), 1000) : undefined;
     return () => {
-      clearInterval(poll);
       void this.flush().catch(() => {});
       this.closed = true;
     };
@@ -201,15 +199,6 @@ export class DraftStore {
     if (draft.seq === this.state.draft.seq) this.set({ draft });
   }
 
-  // `zolvery dev`: pick up edits made in another editor.
-  private async pull() {
-    if (this.unsaved || this.state.save !== 'saved') return;
-    const draft = await api<Draft>(this.path).catch(() => null);
-    if (!draft || draft.seq === this.state.draft.seq || this.unsaved) return;
-    this.set({ draft, files: draft.files });
-    void this.rebuild();
-  }
-
   /** Has the server build the preview again when its frame may be about to expire. */
   renew = async () => {
     const keep = this.state.build?.keepMs;
@@ -255,7 +244,7 @@ export class DraftStore {
     const realtime = Object.values(this.state.files).some(
       (f) => typeof f === 'string' && f.includes('realtime'),
     );
-    if (realtime && !this.state.draft.local) {
+    if (realtime) {
       while (this.building) await new Promise((ok) => setTimeout(ok, 100));
       const { build, problems } = this.state;
       if (build && !problems.length) {

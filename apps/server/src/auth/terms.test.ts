@@ -83,8 +83,6 @@ it('gates sharing in can() and leaves safety and account actions open', () => {
   expect(can(me, 'player.block', { ownerId: 'b' })).toBe(true);
   // Someone refused anyway isn't asked for the terms.
   expect(needsTerms({ ...me, hidden: true }, 'game.rank')).toBe(false);
-  expect(needsTerms({ ...me, scope: 'drafts' }, 'game.publish', mine)).toBe(false);
-  expect(needsTerms({ ...me, scope: 'publish' }, 'game.publish', mine)).toBe(true);
 });
 
 it('asks new players to accept the current version', async () => {

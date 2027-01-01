@@ -5,7 +5,7 @@ import type { Manifest, ManifestBoard } from '../runtime/protocol';
 export type SourceFile = string | { base64: string };
 export type SourceFiles = Record<string, SourceFile>;
 
-/** Limits on a game made through the editor or CLI. They keep server compiles small. */
+/** Limits on a game made through the editor. They keep server compiles small. */
 export const SOURCE_LIMITS = {
   files: 40,
   pathChars: 100,
@@ -166,8 +166,6 @@ export interface Draft extends MakerGame {
   /** Grows with every save. */
   seq: number;
   files: SourceFiles;
-  /** True when `zolvery dev` serves this draft from a local folder. */
-  local?: boolean;
   /** The board definitions current results were recorded under. See `boardChange`. */
   boards?: ManifestBoard[];
 }

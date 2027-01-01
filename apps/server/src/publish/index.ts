@@ -499,8 +499,7 @@ export default defineFeature({
       onRetire: (l) => void retirers.add(l),
     });
 
-    // Routes are open to sessions and to API tokens, whose scope `can()` enforces.
-    const maker = { allow: 'draft.create' as const, token: true };
+    const maker = { allow: 'draft.create' as const };
     const source = { ...maker, bodyBytes: BUDGET.compile.bodyBytes };
     const route = (spec: string, handler: Handler, options = maker) =>
       app.route(spec, handler, options);
@@ -523,7 +522,6 @@ export default defineFeature({
       return v;
     };
 
-    route('GET /api/maker/me', ({ actor }) => actor);
     route('GET /api/maker/games', async ({ actor }) => (await db.owned(actor.id!)).map(mine));
     route(
       'POST /api/maker/games',
@@ -564,7 +562,7 @@ export default defineFeature({
       const held = await owned(ctx);
       // Whoever may keep drafts may delete one that was never published.
       const mayDelete = async (g: GameRow) => {
-        const unpublished = !g.slug && !(await db.latest(g.id)) && ctx.actor.scope === undefined;
+        const unpublished = !g.slug && !(await db.latest(g.id));
         if (!unpublished) ctx.require('game.delete', { ownerId: g.owner });
       };
       await mayDelete(held);

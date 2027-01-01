@@ -440,8 +440,7 @@ function Privacy() {
         <h3>Making games</h3>
         <p>
           Drafts are private to you. Previews of drafts stay on our server for up to an hour, and
-          are removed sooner if you delete the game or your account. Access tokens for the command
-          line tool are stored in hashed form.
+          are removed sooner if you delete the game or your account.
         </p>
         <p>
           A game you publish starts private. Only you, the people you invite, and moderators can

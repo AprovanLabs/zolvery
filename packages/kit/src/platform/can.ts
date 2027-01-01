@@ -8,8 +8,6 @@ export interface Actor {
   /** Invited to publish games. */
   maker: boolean;
   moderator: boolean;
-  /** Set when an API token, which may do only some things, made the request. */
-  scope?: Scope;
   /** Set while a moderator hides this player. */
   hidden?: true;
   /** Set while this player has yet to accept the current terms of use. */
@@ -103,14 +101,9 @@ const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 /** Whether the actor's paid plan comes with AI credits. Never while billing is off. */
 export const paysForAi = (a: Actor) =>
-  billingOn(a, 'ai.credits') &&
-  hasAccount(a) &&
-  !a.hidden &&
-  a.scope === undefined &&
-  planIncludes(a.plan!, 'ai.credits');
+  billingOn(a, 'ai.credits') && hasAccount(a) && !a.hidden && planIncludes(a.plan!, 'ai.credits');
 /** Who may keep drafts of their own: invited makers, moderators, and those paying for AI. */
-const drafts = (a: Actor) =>
-  active(a) && (a.maker || (a.moderator && a.scope === undefined) || paysForAi(a));
+const drafts = (a: Actor) => active(a) && (a.maker || a.moderator || paysForAi(a));
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
 const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
 /** Games players may send feedback about. Only first-party games for now. */
@@ -183,21 +176,6 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   moderate: (a) => signedIn(a) && a.moderator,
 };
 
-const DRAFTS: readonly Action[] = [
-  'game.view',
-  'game.create',
-  'game.edit',
-  'draft.create',
-  'draft.edit',
-  'game.remix',
-];
-
-/** Everything an API token of each scope may do. */
-export const SCOPES = {
-  drafts: DRAFTS,
-  publish: [...DRAFTS, 'game.publish', 'game.submit', 'game.delete'],
-} satisfies Record<string, readonly Action[]>;
-export type Scope = keyof typeof SCOPES;
 /**
  * Everything a guest with a name may do. They take part only at casual tables,
  * in private games they were invited to, and unranked in daily matches.
@@ -221,9 +199,6 @@ export const GUESTS: readonly Action[] = [
   'account.edit',
   'account.notify',
 ];
-
-export const isScope = (s: unknown): s is Scope =>
-  typeof s === 'string' && Object.hasOwn(SCOPES, s);
 
 /** Actions that share something with other players. Each needs the current terms accepted. */
 export const SHARING: ReadonlySet<Action> = new Set<Action>([
@@ -272,14 +247,11 @@ export function offered(actor: Actor, action: Action, resource: Resource = {}): 
     return (
       hasAccount(actor) &&
       !actor.hidden &&
-      actor.scope === undefined &&
       reaches(actor, resource) &&
       // Makers may play every past day of their own games.
       (planIncludes(actor.plan!, action) || (action === 'archive.full' && edits(actor, resource)))
     );
   }
-  if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))
-    return false;
   if (actor.guest) {
     if (!GUESTS.includes(action)) return false;
     if (action === 'table.join' && !resource.casual) return false;

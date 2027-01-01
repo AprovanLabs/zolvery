@@ -48,8 +48,7 @@ export default defineFeature({
     'maker.actions': [{ component: Open }],
     'editor.panel': [
       {
-        component: ({ draft }: EditorHandle) =>
-          draft.slug && !draft.local && <Stats id={draft.id} panel />,
+        component: ({ draft }: EditorHandle) => draft.slug && <Stats id={draft.id} panel />,
       },
     ],
   },

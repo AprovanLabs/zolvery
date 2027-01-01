@@ -13,7 +13,7 @@ const Budget = later(() => import('./Budget').then((m) => m.Budget), null);
 
 function Gate(props: EditorHandle) {
   const { actor } = useSession();
-  return props.draft.local || !mayAsk(actor) ? null : <Assist {...props} />;
+  return !mayAsk(actor) ? null : <Assist {...props} />;
 }
 
 function StartGate() {

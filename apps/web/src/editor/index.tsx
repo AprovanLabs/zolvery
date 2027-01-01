@@ -8,9 +8,10 @@ export default defineFeature({
   webOnly: true,
   routes: [
     { path: '/make', component: later(() => import('./Games').then((m) => m.GamesPage)) },
-    { path: '/make/tokens', component: later(() => import('./Games').then((m) => m.TokensPage)) },
     { path: '/make/:id', component: later(() => import('./Editor').then((m) => m.default)) },
   ],
+  // Where command line tokens used to be managed.
+  alias: (path) => (path === '/make/tokens' ? '/make' : null),
   nav: [
     {
       to: '/make',

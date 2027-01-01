@@ -214,7 +214,6 @@ Only `name`, `setup`, `moves`, and the view are required. Rules run in a determi
 - [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option.
 - The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
 - [`DESIGN.md`](DESIGN.md) describes the look.
-- The [command line tool](packages/cli/README.md) creates, previews, and tests games.
 - [More on writing games](docs/development.md#write-a-game), including teams, real-time play, and daily content.
 
 ## Host your own

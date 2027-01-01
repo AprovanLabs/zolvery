@@ -86,6 +86,6 @@ The build starts matches on several days, including dated ones, and with each ch
 
 ## Offline and elsewhere
 
-Games saved on a device keep all their undated files, so practice works offline. Games made in the editor or with the command line can't have data files, and a game that has them can't be remixed.
+Games saved on a device keep all their undated files, so practice works offline. Games made in the editor can't have data files, and a game that has them can't be remixed.
 
 [`games/table-for-three`](../games/table-for-three) loads puzzles in its rules, and [`games/crowflight`](../games/crowflight) loads maps in its view.

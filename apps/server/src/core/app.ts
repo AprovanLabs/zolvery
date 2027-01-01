@@ -105,8 +105,8 @@ export interface Players {
   /** Runs inside the transaction that hides or restores a player. Suspension counts as hiding. */
   onHide(hook: (id: string, hidden: boolean) => Promise<void>): void;
   /**
-   * Shuts a player out, or lets them back in. Suspending ends their sessions and
-   * API tokens, refuses sign-in, and hides them. Lifting it leaves a moderator's
+   * Shuts a player out, or lets them back in. Suspending ends their sessions,
+   * refuses sign-in, and hides them. Lifting it leaves a moderator's
    * hiding in place, and stays lifted after a restore from an older backup.
    * Moderators are never suspended. False when there is no such player or a
    * moderator was to be suspended.
@@ -528,8 +528,6 @@ export async function createApp(config: Config, features: Feature[], over: Overr
         throw new HttpError(403, 'Cross-site request refused');
       const actor: Actor = await billing(app).entitle(await app.identify(req, res));
       if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
-      if (actor.scope !== undefined && !r.options.token)
-        throw new HttpError(403, "API tokens can't be used here");
       if (r.options.allow) requireCan(actor, r.options.allow);
       let params: Record<string, string>;
       try {
@@ -614,7 +612,6 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!release) return socket.destroy();
       socket.once('close', release);
       const actor = await billing(app).entitle(await app.identify(req));
-      if (actor.scope !== undefined) return socket.destroy();
       await handler(req, socket, head, actor);
     } catch {
       socket.destroy();

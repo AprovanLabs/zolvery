@@ -93,15 +93,3 @@ export function fakeIssuer(chooser?: string): Issuer {
     },
   };
 }
-
-const ACCOUNT = Symbol('account');
-
-/** The actor for an API token of `account`, limited to `scope` and never a moderator. */
-export function tokenActor(account: Actor, scope: NonNullable<Actor['scope']>): Actor {
-  const actor = { ...account, moderator: false, scope, [ACCOUNT]: account };
-  return actor;
-}
-
-/** The account behind an actor, with the roles a token leaves out. */
-export const accountOf = (actor: Actor): Actor =>
-  (actor as Actor & { [ACCOUNT]?: Actor })[ACCOUNT] ?? actor;

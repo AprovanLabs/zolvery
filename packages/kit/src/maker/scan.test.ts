@@ -66,7 +66,6 @@ export default function View() { return null; }`,
 
 it('replays a playthrough of a game without a bot', async () => {
   expect((await scan(game(''))).of('playthrough')).toBe('fail');
-  expect((await scan(game(''), { known: false })).of('playthrough')).toBe('warn');
   expect((await scan(game(''), { playthrough: { config, moves } })).of('playthrough')).toBe('pass');
   const wrong = [{ seat: 0, move: ['nope'] as [string] }];
   expect((await scan(game(''), { playthrough: { config, moves: wrong } })).ok).toBe(false);
@@ -87,7 +86,6 @@ it('looks at daily puzzles', async () => {
   expect((await scan(daily('({ day }) => day'))).of('daily')).toBe('pass');
   expect((await scan(daily('() => 1'))).of('daily')).toBe('warn');
   expect((await scan(daily("'authored'"))).of('daily')).toBe('fail');
-  expect((await scan(daily("'authored'"), { known: false })).of('daily')).toBe('skip');
   const content = [{ day: '2026-03-01', content: 5 }];
   expect((await scan(daily("'authored'"), { content })).of('daily')).toBe('pass');
 });
