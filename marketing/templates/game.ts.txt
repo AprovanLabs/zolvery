@@ -1,0 +1,25 @@
+// Video for $NAME. See marketing/README.md and marketing/capture/spec.ts.
+import { video } from 'kit';
+
+export default video({
+  // walkthrough | playalong | highlights
+  format: 'walkthrough',
+  // On screen from the first frame. Say what the player does, in two short lines.
+  hook: 'TODO hook for $NAME',
+  // A track from audio/tracks.mjs, or a style: caravan | marbles | tiptoe | gameDay | cardTable | postcard | porch | waltz
+  music: 'porch',
+  caption: 'TODO one or two plain sentences. Free at zolvery.com #freegames',
+  end: 'TODO a short line for the end card.',
+  takes: {
+    main: {
+      // `pnpm marketing tool seeds $SLUG` finds a seed the first seat wins.
+      open: { seed: 1, level: 'easy', botDelay: 800 },
+      // `pnpm marketing tool scout $SLUG` shows the selectors. Leave out to fit automatically.
+      // crop: ['.z-seats', '.z-cells'],
+      steps: [{ wait: 0.5 }, { mark: 'go' }, { auto: 8, gap: 1 }, { wait: 1 }],
+    },
+  },
+  shots: [
+    { from: 0, to: 'end', dur: 12, cap: [[0, 'TODO first caption'], ['50%', 'TODO second caption']] },
+  ],
+});

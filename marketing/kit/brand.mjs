@@ -1,0 +1,77 @@
+// Brand, shared copy, and the two campaign switches. Every video and still reads them from here.
+import { readFileSync } from 'node:fs';
+import { KIT, REPO } from './env.mjs';
+
+// ---- Settings. Edit these, or override them for one run with --games 200 or --stores off.
+
+export const settings = {
+  games: 170, // Size of the whole catalog, rounded down.
+  stores: true, // App Store and Google Play badges on video endings. Apple licenses its badge only for live apps.
+};
+
+export const GAMES = +(process.env.MARKETING_GAMES ?? settings.games);
+export const STORES = process.env.MARKETING_STORES ? process.env.MARKETING_STORES !== '0' : settings.stores;
+
+// ---- Copy
+
+export const COUNT = `${GAMES}+`;
+export const TAGLINE = `${COUNT} free games, from solitaire to hockey.`;
+export const WHERE = 'on your phone or in your browser';
+export const SUB = `Play ${WHERE}. No ads.`;
+
+// ---- Look
+
+// Boards bring the color. Panels behind them stay neutral.
+export const PANEL = '#f1f1f4';
+
+// The One Move logo comes from the app's own file. The classes let the end card animate it.
+export const mark = () => readFileSync(`${REPO}/apps/web/src/app/logo.svg`, 'utf8').trim()
+  .replace(/ width="512" height="512"/, '').replace('<path ', '<path class="z" pathLength="1" ').replace('<circle ', '<circle class="dot" ');
+export const logo = (size) => `<div class="logo" style="font-size:${size}px">${mark()}<span>Zolvery</span></div>`;
+
+export const css = `
+@font-face{font-family:Inter;src:url(/r/apps/web/src/app/inter.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff;color:#18181b;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.logo{display:flex;align-items:center;gap:.28em;font-weight:750;letter-spacing:-.035em;line-height:1;white-space:nowrap}
+.logo svg{width:1.22em;height:1.22em;flex:none;display:block}
+.logo span{padding-bottom:.06em}
+.pill{display:inline-block;background:#18181b;color:#fff;font-weight:650;letter-spacing:-.015em;border-radius:.42em;padding:.5em .85em;line-height:1;white-space:nowrap}
+h1,h2{font-weight:800;letter-spacing:-.04em;line-height:1.04;text-wrap:balance}
+.muted{color:#5f5f68}
+.gname{display:flex;align-items:center;gap:.4em;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+.gname img{width:1.35em;height:1.35em;border-radius:.25em}
+`;
+
+// ---- Store badges
+// Official artwork, unmodified. App Store first, both the same height, clear space of at least
+// a quarter of the height, and no movement (Apple forbids animating the badge).
+
+export const CREDIT = 'Apple, the Apple logo, and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.';
+
+const badge = (file, alt) => {
+  let svg = readFileSync(`${KIT}/kit/${file}`, 'utf8');
+  const [, , w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(/[\s,]+/).map(Number);
+  // An <img> needs an intrinsic size.
+  if (!/<svg[^>]*\swidth=/.test(svg)) svg = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
+  return { alt, ratio: w / h, src: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64') };
+};
+const BADGES = [badge('app-store.svg', 'Download on the App Store'), badge('google-play.svg', 'Get it on Google Play')];
+
+/** The badge row as HTML for a frame of w×h, or '' when STORES is off. */
+export function storeBadges(w, h) {
+  if (!STORES) return '';
+  const H = h > w ? 88 : 72;
+  const imgs = BADGES.map((b) => `<img alt="${b.alt}" src="${b.src}" style="display:block;flex:none;height:${H}px;width:${(H * b.ratio).toFixed(1)}px;max-width:none">`).join('');
+  return `<div style="display:flex;justify-content:center;align-items:center;gap:${H * 0.35}px;padding:${H / 4}px;margin:-${H / 4}px 0;flex:none">${imgs}</div>`;
+}
+
+/** The trademark line as HTML, pinned to the bottom of the frame. */
+export function storeCredit(w, h) {
+  if (!STORES) return '';
+  const V = h > w, W = V ? 820 : 1500;
+  return `<div style="position:absolute;left:50%;bottom:${V ? 320 : 44}px;width:${W}px;margin-left:-${W / 2}px;font-size:${V ? 19 : 17}px;font-weight:400;line-height:1.35;letter-spacing:0;color:#7a7a84;text-align:center;text-wrap:balance">${CREDIT}</div>`;
+}
+
+/** What the end card needs, or null when badges are off. */
+export const stores = (w, h) => (STORES ? { badges: storeBadges(w, h), credit: storeCredit(w, h), at: 0.8 } : null);

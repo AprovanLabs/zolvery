@@ -40,6 +40,7 @@ describe('choosing browser tests', () => {
     expect(specs('e2e/hop.spec.ts', 'e2e/gone.spec.ts')).toEqual(['hop.spec.ts']);
     expect(specs('apps/ios/bridge.js')).toEqual(['other.spec.ts']);
     expect(specs('README.md', 'scripts/puzzles/x.ts', 'apps/web/src/a.test.ts')).toEqual([]);
+    expect(specs('marketing/cli.mjs', '.agents/skills/a/SKILL.md')).toEqual([]);
   });
 
   it('runs everything when unsure', () => {

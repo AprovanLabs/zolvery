@@ -1,0 +1,23 @@
+/* Pieces shared by videos and stills. */
+.kicker{color:#3059d4;font-weight:700}
+.badge{display:inline-block;font-size:.62em;font-weight:700;letter-spacing:0;color:#fff;background:#3059d4;border-radius:.4em;padding:.28em .6em;line-height:1}
+.chat{display:flex;flex-direction:column;gap:18px;padding:30px 36px;background:#fff;height:100%;justify-content:flex-end}
+.chat .who{flex:none;font-size:30px;font-weight:700;text-align:center;padding-bottom:22px;border-bottom:2px solid #ececf0;margin:-8px -36px auto}
+.msg{flex:none;max-width:78%;font-size:32px;font-weight:500;line-height:1.25;padding:18px 26px;border-radius:32px;background:#ececf0;align-self:flex-start;letter-spacing:-.01em}
+.msg.me{background:#3059d4;color:#fff;align-self:flex-end}
+.link{width:68%;flex:none;border-radius:28px;overflow:hidden;background:#ececf0;align-self:flex-start}
+.link.me{align-self:flex-end}
+.link img{width:100%}
+.link div{padding:16px 24px 20px;font-size:28px;font-weight:650;letter-spacing:-.015em;line-height:1.25}
+.link span{display:block;font-weight:500;color:#5f5f68;font-size:24px}
+.code{background:#18181b!important;color:#e8e8ec;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;height:100%}
+.code .bar{display:flex;justify-content:space-between;align-items:center;font-family:Inter;font-weight:600;font-size:26px;color:#b9b9c2;padding:22px 30px;border-bottom:2px solid #2e2e34}
+.code .bar b{color:#fff;background:#3059d4;border-radius:10px;padding:6px 14px;font-size:22px}
+.code pre{font:inherit;font-size:24px;line-height:1.5;padding:24px 30px;white-space:pre-wrap}
+.code pre div{padding-left:4.6em;text-indent:-4.6em}
+.code i{text-indent:0;font-style:normal;color:#6c6c78;display:inline-block;width:2.6em}
+.code .k{color:#8fb0ff}.code .s{color:#8fdcae}.code .n{color:#ffb48a}
+.beta{display:inline-flex;align-items:center;gap:.5em;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+.beta b{color:#3059d4;border:.07em solid #3059d4;border-radius:.4em;padding:.16em .42em .18em;font-size:.78em;font-weight:700;letter-spacing:0;line-height:1}
+.from{display:block;font-size:22px;font-weight:650;color:#5f5f68;margin-bottom:4px}
+.link img{display:block}

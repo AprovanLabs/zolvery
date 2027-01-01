@@ -1,0 +1,96 @@
+---
+
+name: marketing-media
+description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, or when the catalog count or store badges shown in them should change.
+---
+
+# Marketing media
+
+The toolkit in `marketing/` records real gameplay and renders videos and stills from specs. [`marketing/README.md`](../../../marketing/README.md) lists every command and spec field. This skill covers the workflow and the style.
+
+## Setup
+
+1. Install FFmpeg if `ffmpeg -version` fails, then run `pnpm install` and `pnpm marketing setup`.
+2. Rebuild with `pnpm build --skip-checks` whenever game or app code has changed since the last build.
+
+Work files go to `.data/marketing/`. Never commit rendered media, takes, or samples.
+
+## Make a new video
+
+1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/cli.mjs`.
+2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or add a block to `marketing/tools/find.ts`.
+3. **Start a spec.**
+   - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. Pick `walkthrough` to explain play, `playalong` for puzzles and trivia, or `highlights` for sports and cards. The other files there are examples.
+   - Several games: `pnpm marketing new <set>/<name>` writes a trailer and a capture file. Reuse takes from other sets where they fit.
+4. **Record.** `pnpm marketing capture <target>`, then look at `.data/marketing/review/takes/<take>.jpg`. Tie cuts to marks (`m2+10`) so they survive small timing changes.
+5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a take is played, add `--recapture`.
+6. **Render.** `pnpm marketing render <target>` writes to `.data/marketing/out/`.
+
+For a still, add an entry to `stills` in a set's `.mjs` file, using the layouts in `marketing/compose/stills.mjs`.
+
+When a spec needs something new, extend the shared code in `capture/`, `compose/`, or `audio/`. Keep one way of doing each thing.
+
+## Rerender existing media
+
+- `pnpm marketing list` shows every id. `pnpm marketing render <id or set>` renders it.
+- After game or app changes, rebuild and add `--recapture`. Preview first, because fixed frame numbers and crops may no longer line up.
+- To change the catalog count or the store badges for good, edit `settings` in `marketing/kit/brand.mjs`. For one run, pass `--games 200` or `--stores off`. Then rerender what shows them. Every video ends on the shared card, so a badge change affects all videos: `pnpm marketing render all --only videos`.
+- `--resume` continues an interrupted batch. `pnpm marketing shrink <file> 8` fits a video under 8 MB.
+
+## Review
+
+Fix every warning printed with `!`. They cover text outside the safe area, captions under 2 seconds, odd playback speeds, single-game videos outside 10–20 seconds, overflowing stills, and wording to avoid.
+
+Look at `.data/marketing/review/<set>-<name>.jpg` and, for vertical videos, `-safe.jpg`:
+
+- The first frame shows the game and the headline.
+- Boards are whole where they should be, fill their panel, and show the moment the caption describes.
+- No helper text, toggles, "Bot", "Player 2", "example" labels, or test artifacts.
+- Headlines fit in two lines and nothing overlaps.
+- The end card is complete.
+
+Watch the finished file with sound. Effects should land with the action and sit above the music, and the reported loudness should be near -16 LUFS. `pnpm marketing overview <set>` and `pnpm marketing report` help with a batch.
+
+## Style
+
+### Brand
+
+- The One Move logo and "Zolvery" appear on every piece. The toolkit draws them.
+- White page, ink `#18181b`, secondary text `#5f5f68`. Brand blue `#3059d4` is for the logo and small accents. Panels behind boards are neutral `#f1f1f4`. The games supply the color.
+- `zolvery.com` sits in white on an ink pill.
+- Inter throughout. Headlines are weight 800 in sentence case, two lines at most, or three when they carry "on your phone or in your browser". Game names have the game's icon on the left.
+
+### Layout
+
+- Wide 1920×1080: text on the left, the board in a rounded panel on the right.
+- Vertical 1080×1920: headline above the board and one caption in an ink pill below. Keep text out of the top 150px and bottom 300px.
+- Posts are 1080×1350: logo and headline at the top left, one large board or a grid with a short line under each, and the pill at the bottom.
+- Crop to the board. Use ordinary first names such as Maya, Theo, Priya, and Sam.
+
+### Motion
+
+- The first frame works as a cover.
+- Cuts land on the beat. Trailer shots run 2.5 to 4 seconds. Speed up or cut dead time between moves.
+- Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
+- Hold each caption for at least 2 seconds.
+- Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text.
+- Store badges are the official artwork, side by side, and never move or scale. Use `--stores off` for anything published before the apps are in the stores.
+
+### Copy
+
+Write the way you'd tell a friend about a game, and say what the player does: "Draw your routes, then throw the pass." "This board is about 4,500 years old." "Keep the goats off the cabbages."
+
+- One idea per caption. Leave out full rules.
+- Avoid hype (epic, ultimate, unleash, dive in, level up), slogans, "not X, it's Y", lists of three for rhythm, setups like "The catch?", em dashes, and the words "twist" and "clever".
+- Lead with the size of the whole catalog through `COUNT` or `TAGLINE`. Don't headline counts for one category.
+- Say "free", "no ads", "invite friends with a link", and "on your phone or in your browser" through `WHERE` and `SUB`. Don't describe Zolvery as browser-only.
+- Label AI game building as beta.
+- Claim only what works today. No "forever", "handmade", "first ever", "addictive", user numbers, prices, or paid plans. App stores appear only as the end card badges.
+- Keep GitHub and open source out of videos.
+- Use Zolvery's own game names. Show player counts as people actually play them.
+
+### Sound and music
+
+- Effects are the tactile tabletop sounds the game itself plays: taps, knocks, cards, dice, wood. The mixer replaces melodic stingers. Add `cue` or `sfx` only where a game is quiet.
+- Music is warm, playful, and acoustic, around 95–125 bpm: marimba, pizzicato, fingerpicked strings, kalimba, upright bass, cajon, shaker. No synths. Vary it across a batch.
+- Master around -16 LUFS, which the mixer does.
