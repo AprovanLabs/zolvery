@@ -45,7 +45,9 @@ final class AgeCheck {
         /** Google Play services is missing or too old. */
         SERVICES,
         /** This build's library is no longer supported. */
-        UPDATE
+        UPDATE,
+        /** The check applies and needs a screen to go on. Only a check without one says this. */
+        ASK
     }
 
     interface Done {
@@ -66,6 +68,7 @@ final class AgeCheck {
     /** Play has said the check applies. Trying again can't skip it. */
     private boolean applies;
 
+    /** Without an `activity`, as in a widget, the check stops at {@link Outcome#ASK}. */
     AgeCheck(AgeSignalsManager manager, Activity activity, boolean fromPlay) {
         this.manager = manager;
         this.activity = activity;
@@ -105,6 +108,10 @@ final class AgeCheck {
     }
 
     private void access() {
+        if (activity == null) {
+            settle(Outcome.ASK);
+            return;
+        }
         ask(
                 () -> manager.requestAgeSignalsAccess(
                         AgeSignalsAccessRequest.builder().setActivity(activity).build()),

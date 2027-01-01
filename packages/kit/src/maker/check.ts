@@ -108,7 +108,9 @@ export function problemsOf(e: unknown, files?: GameSource): Problem[] {
             ? /^summary\.[jt]s$/.test(file)
               ? `Export defineSummary() as the default export of ${file}`
               : `Export a view component as the default export of ${file}`
-            : `Export \`game\` made with defineGame() from ${file}`,
+            : name === 'widget'
+              ? `Export defineWidget() as \`widget\` from ${file}`
+              : `Export \`game\` made with defineGame() from ${file}`,
       };
     }
     return p.file || !entry ? p : { ...p, file: entry };
@@ -221,10 +223,21 @@ const mode = (m: Manifest) => (m.daily?.optional && !m.daily.generated ? false :
 async function summarize(rules: Rules, match: Match) {
   if (!rules.summarize) return;
   const view = await rules.call('view', { match, seat: null });
-  await rules.summarize(match, view).catch((e) => {
+  const named = (e: unknown) => {
     if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
     throw e;
-  });
+  };
+  await rules.summarize(match, view).catch(named);
+  if (!rules.widget) return;
+  const me = match.turn[0] ?? 0;
+  const seen = await rules.call('view', { match, seat: me });
+  const shown = await rules.widget(match, seen, me, true).catch(named);
+  // A sample of the moves on offer, since a board can offer hundreds.
+  const step = Math.max(1, Math.ceil(shown.moves.length / 8));
+  for (let i = 0; i < shown.moves.length; i += step) {
+    const r = await rules.call('move', { match, seat: me, move: shown.moves[i].move });
+    if (!r.ok) named(new RulesError(`The widget offers a refused move: ${r.reason}`));
+  }
 }
 
 /** Lets bots finish one match in the sandbox and returns its length in moves. */

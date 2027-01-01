@@ -30,6 +30,14 @@ const MARK = `${END}\n/*zolvery:summary*/\n`;
 export const withSummary = (program: string, summary: string) =>
   `${program}${MARK.slice(END.length)}${summary}`;
 
+const WIDGET = '/*zolvery:widget*/\n';
+
+/** Marks a compiled summary as one that also holds a widget. */
+export const markWidget = (summary: string) => WIDGET + summary;
+
+/** Whether a rules program carries a widget. */
+export const hasWidget = (program: string) => program.includes(MARK + WIDGET);
+
 /** Splits a rules program from the summary it carries. */
 export function splitSummary(program: string): { rules: string; summary: string | null } {
   const at = program.indexOf(MARK);
@@ -54,7 +62,7 @@ export const summaryInput = (m: Match, view: Json): SummaryInput => ({
   },
 });
 
-function words(v: unknown, max: number, what: string): string {
+export function words(v: unknown, max: number, what: string): string {
   check(typeof v === 'string', `${what} must be text`);
   const one = (v as string)
     .slice(0, max * 4)
@@ -107,7 +115,7 @@ function cell(c: any, seats: number, below: number): SketchCell | null {
   return out;
 }
 
-function sketch(s: any, seats: number): Sketch {
+export function sketch(s: any, seats: number): Sketch {
   const most = SUMMARY_LIMITS.side;
   check(isObject(s), 'A board must be an object');
   check(

@@ -29,3 +29,15 @@ export { useMatch } from './view/context';
 export { useData } from './view/data';
 export { useRoom } from './view/room';
 export { useAwake, useTilt } from './view/tilt';
+export {
+  defineWidget,
+  type PieceArt,
+  type PieceLayer,
+  type Widget,
+  type WidgetBoard,
+  type WidgetCell,
+  type WidgetContext,
+  type WidgetMove,
+  type WidgetPiece,
+  type WidgetView,
+} from './widget';

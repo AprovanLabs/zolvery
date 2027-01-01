@@ -465,6 +465,24 @@ export const BUDGET = {
     /** How long a page waits for a summary before going without. */
     summaryMs: 1500,
   },
+  /** Games played in home screen widgets. */
+  widgets: {
+    /** Taps a minute, in all and from one client address. */
+    perMinute: 300,
+    perClientMinute: 90,
+    /** Taps under way at once and waiting, so widgets never crowd out matches. */
+    running: 2,
+    waiting: 16,
+    /** Taps one client address may have under way. */
+    perClient: 4,
+    /** Characters of a sealed game. */
+    tokenChars: 32 * 1024,
+    /** Pixels along the longer side of a board's picture. */
+    side: 720,
+    /** Games whose widget is remembered, and recent boards kept for the next tap. */
+    games: 1000,
+    boards: 64,
+  },
   /** Email the server sends. */
   mail: {
     callMs: 10_000,

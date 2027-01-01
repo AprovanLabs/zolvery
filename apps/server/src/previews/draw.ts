@@ -1,4 +1,5 @@
 // Draws a table's summary: its board in the house style, with quiet words around it.
+import { createHash } from 'node:crypto';
 import {
   initial,
   type MatchSummary,
@@ -9,6 +10,13 @@ import {
   type SketchPiece,
   TOP_PLACES,
 } from 'zolvery/platform';
+import {
+  artMarks,
+  type PieceArt,
+  type WidgetBoard,
+  type WidgetCell,
+  type WidgetFrame,
+} from 'zolvery/runtime';
 import { resizeSquare } from '../core/png';
 import { PIXELS_SIDE } from '../pictures/service';
 import {
@@ -28,7 +36,7 @@ import {
 import type { EntrySummary } from './entry';
 import { ICON_SIDE } from './files';
 import { field, type PlaceSummary, result } from './place';
-import { drawScene } from './scene';
+import { drawScene, drawStencil } from './scene';
 import { aside, score, scored, verdict, whose } from './summary';
 import { capHeight, cut, drawableText, type Face, fit, measure, text, wrap } from './text';
 
@@ -155,6 +163,45 @@ function piece(c: Canvas, p: SketchPiece, x: number, y: number, size: number, sp
     c.fill(emblem(p.seat, x, cy, r * 0.36), mark);
 }
 
+const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+
+/** A game's own drawing of a piece, centered on `x`, `y`. */
+function drawn(c: Canvas, art: PieceArt, p: SketchPiece, x: number, y: number, size: number) {
+  const dark = p.seat === undefined && p.tone === 'dark';
+  const fill = p.seat !== undefined ? seat(p.seat) : TONES[p.tone ?? 'light'];
+  const colors = { fill: hex(fill), ink: hex(INK), detail: hex(dark ? PAPER : INK), dark };
+  let name = names.get(art);
+  if (!name) {
+    name = createHash('sha1').update(JSON.stringify(art)).digest('base64');
+    names.set(art, name);
+  }
+  const side = Math.round(size);
+  drawStencil(
+    c,
+    `${name}:${colors.fill}:${dark}`,
+    () => artMarks(art, colors),
+    Math.round(x - side / 2),
+    Math.round(y - side / 2),
+    side,
+    side / 100,
+  );
+}
+const names = new WeakMap<PieceArt, string>();
+
+/** How a board looks while someone plays on it, in the colors of the app's own boards. */
+const PLAY = {
+  dark: rgb('#c9cfdc'),
+  last: rgb('#cfdcff'),
+  lastDark: rgb('#9fb5ee'),
+  alert: rgb('#ff7b72'),
+};
+
+interface Playing {
+  held: number | null;
+  targets: readonly number[];
+  art: Record<string, PieceArt>;
+}
+
 const spanOf = (cell: SketchCell | null) => Math.max(1, Math.min(4, cell?.span ?? 1));
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -162,41 +209,53 @@ type Box = { x: number; y: number; w: number; h: number };
 /** The room around a sketch's cells, in cells. */
 const PAD = 0.22;
 /** The size of one cell of a sketch in a box. */
-const cellOf = (s: Sketch, box: Box) =>
+const cellOf = (s: Sketch | WidgetBoard, box: Box) =>
   Math.min(150, box.h / (s.rows + PAD * 2), box.w / (s.cols + PAD * 2));
 
-/** Draws a sketch centered in a box. */
-function board(c: Canvas, s: Sketch, box: Box) {
+/**
+ * Draws a sketch centered in a box. With `play`, the cells fill the box
+ * exactly and take the look of a board in play.
+ */
+function board(c: Canvas, s: Sketch | WidgetBoard, box: Box, play?: Playing) {
   const accent = ACCENTS[s.accent ?? 'stone'] ?? ACCENTS.stone;
   const look = s.look ?? 'tiles';
   const gap = look === 'tiles' ? 0.08 : 0;
-  const pad = PAD;
-  const size = cellOf(s, box);
+  const pad = play ? 0 : PAD;
+  const size = play ? Math.min(box.h / s.rows, box.w / s.cols) : cellOf(s, box);
   const bw = (s.cols + pad * 2) * size;
   const bh = (s.rows + pad * 2) * size;
   const left = box.x + (box.w - bw) / 2;
   const top = box.y + (box.h - bh) / 2;
   const edge = Math.max(4, Math.min(7, size * 0.08));
   const surface = look === 'holes' ? RULE : SOFT;
-  c.inked(rect(left, top, bw, bh, Math.min(32, size * 0.35)), surface, INK, edge, 10);
+  if (play) c.fill(rect(left, top, bw, bh), look === 'tiles' ? PAPER : surface);
+  else c.inked(rect(left, top, bw, bh, Math.min(32, size * 0.35)), surface, INK, edge, 10);
 
   const ox = left + pad * size;
   const oy = top + pad * size;
   const ruled = look === 'framed' || look === 'checkered';
-  if (ruled) c.fill(rect(ox - 3, oy - 3, s.cols * size + 6, s.rows * size + 6, 8), INK);
+  if (ruled && play) c.fill(rect(ox, oy, bw, bh), INK);
+  else if (ruled) c.fill(rect(ox - 3, oy - 3, s.cols * size + 6, s.rows * size + 6, 8), INK);
 
-  s.cells.forEach((cell, i) => {
+  const cells: (WidgetCell | null)[] = s.cells;
+  const fills: Rgb[] = [];
+  cells.forEach((cell, i) => {
     if (cell?.off) return;
     const row = Math.floor(i / s.cols);
     const col = i % s.cols;
     const x = ox + col * size;
     const y = oy + row * size;
     const dark = look === 'checkered' && (s.rows - 1 - row + col) % 2 === 0;
-    let fill = dark ? mix(accent, INK, 0.85) : PAPER;
+    let fill = dark ? (play && !s.accent ? PLAY.dark : mix(accent, INK, 0.85)) : PAPER;
     if (cell?.tint !== undefined)
       fill = cell.tint === 'accent' ? mix(accent, PAPER, 0.75) : mix(seat(cell.tint), PAPER, 0.45);
-    if (cell?.last) fill = mix(HOLD, PAPER, 0.7);
+    if (cell?.last) fill = play ? (dark ? PLAY.lastDark : PLAY.last) : mix(HOLD, PAPER, 0.7);
     if (cell?.won) fill = HOLD;
+    if (play) {
+      if (cell?.alert) fill = PLAY.alert;
+      if (play.held === i) fill = HOLD;
+      fills[i] = fill;
+    }
     const g = (gap * size) / 2;
     if (look === 'holes') {
       const m = size * 0.06;
@@ -220,17 +279,42 @@ function board(c: Canvas, s: Sketch, box: Box) {
       );
     }
   });
-  s.cells.forEach((cell, i) => {
+  const center = (i: number) => [
+    ox + ((i % s.cols) + 0.5) * size,
+    oy + (Math.floor(i / s.cols) + spanOf(cells[i]) / 2) * size,
+  ];
+  // Marks go under the pieces, so a ring frames what can be taken.
+  for (const i of play?.targets ?? []) {
+    const [x, y] = center(i);
+    const under = fills[i] ?? PAPER;
+    if (cells[i]?.piece)
+      c.fill(band(circle(x, y, size * 0.42), size * 0.08), mix(INK, under, 0.55));
+    else c.fill(circle(x, y, size * 0.14), mix(INK, under, 0.4));
+  }
+  cells.forEach((cell, i) => {
     if (!cell?.piece || cell.off) return;
-    piece(
-      c,
-      cell.piece,
-      ox + ((i % s.cols) + 0.5) * size,
-      oy + (Math.floor(i / s.cols) + spanOf(cell) / 2) * size,
-      size,
-      spanOf(cell),
-    );
+    const [x, y] = center(i);
+    const name = cell.piece.art;
+    const art = play && name && Object.hasOwn(play.art, name) ? play.art[name] : null;
+    if (art) {
+      const up = play!.held === i;
+      drawn(c, art, cell.piece, x, up ? y - size * 0.04 : y, size * (up ? 0.94 : 0.88));
+    } else piece(c, cell.piece, x, y, size, spanOf(cell));
   });
+}
+
+/** A PNG of a widget's board alone. Its cells divide the picture evenly. */
+export function drawBoard(
+  { board: b, held, targets }: Pick<WidgetFrame, 'board' | 'held' | 'targets'>,
+  art: Record<string, PieceArt>,
+  side: number,
+): Buffer {
+  const size = Math.floor(side / Math.max(b.rows, b.cols));
+  const w = size * b.cols;
+  const h = size * b.rows;
+  const c = new Canvas(w, h, PAPER);
+  board(c, b, { x: 0, y: 0, w, h }, { held, targets, art });
+  return c.png();
 }
 
 const { width: W, height: H } = PREVIEW_SIZE;

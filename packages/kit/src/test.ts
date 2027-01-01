@@ -7,7 +7,9 @@ import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/
 import { attachedData, directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
 import { checkSummary, summaryInput } from './runtime/summary';
+import { runWidget, type WidgetShown } from './runtime/widget';
 import type { Summarizer, Summary } from './summary';
+import type { Widget } from './widget';
 
 export interface TestOptions {
   /** Number of seats, or a strength per seat with null for a person. */
@@ -57,6 +59,8 @@ export interface TestMatch<G extends Game> {
   view(seat: Seat | null): Promise<ViewOf<G>>;
   /** What a summary says of this match, checked as the server checks it. */
   summary(of: Summarizer<ViewOf<G>>): Promise<Summary | null>;
+  /** What a widget shows `seat`, checked as the server checks it. */
+  widget(of: Widget<ViewOf<G>>, summary: Summarizer<ViewOf<G>>, seat?: Seat): Promise<WidgetShown>;
   bot(seat?: Seat, strength?: Strength): Promise<MoveOf<MovesOf<G>> | null>;
   /**
    * Lets bots, or `realtime.sample`, play until the game ends. In a real-time
@@ -154,6 +158,9 @@ export async function play<G extends Game>(
         JSON.parse(JSON.stringify(of(view as ViewOf<G>, ctx) ?? null)),
         ctx.seats,
       );
+    },
+    async widget(of, summary, seat = match.turn[0] ?? 0) {
+      return runWidget(summary, of, match, await rules.call('view', { match, seat }), seat);
     },
     bot: bot as TestMatch<G>['bot'],
     async autoplay(strength = 'medium', maxMoves = 1000) {

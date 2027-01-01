@@ -7,7 +7,7 @@ import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
-import { SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
+import { markWidget, SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
 import { facade, importedNames, type KitModules, splitKit } from './modules';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
@@ -127,10 +127,21 @@ const GUEST = 'runtime/guest.ts';
 const isCode = (loader: Loader | undefined) =>
   loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
 
-function entryCode(entry: string, target: Target, realtime: boolean, keys: readonly string[]) {
+/** Whether a summary's source also defines a widget. */
+const definesWidget = (body: unknown) => typeof body === 'string' && body.includes('defineWidget');
+
+function entryCode(
+  entry: string,
+  target: Target,
+  realtime: boolean,
+  keys: readonly string[],
+  widget = false,
+) {
   const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  if (target === 'summary' && widget)
+    return `${CONSOLE}import summary, { widget } from "./${entry}"; import { createWidget } from "zolvery"; globalThis.__sum = createWidget(summary, widget);`;
   if (target === 'summary')
     return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
@@ -214,7 +225,7 @@ function plugin(
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime, keys),
+        contents: entryCode(entry, target, realtime, keys, definesWidget(files[entry])),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
         loader: 'json',
@@ -274,7 +285,8 @@ function kitNames(files: GameSource, target: Target, kit: KitBuild) {
     .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
   const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
   const names = importedNames(code, specs);
-  for (const n of ['createGuest', 'createSummary', 'fixMath', 'runTests']) names?.add(n);
+  for (const n of ['createGuest', 'createSummary', 'createWidget', 'fixMath', 'runTests'])
+    names?.add(n);
   return names;
 }
 
@@ -422,7 +434,8 @@ async function compileParts(
       throw new CompileError([
         { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
       ]);
-    program = withSummary(program, `${js};globalThis.__sum;`);
+    const done = `${js};globalThis.__sum;`;
+    program = withSummary(program, definesWidget(body) ? markWidget(done) : done);
   }
   return {
     rules: program,

@@ -42,7 +42,7 @@ import { MATCHES, type MatchRecord } from '../matches/service';
 import { PICTURES } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { drawEntry, drawPlace, drawSummary, facesFor } from './draw';
+import { drawBoard, drawEntry, drawPlace, drawSummary, facesFor } from './draw';
 import { entryWording, summarizeEntry } from './entry';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
@@ -53,6 +53,8 @@ export interface Previews {
   of(url: URL): Promise<LinkPreview>;
 }
 export const PREVIEWS = serviceKey<Previews>('previews');
+/** Draws a board alone, for widgets. */
+export const BOARD_ART = serviceKey<typeof drawBoard>('board-art');
 
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
@@ -393,6 +395,7 @@ export default defineFeature({
       return site();
     }
     app.services.provide(PREVIEWS, { of });
+    app.services.provide(BOARD_ART, drawBoard);
 
     app.dress((url) => async (html) => {
       if (url.pathname.startsWith('/embed/')) return { html };
