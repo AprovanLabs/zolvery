@@ -1,11 +1,11 @@
-// Builds the days of Twine and Tacks: a subject, three tacks, and four
+// Builds the days of Twine and Tacks: a subject, three tacks, and eight
 // example drawings in different hands that each pass through the tacks.
 import { encodeDrawing, type Random } from 'zolvery';
 import { type Day, readDay, SIDE, type Tack } from '../../games/twine-and-tacks/twine';
 import { simplify } from '../../packages/kit/src/ui/ink';
 import { dayKey, seeded, writeData } from './trivia/wiki';
 import { ART } from './twine-and-tacks-art';
-import { draw, type Pt, smooth } from './twine-and-tacks-pen';
+import { draw, type Pt, type Style, smooth } from './twine-and-tacks-pen';
 
 const MID = SIDE / 2;
 const EDGE = 14;
@@ -71,7 +71,7 @@ const thin = (p: Pt[], n = 90) => {
   return p.filter((_, i) => i % k === 0);
 };
 
-/** How each of the four hands tends to draw. */
+/** How each of the first four hands tends to draw. */
 function hand(i: number, r: Random): Pose {
   const side = r.int(0, 1) ? 1 : -1;
   const base = { flip: 1, sx: 1, sy: 1, turn: 0, dx: 0, dy: 0 };
@@ -234,6 +234,38 @@ function pack(p: Pt[]) {
   }
 }
 
+/** Reshapes a centered drawing: wider at one end, leaning, bowed, or swollen in the middle. */
+function warp(p: Pt[], r: Random, k: number, bulge: number): Pt[] {
+  const taper = between(r, -1, 1) * 0.26 * k;
+  const lean = between(r, -1, 1) * 0.14 * k;
+  const bow = between(r, -1, 1) * 12 * k;
+  return p.map(({ x, y }) => {
+    const v = y / 112;
+    const swell = 1 + bulge * Math.max(0, 1 - (x * x + y * y) / 16000);
+    return { x: (x * (1 + taper * v) + lean * y + bow * (1 - v * v)) * swell, y: y * swell };
+  });
+}
+
+/** Later hands, each with a manner of its own, so the same art reads as another person's. */
+const LATER: { style: Style; warp: number; bulge: number; shake: number; sx: number; sy: number }[] =
+  [
+    // Round and soft.
+    { style: { soft: true, loops: 1.3 }, warp: 0.8, bulge: 0, shake: 1.6, sx: 1.05, sy: 0.95 },
+    // Cut into facets.
+    { style: { faceted: true, drop: 12 }, warp: 0.5, bulge: 0, shake: 0.8, sx: 0.95, sy: 1 },
+    // Swollen in the middle, like a caricature.
+    { style: { loops: 1.2 }, warp: 0.6, bulge: 0.4, shake: 1.4, sx: 0.92, sy: 1.02 },
+    // Hurried, with shortcuts.
+    {
+      style: { direct: true, drop: 16, loops: 1.4 },
+      warp: 1,
+      bulge: -0.15,
+      shake: 3.6,
+      sx: 0.95,
+      sy: 0.92,
+    },
+  ];
+
 async function makeDay(subject: string, art: string[]): Promise<Day> {
   const r = await seeded('twine-and-tacks', subject);
   const lines = [0, 1, 2, 3].map((i) => centered(draw(art[i % art.length], Math.floor(i / 2))));
@@ -252,6 +284,22 @@ async function makeDay(subject: string, art: string[]): Promise<Day> {
   const examples = lines.map((l, i) => {
     const pose = i === 0 ? hands[0] : fit(l, hands[i], tacks, r, 500).pose;
     return pack(tie(wobble(posed(l, pose), r, [1.2, 2, 2.6, 2.2][i]), tacks, r));
+  });
+  const more = await seeded('twine-and-tacks', subject, 'more');
+  LATER.forEach((h, i) => {
+    const l = centered(
+      warp(centered(draw(art[(i + 1) % art.length], (i >> 1) + 1, h.style)), more, h.warp, h.bulge),
+    );
+    const start: Pose = {
+      flip: more.int(0, 1) ? 1 : -1,
+      sx: h.sx,
+      sy: h.sy,
+      turn: between(more, -0.16, 0.16),
+      dx: 0,
+      dy: 0,
+    };
+    const q = wobble(posed(l, fit(l, start, tacks, more, 500).pose), more, h.shake);
+    examples.push(pack(tie(q, tacks, more)));
   });
   return readDay({ subject, tacks: tacks.map((t): Tack => [t.x, t.y]), examples });
 }

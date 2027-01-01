@@ -10,7 +10,7 @@ export interface Prompt {
 
 export const FALLBACK = 'Write a haiku.';
 export const MAX_PROMPT = 80;
-export const MAX_EXAMPLES = 5;
+export const MAX_EXAMPLES = 10;
 
 // Blocks are separated by a blank line: a prompt, then examples with " / " between lines.
 const blocks = list.trim().split('\n\n');

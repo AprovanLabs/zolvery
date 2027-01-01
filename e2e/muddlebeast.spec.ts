@@ -66,7 +66,7 @@ test('builds and names a Muddlebeast @phone', async ({ page }) => {
   await expect(game.locator('.m-card')).toContainText(name);
   await expect(page.getByText('Practice creature finished')).toBeVisible();
   await button('See examples').click();
-  await expect(game.locator('.m-card')).toHaveCount(5);
+  await expect(game.locator('.m-card')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
 
