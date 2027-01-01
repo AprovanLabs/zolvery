@@ -165,7 +165,7 @@ pnpm vitest run scripts/mini.test.ts -t <slug>
 MINI_SHOTS=.data/mini pnpm vitest run scripts/mini.test.ts -t <slug>
 ```
 
-The test plays a whole match through the mini view, then shorter ones at the fewest and most seats and across settings. It fails on a refused move, a turn without a move, a layout that doesn't fit, missing `a11y`, and a match too large for a widget. `MINI_SHOTS` draws moments of the game for a phone and a watch and writes their words to `<slug>.json`.
+The test plays a whole match through the mini view, then shorter ones at the fewest and most seats and across settings. It fails on a refused move, a turn without a move, a layout that doesn't fit, missing `a11y`, and a match too large for a widget. The smallest table with default settings has to fit too. Other tables that don't fit open the full game, and `<slug>-tables.json` lists them. `MINI_SHOTS` draws moments of the game for a phone and a watch and writes their words to `<slug>.json`.
 
 The build runs a shorter version in the sandbox. For one position, use `(await play(game)).mini(mini, { seat, room })`.
 

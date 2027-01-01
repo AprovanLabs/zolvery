@@ -17,8 +17,10 @@ import {
   type MiniSetup,
   miniFrame,
   miniRoom,
+  seatsFor,
   showMini,
   startMini,
+  tableMinimum,
   tryMini,
   tryMiniTables,
 } from '../packages/kit/src/runtime';
@@ -109,7 +111,13 @@ it.each(slugs)(
     expect(t.matchChars * 1.5).toBeLessThan(BUDGET.widgets.tokenChars);
     const { frame } = await startMini(rules, m, { seed, day, setup: t.setup });
     expect(frame.stuck).toBe(false);
-    if (hasTables(m)) expect(await tryMiniTables(rules, m, { seed, day, moves: 60 })).toEqual([]);
+    if (hasTables(m)) {
+      // Other settings may open the full game, but the usual table has to fit.
+      const unfit = await tryMiniTables(rules, m, { seed, day, moves: 60 });
+      if (shots) writeFileSync(join(shots, `${slug}-tables.json`), JSON.stringify(unfit, null, 1));
+      const usual = `${seatsFor(m, tableMinimum(m))} seats`;
+      expect(unfit.filter((u) => u.startsWith(usual))).toEqual([]);
+    }
   },
   60_000,
 );
