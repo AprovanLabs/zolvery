@@ -15,38 +15,29 @@
  */
 package app.aprovan.zolvery;
 
-import android.content.pm.ActivityInfo;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
+import androidx.browser.customtabs.CustomTabsCallback;
 
 public class LauncherActivity
         extends com.google.androidbrowserhelper.trusted.LauncherActivity {
+
     private static final String SHELL = "shell";
-
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        // Setting an orientation crashes the app due to the transparent background on Android 8.0
-        // Oreo and below. We only set the orientation on Oreo and above. This only affects the
-        // splash screen and Chrome will still respect the orientation.
-        // See https://github.com/GoogleChromeLabs/bubblewrap/issues/496 for details.
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.O) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        } else {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        }
-    }
+    private static final String ANDROID = "android";
 
     @Override
     protected Uri getLaunchingUrl() {
-        // Get the original launch Url.
         Uri uri = super.getLaunchingUrl();
 
-        // Tells the site it runs inside this app, where nothing is sold. Links
-        // opened from elsewhere arrive without the mark the start address has.
-        if (uri == null || uri.isOpaque() || "android".equals(uri.getQueryParameter(SHELL))) return uri;
-        return uri.buildUpon().appendQueryParameter(SHELL, "android").build();
+        // Tells the site it runs inside this app, which sells nothing and offers only the
+        // phone apps' games. Links opened from elsewhere arrive without the mark.
+        if (uri == null || uri.isOpaque() || ANDROID.equals(uri.getQueryParameter(SHELL))) return uri;
+        return uri.buildUpon().appendQueryParameter(SHELL, ANDROID).build();
+    }
+
+    @Override
+    protected CustomTabsCallback getCustomTabsCallback() {
+        // The default crashes the app when a page can't load, such as on a first start
+        // without a connection. The browser's own error page lets the player try again.
+        return new CustomTabsCallback();
     }
 }

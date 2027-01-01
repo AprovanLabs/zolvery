@@ -116,22 +116,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- App Links: the same paths every phone app claims (APP_LINKS in zolvery/platform).
+                 Sign-in, embeds, the editor, and other pages stay in the browser. -->
             <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW"/>
+                <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https"
-                    android:host="@string/hostName"
-
-                />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="@string/hostName" />
+                <data android:pathPrefix="/table/" />
+                <data android:pathPrefix="/t/" />
+                <data android:pathPrefix="/play/" />
+                <data android:path="/tables" />
             </intent-filter>
 
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
-
-        <activity android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"
-            android:configChanges="orientation|screenSize" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
