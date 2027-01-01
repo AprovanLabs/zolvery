@@ -145,7 +145,7 @@ export function Seats({
     for (const s of active) if (!before.includes(String(s))) bump(seatAt(s), 0, 1.04);
   });
   useChange(!!result, (_, wait) => {
-    if (result && group(result.winners).length < seats.length)
+    if (result && (result.coop === 'won' || group(result.winners).length < seats.length))
       for (const s of group(result.winners)) cheer(seatAt(s), wait + 80, 6);
   });
   const scored = useRef<string[] | null>(null);

@@ -105,6 +105,7 @@ describe('where it lands', () => {
     expect(new Set(m.state.past.map((t) => endsOf(t).join())).size).toBe(TURNS);
     expect(new Set(m.state.past.map((t) => bank.home(t.prompt).id)).size).toBeGreaterThan(4);
     expect(m.result?.label).toBe('16 of 24 points');
+    expect(m.result?.coop).toBe('done');
   });
 
   it('plays itself to the end', async () => {

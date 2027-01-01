@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import type { Manifest, Setting, Settings, SettingValue, Speed, Strength } from 'zolvery/runtime';
 import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
 import { More, NumberRow, SelectRow, SwitchRow } from '../app/ui';
-import { type Choices, countsFor, LEVELS, opponentsFor, sidesOf } from './model';
+import { type Choices, countsFor, LEVELS, opponentsFor, seatWords, sidesOf } from './model';
 
 /** Settings shown before the rest fold away. */
 const SHOWN = 3;
@@ -114,8 +114,7 @@ export function SetupForm({
     value.opponent === 'person' ? 'medium' : value.opponent,
   );
   const both = manifest.hasBot && opponentsFor(manifest, online).includes('person');
-  const taken = Object.values(manifest.settings).some((d) => /difficulty/i.test(d.label));
-  const many = value.count > 2;
+  const words = seatWords(manifest, value.count);
   return (
     <>
       {counts.length > 1 && (
@@ -131,7 +130,7 @@ export function SetupForm({
       )}
       {value.count > 1 && both && (
         <SelectRow<(typeof RIVALS)[number]['value']>
-          label={many ? 'Opponents' : 'Opponent'}
+          label={words.others}
           value={value.opponent === 'person' ? 'person' : 'computer'}
           options={RIVALS}
           onChange={(r) => onChange({ ...value, opponent: r === 'person' ? 'person' : level })}
@@ -139,7 +138,7 @@ export function SetupForm({
       )}
       {value.count > 1 && manifest.hasBot && value.opponent !== 'person' && (
         <SelectRow<Strength>
-          label={taken ? 'Computer level' : 'Difficulty'}
+          label={words.level}
           value={value.opponent}
           options={LEVELS}
           onChange={(opponent) => {

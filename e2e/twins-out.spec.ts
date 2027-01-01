@@ -151,6 +151,11 @@ test('plays Twins Out across three devices', async ({ page, browser, baseURL }) 
     }
     for (const p of pages) await expect(p.getByText('Won together, 6 of 6 guessed')).toBeVisible();
     await expect(games[0].getByRole('heading', { name: 'You won together' })).toBeVisible();
+    expect(m.observation.result.coop).toBe('won');
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+    const path = encodeURIComponent(`/t/${id}`);
+    const preview = await (await page.request.get(`/api/preview?path=${path}`)).json();
+    expect(preview.title).toBe('Won together · Twins Out');
   } finally {
     for (const c of others) await c.close();
   }
