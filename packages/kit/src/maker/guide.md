@@ -272,6 +272,13 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
 - `useRealtime({ glide: sport.glide(), ...sportSounds(sport, me) })` sounds passes, shots, catches, steals, dashes, bumps, goals, and the clock. Swap single sounds with options such as `{ pass: 'throw', shot: 'throw', bump: 'bounce', dash: false }`, add a `move` loop such as `'gliding'`, and put the game's own extra sounds in its `sounds` option.
 
+### Mallets and pucks
+
+- For air hockey and other games where a dragged mallet strikes a puck, create `malletTable({ width, height, corner, mouth, puck, mallet })` once at the top of the file. Keep `table.place()` mallets and a `table.rest()` puck in state, run the match with `sportClock`, and call `table.step(puck, mallets, pads)` in `tick` with each seat's `readPad`.
+- `step` reports `by` and `force` for a strike, `rail` and `post` for bounces, and `into` for the side whose goal the puck entered. Keep `force` and `rail` in state for one step so `sounds` can voice them. `idle` moves the mallets alone during pauses.
+- Bots move with `table.toward(m, x, y, speed)`, read shots with `crossing()`, aim bank shots with `bank()`, and check `canStrike()` before lining up.
+- Use the default `Playfield` controls. Pass over or nudge a puck that sits still, so play never stalls.
+
 ### Generated layouts
 
 - To make a new table, course, track, or board for each match, call `generate(random, { make, playable, fallback })` in `setup` and keep the result in state as plain data. `make(random)` returns one candidate or null, `playable` rejects bad ones, and `fallback` is a hand-made layout that always works. Add `score` to keep the best of all `tries`. A daily game then gives everyone the same layout. Keep what must feel the same every time, such as flippers or goals, fixed and generate the rest.

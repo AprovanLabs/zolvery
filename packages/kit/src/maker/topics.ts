@@ -175,6 +175,15 @@ export const TOPICS: Topic[] = [
     with: ['realtime'],
   },
   {
+    id: 'mallets',
+    title: 'Mallets and pucks',
+    parts: ['play/mallet'],
+    words: w(
+      'air.?hockey|table hockey|mallets?\b|pucks?\b|strikers? and|drag(ging)? (a |your )?(paddle|striker)',
+    ),
+    with: ['realtime'],
+  },
+  {
     id: 'layouts',
     title: 'Generated layouts',
     parts: ['play/generate', 'play/tracks'],

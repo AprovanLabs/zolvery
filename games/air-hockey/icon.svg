@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Air Hockey</title>
+  <path d="M20 128v34c0 38 156 38 156 0v-34z" fill="#7aa2ff"/>
+  <ellipse cx="98" cy="128" rx="78" ry="30" fill="#7aa2ff"/>
+  <path d="M76 130V82c-12-8-16-18-16-28 0-44 76-44 76 0 0 10-4 20-16 28v48c0 16-44 16-44 0z"/>
+  <path d="M150 210v14c0 22 88 22 88 0v-14z" fill="#111"/>
+  <ellipse cx="194" cy="210" rx="44" ry="16"/>
+</svg>
