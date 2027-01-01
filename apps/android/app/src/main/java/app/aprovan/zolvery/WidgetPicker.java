@@ -112,14 +112,14 @@ final class WidgetPicker {
     }
 
     /**
-     * Answers the page's one request for the list with what this device's key may see. The key
-     * stays out of the page. Null lets the request through.
+     * Answers the page's one request for the list with what this widget's level and key may see.
+     * The page alone would ask at level 1. The key stays out of the page. Null lets the request
+     * through.
      */
     private WebResourceResponse list(WebResourceRequest r) {
         Uri u = r.getUrl();
         if (!"GET".equals(r.getMethod()) || r.isForMainFrame() || u == null || !ours(u)
-                || !WidgetApi.LIST.equals(u.getEncodedPath()) || u.getEncodedQuery() != null
-                || WidgetKey.held(context) == null) return null;
+                || !WidgetApi.LIST.equals(u.getEncodedPath()) || u.getEncodedQuery() != null) return null;
         try {
             WidgetApi api = WidgetApi.of(context);
             String list = api.list().toString();

@@ -37,7 +37,7 @@ Players choose a widget's game by icon and name, as they browse games in the app
 
 Each choice is a link to `/widget/pick/<id>`. In a browser that opens `/widget/<id>`. An app that shows the page adds `shell=android` to the query, which leaves out the site's navigation and makes each choice a full navigation. The app catches a navigation to `/widget/pick/<id>` on the same origin, checks the id, and takes it as the choice. It allows `/widget/pick` itself with any query, since the page removes the `shell` mark from its address, and refuses every other navigation. The page needs JavaScript and DOM storage, and no bridge.
 
-An app that holds a widget key answers the page's `GET /api/widgets` itself, with that key and its level, so the key stays out of the page. Before it has one, an app that [pairs](widget-contract.md#pairing-through-the-browser) adds `pair=1`, and the page leads with the entry that begins pairing.
+The Android app answers the page's `GET /api/widgets` itself, at its own level and with its widget key when it holds one, so the key stays out of the page. Before it has one, an app that [pairs](widget-contract.md#pairing-through-the-browser) adds `pair=1`, and the page leads with the entry that begins pairing.
 
 ## Give a game a widget
 

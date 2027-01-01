@@ -91,6 +91,8 @@ public class GameWidgetTest {
 
         @Override
         JSONObject call(String path, JSONObject body, String bearer) throws IOException {
+            // WidgetStageTest covers what every request says of the widget.
+            if (body != null) body.remove("picker");
             calls.add(path + (body == null ? "" : " " + body));
             if (fail != null) throw fail;
             if (once != null) {
