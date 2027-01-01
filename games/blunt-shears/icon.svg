@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Blunt Shears</title>
+  <path d="M24 92h64M168 92h64" fill="none" stroke-width="22"/>
+  <path d="M104 160L170 28c14 10 14 28 4 46l-44 98z"/>
+  <path d="M152 160L86 28c-14 10-14 28-4 46l44 98z"/>
+  <circle cx="128" cy="122" r="4" fill="#111" stroke-width="8"/>
+  <circle cx="86" cy="196" r="32" fill="#8fd694"/>
+  <circle cx="170" cy="196" r="32" fill="#8fd694"/>
+  <circle cx="86" cy="196" r="11" stroke-width="10"/>
+  <circle cx="170" cy="196" r="11" stroke-width="10"/>
+</svg>

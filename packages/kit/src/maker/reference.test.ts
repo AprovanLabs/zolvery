@@ -46,6 +46,7 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('dominoes', '')).toContain('### Card games');
   expect(r.pick('A game where one player is secretly a traitor', '')).toContain('hiddenRoles');
   expect(r.pick('mini golf', '')).toContain('### Aiming games');
+  expect(r.pick('A maze game', '')).toContain('function generateMaze');
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');
   expect(r.pick('Make it harder', "orientation: 'any',")).toContain('function useRoom');
   expect(r.pick('A fantasy deck builder with card battles', '')).toContain('<DeckBuilder>');

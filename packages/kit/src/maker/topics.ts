@@ -175,6 +175,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'mazes',
+    title: 'Mazes',
+    parts: ['play/maze'],
+    words: w(
+      'mazes?\\b|labyrinth|dungeons?\\b|corridors?\\b|passageways?\\b|pac-?man|find (the|your|a) way out|escape (from )?(a|the) (hedge|cave|castle)',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'abilities',
     title: 'Strategy games with abilities',
     parts: ['play/abilities', 'ui/abilities'],

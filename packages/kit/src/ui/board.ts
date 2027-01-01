@@ -452,6 +452,7 @@ export function useShifts(
     shape = '',
     together = false,
     where,
+    way,
   }: {
     paths?: readonly (readonly number[])[];
     motion?: Motion;
@@ -459,6 +460,8 @@ export function useShifts(
     together?: boolean;
     /** Where on screen a place without a box lies. */
     where?: Where;
+    /** The way a guessed move takes between two places. */
+    way?: (from: number, to: number) => number[] | null;
   } = {},
 ) {
   const seq = useContext(MatchContext)?.seq ?? 0;
@@ -500,9 +503,10 @@ export function useShifts(
       for (const s of now.spots) if (s) settle(s.el);
       // Measured again now that nothing is mid-flight.
       now.spots = boxes.map((b, i) => (b ? read(b, places[i]) : null));
-      const shifts =
-        (fresh && paths && follow(old.spots, now.spots, paths)) ||
-        infer(old.spots, now.spots, motion === true || motion === 'glide');
+      const told = fresh && paths && follow(old.spots, now.spots, paths);
+      const shifts = told || infer(old.spots, now.spots, motion === true || motion === 'glide');
+      if (!told && way)
+        for (const m of shifts.moves) m.path = way(m.path[0], m.path[m.path.length - 1]) ?? m.path;
       const plan = schedule(root, old, now, shifts, motion, together, where);
       if (audible()) hear(root, now, shifts, plan, motion === 'drop');
       if (!on) return;
