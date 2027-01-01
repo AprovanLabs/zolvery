@@ -70,9 +70,52 @@ export function onRefusal(code: ErrorCode, fix: () => Promise<boolean>) {
   return () => void remedies.delete(code);
 }
 
+/** How long an answer asked for early may wait to be read. */
+const EARLY_MS = 10_000;
+let early:
+  | { path: string; at: number; answer: Promise<Answer<unknown>>; offline?: boolean }
+  | undefined;
+
+/**
+ * Starts reading `path` before the page that needs it is drawn. The next read
+ * of it takes this answer, once. Only one such read waits at a time.
+ */
+export function askEarly(path: string) {
+  const answer = send<unknown>(path, undefined, 'GET');
+  answer.catch(() => {});
+  early = { path: askedFor(path, 'GET'), at: Date.now(), answer };
+}
+
+/**
+ * Says whether the session found the app offline. An early answer that
+ * disagrees is asked for again. Null, for a session that failed, drops it.
+ */
+export function settleEarly(offline: boolean | null) {
+  if (!early) return;
+  if (offline === null) early = undefined;
+  else early.offline = offline;
+}
+
+/** Sends a request, or takes the answer asked for early. */
+async function answerFor<T>(path: string, body: unknown, method: string): Promise<Answer<T>> {
+  const held = early;
+  const same = !!held && method === 'GET' && held.path === askedFor(path, method);
+  // A write may change the answer.
+  if (held && (method !== 'GET' || same)) early = undefined;
+  if (!held || !same || Date.now() - held.at > EARLY_MS) return send<T>(path, body, method);
+  const agrees = (offline: boolean) => held.offline === undefined || held.offline === offline;
+  try {
+    const a = (await held.answer) as Answer<T>;
+    if (agrees(a.offline)) return a;
+  } catch (e) {
+    if (agrees(e instanceof ApiFailure && e.offline)) throw e;
+  }
+  return send<T>(path, body, method);
+}
+
 async function request<T>(path: string, body: unknown, method: string) {
   try {
-    return await send<T>(path, body, method);
+    return await answerFor<T>(path, body, method);
   } catch (e) {
     if (unreachable(e)) for (const fn of lost) fn();
     const r = e instanceof ApiFailure && e.code ? remedies.get(e.code) : undefined;
@@ -101,9 +144,18 @@ export function staffedBy(fn: () => Staff) {
   staff = fn;
 }
 
-async function send<T>(path: string, body: unknown, method: string) {
+/** The path a request is sent to. */
+const askedFor = (path: string, method: string) =>
+  method === 'GET' ? narrowed(path, PLATFORM, PLATFORM ? staff() : false) : path;
+
+interface Answer<T> {
+  data: T;
+  offline: boolean;
+}
+
+async function send<T>(path: string, body: unknown, method: string): Promise<Answer<T>> {
   let res: Response;
-  const asked = method === 'GET' ? narrowed(path, PLATFORM, PLATFORM ? staff() : false) : path;
+  const asked = askedFor(path, method);
   try {
     res = await fetch(`/api${asked}`, {
       method,

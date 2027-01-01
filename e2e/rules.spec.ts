@@ -36,7 +36,7 @@ test('shows the rules before the first match of each game @phone', async ({ page
   await expect(rulesOf(page)).toHaveAccessibleName('How to play');
   await expect(rulesOf(page)).toContainText('Find these again with the book icon');
   await expect(rulesOf(page).locator('.prose strong').first()).toHaveText('The match ends');
-  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.locator('iframe:visible')).toHaveCount(0);
   await expect(button(page, 'Start playing')).toBeInViewport({ ratio: 1 });
   expect(await fits(page)).toBe(true);
 
@@ -118,7 +118,7 @@ test('starts no daily or timed match while the rules are open @phone', async ({ 
     page.on('request', watch);
     await page.goto(`/play/${slug}?mode=daily`);
     await expect(rulesOf(page)).toBeVisible();
-    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(page.locator('iframe:visible')).toHaveCount(0);
     const today = await (await page.request.get(`/api/games/${slug}/today`)).json();
     expect(today.match).toBeNull();
     expect(started).toEqual([]);

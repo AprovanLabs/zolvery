@@ -13,6 +13,9 @@
 .play-main .notice {
   margin: auto;
 }
+.play-stage[data-ahead] {
+  position: fixed;
+}
 .play-stage {
   display: flex;
   flex-direction: column;
@@ -22,7 +25,7 @@
 .play-stage .game-frame {
   min-height: 0;
 }
-.play-stage .game-frame:not([data-ready]) {
+.play-stage .game-frame:not([data-ready], [data-ahead]) {
   min-height: var(--stage, 320px);
 }
 .play-wait {

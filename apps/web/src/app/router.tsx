@@ -15,6 +15,8 @@ export interface Route {
   component: ComponentType<{ params: Params }>;
   /** Routes with the same `keep` share one mounted page as the address moves between them. */
   keep?: string;
+  /** The API path the page reads first, asked for alongside the session when the app opens here. */
+  reads?: (params: Params) => string;
   /** A page phone apps leave out, or keep only for moderators. */
   webOnly?: WebOnly;
 }
