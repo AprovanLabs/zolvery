@@ -12,6 +12,7 @@ import {
   type WidgetContext,
   type WidgetMove,
 } from '../widget';
+import { prepareTurn } from './ahead';
 import type { Seed } from './chance';
 import { check, checkMove, copy, isId, isInt, isNum, isObject, oneOf } from './check';
 import { botsAlone, playBots, playsLocally } from './host';
@@ -282,15 +283,22 @@ export async function tapWidget(
     held = picked.held;
     return { game: { match, held }, frame: frame(m, match, s, held) };
   }
-  const step = await rules.call('move', { match, seat: WIDGET_SEAT, move: picked.hits[0].move });
+  const move = picked.hits[0].move;
+  const ready = await prepareTurn(rules, {
+    match,
+    move: { seat: WIDGET_SEAT, move },
+    bots: WIDGET_LIMITS.botMoves,
+    ...(m.hasView ? { seats: [WIDGET_SEAT], between: WIDGET_LIMITS.botMoves } : {}),
+  });
+  const step = await ready.call('move', { match, seat: WIDGET_SEAT, move });
   if (!step.ok) {
     const still = frame(m, match, s, null);
     return { game: { match, held: null }, frame: { ...still, status: step.reason } };
   }
-  const after = await settle(rules, step.match);
-  const now = frame(m, after, await look(rules, m, after), null);
+  const after = await settle(ready, step.match);
+  const now = frame(m, after, await look(ready, m, after), null);
   const next = { game: { match: after, held: null }, frame: now };
   if (after === step.match) return next;
-  const between = frame(m, step.match, await look(rules, m, step.match), null);
+  const between = frame(m, step.match, await look(ready, m, step.match), null);
   return { ...next, before: { ...between, targets: [], taps: [] } };
 }
