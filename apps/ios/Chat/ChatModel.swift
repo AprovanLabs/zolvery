@@ -313,7 +313,6 @@ final class ChatModel: ObservableObject {
     guard delivery != .sending, let game, let made = bubble, let conversation else { return }
     delivery = .sending
     offered = made
-    let over = turns.table?.status == "over"
     let at = screen
     Task {
       var b = made
@@ -323,7 +322,8 @@ final class ChatModel: ObservableObject {
         Journal.note(auto ? "sent after a move" : "sent from the button")
         guard screen == at else { return }
         delivery = bubble == made ? .sent : .idle
-        if !over { conversation.collapse() }
+        // Messages may hold the bubble in the compose field, which the open sheet covers.
+        conversation.collapse()
       } catch {
         let e = error as NSError
         Journal.note("send refused (\(auto ? "auto" : "button")): \(e.domain) \(e.code)")

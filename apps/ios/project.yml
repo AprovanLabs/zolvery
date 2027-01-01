@@ -1,7 +1,7 @@
 # XcodeGen spec. `xcodegen generate` writes Zolvery.xcodeproj from this.
 name: Zolvery
 options:
-  bundleIdPrefix: com.aprovan
+  bundleIdPrefix: app.aprovan
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -9,11 +9,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    ZOLVERY_BUNDLE_ID: com.aprovan.zolvery
+    ZOLVERY_BUNDLE_ID: app.aprovan.zolvery
     # Debug builds may point at a local server: ZOLVERY_ORIGIN=http://127.0.0.1:3799
     ZOLVERY_ORIGIN: https://zolvery.com
+    DEVELOPMENT_TEAM: L372MAKSL2
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
 
@@ -27,7 +28,7 @@ targets:
   Zolvery:
     type: application
     platform: iOS
-    sources: [App, Shared, Chat]
+    sources: [App, Shared, Chat, Config/PrivacyInfo.xcprivacy]
     dependencies:
       - target: ZolveryMessages
     settings:
@@ -40,7 +41,7 @@ targets:
   ZolveryMessages:
     type: app-extension.messages
     platform: iOS
-    sources: [Messages, Shared, Chat]
+    sources: [Messages, Shared, Chat, Config/PrivacyInfo.xcprivacy]
     settings:
       groups: [iphone]
       base:

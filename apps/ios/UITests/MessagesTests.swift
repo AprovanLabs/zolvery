@@ -74,7 +74,7 @@ final class MessagesTests: XCTestCase {
     await pause(3)
     shot("3-menu")
 
-    let entry = any("label == %@ OR identifier ENDSWITH %@", "Zolvery", "com.aprovan.zolvery.messages")
+    let entry = any("label == %@ OR identifier ENDSWITH %@", "Zolvery", "app.aprovan.zolvery.messages")
     if !entry.waitForExistence(timeout: 2), tapFirst(["More"]) { await pause(2) }
     for _ in 0..<5 where !onScreen(entry) {
       let from = messages.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.75))

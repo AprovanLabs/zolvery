@@ -5,12 +5,12 @@
 # signature that carries the entitlements. Exporting reads them from that signature
 # and replaces it with Apple's cloud-managed certificate.
 set -euo pipefail
-out=$1 team=$2 build=${3:-1} version=${4:-0.1.0}
+out=$1 team=$2 build=${3:-1} version=${4:-1.0}
 case $out in /*) ;; *) out=$PWD/$out ;; esac
 cd "$(dirname "$0")/.."
 scripts/project.sh
 xcodebuild archive -project Zolvery.xcodeproj -scheme Zolvery -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath "$out" \
+  -destination 'generic/platform=iOS' -archivePath "$out" -derivedDataPath build/derived \
   CURRENT_PROJECT_VERSION="$build" MARKETING_VERSION="$version" DEVELOPMENT_TEAM="$team" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
 

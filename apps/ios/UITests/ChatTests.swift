@@ -39,8 +39,14 @@ final class ChatTests: XCTestCase {
       .firstMatch
   }
 
+  /// The first page after a simulator boots can take over half a minute on a CI runner.
+  static var cold = true
+
   func wait(_ e: XCUIElement, _ seconds: TimeInterval = 30, line: UInt = #line) {
-    if !e.waitForExistence(timeout: seconds) {
+    let limit = ChatTests.cold ? max(seconds, 90) : seconds
+    if e.waitForExistence(timeout: limit) {
+      ChatTests.cold = false
+    } else {
       shot("failed-\(line)")
       print(XCUIApplication().debugDescription)
       XCTFail("Missing \(e)", line: line)
@@ -108,7 +114,7 @@ final class ChatTests: XCTestCase {
     await pause(1.5)
     shot("result")
     app.buttons["Rematch"].tap()
-    wait(app.staticTexts["Sent"])
+    wait(find(app, "Sent."))
   }
 
   func testRefusedSendWaitsForATap() async throws {
@@ -134,9 +140,11 @@ final class ChatTests: XCTestCase {
     field.tap()
     field.typeText("Jo\n")
     let join = app.webViews.buttons["Accept invite"]
-    await pause(2)
-    if join.exists && join.isHittable { join.tap() }
-    wait(find(app, "Column 4, row 6,"))
+    let board = find(app, "Column 4, row 6,")
+    // Return usually joins. Tap only if the form is still waiting.
+    for _ in 0..<16 where !board.exists { await pause(0.5) }
+    if !board.exists && join.exists && join.isEnabled && join.isHittable { join.tap() }
+    wait(board)
     await pause()
     app.terminate()
 
