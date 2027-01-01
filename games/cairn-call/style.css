@@ -1,162 +1,171 @@
-.sf.z-board {
-  gap: 10px;
+.cc.z-board {
+  gap: 8px;
 }
 
-.sf-art {
+.cc-stone {
   display: block;
+  flex: none;
   fill: none;
   stroke: var(--z-ink);
-  stroke-width: 2.8;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   overflow: visible;
 }
-.sf-art .sf-ink {
+.cc-stone rect {
+  stroke: none;
+}
+.cc-mark {
+  stroke-width: 2.8;
+}
+.cc-mark .cc-ink {
   fill: var(--z-ink);
   stroke: none;
 }
-.sf-art .sf-pale {
+.cc-pale {
   stroke: var(--z-paper);
 }
-.sf-art .sf-thin {
-  stroke-width: 2;
-}
 
-.sf-note {
+.cc-note {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   vertical-align: middle;
 }
-.sf-note .sf-emblem {
-  width: 16px;
-  height: 16px;
+.cc-note .cc-stone {
+  width: 26px;
+  height: 10px;
+  stroke-width: 3.4;
+}
+.cc-note .cc-mark {
+  stroke-width: 3.6;
 }
 
-.sf-course {
+.cc-course {
   position: relative;
-  aspect-ratio: 3 / 2;
-  max-width: 440px;
+  max-width: 330px;
 }
-.sf-race {
-  position: absolute;
-  top: -4px;
-  left: 0;
-  color: var(--z-muted);
-  font: var(--z-font-label);
-}
-.sf-track,
-.sf-path {
+.cc-track,
+.cc-path {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-.sf-path path {
+.cc-path path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sf-road {
+.cc-trail {
   stroke: var(--z-soft);
-  stroke-width: 5;
 }
-.sf-trail {
-  stroke: var(--z-faint);
-  stroke-width: 0.5;
-  stroke-dasharray: 0.1 2.4;
-}
-.sf-ahead {
-  fill: none;
+.cc-ahead {
   stroke: var(--z-hold);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
-.sf-path > circle {
+.cc-pad {
+  fill: var(--z-used);
+}
+.cc-pad[data-held] {
   fill: var(--z-faint);
 }
-.sf-path > circle[data-last] {
+.cc-pad[data-last] {
   fill: var(--z-ink);
 }
-.sf-path > circle[data-aim] {
+.cc-pad[data-aim] {
   fill: var(--z-hold);
   stroke: var(--z-ink);
-  stroke-width: 0.7;
+  stroke-width: 2;
 }
-.sf-tier circle {
+.cc-way {
+  stroke: var(--z-used);
+  stroke-width: 2.6;
+}
+.cc-tier circle {
   fill: var(--z-paper);
-  stroke: var(--z-rule);
-  stroke-width: 0.6;
+  stroke: var(--z-used);
+  stroke-width: 2;
 }
-.sf-tier text {
+.cc-tier text {
   fill: var(--z-muted);
-  font: 800 4.6px var(--z-display);
+  font: 800 14px var(--z-display);
   text-anchor: middle;
 }
-.sf-tier[data-now] circle {
+.cc-tier[data-now] circle {
   fill: var(--z-ink);
   stroke: var(--z-ink);
 }
-.sf-tier[data-now] text {
+.cc-tier[data-now] text {
   fill: var(--z-paper);
 }
-.sf-flag {
+.cc-first {
+  z-index: 4;
+  pointer-events: none;
+}
+.cc-first[data-late] {
+  animation-delay: 450ms;
+}
+.cc-first rect {
+  fill: var(--z-ink);
+}
+.cc-first text {
+  fill: var(--z-paper);
+  font: 700 12px var(--z-body);
+  text-anchor: middle;
+}
+.cc-flag {
   position: absolute;
   --z-fig: 100%;
 }
-.sf-spot {
+.cc-spot {
   position: absolute;
   pointer-events: none;
 }
-.sf-piece,
-.sf-snail {
+.cc-piece,
+.cc-piece .cc-stone {
   width: 100%;
   height: 100%;
 }
-.sf-piece[data-left] .sf-snail {
-  scale: -1 1;
-}
-.sf-piece[data-going] {
+.cc-piece[data-going] {
   opacity: 0.3;
 }
-.sf-ghost {
-  opacity: 0.8;
+.cc-ghost {
+  opacity: 0.75;
 }
 
-.sf .sf-status {
+.cc .cc-status {
   min-height: 32px;
 }
 
-.sf-desk {
+.cc-desk {
   display: grid;
   gap: 5px;
   width: 100%;
 }
-.sf-desk .z-row {
+.cc-desk .z-row {
   gap: 8px;
 }
-.sf-desk .z-tile {
+.cc-desk .z-tile {
   gap: 2px;
   min-height: 0;
   padding: 5px 2px;
 }
-.sf-desk span.sf-call {
+.cc-desk span.cc-call {
   border-color: var(--z-rule);
 }
-.sf-name {
+.cc-name {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font: 700 14px / 1.2 var(--z-display);
 }
-.sf-name .sf-emblem {
-  flex: none;
-  width: 20px;
-  height: 20px;
+.cc-name .cc-stone {
+  width: 46px;
+  height: 17px;
 }
-.sf-sub {
+.cc-sub {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -164,13 +173,13 @@
   height: 18px;
   white-space: nowrap;
 }
-.sf-sub .z-token {
+.cc-sub .z-token {
   flex: none;
 }
-.sf-lower.z-steady {
+.cc-lower.z-steady {
   gap: 4px;
 }
-.sf-move {
+.cc-move {
   display: grid;
   place-items: center;
   height: 44px;
@@ -187,55 +196,49 @@
     transform var(--z-speed),
     box-shadow var(--z-speed);
 }
-.sf-move:active:not(:disabled) {
+.cc-move:active:not(:disabled) {
   transform: translateY(var(--z-lift));
   box-shadow: 0 0 0 var(--z-ink);
 }
-.sf-move[data-held] {
+.cc-move[data-held] {
   background: var(--z-hold);
 }
-.sf-move:disabled {
+.cc-move:disabled {
   border-color: var(--z-used);
   box-shadow: none;
   color: var(--z-muted);
   cursor: default;
   transform: translateY(var(--z-lift));
 }
-.sf-move[data-none] {
+.cc-move[data-none] {
   border: var(--z-line-thin) dashed var(--z-rule);
   box-shadow: none;
 }
 @media (hover: hover) {
-  button.sf-move:hover:not(:disabled) {
+  button.cc-move:hover:not(:disabled) {
     background: var(--z-hold);
   }
 }
-.sf-next {
+.cc-next {
   width: 100%;
   color: var(--z-muted);
   font: 500 var(--z-text-sm) / 20px var(--z-body);
   text-align: center;
   white-space: nowrap;
 }
-.sf-next b {
+.cc-next b {
   color: var(--z-ink);
   font-weight: 700;
 }
 
 @media (max-width: 400px) {
-  .sf-desk .z-row {
+  .cc-desk .z-row {
     gap: 6px;
   }
-  .sf-name {
-    flex-direction: column;
-    gap: 1px;
+  .cc-name {
     font-size: 13px;
   }
-  .sf-name .sf-emblem {
-    width: 18px;
-    height: 18px;
-  }
-  .sf .sf-status {
+  .cc .cc-status {
     min-height: 46px;
   }
 }
