@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cornhole</title>
+  <path d="M62 150v66M194 150v66" fill="none"/>
+  <path d="M76 28h104l40 172H36Z"/>
+  <ellipse cx="128" cy="80" rx="28" ry="20" fill="#111" stroke-width="6"/>
+  <rect x="104" y="124" width="52" height="48" rx="12" transform="rotate(-12 130 148)" fill="#ff9a62" stroke-width="12"/>
+</svg>

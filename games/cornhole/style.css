@@ -1,0 +1,105 @@
+.corn {
+  gap: 8px;
+  padding-block: 6px;
+}
+.corn .z-status {
+  min-height: 36px;
+}
+.corn-field {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.corn-lane {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: var(--z-radius);
+  outline: var(--z-line) solid var(--z-ink);
+  outline-offset: -2px;
+  -webkit-tap-highlight-color: transparent;
+}
+.corn-lane[data-live] {
+  touch-action: none;
+  cursor: grab;
+}
+.corn-lane[data-live]:active {
+  cursor: grabbing;
+}
+.corn-lane[data-rolling] {
+  cursor: pointer;
+}
+.corn-lane:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.corn-tally {
+  fill: var(--z-ink);
+  font: 800 34px / 1 var(--z-display);
+}
+.corn-round {
+  fill: var(--z-ink);
+  fill-opacity: 0.75;
+  font: 700 23px / 1 var(--z-body);
+}
+.corn-call,
+.corn-worth {
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 800 60px / 1 var(--z-display);
+}
+.corn-worth {
+  stroke-width: 7px;
+  font-size: 30px;
+}
+.corn-sum {
+  fill: var(--z-ink);
+  font: 800 30px / 1 var(--z-display);
+}
+.corn-big {
+  fill: var(--z-ink);
+  font: 800 60px / 1 var(--z-display);
+}
+@media (max-width: 480px) {
+  .corn {
+    gap: 6px;
+    padding: 2px 4px 4px;
+  }
+  .corn .z-status {
+    min-height: 46px;
+  }
+}
+.corn-tools {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+}
+.corn-tools .z-choice {
+  display: flex;
+  flex-direction: column;
+  background: var(--z-paper);
+}
+.corn-tools .z-choice button {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.corn-tools .z-choice button + button {
+  border-top: var(--z-line-thin) solid var(--z-ink);
+  border-left: 0;
+}
+.corn-tools .z-choice:disabled {
+  opacity: 1;
+}
+.corn-tools .z-choice:disabled button {
+  color: var(--z-muted);
+}
+.corn-tools .z-choice:disabled button[aria-pressed="true"] {
+  color: var(--z-paper);
+  background: var(--z-muted);
+}
