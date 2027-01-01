@@ -51,10 +51,14 @@ struct GamesView: View {
   /// The brand and the search field side by side in a wide window, as on the site.
   private func header(_ c: Catalog) -> some View {
     HStack(spacing: 16) {
-      brand(32, .title2).clearOfCorner()
+      brand(32, .title2).fixedSize()
       Spacer(minLength: 0)
       HStack(spacing: 8) {
-        Image(systemName: "magnifyingglass").foregroundStyle(Color.muted).accessibilityHidden(true)
+        Button { typing = true } label: {
+          Image(systemName: "magnifyingglass").foregroundStyle(Color.muted)
+        }
+        .keyboardShortcut("f", modifiers: .command)
+        .accessibilityLabel("Search")
         TextField("Search \(c.games.count) games", text: $browser.text)
           .foregroundStyle(Color.ink).autocorrectionDisabled().submitLabel(.search)
           .focused($typing).accessibilityIdentifier("search")
@@ -68,10 +72,6 @@ struct GamesView: View {
       }
       .padding(.leading, 14).padding(.trailing, 6).frame(maxWidth: 420, minHeight: 44)
       .background(Color.soft, in: Capsule())
-      .background {
-        Button("Search") { typing = true }.keyboardShortcut("f", modifiers: .command)
-          .opacity(0).accessibilityHidden(true)
-      }
       if finding {
         Button("Cancel") {
           browser.text = ""
@@ -80,6 +80,7 @@ struct GamesView: View {
         .font(.body.weight(.medium))
       }
     }
+    .clearOfCorner()
     .padding(.horizontal, room.edge).padding(.top, 12).padding(.bottom, 4)
     .onAppear { finding = false }
     .onChange(of: typing) { _, now in if now { finding = true } }

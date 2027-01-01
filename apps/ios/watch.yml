@@ -1,5 +1,5 @@
 # The project with the Apple Watch app added. `ZOLVERY_WATCH=1 scripts/project.sh` uses this.
-# Without it, project.yml builds the iPhone app alone.
+# Without it, project.yml builds the app for iPhone and iPad alone.
 include: [project.yml]
 
 options:

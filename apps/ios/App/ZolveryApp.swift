@@ -198,10 +198,10 @@ struct PageView: View {
           .accessibilityLabel("Back")
           .accessibilityIdentifier("back")
           .pointable()
-          .clearOfCorner()
           .keyboardShortcut(Room.pad ? KeyboardShortcut("[", modifiers: .command) : nil)
           Spacer()
         }
+        .clearOfCorner()
       }
       WebSurface(host: host, leave: ("Go back", { model.pop(page, tab) }))
     }

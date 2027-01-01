@@ -1,6 +1,6 @@
 # iOS app
 
-The Zolvery app for iPhone (iOS 18 and later) and its iMessage and widget extensions. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
+The Zolvery app for iPhone and iPad (iOS 18 and later) and its iMessage and widget extensions. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
 
 The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
 
@@ -18,7 +18,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 
 ## How it works
 
-- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
+- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics (iPhone only), help, the game index, and deletion.
 - A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
 - Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
 - The app and the Messages extension share one session through the keychain, out of the widget's reach. Sign-in happens in the app.
@@ -28,7 +28,17 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 - On iOS 26.2 and later, where Apple says age rules apply, the app and the Messages extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. The widget always relies on that. Older systems skip the check.
 - Once a session exists, native code and the page (through the `appTransaction` bridge call) send Apple's signed app transaction to `/api/app/transaction`, so the server can act when a parent withdraws consent. A server without that route is left alone.
 - When the server turns on sign-in with Apple or Google, it sends the web view to `/api/auth/handoff`. The app opens that in a private `ASWebAuthenticationSession` and loads the result in the same web view. Confirming an account deletion, including the visit to Apple that revokes Sign in with Apple, takes the same path. The app never opens Apple's or Google's sign-in pages in Safari, and `scripts/archive.sh` refuses a build without the handoff.
-- The app stays in portrait, except while a game that also plays sideways is open.
+- On iPhone the app stays in portrait, except while a game that also plays sideways is open.
+
+## On iPad
+
+The same app and extensions run natively on iPad. See [this decision](../../docs/decisions/2027-01-01-ipad.md).
+
+- The app turns to every orientation and resizes in Split View, Stage Manager, and iPadOS windows. It keeps one window.
+- Pages load at one CSS pixel to the point, so the site shows its wide layout.
+- `Chat/Room.swift` lays out native screens by the width they have. Above 600 points the catalog adds columns and puts search beside the logo, and lists keep to a centered column. Narrower windows use the iPhone layout.
+- The share sheet opens as a popover. Command-F searches and Command-[ goes back.
+- The widget keeps its large size. An Apple Watch pairs only with an iPhone.
 
 ## In Messages
 
@@ -84,6 +94,7 @@ The **iOS** workflow does this for pull requests that touch this folder and keep
 ```sh
 pnpm build --skip-checks   # at the repository root
 apps/ios/scripts/test.sh   # unit and simulator tests against a local server
+apps/ios/scripts/test.sh ipad       # turns, searches, shares, and plays on an iPad simulator
 apps/ios/scripts/test.sh messages   # an exploratory run in the simulator's Messages app
 apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and plays it
 ```
@@ -102,7 +113,7 @@ On a Mac where Xcode is signed in to that team:
 apps/ios/scripts/release.sh --xcode --yes
 ```
 
-`--internal` keeps a build to internal testers, so it can never go to App Review. `--watch` includes the Apple Watch app and needs a `VERSION` after 1.0. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
+`VERSION` defaults to 1.1. Version 1.0 shipped for iPhone only, so the script refuses it. `--internal` keeps a build to internal testers, so it can never go to App Review. `--watch` includes the Apple Watch app. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
 
 To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 
@@ -127,3 +138,4 @@ Open the app once, then find Zolvery under **+** in a conversation. Timings and 
 - A shared table link opens in the app.
 - The widget appears in the gallery, plays several moves, changes games, and opens the game in the app.
 - Choosing a profile picture and deleting an account both work.
+- On an iPad, the app turns, resizes beside another app, and shares a link.

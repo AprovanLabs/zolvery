@@ -88,7 +88,7 @@ struct YouView: View {
         }
       }
     }
-    .centered(room)
+    .centered(room, on: Color(.systemGroupedBackground))
     .titled("You", room)
     .refreshable { await model.refresh() }
   }

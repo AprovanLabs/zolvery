@@ -58,9 +58,11 @@ extension View {
   }
 
   /// Keeps a list to a centered column in a wide window.
-  @ViewBuilder func centered(_ room: Room) -> some View {
+  @ViewBuilder func centered(_ room: Room, on ground: Color = .white) -> some View {
     if Room.pad {
-      safeAreaPadding(.horizontal, room.sides(Room.column))
+      frame(maxWidth: room.wide ? Room.column : .infinity)
+        .frame(maxWidth: .infinity)
+        .background(ground)
     } else {
       self
     }
@@ -78,7 +80,7 @@ extension View {
   /// Moves clear of the controls iPadOS puts in the corner of a window.
   @ViewBuilder func clearOfCorner() -> some View {
     if #available(iOS 26.0, *), Room.pad {
-      containerCornerOffset(.leading, sizeToFit: true)
+      containerCornerOffset(.leading)
     } else {
       self
     }
