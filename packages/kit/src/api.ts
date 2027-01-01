@@ -189,6 +189,12 @@ export interface StartContext<C = any> extends SetupContext<C> {
    * new entry.
    */
   challenge: boolean;
+  /**
+   * True when this player already has an entry in the current period of the
+   * board with `deal`, as on a later day of a weekly round. The first entry
+   * stands, so let them play what was dealt and end without asking for another.
+   */
+  entered: boolean;
 }
 
 export interface MoveContext<C = any> extends SetupContext<C> {
@@ -350,7 +356,8 @@ export interface VoteRules {
   range?: [min: number, max: number];
   /**
    * Votes one player may cast per period. With `pick` it counts picks.
-   * Defaults to 8 with a `style`.
+   * Defaults to 8 with a `style`. With `play` it is unused: every judgment of
+   * a dealt entry counts, in each match of the period.
    */
   perPlayer?: number;
   /** Votes one entry may receive. */
@@ -404,9 +411,19 @@ export type SceneShape = {
         | [x: number, y: number, w: number, h: number]
         | [x: number, y: number, w: number, h: number, round: number];
     }
-  | { path: number[]; closed?: boolean; smooth?: boolean }
+  | {
+      path: number[];
+      closed?: boolean;
+      smooth?: boolean;
+      /** Seconds from and until which the line draws itself, as a pen would. */
+      trace?: [from: number, to: number];
+    }
   | { text: string; at: [x: number, y: number]; size?: number }
-  | { drawing: string }
+  | {
+      drawing: string;
+      /** Seconds from and until which the strokes draw themselves in turn. */
+      trace?: [from: number, to: number];
+    }
 );
 
 /** A picture made of shapes, which the app draws on ballots, results, and link previews. */
@@ -440,6 +457,12 @@ export type Entry = {
   choices?: [string, string];
   /** A line shown only with the results, such as the answer to a riddle. */
   reveal?: string;
+  /**
+   * What people see before they play or open the entry, such as the first half
+   * of a clue. It takes the place of `text`, `lines`, `bold`, and `choices`.
+   * `title`, `caption`, `tags`, and the picture carry over unless it gives its own.
+   */
+  preview?: string | string[] | Omit<Entry, 'preview' | 'reveal'>;
 };
 
 /** An entry dealt into a match, or an example for a board with `deal`. */

@@ -160,10 +160,17 @@ describe('poetry slam', () => {
     expect(m.manifest.boards[0]).toMatchObject({
       period: 'day',
       format: 'verse',
-      votes: { range: [1, 5], start: 3, batch: 3, perPlayer: 10, perEntry: 50, minimum: 2 },
+      votes: { style: 'pick', batch: 2, perPlayer: 10, minimum: 2 },
     });
     expect(await m.entries()).toEqual([
-      { board: 'today', seat: 0, kind: 'votes', entry: LINES, examples: today.examples },
+      {
+        board: 'haiku',
+        seat: 0,
+        kind: 'votes',
+        entry: LINES,
+        examples: today.examples,
+        prompt: today.prompt,
+      },
     ]);
   });
 

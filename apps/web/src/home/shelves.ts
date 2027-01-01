@@ -20,7 +20,8 @@ import {
   type Tag,
   tagInfo,
 } from 'zolvery/platform';
-import { plural } from '../app/format';
+import { cadenceOf } from 'zolvery/runtime';
+import { CADENCE, plural } from '../app/format';
 import {
   facts,
   fold,
@@ -416,7 +417,7 @@ export function byline(g: GameSummary, remixes = 0): string {
   const { daily } = g.manifest;
   const who = playersOf(g.manifest);
   const parts = [];
-  if (daily) parts.push('Daily');
+  if (daily) parts.push(CADENCE[cadenceOf(g.manifest)].label);
   // A daily match has one player, so only games for more players need their count.
   if (!daily || (daily.optional && who.multiplayer)) parts.push(who.label);
   if (isLength(g.meta?.length)) parts.push(LENGTHS[g.meta.length]);

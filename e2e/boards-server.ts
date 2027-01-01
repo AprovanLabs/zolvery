@@ -4,8 +4,8 @@ import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type PackedGame, packGame } from 'zolvery/compile';
-import type { Allowance, GameDetail } from 'zolvery/platform';
-import { type Json, platformDay } from 'zolvery/runtime';
+import { type Allowance, type GameDetail, isJudged, lastRound } from 'zolvery/platform';
+import { type Json, type ManifestBoard, periodKey, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../apps/server/src/archive';
 import { auth, rewrite, signIn } from '../apps/server/src/auth/testing';
 import billingFeature from '../apps/server/src/billing';
@@ -15,6 +15,7 @@ import { billing as billingOf, createApp } from '../apps/server/src/core/app';
 import { builtCatalog } from '../apps/server/src/core/catalog';
 import { loadConfig } from '../apps/server/src/core/config';
 import { createRulesQueue } from '../apps/server/src/core/queue';
+import { isJudgedRanking } from '../apps/server/src/core/ranking';
 import routes from '../apps/server/src/core/routes';
 import * as sequential from '../apps/server/src/core/seq';
 import { openStore } from '../apps/server/src/core/store';
@@ -269,8 +270,22 @@ export async function boardsServer({ split = false, billing = false, previewed =
       if (!r.ok) throw new Error(r.reason);
     }
   };
+  const boardOf = (slug: string, id: string) =>
+    games.get(slug)!.manifest.boards.find((b) => b.id === id)!;
+  /** A judged board's round, open or not. */
+  const roundAt = (slug: string, board: ManifestBoard, day: string) => {
+    const rk = app.rankings.get(board.ranking);
+    if (!isJudgedRanking(rk)) throw new Error('Not a judged board');
+    return { rk, ref: { game: slug, board, period: periodKey(board.period, day)! } };
+  };
   return {
     url,
+    /** The first day of the latest round whose results are out. */
+    finished(slug: string, board: string) {
+      const def = boardOf(slug, board);
+      if (!isJudged(def)) throw new Error('Not a judged board');
+      return lastRound(def, Date.now())!.day;
+    },
     billing: billingOf(app),
     /** Notifications sent to a device, as a browser receives them. */
     alerts: (to: string) => alerts.filter((a) => a.to === to).map((a) => message(a, url)),
@@ -357,6 +372,17 @@ export async function boardsServer({ split = false, billing = false, previewed =
     ) {
       const { day = platformDay(), ...rest } = more;
       const { id: player } = await who(name);
+      const def = boardOf(slug, board);
+      if (isJudged(def)) {
+        const { rk, ref } = roundAt(slug, def, day);
+        await rk.apply({
+          ...ref,
+          match: 'seed',
+          durationMs: 1000,
+          entries: [{ board, seat: 0, kind: 'votes', entry, ...rest, player, name }],
+        });
+        return;
+      }
       await ranking.record({
         game: slug,
         match: 'seed',
@@ -366,16 +392,55 @@ export async function boardsServer({ split = false, billing = false, previewed =
         entries: [{ board, seat: 0, kind: 'votes', entry, ...rest, player, name }],
       });
     },
-    /** Rates every entry the voter can, or the first `count`. */
+    /**
+     * Rates every entry the voter can, or the first `count`. On a judged board
+     * the voter need not have entered, picks take the entry `value(i)` points
+     * at, and `day` reaches a finished round.
+     */
     async rate(
       slug: string,
       board: string,
       name: string,
       value: (i: number) => number,
       count = 99,
+      day = platformDay(),
     ) {
       const { id: voter } = await who(name);
-      const def = games.get(slug)!.manifest.boards.find((b) => b.id === board)!;
+      const def = boardOf(slug, board);
+      if (isJudged(def)) {
+        const { rk, ref } = roundAt(slug, def, day);
+        if (def.deal) {
+          const dealt = await rk.choose(ref, voter, new Set());
+          await rk.apply({
+            ...ref,
+            match: `seed-${voter}`,
+            durationMs: 1000,
+            dealtFrom: ref.period,
+            entries: [
+              {
+                board,
+                seat: 0,
+                kind: 'votes',
+                entry: null,
+                player: voter,
+                dealing: dealt.slice(0, count).map((d) => d.id),
+                judged: dealt.map((_, i) => value(i)),
+              },
+            ],
+          });
+          await rk.settle();
+          return;
+        }
+        for (let i = 0; i < count; i++) {
+          const got = await rk.deal(ref, voter, { anyone: true, skip: new Set() });
+          if (!got?.entries.length) return;
+          const v = value(i);
+          if (def.votes.style === 'pick')
+            await rk.vote(ref, voter, got.entries[Math.abs(v) % got.entries.length].id, 1);
+          else await rk.vote(ref, voter, got.entries[0].id, v);
+        }
+        return;
+      }
       await sequential.forEach(
         (await ranking.sheet(slug, def, voter)).entries.slice(0, count),
         async (e, i) => {

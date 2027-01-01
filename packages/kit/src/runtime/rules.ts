@@ -15,7 +15,7 @@ import {
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
 import { createGuest } from './engine';
-import { checkEntry, checkGroup as checkEntryGroup, checkJudged, checkSecret } from './entry';
+import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
 import {

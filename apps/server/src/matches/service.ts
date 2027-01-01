@@ -5,11 +5,13 @@ import {
   dayRef,
   type EntryRef,
   type GameDetail,
+  GRACE_MS,
   type LiveMatch,
   type LiveStep,
   type MatchStatus,
   type PlayedMatch,
   type PlayerHistory,
+  roundOf,
   type Today,
 } from 'zolvery/platform';
 import {
@@ -17,8 +19,12 @@ import {
   type BoardEntry,
   botsOwe,
   CARRY_ON,
+  cadenceDay,
+  cadenceOf,
   checkMove,
+  counts,
   type DeviceReport,
+  dealOf,
   deriveSeed,
   ExecError,
   entersVote,
@@ -53,6 +59,7 @@ import {
   splitSummary,
   startOf,
   type Tape,
+  type VoteManifest,
   victors,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -72,7 +79,7 @@ const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
 export const MATCH_LIMITS = {
   /** Time after its day ends in which a daily match may finish. */
-  graceMs: 15 * MINUTE,
+  graceMs: GRACE_MS,
   /** Other matches close after this long without a move. */
   idleMs: 7 * DAY,
   /** Move logs and final state are kept this long. */
@@ -285,10 +292,18 @@ export interface Matches {
   transfer(from: string, into: string, only?: string): Promise<void>;
   /**
    * Keeps the daily matches `from` played as a guest for `into`, the account
-   * they signed in to, which may share their id. Matches without a move and
-   * entries for a vote are dropped, and so are days `into` had already started.
+   * they signed in to, which may share their id. Matches without a move are
+   * dropped, and so are days `into` had already started.
    */
   settleGuest(from: string, into: string): Promise<void>;
+  /**
+   * Enters the vote with a match its player began as a guest, once they hold
+   * an account that may rank. Other matches come back unchanged. Null when a
+   * finished match left no entry, which gives its attempt back.
+   */
+  claim(r: MatchRecord, name: string): Promise<MatchRecord | null>;
+  /** Claims entries a guest left on earlier days of a longer round that deals entries. */
+  claimEarlier(game: GameDetail, player: string, name: string): Promise<void>;
   /** Seats `player` in the first vacant seat of an open match and returns that seat. */
   take(id: string, player: string, name: string): Promise<Seat>;
   /**
@@ -333,8 +348,11 @@ export interface Matches {
   /** Hears every failure in a game's rules. */
   onError(fn: (error: MatchError) => Promise<void>): () => void;
   today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Promise<Today>;
-  /** The latest daily match of each game the player started today. */
-  playedToday(player: string): Promise<Map<string, MatchStatus>>;
+  /** The latest daily match of each game the player started today, or this week for weekly `games`. */
+  playedToday(
+    player: string,
+    games?: readonly Pick<GameDetail, 'slug' | 'manifest'>[],
+  ): Promise<Map<string, MatchStatus>>;
   /**
    * Finished matches, newest first. `only` limits them to these games. Casual
    * matches stay out, since a player's device may have run them, and so do
@@ -510,7 +528,11 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
   }
 
   const settled = () => platformDay(now() - L.graceMs - DAY);
-  const { fill, past, mark } = createFill(store, now, settled);
+  const { fill, past, mark } = createFill(store, now, settled, async (slug) => {
+    const day = platformDay(now());
+    const game = await app.catalog.get(slug);
+    return game ? cadenceDay(game.manifest, day) : day;
+  });
   const series = createEntries(
     store,
     now,
@@ -543,27 +565,18 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       })),
     });
   };
-  const content = createContent(
-    app,
-    trial,
-    series,
-    fill,
-    past,
-    () => platformDay(now()),
-    refill,
-    async (game, days) => {
-      if (!days.length) return;
-      await kept.discard(game, CALENDAR, days);
-      await db.unplay(game, CALENDAR, days);
-    },
-  );
+  const content = createContent(app, trial, series, fill, past, refill, async (game, days) => {
+    if (!days.length) return;
+    await kept.discard(game, CALENDAR, days);
+    await db.unplay(game, CALENDAR, days);
+  });
 
   const framePath = async (game: { version: string; frame: string }) =>
     (await app.catalog.files?.urls(game.version))
       ? `/f/${game.version}`
       : new URL(game.frame, 'http://x').pathname;
-  const expiry = (daily: boolean, day: string) =>
-    daily ? periodEnd('day', Date.parse(`${day}T00:00:00Z`))! + L.graceMs : now() + L.idleMs;
+  const expiry = (daily: boolean, day: string, m: Manifest) =>
+    daily ? periodEnd(cadenceOf(m), Date.parse(`${day}T00:00:00Z`))! + L.graceMs : now() + L.idleMs;
 
   // What each record loaded here was read from.
   const sources = new WeakMap<MatchRecord, Stored>();
@@ -678,6 +691,35 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     });
   let delegate: Delegate | null = null;
 
+  /** Matches a guest finished on earlier days of a longer round that deals entries. */
+  async function earlier(
+    slug: string,
+    manifest: Manifest,
+    dealer: VoteManifest,
+    player: string,
+    day: string,
+  ) {
+    if (dealer.period === 'day' || !entersVote(manifest)) return [];
+    const from = roundOf(dealer, day)?.day;
+    if (!from || from >= day) return [];
+    const out: MatchRecord[] = [];
+    for (const id of await db.unclaimed(slug, player, from, day)) {
+      const r = await db.get(id);
+      if (r && (await app.catalog.rules(r.version)) !== null) out.push(await need(id));
+    }
+    return out;
+  }
+
+  /** Whether one of those matches holds an entry that signing in would claim. */
+  async function leftEntry(...at: Parameters<typeof earlier>) {
+    for (const r of await earlier(...at)) {
+      if (!r.match) continue;
+      const entries = await entriesFor(await rulesFor(r.version), { ...r, ranked: true }, r.match);
+      if (entries.some((e) => e.kind === 'votes' && e.entry !== null)) return true;
+    }
+    return false;
+  }
+
   async function entriesFor(
     rules: Rules,
     r: Pick<MatchRecord, 'ranked' | 'manifest' | 'game' | 'version'>,
@@ -752,7 +794,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const change: Change = {
       state: m,
       touched: t,
-      expires: expiry(r.daily && !r.archived, r.day),
+      expires: expiry(r.daily && !r.archived, r.day, r.manifest),
       moves: played,
       botting,
       conceded,
@@ -1071,7 +1113,6 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       if (device && !(casual && direct && !solo && mode === 'live'))
         throw new HttpError(400, "Devices can't run this match alone");
 
-      const day = begins?.day ?? platformDay(now());
       let shared: boolean;
       try {
         shared = isDaily(manifest, {
@@ -1081,8 +1122,13 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       } catch (e) {
         throw new HttpError(400, (e as Error).message);
       }
+      const cadence = cadenceOf(manifest);
+      // Everyone in a weekly round plays the match of its first day.
+      const day =
+        begins?.day ?? (shared ? cadenceDay(manifest, platformDay(now())) : platformDay(now()));
+      const spent = `You've used ${cadence === 'day' ? "today's" : `this ${cadence}'s`} attempts`;
       if (manifest.daily && !shared && !manifest.daily.optional)
-        throw new HttpError(400, 'This game can only be played once a day');
+        throw new HttpError(400, `This game can only be played once a ${cadence}`);
       const daily = shared ? manifest.daily : null;
       const limited = archived ? null : daily;
       if (guest) {
@@ -1093,8 +1139,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       } else if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
       if (limited)
         for (const p of people)
-          if ((await db.used(slug, p, day)) >= limited.attempts)
-            throw new HttpError(409, "You've used today's attempts");
+          if ((await db.used(slug, p, day)) >= limited.attempts) throw new HttpError(409, spent);
 
       let extra: Json | undefined;
       const filled = refills;
@@ -1104,7 +1149,9 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         if (!found)
           throw new HttpError(
             404,
-            archived ? "There's nothing to play for that day" : "There's nothing to play today",
+            archived
+              ? "There's nothing to play for that day"
+              : `There's nothing to play ${cadence === 'day' ? 'today' : `this ${cadence}`}`,
           );
         extra = found.content;
       }
@@ -1117,6 +1164,15 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         bot: s.bot ?? null,
       }));
       const lineup = list.map(({ name, bot }) => ({ name, bot }));
+      // Only matches that count are dealt other players' entries.
+      const dealer = dealOf(manifest);
+      const deals = dealer && ranked && !device && counts(dealer, shared ? 'daily' : 'solo');
+      const dealt = deals ? await app.services.get(BOARDS).deal(slug, dealer, people[0], day) : [];
+      // A round that outlasts a day, or a day of several attempts, may hold their entry already.
+      const again = !!deals && (dealer.period !== 'day' || (daily?.attempts ?? 2) > 1);
+      const entered = again
+        ? await app.services.get(BOARDS).entered(slug, dealer, people[0], day)
+        : !!guest && !!dealer && (await leftEntry(slug, manifest, dealer, people[0], day));
       let match: Match = device
         ? {
             seed: '',
@@ -1144,8 +1200,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               settings: chosen,
               daily: shared,
               ...(extra === undefined ? {} : { content: extra }),
+              ...(daily
+                ? { personal: await deriveSeed(secret, 'personal', slug, day, people[0]) }
+                : {}),
+              ...(dealt.length
+                ? { dealt: dealt.map(({ entry, secret, group }) => ({ entry, secret, group })) }
+                : {}),
+              ...(entered ? { entered } : {}),
             }),
           );
+      if (dealt.length) match = { ...match, dealing: dealt.map((d) => d.id) };
       if (ahead && (mode !== 'live' || match.result || !match.turn.some((s) => seats[s].player)))
         throw new NotAhead();
       const played: LoggedMove[] = [];
@@ -1166,7 +1230,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         if (limited)
           for (const p of people)
             if (!(await db.spend(slug, p, day, limited.attempts, id)))
-              throw new HttpError(409, "You've used today's attempts");
+              throw new HttpError(409, spent);
         if (entry && (refilled.get(nameOf(entry)) ?? 0) > filled)
           throw new HttpError(409, 'That day just changed. Try again.');
         if (entry) await kept.makeRoom(entry, people[0]);
@@ -1191,7 +1255,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               state: match,
               started: t,
               touched: t,
-              expires: expiry(shared && !archived, day),
+              expires: expiry(shared && !archived, day, manifest),
               seats: list,
             },
             of,
@@ -1432,10 +1496,55 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
     async settleGuest(from, into) {
       await store.tx(async () => {
-        // An entry nobody could vote on gives way to one they can.
-        await db.settleGuest(from, into, BUDGET.guests.daily.kept, entersVote);
+        await db.settleGuest(from, into, BUDGET.guests.daily.kept);
         if (from !== into) await kept.trimSoon([into]);
       });
+    },
+
+    async claim(seen, name) {
+      if (!seen.guest || !entersVote(seen.manifest)) return seen;
+      return locked(seen.id, async () => {
+        const r = await need(seen.id);
+        const player = r.seats.find((s) => s.player)?.player;
+        if (!r.guest || !r.match || !player || r.status === 'closed') return r;
+        const entries = await entriesFor(
+          await rulesFor(r.version),
+          { ...r, ranked: true },
+          r.match,
+        );
+        const made = entries.filter(
+          (e): e is Extract<BoardEntry, { kind: 'votes' }> =>
+            e.kind === 'votes' && e.entry !== null,
+        );
+        if (r.match.result && !made.length) {
+          await refund(r.id);
+          return null;
+        }
+        const as = name.slice(0, 40) || 'Player';
+        await store.tx(async () => {
+          if (!(await db.claim(r.id, player, as)) || !made.length) return;
+          await app.services.get(BOARDS).record({
+            game: r.game,
+            match: r.id,
+            manifest: r.manifest,
+            day: r.day,
+            durationMs: Math.max(0, (r.endedAt ?? now()) - r.startedAt),
+            // Guests are dealt only examples, so nothing they judged counts.
+            entries: made.map(({ judged: _, dealing: __, ...e }) => ({ ...e, player, name: as })),
+          });
+        });
+        const next = await need(r.id);
+        await watchers.get(r.id)?.tell(next);
+        if (next.result) await finishers.tell(next);
+        return next;
+      });
+    },
+
+    async claimEarlier({ slug, manifest }, player, name) {
+      const dealer = dealOf(manifest);
+      if (!dealer) return;
+      for (const r of await earlier(slug, manifest, dealer, player, platformDay(now())))
+        await this.claim(r, name);
     },
 
     take: (id, player, name) =>
@@ -1507,7 +1616,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
     async today(game, player) {
       const t = now();
-      const day = platformDay(t);
+      const day = cadenceDay(game.manifest, platformDay(t));
       const daily = game.manifest.daily;
       if (!daily) throw new HttpError(404, 'This is not a daily game');
       const a = player ? await db.attempt(game.slug, player, day) : undefined;
@@ -1523,11 +1632,19 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               result: parse<Result>(a.result),
             }
           : null,
-        endsAt: periodEnd('day', t)!,
+        endsAt: periodEnd(cadenceOf(game.manifest), t)!,
       };
     },
 
-    playedToday: (player) => db.playedOn(player, platformDay(now())),
+    async playedToday(player, games = []) {
+      const day = platformDay(now());
+      const since = new Map<string, string>();
+      for (const g of games) {
+        const first = cadenceDay(g.manifest, day);
+        if (first !== day) since.set(g.slug, first);
+      }
+      return db.playedOn(player, day, since);
+    },
 
     async history(
       player,

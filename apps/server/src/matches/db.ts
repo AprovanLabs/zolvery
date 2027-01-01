@@ -654,21 +654,20 @@ export function matchDb(store: Store) {
     },
     /**
      * Settles the daily matches `from` played as a guest once they sign in as
-     * `into`, which may be the same id. Matches nobody moved in, and those of
-     * versions `drops` names, are dropped with their attempts. The rest move
-     * to `into` for every game and day `into` hasn't started.
+     * `into`, which may be the same id. Matches nobody moved in are dropped
+     * with their attempts. The rest move to `into` for every game and day
+     * `into` hasn't started.
      */
-    async settleGuest(from: string, into: string, most: number, drops: (m: Manifest) => boolean) {
+    async settleGuest(from: string, into: string, most: number) {
       const same = from === into;
       const rows = await store.all<{
         id: string;
         game: string;
-        version: string;
         day: string;
         played: number;
         taken: number;
       }>(
-        `SELECT m.id, m.game, m.version, m.day,
+        `SELECT m.id, m.game, m.day,
            CASE WHEN m.status = 'finished' OR (m.mode = 'replay' AND m.seq > 0)
              OR EXISTS (SELECT 1 FROM match_moves l WHERE l.match = m.id AND l.seat = s.seat)
              THEN 1 ELSE 0 END AS played,
@@ -684,13 +683,12 @@ export function matchDb(store: Store) {
       const days = new Map<string, { last: string | null; idle: number }>();
       const keep: string[] = [];
       const idle: string[] = [];
-      const versions = await versionsOf(rows.map((r) => r.version));
       for (const r of rows) {
         if (r.taken && !same) continue;
         const k = `${r.game} ${r.day}`;
         const d = days.get(k) ?? { last: null, idle: 0 };
         days.set(k, d);
-        if (r.played && !drops(versions.get(r.version)!.manifest)) {
+        if (r.played) {
           d.last ??= r.id;
           keep.push(r.id);
         } else {
@@ -727,6 +725,23 @@ export function matchDb(store: Store) {
       }
       if (moved.length) await insertRows(store, 'daily_attempts', moved, { ignore: true });
       changed();
+    },
+
+    /** Makes a guest's match an ordinary ranked one. False when it no longer is a guest's. */
+    async claim(id: string, player: string, name: string) {
+      const done = await changes(
+        "UPDATE matches SET guest = NULL, ranked = 1 WHERE id = ? AND guest IS NOT NULL AND status != 'closed'",
+        id,
+      );
+      if (!done) return false;
+      await store.run(
+        'UPDATE match_seats SET name = ? WHERE match = ? AND player = ?',
+        name,
+        id,
+        player,
+      );
+      changed(id);
+      return true;
     },
 
     // Moves.
@@ -805,16 +820,34 @@ export function matchDb(store: Store) {
       if (await changes('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id)) return;
       await store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
     },
-    playedOn: async (player: string, day: string) =>
+    /** Finished matches a player began as a guest on days from `from` up to `before`, oldest first. */
+    unclaimed: async (game: string, player: string, from: string, before: string) =>
+      (
+        await store.all<{ id: string }>(
+          `SELECT m.id FROM daily_attempts a JOIN matches m ON m.id = a.match
+           WHERE a.game = ? AND a.player = ? AND a.day >= ? AND a.day < ?
+             AND m.guest IS NOT NULL AND m.status = 'finished' AND m.state IS NOT NULL
+           ORDER BY a.day LIMIT 31`,
+          game,
+          player,
+          from,
+          before,
+        )
+      ).map((r) => r.id),
+    /** `since` names games whose attempts are kept under an earlier day. */
+    playedOn: async (player: string, day: string, since: ReadonlyMap<string, string> = new Map()) =>
       new Map(
         (
-          await store.all<{ game: string; status: MatchStatus }>(
-            `SELECT a.game, ${STATUS} AS status FROM daily_attempts a JOIN matches m ON m.id = a.match
-             WHERE a.player = ? AND a.day = ?`,
+          await store.all<{ game: string; day: string; status: MatchStatus }>(
+            `SELECT a.game, a.day, ${STATUS} AS status FROM daily_attempts a JOIN matches m ON m.id = a.match
+             WHERE a.player = ? AND a.day IN (?)${since.size ? ' AND (a.day = ? OR a.game IN (?))' : ''}`,
             player,
-            day,
+            [...new Set([day, ...since.values()])],
+            ...(since.size ? [day, [...since.keys()]] : []),
           )
-        ).map((r) => [r.game, r.status]),
+        )
+          .filter((r) => r.day === (since.get(r.game) ?? day))
+          .map((r) => [r.game, r.status]),
       ),
 
     // Finding matches.
@@ -948,13 +981,14 @@ export function matchDb(store: Store) {
         players,
       ),
     /** A player's kept matches, newest first. `today` marks attempts since `since`. */
-    kept: (player: string, since: string) =>
+    kept: (player: string, since: string, t: number) =>
       store.all<{ id: string; size: number; today: number }>(
         `SELECT m.id, ${HELD} AS size, CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
-           WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND a.day >= ?) THEN 1 ELSE 0 END AS today
+           WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND (a.day >= ? OR m.expires > ?)) THEN 1 ELSE 0 END AS today
          ${MINE} AND m.status != 'open' AND m.state IS NOT NULL
          ORDER BY m.ended DESC NULLS LAST, m.arrival DESC, m.id DESC`,
         since,
+        t,
         player,
       ),
     stripIds: (ids: string[], r: Room) =>

@@ -10,12 +10,14 @@ import {
   type GameDetail,
   GUEST,
   isCategory,
+  isJudged,
   isTag,
   isTopPlace,
   type LinkPreview,
   type PlaceLink,
   PREVIEW_SIZE,
   placePath,
+  placesShown,
   playersOf,
   readPlaceLink,
   readTableLink,
@@ -23,7 +25,7 @@ import {
   tablePath,
   tagInfo,
 } from 'zolvery/platform';
-import { ExecError, isDay, platformDay } from 'zolvery/runtime';
+import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { isHash, namesIcon } from '../core/catalog';
@@ -179,11 +181,13 @@ export default defineFeature({
       const want = q.get('mode') ?? '';
       const mode = /^[a-z]{1,16}$/.test(want) && (want !== 'daily' || daily) ? want : null;
       const today = !!daily && (mode === 'daily' || !daily.optional);
-      const about = description || (today ? 'A new game every day.' : 'Play on Zolvery.');
+      const every = cadenceOf(g.manifest);
+      const own = every === 'day' ? "today's" : `this ${every}'s`;
+      const about = description || (today ? `A new game every ${every}.` : 'Play on Zolvery.');
       const who = playersOf(g.manifest);
       return {
         kind: 'game',
-        title: clip(today && daily?.optional ? `${name}: today's game` : name, 60),
+        title: clip(today && daily?.optional ? `${name}: ${own} game` : name, 60),
         description: clip(who.inPerson ? `${who.label} · ${about}` : about, 120),
         url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
         image: await gameImage(g),
@@ -300,7 +304,7 @@ export default defineFeature({
         limit: 1,
         viewer: link.player,
       });
-      if (!me || !isTopPlace(me)) return null;
+      if (!me || !isTopPlace(me) || (isJudged(board) && me.rank > placesShown(total))) return null;
       const place = summarizePlace(g.manifest.name, board, me, total, day);
       const face = await faceOf(me.player, viewer);
       return { game: g, place, face, day, key: keyOf('place', 2, g.version, place, face) };

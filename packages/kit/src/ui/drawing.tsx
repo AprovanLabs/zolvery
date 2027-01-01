@@ -38,6 +38,13 @@ export interface SketchPadOptions extends DrawingLimits {
   /** Hears the drawing after each stroke, undo, and clear. */
   onChange?: (drawing: Drawing) => void;
   /**
+   * Hears the stroke under way each time it grows, and null when it ends,
+   * before `onChange`. Its points are finer than the finished stroke's.
+   */
+  onStroke?: (stroke: DrawingStroke | null) => void;
+  /** Starts with the thick pen. */
+  thick?: boolean;
+  /**
    * Names the drawing so it outlives a reload of an online match. Pads with a
    * `key` keep theirs as `sketch` by default. Give each pad its own name when
    * a view has several, or false to keep none.
@@ -81,6 +88,7 @@ export function useSketchPad(options: SketchPadOptions = {}): SketchPadState {
     held.current = { id, ink: new Ink({ ...options, initial }, held.current?.ink) };
   }
   const ink = held.current.ink;
+  ink.onStroke = options.onStroke;
   ink.onChange =
     name === null
       ? options.onChange
@@ -180,6 +188,7 @@ export function SketchPad({
   label = 'Drawing pad',
   height,
   marks,
+  tools = true,
   className,
   children,
 }: {
@@ -194,6 +203,8 @@ export function SketchPad({
   height?: number;
   /** Shapes over the paper that the pen draws through, in the drawing's units. */
   marks?: Scene;
+  /** False leaves out the pens, undo, and clear, for a game with controls of its own. */
+  tools?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -339,14 +350,14 @@ export function SketchPad({
 
   const most = height ?? Math.max(340, room.height - 200);
   const ratio = ink.width / ink.height;
-  const wide = Math.round(Math.max(120, most - TOOLS) * ratio);
+  const wide = Math.round(Math.max(120, most - (tools ? TOOLS : 0)) * ratio);
   const style = fills
     ? height
       ? { height }
       : undefined
     : {
         ...vars({ '--z-ratio': r3(ratio), '--z-paper-width': `${wide}px` }),
-        maxWidth: Math.max(wide, TOOLS_WIDE),
+        maxWidth: tools ? Math.max(wide, TOOLS_WIDE) : wide,
       };
 
   return (
@@ -355,7 +366,7 @@ export function SketchPad({
       data-locked={locked || undefined}
       data-fill={fills || undefined}
       data-beside={
-        (fills && (room.landscape || (!room.portrait && room.height < 480))) || undefined
+        (fills && tools && (room.landscape || (!room.portrait && room.height < 480))) || undefined
       }
       style={style}
     >
@@ -409,22 +420,24 @@ export function SketchPad({
         )}
         {children && <div className="z-sketchpad-over">{children}</div>}
       </div>
-      <fieldset className="z-sketchpad-tools" aria-label="Drawing tools" disabled={locked}>
-        {[false, true].map((thick) => (
-          <ToolButton
-            key={String(thick)}
-            className="z-sketchpad-pen"
-            aria-label={thick ? 'Thick line' : 'Thin line'}
-            title={thick ? 'Thick line' : 'Thin line'}
-            aria-pressed={ink.thick === thick}
-            onClick={() => ink.setThick(thick)}
-          >
-            <i data-thick={thick || undefined} />
-          </ToolButton>
-        ))}
-        <ToolButton tool="undo" disabled={!ink.canUndo} onClick={ink.undo} />
-        <ToolButton tool="clear" disabled={ink.empty} onClick={ink.clear} />
-      </fieldset>
+      {tools && (
+        <fieldset className="z-sketchpad-tools" aria-label="Drawing tools" disabled={locked}>
+          {[false, true].map((thick) => (
+            <ToolButton
+              key={String(thick)}
+              className="z-sketchpad-pen"
+              aria-label={thick ? 'Thick line' : 'Thin line'}
+              title={thick ? 'Thick line' : 'Thin line'}
+              aria-pressed={ink.thick === thick}
+              onClick={() => ink.setThick(thick)}
+            >
+              <i data-thick={thick || undefined} />
+            </ToolButton>
+          ))}
+          <ToolButton tool="undo" disabled={!ink.canUndo} onClick={ink.undo} />
+          <ToolButton tool="clear" disabled={ink.empty} onClick={ink.clear} />
+        </fieldset>
+      )}
     </div>
   );
 }

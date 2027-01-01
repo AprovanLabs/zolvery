@@ -124,7 +124,7 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   // A move in a match the server runs.
   'game.move': plays,
   'game.rank': (a, r) => active(a) && !r.hidden,
-  // Today's shared match, which anyone may start and move in. Without an account it never counts.
+  // Today's shared match, which anyone may start and move in. Without an account it doesn't count.
   'game.daily': (a, r) => !a.hidden && !r.hidden && (hasAccount(a) || !(r.private || r.unlisted)),
   'game.create': (a) => active(a) && a.maker,
   // Working on a draft only its owner sees. Publishing and sharing stay with invited makers.

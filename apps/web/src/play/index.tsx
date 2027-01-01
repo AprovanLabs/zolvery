@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type GameDetail, GUEST, hasAccount, type Session, signInPath } from 'zolvery/platform';
-import { type MatchHost, playsSideways } from 'zolvery/runtime';
+import { cadenceOf, type MatchHost, playsSideways } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
+import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall, remember } from '../app/memory';
 import { Sideways, useSideways } from '../app/orientation';
@@ -427,7 +428,11 @@ function Table({
             ) : t.entry ? (
               <Button onClick={() => navigate(home.to)}>Choose another game</Button>
             ) : (
-              other && <Button onClick={() => setMode(other.id)}>{other.label}</Button>
+              other && (
+                <Button onClick={() => setMode(other.id)}>
+                  {other.ranks === 'daily' ? CADENCE[cadenceOf(game.manifest)].label : other.label}
+                </Button>
+              )
             )
           }
         >

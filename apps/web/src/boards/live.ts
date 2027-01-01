@@ -10,6 +10,7 @@ import {
 } from 'zolvery/platform';
 import {
   botWait,
+  cadenceOf,
   type MatchHost,
   type Observation,
   type Outcome,
@@ -19,6 +20,7 @@ import {
   type Tape,
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
+import { CADENCE } from '../app/format';
 import { botDelay, speed } from '../app/prefer';
 import { type HostSource, Unavailable } from '../app/sources';
 
@@ -302,11 +304,12 @@ function source(daily: boolean): HostSource {
       const o: StartMatch = daily
         ? { game: game.slug, daily, fresh, bot, seats: game.manifest.seats.min }
         : { game: game.slug, daily, fresh, bot, seats: seats.length, settings };
+      const w = CADENCE[cadenceOf(game.manifest)];
       try {
         const m = await start(
           o,
           undefined,
-          daily ? (why) => new Unavailable("Today's game is busy", why, 'Try again') : undefined,
+          daily ? (why) => new Unavailable(`${w.Own} game is busy`, why, 'Try again') : undefined,
         );
         return {
           host: liveHost(m, onError, undefined, true),
@@ -318,9 +321,9 @@ function source(daily: boolean): HostSource {
         if (e instanceof ApiFailure && e.code === 'terms')
           throw needsTerms('Other players see your name and results here.');
         if (daily && e instanceof ApiFailure && e.status === 404)
-          throw new Unavailable('Nothing to play today', 'Come back tomorrow for a new one.');
+          throw new Unavailable(`Nothing to play ${w.now}`, `Come back ${w.next} for a new one.`);
         if (daily && e instanceof ApiFailure && e.status === 409)
-          throw new Unavailable('Come back tomorrow', `${e.message}.`);
+          throw new Unavailable(`Come back ${w.next}`, `${e.message}.`);
         throw e;
       }
     },

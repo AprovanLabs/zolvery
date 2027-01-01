@@ -197,7 +197,7 @@ test("plays today's game without an account and keeps the result @phone", async 
   await expect(page.getByRole('link', { name: /Lucky Five/ })).toContainText('Daily');
 });
 
-test('keeps a guest entry private until they sign up to enter', async ({ page }) => {
+test('keeps a guest entry private and enters it once they sign up', async ({ page }) => {
   const slug = s.add('poem');
   await page.goto(`${s.url}/play/${slug}`);
   await expect(page.getByRole('heading', { name: 'Nothing to play today' })).toBeVisible();
@@ -209,8 +209,8 @@ test('keeps a guest entry private until they sign up to enter', async ({ page })
   await game.getByRole('button', { name: 'Enter' }).click();
   await expect(page.getByText('Only you can see this entry.')).toBeVisible();
   await signUp(page, `guest-${slug}`);
-  await expect(game.getByLabel('Your line')).toBeVisible();
-  await expect(page.getByText('One attempt a day')).toBeVisible();
+  await expect(page.getByText('Your entry · No votes yet')).toBeVisible();
+  await expect(game.getByText('Wet socks again')).toBeVisible();
 });
 
 test('recovers from a failed board', async ({ page }) => {
@@ -354,7 +354,7 @@ test('plays ranked Yacht Dice in both modes @phone', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'No daily content' })).toBeVisible();
 });
 
-test('writes and rates haiku in Poetry Slam @phone', async ({ page }) => {
+test('writes and judges haiku in Poetry Slam @phone', async ({ page }) => {
   const slug = await s.real('poetry-slam');
   await s.moves(slug, 'mira', [
     ['submit', 'soft rain on the roof I count the drops one by one morning comes slowly'],
@@ -362,10 +362,9 @@ test('writes and rates haiku in Poetry Slam @phone', async ({ page }) => {
   await s.moves(slug, 'theo', [
     ['submit', 'the kettle sings low steam curls over the window nobody hurries'],
   ]);
-  await s.rate(slug, 'today', 'theo', () => 4);
 
   await signIn(page, 'ann');
-  await page.goto(`${s.url}/boards/${slug}?board=today&vote=1`);
+  await page.goto(`${s.url}/boards/${slug}?board=haiku&vote=1`);
   await expect(page.getByText('Enter first to start voting.')).toBeVisible();
   await page.getByRole('link', { name: 'Play now' }).click();
 
@@ -384,49 +383,35 @@ test('writes and rates haiku in Poetry Slam @phone', async ({ page }) => {
   await submit.click();
   await expect(page.getByText('Haiku submitted')).toBeVisible();
 
-  const ballot = page.getByRole('region', { name: 'Vote on entries' });
+  const ballot = page.getByRole('region', { name: 'Which haiku do you like better?' });
   const cards = ballot.getByRole('article');
-  await expect(cards).toHaveCount(3);
-  await expect(ballot.getByText('Example')).toHaveCount(1);
-  await expect(ballot).toContainText('0 of 2 votes needed to rank');
-  const first = cards.first();
-  await expect(first.getByRole('button', { name: '3', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(cards).toHaveCount(2);
+  await expect(ballot.getByText('Example')).toHaveCount(0);
+  await expect(ballot).toContainText(/Your entry · Results in/);
+  await expect(ballot.getByRole('status')).toHaveText('1 of 5');
 
   await page.route('**/entries/*', (r) => r.fulfill({ status: 503, json: { error: 'Busy' } }));
-  await first.getByRole('button', { name: '5', exact: true }).click();
-  await first.getByRole('button', { name: 'Vote 5' }).click();
-  await expect(first.getByRole('alert')).toHaveText('Busy');
+  await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+  await expect(ballot.getByRole('alert')).toHaveText('Busy');
   await page.unroute('**/entries/*');
-  await first.getByRole('button', { name: 'Vote 5' }).click();
-  await expect(first).toContainText('You rated it 5');
-  await first.getByRole('button', { name: /Change rating/ }).click();
-  await first.getByRole('button', { name: '4', exact: true }).click();
-  await first.getByRole('button', { name: 'Save 4' }).click();
-  await expect(first).toContainText('You rated it 4');
-
-  await cards.nth(1).getByRole('button', { name: 'Vote 3' }).click();
-  await expect(cards.nth(1)).toContainText('You rated it 3');
-  await cards.nth(2).getByRole('button', { name: 'Vote 3' }).click();
-  await expect(ballot.getByText('7 votes left')).toBeVisible();
+  await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+  await expect(ballot.getByRole('status')).toHaveText('2 of 5');
+  await expect(ballot.getByText('Example')).toHaveCount(2);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-
-  await ballot.getByRole('button', { name: 'Rate 2 more' }).click();
-  await expect(cards).toHaveCount(2);
-  await expect(ballot.getByText('Example')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Your earlier votes (3)' }).click();
-  await expect(cards).toHaveCount(5);
+  await ballot.getByRole('button', { name: 'Pick entry 2' }).click();
+  await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
+  await page.getByRole('link', { name: 'See results' }).click();
+  await expect(page.getByText('No results yet')).toBeVisible();
 
   await signIn(page, 'mod');
-  await page.goto(`${s.url}/boards/${slug}?board=today&vote=1`);
+  await page.goto(`${s.url}/boards/${slug}?board=haiku&vote=1`);
   await page.getByRole('button', { name: 'Options for entry 1' }).click();
   await page.getByRole('button', { name: /Hide entry/ }).click();
   await expect(page.getByText('Hid that entry.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('article')).toHaveCount(6);
+  await expect(page.getByText('Hid that entry.')).toHaveCount(0);
+  await expect(page.getByRole('article')).toHaveCount(2);
 });
 
 test('draws structured entries and rates wide ranges @phone', async ({ page }) => {

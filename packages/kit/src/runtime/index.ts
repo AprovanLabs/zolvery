@@ -12,10 +12,13 @@ export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules
 export * from './device';
 export { type Draft, type DraftStore, draftsFor } from './drafts';
 export { type Ending, endingFor } from './ending';
-export { checkEntry, entryTexts } from './entry';
+export { checkEntry, entryProblem, entryTexts, pictureOf } from './entry';
 export * from './group';
 export * from './host';
 export {
+  type Cadence,
+  cadenceDay,
+  cadenceOf,
   counts,
   dealOf,
   entersVote,

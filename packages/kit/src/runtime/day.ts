@@ -13,11 +13,6 @@ export function platformDay(now: number = Date.now()): string {
 
 export { isDay } from './check';
 
-/** Milliseconds until the next platform day. */
-export function msLeftInDay(now: number = Date.now()): number {
-  return DAY - ((now + OFFSET) % DAY);
-}
-
 /**
  * The key of the period `day` falls in, or null outside a fixed season.
  * Weeks start on Monday and are keyed by that Monday.

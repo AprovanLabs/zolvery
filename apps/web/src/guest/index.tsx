@@ -7,16 +7,18 @@ import {
   GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
   hasAccount,
+  isJudged,
   type JoinAsGuest,
   safeNext,
   signInPath,
   type Table,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import { entersVote, ranks, victors } from 'zolvery/runtime';
+import { cadenceOf, entersVote, ranks, victors } from 'zolvery/runtime';
 import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
+import { CADENCE } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { recall, remember } from '../app/memory';
 import { Link, usePath } from '../app/router';
@@ -193,10 +195,19 @@ function AfterGame({ host, game }: Slots['game.result']) {
         Create a free account
       </a>
     );
+    const judged = game.manifest.boards.find(isJudged);
+    const span = CADENCE[cadenceOf(game.manifest)].own;
     return (
       <p className="guest-nudge">
         {entersVote(game.manifest) ? (
-          <>Only you can see this entry. {link} to enter today's vote.</>
+          judged?.votes.style === 'play' ? (
+            <>{link} to play what others made and enter your own.</>
+          ) : (
+            <>
+              Only you can see this entry. {link} to enter it in {span}{' '}
+              {judged?.votes.style === 'split' ? 'round' : 'vote'}.
+            </>
+          )
         ) : (
           <>
             {link} to keep this result

@@ -37,7 +37,14 @@ import {
   resolveSettings,
 } from './check';
 import { choices, choose, type Wanted } from './data';
-import { checkDealt, checkEntry, checkGroup, checkJudged, checkSecret } from './entry';
+import {
+  checkDealt,
+  checkEntry,
+  checkEntryGroup,
+  checkJudged,
+  checkSecret,
+  entryProblem,
+} from './entry';
 import { applyRegroup, describeGroup, joinedAfter, REGROUP, resolveGroup } from './group';
 import { dealOf, isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
 import {
@@ -249,6 +256,26 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
     return out;
   };
 
+  /** Why an entry this move would submit can't be shown to others. */
+  const screened = (m: Match, seat: Seat): string | null => {
+    const boards = info().boards;
+    if (!boards.some((b) => b.kind === 'votes' && b.votes.style)) return null;
+    let made: BoardEntry[];
+    try {
+      made = handlers.entries({ match: m });
+    } catch {
+      // Hosts report broken entries without trapping the player.
+      return null;
+    }
+    for (const e of made) {
+      if (e.kind !== 'votes' || e.seat !== seat) continue;
+      const b = boards.find((x) => x.id === e.board);
+      const why = b?.kind === 'votes' && b.votes.style ? entryProblem(e.entry) : null;
+      if (why) return why;
+    }
+    return null;
+  };
+
   const handlers: { [K in Operation]: (input: Operations[K]['in']) => Operations[K]['out'] } = {
     describe: () => reach(info(), game.boards),
 
@@ -327,6 +354,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         },
         dealt: dealt ?? [],
         challenge: !!dealt && config.challenge === true,
+        entered: !!dealt && config.challenge !== true && config.entered === true,
       };
       return settle(m, game.setup(start), random);
     },
@@ -396,7 +424,9 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         if (isRefusal(e)) return { ok: false, reason: String(e.message).slice(0, 200) };
         throw e;
       }
-      return { ok: true, match: settle({ ...match, seq: match.seq + 1 }, next, random) };
+      const after = settle({ ...match, seq: match.seq + 1 }, next, random);
+      const why = after.result && !past && !match.seats[seat].bot ? screened(after, seat) : null;
+      return why ? { ok: false, reason: why } : { ok: true, match: after };
     },
 
     bot({ match, seat, strength }) {
@@ -460,7 +490,9 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
             const secret = def.deal?.secret
               ? checkSecret(def.deal.secret(match.state, finish))
               : null;
-            const group = def.deal?.group ? checkGroup(def.deal.group(match.state, finish)) : '';
+            const group = def.deal?.group
+              ? checkEntryGroup(def.deal.group(match.state, finish))
+              : '';
             out.push({
               ...at,
               kind: 'votes',

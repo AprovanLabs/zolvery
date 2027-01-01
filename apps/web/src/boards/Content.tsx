@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { type Actor, can, type DailyContent, type GameDetail, hasArchive } from 'zolvery/platform';
-import { takesContent } from 'zolvery/runtime';
+import { cadenceDay, cadenceOf, isDay, takesContent } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
+import { CADENCE } from '../app/format';
 import { filled, Slot } from '../app/registry';
 import type { Params } from '../app/router';
 import { Button, Load, Notice, Page, Problem, Section } from '../app/ui';
 import { playPath } from '../play/model';
-import { shortDay } from './format';
+import { periodLabel, shortDay } from './format';
 import { readContent, showContent } from './text';
 
 export const suppliesContent = (actor: Actor, game: GameDetail) =>
@@ -22,7 +23,12 @@ export const addsPastDays = (actor: Actor, game: GameDetail) =>
   can(actor, 'game.author', game);
 
 function Editor({ game }: { game: GameDetail }) {
-  const { day: today, actor } = useSession();
+  const { day: now, actor } = useSession();
+  const cadence = cadenceOf(game.manifest);
+  // Weekly games keep each week's content under its first day.
+  const first = (d: string) => (isDay(d) ? cadenceDay(game.manifest, d) : d);
+  const label = (d: string) => (cadence === 'day' ? shortDay(d) : periodLabel(cadence, d, false));
+  const today = first(now);
   const path = `/games/${encodeURIComponent(game.slug)}/content`;
   const list = useLoad(path, () => api<DailyContent[]>(path), { keep: true });
   const [day, setDay] = useState(today);
@@ -43,7 +49,7 @@ function Editor({ game }: { game: GameDetail }) {
 
   return (
     <main className="column">
-      <Section title="Daily content">
+      <Section title={`${CADENCE[cadence].label} content`}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -51,19 +57,19 @@ function Editor({ game }: { game: GameDetail }) {
               async () => api(`${path}/${day}`, { content: readContent(text) }, 'PUT'),
               (d: DailyContent) =>
                 d.held
-                  ? `Sent ${shortDay(day)} for review. Players get it once it's approved.`
-                  : `Saved ${shortDay(day)}.`,
+                  ? `Sent ${label(day)} for review. Players get it once it's approved.`
+                  : `Saved ${label(day)}.`,
             );
           }}
         >
           <label className="field">
-            <span>Day</span>
+            <span>{cadence === 'day' ? 'Day' : `Any day of the ${cadence}`}</span>
             <input
               type="date"
               required
               min={today}
               value={day}
-              onChange={(e) => setDay(e.target.value)}
+              onChange={(e) => setDay(first(e.target.value))}
             />
           </label>
           <label className="field">
@@ -95,12 +101,12 @@ function Editor({ game }: { game: GameDetail }) {
             days.length ? (
               days.map((d) => (
                 <div className="board-day" key={d.day}>
-                  <b>{shortDay(d.day)}</b>
+                  <b>{label(d.day)}</b>
                   {d.held && <small className="tag">In review</small>}
                   <span>{showContent(d.content)}</span>
                   <Button
                     kind="quiet"
-                    aria-label={`Edit ${shortDay(d.day)}`}
+                    aria-label={`Edit ${label(d.day)}`}
                     onClick={() => {
                       setDay(d.day);
                       setText(showContent(d.content));
@@ -112,12 +118,9 @@ function Editor({ game }: { game: GameDetail }) {
                   <Button
                     kind="quiet"
                     disabled={busy}
-                    aria-label={`Remove ${shortDay(d.day)}`}
+                    aria-label={`Remove ${label(d.day)}`}
                     onClick={() =>
-                      run(
-                        () => api(`${path}/${d.day}`, {}, 'DELETE'),
-                        `Removed ${shortDay(d.day)}.`,
-                      )
+                      run(() => api(`${path}/${d.day}`, {}, 'DELETE'), `Removed ${label(d.day)}.`)
                     }
                   >
                     Remove
@@ -128,7 +131,7 @@ function Editor({ game }: { game: GameDetail }) {
               <p className="muted">
                 {game.manifest.daily?.generated
                   ? 'Nothing scheduled. The game makes its own content.'
-                  : 'Nothing scheduled. Players can play only on days with content.'}
+                  : `Nothing scheduled. Players can play only on ${cadence}s with content.`}
               </p>
             )
           }

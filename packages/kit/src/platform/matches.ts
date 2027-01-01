@@ -13,7 +13,7 @@ export interface LiveMatch {
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
-  /** Present in a daily match started without an account. It never counts, even after signing in. */
+  /** Present in a daily match started without an account. It doesn't count after signing in, except an entry for a vote, which then loses this mark. */
   guest?: true;
   /** Present in a replay of a past daily match, which never counts. */
   archived?: true;
@@ -86,6 +86,7 @@ export interface MoveReply {
 
 /** `GET /api/games/:slug/today` */
 export interface Today {
+  /** The first day of the week or month in games that renew that often (`cadenceOf`). */
   day: string;
   attempts: number;
   used: number;
@@ -93,7 +94,7 @@ export interface Today {
   available: boolean;
   /** The player's latest match today. */
   match: { id: string; status: MatchStatus; result: Result | null } | null;
-  /** When the next day starts, in epoch milliseconds. */
+  /** When the next match opens, in epoch milliseconds. */
   endsAt: number;
 }
 

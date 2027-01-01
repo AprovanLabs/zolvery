@@ -1,6 +1,100 @@
 // Draws a voted entry of any shape. See `VoteBoard.entry` in the game API.
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
-import type { EntryFormat, Json } from 'zolvery/runtime';
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { hasPreview, previewOf } from 'zolvery/platform';
+import { type EntryFormat, type Json, pictureOf } from 'zolvery/runtime';
+import { later } from '../app/later';
+
+const SceneView = later(() => import('zolvery/scene').then((m) => m.SceneView));
+
+interface Look {
+  calm?: boolean;
+  /** Leaves out `choices`, which the caller draws. */
+  bare?: boolean;
+  split?: [number, number];
+}
+const Looking = createContext<Look>({});
+
+/** The two answers of a split entry, with how others answered once known. */
+export function Choices({
+  choices,
+  split,
+  mine,
+  onPick,
+  busy,
+}: {
+  choices: readonly string[];
+  split?: [number, number];
+  mine?: number | null;
+  onPick?: (i: number) => void;
+  busy?: boolean;
+}) {
+  return (
+    <div className="entry-choices" data-split={split ? '' : undefined}>
+      {choices.slice(0, 2).map((c, i) => {
+        const style = split ? ({ '--share': `${split[i]}%` } as CSSProperties) : undefined;
+        const inner = (
+          <>
+            <span>{c}</span>
+            {split && <b>{split[i]}%</b>}
+          </>
+        );
+        return onPick ? (
+          <button
+            key={i}
+            type="button"
+            className="entry-choice"
+            style={style}
+            aria-pressed={mine === i}
+            aria-disabled={busy || mine != null || undefined}
+            onClick={() => !busy && mine == null && onPick(i)}
+          >
+            {inner}
+          </button>
+        ) : (
+          <div key={i} className="entry-choice" style={style}>
+            {inner}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Sets the given words in bold. */
+function bolded(text: string, words: readonly string[] | undefined): ReactNode {
+  const list = (words ?? []).filter(Boolean);
+  if (!list.length) return text;
+  const any = list
+    .sort((a, b) => b.length - a.length)
+    .map(literal)
+    .join('|');
+  const parts = text.split(new RegExp(`(?<![\\p{L}\\p{N}])(${any})(?![\\p{L}\\p{N}])`, 'iu'));
+  return parts.map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t));
+}
+
+function Picture({ of }: { of: Json }) {
+  const { calm } = useContext(Looking);
+  const scene = pictureOf(of);
+  if (!scene || !(scene.width > 0 && scene.height > 0)) return null;
+  return (
+    <div
+      className="entry-scene"
+      style={{ '--aspect': scene.width / scene.height } as CSSProperties}
+    >
+      <SceneView scene={scene} calm={calm} bare />
+    </div>
+  );
+}
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const MAX_ITEMS = 60;
@@ -51,7 +145,7 @@ function flat(v: Json): string {
     .join(', ');
 }
 
-function Lines({ lines, format }: { lines: string[]; format: EntryFormat }) {
+function Lines({ lines, format, bold }: { lines: string[]; format: EntryFormat; bold?: string[] }) {
   const shown = lines.slice(0, MAX_ITEMS);
   if (format === 'tags')
     return (
@@ -65,7 +159,7 @@ function Lines({ lines, format }: { lines: string[]; format: EntryFormat }) {
     return (
       <ul className="entry-list">
         {shown.map((l, i) => (
-          <li key={i}>{l}</li>
+          <li key={i}>{bolded(l, bold)}</li>
         ))}
       </ul>
     );
@@ -73,18 +167,30 @@ function Lines({ lines, format }: { lines: string[]; format: EntryFormat }) {
     return (
       <p className="entry-verse">
         {shown.map((l, i) => (
-          <span key={i}>{l || '\u00a0'}</span>
+          <span key={i}>{l ? bolded(l, bold) : '\u00a0'}</span>
         ))}
       </p>
     );
-  return <p className="entry-text">{lines.join('\n')}</p>;
+  return <p className="entry-text">{bolded(lines.join('\n'), bold)}</p>;
 }
 
-function Text({ text, format = 'text' }: { text: string; format?: EntryFormat }) {
-  if (format === 'text') return <p className="entry-text">{text}</p>;
+function Text({
+  text,
+  format = 'text',
+  bold,
+}: {
+  text: string;
+  format?: EntryFormat;
+  bold?: string[];
+}) {
+  if (format === 'text') return <p className="entry-text">{bolded(text, bold)}</p>;
   const lines = text.split('\n');
   return (
-    <Lines lines={format === 'verse' ? lines : lines.filter((l) => l.trim())} format={format} />
+    <Lines
+      lines={format === 'verse' ? lines : lines.filter((l) => l.trim())}
+      format={format}
+      bold={bold}
+    />
   );
 }
 
@@ -124,6 +230,7 @@ function Fields({
   format?: EntryFormat;
   depth: number;
 }) {
+  const look = useContext(Looking);
   const used = new Set<string>();
   const take = <T extends Json>(
     key: string,
@@ -142,14 +249,25 @@ function Fields({
   const tags = take('tags', scalars);
   const palette = take('colors', colors);
   const pixels = take('pixels', grid);
+  const bold = take('bold', scalars)?.map(say);
+  const choices = take('choices', scalars)?.map(say);
+  const reveal = take('reveal', str);
+  used.add('preview');
+  const pictured = !!pictureOf(o);
+  if (pictured) {
+    used.add('scene');
+    used.add('drawing');
+  }
   const rest = Object.entries(o).filter(([k, v]) => !used.has(k) && v !== null && v !== '');
   return (
     <>
       {title && <p className="entry-title">{title}</p>}
+      {pictured && <Picture of={o} />}
       {pixels && <Pixels rows={pixels} />}
       {palette && <Swatches list={palette} />}
-      {text && <Text text={text} format={format} />}
-      {lines && <Lines lines={lines.map(say)} format={format ?? 'text'} />}
+      {text && <Text text={text} format={format} bold={bold} />}
+      {lines && <Lines lines={lines.map(say)} format={format ?? 'text'} bold={bold} />}
+      {choices && !look.bare && <Choices choices={choices} split={look.split} />}
       {rest.length > 0 && (
         <dl className="entry-fields">
           {rest.slice(0, 20).map(([k, v]) => (
@@ -161,6 +279,7 @@ function Fields({
         </dl>
       )}
       {tags && <Lines lines={tags.map(say)} format="tags" />}
+      {reveal && <p className="entry-reveal">{reveal}</p>}
       {caption && <p className="entry-caption">{caption}</p>}
     </>
   );
@@ -189,39 +308,61 @@ export function Entry({
   entry,
   format,
   compact,
-}: {
+  whole,
+  calm = compact,
+  bare,
+  split,
+  veiled,
+}: Look & {
   entry: Json | undefined;
   format?: EntryFormat;
   compact?: boolean;
+  /** Never folds. */
+  whole?: boolean;
+  /** Starts with the entry's preview, when it has one. */
+  veiled?: boolean;
 }) {
+  const [opened, setOpened] = useState(false);
+  const veils = !!veiled && hasPreview(entry);
+  const shown = veils && !opened ? previewOf(entry!) : entry;
   const body = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
 
   useLayoutEffect(() => {
     const el = body.current;
-    if (!el || open) return;
+    if (!el || open || whole) return;
     const measure = () => setLong(el.scrollHeight > el.clientHeight + 4);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [open, entry]);
+  }, [open, shown, whole]);
 
   return (
     <div className="board-entry" data-format={format} data-compact={compact || undefined}>
-      <div ref={body} className="entry-body" data-fold={open ? undefined : long ? 'cut' : 'on'}>
-        {draw(entry ?? null, format, 0)}
+      <div
+        ref={body}
+        className="entry-body"
+        data-fold={open || whole ? undefined : long ? 'cut' : 'on'}
+      >
+        <Looking value={{ calm, bare, split }}>{draw(shown ?? null, format, 0)}</Looking>
       </div>
-      {long && (
-        <button
-          type="button"
-          className="text-link"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? 'Show less' : 'Show more'}
+      {veils && !opened ? (
+        <button type="button" className="text-link" onClick={() => setOpened(true)}>
+          Reveal
         </button>
+      ) : (
+        long && (
+          <button
+            type="button"
+            className="text-link"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Show less' : 'Show more'}
+          </button>
+        )
       )}
     </div>
   );

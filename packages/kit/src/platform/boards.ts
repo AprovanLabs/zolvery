@@ -11,6 +11,9 @@ export interface Standing {
   /** For vote boards. */
   entry?: Json;
   votes?: number;
+  /** On judged boards: the entry's id and the sum of its votes. */
+  id?: string;
+  sum?: number;
   /** True for an example from the game. `player` is then no account. */
   example?: true;
 }
@@ -26,6 +29,23 @@ export interface Leaderboard {
   /** Top entries, then the viewer's neighborhood. */
   rows: Standing[];
   me: Standing | null;
+  /** Present on judged boards. Without `day`, they show the latest results. */
+  round?: RoundInfo;
+}
+
+/** The round a judged board shows. */
+export interface RoundInfo {
+  /** Its first day. */
+  day: string;
+  /** When judging opens, entries close, and results come out. */
+  opens: number;
+  ends: number;
+  closes: number;
+  prompt?: Json;
+  /** True while results are sealed. */
+  sealed?: true;
+  /** Entries without enough votes to rank, when few are ranked, and examples in a gallery. */
+  rest?: Standing[];
 }
 
 /** `GET /api/games/:slug/boards` */
@@ -40,6 +60,9 @@ export interface VoteEntry {
   entry: Json;
   mine: number | null;
   example?: true;
+  /** Votes and their sum, once the viewer has answered a split entry. */
+  votes?: number;
+  sum?: number;
 }
 
 /** `GET /api/games/:slug/boards/:board/entries` */
@@ -55,6 +78,19 @@ export interface VoteSheet {
   locked?: true;
   /** Entries still to rate come first, players' before examples. */
   entries: VoteEntry[];
+  /**
+   * On judged boards, the round being judged. `entries` holds the ones dealt
+   * to the viewer, and for `play` the ones their matches judged. `own` is the
+   * viewer's latest entry, from this round or the one now taking entries.
+   */
+  round?: RoundInfo;
+  /** After answering a split entry, that entry with how others answered. */
+  answered?: VoteEntry;
+  ownId?: string;
+  /** The round `own` belongs to, when it isn't `round`. */
+  ownRound?: RoundInfo;
+  /** True when the viewer's entry is hidden. */
+  ownHidden?: true;
 }
 
 /** `POST /api/games/:slug/boards/:board/entries/:entry` */

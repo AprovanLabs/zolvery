@@ -29,7 +29,7 @@ const game = (i: number, min = 2, max = 2, daily: object | null = null) =>
     author: 'Zolvery',
     ownerId: null,
     icon: null,
-    manifest: { name: `Game ${i}`, description: '', seats: { min, max }, daily },
+    manifest: { name: `Game ${i}`, description: '', seats: { min, max }, daily, boards: [] },
   }) as unknown as GameSummary;
 const catalog = (n: number, make = (i: number) => game(i, i % 2 ? 1 : 2, 2)) =>
   Array.from({ length: n }, (_, i) => make(i));

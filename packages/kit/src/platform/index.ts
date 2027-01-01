@@ -16,6 +16,7 @@ export * from './feedback';
 export * from './flags';
 export * from './generate';
 export * from './guests';
+export * from './judging';
 export * from './matches';
 export * from './moderation';
 export * from './notifications';

@@ -2,15 +2,20 @@ import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
 import {
   type GameDetail,
   hasAccount,
+  isJudged,
   isPublic,
   isTopPlace,
   type Leaderboard,
+  lastRound,
   ordinal,
+  placesShown,
   profilePath,
+  roundNow,
   type Standing,
   signInPath,
+  splitOf,
 } from 'zolvery/platform';
-import { type ManifestBoard, periodKey } from 'zolvery/runtime';
+import { type ManifestBoard, periodKey, type VoteManifest } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
@@ -37,12 +42,19 @@ import {
   duration,
   emptiness,
   formatValue,
+  JUDGING,
+  kindNote,
   periodLabel,
+  resultOf,
+  roundLabel,
   shift,
   shownDay,
+  until,
 } from './format';
+import { Prompt } from './Judging';
+import { announce, useChanges } from './shared';
 import { SharePlace, TopLine } from './TopPlace';
-import { announce, useChanges, Voting } from './Voting';
+import { Voting } from './Voting';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
 
@@ -70,6 +82,8 @@ export function SignIn({
     </Strip>
   );
 }
+
+const listed = (d: Leaderboard) => (d.round?.rest ? [...d.rows, ...d.round.rest] : d.rows);
 
 /** Rows to draw, and where a gap falls before the viewer's neighborhood. */
 function layout({ rows, me }: Leaderboard, limit: number, compact: boolean) {
@@ -126,18 +140,24 @@ function Rows({
   honored?: string;
   extra: (r: Standing, i: number) => ReactNode;
 }) {
-  const { rows, gap } = layout(data, limit, compact);
   const { board } = data;
+  const judged: boolean = isJudged(board);
+  const { rows, gap } = judged ? { rows: data.rows, gap: -1 } : layout(data, limit, compact);
+  const places = judged ? placesShown(data.total) : Infinity;
+  const viewer = useSession().actor.id;
   const digits = Math.max(...rows.map((r) => String(r.rank).length));
   const widest = Math.max(...rows.map((r) => formatValue(board, r.value).length));
   return (
     <ol
       className="board-rows"
+      data-judged={judged || undefined}
+      data-plain={!places || undefined}
       aria-label={board.title}
       style={{ '--rank': `${digits}ch`, '--value': `${widest}ch` } as CSSProperties}
     >
       {rows.map((r, i) => {
-        const mine = r.player === data.me?.player;
+        const mine = r.player === (data.me?.player ?? (judged ? viewer : undefined));
+        const ranked = r.rank > 0 && r.rank <= places;
         const face = !r.example && <Avatar name={r.name} player={r.player} />;
         return (
           <Fragment key={r.player}>
@@ -149,11 +169,11 @@ function Rows({
             <li
               className="board-row"
               aria-current={mine || undefined}
-              data-lead={r.rank === 1 || undefined}
+              data-lead={(ranked && r.rank === 1) || undefined}
               data-honored={r.player === honored || undefined}
             >
               <div className="board-line">
-                <span className="board-rank">{r.rank}</span>
+                {places > 0 && <span className="board-rank">{ranked ? r.rank : ''}</span>}
                 {mine ? (
                   <span className="board-who">
                     {face}
@@ -169,16 +189,26 @@ function Rows({
                     <span className="board-name">{r.name}</span>
                   </Link>
                 )}
-                {board.kind === 'votes' &&
-                  (board.votes.tally === 'average' || r.votes !== r.value) && (
-                    <span className="board-count">{plural(r.votes ?? 0, 'vote')}</span>
-                  )}
-                {r.time !== undefined && (
-                  <span className="board-count" title="Time taken">
-                    {duration(r.time)}
-                  </span>
+                {judged ? (
+                  (ranked || mine) &&
+                  !!r.votes &&
+                  !(board.kind === 'votes' && board.votes.style === 'split') && (
+                    <b>{resultOf(board, r)}</b>
+                  )
+                ) : (
+                  <>
+                    {board.kind === 'votes' &&
+                      (board.votes.tally === 'average' || r.votes !== r.value) && (
+                        <span className="board-count">{plural(r.votes ?? 0, 'vote')}</span>
+                      )}
+                    {r.time !== undefined && (
+                      <span className="board-count" title="Time taken">
+                        {duration(r.time)}
+                      </span>
+                    )}
+                    <b>{formatValue(board, r.value)}</b>
+                  </>
                 )}
-                <b>{formatValue(board, r.value)}</b>
                 {!mine && extra(r, i)}
               </div>
               {r.entry !== undefined && (
@@ -186,6 +216,12 @@ function Rows({
                   entry={r.entry}
                   format={board.kind === 'votes' ? board.format : undefined}
                   compact={compact}
+                  veiled={judged && !mine}
+                  split={
+                    board.kind === 'votes' && board.votes.style === 'split' && r.votes
+                      ? splitOf(r.sum ?? 0, r.votes)
+                      : undefined
+                  }
                 />
               )}
             </li>
@@ -223,12 +259,15 @@ function One({
   more?: string;
 }) {
   const { actor, day: today } = useSession();
-  const limit = compact ? (board.kind === 'votes' ? 4 : 6) : 50;
+  const judged = isJudged(board) ? (board as VoteManifest) : null;
+  const limit = compact ? (board.kind === 'votes' ? 4 : 6) : judged ? 30 : 50;
   const periodic = ['day', 'week', 'month'].includes(board.period as string);
+  // Judged boards open on their latest results.
+  const latest = (judged && lastRound(judged, Date.now())?.day) || today;
   const earlier = (d: string) =>
-    d < today && periodKey(board.period, d) !== periodKey(board.period, today);
+    d < latest && periodKey(board.period, d) !== periodKey(board.period, latest);
   const [day, setDay] = useState(
-    past && periodic && earlier(past) ? past : shownDay(board.period, today),
+    past && periodic && earlier(past) ? past : judged ? undefined : shownDay(board.period, today),
   );
   const [tab, setTab] = useState<'vote' | 'ranks'>(vote ? 'vote' : 'ranks');
   const [voted, setVoted] = useState(0);
@@ -245,44 +284,61 @@ function One({
   const votes = board.kind === 'votes';
   const tabs = votes && !day && !ranksOnly;
   const voting = tabs && tab === 'vote';
-  const paged = !compact && periodic;
+  const paged = !compact && periodic && !(judged && voting);
+  const roundDay = data?.round?.day ?? day;
 
   const hide = (r: Standing, on: boolean) =>
     run(async () => {
-      await api(`${path}/hide`, { player: r.player, hidden: on, day });
+      await api(`${path}/hide`, { player: r.player, hidden: on, day: roundDay });
       setHidden(on ? r : undefined);
       loaded.retry();
       announce(path, self);
     });
   const go = (by: 1 | -1) => {
-    const next = shift(board.period, day ?? today, by);
-    const back = by === 1 && shift(board.period, next, 1) > today;
+    const next = shift(board.period, day ?? latest, by);
+    const back = by === 1 && shift(board.period, next, 1) > latest;
     setHidden(undefined);
-    setDay(back || next >= today ? undefined : next);
+    setDay(back || next >= latest ? undefined : next);
   };
 
-  const when =
-    compact && day && periodic
+  const coming = judged && roundNow(judged, Date.now());
+  const when = judged
+    ? voting
+      ? undefined
+      : day || (data && (data.rows.length || data.round?.rest))
+        ? compact || !periodic
+          ? roundLabel(judged, roundDay ?? latest, today)
+          : undefined
+        : coming && coming.closes > Date.now()
+          ? `Results ${until(coming.closes)}`
+          : undefined
+    : compact && day && periodic
       ? periodLabel(board.period, day, false)
       : data && closes(data.endsAt);
   const how = describe(board);
   const shown = voting ? undefined : data;
   const offer = tabs && data?.period !== null;
   // An empty board says the note itself, unless it has an action of its own.
-  const folded = !!note && !!shown && !shown.rows.length && !offer;
+  const folded = !!note && !!shown && !listed(shown).length && !offer;
   const open = isPublic(game);
-  const period = (d?: string) => periodKey(board.period, d ?? today);
+  const period = (d?: string) => periodKey(board.period, d ?? latest);
+  const honored = (r: Standing | null | undefined) =>
+    isTopPlace(r) && (!judged || r!.rank <= placesShown(shown?.total ?? 0));
   const visitor =
     open && shared && shared !== actor.id && period(past) === period(day)
-      ? shown?.rows.find((r) => r.player === shared && isTopPlace(r))
+      ? shown?.rows.find((r) => r.player === shared && honored(r))
       : undefined;
-  const mine = open && !visitor && isTopPlace(shown?.me) ? shown!.me! : undefined;
-  const over = !!day;
-  const total = shown?.rows.length
-    ? votes
+  const mine = open && !visitor && honored(shown?.me) ? shown!.me! : undefined;
+  const over = !!day || !!judged;
+  const total = judged
+    ? shown?.total && placesShown(shown.total)
       ? plural(shown.total, 'entry', 'entries')
-      : plural(shown.total, 'player')
-    : null;
+      : null
+    : shown?.rows.length
+      ? votes
+        ? plural(shown.total, 'entry', 'entries')
+        : plural(shown.total, 'player')
+      : null;
 
   return (
     <section className="board">
@@ -305,7 +361,11 @@ function One({
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
             <Icon name="prev" />
           </Button>
-          <span>{periodLabel(board.period, day ?? today, !day)}</span>
+          <span>
+            {judged
+              ? roundLabel(judged, day ?? latest, today)
+              : periodLabel(board.period, day ?? today, !day)}
+          </span>
           <Button kind="quiet" aria-label="Later" disabled={!day} onClick={() => go(1)}>
             <Icon name="next" />
           </Button>
@@ -314,10 +374,17 @@ function One({
       {tabs && (
         <Tabs
           label="Voting"
-          tabs={[
-            { id: 'ranks', label: 'Standings' },
-            { id: 'vote', label: 'Vote' },
-          ]}
+          tabs={
+            judged
+              ? [
+                  { id: 'ranks', label: 'Results' },
+                  { id: 'vote', label: JUDGING[judged.votes.style!].tab },
+                ]
+              : [
+                  { id: 'ranks', label: 'Standings' },
+                  { id: 'vote', label: 'Vote' },
+                ]
+          }
           value={tab}
           onChange={setTab}
         />
@@ -333,14 +400,20 @@ function One({
           path={path}
           game={game}
           version={version}
-          done={<Button onClick={() => setTab('ranks')}>See standings</Button>}
+          done={
+            <Button onClick={() => setTab('ranks')}>
+              {judged ? 'See results' : 'See standings'}
+            </Button>
+          }
         />
       ) : (
         <Load of={loaded}>
           {(d) => {
-            if (d.rows.length)
+            const rows = listed(d);
+            if (rows.length)
               return (
                 <>
+                  {judged && <Prompt prompt={d.round?.prompt} compact={compact} />}
                   {visitor && (
                     <TopLine
                       action={
@@ -356,7 +429,7 @@ function One({
                   {mine && (
                     <TopLine
                       action={
-                        <SharePlace game={game} of={d} day={day ?? today} small>
+                        <SharePlace game={game} of={d} day={roundDay ?? today} small>
                           Share<span className="sr-only"> your place</span>
                         </SharePlace>
                       }
@@ -364,8 +437,23 @@ function One({
                       <b>{cheer(mine.rank, d.total, over)}</b>
                     </TopLine>
                   )}
+                  {judged && d.me && !mine && (
+                    <p className="judge-note">{kindNote(judged, d.me, d.total)}</p>
+                  )}
                   <Rows
-                    data={d}
+                    data={
+                      judged
+                        ? {
+                            ...d,
+                            rows: compact
+                              ? [
+                                  ...rows.slice(0, limit),
+                                  ...rows.slice(limit).filter((r) => r.player === actor.id),
+                                ]
+                              : rows,
+                          }
+                        : d
+                    }
                     limit={limit}
                     compact={compact}
                     honored={(visitor ?? mine)?.player}
@@ -375,7 +463,7 @@ function One({
                         props={{
                           game,
                           board,
-                          day,
+                          day: roundDay,
                           entry: r,
                           label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
                           changed: () => {
@@ -389,11 +477,19 @@ function One({
                   />
                 </>
               );
-            const said = emptiness(board, {
-              period: d.period,
-              past: !!day,
-              member: hasAccount(actor),
-            });
+            const said =
+              judged && d.period !== null
+                ? day
+                  ? { title: 'No one entered then' }
+                  : {
+                      title: 'No results yet',
+                      text: 'Entries and names stay hidden until judging ends.',
+                    }
+                : emptiness(board, {
+                    period: d.period,
+                    past: !!day,
+                    member: hasAccount(actor),
+                  });
             const way = folded ? note?.action : undefined;
             return (
               <Notice
@@ -401,7 +497,9 @@ function One({
                 title={said.title}
                 action={
                   offer ? (
-                    <Button onClick={() => setTab('vote')}>See entries</Button>
+                    <Button onClick={() => setTab('vote')}>
+                      {judged ? 'See this round' : 'See entries'}
+                    </Button>
                   ) : (
                     way && <Button onClick={way.run}>{way.label}</Button>
                   )
@@ -433,7 +531,7 @@ function One({
           {total && <span>{total}</span>}
           {more && (
             <Link to={more}>
-              Full leaderboard
+              {judged ? 'All results' : 'Full leaderboard'}
               <Icon name="next" size={14} />
             </Link>
           )}

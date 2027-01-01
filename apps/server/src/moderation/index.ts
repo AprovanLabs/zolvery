@@ -390,7 +390,7 @@ export default defineFeature({
               board.kind !== 'votes' ||
               !!(await boards.standing(game.slug, board, held.player, day)))));
       if (!seen) throw new HttpError(404, 'That entry is gone');
-      return entryRow(game.slug, board, held.player, day, held.period, held.example);
+      return entryRow(game.slug, board, held.player, held.day ?? day, held.period, held.example);
     }
 
     const holder = (r: Row) => (r.example ?? r.player)!;

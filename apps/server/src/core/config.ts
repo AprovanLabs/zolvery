@@ -243,6 +243,19 @@ export const BUDGET = {
     forwardChars: 1024 * 1024,
     forwardAllChars: 16 * 1024 * 1024,
   },
+  /** Judged boards. */
+  judging: {
+    /** Finished matches whose judgments are counted in one transaction. */
+    settle: 10,
+    /** Entries looked at to spread one match's deal across groups. */
+    pool: 120,
+    /** Entries a player judged that are listed after a match. */
+    judged: 24,
+    /** Rounds with fewer ranked entries than this also show the unranked ones. */
+    small: 30,
+    /** Places shown in larger rounds. */
+    top: 10,
+  },
   archive: {
     /** Days listed in one answer. */
     page: 31,

@@ -1,6 +1,7 @@
 import type { Setting } from '../api';
 import { VERSUS } from '../realtime/link';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
+import { periodKey } from './day';
 import { checkLimits, REGROUP } from './group';
 import {
   type BoardEntry,
@@ -371,15 +372,38 @@ export const counts = (b: ManifestBoard, kind: MatchKind) => !b.only || b.only.i
 export const ranks = (m: Manifest, kind: MatchKind) =>
   matchKinds(m).includes(kind) && m.boards.some((b) => counts(b, kind));
 
+/** The board that deals entries into a game's matches. */
+export const dealOf = (m: Pick<Manifest, 'boards'>): VoteManifest | undefined =>
+  m.boards.find((b): b is VoteManifest => b.kind === 'votes' && !!b.deal);
+
 /** Whether a game's daily matches only make entries for others to vote on. */
 export const entersVote = (m: Pick<Manifest, 'boards'>) => {
   const boards = m.boards.filter((b) => counts(b, 'daily'));
   return boards.length > 0 && boards.every((b) => b.kind === 'votes');
 };
 
-/** The board that deals entries into a game's matches. */
-export const dealOf = (m: Pick<Manifest, 'boards'>): VoteManifest | undefined =>
-  m.boards.find((b): b is VoteManifest => b.kind === 'votes' && !!b.deal);
+/** How often a game's daily match renews. */
+export type Cadence = 'day' | 'week' | 'month';
+
+/**
+ * A game whose daily matches only make one entry for a weekly or monthly
+ * judged round renews with that round. Games that deal entries keep a match
+ * each day, so players can try what others added since.
+ */
+export function cadenceOf(m: Pick<Manifest, 'boards'>): Cadence {
+  const boards = m.boards.filter((b) => counts(b, 'daily'));
+  const p = boards[0]?.period;
+  if (p !== 'week' && p !== 'month') return 'day';
+  return boards.every((b) => b.kind === 'votes' && !!b.votes.style && !b.deal && b.period === p)
+    ? p
+    : 'day';
+}
+
+/** The first day of the stretch of `cadenceOf` holding `day`. Matches and attempts are kept under it. */
+export function cadenceDay(m: Pick<Manifest, 'boards'>, day: string): string {
+  const c = cadenceOf(m);
+  return c === 'week' ? periodKey(c, day)!.slice(1) : c === 'month' ? `${day.slice(0, 7)}-01` : day;
+}
 
 /** Whether an author can supply content for this game's daily matches. */
 export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;

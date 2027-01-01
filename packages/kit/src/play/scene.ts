@@ -72,9 +72,9 @@ const KINDS: Record<string, string[]> = {
   circle: [],
   oval: [],
   rect: [],
-  path: ['closed', 'smooth'],
+  path: ['closed', 'smooth', 'trace'],
   text: ['at', 'size'],
-  drawing: [],
+  drawing: ['trace'],
 };
 
 /** Why a value isn't a scene, or null when it is one. */
@@ -109,6 +109,8 @@ export function sceneProblem(s: unknown): string | null {
     if (h.width !== undefined && !num(h.width, 0, 400)) return bad('has an invalid width');
     if (h.show !== undefined && !(nums(h.show, 2, 2) && h.show[0] <= h.show[1]))
       return bad('needs show as [from, to]');
+    if (h.trace !== undefined && !(nums(h.trace, 2, 2) && h.trace[0] < h.trace[1]))
+      return bad('needs trace as [from, to]');
     if (h.move !== undefined) {
       if (!nums(h.move, 3, 3 * 600) || h.move.length % 3) return bad('needs move as t, dx, dy');
       for (let j = 3; j < h.move.length; j += 3)
@@ -151,6 +153,38 @@ export function offsetAt(move: readonly number[] | undefined, t: number): [numbe
 
 /** Whether a shape shows at `t` seconds. */
 export const showsAt = (h: SceneShape, t: number) => !h.show || (t >= h.show[0] && t <= h.show[1]);
+
+/** How much of a shape's line is drawn at `t` seconds, from 0 to 1. */
+export function tracedAt(h: SceneShape, t: number): number {
+  const span = 'trace' in h ? h.trace : undefined;
+  if (!span) return 1;
+  return Math.max(0, Math.min(1, (t - span[0]) / (span[1] - span[0])));
+}
+
+/** The length of a line through x and y in turn. */
+export function lineLength(p: readonly number[]): number {
+  let n = 0;
+  for (let i = 2; i + 1 < p.length; i += 2) n += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+  return n;
+}
+
+/** The first `length` of a line through x and y in turn. */
+export function cutLine(p: readonly number[], length: number): number[] {
+  const out = [p[0], p[1]];
+  let left = length;
+  for (let i = 2; i + 1 < p.length; i += 2) {
+    const dx = p[i] - p[i - 2];
+    const dy = p[i + 1] - p[i - 1];
+    const d = Math.hypot(dx, dy);
+    if (d > left) {
+      if (left > 0) out.push(r1(p[i - 2] + (dx * left) / d), r1(p[i - 1] + (dy * left) / d));
+      break;
+    }
+    out.push(p[i], p[i + 1]);
+    left -= d;
+  }
+  return out;
+}
 
 /** The fill, outline, and outline width a shape is drawn with. */
 export function lookOf(s: Scene, h: SceneShape) {
@@ -279,6 +313,7 @@ export function placeShapes(shapes: readonly SceneShape[], o: Placement = {}): S
         path: path(h.path),
         ...(h.closed ? { closed: true } : {}),
         ...(h.smooth ? { smooth: true } : {}),
+        ...(h.trace ? { trace: [h.trace[0], h.trace[1]] as [number, number] } : {}),
       };
     if ('text' in h)
       return {
@@ -341,10 +376,15 @@ export function trackPath(track: readonly number[], slack = 1): number[] {
   return out;
 }
 
-/** How far the nearest line of a drawing passes from (x, y). Infinity for a blank one. */
-export function inkGap(drawing: string, x: number, y: number): number {
+/**
+ * How far the nearest line of a drawing passes from (x, y). Infinity for a
+ * blank one. Also takes the points of one line, as `onStroke` gives them.
+ */
+export function inkGap(drawing: string | readonly number[], x: number, y: number): number {
   let best = Infinity;
-  for (const { points: p } of decodeDrawing(drawing).strokes)
+  const strokes =
+    typeof drawing === 'string' ? decodeDrawing(drawing).strokes : [{ points: drawing }];
+  for (const { points: p } of strokes)
     for (let i = 0; i + 1 < p.length; i += 2) {
       const j = i + 3 < p.length ? i + 2 : i;
       const dx = p[j] - p[i];
