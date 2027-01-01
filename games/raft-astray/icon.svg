@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Raft Astray</title>
+  <path d="M92 20h72v92c0 40 68 60 68 124h-70c0-36-20-52-34-62-14 10-34 26-34 62H24c0-64 68-84 68-124z" fill="#6fd3e0"/>
+  <path d="M128 112V36"/>
+  <path d="M128 40c26 10 38 28 38 52h-38z"/>
+  <rect x="70" y="108" width="116" height="40" rx="12"/>
+  <path d="M99 108v40M128 108v40M157 108v40"/>
+</svg>
