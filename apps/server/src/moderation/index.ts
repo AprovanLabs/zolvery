@@ -555,7 +555,13 @@ export default defineFeature({
             : { ownerId: r.player };
         requireCan(actor, REPORT_ACTION[r.kind], about);
         // A block would show up in the reporter's list and reveal the author.
-        if (o.block === true && r.kind === 'entry' && text((o.target as { entry?: unknown }).entry))
+        const named = o.target as { entry?: unknown; player?: unknown };
+        if (
+          o.block === true &&
+          r.kind === 'entry' &&
+          text(named.entry) &&
+          named.player !== r.player
+        )
           throw new HttpError(
             400,
             "Entries on a ballot are anonymous, so their authors can't be blocked",

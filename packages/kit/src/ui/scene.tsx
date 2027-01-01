@@ -3,13 +3,14 @@ import {
   memo,
   type PointerEvent,
   type ReactNode,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import type { Scene, ScenePaint, SceneShape } from '../api';
 import { unpack } from '../play/drawing';
+import { flatPath, penWidth, textSize } from '../play/outline';
 import {
   curves,
   cutLine,
@@ -22,7 +23,7 @@ import {
   tracedAt,
 } from '../play/scene';
 import { cx } from './base';
-import { penWidth, strokePath } from './ink';
+import { strokePath } from './ink';
 import { still } from './motion';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -38,28 +39,6 @@ function pathOf(p: readonly number[], closed = false, smooth = false) {
         .join(' ')}`;
   } else for (let i = 2; i < p.length; i += 2) d += `L${p[i]} ${p[i + 1]}`;
   return closed ? `${d}Z` : d;
-}
-
-/** A path as straight pieces, for drawing part of it. */
-function flat(p: readonly number[], closed = false, smooth = false): readonly number[] {
-  if (!smooth || p.length <= 4) return closed ? [...p, p[0], p[1]] : p;
-  const c = curves(p, closed);
-  const out = [p[0], p[1]];
-  for (let i = 0; i < c.length; i += 6) {
-    const [x, y] = out.slice(-2);
-    for (let k = 1; k <= 8; k++) {
-      const u = k / 8;
-      const v = 1 - u;
-      for (let j = 0; j < 2; j++)
-        out.push(
-          v * v * v * (j ? y : x) +
-            3 * v * v * u * c[i + j] +
-            3 * v * u * u * c[i + 2 + j] +
-            u * u * u * c[i + 4 + j],
-        );
-    }
-  }
-  return out;
 }
 
 const Body = memo(function Body({
@@ -95,7 +74,7 @@ const Body = memo(function Body({
       />
     );
   if ('path' in h && part < 1) {
-    const p = flat(h.path, h.closed, h.smooth);
+    const p = flatPath(h.path, h.closed, h.smooth);
     const d = pathOf(cutLine(p, lineLength(p) * part).map(r1));
     // A filled shape without an outline fills in as its edge grows.
     return <path d={d} {...paint} />;
@@ -108,7 +87,7 @@ const Body = memo(function Body({
         y={h.at[1]}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={h.size ?? Math.min(scene.width, scene.height) / 14}
+        fontSize={textSize(scene, h)}
         fontWeight={700}
         fontFamily='"DM Sans", system-ui, sans-serif'
         paintOrder="stroke"
@@ -159,6 +138,9 @@ export function SceneShapes({ scene, t }: { scene: Scene; t: number }) {
   );
 }
 
+/** How much of a waiting scene must show before it plays. */
+const SEEN = 0.6;
+
 /**
  * Draws a scene. It takes the width it is given. A scene with `time` plays
  * once when shown and offers to play again. `onPoint` hears where the player
@@ -169,6 +151,7 @@ export function SceneView({
   label,
   play,
   calm,
+  waits,
   bare,
   onPoint,
   onEnd,
@@ -182,6 +165,8 @@ export function SceneView({
   play?: string | number;
   /** Shows the last moment without playing. */
   calm?: boolean;
+  /** Rests on the last moment until scrolled into view, then plays. */
+  waits?: boolean;
   /** Leaves out the frame. */
   bare?: boolean;
   onPoint?: (x: number, y: number) => void;
@@ -203,8 +188,9 @@ export function SceneView({
   const ended = useRef(onEnd);
   ended.current = onEnd;
   const loop = !!s?.loop;
+  const root = useRef<SVGSVGElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!time) return;
     if ((calm && !run) || (still() && !run)) {
       setT(time);
@@ -212,20 +198,44 @@ export function SceneView({
       return;
     }
     let frame = 0;
-    const from = performance.now();
-    setT(0);
-    const tick = (now: number) => {
-      const at = Math.max(0, (now - from) / 1000);
-      if (at >= time && !loop) {
-        setT(time);
-        ended.current?.();
-        return;
-      }
-      setT(at % time);
+    let watch: IntersectionObserver | undefined;
+    const start = () => {
+      const from = performance.now();
+      setT(0);
+      const tick = (now: number) => {
+        const at = Math.max(0, (now - from) / 1000);
+        if (at >= time && !loop) {
+          setT(time);
+          ended.current?.();
+          return;
+        }
+        setT(at % time);
+        frame = requestAnimationFrame(tick);
+      };
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const el = root.current;
+    if (waits && !run && el && typeof IntersectionObserver !== 'undefined') {
+      const r = el.getBoundingClientRect();
+      const seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (r.height > 0 && seen >= r.height * SEEN) start();
+      else {
+        setT(time);
+        watch = new IntersectionObserver(
+          ([e]) => {
+            if (!e.isIntersecting || e.intersectionRatio < SEEN - 0.01) return;
+            watch?.disconnect();
+            start();
+          },
+          { threshold: SEEN },
+        );
+        watch.observe(el);
+      }
+    } else start();
+    return () => {
+      watch?.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [key, play, run, calm]);
 
   if (!s) return null;
@@ -238,6 +248,7 @@ export function SceneView({
   };
   const svg = (
     <svg
+      ref={root}
       className={cx('z-scene', className)}
       viewBox={`0 0 ${s.width} ${s.height}`}
       role="img"
@@ -265,25 +276,27 @@ export function SceneView({
       {again && (
         <button
           type="button"
+          className="z-scene-again"
           aria-label="Play again"
           title="Play again"
           onClick={() => setRun(run + 1)}
           style={{
             position: 'absolute',
-            right: 8,
-            bottom: 8,
+            right: 'var(--again-inset, 8px)',
+            bottom: 'var(--again-inset, 8px)',
             display: 'grid',
             placeItems: 'center',
-            width: 36,
-            height: 36,
+            boxSizing: 'border-box',
+            width: 'var(--again, 36px)',
+            height: 'var(--again, 36px)',
             padding: 0,
-            border: '2px solid #161616',
+            border: 'var(--again-edge, 2px) solid #161616',
             borderRadius: '50%',
             background: '#ffffff',
             cursor: 'pointer',
           }}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <svg width="56%" height="56%" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"
               fill="none"

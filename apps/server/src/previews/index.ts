@@ -7,10 +7,13 @@ import {
   CATEGORIES,
   CATEGORY_INFO,
   can,
+  entryLinkAt,
+  entryPath,
   type GameDetail,
   GUEST,
   isCategory,
   isJudged,
+  isShareKind,
   isTag,
   isTopPlace,
   type LinkPreview,
@@ -39,7 +42,8 @@ import { MATCHES, type MatchRecord } from '../matches/service';
 import { PICTURES } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { drawPlace, drawSummary } from './draw';
+import { drawEntry, drawPlace, drawSummary } from './draw';
+import { entryWording, summarizeEntry } from './entry';
 import { GAME_CARD, GAME_ICON, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
 import { summarize, wording } from './summary';
@@ -73,7 +77,7 @@ export function withTags(html: string, p: LinkPreview, asked?: URL): string {
   const same =
     p.kind !== 'site' && (!asked || (to.pathname === asked.pathname && to.search === asked.search));
   // Previews that name players stay out of search results.
-  const personal = p.kind === 'table' || p.kind === 'place';
+  const personal = p.kind === 'table' || p.kind === 'place' || p.kind === 'entry';
   const tags = [
     meta('name', 'description', p.description),
     meta('property', 'og:site_name', SITE.title),
@@ -324,7 +328,33 @@ export default defineFeature({
       };
     }
 
+    /** A shared entry as anyone with its link sees it. */
+    async function entryAt(link: string, viewer?: string | null) {
+      const opened = await boards?.sharing.open(link, viewer ?? null);
+      const g = opened ? await app.catalog.get(opened.game) : null;
+      if (!boards || !opened || !isPublic(g)) return null;
+      const e = await boards.sharing.show(opened, { id: null });
+      const entry = summarizeEntry(g.manifest.name, e);
+      const face = await faceOf(e.player);
+      return { game: g, entry, face, key: keyOf('entry', g.version, entry, face) };
+    }
+
+    async function ofEntry(link: string, ref: string | null): Promise<LinkPreview> {
+      const found = await entryAt(link);
+      if (!found) return site();
+      const { entry, key } = found;
+      const words = entryWording(entry);
+      return {
+        kind: 'entry',
+        ...words,
+        url: origin + entryPath(link, isShareKind(ref) ? ref : undefined),
+        image: image(`/preview/entry/${link}/${key}.png`, `${words.title}. ${words.description}`),
+      };
+    }
+
     async function of(url: URL): Promise<LinkPreview> {
+      const entry = entryLinkAt(url.pathname);
+      if (entry) return ofEntry(entry, url.searchParams.get('ref'));
       const link = readTableLink(url.pathname, url.search);
       if (link) return ofTable(link.id, link.path);
       const place = readPlaceLink(url.pathname, url.search);
@@ -346,7 +376,7 @@ export default defineFeature({
         return {
           html: withTags(html, p, url),
           headers:
-            /^\/(table|t)\//.test(url.pathname) || place
+            /^\/(table|t|e)\//.test(url.pathname) || place
               ? { 'x-robots-tag': 'noindex' }
               : undefined,
         };
@@ -395,7 +425,7 @@ export default defineFeature({
     }
     interface Picture {
       key: string;
-      /** Shows a profile picture, which its owner or a moderator may take down. */
+      /** Shows a profile picture or an entry, which its owner or a moderator may take down. */
       personal?: boolean;
       draw(): Promise<Drawn>;
     }
@@ -453,6 +483,17 @@ export default defineFeature({
         whole: true,
       });
       return send(req, game, params.file, { key, draw: paint }, whole);
+    });
+
+    app.route('GET /preview/entry/:link/:file', async ({ params, req, actor }) => {
+      const found = await entryAt(params.link, actor.id);
+      if (!found) throw new HttpError(404, 'Not found');
+      const { game, entry, face, key } = found;
+      const paint = async () => {
+        const [icon, px] = await Promise.all([iconFor(game.version), pixelsOf(face)]);
+        return { body: drawEntry(entry, icon, px), whole: !face || !!px };
+      };
+      return send(req, game, params.file, { key, personal: true, draw: paint });
     });
 
     app.route(

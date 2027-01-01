@@ -118,6 +118,8 @@ test('picks a moving scene by pressing its picture @phone', async ({ page, hasTo
 
   // Playing the scene again picks nothing.
   const again = ballot.getByRole('button', { name: 'Play again' });
+  await ballot.locator('.judge-batch').scrollIntoViewIfNeeded();
+  await expect(again).toHaveCount(0);
   await expect(again).toHaveCount(2);
   await press(again.first());
   await expect(again).toHaveCount(1);
@@ -149,7 +151,10 @@ test('rates moving scenes with labels', async ({ page }) => {
     await expect(ballot.getByRole('status')).toHaveText(`${i} of 5`);
     if (await ballot.getByText('gravy').count())
       await expect(ballot.locator('strong')).toHaveText(['lantern', 'gravy']);
-    else await ballot.getByRole('button', { name: 'Play again' }).click();
+    else {
+      await ballot.getByRole('img', { name: /Shape/ }).scrollIntoViewIfNeeded();
+      await ballot.getByRole('button', { name: 'Play again' }).click();
+    }
     await ballot.getByRole('button', { name: 'Brilliant' }).click();
   }
   await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
@@ -287,4 +292,33 @@ test('fits a picture and its words in results @phone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Earlier' })).toBeVisible();
   await check(page);
   expect(await fits(page)).toBe(true);
+});
+
+test('plays a scene once it scrolls into view', async ({ page }) => {
+  const slug = await fixture('Rollers', `{ entry: () => 'Mine', votes: { style: 'rate' } }`);
+  const day = s.finished(slug, 'today');
+  const run = scene(60, {
+    time: 2,
+    shapes: [{ circle: [60, 160, 20], fill: 'accent', move: [0, 0, 0, 2, 200, 0] }],
+  });
+  for (let i = 0; i < 6; i++) await s.put(slug, 'today', `p${i}`, { scene: run }, { day });
+  for (let i = 0; i < 3; i++) await s.rate(slug, 'today', `j${i}`, () => 2, 6, day);
+
+  await signIn(page, 'ann');
+  await page.goto(`${s.url}/boards/${slug}`);
+  const last = page.locator('.board-row').last();
+  const again = last.getByRole('button', { name: 'Play again' });
+  // Out of view it rests on its last moment.
+  await expect(again).toHaveCount(1);
+  await expect(last).not.toBeInViewport();
+  await last.scrollIntoViewIfNeeded();
+  await expect(again).toHaveCount(0);
+  await expect(again).toHaveCount(1);
+
+  await page.goto(`${s.url}/play/${slug}?mode=daily`);
+  const panel = await openPanel(page);
+  const small = panel.getByRole('button', { name: 'Play again' }).first();
+  await expect(small).toBeVisible();
+  expect((await small.boundingBox())!.width).toBeLessThan(26);
+  await small.click();
 });

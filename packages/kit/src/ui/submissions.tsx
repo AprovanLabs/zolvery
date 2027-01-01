@@ -16,7 +16,7 @@ import { dropDraft } from '../view/drafts';
 import { lag, sound } from '../view/sound';
 import { Button, cx, vars } from './base';
 import type { Cover } from './council';
-import { useKeys } from './keys';
+import { useAutoFocus, useKeys } from './keys';
 import { flip, land, shake, useChange } from './motion';
 import type { Tone } from './pieces';
 import { Controls, ToolButton } from './puzzle';
@@ -342,9 +342,7 @@ function Editor({
     send(() => outcome(onSend(texts)));
   };
 
-  useEffect(() => {
-    if (!disabled && fine() && (inline || live)) focus(inline ? 0 : here, true);
-  }, [id, disabled]);
+  useAutoFocus(!disabled && fine() && (inline || live), id, () => focus(inline ? 0 : here, true));
   const was = useRef(stage);
   useEffect(() => {
     const before = was.current;

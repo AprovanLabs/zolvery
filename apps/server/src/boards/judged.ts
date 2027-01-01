@@ -15,6 +15,7 @@ import type {
   VoteRanking,
 } from '../core/ranking';
 import { inBatches, insertRows, inTransaction, type Store, type Value } from '../core/store';
+import { authorLink, shareKey, unprompted } from './reactions';
 import { key, SHOWN, WHERE } from './standings';
 
 /**
@@ -110,17 +111,24 @@ export function judged(
 
   const own = async (r: BoardRef, voter: string | null) => {
     const row = voter
-      ? await store.get<{ id: string; entry: string; votes: number; hidden: number }>(
-          `SELECT id, entry, votes, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
+      ? await store.get<{
+          id: string;
+          entry: string;
+          votes: number;
+          hidden: number;
+          share_key: string | null;
+        }>(
+          `SELECT id, entry, votes, hidden, share_key FROM board_entries
+           WHERE ${WHERE} AND player = ?`,
           ...key(r),
           voter,
         )
       : undefined;
-    const shown: Pick<Ballot, 'own' | 'ownVotes' | 'ownId' | 'ownHidden'> = !row
+    const shown: Pick<Ballot, 'own' | 'ownVotes' | 'ownLink' | 'ownHidden'> = !row
       ? { own: null }
       : row.hidden
         ? { own: null, ownHidden: true }
-        : { own: JSON.parse(row.entry), ownVotes: row.votes, ownId: row.id };
+        : { own: JSON.parse(row.entry), ownVotes: row.votes, ownLink: authorLink(row) };
     return { entered: !!row, shown };
   };
 
@@ -154,9 +162,10 @@ export function judged(
     },
   ) => {
     const most = Math.min(under ?? Number.MAX_SAFE_INTEGER, rules(r).perEntry ?? Infinity);
+    const apart = house ? { sql: '', args: [] } : unprompted(r, voter);
     return store.all<Row>(
       `SELECT ${cols} FROM board_entries e
-       WHERE ${E} AND ${OPEN} AND e.house = ? AND e.player != ? AND e.player NOT IN (?)
+       WHERE ${E} AND ${OPEN} AND e.house = ? AND e.player != ? AND e.player NOT IN (?)${apart.sql}
          AND e.votes < ?
          AND NOT EXISTS (SELECT 1 FROM board_votes v WHERE v.entry = e.id AND v.voter = ?)
        ORDER BY e.votes, e.offered, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
@@ -164,6 +173,7 @@ export function judged(
       house,
       voter,
       [...skip],
+      ...apart.args,
       most,
       voter,
       Math.floor(Math.random() * SPAN),
@@ -186,14 +196,21 @@ export function judged(
       voter,
     );
 
-  const rowsOf = async (r: BoardRef, ids: string[], skip: ReadonlySet<string> = new Set()) => {
+  const rowsOf = async (
+    r: BoardRef,
+    ids: string[],
+    skip: ReadonlySet<string> = new Set(),
+    voter?: string,
+  ) => {
     if (!ids.length) return [];
+    const apart = voter ? unprompted(r, voter) : { sql: '', args: [] };
     const rows = await store.all<Row>(
       `SELECT e.id, e.player, e.entry, e.votes, e.total FROM board_entries e
-       WHERE e.id IN (?) AND ${E} AND ${OPEN} AND e.player NOT IN (?)`,
+       WHERE e.id IN (?) AND ${E} AND ${OPEN} AND e.player NOT IN (?)${apart.sql}`,
       ids,
       ...key(r),
       [...skip],
+      ...apart.args,
     );
     return ids.flatMap((id) => rows.find((x) => x.id === id) ?? []);
   };
@@ -237,6 +254,7 @@ export function judged(
           secret: more.secret == null ? null : JSON.stringify(more.secret),
           mix: Math.floor(Math.random() * SPAN),
           at: now(),
+          share_key: player.startsWith('~') ? null : shareKey(),
         });
       let prompt: Json | undefined;
       let owes = false;
@@ -336,7 +354,7 @@ export function judged(
         await store.guard(`votes:${key(r).join(':')}:${voter}`);
         const had = await held(r, voter);
         const left = Math.max(0, v.perPlayer - (had?.used ?? 0));
-        const waiting = had ? await rowsOf(r, JSON.parse(had.dealt), skip) : [];
+        const waiting = had ? await rowsOf(r, JSON.parse(had.dealt), skip, voter) : [];
         if (left && waiting.length >= least)
           return { entries: waiting.map((x) => card(r, x)), left, ...shown };
         if (needy) {

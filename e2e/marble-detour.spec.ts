@@ -184,6 +184,11 @@ const quickest = (d: Day) =>
 async function plays(where: Locator) {
   const marble = where.locator('svg.z-scene g[transform]');
   const again = where.getByRole('button', { name: 'Play again' });
+  // A run starts once it is in view.
+  await where.locator('svg.z-scene').evaluate(async (el) => {
+    el.scrollIntoView({ block: 'center' });
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  });
   await expect(again).toBeVisible({ timeout: 12000 });
   const landed = await marble.getAttribute('transform');
   await again.click();
@@ -260,6 +265,9 @@ test.describe('with other players', () => {
     await page.getByRole('button', { name: 'Vote', exact: true }).click();
     await expect(page.getByText(today.course.name)).toBeVisible();
     await expect(page.getByText('Your entry')).toBeVisible();
+    const own = page.locator('.board-card[data-own]');
+    await expect(own.locator('svg.z-scene')).toBeVisible();
+    await expect(own.getByRole('button', { name: 'Show more' })).toHaveCount(0);
     expect(t.errors).toEqual([]);
   });
 

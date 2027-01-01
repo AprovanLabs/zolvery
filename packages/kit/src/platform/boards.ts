@@ -31,6 +31,8 @@ export interface Leaderboard {
   me: Standing | null;
   /** Present on judged boards. Without `day`, they show the latest results. */
   round?: RoundInfo;
+  /** The link to the viewer's own entry on a judged board. */
+  ownLink?: string;
 }
 
 /** The round a judged board shows. */
@@ -86,7 +88,8 @@ export interface VoteSheet {
   round?: RoundInfo;
   /** After answering a split entry, that entry with how others answered. */
   answered?: VoteEntry;
-  ownId?: string;
+  /** The link to the viewer's own entry on a judged board. */
+  ownLink?: string;
   /** The round `own` belongs to, when it isn't `round`. */
   ownRound?: RoundInfo;
   /** True when the viewer's entry is hidden. */

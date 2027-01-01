@@ -28,7 +28,7 @@ const date = (day: string, o: Intl.DateTimeFormatOptions = { day: 'numeric' }) =
   });
 
 /** Previews outlive the day they were made, so they name the date. */
-function span(period: Period, day: string): string {
+export function span(period: Period, day: string): string {
   if (typeof period === 'object') return `${date(period.from)} – ${date(period.to)}`;
   if (period === 'all') return 'All time';
   if (period === 'day') return date(day);

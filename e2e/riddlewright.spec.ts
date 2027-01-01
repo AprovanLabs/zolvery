@@ -307,4 +307,22 @@ test.describe('with other players', () => {
     await expect(page.getByText('to play what others made and enter your own.')).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test('solves one shared Riddlewright clue without an account @phone', async ({ page }) => {
+    const slug = await s.real('riddlewright');
+    const [c] = made;
+    await seed(slug, 'mira', c, platformDay());
+    await page.goto(`${s.url}/e/${await s.link(slug, 'today', 'mira')}`);
+    await expect(page.getByText(c.sly)).toBeVisible();
+    await expect(page.getByText(c.plain)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Try it' }).click();
+    const game = page.frameLocator('iframe');
+    const keys = game.getByRole('region', { name: 'Keyboard' });
+    for (const k of [...c.word.toUpperCase(), 'Guess'])
+      await keys.getByRole('button', { name: k, exact: true }).click();
+    await expect(page.getByText('Solved on the sly half', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: "Play today's game" })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to the entry' }).click();
+    await expect(page.getByText(c.plain)).toBeVisible();
+  });
 });

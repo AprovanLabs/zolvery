@@ -11,6 +11,7 @@ import {
   unpack,
   writeStroke,
 } from '../play/drawing';
+import { isStraight, strokeCurves } from '../play/outline';
 
 /** Raw points closer than this are skipped. */
 const STEP = 1.5;
@@ -87,45 +88,16 @@ export function strokePath(p: readonly number[]): string {
   if (!n) return '';
   let d = `M${p[0]} ${p[1]}`;
   if (n === 1) return `${d}h0.01`;
-  // The direction the curve leaves each point in, or none at a corner.
-  const tx = new Float64Array(n);
-  const ty = new Float64Array(n);
-  for (let i = 1; i < n - 1; i++) {
-    const ax = p[2 * i] - p[2 * i - 2];
-    const ay = p[2 * i + 1] - p[2 * i - 1];
-    const bx = p[2 * i + 2] - p[2 * i];
-    const by = p[2 * i + 3] - p[2 * i + 1];
-    const la = Math.hypot(ax, ay);
-    const lb = Math.hypot(bx, by);
-    if (!la || !lb || (ax * bx + ay * by) / (la * lb) < 0.35) continue;
-    const x = ax / la + bx / lb;
-    const y = ay / la + by / lb;
-    const l = Math.hypot(x, y);
-    tx[i] = x / l;
-    ty[i] = y / l;
-  }
-  for (let i = 1; i < n; i++) {
-    const x0 = p[2 * i - 2];
-    const y0 = p[2 * i - 1];
-    const x1 = p[2 * i];
-    const y1 = p[2 * i + 1];
-    const k = Math.hypot(x1 - x0, y1 - y0) / 3;
-    const from = tx[i - 1] || ty[i - 1];
-    const to = tx[i] || ty[i];
-    if (!from && !to) {
-      d += `L${x1} ${y1}`;
-      continue;
-    }
-    const c1x = from ? x0 + tx[i - 1] * k : x0 + (x1 - x0) / 3;
-    const c1y = from ? y0 + ty[i - 1] * k : y0 + (y1 - y0) / 3;
-    const c2x = to ? x1 - tx[i] * k : x1 - (x1 - x0) / 3;
-    const c2y = to ? y1 - ty[i] * k : y1 - (y1 - y0) / 3;
-    d += `C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${x1} ${y1}`;
+  const c = strokeCurves(p);
+  for (let i = 0; i < n - 1; i++) {
+    const j = i * 6;
+    const end = `${c[j + 4]} ${c[j + 5]}`;
+    d += isStraight(p, c, i)
+      ? `L${end}`
+      : `C${r1(c[j])} ${r1(c[j + 1])} ${r1(c[j + 2])} ${r1(c[j + 3])} ${end}`;
   }
   return d;
 }
-
-export const penWidth = (s: DrawingStroke) => (s.thick ? DRAWING.thick : DRAWING.thin);
 
 /** The box around the ink of a drawing, with a margin. */
 export function inkBox(d: DrawingShape): [number, number, number, number] {

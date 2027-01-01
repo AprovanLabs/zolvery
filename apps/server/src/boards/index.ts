@@ -1,11 +1,12 @@
 import { type CastVote, can } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
-import { defineFeature, PLAYERS } from '../core/app';
+import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor, intParam } from '../core/shared';
 import { JUDGED_SQL } from './judged';
 import { POINTS_SQL, points } from './points';
+import { REACTIONS_SQL } from './reactions';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
 import { HIDDEN_SQL, rankSql } from './standings';
 import { VOTES_SQL, votes } from './votes';
@@ -25,6 +26,7 @@ export default defineFeature({
     rankSql('board_points', 'game, board, period, player'),
     rankSql('board_entries', 'id'),
     JUDGED_SQL,
+    REACTIONS_SQL,
   ],
   setup(app) {
     app.rankings.set('points', points(app.store));
@@ -33,6 +35,9 @@ export default defineFeature({
     app.services.provide(BOARDS, boards);
     const players = app.services.get(PLAYERS);
     players.onDelete(async (id) => boards.forget(id), { drain: (id) => boards.drain(id) });
+    app.services
+      .find(GUEST_PLAYERS)
+      ?.onMerge((guest, account) => boards.sharing.merge(guest, account));
     players.onHide(async (id, hidden) => boards.hidePlayer(id, hidden));
     app.every(3600_000, () => boards.sweep());
     const limit = limiter(60, 60_000);

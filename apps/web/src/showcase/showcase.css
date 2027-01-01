@@ -1,0 +1,81 @@
+.showcase:not([data-inline]) {
+  margin-top: 16px;
+}
+.shown-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.shown-by .avatar {
+  background: var(--soft);
+  color: var(--muted-strong);
+}
+.shown-by > small {
+  flex: none;
+}
+.shown-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+.shown-foot > small {
+  flex: 1 1 120px;
+  font-variant-numeric: tabular-nums;
+}
+.shown-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.showcase .shown-foot {
+  margin: -6px 0;
+}
+.shown-card .entry-body:has(> .entry-verse) {
+  text-align: center;
+}
+.shown-card .btn[aria-pressed="true"] {
+  background: var(--soft);
+}
+.shared-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.shared-entry > * {
+  margin: 0;
+}
+.shared-entry .judge-prompt {
+  font-size: 18px;
+}
+.shared-entry .shown-card {
+  padding: 20px;
+}
+.shared-entry .shown-card .entry-text {
+  font-size: 17px;
+}
+.shared-entry .shown-card .entry-verse {
+  font-size: 19px;
+}
+.shared-likes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.shared-about {
+  text-align: center;
+  text-wrap: balance;
+  font-size: 14px;
+}
+.shared-about .text-link {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .shared-entry .shown-card {
+    padding: 16px;
+  }
+}

@@ -256,6 +256,24 @@ export const BUDGET = {
     /** Places shown in larger rounds. */
     top: 10,
   },
+  sharing: {
+    /** Finished rounds a showcase draws its entries from. */
+    rounds: 14,
+    /** Spare entries chosen for a showcase, and how long and for how many boards choices are kept. */
+    spare: 10,
+    cacheMs: 60_000,
+    cached: 200,
+    /** Likes counted for one entry. */
+    likes: 1000,
+    /** Likes and answers one person may give a minute, and one client address without an account. */
+    perMinute: 60,
+    perClientMinute: 120,
+    /** Arrivals through shared links counted a minute from one client address and in all. */
+    arrivalsPerClient: 20,
+    arrivalsPerMinute: 1200,
+    /** Days arrival totals are kept. */
+    arrivalDays: 365,
+  },
   archive: {
     /** Days listed in one answer. */
     page: 31,

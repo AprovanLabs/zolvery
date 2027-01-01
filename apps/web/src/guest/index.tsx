@@ -190,6 +190,8 @@ function AfterGame({ host, game }: Slots['game.result']) {
   const live = liveOf(host);
   if (live?.guest) {
     if (hasAccount(actor) || actor.hidden || !signIn || live.status !== 'finished') return null;
+    // A challenge leaves nothing to keep.
+    if (live.archived) return null;
     const link = (
       <a className="text-link" href={authPath(here())}>
         Create a free account

@@ -55,6 +55,10 @@ export interface StartMatch {
   /** Chooses between the daily match and an ordinary one when a game has both. */
   daily?: boolean;
   fresh?: boolean;
+  /** The link of one shared entry to play on its own. Reopens the match played before. */
+  challenge?: string;
+  /** Links to entries this browser arrived through, so their authors' entries aren't dealt. */
+  arrived?: string[];
 }
 
 /**
