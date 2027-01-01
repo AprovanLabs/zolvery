@@ -77,3 +77,11 @@ Give every table a primary key, use at most 8 columns in a key, and keep indexed
 - `pnpm test` runs the suite on SQLite.
 - `ZOLVERY_TEST_POSTGRES=postgres://user:pass@localhost:5432/postgres pnpm test:pg` runs it on Postgres 16.
 - `pnpm test:dsql` runs it on Aurora DSQL with `ZOLVERY_DSQL_ENDPOINT`, `ZOLVERY_DSQL_USER`, `ZOLVERY_DSQL_SCHEMA`, and AWS credentials. The schema must exist and begin with `test_`. Its tables are dropped before and after.
+
+## Operations
+
+- `copy.ts` copies every table between a SQLite file and a remote database. `stageSqlite()` migrates a file and checks it against DSQL's limits, `copyInto()` replaces the remote rows in batches and compares checksums, and `copyOut()` writes a new file from one read-only transaction. An unfinished copy leaves slot `-1` in `store_guards`.
+- `remote.ts` reads where data lives (`placementOf()`), enforces the `storage.json` guards, and opens the store and journal for the server with `openData()`. `scopesOf()` takes features in `order()`.
+- With S3, `openData()` attaches a mirror to every journal opened in that folder. Record changes with `await journal.record(...)` before committing. `set()` refuses to write to a mirrored journal.
+- `deploy/backup.ts` builds remote backup, restore, and migration on these. `REMOTE` in `deploy/backup-cli.ts` switches them on.
+- `ops/` tests all of this. `pnpm test` uses a stand-in, `pnpm test:pg` and `pnpm test:dsql` a real database, and `pnpm test:storage` runs only these tests on DSQL and S3.
