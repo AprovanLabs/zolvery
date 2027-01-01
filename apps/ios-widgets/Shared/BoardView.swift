@@ -19,6 +19,10 @@ enum Target {
 struct BoardView<Tap: View>: View {
   let picture: Picture
   let tap: (Target, AnyView) -> Tap
+  /// Tinted and clear Home Screens paint every shape in one color, so filled
+  /// capsules would hide their text.
+  @Environment(\.widgetRenderingMode) private var mode
+  private var plain: Bool { mode == .accented }
 
   var body: some View {
     VStack(spacing: 6) {
@@ -73,7 +77,8 @@ struct BoardView<Tap: View>: View {
         .minimumScaleFactor(0.8)
         .padding(.horizontal, picture.won ? 10 : 4)
         .padding(.vertical, 3)
-        .background(picture.won ? Look.won : .clear, in: Capsule())
+        .background(picture.won && !plain ? Look.won : .clear, in: Capsule())
+        .overlay { if picture.won && plain { Capsule().strokeBorder(Look.ink, lineWidth: 1.5) } }
       Spacer(minLength: 0)
       if picture.over {
         tap(
@@ -81,10 +86,12 @@ struct BoardView<Tap: View>: View {
           AnyView(
             Text("Play again")
               .font(.system(size: 13, weight: .semibold))
-              .foregroundStyle(.white)
+              .foregroundStyle(plain ? Look.ink : .white)
               .padding(.horizontal, 14)
               .frame(height: 30)
-              .background(Look.ink, in: Capsule())))
+              .background(plain ? .clear : Look.ink, in: Capsule())
+              .overlay { if plain { Capsule().strokeBorder(Look.ink, lineWidth: 1.5) } }
+              .contentShape(Capsule())))
       } else {
         tap(
           .again,

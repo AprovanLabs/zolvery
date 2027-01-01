@@ -51,5 +51,8 @@ final class BoardTests: XCTestCase {
     await table.act(slug, turn: start.turn, cell: nil)
     let same = try await table.show(slug)
     XCTAssertEqual(same.turn, 1)
+    // A game the server no longer offers gives way to the first one.
+    let gone = try await table.show("no-such-game")
+    XCTAssertEqual(gone.state.game.slug, slug)
   }
 }

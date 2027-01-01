@@ -168,8 +168,9 @@ actor Table {
     self.shelf = shelf
   }
 
-  /// The kept game, or a new one. `nil` means the first game on offer.
+  /// The kept game, or a new one. `nil`, or a game no longer offered, means the first on offer.
   func show(_ slug: String?) async throws -> Shelf.Kept {
+    let chosen = slug
     var slug = slug ?? shelf.first
     if slug == nil {
       slug = try await api.games().first?.slug
@@ -186,7 +187,15 @@ actor Table {
       kept.state.picture.status = kept.trouble ?? kept.state.picture.status
       return kept
     }
-    let kept = Shelf.Kept(state: try await api.play(slug), turn: 0)
+    let state: GameState
+    do {
+      state = try await api.play(slug)
+    } catch let r as Refusal where r.status == 404 {
+      guard let first = try await api.games().first?.slug, first != slug else { throw r }
+      if chosen == nil { shelf.first = first }
+      return try await show(first)
+    }
+    let kept = Shelf.Kept(state: state, turn: 0)
     shelf.write(slug, kept)
     return kept
   }
