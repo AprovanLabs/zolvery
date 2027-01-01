@@ -18,6 +18,8 @@ function VoiceSpend({ initial }: { initial: VoiceBudget }) {
       max={b.max}
       path="/voice/budget"
       saved={setB}
+      label="Voice cap in dollars"
+      action="Set voice cap"
       hint={`Shared by every signed-in player, up to $${b.max}. Each player gets up to ${b.perPlayer.toLocaleString('en')} commands a day. Set 0 to pause voice control.`}
     >
       <Detail label="Players today">{b.players}</Detail>
