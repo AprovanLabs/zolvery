@@ -27,14 +27,15 @@ final class AppModel: ObservableObject {
   let push: Push
   let browser: Browser
   let age: AgeGate
-  @Published var tab: Tab = .games
+  let listener = Listener(ears: SpeechEars())
+  @Published var tab: Tab = .games { didSet { listener.look() } }
   @Published var catalog: Catalog?
   @Published var actor: Actor?
   @Published var tables: [TableSummary] = []
   @Published var invites: [TableInvite] = []
   @Published var offline = false
   @Published var loaded = false
-  @Published var pages: [Tab: [Page]] = [:]
+  @Published var pages: [Tab: [Page]] = [:] { didSet { listener.look() } }
   @Published var recent: [String] = UserDefaults.standard.stringArray(forKey: "recent") ?? []
   @Published var help = false
   @Published var turns = false
@@ -59,6 +60,13 @@ final class AppModel: ObservableObject {
       for p in pages.values.flatMap({ $0 }) {
         Task { await p.host.send("push", ["state": s.rawValue]) }
       }
+    }
+    listener.place = { [weak self] host in
+      guard let self, pages.values.contains(where: { $0.contains { $0.host === host } }) else {
+        return .gone
+      }
+      let shown = top?.host === host && !host.failed && host.problem == nil
+      return shown && UIApplication.shared.applicationState != .background ? .shown : .hidden
     }
     network.pathUpdateHandler = { [weak self] path in
       guard path.status == .satisfied else { return }
@@ -162,7 +170,10 @@ final class AppModel: ObservableObject {
   }
 
   /// The player may have moved in a page, so widgets look again.
-  func away() { WidgetKeys.shared.nudge(api.vault) }
+  func away() {
+    listener.halt()
+    WidgetKeys.shared.nudge(api.vault)
+  }
 
   func reload() async {
     catalogAt = .distantPast
@@ -253,6 +264,7 @@ final class AppModel: ObservableObject {
     let page = Page(host: h, signingIn: Site.isSignIn(path), start: path)
     h.onOutside = { [weak self] in self?.outside($0) }
     h.session.changed = { [weak self] in self?.keyWidgets() }
+    h.onGone = { [weak self, weak h] in if let h { self?.listener.drop(h) } }
     h.onCall = { [weak self] call in await self?.answer(call, page, t) ?? .failure(.failed) }
     pages[t, default: []].append(page)
     h.load(path)
@@ -326,6 +338,10 @@ final class AppModel: ObservableObject {
       Task { if let all = try? await api.tables() { tables = all.filter { catalog?.game($0.game) != nil } } }
     case .seen(let id):
       await push.seen(id)
+    case .unavailable:
+      listener.look()
+    case .listen(let on, let hints):
+      return .success(["state": (await listener.listen(page.host, on, hints)).rawValue])
     case .orientation(let on):
       if top == page { allowTurning(on) }
     default: break
