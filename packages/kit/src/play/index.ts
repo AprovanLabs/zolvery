@@ -135,6 +135,14 @@ export {
   turnOfDay,
 } from './sheet';
 export * from './sport';
+export {
+  fixedSquad,
+  type SportSquad,
+  type SportSquadOptions,
+  squadLeaders,
+  squadSeats,
+  yieldsSeat,
+} from './squad';
 export * from './stored';
 export * from './submissions';
 export * from './sums';

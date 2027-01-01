@@ -18,7 +18,6 @@ import {
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
 import type { Draft } from './drafts';
-import { createGuest } from './engine';
 import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
@@ -31,6 +30,8 @@ import {
   type Operations,
   type Step,
 } from './protocol';
+import { withSquad } from './squad';
+import { createSquadGuest } from './squad-guest';
 import {
   checkSummary,
   createSummary,
@@ -159,7 +160,7 @@ function keep(before: Match, after: any, seq: number, step: number, regrouped = 
 type Guard<K extends Operation> = (out: any, input: Operations[K]['in']) => Operations[K]['out'];
 
 const guards: { [K in Operation]: Guard<K> } = {
-  describe: normalizeManifest,
+  describe: (out) => withSquad(normalizeManifest(out), out.squad),
   start: (out, c) => {
     check(isObject(out) && isObject(out.settings), 'The rules returned no match');
     const base: Match = {
@@ -413,7 +414,7 @@ export function directRules(
   mini?: Mini,
 ): Rules {
   const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
-  const guest = createGuest(game, Object.keys(files).sort());
+  const guest = createSquadGuest(game, Object.keys(files).sort());
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
   const own = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
   const sum = mini ? createMini(mini, summary, own) : own;
