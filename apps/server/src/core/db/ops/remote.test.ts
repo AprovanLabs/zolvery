@@ -10,7 +10,7 @@ import { type S3Config, s3Client } from '../../storage/s3';
 import { all, fakeS3 } from '../../storage/testing';
 import { postgresAdapter } from '../postgres';
 import { emptySchema, featureScopes, remote, remoteOptions } from '../testing';
-import { legacyRoundTrip, opsSuite } from './suite';
+import { legacyRoundTrip, opsSuite, rebuildRoundTrip } from './suite';
 
 async function database(slot: number) {
   const db = await remoteOptions(slot);
@@ -82,18 +82,17 @@ describe.runIf(kind)(`on ${kind ?? 'a remote database'}`, () => {
     { ms },
   );
 
-  it(
-    'restores an archive from before remote storage',
-    async () => {
-      const root = await mkdtemp(join(tmpdir(), 'legacy-'));
-      const d = await database(0);
-      try {
-        await legacyRoundTrip(root, d.db);
-      } finally {
-        await d.drop();
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-    ms,
-  );
+  it.for([
+    ['restores an archive from before remote storage', legacyRoundTrip],
+    ['rebuilds a newer schema only when asked', rebuildRoundTrip],
+  ] as const)('%s', { timeout: ms }, async ([, trip]) => {
+    const root = await mkdtemp(join(tmpdir(), 'legacy-'));
+    const d = await database(0);
+    try {
+      await trip(root, d.db);
+    } finally {
+      await d.drop();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

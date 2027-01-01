@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import { BUDGET } from '../config';
 import { isStoreError } from './errors';
-import { INTERNAL_TABLES, migrateAll } from './migrate';
+import { INTERNAL_TABLES, migrateAll, waitForLeftovers } from './migrate';
 import type { PostgresAdapter } from './postgres';
 import {
   type Column,
@@ -14,7 +14,7 @@ import {
   type Scope,
   type Table,
 } from './schema';
-import { bytes, clean, type Value } from './sql';
+import { bytes, clean, ident, type Value } from './sql';
 import { newer, openSqlite } from './sqlite';
 import { chunks, retrying, type Session, type Transaction } from './store';
 
@@ -29,6 +29,8 @@ export type Sums = Record<string, Sum>;
 
 /** The row of `store_guards` that marks an unfinished copy. Guards use slots from 0. */
 const MARK = -1;
+/** The row that marks tables being dropped for a rebuild. */
+const DROPPING = -2;
 /** Rows in the first page read from a table. Later pages aim for `BUDGET.db.batchBytes`. */
 const FIRST_PAGE = 8;
 
@@ -242,33 +244,91 @@ export function stageSqlite(file: string, scopes: readonly Scope[]) {
   }
 }
 
+/** The first scope the remote database has taken, or begun to take, past `scopes`. */
+async function ahead(a: PostgresAdapter, scopes: readonly Scope[]) {
+  if (!(await a.initialized())) return null;
+  const known = new Map(scopes.map((s) => [s.scope, s.steps.length]));
+  for (const r of await read(a, 'SELECT scope, applied, target FROM migrations ORDER BY scope')) {
+    const scope = String(r.scope);
+    const wanted = known.get(scope);
+    if (Math.max(Number(r.applied), Number(r.target)) > (wanted ?? 0))
+      return { scope, known: wanted !== undefined };
+  }
+  return null;
+}
+
+const refusal = (x: { scope: string; known: boolean }) =>
+  x.known
+    ? newer(x.scope)
+    : new Error(
+        `The remote database holds migrations of ${x.scope}, which this build doesn't know`,
+      );
+
 /** Refuses a remote database that is ahead of `scopes` or holds scopes they lack. */
 export async function checkRemote(a: PostgresAdapter, scopes: readonly Scope[]) {
-  const known = new Set(scopes.map((s) => s.scope));
-  for (const p of await a.pending(scopes)) {
-    if (!known.has(p.scope)) {
-      if (p.applied)
-        throw new Error(
-          `The remote database holds migrations of ${p.scope}, which this build doesn't know`,
-        );
-    } else if (p.applied > p.wanted) throw newer(p.scope);
-  }
+  const x = await ahead(a, scopes);
+  if (x) throw refusal(x);
 }
 
-/** True while a copy into the remote database is unfinished. */
-export async function interrupted(a: PostgresAdapter): Promise<boolean> {
-  if (!(await a.initialized())) return false;
-  return (await read(a, 'SELECT n FROM store_guards WHERE slot = ?', [MARK])).length > 0;
-}
+const marked = async (a: PostgresAdapter, slot: number) =>
+  (await a.initialized()) &&
+  (await read(a, 'SELECT n FROM store_guards WHERE slot = ?', [slot])).length > 0;
 
-/** Records in the remote database that a copy is under way, or that it finished. */
-export async function markInterrupted(a: PostgresAdapter, on: boolean) {
+const mark = async (a: PostgresAdapter, slot: number, on: boolean) => {
   if (on)
     await write(a, 'INSERT INTO store_guards (slot, n) VALUES (?, ?) ON CONFLICT DO NOTHING', [
-      MARK,
+      slot,
       Date.now(),
     ]);
-  else await write(a, 'DELETE FROM store_guards WHERE slot = ?', [MARK]);
+  else await write(a, 'DELETE FROM store_guards WHERE slot = ?', [slot]);
+};
+
+/** True while a copy into the remote database is unfinished. */
+export const interrupted = (a: PostgresAdapter) => marked(a, MARK);
+
+/** Records in the remote database that a copy is under way, or that it finished. */
+export const markInterrupted = (a: PostgresAdapter, on: boolean) => mark(a, MARK, on);
+
+/**
+ * Whether a copy into the remote database must drop its tables first. Throws when
+ * the schema is ahead of `scopes` and `rebuild` isn't allowed. A drop already begun
+ * is always finished, since its tables are lost either way. Changes nothing.
+ */
+export async function needsRebuild(
+  a: PostgresAdapter,
+  scopes: readonly Scope[],
+  rebuild = false,
+): Promise<boolean> {
+  if (await marked(a, DROPPING)) return true;
+  const x = await ahead(a, scopes);
+  if (!x) return false;
+  if (rebuild) return true;
+  const e = refusal(x);
+  throw new Error(
+    `${e.message}. To drop its tables and rebuild them from this backup, restore with --rebuild-schema.`,
+  );
+}
+
+/**
+ * Drops every table but the store's own and forgets the applied steps, leaving the
+ * database marked as interrupted. Call it on an adapter that hasn't migrated yet.
+ */
+export async function dropTables(a: PostgresAdapter) {
+  const tables = (await remoteTables(a)).filter((t) => !INTERNAL_TABLES.includes(t)).map(ident);
+  await mark(a, MARK, true);
+  await mark(a, DROPPING, true);
+  await waitForLeftovers({
+    flavor: a.flavor,
+    query: (sql, params = []) => retrying(() => a.query(sql, params, true)),
+  });
+  for (const t of tables)
+    await retrying(
+      () => a.query(`DROP TABLE IF EXISTS ${t} CASCADE`, [], false),
+      BUDGET.db.migrateRetryMs,
+    );
+  // Rows stay, so that the database still counts as set up and its marks hold.
+  await write(a, 'UPDATE migrations SET applied = 0, target = 0, done = 0');
+  await mark(a, DROPPING, false);
 }
 
 async function clear(a: PostgresAdapter, t: Table) {
@@ -347,19 +407,23 @@ export function localSums(file: string, scopes: readonly Scope[]): Sums {
  * Replaces every row of the remote database with those of a SQLite file. Migrates
  * both to `scopes` and checks the file before changing the remote side. The copy
  * isn't atomic: after a failure `interrupted()` stays true until a rerun finishes.
- * With `hold`, the caller clears that mark itself.
+ * With `hold`, the caller clears that mark itself. With `rebuild`, a remote schema
+ * ahead of `scopes` is dropped and built again.
  */
 export async function copyInto(
   file: string,
   a: PostgresAdapter,
   scopes: readonly Scope[],
-  o: { hold?: boolean } = {},
+  o: { hold?: boolean; rebuild?: boolean } = {},
 ): Promise<Sums> {
   stageSqlite(file, scopes);
-  await checkRemote(a, scopes);
+  const rebuild = await needsRebuild(a, scopes, o.rebuild);
   const schema = deriveSchema(scopes);
+  if (rebuild) await dropTables(a);
   await migrateAll(a, scopes);
   await knownTables(a, schema);
+  // Left over from a rebuild.
+  if (scopes.length) await write(a, 'DELETE FROM migrations WHERE applied = 0 AND target = 0');
   await markInterrupted(a, true);
 
   const tables = [...schema.values()];
@@ -410,14 +474,18 @@ export async function copyInto(
   return sums;
 }
 
+const remoteTables = async (a: PostgresAdapter) =>
+  (
+    await read(
+      a,
+      "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'",
+      [a.schema],
+    )
+  ).map((r) => String(r.name));
+
 async function knownTables(a: PostgresAdapter, schema: Schema) {
-  const rows = await read(
-    a,
-    "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'",
-    [a.schema],
-  );
-  for (const { name } of rows)
-    if (!schema.has(String(name)) && !INTERNAL_TABLES.includes(String(name)))
+  for (const name of await remoteTables(a))
+    if (!schema.has(name) && !INTERNAL_TABLES.includes(name))
       throw new Error(`The remote database holds table ${name}, which this build doesn't know`);
 }
 
