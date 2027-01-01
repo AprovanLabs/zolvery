@@ -470,6 +470,10 @@ test.describe('voice control', () => {
     await on(0);
     await turnOn();
 
+    await say('previous clue');
+    await on(entries.length - 1);
+    await say('next clue');
+    await on(0);
     await say('next clue');
     await on(1);
     await expect(pill()).toContainText(nameOf(entries[1]));

@@ -61,7 +61,7 @@ export default defineMini<Seen>({
 
       for (const i of open) {
         const v = digit(grid, i);
-        const ask = `Row ${shape.row(i) + 1}, col ${shape.col(i) + 1}${v ? `: ${v}` : ''}`;
+        const ask = `Row ${spot(i).slice(4)}${v ? `: ${v}` : ''}`;
         if (!v || swap)
           for (const d of DIGITS) {
             if (d === v || (!roomy && !fits(i, d))) continue;
