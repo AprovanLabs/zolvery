@@ -96,6 +96,7 @@ export function noteOf(b: Build, needs: Trait[]): string {
   return `It ${said[0].does} and ${said[1].does}.`;
 }
 
+/** The habitat stays in the round's prompt, which is shown with every entry. */
 export function entryOf(b: Beast, d: Day): Entry {
   const tags = met(b, d.needs).map((t) => TRAITS[t]);
   const label = `${b.name}: ${partsOf(b)
@@ -104,7 +105,6 @@ export function entryOf(b: Beast, d: Day): Entry {
   return {
     title: b.name,
     text: noteOf(b, d.needs),
-    caption: `Habitat: ${d.habitat}`,
     ...(tags.length ? { tags } : {}),
     scene: portrait(b, d.place, d.needs, label.length > 120 ? b.name : label),
   };

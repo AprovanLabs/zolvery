@@ -4,6 +4,7 @@ import {
   Board,
   Button,
   Choice,
+  Column,
   Controls,
   countOf,
   defineGame,
@@ -133,7 +134,7 @@ function Needs({ build, needs }: { build: Build; needs: Trait[] }) {
               <Badge tone={on ? 'good' : 'soft'} figure={MARKS[t]}>
                 {TRAITS[t]}
                 <Figure name="check" />
-                <span className="m-sr">{on ? ', covered' : ', missing'}</span>
+                <span className="z-hidden">{on ? ', covered' : ', missing'}</span>
               </Badge>
             </span>
           </li>
@@ -252,25 +253,28 @@ function Card({ beast, day, small }: { beast: Beast; day: Day; small?: boolean }
   const tags = met(beast, day.needs);
   return (
     <figure className="m-card" data-small={small || undefined}>
-      <SceneView scene={scene} bare />
-      <figcaption>
-        <p className="m-called">{beast.name}</p>
-        {!small && (
-          <>
-            <Text look="quiet">{day.habitat}</Text>
-            <Text>{noteOf(beast, day.needs)}</Text>
-            {tags.length > 0 && (
-              <Row className="m-tags">
-                {tags.map((t) => (
-                  <Badge key={t} figure={MARKS[t]}>
-                    {TRAITS[t]}
-                  </Badge>
-                ))}
-              </Row>
-            )}
-          </>
-        )}
-      </figcaption>
+      <SceneView scene={scene} />
+      {small ? (
+        <Text look="title">{beast.name}</Text>
+      ) : (
+        <Column gap="tight" align="start">
+          <Text look="title" align="start">
+            {beast.name}
+          </Text>
+          <Text look="quiet" align="start">
+            {noteOf(beast, day.needs)}
+          </Text>
+          {tags.length > 0 && (
+            <Row className="m-tags">
+              {tags.map((t) => (
+                <Badge key={t} figure={MARKS[t]}>
+                  {TRAITS[t]}
+                </Badge>
+              ))}
+            </Row>
+          )}
+        </Column>
+      )}
     </figure>
   );
 }
@@ -278,7 +282,8 @@ function Card({ beast, day, small }: { beast: Beast; day: Day; small?: boolean }
 function Done({ beast, day }: { beast: Beast; day: Day }) {
   const [peek, setPeek] = useState(false);
   return (
-    <Board accent={ACCENT} width={420} fill={false} steady={false} className="muddle">
+    <Board accent={ACCENT} width={480} fill={false} steady={false} className="muddle m-done">
+      <Heading detail={day.problem}>{day.habitat}</Heading>
       <Card beast={beast} day={day} />
       {day.examples.length > 0 && (
         <>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Entry, textProblem, whim } from 'zolvery';
-import { checkEntry, entryTexts } from 'zolvery/runtime';
+import { checkEntry, entryProblem, entryTexts } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { assemble, type Build, extra, KINDS, PARTS, part, partsOf, portrait, thumb } from './beast';
 import {
@@ -119,6 +119,27 @@ describe('days', () => {
     for (const w of ANY_WORDS.flat()) expect(textProblem(w, { words: 1, longest: 16 })).toBe(null);
   });
 
+  it('passes the screen for entries with any name', () => {
+    const lists = [ANY_WORDS, ...Object.values(WORDS)];
+    const first = new Set(lists.flatMap((l) => l[0]));
+    const second = new Set(lists.flatMap((l) => l[1]));
+    for (let i = 0; i < promptCount; i++) {
+      const p = promptAt(i);
+      expect(entryProblem({ title: p.habitat, text: p.problem })).toBe(null);
+      for (const w of p.first) first.add(w);
+      for (const w of p.second) second.add(w);
+    }
+    for (const a of first) {
+      const bad = [...second].filter((b) => entryProblem(`${a} ${b}`));
+      expect(bad.map((b) => `${a} ${b}`)).toEqual([]);
+    }
+    const all = KINDS.flatMap((k) => PARTS[k]);
+    for (const p of all) {
+      expect(entryProblem(`It ${p.does} and ${p.does}.`)).toBe(null);
+      expect(entryProblem(`${p.name.toLowerCase()}, ${p.name.toLowerCase()}`)).toBe(null);
+    }
+  });
+
   it('gives each prompt a creature that meets its needs', () => {
     const seen = new Set<string>();
     for (let i = 0; i < promptCount; i++) {
@@ -174,7 +195,7 @@ describe('Muddlebeast', () => {
     const [e] = (await m.entries()) as any[];
     const entry = e.entry as Entry;
     expect(entry.title).toBe(name);
-    expect(entry.caption).toContain(v.day.habitat);
+    expect(e.prompt).toEqual({ title: v.day.habitat, text: v.day.problem });
     expect(entry.scene?.shapes.length).toBeGreaterThan(5);
     expect(e.examples.length).toBe(4);
   });

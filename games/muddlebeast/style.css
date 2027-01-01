@@ -102,14 +102,6 @@
 .m-needs span:not([data-on]) > .z-badge > .z-figure:last-of-type {
   visibility: hidden;
 }
-.m-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 .m-budget {
   display: grid;
@@ -300,13 +292,6 @@
   text-align: center;
   text-wrap: balance;
 }
-.m-card .m-called {
-  font-size: 22px;
-}
-.m-card[data-small] .m-called {
-  font-size: var(--z-text);
-  line-height: 1.2;
-}
 .m-maker .z-controls.z-tools {
   gap: 6px;
 }
@@ -344,31 +329,49 @@
   background: var(--z-ink);
   color: var(--z-paper);
 }
-.m-card {
-  width: 100%;
-  max-width: 290px;
-  overflow: hidden;
-  border: var(--z-line) solid var(--z-ink);
-  border-radius: var(--z-radius-lg);
-  background: var(--z-paper);
+/* The finished creature stays short, since the ballot sits below it. */
+.z-board.m-done {
+  gap: 10px;
+  padding-block: 4px 8px;
 }
-.m-card figcaption {
+.m-done .z-heading {
+  gap: 0;
+}
+.m-done .z-heading h2 {
+  font-size: 20px;
+}
+.m-done .z-heading > p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.m-card {
   display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 10px 14px 12px;
-  border-top: var(--z-line-thin) solid var(--z-ink);
-  text-align: center;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+.m-card .z-text[data-look="quiet"] {
+  line-height: 1.3;
 }
 .m-card[data-small] {
-  border-radius: var(--z-radius);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
 }
-.m-card[data-small] figcaption {
-  padding: 8px;
+.m-card[data-small] .z-text[data-look="title"] {
+  font-size: var(--z-text);
 }
 .m-tags {
-  gap: 6px;
-  margin-top: 2px;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.m-tags .z-badge {
+  gap: 4px;
+  padding-inline: 7px;
+  white-space: nowrap;
 }
 
 @media (max-width: 759px) {
@@ -466,36 +469,7 @@
     height: auto;
     min-height: var(--m-panel);
   }
-  .m-work[data-naming]:not([data-fit="tall"]) .m-maker .m-few .m-part {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr;
-    justify-items: start;
-    column-gap: 6px;
-    padding: 6px 8px 6px 6px;
-  }
-  .m-few .m-part > b {
-    display: contents;
-    font-size: 14px;
-  }
-  .m-few .m-thumb {
-    grid-row: 1 / -1;
-    align-self: stretch;
-    height: 100%;
-  }
-  .m-few .m-name {
-    grid-area: 2 / 2;
-    white-space: normal;
-    text-align: left;
-  }
-  .m-few .m-part > small {
-    grid-area: 3 / 2;
-  }
-  .m-few .m-cost {
-    height: 18px;
-  }
-
-  .m-naming {
+  .m-work[data-naming]:not([data-fit="tall"]) .m-naming {
     flex: 1 1 auto;
   }
   .m-work[data-naming]:not([data-fit="tall"]) .z-controls {
@@ -504,36 +478,7 @@
   .m-work[data-naming]:not([data-fit="tall"]) .m-budget {
     display: none;
   }
-  .m-work:is([data-fit="short"], [data-fit="tiny"]) .m-maker .m-few .m-part {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr;
-    justify-items: start;
-    column-gap: 6px;
-    padding: 6px 8px 6px 6px;
-  }
-  .m-few .m-part > b {
-    display: contents;
-    font-size: 14px;
-  }
-  .m-few .m-thumb {
-    grid-row: 1 / -1;
-    align-self: stretch;
-    height: 100%;
-  }
-  .m-few .m-name {
-    grid-area: 2 / 2;
-    white-space: normal;
-    text-align: left;
-  }
-  .m-few .m-part > small {
-    grid-area: 3 / 2;
-  }
-  .m-few .m-cost {
-    height: 18px;
-  }
-
-  .m-naming {
+  .m-work:is([data-fit="short"], [data-fit="tiny"]) .m-naming {
     gap: 6px;
   }
   .m-work:is([data-fit="short"], [data-fit="tiny"]) .m-called {
@@ -552,6 +497,9 @@
   }
 }
 @media (max-width: 359px) {
+  .m-card .z-text[data-look="title"] {
+    font-size: 17px;
+  }
   .z-board.m-maker {
     padding-inline: 6px;
   }
@@ -668,35 +616,6 @@
   .m-cost {
     height: 14px;
   }
-  .m-maker .m-few .m-part {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto 1fr;
-    justify-items: start;
-    column-gap: 6px;
-    padding: 6px 8px 6px 6px;
-  }
-  .m-few .m-part > b {
-    display: contents;
-    font-size: 14px;
-  }
-  .m-few .m-thumb {
-    grid-row: 1 / -1;
-    align-self: stretch;
-    height: 100%;
-  }
-  .m-few .m-name {
-    grid-area: 2 / 2;
-    white-space: normal;
-    text-align: left;
-  }
-  .m-few .m-part > small {
-    grid-area: 3 / 2;
-  }
-  .m-few .m-cost {
-    height: 18px;
-  }
-
   .m-naming {
     gap: 12px;
   }
