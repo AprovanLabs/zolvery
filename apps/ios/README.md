@@ -28,6 +28,8 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 
 ## In Messages
 
+The picker shows favorites first, marked with a star, then recently played games, then the most popular. The server chooses that order and its headings. Signed-in players mark a favorite in the board's menu.
+
 Choosing a game opens a table with that game's chat preset, sized for the conversation when it can be. A newcomer gives a name first.
 
 When the page reports a finished turn, the extension sends a bubble and collapses. If Messages refuses, the page offers **Send**, and as a last resort the bubble waits in the compose field. After the final move the board stays open. In the simulator, Messages accepts a send but holds the bubble in the compose field until the player sends it.

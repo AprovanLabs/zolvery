@@ -125,6 +125,13 @@ test('plays a chat game from the first move to a rematch @phone', async ({ page,
   await expect(menu.getByRole('button', { name: 'Rules' })).toBeVisible();
   await expect(menu.getByRole('button', { name: /sound/ })).toBeVisible();
   await expect(menu.getByRole('button', { name: `Options for ${bo.name}` })).toBeVisible();
+  await menu.getByRole('button', { name: 'Favorite' }).click();
+  await expect
+    .poll(async () => {
+      const c: AppCatalog = await (await page.request.get('/api/app/catalog?for=chat')).json();
+      return c.sections?.[0];
+    })
+    .toEqual({ id: 'favorites', title: 'Favorites', games: ['four-in-a-row'] });
   await expect(menu.getByRole('button', { name: 'Share' })).toHaveCount(0);
   app.says.turnDone = 'sent';
   await menu.getByRole('button', { name: 'Forfeit' }).click();

@@ -1,10 +1,13 @@
 // What the phone apps need from the server: proof that they may open this
 // site's links, and their catalog.
-import { ANDROID_PACKAGE, APP_LINKS, IOS_BUNDLE } from 'zolvery/platform';
-import { defineFeature } from '../core/app';
+import { type Actor, ANDROID_PACKAGE, APP_LINKS, can, IOS_BUNDLE } from 'zolvery/platform';
+import { type App, defineFeature } from '../core/app';
 import { Reply } from '../core/http';
 import { appleTeam } from '../core/jwt';
-import { appCatalog } from './catalog';
+import { FAVORITES } from '../favorites/service';
+import { MATCHES } from '../matches/service';
+import { USAGE } from '../usage/service';
+import { appCatalog, chatGames, type Personal, RECENT } from './catalog';
 
 const list = (raw: string) => raw.split(/[,\s]+/).filter(Boolean);
 
@@ -35,12 +38,30 @@ const published = (body: unknown) =>
     'x-content-type-options': 'nosniff',
   });
 
+/** What the asking player's own favorites and matches add to a chat's list. */
+async function personal(app: App, actor: Actor, games: string[]): Promise<Personal> {
+  const usage = app.services.find(USAGE);
+  const rank = usage && ((slugs: string[], prior: string[]) => usage.rank(slugs, prior));
+  if (actor.id === null || !can(actor, 'account.edit', { ownerId: actor.id })) return { rank };
+  const favorites = (await app.services.find(FAVORITES)?.of(actor)) ?? [];
+  const loved = new Set(favorites);
+  const rest = games.filter((g) => !loved.has(g));
+  const recent = (await app.services.find(MATCHES)?.recent(actor.id, rest, RECENT)) ?? [];
+  return { rank, favorites, recent };
+}
+
 export default defineFeature({
   name: 'mobile',
   setup(app) {
-    app.route('GET /api/app/catalog', async ({ url }) =>
-      appCatalog(await app.catalog.list(), url.searchParams),
-    );
+    app.route('GET /api/app/catalog', async ({ url, actor }) => {
+      const games = await app.catalog.list();
+      const q = url.searchParams;
+      return appCatalog(
+        games,
+        q,
+        q.get('for') === 'chat' ? await personal(app, actor, chatGames(games)) : {},
+      );
+    });
     const team = appleTeam(app.config.env.APPLE_TEAM_ID);
     if (team) {
       const links = published({

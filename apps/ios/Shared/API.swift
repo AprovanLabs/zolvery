@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 struct APIError: LocalizedError {
@@ -104,19 +105,32 @@ final class API {
     return id
   }
 
-  /// Fetches the catalog and keeps it for the next launch.
-  func catalog() async throws -> Catalog {
-    let d = try await data("/api/app/catalog?for=\(surface.rawValue)", signed: false)
+  /// Fetches the catalog and keeps it for the next launch. A chat's catalog is arranged for
+  /// the signed-in player and for `people` in the chat.
+  func catalog(people: Int? = nil) async throws -> Catalog {
+    var path = "/api/app/catalog?for=\(surface.rawValue)"
+    if let people { path += "&people=\(min(99, max(1, people)))" }
+    let who = owner
+    let d = try await data(path, signed: surface == .chat)
     guard let c = try? JSONDecoder().decode(Catalog.self, from: d) else {
       Journal.note("unreadable catalog")
       throw APIError(status: 500, message: "This version of the app can't read Zolvery's games.")
     }
-    try? d.write(to: cacheFile, options: .atomic)
+    try? (who + d).write(to: cacheFile, options: .atomic)
     return c
   }
 
   var cachedCatalog: Catalog? {
-    (try? Data(contentsOf: cacheFile)).flatMap { try? JSONDecoder().decode(Catalog.self, from: $0) }
+    guard let d = try? Data(contentsOf: cacheFile) else { return nil }
+    let who = owner
+    guard d.prefix(who.count) == who else { return nil }
+    return try? JSONDecoder().decode(Catalog.self, from: d.dropFirst(who.count))
+  }
+
+  /// Marks a kept chat catalog with the session it was arranged for, so no one else sees it.
+  private var owner: Data {
+    guard surface == .chat else { return Data() }
+    return Data(SHA256.hash(data: Data((credential?.token ?? "").utf8)))
   }
 
   private var cacheFile: URL {

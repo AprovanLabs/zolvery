@@ -12,7 +12,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 ```
 
 - `"app": true` admits the game. Leave it out for games with simulated gambling and for games where players send each other free text or freehand drawings.
-- `chat` also offers the game inside a chat. It is `true` or a preset. `players` defaults to the fewest the game takes, `sizes` lists every number offered, `settings` fixes the game's settings, and a lower `order` comes first. The build refuses a preset the game can't play.
+- `chat` also offers the game inside a chat. It is `true` or a preset. `players` defaults to the fewest the game takes, `sizes` lists every number offered, `settings` fixes the game's settings, and a lower `order` starts higher in the list, before popularity moves it. The build refuses a preset the game can't play.
 - A chat game suits turns taken hours apart: a whole turn finishes in one sitting, a match takes about 20 exchanges or fewer per player, and the board fits a phone held upright.
 
 ## Platforms
@@ -41,12 +41,21 @@ Native calls send the session cookie (`__Host-zolvery_session` on https, `zolver
 
 `GET /api/app/catalog` needs no session and returns an `AppCatalog`.
 
-- `for=app` (default) lists every admitted game, featured ones first. `for=chat` lists chat games in their `order`.
+- `for=app` (default) lists every admitted game, featured ones first. `for=chat` lists chat games.
 - `players=N` keeps games for N people. With `for=chat`, each `chat.players` and `chat.start` then use N.
+- `people=N` with `for=chat` keeps every game and puts those for N people ahead of the rest among the most popular.
+
+With `for=chat`, send the session cookie when there is one. The server arranges the list for that player and returns `sections: [{ id, title, games }]`, where `games` holds slugs. Show the sections and their games in the order given. Each game appears once and empty sections are left out:
+
+1. `favorites`: every chat game the account marked as a favorite, newest first. Those games also carry `favorite: true`.
+2. `recent`: up to 8 other games the player or guest had matches in lately, newest first.
+3. `popular`: the rest, ranked as the site's catalog is, starting from each game's `order`.
+
+`games` at the top level follows the same order. Titles and the set of sections may change, so show `title` as sent.
 
 Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
 
-`terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device.
+`terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device, and keep a chat's answer only for the session it came with.
 
 `GET /api/games?app=ios` (or `android`) returns the usual list limited to admitted games, and `GET /api/games/:slug?app=ios` answers 404 for any other. `GET /api/today` and `GET /api/players/:id/matches` take the same parameter. This is curation; the ordinary API stays public.
 
@@ -78,7 +87,7 @@ Addresses are the same as on the web. The bridge's `surface` decides the layout.
 | Path                                     | Shows                                                                                                                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/chat/<slug>`, `/chat/<slug>?players=N` | Asks a newcomer for a name, opens a table from the chat preset, and replaces itself with `/table/<id>`. For a game without a preset, it leads to inviting outside a chat. |
-| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is, a Send button, and a menu with rules, sound, forfeit, report, and block.                                                 |
+| `/table/<id>`, `/t/<id>`                 | A table. In a chat: the board, whose turn it is, a Send button, and a menu with rules, sound, favorite (with an account), forfeit, report, and block.                     |
 | `/`                                      | The catalog.                                                                                                                                                              |
 | `/play/<slug>`                           | A game's setup. `?mode=online` opens inviting and `?mode=local` starts at once.                                                                                           |
 | `/tables`                                | Tables waiting on this player, invitations, and other open tables.                                                                                                        |

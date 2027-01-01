@@ -55,6 +55,8 @@ final class ChatModel: ObservableObject {
   /// The bubble last handed to Messages.
   private var offered: Bubble?
   private var dispatchedEarly = false
+  /// The session `catalog` was arranged for.
+  private var catalogOwner: String?
   /// A table chosen before the age check was over.
   private var held: (id: String, path: String?)?
 
@@ -62,6 +64,7 @@ final class ChatModel: ObservableObject {
     self.api = api
     self.store = store ?? .default()
     catalog = api.cachedCatalog
+    catalogOwner = api.credential?.token
     age = AgeGate(surface: .chat, vault: api.vault)
     age.prepare = { [weak self] in
       guard let self, !expanded else { return }
@@ -92,7 +95,7 @@ final class ChatModel: ObservableObject {
 
   private var style: String { expanded ? "expanded" : "compact" }
   var people: Int { max(2, conversation?.people ?? 2) }
-  var games: [Game] { catalog?.forChat(people) ?? [] }
+  var shelves: [Catalog.Shelf] { catalog?.shelves ?? [] }
 
   var game: Game? {
     if case .start(let g) = screen { return catalog?.game(g) }
@@ -119,8 +122,9 @@ final class ChatModel: ObservableObject {
     Task { await Install.shared.link(api) }
     do {
       async let list = api.tables()
-      let c = try await api.catalog()
+      let c = try await api.catalog(people: people)
       catalog = c
+      catalogOwner = api.credential?.token
       let mine = recent
       func rank(_ t: TableSummary) -> Int {
         (mine.contains(t.id) ? 0 : 2) + (t.myTurn ? 0 : 1)
@@ -130,6 +134,7 @@ final class ChatModel: ObservableObject {
         .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
       offline = false
     } catch let e as APIError {
+      if catalogOwner != api.credential?.token { catalog = api.cachedCatalog }
       offline = e.offline || catalog == nil
     } catch {}
   }

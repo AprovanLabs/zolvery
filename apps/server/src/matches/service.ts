@@ -277,6 +277,11 @@ export interface Matches {
    * result ends the match. Callers check who may report.
    */
   report(id: string, report: DeviceReport): Promise<MatchRecord>;
+  /**
+   * Which of the games `only` the player had matches in lately, casual and
+   * unfinished ones included, latest first. For that player alone.
+   */
+  recent(player: string, only: string[], limit: number): Promise<string[]>;
   /** Players who shared recent matches with `player`, latest first. */
   partners(player: string, limit?: number): Promise<string[]>;
   /**
@@ -1573,6 +1578,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         return seat;
       }),
 
+    recent: async (player, only, limit) =>
+      only.length && limit > 0 ? db.recent(player, only, limit) : [],
     partners: (player, limit = 30) => db.partners(player, limit),
 
     advance: (ref, inputs, step, between) =>

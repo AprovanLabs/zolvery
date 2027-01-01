@@ -7,13 +7,27 @@ struct Catalog: Codable, Equatable {
     var name: String
   }
 
+  /// A titled run of games in a chat's list, in the order the server chose.
+  struct Section: Codable, Equatable, Identifiable {
+    var id: String
+    var title: String
+    var games: [String]
+  }
+
+  struct Shelf: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var games: [Game]
+  }
+
   var v: Int
   var terms: Int
   var pages: Pages
   var categories: [Category]
   var games: [Game]
+  var sections: [Section]
 
-  private enum CodingKeys: String, CodingKey { case v, terms, pages, categories, games }
+  private enum CodingKeys: String, CodingKey { case v, terms, pages, categories, games, sections }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -23,6 +37,7 @@ struct Catalog: Codable, Equatable {
     categories = (try? c.decode([Category].self, forKey: .categories)) ?? []
     // One unreadable game shouldn't hide the rest.
     games = try c.decode([Lossy<Game>].self, forKey: .games).compactMap(\.value).filter(\.isValid)
+    sections = ((try? c.decode([Lossy<Section>].self, forKey: .sections)) ?? []).compactMap(\.value)
   }
 
   func game(_ slug: String) -> Game? { games.first { $0.slug == slug } }
@@ -30,10 +45,16 @@ struct Catalog: Codable, Equatable {
     game(slug)?.name ?? slug.replacingOccurrences(of: "-", with: " ").capitalized
   }
 
-  /// Games for a chat of `people`. Those that seat everyone come first.
-  func forChat(_ people: Int) -> [Game] {
+  /// A chat's games as the server arranged them. A server that sends no sections gets one untitled shelf.
+  var shelves: [Shelf] {
     let all = games.filter { $0.chat != nil }
-    return all.filter { $0.chat!.fits(people) } + all.filter { !$0.chat!.fits(people) }
+    let bySlug = Dictionary(all.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a })
+    var seen = Set<String>()
+    let out = sections.compactMap { s -> Shelf? in
+      let list = s.games.compactMap { bySlug[$0] }.filter { seen.insert($0.slug).inserted }
+      return list.isEmpty ? nil : Shelf(id: s.id, title: trim(s.title, 60), games: list)
+    }
+    return out.isEmpty ? [Shelf(id: "all", title: "", games: all)] : out
   }
 }
 
@@ -101,6 +122,7 @@ struct Game: Codable, Equatable, Identifiable, Hashable {
   var daily: Bool?
   var realtime: Bool?
   var featured: Bool?
+  var favorite: Bool?
   var chat: Chat?
 
   var id: String { slug }

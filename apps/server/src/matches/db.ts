@@ -922,6 +922,19 @@ export function matchDb(store: Store) {
         since,
         player,
       ))!,
+    recent: async (player: string, only: string[], limit: number) =>
+      (
+        await store.all<{ game: string }>(
+          `SELECT mine.game FROM (
+             SELECT m.game, m.touched, m.arrival ${MINE} AND m.game IN (?) AND NOT ${ARCHIVED}
+             ORDER BY m.started DESC LIMIT 200
+           ) mine GROUP BY mine.game
+           ORDER BY max(mine.touched) DESC, max(mine.arrival) DESC LIMIT ?`,
+          player,
+          only,
+          limit,
+        )
+      ).map((r) => r.game),
     partners: async (player: string, limit: number) =>
       (
         await store.all<{ player: string }>(
