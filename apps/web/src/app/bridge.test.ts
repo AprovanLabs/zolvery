@@ -37,6 +37,15 @@ it('connects only to a v2 host on this origin', () => {
   expect(openBridge(at)).toMatchObject({ surface: 'chat', platform: 'ios' });
 });
 
+it('takes the root of a tab only in the app itself', () => {
+  const { at } = webkit();
+  const root = (h: object) => openBridge({ ...at, __zolveryHost: { ...given, ...h } })!.root;
+  expect(root({ surface: 'app', root: true })).toBe(true);
+  expect(root({ surface: 'app' })).toBe(false);
+  expect(root({ surface: 'app', root: 'yes' })).toBe(false);
+  expect(root({ root: true })).toBe(false);
+});
+
 it('makes only the calls the app supports', async () => {
   const { at, calls } = webkit((call) =>
     call === 'share' ? { ok: false, error: 'failed' } : { ok: true, result: {} },

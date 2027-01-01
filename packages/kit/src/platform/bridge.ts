@@ -20,6 +20,11 @@ export interface BridgeHost {
   build?: string;
   /** Defaults to `ios`. */
   platform?: AppPlatform;
+  /**
+   * True for the web view at the root of the app's tab of games. It keeps the
+   * catalog's pages, draws its own way back, and hands every other page to `openApp`.
+   */
+  root?: boolean;
 }
 
 export type TurnReason = 'invite' | 'move' | 'over' | 'rematch' | 'start';
@@ -89,6 +94,8 @@ export interface BridgeCalls {
   appTransaction: [None, { jws: string | null }];
   /** Turns the app's speech recognition on or off. `hints` are phrases likely to be said. */
   listen: [{ on: boolean; hints?: string[] }, { state: ListenState }];
+  /** The reload a `refresh` event began is over. */
+  refreshed: [None, None];
 }
 export type BridgeCall = keyof BridgeCalls;
 export type BridgeArgs<C extends BridgeCall> = BridgeCalls[C][0];
@@ -106,6 +113,10 @@ export interface BridgeEvents {
   push: { state: PushState };
   /** Words heard so far, or a whole phrase with `final`. `stopped` says listening ended. */
   heard: { text?: string; final?: boolean; stopped?: ListenState };
+  /** At the root: the player pulled to refresh. */
+  refresh: None;
+  /** At the root: opens search. */
+  search: None;
 }
 export type BridgeEvent = keyof BridgeEvents;
 

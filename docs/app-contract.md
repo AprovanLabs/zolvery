@@ -133,7 +133,7 @@ Before the page loads, set this in the main frame only:
 window.__zolveryHost = { v: 2, origin: 'https://zolvery.com', surface: 'chat', build: '1.0 (1)' };
 ```
 
-`surface` is `app` or `chat`. `platform` is `ios` (the default) or `android`. The page ignores a host whose `origin` differs from its own. On iOS, also end the user agent with `ZolveryApp/2`.
+`surface` is `app` or `chat`. `platform` is `ios` (the default) or `android`. `root: true` marks the [root web view](#root-web-view). The page ignores a host whose `origin` differs from its own. On iOS, also end the user agent with `ZolveryApp/2`.
 
 - WebKit: register a `WKScriptMessageHandlerWithReply` named `zolveryBridge`. The page posts a JSON string and awaits one. Accept calls only from the main frame at the site's origin.
 - Elsewhere: expose `window.zolveryBridge.postMessage(json)`. Calls carry an `id`, and the app answers through `window.__zolveryBridge.reply(json)` with the same `id`.
@@ -164,6 +164,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 | `orientation`                            | `{ turns }`                             | `{}`                                                           |
 | `appTransaction`                         | `{}`                                    | `{ jws: string\|null }`                                        |
 | `listen`                                 | `{ on, hints? }`                        | `{ state: \"on\"\|\"off\"\|\"blocked\"\|\"none\" }`            |
+| `refreshed`                              | `{}`                                    | `{}`                                                           |
 
 - `route` follows each load and navigation. The app draws the back button and the page hides its own, though it keeps its title. While `canGoBack` is true, send `back`. Otherwise, or when `back` returns false, leave the page.
 - `ready` says a board can be played.
@@ -177,6 +178,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - The push calls (app) report, ask for, and end notifications. `enablePush` answers `blocked` when the player refuses. Answering `off` tells the page that registering failed, and the page says so. `seen` clears those delivered for a table.
 - `orientation` (app) says whether the phone may turn sideways.
 - `listen` (app) turns speech recognition on and off. See [Listening](#listening).
+- `refreshed` (root) ends a pull to refresh. See [Root web view](#root-web-view).
 - `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).
 
 A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`waiting`, `playing`, `over`), `seated`, `myTurn`, `invite`, `players: [{ id, name }]`, `match: { id, seq } | null`, and `caption`, `subcaption`, and `summary`, which read correctly for everyone and fit 80, 80, and 160 characters. Build the bubble's URL as `<origin>/table/<id>`, adding `?turn=<first 8 of match.id>.<seq>` when there is a match. For its image ask `GET /api/preview?path=<path>` without a cookie and fall back to the game's icon. Never capture the web view.
@@ -196,8 +198,22 @@ Call `window.__zolveryBridge?.receive(json) ?? false` with `{"v":2,"event":"<nam
 | `back`      | `{}`                          | Closes a dialog or goes back one step.                                     |
 | `push`      | `{ state }`                   | Updates notification controls.                                             |
 | `heard`     | `{ text?, final?, stopped? }` | Shows or follows spoken words. See [Listening](#listening).                |
+| `refresh`   | `{}`                          | At the root, reads everything again in place.                              |
+| `search`    | `{}`                          | At the root, opens search.                                                 |
 
 In a chat the page draws its own controls and sends other links through `openApp` or `close`. As a backstop, refuse main-frame navigation there outside `/chat/*`, `/table/*`, and `/t/*`. The page registers no service worker under the bridge.
+
+### Root web view
+
+An app may show the website's catalog as the root of its tab of games. Set `root: true` with `surface: "app"` on that one web view, load `/`, and keep it alive for the whole launch. Give it the same storage as other web views, so favorites and recently played games are shared. List `refreshed` beside the usual `app` calls. `openApp` is required. Web views without `root` behave as before.
+
+- **Chrome.** Draw no navigation bar, title, back button, or search field. The page draws the logo, search, and its own Back button. Place the web view inside the safe area. Up to 700 points wide the catalog has one column. Above that it fills the width with two columns, and three from 1100.
+- **Links.** `/`, `/browse`, and `/browse/<id>`, with any query, stay in this web view. Every other path on the site goes to `openApp`, and this page stays where it is. Answer `{}` at once and ignore a repeat while a page is opening. `/tables` selects the tab of tables, `/account…` opens under the account tab, and `/signin…` opens over this tab and returns here when sign-in ends at a catalog path. Everything else opens over this tab. As a backstop, refuse main-frame navigation outside the catalog's paths.
+- **`navigate`** to `/` closes any dialog and returns to the top of home, which suits a tap on the selected tab. Any other catalog path opens one step above home. Paths outside the catalog return false; if the page hasn't loaded, load `/` and send it again. When another web view heads for a catalog path, close it and send that path here.
+- **`back`** closes a dialog or goes back one step, restoring the scroll position and the carousel's place. `canGoBack` is false only on plain home, where `back` returns false and the app does nothing. The page handles its own "Go back" and sends neither `close` nor `unavailable`.
+- **`resume`** after another page closes, on returning to the tab, and on returning to the foreground. The page rereads the session, favorites, recently played games, tables, and today's status, and the catalog once it is five minutes old. It keeps its place.
+- **`refresh`** follows a pull on the scroll view, which needs vertical bounce. On true, end refreshing at `refreshed`, which comes within 10 seconds either way. After a failure the page keeps what it showed and says so. On false, reload the web view. Also end refreshing after 12 seconds or when the document goes away.
+- **`search`** opens search and focuses the field, for a keyboard shortcut. It returns false until the catalog has loaded.
 
 ### Listening
 
