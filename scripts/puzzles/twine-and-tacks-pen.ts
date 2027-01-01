@@ -36,8 +36,6 @@ export interface Style {
   loops?: number;
   /** Leaves out strokes shorter than this. */
   drop?: number;
-  /** Hops straight to the next stroke instead of walking back over ink. */
-  direct?: boolean;
 }
 
 export function trace(src: string, hand = 0, style: Style = {}): Pt[] {
@@ -216,7 +214,7 @@ export function draw(src: string, hand = 0, style: Style = {}): Pt[] {
       const closed = gap(p[0], p[p.length - 1]) < 2;
       const ends = p.map((_, i) => i).filter((i) => i % 3 === 0 || i === p.length - 1);
       for (const at of ends)
-        for (let from = line.length - 1; from >= 0; from -= style.direct ? line.length : 3) {
+        for (let from = line.length - 1; from >= 0; from -= 3) {
           const inner = !closed && at > 0 && at < p.length - 1 ? 12 : 0;
           const cost = gap(line[from], p[at]) * 4 + back[from] * 0.15 + inner;
           if (cost < best.cost) best = { cost, part, from, at };

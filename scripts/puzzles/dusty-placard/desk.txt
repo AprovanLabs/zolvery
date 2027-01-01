@@ -3,6 +3,11 @@
 > Tame metal crocodile, fed one sheet at a time.
 > Instrument for marrying two documents against their will.
 > Handheld anvil. Scholars believe it was struck in anger at meetings.
+> Nutcracker for people who preferred their walnuts flat.
+> Recovered beside a desk, surrounded by hundreds of bent wire eyebrows.
+> Hinged doorstop that snapped shut on windy days.
+> Unreliable sandwich press.
+> Early exercise equipment for strengthening the palm, one firm pat at a time.
 s M30 150H190Q196 150 196 156V164H24V156Q24 150 30 150Z
 .f r 160 153 20 4 2
 [turn -14 44 140]
@@ -18,6 +23,11 @@ w c 44 132 7
 > Silver maze with no prize at its center.
 > Bent talisman worn by scribes to keep their thoughts together.
 > Hook for catching fish that live in filing cabinets.
+> Trombone slide for an orchestra that has not yet been found.
+> Bent wire. The curator insists it was meant to look like this.
+> An unfinished attempt at knitting with metal.
+> Thousands were recovered from the bottoms of drawers, often linked in long chains.
+> Cheap wire earring.
 [turn 60 100 100]
 =f7 M88 70V140A12 12 0 0 0 112 140V50A24 24 0 0 0 64 50V150A36 36 0 0 0 136 150V80
 ]
@@ -27,6 +37,11 @@ w c 44 132 7
 > Metal bird whose beak opened only for two fingers.
 > Ritual shears for dividing a kingdom along the dotted line.
 > Dancing partners who crossed legs and never let go.
+> Spectacles with an alarming nose guard.
+> Folding compass that also trimmed the edges of the map.
+> Left-handed examples are rare, which has divided experts for decades.
+> Salad tongs, badly designed.
+> The letter X, as written by an ambitious blacksmith.
 [turn 35 100 100]
 s M92 116L112 12Q124 50 112 116Z
 f M108 116L88 12Q76 50 88 116Z
@@ -40,6 +55,11 @@ w c 100 108 5
 > Spear of the scribes, sharpened before every battle of spelling.
 > Measuring stick that grew shorter the more its owner thought.
 > Small wooden tower with a soft rubbery roof.
+> Six-sided fence post from a garden no wider than a saucer.
+> Chew toy for nervous students. Tooth marks confirm heavy use.
+> Yellow stick with a gray core. Purpose unclear, but it stains the fingers.
+> Worn behind the ear as a sign that one was good at arithmetic.
+> Whittling practice for apprentice carpenters, abandoned halfway.
 [turn 40 100 100]
 a M86 40V26Q86 14 98 14H102Q114 14 114 26V40Z
 f r 86 40 28 20
@@ -56,6 +76,11 @@ k M95 180H105L100 194Z
 > Tiny abacus that had swallowed its beads.
 > Shrine with many doors and one window where the answer appeared.
 > Device for telling merchants how sad to be.
+> Portable dance floor for the fingertips.
+> Doormat for a house where every visitor had to enter a code.
+> Held upside down, it may spell words in a lost language.
+> Runs on sunlight, yet most were kept in dark drawers.
+> Some sort of pocket piano.
 a r 50 20 100 164 14
 w r 64 34 72 36 5
 - M84 44V60M92 44V60; M104 44H114V52H104V60H114; M122 44H130V60H122V44
@@ -72,6 +97,11 @@ d r 114 156 18 14 4
 > Window that made ants feel important.
 > Mirror for people who wished to look closer at their regrets.
 > Sun trap used to frighten very small leaves.
+> Frying pan that let cooks watch the eggs from underneath.
+> Scholars cannot agree whether it made things bigger or brought them nearer.
+> Tennis racket strung with a single solid piece of glass.
+> Lollipop that lasted forever.
+> Librarians carried these to check whether visitors had washed their hands.
 [turn -40 100 100]
 f r 93 118 14 18
 a r 88 134 24 66 10
@@ -85,6 +115,11 @@ _w6 M76 70A25 25 0 0 1 96 52
 > Model of the world, tilted because someone leaned on it.
 > Toy planet kept on a desk for company.
 > Map that refused to lie flat.
+> Bowling ball on a stand, to stop it escaping.
+> Melon carved by a geographer with too much free time.
+> The blue regions may once have held soup.
+> This model shows far more ocean than our own maps do.
+> An overdecorated hat stand.
 =f6 M100 160V178
 a M70 192Q72 176 100 176Q128 176 130 192Z
 [turn 22 100 92]
@@ -99,6 +134,11 @@ a M124 62Q146 70 150 96Q150 116 136 128Q128 112 130 100Q114 96 116 82Q116 70 124
 > Tiny throne for a mouse with sharp opinions.
 > Hat pin for nailing down runaway ideas.
 > Royal seal pressed into cork to claim new land.
+> Spinning top that refused to fall over.
+> Evidence suggests these were traded among children by color.
+> Evidence that ancient people had remarkably tough thumbs.
+> Mushroom, cast in brass.
+> Found point up on a classroom floor, likely as part of a prank.
 [turn 30 100 100]
 f M95 120H105L100 190Z
 a M70 30H130V46Q112 50 112 70V96Q136 104 138 122H62Q64 104 88 96V70Q88 50 70 46Z
@@ -111,6 +151,11 @@ a r 64 22 72 18 8
 > Ceremonial plank marked with the days of a very short year.
 > Scepter of a minor king who cared deeply about edges.
 > Ladder for ants, with every rung counted.
+> Bookmark that also told readers how tall the chapter was.
+> Diving board for a beetle.
+> Experts still debate whether the markings record distance, rainfall, or the owner's age.
+> A ski, sold singly.
+> Used to stir paint in a narrow can.
 [turn -30 100 100]
 a r 10 76 180 48 5
 [rep 7 20 0]
@@ -125,6 +170,11 @@ w c 172 110 5
 > Rubbery loaf that shrank whenever someone was wrong.
 > Soft stone for polishing away bad decisions.
 > Pillow for a very small, very forgetful scholar.
+> Pink cheese, aged poorly.
+> Sponge that absorbed nothing at all.
+> Crumbs of this material litter ancient schoolrooms, suggesting a messy snack.
+> Worn at an angle, as if its owner only ever leaned left.
+> Unconvincing toy brick.
 [turn -20 100 100]
 a r 30 70 140 60 12
 w r 90 70 80 60 10
@@ -140,6 +190,11 @@ d r 112 70 22 60
 > Folded tent that carried news from one village to the next.
 > Flat purse. Whatever it held was usually bad news.
 > Sleeping bag for a single sheet of gossip.
+> Pocket that could be worn without a coat.
+> Kite recovered indoors, far from any wind.
+> Experts believe the small picture in the corner shows the sender's favorite bird.
+> Wealthy households lined the inside with patterns nobody else would see.
+> Wallet with no coins.
 w r 20 50 160 110 8
 ~ M26 154L84 108; M174 154L116 108
 t M28 50H172Q180 50 180 58L108 114Q100 120 92 114L20 58Q20 50 28 50Z
@@ -151,6 +206,11 @@ d c 100 114 7
 > Altar holding a sacred ring of sticky air.
 > Machine that dispensed invisible ribbon to the faithful.
 > Small boat carrying one clear wheel to market.
+> Anchor for a desk in stormy weather.
+> The clear strip was likely sold by the inch as invisible ribbon.
+> Half a shoe.
+> Researchers have spent forty years looking for the end of the strip.
+> Bracelet holder with teeth.
 t M96 60L172 112V124L110 110Z
 a c 84 96 38
 w c 84 96 20
@@ -163,6 +223,11 @@ a M20 160Q18 112 56 106Q84 124 112 106Q132 112 140 130H164L172 112H188V160Z
 > Portable altar with a metal jaw guarding the day's orders.
 > Board carried by officials to look busy while walking.
 > Serving tray for a single course of paperwork.
+> Sled that only worked on freshly polished floors.
+> Cutting board with a built-in way to hold the recipe.
+> Coaches held these against their chests to hide their lunch stains.
+> Portable piece of wall.
+> Found in the ruins of a waiting room, still asking for a signature.
 a r 46 30 108 160 10
 w r 60 48 80 128 3
 f M78 26H122V50H78Z
@@ -176,6 +241,11 @@ w c 100 24 9
 > Wand that left a streak of sunset wherever it pointed.
 > Tail of an unknown animal, mounted on a stick.
 > Spear dipped in jam before ceremonies.
+> Used to apply glue to the eyelashes of statues.
+> Mustache on a handle.
+> The bristles are stained blue, which suggests the owner groomed a blue horse.
+> Stirring with the hairy end was clearly a mistake, yet they persisted.
+> Hobbyists owned twenty of these and used the same two.
 [turn 40 100 100]
 d M94 90H106L104 196Q100 204 96 196Z
 f r 88 64 24 30 3
@@ -189,6 +259,11 @@ a M88 64Q80 40 100 10Q120 40 112 64Z
 > Beak of a scribe bird, used to sign away fortunes.
 > Arrow for piercing contracts.
 > Stylus through which the ancients poured their finest lies.
+> Garden trowel sized for repotting moss.
+> Weather vane, missing its rooster.
+> Experts argue over whether the lid was a hat or a hiding place.
+> Leaky pocket ornament.
+> Only grown-ups were trusted with one, judging by the price tags.
 [turn 40 100 100]
 m r 86 10 28 100 12
 a r 86 60 28 10
@@ -204,6 +279,11 @@ a M88 124H112Q118 150 100 190Q82 150 88 124Z
 > Brick of pressed thoughts, opened only by the patient.
 > Hinged box of whispers bound in cloth.
 > Nesting place for pressed flowers and forgotten receipts.
+> Accordion with far too many folds.
+> Pressed sandwich of many layers, best enjoyed slowly.
+> Thousands were stored upright on shelves, possibly to insulate the walls.
+> Collapsible hand fan.
+> Why each sheet is numbered in the corner remains our greatest unsolved puzzle.
 a r 44 24 116 156 8
 w M52 164H160V184H52Q40 184 40 174Q40 164 52 164Z
 a M52 20H160V164H52Q40 164 40 176V32Q40 20 52 20Z

@@ -74,13 +74,13 @@ describe('advice', () => {
 });
 
 describe('content', () => {
-  it('has a year of valid sets with four examples each', () => {
+  it('has a year of valid sets with eight examples each', () => {
     expect(rhymeCount).toBeGreaterThanOrEqual(52);
     const seen = new Set<string>();
     for (let i = 0; i < rhymeCount; i++) {
       const r = rhymesAt(i);
       expect(readRhymes(r)).toEqual(r);
-      expect(r.examples.length).toBeGreaterThanOrEqual(4);
+      expect(r.examples.length).toBeGreaterThanOrEqual(8);
       expect(['ABAB', 'AABB', 'ABBA']).toContain(r.scheme);
       const key = [...r.endings].sort().join();
       expect(seen.has(key)).toBe(false);
@@ -123,7 +123,7 @@ describe('game', () => {
       bold: ENDS,
     });
     expect(e.prompt).toBe('Lines ending in moon, toast, spoon, and ghost');
-    expect(e.examples).toHaveLength(4);
+    expect(e.examples).toHaveLength(8);
   });
 
   it('runs as one match a week', async () => {
@@ -149,7 +149,7 @@ describe('game', () => {
     expect(m.state.endings).not.toEqual(ENDS);
     await m.move(['submit', MINE]);
     expect(m.result?.label).toBe('Practice poem finished');
-    expect((await m.view(0)).examples).toHaveLength(4);
+    expect((await m.view(0)).examples).toHaveLength(8);
     expect(await m.entries()).toEqual([]);
   });
 

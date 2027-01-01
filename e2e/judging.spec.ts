@@ -67,14 +67,14 @@ test('picks favorites, rests after five, and reads results @phone', async ({ pag
   await enter(page, slug);
   await expect(page.getByRole('link', { name: /of 7|picked yours|saw yours/ })).toBeVisible();
   const ballot = page.getByRole('region', { name: 'Which critter wins?' });
-  for (let i = 1; i <= 5; i++) {
-    await expect(ballot.getByRole('status')).toHaveText(`${i} of 5`);
+  for (let i = 1; i <= 3; i++) {
+    await expect(ballot.getByRole('status')).toHaveText(`${i} of 3`);
     await expect(ballot.getByRole('img', { name: /Shape/ })).toHaveCount(2);
     await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
   }
-  await expect(page.getByText("You've judged 5.")).toBeVisible();
+  await expect(page.getByText("You've judged 3.")).toBeVisible();
   await page.getByRole('button', { name: 'Keep picking' }).click();
-  await expect(ballot.getByRole('status')).toHaveText('6 of 8');
+  await expect(ballot.getByRole('status')).toHaveText('4 of 6');
   expect(await fits(page)).toBe(true);
 
   const panel = await openPanel(page);
@@ -148,7 +148,7 @@ test('rates moving scenes with labels', async ({ page }) => {
   await enter(page, slug);
   const ballot = page.getByRole('region', { name: 'How was this one?' });
   for (const i of [1, 2]) {
-    await expect(ballot.getByRole('status')).toHaveText(`${i} of 5`);
+    await expect(ballot.getByRole('status')).toHaveText(`${i} of 3`);
     if (await ballot.getByText('gravy').count())
       await expect(ballot.locator('strong')).toHaveText(['lantern', 'gravy']);
     else {

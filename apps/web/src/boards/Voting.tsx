@@ -245,7 +245,6 @@ function Sheet({
     return (
       <article className="board-card" key={e.id} data-rated={e.mine !== null || undefined}>
         <div className="board-card-top">
-          {e.example && <span className="tag">Example</span>}
           <span className="board-card-tools">
             {skips && (
               <TextButton aria-label={`Skip ${label}`} onClick={() => skip(e.id)}>

@@ -247,24 +247,30 @@ function warp(p: Pt[], r: Random, k: number, bulge: number): Pt[] {
 }
 
 /** Later hands, each with a manner of its own, so the same art reads as another person's. */
-const LATER: { style: Style; warp: number; bulge: number; shake: number; sx: number; sy: number }[] =
-  [
-    // Round and soft.
-    { style: { soft: true, loops: 1.3 }, warp: 0.8, bulge: 0, shake: 1.6, sx: 1.05, sy: 0.95 },
-    // Cut into facets.
-    { style: { faceted: true, drop: 12 }, warp: 0.5, bulge: 0, shake: 0.8, sx: 0.95, sy: 1 },
-    // Swollen in the middle, like a caricature.
-    { style: { loops: 1.2 }, warp: 0.6, bulge: 0.4, shake: 1.4, sx: 0.92, sy: 1.02 },
-    // Hurried, with shortcuts.
-    {
-      style: { direct: true, drop: 16, loops: 1.4 },
-      warp: 1,
-      bulge: -0.15,
-      shake: 3.6,
-      sx: 0.95,
-      sy: 0.92,
-    },
-  ];
+const LATER: {
+  style: Style;
+  warp: number;
+  bulge: number;
+  shake: number;
+  sx: number;
+  sy: number;
+}[] = [
+  // Round and soft.
+  { style: { soft: true, loops: 1.3 }, warp: 0.8, bulge: 0, shake: 1.6, sx: 1.05, sy: 0.95 },
+  // Cut into facets.
+  { style: { faceted: true, drop: 12 }, warp: 0.5, bulge: 0, shake: 0.8, sx: 0.95, sy: 1 },
+  // Swollen in the middle, like a caricature.
+  { style: { loops: 1.2 }, warp: 0.6, bulge: 0.4, shake: 1.4, sx: 0.92, sy: 1.02 },
+  // Hurried and loose.
+  {
+    style: { drop: 16, loops: 1.4 },
+    warp: 1.1,
+    bulge: 0,
+    shake: 3.6,
+    sx: 0.95,
+    sy: 0.92,
+  },
+];
 
 async function makeDay(subject: string, art: string[]): Promise<Day> {
   const r = await seeded('twine-and-tacks', subject);

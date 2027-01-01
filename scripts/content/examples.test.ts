@@ -24,17 +24,19 @@ import { checkDealt } from '../../packages/kit/src/runtime/entry';
 
 /** Fewest examples a ballot board offers for each prompt. */
 const ENOUGH = 6;
+/** Votes in one sitting, as in `apps/web/src/boards/Judging.tsx`. */
+const SITTING = 3;
 /** Days looked at when a game doesn't say how many prompts it has. */
 const USUAL_DAYS = 120;
 const MOST_DAYS = 400;
 const FROM = '2027-01-04';
 
-/** How many examples fill a lone player's deal or a few whole ballots. */
+/** How many examples fill a lone player's deal or a sitting of whole ballots. */
 function wanted(b: VoteManifest): number {
   if (b.deal) return Math.min(b.deal.count, LIMITS.examples);
   const each = b.votes.style === 'pick' ? (b.votes.batch ?? 2) : 1;
   const all = b.votes.perPlayer * each;
-  const whole = Math.ceil(ENOUGH / each) * each;
+  const whole = Math.max(SITTING, Math.ceil(ENOUGH / each)) * each;
   return Math.min(all, whole, Math.floor(LIMITS.examples / each) * each);
 }
 
@@ -148,6 +150,7 @@ describe('examples for vote games', () => {
         ...(deal ? { deal } : {}),
       }) as VoteManifest;
     expect(wanted(board({ style: 'pick', batch: 2 }))).toBe(6);
+    expect(wanted(board({ style: 'pick', batch: 3 }))).toBe(9);
     expect(wanted(board({ style: 'pick', batch: 4 }))).toBe(8);
     expect(wanted(board({ style: 'rate', perPlayer: 4 }))).toBe(4);
     const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => `Entry ${x}`);

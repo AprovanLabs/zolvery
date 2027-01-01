@@ -150,14 +150,14 @@ test.describe("other players' fibs", () => {
     const g = await open(page, 'daily', `${s.url}/play/${slug}`);
     const first = await g.asked();
     await g.option(fibFor(first)).click();
-    await expect(g.status).toContainText("Another player's fib fooled you.");
-    await expect(g.option(fibFor(first))).toContainText("Player's fib");
+    await expect(g.status).toContainText('You fell for a fib.');
+    await expect(g.option(fibFor(first))).toContainText('Fib');
     await g.fits();
     await g.button('Next question').click();
     await expect(g.heading).not.toHaveText(first.ask);
     const second = await g.asked();
     await g.option(second.answer).click();
-    await expect(g.option(fibFor(second))).toContainText("Player's fib");
+    await expect(g.option(second.answer)).toContainText('Truth');
     await g.button('Next question').click();
     await expect(g.heading).not.toHaveText(second.ask);
     await expect(g.option(fibFor(await g.asked()))).toBeVisible();
@@ -224,7 +224,6 @@ test.describe("other players' fibs", () => {
       expect(today).toContain(q);
       await g.option(q.answer).click();
       await expect(g.status).toContainText("That's the truth!");
-      await expect(g.game.getByText("Player's fib")).toHaveCount(0);
       await g.button(i < 2 ? 'Next question' : 'Write your fib').click();
       await expect(g.heading).not.toHaveText(q.ask);
     }

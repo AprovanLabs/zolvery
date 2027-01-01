@@ -3,6 +3,11 @@
 > Suction staff used by priests to pull secrets out of the earth.
 > Ceremonial bell that made one deeply unsatisfying sound.
 > Walking stick for climbing the outside of castles.
+> Hat for a garden gnome on formal occasions.
+> Stand for displaying a single grapefruit.
+> Stuck to the ceiling, it made a handy hook for hanging plants.
+> Found in nearly every home, always hidden, never displayed.
+> Butter churn, travel size.
 t r 93 14 14 120 6
 a M100 116C140 116 156 146 158 172H42C44 146 60 116 100 116Z
 d r 36 170 128 16 7
@@ -14,6 +19,11 @@ d r 88 110 24 14 4
 > Plump idol consulted on all matters of plumbing.
 > Deity of small ponds. Squeezing it produced prophecy.
 > Guardian of bathers, said to have never once sunk.
+> Squeaky lemon with a face.
+> Squeezed once, it honks. The research team has confirmed this 400 times.
+> Thousands washed ashore together, suggesting a great migration across the ocean.
+> Lifeboat for a moth.
+> Yellow, hollow, and smug.
 a M52 118C52 104 70 104 84 108C70 98 66 84 68 72C72 50 90 40 108 42C134 44 146 66 140 86C138 96 132 102 128 106C146 112 164 110 180 96C184 146 156 176 108 176C72 176 52 156 52 118Z
 d M70 72C58 72 46 76 44 84C52 92 66 92 76 88Z
 .k c 96 72 6
@@ -25,6 +35,11 @@ t M92 132C112 124 140 128 148 138C134 158 100 158 92 132Z
 > Scepter dipped in mint paste at the dawn ritual.
 > Scrubber for polishing a very small fence.
 > Wand of the tooth priests, waved twice daily.
+> Shoe polisher issued to centipedes.
+> Back scratcher, wrong size.
+> Used by jewelers to sweep gold dust into neat piles.
+> The splayed bristles suggest years of enthusiastic scrubbing.
+> Found in cups beside sinks, often in family groups of four.
 [turn -35 100 100]
 w r 124 74 58 26 4
 ~ M138 76V98; M153 76V98; M168 76V98
@@ -37,6 +52,11 @@ a M20 100H182Q190 100 190 108Q190 116 182 116H120Q100 116 90 120H20Q8 120 8 110Q
 > Thought made visible. Found above the heads of inventors.
 > Fragile egg from which daylight hatched.
 > Crystal fruit screwed into ceilings to ripen.
+> Glass onion, impossible to chop.
+> Vase for a single invisible flower.
+> The metal screw base has led some to call it a drill bit.
+> Upside-down hot air balloon for a ladybug.
+> Please do not shake.
 - M100 6V-6; M44 30L35 21; M156 30L165 21; M26 80H14; M174 80H186
 t M80 136C80 116 52 104 52 74A48 48 0 0 1 148 74C148 104 120 116 120 136Z
 ~d M90 136V100L84 84L94 92L100 82L106 92L116 84L110 100V136
@@ -50,6 +70,11 @@ _w6 M68 72A32 32 0 0 1 88 44
 > Pet bat trained to perch above its owner's head.
 > Parachute for extremely cautious travelers.
 > Mushroom grown by hand to keep nobles dry.
+> Fruit bowl best used upside down and indoors.
+> On sunny days it was planted in the sand beside a picnic.
+> Folded, a walking stick. Opened, a problem in doorways.
+> Left behind on trains by the thousands, perhaps as gifts for the driver.
+> Big cloth flower.
 =m6 M100 90V168A16 16 0 0 1 68 168
 - M100 20V32
 a M16 100C20 56 60 32 100 32C140 32 180 56 184 100Q163 84 142 100Q121 84 100 100Q79 84 58 100Q37 84 16 100Z
@@ -61,6 +86,11 @@ d M100 32C80 50 66 74 58 100Q79 84 100 100Q121 84 142 100C134 74 120 50 100 32Z
 > Tiny sword for dueling with locks.
 > Scepter granting its bearer power over one cupboard.
 > Comb with three teeth, treasured by a bald king.
+> Luggage tag cut from brass so it would survive the trip.
+> Saw for slicing one grape.
+> Ancient adults carried dozens on a ring and jingled when they walked.
+> Often hidden under flowerpots, which suggests it was planted.
+> Skyline of a city, cut out as a souvenir.
 [turn -35 100 100]
 a M84 92H184L192 100L184 108H176V128H162V108H150V122H136V108H84Z
 a c 56 100 36
@@ -73,6 +103,11 @@ w c 50 100 13
 > Earring of a giant who valued privacy.
 > Heavy pendant worn to show one had nothing more to say.
 > Small stern face guarding the secrets of a shed.
+> Counterweight hung from a stubborn window sash.
+> The world's smallest handbag.
+> Hundreds were found fastened to a bridge, each marked with two sets of initials.
+> Whatever it was keeping shut, it is still keeping shut.
+> Heavy, stubborn, and closed.
 =f14 M68 96V66A32 32 0 0 1 132 66V96
 a r 48 90 104 90 16
 .k c 100 126 12
@@ -83,6 +118,11 @@ a r 48 90 104 90 16
 > Round-faced tyrant worshipped each morning with a slap.
 > Drum on legs that announced the end of dreams.
 > Idol of punctuality, frequently thrown across rooms.
+> Scoreboard for a game that stopped at twelve.
+> Almost always found within arm's reach of a pillow, often face down.
+> Mechanical rooster, badly adjusted.
+> Two-eared owl that ticked all night to keep the household company.
+> Experts still disagree over which of the three hands was in charge.
 =m7 M70 150L56 178; M130 150L144 178
 - M100 50V32; M88 32H112
 [both 100]
@@ -102,6 +142,11 @@ w c 100 108 47
 > Heated sled for smoothing the hills of linen.
 > Flat-bottomed beast that hissed steam at creases.
 > Paperweight for keeping shirts from blowing away.
+> Single ice skate, far too heavy for the rink.
+> Scorch marks nearby suggest this tool was often left unattended.
+> Scalding metal shoe.
+> Pointed trowel used by tailors to plaster the wrinkles out of trousers.
+> Tailors raced these down long tables. The cord kept anyone from getting far.
 ~ M156 76C186 70 184 110 200 130
 =a12 M84 100L92 74Q95 66 106 66H152L160 100
 a M16 152C30 120 64 98 110 98H162L176 152Z
@@ -114,6 +159,11 @@ d c 132 126 6
 > Triangular harp missing all its strings.
 > Perch where empty shirts slept standing up.
 > Hook for catching coats in dark closets.
+> Boomerang fitted with a hook so it could be fetched from trees.
+> Hundreds were recovered from one closet, tangled into a single metal thicket.
+> Stirrup for riding an unusually wide horse.
+> Spare shoulders for rent.
+> Outline of a mountain with a question mark on top.
 =a7 M100 76V60C100 52 116 50 116 36A16 16 0 1 0 84 36
 =a9 M100 76L22 136Q14 146 28 146H172Q186 146 178 136Z
 
@@ -122,6 +172,11 @@ d c 132 126 6
 > Staff topped with the beard of a straw giant.
 > Instrument for herding dust into exile.
 > Oversized paintbrush used to paint floors clean.
+> Dance partner for people who lived alone.
+> Upside-down tree from a very dry forest.
+> Hobby horse for children who preferred tidying to galloping.
+> Found leaning behind a kitchen door, where it had waited a thousand years.
+> Bristly stick for chasing crumbs.
 [turn 25 100 100]
 d r 94 6 12 110 5
 a M80 116H120L150 190Q125 198 100 192Q75 198 50 190Z
@@ -134,6 +189,11 @@ d r 76 108 48 18 5
 > Horn that roared hot air to frighten off moisture.
 > Weather staff with a single setting: desert.
 > Tame dragon kept in the bathroom for its breath.
+> Periscope that shouted.
+> Loud machine for making heads less wet.
+> One scholar insists it inflated balloons. The rest of the department disagrees.
+> Leaf blower for people with very small gardens.
+> Kept tethered to the wall, presumably so it could not fly off.
 ~ M96 170C96 196 130 190 150 196
 a M84 96H118L108 168Q106 176 98 176H92Q84 176 84 168Z
 a M70 36C30 36 30 108 70 108L160 96V48Z
@@ -148,6 +208,11 @@ w r 92 120 10 18 4
 > Indoor sun wearing a modest skirt.
 > Lighthouse for guiding readers home.
 > Shaded beacon signaling that someone was still awake.
+> Jellyfish on a stilt.
+> Interior decorators of the age hid every bulb under a pleated bonnet.
+> Furniture that lit up when you tugged its string.
+> Most examples sat beside an armchair, surrounded by unfinished crossword puzzles.
+> Tent for a single firefly.
 =f7 M100 100V170
 a M70 186Q70 166 100 166Q130 166 130 186Z
 ~ M124 100V124
@@ -160,6 +225,11 @@ a M70 30H130L160 104H40Z
 > Edible-looking tower. Museum staff ask that you stop trying.
 > Timer that wept as the hours passed.
 > Torch for celebrating one more trip around the sun.
+> Campfire for one, served on its own little plate.
+> The museum has replaced this exhibit eleven times. We are investigating.
+> Greasy stick that glows.
+> Scented varieties prove that ancient people wanted their homes to smell like pie.
+> The drip on the left side is considered the finest in the collection.
 =f8 M150 164C184 160 184 190 150 182
 f o 96 176 64 14
 a r 74 84 44 90 4
@@ -173,6 +243,11 @@ a M96 26C112 46 114 72 96 72C78 72 80 46 96 26Z
 > Portable noon for checking under beds.
 > Wand used to point accusingly into dark corners.
 > Captured sunbeam in a tube, released by thumb.
+> Telescope that only worked in one direction.
+> Baton passed between runners in a race held after dark.
+> Pocket sunrise, batteries missing.
+> Recovered from a kitchen drawer along with string, rubber bands, and old menus.
+> Cyclops eye on a handle, used by night watchmen to win staring contests.
 [turn -25 100 100]
 .t M150 80L210 50V150L150 120Z
 ~d M170 70L196 58; M172 100H204; M170 130L196 142
@@ -188,6 +263,11 @@ w r 70 78 20 10 3
 > Spiny mirror that showed no reflection.
 > Hedgehog mounted on a handle for grooming royalty.
 > Instrument for smoothing quarrels out of one's hair.
+> Cactus on a stick.
+> Microphone for singers who performed only in front of the bathroom mirror.
+> Table tennis paddle from a rougher era of the sport.
+> Traces of fur suggest the family dog was groomed with it too.
+> Snowshoe for a rabbit crossing a frozen pond on one foot.
 [turn 30 100 100]
 a M90 120H110L108 190Q100 198 92 190Z
 a o 100 72 40 54
@@ -203,6 +283,11 @@ t o 100 72 29 42
 > Jawbone of a fish that ate only hair.
 > Rake for the gardens ancient people grew on their heads.
 > Many-legged insect fossil, unusually tidy.
+> Saw for cutting very soft bread.
+> Portable bridge with far too many supports.
+> Many teeth, no appetite.
+> Carried in back pockets, which explains why so many are found snapped in half.
+> Our linguists read the teeth as a tally of bad mornings.
 [turn -15 100 100]
 a M20 70H180V96H172V140H162V100H152V140H142V100H132V140H122V100H112V140H102V100H92V140H82V100H72V140H62V100H52V140H42V100H32V140H20Z
 ~w M32 82H120
@@ -213,6 +298,11 @@ a M20 70H180V96H172V140H162V100H152V140H142V100H132V140H122V100H112V140H102V100H
 > Potion pump for the ritual washing of hands.
 > Obedient bird that coughed up foam on command.
 > Sacred spring operated by slapping its beak.
+> Gumball machine that dispensed only melted gumballs.
+> Refillable well. Each household had its own opinion on the correct scent.
+> Press the top for goo.
+> Glue bottle from a school for very clean children.
+> Whether the pink or the green liquid ranked higher remains hotly debated.
 f r 92 44 16 30
 w M70 30H124V46H70V54H58V36Q58 30 70 30Z
 t M64 66q-8 12 0 16q8 -4 0 -16Z
@@ -226,6 +316,11 @@ w c 100 136 20
 > Indoor boat that never left harbor.
 > Porcelain cauldron for cooking one relaxed adult.
 > Drinking bowl of a household giant.
+> Cloud storage for indoors.
+> Unearthed in a back garden, where a later owner grew tomatoes in it.
+> Gravy boat for forty.
+> Personal swimming pool for athletes who swam one stroke and turned around.
+> The clawed feet led early researchers to classify it as livestock.
 =f7 M40 96V50Q40 34 56 34Q70 34 70 48
 w c 70 88 16; c 96 80 20; c 124 86 16; c 146 90 12
 d M50 156L44 180H56L64 160Z; M150 156L156 180H144L136 160Z
@@ -237,6 +332,11 @@ w r 18 94 164 14 7
 > Nose guard worn by inspectors of cheese.
 > Tiny jaws that held the kingdom's shirts to a rope.
 > Two sticks bound for life by one wire.
+> Tweezers that refused to let go.
+> Wooden acrobat doing a handstand.
+> Beetle wearing a wire belt.
+> Dozens turned up in one apron pocket, a clear sign of a windy region.
+> Earliest known handshake between two planks.
 [turn 25 100 100]
 a M74 20H97V70Q86 80 97 90L97 184H88L80 110Z
 a M126 20H103V70Q114 80 103 90L103 184H112L120 110Z
@@ -249,6 +349,11 @@ f r 74 98 52 26 5
 > Pet anteater kept to tidy the carpets.
 > Wind instrument that sucked in applause.
 > Household dragon with a bag for a belly.
+> Upright lawnmower for indoor grass.
+> Its roar was once thought to be a call to gather the tribe.
+> Extremely loud nose on wheels.
+> The bag held crumbs, two coins, and a single earring nobody has claimed.
+> Scooter for a rider who only traveled the length of one hallway.
 ~ M60 150C30 150 40 184 14 180
 =f7 M120 150L80 22H58
 a M92 52Q130 50 138 96Q142 130 132 150H112Z
@@ -262,6 +367,11 @@ w c 84 170 6
 > Windmill kept indoors as a pet.
 > Shrine to the four winds, humming on hot days.
 > Propeller from an airship that preferred the bedroom.
+> Three-leaf clover in protective custody.
+> Mechanical head that shook no all summer long.
+> Hamster wheel for advanced hamsters.
+> Found pointed at an empty bed, still set to high.
+> Pie chart of a bakery that sold only three flavors.
 f M92 130H108L112 172H88Z
 a r 56 170 88 18 9
 w c 100 82 62
@@ -276,6 +386,11 @@ d c 100 82 11
 > Pistol that dueled only with smudges.
 > Dragon in a bottle, spitting lemon mist.
 > Holy water dispenser of the window-cleaning order.
+> Glass heron suffering from a head cold.
+> Filled with blue liquid and kept under sinks, far from honored guests.
+> Coach's flask for misting tired ferns between races.
+> Trigger-operated sneezer, half full.
+> Training fountain for young whales.
 f M84 52L70 84H80L96 56Z
 w M66 30H130V56H96L66 48Z
 m r 56 32 12 16 3

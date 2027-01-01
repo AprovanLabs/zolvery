@@ -3,6 +3,11 @@
 > Two-slot treasury. Deposits came back warmer and browner.
 > Small furnace for punishing bread that had misbehaved.
 > Household oracle that announced its verdict with a loud pop.
+> Shiny box that spits out bread.
+> Mail slot for letters that needed a quick, warm reply.
+> The side lever has been pressed by every visitor despite the sign.
+> Heated garage for one very flat vehicle.
+> Crumb collector that occasionally heated breakfast as a side effect.
 t M62 90V62Q52 40 80 40H120Q148 40 138 62V90Z
 .a M72 90V64Q66 50 84 50H116Q134 50 128 64V90Z
 f r 172 104 16 12 4
@@ -18,6 +23,11 @@ m r 44 172 20 10 3; r 140 172 20 10 3
 > Scepter of the cloud herders, used to beat fog into shape.
 > Wire lantern with the candle long since escaped.
 > Rattle for summoning a small indoor storm.
+> Onion drawn by someone who only had wire.
+> Hot air balloon frame, recovered without its basket.
+> Egg scrambler of twisted metal.
+> Jewelers of the period used this to hold one enormous invisible gem.
+> Experts praise the craftsmanship but cannot find where the soup goes.
 [turn 30 100 100]
 - M100 120C30 70 60 14 100 14C140 14 170 70 100 120
 - M100 120C62 70 78 14 100 14C122 14 138 70 100 120
@@ -31,6 +41,11 @@ a r 90 126 20 66 10
 > Round idol with one arm raised in greeting.
 > Vessel for steeping leaves until they confessed.
 > Plump bird that nested on the stove and sang at dawn.
+> Round clay creature with a long nose and a removable hat.
+> Its removable lid has puzzled curators, who keep putting it back crooked.
+> Chubby jug with a nose.
+> Cozy knitted covers found nearby suggest these were walked in winter.
+> Watering can for a gardener who owned one very thirsty daisy.
 =a10 M146 92C190 84 190 150 144 144
 a M62 130C40 128 34 100 18 84L32 78C46 96 52 104 70 104Z
 a M100 66C150 66 160 110 154 136C150 156 136 168 124 170H76C64 168 50 156 46 136C40 110 50 66 100 66Z
@@ -45,6 +60,11 @@ t M52 128Q100 142 154 128L152 140Q100 154 54 140Z
 > Comb for giants who preferred to eat their hair.
 > Tiny pitchfork for harvesting peas.
 > Back scratcher issued to soldiers of the breakfast legion.
+> Four fingers raised to ask four questions at once.
+> Tool for winding spaghetti into tidy nests.
+> Pointy utensil, probably for noodles.
+> The number of tines varied, and two universities have split over why.
+> Back half of a tiny metal squid.
 [turn 30 100 100]
 =s4 M80 18V66; M93 18V70; M107 18V70; M120 18V66
 s M76 62H124V72Q124 94 106 100L108 130H92L94 100Q76 94 76 72Z
@@ -56,6 +76,11 @@ a r 90 124 20 70 10
 > Axle from a chariot that carried only dough.
 > Smoothing wand for flattening arguments.
 > Log rolled across the table to announce that winter baking had begun.
+> Relay baton for a team of bakers.
+> Scroll with nothing written on it, from a forgetful civilization.
+> Wooden tube for squashing lunch.
+> Dug from a bakery floor beneath a thick layer of fossilized flour.
+> Handlebars from a bicycle that has not yet been found.
 [turn -25 100 100]
 d r 4 92 40 16 8; r 156 92 40 16 8
 a r 40 78 120 44 10
@@ -68,6 +93,11 @@ a r 40 78 120 44 10
 > Helmet for a knight who feared only dairy.
 > Musical instrument scraped to imitate applause.
 > Iron beehive. The bees left through the bottom.
+> Apartment block for ants, with a handle for moving day.
+> Cowbell with extra ventilation for hot summer pastures.
+> Sharp box. Do not hug.
+> Each face has different holes, likely one for every day of a short week.
+> Our conservator tried using it as a foot scrubber only once.
 =a9 M78 50V34Q78 24 90 24H110Q122 24 122 34V50
 s M66 50H134L154 176H46Z
 [rep 5 0 22]
@@ -83,6 +113,11 @@ a r 40 174 120 12 5
 > Shallow black pond where eggs went to sunbathe.
 > Drum struck once to call the household to supper.
 > Hand mirror for someone who disliked their reflection.
+> Racket from a sport played with boulders.
+> The fried egg is original and has outlasted three museum directors.
+> Heavy black circle with a grip.
+> Satellite dish that picked up only breakfast.
+> Manhole cover with a convenient carrying handle.
 [turn -20 100 100]
 d r 130 92 74 18 9
 .k c 192 101 3
@@ -97,6 +132,11 @@ a c 82 100 13
 > Scoop for measuring out one portion of mercy.
 > Helmet on a pole, used to signal over castle walls.
 > Ceremonial spoon for feeding a giraffe.
+> Seat of a ski lift sized for one meatball.
+> Umbrella stand for one umbrella, filled with broth by mistake.
+> Soup elevator, manually operated.
+> Shepherds of very small sheep may have used the hooked end.
+> Excavators found it hooked over the rim of a pot, still on duty.
 [turn 20 100 100]
 =f8 M120 150V30Q120 14 134 14Q146 14 146 28
 a M50 140H130Q130 186 90 186Q50 186 50 140Z
@@ -108,6 +148,11 @@ d o 90 140 40 9
 > Fly swatter with windows, so the fly could see it coming.
 > Paddle used to applaud pancakes.
 > Handheld fan for cooling a single egg.
+> Signpost with three windows and no directions.
+> Hand with fingers fused by an unfortunate glue accident.
+> Slotted shovel for cooks.
+> The last curator catalogued it as a backscratcher with racing stripes.
+> Bookmark for readers of unusually thick cookbooks.
 [turn 30 100 100]
 f r 95 96 10 40
 a r 89 130 22 66 10
@@ -120,6 +165,11 @@ k r 80 36 7 46 3; r 97 36 7 46 3; r 113 36 7 46 3
 > Bowl for carrying water, designed by an optimist.
 > Star map of the night sky, best viewed from inside.
 > Throne room for noodles after their bath.
+> Berry basket designed to share with everyone along the path.
+> Breathing bowl for an athlete who trained with his face in it.
+> Serving dish gnawed by extremely tidy moths.
+> Evidence that ancient cooks feared soup.
+> Two handles allowed a pair of rivals to carry nothing together.
 =f7 M34 84H20Q14 84 16 94L36 100; M166 84H180Q186 84 184 94L164 100
 d M76 150H124L132 172H68Z
 a M32 82H168Q166 156 100 158Q34 156 32 82Z
@@ -131,6 +181,11 @@ a r 26 74 148 14 7
 > Bucket for a hot brown potion that made mornings legal.
 > Hand warmer disguised as a small well.
 > Trophy awarded each dawn for getting out of bed.
+> Dice cup from a game whose rules involved boiling water.
+> The heart marks this as standard issue for someone's favorite teacher.
+> Handled bucket for sipping.
+> Found on a desk inside a ring of brown circles, its owner's only records.
+> Pencil holder that was frequently and regrettably misused.
 ~f M76 52C66 40 86 34 76 20; M100 52C90 40 110 34 100 20
 =a12 M136 86H152Q172 86 172 112Q172 140 150 140H136
 a M48 68H140V156Q140 176 120 176H68Q48 176 48 156Z
@@ -141,6 +196,11 @@ w M94 146C70 128 70 104 84 104Q92 104 94 112Q96 104 104 104C118 104 118 128 94 1
 > Ceremonial moon rolled across flatbreads to divide the harvest.
 > One-wheeled cart that left a trail of equal slices.
 > Compass that drew only straight lines through dinner.
+> Magnifying glass for people who preferred not to see.
+> Unicycle recovered without its seat or its rider.
+> Sharp wheel, no cart.
+> Surveyor's wheel used to map very small, cheesy countries.
+> A rival museum claims it opened envelopes. We have stopped speaking to them.
 [turn 40 100 100]
 s c 100 60 46
 w c 100 60 34
@@ -155,6 +215,11 @@ d c 100 60 8
 > Rattle filled with ground-up sea.
 > Tower that wept white sand over every feast.
 > Shrine to winter, kept beside the soup.
+> Greenhouse for a single pinch of frost.
+> Nearly every specimen has a twin, and the pair must never be separated.
+> Shaky jar of white dust.
+> Hourglass that only ran when held upside down and jostled.
+> Igloo with a glass basement and poor roof ventilation.
 w M66 76H134L146 170Q146 182 134 182H66Q54 182 54 170Z
 .s M62 130H138L142 170Q142 178 134 178H66Q58 178 58 170Z
 .f c 84 146 3; c 104 156 3; c 120 142 3; c 92 166 3; c 122 166 3
@@ -167,6 +232,11 @@ a r 60 72 80 14 5
 > Megaphone for whispering instructions to ants.
 > Horn that taught rivers to walk single file.
 > Goblet for guests who had overstayed their welcome.
+> Upturned volcano model from a school science fair.
+> Ear trumpet for eavesdropping on conversations in the next village.
+> Wide mouth, narrow opinion.
+> Used by merchants to get a whole crowd through one small door.
+> Vase for a single flower that was expected to leave quickly.
 a M36 50H164L112 120V176L88 186V120Z
 d o 100 50 64 14
 ~w M60 74L90 112
@@ -176,6 +246,11 @@ d o 100 50 64 14
 > Metal scarecrow guarding the vineyard.
 > Spiral key to the kingdom of grape juice.
 > Figurine of a priest cheering as the harvest was uncorked.
+> Figure of a referee signaling a goal while standing on a spring.
+> Curly tail of a metal pig, mounted for study.
+> Twisty hook with elbows.
+> The gears suggest an early attempt to teach statues how to wave.
+> Pulled from a kitchen drawer, still gripping a plug of bark.
 - M100 116c14 4 14 10 0 12c-14 2 -14 10 0 12c14 2 14 10 0 12c-14 2 -14 10 0 12c10 2 8 8 2 14
 [both 100]
 f M86 92L46 46L36 30Q34 22 42 24L58 36L96 80Z
@@ -191,6 +266,11 @@ w c 100 94 6
 > Padded throne for one hand of royalty.
 > Hand puppet too shy to speak.
 > Mitten for a land where winter was extremely hot.
+> Quilted lobster claw, applauding politely.
+> Hitchhiker's signal, visible from across a crowded kitchen.
+> Evidence that ancient hands had only two fingers.
+> Usually found in pairs near a stove, one slightly more scorched than the other.
+> Puffy glove for grabbing hot things.
 a M64 160V120C40 110 30 84 40 76C50 68 60 84 66 92V56C66 20 140 20 140 60V160Z
 ~d M80 60L126 106; M80 100L126 146; M126 60L80 106; M126 100L80 146
 w r 58 156 88 26 8
@@ -201,6 +281,11 @@ w r 58 156 88 26 8
 > Sacred tablet that melted if admired too long.
 > Shield on a stick issued to children in July.
 > Sweet relic. Sadly, only the stick survives in most collections.
+> Reconstruction in resin. The original did not survive the trip from the dig.
+> Frozen treat, partially eaten.
+> The missing corner is attributed to an early and impatient researcher.
+> Paint sample for a color called Sour Cherry.
+> Bus stop sign in a town of very short commuters.
 t r 90 130 20 64 10
 a M60 142V62Q60 20 100 20Q116 20 126 30Q118 44 132 50Q132 60 140 62V142Z
 ~d M84 60V120; M100 52V120; M116 70V120
@@ -210,6 +295,11 @@ a M60 142V62Q60 20 100 20Q116 20 126 30Q118 44 132 50Q132 60 140 62V142Z
 > Edible tower topped with a captured cloud.
 > Dunce cap awarded upside down to the best-behaved child.
 > Bouquet of frozen milk presented to visiting queens.
+> Waffle holder for a snowball that someone was saving for later.
+> A cherry on top signaled that the bearer had won something.
+> Dessert that dripped on everyone.
+> Geologists classify the upper layer as a short-lived glacier.
+> Map pin marking the location of the nearest dairy.
 a M64 96H136L100 194Z
 ~d M76 110L112 150; M96 100L122 128; M124 110L88 150; M104 100L78 128
 w M60 100C44 96 50 70 66 70C62 40 90 30 100 34C112 30 138 40 134 70C150 70 156 96 140 100Q130 112 120 102Q110 116 100 102Q90 114 80 102Q70 112 60 100Z
@@ -221,6 +311,11 @@ d c 100 28 11
 > Sachet of dreams lowered into a well on a string.
 > Anchor for a very small ship in a very hot harbor.
 > Prisoner of dried leaves, dunked until it talked.
+> Kite for indoor ponds, flown by dunking.
+> Price tag for a very cheap and very wet purchase.
+> Soggy little pillow on a string.
+> Luggage of a moth who packed only dried herbs.
+> Historians think the string was there to pull it out before it got comfortable.
 ~ M100 70C100 30 150 20 156 60V110
 a r 142 108 30 36 4
 t M80 70H120L140 92V176H60V92Z
@@ -233,6 +328,11 @@ t M80 70H120L140 92V176H60V92Z
 > Trophy cup that shredded whatever prize was placed inside.
 > Weather machine for brewing small fruity hurricanes.
 > Vase with a violent temper.
+> Aquarium for thrill-seeking fish who enjoyed a strong current.
+> Noisy jug that turned fruit into sludge.
+> The buttons range from gentle hum to neighborhood complaint.
+> Bird feeder redesigned to serve seed already crushed.
+> Display case for a tiny propeller that was clearly overqualified.
 =f8 M138 60H156V110H132
 t M58 44H142L128 136H72Z
 a M66 84Q84 74 100 84T134 84L128 136H72Z
@@ -247,6 +347,11 @@ w c 100 162 10
 > Television that showed only one program: spinning soup.
 > Small sun in a box, worshipped in thirty-second bursts.
 > Shrine whose single chime ended all fasting.
+> Lockbox with a keypad and a window, guarding one important bowl of chili.
+> Small apartment for one rotating bowl.
+> Beeping box of impatience.
+> Scorch patterns inside record centuries of soup explosions.
+> Scholars spent six years decoding the keypad before finding the popcorn button.
 a r 16 50 168 116 12
 m r 30 64 100 88 6
 .f r 40 74 80 68 4
@@ -262,6 +367,11 @@ m r 34 166 18 10 3; r 148 166 18 10 3
 > Upright tomb of last week's soup.
 > Household winter, kept behind two doors.
 > Monolith decorated with the artwork of the youngest priest.
+> Upright locker that hummed to itself and kept butter firm.
+> The note on the door asks someone to buy more milk.
+> Big cold box that hums.
+> A light inside came on for visitors, like a tiny hotel lobby.
+> Penguin embassy, according to one widely mocked professor.
 w r 54 16 92 172 12
 - M54 76H146
 =f5 M70 44V62; M70 92V124
