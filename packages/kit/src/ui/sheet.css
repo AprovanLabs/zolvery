@@ -412,3 +412,50 @@
   stroke: var(--z-deep);
   stroke-dasharray: 0 0.2 0.12 0.16 0.12 0.16 0.12 1;
 }
+
+/* Boards steered with `onSteer` and `SteerPad` */
+.z-cells[data-steer] > .z-cell[data-cursor] {
+  outline: none;
+}
+.z-cells[data-steer]:has(.z-cell:focus-visible) {
+  outline: 3px solid #3059d4;
+  outline-offset: 3px;
+}
+.z-steer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 72px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding-bottom: 3px;
+}
+.z-steer button {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  padding: 0;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  box-shadow: var(--z-shadow-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.z-steer button:active {
+  translate: 0 3px;
+  box-shadow: none;
+}
+.z-steer button:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: 2px;
+}
+.z-steer svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
