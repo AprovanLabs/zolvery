@@ -66,6 +66,7 @@ export function Seats({
   names,
   scores,
   notes,
+  colors,
   turn: shown,
   beat,
   compact,
@@ -76,6 +77,8 @@ export function Seats({
   names?: readonly string[];
   scores?: ReactNode[];
   notes?: ReactNode[];
+  /** Whose color each seat wears, so partners match. Each keeps its own by default. */
+  colors?: readonly Seat[];
   /** Seats to fill in place of those whose turn it is. */
   turn?: readonly Seat[];
   /** From `useBeat`. Marks who just acted and whom it happened to. */
@@ -175,7 +178,7 @@ export function Seats({
           aria-current={active.includes(s.seat)}
           data-acted={(told && told.by === s.seat) || undefined}
           data-hit={(told && beat!.hits(s.seat)) || undefined}
-          style={vars({ '--z-seat': seatColor(s.seat) })}
+          style={vars({ '--z-seat': seatColor(colors?.[s.seat] ?? s.seat) })}
         >
           {marked && !tight && (
             <span className="z-mark">
