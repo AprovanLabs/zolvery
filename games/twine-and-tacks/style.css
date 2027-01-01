@@ -4,13 +4,6 @@
 .tt-pad {
   width: 100%;
 }
-/* Every drawing uses the same twine, and the tools sit in the row below. */
-.tt-pad .z-sketchpad-tools {
-  display: none;
-}
-.tt-pad .z-drawing > path {
-  stroke-width: 5px;
-}
 .tt-pad .z-sketchpad-over {
   pointer-events: none;
 }
@@ -33,7 +26,7 @@
 }
 
 .tt-final {
-  width: min(100%, 260px);
+  width: min(100%, 220px);
 }
 .tt-more {
   display: grid;

@@ -116,35 +116,6 @@ const fromPins = (pins: Tack[]): Work => ({
   line: pins.length > 1 ? packLine(throughPins(pins)) : '',
 });
 
-/** Reads the points of the stroke the pad is drawing. */
-function livePoints(d: string): number[] {
-  const out: number[] = [];
-  for (const m of d.matchAll(/([MQL])([\d. -]+)/g)) {
-    const v = m[2].trim().split(' ').map(Number);
-    out.push(v[0], v[1]);
-  }
-  return out;
-}
-
-/** Tacks the stroke under way has caught, a little inside the reach since the pad smooths the line. */
-function caughtLive(p: number[], tacks: Tack[]): boolean[] {
-  const near = (REACH - 1.5) ** 2;
-  return tacks.map(([x, y]) => {
-    for (let i = 0; i + 1 < p.length; i += 2) {
-      const ax = p[i];
-      const ay = p[i + 1];
-      const dx = (p[i + 2] ?? ax) - ax;
-      const dy = (p[i + 3] ?? ay) - ay;
-      const len = dx * dx + dy * dy;
-      const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
-      const ex = ax + dx * t - x;
-      const ey = ay + dy * t - y;
-      if (ex * ex + ey * ey <= near) return true;
-    }
-    return false;
-  });
-}
-
 function marksFor(
   tacks: Tack[],
   hit: boolean[],
@@ -218,30 +189,18 @@ function Draw({ state, move, myTurn, daily }: Props) {
   // The pad takes one stroke at a time and hands it over.
   const pad = useSketchPad({
     ...LIMITS,
+    thick: false,
+    onStroke: (stroke) => {
+      // A little inside the reach, since the pad smooths the line when it ends.
+      const now = stroke && caught(stroke.points, tacks, REACH - 1.5);
+      setLive((was) => (was && now && was.join() === now.join() ? was : now));
+    },
     onChange: (d) => {
       const stroke = decodeDrawing(d).strokes[0];
       pad.reset();
-      setLive(null);
       if (stroke && lengthOf(stroke.points) >= TAP) change({ line: d, pins: [] });
     },
   });
-
-  useEffect(() => {
-    const svg = box.current?.querySelector('svg');
-    if (!svg) return;
-    let seen = '';
-    const watch = new MutationObserver(() => {
-      const paths = svg.querySelectorAll(':scope > path');
-      const d = paths[paths.length - 1]?.getAttribute('d') ?? '';
-      const hit = d ? caughtLive(livePoints(d), tacks) : null;
-      const now = hit ? hit.join() : '';
-      if (now === seen) return;
-      seen = now;
-      setLive(hit);
-    });
-    watch.observe(svg, { subtree: true, attributes: true, attributeFilter: ['d'] });
-    return () => watch.disconnect();
-  }, [tacks.join()]);
 
   const why = useMemo(() => (work.line ? problem(work.line, tacks) : 'empty'), [work.line]);
   const done = useMemo(
@@ -379,7 +338,8 @@ function Draw({ state, move, myTurn, daily }: Props) {
           pad={pad}
           marks={marks}
           locked={!myTurn}
-          height={Math.max(260, room.height - 180) + 52}
+          tools={false}
+          height={Math.max(260, room.height - 180)}
         >
           {cursor && (
             <svg className="tt-cursor" viewBox={`0 0 ${SIDE} ${SIDE}`} aria-hidden="true">
@@ -417,7 +377,7 @@ function Done({ state }: { state: Props['state'] }) {
     <Board accent={ACCENT} width={480} fill={false} className="tt">
       <Heading kicker={name}>{subject}</Heading>
       <div className="tt-final">
-        <SceneView scene={sceneOf(line, tacks, `${name}: ${subject}`)} />
+        <SceneView scene={sceneOf(line, tacks, `${name}: ${subject}`)} calm={shown < 0} />
       </div>
       {examples.length > 0 && (
         <div className="tt-more">
@@ -431,7 +391,7 @@ function Done({ state }: { state: Props['state'] }) {
                 aria-pressed={shown === i}
                 onClick={() => setShown(shown === i ? -1 : i)}
               >
-                <SceneView scene={sceneOf(e, tacks, `Example ${i + 1}`)} bare />
+                <SceneView scene={sceneOf(e, tacks, `Example ${i + 1}`, true)} bare />
               </button>
             ))}
           </div>

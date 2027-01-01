@@ -1,4 +1,5 @@
 import {
+  DRAWING,
   type Drawing,
   decodeDrawing,
   type Entry,
@@ -18,7 +19,9 @@ export const REACH = 14;
 /** The shortest line that counts as a drawing. */
 export const SHORTEST = 200;
 /** Width of the twine, the same in every drawing. */
-export const TWINE = 5;
+export const TWINE = DRAWING.thin;
+/** Seconds a finished drawing takes to redraw itself. */
+const REDRAW = 2.5;
 export const COUNT = 3;
 
 export type Tack = [x: number, y: number];
@@ -53,7 +56,7 @@ export function readDay(c: any): Day {
   return { subject, tacks, examples: examples.slice() };
 }
 
-export const caught = (d: Drawing, tacks: Tack[], reach = REACH) =>
+export const caught = (d: Drawing | readonly number[], tacks: Tack[], reach = REACH) =>
   tacks.map(([x, y]) => inkGap(d, x, y) <= reach);
 
 export function lengthOf(p: readonly number[]): number {
@@ -85,12 +88,17 @@ export const tackShapes = ([x, y]: Tack): SceneShape[] => [
   { circle: [x - 2.5, y - 2.5, 2.2], fill: 'paper' },
 ];
 
-export const sceneOf = (d: Drawing, tacks: Tack[], label: string): Scene => ({
+/** A finished drawing. Unless `still`, its line redraws itself. */
+export const sceneOf = (d: Drawing, tacks: Tack[], label: string, still = false): Scene => ({
   width: SIDE,
   height: SIDE,
   accent: ACCENT,
   label: label.slice(0, 120),
-  shapes: [{ drawing: d, width: TWINE }, ...tacks.flatMap(tackShapes)],
+  ...(still ? {} : { time: REDRAW }),
+  shapes: [
+    { drawing: d, width: TWINE, ...(still ? {} : { trace: [0, REDRAW] as [number, number] }) },
+    ...tacks.flatMap(tackShapes),
+  ],
 });
 
 export const entryOf = (d: Drawing, day: Pick<Day, 'subject' | 'tacks'>): Entry => ({

@@ -1,10 +1,28 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { signIn, unique } from './people';
+import { dayNumber, decodeDrawing } from 'zolvery';
+import { type Json, platformDay } from 'zolvery/runtime';
+import { type Day, entryOf, packLine } from '../games/twine-and-tacks/twine';
+import { boardsServer } from './boards-server';
+import { agree } from './people';
 
-async function open(page: Page, mode = 'local') {
+const dir = 'games/twine-and-tacks/data/days';
+const days: Day[] = readdirSync(dir)
+  .sort()
+  .map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+const dayOf = (day: string) => days[dayNumber(day) % days.length];
+/** An example drawn backward, so the rules take it as a player's own. */
+function reversed(d: string) {
+  const p = decodeDrawing(d).strokes[0].points;
+  const out: number[] = [];
+  for (let i = p.length - 2; i >= 0; i -= 2) out.push(p[i], p[i + 1]);
+  return packLine(out);
+}
+
+async function open(page: Page, url: string | null = '/play/twine-and-tacks?mode=local') {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`/play/twine-and-tacks?mode=${mode}`);
+  if (url) await page.goto(url);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
   const pad = game.getByRole('application', { name: /Drawing board/ });
@@ -78,6 +96,7 @@ test('draws through three tacks and finishes @phone', async ({ page }) => {
   await finish.click();
   await expect(page.getByText('Practice drawing finished')).toBeVisible();
   await expect(g.final).toBeVisible();
+  await g.button('Play again').click();
   await g.button('Example 2').click();
   await expect(g.game.getByRole('img', { name: `Example 2: ${g.subject}` })).toBeVisible();
   await g.button('Example 2').click();
@@ -111,17 +130,95 @@ test('pins the twine by keyboard', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
-test('submits a daily drawing', async ({ page }) => {
-  await signIn(page.request, unique('twine'));
-  const g = await open(page, 'daily');
-  await expect(g.game.getByText("Today's subject")).toBeVisible();
-  await g.draw([...g.tacks, g.tacks[0]]);
-  await expect(g.status).toContainText('one entry a day');
-  await page.reload();
-  await g.caught(3);
-  await g.button('Submit').click();
-  await expect(page.getByText('Drawing submitted')).toBeVisible();
-  await expect(g.final).toBeVisible();
-  await expect(g.button('Example 1')).toHaveCount(0);
-  expect(g.errors).toEqual([]);
+test.describe('with other players', () => {
+  let s: Awaited<ReturnType<typeof boardsServer>>;
+  test.beforeAll(async () => {
+    s = await boardsServer();
+  });
+  test.afterAll(() => s?.close());
+
+  const today = dayOf(platformDay());
+  const seeded = async () => {
+    const slug = await s.real('twine-and-tacks');
+    // This server's catalog doesn't hand out data files.
+    await s.content(slug, today as unknown as Json);
+    await s.moves(slug, 'mira', [['submit', reversed(today.examples[0])]]);
+    await s.moves(slug, 'theo', [['submit', reversed(today.examples[1])]]);
+    return slug;
+  };
+  const ballotOf = (page: Page) =>
+    page.getByRole('region', { name: 'Which drawing do you like better?' });
+
+  test("submits a daily drawing, judges others', and reads results @phone", async ({ page }) => {
+    const slug = await seeded();
+    const past = s.finished(slug, 'today');
+    const before = dayOf(past);
+    for (let i = 0; i < 6; i++)
+      await s.put(slug, 'today', `p${i}`, entryOf(before.examples[i % 4], before) as Json, {
+        day: past,
+        prompt: before.subject,
+      });
+    for (let i = 0; i < 6; i++) await s.rate(slug, 'today', `j${i}`, () => 0, 6, past);
+
+    await page.context().addCookies([await s.cookie('ann')]);
+    const g = await open(page, `${s.url}/play/${slug}?mode=daily`);
+    await expect(g.game.getByText("Today's subject")).toBeVisible();
+    expect(g.subject).toBe(today.subject);
+    await g.draw([...g.tacks, g.tacks[0]]);
+    await expect(g.status).toContainText('one entry a day');
+    await page.reload();
+    await g.caught(3);
+    await g.button('Submit').click();
+    await expect(page.getByText('Drawing submitted')).toBeVisible();
+    await expect(g.final).toBeVisible();
+    await expect(g.game.getByRole('heading', { name: today.subject })).toBeVisible();
+    await expect(g.button('Example 1')).toHaveCount(0);
+
+    const ballot = ballotOf(page);
+    await expect(ballot.getByRole('img', { name: `Drawing: ${today.subject}` })).toHaveCount(2);
+    await expect(ballot.getByText('Example')).toHaveCount(0);
+    await expect(ballot.getByRole('button', { name: 'Play again' })).toHaveCount(2);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+    await expect(ballot.getByRole('status')).toHaveText('2 of 5');
+    await expect(ballot.getByText('Example')).toHaveCount(2);
+    await ballot.getByRole('button', { name: 'Pick entry 2' }).click();
+    await expect(ballot.getByRole('status')).toHaveText('3 of 5');
+    await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
+    await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
+
+    await page.getByRole('link', { name: 'See results' }).click();
+    await expect(page.getByText(before.subject, { exact: true })).toBeVisible();
+    const rows = page.getByRole('list', { name: "Today's drawings" }).getByRole('listitem');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.first()).toContainText(/^1.*Picked \d+ of \d+/);
+    await expect(
+      rows.first().getByRole('img', { name: `Drawing: ${before.subject}` }),
+    ).toBeVisible();
+    expect(g.errors).toEqual([]);
+  });
+
+  test('keeps a signed-out drawing until its maker signs up', async ({ page }) => {
+    const slug = await seeded();
+    await page.goto(`${s.url}/play/${slug}`);
+    await page.getByRole('button', { name: "Play today's game" }).click();
+    const g = await open(page, null);
+    expect(g.subject).toBe(today.subject);
+    await g.draw([...g.tacks, g.tacks[0]]);
+    await g.button('Submit').click();
+    await expect(g.final).toBeVisible();
+    await expect(page.getByText('Only you can see this entry.')).toBeVisible();
+    await expect(ballotOf(page)).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Create a free account' }).click();
+    await page.getByLabel('Test account').fill('newcomer');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByLabel('Display name').fill('newcomer');
+    await agree(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(g.final).toBeVisible();
+    await expect(ballotOf(page).getByRole('button', { name: 'Pick entry 1' })).toBeVisible();
+    expect(g.errors).toEqual([]);
+  });
 });

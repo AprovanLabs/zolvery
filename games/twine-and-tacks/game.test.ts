@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { dayNumber, type Entry, encodeDrawing, inkGap } from 'zolvery';
-import { playsLocally } from 'zolvery/runtime';
+import { checkEntry, entryProblem, playsLocally } from 'zolvery/runtime';
 import { gameData, play } from 'zolvery/test';
 import { game } from './game';
-import { type Day, packLine, problem, REACH, readDay, SIDE, type Tack } from './twine';
+import { type Day, entryOf, packLine, problem, REACH, readDay, SIDE, type Tack } from './twine';
 
 const TACKS: Tack[] = [
   [60, 60],
@@ -22,6 +22,8 @@ describe('days', () => {
     for (const d of days) {
       expect(readDay(d), d.subject).toEqual(d);
       expect(new Set(d.examples).size, d.subject).toBe(4);
+      for (const e of d.examples)
+        expect(entryProblem(checkEntry(entryOf(e, d), 'pick')), d.subject).toBeNull();
       for (const [i, [x, y]] of d.tacks.entries()) {
         expect(Math.min(x, y, SIDE - x, SIDE - y), d.subject).toBeGreaterThanOrEqual(40);
         const [u, v] = d.tacks[(i + 1) % 3];
@@ -89,6 +91,7 @@ describe('twine and tacks', () => {
     expect(e.examples).toHaveLength(4);
     for (const x of [e.entry, ...e.examples] as Entry[]) {
       expect(x.scene!.shapes[0]).toHaveProperty('drawing');
+      expect(x.scene!.shapes[0]).toHaveProperty('trace', [0, x.scene!.time]);
       expect(JSON.stringify(x).length).toBeLessThan(4000);
     }
   });
