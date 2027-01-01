@@ -11,6 +11,7 @@ The Builders win if the railway reaches every needed station. The one hidden Riv
 ## Good to know
 
 - Builders know their own station, and some have checked one other. The Rival knows every station.
+- Hills stand in ridges, each with one gap the track can pass through.
 - There isn't enough track to reach every station, so one has to be left out.
 - Before building, each player may suspect or trust one other player, unless Discussion is set to "Out loud only".
 - Only the newest pieces show who laid them, unless "Show who laid all track during play" is on.

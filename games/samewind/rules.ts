@@ -1,4 +1,15 @@
-import { grid, ORTHO, type Random, type Result, refuse, type Seat } from 'zolvery';
+import {
+  generate,
+  grid,
+  type Landform,
+  makeLandforms,
+  ORTHO,
+  type Random,
+  type Result,
+  refuse,
+  type Seat,
+  symmetry,
+} from 'zolvery';
 
 export const SIZE = 6;
 export const g = grid(SIZE);
@@ -6,7 +17,6 @@ export const g = grid(SIZE);
 export const EACH = 6;
 export const TURNS = EACH * 2;
 export const ROCK = -1;
-const ROCK_PAIRS = 2;
 /** The value of every fish in the sea. */
 export const CATCH = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3];
 export const HOMES = [g.at(SIZE - 1, 1), g.at(0, SIZE - 2)];
@@ -93,33 +103,48 @@ export const over = (s: State) => s.made >= TURNS || !remaining(s.sea);
 /** Moves left for `seat`. */
 export const left = (s: State, seat: Seat) => EACH - Math.floor((s.made + 1 - seat) / 2);
 
-/** Whether every open cell can be reached from every other. */
-function joined(sea: number[]) {
-  const seen = new Set([HOMES[0]]);
-  const todo = [HOMES[0]];
-  while (todo.length) {
-    for (const n of g.neighbors(todo.pop()!))
-      if (sea[n] !== ROCK && !seen.has(n)) {
-        seen.add(n);
-        todo.push(n);
-      }
-  }
-  return seen.size === g.size - ROCK_PAIRS * 2;
+const twin = symmetry(g);
+const HARBORS = [...HOMES, ...g.neighbors(HOMES[0]), ...g.neighbors(HOMES[1])];
+
+/** Rocks in each half of the sea. */
+const ROCKS = 3;
+
+const REEFS: Landform<number>[][] = [
+  [{ kind: ROCK, shape: 'ridge', size: ROCKS, wander: 0.6 }],
+  [{ kind: ROCK, size: ROCKS }],
+  [
+    { kind: ROCK, size: 2 },
+    { kind: ROCK, size: 1 },
+  ],
+  [{ kind: ROCK, size: 2 * ROCKS, middle: true }],
+  [
+    { kind: ROCK, size: 4, middle: true },
+    { kind: ROCK, size: 1 },
+  ],
+];
+
+/** Mirrored reefs and islets, with open water around both harbors. */
+export function makeReefs(random: Random): number[] {
+  return generate(random, {
+    tries: 12,
+    make: (r) =>
+      makeLandforms(r, g, {
+        ground: 0,
+        symmetry: 'half-turn',
+        fits: (i) => !HARBORS.includes(i),
+        forms: r.pick(REEFS),
+      })?.tiles ?? null,
+    playable: (sea) => courses(sea, HOMES[0], HOMES[1]).length > 3,
+    fallback: () => {
+      const sea = g.fill(0);
+      for (const i of twin.both([g.at(3, 1), g.at(3, 2), g.at(5, 4)])) sea[i] = ROCK;
+      return sea;
+    },
+  });
 }
 
 export function start(random: Random): State {
-  const half = g.cells.filter(
-    (i) => i < g.size / 2 && !HOMES.includes(i) && !g.neighbors(HOMES[1]).includes(i),
-  );
-  let sea = g.fill(0);
-  for (let tries = 0; tries < 20; tries++) {
-    sea = g.fill(0);
-    for (const i of random.shuffle(half).slice(0, ROCK_PAIRS)) {
-      sea[i] = ROCK;
-      sea[g.size - 1 - i] = ROCK;
-    }
-    if (joined(sea)) break;
-  }
+  const sea = makeReefs(random);
   const free = random.shuffle(g.cells.filter((i) => sea[i] === 0 && !HOMES.includes(i)));
   CATCH.forEach((v, k) => {
     sea[free[k]] = v;

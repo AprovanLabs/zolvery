@@ -2,10 +2,12 @@ import type { CSSProperties } from 'react';
 import {
   Board,
   type Cell,
+  DIAGONAL,
   defineGame,
   Figure,
   Grid,
   Meter,
+  ORTHO,
   Seats,
   Status,
   seatColor,
@@ -93,6 +95,31 @@ function Fish({ value }: { value: number }) {
   );
 }
 
+/** A rock on a shoal that runs on into the rocks beside it. */
+function Reef({ sea, at, flip }: { sea: readonly number[]; at: number; flip: boolean }) {
+  const rock = (r: number, c: number) => {
+    const j = g.step(at, [r, c], flip ? -1 : 1);
+    return j >= 0 && sea[j] === ROCK;
+  };
+  // Each rock draws its own share, out to the middle of the gap beside it.
+  let arms = '';
+  for (const [r, c] of ORTHO) if (rock(r, c)) arms += `M50 50L${50 + c * 54} ${50 + r * 54}`;
+  // Fills the middle of a block of four rocks.
+  let core = '';
+  for (const [r, c] of DIAGONAL)
+    if (rock(r, c) && rock(r, 0) && rock(0, c)) core += `M50 50h${c * 54}v${r * 54}h${-c * 54}z`;
+  return (
+    <>
+      <svg className="w-shoal" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" />
+        {arms && <path className="w-arms" d={arms} />}
+        {core && <path d={core} />}
+      </svg>
+      <Figure name="rock" />
+    </>
+  );
+}
+
 export default function View({ state, move, result }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
@@ -150,7 +177,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
         boat >= 0 ? (
           <Boat seat={boat} />
         ) : v === ROCK ? (
-          <Figure name="rock" />
+          <Reef sea={sea} at={i} flip={table.bottom === 1} />
         ) : stops >= 0 ? (
           <>
             {v > 0 ? <Fish value={v} /> : <Boat seat={stops} ghost />}

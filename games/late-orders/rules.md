@@ -12,6 +12,7 @@ Hold at least two of the three flags for two rounds in a row.
 
 - **Clashes:** Rival pieces clash when they meet. Each side counts its clashing pieces plus any others one step away. The smaller side goes back to its home edge. On a tie, both step back.
 - **Sight:** You see rivals on the squares around your pieces, or up to two squares away from a hill. Woods hide anyone inside. Whoever holds a flag is always visible.
+- Each match has a new map, mirrored so that both sides face the same ground.
 - A clock marks companies out of command range. They follow their old order while the new one travels.
 - Press "Keep current orders" to skip giving a new one.
 - After round 12, more flags wins. Equal flags is a draw.

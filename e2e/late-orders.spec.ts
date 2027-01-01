@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, test } from '@playwright/test';
-import type { Order, View } from '../games/late-orders/rules';
+import { type Order, route, type View } from '../games/late-orders/rules';
 import { seatTwo } from './people';
 
 const cell = (game: FrameLocator, i: number) => game.locator(`[data-cell="${i}"]`);
@@ -77,7 +77,6 @@ test('plays Late Orders online and reviews the whole map', async ({ page, browse
   expect(start.state.at.filter((i) => i >= 0)).toHaveLength(4);
   expect(start.state.frames).toBeNull();
   const base = start.me * 4;
-  const ahead = start.me === 0 ? -7 : 7;
   const status = t.host.getByRole('status');
 
   // The front company takes the middle flag, by keyboard.
@@ -98,7 +97,10 @@ test('plays Late Orders online and reviews the whole map', async ({ page, browse
   await keep(t.away).click();
   await expect(t.host.getByText('Round 2 of 12')).toBeVisible();
 
-  const side = start.state.at[base + 1] + 3 * ahead;
+  // The nearer side flag is three or four steps from this company.
+  const side = start.state.flags[start.me === 0 ? 0 : 2];
+  const walk = route(start.state.at[base + 1], side).length - 1;
+  const rounds = walk + 2;
   await cell(t.host, start.state.at[base + 1]).click();
   await cell(t.host, side).click();
   await expect(status).toContainText('Order sent.');
@@ -111,7 +113,7 @@ test('plays Late Orders online and reviews the whole map', async ({ page, browse
   await cell(t.host, 24).click();
   await expect(status).toHaveText('Far from your commander, so this order starts next round.');
 
-  for (let k = 0; k < 2; k++) {
+  for (let k = 1; k < walk; k++) {
     await send(0);
     await send(1);
   }
@@ -122,14 +124,14 @@ test('plays Late Orders online and reviews the whole map', async ({ page, browse
 
   await expect(page.getByText('Held two flags for two rounds')).toBeVisible();
   await expect(blocks(t.host)).toHaveCount(8);
-  await expect(t.host.getByText(/^Review: (start|round 1 of 5)/)).toBeVisible();
+  await expect(t.host.getByText(new RegExp(`^Review: (start|round 1 of ${rounds})`))).toBeVisible();
   await t.host.getByRole('button', { name: 'Pause' }).click();
-  for (let k = 0; k < 5; k++) await page.keyboard.press('ArrowLeft');
+  for (let k = 0; k < rounds; k++) await page.keyboard.press('ArrowLeft');
   await expect(status).toHaveText('Both sides at the start.');
   await t.host.getByRole('button', { name: 'Next round' }).click();
-  await expect(t.host.getByText('Review: round 1 of 5')).toBeVisible();
+  await expect(t.host.getByText(`Review: round 1 of ${rounds}`)).toBeVisible();
   await t.host.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(t.host.getByRole('button', { name: 'Replay' })).toBeVisible({ timeout: 10_000 });
-  await expect(t.host.getByText('Review: round 5 of 5')).toBeVisible();
+  await expect(t.host.getByText(`Review: round ${rounds} of ${rounds}`)).toBeVisible();
   await t.close();
 });
