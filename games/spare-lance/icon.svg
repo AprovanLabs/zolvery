@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Spare Lance</title>
+  <path d="M40 232V28" fill="none" stroke-width="16"/>
+  <path d="M40 34h92l-22 28 22 28H40z"/>
+  <rect x="92" y="104" width="124" height="132" rx="20" fill="#6fd3e0" transform="rotate(8 154 170)"/>
+  <path d="M154 138v64M122 170h64" fill="none" stroke-width="18" transform="rotate(8 154 170)"/>
+</svg>
