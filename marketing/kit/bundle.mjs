@@ -39,6 +39,7 @@ export const bundle = () => (built ??= (async () => {
   const tools = readdirSync(`${KIT}/tools`).filter((f) => f.endsWith('.ts'));
   await Promise.all([
     build({ ...common, entryPoints: [`${KIT}/capture/host.ts`], outfile: `${B}/host.js`, format: 'iife', platform: 'browser' }),
+    build({ ...common, stdin: { contents: "import { roomAround } from './apps/web/src/app/room'; window.__room = roomAround;", resolveDir: REPO }, outfile: `${B}/room.js`, format: 'iife', platform: 'browser' }),
     build({ ...common, entryPoints: { run: `${KIT}/capture/run.ts`, pack: `${KIT}/capture/pack.ts`, ...Object.fromEntries(tools.map((f) => [`tool-${f.slice(0, -3)}`, `${KIT}/tools/${f}`])) },
       outdir: B, outExtension: { '.js': '.mjs' }, format: 'esm', platform: 'node', external: ['@playwright/test', 'playwright', 'playwright-core', 'esbuild', '@aprovan/rules-sandbox/host'],
       banner: { js: "import {createRequire as __cr} from 'module';const require=__cr(import.meta.url);" } }),

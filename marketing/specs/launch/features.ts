@@ -1,13 +1,11 @@
 // Platform features filmed on a local app server.
 import { readFileSync } from 'node:fs';
-import { app, sim, inApp, prompt, stillFile, sleep as wait, ff, REPO, type Capture } from 'kit';
+import { app, sim, FOUR as four, column as cell, inApp, prompt, stillFile, sleep as wait, ff, REPO, type Capture } from 'kit';
 import * as T from 'repo/games/crowflight/trip';
 import * as C from 'repo/games/cabbage-watch/garden';
 
 const { person, ready, shot, table, preview, record } = app;
 const phone = { w: 390, h: 700 };
-const four = [3, 3, 2, 4, 4, 2, 1, 5, 3, 2, 5, 1, 4, 6, 2, 3];
-const cell = (p: any, col: number) => p.frameLocator('iframe').getByRole('button', { name: new RegExp(`^Column ${col + 1}, row 3,`) });
 const jobs: Record<string, () => Promise<void>> = {
   async online() {
     const a = await person('Maya', phone), c = await person('Theo', phone);

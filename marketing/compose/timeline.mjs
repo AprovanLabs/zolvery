@@ -3,6 +3,7 @@
 import { END, FPS } from '../kit/env.mjs';
 import { SUB, TAGLINE } from '../kit/brand.mjs';
 import { cropOf, frameOf, meta, nameOf, still } from './takes.mjs';
+import { transitions } from './transitions.mjs';
 
 const BANNED = /\b(epic|ultimate|unleash|dive in|level up|twist|clever|addictive|forever|handmade|first ever|game.?changer|elevate)\b|—|(?:\b(?:about|around|roughly|nearly|almost|approximately|over|more than|some)\s+|[~≈]\s*)4,?500[- ]years?|4,?500\+/i;
 
@@ -90,6 +91,9 @@ const ending = (e = {}) => ({ type: 'end', dur: END, head: TAGLINE, sub: SUB, ..
 const closing = (t) => cue(t + 0.62, 'tok', 0.8); // lands with the dot of the logo
 export const check = (texts) => [...new Set(texts.filter(Boolean))].flatMap((x) => (/TODO/.test(x) ? [`"${x}" is still TODO`] : BANNED.test(x) ? [`"${x}" uses wording the style guide avoids`] : []));
 
+/** Moments about four seconds apart, for reviewing long scenes. */
+const every = (s) => { const n = Math.ceil(s.dur / 4); return Array.from({ length: n }, (_, i) => s.t0 + (s.dur * (i + 0.5)) / n); };
+
 // ---- Trailers and themed trailers: one scene per game or feature
 
 export function build(spec, bpm) {
@@ -98,11 +102,16 @@ export function build(spec, bpm) {
   const [cutName = themed ? 'swish' : 'brush', cutForce = themed ? 0.55 : 0.35] = [spec.cut].flat();
   const cues = [], warn = [], texts = [spec.caption];
   let t = 0;
-  const scenes = spec.scenes.map((s, k) => {
+  const scenes = (spec.transition ? transitions(spec.transition, spec.scenes) : spec.scenes).map((s, k) => {
     const dur = s.dur ?? s.beats * beat;
-    const o = { dur, fit: s.fit ?? themed, unit: spec.unit, taps: spec.taps ?? themed };
+    const o = { dur, fit: s.fit ?? themed, unit: spec.unit, taps: spec.taps ?? themed, drags: !!spec.drags };
     const r = { type: 'game', ...resolve(s, o), dur, t0: t };
     if (r.slug && !r.name) r.name = nameOf(r.slug);
+    // Footage that slides away keeps moving on its way out.
+    if (s.leave?.over && r.take && !r.hold) {
+      const [a, b, sp] = r.seg.at(-1), more = (dur + s.leave.over - length(r.seg)) * FPS * sp;
+      if (more > 0) r.seg[r.seg.length - 1] = [a, Math.min(meta(s.take).frames - 1, b + more), sp];
+    }
     if (s.clips) r.clips = s.clips.map((c) => resolve(c, o));
     if (s.layers) r.layers = s.layers.map((c) => resolve(c, o));
     // Caption times are seconds, or beats written as '4b'.
@@ -112,7 +121,8 @@ export function build(spec, bpm) {
       r.tiles.forEach((_, i) => cues.push(cue(t + 0.1 + i * 0.09, 'knockLight', 0.55, i * 1.5)));
     } else {
       sounds(r, t, dur, cues, s.gain ?? 1);
-      if (k && cutName) cues.push(cue(t + 0.02, cutName, cutForce));
+      if (s.leave) { if (s.enter?.sound) cues.push(cue(t, ...s.enter.sound)); }
+      else if (k && cutName) cues.push(cue(t + 0.02, cutName, cutForce));
     }
     for (const [at, n, force, pitch] of s.cues ?? []) cues.push(cue(t + at, n, force, pitch));
     if (s.take) {
@@ -129,13 +139,16 @@ export function build(spec, bpm) {
     t += dur;
     return r;
   });
-  const end = { ...ending(spec.end), t0: t };
-  cues.push(closing(t));
+  const end = { ...ending(spec.end), t0: t }, exit = scenes.at(-1)?.leave;
+  if (exit?.sound) cues.push(cue(t, ...exit.sound));
+  // The logo waits until the last screen has mostly left.
+  if (exit?.over) end.wait = exit.over * 0.5;
+  cues.push(closing(t + (end.wait ?? 0)));
   const body = t;
   return {
     layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, w, h, beat, scenes: [...scenes, end], body, total: body + END,
     beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])],
-    review: [0, ...scenes.map((s, i) => (i ? s.t0 + s.dur * 0.65 : s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
+    review: [0, ...(spec.often ? scenes.flatMap(every) : scenes.map((s) => s.t0 + s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
   };
 }
 

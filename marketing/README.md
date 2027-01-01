@@ -28,7 +28,7 @@ pnpm marketing new four-in-a-row          # start a single-game video
 pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
-pnpm marketing render play-store          # Google Play screenshots, feature graphic, and icon
+pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
 ```
 
 | Command | Does |
@@ -71,11 +71,12 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `ga
 | Path | Holds |
 | --- | --- |
 | `cli.mjs` | The command line |
-| `kit/` | Paths, brand and copy, the local server, bundling, the take cache, and device captures |
+| `kit/` | Paths, brand and copy, the local server, bundling, the take cache, device captures, and phone screens |
 | `capture/` | The harness that plays a game on a virtual clock and records frames and sounds |
-| `compose/` | Timelines, layouts, the end card, stills, and encoding |
+| `compose/` | Timelines, transitions, layouts, the end card, stills, and encoding |
 | `audio/` | The music engine, tracks, styles, and the mix |
 | `specs/<set>/` | Capture scripts (`.ts`) and the videos and stills made from them (`.mjs`) |
+| `specs/store-lineup/` | The scenes and headlines Google Play and the App Store share |
 | `specs/games/` | One file per single-game video |
 | `tools/`, `templates/` | Helpers for finding moments, and starting points for `new` |
 
@@ -89,7 +90,9 @@ Capture code imports from `kit` (`capture/index.ts`). Import a game's own code a
 - `open(slug, options)` returns a recorder. Options include `seed`, `settings`, `level`, `count`, `names`, `shared`, `content`, `daily`, `day`, `replay`, `script`, `patch`, `w`, `h`, `dpr`, `css`, `speed`, `auto`, `botDelay`, `hold`, `autopilot`, and `seek`.
 - The recorder has `fit`, `around`, `autoFit`, `start`, `rec`, `recUntil`, `mark`, `click`, `key`, `move`, `auto`, `ahead`, `bot`, `region`, `cue`, `still`, `stop`, and `close`.
 - `sim(slug)` runs rules offline. `scripted()` pre-plays a match and `follow()` replays it on camera. `drag()` drags with a visible finger.
-- `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match, and `app.staged()` puts a moment from the harness inside the app's own screen.
+- `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened.
+- `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load.
+- `FOUR` and `column()` in `capture/plays.ts` are set plays that several captures share. `seek.close` keeps a sport's score close.
 
 In a set, each `.ts` file exports `takes`, an object of capture functions. Names are unique across sets, and any set can use any take. Wrap a capture in `makes([...], fn)` when it writes several files or one with another name, and in `inApp([...], fn)` when it uses the app server.
 
@@ -132,6 +135,20 @@ Here moments are frames at 30 fps. A negative number counts back from the end, a
 
 A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready layouts, filled with `shot()`, `tile()`, `grid()`, and `fitted()`. `pic(still, crop)` and `frame(take, at, crop)` return image URLs. `ad(theme, {...})` makes a themed ad from frames chosen with `b()`. See `compose/stills.mjs`.
 
+## Shared store lineup
+
+`specs/store-lineup/` holds what both stores show. `scenes.ts` scripts each moment once, and `lineup.mjs` gives it a headline, its timing, and its place in each store's screenshots and preview. A store spec calls `storeLineup('google')` or `storeLineup('apple', device)` and passes the result to `storefront()`.
+
+`scenes()` in `capture/phone.ts` records each scene on the `android` and `iphone` screens in `kit/phones.mjs`, as `<phone>-film-<scene>` and `<phone>-still-<scene>`. Only the scenes a render uses are recorded.
+
+- `gameScene(slug, { open, setup, film, still })` plays a moment in the harness inside the app's own screen. Crops and `css` are ignored there.
+- A scene can instead give `film(p)` and `still(p)`. `p.player()` opens the app, `p.friend()` adds someone off camera, `p.snap()` and `p.record()` save the page, and `p.inside(fn)` reruns a capture written for another set, such as a launch take.
+- `on: ['android']` limits a scene to one phone.
+
+On `iphone` the page runs behind a stand-in for the iOS app's bridge, under a drawn status bar and back bar. The iOS catalog, turn list, and Messages are native, so `storeLineup('apple', device)` takes device captures for `catalog`, `chat`, `turns`, and `friend`. Naming any other scene in `device` uses its device capture too, and `file` points at a file with another name.
+
+Store videos change scenes with a `push`: the next screen slides in from the right, the headline rolls up, and the last screen slides off before the end card. `transition: 'cut'` on a preview switches to straight cuts. `enter: 'stay'` on a scene cuts the screen and rolls only the headline, for scenes that continue in the same place. `compose/transitions.mjs` defines them and `compose/stage/transitions.js` draws them.
+
 ## App Store media
 
 `specs/app-store/store.mjs` describes the screenshots, iMessage screenshots, and app preview. One command renders all of them from a folder of simulator or iPhone captures:
@@ -154,7 +171,7 @@ Store media shows the same count as everything else, set in `kit/brand.mjs`. Wit
 | `out/app-store/imessage-iphone-*/` | The same two sizes | 5 |
 | `out/app-store/previews/` | 886×1920, 30 fps, H.264 High 4.0 at 11 Mbps, 256 kbps stereo AAC | 3, each 15–30 seconds |
 
-Screenshots are numbered in upload order and saved as PNG without alpha. Previews dissolve between scenes and end on the shared logo card without the web address or store badges. Copy that mentions prices, "free", web addresses, other platforms, or other companies' games stops the run.
+Screenshots are numbered in upload order and saved as PNG without alpha. Previews push from scene to scene and end on the shared logo card without the web address or store badges. Copy that mentions prices, "free", web addresses, other platforms, or other companies' games stops the run.
 
 To adjust real footage without editing the spec, put `cuts.json` beside the captures. Times are seconds into the recording, and marks work wherever a time does.
 
@@ -172,7 +189,7 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 `--draft` fills missing captures with stand-ins from the toolkit's own takes, prints DRAFT on every file, and writes to `out/app-store-draft/` with `-draft` in each name.
 
-`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, end }` with scenes of `{ shot, beats, head, from, to, speed }`.
+`storefront()` in `compose/store.mjs` builds the set and holds each store's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, transition, end }` with scenes of `{ shot, beats, head, from, to, speed, enter }`. `demos` takes the same shape without `beats`, for longer walkthroughs outside the store listing. Each scene lasts as long as its footage, and the music sits lower.
 
 ## Google Play media
 
@@ -185,14 +202,16 @@ pnpm marketing render play-store
 | Output | Size | Limit |
 | --- | --- | --- |
 | `out/play-store/phone/` | 1080×1920 PNG without alpha | 8 |
+| `out/play-store/previews/` | 1080×1920 H.264, 30 fps, stereo AAC | 1, 15 to 30 seconds |
+| `out/play-store/demos/` | 1080×1920 H.264, for reviewers | None |
 | `out/play-store/graphics/feature.png` | 1024×500 PNG without alpha | 1 |
 | `out/play-store/graphics/icon.png` | 512×512 PNG with alpha, square to the edges | 1 |
 
-`specs/play-store/takes.ts` records the screens and `specs/play-store/store.mjs` holds the headlines, alt text, and feature graphic. `pnpm marketing report` lists the alt text in its `caption` column.
+Screenshots and preview footage come from the shared lineup. In `specs/play-store/`, `takes.ts` records the boards for the feature graphic, `walkthrough.ts` one visit through the app for the demo, and `store.mjs` puts the set together. `pnpm marketing report` lists the alt text in its `caption` column.
 
-The set uses the same `storefront()`, with `store: 'google'`. A capture with `still` names a screen the toolkit records, so it needs no `--captures`. Such a set checks its games against the `app` field in each `games/<slug>/listing.json`. `app.person(name, { android: true })` opens the site as the Android app does, with only those games. `hide` leaves more out and `first` puts some at the front of the list. A screenshot's `alt` describes it in up to 140 characters. `graphics` adds other art as `{ html, css, head, alt, games }`, and `icon: true` draws the app icon from the logo.
+The set uses the same `storefront()`, with `store: 'google'`. A capture with `still` or `take` names a screen the toolkit records, so it needs no `--captures`, and its `timing` cuts the take as `cuts.json` would. Such a set checks its games against the `app` field in each `games/<slug>/listing.json`. `app.person(name, { phone: 'android' })` opens the site as the Android app does, with only those games. `hide` leaves more out and `first` puts some at the front of the list. A screenshot's `alt` describes it in up to 140 characters. `graphics` adds other art as `{ html, css, head, alt, games }`, and `icon: true` draws the app icon from the logo.
 
-Besides the wording every store refuses, Google Play media can't use "best", "new", "top", "sale", or calls to action such as "play now".
+Besides the wording every store refuses, Google Play media can't use "best", "new", "top", "sale", "award", or calls to action such as "play now". Previews and demos end on the same card as App Store previews. Google takes the preview as a YouTube link.
 
 ## Recorded AI runs
 

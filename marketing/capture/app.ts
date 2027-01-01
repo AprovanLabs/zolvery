@@ -6,12 +6,12 @@ import { once } from 'node:events';
 import { openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { pathToFileURL } from 'node:url';
-import { ANDROID_SHELL, SHELL_PARAM, botName, sharePath } from 'zolvery/platform';
+import { ANDROID_SHELL, BRIDGE_HANDLER, BRIDGE_VERSION, IOS_AGENT, SHELL_PARAM, botName, sharePath } from 'zolvery/platform';
 import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
-import { open, type Cap } from './lib';
+import { ease, type Surround } from './lib';
 import { clockScript, extend, grabber, recorder } from './recorder';
 import { config } from './setup';
 import { sim } from './sim';
@@ -73,13 +73,14 @@ async function signIn(p: Page, code: string, name = code) {
 /**
  * Opens the app as a signed-in person, or as a guest when `name` is null.
  * `maker` invites them to the AI builder. `clock` installs the virtual clock for `film()`.
- * `touch` acts as a phone. `android` opens the site as the Android app does, with only the games
- * that app offers, less any slugs in `hide` and with the slugs in `first` leading the list.
- * `left` sets the minutes left before the next daily games.
+ * `touch` acts as a phone. `phone` ('android' or 'iphone') opens the site as that phone's app does,
+ * with only the games the phone apps offer, less any slugs in `hide` and with the slugs in `first`
+ * leading the list. `left` sets the minutes left before the next daily games.
  */
 export async function person(name: string | null, o: any = {}) {
   const b = await launch();
-  const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
+  const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch,
+    ...(o.phone === 'iphone' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
@@ -104,7 +105,7 @@ export async function person(name: string | null, o: any = {}) {
     if (window !== window.top) return;
     const now = Date.now; Date.now = () => now() + shift;
   }, periodEnd('day', Date.now())! - Date.now() - o.left * 60000);
-  if (o.android) {
+  if (o.phone) {
     const offered = await offeredGames();
     for (const slug of o.hide ?? []) offered.delete(slug);
     await page.route(/\/api\/games(\?.*)?$/, async (r) => {
@@ -114,11 +115,31 @@ export async function person(name: string | null, o: any = {}) {
       if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
       await r.fulfill({ response: res, json: list });
     });
-    // The app's own launch address. The tab remembers it from here on.
-    await page.goto(`/?${SHELL_PARAM}=${ANDROID_SHELL}`);
+    if (o.phone === 'iphone') await ctx.addInitScript({ content: iosBridge(APP) });
+    else {
+      // Android's share sheet, which takes a link and closes.
+      await ctx.addInitScript(() => { if (window === window.top) Object.defineProperty(navigator, 'share', { value: async (d: any) => void (window as any).got.push(d.url) }); });
+      // The app's own launch address. The tab remembers it from here on.
+      await page.goto(`/?${SHELL_PARAM}=${ANDROID_SHELL}`);
+    }
   }
   if (o.day) await page.route('**/api/session', async (r) => { const res = await r.fetch(); const j = await res.json(); j.day = o.day; await r.fulfill({ response: res, json: j }); });
   return page;
+}
+
+// What the iOS app answers, from Bridge.capabilities in apps/ios/Shared/Bridge.swift.
+const IOS_CALLS = ['hello', 'route', 'ready', 'sessionChanged', 'share', 'unavailable', 'close', 'openApp', 'openOutside', 'haptic', 'appTransaction',
+  'pushState', 'enablePush', 'disablePush', 'badge', 'seen', 'orientation'];
+/** Stands in for the iOS app on bridge v2 (docs/app-contract.md). */
+function iosBridge(origin: string) {
+  const host = { v: BRIDGE_VERSION, origin, surface: 'app', platform: 'ios', build: '1.0 (1)' };
+  const says = { hello: { v: BRIDGE_VERSION, capabilities: IOS_CALLS, style: 'expanded' }, share: { outcome: 'sent' }, appTransaction: { jws: null },
+    pushState: { state: 'off' }, enablePush: { state: 'on' }, disablePush: { state: 'off' } };
+  return `if (window === window.top) {
+    window.__zolveryHost = ${JSON.stringify(host)};
+    const says = ${JSON.stringify(says)};
+    window.webkit = { messageHandlers: { ${BRIDGE_HANDLER}: { postMessage: async (s) => JSON.stringify({ ok: true, result: says[JSON.parse(s).call] ?? {} }) } } };
+  }`;
 }
 
 /** Slugs of the games the phone apps offer. */
@@ -136,7 +157,7 @@ export async function resume(p: Page, slug: string, o: any, log: any[]) {
   const { version } = await get(p, `/games/${slug}`);
   // Seats carry the names the app gives them.
   const cfg = await config(slug, sim(slug).m, o), n = cfg.seats.length;
-  cfg.seats.forEach((s: any, i: number) => { s.name = o.names?.[i] ?? (s.bot ? botName(i, n - 1) : n > 1 ? `Player ${i + 1}` : 'You'); });
+  cfg.seats.forEach((s: any, i: number) => { s.name = o.names?.[i] ?? (s.bot ? botName(i, n - 1) : n > 1 && o.shared ? `Player ${i + 1}` : 'You'); });
   if (!p.url().startsWith(APP)) await p.goto('/terms');
   await p.evaluate(([slug, kept]: any) => {
     localStorage.setItem(`zolvery.kept.${slug}`, JSON.stringify(kept));
@@ -146,26 +167,20 @@ export async function resume(p: Page, slug: string, o: any, log: any[]) {
   await ready(p, 1200);
 }
 
-/**
- * Saves a still of a game inside the app, for moments only the capture harness can set up,
- * such as a chosen deal or a goal about to happen. `act` brings the harness to that moment.
- */
-export async function staged(p: Page, slug: string, name: string, o: any, act: (c: Cap) => Promise<any>) {
+/** The app's screen for a game with the game itself left out, and the place it takes. */
+export async function surround(p: Page, slug: string): Promise<Surround> {
   await p.goto(`/play/${slug}?mode=local`);
   await ready(p, 800);
-  const box = (await p.locator('iframe').first().boundingBox())!;
-  const w = Math.round(box.width), h = Math.round(p.viewportSize()!.height - box.y);
-  const c = await open(slug, { w, h, dpr: await p.evaluate(() => devicePixelRatio), touch: true, ...o });
-  let png: string;
-  try { await act(c); png = (await c.page.screenshot()).toString('base64'); } finally { await c.close(); }
-  await p.evaluate(([src, x, y, w]: any) => {
-    const i = new Image();
-    i.src = `data:image/png;base64,${src}`;
-    i.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${w}px;z-index:50`;
-    document.body.append(i);
-    return i.decode();
-  }, [png, box.x, box.y, w]);
-  await shot(p, name);
+  await p.mouse.move(1, 1);
+  await p.evaluate(readFileSync(`${WORK}/build/room.js`, 'utf8'));
+  const box = p.locator('.game-frame').first();
+  const at = (await box.locator('iframe').first().boundingBox())!;
+  // The app's own measure, so a game fills the same space here.
+  const room: number = await box.evaluate((e: any) => { e.setAttribute('data-fill', ''); return (window as any).__room(e); });
+  await box.evaluate((e: any) => (e.style.visibility = 'hidden'));
+  const png = await p.screenshot();
+  const { width: w, height: h } = p.viewportSize()!;
+  return { w, h, dpr: await p.evaluate(() => devicePixelRatio), png, at, room };
 }
 
 /** Has the AI builder make a game from a recorded prompt and returns its id. */
@@ -176,9 +191,9 @@ export async function build(p: Page, prompt: string) {
   return job.game as string;
 }
 
-/** Opens a table between two people. */
+/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened. */
 export async function table(a: Page, b: Page, game: string, o: any = { pace: 'unhurried' }) {
-  const t = await post(a, '/tables', { game, ...o });
+  const t = o.id ? { id: o.id } : await post(a, '/tables', { game, ...o });
   await post(b, `/tables/${t.id}/join`);
   const pages: Page[] = [];
   for (const p of [a, b]) pages[(await get(p, `/tables/${t.id}`)).match.observation.me] = p;
@@ -213,26 +228,81 @@ export async function record(p: Page, name: string, act: (r: any) => Promise<voi
   fresh(name);
   const clip = o.clip ?? { x: 0, y: 0, ...p.viewportSize()! };
   const scale = o.scale ?? 2;
-  const { grab, close } = await grabber(p, scale, 90);
+  let g = await grabber(p, scale, 90, true);
   const frames: { t: number; b: Buffer }[] = [];
   const marks: any = {}, taps: any[] = [], sounds: any[] = [];
-  const t0 = Date.now(), at = () => Math.round(((Date.now() - t0) * FPS) / 1000);
+  let t0 = Date.now(), paused = 0, cuts = 0;
+  const at = () => Math.round((((paused || Date.now()) - t0) * FPS) / 1000);
   let on = true;
-  const loop = (async () => { while (on) { const t = at(); frames.push({ t, b: await grab(clip) }); } })();
+  let missed = 0;
+  const loop = (async () => {
+    while (on) {
+      if (paused) { await sleep(10); continue; }
+      const t = at(), era = cuts;
+      try {
+        // A grab caught by a full page load may never answer.
+        const b = await Promise.race([g.grab(clip), sleep(800).then(() => null)]);
+        if (!b) { g.close().catch(() => {}); g = await grabber(p, scale, 90, true); continue; }
+        if (era === cuts) frames.push({ t, b });
+        missed = 0;
+      } catch (e) {
+        // A page that is being replaced has no frame to give.
+        if (++missed > 50) throw e;
+        await sleep(30);
+      }
+    }
+  })();
   const r = {
     mark: (k: string) => (marks[k] = at()),
     sound: (n: string, force = 0.6) => sounds.push({ f: at(), play: [{ name: n, force, pitch: 0, delay: 0 }] }),
+    hold: (sec: number) => sleep(sec * 1000),
+    /** Leaves out whatever `wait` takes, such as a page loading, and cuts to what follows. */
+    async skip<T>(wait: () => Promise<T>): Promise<T> {
+      paused = Date.now(); cuts++;
+      try { return await wait(); } finally {
+        const b = await g.grab(clip).catch(() => null);
+        t0 += Date.now() - paused; paused = 0;
+        if (b) frames.push({ t: at(), b });
+      }
+    },
     tap: async (loc: Locator, snd?: string) => {
+      await loc.waitFor();
       const bb = (await loc.boundingBox())!;
       taps.push({ f: at(), x: (bb.x + bb.width / 2 - clip.x) / clip.width, y: (bb.y + bb.height / 2 - clip.y) / clip.height });
       if (snd) r.sound(snd);
       await loc.click();
     },
+    /** Taps, then leaves the result on screen for `sec` seconds. */
+    async press(loc: Locator, sec = 1, snd = 'click') {
+      await loc.waitFor();
+      const bb = (await loc.boundingBox())!;
+      if (bb.y < 0 || bb.y + bb.height > clip.height) await r.scroll(bb.y - clip.height / 2, 0.8);
+      await r.tap(loc, snd);
+      await p.mouse.move(1, clip.height - 1);
+      await r.hold(sec);
+    },
+    /** Scrolls the page `by` pixels over `sec` seconds. */
+    scroll: (by: number, sec: number) => p.evaluate(([by, ms]) => new Promise<void>((done) => {
+      const from = scrollY, t0 = performance.now();
+      const go = (now: number) => {
+        const k = Math.min(1, Math.max(0, (now - t0) / ms));
+        scrollTo({ top: from + by * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2), behavior: 'instant' });
+        if (k < 1) requestAnimationFrame(go); else done();
+      };
+      requestAnimationFrame(go);
+    }), [by, sec * 1000]),
+    async type(text: string, pace = 0.12) {
+      for (const [i, ch] of [...text].entries()) {
+        await p.keyboard.insertText(ch);
+        sounds.push({ f: at(), play: [{ name: 'knockLight', force: 0.3, pitch: ((i * 13) % 7) - 3, delay: 0 }] });
+        await r.hold(pace);
+      }
+    },
   };
   try { await act(r); } finally { on = false; await loop; }
   const n = at(); let k = 0;
   for (let i = 0; i < n; i++) { while (k + 1 < frames.length && frames[k + 1].t <= i) k++; writeFileSync(`${WORK}/${frameFile(name, i)}`, frames[k].b); }
-  await close();
+  await g.close();
   return saveMeta(name, { slug: o.slug ?? '', frames: n, clip, dpr: scale, marks, taps, sounds });
 }
 
@@ -241,7 +311,7 @@ export async function film(page: Page) {
   const { width: w, height: h } = page.viewportSize()!;
   const dpr = await page.evaluate(() => devicePixelRatio);
   const clock = (fn: string, arg?: any) => Promise.all(page.frames().map((f) => f.evaluate(([fn, arg]: any) => (window as any).__clock?.[fn](arg), [fn, arg]).catch(() => {})));
-  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15] });
+  const r = await recorder(page, { label: 'app', w, h, dpr, scope: page, clock, step: (_, ms) => clock('step', ms), rest: [1, h - 1], settleMs: [40, 15], scrolls: true });
   const freeze = r.freeze, start = r.start;
   const job = { at: 0, force: null as string | null };
   await page.route(/\/api\/assist\/games(\/[^/]+)?$/, async (q) => {
@@ -267,6 +337,11 @@ export async function film(page: Page) {
       await r.rec(0.01);
       const p = await r.mid(l); r.tap(p.x, p.y); r.cue(sound, 0.8);
       await r.rec(0.3); await l.click(); await page.mouse.move(1, h - 1); await r.settle();
+    },
+    /** Scrolls the page `by` pixels over `sec` seconds. */
+    async scroll(by: number, sec: number) {
+      const from = await page.evaluate(() => scrollY);
+      await r.rec(sec, (i, n) => page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), from + by * ease((i + 1) / n)));
     },
     /** Fills the first `from` characters and returns a function that types the rest over `sec` seconds. */
     async type(l: Locator, text: string, from: number, sec: number) {

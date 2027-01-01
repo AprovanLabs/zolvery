@@ -1,5 +1,7 @@
 // Everything a capture spec needs. Import it as `kit`.
 export * from './lib';
+export * from './phone';
+export * from './plays';
 export * from './sim';
 export * from './spec';
 export * as app from './app';

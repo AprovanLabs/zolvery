@@ -8,6 +8,7 @@
 .tap{position:absolute;border-radius:50%;background:rgba(48,89,212,.28);border:4px solid rgba(48,89,212,.72);transform:translate(-50%,-50%)}
 .finger{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(48,89,212,.35);border:4px solid rgba(48,89,212,.8);transform:translate(-50%,-50%)}
 .ring{position:absolute;border:5px solid #3059d4;border-radius:999px}
+.roll-line{display:block;white-space:nowrap}
 .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#18181b}
 .end .muted{color:#5f5f68}
 /* Marks media made before its real captures exist. */
