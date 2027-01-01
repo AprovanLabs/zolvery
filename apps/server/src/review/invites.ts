@@ -347,6 +347,18 @@ export function createInvites(app: App) {
     { bodyBytes: 2048 },
   );
 
+  /** Summaries of those private games among `slugs` that `actor` can reach. */
+  async function reachable(actor: Actor, slugs: readonly string[]): Promise<GameSummary[]> {
+    const out: GameSummary[] = [];
+    for (const slug of slugs) {
+      const g = await app.catalog.get(slug);
+      if (!g?.private) continue;
+      const { frame: _, rules: __, guide: ___, ...seen } = await seenBy(app, actor, g);
+      if (can(actor, 'game.view', seen)) out.push(seen);
+    }
+    return out;
+  }
+
   app.route('GET /api/shared', async ({ actor }): Promise<GameSummary[]> => {
     if (!actor.id) return [];
     const made = actor.maker ? await publishing.games(actor.id) : [];
@@ -358,20 +370,20 @@ export function createInvites(app: App) {
         BUDGET.review.shared,
       )
     ).map((r) => r.game);
-    const away = can(actor, 'moderate')
-      ? await listings.unlisted()
-      : made.flatMap((g) => (g.slug && g.unlisted ? [g.slug] : []));
-    const out: GameSummary[] = [];
     const shared = [...theirs, ...own].slice(0, BUDGET.review.shared);
     const listed = await listings.listedAtAll(shared);
-    for (const slug of [...away, ...shared.filter((s) => !listed.has(s))]) {
-      const g = await app.catalog.get(slug);
-      if (!g?.private) continue;
-      const { frame: _, rules: __, guide: ___, ...seen } = await seenBy(app, actor, g);
-      if (can(actor, 'game.view', seen)) out.push(seen);
-    }
-    return out;
+    // The home page shows these, so games a moderator took away stay out for everyone.
+    const games = await reachable(
+      actor,
+      shared.filter((s) => !listed.has(s)),
+    );
+    return games.filter((g) => !g.unlisted && !g.hidden);
   });
+  app.route(
+    'GET /api/unlisted',
+    async ({ actor }): Promise<GameSummary[]> => reachable(actor, await listings.unlisted()),
+    { allow: 'moderate' },
+  );
   app.route('POST /api/shared/:slug/leave', async ({ actor, params }) => {
     if (!actor.id) throw new HttpError(401, 'Sign in first');
     await store.tx(async () => {

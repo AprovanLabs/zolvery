@@ -1,6 +1,6 @@
 // Private games, invitations to them, and review before they are listed.
 import { type ComponentType, useState } from 'react';
-import { can, type GameSummary, offered, playersOf, type ReviewQueue } from 'zolvery/platform';
+import { can, offered, playersOf, type ReviewQueue } from 'zolvery/platform';
 import { api, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { moderationPath } from '../app/moderation';
@@ -9,7 +9,6 @@ import {
   Dialog,
   GameIcon,
   later,
-  More,
   Row,
   Rows,
   Section,
@@ -32,51 +31,23 @@ const Unlisting = quietLater(() => import('./Unlisting').then((m) => m.UnlistDia
 const UnlistedGames = later(() => import('./Unlisting').then((m) => m.UnlistedGames));
 const Panel = later(() => import('./Panel').then((m) => m.Panel));
 
-const FEW = 5;
-
-function GameRows({ games, who, status }: { games: GameSummary[]; who: string; status?: string }) {
-  return (
-    <Rows>
-      {games.map((g) => (
-        <Row
-          key={g.slug}
-          to={playPath(g.slug)}
-          icon={<GameIcon src={g.icon} name={g.manifest.name} />}
-          title={g.manifest.name}
-          detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${playersOf(g.manifest).label}`}
-          status={status}
-        />
-      ))}
-    </Rows>
-  );
-}
-
 function Shared({ who }: { who: string }) {
-  const { actor } = useSession();
   const list = useLoad(who, () => sharedGames.get(who));
-  const [all, setAll] = useState(false);
   if (list.status !== 'ready' || !list.data.length) return null;
-  const away = list.data.filter((g) => g.unlisted);
-  const shared = list.data.filter((g) => !g.unlisted);
   return (
-    <>
-      {shared.length > 0 && (
-        <Section title="Shared with you" aside="Private">
-          <GameRows games={shared} who={who} />
-        </Section>
-      )}
-      {away.length > 0 && (
-        <Section
-          title="Unlisted games"
-          aside={can(actor, 'moderate') ? 'Hidden from players' : 'Hidden by a moderator'}
-        >
-          <GameRows games={all ? away : away.slice(0, FEW)} who={who} status="Unlisted" />
-          {!all && away.length > FEW && (
-            <More onClick={() => setAll(true)}>Show all {away.length}</More>
-          )}
-        </Section>
-      )}
-    </>
+    <Section title="Shared with you" aside="Private">
+      <Rows>
+        {list.data.map((g) => (
+          <Row
+            key={g.slug}
+            to={playPath(g.slug)}
+            icon={<GameIcon src={g.icon} name={g.manifest.name} />}
+            title={g.manifest.name}
+            detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${playersOf(g.manifest).label}`}
+          />
+        ))}
+      </Rows>
+    </Section>
   );
 }
 

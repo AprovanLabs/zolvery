@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { can, type GameSummary, type Profile } from 'zolvery/platform';
+import { can, type GameSummary, isPublic, type Profile } from 'zolvery/platform';
 import { ApiFailure, useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import type { Params } from '../app/router';
@@ -69,7 +69,7 @@ function Made({ profile }: { profile: Profile }) {
   return (
     <Load of={games}>
       {(all) => {
-        const mine = all.filter((g) => g.ownerId === profile.id);
+        const mine = all.filter((g) => g.ownerId === profile.id && isPublic(g));
         return (
           mine.length > 0 && (
             <Section title="Games made" aside={mine.length}>

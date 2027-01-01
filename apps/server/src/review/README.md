@@ -14,7 +14,7 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 ## Unlisted games
 
-Moderators unlist and relist any listed game from **About** on its page, and find unlisted games on the home page and at `/moderation/catalog`, where they can also search for a game to unlist. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md). An unlisted game is `private` and `unlisted`, `ACCESS` admits no invited players to it, and `GET /api/shared` returns it to moderators and its maker.
+Moderators unlist and relist any listed game from **About** on its page, and find unlisted games at `/moderation/catalog`, where they can open and relist them and search for a game to unlist. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md). An unlisted game is `private` and `unlisted`, and `ACCESS` admits no invited players to it. `GET /api/unlisted` lists such games for moderators. `GET /api/shared`, which feeds the home page, leaves out every game a moderator unlisted or hid, so no one's home page shows them or their tables. Makers still find their own at `/make`. See [the decision on where they appear](../../../../docs/decisions/2026-12-31-unlisted-games-in-moderation.md).
 
 ## Checks
 
@@ -41,10 +41,10 @@ Types are in `packages/kit/src/platform/review.ts`.
 - Invitations: `GET` and `POST /api/games/:slug/invites`, `POST .../link`, `POST .../:player/remove`
 - Joining: `GET` and `POST /api/join/:token`, `POST .../guest`, `GET /api/shared`, `POST /api/shared/:slug/leave`
 - Makers: `GET /api/maker/reviews`, `GET /api/maker/games/:id/review`, `POST .../scan`, `/submit`, `/withdraw`, `/unlist`
-- Reviewers: `GET /api/review[/:id]`, `POST /api/review/:id[/scan]`, `POST /api/games/:slug/delist`, `POST /api/games/:slug/unlisted`
+- Reviewers: `GET /api/review[/:id]`, `POST /api/review/:id[/scan]`, `POST /api/games/:slug/delist`, `GET /api/unlisted`, `POST /api/games/:slug/unlisted`
 
 With `ZOLVERY_DEV=1`, `POST /api/dev/list/:slug` lists a game without review. `publish()` in `e2e/people.ts` uses it, and `release()` leaves a game private.
 
 ## Web
 
-`apps/web/src/review` serves `/join/:token`, `/review/:id`, and `/review/submit/:id`. It lists submissions at `/moderation/reviews`, where `/review` leads, and fills `home.sections`, `game.notice`, `game.share`, `editor.publish`, and others. Fill `review.panel` to show reviewers more about a submitted game, and `review.submit` to ask makers for more when they submit. `Feature.unlisted` supplies private games to lists on the home page.
+`apps/web/src/review` serves `/join/:token`, `/review/:id`, and `/review/submit/:id`. It lists submissions at `/moderation/reviews`, where `/review` leads, and fills `home.sections`, `game.notice`, `game.share`, `editor.publish`, and others. Fill `review.panel` to show reviewers more about a submitted game, and `review.submit` to ask makers for more when they submit. `Feature.unlisted` supplies the private games of `GET /api/shared` to lists on the home page.

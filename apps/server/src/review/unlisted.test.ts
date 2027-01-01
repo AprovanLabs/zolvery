@@ -175,10 +175,14 @@ describe('unlisting a first-party game', () => {
     await unlist('tap');
     await unlist('tap');
     expect(await status(ann, '/games/tap/unlisted', { on: false })).toBe(403);
-    expect(await slugs(mod, '/shared')).toEqual(['tap']);
+    expect(await status(undefined, '/unlisted')).toBe(401);
+    for (const who of [ann, ada]) expect(await status(who, '/unlisted')).toBe(403);
+    expect(await ok(mod, '/unlisted')).toMatchObject([
+      { slug: 'tap', private: true, unlisted: true },
+    ]);
     await unlist('tap', false);
     await unlist('tap', false);
-    expect(await slugs(mod, '/shared')).toEqual([]);
+    expect(await slugs(mod, '/unlisted')).toEqual([]);
   });
 
   it('hides the game everywhere and keeps everything for its return', async () => {
@@ -227,8 +231,9 @@ describe('unlisting a first-party game', () => {
 
     // Moderators still reach it, through answers no cache keeps for others.
     expect(await slugs(mod)).toEqual(['rally']);
-    expect((await slugs(mod, '/shared')).sort()).toEqual(['daily', 'tap']);
-    for (const path of ['/api/games/tap', '/api/shared'])
+    expect(await slugs(mod, '/shared')).toEqual([]);
+    expect((await slugs(mod, '/unlisted')).sort()).toEqual(['daily', 'tap']);
+    for (const path of ['/api/games/tap', '/api/unlisted'])
       expect((await raw(path, mod)).headers.get('cache-control')).toBe('no-store');
     expect((await preview('/play/tap', mod)).kind).toBe('site');
     const g = await ok(mod, '/games/tap');
@@ -318,7 +323,7 @@ describe('unlisting a first-party game', () => {
     await build({ tap: 'taps' });
     await boot();
     expect(await status(ann, '/games/taps')).toBe(404);
-    expect(await slugs(mod, '/shared')).toEqual(['taps']);
+    expect(await slugs(mod, '/unlisted')).toEqual(['taps']);
     await unlist('taps', false);
     expect(await status(ann, '/games/taps')).toBe(200);
   });
@@ -378,6 +383,11 @@ export default function View({ move }) {
   it('leaves the game with its maker and survives updates', async () => {
     const g = await release();
     expect(await status(mod, `/games/${g.slug}/unlisted`, { on: true })).toBe(409);
+    const target = { kind: 'game', game: g.slug };
+    expect(await slugs(ada, '/shared')).toEqual([g.slug]);
+    await ok(mod, '/moderation/act', { target, hidden: true });
+    expect(await slugs(ada, '/shared')).toEqual([]);
+    await ok(mod, '/moderation/act', { target, hidden: false });
     const { link } = await ok(ada, `/games/${g.slug}/invites/link`, { on: true });
     await ok(bob, `/join/${link}`, {});
     await list(g.slug);
@@ -399,7 +409,9 @@ export default function View({ move }) {
     expect((await raw(`/f/${g.version}`)).status).toBe(404);
 
     expect(await ok(ada, `/games/${g.slug}`)).toMatchObject({ private: true, unlisted: true });
-    expect(await ok(ada, '/shared')).toMatchObject([{ slug: g.slug, unlisted: true }]);
+    expect(await slugs(ada, '/shared')).toEqual([]);
+    expect(await slugs(mod, '/shared')).toEqual([]);
+    expect(await ok(mod, '/unlisted')).toMatchObject([{ slug: g.slug, unlisted: true }]);
     expect(await ok(ada, at(g))).toMatchObject({ listed: true, unlisted: true });
     expect(await ok(ada, at(g, '/review'))).toMatchObject({ listed: true, unlisted: true });
     await play(ada, g.slug);
@@ -452,7 +464,7 @@ export default function View({ move }) {
     const left = await ok(ada, `/games/${g.slug}`);
     expect(left.private).toBe(true);
     expect(left.unlisted).toBeUndefined();
-    expect(await slugs(mod, '/shared')).toEqual([]);
+    expect(await slugs(mod, '/unlisted')).toEqual([]);
 
     await unlist(r.slug);
     await ok(cy, at(r, '/delete'), {});

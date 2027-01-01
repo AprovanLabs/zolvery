@@ -1,5 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cleanUp, fits, maker, openPanel, publish, signIn, source, unique } from './people';
+import {
+  cleanUp,
+  fits,
+  idOf,
+  list,
+  maker,
+  openPanel,
+  publish,
+  release,
+  signIn,
+  source,
+  unique,
+} from './people';
 
 test.afterEach(({ page }) => cleanUp(page));
 
@@ -57,9 +69,25 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await page.goto('/make');
   await expect(page.getByText('Unlisted by a moderator')).toBeVisible();
 
+  // A private game beside it shows that the home page has loaded its private games.
+  const kept = await release(page, { 'game.tsx': source(unique('Kept')) });
+  const beside = (p: Page) => p.locator(`a[href="/play/${kept.slug}"]`);
+  await page.goto('/');
+  await expect(beside(page)).toBeVisible();
+  const shared = mod.waitForResponse('**/api/shared');
   await mod.goto('/');
+  await (await shared).finished();
+  await expect(mod.locator('a[href^="/play/"]').first()).toBeVisible();
+  for (const p of [page, mod]) {
+    await expect(p.getByText('Unlisted games')).toHaveCount(0);
+    await expect(row(p)).toHaveCount(0);
+  }
+  await mod.goto(`/?q=${name}`);
+  await expect(mod.getByText('No games found')).toBeVisible();
+
+  await mod.goto('/moderation/catalog');
   const shelf = mod.locator('section.section', { hasText: 'Unlisted games' });
-  await expect(shelf.locator(`a[href="/play/${slug}"]`)).toContainText('Unlisted');
+  await expect(row(mod)).toContainText(name);
   expect(await fits(mod)).toBe(true);
   await shelf.locator(`a[href="/play/${slug}"]`).click();
   const board = mod.frameLocator('.game-frame iframe');
@@ -79,6 +107,18 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await button(mod, `Relist ${name}`).click();
   await expect(button(mod, `Relist ${name}`)).toHaveCount(0);
   expect((await player.request.get(`/api/games/${slug}`)).ok()).toBe(true);
+
+  // A game hidden through moderation leaves its maker's profile too.
+  const profile = `/players/${await idOf(page.request)}`;
+  await mod.goto(profile);
+  await expect(row(mod)).toBeVisible();
+  await list(page.request, kept.slug);
+  const target = { kind: 'game', game: slug };
+  await mod.request.post('/api/moderation/act', { data: { target, hidden: true } });
+  await mod.reload();
+  await expect(beside(mod)).toBeVisible();
+  await expect(row(mod)).toHaveCount(0);
+  await mod.request.post('/api/moderation/act', { data: { target, hidden: false } });
 
   for (const p of [mod, player, visitor]) await p.context().close();
 });

@@ -61,7 +61,7 @@ export function UnlistDialog({
       </div>
       <p className="muted">
         {on
-          ? `Only moderators${game.ownerId ? ` and ${game.author}` : ''} will be able to find or play it. Leaderboards, favorites, and games in progress are kept, and come back when you relist it.`
+          ? `It leaves the home page for everyone. Only moderators${game.ownerId ? ` and ${game.author}` : ''} will be able to play it, and you'll find it under Catalog in Moderation. Leaderboards, favorites, and games in progress are kept, and come back when you relist it.`
           : 'Everyone will be able to find and play it again, with its leaderboards and games in progress as they were.'}
       </p>
       <Problem>{error}</Problem>
@@ -135,7 +135,8 @@ function Finder({ away, done }: { away: ReadonlySet<string>; done: (g: GameSumma
           </Load>
         ) : (
           <p className="hint">
-            An unlisted game leaves the catalog until you relist it. Its leaderboards are kept.
+            An unlisted game leaves the catalog for everyone, moderators included, until you relist
+            it here. Its leaderboards are kept.
           </p>
         )}
       </Stack>
@@ -157,11 +158,11 @@ function Finder({ away, done }: { away: ReadonlySet<string>; done: (g: GameSumma
 /** Every unlisted game, on the moderation page. */
 export function UnlistedGames() {
   const { actor } = useSession();
-  const loaded = useLoad(actor.id ?? '', () => api<GameSummary[]>('/shared'), { keep: true });
+  const loaded = useLoad(actor.id ?? '', () => api<GameSummary[]>('/unlisted'), { keep: true });
   const [back, setBack] = useState<string[]>([]);
   const { busy, error, run } = useAction();
   const { say, toast } = useSaid();
-  const left = (all: GameSummary[]) => all.filter((g) => g.unlisted && !back.includes(g.slug));
+  const left = (all: GameSummary[]) => all.filter((g) => !back.includes(g.slug));
   const list = loaded.status === 'ready' ? left(loaded.data) : [];
   const again = (g: GameSummary) => {
     setBack((b) => b.filter((s) => s !== g.slug));

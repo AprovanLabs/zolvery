@@ -313,7 +313,7 @@ export interface Feature {
   assists?: (actor: Actor) => Promise<boolean>;
   /** Offers a way to make games to a player who can't yet, or shows `otherwise`. */
   locked?: ComponentType<{ otherwise: ReactNode }>;
-  /** Games outside the catalog that this player can reach, such as private ones. */
+  /** Games outside the catalog that this player's home page offers, such as private ones. */
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
    * Called for each match a game page opens. `mode` is `local` for play on this device.
