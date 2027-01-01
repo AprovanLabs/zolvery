@@ -396,7 +396,12 @@ export async function entries(
     };
 
     let got: Awaited<ReturnType<typeof lay>> = null;
-    let held = same() && seen!.seq === now.match.seq ? seen!.held : null;
+    let held =
+      same() && seen!.seq === now.match.seq
+        ? seen!.held
+        : same() && seen!.held
+          ? (layouts.find((l) => l.name === seen!.layout)?.carry?.(seen!.held) ?? null)
+          : null;
     let feel: WidgetFeel | undefined = cell === null ? undefined : 'none';
     if (cell !== null && same()) {
       if (seen!.seq !== now.match.seq) {

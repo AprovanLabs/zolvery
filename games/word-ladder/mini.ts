@@ -58,7 +58,7 @@ export default defineMini<Puzzle & Steps<string>>({
     hint: {
       icon: 'word',
       about: ['adds a word toward the goal', 'may take you back a few steps'],
-      aliases: ['clue', 'help'],
+      aliases: ['clue'],
     },
     goal: { aliases: ['target', 'finish'] },
   },

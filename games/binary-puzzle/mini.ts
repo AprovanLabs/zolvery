@@ -102,6 +102,7 @@ export default defineMini<Pair & Sheet>({
       },
       parts: [{ ...board, a11y: `${size} by ${size} grid` }, ...(result ? [] : tools)],
       moves,
+      puzzle: sheet.puzzle,
     };
   },
 });

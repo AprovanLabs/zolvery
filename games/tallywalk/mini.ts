@@ -42,7 +42,7 @@ export default defineMini<Woods & Steps<number>>({
       about: ['mushrooms you must hold here'],
       aliases: ['number', 'tally'],
     },
-    hint: { about: ['walks a few squares for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['walks a few squares for you'], icon: 'choose' },
     reset: { about: ['clears the whole path'], aliases: ['reset', 'clear'], icon: 'undo' },
   },
   view(s, { result }) {

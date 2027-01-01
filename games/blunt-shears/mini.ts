@@ -27,7 +27,6 @@ export default defineMini<Hedge & Steps<number>>({
     walk: { icon: 'move', aliases: ['go', 'move'] },
     hint: {
       about: ['walks you further along the shortest way'],
-      aliases: ['help'],
       icon: 'choose',
     },
     reset: { about: ['goes back to the start'], aliases: ['reset'], icon: 'undo' },

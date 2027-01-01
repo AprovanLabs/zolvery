@@ -43,18 +43,29 @@ export default defineMini<Field & Sheet>({
             });
       }
       const ask = `Tap the other end. Row ${r + 1} needs ${s.rows[r]}`;
+      const listOf = (a: number, b: number) => nums.slice(at(a), at(b) + 1).join(' + ');
+      const often = new Map<string, number>();
+      for (let a = 0; a < size; a++)
+        for (let b = a; b < size; b++) often.set(listOf(a, b), (often.get(listOf(a, b)) ?? 0) + 1);
       for (let a = 0; a < size; a++)
         for (let b = a; b < size; b++) {
           const v = code(size, a, b);
           const move = fill(r, v);
           const sum = total(s, r, a, b);
-          const list = nums.slice(at(a), at(b) + 1).join(' + ');
-          const where = a === b ? `column ${a + 1}` : `columns ${a + 1} to ${b + 1}`;
+          const list = listOf(a, b);
+          const where = a === b ? `column ${a + 1}` : `columns ${a + 1}–${b + 1}`;
+          // Columns are named only when the numbers alone could mean two strips.
+          const alone = often.get(list) === 1 && list.length <= 15;
           const a11y = {
-            label: `Keep ${list} in row ${r + 1}, ${where}`,
+            label: alone ? `Keep ${list} in row ${r + 1}` : `Keep ${where} of row ${r + 1}`,
             thing: 'keep',
             value: sum,
+            aliases: [
+              `keep row ${r + 1} ${a === b ? `column ${a + 1}` : `columns ${a + 1} to ${b + 1}`}`,
+              ...(alone || list.length > 25 ? [] : [`keep ${list} in row ${r + 1}`]),
+            ],
             about: [
+              alone ? where : `${a === b ? 'number' : 'numbers'} ${list}`,
               sum === s.rows[r]
                 ? `adds up to ${sum}, as the row needs`
                 : `adds up to ${sum}, row needs ${s.rows[r]}`,
@@ -135,6 +146,8 @@ export default defineMini<Field & Sheet>({
       },
       parts: [{ ...board, a11y: `${size} by ${size} number grid` }],
       moves,
+      puzzle: miniSheet(s, { most: 49, open: () => false, unit: { one: 'strip', many: 'strips' } })
+        .puzzle,
     };
   },
 });

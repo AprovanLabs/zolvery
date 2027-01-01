@@ -20,6 +20,7 @@ export default defineMini<Sky & Sheet>({
       }
     const sheet = miniSheet(s, {
       most: STAR,
+      unit: { one: 'mark', many: 'marks' },
       cols: size,
       tools: [
         { value: STAR, label: 'Star', mark: 'star', does: 'Place a star in' },
@@ -49,6 +50,7 @@ export default defineMini<Sky & Sheet>({
       prompt: result ? '' : why || 'One star per row, column, and region',
       parts: [{ ...board, a11y: `${size} by ${size} grid` }, ...(result ? [] : sheet.parts)],
       moves: sheet.moves,
+      puzzle: sheet.puzzle,
     };
   },
 });

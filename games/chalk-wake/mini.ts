@@ -40,7 +40,7 @@ export default defineMini<Night & Steps<number>>({
     barge: { label: 'barge', about: ['blocks the way'], aliases: ['ship'] },
     robbed: { label: 'robbed barge', aliases: ['theft', 'target'] },
     wake: { label: 'wake', aliases: ['trail', 'path'] },
-    hint: { about: ['traces a few steps for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['traces a few steps for you'], icon: 'choose' },
     reset: { about: ['clears the whole wake'], aliases: ['reset', 'clear'], icon: 'undo' },
   },
   view(s, { result }) {

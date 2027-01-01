@@ -84,11 +84,12 @@ export default defineMini<View>({
         to: `scene:c${i}`,
         move: ['place', i],
         a11y: {
-          label: `Place the ${said(next)} in ${at}`,
+          label: `Place in ${at}`,
+          aliases: [at, `put the ${said(next)} in ${at}`].filter((t) => t.length <= 40),
           icon: 'place',
           value: gain,
           thing: best === 3 ? 'trips' : best === 6 ? 'boat' : best === 7 ? 'quads' : undefined,
-          about,
+          about: [`places the ${said(next)}`, ...about],
         },
       });
     });

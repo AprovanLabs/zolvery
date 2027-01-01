@@ -78,6 +78,17 @@ describe('deciding', () => {
     expect(big.choices.join('').length).toBeLessThanOrEqual(VOICE_LIMITS.total);
   });
 
+  it('cuts facts before other names', () => {
+    const long = describeChoice({
+      label: 'Roll',
+      derived: Array.from({ length: 40 }, (_, i) => `fact number ${i}`),
+      aliases: ['throw', 'toss'],
+    });
+    const [c] = readAsk({ heard: 'a', choices: [long] })!.choices;
+    expect(c.length).toBeLessThanOrEqual(VOICE_LIMITS.choice);
+    expect(c).toMatch(/^Roll \(fact number 0; .*; fact number \d+; also said: throw, toss\)$/);
+  });
+
   it('speaks the decisions format', () => {
     const q = questionsFor({ heard: 'roll', game: 'Dice', choices: ['Roll', 'Bank'] });
     expect(Object.keys(q.questions.move.criteria)).toEqual(['m0', 'm1', 'none']);

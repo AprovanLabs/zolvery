@@ -88,6 +88,7 @@ A target is a number on the first part that isn't `stats`, or `'part:id'`.
 | `{ choices: { range: { min, max, step, move } } }`  | Choose a number. Up to 10 steps show as buttons, and long ranges get buttons that jump.                                                                                                                                                                                                     |
 | `{ groups: { groups, move, label } }`               | Swap two things at a time, then submit. `ordered` makes order within a group matter, `fixed` pins a thing, and `change` waits for a swap.                                                                                                                                                   |     |
 | `{ auto, label?, to? }`                             | A move without a decision. Against computers it plays at once. At a table it follows the player's own move at once, and is a button when it opens a turn.                                                                                                                                   |
+| `{ to, draft }`                                     | Changes the view's [draft](#drafts) instead of moving.                                                                                                                                                                                                                                      |
 | `{ to, open: true }`                                | Opens the full game for a step that doesn't suit mini mode.                                                                                                                                                                                                                                 |
 
 Put `MINI_INPUT` in a move's arguments where the picked list, entered text, or chosen number goes: `['guess', MINI_INPUT]`. `groups` fills in a list of values for each group, and `'$mini.1'` or `'$mini.1.0'` takes one group or one value. The rules may refuse free input, and the player sees the reason. Typed text, arrangements, and input opened with `after` stay so they can be mended. Every other move offered must be legal.
@@ -103,9 +104,35 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
 - `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
 - `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
-- `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`.
+- `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
+- `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
 
-Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), and [Table for Three](../games/table-for-three/mini.ts) (groups).
+With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
+
+Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), [Table for Three](../games/table-for-three/mini.ts) (groups), [Target Number](../games/target-number/mini.ts) (puzzle controls), and [Spare Lance](../games/spare-lance/mini.ts) (drafts).
+
+## Drafts
+
+A draft holds what a player sets up before moving, such as where ships go. It is the same draft the full game keeps with `useDraft(empty, key, name)`, so a change made by voice shows on the board and the other way round.
+
+```ts
+view(v, { draft }) {
+  const fleet = valid(draft) ? draft : v.fleet;
+  return {
+    draft: { name: 'fleet', key: 'start' },
+    parts,
+    moves: [
+      { to: 'choices:mix', draft: mixed(fleet), a11y: 'Shuffle the fleet' },
+      { to: 'choices:go', move: ['deploy', fleet] },
+    ],
+  };
+}
+```
+
+- `ctx.draft` is undefined until the player changes something. Check its shape.
+- Without a `key` a draft lasts until the next move. Use the key the full game uses.
+- `draft` on `groups` keeps each swap at once, in the shape `MINI_INPUT` and `'$mini.1.0'` give it, and `move` submits. Draw the groups from `ctx.draft`. Voice offers each swap as a move of its own.
+- A draft holds 2,000 characters. Mini views have no dice, so work a shuffle out from the draft.
 
 ## Words
 
@@ -133,20 +160,20 @@ things: {
 }
 ```
 
-Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap. [Voice control](../apps/web/src/voice/README.md) uses the same words, so a game with a mini view can be played by speaking. `observedMini()` gives a device the frame for its own seat from an observation alone.
+Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap. [Voice control](../apps/web/src/voice/README.md) uses the same words, so a game with a mini view can be played by speaking. `observedMini()` gives a device the frame for its own seat from an observation alone. `miniSession(host, drafts)` does the same across moves, remembers fills for Undo, and shares drafts with the frame. Play its actions through `session.move()`.
 
 Much is worked out already, so leave it out:
 
 - Rows, columns, regions, corners, edges, and "third from the left".
-- The direction of a move, captures on a board, and which piece is furthest forward or back.
-- Card and domino names, suits, colors, and ranks, and the colors of plain pieces.
+- The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction.
+- Card and domino names, suits, colors, and ranks, and the colors of plain pieces. A light or dark sign on a colored cell takes no color of its own.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
 - Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
 - Some sets of a free pick without `suggest`: every combination when there are at most 20, otherwise each single thing.
 - Whose turn it is, the scores, and what is chosen or unavailable.
 - A `caution` for moves that cost something: the first hint or check of a daily puzzle, starting over, clearing everything, resigning, accepting a draw, ending a daily run while other moves remain, and a move that asks first with `confirm: true` or by tapping one target twice.
 
-Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
+When several taps make one move, the one called Undo names it and keeps the names of other buttons among them as aliases. A move without arguments that several targets make, such as a hint, gets no facts about any of them. Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
 
 `caution` on an action of `describeMini()` is the reason to ask before playing it. Voice control shows that reason and waits for a yes. Give one on a move, on its `thing`, or on the target it taps. `false` turns off a worked-out one. Tapping in widgets ignores it.
 
@@ -158,7 +185,7 @@ Say the rest, as facts this player can see. Leave out advice and anything hidden
 - Where places on a track are, and what a scene shows.
 - What each move on a track, table, or scene does, and what a pick or entry is for. Start with a verb and give every move its own label.
 - What a move causes, in `about`: "extra turn", "captures 4".
-- A `value` when the drawing doesn't show one, and `aliases` only for the game's own slang.
+- A `value` when the drawing doesn't show one, and `aliases` only for the game's own slang. Leave out "help", which lists moves by voice.
 - Where the game stands, in a sentence or two on the view itself.
 
 `icon` is one of `up`, `down`, `left`, `right`, `move`, `place`, `attack`, `defend`, `card`, `draw`, `discard`, `roll`, `keep`, `score`, `bid`, `pass`, `challenge`, `yes`, `swap`, `build`, `word`, `number`, `choose`, and `undo`.
@@ -191,7 +218,7 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 
 ## How it works
 
-`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
+`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), remembers fills (`past.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
 
 ## In widgets
 

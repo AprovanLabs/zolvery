@@ -1,5 +1,5 @@
 // Follows spoken commands through one match: hear, decide, count down, play.
-import type { MatchHost, MiniAction, Outcome } from 'zolvery/runtime';
+import type { MatchHost, MiniAction, MiniSession, Outcome } from 'zolvery/runtime';
 import {
   type Decider,
   fixedCommand,
@@ -64,6 +64,8 @@ export interface Setup {
   game: string;
   /** Describes the match as it stands. Null when it can't be described. */
   look(): Promise<Moment | null>;
+  /** Plays moves and keeps drafts, when `look` uses one. */
+  session?: Pick<MiniSession, 'edits' | 'watch' | 'move' | 'news'>;
   decide: Decider;
   /** Null when commands are typed. */
   recognizer: Recognizer | null;
@@ -130,7 +132,8 @@ export function createControl(s: Setup) {
     face = f;
     for (const w of watchers) w();
   };
-  const seq = () => s.host.get().seq;
+  // Each edit of a draft makes a new moment, as each move does.
+  const seq = () => s.host.get().seq * 1e6 + (s.session?.edits() ?? 0);
 
   const look = () => {
     const now = seq();
@@ -327,20 +330,24 @@ export function createControl(s: Setup) {
     }
     let out: Outcome;
     try {
-      out = await s.host.move(c.move!);
+      out = await (s.session ?? s.host).move(c.move!);
     } catch (e) {
       out = { ok: false, reason: s.explain(e) };
     }
+    const news =
+      out.ok && s.session && c.move![0] === 'check'
+        ? await look().then(() => s.session!.news())
+        : undefined;
     playing = false;
     // The played aim stays until the next one, so a quick move still shows its landing.
     if (mine === turn && !out.ok) aim = null;
     if (closed || mine !== turn) return;
     if (!out.ok) return note(out.reason || "That move isn't available", { shake: true }, 2600);
-    const label = pastTense(c.label);
+    const label = news ?? pastTense(c.label);
     show({ kind: 'done', label });
     settle();
     void aloud(label);
-    after(SHOW, () => void rest());
+    after(news ? SHOW * 2 : SHOW, () => void rest());
   }
 
   function propose(c: Choice, at: number, heard: string, sure = false, which = 0) {
@@ -491,7 +498,7 @@ export function createControl(s: Setup) {
     }
     if (o.me === null || !o.turn.includes(o.me)) return note("It's not your turn", { heard });
 
-    const at = o.seq;
+    const at = seq();
     const mine = turn;
     const m = await look();
     if (mine !== turn || closed) return;
@@ -573,7 +580,7 @@ export function createControl(s: Setup) {
   }
 
   let last = seq();
-  const off = s.host.subscribe(() => {
+  const follow = () => {
     const now = seq();
     if (now === last) return;
     last = now;
@@ -582,7 +589,13 @@ export function createControl(s: Setup) {
     if (pending || offered || asking) forget();
     else if (face.kind !== 'idle') return;
     void rest();
-  });
+  };
+  const unfollow = s.host.subscribe(follow);
+  const unwatch = s.session?.watch(follow);
+  const off = () => {
+    unfollow();
+    unwatch?.();
+  };
 
   return {
     get: () => face,

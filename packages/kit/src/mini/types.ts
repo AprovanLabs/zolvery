@@ -21,6 +21,11 @@ export interface MiniContext extends SummaryContext {
   watching: boolean;
   /** Whether this is a daily game. */
   daily: boolean;
+  /**
+   * What the player has set up so far under the view's `draft`, or undefined
+   * before they change anything. Check its shape, since the full game writes it too.
+   */
+  draft?: any;
 }
 
 /** A small shared picture. */
@@ -451,6 +456,12 @@ export interface MiniGroups {
    * the groups are only shown.
    */
   move?: MiniMoveCall;
+  /**
+   * Keeps each swap in the view's `draft` at once, in place of holding it until
+   * `move` submits. Holds `MINI_INPUT` as `move` does, and `move` still submits.
+   * Draw the groups from `ctx.draft`.
+   */
+  draft?: any;
   /** The words on the button that submits. Defaults to "Done". */
   label?: string;
   /** Submits only once something has changed. */
@@ -503,6 +514,8 @@ export interface MiniTap extends MiniDescribed {
   move?: Move;
   /** Opens the full game instead of moving. */
   open?: true;
+  /** Replaces the view's `draft` with this instead of moving. */
+  draft?: any;
   /**
    * Names this move when several share the same taps. To say what a move does
    * without drawing it, use `a11y`.
@@ -603,6 +616,40 @@ export interface MiniAuto extends MiniDescribed {
 
 export type MiniMove = MiniTap | MiniPick | MiniEnter | MiniAuto;
 
+/** A control beside a puzzle. */
+export type MiniPuzzleTool = 'undo' | 'clear' | 'check' | 'hint';
+
+/** How a puzzle's controls are offered. */
+export interface MiniPuzzleOptions {
+  /** Offers Start over in place of Clear, as `SheetControls` does. */
+  reset?: boolean;
+  /** Controls to leave out. Those the view's own moves offer are left out anyway. */
+  without?: MiniPuzzleTool[];
+  /** Targets that hold controls. The rest go in the menu. */
+  at?: Partial<Record<MiniPuzzleTool, MiniTarget>>;
+  /** Words of your own for a control. */
+  says?: Partial<Record<MiniPuzzleTool, string | MiniA11y>>;
+}
+
+/**
+ * The state of a `sheetPuzzle` or `stepPuzzle`, from which Undo, Clear, Check,
+ * and Hint are offered. `miniSheet()` and `miniSteps()` make it.
+ */
+export interface MiniPuzzle extends MiniPuzzleOptions {
+  /** The cells of a `sheetPuzzle`. Undo takes back the fills made here. */
+  cells?: number[];
+  fixed?: number[];
+  /** How many things the last check found wrong. */
+  wrong?: number;
+  /** What a check counts. Defaults to cells. */
+  unit?: { one: string; many: string };
+  /** How many steps of a `stepPuzzle` were taken. */
+  steps?: number;
+  /** Steps before this one stay, as in a puzzle of several rounds. */
+  from?: number;
+  hints?: number;
+}
+
 /**
  * `a11y` here sums up the position in a sentence or two: what just happened
  * and what the player has to do. Whose turn it is and the scores are added.
@@ -632,6 +679,15 @@ export interface MiniView extends MiniDescribed {
    * in the state of a one-player game.
    */
   hints?: number;
+  /** Adds a puzzle's Undo, Clear, Check, and Hint. See `miniSheet()` and `miniSteps()`. */
+  puzzle?: MiniPuzzle;
+  /**
+   * Work the player sets up before moving, such as where ships go. It is the
+   * draft the full game keeps with `useDraft(empty, key, name)`, so both show
+   * the same. `ctx.draft` holds it and taps with `draft` change it. Without a
+   * `key` it lasts until the next move.
+   */
+  draft?: { name: string; key?: string | number };
 }
 
 export interface Mini<V = any> {

@@ -58,7 +58,7 @@ export default defineMini<Course & Steps<number>>({
   things: {
     racer: { label: 'your racer', aliases: ['car', 'you'] },
     go: { icon: 'move', aliases: ['go', 'drive', 'steer'] },
-    hint: { about: ['makes one move for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['makes one move for you'], icon: 'choose' },
     reset: { about: ['goes back to the start'], aliases: ['reset'], icon: 'undo' },
     finish: { about: ['ends the run with this score'], aliases: ['done', 'accept'], icon: 'yes' },
   },

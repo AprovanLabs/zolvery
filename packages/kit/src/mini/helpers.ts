@@ -14,7 +14,7 @@ import {
   trickWinner,
 } from '../play/cards';
 import { BINARY, type Faces, type Race, sumDice } from '../play/dice';
-import type { Sheet } from '../play/sheet';
+import type { Sheet, Steps } from '../play/sheet';
 import type { Link, Places } from '../ui/points';
 import type {
   MiniA11y,
@@ -26,6 +26,8 @@ import type {
   MiniMark,
   MiniMove,
   MiniPart,
+  MiniPuzzle,
+  MiniPuzzleOptions,
   MiniStat,
   MiniTap,
   MiniTarget,
@@ -251,12 +253,17 @@ export function miniTrick(
 /**
  * Tools and moves for a `sheetPuzzle`. Each tool fills a cell with its value,
  * and tapping a cell that holds it empties the cell. With one tool, or none,
- * taps step through the values up to `most`.
+ * taps step through the values up to `most`. Pass `puzzle` on in the view for
+ * Undo, Clear, Check, and Hint.
  */
 export function miniSheet(
   s: Sheet,
-  o: {
+  o: MiniPuzzleOptions & {
     most: number;
+    /** What a check counts, as `useSheet` names it. */
+    unit?: { one: string; many: string; cells?: number };
+    /** How many things the last check found wrong, when that isn't a count of cells. */
+    wrong?: number;
     /** `does` says what the tool does to a cell, such as "Cross out". */
     tools?: { value: number; label: string; mark?: MiniMark; does?: string; icon?: MiniIcon }[];
     /** Cells in a row. With it, each move says what it does and where. */
@@ -266,8 +273,16 @@ export function miniSheet(
     /** The value a tap on `i` fills, given the tool's value. */
     next?: (i: number, value: number) => number;
   },
-): { parts: MiniPart[]; moves: MiniMove[] } {
+): { parts: MiniPart[]; moves: MiniMove[]; puzzle: MiniPuzzle } {
   const fixed = new Set(s.fixed ?? []);
+  const puzzle: MiniPuzzle = {
+    ...puzzleOptions(o),
+    cells: s.cells,
+    ...(s.fixed?.length && { fixed: s.fixed }),
+    wrong: o.wrong ?? Math.ceil((s.wrong?.length ?? 0) / (o.unit?.cells ?? 1)),
+    hints: s.hints ?? 0,
+    ...(o.unit && { unit: { one: o.unit.one, many: o.unit.many } }),
+  };
   const cells = s.cells.flatMap((_, i) => (fixed.has(i) || o.open?.(i) === false ? [] : [i]));
   const fill = (i: number, v: number): Move => ['fill', [[i, v]]];
   const tools = o.tools ?? [];
@@ -276,7 +291,7 @@ export function miniSheet(
       to: i,
       move: fill(i, o.next ? o.next(i, tools[0]?.value ?? 0) : (s.cells[i] + 1) % (o.most + 1)),
     }));
-    return { parts: [], moves };
+    return { parts: [], moves, puzzle };
   }
   return {
     parts: [
@@ -304,5 +319,33 @@ export function miniSheet(
         return m;
       }),
     ),
+    puzzle,
+  };
+}
+
+function puzzleOptions({ reset, without, at, says }: MiniPuzzleOptions): MiniPuzzleOptions {
+  return {
+    ...(reset && { reset }),
+    ...(without && { without }),
+    ...(at && { at }),
+    ...(says && { says }),
+  };
+}
+
+/**
+ * Undo, Clear, and Hint for a `stepPuzzle`. Spread the result into the view.
+ * `from` keeps the steps before it, as in a puzzle of several rounds.
+ */
+export function miniSteps(
+  s: Pick<Steps, 'steps' | 'hints'>,
+  o: MiniPuzzleOptions & { from?: number } = {},
+): { puzzle: MiniPuzzle } {
+  return {
+    puzzle: {
+      ...puzzleOptions(o),
+      steps: s.steps.length,
+      ...(o.from && { from: o.from }),
+      hints: s.hints ?? 0,
+    },
   };
 }

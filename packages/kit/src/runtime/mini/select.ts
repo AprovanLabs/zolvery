@@ -1,9 +1,11 @@
 // Turns taps on a mini view into moves, keeping half-made selections between them.
 import type { Json, Move } from '../../api';
 import { isInt, isObject } from '../check';
+import { type Draft, readDraft } from '../drafts';
 import {
   type Enter,
   fillMove,
+  isDrafting,
   type Later,
   MENU,
   MINI_LIMITS,
@@ -15,6 +17,7 @@ import {
   SPAN,
   type Tap,
 } from './check';
+import { onward, type Past, recall, withPast } from './past';
 
 /** A half-made selection, carried between taps as plain data. */
 export interface MiniHeld {
@@ -30,6 +33,10 @@ export interface MiniHeld {
   range?: Record<string, number>;
   /** Which item sits in each place of each `groups` part. */
   order?: Record<string, number[]>;
+  /** The fills made in a puzzle, for Undo. */
+  past?: Past;
+  /** What the player has set up before moving. */
+  draft?: Draft;
 }
 
 /** Numbers of the controls the platform adds. */
@@ -95,7 +102,36 @@ export function offered(s: MiniShown): MiniShown {
 
 /** What carries over from one turn to the next. */
 export function carry(h: MiniHeld | null | undefined): MiniHeld {
-  return h?.tool ? { tool: h.tool } : {};
+  const out: MiniHeld = h?.tool ? { tool: h.tool } : {};
+  if (h?.past) out.past = h.past;
+  if (h?.draft) out.draft = h.draft;
+  return out;
+}
+
+/** The draft carried in `given`, before the view is known. */
+export function draftIn(given: unknown): Draft | undefined {
+  const d = isObject(given) ? readDraft(given.draft) : null;
+  return d && JSON.stringify(d.value).length <= MINI_LIMITS.draft ? d : undefined;
+}
+
+/** What is carried once `move` is made in `s`. */
+export function moved(s: MiniShown, h: MiniHeld, move: Move): MiniHeld {
+  const out = carry(h);
+  if (isDrafting(move)) {
+    if (s.draft) out.draft = { ...s.draft, value: move[1] as Json };
+    return out;
+  }
+  const past = onward(s, h.past, move);
+  if (past) out.past = past;
+  else delete out.past;
+  return out;
+}
+
+/** `s` as the player holding `given` sees it, and what of `given` still applies. */
+export function settleMini(s: MiniShown, given: unknown): { s: MiniShown; held: MiniHeld } {
+  const past = s.puzzle && isObject(given) ? recall(s.puzzle, given.past) : undefined;
+  const shown = withPast(s, past);
+  return { s: shown, held: settleHeld(shown, given, past) };
 }
 
 const tapsOf = (s: MiniShown, h: MiniHeld) => {
@@ -275,11 +311,24 @@ export function groupsMove(p: Groups, order: readonly number[]): Move | null {
   if (!p.move) return null;
   const of = groupsOf(p);
   if (p.change && order.every((x, i) => (p.ordered ? x === i : of[x] === of[i]))) return null;
+  return fillMove(p.move, grouped(p, order));
+}
+
+function grouped(p: Groups, order: readonly number[]): Json[][] {
+  const of = groupsOf(p);
   const out: Json[][] = p.groups.map(() => []);
   order.forEach((x, i) => {
     out[of[i]].push(p.items[x].value);
   });
-  return fillMove(p.move, out);
+  return out;
+}
+
+/** What keeps the swap of items `a` and `b` in the draft, when they may swap. */
+export function swapDraft(p: Groups, a: number, b: number): Move | null {
+  if (!p.draft || !p.items[a] || !p.items[b] || !canSwap(p, groupsOf(p), a, b)) return null;
+  const order = p.items.map((_, i) => i);
+  [order[a], order[b]] = [b, a];
+  return fillMove(p.draft, grouped(p, order));
 }
 
 /** Places of `p` that may change. */
@@ -372,10 +421,13 @@ const ints = (v: unknown, most: number) =>
   Array.isArray(v) ? v.filter((x) => Number.isInteger(x)).slice(0, most) : [];
 
 /** Drops whatever of a carried selection no longer applies. */
-export function settleHeld(s: MiniShown, given: unknown): MiniHeld {
+export function settleHeld(s: MiniShown, given: unknown, past?: Past): MiniHeld {
   if (!isObject(given)) return {};
   const h: MiniHeld = {};
   if (typeof given.tool === 'string') h.tool = given.tool;
+  if (past) h.past = past;
+  const d = s.draft && draftIn(given);
+  if (d && d.name === s.draft!.name && d.key === s.draft!.key) h.draft = d;
   const path = ints(given.path, 8);
   if (path.length) {
     const on = tapsOf(s, h).filter((t) => along(t, path));
@@ -401,7 +453,7 @@ export function settleHeld(s: MiniShown, given: unknown): MiniHeld {
   if (isObject(given.order)) {
     const kept: Record<string, number[]> = {};
     for (const p of s.parts) {
-      if (p.kind !== 'groups' || !p.move) continue;
+      if (p.kind !== 'groups' || !p.move || p.draft) continue;
       const o: number[] = ints(given.order[p.id], p.items.length);
       const n = p.items.length;
       if (
@@ -700,6 +752,7 @@ export function tapMini(s: MiniShown, h: MiniHeld, cell: number | null): Tapped 
     if (was === k) return { held: rest, move: null };
     if (was < 0 || !canSwap(on, groupsOf(on), was, k))
       return { held: { ...rest, path: [cell] }, move: null };
+    if (on.draft) return done(swapDraft(on, was, k)!);
     [order[was], order[k]] = [order[k], order[was]];
     return { held: { ...rest, order: { ...rest.order, [on.id]: order } }, move: null };
   }
@@ -745,15 +798,22 @@ export const offers = (s: MiniShown) =>
  */
 export function miniMoves(s: MiniShown): Move[] {
   const seen = new Map<string, Move>();
-  const add = (m: Move | undefined) => m && seen.set(JSON.stringify(m), m);
+  const add = (m: Move | undefined) => m && !isDrafting(m) && seen.set(JSON.stringify(m), m);
   add(s.auto);
   for (const t of s.taps) if (t.path[0] !== MENU) add(t.move);
   for (const p of s.picks) for (const x of p.sets ?? []) add(pickMove(p, x.set)?.move);
   for (const p of s.parts)
     if (p.kind === 'choices' && p.range) add(fillMove(p.range.move, p.range.start));
+    else if (p.kind === 'groups' && p.draft)
+      add(
+        groupsMove(
+          p,
+          p.items.map((_, i) => i),
+        ) ?? undefined,
+      );
   return [...seen.values()];
 }
 
 /** Side actions, which are checked but never played at random. */
 export const sideMoves = (s: MiniShown): Move[] =>
-  s.taps.flatMap((t) => (t.path[0] === MENU && t.move ? [t.move] : []));
+  s.taps.flatMap((t) => (t.path[0] === MENU && t.move && !isDrafting(t.move) ? [t.move] : []));

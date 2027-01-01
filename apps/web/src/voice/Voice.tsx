@@ -5,9 +5,16 @@ import {
   type VoiceRequest,
   type VoiceSetup,
 } from 'zolvery/platform';
-import { describeMini, hasMiniView, type MiniSetup, observedMini } from 'zolvery/runtime';
+import {
+  describeMini,
+  hasMiniView,
+  type MiniSetup,
+  miniSession,
+  sharedDrafts,
+} from 'zolvery/runtime';
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
 import { ApiFailure, api, explain, useSession } from '../app/api';
+import { drafts } from '../app/drafts';
 import type { MatchSlot } from '../app/features';
 import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
@@ -195,11 +202,12 @@ function Live({ game, host, version, again }: MatchSlot) {
     const rules = fetchRules(url);
     rules.catch(() => {});
     let setup: MiniSetup | undefined;
+    const session = miniSession(host, sharedDrafts(host, drafts));
     const look = async (): Promise<Moment | null> => {
       const seen = host.get();
       const loaded = await rules;
       if (!hasMiniView(loaded)) return null;
-      const got = await observedMini(loaded, game.manifest, seen, { setup: !setup });
+      const got = await session.look(loaded, game.manifest, seen, { setup: !setup });
       setup ??= got.setup;
       const accent = setup?.accent;
       const names = seen.seats.map((s) => s.name);
@@ -213,6 +221,7 @@ function Live({ game, host, version, again }: MatchSlot) {
       host,
       game: game.manifest.name,
       look,
+      session,
       decide: decider(game.slug),
       recognizer: typed ? null : r,
       wait: () => voiceState().prefs.wait,
@@ -231,6 +240,7 @@ function Live({ game, host, version, again }: MatchSlot) {
     return () => {
       document.removeEventListener('visibilitychange', hide);
       c.close();
+      session.close();
       set(null);
     };
   }, [host, game, version, r, typed, prefs.speak, canAgain]);

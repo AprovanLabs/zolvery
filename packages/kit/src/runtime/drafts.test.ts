@@ -85,3 +85,22 @@ it('sends changes from a frame without flooding the host', async () => {
   vi.advanceTimersByTime(200);
   expect(sent[2]).toEqual({ name: 'a', key: '', value: null });
 });
+
+it('follows drafts changed outside a frame', async () => {
+  vi.resetModules();
+  const f = await import('../view/drafts');
+  const sent: unknown[] = [];
+  f.noteDraft('early', 1, 'mine');
+  f.receiveDrafts([], (c) => sent.push(c));
+  expect(sent).toEqual([{ name: 'early', key: 1, value: 'mine' }]);
+  let told = 0;
+  f.watchDrafts(() => told++);
+  const said = [{ name: 'early', key: 1, value: 'spoken', sent: 1 }];
+  f.receiveDrafts(said, () => {});
+  await Promise.resolve();
+  expect(f.keptDraft('early', 1)).toBe('spoken');
+  expect([told, f.draftTurn('early')]).toEqual([1, 1]);
+  f.keepDraft('early', 1, 'again');
+  f.receiveDrafts(said, () => {});
+  expect(f.keptDraft('early', 1)).toBe('again');
+});

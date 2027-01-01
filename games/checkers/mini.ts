@@ -32,7 +32,7 @@ export default defineMini<State>({
     const seen = (i: number) => (flip ? 63 - i : i);
     const row = (i: number) => Math.floor(seen(i) / 8) + 1;
     const col = (i: number) => (seen(i) % 8) + 1;
-    const at = (i: number) => `row ${row(i)}, column ${col(i)}`;
+    const at = (i: number) => G.name(i);
     const way = (a: number, b: number) =>
       `${row(b) < row(a) ? 'up' : 'down'} ${col(b) < col(a) ? 'left' : 'right'}`;
 
@@ -68,6 +68,7 @@ export default defineMini<State>({
         a11y: {
           label: n ? `Jump ${what}${shared ? `, ${route}` : ''}` : `Move ${what}`,
           thing: n ? 'jump' : undefined,
+          aliases: shared ? undefined : [`${at(from)} to ${at(to)}`, `${at(from)} ${at(to)}`],
           value: n || undefined,
           about: [
             n > 0 &&
@@ -137,7 +138,7 @@ export default defineMini<State>({
                       label: `{${owner(p)}'s} ${kind(p)} at ${at(i)}`,
                       about: [ready.has(i) && 'can capture'],
                     }
-                  : undefined,
+                  : { label: at(i) },
               };
             },
             { look: 'checkered', flip },

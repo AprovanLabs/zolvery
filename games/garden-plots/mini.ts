@@ -145,6 +145,12 @@ export default defineMini<Garden & Sheet>({
       },
       parts: [{ ...board, a11y: `${size} by ${size} field` }],
       moves: moves.concat(spare).slice(0, 600),
+      puzzle: miniSheet(s, {
+        most: MOST,
+        open: () => false,
+        unit: { one: 'plot', many: 'plots' },
+        wrong: wrong.size,
+      }).puzzle,
     };
   },
 });

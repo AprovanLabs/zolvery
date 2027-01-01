@@ -15,7 +15,7 @@ export default defineMini<Puzzle & Steps<Pair>>({
     cleared: { label: 'cleared', about: ['pairs can reach across it'] },
     hint: {
       about: ['clears one pair for you'],
-      aliases: ['help', 'show me a pair'],
+      aliases: ['show me a pair'],
       icon: 'choose',
     },
     reset: { about: ['puts every number back'], aliases: ['reset', 'restart'], icon: 'undo' },
@@ -38,10 +38,23 @@ export default defineMini<Puzzle & Steps<Pair>>({
           Math.abs(Math.floor(a / s.cols) - Math.floor(b / s.cols)),
           Math.abs((a % s.cols) - (b % s.cols)),
         ) - 1;
+      const [ra, ca, rb, cb] = [a, b].flatMap((i) => [
+        Math.floor(i / s.cols) + 1,
+        (i % s.cols) + 1,
+      ]);
+      const span =
+        ra === rb
+          ? `row ${ra}, columns ${ca} and ${cb}`
+          : ca === cb
+            ? `column ${ca}, rows ${ra} and ${rb}`
+            : `row ${ra} col ${ca} to row ${rb} col ${cb}`;
       const a11y = {
-        label: `Pair ${x} at ${at(a)} with ${y} at ${at(b)}`,
+        label: `Pair ${x} and ${y}, ${span}`,
         thing: x === y ? 'twins' : 'tens',
-        about: [gap > 0 && `reaches across ${gap} cleared ${gap === 1 ? 'space' : 'spaces'}`],
+        about: [
+          `${x} at ${at(a)} with ${y} at ${at(b)}`,
+          gap > 0 && `reaches across ${gap} cleared ${gap === 1 ? 'space' : 'spaces'}`,
+        ],
       };
       const unmarked = s.level !== 'easy';
       taps.push({ from: a, to: b, move: edit(n, p), ask: ask(x), unmarked, a11y });

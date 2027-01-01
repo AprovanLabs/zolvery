@@ -2,6 +2,7 @@ import { type BrowserContext, expect, type Locator, type Page, test } from '@pla
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
 import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
+import { openSheet } from './sheet';
 
 test('offers no voice control while the flag is off', async ({ page }) => {
   await signIn(page.request, unique('vo'));
@@ -240,6 +241,75 @@ test.describe('voice control', () => {
     const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
     await pill().getByRole('button', { name: 'Play' }).click();
     expect((await sent).ok()).toBe(true);
+  });
+
+  test('undoes and checks a daily puzzle', async () => {
+    await microphone();
+    const { cells, button } = await openSheet(page, 'star-battle', 'Star Battle grid', 'daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('cross out row 1, column 1');
+    await expect(cells.nth(0)).toHaveAccessibleName(/crossed out/);
+    await say('cross out row 1, column 2');
+    await expect(cells.nth(1)).toHaveAccessibleName(/crossed out/);
+    await say('undo');
+    await expect(cells.nth(1)).toHaveAccessibleName(/empty/);
+    await expect(cells.nth(0)).toHaveAccessibleName(/crossed out/);
+    await say('cross out row 1, column 2');
+    await expect(cells.nth(1)).toHaveAccessibleName(/crossed out/);
+    await say('clear');
+    await expect(pill()).toContainText('Clears everything you entered');
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await say('check');
+    await expect(pill()).toContainText("A check takes this solve off today's leaderboard");
+    await pill().getByRole('button', { name: 'Play' }).click();
+    await expect(pill()).toContainText(/No mistakes so far|marks? (is|are) wrong/);
+    await expect(button('Check')).toBeEnabled();
+  });
+
+  test('shares a lineup with the board @phone', async () => {
+    await microphone();
+    await open('/play/spare-lance?mode=local');
+    const game = page.frameLocator('iframe');
+    const cards = game.locator('.l-plan button');
+    const planned = () =>
+      cards.evaluateAll((all) =>
+        all.map((b) => Number.parseInt(b.getAttribute('aria-label')!, 10)),
+      );
+    const swapped = (l: number[], i: number, j: number) => {
+      const out = l.slice();
+      [out[i], out[j]] = [out[j], out[i]];
+      return out;
+    };
+    await expect(cards).toHaveCount(10);
+    const first = await planned();
+    // A change made by hand before voice is on carries over.
+    await cards.nth(0).click();
+    await cards.nth(9).click();
+    const byHand = swapped(first, 0, 9);
+    await expect.poll(planned).toEqual(byHand);
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+
+    await say(`swap ${byHand[1]} and ${byHand[9]}`);
+    const spoken = swapped(byHand, 1, 9);
+    await expect.poll(planned).toEqual(spoken);
+
+    await cards.nth(2).click();
+    await cards.nth(9).click();
+    const mixed = swapped(spoken, 2, 9);
+    await expect.poll(planned).toEqual(mixed);
+    await page.waitForTimeout(300);
+    await say(`swap ${mixed[0]} and ${mixed[9]}`);
+    const last = swapped(mixed, 0, 9);
+    await expect.poll(planned).toEqual(last);
+
+    await say('start with this lineup');
+    await expect(game.getByRole('status')).toHaveText('Play a card.', { timeout: 15_000 });
+    const hand = game.getByRole('group', { name: 'Your hand' });
+    for (const n of last.slice(0, 3))
+      await expect(hand.getByRole('button', { name: new RegExp(`^${n}(,|$)`) })).toBeVisible();
   });
 
   test('listens through a native app that can', async () => {

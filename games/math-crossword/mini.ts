@@ -200,6 +200,8 @@ export default defineMini<Puzzle & Sheet>({
       },
       parts,
       moves: moves.concat(back).slice(0, 600),
+      puzzle: miniSheet(s, { most: TOP, open: () => false, unit: { one: 'tile', many: 'tiles' } })
+        .puzzle,
     };
   },
 });

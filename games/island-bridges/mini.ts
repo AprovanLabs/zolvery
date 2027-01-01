@@ -74,7 +74,11 @@ export default defineMini<Sea & Sheet>({
       }
     });
 
-    const sheet = miniSheet(s, { most: 2, open: (e) => cells[e] > 0 || !blocked(c, cells, e) });
+    const sheet = miniSheet(s, {
+      most: 2,
+      unit: { one: 'crossing', many: 'crossings' },
+      open: (e) => cells[e] > 0 || !blocked(c, cells, e),
+    });
     const moves: MiniTap[] = [];
     const back: MiniTap[] = [];
     for (const m of sheet.moves as MiniTap[]) {
@@ -155,6 +159,7 @@ export default defineMini<Sea & Sheet>({
         },
       ],
       moves: moves.concat(back),
+      puzzle: sheet.puzzle,
     };
   },
 });
