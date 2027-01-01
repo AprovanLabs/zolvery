@@ -41,6 +41,19 @@ export interface SentNotifications extends HoldNotifications {
 /** Names a table's notification, so a newer one replaces it. */
 export const notificationTag = (table: string) => `table-${table}`;
 
+/** A digest of Zolvery's logo, written by `pnpm icons`. */
+const LOGO = 'b89a2291';
+const appIcon = (name: string) => `/pwa/${name}-${LOGO}.png`;
+/** Addresses of Zolvery's icons. A redrawn logo moves them, so no cache shows an old one. */
+export const APP_ICONS = {
+  favicon: appIcon('favicon'),
+  touch: appIcon('apple-touch-icon'),
+  small: appIcon('icon-192'),
+  large: appIcon('icon-512'),
+  maskable: appIcon('maskable-512'),
+  badge: appIcon('badge'),
+};
+
 /** What a browser receives, in the declarative web push format. */
 export interface PushMessage {
   web_push: 8030;

@@ -116,11 +116,14 @@ export function decodeSquare(data: Buffer, side: number): Buffer | null {
 }
 
 /** A PNG of square RGB pixels, filtered row by row so that photos stay small. */
-export function encodeSquare(px: Buffer, side: number): Buffer {
-  const stride = side * 3;
-  const rows = Buffer.alloc((stride + 1) * side);
+export const encodeSquare = (px: Buffer, side: number): Buffer => encodePixels(px, side, side);
+
+/** The same for RGB pixels of any shape. */
+export function encodePixels(px: Buffer, width: number, height: number): Buffer {
+  const stride = width * 3;
+  const rows = Buffer.alloc((stride + 1) * height);
   const tries = [0, 1, 2, 3, 4].map(() => Buffer.alloc(stride));
-  for (let y = 0; y < side; y++) {
+  for (let y = 0; y < height; y++) {
     const from = y * stride;
     let best = 0;
     let least = Infinity;
@@ -143,7 +146,7 @@ export function encodeSquare(px: Buffer, side: number): Buffer {
     rows[y * (stride + 1)] = best;
     tries[best].copy(rows, y * (stride + 1) + 1);
   }
-  return encodePng(side, side, rows, 6);
+  return encodePng(width, height, rows, 6);
 }
 
 /** Square RGB pixels as one deflated stream, which `unpackPixels()` reads with no decoding. */

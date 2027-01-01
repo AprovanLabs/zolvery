@@ -178,7 +178,7 @@ textarea {
   -webkit-user-select: none;
   user-select: none;
 }
-:where(button, summary, [role="button"], [role="option"], img.game-icon, .avatar img, .brand img) {
+:where(button, summary, [role="button"], [role="option"], img.game-icon, .avatar img, .logo) {
   -webkit-touch-callout: none;
 }
 :where(img.game-icon, .avatar img, a[class] img, button img) {
@@ -238,17 +238,18 @@ textarea {
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
 }
+/* The logo and name in the proportions of the brand's lockup. */
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   padding-left: 4px;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
-.brand img {
-  border-radius: 7px;
+.logo {
+  flex: none;
 }
 .topbar-title {
   display: flex;

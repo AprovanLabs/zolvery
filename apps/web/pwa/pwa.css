@@ -13,10 +13,6 @@
   border-radius: 14px;
   background: var(--soft);
 }
-.pwa-install img {
-  flex: none;
-  border-radius: 9px;
-}
 .pwa-install p {
   flex: 1;
   min-width: 0;

@@ -11,6 +11,7 @@ import {
 import { join, relative, resolve, sep } from 'node:path';
 import { build as esbuild } from 'esbuild';
 import type { Rollup } from 'vite';
+import { APP_ICONS } from 'zolvery/platform';
 import type { Build } from './shared';
 
 const here = () => resolve('apps/web/pwa');
@@ -76,12 +77,19 @@ export async function buildPwa(out: string, lazy: Set<string>) {
   const id = hash.digest('hex').slice(0, 16);
   writeFileSync(
     index,
-    html.replace(
-      '</head>',
-      `  <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    html
+      // For browsers that can't show the SVG favicon.
+      .replace(
+        '<link rel="icon"',
+        `<link rel="icon" type="image/png" sizes="48x48" href="${APP_ICONS.favicon}" />
+    <link rel="icon"`,
+      )
+      .replace(
+        '</head>',
+        `  <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="${APP_ICONS.touch}" />
     <meta name="zolvery-build" content="${id}" />\n  </head>`,
-    ),
+      ),
   );
   const b = { id, precache: all.filter((f) => !lazy.has(f)), lazy: all.filter((f) => lazy.has(f)) };
   writeFileSync(join(out, 'sw.js'), await bundle(b));

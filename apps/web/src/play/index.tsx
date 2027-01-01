@@ -19,6 +19,7 @@ import {
   ButtonLink,
   Icon,
   Load,
+  Logo,
   Notice,
   Page,
   Section,
@@ -533,7 +534,7 @@ function Embedded({ game }: { game: GameDetail }) {
         )}
         <SoundButton plain />
         <a href={full} target="_blank" rel="noopener">
-          <img src="/logo.png" width={18} height={18} alt="" />
+          <Logo size={18} />
           Open on Zolvery
         </a>
       </footer>

@@ -1,5 +1,6 @@
 import { createECDH, createPublicKey, verify } from 'node:crypto';
 import { expect, it } from 'vitest';
+import { APP_ICONS } from 'zolvery/platform';
 import type { Alert } from './service';
 import { encrypt, message, newSigner, outcome, pushService, signer, webPush } from './webpush';
 
@@ -109,8 +110,8 @@ it('writes declarative messages', () => {
       navigate: alert.url,
       tag: 'table-t1',
       renotify: true,
-      icon: 'https://z.test/pwa/icon-192.png',
-      badge: 'https://z.test/pwa/badge.png',
+      icon: `https://z.test${APP_ICONS.small}`,
+      badge: `https://z.test${APP_ICONS.badge}`,
       image: 'https://z.test/i.png',
       app_badge: 2,
     },

@@ -23,7 +23,7 @@ KEYSTORE_FILE=/path/release.jks KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD
                                                  # app/build/outputs/bundle/release/app-release.aab
 ```
 
-`twa-manifest.json` holds the application id, host (`zolvery.com`), version, and whether notifications are delegated. A debug build can open another host for testing when `ANDROID_HOST` is set. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`.
+`twa-manifest.json` holds the application id, host (`zolvery.com`), version, and whether notifications are delegated. A debug build can open another host for testing when `ANDROID_HOST` is set. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`. `pnpm icons` redraws the launcher, splash, and notification icons from the site's logo.
 
 Test APKs add the workflow's run number to `appVersionCode` and are named like `1.1.1-test.40`. Lowering `appVersionCode` or renaming the workflow file, which restarts that number, can stop updates from installing. Release bundles use `appVersionCode` and `appVersionName` as they are. Raise both for each store upload, or pass them to the workflow.
 

@@ -2,6 +2,8 @@
 
 `pnpm build` adds `manifest.webmanifest`, icons, and a generated `/sw.js` to `dist/web`. `pnpm dev` registers no service worker, so test this with `pnpm build && pnpm start`.
 
+`pnpm icons` draws the icons in `public/` from [the logo](../src/app/logo.svg). Their names carry a digest of the drawing, so a changed logo gets [new addresses](../../../docs/decisions/2026-12-31-one-logo-drawing.md).
+
 ## What is stored
 
 - **The app:** `index.html`, the entry bundle, the rules worker, and QuickJS. Code behind a dynamic import, such as the editor, is stored only after someone loads it. A page whose code is missing says it needs a connection.

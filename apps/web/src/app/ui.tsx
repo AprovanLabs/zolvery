@@ -19,6 +19,7 @@ import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
+import logo from './logo.svg';
 import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
@@ -104,6 +105,11 @@ export function BarButton({
     </Button>
   );
 }
+
+/** Zolvery's logo. The words beside it name it. */
+export const Logo = ({ size }: { size: number }) => (
+  <img className="logo" src={logo} width={size} height={size} alt="" />
+);
 
 /** A game's icon, or its initial when it has none. */
 export function GameIcon({
@@ -399,7 +405,7 @@ export function Page({
           </Link>
         ) : (
           <Link to="/" className="brand">
-            <img src="/logo.png" width={28} height={28} alt="" />
+            <Logo size={26} />
             Zolvery
           </Link>
         )}

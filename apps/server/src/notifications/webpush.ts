@@ -11,7 +11,7 @@ import {
   randomBytes,
   sign,
 } from 'node:crypto';
-import type { PushMessage } from 'zolvery/platform';
+import { APP_ICONS, type PushMessage } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Alert, Delivery, Device, Transport } from './service';
@@ -131,8 +131,8 @@ export function message(a: Alert, origin: string): PushMessage {
       navigate: a.url,
       tag: a.tag,
       renotify: true,
-      icon: `${origin}/pwa/icon-192.png`,
-      badge: `${origin}/pwa/badge.png`,
+      icon: origin + APP_ICONS.small,
+      badge: origin + APP_ICONS.badge,
       ...(a.image ? { image: a.image } : {}),
       app_badge: a.badge,
     },
