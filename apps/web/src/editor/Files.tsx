@@ -9,7 +9,7 @@ import {
   type SourceFiles,
   sourceProblem,
 } from 'zolvery/platform';
-import { BarButton, Button, Problem } from '../app/ui';
+import { BarButton, Button, Pick, Problem } from '../app/ui';
 import type { DraftStore } from './draft';
 
 /** The entry file first, then the rest by name. */
@@ -151,11 +151,13 @@ export function Files({
     <>
       <div className="ed-files">
         {compact ? (
-          <select aria-label="File" value={file} onChange={(e) => onOpen(e.target.value)}>
-            {list.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
+          <Pick
+            field
+            label="File"
+            value={file}
+            options={list.map((f) => ({ value: f, label: f }))}
+            onChange={onOpen}
+          />
         ) : (
           <>
             <nav className="ed-tabs" aria-label="Files">

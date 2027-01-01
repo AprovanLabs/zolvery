@@ -1,5 +1,12 @@
 // Shared steps for browser tests that need players, makers, and their games.
-import { type APIRequestContext, type Browser, expect, type Page, request } from '@playwright/test';
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type Locator,
+  type Page,
+  request,
+} from '@playwright/test';
 import { TERMS_VERSION } from 'zolvery/platform';
 
 // Letters that can't spell a word the name filter refuses.
@@ -238,6 +245,17 @@ async function fillSeats(page: Page, total: number) {
   }
 }
 
+/** Opens a menu and picks the option with `value`, or the one at `index`. */
+export async function pick(control: Locator, value: string | { index: number }) {
+  await control.click();
+  const list = control.page().getByRole('listbox');
+  await (typeof value === 'string'
+    ? list.locator(`[data-value="${value}"]`)
+    : list.getByRole('option').nth(value.index)
+  ).click();
+  await expect(list).toHaveCount(0);
+}
+
 /** Picks one option on the setup screen, whether shown as buttons or a menu. */
 export async function choose(page: Page, label: string, value: string) {
   const control = page.locator('.options').getByLabel(label, { exact: true });
@@ -251,7 +269,7 @@ export async function choose(page: Page, label: string, value: string) {
     if (!(await control.count())) return fillSeats(page, Number(value));
   }
   await control.waitFor();
-  if ((await control.evaluate((el) => el.tagName)) === 'SELECT') await control.selectOption(value);
+  if ((await control.getAttribute('role')) === 'combobox') await pick(control, value);
   else await control.locator(`[data-value="${value}"]`).click();
 }
 

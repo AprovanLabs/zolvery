@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
-import { draft, fits, maker, moderator, signIn, source, unique, write } from './people';
+import { draft, fits, maker, moderator, pick, signIn, source, unique, write } from './people';
 
 test('tells moderators how to turn AI building on', async ({ page }) => {
   await signIn(page.request, 'e2e-mod');
@@ -65,8 +65,8 @@ test.describe('with AI building on', () => {
     await balance.getByRole('link', { name: 'Manage plan' }).click();
     await expect(page.getByRole('heading', { name: 'Subscription' })).toBeVisible();
     await page.getByRole('link', { name: 'Back', exact: true }).click();
-    await page.getByLabel('Quality').selectOption('standard');
-    await page.getByLabel('Quality').selectOption('best');
+    await pick(page.getByLabel('Quality'), 'standard');
+    await pick(page.getByLabel('Quality'), 'best');
     expect(await fits(page)).toBe(true);
 
     const describe = page.getByLabel('Describe your game');

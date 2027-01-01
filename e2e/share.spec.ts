@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { fits, listen, player } from './people';
+import { fits, listen, pick, player } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -130,7 +130,7 @@ test('starts a group game once everyone invited accepts @phone', async ({ page, 
   const copied = await listen(ada.page, false);
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await pace(ada.page);
-  await ada.page.getByLabel('Players', { exact: true }).selectOption('3');
+  await pick(ada.page.getByLabel('Players', { exact: true }), '3');
   await expect(ada.page.getByText(/as soon as 2 friends accept/)).toBeVisible();
   await button(ada.page, 'Invite friends').click();
   await expect(ada.page.getByRole('heading', { name: 'Invite your friends' })).toBeVisible();

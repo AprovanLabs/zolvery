@@ -175,7 +175,7 @@ export function GameFrame({
           }
           // Keys reach the game without a first click. Embeds and controls in use keep focus.
           const held = document.activeElement?.closest(
-            'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
+            'input, .pick, .pick-list, textarea, [contenteditable], dialog, [role="dialog"]',
           );
           if (window === window.top && !held) {
             made.iframe.focus({ preventScroll: true });
