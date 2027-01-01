@@ -1,0 +1,7 @@
+{
+  "category": "cards",
+  "tags": ["numbers", "push-your-luck", "classic"],
+  "length": "medium",
+  "aliases": ["99", "ninety nine", "98", "adding cards", "counting cards"],
+  "app": { "chat": { "players": 3, "sizes": [2, 3, 4, 5, 6], "settings": { "rounds": "5" } } }
+}
