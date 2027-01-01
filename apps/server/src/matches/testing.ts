@@ -98,6 +98,15 @@ export async function arena(
     const done = await visit(s, `/api/auth/callback?state=${state}&code=${name}`, jar);
     if (!done.headers.get('location')?.includes('deleted')) throw new Error('Not deleted');
   };
+  /** Starts a daily match as someone new without an account, known here as `key`. */
+  const visitor = async (key: string, game: string) => {
+    const res = await send(null, '/matches', { game, daily: true });
+    const body = await res.json();
+    const cookie = cookieFrom(res, 'session');
+    if (!cookie) throw new Error(JSON.stringify(body));
+    cookies[key] = cookie;
+    return body;
+  };
   /** Starts a match and plays `moves` in it. */
   const play = async (id: string, game: string, ...moves: unknown[]) => {
     const call = as(id);
@@ -110,5 +119,5 @@ export async function arena(
     return m;
   };
   const unpublish = (slug: string) => list.delete(slug);
-  return { ...s, ids, cookies, as, play, publish, unpublish, remove };
+  return { ...s, ids, cookies, as, play, visitor, publish, unpublish, remove };
 }

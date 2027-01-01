@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Activity, GameDetail } from 'zolvery/platform';
+import { type Activity, type GameDetail, GUEST } from 'zolvery/platform';
 import { ExecError, type MatchHost } from 'zolvery/runtime';
 import { watchGame } from './watch';
 
@@ -33,6 +33,18 @@ it('counts a practice play from the first move', () => {
   expect(got).toEqual([]);
   step(0);
   step(0, true);
+  expect(got.map((a) => a.kind)).toEqual(['start', 'finish']);
+});
+
+it('counts daily matches only for players without an account', () => {
+  const got: Activity[] = [];
+  const one = fake();
+  watchGame(game, 'daily', (a) => got.push(a), { ...GUEST, id: 'ann' })!.open!(one.host);
+  one.step(0, true);
+  expect(got).toEqual([]);
+  const two = fake();
+  watchGame(game, 'daily', (a) => got.push(a), GUEST)!.open!(two.host);
+  two.step(0, true);
   expect(got.map((a) => a.kind)).toEqual(['start', 'finish']);
 });
 

@@ -16,6 +16,7 @@ import { HttpError, imageReply, requireCan } from '../core/http';
 import { body, gameFor, intParam } from '../core/shared';
 import { inBatches } from '../core/store';
 import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
+import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
@@ -200,14 +201,13 @@ export default defineFeature({
           const view = readViewport(o.viewport);
           const shot = readShot(o.shot);
           const mistake = o.mistake === undefined ? null : body<{ match: string }>(o.mistake);
-          const played =
-            typeof mistake?.match === 'string' && actor.id
-              ? await app.services.find(MATCHES)?.get(mistake.match)
-              : null;
+          const who =
+            typeof mistake?.match === 'string' ? (await caller(app, { actor, req })).id : null;
+          const played = who ? await app.services.find(MATCHES)?.get(mistake!.match!) : null;
           const day =
             played?.game === game.slug &&
             played.entry?.series === CALENDAR &&
-            played.seats.some((p) => p.player === actor.id)
+            played.seats.some((p) => p.player === who)
               ? played.entry.key
               : null;
           const record = (hash: string | null) =>

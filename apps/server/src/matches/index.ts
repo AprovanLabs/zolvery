@@ -4,7 +4,9 @@ import {
   botName,
   can,
   type DailyContent,
+  dailyAction,
   type GameDetail,
+  hasAccount,
   type LiveMatch,
   type MoveReply,
   type Progress,
@@ -23,15 +25,17 @@ import {
 import { BOARDS } from '../boards/service';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError } from '../core/http';
-import { limiter } from '../core/limit';
+import { type Ctx, HttpError, requireCan } from '../core/http';
+import { crowded, limiter } from '../core/limit';
 import { body, gameFor, intParam, serializer, withinAllowance } from '../core/shared';
+import { caller, ownMatch, requireMove } from './caller';
 import {
   APART_SQL,
   ARRIVAL_SQL,
   BOTTING_SQL,
   CASUAL_SQL,
   CONCEDED_SQL,
+  GUEST_SQL,
   LOGGED_SQL,
   MATCHES_SQL,
   PLAYED_SQL,
@@ -56,6 +60,23 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
   );
 }
 
+/** The seats of a match someone asks for, and whether it is today's daily match. */
+function plan(game: GameDetail, actor: Actor, o: Partial<StartMatch>) {
+  const optional = !!game.manifest.daily?.optional;
+  if (o.daily !== undefined && typeof o.daily !== 'boolean')
+    throw new HttpError(400, 'daily is true or false');
+  const seats = seating(game, actor, optional && o.daily ? { ...o, seats: o.seats ?? 1 } : o);
+  try {
+    const daily = isDaily(game.manifest, {
+      seats: seats.map((s) => ({ name: s.name, bot: null })),
+      daily: o.daily,
+    });
+    return { seats, daily };
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+}
+
 export default defineFeature({
   name: 'matches',
   after: ['auth', 'boards'],
@@ -70,6 +91,7 @@ export default defineFeature({
     PLAYED_SQL,
     ARRIVAL_SQL,
     APART_SQL,
+    GUEST_SQL,
   ],
   async setup(app) {
     const matches = await createMatches(app);
@@ -78,6 +100,7 @@ export default defineFeature({
     players.onDelete(async (id) => matches.forget(id), { drain: (id) => matches.drain(id) });
     const guests = app.services.find(GUEST_PLAYERS);
     guests?.onMerge(async (guest, account) => matches.transfer(guest, account));
+    guests?.onJoin((guest, account) => matches.settleGuest(guest, account));
     if (guests)
       matches.onMove(async (after, before) => {
         if (
@@ -91,6 +114,26 @@ export default defineFeature({
         }
       });
     const guestMoves = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
+    const D = BUDGET.guests.daily;
+    const HOUR = 3600_000;
+    const guestStarts = app.clientLimit(D.perClientHour, HOUR);
+    const guestStartsAll = limiter(D.perHour, HOUR);
+    /** Throws when a guest, or guests in all, have started enough daily matches. */
+    const guestMay = async (req: Ctx['req'], player: string) => {
+      const n = await matches.count(player, Date.now() - HOUR, true);
+      if (n.all >= D.kept || n.recent >= D.each)
+        throw new HttpError(
+          429,
+          "You've played a lot without an account. Sign in to keep playing.",
+          'limit',
+        );
+      try {
+        guestStarts(req);
+        guestStartsAll('all');
+      } catch {
+        throw crowded();
+      }
+    };
     const starts = limiter(30, 60_000);
     const moves = limiter(300, 60_000);
 
@@ -104,13 +147,7 @@ export default defineFeature({
     const view = (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> =>
       matches.view(r, player, game);
 
-    const mine = async ({ actor, params }: Ctx) => {
-      if (!actor.id) throw new HttpError(401, 'Sign in first');
-      const r = await matches.get(params.id);
-      if (!r?.seats.some((s) => s.player === actor.id))
-        throw new HttpError(404, "We couldn't find that game");
-      return { r, game: await gameFor(app, actor, r.game), player: actor.id };
-    };
+    const mine = (ctx: Ctx) => ownMatch(app, matches, ctx);
 
     // One start at a time per player and game, so two tabs share a match.
     const serial = serializer();
@@ -118,21 +155,10 @@ export default defineFeature({
     const gone = async (r: MatchRecord, game: GameDetail) =>
       r.version !== game.version && (await app.catalog.rules(r.version)) === null;
 
-    async function start(game: GameDetail, actor: Actor, o: Partial<StartMatch>) {
+    async function start(req: Ctx['req'], game: GameDetail, actor: Actor, o: Partial<StartMatch>) {
       const player = actor.id!;
-      const optional = !!game.manifest.daily?.optional;
-      if (o.daily !== undefined && typeof o.daily !== 'boolean')
-        throw new HttpError(400, 'daily is true or false');
-      const seats = seating(game, actor, optional && o.daily ? { ...o, seats: o.seats ?? 1 } : o);
-      let daily: boolean;
-      try {
-        daily = isDaily(game.manifest, {
-          seats: seats.map((s) => ({ name: s.name, bot: null })),
-          daily: o.daily,
-        });
-      } catch (e) {
-        throw new HttpError(400, (e as Error).message);
-      }
+      const guest = !hasAccount(actor);
+      const { seats, daily } = plan(game, actor, o);
       // Everyone plays the daily match on the same terms.
       let settings: Settings = {};
       if (!daily) {
@@ -143,8 +169,8 @@ export default defineFeature({
         }
       }
       let current = await matches.current(game.slug, player, daily);
-      // Solo matches start ranked, so an unranked one outlived a reset of the boards.
-      if (current && (!current.ranked || (await gone(current, game)))) {
+      // Other solo matches start ranked, so an unranked one outlived a reset of the boards.
+      if (current && ((!current.ranked && !current.guest) || (await gone(current, game)))) {
         await matches.abandon(current.id);
         current = null;
       }
@@ -171,7 +197,8 @@ export default defineFeature({
       )
         return current;
       starts(player);
-      const create = () => matches.create({ game, seats, settings, daily, solo: true });
+      if (guest) await guestMay(req, player);
+      const create = () => matches.create({ game, seats, settings, daily, solo: true, guest });
       const made = await (daily ? create() : withinAllowance(app, actor, create));
       if (current) await matches.close(current.id);
       return made;
@@ -179,13 +206,20 @@ export default defineFeature({
 
     app.route('POST /api/matches', async (ctx) => {
       const o = body<StartMatch>(await ctx.body());
-      const game = await gameFor(app, ctx.actor, o.game, 'game.rank');
-      const player = ctx.actor.id!;
-      return view(
-        await serial(`${player}\n${game.slug}`, () => start(game, ctx.actor, o)),
-        game,
-        player,
-      );
+      const actor = await caller(app, ctx);
+      const game = await gameFor(app, ctx.actor, o.game);
+      // Without an account, only today's daily match runs here.
+      const action = guests && game.manifest.daily ? dailyAction(actor) : 'game.rank';
+      requireCan(ctx.actor, action, game);
+      if (action === 'game.daily' && !plan(game, actor, o).daily)
+        requireCan(ctx.actor, 'game.rank', game);
+      const open = async (who: Actor) =>
+        view(
+          await serial(`${who.id}\n${game.slug}`, () => start(ctx.req, game, who, o)),
+          game,
+          who.id!,
+        );
+      return actor.id ? open(actor) : guests!.visit(ctx, open);
     });
 
     app.route('GET /api/matches/:id', async (ctx) => {
@@ -194,12 +228,12 @@ export default defineFeature({
     });
 
     app.route('POST /api/matches/:id/moves', async (ctx): Promise<MoveReply> => {
-      const { r, game, player } = await mine(ctx);
-      ctx.require('game.move', game);
+      const { r, game, player, actor } = await mine(ctx);
+      requireMove(actor, r, game);
       const { move, seq } = body<SendMove>(await ctx.body());
       if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
       moves(player);
-      if (ctx.actor.guest) guestMoves(ctx.req);
+      if (actor.guest) guestMoves(ctx.req);
       const out = await matches.submit(r, player, move, seq!);
       return {
         ok: out.ok,
@@ -222,17 +256,19 @@ export default defineFeature({
       return found;
     });
 
-    app.route('GET /api/games/:slug/today', async ({ actor, params }) =>
-      matches.today(await gameFor(app, actor, params.slug), actor.id),
+    app.route('GET /api/games/:slug/today', async (ctx) =>
+      matches.today(await gameFor(app, ctx.actor, ctx.params.slug), (await caller(app, ctx)).id),
     );
 
-    app.route('GET /api/today', async ({ actor }): Promise<Progress> => {
-      const player = actor.id;
+    app.route('GET /api/today', async (ctx): Promise<Progress> => {
+      const { actor } = ctx;
+      const who = await caller(app, ctx);
+      const player = who.id;
       if (!player) return {};
       const played = await matches.playedToday(player);
       const boards = app.services.get(BOARDS);
       const games = (await app.catalog.list()).filter((g) => can(actor, 'game.view', g));
-      const asked = games.flatMap((g) => {
+      const asked = (hasAccount(who) ? games : []).flatMap((g) => {
         const board = g.manifest.boards.find((b) => b.period === 'day');
         return board ? [{ game: g.slug, board }] : [];
       });

@@ -58,6 +58,17 @@ const start = async (daily = false, who = 'ann') =>
   (await a.as(who)('/matches', { game: 'run', daily })).body;
 
 describe('replay', () => {
+  it("checks a visitor's daily run without ranking it", async () => {
+    const m = await a.visitor('v', 'run');
+    expect(m.observation.run.seed).toBe((await start(true)).observation.run.seed);
+    const v = a.as('v');
+    expect((await v(`/matches/${m.id}/begin`, {})).status).toBe(200);
+    const r = await v(`/matches/${m.id}/replay`, tape);
+    expect(r.body).toMatchObject({ status: 'finished', ranked: false, guest: true });
+    expect(r.body.today.used).toBe(1);
+    expect((await v('/games/run/boards/best')).body.rows).toHaveLength(0);
+  });
+
   it('scores a run from its inputs', async () => {
     const m = await start();
     expect(m.observation.run.seed).toHaveLength(64);
@@ -142,6 +153,25 @@ describe('replay', () => {
 
 describe('meter', () => {
   const L = { waiting: 2, share: 0.1, burstMs: 100, runMs: 50 };
+  it('keeps room for accounts while guests play', async () => {
+    let t = 0;
+    const meter = createMeter({ ...L, waiting: 4, guests: 1 }, () => t);
+    let release!: () => void;
+    const held = meter.run('g', () => new Promise<void>((r) => (release = r)), true);
+    await expect(meter.run('h', async () => 1, true)).rejects.toMatchObject({ kind: 'busy' });
+    await Promise.resolve();
+    release();
+    await held;
+    await meter.run(
+      'g',
+      async () => {
+        t += 60;
+      },
+      true,
+    );
+    await expect(meter.run('h', async () => 1, true)).rejects.toMatchObject({ kind: 'busy' });
+    expect(await meter.run('a', async () => 1)).toBe(1);
+  });
   it('bounds waiting work and CPU', async () => {
     let t = 0;
     const meter = createMeter(L, () => t);

@@ -4,6 +4,13 @@ import { BUDGET } from './config';
 import { HttpError } from './http';
 
 export const tooMany = () => new HttpError(429, 'Slow down a little and try again');
+/** Refuses a daily match to someone without an account while too many play that way. */
+export const crowded = () =>
+  new HttpError(
+    429,
+    "Lots of people are playing today's games. Try again later or sign in.",
+    'limit',
+  );
 
 /** A bounded fixed-window rate limit per key. Throws a 429 past `max`. */
 export function limiter(max: number, windowMs: number, now = () => Date.now()) {

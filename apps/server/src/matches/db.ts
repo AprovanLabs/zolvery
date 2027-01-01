@@ -76,6 +76,7 @@ export interface Stored {
   day: string;
   status: MatchStatus;
   ranked: boolean;
+  guest: boolean;
   solo: boolean;
   daily: boolean;
   casual: boolean;
@@ -144,7 +145,7 @@ export interface Which {
 export const parse = <T>(s: string | null): T | null => (s === null ? null : JSON.parse(s));
 
 const COLUMNS =
-  'id, game, version, mode, day, status, solo, daily, casual, direct, series, entry, seq, started, touched, ended, expires, logged, conceded, botting, apart'
+  'id, game, version, mode, day, status, guest, solo, daily, casual, direct, series, entry, seq, started, touched, ended, expires, logged, conceded, botting, apart'
     .split(', ')
     .map((c) => `m.${c}`)
     .join(', ');
@@ -241,6 +242,7 @@ export function matchDb(store: Store) {
       status: gone ? 'closed' : r.status,
       ended: gone ? dropped : r.ended,
       ranked: !!r.ranked,
+      guest: !!r.guest,
       solo: !!r.solo,
       daily: !!r.daily,
       casual: !!r.casual,
@@ -460,8 +462,8 @@ export function matchDb(store: Store) {
       const apart = content !== null;
       const text = encode(n.state, apart);
       await store.run(
-        `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry, apart, arrival)
-         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+        `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry, apart, guest, arrival)
+         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
            (SELECT coalesce(max(a.n), 0) + 1 FROM (SELECT max(arrival) AS n FROM matches
             UNION ALL SELECT max(upto) AS n FROM match_jobs) a))`,
         n.id,
@@ -481,6 +483,7 @@ export function matchDb(store: Store) {
         n.series,
         n.entry,
         content === null ? 0 : Buffer.byteLength(content),
+        +n.guest,
       );
       if (apart)
         await store.run('INSERT INTO match_content (match, content) VALUES (?, ?)', n.id, content);
@@ -643,6 +646,82 @@ export function matchDb(store: Store) {
       );
       if (done) changed(only);
     },
+    /**
+     * Settles the daily matches `from` played as a guest once they sign in as
+     * `into`, which may be the same id. Matches nobody moved in, and those of
+     * versions `drops` names, are dropped with their attempts. The rest move
+     * to `into` for every game and day `into` hasn't started.
+     */
+    async settleGuest(from: string, into: string, most: number, drops: (m: Manifest) => boolean) {
+      const same = from === into;
+      const rows = await store.all<{
+        id: string;
+        game: string;
+        version: string;
+        day: string;
+        played: number;
+        taken: number;
+      }>(
+        `SELECT m.id, m.game, m.version, m.day,
+           CASE WHEN m.status = 'finished' OR (m.mode = 'replay' AND m.seq > 0)
+             OR EXISTS (SELECT 1 FROM match_moves l WHERE l.match = m.id AND l.seat = s.seat)
+             THEN 1 ELSE 0 END AS played,
+           CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
+             WHERE a.game = m.game AND a.player = ? AND a.day = m.day) THEN 1 ELSE 0 END AS taken
+         ${MINE} AND m.guest = 1
+         ORDER BY m.started DESC, m.arrival DESC LIMIT ?`,
+        into,
+        from,
+        most,
+      );
+      // The latest match of each day comes first.
+      const days = new Map<string, { last: string | null; idle: number }>();
+      const keep: string[] = [];
+      const idle: string[] = [];
+      const versions = await versionsOf(rows.map((r) => r.version));
+      for (const r of rows) {
+        if (r.taken && !same) continue;
+        const k = `${r.game} ${r.day}`;
+        const d = days.get(k) ?? { last: null, idle: 0 };
+        days.set(k, d);
+        if (r.played && !drops(versions.get(r.version)!.manifest)) {
+          d.last ??= r.id;
+          keep.push(r.id);
+        } else {
+          d.idle++;
+          idle.push(r.id);
+        }
+      }
+      if (same && !idle.length) return;
+      if (!same && !keep.length) return;
+      if (!same)
+        await store.run(
+          'UPDATE match_seats SET player = ? WHERE player = ? AND match IN (?)',
+          into,
+          from,
+          keep,
+        );
+      const attempts = await store.all<{ game: string; day: string; used: number; match: string }>(
+        'SELECT game, day, used, match FROM daily_attempts WHERE player = ?',
+        from,
+      );
+      const moved = attempts.flatMap((a) => {
+        const d = days.get(`${a.game} ${a.day}`);
+        if (!d || (same && !d.idle)) return [];
+        return d.last
+          ? [{ ...a, player: into, match: d.last, used: Math.max(1, a.used - d.idle) }]
+          : [];
+      });
+      if (same) {
+        await store.run('DELETE FROM daily_attempts WHERE player = ? AND match IN (?)', from, idle);
+        await store.run(
+          "UPDATE matches SET status = 'closed', ended = touched WHERE status = 'open' AND id IN (?)",
+          idle,
+        );
+      }
+      if (moved.length) await insertRows(store, 'daily_attempts', moved, { ignore: true });
+      changed();
+    },
 
     // Moves.
     since: (id: string, seq: number, limit: number) =>
@@ -778,12 +857,13 @@ export function matchDb(store: Store) {
           game,
         )
       )?.day ?? null,
-    count: async (player: string, since: number) =>
+    count: async (player: string, since: number, guest = false) =>
       (await store.get<{ all: number; recent: number }>(
         `SELECT count(*) AS "all", coalesce(sum(CASE WHEN m.started >= ? THEN 1 ELSE 0 END), 0) AS recent
-         ${MINE}`,
+         ${MINE} AND m.guest = ?`,
         since,
         player,
+        +guest,
       ))!,
     partners: async (player: string, limit: number) =>
       (
@@ -803,7 +883,7 @@ export function matchDb(store: Store) {
       player: string,
       o: { game?: string; only?: string[]; casual: boolean; before: number; limit: number },
     ) {
-      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? 'm.casual = 1 AND m.daily = 0' : 'm.casual = 0'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
+      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? '((m.casual = 1 AND m.daily = 0) OR m.guest = 1)' : 'm.casual = 0 AND m.guest = 0'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
       const args: Param[] = [
         player,
         ...(o.game == null ? [] : [o.game]),
@@ -841,14 +921,14 @@ export function matchDb(store: Store) {
         `SELECT count(DISTINCT m.id) AS started,
            count(DISTINCT CASE WHEN m.status = 'finished' THEN m.id END) AS finished,
            count(DISTINCT s.player) AS players
-         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND NOT ${ARCHIVED}`,
+         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND m.guest = 0 AND NOT ${ARCHIVED}`,
         game,
         since,
       ))!,
     perDay: (game: string, day: string) =>
       store.all<{ day: string; started: number; finished: number }>(
         `SELECT day, count(*) AS started, sum(CASE WHEN status = 'finished' THEN 1 ELSE 0 END) AS finished
-         FROM matches m WHERE game = ? AND day >= ? AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
+         FROM matches m WHERE game = ? AND day >= ? AND guest = 0 AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
         game,
         day,
       ),

@@ -74,20 +74,22 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
       note={
         past
           ? { text: "Replays don't change these results." }
-          : practicing && (back || !live.length)
-            ? {
-                text: "This game isn't ranked.",
-                action: back && {
-                  label:
-                    back.id === DAILY
-                      ? "Play today's game"
-                      : back.ranks === 'online'
-                        ? 'Play with friends'
-                        : 'Play ranked',
-                  run: () => setMode(back.id),
-                },
-              }
-            : undefined
+          : match?.guest && match.status !== 'open'
+            ? { text: "Games started without an account don't count here." }
+            : practicing && (back || !live.length)
+              ? {
+                  text: "This game isn't ranked.",
+                  action: back && {
+                    label:
+                      back.id === DAILY
+                        ? "Play today's game"
+                        : back.ranks === 'online'
+                          ? 'Play with friends'
+                          : 'Play ranked',
+                    run: () => setMode(back.id),
+                  },
+                }
+              : undefined
       }
       more={(board) => boardsPage(game.slug, board.id, false, past)}
     />
@@ -125,21 +127,19 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
   const { actor } = useSession();
   const live = liveModes(game);
   useEffect(() => forget, []);
-  if (!hasAccount(actor)) {
-    // With no mode at all, the game page itself asks the guest to sign in.
-    if (mode !== 'local' || !modes.length || !live.length || !can(actor, 'game.play', game))
-      return null;
-    const next = playPath(game.slug, live[0]);
-    return game.manifest.boards.length ? (
-      <SignIn next={next}>This game isn't ranked</SignIn>
-    ) : (
-      <SignIn next={next} label="Sign in to play">
-        Today's game is online
-      </SignIn>
-    );
-  }
-  if (mode !== DAILY) return null;
-  return host ? <DailyStrip host={host} /> : null;
+  if (mode === DAILY) return host ? <DailyStrip host={host} /> : null;
+  // With no mode at all, the game page itself asks the guest to sign in.
+  if (hasAccount(actor) || mode !== 'local' || !modes.length || !live.length) return null;
+  // Today's game is open to them, and asks for an account once it ends.
+  if (!can(actor, 'game.play', game) || modes.some((m) => m.id === DAILY)) return null;
+  const next = playPath(game.slug, live[0]);
+  return game.manifest.boards.length ? (
+    <SignIn next={next}>This game isn't ranked</SignIn>
+  ) : (
+    <SignIn next={next} label="Sign in to play">
+      Today's game is online
+    </SignIn>
+  );
 }
 
 function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
@@ -155,7 +155,8 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
   const kind: MatchKind =
     modes.find((m) => m.id === mode)?.ranks ?? (live.daily ? 'daily' : 'solo');
   const order = boardsFor(game.manifest, kind);
-  const ballot = ballotFor(order, kind);
+  // An entry made without an account stays private.
+  const ballot = live.guest ? undefined : ballotFor(order, kind);
   const ballotPath = ballot ? `${path}/${ballot.id}` : '';
   const [self] = useState(() => ({}));
   useChanges(ballotPath, self, loaded.retry);
@@ -256,7 +257,7 @@ export function Outcome(props: Slots['game.result']) {
   const live = liveOf(props.host);
   // A run left early on the last attempt still offers another way to play.
   const over =
-    (live?.ranked && live.status === 'finished') ||
+    ((live?.ranked || live?.guest) && live.status === 'finished') ||
     (live?.daily && !live.archived && live.status === 'closed');
   return live && over ? <Placing key={live.id} {...props} /> : null;
 }
@@ -284,6 +285,7 @@ function Status({ slug, who }: { slug: string; who: string }) {
 export function HomeStatus({ game }: Slots['home.game']) {
   const { actor, day } = useSession();
   const { daily, boards } = game.manifest;
-  if (!hasAccount(actor) || !(daily || boards.some((b) => b.period === 'day'))) return null;
+  const ranks = hasAccount(actor) && boards.some((b) => b.period === 'day');
+  if (!daily && !ranks) return null;
   return <Status slug={game.slug} who={`${actor.id}@${day}`} />;
 }

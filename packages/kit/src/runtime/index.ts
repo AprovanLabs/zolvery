@@ -17,6 +17,7 @@ export {
   allowsDirect,
   counts,
   dealOf,
+  entersVote,
   hasTables,
   isDaily,
   isVersus,
