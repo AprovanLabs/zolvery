@@ -1,7 +1,6 @@
 // Sounds for `teamSport` matches, read off the state from the view.
 import type { Seat } from '../api';
 import { gapBetween, type SportSpot } from '../play/sport';
-import type { PlayState, SportPlay } from '../play/sportplay';
 import type { SportBall, SportState, TeamSport } from '../play/team';
 import { type Heard, jolt, readHeard, type StepLoops, type StepSounds } from '../realtime/sounds';
 import type { SoundCue, SoundOptions } from './sound';
@@ -98,18 +97,8 @@ function voiced(c: SportCue, usual: SportCue): Voiced[] {
  * `sounds` and `loops` for `useRealtime` in a `teamSport` match, as the player
  * in seat `me` hears it: `useRealtime({ ...sportSounds(sport, me, { shot: 'throw' }) })`.
  */
-export function sportSounds<S extends PlayState>(
-  sport: SportPlay<S>,
-  me: Seat | null,
-  o: SportSoundOptions<S>,
-): { sounds: StepSounds<S>; loops: StepLoops<S> };
 export function sportSounds<S extends SportState>(
-  sport: TeamSport<S>,
-  me: Seat | null,
-  o: SportSoundOptions<S>,
-): { sounds: StepSounds<S>; loops: StepLoops<S> };
-export function sportSounds<S extends SportState>(
-  sport: TeamSport<S>,
+  sport: Pick<TeamSport<S>, 'court' | 'rate' | 'speed' | 'radius' | 'net' | 'end'>,
   me: Seat | null,
   o: SportSoundOptions<S> = {},
 ): { sounds: StepSounds<S>; loops: StepLoops<S> } {
