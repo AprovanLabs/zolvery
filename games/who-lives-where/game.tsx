@@ -2,6 +2,7 @@ import { type CSSProperties, type MouseEvent, useRef, useState } from 'react';
 import {
   Board,
   defineGame,
+  Figure,
   onlySolution,
   puzzleBank,
   SheetControls,
@@ -13,7 +14,6 @@ import {
   useSheet,
   type ViewProps,
 } from 'zolvery';
-import { Portrait } from './art';
 import bank from './puzzles.txt';
 import {
   type Clue,
@@ -28,7 +28,7 @@ import {
   search,
 } from './street';
 import { themeOf } from './themes';
-import { called, cap, phrase, SPECIAL, sentence } from './words';
+import { called, cap, phrase, portraits, SPECIAL, sentence } from './words';
 import './style.css';
 
 // `pnpm puzzles who-lives-where` generates these.
@@ -253,14 +253,8 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
       : undefined,
   );
 
-  // Looks never repeat along one street.
-  const looks: number[] = [];
-  for (let i = 0; i < n; i++) {
-    let l = theme.people.indexOf(cast[i]) % 8;
-    while (looks.includes(l)) l = (l + 1) % 8;
-    looks.push(l);
-  }
-  const art = (i: number) => <Portrait name={cast[i]} look={i < n ? looks[i] : undefined} />;
+  const faces = portraits(s);
+  const art = (i: number) => <Figure art={faces[i]} className="w-art" />;
   const body = (i: number) => (
     <span className="w-body" data-piece={`i${i}`}>
       {art(i)}

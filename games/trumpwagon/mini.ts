@@ -120,15 +120,8 @@ function drawMap(
     const r = route.indexOf(i);
     if (i === here && open.length) {
       shapes.push(
-        {
-          rect: [x - u(36), y - u(30), u(72), u(50), u(20)],
-          fill: 'paper',
-          line: 'ink',
-          width: u(5),
-        },
-        { circle: [x - u(18), y + u(24), u(11)], fill: 'ink' },
-        { circle: [x + u(18), y + u(24), u(11)], fill: 'ink' },
-        { piece: suitPiece(land.suits[i]), at: [x, y - u(5)], size: u(50) },
+        { art: 'wagon', at: [x, y], size: u(100) },
+        { piece: suitPiece(land.suits[i]), at: [x, y - u(13)], size: u(50) },
       );
     } else if (r > 0)
       shapes.push({ piece: { seat: v.done[r - 1].winner }, at: [x, y], size: u(44) });

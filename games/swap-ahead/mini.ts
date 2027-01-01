@@ -9,7 +9,6 @@ import {
   miniChain,
   miniPlaces,
   miniRace,
-  type PieceArt,
   type Race,
 } from 'zolvery';
 import {
@@ -57,12 +56,6 @@ const way = (i: number): MiniMark => {
   const d = cellOf(i + 1) - cellOf(i);
   return d === 1 ? 'right' : d === -1 ? 'left' : 'up';
 };
-const wave = (y: number) => ({
-  d: `M10 ${y}Q20 ${y - 12} 30 ${y}Q40 ${y + 12} 50 ${y}Q60 ${y - 12} 70 ${y}Q80 ${y + 12} 90 ${y}`,
-  stroke: 9,
-});
-const ART: Record<string, PieceArt> = { waves: [wave(28), wave(50), wave(72)] };
-
 const sq = (i: number) => i + 1;
 const kind = (i: number) => (i === WATER ? 'water' : i === LOTUS ? 'lotus' : undefined);
 
@@ -78,7 +71,6 @@ function news(l: Last | null): string {
 export default defineMini<State>({
   scored: true,
   accent: 'sky',
-  art: ART,
   things: {
     water: {
       label: 'water',
@@ -116,7 +108,9 @@ export default defineMini<State>({
         return {
           last: was,
           won: !!ctx.result && last?.to === OFF,
-          piece: last?.to === OFF && !ends.includes(OFF) ? { seat: last.seat } : { mark: 'flag' },
+          ...(last?.to === OFF && !ends.includes(OFF)
+            ? { piece: { seat: last.seat } }
+            : { art: 'finish' }),
           a11y: { label: 'Finish', thing: 'finish' },
         };
       const seat = path[i];
@@ -129,15 +123,8 @@ export default defineMini<State>({
       return {
         last: was,
         tint: i === WATER ? 'accent' : safe ? seat : undefined,
-        piece:
-          seat >= 0
-            ? { seat }
-            : i === WATER
-              ? { art: 'waves', tone: 'dark' }
-              : i === LOTUS
-                ? { mark: 'flower' }
-                : undefined,
-        faint: seat < 0 && i !== WATER,
+        art: i === WATER ? 'waves' : i === LOTUS ? 'lotus' : undefined,
+        piece: seat >= 0 ? { seat } : undefined,
         a11y: {
           label: [`Square ${sq(i)}`, k, seat >= 0 ? `{${seat}'s} piece` : !k && 'empty']
             .filter(Boolean)

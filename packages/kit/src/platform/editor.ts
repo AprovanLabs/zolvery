@@ -8,6 +8,8 @@ export type SourceFiles = Record<string, SourceFile>;
 /** Limits on a game made through the editor. They keep server compiles small. */
 export const SOURCE_LIMITS = {
   files: 40,
+  /** `.svg` and `.png` pictures in `art/`, counted apart from other files. */
+  artFiles: 64,
   pathChars: 100,
   /** Scripts and styles together. */
   codeBytes: 160 * 1024,
@@ -78,8 +80,11 @@ export function sourceProblem(files: unknown): string | null {
   if (typeof files !== 'object' || files === null || Array.isArray(files))
     return 'Send the files of the game';
   const list = Object.entries(files as Record<string, any>);
-  if (list.length > SOURCE_LIMITS.files)
+  const art = list.filter(([path]) => /^art\/[^/]+\.(svg|png)$/.test(path)).length;
+  if (list.length - art > SOURCE_LIMITS.files)
     return `A game can have at most ${SOURCE_LIMITS.files} files`;
+  if (art > SOURCE_LIMITS.artFiles)
+    return `A game has at most ${SOURCE_LIMITS.artFiles} pictures in art/`;
   let code = 0;
   let total = 0;
   for (const [path, f] of list) {

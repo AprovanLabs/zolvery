@@ -1,6 +1,8 @@
 // Rebuilds a mini view from untrusted output.
 import type { Json, Move, Scene, SceneShape, Seat } from '../../api';
+import { isFigure } from '../../figures';
 import {
+  attachArt,
   createMini,
   MINI_INPUT,
   type Mini,
@@ -25,9 +27,11 @@ import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
 import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
 
-export { createMini };
+export { attachArt, createMini };
 
 export const MINI_LIMITS = {
+  /** Pictures in a game's `art/` folder. */
+  files: 64,
   parts: 8,
   /** Cells along each side of a grid. */
   side: 12,
@@ -152,6 +156,11 @@ export const COLORS: readonly MiniColor[] = [
   'gray',
 ];
 export const isColor = (t: unknown): t is MiniColor => COLORS.includes(t as MiniColor);
+/** The color a drawing is filled with. */
+export type ArtTone = MiniTone | `#${string}`;
+export const isHex = (t: unknown): t is `#${string}` =>
+  typeof t === 'string' && /^#[\da-fA-F]{6}$/.test(t);
+const hex = (t: string) => t.toLowerCase() as `#${string}`;
 const TONES = ['light', 'dark', 'hold', 'accent', 'good', 'bad', 'quiet', ...COLORS] as const;
 const ACCENT_NAMES = Object.keys(ACCENTS) as Accent[];
 
@@ -171,6 +180,8 @@ interface Described {
 }
 
 export interface Piece extends Omit<WidgetPiece, 'tone'>, Described {
+  /** The tone given with `art`. */
+  artTone?: ArtTone;
   tone?: WidgetPiece['tone'] | MiniColor;
   mark?: MiniMark;
 }
@@ -181,6 +192,7 @@ export interface Face extends Described {
   sub?: string;
   mark?: MiniMark;
   art?: string;
+  artTone?: ArtTone;
   tone?: MiniTone;
   back?: true;
   dim?: true;
@@ -199,6 +211,8 @@ export interface Cell extends Described {
   text?: string;
   note?: string;
   faint?: true;
+  art?: string;
+  artTone?: ArtTone;
   count?: number;
   bare?: true;
 }
@@ -211,6 +225,8 @@ export interface Stat extends Described {
   pips?: (MiniTone | null)[];
   tone?: MiniTone;
   mark?: MiniMark;
+  art?: string;
+  artTone?: ArtTone;
 }
 export interface Pile extends Described {
   card?: Face | null;
@@ -230,6 +246,7 @@ export interface Choice extends Described {
   sub?: string;
   mark?: MiniMark;
   art?: string;
+  artTone?: ArtTone;
   seat?: Seat;
   main?: true;
   on?: true;
@@ -257,6 +274,7 @@ export interface Spot extends Described {
 export type Shape =
   | { shape: SceneShape; fill?: MiniPaint; line?: MiniPaint }
   | { piece: Piece; at: [number, number]; size: number }
+  | { art: string; artTone?: ArtTone; at: [number, number]; size: number; dim?: true }
   | { card: Face; r: [number, number, number, number] };
 
 /** Input opened by taps. */
@@ -386,6 +404,8 @@ export interface Tap extends Described {
   open?: true;
   label?: string;
   mark?: MiniMark;
+  art?: string;
+  artTone?: ArtTone;
   ask?: string;
   /** Words after each tap, in place of `ask`. */
   asks?: string[];
@@ -431,6 +451,10 @@ export interface MiniSetup extends WidgetSetup {
   players?: number;
   accent?: Accent;
   lines?: number;
+  /** Names of the pictures in the game's `art/` folder. */
+  files?: string[];
+  /** The usual color of pictures that name one. */
+  usual?: Record<string, string>;
 }
 
 /** A checked `sheetPuzzle`, whose Undo comes from the fills made so far. */
@@ -525,11 +549,11 @@ const id = (v: unknown, what: string): string => {
   check(typeof v === 'string' && /^[\w-]{1,24}$/.test(v), `${what} must be a short name`);
   return v;
 };
-const art = (v: unknown) => {
-  if (v == null) return undefined;
+const named = (v: unknown) => {
   check(isId(v), 'Invalid drawing name');
   return v;
 };
+const art = (v: unknown) => (v == null ? undefined : named(v));
 const mark = (v: unknown) => (v == null ? undefined : oneOf(v, MARKS, 'dot', 'mark'));
 const accent = (v: unknown) => (v == null ? undefined : oneOf(v, ACCENT_NAMES, 'stone', 'accent'));
 const yes = (v: unknown) => (v ? (true as const) : undefined);
@@ -616,14 +640,19 @@ function reader(seats: number, things: unknown) {
   const tone = (v: unknown): MiniTone | undefined =>
     v == null ? undefined : typeof v === 'number' ? seat(v) : oneOf(v, TONES, 'light', 'tone');
 
+  const drawn = (v: any): { art?: string; artTone?: ArtTone } =>
+    isObject(v)
+      ? { art: named(v.name), artTone: isHex(v.tone) ? hex(v.tone) : tone(v.tone) }
+      : { art: art(v) };
+
   const pc = (v: any): Piece =>
     tidy({
       ...(isColor(v?.tone)
         ? { ...piece({ ...v, tone: undefined }, seats), tone: v.tone }
         : piece(v, seats)),
-      art: art(v.art),
+      ...drawn(v.art),
       mark: mark(v.mark),
-      a11y: said(v, v.art),
+      a11y: said(v, v.art?.name ?? v.art),
     } as Piece);
 
   const face = (v: any): Face => {
@@ -640,12 +669,12 @@ function reader(seats: number, things: unknown) {
       label: say(v.label, 12, 'A card label'),
       sub: say(v.sub, 16, 'A card sub'),
       mark: mark(v.mark),
-      art: art(v.art),
+      ...drawn(v.art),
       tone: tone(v.tone),
       back: yes(v.back),
       dim: yes(v.dim),
       on: yes(v.on),
-      a11y: said(v, v.art),
+      a11y: said(v, v.art?.name ?? v.art),
     });
   };
 
@@ -665,6 +694,7 @@ function reader(seats: number, things: unknown) {
       text: say(v.text, 6, "A cell's text"),
       note: say(v.note, 6, "A cell's note"),
       faint: yes(v.faint),
+      ...drawn(v.art),
       count: opt(v.count, (n) => int(n, 0, 999, 'count')),
       bare: yes(v.bare),
       a11y: said(v),
@@ -688,11 +718,12 @@ function reader(seats: number, things: unknown) {
       pips,
       tone: tone(v.tone),
       mark: mark(v.mark),
+      ...drawn(v.art),
       a11y: said(v),
     });
   };
 
-  return { seat, tone, pc, face, cell, stat, a11y, said };
+  return { seat, tone, drawn, pc, face, cell, stat, a11y, said };
 }
 
 type Names = Map<string, number>;
@@ -909,12 +940,12 @@ function part(
           value: say(c.value, 10, "A choice's value"),
           sub: say(c.sub, 40, "A choice's sub"),
           mark: mark(c.mark),
-          art: art(c.art),
+          ...r.drawn(c.art),
           seat: opt(c.seat, r.seat),
           main: yes(c.main),
           on: yes(c.on),
           off: yes(c.off),
-          a11y: said(c, c.art, c.id),
+          a11y: said(c, c.art?.name ?? c.art, c.id),
         });
       });
       const range = opt(v.range, (g) => {
@@ -1051,6 +1082,7 @@ function part(
       const paint = (p: unknown): MiniPaint | undefined => {
         if (p == null) return undefined;
         if (typeof p === 'number') return r.seat(p);
+        if (isHex(p)) return hex(p);
         check(
           isColor(p) || ['hold', 'bad', 'good', ...PAINTS].includes(p as never),
           'Unknown scene paint',
@@ -1060,7 +1092,7 @@ function part(
       const all = list(v.shapes, 150, 'shapes');
       for (const s of all) {
         obj(s, 'A shape');
-        if (s.piece != null || s.card != null) continue;
+        if (s.piece != null || s.card != null || s.art != null) continue;
         const { fill, line, move: _m, show: _s, trace: _t, ...rest } = s;
         check(rest.drawing === undefined, "A mini scene can't hold a drawing");
         paints.push(tidy({ fill: paint(fill), line: paint(line) }));
@@ -1082,13 +1114,16 @@ function part(
       };
       const shapes = all.map((s): Shape => {
         if (s.card != null) return { card: r.face(s.card), r: boxOf(s.r, 'A card in a scene') };
-        if (s.piece == null) return { shape: plain[k], ...paints[k++] };
-        check(Array.isArray(s.at) && s.at.length === 2, 'A piece in a scene needs at: [x, y]');
-        return {
-          piece: r.pc(s.piece),
-          at: [num(s.at[0], 'x', 8000), num(s.at[1], 'y', 8000)],
-          size: Math.max(1, num(s.size, 'size', 4000)),
-        };
+        if (s.piece == null && s.art == null) return { shape: plain[k], ...paints[k++] };
+        check(
+          Array.isArray(s.at) && s.at.length === 2,
+          `A ${s.piece == null ? 'drawing' : 'piece'} in a scene needs at: [x, y]`,
+        );
+        const at: [number, number] = [num(s.at[0], 'x', 8000), num(s.at[1], 'y', 8000)];
+        const size = Math.max(1, num(s.size, 'size', 4000));
+        if (s.piece != null) return { piece: r.pc(s.piece), at, size };
+        const { art, artTone } = r.drawn(s.art);
+        return tidy({ art: named(art), artTone, at, size, dim: yes(s.dim) });
       });
       const spots = list(v.spots, L.spots, 'spots').map((s, i): Spot => {
         obj(s, 'A spot');
@@ -1193,11 +1228,20 @@ function artsOf(v: unknown, out: Set<string> = new Set()): Set<string> {
 
 function setupOf(v: any): MiniSetup {
   const base = widgetSetup(v);
+  const files = list(v.files, MINI_LIMITS.files, 'files');
+  const usual: Record<string, string> = {};
+  for (const f of files) {
+    if (!Array.isArray(f)) continue;
+    check(isHex(f[1]), 'Invalid drawing color');
+    usual[named(f[0])] = hex(f[1] as string);
+  }
   return tidy({
     ...base,
     players: opt(v.players, (n) => int(n, 1, 16, 'players')),
     accent: accent(v.accent),
     lines: opt(v.lines, (n) => int(n, 0, 3, 'lines')),
+    files: some(files.map((f) => named(Array.isArray(f) ? f[0] : f))),
+    usual: Object.keys(usual).length ? usual : undefined,
   });
 }
 
@@ -1483,6 +1527,7 @@ export function checkMini(
               : say(g.label, 40, "A move's label"),
             confirm: yes(asks),
             mark: mark(g.mark),
+            ...r.drawn(g.art),
             ask: Array.isArray(g.ask) ? undefined : say(g.ask, MINI_LIMITS.prompt, 'ask'),
             asks: Array.isArray(g.ask)
               ? list(g.ask, MINI_LIMITS.path, 'ask').map(
@@ -1668,8 +1713,11 @@ export function checkMini(
   check(JSON.stringify(out).length <= MINI_LIMITS.chars, 'This mini view holds too much');
   if (setup) {
     out.setup = setupOf(v);
-    for (const a of artsOf([parts, out.sides]))
-      check(Object.hasOwn(out.setup.art, a), `No drawing named ${a}`);
+    for (const a of artsOf([parts, out.sides, out.taps]))
+      check(
+        Object.hasOwn(out.setup.art, a) || !!out.setup.files?.includes(a) || isFigure(a),
+        `No drawing named ${a}`,
+      );
   }
   return out;
 }

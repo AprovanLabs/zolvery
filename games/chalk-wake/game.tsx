@@ -69,37 +69,9 @@ const ARROWS: Record<string, Dir> = {
 const away = (n: number) => `${n} ${n === 1 ? 'step' : 'steps'}`;
 
 /** The thief, hooded and masked, in a narrow skiff. */
-function Skiff() {
-  return (
-    <svg className="z-figure cw-skiff" data-name="skiff" viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M13 31c0-14 4-24 11-24s11 10 11 24z" fill="var(--z-ink)" />
-      <path d="M17.5 19h13v5h-13z" fill="var(--z-paper)" stroke="none" />
-      <path d="M21 21.5h.01M27 21.5h.01" strokeWidth="3.4" />
-      <path d="M3 29h42c-3 8-8 12-14 12H17c-6 0-11-4-14-12z" fill="var(--z-accent)" />
-    </svg>
-  );
-}
-
-function Lantern() {
-  return (
-    <svg className="z-figure cw-lantern" data-name="lantern" viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 10V4" fill="none" />
-      <path d="M15 15h18l-2 17H17z" fill="var(--z-paper)" />
-      <path d="M24 20c3 3 4 5 4 6.5a4 4 0 0 1-8 0c0-1.5 1-3.5 4-6.5z" fill="var(--z-gold)" />
-      <path d="M13 15l5-6h12l5 6z" fill="var(--z-ink)" />
-      <path d="M5 32h38l-6 10H11z" fill="var(--z-ink)" />
-    </svg>
-  );
-}
-
-function Barge() {
-  return (
-    <svg className="z-figure cw-barge" data-name="barge" viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M11 14h15v14H11zM26 19h11v9H26z" fill="var(--cw-cargo)" />
-      <path d="M3 28h42l-4 10H7z" fill="var(--cw-hull)" />
-    </svg>
-  );
-}
+const Skiff = () => <Figure art="skiff" className="cw-skiff" />;
+const Lantern = () => <Figure art="lantern" className="cw-lantern" />;
+const Barge = () => <Figure art="barge" className="cw-barge" />;
 
 export default function View({ move, result }: ViewProps<typeof game>) {
   const play = useSteps<ViewProps<typeof game>['state']>(move);

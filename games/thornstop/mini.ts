@@ -77,34 +77,47 @@ export default defineMini<Seen>({
             ? 'saved'
             : 'safe';
       const base: MiniCell = next.has(i) ? { tint: 'bad' } : reach.has(i) ? {} : { tint: 'accent' };
-      if (v === GRASS) return { ...base, a11y: { thing: 'grass', about: [when] } };
+      if (v === GRASS)
+        return {
+          ...base,
+          art: next.has(i) ? 'shoot' : undefined,
+          a11y: { thing: 'grass', about: [when] },
+        };
       if (v === BED)
-        return { ...base, piece: { mark: 'flower', a11y: { thing: 'bed', about: [when] } } };
+        return {
+          ...base,
+          piece: {
+            art: { name: 'flower', tone: '#ff9ec4' },
+            a11y: { thing: 'bed', about: [when] },
+          },
+        };
       if (v === POND) return { piece: { art: 'pond', seat: 0, a11y: { label: 'pond' } } };
-      if (v === LOST) return { tint: 'quiet', piece: { mark: 'cross', a11y: { thing: 'lost' } } };
+      if (v === LOST)
+        return {
+          tint: 'gray',
+          piece: { art: { name: 'flower', tone: 'quiet' }, a11y: { thing: 'lost' } },
+        };
       if (v === STONE)
         return {
-          tint: 'hold',
+          art: i === last ? { name: 'stone-plain', tone: 'hold' } : 'stone-plain',
           text: String(steps.indexOf(i) + 1),
           a11y: { thing: 'stone', about: ['stops brambles', i === last && 'the latest'] },
         };
       if (seeded(v))
         return {
-          piece: {
-            label: String(waitOf(v)),
-            tone: 'dark',
-            a11y: {
-              label: 'bramble seed',
-              thing: 'seed',
-              value: waitOf(v),
-              about: [
-                `sprouts in ${plural(waitOf(v), 'turn')}`,
-                now.when[i] < waitOf(v) && `brambles reach it in ${plural(now.when[i], 'turn')}`,
-              ],
-            },
+          art: waitOf(v) === 1 ? 'seed-soon' : 'seed',
+          text: String(waitOf(v)),
+          a11y: {
+            label: 'bramble seed',
+            thing: 'seed',
+            value: waitOf(v),
+            about: [
+              `sprouts in ${plural(waitOf(v), 'turn')}`,
+              now.when[i] < waitOf(v) && `brambles reach it in ${plural(now.when[i], 'turn')}`,
+            ],
           },
         };
-      return { tint: 'dark', a11y: { thing: 'brambles' } };
+      return { tint: 'gray', art: i % 2 ? 'bramble-2' : 'bramble', a11y: { thing: 'brambles' } };
     };
 
     const moves: MiniMove[] = [];

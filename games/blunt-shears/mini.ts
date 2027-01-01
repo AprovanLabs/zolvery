@@ -111,10 +111,10 @@ export default defineMini<Hedge & Steps<number>>({
         line: 'hold',
         width: 4,
       });
-      if (i !== exit) shapes.push({ piece: { mark: 'cross' }, at: mid(i), size: 20 });
+      if (i !== exit) shapes.push({ art: 'shears', at: mid(i), size: 24 });
     }
-    if (here !== exit) shapes.push({ piece: { mark: 'flag' }, at: mid(exit), size: 32 });
-    shapes.push({ piece: { tone: 'dark' }, at: mid(here), size: 26 });
+    if (here !== exit) shapes.push({ art: 'gate', at: mid(exit), size: 32 });
+    shapes.push({ art: 'gardener', at: mid(here), size: 32 });
 
     const spots: MiniSpot[] = [];
     const moves: MiniMove[] = [];
@@ -253,7 +253,7 @@ export default defineMini<Hedge & Steps<number>>({
           : n >= LIMIT
             ? 'That walk is too long. Go back'
             : !n
-              ? `Reach the flag in ${par} steps`
+              ? `Reach the gate in ${par} steps`
               : left
                 ? 'Tap a yellow square to snip through'
                 : 'No snips left. Follow the paths',

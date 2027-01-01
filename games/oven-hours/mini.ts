@@ -7,7 +7,7 @@ import {
   type MiniSpot,
 } from 'zolvery';
 import { plan } from './bot';
-import { describe, ITEMS, type Item, type Kind, plural } from './cards';
+import { describe, ITEMS, type Item, plural } from './cards';
 import {
   affords,
   after,
@@ -24,18 +24,12 @@ import {
 } from './rules';
 
 const W = 296;
-const H = 250;
+const H = 258;
 const ROW = 32;
-const TOP = 52;
-const FOOT = 218;
+const HAND_H = 36;
+const TOP = 60;
+const FOOT = 226;
 const SIDE = 226;
-
-const FILL: Record<Kind, MiniPaint> = {
-  tip: 'soft',
-  tool: 'blue',
-  helper: 'green',
-  recipe: 'accent',
-};
 
 /** Rough widths of the scene's letters, in hundredths of their size. */
 const WIDE: Record<string, number> = {
@@ -99,6 +93,9 @@ export default defineMini<View>({
     const spots: MiniSpot[] = [];
     const text = (s: string, x: number, y: number, size: number, fill: MiniPaint = 'ink') =>
       shapes.push({ text: s, at: [r1(x), r1(y)], size: r1(size), fill });
+
+    const art = (it: Item, x: number, y: number, size: number, dim = false) =>
+      shapes.push({ art: it.id, at: [r1(x), r1(y)], size: r1(size), ...(dim ? { dim } : {}) });
 
     const sign = (of: Sign, x: number, y: number, r: number) => {
       x = r1(x);
@@ -175,18 +172,18 @@ export default defineMini<View>({
       const x = j * each;
       const fresh = b.fresh && j === 0;
       shapes.push({
-        rect: [r1(x + 1.5), 20, r1(each - 3), 28, 6],
+        rect: [r1(x + 1.5), 20, r1(each - 3), HAND_H, 6],
         fill: it.kind === 'tip' ? 'soft' : it.kind === 'recipe' ? 'tint' : 'paper',
         line: fresh ? 'deep' : it.kind === 'tip' ? 'faint' : 'ink',
         width: fresh ? 2.5 : 1.2,
       });
-      line([it.name], x + each / 2, 28.5, 11, each - 8, { mid: true });
+      art(it, x + each / 2, 32, 22);
       const got = amounts(done ? 0 : c, p);
       if (!got.length) got.push(it.draw ? { n: `+${it.draw}`, of: 'draw' } : '–');
-      line(got, x + each / 2, 40.5, 10.5, each - 8, { mid: true });
+      line(got, x + each / 2, 49, 10.5, each - 8, { mid: true });
       spots.push({
         id: `h${j}`,
-        r: [r1(x), 20, r1(each), 28],
+        r: [r1(x), 20, r1(each), HAND_H],
         label: it.name,
         a11y: {
           label: `${it.name}, gave ${said(c, p)}`,
@@ -210,16 +207,15 @@ export default defineMini<View>({
         ...rows.map((r) => ({
           name: ITEMS[r.c].name,
           n: r.n,
-          kind: ITEMS[r.c].kind as Kind | null,
+          it: ITEMS[r.c] as Item | null,
         })),
-        { name: 'Total', n: b.score, kind: null },
+        { name: 'Total', n: b.score, it: null },
       ];
       list.forEach((r, i) => {
-        const y = 60 + i * 31;
-        shapes.push({ rect: [20, y, W - 40, 27, 7], fill: r.kind ? 'soft' : 'tint' });
-        if (r.kind)
-          shapes.push({ circle: [34, y + 13.5, 6], fill: FILL[r.kind], line: 'ink', width: 1.2 });
-        line([r.name], 48, y + 13.5, 14, 120);
+        const y = TOP + 8 + i * 31;
+        shapes.push({ rect: [20, y, W - 40, 27, 7], fill: r.it ? 'soft' : 'tint' });
+        if (r.it) art(r.it, 37, y + 13.5, 23);
+        line([r.name], 56, y + 13.5, 14, 120);
         line([{ n: String(r.n), of: 'point' }], W - 30, y + 13.5, 14, 80, { end: true });
         spots.push({
           id: `r${i}`,
@@ -276,28 +272,28 @@ export default defineMini<View>({
         line: can ? 'ink' : 'faint',
         width: hint === i ? 2.6 : can ? 1.6 : 1,
       });
-      shapes.push({ rect: [5, y + 6, 5, ROW - 12, 2.5], fill: FILL[it.kind] });
+      art(it, 17, cy, 25, !can);
       shapes.push({
-        circle: [25, cy, 10.5],
+        circle: [42, cy, 10.5],
         fill: can ? 'yellow' : 'faint',
         line: ink,
         width: 1.3,
       });
-      text(String(it.cost), 25, cy, 13, ink);
+      text(String(it.cost), 42, cy, 13, ink);
 
       const gives: Bit[] = [];
       if (it.draw) gives.push({ n: `+${it.draw}`, of: 'draw' });
       gives.push(...amounts(it.coins ?? 0, it.points ?? 0));
       const name: Bit[] = have ? [it.name, `×${have}`] : [it.name];
       const top = cy - 6.5;
-      line(name, 42, top, 13, 82, { fill: ink });
-      line(gives, SIDE - 6, top, 12, 88, { end: true, fill: ink });
+      line(name, 58, top, 13, gives.length > 2 ? 76 : 96, { fill: ink });
+      line(gives, SIDE - 6, top, 12, gives.length > 2 ? 80 : 60, { end: true, fill: ink });
       const extra: Bit[] = [];
       if (it.bonus)
         extra.push({ n: `+${it.bonus.n}`, of: it.bonus.gives === 'coins' ? 'coin' : 'point' });
       if (it.glaze) extra.push({ n: `+${it.glaze}`, of: 'point' });
       extra.push(it.brief ?? it.kind[0].toUpperCase() + it.kind.slice(1));
-      line(extra, 42, cy + 7.5, 10.5, SIDE - 48, { fill: it.brief ? ink : 'muted' });
+      line(extra, 58, cy + 7.5, 10.5, SIDE - 64, { fill: it.brief ? ink : 'muted' });
 
       shapes.push({ path: [SIDE, y + 6, SIDE, y + ROW - 6], line: 'faint', width: 1.2 });
       const about = [...facts(it), have > 0 && `you have ${have}`].filter(Boolean) as string[];

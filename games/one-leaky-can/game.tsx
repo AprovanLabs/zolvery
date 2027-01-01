@@ -108,23 +108,8 @@ export const game = defineGame({
   },
 });
 
-const Can = () => (
-  <svg className="c-can" viewBox="0 0 48 48" aria-hidden="true">
-    <path d="M14 20c0-12 16-12 16 0" />
-    <path className="body" d="M30 28l11-12 3 3-12 17z" />
-    <path d="M39 13l7 8" />
-    <path className="body" d="M10 19h22l2 22H8z" />
-    <path d="M10 25c-8 0-8 11-1 11" />
-    <path className="drop" d="M44 30c3 4 4 6 4 7a4 4 0 0 1-8 0c0-1 1-3 4-7z" />
-  </svg>
-);
-
-const Tap = () => (
-  <svg className="c-tap" viewBox="0 0 48 48" aria-hidden="true">
-    <path d="M22 8v10M14 8h16" />
-    <path className="body" d="M6 18h24a10 10 0 0 1 10 10v6H30v-5H6z" />
-  </svg>
-);
+const Can = () => <Figure art="can" className="c-can" />;
+const Tap = () => <Figure art="tap" className="c-tap" />;
 
 const KEYS: Record<string, Dir> = {
   ArrowUp: [-1, 0],

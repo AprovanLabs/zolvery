@@ -1,4 +1,4 @@
-import { defineMini, type MiniFace, type MiniMark, type MiniPart, miniGrid } from 'zolvery';
+import { defineMini, type MiniFace, type MiniPart, miniGrid } from 'zolvery';
 import {
   type Cloth,
   clothOf,
@@ -20,7 +20,6 @@ import {
 } from './rules';
 
 const K = [0, 1, 2];
-const MARKS: MiniMark[] = ['ring', 'flower', 'diamond'];
 const kind = (k: number) => KIND_NAMES[k].toLowerCase();
 const looms = (n: number) => `${n} loom${n === 1 ? '' : 's'}`;
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
@@ -34,14 +33,14 @@ const face = (c: Weave): MiniFace => {
     ? {
         label: 'Loom',
         sub: KIND_NAMES[k],
-        art: 'loom',
+        art: `${kind(k)}-loom`,
         tone: 'accent',
         a11y: { label: `${KIND_NAMES[k]} loom` },
       }
     : {
         label: `${threadOf(c)}`,
         sub: KIND_NAMES[k],
-        mark: MARKS[k],
+        art: kind(k),
         a11y: { label: `${threadOf(c)} ${kind(k)} thread`, thing: 'spool' },
       };
 };
@@ -50,15 +49,6 @@ export default defineMini<View>({
   watch: false,
   scored: true,
   accent: 'sea',
-  art: {
-    loom: [
-      {
-        d: 'M18 92V10M82 92V10M8 18H92M18 74H82M40 18V74M60 18V74M18 46H82',
-        paint: 'detail',
-        stroke: 9,
-      },
-    ],
-  },
   things: {
     loom: { about: ['multiplies thread of its kind'], aliases: ['multiplier'] },
     spool: { aliases: ['spool', 'thread'] },
@@ -129,7 +119,7 @@ export default defineMini<View>({
       parts.push({
         a11y: 'Your thread times looms',
         stats: K.map((k) => ({
-          mark: MARKS[k],
+          art: kind(k),
           value: `${own[k]}×${own[k + 3]}`,
           a11y: `Your ${sum(own, k)}`,
         })),

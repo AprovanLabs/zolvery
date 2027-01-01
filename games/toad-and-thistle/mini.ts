@@ -2,7 +2,6 @@ import {
   defineMini,
   type MiniA11y,
   type MiniMove,
-  type MiniPaint,
   type MiniShape,
   type MiniSpot,
   type MiniTarget,
@@ -27,6 +26,7 @@ import {
   patches,
   progress,
   replay,
+  TINTS,
   TOAD,
   TURNS,
   type Turn,
@@ -45,7 +45,6 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const where = (i: number) => `row ${g.row(i) + 1}, column ${g.col(i) + 1}`;
 const LAND = GROUNDS.map((x) => x.toLowerCase());
 const LIFE = CREATURES.map((x) => x.toLowerCase());
-const PAINT: MiniPaint[] = [0, 'hold', 'accent'];
 const WISH = [
   'wants thistle and clover next door',
   'wants 3 bees in its row or column',
@@ -96,54 +95,13 @@ export default defineMini<Seen>({
     const moves: MiniMove[] = [];
 
     const token = (c: number, x: number, y: number, r: number, happy = false) => {
-      shapes.push({ circle: [x, y, r], fill: happy ? 'ink' : 'paper', line: 'ink', width: 2.5 });
-      shapes.push({
-        text: CREATURES[c][0],
-        at: [x, y],
-        size: r * 1.15,
-        fill: happy ? 'paper' : 'ink',
-      });
+      shapes.push({ art: happy ? `happy-${LIFE[c]}` : LIFE[c], at: [x, y], size: r * 2.4 });
     };
     const ground = (k: number, x: number, y: number, w: number, h: number) => {
-      shapes.push({ rect: [x, y, w, h, 8], fill: PAINT[k] });
+      shapes.push({ rect: [x, y, w, h, 8], fill: TINTS[k] });
     };
-    const sign = (k: number, x: number, y: number) => {
-      if (k === 0)
-        shapes.push({
-          path: [x - 14, y + 3, x - 7, y - 5, x, y + 1, x + 7, y + 6, x + 14, y - 2],
-          smooth: true,
-          line: 'ink',
-          width: 2.5,
-        });
-      if (k === 1)
-        shapes.push({
-          path: [x, y + 10, x, y - 10, x, y, x - 9, y - 7, x, y, x + 9, y - 7],
-          line: 'ink',
-          width: 2.5,
-        });
-      if (k === 2)
-        shapes.push({
-          path: [
-            x,
-            y + 10,
-            x,
-            y,
-            x - 10,
-            y - 6,
-            x - 4,
-            y - 11,
-            x,
-            y,
-            x + 4,
-            y - 11,
-            x + 10,
-            y - 6,
-            x,
-            y,
-          ],
-          closed: true,
-          fill: 'deep',
-        });
+    const sign = (k: number, x: number, y: number, size = 36) => {
+      shapes.push({ art: LAND[k], at: [x, y], size });
     };
 
     for (const i of g.cells) {
@@ -169,7 +127,7 @@ export default defineMini<Seen>({
         if (c < 0) sign(gr, cx, cy);
         else {
           const n = progress(now.ground, now.life, i);
-          token(c, cx, cy - 7, 18, n >= 3);
+          token(c, cx, cy - 7, 19, n >= 3);
           if (n >= 3) shapes.push({ text: `+${HAPPY}`, at: [cx, cy + 23], size: 14, fill: 'ink' });
           else
             for (let k = 0; k < 3; k++)
@@ -195,7 +153,7 @@ export default defineMini<Seen>({
     let width = N * S;
     const pair = (p: number, x: number, y: number, w: number, h: number, r: number) => {
       ground(groundOf(p), x, y, w, h);
-      token(creatureOf(p), x + w - r - 6, y + h / 2, r);
+      token(creatureOf(p), x + w - r - 8, y + h / 2, r);
     };
     if (!done) {
       width = bx + bw + 2;

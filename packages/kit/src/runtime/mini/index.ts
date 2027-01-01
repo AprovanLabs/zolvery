@@ -1,5 +1,6 @@
 export type { MiniA11y, MiniIcon, MiniRoom } from '../../mini';
 export {
+  attachArt,
   createMini,
   MINI_LIMITS,
   type MiniSetup,
@@ -31,6 +32,7 @@ export {
   miniSides,
 } from './layout';
 export { type MiniSession, miniSession, observedMini } from './observed';
+export { ART_IMAGE, FIGURE_IMAGE, figureSvgs } from './paint';
 export type { Area as MiniArea } from './parts';
 export * from './play';
 export { carry as carryMini, type MiniHeld, miniMoves, tapMini } from './select';

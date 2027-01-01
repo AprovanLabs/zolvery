@@ -97,6 +97,20 @@ export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** An item's name inside a sentence. */
 export const called = (s: Street, i: number) => (i < s.n ? s.cast[i] : `the ${s.cast[i]}`);
 
+const LOOKS = 8;
+
+/** The picture in `art/` for each item of a cast. Looks never repeat along one street. */
+export function portraits({ theme, n, cast }: Pick<Street, 'theme' | 'n' | 'cast'>) {
+  const { people } = themeOf(theme)!;
+  const looks: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let l = people.indexOf(cast[i]) % LOOKS;
+    while (looks.includes(l)) l = (l + 1) % LOOKS;
+    looks.push(l);
+  }
+  return cast.map((name, i) => (i < n ? `person-${looks[i] + 1}` : name));
+}
+
 function hash(text: string): number {
   let h = 7;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 100003;

@@ -118,8 +118,10 @@ export interface SceneMark {
   /** A rounded box or a disc in place of `paths`. Its line lies inside the edge. */
   box?: [x: number, y: number, w: number, h: number, round: number];
   disc?: [x: number, y: number, r: number];
-  /** A picture the host holds, such as an avatar, drawn in `box` or `disc`. */
+  /** A picture the host holds, such as an avatar, drawn in `box` or `disc`. A figure's body takes `fill`. */
   image?: string;
+  /** How strongly a picture with clear parts shows, from 0 to 1. */
+  alpha?: number;
 }
 
 export function oval(x: number, y: number, rx: number, ry: number, n: number): number[] {

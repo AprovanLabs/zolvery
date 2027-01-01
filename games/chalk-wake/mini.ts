@@ -107,15 +107,22 @@ export default defineMini<Night & Steps<number>>({
       if (t) {
         const done = explained(s, t);
         shapes.push({
-          rect: [x - 22, y - 15, 44, 30, 6],
+          path: [x - 24, y + 6, x + 24, y + 6, x + 19, y + 18, x - 19, y + 18],
+          closed: true,
+          fill: '#aab6d3',
+          line: 'ink',
+          width: 2.5,
+        });
+        shapes.push({
+          rect: [x - 17, y - 18, 34, 27, 6],
           fill: done ? 'good' : t === ahead ? 'ink' : 'paper',
           line: 'ink',
           width: 2.5,
         });
         shapes.push({
           text: String(t.hour),
-          at: [x, y],
-          size: 20,
+          at: [x, y - 4.5],
+          size: 19,
           fill: t === ahead && !done ? 'paper' : 'ink',
         });
         what = `barge robbed at hour ${t.hour}`;
@@ -137,25 +144,14 @@ export default defineMini<Night & Steps<number>>({
           });
         }
       } else if (s.barges.includes(i)) {
-        shapes.push({ rect: [x - 20, y - 10, 40, 20, 5], fill: 'muted' });
-        shapes.push({ rect: [x - 10, y - 5, 20, 10, 2], fill: 'paper' });
+        shapes.push({ art: 'barge', at: [x, y - 2], size: 44 });
         what = 'barge';
         thing = 'barge';
       } else if (i === head) {
-        shapes.push({
-          path: [x - 22, y + 2, x + 22, y + 2, x + 13, y + 15, x - 13, y + 15],
-          closed: true,
-          fill: wrong ? 'bad' : 'deep',
-          line: 'ink',
-          width: 2,
-        });
-        shapes.push({
-          path: [x - 10, y + 2, x - 9, y - 8, x, y - 17, x + 9, y - 8, x + 10, y + 2],
-          closed: true,
-          smooth: true,
-          fill: 'ink',
-        });
-        shapes.push({ rect: [x - 6, y - 8, 12, 4, 2], fill: 'paper' });
+        shapes.push(
+          { circle: [x, y, 19], fill: wrong ? 'bad' : 'paper', line: 'ink', width: 2.5 },
+          { art: 'skiff', at: [x, y - 1], size: 32 },
+        );
         what = 'skiff';
         thing = 'skiff';
         about.push(
@@ -164,9 +160,7 @@ export default defineMini<Night & Steps<number>>({
           !!wrong && 'a wrong step',
         );
       } else if (lamp >= 0) {
-        shapes.push({ path: [x, y - 18, x, y - 11], line: 'ink', width: 3 });
-        shapes.push({ rect: [x - 10, y - 12, 20, 26, 5], fill: 'paper', line: 'ink', width: 3.5 });
-        shapes.push({ oval: [x, y + 2, 4, 6], fill: 'ink' });
+        shapes.push({ art: 'lantern', at: [x, y], size: 40 });
         what = `lantern ${lamp + 1}`;
         thing = 'lantern';
         if (now > 0 && !result)

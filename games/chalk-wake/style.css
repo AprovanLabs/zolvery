@@ -5,7 +5,6 @@
   --cw-loop: rgb(255 255 255 / 0.45);
   --cw-arrow: var(--z-ink);
   --cw-hull: #aab6d3;
-  --cw-cargo: #7f8db0;
 }
 .chalk .z-cells {
   border-radius: var(--z-radius);

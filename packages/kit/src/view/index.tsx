@@ -32,6 +32,7 @@ const keep = tell(PREFER);
 const keepDraft = tell(DRAFTS);
 
 export { colorByTeam } from '../ui/base';
+export { keepArt } from '../ui/kept';
 /** The `Math` real-time games run with. */
 export { fixedMath };
 

@@ -5,7 +5,6 @@ import {
   type MiniShape,
   type MiniSpot,
   type Move,
-  ORTHO,
   type Steps,
 } from 'zolvery';
 import {
@@ -64,7 +63,7 @@ export default defineMini<Garden & Steps<Step>>({
       const safe = s.cabbages.includes(i);
       shapes.push({
         rect: [g.col(i) * W + 1.5, g.row(i) * H + 1.5, W - 3, H - 3, 7],
-        fill: danger ? 'bad' : safe ? 'tint' : 'paper',
+        fill: danger ? '#ffb6b1' : safe ? 'tint' : 'paper',
         line: 'faint',
         width: 1.5,
       });
@@ -106,14 +105,7 @@ export default defineMini<Garden & Steps<Step>>({
       const a: MiniA11y = { about: [] };
       if (w >= 0) {
         const spent = now.acted[w] && now.open !== w;
-        const fill = spent ? 'paper' : 0;
-        const line = spent ? 'muted' : 'ink';
-        shapes.push(
-          { rect: [x - 13, y + 2, 26, 17, 8], fill, line, width: 2 },
-          { circle: [x, y - 6, 8], fill: 'paper', line, width: 2 },
-          { rect: [x - 8, y - 20, 16, 11, 4], fill: spent ? 'paper' : 'hold', line, width: 2 },
-          { path: [x - 15, y - 10, x + 15, y - 10], line, width: 4 },
-        );
+        shapes.push({ art: spent ? 'gardener-spent' : 'gardener', at: [x, y], size: 42 });
         what = `gardener ${w + 1}`;
         a.thing = 'gardener';
         a.about!.push(
@@ -121,27 +113,17 @@ export default defineMini<Garden & Steps<Step>>({
         );
       } else if (k >= 0) {
         const c = run[k];
-        const [dr, dc] = ORTHO[s.faces[k]];
-        const tip = (f: number, t: number) => [x + dc * f - dr * t, y + dr * f + dc * t];
-        shapes.push({
-          path: [...tip(23, 0), ...tip(9, 13), ...tip(9, -13)],
-          closed: true,
-          fill: 'ink',
-          line: 'ink',
-          width: 2,
-        });
-        shapes.push({
-          circle: [x, y, 15],
-          fill: c.ate >= 0 ? 'ink' : 'paper',
-          line: 'ink',
-          width: 2.5,
-        });
-        shapes.push({
-          text: String(k + 1),
-          at: [x, y],
-          size: 18,
-          fill: c.ate >= 0 ? 'paper' : 'ink',
-        });
+        const [bx, by] = [x + (s.faces[k] === 3 ? 19 : -19), y + (s.faces[k] ? -12 : 12)];
+        shapes.push(
+          { art: `goat-${WAYS[s.faces[k]]}`, at: [x, y], size: 44 },
+          {
+            circle: [bx, by, 9],
+            fill: c.ate >= 0 ? '#d42a2a' : 'ink',
+            line: 'paper',
+            width: 1.5,
+          },
+          { text: String(k + 1), at: [bx, by], size: 13, fill: 'paper' },
+        );
         what = `goat ${k + 1}`;
         a.thing = 'goat';
         a.about!.push(
@@ -157,11 +139,7 @@ export default defineMini<Garden & Steps<Step>>({
                 : `will stop at ${where(c.to)}`,
         );
       } else if (s.cabbages.includes(i)) {
-        shapes.push(
-          { circle: [x, y, 16], fill: stop ? 'paper' : 'accent', line: 'ink', width: 2 },
-          { path: [x, y + 14, x, y - 8], line: 'ink', width: 2 },
-          { path: [x - 8, y - 3, x, y + 4, x + 8, y - 3], line: 'ink', width: 2 },
-        );
+        shapes.push({ art: 'cabbage', at: [x, y], size: 38 });
         what = 'cabbage';
         a.thing = 'cabbage';
         a.about!.push(stop ? `in danger from goat ${stop.goat + 1}` : 'safe');

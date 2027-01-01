@@ -28,7 +28,15 @@ import {
   tablePath,
   tagInfo,
 } from 'zolvery/platform';
-import { cadenceOf, ExecError, isDay, platformDay, type SceneMark } from 'zolvery/runtime';
+import {
+  ART_IMAGE,
+  cadenceOf,
+  ExecError,
+  FIGURE_IMAGE,
+  isDay,
+  platformDay,
+  type SceneMark,
+} from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { contentDigest, isHash, namesIcon } from '../core/catalog';
@@ -56,9 +64,17 @@ import {
   widgetTile,
 } from './draw';
 import { entryWording, summarizeEntry } from './entry';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, GAME_TILE, ICON_SIDE, SITE_CARD } from './files';
+import {
+  GAME_ART,
+  GAME_CARD,
+  GAME_ICON,
+  GAME_ICON_PNG,
+  GAME_TILE,
+  ICON_SIDE,
+  SITE_CARD,
+} from './files';
 import { placeWording, summarizePlace } from './place';
-import { drawPicture, type MarkImage } from './scene';
+import { artImage, drawPicture, type MarkImage } from './scene';
 import { castOf, summarize, wording } from './summary';
 
 export interface Previews {
@@ -75,8 +91,9 @@ export interface BoardArt {
   face: typeof drawFace;
   glance: typeof drawGlance;
   /**
-   * A PNG of a laid out picture. Marks may name the game's `icon` and the
-   * profile pictures in `faces` as images.
+   * A PNG of a laid out picture. Marks may name the game's `icon`, the pictures
+   * in that game's `art/` folder, the kit's figures, and the profile pictures
+   * in `faces` as images.
    */
   picture(
     l: { marks: readonly SceneMark[]; w: number; h: number },
@@ -194,6 +211,25 @@ export default defineFeature({
       if (!(await builtIn(version))) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
       return file && unpackPixels(file, ICON_SIDE);
+    }
+    const kept = remember<string, MarkImage>(1024, {
+      of: (img) => img.px.length,
+      most: BUDGET.widgets.artBytes,
+    });
+    /** A figure of the kit, or one of the pictures in a game's `art/` folder. */
+    async function artOf(image: string, version?: string): Promise<MarkImage | null> {
+      const figure = image.startsWith(FIGURE_IMAGE);
+      const name = image.slice((figure ? FIGURE_IMAGE : ART_IMAGE).length);
+      if (!/^[a-zA-Z][\w-]{0,39}$/.test(name)) return null;
+      const file = figure
+        ? join(dir, GAME_ART, `${name}.rgba`)
+        : join(dir, version ?? '', GAME_ART, `${name}.rgba`);
+      const have = kept.get(file);
+      if (have) return have;
+      if (!figure && !(version && (await builtIn(version)))) return null;
+      const img = artImage(await readFile(file));
+      kept.set(file, img);
+      return img;
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
     // Read once, on first use. Undefined while the build left no picture.
@@ -533,6 +569,9 @@ export default defineFeature({
             if (name === 'icon' && icon) {
               const px = await iconOf(icon).catch(() => null);
               if (px) images.set(name, { px, side: ICON_SIDE });
+            } else if (name.startsWith(ART_IMAGE) || name.startsWith(FIGURE_IMAGE)) {
+              const img = await artOf(name, icon).catch(() => null);
+              if (img) images.set(name, img);
             } else if (Object.hasOwn(faces, name)) {
               const px = await pixelsOf(faces[name]);
               if (px) images.set(name, { px, side: PIXELS_SIDE });
