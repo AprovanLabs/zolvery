@@ -1,0 +1,188 @@
+/* Territory maps. Cells lie over the ground as on a hex board. */
+.z-cells.z-cells[data-map] {
+  border-radius: var(--z-radius-lg);
+  background: #dfe6ee;
+  box-shadow: inset 0 0 0 var(--z-line) var(--z-ink);
+}
+.z-cells[data-map] > .z-terr {
+  border-radius: inherit;
+  overflow: hidden;
+  clip-path: inset(var(--z-line) round calc(var(--z-radius-lg) - var(--z-line)));
+}
+.z-terr-shoal {
+  fill: #eef2f7;
+  stroke: #eef2f7;
+  stroke-width: 0.34;
+}
+.z-terr-shelf {
+  fill: #8d9bb0;
+  stroke: #8d9bb0;
+  stroke-width: 0.05;
+}
+.z-terr-cross {
+  fill: none;
+  stroke: var(--z-muted);
+  stroke-width: 0.045;
+  stroke-dasharray: 0.07 0.1;
+}
+.z-terr-face {
+  fill: #f6f1e6;
+  stroke: #f6f1e6;
+  stroke-width: 0.02;
+  transition: fill 240ms var(--z-ease);
+}
+.z-terr-face[data-color] {
+  fill: var(--z-c-fill);
+  stroke: var(--z-c-fill);
+}
+.z-terr-face[data-own] {
+  fill: color-mix(in srgb, var(--z-c-own) 50%, white);
+  stroke: color-mix(in srgb, var(--z-c-own) 50%, white);
+}
+.z-terr-face[data-last] {
+  fill: var(--z-last);
+}
+.z-terr-face[data-own][data-last] {
+  fill: color-mix(in srgb, var(--z-c-own) 80%, white);
+}
+.z-terr-face[data-selected] {
+  fill: var(--z-hold);
+}
+.z-terr-face[data-own][data-selected] {
+  fill: var(--z-c-own);
+}
+.z-terr-face[data-empty] {
+  fill: var(--z-soft);
+}
+.z-terr-face[data-tone="soft"] {
+  fill: var(--z-soft);
+}
+.z-terr-face[data-tone="used"] {
+  fill: var(--z-used);
+}
+.z-terr-face[data-tone="dark"] {
+  fill: #c9cfdc;
+}
+.z-terr-face[data-tone="ink"] {
+  fill: var(--z-ink);
+}
+.z-terr-face[data-tone="good"] {
+  fill: var(--z-good);
+}
+.z-terr-face[data-tone="bad"] {
+  fill: var(--z-bad);
+}
+.z-terr-face[data-tone="accent"] {
+  fill: var(--z-accent);
+}
+.z-terr-face[data-tone="hold"] {
+  fill: var(--z-hold);
+}
+.z-terr-peak {
+  fill: color-mix(in srgb, var(--z-ink) 22%, white);
+  stroke: var(--z-ink);
+  stroke-width: 0.028;
+}
+.z-terr-cap {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 0.022;
+}
+.z-terr-pass {
+  fill: color-mix(in srgb, var(--z-ink) 55%, white);
+  stroke: var(--z-ink);
+  stroke-width: 0.028;
+}
+.z-terr-inner {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.018;
+  opacity: 0.35;
+}
+.z-terr-wall {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.045;
+}
+.z-terr-shore {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.035;
+}
+.z-terr-river {
+  fill: #7fa8d8;
+  stroke: #4f6f96;
+  stroke-width: 0.015;
+}
+.z-terr-mark {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.035;
+}
+.z-terr-mark[data-mark] {
+  stroke-dasharray: 0.07 0.07;
+}
+.z-terr-mark[data-mark="ring"] {
+  fill: rgb(255 255 255 / 0.4);
+}
+.z-terr-mark[data-selected] {
+  stroke: var(--z-paper);
+  stroke-width: 0.05;
+  stroke-dasharray: none;
+}
+@media (hover: hover) {
+  .z-cells.z-cells[data-map] > button.z-cell:hover:not([aria-disabled], [data-selected]) {
+    box-shadow: none;
+  }
+  .z-cells[data-map] > button.z-cell:hover:not([aria-disabled], [data-selected]) > .z-token {
+    transform: translateY(-2px);
+  }
+}
+.z-cells[data-map] > .z-cell > .z-token {
+  --z-t: max(22px, calc(var(--z-c) * 0.4));
+  translate: 0 calc(var(--z-c) * 0.05);
+  transition: transform var(--z-speed);
+}
+.z-cells.z-cells[data-map] > .z-cell[data-selected] > .z-token:not([data-shape="glyph"]) {
+  transform: translateY(-2px) scale(1.12);
+  box-shadow: 0 3px 0 var(--z-ink);
+}
+.z-cells[data-map] > .z-cell:is([data-mark="dot"], [data-mark="ring"]):not(:empty)::after {
+  display: none;
+}
+.z-cells[data-map] > .z-cell[data-mark="ring"]:empty::after {
+  inset: 32%;
+}
+.z-cells[data-map] > .z-cell[data-last][data-tone]::before {
+  display: none;
+}
+.z-cells[data-map] > .z-cell:has(> .z-note) {
+  z-index: 2;
+}
+.z-cells[data-map] > .z-cell > .z-note {
+  top: calc(50% + max(4px, var(--z-c) * 0.08));
+  left: calc(50% + max(8px, var(--z-c) * 0.15));
+  z-index: 3;
+  translate: 0 0;
+  padding: 2px 3px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  box-shadow: 0 0 0 1.5px var(--z-paper);
+  color: var(--z-paper);
+  font-size: max(10px, calc(var(--z-c) * 0.16));
+  white-space: nowrap;
+  pointer-events: none;
+}
+.z-cells[data-map] > .z-cell:focus-visible {
+  outline-offset: -18%;
+}
+.z-terr-sail {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 0.025;
+}
+.z-terr-hull {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+  stroke-width: 0.025;
+}
