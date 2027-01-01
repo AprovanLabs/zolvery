@@ -10,7 +10,7 @@ import { MOODS } from '../audio/styles.mjs';
 export const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop',
   'doodles-astray', 'dusty-placard', 'evenly-torn', 'fib-almanac', 'poetry-slam', 'riddlewright', 'stolen-rhymes', 'twine-and-tacks', 'twins-out'];
 /** Games waiting on a rework. `group:` targets leave them out. */
-export const LATER = ['bowling', 'clatterhoop', 'cornhole', 'least-pleased'];
+export const LATER = [];
 
 /** Seconds of play before the end card. */
 export const BODY = 12;
