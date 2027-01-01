@@ -62,6 +62,6 @@ export default video({
   parts: [
     { take: 'a', from: 0.2, to: 'end', cap: 'Friends give clues without saying it' },
     { take: 'b', from: 0.2, to: 'end', cap: 'Tip down to score or up to pass' },
-    { take: 'c', seg: [[0.2, 'got+0.6'], ['up-0.5', 'up+0.7'], ['recap+0.1', 'end']], cap: 'Seven cards in one 30 second round' },
+    { take: 'c', seg: [[0.2, 'got+0.6'], ['up-0.5', 'up+0.7'], ['recap+0.1', 'end']], cap: 'Seven correct in one 30-second round' },
   ],
 });

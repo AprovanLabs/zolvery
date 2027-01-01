@@ -51,7 +51,7 @@ export default video({
   },
   parts: [
     { take: 'a', from: 0.2, to: 'end', cap: 'Describe the word, then pass it on' },
-    { take: 'b', from: 0.2, to: 'end', cap: 'In Sidestep, four more words are banned' },
+    { take: 'b', from: 0.2, to: 'end', cap: 'Harder mode bans four more words' },
     { take: 'c', seg: [[0.2, 'got+0.5'], ['up-0.7', 'up+0.9'], ['recap+0.1', 'end']], cap: 'Whoever holds it at the end loses' },
   ],
 });

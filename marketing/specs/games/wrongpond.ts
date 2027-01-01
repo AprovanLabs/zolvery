@@ -90,7 +90,7 @@ async function legs(c: Cap, r: number[], each: number, pause = 0.25) {
 const hide = '.z-heading>p:not(:has(.wp-key)){display:none!important}';
 
 export default video({
-  hook: "Your friend's map has landmarks wrong",
+  hook: "Your map is missing a few landmarks",
   caption: 'Talk friends along a secret route out loud. Their map has a few landmarks wrong. For 2 to 6 players.',
   takes: {
     a: valley(1, 1, 1, 2, hide, async (c, v) => {

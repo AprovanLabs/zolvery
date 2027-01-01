@@ -30,7 +30,7 @@ const vote = async (c: Cap, on: number) => { const p = await c.mid(c.loc('.ob-vo
 
 export default video({
   hook: 'Which route gets the convoy across?',
-  caption: 'Weigh the reports your fellow drivers share and vote on a route. One of them wants a wreck. For 4 to 7 players.',
+  caption: 'Weigh the reports your fellow drivers share and vote on a route. Someone at the table wants a wreck. For 4 to 7 players.',
   takes: {
     a: take(3, [p1, round([2, 0], flip(GOOD))], [1, 0, 0].map((k) => ['show', k]), async (c) => {
       await c.click(c.loc('.ob-card').nth(1));

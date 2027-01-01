@@ -54,6 +54,6 @@ export default video({
   parts: [
     { take: 'a', from: 0.2, to: 'end', cap: 'Claim a kite to climb or steal height' },
     { take: 'b', from: 0.2, to: 'end', cap: 'Catch a bluff and they lose a kite' },
-    { take: 'c', from: 0.2, to: 'end', cap: 'Cut down the last rival to win' },
+    { take: 'c', from: 0.2, to: 'end', cap: 'Cut your last rival\'s string to win' },
   ],
 });

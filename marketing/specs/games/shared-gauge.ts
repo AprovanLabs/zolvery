@@ -50,7 +50,7 @@ export default video({
   },
   parts: [
     { take: 'a', from: 0.2, to: 'end', cap: 'Cards you give move the shared gauge' },
-    { take: 'b', from: 0.2, to: 'end', cap: 'A thief can lie about their cards' },
+    { take: 'b', from: 0.2, to: 'end', cap: 'When two claims clash, one is a lie' },
     { take: 'c', from: 0.2, to: 'end', cap: 'Fill the gauge to win as a keeper' },
   ],
 });
