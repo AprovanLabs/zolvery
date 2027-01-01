@@ -34,6 +34,8 @@ export type GameSource = Record<string, string | Uint8Array>;
 export interface KitBuild {
   /** Modules behind `zolvery` in rules: `defineGame`, `refuse`, `createGuest`, and helpers. */
   guest: KitModules;
+  /** `guest` as one module, as earlier compilers built it. Only `earlierRules` sets it. */
+  whole?: string;
   /** For each view module, the names that exist only in views. */
   viewExports: Record<string, string[]>;
   /** Script and styles every game frame carries. */
@@ -229,6 +231,8 @@ function plugin(
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
         const only = kit.viewExports[a.path] ?? [];
+        if (kit.whole !== undefined && a.path === 'zolvery')
+          return { loader: 'js', contents: `${kit.whole}\n${stub(only, a.path)}` };
         if (!Object.hasOwn(modules.exports, a.path))
           return {
             loader: 'js',
@@ -264,7 +268,7 @@ const toProblem = (m: Message): Problem => ({
 
 /** The kit names a build can reach, or null for all of them. */
 function kitNames(files: GameSource, target: Target, kit: KitBuild) {
-  if (target === 'view') return null;
+  if (target === 'view' || kit.whole !== undefined) return null;
   const code = Object.entries(files)
     .filter(([path]) => isCode(CODE[posix.extname(path)]))
     .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
@@ -427,6 +431,35 @@ async function compileParts(
   };
 }
 
+const ESM = {
+  bundle: true,
+  write: false,
+  format: 'esm',
+  target: 'es2022',
+  jsx: 'automatic',
+  packages: 'external',
+  logLevel: 'silent',
+} as const;
+
+/**
+ * Returns a function that compiles a game's rules as compilers did when the
+ * kit was one module, so matches begun on that output can carry over.
+ * `realtime` says whether `compileGame` built the game for real-time play.
+ */
+export async function earlierRules(dir: string, kit: KitBuild) {
+  const { build } = await esbuild();
+  const out = await build({
+    ...ESM,
+    entryPoints: [posix.join(dir, GUEST)],
+  });
+  const old = { ...kit, whole: out.outputFiles[0].text };
+  return async (files: GameSource, realtime: boolean, data: DataFiles = {}) => {
+    const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
+    const rules = await bundle(files, entry, 'rules', old, realtime, data);
+    return `${rules.js};globalThis.__run;`;
+  };
+}
+
 /** Compiles one test file into a sandbox program. See `maker/harness`. */
 export async function compileTest(
   files: GameSource,
@@ -446,17 +479,8 @@ export async function compileTest(
  */
 export async function buildKit(dir: string): Promise<KitBuild> {
   const { build } = await esbuild();
-  const common = {
-    bundle: true,
-    write: false,
-    format: 'esm',
-    target: 'es2022',
-    jsx: 'automatic',
-    packages: 'external',
-    logLevel: 'silent',
-  } as const;
   const esm = (file: string) =>
-    build({ ...common, entryPoints: [posix.join(dir, file)], metafile: true });
+    build({ ...ESM, entryPoints: [posix.join(dir, file)], metafile: true });
   const exportsOf = (r: Awaited<ReturnType<typeof esm>>) =>
     Object.values(r.metafile.outputs)[0].exports;
   const parts = { target: 'es2022', jsx: 'automatic', minifySyntax: true } as const;

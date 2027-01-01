@@ -8,8 +8,10 @@ import {
   CompileError,
   compileGame,
   compileTest,
+  earlierRules,
   type GameSource,
   type KitBuild,
+  packGame,
 } from './index';
 import { facade, importedNames } from './modules';
 
@@ -152,4 +154,14 @@ it('gives tests the runtime names they import', async () => {
   );
   expect(program).toContain('chance');
   expect(program).not.toContain('splitMessage');
+});
+
+it('builds the same rules the earlier way', async () => {
+  const earlier = await earlierRules(fileURLToPath(new URL('..', import.meta.url)), kit);
+  const files = { 'game.tsx': source() };
+  const packed = await packGame(files, kit, box, { earlier });
+  expect(packed.earlier).not.toBe(packed.rules);
+  const m = await play(sandboxRules(box, packed.earlier!));
+  await m.move(['inc']);
+  expect(m.state).toEqual({ n: 2 });
 });

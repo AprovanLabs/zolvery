@@ -12,6 +12,7 @@ import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
 import {
   buildKit,
+  earlierRules,
   type GameSource,
   type KitBuild,
   packData,
@@ -32,7 +33,7 @@ import {
 } from 'zolvery/platform';
 import { type DataFiles, resolveSettings } from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
-import type { BuiltGame } from '../apps/server/src/core/catalog';
+import { type BuiltGame, rulesDigest } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { scopesOf } from '../apps/server/src/core/db/remote';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
@@ -195,6 +196,7 @@ async function buildBatches(games: BuiltGame[]) {
 
 async function buildGames() {
   const kit = await buildKit(resolve('packages/kit/src'));
+  const earlier = await earlierRules(resolve('packages/kit/src'), kit);
   const out = join(dist, 'games');
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
@@ -244,7 +246,7 @@ async function buildGames() {
       fail(e as Error);
     }
     const kept = Object.keys(data).length > 0;
-    const g = await packGame(source, kit, rules, { data }).catch(fail);
+    const g = await packGame(source, kit, rules, { data, earlier }).catch(fail);
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
     if (checking) {
@@ -284,6 +286,7 @@ async function buildGames() {
       frameHeaders: g.frame.headers,
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
+      earlierRules: rulesDigest(g.earlier!),
       ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),

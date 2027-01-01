@@ -11,6 +11,7 @@ import {
   type CompiledGame,
   CompileError,
   compileGame,
+  type earlierRules,
   type GameSource,
   type KitBuild,
   VIEW_IMPORTS,
@@ -46,6 +47,8 @@ export interface PackedGame {
   icon: { type: string; data: string | Uint8Array } | null;
   /** Files kept outside the bundle. */
   data: DataFiles;
+  /** The same rules as earlier compilers built them, without a summary. */
+  earlier?: string;
 }
 
 export interface PackOptions {
@@ -57,6 +60,8 @@ export interface PackOptions {
   compiled?: () => Promise<void>;
   /** Files kept outside the bundle. Only first-party games have them. */
   data?: DataFiles;
+  /** From `earlierRules`, to build the same rules the earlier way too. */
+  earlier?: Awaited<ReturnType<typeof earlierRules>>;
 }
 
 /** Compiles a game, reads its manifest in the sandbox, and builds its frame. */
@@ -64,7 +69,7 @@ export async function packGame(
   files: GameSource,
   kit: KitBuild,
   executor: Executor,
-  { preview = false, probe = false, compiled, data = {} }: PackOptions = {},
+  { preview = false, probe = false, compiled, data = {}, earlier }: PackOptions = {},
 ): Promise<PackedGame> {
   const source: GameSource = {};
   let guide: string | null = null;
@@ -76,6 +81,7 @@ export async function packGame(
     else if (!/\.test\.[jt]sx?$/.test(path) && ext !== '.md') source[path] = body;
   }
   const out: CompiledGame = await compileGame(source, kit, data);
+  const before = earlier && (await earlier(source, !!out.realtime, data));
   await compiled?.();
   let manifest: Manifest;
   try {
@@ -112,5 +118,14 @@ export async function packGame(
   // Data is served under the version, so other data makes another version.
   for (const key of Object.keys(data).sort()) hash.update(`\n${key}:${data[key]}`);
   const version = hash.digest('hex').slice(0, 32);
-  return { version, manifest, rules: out.rules, frame, guide, icon, data };
+  return {
+    version,
+    manifest,
+    rules: out.rules,
+    frame,
+    guide,
+    icon,
+    data,
+    ...(before ? { earlier: before } : {}),
+  };
 }

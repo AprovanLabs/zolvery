@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
   CALENDAR,
@@ -56,7 +56,6 @@ import {
   type Settings,
   type Summary,
   seatsFit,
-  splitSummary,
   startOf,
   type Tape,
   type VoteManifest,
@@ -64,6 +63,7 @@ import {
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
+import { rulesDigest } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
@@ -229,7 +229,8 @@ export interface Matches {
   rules(version: string): Promise<Rules>;
   /**
    * Moves matches of a version that is gone to the game's current version
-   * when both run the same rules, as after a rebuild that changed only the view.
+   * when both run the same rules, as after a rebuild that changed only the view
+   * or how the compiler bundles the same code.
    */
   carryOver(): Promise<void>;
   /** Closes a match whose version is gone and returns any daily attempt it used. */
@@ -436,9 +437,6 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
   // Rules programs, bounded by size.
   const cache = new Map<string, { rules: Rules; size: number; digest: string }>();
-  // A game's summary plays no part in its rules.
-  const digestOf = (program: string) =>
-    createHash('sha256').update(splitSummary(program).rules).digest('hex');
   let cached = 0;
   async function rulesFor(version: string): Promise<Rules> {
     const hit = cache.get(version);
@@ -450,7 +448,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       return file ? JSON.parse(await readFile(file.path, 'utf8')) : null;
     });
     if (!cache.has(version)) {
-      cache.set(version, { rules, size: program.length, digest: digestOf(program) });
+      cache.set(version, { rules, size: program.length, digest: rulesDigest(program) });
       cached += program.length;
     }
     for (const [k, v] of cache) {
@@ -1739,15 +1737,17 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       for (const { game: slug, version, digest } of await db.inUse()) {
         const program = await app.catalog.rules(version);
         if (program !== null) {
-          if (!digest) await db.addRules(version, digestOf(program));
+          if (!digest) await db.addRules(version, rulesDigest(program));
           continue;
         }
         const game = digest && (await app.catalog.get(slug));
         if (!game) continue;
         const next = await app.catalog.rules(game.version);
-        if (next === null || digestOf(next) !== digest) continue;
+        if (next === null) continue;
+        const same = rulesDigest(next);
+        if (same !== digest && app.catalog.earlierRules?.(game.version) !== digest) continue;
         const frame = await framePath(game);
-        await store.tx(() => db.addVersion(game.version, game.manifest, frame, digest));
+        await store.tx(() => db.addVersion(game.version, game.manifest, frame, same));
         await kept.carry(slug, version, game.version);
       }
     },
