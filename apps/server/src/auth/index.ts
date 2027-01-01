@@ -8,6 +8,7 @@ import {
   IOS_AGENT,
   type SignInProvider,
   safeNext,
+  suspendedUntil,
 } from 'zolvery/platform';
 import {
   billing,
@@ -24,6 +25,7 @@ import { openJournal } from '../core/journal';
 import { crowded, limiter } from '../core/limit';
 import { appleConfig, appleRelease } from './apple';
 import {
+  adminCredentials,
   CALLBACK_PATH,
   cognitoConfig,
   cognitoIssuer,
@@ -105,6 +107,7 @@ export default defineFeature({
         cognitoIssuer(cognito, undefined, {
           providers,
           apple: apple ? appleRelease(apple) : undefined,
+          admin: adminCredentials(config.env),
         });
 
     const journal = openJournal(config.dataDir);
@@ -120,6 +123,19 @@ export default defineFeature({
       const a = await get(id);
       return a && (await billing(app).entitle(a));
     };
+    /** Removes identities left at the issuer, where the server may do that alone. */
+    const settleOwed = async () => {
+      const forget = app.issuer?.forget;
+      if (!forget) return;
+      const n = await players.settleOwed(forget, BUDGET.auth.forgets);
+      if (n) console.log(`Removed ${n} sign-in identities of deleted accounts`);
+    };
+    const removeSuspended = players.service.removeSuspended;
+    players.service.removeSuspended = async (before, limit) => {
+      const n = await removeSuspended(before, limit);
+      if (n) await settleOwed();
+      return n;
+    };
     app.services.provide(PLAYERS, players.service);
     players.service.onDelete(async (id) => {
       for (const r of app.rankings.values()) await r.forget?.(id);
@@ -133,6 +149,7 @@ export default defineFeature({
     app.every(10 * 60_000, async () => {
       await players.expireGuests();
       await players.tidy();
+      await settleOwed();
     });
 
     const jar = cookies(secure);
@@ -614,7 +631,10 @@ export default defineFeature({
       try {
         signed = await players.signIn(who, from);
       } catch (e) {
-        if (e instanceof Suspended) return fail('suspended');
+        if (e instanceof Suspended) {
+          const until = String(suspendedUntil(e.at));
+          return redirect(`/signin?${new URLSearchParams({ error: 'suspended', until })}`);
+        }
         if (!(e instanceof BeingDeleted)) throw e;
         return fail('failed', flow.next);
       }

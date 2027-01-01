@@ -7,17 +7,26 @@ import './privacy.css';
 type Contact = PrivacyContact['contact'];
 
 /** What this server adds to the privacy page. The last contact seen stands in offline. */
-export function usePrivacy(): { contact: Contact | undefined; plans: boolean } {
+export function usePrivacy(): {
+  contact: Contact | undefined;
+  plans: boolean;
+  emailStays: boolean;
+} {
   const loaded = useLoad('privacy', async () => {
     const got = await api<PrivacyContact>('/privacy');
     remember('privacy.contact', got.contact);
     return got;
   });
   if (loaded.status === 'ready')
-    return { contact: loaded.data.contact, plans: !!loaded.data.plans };
+    return {
+      contact: loaded.data.contact,
+      plans: !!loaded.data.plans,
+      emailStays: !!loaded.data.emailStays,
+    };
   return {
     contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
     plans: false,
+    emailStays: false,
   };
 }
 

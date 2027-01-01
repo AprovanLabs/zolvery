@@ -7,8 +7,10 @@ import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { JOURNAL_FILE } from '../core/journal';
 import { testServer } from '../core/testing';
+import privacy from '../privacy';
 import { APPLE, appleConfig, appleRelease } from './apple';
 import {
+  adminCredentials,
   cognitoConfig,
   cognitoIssuer,
   REFUSALS,
@@ -57,6 +59,9 @@ function fakeCognito() {
     deleteType: undefined as string | undefined,
     /** Answers to DeleteUser that come before `deleteStatus`. */
     flaky: [] as number[],
+    users: [
+      { Username: 'signinwithapple_001.abc.1', Attributes: [{ Name: 'sub', Value: 'sub-1' }] },
+    ],
   };
   const http = (async (url: string, init: RequestInit = {}) => {
     state.calls.push({ url, body: String(init.body ?? ''), headers: init.headers });
@@ -65,6 +70,8 @@ function fakeCognito() {
       return Response.json({ id_token: state.token, access_token: 'access' });
     const status = state.flaky.shift() ?? state.deleteStatus;
     if (status === 0) throw new TypeError('fetch failed');
+    if (status === 200 && String(init.body).includes('Filter'))
+      return Response.json({ Users: state.users });
     return Response.json({ __type: state.deleteType }, { status });
   }) as typeof fetch;
   return { state, http };
@@ -399,10 +406,11 @@ async function socialServer(settings: NodeJS.ProcessEnv = socialEnv) {
     if (url.startsWith('http://127.0.0.1')) return real(u, i);
     if (url.endsWith('/auth/revoke')) order.push('apple');
     if (String(i?.body).includes('AccessToken')) order.push('cognito');
+    if (String(i?.body).includes('Username')) order.push('admin');
     return (url.startsWith(APPLE) ? apple.http : cognito.http)(u, i);
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const s = await testServer([auth], { env: settings });
+  const s = await testServer([auth, privacy], { env: settings });
   let claims: object = {};
   const get = (path: string, cookie = '', agent = '') =>
     real(s.url + path, { redirect: 'manual', headers: { cookie, 'user-agent': agent } });
@@ -737,7 +745,9 @@ it('refuses a suspended account and lets its owner delete it through the phone a
     await w.s.app.services.get(PLAYERS).setSuspended(id, true);
 
     const h = await w.sheet(await w.where(w.get('/api/auth/signin', '', APP)));
-    expect(await w.where(h.collect(await w.back(h.t)))).toBe('/signin?error=suspended');
+    expect(await w.where(h.collect(await w.back(h.t)))).toMatch(
+      /^\/signin\?error=suspended&until=\d+$/,
+    );
 
     const out = await w.sheet((await w.post('/api/auth/leave', '', APP)).to);
     const detour = w.trip(await w.back(out.t));
@@ -748,6 +758,95 @@ it('refuses a suspended account and lets its owner delete it through the phone a
   } finally {
     await w.s.close();
   }
+});
+
+const aws = { AWS_ACCESS_KEY_ID: 'AKIDEXAMPLE', AWS_SECRET_ACCESS_KEY: 'secret' };
+const adminEnv = { ...socialEnv, ...aws, COGNITO_ADMIN_DELETE: '1' };
+async function expire(w: Awaited<ReturnType<typeof socialServer>>) {
+  const [{ id }] = (await w.players()) as { id: string }[];
+  const people = w.s.app.services.get(PLAYERS);
+  await people.setSuspended(id, true);
+  return people.removeSuspended(Date.now(), 10);
+}
+const journalOf = (w: Awaited<ReturnType<typeof socialServer>>) =>
+  readFile(join(w.s.app.config.dataDir, JOURNAL_FILE), 'utf8');
+
+it('leaves the Cognito user of an expired suspension for its owner to remove', async () => {
+  const w = await socialServer({ ...socialEnv, ...aws });
+  w.as(linked);
+  try {
+    expect((await w.s.call('/api/privacy')).body.emailStays).toBe(true);
+    await w.login();
+    expect(await expire(w)).toBe(1);
+    expect(await w.players()).toEqual([]);
+    expect(w.order).toEqual([]);
+    expect(await journalOf(w)).toContain('sub-1');
+    expect(await w.where(w.back(await w.signin()))).toBe('/signin?done=partial');
+    const detour = w.trip(await w.back(w.trip(await w.get('/api/auth/finish'))));
+    expect(detour.to.origin).toBe(APPLE);
+    expect(await w.where(w.back(detour))).toBe('/signin?done=deleted');
+    expect(w.order).toEqual(['apple', 'cognito']);
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('removes the Cognito user of an expired suspension when allowed', async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const w = await socialServer(adminEnv);
+  w.as(linked);
+  try {
+    expect((await w.s.call('/api/privacy')).body.emailStays).toBeUndefined();
+    await w.login();
+    expect(await expire(w)).toBe(1);
+    expect(w.order).toEqual(['admin']);
+    expect(w.apple.calls).toEqual([]);
+    expect(await journalOf(w)).not.toContain('sub-1');
+
+    // A refusal leaves the user owed.
+    await w.login();
+    w.cognito.deleteStatus = 400;
+    w.cognito.deleteType = 'AccessDeniedException';
+    expect(await expire(w)).toBe(1);
+    expect(await journalOf(w)).toContain('sub-1');
+    expect(await w.where(w.back(await w.signin()))).toBe('/signin?done=partial');
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('finds and removes a user by sub', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(adminCredentials(aws)).toBeNull();
+  expect(adminCredentials({ COGNITO_ADMIN_DELETE: '1' })).toBeNull();
+  expect(() => adminCredentials({ COGNITO_ADMIN_DELETE: 'yes' })).toThrow(/1 or 0/);
+  const { state, http } = fakeCognito();
+  expect(cognitoIssuer(config, http).forget).toBeUndefined();
+  const forget = cognitoIssuer(config, http, { admin: adminCredentials(adminEnv) }).forget!;
+  const subject = `${config.poolId}:sub-1`;
+
+  await forget(subject);
+  expect(state.calls.map((c) => [c.headers['x-amz-target'], JSON.parse(c.body)])).toEqual([
+    [
+      'AWSCognitoIdentityProviderService.ListUsers',
+      { UserPoolId: config.poolId, Filter: 'sub = "sub-1"', Limit: 1 },
+    ],
+    [
+      'AWSCognitoIdentityProviderService.AdminDeleteUser',
+      { UserPoolId: config.poolId, Username: 'signinwithapple_001.abc.1' },
+    ],
+  ]);
+  expect(state.calls[0].headers.authorization).toMatch(
+    /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d+\/us-east-2\/cognito-idp\/aws4_request/,
+  );
+
+  await expect(forget(`${config.poolId}:sub-2`)).rejects.toThrow(/another user/);
+  await expect(forget('us-east-2_Other:sub-1')).rejects.toThrow(/not in this user pool/);
+  await expect(forget(`${config.poolId}:a"b`)).rejects.toThrow(/not in this user pool/);
+  state.calls = [];
+  state.users = [];
+  await forget(subject);
+  expect(state.calls).toHaveLength(1);
 });
 
 it('still hands deletion off after providers are turned off', async () => {

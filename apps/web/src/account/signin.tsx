@@ -94,7 +94,7 @@ export function SignIn() {
   if (query('error') === 'suspended' && !hasAccount(actor))
     return (
       <Shell>
-        <Suspended />
+        <Suspended until={Number(query('until'))} />
         <footer className="foot">
           <Slot name="signin.footer" props={{}} />
         </footer>

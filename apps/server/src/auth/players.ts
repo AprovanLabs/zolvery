@@ -16,7 +16,7 @@ import {
   TERMS_VERSION,
 } from 'zolvery/platform';
 import type { Guests, Players, Sessions } from '../core/app';
-import type { Identity } from '../core/auth';
+import { FAKE_PREFIX, type Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Change, Journal } from '../core/journal';
@@ -24,6 +24,7 @@ import { crowded } from '../core/limit';
 import { lookups, serializer } from '../core/shared';
 import { inBatches, isStoreError, type Param, type Store } from '../core/store';
 import { refuseName } from './names';
+import { Refused } from './outside';
 
 export const MIGRATIONS = [
   `CREATE TABLE players (
@@ -149,7 +150,13 @@ const OWED = 'identity';
 /** Thrown when someone signs in to an account whose deletion is under way. */
 export class BeingDeleted extends Error {}
 /** Thrown when someone signs in to a suspended account. */
-export class Suspended extends Error {}
+export class Suspended extends Error {
+  constructor(readonly at: number) {
+    super('This account is suspended');
+  }
+}
+/** Asked inside the deleting transaction, it can call a deletion off. */
+type Still = () => Promise<boolean>;
 
 interface SessionRow {
   player: string;
@@ -314,7 +321,7 @@ export function createPlayers(
     setSuspended: async (id, suspended) =>
       db.tx(async () => {
         const p = await row(id);
-        if (!p) return false;
+        if (!p || deleted(id)) return false;
         if (isSuspended(p) === suspended) return true;
         if (suspended) {
           await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', id, Date.now());
@@ -324,6 +331,27 @@ export function createPlayers(
         await hide(p, SUSPENDED, suspended);
         return true;
       }),
+    async removeSuspended(before, limit) {
+      const due = await db.all<{ id: string; guest: number | null; subject: string }>(
+        `SELECT p.id, p.guest, p.subject FROM suspensions s JOIN players p ON p.id = s.player
+         WHERE s.at <= ? ORDER BY s.at, s.player LIMIT ?`,
+        before,
+        limit,
+      );
+      let n = 0;
+      for (const p of due) {
+        // Without the owner present the issuer's record stays owed, as after a failed removal.
+        const owe = !p.guest && !p.subject.startsWith(FAKE_PREFIX);
+        const still = async () =>
+          !!(await db.get('SELECT 1 FROM suspensions WHERE player = ? AND at <= ?', p.id, before));
+        try {
+          if (await remove(p.id, owe, false, still)) n++;
+        } catch (e) {
+          console.error('Deleting a suspended player failed:', (e as Error).message);
+        }
+      }
+      return n;
+    },
     suspended: async (limit) =>
       (
         await db.all<PlayerRow & { at: number }>(
@@ -366,7 +394,7 @@ export function createPlayers(
   /** Players whose recorded deletion is under way or didn't finish. */
   const unfinished = new Set<string>();
 
-  async function erase(id: string, owe: boolean, quiet: boolean) {
+  async function erase(id: string, owe: boolean, quiet: boolean, still?: Still) {
     const record = async (p: PlayerRow) => {
       const changes: Change[] = [];
       if (!quiet && !deleted(id)) changes.push({ kind: DELETED, key: id, value: 'deleted' });
@@ -378,7 +406,7 @@ export function createPlayers(
     const once = async () =>
       db.tx(async () => {
         const p = await row(id);
-        if (!p) return false;
+        if (!p || (still && !(await still()))) return false;
         // Forgotten ahead of what hooks do after the commit.
         known.drop(id);
         for (const s of await db.all<{ hash: string }>(
@@ -399,7 +427,7 @@ export function createPlayers(
     }
     // Too much for one transaction: record it, shut the player out, and clear in stages.
     const p = await row(id);
-    if (!p) return false;
+    if (!p || (still && !(await still()))) return false;
     await record(p);
     if (deleted(id)) unfinished.add(id);
     await db.tx(async () => {
@@ -413,11 +441,12 @@ export function createPlayers(
   /**
    * `owe` also records that the player's identity is still to be removed at the issuer.
    * `quiet` leaves out the journal, for guests that expire or never played.
+   * `still` is asked inside the transaction and can call the deletion off.
    */
-  const remove = (id: string, owe = false, quiet = false) =>
+  const remove = (id: string, owe = false, quiet = false, still?: Still) =>
     removing(id, async () => {
       try {
-        const done = await erase(id, owe, quiet);
+        const done = await erase(id, owe, quiet, still);
         unfinished.delete(id);
         return done;
       } catch (e) {
@@ -425,6 +454,10 @@ export function createPlayers(
         throw e;
       }
     });
+
+  const settling = serializer();
+  const settled = (subject: string) =>
+    journal.record({ kind: OWED, key: hash(subject), value: null });
 
   /** Finishes a recorded deletion of this identity's player that was cut short. */
   async function finish(subject: string) {
@@ -526,9 +559,33 @@ export function createPlayers(
     /** True while the issuer still holds an identity whose account was deleted. */
     owes: async (subject: string) =>
       journal.get(OWED, hash(subject)) !== null && !(await bySubject(subject)),
-    async settled(subject: string) {
-      await journal.record({ kind: OWED, key: hash(subject), value: null });
-    },
+    settled,
+    /**
+     * Tries to remove up to `limit` owed identities through `forget`. Stops when the
+     * issuer is unreachable. The next sweep tries the rest again. Returns how many went.
+     */
+    settleOwed: (forget: (subject: string) => Promise<void>, limit: number) =>
+      settling('owed', async () => {
+        let n = 0;
+        let tries = 0;
+        for (const key of journal.keys(OWED)) {
+          if (tries >= limit) break;
+          const subject = journal.get(OWED, key);
+          // A deletion still under way keeps its player.
+          if (!subject || (await bySubject(subject))) continue;
+          tries++;
+          try {
+            await forget(subject);
+          } catch (e) {
+            console.error('Removing a sign-in identity failed:', (e as Error).message);
+            if (e instanceof Refused) continue;
+            break;
+          }
+          await settled(subject);
+          n++;
+        }
+        return n;
+      }),
     row,
     bootstrap,
     profile: async (id: string) => {
@@ -612,7 +669,13 @@ export function createPlayers(
         let id = await bySubject(who.subject);
         if (id) {
           if (deleted(id)) throw new BeingDeleted('This account is being deleted');
-          if (isSuspended((await row(id))!)) throw new Suspended('This account is suspended');
+          if (isSuspended((await row(id))!)) {
+            const s = await db.get<{ at: number }>(
+              'SELECT at FROM suspensions WHERE player = ?',
+              id,
+            );
+            throw new Suspended(s?.at ?? now);
+          }
           await change(id, 'UPDATE players SET email = ? WHERE id = ?', email);
           if (guest) {
             spent = { id: guest.id, quiet: isVisitor(guest) };

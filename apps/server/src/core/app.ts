@@ -102,6 +102,11 @@ export interface Players {
    * hiding in place. False when there is no such player.
    */
   setSuspended(id: string, suspended: boolean): Promise<boolean>;
+  /**
+   * Deletes up to `limit` players suspended at or before `before`, as their owners
+   * would. One restored meanwhile stays. Returns how many went.
+   */
+  removeSuspended(before: number, limit: number): Promise<number>;
   /** Suspended players, the latest first. */
   suspended(limit: number): Promise<{ id: string; name: string; guest: boolean; at: number }[]>;
 }

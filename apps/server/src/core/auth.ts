@@ -58,6 +58,11 @@ export interface Issuer {
     remove?: boolean;
     plain?: boolean;
   }): Promise<Identity>;
+  /**
+   * Removes an identity without its owner present. Resolves also when it is already gone.
+   * Leaves any connection at an outside provider, which only a `release` can end.
+   */
+  forget?(subject: string): Promise<void>;
   /** Where to send the browser to end the issuer's own session. */
   signOutUrl?(returnTo: string): string;
 }

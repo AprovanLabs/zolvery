@@ -458,12 +458,15 @@ export function Notice({
   title,
   art,
   children,
+  more,
   action,
 }: {
   title: string;
   /** A small decorative drawing above the title. */
   art?: ReactNode;
   children?: ReactNode;
+  /** A second paragraph. */
+  more?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -471,6 +474,7 @@ export function Notice({
       {art}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
+      {more && <p>{more}</p>}
       {action}
     </div>
   );

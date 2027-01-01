@@ -1,6 +1,7 @@
 import { createPublicKey, type JsonWebKey, type KeyObject, verify } from 'node:crypto';
 import { isSignInProvider, SIGN_IN_PROVIDERS, type SignInProvider } from 'zolvery/platform';
 import type { Issuer, Release } from '../core/auth';
+import { type AwsCredentials, awsCredentials, sha256, sign } from '../core/aws';
 import { answer, caller, form, claimsOf as part, passing, Refused, removing } from './outside';
 
 export const CALLBACK_PATH = '/api/auth/callback';
@@ -61,6 +62,27 @@ export function cognitoConfig(env: NodeJS.ProcessEnv): CognitoConfig | null {
   return { poolId, clientId, domain: url.origin, ...(socialId ? { socialId } : {}) };
 }
 
+/**
+ * The AWS key that lets the server remove users without their owners, or null when
+ * that is off. Like email, this is optional, so a missing key only warns.
+ */
+export function adminCredentials(env: NodeJS.ProcessEnv): AwsCredentials | null {
+  const on = env.COGNITO_ADMIN_DELETE?.trim() ?? '';
+  if (!on || on === '0') return null;
+  if (on !== '1') throw new Error('COGNITO_ADMIN_DELETE takes 1 or 0');
+  let credentials: AwsCredentials | null = null;
+  try {
+    credentials = awsCredentials(env);
+  } catch {
+    // Half a key is no key.
+  }
+  if (!credentials)
+    console.warn(
+      'COGNITO_ADMIN_DELETE is ignored without AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.',
+    );
+  return credentials;
+}
+
 /** What the linking trigger in `linking.cjs` says when it refuses a sign-in. */
 export const REFUSALS = {
   unverified: 'This email address has not been verified',
@@ -76,7 +98,11 @@ const KEYS_RETRY = 60_000;
 export function cognitoIssuer(
   { poolId, clientId, domain, socialId }: CognitoConfig,
   http: typeof fetch = fetch,
-  o: { providers?: readonly SignInProvider[]; apple?: (subject: string) => Release } = {},
+  o: {
+    providers?: readonly SignInProvider[];
+    apple?: (subject: string) => Release;
+    admin?: AwsCredentials | null;
+  } = {},
 ): Issuer {
   const providers = socialId ? (o.providers ?? []) : [];
   const usual = providers.length ? socialId! : clientId;
@@ -148,26 +174,63 @@ export function cognitoIssuer(
     return c;
   }
 
+  /** Calls Cognito's API. Resolves to null when the user is already gone. */
+  async function operate(op: string, input: object, admin?: AwsCredentials): Promise<any> {
+    const body = JSON.stringify(input);
+    let headers: Record<string, string> = {
+      'content-type': 'application/x-amz-json-1.1',
+      'x-amz-target': `AWSCognitoIdentityProviderService.${op}`,
+    };
+    if (admin)
+      headers = sign(
+        {
+          method: 'POST',
+          path: '/',
+          query: '',
+          headers: { host: new URL(api).host, ...headers },
+          payload: sha256(body),
+        },
+        admin,
+        region,
+        'cognito-idp',
+      );
+    const r = await call(`${api}/`, { method: 'POST', headers, body });
+    if (r.ok) return admin ? answer(r) : {};
+    const e = await answer(r).catch(() => ({}));
+    const type = String(e?.__type ?? '');
+    if (type.includes('UserNotFoundException')) return null;
+    const message = `Cognito ${op} answered ${r.status} ${type}`;
+    if (passing(r.status) || /TooManyRequests|InternalError|LimitExceeded|Throttl/.test(type))
+      throw new Error(message);
+    throw new Refused(message);
+  }
+
   /** Deletes the user the access token belongs to. */
   const deleteUser = (access: string) =>
     removing(async () => {
-      const r = await call(`${api}/`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/x-amz-json-1.1',
-          'x-amz-target': 'AWSCognitoIdentityProviderService.DeleteUser',
-        },
-        body: JSON.stringify({ AccessToken: access }),
-      });
-      if (r.ok) return;
-      const e = await answer(r).catch(() => ({}));
-      const type = String(e?.__type ?? '');
-      if (type.includes('UserNotFoundException')) return;
-      const message = `Cognito DeleteUser answered ${r.status} ${type}`;
-      if (passing(r.status) || /TooManyRequests|InternalError|LimitExceeded|Throttl/.test(type))
-        throw new Error(message);
-      throw new Refused(message);
+      await operate('DeleteUser', { AccessToken: access });
     });
+
+  /** Deletes a user by `sub`, which isn't the username of one who began with an outside provider. */
+  const forget = (admin: AwsCredentials) => async (subject: string) => {
+    const [pool, sub] = subject.split(':');
+    if (pool !== poolId || !/^[\w-]+$/.test(sub ?? ''))
+      throw new Refused('That identity is not in this user pool');
+    await removing(async () => {
+      const found = await operate(
+        'ListUsers',
+        { UserPoolId: poolId, Filter: `sub = "${sub}"`, Limit: 1 },
+        admin,
+      );
+      if (!Array.isArray(found?.Users)) throw new Error('Cognito ListUsers gave no list');
+      const user = found.Users[0];
+      if (!user) return;
+      const is = user.Attributes?.some((a: any) => a.Name === 'sub' && a.Value === sub);
+      if (!is || typeof user.Username !== 'string')
+        throw new Refused('Cognito ListUsers found another user');
+      await operate('AdminDeleteUser', { UserPoolId: poolId, Username: user.Username }, admin);
+    });
+  };
 
   /** The Apple account behind a user, whether it began there or was linked later. */
   const appleId = (c: any): string | undefined => {
@@ -180,6 +243,7 @@ export function cognitoIssuer(
 
   return {
     providers,
+    ...(o.admin ? { forget: forget(o.admin) } : {}),
     authorizeUrl({ state, challenge, redirectUri, nonce, remove, provider, plain }) {
       const q = new URLSearchParams({
         response_type: 'code',

@@ -1,10 +1,13 @@
 import { X509Certificate } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { IOS_APP_ID, IOS_BUNDLE, TERMS_VERSION } from 'zolvery/platform';
 import { cookieFrom, signIn, signInFrom, visit } from '../auth/testing';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { JOURNAL_FILE } from '../core/journal';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { notificationsFeature } from '../notifications';
@@ -206,7 +209,10 @@ it('suspends every linked player when consent is withdrawn', async () => {
   expect(await a.app.store.all('SELECT player FROM push_devices')).toEqual([{ player: a.ids.bob }]);
   expect((await t.see('bob', x)).status).toBe('over');
   expect((await a.as(null)(`/players/${a.ids.ann}`)).status).toBe(404);
-  expect((await signInFrom(a, 'ann', '')).to).toBe('/signin?error=suspended');
+  const ann = (await people().suspended(10)).find((s) => s.id === a.ids.ann)!;
+  expect((await signInFrom(a, 'ann', '')).to).toBe(
+    `/signin?error=suspended&until=${ann.at + 30 * DAY}`,
+  );
   expect(await people().suspended(10)).toHaveLength(3);
 });
 
@@ -239,8 +245,9 @@ it('handles each notice once and keeps environments apart', async () => {
 
   expect((await a.as('bob')('/suspensions')).status).toBe(403);
   expect((await a.as('bob')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(403);
+  const [{ at }] = await people().suspended(1);
   expect((await a.as('mod')('/suspensions')).body).toEqual([
-    { id: a.ids.ann, name: 'Ann', guest: false, at: expect.any(Number) },
+    { id: a.ids.ann, name: 'Ann', guest: false, at, until: at + 30 * DAY },
   ]);
   expect((await a.as('mod')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(200);
   await withdraw('1', 'Sandbox', 'n-1');
@@ -250,6 +257,69 @@ it('handles each notice once and keeps environments apart', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * DAY });
   await probe.sweep();
   expect(await count(a.app.store, 'app_store_notices')).toBe(0);
+});
+
+it('deletes suspended players after 30 days unless restored', async () => {
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'], now: start });
+  await guest();
+  for (const who of ['ann', 'bob', 'gus']) await link(who, '1');
+  await withdraw('1');
+  expect((await a.as('mod')(`/suspensions/${a.ids.bob}/lift`, {})).status).toBe(200);
+  const gone: string[] = [];
+  people().onDelete(async (id) => () => void gone.push(id));
+
+  vi.setSystemTime(start + 30 * DAY - 1);
+  await probe.sweep();
+  expect(gone).toEqual([]);
+  vi.setSystemTime(start + 30 * DAY);
+  await probe.sweep();
+  expect(gone.sort()).toEqual([a.ids.ann, a.ids.gus].sort());
+  expect(await people().get(a.ids.ann)).toBeNull();
+  expect(await people().get(a.ids.bob)).not.toBeNull();
+  expect(await links()).toEqual([{ install: '1', player: a.ids.bob }]);
+  expect(await count(a.app.store, 'suspensions')).toBe(0);
+  const journal = await readFile(join(a.app.config.dataDir, JOURNAL_FILE), 'utf8');
+  expect(journal).toContain(a.ids.ann);
+  expect(journal).not.toContain('identity');
+});
+
+it('gives a later suspension its full 30 days and bounds each sweep', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'], now: start });
+  await people().setSuspended(a.ids.ann, true);
+  vi.setSystemTime(start + 1000);
+  await people().setSuspended(a.ids.bob, true);
+  await people().setSuspended(a.ids.ann, false);
+  vi.setSystemTime(start + 2000);
+  await people().setSuspended(a.ids.ann, true);
+  expect(await people().removeSuspended(start, 10)).toBe(0);
+
+  let down = true;
+  people().onDelete(async (id) => {
+    if (down && id === a.ids.bob) throw new Error('down');
+  });
+  expect(await people().removeSuspended(start + 2000, 1)).toBe(0);
+  expect(await people().removeSuspended(start + 2000, 10)).toBe(1);
+  expect(await people().get(a.ids.ann)).toBeNull();
+  down = false;
+  expect(await people().removeSuspended(start + 2000, 10)).toBe(1);
+});
+
+it('keeps a player restored while their deletion waited', async () => {
+  await people().setSuspended(a.ids.ann, true);
+  await people().setSuspended(a.ids.bob, true);
+  const all = a.app.store.all.bind(a.app.store);
+  // Restored after the sweep chose who to delete.
+  const spy = vi.spyOn(a.app.store, 'all').mockImplementation(async (sql, ...p) => {
+    const rows = await all(sql, ...p);
+    if (sql.includes('FROM suspensions s')) await people().setSuspended(a.ids.bob, false);
+    return rows;
+  });
+  expect(await people().removeSuspended(Date.now(), 10)).toBe(1);
+  spy.mockRestore();
+  expect(await people().get(a.ids.bob)).not.toBeNull();
 });
 
 it('asks for a retry when a suspension fails', async () => {
