@@ -98,7 +98,7 @@ function voiced(c: SportCue, usual: SportCue): Voiced[] {
  * in seat `me` hears it: `useRealtime({ ...sportSounds(sport, me, { shot: 'throw' }) })`.
  */
 export function sportSounds<S extends SportState>(
-  sport: TeamSport<S>,
+  sport: Pick<TeamSport<S>, 'court' | 'rate' | 'speed' | 'radius' | 'net' | 'end'>,
   me: Seat | null,
   o: SportSoundOptions<S> = {},
 ): { sounds: StepSounds<S>; loops: StepLoops<S> } {

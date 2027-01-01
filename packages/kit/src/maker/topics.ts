@@ -220,9 +220,18 @@ export const TOPICS: Topic[] = [
   {
     id: 'sports',
     title: 'Team sports',
-    parts: ['play/sport', 'play/team', 'ui/sport', 'ui/sportSounds'],
+    parts: [
+      'play/sport',
+      'play/team',
+      'play/sportplay',
+      'play/sportparts',
+      'play/keepers',
+      'ui/sport',
+      'ui/sportplay',
+      'ui/sportSounds',
+    ],
     words: w(
-      'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper',
+      'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper|baseball|softball|kickball|innings',
     ),
     with: ['realtime'],
   },
