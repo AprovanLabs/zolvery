@@ -23,6 +23,13 @@
 .z-reroll .z-die.z-reroll-locked i[data-on] {
   background: var(--z-muted);
 }
+.z-reroll .z-die.z-reroll-lit {
+  border-color: var(--z-ink);
+  background: var(--z-hold);
+}
+.z-reroll .z-die.z-reroll-lit i[data-on] {
+  background: var(--z-ink);
+}
 .z-reroll[data-ghost] .z-die {
   opacity: 0.5;
   box-shadow: none;
@@ -49,7 +56,8 @@
 }
 .z-rivals .z-choice button {
   min-height: 48px;
-  padding: 0 12px;
+  padding: 0 10px;
+  white-space: nowrap;
 }
 .z-rivals .z-choice button[aria-pressed="true"] {
   background: var(--z-hold);
@@ -59,13 +67,14 @@
 
 /* Dice cup */
 .z-cup {
-  --z-grow-cup: var(--z-grow, 1);
-  --z-die-size: calc(52px * var(--z-grow-cup));
+  --z-cup-k: var(--z-grow, 1);
+  --z-cup-w: calc(max(168px, var(--z-cols, 2) * 58px + 52px) * var(--z-cup-k));
+  --z-die-size: calc(48px * var(--z-cup-k));
   position: relative;
   display: block;
   flex: none;
-  width: calc(max(200px, var(--z-cols, 2) * 64px + 60px) * var(--z-grow-cup));
-  height: calc(196px * var(--z-grow-cup));
+  width: calc(var(--z-cup-w) + 24px * var(--z-cup-k));
+  height: calc(164px * var(--z-cup-k));
   margin: 0;
   padding: 0;
   border: 0;
@@ -77,12 +86,17 @@
 button.z-cup {
   cursor: pointer;
 }
+.z-cup .z-die,
+.z-ranks .z-die {
+  --z-die: var(--z-die-size);
+}
 .z-cup-dice {
   position: absolute;
-  inset: auto 0 calc(22px * var(--z-grow-cup));
+  inset: auto 0 calc(20px * var(--z-cup-k));
+  z-index: 1;
   display: flex;
   justify-content: center;
-  gap: calc(10px * var(--z-grow-cup));
+  gap: calc(10px * var(--z-cup-k));
 }
 .z-cup-dice > i {
   width: var(--z-die-size);
@@ -90,17 +104,17 @@ button.z-cup {
 }
 .z-cup-cover {
   position: absolute;
-  bottom: calc(14px * var(--z-grow-cup));
+  bottom: calc(12px * var(--z-cup-k));
   left: 50%;
-  width: calc(max(176px, var(--z-cols, 2) * 64px + 56px) * var(--z-grow-cup));
-  height: calc(132px * var(--z-grow-cup));
-  margin-left: calc(max(176px, var(--z-cols, 2) * 64px + 56px) * var(--z-grow-cup) / -2);
+  width: var(--z-cup-w);
+  height: calc(120px * var(--z-cup-k));
+  margin-left: calc(var(--z-cup-w) / -2);
   overflow: visible;
   fill: var(--z-cup, var(--z-wood));
   stroke: var(--z-ink);
   stroke-width: 4;
   stroke-linejoin: round;
-  transform-origin: 80% 100%;
+  transform-origin: 50% 0;
   transition:
     transform calc(var(--z-speed) * 2) var(--z-ease),
     fill var(--z-speed);
@@ -113,24 +127,62 @@ button.z-cup:not([data-open]):hover .z-cup-cover {
   transform: translateY(-5px) rotate(3deg);
 }
 .z-cup[data-open] .z-cup-cover {
-  transform: translateY(calc(-84px * var(--z-grow-cup))) rotate(9deg) scale(0.82);
+  transform: translateY(calc(-30px * var(--z-cup-k))) rotate(-8deg) scale(0.72);
 }
 .z-cup-base {
   position: absolute;
-  inset: auto 4px calc(4px * var(--z-grow-cup));
+  inset: auto 4px calc(2px * var(--z-cup-k));
   box-sizing: border-box;
-  height: calc(14px * var(--z-grow-cup));
+  height: calc(14px * var(--z-cup-k));
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-pill);
   background: var(--z-soft);
 }
 .z-cup[data-secret] .z-cup-base {
   border-style: dashed;
-  border-color: var(--z-hush);
-  background: var(--z-hush-tint);
 }
 @media (prefers-reduced-motion: reduce) {
   .z-cup-cover {
     transition: none;
   }
+}
+
+/* Ranking of rolls */
+.z-ranks {
+  --z-die-size: 26px;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z-ranks li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: var(--z-radius-sm);
+  font: var(--z-font-body);
+}
+.z-ranks li[data-now] {
+  background: var(--z-hold);
+}
+.z-ranks b {
+  font: var(--z-font-number);
+}
+.z-ranks-dice {
+  display: flex;
+  gap: 3px;
+}
+.z-ranks .z-die {
+  border-width: 1.5px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.z-ranks-note {
+  padding: 8px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
 }

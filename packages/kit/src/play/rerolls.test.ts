@@ -5,6 +5,7 @@ import {
   endTurn,
   faceCounts,
   handOver,
+  hasPlayed,
   keepSets,
   keptDice,
   lastTurn,
@@ -107,6 +108,7 @@ describe('rounds', () => {
     penalize(t, 0, 4);
     expect(endTurn(t)).toBe(false);
     expect(t.turn).toBe(1);
+    expect([hasPlayed(t, 0), hasPlayed(t, 1)]).toEqual([true, false]);
     endTurn(t);
     expect(lastTurn(t)).toBe(true);
     expect(endTurn(t)).toBe(true);
@@ -133,6 +135,7 @@ describe('rounds', () => {
     expect(penalize(t, 1)).toBe(1);
     expect(closeRound(t, 1)).toBe(false);
     expect(t.turn).toBe(1);
+    expect([hasPlayed(t, 0), hasPlayed(t, 1)]).toEqual([true, false]);
     expect(roundWords(t)).toBe('Round 2');
     expect(penalize(t, 1, 5)).toBe(2);
     expect(closeRound(t)).toBe(true);

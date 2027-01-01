@@ -14,6 +14,7 @@ import { reopened } from '../view/sound';
 import { type AutoOptions, AutoSwitch, useAuto } from './autoplay';
 import { Button, cx, Die, seatColor, vars } from './base';
 import { TableBar } from './cards';
+import { Reference } from './council';
 import { Choice } from './frame';
 import { useKeepFocus, useKeys } from './keys';
 import { animate, pending, rise, tumble } from './motion';
@@ -31,6 +32,8 @@ export interface RerollOptions extends AutoOptions {
   check?: (dice: number[], turn: Reroll) => string | null | undefined | false;
   /** Dice chosen to begin with. Defaults to those kept on the last roll. */
   start?: number[];
+  /** The next roll keeps nothing and follows automatic rolling, like the first. */
+  forced?: boolean;
 }
 
 /**
@@ -42,7 +45,7 @@ export interface RerollOptions extends AutoOptions {
 export function useReroll(
   turn: Reroll,
   onRoll: (keep: number[]) => Promise<Outcome>,
-  { active, can, check, start, auto = false, wait = 450 }: RerollOptions = {},
+  { active, can, check, start, forced = false, auto = false, wait = 450 }: RerollOptions = {},
 ) {
   const match = useContext(MatchContext);
   const send = useSend();
@@ -53,13 +56,13 @@ export function useReroll(
   const open = openDice(turn);
   const first = start ?? (turn.lock ? [] : open.filter((i) => turn.kept[i]));
   const [picked, setPicked] = useDraft<number[]>(first, turn.throws);
-  const choosing = live && rolled && (left > 0 || turn.lock);
+  const choosing = live && rolled && !forced && (left > 0 || turn.lock);
   const chosen = choosing ? picked : [];
   const faces = chosen.map((i) => turn.dice[i]);
   const why = choosing && chosen.length >= turn.least ? check?.(faces, turn) || null : null;
   const ready = choosing && chosen.length >= turn.least && !why;
   const rest = open.length - chosen.length;
-  const canRoll = live && left > 0 && (!rolled || (ready && rest > 0));
+  const canRoll = live && left > 0 && (!rolled || forced || (ready && rest > 0));
 
   const allowed = (i: number) => choosing && open.includes(i) && (!can || can(i));
   const toggle = (i: number) => {
@@ -71,7 +74,7 @@ export function useReroll(
   const roll = () => {
     if (canRoll) return send(() => onRoll(chosen));
   };
-  const on = useAuto(live && !rolled && left > 0 && roll, { auto, wait });
+  const on = useAuto(live && (!rolled || forced) && left > 0 && roll, { auto, wait });
   useKeepFocus(live && `${match?.seq}`);
   useKeys(
     live
@@ -111,6 +114,7 @@ export function useReroll(
       picked: choosing ? chosen : undefined,
       onPick: choosing ? toggle : undefined,
       can: can && allowed,
+      lit: forced || undefined,
     } as RerollDiceProps,
     button: {
       onClick: () => void roll(),
@@ -137,7 +141,6 @@ interface RollButtonProps {
 }
 
 /** The button that rolls, also pressed with R through `useReroll`. */
-
 export function RollButton({ primary = true, disabled, ...rest }: RollButtonProps) {
   return (
     <Button
@@ -160,6 +163,8 @@ interface RerollDiceProps {
   last?: readonly number[] | null;
   /** Whether each of `last` was kept. */
   lastKept?: readonly boolean[];
+  /** Shows locked dice as hits in place of fading them. */
+  lit?: boolean;
   /** Dice in a row. Defaults to all of them up to five, and rows of three beyond. */
   columns?: number;
   /** What a screen reader calls the dice. */
@@ -175,6 +180,7 @@ export function RerollDice({
   can,
   last,
   lastKept,
+  lit,
   columns,
   label = 'Dice',
   className,
@@ -191,7 +197,9 @@ export function RerollDice({
     const wait = Math.min(pending(), 300);
     let n = 0;
     const stops = [...box.current.querySelectorAll<HTMLElement>('.z-die')].flatMap((d, i) =>
-      kept[i] ? [] : [tumble(d, shown[i], n++, wait)],
+      (turn.lock && turn.still !== undefined ? i < turn.still : kept[i])
+        ? []
+        : [tumble(d, shown[i], n++, wait)],
     );
     return () => {
       seen.current = was;
@@ -220,7 +228,7 @@ export function RerollDice({
                 key={i}
                 value={v}
                 spent={locked}
-                className={locked ? 'z-reroll-locked' : undefined}
+                className={locked ? (lit ? 'z-reroll-lit' : 'z-reroll-locked') : undefined}
                 selected={press ? chosen : chosen || undefined}
                 disabled={!!press && !!can && !can(i)}
                 onClick={press}
@@ -358,12 +366,18 @@ export function RoundSheet({ tally, className }: { tally: RoundTally; className?
   );
 }
 
-/** Chooses one of the other players, each shown by their mark and score. */
+/**
+ * Chooses one of the other players, each shown by their mark and score. With
+ * `confirm`, such as "Give 4", the chosen player's button shows those words
+ * and a second press calls `onConfirm`.
+ */
 export function RivalChoice({
   tally,
   seat = tally.turn,
   value,
   onChange,
+  confirm,
+  onConfirm,
   label = 'Choose a player',
   disabled,
 }: {
@@ -372,6 +386,8 @@ export function RivalChoice({
   seat?: Seat;
   value: Seat | null;
   onChange: (seat: Seat) => void;
+  confirm?: string;
+  onConfirm?: (seat: Seat) => void;
   label?: string;
   disabled?: boolean;
 }) {
@@ -380,11 +396,11 @@ export function RivalChoice({
       <Choice
         label={label}
         value={value}
-        onChange={onChange}
+        onChange={(s) => (s === value && onConfirm ? onConfirm(s) : onChange(s))}
         disabled={disabled}
         options={rivalsOf(tally, seat).map((s) => ({
           value: s,
-          label: <SeatTag seat={s}>{tally.scores[s]}</SeatTag>,
+          label: <SeatTag seat={s}>{confirm && s === value ? confirm : tally.scores[s]}</SeatTag>,
         }))}
       />
     </div>
@@ -405,5 +421,46 @@ export function DiceFoot({
       {children}
       {auto !== undefined && <AutoSwitch auto={auto} />}
     </div>
+  );
+}
+
+export interface DiceRank {
+  /** Example dice. */
+  dice: readonly number[];
+  name: string;
+  /** What the roll is worth, such as "8". */
+  value?: ReactNode;
+  /** Marks the roll on the table now. */
+  now?: boolean;
+}
+
+/** The order of rolls, best first, folded away under the buttons. */
+export function DiceRanking({
+  ranks,
+  title = 'Ranking of rolls',
+  children,
+}: {
+  ranks: readonly DiceRank[];
+  title?: string;
+  /** A line under the list. */
+  children?: ReactNode;
+}) {
+  return (
+    <Reference title={title}>
+      <ol className="z-ranks">
+        {ranks.map((r) => (
+          <li key={r.name} data-now={r.now || undefined}>
+            <span className="z-ranks-dice" aria-hidden="true">
+              {r.dice.map((v, i) => (
+                <Die key={i} value={v} />
+              ))}
+            </span>
+            <span>{r.name}</span>
+            {r.value != null && <b>{r.value}</b>}
+          </li>
+        ))}
+      </ol>
+      {children && <p className="z-ranks-note">{children}</p>}
+    </Reference>
   );
 }

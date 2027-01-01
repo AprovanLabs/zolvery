@@ -2,7 +2,15 @@
 // matches of rounds scored with penalties, lives, or points.
 import type { Move, Random, Result, ScoreBoard, Seat } from '../api';
 import { refuse } from '../core';
-import type { MiniA11y, MiniContext, MiniMove, MiniPart, MiniSet, MiniTarget } from '../mini/types';
+import type {
+  MiniA11y,
+  MiniContext,
+  MiniIcon,
+  MiniMove,
+  MiniPart,
+  MiniSet,
+  MiniTarget,
+} from '../mini/types';
 import type { Summary } from '../summary';
 import { diceThrows, type Faces, type Odds, rollDice } from './dice';
 import { isSeat, seatOrder } from './roles';
@@ -77,6 +85,8 @@ export interface Reroll {
   limit: number;
   /** Rolls made in the whole match, so views can tumble each one. */
   throws: number;
+  /** With `lock`, how many dice at the front stayed put on the last roll. */
+  still?: number;
 }
 
 export interface RerollRules {
@@ -169,7 +179,7 @@ export function rerollTurn(rules: RerollRules = {}) {
   return {
     /** A turn before its first roll. `rolls` replaces the usual limit. */
     start,
-    /** Clears the turn for the next player. */
+    /** Clears the turn for the next player. `still` stays, so the last dice can tumble. */
     reset(t: Reroll, rolls = limit) {
       Object.assign(t, start(rolls), { throws: t.throws });
     },
@@ -186,12 +196,14 @@ export function rerollTurn(rules: RerollRules = {}) {
         if (t.limit < 1) refuse('No rolls left');
         t.dice = Array<number>(t.count).fill(0);
         t.kept = t.dice.map(() => false);
+        if (t.lock) t.still = 0;
       } else {
         if (t.rolls >= t.limit) refuse('No rolls left');
         const picked = read(t, keep);
         const held = picked.length + (t.lock ? keptDice(t).length : 0);
         if (held >= t.dice.length) refuse('Leave at least one die to roll');
         chosen = hold(t, picked);
+        if (t.lock) t.still = held;
       }
       const fresh = drawn ?? rollDice(random, t.count, faces);
       const open = t.dice.flatMap((_, i) => (t.kept[i] ? [] : [i]));
@@ -373,6 +385,12 @@ export function endTurn(t: RoundTally, lead?: Seat): boolean {
 /** Whether the seat to move takes the round's last turn. */
 export const lastTurn = (t: RoundTally): boolean => t.taken === t.scores.length - 1;
 
+/** Whether `seat` has finished its turn this round. */
+export const hasPlayed = (t: RoundTally, seat: Seat): boolean => {
+  const n = t.scores.length;
+  return (seat - t.lead + n) % n < t.taken;
+};
+
 /** The seats with the best score, or the worst with `worst`. */
 export function roundLeaders(t: RoundTally, worst = false): Seat[] {
   const low = (t.scoring === 'penalties') !== worst;
@@ -476,6 +494,8 @@ export function miniReroll(
     each?: (faces: number[], set: number[]) => Omit<MiniSet, 'set'>;
     /** False leaves out every move, as while the dice only wait. */
     rolling?: boolean;
+    /** The next roll keeps nothing and plays itself. */
+    forced?: boolean;
     total?: boolean | number;
   },
 ): { part: MiniPart; moves: MiniMove[] } {
@@ -486,9 +506,10 @@ export function miniReroll(
   const left = rollsLeft(t);
   const moves: MiniMove[] = [];
   const acting = ctx.myTurn && !ctx.result && o.rolling !== false && left > 0;
-  if (acting && !live)
+  const picking = acting && live && !o.forced;
+  if (acting && !picking)
     moves.push({ auto: [move, []] as Move, to: o.submit, a11y: 'Roll the dice' });
-  if (acting && live) {
+  if (picking) {
     const open = openDice(t).length;
     moves.push(
       miniKeep(t, move, {
@@ -510,19 +531,54 @@ export function miniReroll(
       }),
     );
   }
-  const picking = acting && live;
   return {
     part: {
       a11y: live ? 'Dice' : dice.length ? 'Dice from the last turn' : 'Dice',
       dice: {
         dice,
         most: t.count,
-        ...(live && t.lock ? { dim: held } : {}),
-        ...(live && !t.lock && !picking && held.length ? { kept: held } : {}),
+        ...(live && t.lock && !o.forced ? { dim: held } : {}),
+        ...(live && (!t.lock || o.forced) && !picking && held.length ? { kept: held } : {}),
         ...(!live && dice.length ? { dim: dice.map((_, i) => i) } : {}),
         ...(o.total !== undefined && live ? { total: o.total } : {}),
       },
     },
     moves,
+  };
+}
+
+/** Chooses one of the other players in a mini view. The move is `[move, seat]`. */
+export function miniRival(
+  t: RoundTally,
+  ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'>,
+  move: string,
+  o: {
+    /** What choosing does, such as "Give 6 penalties to". */
+    label: string;
+    icon?: MiniIcon;
+    /** Who chooses. Defaults to the seat to move. */
+    seat?: Seat;
+  },
+): { part: MiniPart; moves: MiniMove[] } {
+  const rivals = rivalsOf(t, o.seat ?? t.turn);
+  return {
+    part: {
+      id: 'rivals',
+      a11y: 'Other players',
+      roster: { players: rivals.map((seat) => ({ seat, tag: String(t.scores[seat]) })) },
+    },
+    moves:
+      ctx.myTurn && !ctx.result
+        ? rivals.map((seat) => ({
+            to: `rivals:${seat}`,
+            move: [move, seat] as Move,
+            a11y: {
+              label: `${o.label} {${seat}}`,
+              icon: o.icon ?? 'choose',
+              value: t.scores[seat],
+              about: [`has ${t.scores[seat]} ${t.scoring}`],
+            },
+          }))
+        : [],
   };
 }
