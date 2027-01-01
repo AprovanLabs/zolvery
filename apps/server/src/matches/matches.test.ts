@@ -541,7 +541,8 @@ describe('services', () => {
       expect(out.match.observation.seq).toBe(51);
       const end = await rested(m.id);
       expect(end).toMatchObject({ status: 'finished', match: { seq: 131 } });
-      expect(seen).toEqual([51, 101, 131]);
+      // Subscribers hear of a change just after the store shows it.
+      await vi.waitFor(() => expect(seen).toEqual([51, 101, 131]));
       expect(await matches().log(m.id)).toHaveLength(131);
       expect((await board('marathon', 'best')).rows[0].value).toBe(130);
       expect((await a.as('ann')(`/matches/${m.id}`)).body.botting).toBeUndefined();
