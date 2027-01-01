@@ -239,8 +239,9 @@ async function buildGames() {
       }
       await writeFile(join(dir, 'data.json'), packData(data));
     } else {
-      // Kept so makers can remix first-party games.
-      await writeFile(join(dir, 'source.json'), packed);
+      // Kept so makers can remix first-party games, without the mini view only those have.
+      const { 'mini.ts': _, ...open } = JSON.parse(packed);
+      await writeFile(join(dir, 'source.json'), _ === undefined ? packed : JSON.stringify(open));
     }
     return {
       slug,

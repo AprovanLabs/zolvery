@@ -7,7 +7,13 @@ import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
-import { markWidget, SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
+import {
+  markMini,
+  markWidget,
+  SUMMARY_LIMITS,
+  splitSummary,
+  withSummary,
+} from '../runtime/summary';
 import {
   buildFrameKit,
   type FrameKit,
@@ -113,6 +119,7 @@ const ASSETS: Record<string, Loader> = {
 export const GAME_SIZE = { source: 1024 * 1024, bundle: 384 * 1024 } as const;
 const ENTRIES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
 const SUMMARIES = ['summary.ts', 'summary.js'];
+const MINIS = ['mini.ts', 'mini.js'];
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
 
 const problem = (message: string): never => {
@@ -146,7 +153,16 @@ function entryCode(
   realtime: boolean,
   keys: readonly string[],
   widget = false,
+  mini?: string,
 ) {
+  if (target === 'summary' && mini) {
+    const own = `import mini from "./${mini}";`;
+    if (mini === entry)
+      return `${CONSOLE}${own} import { createMini } from "zolvery"; globalThis.__sum = createMini(mini);`;
+    return widget
+      ? `${CONSOLE}${own} import summary, { widget } from "./${entry}"; import { createMini, createWidget } from "zolvery"; globalThis.__sum = createMini(mini, summary, createWidget(summary, widget));`
+      : `${CONSOLE}${own} import summary from "./${entry}"; import { createMini } from "zolvery"; globalThis.__sum = createMini(mini, summary);`;
+  }
   const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
@@ -178,6 +194,7 @@ function plugin(
   keys: readonly string[],
   data: DataFiles,
   names: Set<string> | null,
+  mini?: string,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -238,7 +255,7 @@ function plugin(
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime, keys, definesWidget(files[entry])),
+        contents: entryCode(entry, target, realtime, keys, definesWidget(files[entry]), mini),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
         loader: 'json',
@@ -302,7 +319,14 @@ const codeOf = (files: GameSource) =>
 
 /** Adds the names the entry itself imports. */
 function withEntry(names: Set<string>) {
-  for (const n of ['createGuest', 'createSummary', 'createWidget', 'fixMath', 'runTests'])
+  for (const n of [
+    'createGuest',
+    'createSummary',
+    'createWidget',
+    'createMini',
+    'fixMath',
+    'runTests',
+  ])
     names.add(n);
   return names;
 }
@@ -337,9 +361,10 @@ async function bundle(
   kit: KitBuild,
   realtime = false,
   data: DataFiles = {},
+  mini?: string,
 ): Promise<Bundle> {
   const using = (names: Set<string> | null) =>
-    bundleWith(files, entry, target, kit, realtime, data, names);
+    bundleWith(files, entry, target, kit, realtime, data, names, mini);
   if (kit.whole !== undefined) return using(target === 'view' ? null : new Set());
   const code = codeOf(files);
   if (target === 'view') {
@@ -393,6 +418,7 @@ async function bundleWith(
   realtime: boolean,
   data: DataFiles,
   names: Set<string> | null,
+  mini?: string,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -419,7 +445,9 @@ async function bundleWith(
         // The sandbox has no promises, so tests get generators and a stand-in.
         ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
       },
-      plugins: [plugin(files, entry, target, kit, realtime, Object.keys(data).sort(), data, names)],
+      plugins: [
+        plugin(files, entry, target, kit, realtime, Object.keys(data).sort(), data, names, mini),
+      ],
       ...(target === 'view'
         ? { format: 'cjs', platform: 'browser', minify: true }
         : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
@@ -501,14 +529,23 @@ async function compileParts(
   // Only a file that defines a summary is one, so older games keep theirs as it was.
   const side = SUMMARIES.find((f) => Object.hasOwn(files, f));
   const body = side && files[side];
-  if (side && typeof body === 'string' && body.includes('defineSummary')) {
-    const { js } = await bundle(files, side, 'summary', kit, false, data);
+  const summary = side && typeof body === 'string' && body.includes('defineSummary') ? side : null;
+  const mini = MINIS.find(
+    (f) => Object.hasOwn(files, f) && textOf(files[f]).includes('defineMini'),
+  );
+  const from = summary ?? mini;
+  if (from) {
+    const { js } = await bundle(files, from, 'summary', kit, false, data, mini);
     if (js.length > SUMMARY_LIMITS.program)
       throw new CompileError([
-        { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
+        {
+          file: mini ?? from,
+          message: `This ${mini ? 'mini view' : 'summary'} pulls in too much code. Import only what it needs.`,
+        },
       ]);
     const done = `${js};globalThis.__sum;`;
-    program = withSummary(program, definesWidget(body) ? markWidget(done) : done);
+    const marked = summary && definesWidget(body) ? markWidget(done) : done;
+    program = withSummary(program, mini ? markMini(marked, !summary) : marked);
   }
   return {
     rules: program,
