@@ -11,6 +11,8 @@ const board = (page: Page) => {
   };
 };
 
+const choice = (page: Page, id: string) => page.locator(`a[href="/widget/pick/${id}"]`);
+
 test('plays chess in a widget @phone', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -18,9 +20,7 @@ test('plays chess in a widget @phone', async ({ page }) => {
   const { widget, status, words, sq } = board(page);
   await expect(status).toHaveText('Your turn');
   await expect(words).toHaveText('Chess');
-  await expect(widget.getByRole('link')).toHaveAccessibleName(
-    'Chess. Your turn. Opens Chess in Zolvery',
-  );
+  await expect(board(page).bar).toHaveAccessibleName('Chess. Your turn. Opens Chess in Zolvery');
   await expect(widget.locator('.widget-side').first()).toHaveAttribute('data-look', 'active');
   await expect(widget.locator('.widget-ring img')).toHaveCount(2);
   await expect(widget.locator('.widget-cells button')).toHaveCount(64);
@@ -68,7 +68,10 @@ test('finishes a game and switches to another', async ({ page }) => {
   await again.click();
   await expect(open).toHaveCount(9);
 
-  await page.getByRole('group', { name: 'Game' }).getByRole('button', { name: 'Reversi' }).click();
+  await widget.getByRole('link', { name: 'Choose a game' }).click();
+  await expect(page).toHaveURL(/\/widget\/pick\?current=tic-tac-toe$/);
+  await expect(choice(page, 'tic-tac-toe')).toHaveAttribute('aria-current', 'true');
+  await choice(page, 'reversi').click();
   await expect(page).toHaveURL(/\/widget\/reversi$/);
   await expect(widget.locator('.widget-cells button')).toHaveCount(64);
   await expect(widget.locator('.widget-side b')).toHaveText(['2', '2']);
@@ -129,4 +132,114 @@ test('shows pieces, scores, and endings in the bar @phone', async ({ page }) => 
   await widget.getByRole('button', { name: 'Play again' }).click();
   await expect(words).toHaveText('Draw');
   await expect(widget.locator('.widget-crown')).toHaveCount(0);
+});
+
+test('choosing a game leaves no extra step back', async ({ page }) => {
+  await page.goto('/widget/chess');
+  await page.getByRole('link', { name: 'Choose a game' }).click();
+  await expect(choice(page, 'chess').locator('img')).toBeVisible();
+  await expect(page.getByLabel('Search games')).toHaveCount(0);
+  await choice(page, 'reversi').click();
+  await expect(page).toHaveURL(/\/widget\/reversi$/);
+  await expect(board(page).widget).toHaveAccessibleName('Reversi widget');
+  await page.goBack();
+  await expect(page).toHaveURL('about:blank');
+
+  await page.goto('/widget/pick/chess');
+  await expect(page).toHaveURL(/\/widget\/chess$/);
+});
+
+test('offers the Android app only choices @phone', async ({ page }) => {
+  const { games } = await (await page.request.get('/api/widgets')).json();
+  const icon = await page.request.get(games[0].icon);
+  expect(icon.headers()['content-type']).toBe('image/png');
+  await page.route('**/api/widgets', (route) =>
+    route.fulfill({
+      json: {
+        v: 1,
+        games: [
+          {
+            slug: '_latest',
+            name: 'Latest game',
+            icon: '/preview/tile/missing-0.png',
+            path: '/tables',
+            subtitle: 'Whichever game needs you next',
+            section: 'Your games',
+          },
+          ...games.map((g: object) => ({ ...g, section: 'Against the computer' })),
+        ],
+      },
+    }),
+  );
+  // Stands in for the app, which catches the address.
+  let caught = '';
+  await page.route('**/widget/pick/*', (route) => {
+    caught = new URL(route.request().url()).pathname;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/widget/pick?current=_latest&shell=android');
+  await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your games' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Against the computer' })).toBeVisible();
+  const latest = choice(page, '_latest');
+  await expect(latest).toHaveAttribute('aria-current', 'true');
+  await expect(latest).toContainText('Whichever game needs you next');
+  await expect(latest.locator('.game-icon-blank')).toHaveText('L');
+  await expect(page.locator('a')).toHaveCount(games.length + 1);
+  await expect(page.locator('a[href^="/widget/pick/"]')).toHaveCount(games.length + 1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await choice(page, 'chess').click();
+  await expect.poll(() => caught).toBe('/widget/pick/chess');
+});
+
+test('searches and filters a long list in place @phone', async ({ page }) => {
+  const all: { slug: string; manifest: { name: string } }[] = await (
+    await page.request.get('/api/games')
+  ).json();
+  const first = ['chess', 'hearts', 'tic-tac-toe'];
+  const list = [
+    ...first.map((s) => all.find((g) => g.slug === s)!),
+    ...all.filter((g) => !first.includes(g.slug)),
+  ].slice(0, 40);
+  await page.route('**/api/widgets', (route) =>
+    route.fulfill({
+      json: {
+        v: 1,
+        games: list.map((g) => ({
+          slug: g.slug,
+          name: g.manifest.name,
+          icon: null,
+          path: `/play/${g.slug}`,
+        })),
+      },
+    }),
+  );
+  await page.goto('/widget/pick?shell=android');
+  await expect(choice(page, 'hearts')).toBeVisible();
+  const here = page.url();
+  const strays = page.locator('a:not([href^="/widget/pick/"])');
+  const tabs = page.getByRole('group', { name: 'Filter games' });
+  await tabs.getByRole('button', { name: 'Cards' }).click();
+  await expect(choice(page, 'chess')).toHaveCount(0);
+  await expect(choice(page, 'hearts')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'A–Z' }).click();
+  await dialog.getByRole('button', { name: /^Show \d+ games?$/ }).click();
+  await page.getByRole('button', { name: 'Remove A–Z' }).click();
+  await tabs.getByRole('button', { name: 'All' }).click();
+
+  const box = page.getByLabel('Search games');
+  await box.fill('cards');
+  await expect(choice(page, 'chess')).toHaveCount(0);
+  await expect(strays).toHaveCount(0);
+  await box.fill('zzzzqqqq');
+  await expect(page.getByText('No games found')).toBeVisible();
+  await expect(strays).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(choice(page, 'chess')).toBeVisible();
+  expect(page.url()).toBe(here);
 });

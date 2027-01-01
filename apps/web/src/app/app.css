@@ -1117,6 +1117,25 @@ a.row:active {
   color: var(--ink);
   font-weight: 600;
 }
+.row[aria-current],
+a.row[aria-current]:hover {
+  background: var(--soft);
+}
+.row-chosen {
+  display: grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
+.row-chosen .icon {
+  stroke-width: 3;
+}
 .row-status:empty {
   display: none;
 }
