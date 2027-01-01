@@ -16,7 +16,7 @@ What the catalog shows is kept in memory and changes only after the transaction 
 
 ## Services and API
 
-`DISCOVERY` in `service.ts` reads and confirms a maker's details for [review](../review/README.md).
+`DISCOVERY` in `service.ts` reads and confirms a maker's details for [review](../review/README.md). [AI help](../assist/README.md) uses it to propose details for a new draft that has none.
 
 - `GET /api/discovery/games/:id` (maker or moderator), `POST` to propose (maker)
 - `GET /api/discovery/proposals`, `POST /api/discovery/curate/:id` (moderators)
