@@ -31,7 +31,7 @@ describe('bank', () => {
     let count = 0;
     for (const t of all) {
       expect(readTheme(t, DAY)).toEqual(t);
-      expect(t.examples).toHaveLength(10);
+      expect(t.examples.length).toBeGreaterThanOrEqual(8);
       expect(t.starters.length).toBeGreaterThanOrEqual(4);
       for (const p of t.examples) {
         count++;
@@ -47,21 +47,24 @@ describe('bank', () => {
         seen.add(wordKey(c));
       }
     }
-    expect(count).toBeGreaterThanOrEqual(200);
+    expect(themeCount).toBeGreaterThanOrEqual(60);
+    expect(count).toBeGreaterThanOrEqual(500);
     expect(flagged).toEqual([]);
   });
 
   it('rotates themes by day', () => {
-    const days = Array.from(
-      { length: themeCount },
-      (_, i) => `2027-03-${String(i + 1).padStart(2, '0')}`,
-    );
+    const two = (n: number) => String(n).padStart(2, '0');
+    const days = [31, 28, 31, 30, 31, 30]
+      .flatMap((len, m) =>
+        Array.from({ length: len }, (_, d) => `2027-${two(m + 1)}-${two(d + 1)}`),
+      )
+      .slice(0, themeCount);
     expect(new Set(days.map((d) => themeFor(d).theme)).size).toBe(themeCount);
   });
 
   it('reads uploaded content', () => {
     expect(readTheme('Food', DAY)).toEqual(themeAt(0));
-    expect(readTheme('Kites', DAY).examples).toHaveLength(10);
+    expect(readTheme('Kites', DAY).examples).toEqual(themeFor(DAY).examples);
     const own = readTheme({ theme: 'Kites', examples: ['fly a kite? | build a kite'] }, DAY);
     expect(own).toEqual({
       theme: 'Kites',

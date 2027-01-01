@@ -124,8 +124,12 @@ function Person({ side }: { side: Side }) {
   );
 }
 
-/** Ten people split between the sides. */
-function Crowd({ left, what }: { left: number; what: string }) {
+/**
+ * Ten people split between the sides. A leaning crowd is only ever a guess,
+ * so it is sketched in and carries no numbers that could pass for votes.
+ */
+function Crowd({ tilt, tag }: { tilt: Side | null; tag: string }) {
+  const left = tilt === 0 ? 8 : tilt === 1 ? 2 : 5;
   const group = (side: Side, n: number) => (
     <span className="et-group">
       {Array.from({ length: n }, (_, i) => (
@@ -133,20 +137,27 @@ function Crowd({ left, what }: { left: number; what: string }) {
       ))}
     </span>
   );
-  const [a, b] = [`${left * 10}%`, `${(10 - left) * 10}%`];
+  const share = (s: Side) => (tilt === null ? '50%' : tilt === s ? 'More' : 'Fewer');
+  const label =
+    tilt === null ? `${tag}: 50% pick A, 50% pick B` : `${tag}: more might pick ${SIDES[tilt]}`;
   return (
-    <div className="et-crowd" role="img" aria-label={`${what}: ${a} pick A, ${b} pick B`}>
-      <b key={`a${a}`} className="et-share z-bump">
-        {a}
-      </b>
-      <span className="et-people">
-        {group(0, left)}
-        <i className="et-cut" />
-        {group(1, 10 - left)}
+    <div className="et-guess" data-guess={tilt !== null || undefined}>
+      <span className="et-tag" aria-hidden="true">
+        {tag}
       </span>
-      <b key={`b${b}`} className="et-share z-bump">
-        {b}
-      </b>
+      <div className="et-crowd" role="img" aria-label={label}>
+        <b key={`a${share(0)}`} className="et-share z-bump">
+          {share(0)}
+        </b>
+        <span className="et-people">
+          {group(0, left)}
+          <i className="et-cut" />
+          {group(1, 10 - left)}
+        </span>
+        <b key={`b${share(1)}`} className="et-share z-bump">
+          {share(1)}
+        </b>
+      </div>
     </div>
   );
 }
@@ -305,8 +316,12 @@ function Composer({ state, move, myTurn, daily, day }: Props) {
   };
 
   const tilt = ready ? (lean ?? guess?.lean ?? null) : null;
-  const left = tilt === 0 ? 8 : tilt === 1 ? 2 : 5;
-  const what = ready && lean !== null ? 'Your hunch' : tilt !== null ? 'Looks lopsided' : 'Goal';
+  const side = tilt === 'even' ? null : tilt;
+  const later = daily ? 'Real votes come later' : 'Practice only';
+  const tag =
+    side === null
+      ? 'Goal: five in ten on each side'
+      : `${lean === null ? 'A quick hunch' : 'Just your hunch'}. ${later}`;
 
   let status: string;
   let tone: 'good' | 'hold' | undefined;
@@ -449,13 +464,9 @@ function Composer({ state, move, myTurn, daily, day }: Props) {
       </div>
 
       <section className="et-meter" aria-label="Balance">
-        <Crowd left={left} what={what} />
+        <Crowd tilt={side} tag={tag} />
         <div className="et-ask">
-          <span aria-hidden={ready || undefined}>
-            {!ready && !catching
-              ? 'Goal: five in ten people on each side'
-              : `${tilt !== null && lean === null ? 'Looks lopsided. ' : ''}Which would you pick?`}
-          </span>
+          <span aria-hidden="true">Which would you pick?</span>
           <Choice<Lean>
             label="Which would you pick?"
             value={lean}

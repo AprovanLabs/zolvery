@@ -337,3 +337,563 @@ Have a tire swing over a lake | Have a rope bridge over a canyon
 > Swim with sea turtles
 > Sleep in a fire lookout tower
 > Find a hidden valley
+
+# Breakfast
+Eat pancakes for breakfast every day | Eat a breakfast burrito every day
+Have breakfast made for you at 6 AM sharp | Make your own breakfast at 10 AM
+Give up maple syrup | Give up jam
+Eat cereal that's always a bit soggy | Eat toast that's always a bit burnt
+Have a breakfast buffet every morning | Have a midnight snack buffet every night
+Eat only crunchy breakfasts | Eat only soft breakfasts
+Have a bottomless glass of orange juice | Have a bottomless mug of hot cocoa
+Eat the same breakfast as a medieval farmer | Eat the same breakfast as an astronaut
+> Have a waffle iron that prints the news
+> Wake up to the smell of cinnamon rolls
+> Eat breakfast on a different rooftop each day
+> Have eggs that hatch tiny omelets
+
+# Magic school
+Learn spells that only work outdoors | Learn spells that only work at night
+Have a mighty wand that works a minute late | Have a modest wand that works instantly
+Brew any potion if you have the recipe | Cast any small spell without a recipe
+Be taught by a strict, brilliant wizard | Be taught by a kind, forgetful wizard
+Own a broomstick | Own a flying carpet
+Have a spellbook that talks back | Have a cauldron that judges your cooking
+Be the best in class at charms | Be the best in class at potions
+Attend a school inside a volcano | Attend a school floating on a cloud
+> Turn homework into butterflies
+> Have a familiar that takes your notes
+> Know one spell nobody else knows
+> Graduate with a hat that grants advice
+
+# Road trips
+Drive the whole way | Navigate the whole way
+Stop at every roadside attraction | Drive straight through and arrive early
+Travel in a cozy camper van | Travel in a zippy convertible
+Pick the music for the trip | Pick every place you eat
+Take the scenic route with no phone signal | Take the highway with perfect signal
+Share the car with a chatterbox | Share the car with someone who sleeps the whole way
+Drive along the coast for a week | Drive through the mountains for a week
+Have unlimited gas money for a year | Have a free hotel room anywhere for a month
+> Have a car that picks the destination
+> Visit the world's largest ball of yarn
+> Never hit traffic on a holiday weekend
+> Keep a cooler that restocks itself
+
+# Under the sea
+Have a mermaid tail every summer | Speak whale and hear all their gossip
+Explore a sunken ship | Explore a glowing underwater cave
+Live in a house made of coral | Live in a glass dome on the seafloor
+Swim as fast as a dolphin | Hold your breath for an hour
+Find a giant pearl | Find a chest of old coins
+Ride a manta ray across a bay | Swim alongside a whale shark
+Breathe underwater for a living | Swim with dolphins for a living
+Spend a day inside an aquarium tank | Have an aquarium fill one wall of your home
+> Breathe underwater whenever you hum
+> Collect a shell from every beach
+> Hear whales singing you to sleep
+> Own a submarine shaped like a fish
+
+# Phones and gadgets
+Have a phone battery that lasts a month | Have a phone that can never crack or get lost
+Give up headphones for a year | Give up your camera for a year
+Chat with friends only by voice message | Chat with friends only by letter
+Have a smartwatch that reads your mood | Have glasses that translate any sign
+Use a flip phone with perfect reception | Use the newest phone with spotty reception
+Go a month without your phone | Go a month without your computer
+Have every app load instantly | Never have to remember a password again
+Type only with your thumbs forever | Type only by voice forever
+> Have a charger that works from across the room
+> Undo any message within a day
+> Own a laptop as thin as paper
+> Get one notification a day, and it's always good
+
+# Weekends
+Have every Saturday planned for you | Have every Sunday completely empty
+Spend Saturday at an amusement park | Spend Saturday at a hot spring
+Have a three-day weekend twice a month | Finish an hour early every workday
+Host brunch every Sunday | Join a long bike ride every Saturday
+Spend a free day making something | Spend a free day exploring somewhere
+Wake up early to enjoy the whole weekend | Sleep in and enjoy a slow afternoon
+Have one epic weekend a month | Have a pleasant, quiet weekend every week
+Spend the weekend at a lake house with ten friends | Spend it at a cabin with one friend
+> Get a surprise Saturday in the middle of the week
+> Have a weekend that lasts until you get bored
+> Swap weekends with someone in another country
+> Find a festival in your street every Saturday
+
+# Castles and kingdoms
+Rule a tiny island kingdom | Advise the ruler of a vast empire
+Be a knight famous for courage | Be a jester famous for wit
+Live in a castle on a cliff | Live in a palace in the jungle
+Have a royal feast every night | Have a royal garden all to yourself
+Guard the crown jewels | Look after the royal swans
+Wear a heavy crown every day | Wear a long velvet cape every day
+Be remembered in a statue | Be remembered in a song
+Have a moat full of swans | Have a hedge maze full of peacocks
+> Have a throne that gives foot massages
+> Declare one new holiday a year
+> Keep a secret tunnel out of your castle
+> Have trumpets announce your lunch
+
+# Sweet things
+Give up cake | Give up cookies
+Try a new ice cream flavor every week | Perfect your favorite flavor and keep it forever
+Have dessert first at every meal | Have a second dessert whenever you like
+Run a doughnut shop | Run a chocolate factory
+Only eat sour candy | Only eat chewy candy
+Have a birthday cake every month | Have a slice of pie every week
+Give up ice cream toppings | Give up frosting
+Share one giant sundae with friends | Have a small sundae all to yourself
+> Grow candy on a windowsill
+> Have a sweet tooth that picks the best bakery in town
+> Win a year's supply of cupcakes
+> Bake cookies that grant small wishes
+
+# Getting around
+Ride a unicycle everywhere | Hop everywhere on a pogo stick
+Have a scooter that folds into your pocket | Have a bike that pedals itself uphill
+Commute by zipline | Commute by canal boat
+Always have a window seat | Always have an aisle seat
+Have a train that stops at your door | Have a car that drives while you nap
+Walk 40 minutes to work in nice weather | Ride a crowded bus for 15 minutes
+Have moving walkways on every street | Have free bikes on every corner
+Travel everywhere by tandem bike | Travel everywhere on a kick scooter
+> Have a bus that waits when you're running late
+> Glide down any hill on a sled
+> Cross town on a network of trampolines
+> Own a tandem bike built for ten
+
+# Sleep and dreams
+Remember every dream | Choose the topic of every dream
+Sleep in a hammock for a year | Sleep on a giant beanbag for a year
+Fall asleep the moment you lie down | Wake up without an alarm, fully rested
+Share dreams with your best friend | Visit any place you've seen in your dreams
+Sleep in a gently rocking bunk on a ship | Sleep in a loft under a skylight
+Sleep through any noise | Fall asleep in any light
+Need a two-hour nap every afternoon | Need to be asleep by 8 PM every night
+Dream in black and white | Dream only about what you did that day
+> Pause a good dream and finish it tomorrow
+> Have a pillow that stays fluffed forever
+> Sleep on top of a friendly giant tortoise
+> Wake up knowing one new fact
+
+# Superpowers with a catch
+Fly, but only two feet off the ground | Teleport, but only to places you've cleaned
+Be super strong, but only on Tuesdays | Be super fast, but only walking backward
+Turn invisible while holding your breath | Walk through walls while singing loudly
+Read minds while everyone reads yours | See tomorrow, but only in riddles
+Have X-ray vision you can't switch off | Have super hearing you can't switch off
+Shrink to ant size at will | Grow to the size of a house at will
+Control fire | Control ice
+Talk to machines | Talk to plants
+> Stop time while you're sneezing
+> Have stretchy arms
+> Copy any voice perfectly
+> Shoot glitter from your fingertips
+
+# Parties
+Throw a surprise party | Be surprised with a party
+Go to a costume party every month | Go to a fancy dinner party every month
+Be the first to arrive | Be the last to leave
+Have a party with a live band | Have a party with a chocolate fountain
+Plan the perfect party | Show up and enjoy someone else's
+Celebrate your birthday all week with no gifts | Get double the gifts on a quiet birthday
+Dance all night | Play party games all night
+Attend a masquerade ball | Attend a beach bonfire
+> Have confetti that cleans itself up
+> Invite anyone from history to your party
+> Always bring the best dish to a potluck
+> Have a bouncy castle big enough for adults
+
+# Back in time
+Spend a year in ancient Egypt | Spend a year in ancient Rome
+Watch the pyramids being built | Watch a dinosaur from a safe distance
+Live in a Wild West town | Live in a medieval village
+Bring a smartphone to the year 1900 | Bring one invention from 2200 to today
+Meet your great-great-grandparents | Meet your great-great-grandchildren
+Be a famous painter in the Renaissance | Be a famous explorer in the age of sail
+Give up electric light for a month | Give up hot showers for a month
+Hear a legendary speech in person | See a lost wonder of the world
+> Send a postcard to any century
+> Own a jukebox that plays music from any era
+> Have lunch with an inventor from long ago
+> Tour a Viking ship with its captain
+
+# Chores
+Never do laundry again | Never wash a dish again
+Have a very loud robot that does every chore | Do chores yourself in a quiet house
+Do all your chores on one day a week | Do fifteen minutes of chores every day
+Mow a huge lawn every week | Shovel a long driveway all winter
+Have clothes that clean themselves | Have dishes that put themselves away
+Fold laundry for an hour | Scrub a bathroom for half an hour
+Keep a spotless kitchen | Keep a spotless bedroom
+Get paid $10 for each chore you do | Pay $5 to skip each chore
+> Have socks that always find their pair
+> Make dust bunnies that hop into the bin
+> Turn chores into a video game with prizes
+> Have a vacuum that hums your favorite songs
+
+# Wild animals
+Have the strength of a gorilla | Have the speed of a cheetah
+Be as tall as a giraffe for a day | Be as small as a ladybug for a day
+Watch lions on safari | Watch polar bears in the Arctic
+Have an elephant's memory | Have a chameleon's camouflage
+Hibernate all winter | Migrate south every winter
+Have the night vision of an owl | Have the nose of a bloodhound
+Live among penguins for a month | Live among monkeys for a month
+Spot a snow leopard in the wild | Spot a blue whale in the wild
+> Borrow any animal's skill for an hour
+> Have a parade of elephants walk you to work
+> Understand what squirrels are arguing about
+> Ride on the back of a giant eagle
+
+# In the kitchen
+Have every spice in the world | Have every kitchen gadget ever made
+Cook every meal from the same five ingredients | Cook only meals that take under ten minutes
+Be a brilliant baker | Be a brilliant grill master
+Follow recipes exactly | Make up every dish as you go
+Cook a feast for twenty | Cook a perfect dinner for two
+Have a kitchen the size of a restaurant | Have a tiny kitchen on a sailboat
+Chop onions for an hour | Peel a hundred potatoes
+Eat only food you cooked yourself for a month | Eat only food cooked by friends for a month
+> Own a knife that never slips
+> Have a pot that stirs itself
+> Know exactly when the toast is done
+> Pull any ingredient out of one magic drawer
+
+# Clothes and style
+Wear only one color for a year | Wear a different color every day, chosen for you
+Have shoes that fit any occasion | Have a jacket for any weather
+Wear light-up sneakers every day | Wear a cape to every formal event
+Have an endless closet | Have ten perfect outfits
+Wear clothes you designed yourself | Wear clothes designed by your best friend
+Wear denim from head to toe | Wear velvet from head to toe
+Always be slightly overdressed | Always be slightly underdressed
+Have a hat that talks | Have shoes that squeak out songs
+> Own a hoodie with a hundred pockets
+> Change your hair color with a thought
+> Have sunglasses that show the world in any color
+> Wear a scarf that hugs you when it's cold
+
+# Sounds
+Hear music whenever it rains | Hear applause whenever you finish a task
+Have a singing voice that brings people to tears | Have a laugh that makes everyone laugh
+Live beside a roaring waterfall | Live beside a clanging clock tower
+Mute any one sound you choose | Replay any sound you heard today
+Hear what your house would say | Hear what your phone would say
+Whisper for a week | Shout every word for a day
+Have footsteps that sound like a drumroll | Have a sneeze that sounds like a trumpet
+Spend a day in total silence | Spend a day with constant polka music
+> Turn any noise into music
+> Carry a seashell that plays any ocean
+> Have a doorbell that sings your guests' names
+> Hear colors as melodies
+
+# School days
+Have school from noon to 6 PM | Have school three days a week, ten hours a day
+Take every test out loud | Write an essay for every class
+Sit in the front row forever | Sit in the back row forever
+Have a field trip every week | Have a free hour after lunch every day
+Be class president | Be captain of the team
+Go to school on a ship | Go to school in a forest
+Have homework you enjoy every night | Have no homework but longer school days
+Learn everything through games | Learn everything through stories
+> Have a locker that opens into a secret room
+> Get one extra recess per good deed
+> Swap places with your teacher for a day
+> Have lunch served by famous chefs
+
+# Sports
+Score the winning goal | Make the winning save
+Run a marathon | Swim a mile across a lake
+Play in a stadium full of fans | Play on a quiet beach at sunset
+Be a pro skateboarder | Be a pro surfer
+Win an Olympic medal in a sport you don't follow | Make the pro team in your favorite sport
+Have a perfect throw | Have a perfect catch
+Watch one final live from the cheap seats | Watch the whole season at home with friends
+Play soccer on ice | Play basketball on a trampoline
+> Invent a new sport the whole world plays
+> Have a ball that always comes back
+> Train with a champion for a week
+> Bend any shot around a wall
+
+# Holidays
+Open one present every day in December | Open all of them on one surprise day
+Spend the holidays somewhere snowy | Spend the holidays somewhere sunny
+Decorate the whole house | Cook the whole holiday meal
+Get one amazing gift | Get ten small gifts
+Add a holiday all about picnics | Add a holiday all about naps
+Wear an ugly sweater all week | Wear reindeer antlers all week
+Celebrate a new holiday every month | Make your favorite holiday last a week
+Give the perfect gift | Receive the perfect gift
+> Have wrapping paper that wraps itself
+> Relive your favorite holiday morning
+> Send cards that sing in your voice
+> Make it snow on any day you choose
+
+# Mysteries
+Solve a mystery in an old mansion | Crack a code hidden in a painting
+Notice every detail like a detective | Have a spy's talent for disguise
+Find a secret room in your house | Find a coded letter in a library book
+Always guess the culprit halfway through | Never guess the culprit and love the surprise
+Hunt for treasure with a riddle map | Hunt for a ghost ship with an old compass
+Be followed by a curious detective | Be helped by a mysterious stranger
+Solve one big mystery a year | Solve one small mystery a week
+Read a stranger's secret diary from 1850 | Open a locked sea chest from 1850
+> Have a magnifying glass that shows the past
+> Get a mysterious letter every month
+> Crack any puzzle lock in a minute
+> Keep a notebook of unsolved riddles
+
+# Sizes
+Carry a phone the size of a paperback | Carry a laptop the size of a postcard
+Eat one giant cookie | Eat a hundred tiny cookies
+Shrink to live in a dollhouse mansion | Stay your size in a giant's house
+Have a hamster the size of a dog | Have a dog the size of a hamster
+Ride in a car built for twenty | Ride in a car built for one
+Write with a pencil as long as your arm | Write with a pen as small as a jellybean
+Have giant sunglasses | Have a tiny top hat
+Have a pool as deep as a lake | Have a pool a mile long
+> Shrink anything you put in your pocket
+> Grow one giant vegetable a year
+> Own a pocket-sized elephant
+> Make any sandwich a foot taller
+
+# Luck and chance
+Always win at coin tosses | Always guess how many jellybeans are in a jar
+Get $50 every time you see a rainbow | Get $10 every time you see a shooting star
+Have good luck on Mondays | Have good luck on Fridays
+Find money on the street once a month | Win a raffle once a year
+Take a 50% chance at $1,000 | Take a guaranteed $400
+Never lose a board game that uses dice | Never lose a game of rock paper scissors
+Be lucky in small things every day | Be very lucky once a year
+Let dice pick your vacation | Let a dart on a map pick your vacation
+> Carry a coin that answers yes or no truthfully
+> Have a four-leaf clover that works once
+> Always draw the best card
+> Make rainy days lucky
+
+# Neighbors
+Live next door to a baker | Live next door to a musician
+Have neighbors who drop by daily | Have neighbors you see once a year
+Share a backyard with five families | Have a tiny yard of your own
+Live on a street with a block party every month | Live on a quiet street with a shared garden
+Borrow any tool from a neighbor | Borrow any book from a neighbor
+Have a celebrity for a neighbor | Have a neighbor who throws great parties
+Hear your neighbor's drums | Smell your neighbor's strange cooking
+Have a neighborhood treehouse | Have a neighborhood pool
+> Pass notes through a tin-can phone line
+> Have a lemonade stand that draws a crowd
+> Swap dinners with a neighbor every week
+> Live on a street where every house is a different color
+
+# Art and making
+Paint murals on city walls | Sculpt statues for city parks
+Have paints that never run out | Have clay that never dries out
+Draw anything in one minute | Build anything out of cardboard
+See your art in a gallery | See your art on a stamp
+Make pottery | Weave blankets
+Create one masterpiece | Create a thousand nice little things
+Have an art studio in an attic | Have a workshop in a barn
+Draw only in black and white | Paint only with three colors
+> Bring your doodles to life for an hour
+> Have a sketchbook with endless pages
+> Knit a sweater in an afternoon
+> Own chalk that draws in 3D
+
+# Fame
+Be famous for a song | Be famous for an invention
+Have your face on a coin | Have a bridge named after you
+Be interviewed on TV | Write a column for a newspaper
+Be famous in one small town forever | Be famous worldwide for one week
+Have a fan club of grandmas | Have a fan club of toddlers
+Star in a commercial everyone quotes | Voice a cartoon everyone loves
+Sign autographs all day | Pose for photos all day
+Win an award for kindness | Win an award for bravery
+> Get recognized by every dog in town
+> Have a wax figure in a small museum
+> Be the answer to a trivia question
+> Have a sandwich named after you
+
+# Monsters and myths
+Befriend a shy sea serpent | Befriend a grumpy troll
+Have a phoenix that lights your candles | Have a griffin that flies you to school
+Turn into a poodle at every full moon | Turn into a bat whenever you're startled
+Solve a sphinx's riddle | Find the end of a labyrinth
+Meet a giant | Meet a fairy
+Have the wings of a dragon | Have the horns of a unicorn
+Live with a friendly ghost | Live with a clumsy gremlin
+Find proof that Bigfoot exists | Find proof that the lake monster exists
+> Keep a tiny kraken in a fishbowl
+> Trade jokes with a goblin
+> Grow a beanstalk overnight
+> Have a monster under the bed who guards your sleep
+
+# Restaurants
+Try a new restaurant every week, hits and misses | Return to your favorite every week
+Have a secret menu only you can order from | Skip the line at every restaurant
+Eat dinner in a rotating restaurant | Eat dinner in an underwater restaurant
+Order for the whole table | Let the chef choose for you
+Eat where robots serve | Eat where the chef cooks at your table
+Have free appetizers forever | Have free desserts forever
+Run a food truck | Run a tiny diner
+Wait an hour for amazing food | Get decent food right away
+> Get a table at any restaurant tonight
+> Have a menu that shows how each dish tastes
+> Eat lunch in a different country every Friday
+> Own a diner that never closes
+
+# Parks and gardens
+Have a garden full of butterflies | Have a garden full of fireflies
+Grow a tree that fruits all year | Grow flowers that bloom all winter
+Spend every afternoon in a city park | Spend every afternoon in a botanical garden
+Have a hedge maze | Have a rose garden with a fountain
+Win a prize for the biggest pumpkin | Win a prize for the prettiest roses
+Picnic in the park every weekend | Feed ducks by the pond every morning
+Have a talking scarecrow | Have a gnome that pulls weeds
+Plant a forest | Plant a community garden
+> Grow a sunflower taller than your house
+> Have a bench that moves to follow the sun
+> Make it autumn in one park all year
+> Find ripe strawberries in every season
+
+# Trains and planes
+Live on a train that tours the world | Live on a plane with a bedroom
+Drive a steam locomotive | Captain an ocean liner
+Take a week-long train trip | Take ten short flights
+Spend a day driving trains | Spend a day flying helicopters
+Have a model train that fills your attic | Have a toy plane you can fly across town
+Travel by blimp | Travel by seaplane
+Always get extra legroom when you fly | Always get free meals when you fly
+Build a railway across a continent | Design the airport of the future
+> Have a ticket that works on any train
+> Have every passing train toot hello
+> Fly standby anywhere for free
+> Own a handcar on an abandoned track
+
+# Silly rules
+Hop once before entering any room | Spin around before sitting down
+End every sentence with a pirate's arr | Begin every sentence with a grand ahem
+Wear mittens all summer | Wear shorts all winter
+Bow to every cat you meet | Salute every dog you meet
+Walk sideways on Wednesdays | Skip everywhere on Thursdays
+Eat everything with a tiny spoon | Eat everything with giant chopsticks
+Clap every time you hear a bell | Whistle every time a door opens
+Introduce yourself with a rhyme | Say goodbye with a dance move
+> Have to compliment every tree you pass
+> Laugh like a villain when you win
+> Announce your arrival like a sports commentator
+> Speak only in questions for an hour
+
+# Teamwork
+Lead a team of beginners | Join a team of experts
+Work with one close partner | Work with a big lively group
+Be the one with the ideas | Be the one who gets things done
+Share credit for a big success | Take full credit for a small one
+Build a raft with friends | Build a treehouse with strangers
+Have a teammate who is always honest | Have a teammate who is always cheerful
+Compete in a quiz team | Compete in a relay race
+Solve problems out loud together | Think alone, then compare notes
+> Have a crew of robots for group projects
+> Know everyone's strengths at a glance
+> Call a team huddle with a whistle
+> Win a tug of war against ten kangaroos
+
+# Lost and found
+Find a key to something unknown | Find a map with no labels
+Get back everything you've ever lost | Get one thing you've always wanted
+Never lose your keys again | Never lose your umbrella again
+Open a lost-and-found from a train station | Open a time capsule from 1950
+Be great at finding things | Be great at hiding things
+Return a lost wallet and be thanked in the paper | Have a kind stranger rescue your lost luggage
+Discover a forgotten box in the attic | Dig up a bottle in the backyard
+Know where everything in your home is | Have a drawer that returns one lost thing a week
+> Ask the universe where you left your glasses
+> Own a compass that points to missing things
+> Find a coin from a country that doesn't exist
+> Recover a song you only heard once
+
+# Big adventures
+Cross a desert on a camel | Cross the Arctic on a dog sled
+Sail around the world alone | Hike across a continent with friends
+Explore a jungle temple | Explore an ice cave
+Go whitewater rafting | Go paragliding
+Spend a night in a museum | Spend a night in a zoo
+Climb a volcano | Kayak through a canyon
+Search for a lost city | Search for a new species
+Take a year off to travel | Take a year off to build a boat
+> Join an expedition next week
+> Have a backpack that carries itself
+> Swing across a river on a vine
+> Discover an island no one has mapped
+
+# Senses
+See twice as many colors | Hear twice as many notes
+Taste food twice as vividly | Smell flowers from a mile away
+Have a perfect sense of direction | Have a perfect sense of timing
+Lose your sense of smell for a year | Hear everything slightly muffled for a year
+See in the dark | See clearly for miles
+Sense the world with whiskers like a cat | Balance like a mountain goat
+Know the temperature by touch | Know the weight of anything you lift
+Hear your name in any crowd | Spot a friend in any crowd
+> Taste colors
+> Smell rain a day before it comes
+> See the wind
+> Hear plants growing
+
+# Money choices
+Earn a steady paycheck | Earn more on average with big ups and downs
+Get a 10% raise now | Get a 30% raise in three years
+Have $500 to spend on yourself | Have $800 to spend on other people
+Earn a modest living doing what you love | Earn three times more doing something dull
+Buy one luxury thing a year | Buy lots of little treats all year
+Always know if a deal is fair | Get 10% off everything you buy
+Split every bill evenly | Pay exactly for what you had
+Receive $50 cash | Receive a $100 gift card to a random shop
+> Have a piggy bank that doubles coins once a year
+> Get paid in gold coins
+> Find out what your stuff will be worth in 20 years
+> Trade chores for concert tickets
+
+# Inventions
+Invent a machine that folds laundry | Invent a machine that cooks dinner
+Own self-tying shoes | Own a self-packing suitcase
+Have a pen that fixes spelling | Have a notebook that organizes your notes
+Invent something useful | Invent something hilarious
+Have a universal remote for all lights | Have a universal key for your own locks
+Build robots | Build rockets
+Get credit for an invention | Get the profits from it anonymously
+Test brand-new gadgets first | Wait for the version with no bugs
+> Invent an umbrella that follows you
+> Make a fridge that suggests recipes
+> Build a teleporter for socks
+> Design shoes that never wear out
+
+# Habits
+Read for an hour every night | Exercise for an hour every morning
+Keep a detailed planner | Go with the flow every day
+Break any bad habit instantly | Pick up any good habit in a week
+Keep every room tidy with no effort | Cook a healthy dinner with no effort
+Drink only water | Drink only tea
+Write in a journal daily | Take one photo daily
+Always finish one book before starting another | Read five books at once
+Bike to work every day | Walk to work every day
+> Learn one new word every day
+> Stretch like a cat every morning
+> Keep every promise you make to yourself
+> Spend five minutes outside at sunrise
+
+# Alternate worlds
+Live in a world where everyone sings | Live in a world where everyone dances
+Live where gravity is half as strong | Live where the day is 48 hours long
+Have three moons in the sky | Have rings in the sky like Saturn
+Live in a world made of candy | Live in a world made of building blocks
+Swap bodies with a cat for a day | Swap bodies with a bird for a day
+Live where animals run the cities | Live where trees can walk
+Step through a portal to a random world | Open one door to the same magic world
+Live in a black-and-white world with magic | Live in a colorful world with flying cars
+> Visit a world where it's always autumn
+> Meet your twin from another universe
+> Have a shadow that does its own thing
+> Live where it rains lemonade on Fridays

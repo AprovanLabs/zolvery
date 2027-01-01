@@ -25,7 +25,9 @@ async function open(page: Page, mode = 'local') {
 
 test('writes and balances a question in Evenly Torn @phone', async ({ page }) => {
   const { game, a, b, button, status, errors } = await open(page);
-  await expect(game.getByRole('img', { name: 'Goal: 50% pick A, 50% pick B' })).toBeVisible();
+  await expect(
+    game.getByRole('img', { name: 'Goal: five in ten on each side: 50% pick A, 50% pick B' }),
+  ).toBeVisible();
   await expect(button('Finish')).toBeDisabled();
 
   await button('Inspire me').click();
@@ -46,14 +48,18 @@ test('writes and balances a question in Evenly Torn @phone', async ({ page }) =>
 
   await b.fill('Own a lighthouse and a boat');
   await expect(status).toContainText('B is A plus extra');
-  await expect(game.getByRole('img', { name: /Looks lopsided/ })).toBeVisible();
+  await expect(game.getByRole('img', { name: /A quick hunch/ })).toBeVisible();
 
   await b.fill('Own 2 canal boats');
   await button('Raise 2 in choice B').click();
   await expect(b).toHaveValue('Own 3 canal boats');
 
   await button('Pick A').click();
-  await expect(game.getByRole('img', { name: 'Your hunch: 80% pick A, 20% pick B' })).toBeVisible();
+  await expect(
+    game.getByRole('img', { name: 'Just your hunch. Practice only: more might pick A' }),
+  ).toBeVisible();
+  await expect(game.getByText('Just your hunch. Practice only')).toBeVisible();
+  await expect(game.locator('.et-crowd')).not.toContainText('%');
   await button('Add a catch').click();
   await expect(a).toBeFocused();
   await expect(button('Finish')).toBeDisabled();
@@ -109,6 +115,8 @@ test('submits a daily Evenly Torn question', async ({ page }) => {
   await a.fill('Juggle geese');
   await b.fill('Herd cats');
   await expect(status).toContainText('one question a day');
+  await button('Pick B').click();
+  await expect(game.getByText('Just your hunch. Real votes come later')).toBeVisible();
   await button('Submit').click();
   await expect(page.getByText('Question submitted').first()).toBeVisible();
   await expect(game.getByText('Juggle geese')).toBeVisible();
