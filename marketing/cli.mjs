@@ -31,7 +31,7 @@ group:<name> or cat:<category> for every game in one, or all (without store sets
 Options:
   --games <n>            Catalog size shown in copy
   --stores ios|both|off  Store badges on end cards: App Store only, with Google Play, or none
-  --captures <dir>       Folder of device screenshots and recordings for app-store
+  --captures <dir>       Folder of device screenshots and recordings for app-store or watch
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
   --only videos|stills   Limit a set to one kind

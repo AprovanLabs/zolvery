@@ -13,6 +13,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 | `Chat/`              | The game picker, the board screen, sending, and shared controls       |
 | `Shared/`            | The web view, the bridge, the shared session, and the API client      |
 | `Config/`            | Info.plist files, entitlements, and the privacy manifest              |
+| `Watch/`             | The Apple Watch app, its link to the iPhone, and its tests            |
 | `Tests/`, `UITests/` | Unit tests and simulator tests                                        |
 
 ## How it works
@@ -54,6 +55,28 @@ A large widget plays a board game against the computer. The server runs and draw
 - `Board/sample.json` is the gallery preview. Replace it with a saved answer from `POST /api/widgets/chess`, without `token` contents, `taps`, or `before`.
 - WidgetKit allows about 30 MB. The extension leaves out the web view, and `WidgetArt` decodes pictures no larger than shown.
 
+## Apple Watch
+
+A companion app for watchOS 11 and later plays the same games as the widget, through the same client in `Board/`. It is left out of builds unless asked for. See [this decision](../../docs/decisions/2027-01-01-apple-watch.md).
+
+- The list shows each game's icon and name, with the player's matches first. A game fills the screen, and **New game** sits in the corner.
+- A tap plays. Turning the Digital Crown highlights one move after another, and a tap anywhere or a double tap plays it. Haptics mark moves, turns, and results.
+- Requests add `surface: "watch"` and the room available. A small watch asks for at least 176 by 160 points, the size the server tries games in, and scales the picture down.
+- The server chooses the games and marks the list `"surface": "watch"`, and the app shows it as given. With an older server, `Watch/Core/WatchFit.swift` keeps Four in a Row and Tic Tac Toe, and sends dense boards in matches to the iPhone.
+- The iPhone app passes its widget key and the outcome of the age check over WatchConnectivity. The session stays on the iPhone. Signing out there clears matches from the watch.
+- A step the watch can't do offers **Continue on iPhone**, which opens that page the next time the iPhone app comes forward. Tapping a turn notification on the watch opens its match.
+- While a match on screen waits for someone else, the app looks again every 20 seconds, or as often as the server's `live` says, for up to 3 minutes.
+
+`ZOLVERY_WATCH=1 scripts/project.sh` generates the project with the watch app from `watch.yml`. With a watchOS simulator installed:
+
+```sh
+apps/ios/scripts/watch.sh           # unit and simulator tests
+apps/ios/scripts/watch.sh capture   # screenshots and clips in out/watch
+apps/ios/scripts/watch.sh record drop four-in-a-row "wait:1 aim wait:0.5 play wait:2" win
+```
+
+`scripts/watch.sh` turns on matches and mini mode. `scripts/watch-stub.mjs` prepares games for those runs and sets up matches with made-up friends. `Watch/Views/WatchLaunch.swift` lists the steps a recording can take. [The marketing toolkit](../../marketing/README.md#apple-watch-demos) turns the clips into demos. The **Apple Watch** workflow runs the same commands.
+
 ## Build and test
 
 The **iOS** workflow does this for pull requests that touch this folder and keeps screenshots as an artifact. Run it by hand to include the Messages run. On a Mac with Xcode 26:
@@ -71,7 +94,7 @@ apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and pla
 
 ## TestFlight
 
-The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares the user ID, device ID, and gameplay content that come with playing matches in the widget, through its key, push token, and moves. Games against the computer there stay anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
+The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares the user ID, device ID, and gameplay content that come with playing matches in the widget, through its key, push token, and moves. Games against the computer there stay anonymous and unstored. `Watch/Config/PrivacyInfo.xcprivacy` declares the user ID and gameplay content that moves in matches send. Keep them in step with `/privacy` and the App Privacy answers in App Store Connect.
 
 On a Mac where Xcode is signed in to that team:
 
@@ -79,7 +102,7 @@ On a Mac where Xcode is signed in to that team:
 apps/ios/scripts/release.sh --xcode --yes
 ```
 
-`--internal` keeps a build to internal testers, so it can never go to App Review. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
+`--internal` keeps a build to internal testers, so it can never go to App Review. `--watch` includes the Apple Watch app and needs a `VERSION` after 1.0. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
 
 To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 

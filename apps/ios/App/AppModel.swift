@@ -165,14 +165,25 @@ final class AppModel: ObservableObject {
   /// Only a catalog fetched in this launch says whether widgets get a key.
   private func keyWidgets() {
     WidgetKeys.shared.check(api.vault)
+    #if ZOLVERY_WATCH
+      WatchLink.shared.tell()
+    #endif
     guard age.open, catalogAt != .distantPast, let catalog else { return }
-    Task { await WidgetKeys.shared.sync(api, catalog) }
+    Task {
+      await WidgetKeys.shared.sync(api, catalog)
+      #if ZOLVERY_WATCH
+        WatchLink.shared.tell()
+      #endif
+    }
   }
 
   /// The player may have moved in a page, so widgets look again.
   func away() {
     listener.halt()
     WidgetKeys.shared.nudge(api.vault)
+    #if ZOLVERY_WATCH
+      WatchLink.shared.tell()
+    #endif
   }
 
   func reload() async {

@@ -221,7 +221,7 @@ With `hideBar`, the server draws the bar and supplies `open` and `pick` spots an
 
 ### Watches
 
-A watch is a level 3 client. It asks for `GET /api/widgets?surface=watch` and adds `surface: "watch"` to every `POST`. `watch` in the fixtures has examples. Every field here is optional and sent only to watches.
+A watch is a level 3 client, such as [the Apple Watch app](../apps/ios/README.md#apple-watch). It asks for `GET /api/widgets?surface=watch` and adds `surface: "watch"` to every `POST`. `watch` in the fixtures has examples. Every field here is optional and sent only to watches.
 
 - The list repeats `surface: "watch"` when the server filtered it, also while mini mode is off. It holds only games that fit a watch, leaves out `_latest`, puts matches that can be played there first, and keeps each `subtitle` to about 18 characters. `strong: true` marks an entry where the player is to move.
 - `room` is held between 140 and 240 wide and 120 and 260 tall. Without it the server assumes 176 by 160.

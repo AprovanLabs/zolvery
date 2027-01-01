@@ -19,8 +19,14 @@ struct WidgetSpot: Codable, Equatable {
   var action: String?
   var pick: Bool?
   var round: Bool?
+  /// False keeps the Digital Crown from stopping here.
+  var crown: Bool?
+  /// The thing to do next, which a double tap on a watch plays.
+  var main: Bool?
 
-  private enum Keys: String, CodingKey { case r, label, cell, open, again, action, pick, round }
+  private enum Keys: String, CodingKey {
+    case r, label, cell, open, again, action, pick, round, crown, main
+  }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: Keys.self)
@@ -32,6 +38,8 @@ struct WidgetSpot: Codable, Equatable {
     action = try c.decodeIfPresent(String.self, forKey: .action)
     pick = try c.decodeIfPresent(Bool.self, forKey: .pick)
     round = try? c.decodeIfPresent(Bool.self, forKey: .round)
+    crown = try? c.decodeIfPresent(Bool.self, forKey: .crown)
+    main = try? c.decodeIfPresent(Bool.self, forKey: .main)
     guard r.count == 4, r.allSatisfy(\.isFinite), r[2] > 0, r[3] > 0,
       cell.map(WidgetStage.valid) ?? true
     else { throw DecodingError.dataCorruptedError(forKey: .r, in: c, debugDescription: "invalid") }

@@ -2,6 +2,18 @@ import Foundation
 
 // The server's widget routes, described in docs/widgets.md and docs/widget-contract.md.
 
+/// What a tap in the widget means.
+enum WidgetTap: Equatable {
+  case cell(Int)
+  case again
+  /// The action the server offered.
+  case action(String)
+  /// Takes a touch that would otherwise open the app, and has the widget look again.
+  case nothing
+  /// Opens the picker or acts inside it.
+  case pick(WidgetPicking)
+}
+
 struct WidgetGame: Codable, Hashable {
   let slug: String
   let name: String
@@ -11,10 +23,16 @@ struct WidgetGame: Codable, Hashable {
   /// Only in the list of games.
   var subtitle: String?
   var section: String?
+  /// Emphasizes the subtitle, as when it is the player's turn.
+  var strong: Bool?
 
-  private enum Keys: String, CodingKey { case slug, name, path, icon, subtitle, section }
+  private enum Keys: String, CodingKey { case slug, name, path, icon, subtitle, section, strong }
 
-  init(slug: String, name: String, path: String, icon: String? = nil, subtitle: String? = nil, section: String? = nil) {
+  init(
+    slug: String, name: String, path: String, icon: String? = nil, subtitle: String? = nil,
+    section: String? = nil, strong: Bool? = nil
+  ) {
+    self.strong = strong
     self.slug = slug
     self.name = name
     self.path = path
@@ -37,6 +55,7 @@ struct WidgetGame: Codable, Hashable {
     icon = (try? c.decodeIfPresent(String.self, forKey: .icon)).flatMap { WidgetIcons.valid($0) ? $0 : nil }
     subtitle = words(.subtitle, 80)
     section = words(.section, 30)
+    strong = try? c.decodeIfPresent(Bool.self, forKey: .strong)
   }
 
   /// Opens the full game in the app.
@@ -113,6 +132,16 @@ struct WidgetPicture: Codable, Equatable {
   var title: String?
   var result: String?
   private var staged: Staged?
+  private var felt: Felt?
+
+  /// How this moment should feel on a watch.
+  var feel: String? { felt?.feel }
+
+  private struct Felt: Codable, Equatable {
+    var feel: String?
+    init(from decoder: Decoder) throws { feel = try? String(from: decoder) }
+    func encode(to encoder: Encoder) throws { try feel.encode(to: encoder) }
+  }
 
   /// Takes the place of the grid.
   var stage: WidgetStage? { staged?.stage }
@@ -128,6 +157,7 @@ struct WidgetPicture: Codable, Equatable {
     case image, rows, cols, taps, holding, labels, status, over, won, up, winner, scores, note
     case opens, title, result
     case staged = "stage"
+    case felt = "feel"
   }
 
   static let most = 10
@@ -151,9 +181,11 @@ struct WidgetState: Codable, Equatable {
   var refresh: Double?
   var slot = WidgetSlot.again
   var card: WidgetCard?
+  /// Seconds between refreshes while a watch shows this. Zero turns them off.
+  var live: Double?
 
   private enum Keys: String, CodingKey {
-    case v, game, token, pieces, before, wait, refresh, action, card
+    case v, game, token, pieces, before, wait, refresh, action, card, live
   }
 
   /// `refresh` within the bounds the contract sets.
@@ -165,12 +197,14 @@ struct WidgetState: Codable, Equatable {
     game = try c.decode(WidgetGame.self, forKey: .game)
     game.subtitle = nil
     game.section = nil
+    game.strong = nil
     token = try c.decode(String.self, forKey: .token)
     pieces = try c.decodeIfPresent([Data].self, forKey: .pieces)
     before = try c.decodeIfPresent(WidgetPicture.self, forKey: .before)
     wait = try c.decodeIfPresent(Int.self, forKey: .wait)
     refresh = try? c.decodeIfPresent(Double.self, forKey: .refresh)
     card = try? c.decodeIfPresent(WidgetCard.self, forKey: .card)
+    live = try? c.decodeIfPresent(Double.self, forKey: .live)
     if c.contains(.action) {
       // Null, or an action this client can't send, leaves the place empty.
       let a = try? c.decode(WidgetAction.self, forKey: .action)
@@ -192,6 +226,7 @@ struct WidgetState: Codable, Equatable {
     try c.encodeIfPresent(wait, forKey: .wait)
     try c.encodeIfPresent(refresh, forKey: .refresh)
     try c.encodeIfPresent(card, forKey: .card)
+    try c.encodeIfPresent(live, forKey: .live)
     switch slot {
     case .again: break
     case .empty: try c.encodeNil(forKey: .action)
@@ -215,6 +250,16 @@ struct WidgetState: Codable, Equatable {
 struct WidgetSame: Decodable {
   var same: Bool
   var refresh: Double?
+  var live: Double?
+
+  private enum Keys: String, CodingKey { case same, refresh, live }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    same = try c.decode(Bool.self, forKey: .same)
+    refresh = try c.decodeIfPresent(Double.self, forKey: .refresh)
+    live = try? c.decodeIfPresent(Double.self, forKey: .live)
+  }
 }
 
 /// Why a widget couldn't get its board.
