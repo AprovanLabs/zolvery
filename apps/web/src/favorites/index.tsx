@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
+import { host } from '../app/host';
 import { usePath } from '../app/router';
 import { BarButton, RowButton, RowLink, Toast } from '../app/ui';
 import { browsePath } from '../home/shelves';
@@ -13,6 +14,8 @@ function InTools({ game }: Slots['game.tools']) {
   const known = useMemo(() => [game], [game]);
   const f = useFavorites(known);
   if (!isPublic(game)) return null;
+  // A chat's list of games knows only the favorites an account keeps.
+  if (host.talk && !f.who) return null;
   const on = f.has(game.slug);
   return (
     <BarButton

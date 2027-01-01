@@ -165,10 +165,11 @@ export function GameLayout({
   };
 
   const asked = <Slot name="game.bar" props={{ game, version }} off={offline} />;
+  const marks = <Slot name="game.tools" props={{ game }} off={offline} />;
   const tools = (
     <>
       {extra}
-      <Slot name="game.tools" props={{ game }} off={offline} />
+      {marks}
       {game.private ? (
         <Slot name="game.share" props={{ game }} />
       ) : (
@@ -190,6 +191,7 @@ export function GameLayout({
       <>
         {guide}
         <SoundButton labeled />
+        {marks}
         {secondary}
         {primary}
       </>

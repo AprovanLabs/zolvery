@@ -58,10 +58,12 @@ function Privacy() {
           messaging app, Zolvery puts a link to the table in that chat, with the game's name, the
           players' names, whose turn it is or who won, and the same picture a link preview shows.
           Everyone in the chat can see it, and the messaging app may keep it after the table is
-          gone. Games played inside a chat always run on our server. The app may remember on your
-          device which tables belong to which chat, and doesn't send that to us. When you send such
-          a link, our server hears that it went out, so we can skip a duplicate notification. We
-          hold that in memory for a few seconds.
+          gone. Games played inside a chat always run on our server. The list of games there starts
+          with your favorites and the games from your recent matches, which we already keep, and the
+          app remembers that list on your device for your current sign-in. The app may remember on
+          your device which tables belong to which chat, and doesn't send that to us. When you send
+          such a link, our server hears that it went out, so we can skip a duplicate notification.
+          We hold that in memory for a few seconds.
         </p>
         <p>
           The app keeps your sign-in on your device so that its parts, such as the one inside a

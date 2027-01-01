@@ -38,6 +38,23 @@ export function readLogo(file = LOGO_FILE) {
         h,
         `<rect width="${w}" height="${h}" fill="${color}"/>${at(w / 2, h / 2, Math.min(w, h) * fill)}`,
       ),
+    /**
+     * The tile centered on a field of `ground`, for a wide picture that a pill-shaped
+     * mask crops. `side` is the tile's share of the height, `round` its corners' share
+     * of its side, and `fill` the mark's.
+     */
+    inset: (
+      w: number,
+      h: number,
+      { ground, side, round, fill }: { ground: string; side: number; round: number; fill: number },
+    ) => {
+      const s = Math.min(w, h) * side;
+      return canvas(
+        w,
+        h,
+        `<rect width="${w}" height="${h}" fill="${ground}"/><rect x="${n((w - s) / 2)}" y="${n((h - s) / 2)}" width="${n(s)}" height="${n(s)}" rx="${n(s * round)}" fill="${color}"/>${at(w / 2, h / 2, s * fill)}`,
+      );
+    },
     /** The mark alone on nothing. */
     bare: (side: number) => canvas(side, side, at(side / 2, side / 2, side)),
   };

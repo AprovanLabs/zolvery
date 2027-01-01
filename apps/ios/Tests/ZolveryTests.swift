@@ -158,8 +158,7 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(c.games.map(\.slug), ["chess", "hearts", "sudoku"])
     XCTAssertEqual(c.pages.support, "/help")
     XCTAssertEqual(c.pages.terms, "/terms")
-    XCTAssertEqual(c.forChat(2).map(\.slug), ["chess", "hearts"])
-    XCTAssertEqual(c.forChat(3).map(\.slug), ["hearts", "chess"])
+    XCTAssertEqual(c.shelves.map { $0.games.map(\.slug) }, [["chess", "hearts"]])
     let hearts = try XCTUnwrap(c.game("hearts"))
     XCTAssertEqual(hearts.chat?.size(for: 3), 3)
     XCTAssertEqual(hearts.chat?.size(for: 9), 4)
@@ -169,6 +168,20 @@ final class CatalogTests: XCTestCase {
     XCTAssertEqual(c.game("chess")?.facts, "2 players · Over 20 min")
     XCTAssertEqual(c.games.filter { $0.matches("classic CHESS") }.count, 1)
     XCTAssertEqual(c.name("naval-battle"), "Naval Battle")
+  }
+
+  func testShelves() throws {
+    func game(_ slug: String, _ more: String = "") -> String {
+      #"{"slug":"\#(slug)","name":"\#(slug)","path":"/play/\#(slug)",\#(more)"chat":{"players":2,"sizes":[2],"start":"/chat/\#(slug)"}}"#
+    }
+    let games = [game("go", #""favorite":true,"#), game("chess"), game("hex")].joined(separator: ",")
+    let json = #"{"v":1,"terms":5,"games":[\#(games)],"#
+      + #""sections":[{"id":"favorites","title":"Favorites","games":["go"]},{"id":"recent","title":"Recently played","games":["gone"]},"#
+      + #"{"id":7},{"id":"popular","title":"Most popular","games":["hex","go","chess"]}]}"#
+    let c = try JSONDecoder().decode(Catalog.self, from: Data(json.utf8))
+    XCTAssertEqual(c.shelves.map(\.title), ["Favorites", "Most popular"])
+    XCTAssertEqual(c.shelves.map { $0.games.map(\.slug) }, [["go"], ["hex", "chess"]])
+    XCTAssertEqual(c.games.filter { $0.favorite == true }.map(\.slug), ["go"])
   }
 
   func testActor() throws {

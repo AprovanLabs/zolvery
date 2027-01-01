@@ -18,6 +18,7 @@ import { limiter } from '../core/limit';
 import { body, gameFor, serializer } from '../core/shared';
 import { inBatches } from '../core/store';
 import { LISTINGS, PUBLISHING } from '../publish/service';
+import { FAVORITES } from './service';
 
 // `seq` orders favorites, newest highest.
 const SQL = `
@@ -175,16 +176,16 @@ export default defineFeature({
     }
     const guard = { allow: 'game.favorite', bodyBytes: L.bodyBytes } as const;
 
-    app.route(
-      'GET /api/favorites',
-      async ({ actor }) => {
-        const player = actor.id!;
-        if (!(await stored(player)).length)
-          return { account: player, games: [] } satisfies Favorites;
-        return answer(player, await open(actor));
-      },
-      { allow: 'game.favorite' },
-    );
+    const listOf = async (actor: Actor): Promise<Favorites> => {
+      const player = actor.id!;
+      if (!(await stored(player)).length) return { account: player, games: [] };
+      return answer(player, await open(actor));
+    };
+    app.services.provide(FAVORITES, {
+      of: async (actor) => (can(actor, 'game.favorite') ? (await listOf(actor)).games : []),
+    });
+
+    app.route('GET /api/favorites', ({ actor }) => listOf(actor), { allow: 'game.favorite' });
 
     app.route(
       'POST /api/favorites',

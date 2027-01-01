@@ -135,10 +135,20 @@ export interface AppGame {
   daily: boolean;
   realtime: boolean;
   featured: boolean;
+  /** True for a favorite of the player asking, with `for=chat`. */
+  favorite?: true;
   chat?: { players: number; sizes: number[]; firstMove: boolean; start: string };
 }
 
-/** `GET /api/app/catalog?for=app|chat&players=N` */
+/** A titled run of games in a chat's list. */
+export interface AppSection {
+  id: string;
+  title: string;
+  /** Slugs from `games`, in the order to show them. */
+  games: string[];
+}
+
+/** `GET /api/app/catalog?for=app|chat&players=N&people=N` */
 export interface AppCatalog {
   v: 1;
   /** The current version of the terms. */
@@ -146,4 +156,6 @@ export interface AppCatalog {
   pages: AppPages;
   categories: { id: Category; name: string }[];
   games: AppGame[];
+  /** With `for=chat`: every game once, in the same order as `games`. */
+  sections?: AppSection[];
 }

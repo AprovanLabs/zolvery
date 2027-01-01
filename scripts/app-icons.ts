@@ -25,6 +25,12 @@ const webFile = (path: string) => join(WEB, basename(path));
 
 /** An adaptive icon's canvas and the part of it a launcher shows, in dp. */
 const ADAPTIVE = { canvas: 108, shown: 72 };
+/**
+ * The small icons Messages puts on a bubble (32 by 24 points) and beside the line
+ * an older bubble leaves (27 by 20). Messages crops them to a pill and takes no
+ * transparency, so the tile sits on the light ground of link previews.
+ */
+const BUBBLE = { ground: '#f7f7f7', side: 0.84, round: 0.26, fill: 0.8 };
 /** The side of the logo on the splash screen, in dp. */
 const SPLASH = 128;
 
@@ -123,9 +129,10 @@ export function icons(logo = readLogo()) {
     for (const f of readdirSync(dir).filter((f) => f.endsWith('.png'))) {
       const file = join(dir, f);
       const old = readFileSync(file);
+      const [w, h] = [old.readUInt32BE(16), old.readUInt32BE(20)];
       drawings.push({
         file,
-        svg: logo.field(old.readUInt32BE(16), old.readUInt32BE(20)),
+        svg: f.startsWith('universal-') ? logo.inset(w, h, BUBBLE) : logo.field(w, h),
         opaque: true,
       });
     }
