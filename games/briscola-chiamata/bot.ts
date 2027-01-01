@@ -45,7 +45,6 @@ const COST = [0, 1, 2, 3].map((t) =>
   ALL.map((c) => (SUIT[c] === t ? 12 + POW[c] * 2.2 + PTS[c] * 0.3 : PTS[c] + POW[c] * 0.1)),
 );
 const suit = (c: number) => SUIT[c];
-const pow = (c: number) => POW[c];
 const pts = (c: number) => PTS[c];
 const beats = (c: number, b: number, t: number) => (SUIT[c] === SUIT[b] ? c > b : SUIT[c] === t);
 

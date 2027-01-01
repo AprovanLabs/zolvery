@@ -4,6 +4,7 @@ import {
   MINI_SUITS,
   type MiniFace,
   type MiniPart,
+  type MiniPiece,
   type MiniStat,
   type MiniTap,
   miniBid,
@@ -50,7 +51,7 @@ export default defineMini<r.View>({
     const order = seatOrder(5, (me + 1) % 5);
     const handName = `Hand ${v.hand} of ${v.length}`;
     const role = (i: number) => (i === caller ? 'Caller' : i === partner ? 'Partner' : '');
-    const sides = r.SEATS.map((seat) => ({
+    const sides: MiniPiece[] = r.SEATS.map((seat) => ({
       seat,
       a11y: {
         about: [
