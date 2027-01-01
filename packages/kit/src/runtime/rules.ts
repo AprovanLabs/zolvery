@@ -1,6 +1,7 @@
-import type { Game, Json } from '../api';
+import type { Game, Json, Seat } from '../api';
 import { checkTrace } from '../realtime/trace';
 import type { Summarizer, Summary } from '../summary';
+import type { Widget } from '../widget';
 import {
   check,
   checkExamples,
@@ -26,7 +27,8 @@ import {
   type Operations,
   type Step,
 } from './protocol';
-import { checkSummary, createSummary, splitSummary, summaryInput } from './summary';
+import { checkSummary, createSummary, hasWidget, splitSummary, summaryInput } from './summary';
+import { checkWidget, createWidget, type WidgetShown, widgetInput } from './widget';
 
 /** The host's handle on one game's rules. */
 export interface Rules {
@@ -38,6 +40,11 @@ export interface Rules {
    * spectator sees of `match`, and is all of its state the summary reads.
    */
   summarize?(match: Match, view: Json): Promise<Summary | null>;
+  /**
+   * The game's widget for seat `me`, when it has one. `view` is what that
+   * seat sees. `setup` adds what stays the same through every match.
+   */
+  widget?(match: Match, view: Json, me: Seat, setup?: boolean): Promise<WidgetShown>;
 }
 
 /** How far a replay got. */
@@ -213,6 +220,7 @@ function rules(
   send: (op: Operation, input: unknown) => unknown,
   summarize?: (input: unknown) => unknown,
   load?: LoadData,
+  widget = false,
 ): Rules {
   const out: Rules = {
     async call(op, input) {
@@ -232,6 +240,11 @@ function rules(
       answer(await summarize(summaryInput(match, view)), (v) =>
         checkSummary(v, match.seats.length),
       );
+  if (summarize && widget)
+    out.widget = async (match, view, me, setup = false) =>
+      answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
+        checkWidget(v, match, me, setup),
+      );
   return out;
 }
 
@@ -242,6 +255,7 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
     (op, input) => executor.run(program, [op, input]),
     summary === null ? undefined : (input) => executor.run(summary, [input]),
     load,
+    hasWidget(whole),
   );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
@@ -344,15 +358,21 @@ export const attachedData = (game?: object): DataFiles =>
   ((game && attached.get(game)) || shared)?.() ?? {};
 
 /** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
-export function directRules(game: Game, summary?: Summarizer, data?: DataFiles): Rules {
+export function directRules(
+  game: Game,
+  summary?: Summarizer,
+  data?: DataFiles,
+  widget?: Widget,
+): Rules {
   const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
   const guest = createGuest(game, Object.keys(files).sort());
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  const sum = summary && createSummary(summary);
+  const sum = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
   return rules(
     (op, input) => clone(guest(op, clone(input))),
     sum && ((input) => clone(sum(clone(input)))),
     loaderOf(files),
+    !!widget,
   );
 }
 

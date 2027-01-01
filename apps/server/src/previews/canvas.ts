@@ -279,14 +279,22 @@ export class Canvas {
     }
   }
 
-  /** Paints through a mask of coverage from 0 to 1, `w` wide, with its corner at `x0`, `y0`. */
-  mask(cover: ArrayLike<number>, w: number, h: number, x0: number, y0: number, [r, g, b]: Rgb) {
+  /** Paints through a mask of coverage from 0 to `full`, `w` wide, with its corner at `x0`, `y0`. */
+  mask(
+    cover: ArrayLike<number>,
+    w: number,
+    h: number,
+    x0: number,
+    y0: number,
+    [r, g, b]: Rgb,
+    full = 1,
+  ) {
     const d = this.data;
     const [left, top, right, bottom] = this.clip;
     for (let y = Math.max(0, top - y0); y < h && y0 + y < bottom; y++) {
       const row = (y0 + y) * this.stride + 1;
       for (let x = Math.max(0, left - x0); x < w && x0 + x < right; x++) {
-        const a = Math.min(1, Math.abs(cover[y * w + x]));
+        const a = Math.min(1, Math.abs(cover[y * w + x]) / full);
         if (a <= 0.004) continue;
         const i = row + (x0 + x) * 3;
         d[i] += (r - d[i]) * a;

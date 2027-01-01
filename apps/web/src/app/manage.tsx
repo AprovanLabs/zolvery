@@ -13,9 +13,23 @@ import { Link } from './router';
 import { Button, Icon, type IconName, Problem, Toast } from './ui';
 import './manage.css';
 
-/** A word or two about the state of something. `strong` draws attention to it. */
-export const Tag = ({ strong, children }: { strong?: boolean; children: ReactNode }) => (
-  <span className="tag" data-strong={strong || undefined}>
+/** How far something is switched on. */
+export type Level = 'off' | 'part' | 'on';
+
+/**
+ * A word or two about the state of something. `strong` draws attention to it.
+ * `level` adds a mark that is empty, half full, or full, for things that switch on.
+ */
+export const Tag = ({
+  strong,
+  level,
+  children,
+}: {
+  strong?: boolean;
+  level?: Level;
+  children: ReactNode;
+}) => (
+  <span className="tag" data-strong={strong || level === 'on' || undefined} data-level={level}>
     {children}
   </span>
 );
@@ -63,9 +77,17 @@ export function Empty({
   );
 }
 
-/** A list of `Item`s, divided by hairlines. */
-export const Items = ({ children, label }: { children: ReactNode; label?: string }) => (
-  <ul className="items" aria-label={label}>
+/** A list of `Item`s, divided by hairlines. `framed` holds them in one bordered panel. */
+export const Items = ({
+  children,
+  label,
+  framed,
+}: {
+  children: ReactNode;
+  label?: string;
+  framed?: boolean;
+}) => (
+  <ul className="items" aria-label={label} data-framed={framed || undefined}>
     {children}
   </ul>
 );
@@ -78,6 +100,7 @@ export function Item({
   title,
   to,
   facts,
+  about,
   end,
   actions,
   children,
@@ -90,6 +113,8 @@ export function Item({
   title: ReactNode;
   to?: string | null;
   facts?: readonly ReactNode[];
+  /** A sentence or two on what it is or does. */
+  about?: ReactNode;
   /** A value, tag, or single action at the end of the heading. */
   end?: ReactNode;
   actions?: ReactNode;
@@ -109,6 +134,7 @@ export function Item({
         </div>
         {end && <div className="item-end">{end}</div>}
       </div>
+      {about && <p className="item-about">{about}</p>}
       {children}
       {actions}
     </>
@@ -125,6 +151,130 @@ export function Item({
     </li>
   );
 }
+
+/** Something wrong that stays until it is fixed, with what it means now. */
+export const Warning = ({
+  title,
+  icon = 'info',
+  note,
+  children,
+}: {
+  title: string;
+  icon?: IconName;
+  note?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="problem warning">
+    <Icon name={icon} />
+    <div>
+      <b>{title}</b>
+      <p>{children}</p>
+      {note && <p className="warning-note">{note}</p>}
+    </div>
+  </div>
+);
+
+/**
+ * A few people, groups, or things named side by side after `label`. Past
+ * `most`, the rest wait behind a button.
+ */
+export function Pills({
+  label,
+  most = 8,
+  children,
+}: {
+  label: string;
+  most?: number;
+  children: ReactNode[];
+}) {
+  const [all, setAll] = useState(false);
+  // One more than `most` takes no more room than the button would.
+  const cut = !all && children.length > most + 1;
+  return (
+    <div className="pill-row">
+      <span aria-hidden="true">{label}</span>
+      <ul className="pill-set" aria-label={label}>
+        {cut ? children.slice(0, most) : children}
+        {cut && (
+          <li>
+            <button type="button" className="pill" onClick={() => setAll(true)}>
+              Show {children.length - most} more
+            </button>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/** One entry of `Pills`, leading somewhere when given `to`. */
+export function Pill({
+  icon,
+  to,
+  hint,
+  children,
+}: {
+  icon?: ReactNode;
+  to?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  const inner = (
+    <>
+      {icon}
+      <span>{children}</span>
+    </>
+  );
+  return (
+    <li>
+      {to ? (
+        <Link to={to} className="pill" title={hint}>
+          {inner}
+        </Link>
+      ) : (
+        <span className="pill" title={hint}>
+          {inner}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Labelled values side by side at the foot of an `Item`. */
+export const Specs = ({ of }: { of: readonly { label: string; value: ReactNode }[] }) => (
+  <dl className="specs">
+    {of.map((s) => (
+      <div key={s.label}>
+        <dt>{s.label}</dt>
+        <dd>{s.value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+/** What an action found, shown beneath its form. */
+export const Found = ({ children }: { children: ReactNode }) => (
+  <div className="card found">{children}</div>
+);
+
+/** One task within a section, under a heading of its own. */
+export const Task = ({
+  title,
+  about,
+  children,
+}: {
+  title: string;
+  about?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="task">
+    <div>
+      <h3>{title}</h3>
+      {about && <p>{about}</p>}
+    </div>
+    {children}
+  </div>
+);
 
 /** Words or content someone sent, set apart from what surrounds them. */
 export const Quote = ({ children }: { children: ReactNode }) => (
@@ -170,6 +320,29 @@ export const Figures = ({ of }: { of: readonly { label: string; value: ReactNode
 /** Controls above a list. */
 export const Toolbar = ({ children }: { children: ReactNode }) => (
   <div className="toolbar">{children}</div>
+);
+
+/** Words at the start of a `Toolbar`, with a quieter line under them. */
+export const ToolbarText = ({
+  icon,
+  note,
+  children,
+}: {
+  icon?: IconName;
+  note?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="toolbar-text">
+    {icon && <Icon name={icon} />}
+    <div>
+      <p>{children}</p>
+      {note && (
+        <p className="hint" aria-live="polite">
+          {note}
+        </p>
+      )}
+    </div>
+  </div>
 );
 
 /** Actions that stay at the foot of the screen while a long list scrolls. */
@@ -286,6 +459,7 @@ export function InlineForm({
   said,
   disabled,
   primary,
+  bare,
   onSubmit,
   ...input
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onSubmit'> & {
@@ -297,6 +471,8 @@ export function InlineForm({
   said?: string | false;
   disabled?: boolean;
   primary?: boolean;
+  /** Shows the label inside the field, where a heading above already says what it is for. */
+  bare?: boolean;
   onSubmit: () => void;
 }) {
   const id = useId();
@@ -310,9 +486,16 @@ export function InlineForm({
       }}
     >
       <div className="field">
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id} className={bare ? 'sr-only' : undefined}>
+          {label}
+        </label>
         <div>
-          <input id={id} aria-describedby={hint ? `${id}h` : undefined} {...input} />
+          <input
+            id={id}
+            aria-describedby={hint ? `${id}h` : undefined}
+            placeholder={bare ? label : undefined}
+            {...input}
+          />
           <Button type="submit" kind={primary ? 'primary' : 'secondary'} disabled={disabled}>
             {action}
           </Button>

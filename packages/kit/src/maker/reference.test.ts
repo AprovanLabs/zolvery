@@ -17,7 +17,10 @@ beforeAll(async () => {
 it('describes everything a game can import', () => {
   const api = reference.slice(reference.indexOf('# API reference'));
   const missing = Object.keys(kit).filter(
-    (name) => name !== 'useData' && !new RegExp(`(<|function |const |class )${name}\\b`).test(api),
+    (name) =>
+      name !== 'useData' &&
+      name !== 'defineWidget' &&
+      !new RegExp(`(<|function |const |class )${name}\\b`).test(api),
   );
   expect(missing).toEqual([]);
   for (const hidden of ['RunStatus', 'MatchContext', 'useFit', 'import("react")', 'keyof typeof'])
@@ -48,6 +51,7 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('mini golf', '')).toContain('### Aiming games');
   expect(r.pick('A strategy game with terrain and biomes', '')).toContain('function terrain');
   expect(r.pick('A maze game', '')).toContain('function generateMaze');
+  expect(r.pick('Add fog of war', '')).toContain('function hideInFog');
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');
   expect(r.pick('Make it harder', "orientation: 'any',")).toContain('function useRoom');
   expect(r.pick('A fantasy deck builder with card battles', '')).toContain('<DeckBuilder>');
@@ -56,6 +60,7 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('A cooperative strategy game', '')).toContain('### Abilities and card effects');
   expect(r.pick('Steer a raft down a branching river', '')).toContain('function makeRiver');
   expect(r.pick('A card battler', '')).toContain('### Abilities and card effects');
+  expect(r.pick('A simple game like Risk', '')).toContain('function territoryMap');
 });
 
 it('lists each token once', () => {

@@ -84,9 +84,9 @@ export const TOPICS: Topic[] = [
   {
     id: 'terrain',
     title: 'Generated terrain',
-    parts: ['play/terrain'],
+    parts: ['play/terrain', 'play/fog'],
     words: w(
-      'terrain|biomes?\\b|archipelago|continents?\\b|landmass|perlin|height ?map|(random|generated|procedural) (world|island|map)|world generat|map generat|polytopia|civili[sz]ation|4x\\b|empires?\\b|wargame|advance wars|colon(y|ies|i[sz])|settlers|overworld|fair start',
+      'terrain|biomes?\\b|archipelago|continents?\\b|landmass|perlin|height ?map|(random|generated|procedural) (world|island|map)|world generat|map generat|polytopia|civili[sz]ation|4x\\b|empires?\\b|wargame|advance wars|colon(y|ies|i[sz])|settlers|overworld|fair start|fog of war|exploration',
     ),
   },
   {
@@ -199,6 +199,14 @@ export const TOPICS: Topic[] = [
       'abilit|superpowers?|special powers?|cast(ing)? spells?|mana\\b|tactic|roguelike|rogue-?lite|dungeon|rpg\\b|tower defen[cs]e|defend|defen[cs]e|invad|invasion|co-?op|cooperative|heroes|hero\\b|playable characters?|choose (a |your )?(character|hero)|loadout|strategy (board |card )?game|waves? of',
     ),
     with: ['cards', 'boards', 'effects'],
+  },
+  {
+    id: 'territory',
+    title: 'Territory maps',
+    parts: ['play/territory'],
+    words: w(
+      'territor|conquest|conquer|(like|of|called|version of|style of|simple|simplified|simpler|board game) risk\\b|risk[- ](style|like|board|clone|game)|risk-?(like|style)|world domination|area (control|majority)|provinces?\\b|kingdoms?\\b|empires?\\b|armies|army\\b|troops?\\b|wargame|war game|diplomacy|regions? (on|of) (a |the )?map|map (of|with|divided into|split into) (regions|countries|areas|provinces)|(generated|random|procedural|fantasy|fictional|invented|made-up) (world )?maps?|terrain|choke[ -]?points?|kingdom|strategy map|map of (land|territor)|isthmus|archipelago',
+    ),
   },
   {
     id: 'maps',

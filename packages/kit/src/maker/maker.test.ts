@@ -241,3 +241,29 @@ it('sums', async () => { const m = await play(game); await m.move(['inc']); expe
   const old = await packGame({ ...files, 'summary.ts': 'export const x = 1;' }, kit, box);
   expect(old.rules).toBe(plain.rules);
 });
+
+it('carries a widget with the summary and checks its moves', async () => {
+  const files = (move: string, name = 'widget') => ({
+    'game.tsx': game("bot: () => ['inc']"),
+    'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const ${name} = defineWidget({ view: () => ({ moves: [{ to: 0, move: ['${move}'] }] }) });`,
+    'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+import { game } from './game'; import summary, * as side from './summary';
+it('shows', async () => { const m = await play(game); expect((await m.widget(Object.values(side).find((v) => v !== summary) as any, summary)).moves).toHaveLength(1); });`,
+  });
+  const r = await run(files('inc'));
+  expect(r.report.problems).toEqual([]);
+  const rules = sandboxRules(box, r.game!.rules);
+  const m = await play(rules);
+  expect((await rules.widget!(m.match, await m.view(0), 0)).moves).toEqual([
+    { to: 0, move: ['inc'] },
+  ]);
+  expect(await rules.summarize!(m.match, await m.view(null))).toMatchObject({
+    board: { rows: 1 },
+  });
+  const bad = await run(files('nope'));
+  expect(bad.report.problems[0].message).toContain('summary.ts');
+  const lost = await run(files('inc', 'other'));
+  expect(lost.report.problems[0].message).toContain('`widget`');
+});

@@ -308,10 +308,11 @@ export async function createFlags({
   });
   const status = async (name: string): Promise<FlagStatus> => {
     const r = rule(name);
-    const { about, owner, review } = list[name];
+    const { title, about, owner, review } = list[name];
     const why = refused.get(name);
     return {
       name,
+      title,
       about,
       owner,
       review,

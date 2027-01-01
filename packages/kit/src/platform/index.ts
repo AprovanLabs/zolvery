@@ -40,6 +40,7 @@ export * from './tables';
 export * from './terms';
 export * from './tokens';
 export * from './usage';
+export * from './widgets';
 
 /** A published game as listed by `GET /api/games`. */
 export interface GameSummary {

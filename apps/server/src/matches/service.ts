@@ -227,6 +227,10 @@ export interface Matches {
   current(game: string, player: string, daily?: boolean): Promise<MatchRecord | null>;
   /** The rules of a match's version, for features that run them themselves. */
   rules(version: string): Promise<Rules>;
+  /** Names what a version's rules do, and stays the same when only its view changes. */
+  digest(version: string): Promise<string>;
+  /** A lasting secret key for one `purpose`, as hex. */
+  key(purpose: string): Promise<string>;
   /**
    * Moves matches of a version that is gone to the game's current version
    * when both run the same rules, as after a rebuild that changed only the view
@@ -1288,6 +1292,11 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     get,
 
     rules: rulesFor,
+    async digest(version) {
+      await rulesFor(version);
+      return cache.get(version)!.digest;
+    },
+    key: (purpose) => deriveSeed(secret, '~key', purpose),
 
     async abandon(id) {
       await store.tx(async () => {

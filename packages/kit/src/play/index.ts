@@ -30,6 +30,7 @@ export {
 export * from './edges';
 export * from './effects';
 export * from './flood';
+export * from './fog';
 export * from './generate';
 export * from './geo';
 export * from './grid';
@@ -130,6 +131,7 @@ export * from './submissions';
 export * from './sums';
 export * from './team';
 export * from './terrain';
+export * from './territory';
 export * from './tiles';
 export * from './tracks';
 export * from './words';

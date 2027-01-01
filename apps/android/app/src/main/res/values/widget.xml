@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#161616</color>
+    <color name="widget_won">#5FCF95</color>
+    <dimen name="widget_radius">24dp</dimen>
+    <dimen name="widget_pad">10dp</dimen>
+    <dimen name="widget_foot">48dp</dimen>
+
+    <string name="widget_name">Zolvery game</string>
+    <string name="widget_about">Play a board game against the computer</string>
+    <string name="widget_loading">Setting up the board…</string>
+    <string name="widget_locked">Tap to play</string>
+    <string name="widget_offline">Can\'t reach Zolvery</string>
+    <string name="widget_retry">Tap to try again</string>
+    <string name="widget_none">No games to play here yet</string>
+    <string name="widget_again">New game</string>
+    <string name="widget_play_again">Play again</string>
+    <string name="widget_choose">Choose a game</string>
+    <string name="widget_choose_text">Play against the computer on your home screen.</string>
+    <string name="widget_open">%1$s. Open %2$s in Zolvery</string>
+</resources>

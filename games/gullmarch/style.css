@@ -1,0 +1,8 @@
+.gullmarch .z-token.gm-free {
+  --z-t: max(22px, calc(var(--z-c) * 0.36));
+  font-size: calc(var(--z-t) * 0.55);
+  color: var(--z-muted);
+}
+.gullmarch .z-token.gm-many {
+  font-size: calc(var(--z-t) * 0.42);
+}

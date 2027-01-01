@@ -7,8 +7,8 @@ import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
-import { SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
-import { facade, importedNames, type KitModules, splitKit } from './modules';
+import { markWidget, SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
+import { facade, importedNames, type KitModules, mentionedNames, splitKit } from './modules';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -127,10 +127,21 @@ const GUEST = 'runtime/guest.ts';
 const isCode = (loader: Loader | undefined) =>
   loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
 
-function entryCode(entry: string, target: Target, realtime: boolean, keys: readonly string[]) {
+/** Whether a summary's source also defines a widget. */
+const definesWidget = (body: unknown) => typeof body === 'string' && body.includes('defineWidget');
+
+function entryCode(
+  entry: string,
+  target: Target,
+  realtime: boolean,
+  keys: readonly string[],
+  widget = false,
+) {
   const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  if (target === 'summary' && widget)
+    return `${CONSOLE}import summary, { widget } from "./${entry}"; import { createWidget } from "zolvery"; globalThis.__sum = createWidget(summary, widget);`;
   if (target === 'summary')
     return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
@@ -156,7 +167,7 @@ function plugin(
   realtime: boolean,
   keys: readonly string[],
   data: DataFiles,
-  names: Set<string> | null,
+  names: Set<string>,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -214,7 +225,7 @@ function plugin(
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime, keys),
+        contents: entryCode(entry, target, realtime, keys, definesWidget(files[entry])),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
         loader: 'json',
@@ -238,7 +249,7 @@ function plugin(
             loader: 'js',
             contents: `${stub(only, a.path)}\nexport default /* @__PURE__ */ __no("default");`,
           };
-        const used = names ? only.filter((n) => names.has(n)) : only;
+        const used = only.filter((n) => names.has(n));
         return {
           loader: 'js',
           contents: `${facade(modules, a.path, names)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
@@ -266,15 +277,16 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
-/** The kit names a build can reach, or null for all of them. */
-function kitNames(files: GameSource, target: Target, kit: KitBuild) {
-  if (target === 'view' || kit.whole !== undefined) return null;
-  const code = Object.entries(files)
+/** The source of a game's code files. */
+const codeOf = (files: GameSource) =>
+  Object.entries(files)
     .filter(([path]) => isCode(CODE[posix.extname(path)]))
     .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
-  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
-  const names = importedNames(code, specs);
-  for (const n of ['createGuest', 'createSummary', 'fixMath', 'runTests']) names?.add(n);
+
+/** Adds the names the entry itself imports. */
+function withEntry(names: Set<string>) {
+  for (const n of ['createGuest', 'createSummary', 'createWidget', 'fixMath', 'runTests'])
+    names.add(n);
   return names;
 }
 
@@ -286,17 +298,21 @@ async function bundle(
   realtime = false,
   data: DataFiles = {},
 ) {
-  const names = kitNames(files, target, kit);
+  const using = (names: Set<string>) =>
+    bundleWith(files, entry, target, kit, realtime, data, names);
+  if (target === 'view' || kit.whole !== undefined) return using(new Set());
+  const code = codeOf(files);
+  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
+  const names = importedNames(code, specs);
+  // However a game reaches the kit, it gets at most the names its code mentions.
+  const wide = () => using(withEntry(mentionedNames(code)));
+  if (!names) return wide();
   try {
-    return await bundleWith(files, entry, target, kit, realtime, data, names);
+    return await using(withEntry(names));
   } catch (e) {
     // Reading imports from the source only saves memory, so a miss costs a second build.
-    if (
-      names &&
-      e instanceof CompileError &&
-      e.problems.some((p) => /No matching export/.test(p.message))
-    )
-      return bundleWith(files, entry, target, kit, realtime, data, null);
+    if (e instanceof CompileError && e.problems.some((p) => /No matching export/.test(p.message)))
+      return wide();
     throw e;
   }
 }
@@ -308,7 +324,7 @@ async function bundleWith(
   kit: KitBuild,
   realtime: boolean,
   data: DataFiles,
-  names: Set<string> | null,
+  names: Set<string>,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -422,7 +438,8 @@ async function compileParts(
       throw new CompileError([
         { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
       ]);
-    program = withSummary(program, `${js};globalThis.__sum;`);
+    const done = `${js};globalThis.__sum;`;
+    program = withSummary(program, definesWidget(body) ? markWidget(done) : done);
   }
   return {
     rules: program,
@@ -521,7 +538,7 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   const css = await build({
     stdin: {
       contents:
-        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/abilities.css"; @import "./ui/sheet.css"; @import "./ui/mahjong.css"; @import "./ui/council.css"; @import "./ui/aim.css"; @import "./ui/playfield.css"; @import "./ui/map.css"; @import "./ui/party.css"; @import "./ui/drawing.css"; @import "./ui/submissions.css"; @import "./ui/battle.css";',
+        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/abilities.css"; @import "./ui/sheet.css"; @import "./ui/mahjong.css"; @import "./ui/council.css"; @import "./ui/aim.css"; @import "./ui/playfield.css"; @import "./ui/map.css"; @import "./ui/territory.css"; @import "./ui/party.css"; @import "./ui/drawing.css"; @import "./ui/submissions.css"; @import "./ui/battle.css";',
       resolveDir: dir,
       loader: 'css',
     },

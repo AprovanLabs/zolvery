@@ -29,6 +29,17 @@ const HIDDEN = new Set([
   'DataContext',
   'useData',
   'gameData',
+  // Only first-party games have widgets.
+  'defineWidget',
+  'PieceArt',
+  'PieceLayer',
+  'Widget',
+  'WidgetBoard',
+  'WidgetCell',
+  'WidgetContext',
+  'WidgetMove',
+  'WidgetPiece',
+  'WidgetView',
 ]);
 /** Plainer spellings of types whose plumbing is hidden. */
 const PLAIN: [RegExp, string][] = [
@@ -50,6 +61,7 @@ const PLAIN: [RegExp, string][] = [
 const HIDDEN_MEMBERS = new Set([
   'TestMatch.manifest',
   'TestMatch.match',
+  'TestMatch.widget',
   'Observation.run',
   'Observation.hold',
   'Result.forfeit',
