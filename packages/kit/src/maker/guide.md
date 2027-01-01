@@ -175,6 +175,14 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - To draw across cells, such as joined walls or a road, give the `Grid` a `ground` of SVG, one unit per cell. `cellOutline(rows, cols, (i) => solid[i], { round: 0.25, inset: 0.07 })` traces touching cells as one rounded path.
 - These suit puzzles with one exact solution. For a looser puzzle, such as flipping lights or a tap game, write your own `defineGame`.
 
+### Block pushing puzzles
+
+- For a puzzle where one walker pushes blocks, call `const board = pushBoard({ won })` once at the top of the file and export `defineGame(board.game({ name, description, bank }))`. A board is rows split by `/`, like `"#..../.@b.o/#...."`, where `#` is a wall, `.` floor, `@` the walker, `b` a block, and `o` a target. The bank holds one board per line, with blank lines between easy, medium, and hard. Add the answer after `=` as `urdl` steps for boards too large to solve during play.
+- Give it one twist. Name your own `blocks`, `floors`, and `solid` characters, read a goal after the board with `extra`, and decide the win in `won(room, pos)`. `push` replaces a push, as for merging or sliding, `enter` and `walk` close cells, and `after` adjusts the position after each step. Return new positions and never change one in place.
+- In the view, call `const play = usePush(board, move)` and put `<SheetHeader sheet={play} />`, `<PushGrid play={play} walker={...} block={...} floor={...} cell={...} />`, and `<SheetControls sheet={play} reset />` straight inside `Board`. It handles swipes, taps, arrow keys, and arrow buttons. Label cells through `cell`.
+- To make boards in `setup`, keep them small. `pushFloor(random, rows, cols, { walls })` scatters walls, `board.write` spells a board, and `board.rules().solve` finds an answer. Pass `make`, `...board.rules()`, and the rest to `stepPuzzle`.
+- `solvePuzzle(start, space, { nodes: 400 })` finds the fewest moves in any puzzle described by `{ moves, apply, key, solved }`. `explorePuzzle` lists every reachable position, `beamSearch` handles larger ones, and `trialWins` measures how often random or greedy play wins, so dull puzzles can be dropped.
+
 ### Word games
 
 - There is no shared word list. For a word game, write 100 to 200 common, family-friendly words into `words.txt` (no violent, sexual, grim, or offensive ones) and put them several to a line, read it as a string with `import words from './words.txt'` (no `?raw`), and rotate with `dayNumber(day)`. Look words up with `wordList(words).has(word)`.

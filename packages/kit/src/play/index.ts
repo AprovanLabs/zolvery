@@ -33,6 +33,7 @@ export {
 } from './drawing';
 export * from './edges';
 export * from './effects';
+export * from './explore';
 export * from './flood';
 export * from './fog';
 export * from './generate';
@@ -91,6 +92,7 @@ export {
   type Zone,
 } from './physics';
 export { type PlaceKind, type PlaceNameOptions, placeNames } from './placenames';
+export * from './push';
 export * from './puzzle';
 export * from './relay';
 export * from './river';

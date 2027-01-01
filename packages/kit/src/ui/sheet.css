@@ -459,3 +459,46 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Pushing puzzles */
+.z-cells.z-push {
+  border-radius: var(--z-radius);
+}
+.z-cells.z-push[data-ground][data-look] > .z-push-cell:not(.z-push-wall) {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.z-push-cell > * {
+  grid-area: 1 / 1;
+}
+.z-push-floor,
+.z-push-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.z-push-piece {
+  z-index: 1;
+}
+.z-push-floor > svg:not(.z-figure),
+.z-push-piece > svg:not(.z-figure) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.z-push-walls {
+  fill: var(--z-used);
+  stroke: var(--z-ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+}
+.z-push-goal {
+  width: 52%;
+  height: 52%;
+  border: 3px dashed var(--z-deep);
+  border-radius: 50%;
+  background: var(--z-tint);
+}

@@ -107,6 +107,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'pushing',
+    title: 'Block pushing puzzles',
+    parts: ['play/push', 'ui/push', 'play/explore'],
+    words: w(
+      'sokoban|push(es|ing)? (a |the |some )?(blocks?|box(es)?|crates?|boulders?|rocks?|barrels?|mirrors?)|(block|box|crate)[ -]push|pushing (puzzle|game)|warehouse|crates?\\b|shortest (path|solution|way)|beam search|procedural(ly generated)? puzzles?|puzzle generat',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'words',
     title: 'Word games',
     parts: ['play/words', 'play/tiles', 'ui/words'],
