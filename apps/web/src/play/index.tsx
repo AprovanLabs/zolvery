@@ -33,7 +33,7 @@ import {
   wantsFresh,
 } from './entry';
 import { hasRules, isNewcomer, needsRules } from './known';
-import { About, BACK, GameLayout } from './layout';
+import { About, BACK, backFromHere, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
 import { RulesDialog } from './rules';
@@ -314,7 +314,7 @@ function Table({
   return (
     <GameLayout
       game={game}
-      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : BACK}
+      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : backFromHere()}
       setup={t.choosing}
       version={t.version}
       offline={offline}
@@ -423,6 +423,7 @@ function Table({
           src={t.frame}
           offline={offline && (!!away || !seen.current)}
           title={manifest.name}
+          teams={manifest.teams}
           host={host}
           failed={t.failed}
           onFail={t.fail}
@@ -430,21 +431,22 @@ function Table({
           onRetry={t.recover}
           action={
             t.back ? (
-              <ButtonLink kind="quiet" to={t.back.to}>
+              <ButtonLink kind="secondary" to={t.back.to}>
                 {t.back.more}
               </ButtonLink>
             ) : (
               t.editable &&
-              !copy && (
-                <Button kind="quiet" onClick={() => navigate(home.to)}>
-                  Change settings
-                </Button>
-              )
+              !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
             )
           }
           extra={
             host && !offline && filled('game.result') ? (
               <Slot name="game.result" props={{ ...slot, host }} />
+            ) : undefined
+          }
+          next={
+            host && !offline && !cutOff && filled('game.next') ? (
+              <Slot name="game.next" props={slot} />
             ) : undefined
           }
         />
@@ -482,6 +484,7 @@ function Embedded({ game }: { game: GameDetail }) {
         <Stage
           src={src.href}
           title={game.manifest.name}
+          teams={game.manifest.teams}
           host={t.slot.host}
           failed={t.failed}
           onFail={t.fail}

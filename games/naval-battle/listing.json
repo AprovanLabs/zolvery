@@ -1,6 +1,6 @@
 {
   "category": "board",
-  "tags": ["classic"],
+  "tags": ["hidden-pieces", "classic"],
   "length": "medium",
   "aliases": ["salvo"]
 }

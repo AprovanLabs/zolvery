@@ -137,7 +137,7 @@ test('finishes a game of Backgammon', async ({ page }) => {
 test('plays Backgammon at an online table', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
   const { ada, bo, host, away, close } = await seatTwo(page, browser, baseURL!, 'backgammon');
-  await expect(host.getByRole('status')).toContainText(/win the opening roll|is playing/);
+  await expect(host.getByRole('status')).toContainText(/win the opening roll|Waiting…/);
   const hostFirst = (await can(host).count()) > 0;
   const sides = [
     { game: host, name: ada },
@@ -151,7 +151,8 @@ test('plays Backgammon at an online table', async ({ page, browser, baseURL }) =
     await playOut(now.game);
     await expect(next.game.locator('.b-was').first()).toBeVisible();
     await expect(can(next.game).first()).toBeVisible();
-    await expect(now.game.getByRole('status')).toContainText(next.name);
+    await expect(now.game.getByRole('status')).toContainText('Waiting…');
+    await expect(now.game.locator('.z-seat[aria-current="true"]')).toContainText(next.name);
   }
   await close();
 });

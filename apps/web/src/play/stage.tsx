@@ -2,6 +2,7 @@
 import {
   type CSSProperties,
   type ReactNode,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { type Ending, endingFor, type LogLine, type MatchHost } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
-import { Button, Notice, Spinner } from '../app/ui';
+import { Button, Icon, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
 
@@ -76,6 +77,7 @@ function Refusal({
   const refusal = last?.host === host ? last : null;
   const watched = useMemo<MatchHost>(
     () => ({
+      id: host.id,
       get: () => host.get(),
       subscribe: (l) => host.subscribe(l),
       close: () => host.close(),
@@ -111,33 +113,87 @@ function Refusal({
   );
 }
 
+/** Time to take in the last move before the page moves on to the result. */
+const SETTLE = 900;
+
+/**
+ * Brings the result into view when a match ends in front of the player and
+ * the board fills the screen. A player who scrolls meanwhile is left alone.
+ */
+function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
+  const watched = useRef(false);
+  useEffect(() => {
+    if (!over) {
+      watched.current = true;
+      return;
+    }
+    const el = box.current;
+    // Embeds and previews keep their place.
+    if (!watched.current || !el?.closest('.play')) return;
+    watched.current = false;
+    const from = window.scrollY;
+    const stop = new AbortController();
+    const quit = () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+    const timer = setTimeout(() => {
+      quit();
+      if (window.scrollY > from + 8 || document.querySelector('dialog[open]')) return;
+      const all = el.getBoundingClientRect();
+      const lead = el.firstElementChild!.getBoundingClientRect().bottom;
+      // Most of the screen stays with the board, even above a long ballot.
+      const end = Math.min(all.bottom + 8, Math.max(lead + 24, all.top + innerHeight * 0.5));
+      const by = end - innerHeight;
+      if (by <= 0) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: by, behavior: still ? 'instant' : 'smooth' });
+    }, SETTLE);
+    for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
+      addEventListener(kind, quit, { passive: true, signal: stop.signal });
+    return quit;
+  }, [over, box]);
+}
+
 function Outcome({
   host,
   onRestart,
   restartLabel,
   action,
   extra,
+  next,
+  teams,
 }: {
+  teams?: string[];
   host: MatchHost;
   onRestart?: () => void;
   restartLabel: string;
   action?: ReactNode;
   extra?: ReactNode;
+  next?: ReactNode;
 }) {
   const seen = useObservation(host);
+  const box = useRef<HTMLDivElement>(null);
+  useReveal(!!seen.result, box);
   if (!seen.result) return null;
   return (
-    <div className="play-result">
-      <div className="play-status" role="status">
-        <strong>{verdict(seen)}</strong>
-        {onRestart && (
-          <Button kind="primary" onClick={onRestart}>
-            {restartLabel}
-          </Button>
+    <div className="play-result" ref={box}>
+      <div className="play-outcome" role="status">
+        <strong>{verdict(seen, teams)}</strong>
+        {(onRestart || action) && (
+          <div className="actions-even">
+            {onRestart && (
+              <Button kind="primary" onClick={onRestart}>
+                <Icon name="restart" />
+                {restartLabel}
+              </Button>
+            )}
+            {action}
+          </div>
         )}
-        {action}
       </div>
       {extra && <div className="play-extra">{extra}</div>}
+      {next && <div className="play-next">{next}</div>}
     </div>
   );
 }
@@ -155,11 +211,15 @@ export function Stage({
   retryLabel = 'Start over',
   action,
   extra,
+  next,
   below,
   hold,
   onLog,
   offline,
+  teams,
 }: {
+  /** The game's teams, whose shared win is no tie. */
+  teams?: string[];
   src: string;
   title: string;
   /** Null while the match starts. */
@@ -171,10 +231,12 @@ export function Stage({
   onRetry?: () => void;
   restartLabel?: string;
   retryLabel?: string;
-  /** Shown beside the result. */
+  /** Buttons under the result, beside the one that restarts. */
   action?: ReactNode;
-  /** Shown under the result. */
+  /** Shown under the result and its buttons. */
   extra?: ReactNode;
+  /** Where to go from here, set apart at the end. */
+  next?: ReactNode;
   /** Shown under the game while it is played. */
   below?: ReactNode;
   /** Keeps a row free for `below` before it first appears. */
@@ -235,6 +297,8 @@ export function Stage({
             restartLabel={restartLabel}
             action={action}
             extra={extra}
+            next={next}
+            teams={teams}
           />
         </>
       ) : (

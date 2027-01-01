@@ -1,8 +1,7 @@
 {
   "category": "word",
-  "tags": ["classic"],
+  "tags": ["crosswords", "classic"],
   "length": "quick",
   "aliases": ["mini crossword"],
-  "featured": true,
-  "collections": ["Five-minute games"]
+  "featured": true
 }

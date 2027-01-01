@@ -120,7 +120,9 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         );
         if (had) {
           store.run(
-            'UPDATE usage_days SET served = max(served, ?), at = ? WHERE game = ? AND player = ? AND day = ? AND testing = ?',
+            `UPDATE usage_days SET served = CASE WHEN served > ? THEN served ELSE ? END, at = ?
+             WHERE game = ? AND player = ? AND day = ? AND testing = ?`,
+            +served,
             +served,
             now,
             ...key,
@@ -134,7 +136,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         )!;
         if (n >= L.gamesPerDay) return;
         store.run(
-          'INSERT INTO usage_days VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO usage_days (game, player, day, served, testing, at) VALUES (?, ?, ?, ?, ?, ?)',
           game,
           player,
           day,
@@ -259,7 +261,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           const first = !store.get('SELECT 1 FROM usage_games LIMIT 1');
           for (const g of games) {
             store.run(
-              'INSERT OR IGNORE INTO usage_games (game, since) VALUES (?, ?)',
+              'INSERT INTO usage_games (game, since) VALUES (?, ?) ON CONFLICT DO NOTHING',
               g.slug,
               first && g.ownerId === null ? 0 : now,
             );
@@ -393,7 +395,9 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           store.run('DELETE FROM usage_ratings WHERE game = ? AND testing = 0', slug);
           store.run('DELETE FROM usage_asked WHERE game = ? AND testing = 0', slug);
           store.run(
-            'INSERT OR REPLACE INTO usage_games (game, since) VALUES (?, ?)',
+            `INSERT INTO usage_games (game, since) VALUES (?, ?)
+             ON CONFLICT (game) DO UPDATE SET since = excluded.since, score = 0, held = NULL,
+             surge = NULL, usual = NULL, cleared = NULL`,
             slug,
             Date.now(),
           );
@@ -466,7 +470,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
             const now = Date.now();
             if (rating || last === null || now - last > ASK_WITHIN_MS) return { ask: false };
             const asked = store.get<{ same: number; at: number | null; off: number | null }>(
-              `SELECT coalesce(sum(game = ? AND testing = ?), 0) AS same, max(at) AS at,
+              `SELECT coalesce(sum(CASE WHEN game = ? AND testing = ? THEN 1 ELSE 0 END), 0) AS same, max(at) AS at,
                  max(dismissed) AS off FROM usage_asked WHERE player = ?`,
               game.slug,
               testing,
@@ -523,7 +527,9 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           // The account may have gone while the body arrived.
           if (!people.get(me)) throw new HttpError(401, 'Sign in first');
           store.run(
-            'INSERT OR REPLACE INTO usage_ratings (game, player, testing, up, reason, at) VALUES (?, ?, ?, ?, ?, ?)',
+            `INSERT INTO usage_ratings (game, player, testing, up, reason, at) VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT (game, player, testing) DO UPDATE SET up = excluded.up,
+             reason = excluded.reason, at = excluded.at, muted = 0`,
             game.slug,
             me,
             testing,
@@ -617,7 +623,11 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           const who = people.get(params.id);
           if (!who || !hasAccount(who)) throw new HttpError(404, 'That player no longer exists');
           if (excluded)
-            store.run('INSERT OR IGNORE INTO usage_excluded VALUES (?, ?)', params.id, Date.now());
+            store.run(
+              'INSERT INTO usage_excluded (player, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+              params.id,
+              Date.now(),
+            );
           else store.run('DELETE FROM usage_excluded WHERE player = ?', params.id);
           await recompute();
           return { excluded };

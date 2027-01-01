@@ -29,6 +29,7 @@ import { notificationsFeature } from '../apps/server/src/notifications';
 import type { Alert } from '../apps/server/src/notifications/service';
 import { message } from '../apps/server/src/notifications/webpush';
 import pictures from '../apps/server/src/pictures';
+import previews from '../apps/server/src/previews';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import stats from '../apps/server/src/stats';
@@ -134,7 +135,7 @@ export default function View() {
   </Board>;
 }`;
 
-export async function boardsServer({ split = false, billing = false } = {}) {
+export async function boardsServer({ split = false, billing = false, previewed = false } = {}) {
   const origins = split ? await splitOrigins() : null;
   const frameOrigin = origins?.env.FRAME_ORIGIN ?? null;
   const dist = resolve('dist');
@@ -209,6 +210,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       favorites,
       pictures,
       notifications,
+      ...(previewed ? [previews] : []),
     ],
     {
       store: openStore(':memory:'),

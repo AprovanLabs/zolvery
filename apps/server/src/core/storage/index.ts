@@ -1,5 +1,5 @@
 // Chooses where stored files live.
-import { awsCredentials } from './aws';
+import { awsCredentials } from '../aws';
 import { type Storage, storageOver } from './blobs';
 import { localBackend } from './local';
 import { type S3Config, s3Backend } from './s3';

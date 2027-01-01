@@ -11,7 +11,7 @@ async function at(boats: number[], fish: Record<number, number> = {}, more = {})
   return m;
 }
 
-describe('samewind', () => {
+describe('tandem sails', () => {
   it('lays out rocks, fish, and two boats', async () => {
     for (const seed of ['a', 'b', 'c', 'd']) {
       const m = await play(game, { seed });

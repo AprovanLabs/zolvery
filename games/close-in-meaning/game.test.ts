@@ -17,7 +17,7 @@ import {
 const first = () => gameData<Puzzle>()['words/000'];
 const nth = (p: Puzzle, r: number) => wordAt(unpair(p.near, r));
 
-describe('close in meaning', () => {
+describe('homing in', () => {
   it('has months of different, well-formed puzzles', () => {
     const all = Object.values(gameData<Puzzle>());
     expect(all).toHaveLength(DAYS);

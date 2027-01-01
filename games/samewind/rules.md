@@ -1,4 +1,4 @@
-# Samewind
+# Tandem Sails
 
 Score more points from fish than your opponent while one wind moves both boats.
 

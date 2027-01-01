@@ -1,4 +1,4 @@
-# Grow a Word
+# Long-Winded
 
 A solo word game. Grow four long words around the same few letters.
 

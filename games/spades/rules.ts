@@ -10,6 +10,8 @@ import {
   refuse,
   type Seat,
   type TrickRules,
+  teamOf,
+  teamWins,
   trickWinner,
   without,
 } from 'zolvery';
@@ -19,7 +21,7 @@ export const RULES: TrickRules = { trump: 'S' };
 export const NIL = 100;
 export const BAGS = 10;
 
-export const teamOf = (seat: Seat) => seat % 2;
+export { teamOf };
 export const partnerOf = (seat: Seat) => (seat + 2) % 4;
 
 export interface Side {
@@ -199,10 +201,7 @@ export function outcome(s: State): Result | null {
   const [a, b] = s.scores;
   if (a === b) return { winners: [], label: `Tied at ${plain(a)}` };
   const t = a > b ? 0 : 1;
-  return {
-    winners: [t, t + 2],
-    label: `Winning team, ${plain(s.scores[t])} to ${plain(s.scores[1 - t])}`,
-  };
+  return teamWins(t, 4, `Winning team, ${plain(s.scores[t])} to ${plain(s.scores[1 - t])}`);
 }
 
 export const see = ({ hands, ...t }: State, seat: Seat | null): View => ({

@@ -34,10 +34,9 @@ Batches of daily puzzles for official games, made ahead of time and reviewed by 
 
 `per` is how many items make one day. With 1, an item's `content` is the whole day. Otherwise a day is a list of them. `ask`, `answer`, and `detail` are what the reviewer reads, so put everything players will see there. `group`, `level` (1 to 3), and `band` are optional. A `band` from 0 to 19 mixes a day a second way, such as by era, and reviewers don't see it.
 
-There are two ways in, and both leave every item waiting for review:
+New batches are drafted into a private folder and uploaded at `/moderation/puzzles`. The browser sends a large file in parts, and every item waits for review.
 
-- Upload files at `/moderation/puzzles`. The browser sends a large file in parts.
-- Commit `batches/<id>.json` in this folder. The build checks it and the server loads it once after the next deploy. This repository is public, so anyone can read those answers.
+The server also loads `batches/<id>.json` files committed in this folder, once after a deploy. The `2027-q1` batches came that way. This repository is public, so anyone can read those answers. [`pnpm export-content`](../../../../docs/content-export.md) copies batches and their review state out of a backup.
 
 A game takes each item `id` and each `content` once, and importing a file again skips what is already there. Before storing anything, the server screens the content and starts a match with it in the sandbox. One refused item refuses that part of the import.
 

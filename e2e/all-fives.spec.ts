@@ -38,8 +38,9 @@ async function turn(game: FrameLocator) {
 
 test('plays All Fives against the bot @phone', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await expect(hand(game)).toHaveCount(7);
   await pick(game);
+  // The bot may have gone first and left nothing that fits, so more were drawn.
+  expect(await hand(game).count()).toBeGreaterThanOrEqual(7);
   await expect(status).toHaveText(/That makes|fits both ends|Your turn/);
   // Nothing may fit on the next turn, and then more dominoes are drawn at once.
   const chosen = game.locator('.z-hand [aria-pressed="true"]');
@@ -100,7 +101,7 @@ test('plays All Fives at an online table', async ({ page, browser, baseURL }) =>
   );
   await expect(hand(host)).toHaveCount(7);
   await expect(hand(away)).toHaveCount(7);
-  await expect(host.getByRole('status')).toContainText(/You start|is playing/);
+  await expect(host.getByRole('status')).toContainText(/You start|Waiting…/);
   const sides = [
     { game: host, name: ada },
     { game: away, name: bo },
@@ -108,7 +109,8 @@ test('plays All Fives at an online table', async ({ page, browser, baseURL }) =>
   if (!(await can(host).count())) sides.reverse();
   for (const i of [0, 1]) {
     const [now, other] = [sides[i], sides[1 - i]];
-    await expect(other.game.getByRole('status')).toContainText(now.name);
+    await expect(other.game.getByRole('status')).toContainText('Waiting…');
+    await expect(other.game.locator('.z-seat[aria-current="true"]')).toContainText(now.name);
     await turn(now.game);
     await expect(laid(other.game)).toHaveCount(i + 1);
   }

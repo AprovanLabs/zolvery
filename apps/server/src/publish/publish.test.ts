@@ -240,6 +240,7 @@ describe('publishing', () => {
       [1, false],
     ]);
     expect((await s.call(at(d, '/versions/1'))).body.files['rules.md']).toBe('Tap.');
+    expect((await s.call(at(d, '/versions/1.5'))).status).toBe(404);
     await s.call(at(d, '/versions/1/live'), {});
     expect((await s.call('/api/games/tapper')).body.manifest.name).toBe('Tapper');
     expect((await s.call(at(d))).body.changed).toBe(true);

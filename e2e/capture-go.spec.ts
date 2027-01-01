@@ -65,8 +65,8 @@ test('explains forbidden points in a longer game of Capture Go', async ({ page }
 });
 
 test('plays Capture Go at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'capture-go');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  const { host, away, close } = await seatTwo(page, browser, baseURL!, 'capture-go');
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   await play(host, 'c3');
   await expect(point(away, 'c3')).toHaveAccessibleName(/black stone/);
   await play(away, 'e5');

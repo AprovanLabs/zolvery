@@ -106,7 +106,5 @@ export interface LobbyProps extends GameSlot {
 
 /** A way to play with other people, offered beside local play on the setup screen. */
 export interface LobbySource extends Source {
-  /** A few words under the label. */
-  about: string;
   lobby: ComponentType<LobbyProps>;
 }

@@ -10,6 +10,7 @@ export * from './data';
 export * from './day';
 export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules } from './debug';
 export * from './device';
+export { type Draft, type DraftStore, draftsFor } from './drafts';
 export { type Ending, endingFor } from './ending';
 export * from './host';
 export {
@@ -22,6 +23,9 @@ export {
   normalizeManifest,
   rankBy,
   ranks,
+  seatCounts,
+  seatsFit,
+  seatsFor,
   tableMinimum,
   takesContent,
 } from './manifest';
@@ -30,6 +34,7 @@ export {
   type BotDelay,
   botWait,
   DEFAULT_SPEED,
+  hurried,
   type Preferences,
   preferBridge,
   preferencesOf,
@@ -43,4 +48,5 @@ export { roomBridge, roomNotice, shapeNotice } from './room';
 export * from './rules';
 export * from './seed';
 export * from './summary';
+export * from './teams';
 export * from './tilt';

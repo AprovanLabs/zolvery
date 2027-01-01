@@ -1,6 +1,6 @@
-import type { GameDetail } from 'zolvery/platform';
+import { type GameDetail, readPlaceLink } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
-import { useApi } from '../app/api';
+import { useApi, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import type { Params } from '../app/router';
 import { Load, Notice, Page } from '../app/ui';
@@ -14,6 +14,7 @@ import { TodayCard } from './Today';
 import './boards.css';
 
 function BoardsPage({ params }: { params: Params }) {
+  const { actor } = useSession();
   const game = useApi<GameDetail>(`/games/${encodeURIComponent(params.slug)}`);
   const back = { to: playPath(params.slug), label: 'Back to game' };
   if (game.status !== 'ready')
@@ -25,12 +26,14 @@ function BoardsPage({ params }: { params: Params }) {
   const g = game.data;
   const q = new URLSearchParams(location.search);
   const past = q.get('day');
+  const shared = readPlaceLink(location.pathname, location.search)?.player;
   const votes = g.manifest.boards.some((b) => b.kind === 'votes');
   return (
     <Page narrow title={g.manifest.name} icon={g.icon} back={back}>
       {g.manifest.boards.length ? (
         <main className="column">
           {!g.hidden &&
+            !(shared && shared !== actor.id) &&
             (votes ? (
               <SignIn label="Sign in to vote">Join the vote</SignIn>
             ) : (
@@ -41,6 +44,7 @@ function BoardsPage({ params }: { params: Params }) {
             first={q.get('board')}
             vote={q.has('vote')}
             day={past && isDay(past) ? past : undefined}
+            shared={shared}
           />
         </main>
       ) : (

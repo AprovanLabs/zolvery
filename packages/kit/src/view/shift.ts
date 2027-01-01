@@ -32,3 +32,26 @@ export function judgeShifts(looks: readonly (readonly Part[])[]): string | null 
   const worst = shifts.reduce((a, b) => (b.by > a.by ? b : a));
   return `The layout moved on ${shifts.length} of ${looks.length - 1} moves, ${worst.name} by up to ${worst.by}px. Keep changing parts in Controls or Steady.`;
 }
+
+/** Text smaller than this is hard to read on any screen. */
+export const SMALLEST = 10;
+
+export interface Words {
+  text: string;
+  size: number;
+  /** Pixels of text cut off sideways without an ellipsis. */
+  cut: number;
+}
+
+/** What to tell a maker about text that is too small or cut off. */
+export function judgeWords(words: readonly Words[]): string | null {
+  const short = (t: string) => {
+    const s = t.replace(/\s+/g, ' ').trim();
+    return s.length > 30 ? `${s.slice(0, 29)}…` : s;
+  };
+  const small = words.filter((w) => w.size < SMALLEST && w.text.trim().length > 2);
+  if (small.length)
+    return `Text is only ${Math.round(small[0].size * 10) / 10}px, such as "${short(small[0].text)}". Use 12px or more, or the Text component.`;
+  const cut = words.find((w) => w.cut > 4);
+  return cut ? `"${short(cut.text)}" is cut off. Let it wrap or shorten it.` : null;
+}

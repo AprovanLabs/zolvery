@@ -1,4 +1,4 @@
-// Generates Fits All Three rounds from the pairings in fits-all-three.txt and
+// Generates Triple Duty rounds from the pairings in fits-all-three.txt and
 // those of Table for Three. A round's three clues fit its answer and no other
 // answer in either list, and no other answer comes close.
 // `pnpm puzzles fits-all-three` reports what it would write; `--yes` writes it.

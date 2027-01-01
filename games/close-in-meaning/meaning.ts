@@ -1,4 +1,4 @@
-// Words for Close in Meaning and how far each is from the secret.
+// Words for Homing In and how far each is from the secret.
 import { BASE, digit, NEAR, pair, SHORTEST, stems, unpair } from './codec';
 import forms from './forms.txt';
 import packed from './words.txt';

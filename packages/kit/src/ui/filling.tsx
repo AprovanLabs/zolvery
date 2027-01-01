@@ -13,6 +13,7 @@ import { MatchContext } from '../view/context';
 import { roomNow, watchRoom } from '../view/room';
 import { refit, tended } from './fit';
 import { CARDS, chooseGrowth, columnWidth, MOST, SLACK, scaled, share, WIDEST } from './grow';
+import { holding, lent, rehold, unheld } from './steady';
 
 /** How a hand is laid out at one growth. A `height` of 0 leaves it to the cards. */
 export interface HandBox {
@@ -44,7 +45,7 @@ const SPARE = 8;
 
 /** Inline styles laid over what React drew. */
 class Over {
-  private held = new Map<HTMLElement, Map<string, { was: string; put: string }>>();
+  private held = new Map<HTMLElement, Map<string, { was: string; put: string; lent?: string }>>();
   set(el: HTMLElement, prop: string, value: string) {
     let props = this.held.get(el);
     if (!props) {
@@ -64,6 +65,32 @@ class Over {
         for (const [p, h] of props)
           if (el.style.getPropertyValue(p) !== h.put && !above.held.get(el)?.has(p)) return true;
     return false;
+  }
+  /** Runs `work` with these styles lifted. */
+  without<T>(work: () => T): T {
+    const lifted: [HTMLElement, string, string][] = [];
+    for (const [el, props] of this.held)
+      for (const [p, h] of props) {
+        if (el.style.getPropertyValue(p) !== h.put) continue;
+        lifted.push([el, p, h.put]);
+        if (h.was) el.style.setProperty(p, h.was);
+        else el.style.removeProperty(p);
+      }
+    try {
+      return work();
+    } finally {
+      for (const [el, p, put] of lifted) {
+        const now = el.style.getPropertyValue(p);
+        const h = this.held.get(el)?.get(p);
+        // A height held underneath stays beneath what is lent, unless it is taller.
+        if (h) h.was = now;
+        if (h && p === 'min-height' && px(now) > px(h.lent ?? put)) {
+          h.lent ??= put;
+          h.put = now;
+        } else if (h?.lent) h.put = h.lent;
+        el.style.setProperty(p, h?.put ?? put);
+      }
+    }
   }
   clear() {
     for (const [el, props] of this.held)
@@ -163,6 +190,19 @@ class Growth {
   private queued = false;
   private solves = 0;
   private burst = 0;
+  private frame = 0;
+
+  plain<T>(work: () => T) {
+    return this.extras.without(work);
+  }
+  resized() {
+    if (!this.board || !holding(this.board)) return this.fit();
+    // Holding heights again inside a resize callback would be an error.
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      this.fit();
+    });
+  }
 
   add(part: HandPart) {
     this.hands.add(part);
@@ -180,6 +220,8 @@ class Growth {
     });
   }
   reset() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
     this.release();
     this.grids = [];
     this.key = '';
@@ -191,18 +233,40 @@ class Growth {
     for (const g of this.grids) tended.delete(g);
   }
 
-  /** Scales the length that sizes each piece. `live` takes only pieces that came later. */
-  private pieces(board: HTMLElement, live: boolean) {
+  /** Scales the length that sizes each piece not yet seen. */
+  private pieces(board: HTMLElement) {
+    const fresh: [HTMLElement, string][] = [];
     for (const [sel, prop] of PIECES)
       for (const el of all(board, sel)) {
         if (this.known.has(el)) continue;
         this.known.add(el);
         if (prop === '--z-w' && el.parentElement?.closest(HELD)) continue;
-        if (live) el.style.setProperty('--z-grow', '1');
-        const v = scaled(getComputedStyle(el).getPropertyValue(prop), 'var(--z-grow-cards, 1)');
-        if (live) el.style.removeProperty('--z-grow');
-        if (v) this.sizes.set(el, prop, v);
+        fresh.push([el, prop]);
       }
+    if (!fresh.length) return;
+    // Read each length at two growths. One that changes, or whose growth the
+    // game pins, already looks after itself.
+    const names = ['--z-grow', '--z-grow-cards'];
+    const was = names.map((n) => board.style.getPropertyValue(n));
+    const at = (g: string) => {
+      for (const n of names) board.style.setProperty(n, g);
+      return fresh.map(([el, prop]) => {
+        const s = getComputedStyle(el);
+        return names.every((n) => s.getPropertyValue(n).trim() === g)
+          ? s.getPropertyValue(prop)
+          : '';
+      });
+    };
+    const plain = at('1');
+    const grown = at('1.37');
+    names.forEach((n, i) => {
+      if (was[i]) board.style.setProperty(n, was[i]);
+      else board.style.removeProperty(n);
+    });
+    fresh.forEach(([el, prop], i) => {
+      const v = scaled(plain[i], 'var(--z-grow-cards, 1)', grown[i]);
+      if (v) this.sizes.set(el, prop, v);
+    });
   }
 
   /** Measures a grid ungrown and returns how to lay it out at growth `g`. */
@@ -244,7 +308,7 @@ class Growth {
       const grids = gridsIn(board);
       const fresh = [...this.hands].filter((h) => !this.known.has(h.el) && shown(h.el));
       const added = grids.some((g) => !this.grids.includes(g));
-      if (this.grow > 1) this.pieces(board, true);
+      if (this.grow > 1) this.pieces(board);
       const moved = Math.abs(tall() - this.seen) >= 1;
       const settling = performance.now() - this.since < SETTLE;
       if (performance.now() - this.burst > SETTLE * 3) {
@@ -267,6 +331,7 @@ class Growth {
         if (this.over || h <= room + SLACK || (!moved && !fresh.length)) return;
         // Give back spare space before anything shrinks.
         this.extras.clear();
+        rehold(board);
         this.seen = tall();
         if (this.seen <= room + SLACK || this.grow <= 1) return;
         most = this.grow;
@@ -277,7 +342,8 @@ class Growth {
       this.solves = 0;
       this.burst = this.since;
     }
-    this.solve(board, room - SPARE, width, most);
+    unheld(board, () => this.solve(board, room - SPARE, width, most));
+    this.seen = tall();
   }
 
   /** Brings hands that appear later up to the growth already chosen. */
@@ -351,7 +417,7 @@ class Growth {
         const s = getComputedStyle(table);
         probes.push({ table, probe, pad: px(s.paddingTop) + px(s.paddingBottom) });
       }
-    this.pieces(board, false);
+    this.pieces(board);
     const height = () =>
       probes.reduce(
         (sum, p) => sum + Math.max(0, p.probe.offsetHeight + p.pad - p.table.offsetHeight),
@@ -449,8 +515,9 @@ export function useGrowth(ref: RefObject<HTMLElement | null>, on: boolean): Grow
     const board = ref.current;
     if (!runs || !board || typeof ResizeObserver === 'undefined') return;
     filler.board = board;
+    lent.set(board, (work) => filler.plain(work));
     const off = watchRoom(() => filler.fit());
-    const watch = new ResizeObserver(() => filler.fit());
+    const watch = new ResizeObserver(() => filler.resized());
     watch.observe(board);
     if (board.parentElement) watch.observe(board.parentElement);
     const changes = new MutationObserver((list) => {
@@ -469,6 +536,7 @@ export function useGrowth(ref: RefObject<HTMLElement | null>, on: boolean): Grow
       off();
       watch.disconnect();
       changes.disconnect();
+      lent.delete(board);
       filler.reset();
       filler.board = null;
     };

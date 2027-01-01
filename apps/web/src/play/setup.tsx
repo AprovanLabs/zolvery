@@ -1,80 +1,64 @@
 // Setup controls drawn from a game's manifest.
-import { useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Manifest, Setting, Settings, SettingValue, Speed, Strength } from 'zolvery/runtime';
 import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
-import { ChoiceRow, More, SelectRow, SwitchRow } from '../app/ui';
-import { type Choices, countsFor, LEVELS, opponentsFor } from './model';
-
-function NumberRow({
-  def,
-  value,
-  onChange,
-}: {
-  def: Extract<Setting, { type: 'number' }>;
-  value: number;
-  onChange: (v: number) => void;
-}) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
-  const commit = () => {
-    const n = draft.trim() === '' ? value : Number(draft);
-    const next = Number.isFinite(n) ? Math.min(def.max, Math.max(def.min, n)) : value;
-    setDraft(String(next));
-    if (next !== value) onChange(next);
-  };
-  return (
-    <label className="kv pick-row">
-      <span>{def.label}</span>
-      <input
-        className="pick-number"
-        type="number"
-        inputMode="decimal"
-        min={def.min}
-        max={def.max}
-        step="any"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && commit()}
-      />
-    </label>
-  );
-}
+import { More, NumberRow, SelectRow, SwitchRow } from '../app/ui';
+import { type Choices, countsFor, LEVELS, opponentsFor, sidesOf } from './model';
 
 /** Settings shown before the rest fold away. */
 const SHOWN = 3;
 
-/** One row per setting a game declares. `open` shows short choices side by side. */
+/**
+ * One row per setting a game declares. `fold` tucks away the tail of a long
+ * list, along with any rows that come `after` it.
+ */
 export function SettingsForm({
   defs,
   value,
   onChange,
-  open = false,
+  fold = false,
+  after,
 }: {
   defs: Record<string, Setting>;
   value: Settings;
   onChange: (value: Settings) => void;
-  open?: boolean;
+  fold?: boolean;
+  after?: ReactNode;
 }) {
-  const Row = open ? ChoiceRow<string> : SelectRow<string>;
   const [all, setAll] = useState(false);
   const list = Object.entries(defs);
-  const folded = open && !all && list.length > SHOWN + 1;
+  const folded = fold && !all && list.length > SHOWN + 1;
   const rows = (folded ? list.slice(0, SHOWN) : list).map(([id, def]) => {
     const set = (v: SettingValue) => onChange({ ...value, [id]: v });
     const v = value[id] ?? def.default;
+    const text = { label: def.label, hint: def.description };
     switch (def.type) {
       case 'choice':
         return (
-          <Row key={id} label={def.label} value={String(v)} options={def.options} onChange={set} />
+          <SelectRow key={id} {...text} value={String(v)} options={def.options} onChange={set} />
         );
       case 'number':
-        return <NumberRow key={id} def={def} value={Number(v)} onChange={set} />;
+        return (
+          <NumberRow
+            key={id}
+            {...text}
+            value={Number(v)}
+            min={def.min}
+            max={def.max}
+            onChange={set}
+          />
+        );
       default:
-        return <SwitchRow key={id} label={def.label} on={Boolean(v)} onChange={set} />;
+        return <SwitchRow key={id} {...text} on={Boolean(v)} onChange={set} />;
     }
   });
-  if (!folded) return rows;
+  if (!folded)
+    return (
+      <>
+        {rows}
+        {after}
+      </>
+    );
   return (
     <>
       {rows}
@@ -89,7 +73,7 @@ export const paced = (m: Manifest) => m.hasBot && m.seats.max > 1 && !m.realtime
 /** How quickly computer players take their turns, in every game. */
 export function SpeedRow() {
   return (
-    <ChoiceRow<Speed>
+    <SelectRow<Speed>
       label="Computer speed"
       value={useSpeed()}
       options={SPEED_OPTIONS}
@@ -135,15 +119,18 @@ export function SetupForm({
   return (
     <>
       {counts.length > 1 && (
-        <ChoiceRow
+        <SelectRow
           label="Players"
           value={value.count}
-          options={counts.map((n) => ({ value: n, label: n === 1 ? 'Solo' : String(n) }))}
+          options={counts.map((n) => ({
+            value: n,
+            label: n === 1 ? 'Solo' : sidesOf(manifest, n),
+          }))}
           onChange={(count) => onChange({ ...value, count })}
         />
       )}
       {value.count > 1 && both && (
-        <ChoiceRow<(typeof RIVALS)[number]['value']>
+        <SelectRow<(typeof RIVALS)[number]['value']>
           label={many ? 'Opponents' : 'Opponent'}
           value={value.opponent === 'person' ? 'person' : 'computer'}
           options={RIVALS}
@@ -151,7 +138,7 @@ export function SetupForm({
         />
       )}
       {value.count > 1 && manifest.hasBot && value.opponent !== 'person' && (
-        <ChoiceRow<Strength>
+        <SelectRow<Strength>
           label={taken ? 'Computer level' : 'Difficulty'}
           value={value.opponent}
           options={LEVELS}
@@ -161,12 +148,14 @@ export function SetupForm({
           }}
         />
       )}
-      {speed && paced(manifest) && value.count > 1 && value.opponent !== 'person' && <SpeedRow />}
       <SettingsForm
-        open
+        fold
         defs={manifest.settings}
         value={value.settings}
         onChange={(settings) => onChange({ ...value, settings })}
+        after={
+          speed && paced(manifest) && value.count > 1 && value.opponent !== 'person' && <SpeedRow />
+        }
       />
     </>
   );

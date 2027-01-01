@@ -1,4 +1,4 @@
-// Close in Meaning's vocabulary, the neighbors of each secret word, and drafts
+// Homing In's vocabulary, the neighbors of each secret word, and drafts
 // of new secrets. Words come from the English Speller Database. Nearness blends
 // ConceptNet Numberbatch (CC BY-SA 4.0) with GloVe (PDDL). Vectors load only
 // when `loadWords` is called.

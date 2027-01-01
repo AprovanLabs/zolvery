@@ -1,5 +1,5 @@
 import type { Settings, Strength } from '../api';
-import { tableMinimum } from '../runtime/manifest';
+import { seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
 import type { LiveMatch } from './matches';
 import type { Person } from './moderation';
@@ -13,9 +13,9 @@ export interface TableBots {
 
 export const BOT_STRENGTHS: readonly Strength[] = ['easy', 'medium', 'hard'];
 
-/** The fewest people a table needs to start. */
-export const peopleNeeded = (m: Manifest, bots: TableBots | null | undefined) =>
-  bots ? 1 : tableMinimum(m);
+/** The fewest people a table needs to start. `people` already there may need more to even out teams. */
+export const peopleNeeded = (m: Manifest, bots: TableBots | null | undefined, people = 0) =>
+  bots ? 1 : Math.max(tableMinimum(m), m.teams ? seatsFor(m, people) : 0);
 
 /** How many bots join `people` at a table. */
 export const botsFor = (people: number, bots: TableBots | null | undefined) =>
@@ -53,6 +53,8 @@ export interface TablePlayer {
   ready: boolean;
   /** True for a guest without an account. */
   guest?: true;
+  /** The team they play for next, in a game with `teams`. */
+  team?: number;
 }
 
 /**
@@ -83,8 +85,12 @@ export interface Table {
   ranked: boolean;
   /** True when the leaderboards started over during this match, so it doesn't count. */
   reset: boolean;
-  /** The player holding up the match, whom the viewer may declare forfeit from `at` on. */
-  claim: { player: string; at: number } | null;
+  /**
+   * The player holding up the match, whom the viewer may declare forfeit from
+   * `at` on. With `carryOn`, claiming instead carries the match on without
+   * everyone holding it up.
+   */
+  claim: { player: string; at: number; carryOn?: true } | null;
   /** True when matches here are unranked and may include bots. */
   casual: boolean;
   /**
@@ -218,7 +224,7 @@ export interface TableInvite {
 /**
  * `POST /api/tables/:id/<action>`. Each answers with the `Table`, or null
  * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots?, pace?, players? }`,
- * `invite` takes `{ player }`, `rematch` takes `{ ready }`,
+ * `invite` takes `{ player }`, `team` takes `{ team, player?, with? }` or `{ shuffle: true }`, `rematch` takes `{ ready }`,
  * `remove` takes `{ player }`, and `forfeit` and `claim` take `{ match }`. Players may also ask for a
  * `rematch` during a match with `reset`, which replaces it once all agree.
  */
@@ -228,6 +234,7 @@ export type TableAction =
   | 'settings'
   | 'setup'
   | 'invite'
+  | 'team'
   | 'start'
   | 'rematch'
   | 'forfeit'
@@ -244,3 +251,47 @@ export const GAME_GONE = 4410;
 export const TABLE_ELSEWHERE = 4409;
 
 export const tablePath = (id: string) => `/table/${encodeURIComponent(id)}`;
+
+/** How the seats of a team game's next match are filled. */
+export interface Lineup<P> {
+  /** Seats in all. */
+  seats: number;
+  /** People on each team, in seating order. */
+  teams: P[][];
+  /** Seats left on each team for bots or for people yet to come. */
+  open: number[];
+  /** The most people one team can hold. */
+  most: number;
+}
+
+/**
+ * Arranges people into the teams they chose. Whoever chose none joins the
+ * smallest team. With `bots`, teams grow to fit and bots fill the gaps.
+ * Without them, teams stay even.
+ */
+export function lineup<P extends { team?: number | null }>(
+  m: Pick<Manifest, 'seats' | 'teams'>,
+  people: readonly P[],
+  bots: TableBots | null | undefined,
+  least = 0,
+): Lineup<P> {
+  const n = m.teams?.length ?? 1;
+  const base = seatsFor(m, Math.max(2, people.length, bots?.seats ?? 0, least));
+  const most = (bots ? m.seats.max : base) / n;
+  const teams: P[][] = Array.from({ length: n }, () => []);
+  const rest: P[] = [];
+  for (const p of people) {
+    const t = p.team == null ? undefined : teams[p.team];
+    if (t && t.length < most) t.push(p);
+    else rest.push(p);
+  }
+  for (const p of rest) teams.reduce((a, b) => (b.length < a.length ? b : a)).push(p);
+  const seats = seatsFor(m, Math.max(base, ...teams.map((t) => t.length * n)));
+  return { seats, teams, open: teams.map((t) => seats / n - t.length), most };
+}
+
+/** The seats of a lineup in order, with null where a bot goes. */
+export function lineupSeats<P>(l: Lineup<P>): (P | null)[] {
+  const n = l.teams.length;
+  return Array.from({ length: l.seats }, (_, i) => l.teams[i % n][Math.floor(i / n)] ?? null);
+}

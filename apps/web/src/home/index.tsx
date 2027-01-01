@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
+  CATEGORIES,
   type GameSummary,
   hasAccount,
   isPublic,
@@ -12,21 +13,27 @@ import { defineFeature } from '../app/features';
 import { plural } from '../app/format';
 import { recentGames } from '../app/memory';
 import { filled, Slot, sources } from '../app/registry';
-import { Link, navigate, useSearch } from '../app/router';
+import { Link, navigate, type Params, useSearch } from '../app/router';
 import {
   BarButton,
   Button,
   ButtonLink,
+  ChipLinks,
   Chips,
   ChoiceRow,
+  CopyField,
   Dialog,
   GameIcon,
   Icon,
   Load,
+  Missing,
+  More,
   Notice,
   optionsOf,
   Page,
+  Row,
   RowButton,
+  Rows,
   SearchField,
   Section,
   SwitchRow,
@@ -37,8 +44,9 @@ import { fold } from '../discovery/model';
 import { GameRows } from '../discovery/rows';
 import { useTaste } from '../discovery/taste';
 import { useFavorites } from '../favorites/use';
-import { DayLeft } from '../play/layout';
-import { playPath } from '../play/model';
+import { backFromHere, DayLeft } from '../play/layout';
+import { players, playPath } from '../play/model';
+import { search, type Topic, topicAbout, topicName, topics } from './search';
 import {
   active,
   arrange,
@@ -48,15 +56,27 @@ import {
   browsing,
   byline,
   COUNTS,
+  categories,
   choices,
+  extras,
+  GROUPS_PATH,
+  type Group,
+  groups,
   kept,
   MANY,
+  narrowing,
+  offeredTags,
+  overview,
+  pagePath,
+  type Quick,
   quick,
   readBrowse,
+  readPage,
   SORTS,
   type Sort,
+  type Spot,
   SWITCHES,
-  search,
+  topicOf,
 } from './shelves';
 import './home.css';
 
@@ -80,13 +100,31 @@ function useHeld(games: readonly string[], view: string) {
   return held.games;
 }
 
-/** Changes what is browsed. Leaving the shelves adds a step back; later changes don't. */
-function go(next: Browse) {
-  navigate(browsePath(next), browsing(readBrowse(location.search)), true);
+const EVERY: Browse = { all: true };
+
+/**
+ * Changes what is browsed. Leaving the shelves adds a step back; later changes
+ * don't. In a `long` catalog, dropping the last filter leaves every game listed.
+ */
+function go(next: Browse, page?: Topic, long = false) {
+  if (page) navigate(pagePath(page, next), true, true);
+  else {
+    const to = long && !browsing({ ...next, all: undefined }) ? { ...next, ...EVERY } : next;
+    navigate(browsePath(to), browsing(readBrowse(location.search)), true);
+  }
 }
 
-const SeeAll = ({ to, of }: { to: Browse; of: string }) => (
-  <Link className="text-link" to={browsePath(to)} aria-label={`See all: ${of}`}>
+const linkTo = (t: Topic, count?: number) => ({ to: pagePath(t), label: topicName(t), count });
+/** Tags offered under an empty search box, and in Filter before it unfolds. */
+const FEW_TAGS = 6;
+const SOME_TAGS = 10;
+
+const SeeAll = ({ to, of }: { to: Browse | string; of: string }) => (
+  <Link
+    className="text-link"
+    to={typeof to === 'string' ? to : browsePath(to)}
+    aria-label={`See all: ${of}`}
+  >
     See all
   </Link>
 );
@@ -124,9 +162,9 @@ function Skeleton() {
 /** The browse without anything the Filter control sets. */
 const unfiltered = (b: Browse): Browse => ({
   q: b.q,
-  category: b.category,
   collection: b.collection,
   remixes: b.remixes,
+  like: b.like,
 });
 
 /** What the parts of the catalog share. */
@@ -135,17 +173,31 @@ interface View {
   b: Browse;
   /** Favorites held for this view. */
   loved: readonly string[];
+  /** The category or tag whose own page this is. */
+  page?: Topic;
+  /** Opens the page's own Filter dialog, which outlives a change of layout. */
+  onFilter?: () => void;
 }
 
-function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
+/** The filters set in the Filter control, leaving out what the page itself is about. */
+const filtersOf = (b: Browse, page?: Topic) => active(page?.tag ? { ...b, tag: undefined } : b);
+
+function Filters({ games, b, loved, page, onClose }: View & { onClose: () => void }) {
   const taste = useTaste();
-  const c = choices(games);
+  const [unfolded, setUnfolded] = useState(false);
+  const c = choices(games, page);
+  const change = (next: Browse) => go(next, page, true);
+  const tags =
+    unfolded || c.tags.length <= SOME_TAGS + 2
+      ? c.tags
+      : c.tags.filter((t, i) => i < SOME_TAGS || t === b.tag);
   const n = browse(games, b, loved).games.length;
   const mine = kept(games, loved).length > 0 || !!b.favorites;
   const sorts: { value: Sort | 'best'; label: string }[] = optionsOf(SORTS);
   if (b.q?.trim()) sorts.unshift({ value: 'best', label: 'Best match' });
   else if (b.favorites) sorts.unshift({ value: 'best', label: 'Last added' });
-  const pick = <K extends 'players' | 'length' | 'tag'>(
+  else if (b.like) sorts.unshift({ value: 'best', label: 'Most alike' });
+  const pick = <K extends 'category' | 'players' | 'length' | 'tag'>(
     key: K,
     title: string,
     options: { value: NonNullable<Browse[K]>; label: string }[],
@@ -156,19 +208,20 @@ function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
         title={title}
         options={options}
         on={(v) => b[key] === v}
-        onToggle={(v) => go({ ...b, [key]: b[key] === v ? undefined : v })}
+        onToggle={(v) => change({ ...b, [key]: b[key] === v ? undefined : v })}
       />
     );
-  const set = active(b).length > 0 || !!b.sort;
+  const set = filtersOf(b, page).length > 0 || !!b.sort || (!page && !!b.category);
   return (
     <Dialog title="Filter games" onClose={onClose}>
       <div className="filter-form">
         <ChoiceRow
           label="Sort by"
-          value={b.sort ?? (b.q?.trim() || b.favorites ? 'best' : 'popular')}
+          value={b.sort ?? (b.q?.trim() || b.favorites || b.like ? 'best' : 'popular')}
           options={sorts}
-          onChange={(s) => go({ ...b, sort: s === 'best' ? undefined : s })}
+          onChange={(s) => change({ ...b, sort: s === 'best' ? undefined : s })}
         />
+        {!page && pick('category', 'Category', optionsOf(CATEGORIES, c.categories))}
         {pick('players', 'Players', optionsOf(COUNTS, c.counts))}
         {pick('length', 'Play time', optionsOf(LENGTHS, c.lengths))}
         {(c.switches.length > 0 || mine) && (
@@ -177,7 +230,7 @@ function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
               <SwitchRow
                 label="Favorites only"
                 on={!!b.favorites}
-                onChange={(on) => go({ ...b, favorites: on ? true : undefined })}
+                onChange={(on) => change({ ...b, favorites: on ? true : undefined })}
               />
             )}
             {c.switches.map((s) => (
@@ -185,12 +238,20 @@ function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
                 key={s}
                 label={SWITCHES[s]}
                 on={!!b[s]}
-                onChange={(on) => go({ ...b, [s]: on ? true : undefined })}
+                onChange={(on) => change({ ...b, [s]: on ? true : undefined })}
               />
             ))}
           </div>
         )}
-        {pick('tag', 'Style', optionsOf(TAGS, c.tags))}
+        {!page?.tag && tags.length > 0 && (
+          <div>
+            {pick('tag', 'Tags', optionsOf(TAGS, tags))}
+            {tags.length < c.tags.length && (
+              <More onClick={() => setUnfolded(true)}>More tags</More>
+            )}
+          </div>
+        )}
+        {!page?.tag && pick('tag', 'Style', optionsOf(TAGS, c.styles))}
         {taste.dismissed.length > 0 && (
           <p className="hint">
             {plural(taste.dismissed.length, 'game')} left out of suggestions.{' '}
@@ -201,7 +262,7 @@ function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
         )}
         <div className="actions filter-end">
           {set && (
-            <Button kind="quiet" onClick={() => go(unfiltered(b))}>
+            <Button kind="quiet" onClick={() => change(page ? page : unfiltered(b))}>
               Clear all
             </Button>
           )}
@@ -214,58 +275,92 @@ function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
   );
 }
 
-function Bar({ games, b, loved }: View) {
+/** Filters set that no choice in the row shows. */
+const beside = (b: Browse, tabs: Quick[], page?: Topic) =>
+  filtersOf(b, page).filter(
+    (a) => !tabs.some((t) => t.id !== 'all' && t.is(b) && !t.is(a.without)),
+  );
+
+function FilterButton({
+  games,
+  b,
+  loved,
+  page,
+  n,
+  kind = 'quiet',
+  onFilter,
+}: View & { n: number; kind?: 'quiet' | 'secondary' }) {
   const [open, setOpen] = useState(false);
-  if (games.length <= MANY) return null;
-  const tabs = quick(games, b, loved);
-  const on = tabs.find((t) => t.is(b));
-  // The Favorites tab speaks for itself, as categories do.
-  const n = active(on?.id === 'favorites' ? { ...b, favorites: undefined } : b).length;
   return (
-    <div className="filters">
-      {tabs.length > 0 && (
-        <Tabs
-          label="Filter games"
-          scroll
-          tabs={tabs}
-          value={on?.id ?? 'all'}
-          onChange={(id) => go(tabs.find((t) => t.id === id)!.to(b))}
-        />
-      )}
+    <>
       <Button
-        kind="quiet"
+        kind={kind}
         className="filter-open"
         aria-haspopup="dialog"
         aria-label={n ? `Filter, ${n} on` : 'Filter'}
-        onClick={() => setOpen(true)}
+        onClick={() => (onFilter ? onFilter() : setOpen(true))}
       >
         <Icon name="filter" />
         Filter
         {n > 0 && <b>{n}</b>}
       </Button>
-      {open && <Filters games={games} b={b} loved={loved} onClose={() => setOpen(false)} />}
+      {open && (
+        <Filters games={games} b={b} loved={loved} page={page} onClose={() => setOpen(false)} />
+      )}
+    </>
+  );
+}
+
+/** One row of quick choices below the search field. */
+function Bar({ games, b, loved }: View) {
+  const tabs = quick(games, b, loved);
+  const on = tabs.find((t) => t.is(b));
+  if (!tabs.length) return null;
+  return (
+    <div className="filters">
+      <Tabs
+        label="Filter games"
+        scroll
+        tabs={tabs}
+        value={on?.id ?? 'all'}
+        onChange={(id) => go(tabs.find((t) => t.id === id)!.to(b), undefined, true)}
+      />
     </div>
   );
 }
 
-function Results({ games, b, loved, clear }: View & { clear: () => void }) {
+function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: () => void }) {
   const { actor, signIn } = useSession();
   const f = useFavorites();
   const found = browse(games, b, loved);
   const q = b.q?.trim();
-  const tabs = quick(games, b, loved);
-  const inRow = (without: Browse) => tabs.some((t) => t.id !== 'all' && t.is(b) && !t.is(without));
-  const chips = active(b).filter((a) => !inRow(a.without));
+  const tabs = page ? narrowing(games, page) : quick(games, b, loved);
+  const chips = beside(b, tabs, page);
+  const long = games.length > MANY;
+  const change = (next: Browse) => go(next, page, long);
   if (b.sort && b.sort !== 'popular')
     chips.unshift({ label: SORTS[b.sort], without: { ...b, sort: undefined } });
   const root = b.remixes && games.find((g) => g.slug === b.remixes);
+  const like = b.like && games.find((g) => g.slug === b.like);
   const scope = b.remixes
     ? root
       ? `Remixes of ${root.manifest.name}`
       : 'Remixes'
-    : b.collection || (b.favorites && !tabs.length ? 'Favorites' : undefined);
+    : b.like
+      ? like
+        ? `Games like ${like.manifest.name}`
+        : 'Similar games'
+      : b.collection || (b.favorites && !tabs.length ? 'Favorites' : undefined);
   const count = plural(found.games.length, 'game');
-  const narrowed = chips.length > 0 || active(b).length > 0 || !!b.category;
+  const narrowed = chips.length > 0 || filtersOf(b, page).length > 0 || (!page && !!b.category);
+  const groups = q && !narrowed && !scope ? topics(games, q) : [];
+  const ways = q && !narrowed && !scope && !found.games.length ? categories(games) : [];
+  if (page && !narrowed && !found.games.length)
+    return (
+      <Notice title="No games here yet" action={<ButtonLink to="/">See all games</ButtonLink>}>
+        Check back soon.
+      </Notice>
+    );
   if (b.favorites && !kept(games, loved).length)
     return f.failed ? (
       <Notice
@@ -295,7 +390,7 @@ function Results({ games, b, loved, clear }: View & { clear: () => void }) {
               key={c.label}
               type="button"
               aria-label={`Remove ${c.label}`}
-              onClick={() => go(c.without)}
+              onClick={() => change(c.without)}
             >
               {c.label}
               <Icon name="close" size={13} />
@@ -303,19 +398,32 @@ function Results({ games, b, loved, clear }: View & { clear: () => void }) {
           ))}
         </div>
       )}
+      <ChipLinks label="Matching groups" links={groups.map((g) => linkTo(g.topic, g.count))} />
       {found.games.length ? (
         <Section
           title={scope || count}
           aside={
-            (scope || (b.sort && !narrowed && !q)) && (
-              <Link className="text-link" to="/">
-                Back to all games
-              </Link>
-            )
+            page
+              ? games.length > MANY && (
+                  <FilterButton
+                    games={games}
+                    b={b}
+                    loved={loved}
+                    page={page}
+                    n={chips.length}
+                    onFilter={onFilter}
+                  />
+                )
+              : scope && (
+                  <Link className="text-link" to={browsePath(long ? EVERY : {})}>
+                    Back to all games
+                  </Link>
+                )
           }
         >
           <GameRows
             games={found.games}
+            about={!!page}
             status={status}
             actions={actions()}
             detail={(g) => byline(g, found.count.get(g.slug))}
@@ -323,7 +431,7 @@ function Results({ games, b, loved, clear }: View & { clear: () => void }) {
           {b.favorites && signIn && !hasAccount(actor) && (
             <p className="hint dropped">
               Favorites are kept on this device.{' '}
-              <Link className="text-link" to={signInPath(browsePath(b))}>
+              <Link className="text-link" to={signInPath(page ? pagePath(page, b) : browsePath(b))}>
                 Sign in
               </Link>{' '}
               to have them everywhere.
@@ -335,7 +443,7 @@ function Results({ games, b, loved, clear }: View & { clear: () => void }) {
           title="No games found"
           action={
             narrowed || scope ? (
-              <Button onClick={() => go({ q: b.q })}>Clear filters</Button>
+              <Button onClick={() => change(page ? page : { q: b.q })}>Clear filters</Button>
             ) : (
               <Button onClick={clear}>Clear search</Button>
             )
@@ -348,7 +456,44 @@ function Results({ games, b, loved, clear }: View & { clear: () => void }) {
             : 'Try fewer filters.'}
         </Notice>
       )}
+      {ways.length > 0 && (
+        <Section title="Or browse a category">
+          <ChipLinks label="Categories" links={ways.map((category) => linkTo({ category }))} />
+        </Section>
+      )}
     </>
+  );
+}
+
+const Face = ({ group, size }: { group: Group; size: number }) => (
+  <GameIcon src={group.face.icon} name={CATEGORIES[group.category]} size={size} />
+);
+
+function Spotlight({ spot }: { spot: Spot }) {
+  const topic = { tag: spot.tag };
+  const left = spot.count - spot.games.length;
+  return (
+    <Link className="spot" to={pagePath(topic)}>
+      <div>
+        <h3>{topicName(topic)}</h3>
+        <p>{topicAbout(topic)}</p>
+      </div>
+      <span className="spot-icons" aria-hidden="true">
+        {spot.games.map((g) => (
+          <GameIcon key={g.slug} src={g.icon} name={g.manifest.name} lazy />
+        ))}
+        {left > 0 && <i>+{left}</i>}
+      </span>
+      <span className="spot-foot">
+        <span>
+          {plural(spot.count, 'game')} · {players({ seats: spot.players })}
+        </span>
+        <b>
+          Browse
+          <Icon name="next" size={14} />
+        </b>
+      </span>
+    </Link>
   );
 }
 
@@ -390,7 +535,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
         </Section>
       )}
       <Section
-        title={s.daily ? 'Today' : 'Featured'}
+        title={s.daily ? 'Today' : s.spot ? 'Start here' : 'Featured'}
         aside={
           s.daily && (
             <>
@@ -446,6 +591,33 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
           )}
         </Section>
       )}
+      {s.groups.length > 0 && (
+        <Section
+          title="Browse"
+          aside={
+            <Link className="text-link" to={GROUPS_PATH}>
+              All categories
+            </Link>
+          }
+        >
+          <nav className="groups" aria-label="Categories">
+            {s.groups.map((g) => (
+              <Link key={g.category} to={pagePath({ category: g.category })}>
+                <Face group={g} size={48} />
+                <span>
+                  <b>{CATEGORIES[g.category]}</b>
+                  <small>{plural(g.count, 'game')}</small>
+                </span>
+              </Link>
+            ))}
+          </nav>
+        </Section>
+      )}
+      {s.spot && (
+        <Section title="Featured">
+          <Spotlight spot={s.spot} />
+        </Section>
+      )}
       {s.shelves.map((x) => (
         <Section
           key={x.title}
@@ -455,50 +627,88 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
           {rows(x.games)}
         </Section>
       ))}
+      {s.total > 0 && (
+        <div className="every">
+          <ButtonLink to={browsePath(EVERY)} kind="secondary">
+            See all {s.total} games
+          </ButtonLink>
+        </div>
+      )}
     </>
   );
 }
 
-function Catalog({
+function Catalog(props: Omit<Parameters<typeof Listing>[0], 'f'> & { field: ReactNode }) {
+  const { games: all, offline, b, field } = props;
+  const f = useFavorites(all);
+  const games = all.filter(isPublic);
+  const long = !offline && games.length > MANY;
+  const on = long ? quick(games, b, f.games).find((t) => t.is(b)) : undefined;
+  // The Favorites tab speaks for itself, as categories do.
+  const n = active(on?.id === 'favorites' ? { ...b, favorites: undefined } : b).length;
+  // The field keeps its place in the tree, so typing goes on while favorites load.
+  return (
+    <>
+      {field && (
+        <div className="finder">
+          {field}
+          {long && <FilterButton games={games} b={b} loved={f.games} n={n} kind="secondary" />}
+        </div>
+      )}
+      <Listing games={all} offline={offline} b={b} clear={props.clear} f={f} />
+    </>
+  );
+}
+
+function Listing({
   games: all,
   offline,
   b,
+  f,
   clear,
 }: {
   games: GameSummary[];
   offline: boolean;
   b: Browse;
   clear: () => void;
+  f: ReturnType<typeof useFavorites>;
 }) {
   const games = all.filter(isPublic);
   const q = b.q?.trim();
-  const f = useFavorites(all);
   // Typing a search keeps the same view.
   const held = useHeld(
     f.games,
-    `${f.who}:${f.ready}:${f.failed}:${browsePath({ ...b, q: undefined })}`,
+    `${f.who}:${f.ready}:${f.failed}:${browsePath({ ...b, q: undefined, all: undefined })}`,
   );
   if (offline) {
     if (q) {
       const hits = search(games, q);
-      return hits.length ? (
-        <Section title={plural(hits.length, 'game')}>
-          <GameRows games={hits} />
-        </Section>
-      ) : (
-        <Notice title="No games found" action={<Button onClick={clear}>Clear search</Button>}>
-          Nothing matches “{q}”.
-        </Notice>
+      return (
+        <>
+          {hits.length ? (
+            <Section title={plural(hits.length, 'game')}>
+              <GameRows games={hits} />
+            </Section>
+          ) : (
+            <Notice title="No games found" action={<Button onClick={clear}>Clear search</Button>}>
+              Nothing matches “{q}”.
+            </Notice>
+          )}
+        </>
       );
     }
-    return games.length ? (
-      <Section title="Saved on this device">
-        <GameRows games={games} />
-      </Section>
-    ) : (
-      <Notice title="No games saved yet">
-        Games you play while online are kept on this device, so you can play them offline.
-      </Notice>
+    return (
+      <>
+        {games.length ? (
+          <Section title="Saved on this device">
+            <GameRows games={games} />
+          </Section>
+        ) : (
+          <Notice title="No games saved yet">
+            Games you play while online are kept on this device, so you can play them offline.
+          </Notice>
+        )}
+      </>
     );
   }
   if (!games.length)
@@ -512,10 +722,16 @@ function Catalog({
   // Games favorited since this view opened join the list of favorites.
   const loved = b.favorites ? [...f.games.filter((s) => !held.includes(s)), ...held] : held;
   const offered = loved.length ? loved : f.games;
+  const long = games.length > MANY;
+  const ideas = long && b.all && !browsing({ ...b, all: undefined }) ? offeredTags(games) : [];
   return (
     <>
-      {!q && <Slot name="home.sections" props={{ games }} />}
-      <Bar games={games} b={b} loved={offered} />
+      {long && browsing(b) && <Bar games={games} b={b} loved={offered} />}
+      <ChipLinks
+        label="Popular tags"
+        links={ideas.slice(0, FEW_TAGS).map((tag) => linkTo({ tag }))}
+      />
+      {!q && !b.all && <Slot name="home.sections" props={{ games }} />}
       {browsing(b) ? (
         <Results games={games} b={b} loved={loved} clear={clear} />
       ) : (
@@ -525,54 +741,73 @@ function Catalog({
   );
 }
 
-function Home() {
+function useGames() {
   const { offline } = useSession();
-  const games = useLoad(`/games:${!!offline}`, () => apiOrStored<GameSummary[]>('/games'), {
+  return useLoad(`/games:${!!offline}`, () => apiOrStored<GameSummary[]>('/games'), {
     keep: true,
   });
+}
+
+function Home() {
+  const games = useGames();
   const b = readBrowse(useSearch());
+  // Short and offline catalogs keep the field's state here. Long ones keep it in the address.
   const [open, setOpen] = useState(!!b.q);
-  const shown = open || !!b.q;
-  const clear = () => {
+  const [focus, setFocus] = useState(false);
+  const list = games.status === 'ready' ? games.data : null;
+  const long = !!list && !list.offline && list.data.filter(isPublic).length > MANY;
+  const shown = long ? browsing(b) : open || !!b.q;
+  if (focus && !shown) setFocus(false);
+  const close = () => {
     setOpen(false);
-    if (b.q) go({ ...b, q: undefined });
+    setFocus(false);
+    if (long) navigate('/');
+    else if (b.q) go({ ...b, q: undefined });
   };
-  const searchable = games.status === 'ready' && games.data.data.length > 0;
+  const clear = () => (long ? go({ ...b, q: undefined }, undefined, true) : close());
+  const field = shown && (
+    <SearchField
+      autoFocus={!long || focus}
+      label="Search games"
+      value={b.q ?? ''}
+      onChange={(q) => {
+        setOpen(true);
+        go({ ...b, q: q || undefined }, undefined, long);
+      }}
+      onKeyDown={(e) => e.key === 'Escape' && (long && b.q ? clear() : close())}
+    />
+  );
   return (
     <Page
       narrow
       actions={
-        searchable && (
+        !!list?.data.length && (
           <BarButton
             icon="search"
             label="Search"
             compact
             aria-expanded={shown}
-            onClick={() => (shown ? clear() : setOpen(true))}
+            onClick={() => {
+              if (shown) return close();
+              if (!long) return setOpen(true);
+              setFocus(true);
+              go(EVERY);
+            }}
           />
         )
       }
     >
       <main className="column home">
         <h1 className="sr-only">Zolvery games</h1>
-        {shown && (
-          <SearchField
-            autoFocus
-            label="Search games"
-            value={b.q ?? ''}
-            onChange={(q) => {
-              setOpen(true);
-              go({ ...b, q: q || undefined });
-            }}
-            onKeyDown={(e) => e.key === 'Escape' && clear()}
-          />
-        )}
+        {!list && field && <div className="finder">{field}</div>}
         <Load of={games} loading={<Skeleton />}>
-          {(list) => <Catalog games={list.data} offline={list.offline} b={b} clear={clear} />}
+          {(list) => (
+            <Catalog games={list.data} offline={list.offline} b={b} clear={clear} field={field} />
+          )}
         </Load>
-        {games.status === 'ready' && !b.q?.trim() && (
+        {list && !b.q?.trim() && (
           <footer className="foot">
-            <Slot name="home.footer" props={{ games: games.data.data }} />
+            <Slot name="home.footer" props={{ games: list.data }} />
           </footer>
         )}
       </main>
@@ -580,7 +815,204 @@ function Home() {
   );
 }
 
+/** Every category with its tags, then collections and styles. */
+function GroupsPage() {
+  const games = useGames();
+  return (
+    <Page narrow title="All categories" back={backFromHere()}>
+      <main className="column home topic">
+        <header className="topic-head">
+          <h2>All categories</h2>
+        </header>
+        <Load of={games} loading={<Skeleton />}>
+          {({ data }) => {
+            const list = groups(data);
+            const { collections, styles } = extras(data);
+            if (!list.length)
+              return (
+                <Notice
+                  title="No categories yet"
+                  action={<ButtonLink to="/">See all games</ButtonLink>}
+                >
+                  Check back soon.
+                </Notice>
+              );
+            return (
+              <>
+                {list.map((g) => (
+                  <section key={g.category} className="group">
+                    <Link className="group-head" to={pagePath({ category: g.category })}>
+                      <Face group={g} size={32} />
+                      <h3>{CATEGORIES[g.category]}</h3>
+                      <span>
+                        {plural(g.count, 'game')}
+                        <Icon name="next" size={14} />
+                      </span>
+                    </Link>
+                    <ChipLinks
+                      label={`${CATEGORIES[g.category]} tags`}
+                      links={g.tags.map((tag) => linkTo({ tag }))}
+                    />
+                  </section>
+                ))}
+                {collections.length > 0 && (
+                  <Section title="Collections">
+                    <Rows>
+                      {collections.map((c) => (
+                        <Row
+                          key={c.name}
+                          to={browsePath({ collection: c.name })}
+                          title={c.name}
+                          detail={plural(c.count, 'game')}
+                        />
+                      ))}
+                    </Rows>
+                  </Section>
+                )}
+                {styles.length > 0 && (
+                  <Section title="Styles">
+                    <ChipLinks label="Styles" links={styles.map((tag) => linkTo({ tag }))} />
+                  </Section>
+                )}
+              </>
+            );
+          }}
+        </Load>
+      </main>
+    </Page>
+  );
+}
+
+/** Games shown from the rest of a large category before it unfolds. */
+const SOME_REST = 6;
+
+function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Browse }) {
+  const games = all.filter(isPublic);
+  const f = useFavorites(all);
+  const held = useHeld(f.games, `${f.who}:${f.ready}:${pagePath(page, b)}`);
+  const [unfolded, setUnfolded] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  if (!f.ready) return <Skeleton />;
+  const onFilter = () => setFiltering(true);
+  const tabs = narrowing(games, page);
+  const whole = !browsing({ ...b, category: undefined });
+  const o = whole ? overview(games, page) : null;
+  const rows = (list: GameSummary[]) => (
+    <GameRows games={list} about status={status} actions={actions()} />
+  );
+  const cut = o && !unfolded && o.rest.length > SOME_REST + 2;
+  return (
+    <>
+      {o && (
+        <small className="topic-count">{plural(browse(games, page).games.length, 'game')}</small>
+      )}
+      {tabs.length > 0 && (
+        <div className="topic-tabs">
+          <Tabs
+            label="Narrow the list"
+            chips
+            scroll
+            tabs={tabs}
+            value={tabs.find((t) => t.is(b))?.id ?? ''}
+            onChange={(id) => go(tabs.find((t) => t.id === id)!.to(b), page)}
+          />
+        </div>
+      )}
+      {o ? (
+        <>
+          <Section
+            title="Start here"
+            aside={
+              <FilterButton
+                games={games}
+                b={b}
+                loved={held}
+                page={page}
+                n={0}
+                onFilter={onFilter}
+              />
+            }
+          >
+            <Featured game={o.lead} />
+          </Section>
+          {o.shelves.map((x) => (
+            <Section
+              key={x.tag}
+              title={TAGS[x.tag]}
+              aside={<SeeAll to={pagePath(page, { tag: x.tag })} of={TAGS[x.tag]} />}
+            >
+              {rows(x.games)}
+            </Section>
+          ))}
+          {o.rest.length > 0 && (
+            <Section title="More games">
+              {rows(cut ? o.rest.slice(0, SOME_REST) : o.rest)}
+              {cut && (
+                <More onClick={() => setUnfolded(true)}>Show {o.rest.length - SOME_REST} more</More>
+              )}
+            </Section>
+          )}
+        </>
+      ) : (
+        <Results games={games} b={b} loved={held} page={page} onFilter={onFilter} />
+      )}
+      {filtering && (
+        <Filters games={games} b={b} loved={held} page={page} onClose={() => setFiltering(false)} />
+      )}
+    </>
+  );
+}
+
+/** The page of one category or tag. */
+function TopicPage({ params }: { params: Params }) {
+  const games = useGames();
+  const query = useSearch();
+  const [sharing, setSharing] = useState(false);
+  const page = topicOf(params.topic);
+  if (!page) return <Missing />;
+  const name = topicName(page);
+  return (
+    <Page
+      narrow
+      title={name}
+      back={backFromHere()}
+      actions={
+        <BarButton
+          icon="share"
+          label="Share"
+          aria-haspopup="dialog"
+          onClick={() => setSharing(true)}
+        />
+      }
+    >
+      <main className="column home topic">
+        <header className="topic-head">
+          <h2>{name}</h2>
+          <p>{topicAbout(page)}</p>
+        </header>
+        <Load of={games} loading={<Skeleton />}>
+          {(list) => <TopicGames all={list.data} page={page} b={readPage(page, query)} />}
+        </Load>
+      </main>
+      {sharing && (
+        <Dialog title="Share" onClose={() => setSharing(false)}>
+          <CopyField
+            label="Link"
+            value={location.origin + pagePath(page)}
+            primary
+            share={{ label: 'Share link', title: name, text: topicAbout(page) }}
+          />
+        </Dialog>
+      )}
+    </Page>
+  );
+}
+
 export default defineFeature({
-  routes: [{ path: '/', component: Home }],
+  routes: [
+    { path: '/', component: Home },
+    { path: GROUPS_PATH, component: GroupsPage },
+    { path: '/browse/:topic', component: TopicPage },
+  ],
   nav: [{ to: '/', label: 'Play', icon: 'home', order: -100 }],
 });

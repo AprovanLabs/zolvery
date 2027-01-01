@@ -7,6 +7,8 @@ import {
   defineGame,
   Heading,
   refuse,
+  Status,
+  Steady,
   Tile,
   useDraft,
   useKeepFocus,
@@ -276,105 +278,105 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           <Drawing r={r} guess={guess} leeway={leeway} shown={!!done} />
         </svg>
       </div>
-      {choosing && (
-        <>
-          <div className="j-answer">
-            <p className="j-how">{info.how}</p>
-            <div className="j-adjust">
-              <Nudge label="Less" sign="−" onStep={() => nudge(-big)} />
-              <input
-                type="range"
-                aria-label={info.slider}
-                aria-valuetext={`${share}%`}
-                min={r.min}
-                max={r.max}
-                value={guess}
-                onChange={(e) => set(Number(e.target.value))}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && draft !== null) fit();
-                  else if (e.shiftKey && e.key.startsWith('Arrow')) {
-                    e.preventDefault();
-                    nudge(e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : -10);
-                  } else if (e.key === 'w' || e.key === 'W') cycle();
-                }}
-              />
-              <Nudge label="More" sign="+" onStep={() => nudge(big)} />
+      <Steady className="j-turn">
+        {choosing && (
+          <>
+            <div className="j-answer">
+              <p className="j-how">{info.how}</p>
+              <div className="j-adjust">
+                <Nudge label="Less" sign="−" onStep={() => nudge(-big)} />
+                <input
+                  type="range"
+                  aria-label={info.slider}
+                  aria-valuetext={`${share}%`}
+                  min={r.min}
+                  max={r.max}
+                  value={guess}
+                  onChange={(e) => set(Number(e.target.value))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && draft !== null) fit();
+                    else if (e.shiftKey && e.key.startsWith('Arrow')) {
+                      e.preventDefault();
+                      nudge(e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : -10);
+                    } else if (e.key === 'w' || e.key === 'W') cycle();
+                  }}
+                />
+                <Nudge label="More" sign="+" onStep={() => nudge(big)} />
+              </div>
             </div>
-          </div>
-          <div className="j-room-for">
-            <div className="j-goal-line">
-              <p>
-                {zoned && <i />}
-                <span>
-                  <b>{pts(FIT)}</b> if off by {room(r, spend)} or less
-                </span>
-              </p>
-              {most > 0 && (
-                <button
-                  type="button"
-                  className="j-widen"
-                  aria-expanded={widening}
-                  onClick={() => setWidening(!widening)}
-                >
-                  {spend ? `−${pts(spend)}` : 'More room'}
-                </button>
+            <div className="j-room-for">
+              <div className="j-goal-line">
+                <p>
+                  {zoned && <i />}
+                  <span>
+                    <b>{pts(FIT)}</b> if off by {room(r, spend)} or less
+                  </span>
+                </p>
+                {most > 0 && (
+                  <button
+                    type="button"
+                    className="j-widen"
+                    aria-expanded={widening}
+                    onClick={() => setWidening(!widening)}
+                  >
+                    {spend ? `−${pts(spend)}` : 'More room'}
+                  </button>
+                )}
+              </div>
+              {widening && most > 0 && (
+                <div className="j-more">
+                  <Choice
+                    label="Room for error this round"
+                    value={spend}
+                    onChange={setSpend}
+                    options={Array.from({ length: most + 1 }, (_, l) => ({
+                      value: l,
+                      label: (
+                        <>
+                          ±{room(r, l)}
+                          <small>{l ? `−${pts(l)}` : 'Free'}</small>
+                        </>
+                      ),
+                    }))}
+                  />
+                  <p className="j-spare">
+                    Spend spare points for more room for error. You have {spare} left, and each one
+                    you keep adds to your final score.
+                    {info.of && ` Percentages are of ${info.of}.`} A near miss earns {pts(NEAR)}.
+                  </p>
+                </div>
               )}
             </div>
-            {widening && most > 0 && (
-              <div className="j-more">
-                <Choice
-                  label="Room for error this round"
-                  value={spend}
-                  onChange={setSpend}
-                  options={Array.from({ length: most + 1 }, (_, l) => ({
-                    value: l,
-                    label: (
-                      <>
-                        ±{room(r, l)}
-                        <small>{l ? `−${pts(l)}` : 'Free'}</small>
-                      </>
-                    ),
-                  }))}
-                />
-                <p className="j-spare">
-                  Spend spare points for more room for error. You have {spare} left, and each one
-                  you keep adds to your final score.
-                  {info.of && ` Percentages are of ${info.of}.`} A near miss earns {pts(NEAR)}.
-                </p>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-      {done && (
-        <p className="j-key">
-          <span>
-            {zoned && <i />} {pts(FIT)} within {room(r, done.leeway)}
-          </span>
-          {said !== 'Exact!' &&
-            (off(r, done.guess) > 0 ? (
-              <span>
-                <i className="j-k-over" /> {info.miss[1]}
-              </span>
-            ) : (
-              <span>
-                <i className="j-k-short" /> {info.miss[0]}
-              </span>
-            ))}
-        </p>
-      )}
-      <Controls
-        status={
-          done
-            ? done.points === FIT
+          </>
+        )}
+        {done && (
+          <Status tone={done.points === FIT ? 'good' : done.points ? undefined : 'bad'}>
+            {done.points === FIT
               ? `+${pts(done.points)}`
               : done.points
                 ? `+${pts(NEAR)} for a near miss`
-                : '+0 points'
-            : ''
-        }
-        tone={done ? (done.points === FIT ? 'good' : done.points ? undefined : 'bad') : undefined}
-      >
+                : '+0 points'}
+          </Status>
+        )}
+        {done && (
+          <p className="j-key">
+            <span>
+              {zoned && <i />} {pts(FIT)} within {room(r, done.leeway)}
+            </span>
+            {said !== 'Exact!' &&
+              (off(r, done.guess) > 0 ? (
+                <span>
+                  <i className="j-k-over" /> {info.miss[1]}
+                </span>
+              ) : (
+                <span>
+                  <i className="j-k-short" /> {info.miss[0]}
+                </span>
+              ))}
+          </p>
+        )}
+      </Steady>
+      <Controls>
         {choosing && (
           <Button primary disabled={draft === null} onClick={fit}>
             {info.go}

@@ -123,6 +123,15 @@ export const TOPICS: Topic[] = [
     with: ['aim'],
   },
   {
+    id: 'sports',
+    title: 'Team sports',
+    parts: ['play/sport', 'play/team', 'ui/sport'],
+    words: w(
+      'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper',
+    ),
+    with: ['realtime'],
+  },
+  {
     id: 'maps',
     title: 'Map games',
     parts: ['play/geo', 'ui/map'],
@@ -133,7 +142,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'drawing',
     title: 'Drawing games',
-    parts: ['play/drawing', 'ui/drawing'],
+    parts: ['play/drawing', 'play/relay', 'ui/drawing'],
     words: w(
       'drawing|draw (a |an |the |some )?(picture|prompt|word|thing|object|it\\b|what|something|for)|sketch|doodl|freehand|scribbl|picture charades|paint(ing)?\\b|canvas',
     ),
@@ -161,12 +170,8 @@ const BLOCK = /<!-- topic (\w+) -->\n([\s\S]*?)\n<!-- \/topic -->\n*/g;
 /** Marks text in the reference as belonging to one topic. */
 export const inTopic = (id: string, text: string) => `${OPEN}${id} -->\n${text}\n${CLOSE}`;
 
-/** Declarations in a topic's module that any game may use. */
-const SHARED = new Set(['SeatTag']);
-
 /** The topic a kit declaration belongs to, or null for the shared core. */
 export function topicOf(file: string, name: string): string | null {
-  if (SHARED.has(name)) return null;
   for (const t of TOPICS)
     if (
       t.parts.some(

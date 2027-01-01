@@ -65,13 +65,6 @@
   font: 800 44px / 1.05 var(--z-display);
   animation: c-land calc(var(--z-speed) * 2) ease-out;
 }
-.c-next {
-  margin: 0;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-}
 
 .c-hint {
   min-height: 40px;

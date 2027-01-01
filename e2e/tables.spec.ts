@@ -82,7 +82,7 @@ test('plays Yacht Dice across two browsers @phone', async ({ page, browser }) =>
   await button(ada.page, 'Start with 2 players').click();
 
   await expect(hint(ada.page)).toHaveText('Your turn. Roll the dice.');
-  await expect(hint(bo.page)).toHaveText(`${ada.name} is playing…`);
+  await expect(hint(bo.page)).toHaveText('Waiting…');
   await turn(ada.page, 'Ones');
   await expect(hint(bo.page)).toContainText(`${ada.name} scored`);
   await turn(bo.page, 'Ones');
@@ -192,6 +192,30 @@ test('brings guests back to the table and explains closed ones @phone', async ({
   await expect(page.getByRole('heading', { name: 'This table has closed' })).toBeVisible();
 });
 
+test('manages seats and hands over hosting @phone', async ({ page, browser }) => {
+  const slug = await s.real('yacht-dice');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await button(ada.page, 'Open a table').click();
+  const link = await ada.page.getByLabel('Invite link').inputValue();
+  const seats = ada.page.getByRole('list', { name: 'Players' });
+  await button(ada.page, 'Add computer').click();
+  await expect(seats).toContainText('Medium computer');
+  await button(ada.page, 'Remove Bot').click();
+  await expect(button(ada.page, 'Need 1 more')).toBeDisabled();
+
+  await join(bo.page, link);
+  await expect(seats).toContainText(bo.name);
+  expect(await fits(ada.page)).toBe(true);
+  await button(ada.page, 'Leave table').click();
+  const ask = ada.page.getByRole('dialog');
+  await expect(ask).toContainText(`${bo.name} becomes the host.`);
+  await ask.getByRole('button', { name: 'Leave table' }).click();
+  await expect(ada.page).toHaveURL(/mode=online/);
+  await expect(bo.page.getByRole('list', { name: 'Players' })).toContainText('Host');
+});
+
 test('shows why a table could not open', async ({ page, browser }) => {
   const ada = await player(browser, page, 'Ada');
   await ada.page.route('**/api/tables', (r) =>
@@ -280,27 +304,26 @@ test('plays at an unhurried table @phone', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
-  const pace = (name: string) =>
-    ada.page.getByRole('group', { name: 'Pace' }).getByRole('button', { name, exact: true });
+  const pace = ada.page.getByLabel('Pace', { exact: true });
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await expect(ada.page.getByText(/IP address/)).toBeVisible();
-  await expect(pace('Live')).toHaveAttribute('aria-pressed', 'true');
-  await pace('Turn-based').click();
+  await expect(pace).toHaveValue('live');
+  await pace.selectOption('unhurried');
   await expect(ada.page.getByText(/IP address/)).toHaveCount(0);
   expect(await fits(ada.page)).toBe(true);
-  await pace('Live').click();
+  await pace.selectOption('live');
   await button(ada.page, 'Open a table').click();
   await expect(button(ada.page, 'Connection settings')).toBeVisible();
   // Ranked invitations wait for the other player.
   const rank = ada.page.getByRole('switch', { name: 'Ranked' });
   await rank.click();
   await expect(rank).toBeChecked();
-  await pace('Turn-based').click();
+  await pace.selectOption('unhurried');
   await expect(ada.page.getByText(/starts as soon as they accept/)).toBeVisible();
   await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
-  await pace('Live').click();
+  await pace.selectOption('live');
   await expect(ada.page.getByLabel('Invite link')).toBeVisible();
-  await pace('Turn-based').click();
+  await pace.selectOption('unhurried');
   await expect(button(ada.page, 'Copy invite')).toBeVisible();
   const link = ada.page.url();
   expect(await fits(ada.page)).toBe(true);

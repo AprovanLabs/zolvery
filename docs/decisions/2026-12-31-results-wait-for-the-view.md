@@ -1,4 +1,4 @@
-# 0090. Results wait for the view
+# Results wait for the view
 
 - **Status**: accepted
 - **Date**: 2026-12-31

@@ -3,6 +3,7 @@ import { VERSUS } from '../realtime/link';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
 import {
   type BoardEntry,
+  CARRY_WAIT,
   LIMITS,
   type Manifest,
   type ManifestBoard,
@@ -10,6 +11,7 @@ import {
   type MatchKind,
   RUNTIME_VERSION,
 } from './protocol';
+import { TEAM_NAMES } from './teams';
 
 const int = (v: unknown, fallback: number, max: number, what: string): number => {
   if (v === undefined) return fallback;
@@ -125,6 +127,14 @@ export function normalizeManifest(m: any): Manifest {
       'A server-hosted game needs a view and online tables for two or more seats',
     );
 
+  if (m.carryOn !== undefined) {
+    check(m.serverHosted === true, 'A game with carryOn needs serverHosted: true');
+    check(
+      isInt(m.carryOn, CARRY_WAIT.least, CARRY_WAIT.most),
+      `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
+    );
+  }
+
   if (m.realtime && max > 1) {
     check(
       min >= 2 && max <= VERSUS.seats,
@@ -135,6 +145,21 @@ export function normalizeManifest(m: any): Manifest {
       !m.daily && !boards.length && m.hasView !== true,
       'A real-time game for several players is casual and has no daily match or boards',
     );
+  }
+
+  if (m.teams !== undefined) {
+    check(
+      Array.isArray(m.teams) &&
+        isInt(m.teams.length, 2, TEAM_NAMES.length) &&
+        m.teams.every((n: unknown) => isText(n, 20)),
+      `A game has 2 to ${TEAM_NAMES.length} teams, each with a name of at most 20 characters`,
+    );
+    const n = m.teams.length;
+    check(
+      min % n === 0 && max % n === 0 && max >= n * 2,
+      `With ${n} teams, seats must start and end on multiples of ${n} and reach at least ${n * 2}`,
+    );
+    check(!m.daily, 'A game with teams has no daily match');
   }
 
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
@@ -148,6 +173,8 @@ export function normalizeManifest(m: any): Manifest {
     shared: m.shared === true && !(m.realtime && max > 1),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
+    ...(m.teams ? { teams: m.teams.slice() } : {}),
+    ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
     settings,
     daily: m.daily
       ? {
@@ -210,6 +237,24 @@ export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHost
 
 /** The fewest people an online match needs. */
 export const tableMinimum = (m: Manifest) => Math.max(2, m.seats.min);
+
+/** Whether a match of this game can have `n` seats. */
+export const seatsFit = (m: Pick<Manifest, 'seats' | 'teams'>, n: number) =>
+  isInt(n, m.seats.min, m.seats.max) && (!m.teams || n % m.teams.length === 0);
+
+/** Every seat count a match of this game can have. */
+export function seatCounts(m: Pick<Manifest, 'seats' | 'teams'>): number[] {
+  const out: number[] = [];
+  for (let n = m.seats.min; n <= m.seats.max; n += m.teams?.length ?? 1) out.push(n);
+  return out;
+}
+
+/** The fewest seats that hold `n`, or the most the game has. */
+export function seatsFor(m: Pick<Manifest, 'seats' | 'teams'>, n: number): number {
+  const { min, max } = m.seats;
+  const step = m.teams?.length ?? 1;
+  return Math.min(max, Math.max(min, Math.ceil(n / step) * step));
+}
 
 /** Whether a match of this kind can count on the board. */
 export const counts = (b: ManifestBoard, kind: MatchKind) => !b.only || b.only.includes(kind);

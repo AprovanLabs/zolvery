@@ -1,7 +1,6 @@
 {
   "category": "board",
-  "tags": ["classic"],
+  "tags": ["in-a-row", "classic"],
   "length": "quick",
-  "aliases": ["4 in a row"],
-  "collections": ["Five-minute games"]
+  "aliases": ["4 in a row"]
 }

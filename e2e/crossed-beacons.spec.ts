@@ -36,6 +36,8 @@ test('searches for beacons with bots @phone', async ({ page }) => {
 
   await expect(cell).toHaveClass(/cb-hit/);
   await expect(cell).toHaveAttribute('aria-label', /searched by You$/);
+  // Each bot's search replaces the news, so look once they are done.
+  await expect(status).toHaveText('Choose a square to search.', { timeout: 15_000 });
   await cell.click();
   await expect(game.locator('.z-rolehead-news')).toHaveText(/^[A-G]\d: /);
   expect(errors).toEqual([]);

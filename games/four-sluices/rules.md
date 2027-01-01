@@ -1,4 +1,4 @@
-# Four Sluices
+# Canal Pirate
 
 The Keepers win by getting enough boats through the sluices or catching the Pirate in the final vote. The one hidden Pirate wins by holding them back and escaping that vote.
 

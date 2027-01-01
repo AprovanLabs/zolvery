@@ -408,7 +408,9 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
         ) : (
           !placing && (
             <div className="la-army">
-              <span aria-hidden="true">{table.whose(them)} army</span>
+              <span aria-hidden="true">
+                {me === null ? `${table.whose(them)} army` : 'Their army'}
+              </span>
               <ul className="la-roster" aria-label={`${table.whose(them)} army`}>
                 {roster.map(({ r, gone }, k) => (
                   <li

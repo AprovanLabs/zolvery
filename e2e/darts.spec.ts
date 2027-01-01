@@ -67,8 +67,8 @@ test('starts from 101', async ({ page }) => {
 });
 
 test('plays Darts at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, close, guest } = await seatTwo(page, browser, baseURL!, 'darts', false, true);
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  const { close, guest } = await seatTwo(page, browser, baseURL!, 'darts', false, true);
+  await expect(status(guest)).toHaveText('Waiting…');
   await toss(page);
   await expect(thrown(guest)).toHaveCount(1, { timeout: 10000 });
   await close();

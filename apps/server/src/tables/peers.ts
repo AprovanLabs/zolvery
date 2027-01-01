@@ -13,6 +13,7 @@ import {
   type Forward,
   type PeerAction,
   type PeerEvent,
+  relayPace,
   SAVE_CHARS,
   SAVE_MS,
   type TablePeers,
@@ -351,6 +352,13 @@ export function createPeers(
       const was = kept.get(r.id)!;
       terms = Math.max(terms, was.term);
       made.term = ++terms;
+      // More people in a real-time match send more through the server.
+      const links = r.seats.filter((s) => s.player).length - 1;
+      const grow =
+        isVersus(r.manifest) && links > 1
+          ? Math.max(1, (links * relayPace(links)) / relayPace(1))
+          : 1;
+      const pieces = Math.ceil(D.forwardPieces * grow);
       made.alone = {
         checked: checksMoves(r.manifest),
         live: isVersus(r.manifest),
@@ -359,8 +367,8 @@ export function createPeers(
         saved: false,
         ends: new Map(),
         reach: new Map(),
-        meter: meter(D.forwardPieces, D.forwardChars),
-        spare: meter(D.forwardPieces, Infinity),
+        meter: meter(pieces, D.forwardChars * grow),
+        spare: meter(pieces, Infinity),
       };
       orphan(made);
       // After a restart the last host gets the usual time to come back.

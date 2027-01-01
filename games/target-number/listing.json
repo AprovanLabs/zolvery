@@ -1,7 +1,6 @@
 {
   "category": "logic",
-  "tags": ["classic"],
+  "tags": ["numbers", "classic"],
   "length": "quick",
-  "aliases": ["four fours", "arithmetic puzzle", "math puzzle", "make the number"],
-  "collections": ["Five-minute games"]
+  "aliases": ["four fours", "arithmetic puzzle", "math puzzle", "make the number"]
 }

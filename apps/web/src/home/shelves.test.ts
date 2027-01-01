@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import type { GameSummary } from 'zolvery/platform';
+import type { GameSummary, Tag } from 'zolvery/platform';
+import { search, topics } from './search';
 import {
   active,
   arrange,
@@ -8,10 +9,17 @@ import {
   browsing,
   byline,
   choices,
+  extras,
+  groups,
   MANY,
+  narrowing,
+  overview,
+  pagePath,
   quick,
   readBrowse,
-  search,
+  readPage,
+  spotOf,
+  topicOf,
 } from './shelves';
 
 const game = (i: number, min = 2, max = 2, daily: object | null = null) =>
@@ -68,6 +76,7 @@ it('keeps filters in the address and ignores unknown ones', () => {
   } as const;
   expect(readBrowse(browsePath(b).slice(1))).toEqual(b);
   expect(readBrowse('?category=toString&sort=x&daily=0&players=9')).toEqual({});
+  expect(browsing(readBrowse('?all=1'))).toBe(true);
   expect(browsePath({})).toBe('/');
   expect(browsing({ q: '  ' })).toBe(false);
   expect(active({ length: 'quick', offline: true }).map((a) => a.label)).toEqual([
@@ -133,7 +142,14 @@ it('arranges a long catalog in shelves that show each game once', () => {
   expect(slugs(s.again)).toEqual(['g21']);
   expect(s.picks.length).toBeGreaterThan(0);
   const titles = s.shelves.map((x) => x.title);
-  expect(titles).toEqual(['Popular', 'New', 'Rainy days', 'Board', 'Cards', 'More games']);
+  expect(titles).toEqual(['Popular', 'New']);
+  expect(s.groups.map((g) => [g.category, g.count])).toEqual([
+    ['board', 20],
+    ['cards', 6],
+  ]);
+  expect(s.total).toBe(40);
+  expect(extras(list).collections).toEqual([{ name: 'Rainy days', count: 2 }]);
+  expect(extras(list).styles).toEqual(['classic']);
   const every = slugs([
     s.lead!,
     ...s.today,
@@ -142,7 +158,84 @@ it('arranges a long catalog in shelves that show each game once', () => {
     ...s.shelves.flatMap((x) => x.games),
   ]);
   expect(new Set(every).size).toBe(every.length);
-  expect(browse(list, s.shelves.at(-1)!.more!).games).toHaveLength(40);
+  expect(browse(list, s.shelves[0].more!).games).toHaveLength(40);
+
+  const plain = arrange(
+    list.map((g) => ({ ...g, meta: undefined })),
+    '2026-12-30',
+    [],
+    true,
+    { now },
+  );
+  expect(plain.groups).toEqual([]);
+  expect(plain.total).toBe(0);
+  expect(plain.shelves.map((x) => x.title)).toEqual(['Popular', 'New', 'Rainy days', 'More games']);
+});
+
+const days = (n: number) =>
+  Array.from({ length: n }, (_, i) =>
+    new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+
+it('features another tag each day and gives every tag a turn', () => {
+  const tags: Tag[] = ['solitaire', 'capture', 'paths', 'numbers', 'arcade'];
+  expect(spotOf([], '2027-01-01')).toBeNull();
+  expect(spotOf(['paths'], '2027-01-01')).toBe('paths');
+  const run = days(60).map((d) => spotOf(tags, d));
+  expect(days(60).map((d) => spotOf([...tags].reverse(), d))).toEqual(run);
+  for (let i = 1; i < run.length; i++) expect(run[i]).not.toBe(run[i - 1]);
+  expect(new Set(run.slice(0, 10)).size).toBe(5);
+
+  const list = catalog(12, (i) =>
+    withMeta(game(i, i % 2 ? 1 : 2, i % 2 ? 1 : 4), {
+      category: i < 6 ? 'cards' : 'board',
+      tags: [i < 6 ? 'solitaire' : 'capture', 'classic'],
+    }),
+  );
+  const spot = arrange(list, '2027-01-01', []).spot!;
+  expect(['solitaire', 'capture']).toContain(spot.tag);
+  expect(spot).toMatchObject({ count: 6, players: { min: 1, max: 4 } });
+  expect(spot.games).toHaveLength(6);
+  expect(arrange(catalog(12), '2027-01-01', []).spot).toBeNull();
+});
+
+it('groups categories with their tags', () => {
+  const list = catalog(12, (i) => ({
+    ...withMeta(game(i), {
+      category: i < 8 ? 'cards' : 'board',
+      tags: [i < 4 ? 'solitaire' : i < 8 ? 'social-deduction' : 'capture'],
+    }),
+    icon: `/i${i}`,
+    ...(i === 10 ? { slug: 'chess' } : {}),
+  }));
+  const g = groups(list);
+  expect(g.map((x) => [x.category, x.count, x.face.slug])).toEqual([
+    ['cards', 8, 'g0'],
+    ['board', 4, 'chess'],
+  ]);
+  // Party is absent, so its tag joins the category that holds its games.
+  expect([...g[0].tags].sort()).toEqual(['social-deduction', 'solitaire']);
+  expect(groups(list, [list[8]])[0].category).toBe('cards');
+  expect(groups(list, [list[8], list[9]])[0].category).toBe('board');
+});
+
+it('opens a large category with a game to start with and shelves by tag', () => {
+  const list = catalog(20, (i) =>
+    withMeta(game(i), {
+      category: 'cards',
+      tags: i < 6 ? ['solitaire'] : i < 12 ? ['drafting'] : [],
+    }),
+  );
+  const o = overview(list, { category: 'cards' })!;
+  expect(o.lead.slug).toBe('g0');
+  expect(o.shelves.map((x) => [x.tag, x.games.length]).sort()).toEqual([
+    ['drafting', 3],
+    ['solitaire', 3],
+  ]);
+  const every = slugs([o.lead, ...o.shelves.flatMap((x) => x.games), ...o.rest]);
+  expect(new Set(every).size).toBe(20);
+  expect(overview(list.slice(0, 12), { category: 'cards' })).toBeNull();
+  expect(overview(list, { tag: 'solitaire' })).toBeNull();
 });
 
 it('features an approved game even when it has no daily match', () => {
@@ -253,4 +346,104 @@ it('offers a Favorites tab to players who have some', () => {
   expect(quick(list, { favorites: true }).map((t) => t.id)).toContain('favorites');
   const plain = catalog(12, (i) => game(i));
   expect(quick(plain, {}, ['g1']).map((t) => t.id)).toEqual(['all', 'favorites']);
+});
+
+const named = (g: GameSummary, name: string, description = '') => ({
+  ...g,
+  manifest: { ...g.manifest, name, description },
+});
+
+it('understands everyday searches', () => {
+  const list = [
+    withMeta(named(game(1, 4, 8), 'Harbor Lights'), {
+      category: 'party',
+      tags: ['social-deduction'],
+      length: 'long',
+    }),
+    withMeta(named(game(2, 1, 1, { attempts: 1 }), 'Sudoku'), {
+      category: 'logic',
+      length: 'quick',
+    }),
+    withMeta(named(game(3, 1, 1), 'Act It Out'), {
+      category: 'party',
+      tags: ['in-person'],
+      group: { min: 2, max: 10 },
+    }),
+    withMeta(named(game(4), 'Hearts'), { category: 'cards', tags: ['trick-taking'] }),
+  ];
+  const find = (q: string) => slugs(search(list, q));
+  expect(find('party games')).toEqual(['g1', 'g3']);
+  expect(find('hidden roles')).toEqual(['g1']);
+  expect(find('in person')).toEqual(['g3']);
+  expect(find('daily')).toEqual(['g2']);
+  expect(find('quick puzzles')).toEqual(['g2']);
+  expect(find('solo')).toEqual(['g2']);
+  expect(find('games for 4 players')).toEqual(['g1', 'g3']);
+  expect(find('two player card game')).toEqual(['g4']);
+  expect(find('9 players')).toEqual(['g3']);
+  expect(find('sudko')).toEqual(['g2']);
+  expect(find('heart')).toEqual(['g4']);
+  expect(find('zzzzzz')).toEqual([]);
+});
+
+it('offers matching categories and tags', () => {
+  const list = catalog(6, (i) =>
+    withMeta(game(i), {
+      category: i < 4 ? 'cards' : 'party',
+      tags: i < 3 ? ['solitaire'] : i === 3 ? ['social-deduction'] : [],
+    }),
+  );
+  const find = (q: string) => topics(list, q).map((t) => [t.name, t.count]);
+  expect(find('card games')).toEqual([['Cards', 4]]);
+  expect(find('patience')).toEqual([['Solitaire', 3]]);
+  expect(find('solitare')).toEqual([['Solitaire', 3]]);
+  // Too few games carry this tag to offer it.
+  expect(find('social deduction')).toEqual([]);
+  expect(find('games')).toEqual([]);
+});
+
+it('gives each category and tag a page', () => {
+  expect(topicOf('cards')).toEqual({ category: 'cards' });
+  expect(topicOf('solitaire')).toEqual({ tag: 'solitaire' });
+  expect(topicOf('nothing')).toBeNull();
+  const page = { tag: 'solitaire' } as const;
+  expect(pagePath(page)).toBe('/browse/solitaire');
+  const to = pagePath(page, { ...page, players: 'solo' });
+  expect(to).toBe('/browse/solitaire?players=solo');
+  expect(readPage(page, '?players=solo&tag=race')).toEqual({ ...page, players: 'solo' });
+  expect(readBrowse('?tag=race')).toEqual({ tag: 'race' });
+
+  const list = catalog(8, (i) =>
+    withMeta(game(i, i < 4 ? 1 : 3, i < 4 ? 1 : 4), {
+      category: 'cards',
+      tags: [i < 4 ? 'solitaire' : 'trick-taking'],
+    }),
+  );
+  expect(narrowing(list, { category: 'cards' }).map((t) => t.label)).toEqual([
+    'All',
+    'Solitaire',
+    'Trick-taking',
+  ]);
+  const mixed = list.map((g) => withMeta(g, { tags: ['drafting'] }));
+  expect(narrowing(mixed, { tag: 'drafting' }).map((t) => t.label)).toEqual([
+    'All',
+    'Solo',
+    '3 players',
+    '4 players',
+  ]);
+});
+
+it('browses by group size and likeness', () => {
+  const party = withMeta(game(1, 1, 1), {
+    category: 'party',
+    tags: ['in-person'],
+    group: { min: 2, max: 8 },
+  });
+  const other = withMeta(game(2, 1, 1), { ...party.meta });
+  const list = [party, game(3, 1, 1), other];
+  expect(byline(party)).toBe('2–8 players');
+  expect(slugs(browse(list, { players: 'solo' }).games)).toEqual(['g3']);
+  expect(slugs(browse(list, { players: '5' }).games)).toEqual(['g1', 'g2']);
+  expect(slugs(browse(list, { like: 'g1' }).games)).toEqual(['g2']);
+  expect(browse(list, { like: 'gone' }).games).toEqual([]);
 });

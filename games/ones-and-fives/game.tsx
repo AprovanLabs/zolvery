@@ -190,7 +190,8 @@ export default function View({
 
   const ghost = waiting ? last : null;
   const kept = ghost ? ghost.kept : s.kept;
-  const dice = ghost ? ghost.dice : s.dice;
+  // Banked dice are already among those kept.
+  const dice = ghost ? (ghost.bust ? ghost.dice : []) : s.dice;
 
   return (
     <Board accent={solo ? 'leaf' : 'stone'} width={480} className="fives">
@@ -213,7 +214,6 @@ export default function View({
             <span>
               Round {s.round} of {s.rounds}
             </span>
-            <span>{table.turnOf(s.turn).slice(0, -1)}</span>
           </TableBar>
         </>
       )}
@@ -246,7 +246,7 @@ export default function View({
                   onClick={choosing ? () => press(i) : undefined}
                 />
               ))
-            : SLOTS.map((i) => <i key={i} className="f-empty" />)}
+            : SLOTS.slice(kept.length).map((i) => <i key={i} className="f-empty" />)}
         </fieldset>
       </Panel>
 

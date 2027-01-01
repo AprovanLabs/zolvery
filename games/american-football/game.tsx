@@ -67,6 +67,7 @@ export const game = defineGame({
     drives: {
       type: 'choice',
       label: 'Drives each',
+      description: 'How many turns each side gets with the ball.',
       default: '2',
       options: [
         { value: '1', label: '1 drive' },
@@ -77,6 +78,8 @@ export const game = defineGame({
     defense: {
       type: 'choice',
       label: "Computer's drives",
+      description:
+        "Quick settles the computer's drive with one call. Play defense lets you play it live.",
       default: 'quick',
       options: [
         { value: 'quick', label: 'Quick' },

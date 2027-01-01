@@ -111,7 +111,7 @@ export const SIDE_WINS: ScoreBoard<any> = {
   title: 'Most wins',
   period: 'week',
   keep: 'sum',
-  // A whole side wins together, so `won` is rarely true.
+  // A whole hidden side wins together, so `won` is rarely true.
   when: (_, f) => f.humans >= 2 && f.result.winners.includes(f.seat),
   score: () => 1,
 };
@@ -227,6 +227,7 @@ export function discussionSetting(statements = 'Statements on screen'): Setting 
   return {
     type: 'choice',
     label: 'Discussion',
+    description: 'Choose "Out loud only" to skip statements when everyone can talk.',
     options: [
       { value: 'turns', label: statements },
       { value: 'aloud', label: 'Out loud only' },
@@ -241,7 +242,12 @@ export function discussionSetting(statements = 'Statements on screen'): Setting 
  * only where remembering past rounds is central to the game.
  */
 export function recordSetting(label = 'Show past rounds during play'): Setting {
-  return { type: 'toggle', label, default: false };
+  return {
+    type: 'toggle',
+    label,
+    description: 'Keeps the full record in view. Otherwise it waits until the game ends.',
+    default: false,
+  };
 }
 
 /** A statement's argument as an object. Refuses anything else. */

@@ -4,11 +4,11 @@ Signed-in players report games, leaderboard entries, other players, and their pr
 
 ## Reports and hiding
 
-- Reports about the same target form one case. A player has one open report per target and sends at most 20 a day. Closed reports are deleted after 90 days.
+- Reports about the same target form one case. A player has one open report per target and sends at most 20 a day. Closed reports are deleted after 90 days. Each report in `mod_reports` has its own `id`.
 - Hiding closes the open reports. Moderators can also hide something nobody reported. Entries are hidden from the options menu on a leaderboard row or ballot card, and appear in the same list.
 - A hidden player loses their public profile, profile picture, results, and games, leaves every online table, and can't play ranked or online, vote, report, rename themselves, change their profile picture, or make games. `can()` enforces this through `actor.hidden`.
 - A [profile picture](../pictures/README.md) is reported from its owner's options with the target `{ kind: 'picture', picture }`, which names one upload. Hiding it, which the app calls removing, takes it out of view and keeps its owner from adding another until a moderator restores it. A case about a picture its owner has since replaced or removed shows that it is gone.
-- [Guests](../auth/README.md#guests) can be reported, blocked, and hidden like anyone else. They may report players, their pictures, and [private games](../review/README.md) they joined, and block players, within the caps in `BUDGET.guests`. Their reports go with them when they expire or are deleted, and reports they made move to an account they create or sign in to. The host of a table can remove a guest from the same menu.
+- [Guests](../auth/README.md#guests) can be reported, blocked, and hidden like anyone else. They may report players, their pictures, and [private games](../review/README.md) they joined, and block players, within the caps in `BUDGET.guests`. Their reports go with them when they expire or are deleted, and reports they made move to an account they create or sign in to. Signing in to an existing account drops reports about that account and open reports about anything it has an open report on. The host of a table can remove a guest from the same menu.
 - Example entries from a game can be reported and hidden like any other. They have no player.
 - First-party games and moderators can't be hidden.
 - A maker can report a suggestion from [AI help](../assist/README.md) with the target `{ kind: 'ai', job }`. The report keeps a copy of the request and up to 8,000 characters of the model's answer. Only that maker saw it, so moderators review and close the case.

@@ -46,7 +46,7 @@ import { PUBLISHING } from '../publish/service';
 import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
-import { createJobs, JOBS_SQL, type StoredJob } from './jobs';
+import { createJobs, JOB_ORDER_SQL, JOBS_SQL, type StoredJob } from './jobs';
 import {
   assistPlan,
   createLedger,
@@ -186,7 +186,7 @@ export function assistFeature(given?: ModelProvider | Models) {
   return defineFeature({
     name: 'assist',
     after: ['auth', 'publish'],
-    migrations: [LEDGER_SQL, CREDITS_SQL + JOBS_SQL],
+    migrations: [LEDGER_SQL, CREDITS_SQL + JOBS_SQL, JOB_ORDER_SQL],
     setup(app) {
       const { config, store } = app;
       const { env } = config;

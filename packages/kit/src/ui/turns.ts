@@ -4,7 +4,7 @@ import { type Play, type PlayingCard, type TrickRules, trickWinner } from '../pl
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
 import { useHold } from '../view/ending';
-import { useSpeed } from '../view/prefer';
+import { quicken, useSpeed } from '../view/prefer';
 import { still } from './motion';
 import {
   advance,
@@ -28,9 +28,10 @@ function useStretch() {
   const speed = useSpeed();
   const { scale, ms: gap } = SPEEDS[speed];
   return {
-    scale,
+    scale: quicken(scale),
     /** The pause between plays that arrive together. */
-    step: (ms: number) => (speed === 'fast' ? ms : Math.min(2600, Math.max(ms * scale, gap * 0.8))),
+    step: (ms: number) =>
+      speed === 'fast' ? quicken(ms) : Math.min(2600, Math.max(ms * scale, gap * 0.8)),
   };
 }
 
@@ -78,7 +79,8 @@ export function useTrick<T extends Taken>(
   const gap = stretch.step(step);
   useEffect(() => {
     if (!waiting(kept)) return;
-    const ms = kept.stage === 'hold' ? rest : kept.stage === 'sweep' ? (still() ? 0 : 280) : gap;
+    const ms =
+      kept.stage === 'hold' ? rest : kept.stage === 'sweep' ? (still() ? 0 : quicken(280)) : gap;
     const t = setTimeout(() => setKept(advance(kept, latest.current)), ms);
     return () => clearTimeout(t);
   }, [kept, rest, gap]);

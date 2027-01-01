@@ -31,9 +31,12 @@ import {
   sourceProblem,
 } from 'zolvery/platform';
 import { type DataFiles, resolveSettings } from 'zolvery/runtime';
+import { type Feature, order } from '../apps/server/src/core/app';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
+import { scopesOf } from '../apps/server/src/core/db/remote';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
+import routes from '../apps/server/src/core/routes';
 import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
@@ -335,6 +338,28 @@ async function buildServer() {
   const list =
     features.map((f, i) => `import f${i} from ${JSON.stringify(f)};`).join('\n') +
     `\nexport default [${features.map((_, i) => `f${i}`).join(',')}];`;
+  // zolvery-backup needs the migrations alone, without the code of every feature.
+  const found = join(dist, 'features.mjs');
+  await build({
+    stdin: { contents: list, resolveDir: server },
+    outfile: found,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    external: ['esbuild', 'pg-native'],
+    banner: {
+      js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);",
+    },
+    logLevel: 'warning',
+  });
+  let migrations: string;
+  try {
+    const all: Feature[] = (await import(pathToFileURL(found).href)).default;
+    migrations = JSON.stringify(scopesOf(order([routes, ...all])));
+  } finally {
+    await rm(found, { force: true });
+  }
   await build({
     entryPoints: {
       server: join(server, 'main.ts'),
@@ -349,8 +374,9 @@ async function buildServer() {
     format: 'esm',
     target: 'node24',
     minifySyntax: true,
-    // esbuild is loaded only when the server compiles a game.
-    external: ['esbuild'],
+    // esbuild is loaded only when the server compiles a game. pg never loads pg-native.
+    external: ['esbuild', 'pg-native'],
+    define: { ZOLVERY_MIGRATIONS: JSON.stringify(migrations) },
     banner: {
       js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);",
     },

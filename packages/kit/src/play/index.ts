@@ -1,4 +1,6 @@
 // Helpers that run in both rules and views. No Date, no DOM.
+
+export { TEAM_NAMES, type TeamSplit, teamOf, teamSeats, teamWins } from '../runtime/teams';
 export * from './cards';
 export * from './dice';
 export * from './dominoes';
@@ -57,6 +59,7 @@ export {
   type Zone,
 } from './physics';
 export * from './puzzle';
+export * from './relay';
 export * from './roles';
 export * from './search';
 export * from './sets';
@@ -88,7 +91,9 @@ export {
   turnBoard,
   turnOfDay,
 } from './sheet';
+export * from './sport';
 export * from './submissions';
 export * from './sums';
+export * from './team';
 export * from './tiles';
 export * from './words';
