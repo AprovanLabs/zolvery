@@ -1,7 +1,18 @@
-// Generates Who Found Biscuit cases: scatters witnesses through a park, adds
-// true statements until one arrangement fits, trims spare ones, and keeps
-// cases a person can reason through one step at a time.
-import type { Random, Strength } from 'zolvery';
+// Generates Who Found Biscuit cases: grows a park, scatters witnesses through
+// it, adds true statements until one arrangement fits, trims spare ones, and
+// keeps cases a person can reason through one step at a time. New cases go
+// after those of the first bank, which stay where they are.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  generate,
+  grid,
+  growPatch,
+  linkCells,
+  placeNames,
+  type Random,
+  type Strength,
+} from 'zolvery';
 import {
   ALL_SAYS,
   answers,
@@ -15,11 +26,26 @@ import {
   type Statement,
   write,
 } from '../../games/who-found-biscuit/case';
-import { ground } from '../../games/who-found-biscuit/parks';
+import { FIRST_BANK } from '../../games/who-found-biscuit/daily';
+import { ground, PARKS, packPark } from '../../games/who-found-biscuit/parks';
 import { fill } from './bank';
 
+type Range = [number, number];
+
+/** The shape of the parks grown for a level. */
+interface Plan {
+  rows: Range;
+  places: Range;
+  loops: Range;
+  deadEnds: Range;
+  crossroads: Range;
+  /** Longest walk allowed, as a least and a most. */
+  far: Range;
+  benches: Range;
+}
+
 interface Level {
-  parks: [number, number];
+  plan: Plan;
   groups: number[][];
   said: [number, number];
   kinds: number;
@@ -34,7 +60,15 @@ interface Level {
 
 const LEVELS: Record<Strength, Level> = {
   easy: {
-    parks: [0, 7],
+    plan: {
+      rows: [2, 3],
+      places: [5, 6],
+      loops: [0, 1],
+      deadEnds: [1, 3],
+      crossroads: [0, 2],
+      far: [3, 5],
+      benches: [2, 3],
+    },
     groups: [
       [2, 1, 1],
       [2, 1, 1],
@@ -66,7 +100,15 @@ const LEVELS: Record<Strength, Level> = {
     },
   },
   medium: {
-    parks: [8, 15],
+    plan: {
+      rows: [3, 3],
+      places: [7, 7],
+      loops: [1, 1],
+      deadEnds: [1, 3],
+      crossroads: [1, 3],
+      far: [4, 5],
+      benches: [2, 3],
+    },
     groups: [
       [2, 1, 1, 1],
       [2, 2, 1],
@@ -103,7 +145,15 @@ const LEVELS: Record<Strength, Level> = {
     },
   },
   hard: {
-    parks: [16, 23],
+    plan: {
+      rows: [3, 4],
+      places: [8, 9],
+      loops: [1, 3],
+      deadEnds: [1, 3],
+      crossroads: [2, 4],
+      far: [4, 6],
+      benches: [3, 4],
+    },
     groups: [
       [2, 2, 1, 1],
       [2, 1, 1, 1, 1],
@@ -307,11 +357,173 @@ function grade(c: Case, most: number) {
   return { opening, looks };
 }
 
-let turn = 0;
+// Parks
+
+const within = (n: number, [lo, hi]: Range) => n >= lo && n <= hi;
+const roll = (random: Random, [lo, hi]: Range) => random.int(lo, hi);
+
+/** Kinds of park: the places they draw from, their scenery, and words for their names. */
+const THEMES = [
+  {
+    kinds: 'abcfgklmrs',
+    scene: '*',
+    heads:
+      'Iris Laurel Myrtle Wisteria Primrose Lilac Daisy Violet Poppy Tulip Crocus Bluebell Peony Aster',
+    tails: 'Court, Gardens, Walk, Square, Green, Terrace',
+  },
+  {
+    kinds: 'cghloswtbk',
+    scene: '*',
+    heads:
+      'Alder Birch Hazel Rowan Aspen Beech Pine Yew Maple Chestnut Sycamore Bracken Fern Mossy Acorn',
+    tails: 'Hollow, Wood, End, Rise, Dell, Grove, Chase',
+  },
+  {
+    kinds: 'dkptbclsh',
+    scene: '~',
+    heads:
+      'Gannet Tern Plover Driftwood Cockle Sandpiper Oyster Curlew Whelk Winkle Spindrift Puffin',
+    tails: 'Point, Cove, Sands, Strand, Shore, Bay',
+  },
+  {
+    kinds: 'pglwobckfs',
+    scene: '~',
+    heads:
+      'Willow Kingfisher Mallard Heron Reed Moorhen Lily Osprey Teal Sedge Rush Dipper Wagtail',
+    tails: 'Pond, Mere, Reach, Bend, Brook, Weir',
+  },
+  {
+    kinds: 'htwlocsbkm',
+    scene: '*',
+    heads: 'Skylark Thrift Gorse Kite Lapwing Barley Clover Yarrow Sorrel Teasel Hare Mallow',
+    tails: 'Down, Heath, Fields, Common, Meadow, Lea',
+  },
+];
+
+/** Names given lately, so that neighbors in the bank differ. */
+const recent: string[] = [];
+const DRAWN = PARKS.map((p) => p.name);
+/** Layouts used lately. A small grid holds only so many, so older ones may return. */
+const shapes: string[] = [];
+
+/** One text for a layout and its mirror image. */
+function shapeOf(map: string[]) {
+  const plain = map.join('/').toLowerCase().replace(/[a-z]/g, 'o').replace(/[~*]/g, ' ');
+  const mirror = plain
+    .split('/')
+    .map((r) => [...r].reverse().join(''))
+    .join('/');
+  return [plain, mirror].sort()[0];
+}
+const DRAWN_SHAPES = new Set(PARKS.map((p) => shapeOf(p.map)));
+
+function growPark(plan: Plan, random: Random): string | null {
+  const size = roll(random, plan.places);
+  const rows = Math.max(roll(random, plan.rows), Math.ceil(size / 3));
+  const g = grid(rows, 3);
+  const theme = random.pick(THEMES);
+  const cells = growPatch(random, g, random.pick(g.cells), size, { rough: 0.8 }).sort(
+    (a, b) => a - b,
+  );
+  // Every row and column holds a place.
+  for (let r = 0; r < rows; r++) if (!cells.some((i) => g.row(i) === r)) return null;
+  for (let c = 0; c < 3; c++) if (!cells.some((i) => g.col(i) === c)) return null;
+  const loops = roll(random, plan.loops);
+  const links = linkCells(random, g, cells, { loops, most: 4 });
+  if (!links || links.length !== size - 1 + loops) return null;
+
+  const map = Array.from({ length: rows * 2 - 1 }, () => [...'     ']);
+  const put = (i: number, ch: string) => {
+    map[g.row(i) * 2][g.col(i) * 2] = ch;
+  };
+  for (const [a, b] of links) {
+    const [i, j] = a < b ? [a, b] : [b, a];
+    if (j === i + 1) map[g.row(i) * 2][g.col(i) * 2 + 1] = '-';
+    else map[g.row(i) * 2 + 1][g.col(i) * 2] = '|';
+  }
+
+  // Scenery fills a gap beside the paths, and a pier stands next to water.
+  const empty = g.cells.filter((i) => !cells.includes(i));
+  const touching = (i: number) => g.neighbors(i).filter((j) => cells.includes(j)).length;
+  const gaps = random.shuffle(empty).sort((a, b) => touching(b) - touching(a));
+  const scene = gaps.length && (theme.scene === '~' || random.next() < 0.5) ? gaps[0] : -1;
+  if (scene >= 0) put(scene, theme.scene);
+
+  const exits = (i: number) => links.filter((l) => l.includes(i)).length;
+  const kinds = new Map<number, string>();
+  let pool = random.shuffle([...theme.kinds]);
+  if (pool.includes('p')) {
+    pool = pool.filter((k) => k !== 'p');
+    const shore = cells.filter((i) =>
+      scene >= 0 ? g.neighbors(scene).includes(i) : g.row(i) === 0 && exits(i) <= 2,
+    );
+    if (shore.length) kinds.set(random.pick(shore), 'p');
+  }
+  // The lawn likes the middle, and the hill the north.
+  const claim = (k: string, score: (i: number) => number) => {
+    if (!pool.includes(k) || random.next() < 0.3) return;
+    const free = random.shuffle(cells.filter((i) => !kinds.has(i)));
+    free.sort((a, b) => score(b) - score(a));
+    kinds.set(free[0], k);
+    pool = pool.filter((x) => x !== k);
+  };
+  claim('l', exits);
+  claim('h', (i) => -g.row(i));
+  const benches = new Set(random.shuffle(cells).slice(0, roll(random, plan.benches)));
+  for (const i of cells) {
+    const k = kinds.get(i) ?? pool.pop()!;
+    put(i, benches.has(i) ? k.toUpperCase() : k);
+  }
+
+  const lines = map.map((r) => r.join(''));
+  const shape = shapeOf(lines);
+  if (DRAWN_SHAPES.has(shape) || shapes.includes(shape)) return null;
+  const draft = ground(packPark({ name: 'Draft', map: lines }));
+  if (!within(draft.exits.filter((e) => e === 1).length, plan.deadEnds)) return null;
+  if (!within(draft.exits.filter((e) => e >= 3).length, plan.crossroads)) return null;
+  if (!within(Math.max(...draft.far.flat()), plan.far)) return null;
+  const [name] = placeNames(random, 1, {
+    heads: random.shuffle(theme.heads.split(' ')),
+    tails: theme.tails.split(', ').map((t) => ` ${t}`),
+    longest: 16,
+    taken: [...DRAWN, ...recent],
+  });
+  if (name.length > 16 || /\d/.test(name)) return null;
+  return packPark({ name, map: lines });
+}
+
+/** Tries at a case in one park before growing another. */
+const PATIENCE = 400;
+let current: string | null = null;
+let grownFor: Plan | null = null;
+let tries = 0;
+
+function parkFor(plan: Plan, random: Random): string {
+  if (!current || grownFor !== plan || ++tries > PATIENCE) {
+    grownFor = plan;
+    tries = 0;
+    current = generate<string | null>(random, {
+      tries: 5000,
+      make: (r) => growPark(plan, r),
+      fallback: null,
+    });
+    if (!current) throw new Error('No park fits');
+  }
+  return current;
+}
+
+function settle(park: string) {
+  const [name, map] = park.split(':');
+  recent.push(name.replaceAll('_', ' '));
+  if (recent.length > 150) recent.shift();
+  shapes.push(shapeOf(map.replaceAll('.', ' ').split('/')));
+  if (shapes.length > 30) shapes.shift();
+  current = null;
+}
 
 function make(name: Strength, random: Random): string | null {
   const level = LEVELS[name];
-  const park = level.parks[0] + (turn % (level.parks[1] - level.parks[0] + 1));
+  const park = parkFor(level.plan, random);
   const g = ground(park);
   const groups = random.pick(level.groups);
   const n = groups.reduce((a, b) => a + b, 0);
@@ -388,9 +600,21 @@ function make(name: Strength, random: Random): string | null {
   if (!how || how.looks < level.looks[0]) return null;
   if (how.opening < level.opening[0] || how.opening > level.opening[1]) return null;
   c.said.sort((a, b) => a.by - b.by);
-  turn++;
+  settle(park);
   return write(c);
 }
+
+const file = resolve('games/who-found-biscuit/puzzles.txt');
+const readBank = () =>
+  readFileSync(file, 'utf8')
+    .trim()
+    .split(/\n\s*\n/)
+    .map((g) => g.trim().split('\n'));
+const levels: Strength[] = ['easy', 'medium', 'hard'];
+// Cases added by an earlier run are made again, so a rerun writes the same bank.
+const kept = readBank().map((g, i) => g.slice(0, FIRST_BANK[levels[i]]));
+if (kept.some((g, i) => g.length < FIRST_BANK[levels[i]] || g.some((c) => c.includes(':'))))
+  throw new Error('The first bank of cases is missing');
 
 await fill('who-found-biscuit', {
   make,
@@ -399,3 +623,9 @@ await fill('who-found-biscuit', {
     return [park, ...rest].join(' ');
   },
 });
+
+if (process.argv.includes('--yes') && !process.argv.includes('--count')) {
+  const added = readBank();
+  writeFileSync(file, `${kept.map((g, i) => [...g, ...added[i]].join('\n')).join('\n\n')}\n`);
+  console.log('Kept the first bank ahead of the new cases');
+}

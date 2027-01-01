@@ -47,8 +47,18 @@
   border-radius: var(--z-radius-sm);
 }
 .sr-route > b {
-  font-size: 17px;
+  display: grid;
+  justify-items: center;
+  font-size: min(13px, 3.1vw);
+  line-height: 1.2;
   white-space: nowrap;
+}
+.sr-end + .sr-end::before {
+  content: "to";
+  margin-right: 0.25em;
+  font-size: 0.8em;
+  font-weight: 500;
+  opacity: 0.55;
 }
 .sr-route > small {
   display: grid;
@@ -65,7 +75,7 @@
   border-color: var(--z-muted);
   color: var(--z-ink);
 }
-.sr-lost > b {
+.sr-lost .sr-end {
   text-decoration: line-through;
 }
 .sr-long,
@@ -88,6 +98,42 @@
 }
 .sr-toll {
   background: var(--z-hold);
+}
+.sealed-routes .z-edges {
+  background: var(--sr-ground) 0 0 / 100% 100% no-repeat var(--z-paper);
+}
+/* Each town is a name tag centered on its point. */
+.sealed-routes .z-edges[data-net] .z-edge-cell {
+  --sr-fill: var(--z-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+}
+.sealed-routes .z-edges .z-edge-cell[data-tone="ink"] {
+  --sr-fill: var(--z-ink);
+}
+.sealed-routes .z-edges .z-edge-cell[data-tone="hold"] {
+  --sr-fill: var(--z-hold);
+}
+.sealed-routes .z-edges .z-edge-cell[data-tone="soft"] {
+  --sr-fill: var(--z-soft);
+}
+.sealed-routes .z-edges .z-edge-cell[data-own] {
+  --sr-fill: var(--z-c-own);
+}
+.sr-town {
+  flex: none;
+  padding: 0.3em 0.36em;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--sr-fill);
+  font-size: max(10px, calc(var(--z-c) * 0.12));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 200ms;
 }
 .sealed-routes .z-edge.sr-held > i {
   box-shadow:
@@ -154,7 +200,10 @@
     border-radius: var(--z-radius);
   }
   .sr-route > b {
-    font-size: 22px;
+    font-size: 18px;
+  }
+  .sr-end + .sr-end::before {
+    font-size: 0.85em;
   }
   .sr-route > small {
     font-size: 13px;

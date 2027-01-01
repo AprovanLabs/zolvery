@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import {
   Board,
   Choice,
@@ -6,6 +6,7 @@ import {
   type Edge,
   EdgeBoard,
   type EdgeCell,
+  edgeNet,
   Private,
   Row,
   Seats,
@@ -21,12 +22,12 @@ import {
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
+import { crosses } from './map';
 import {
   ahead,
   type Claim,
   claim,
   look,
-  netOf,
   outcome,
   over,
   PER_TURN,
@@ -37,10 +38,10 @@ import {
   TOLL,
   TURNS,
   tally,
-  townName,
   travel,
   turnsLeft,
 } from './rules';
+import { frame, scenery } from './scenery';
 import './style.css';
 
 export const game = defineGame({
@@ -70,7 +71,6 @@ export const game = defineGame({
 });
 
 const SPARE = 3;
-const pair = (a: number, b: number) => `${townName(a)}\u2060–\u2060${townName(b)}`;
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -89,7 +89,22 @@ interface Shown {
 export default function View({ state: v, move, result }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
-  const net = netOf(v);
+  const { towns, names, roads, divide } = v;
+  const { ground, drawn } = useMemo(() => {
+    // Two bare corners widen the board so names at its sides fit.
+    const [l, t, r, b] = frame(towns);
+    const at = [...towns, [l, t], [r, b]].map(([x, y]) => [x / 100, y / 100] as const);
+    return {
+      ground: scenery({ towns, names, roads, divide }),
+      drawn: edgeNet(
+        at,
+        roads.map(([p, q]) => [p, q] as const),
+      ),
+    };
+  }, [towns, names, roads, divide]);
+  const townName = (i: number) => v.names[i];
+  const pair = (a: number, b: number) => `${townName(a)}–${townName(b)}`;
+  const crossing = v.divide.kind === 'river' ? 'bridge' : 'pass';
   const me = v.me;
   const n = seatsOf(v);
   const ended = over(v);
@@ -210,6 +225,7 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
     const on = lit.has(e);
     const toll = on && by >= 0 && by !== seat && (!!chosen || ended);
     const words = [roadName(e), long ? 'long road' : 'short road'];
+    if (crosses(v.divide, v.roads[e][0], v.roads[e][1])) words.push(crossing);
     if (by >= 0) words.push(table.whose(by));
     else if (mine) words.push('chosen');
     else if (on) words.push('on your way');
@@ -229,12 +245,21 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
       ) : undefined,
     };
   };
-  const cell = (i: number): EdgeCell => ({
-    content: townName(i),
-    label: goals.has(i) || ends.has(i) ? `${townName(i)}, end of a route` : townName(i),
-    tone: ends.has(i) ? 'hold' : goals.has(i) && !ended ? 'ink' : goals.has(i) ? 'soft' : undefined,
-    seat: ended && !chosen && goals.has(i) ? seat : undefined,
-  });
+  const cell = (i: number): EdgeCell =>
+    i >= v.towns.length
+      ? {}
+      : {
+          content: <span className="sr-town">{townName(i)}</span>,
+          label: goals.has(i) || ends.has(i) ? `${townName(i)}, end of a route` : townName(i),
+          tone: ends.has(i)
+            ? 'hold'
+            : goals.has(i) && !ended
+              ? 'ink'
+              : goals.has(i)
+                ? 'soft'
+                : undefined,
+          seat: ended && !chosen && goals.has(i) ? seat : undefined,
+        };
 
   const describe = (s: Shown) => {
     const name = pair(s.route[0], s.route[1]);
@@ -299,7 +324,8 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
               </>
             }
           >
-            {pair(a, b)}
+            <span className="sr-end">{townName(a)}</span>
+            <span className="sr-end">{townName(b)}</span>
           </Tile>
         );
       })}
@@ -323,7 +349,12 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
   );
 
   return (
-    <Board accent="stone" width={480} className="sealed-routes">
+    <Board
+      accent="stone"
+      width={480}
+      className="sealed-routes"
+      style={{ '--sr-ground': ground } as CSSProperties}
+    >
       <Seats
         compact
         scores={final?.scores.map((x) => (x < 0 ? `−${-x}` : x))}
@@ -336,8 +367,8 @@ export default function View({ state: v, move, result }: ViewProps<typeof game>)
         )}
       />
       <EdgeBoard
-        grid={net}
-        label="Map"
+        grid={drawn}
+        label={`Map with a ${v.divide.kind} and two ${v.divide.kind === 'river' ? 'bridges' : 'passes'}`}
         dots={false}
         maxCell={n > 2 ? 100 : 112}
         aim={me >= 0 ? me : null}

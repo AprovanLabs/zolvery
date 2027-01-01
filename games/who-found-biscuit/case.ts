@@ -1,6 +1,6 @@
 // One search for Biscuit: who was in the park, how many stood in each place,
 // and what the witnesses said.
-import { type Ground, ground, PARKS } from './parks';
+import { type Ground, ground, PARKS, type ParkId } from './parks';
 
 export const NAMES = [
   'Ada',
@@ -58,7 +58,7 @@ export interface Statement {
 }
 
 export interface Case {
-  park: number;
+  park: ParkId;
   /** Indexes into NAMES. */
   cast: number[];
   /** Where Biscuit hid. */
@@ -153,6 +153,7 @@ export function nearest(c: Pick<Case, 'park' | 'dog' | 'counts'>): number {
 export const finder = (c: Case, at: ArrayLike<number>) => Array.from(at).indexOf(nearest(c));
 
 // Text form: `<park> <cast> <dog> <counts> <statements...>`
+// The park is a number or a whole park written out.
 // A cast member is a letter, and a statement is `<speaker><code><args>`.
 const FORM = 'Write a case like: 3 abcd 0 011020 0w1 2f2 1N3';
 const A = 'abcdefghijklmnopqrstuvwxyz';
@@ -180,15 +181,17 @@ export function suits(c: Case, s: Statement): boolean {
 
 export function read(text: string): Case {
   const [p, cast, dog, counts, ...rest] = text.trim().split(/\s+/);
+  const own = (p ?? '').includes(':');
   if (
-    !/^\d{1,2}$/.test(p ?? '') ||
+    (!own && !/^\d{1,2}$/.test(p ?? '')) ||
     !cast ||
     !/^\d$/.test(dog ?? '') ||
     !/^[0-3]+$/.test(counts ?? '')
   )
     throw new Error(FORM);
-  const park = Number(p);
-  if (park >= PARKS.length) throw new Error(`There are parks 0 to ${PARKS.length - 1}`);
+  const park: ParkId = own ? p : Number(p);
+  if (typeof park === 'number' && park >= PARKS.length)
+    throw new Error(`There are parks 0 to ${PARKS.length - 1}`);
   const g = ground(park);
   const c: Case = {
     park,
