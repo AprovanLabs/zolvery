@@ -31,10 +31,33 @@ const TOP = 52;
 const FOOT = 218;
 const SIDE = 226;
 
-const FILL: Record<Kind, MiniPaint> = { tip: 'soft', tool: 'blue', helper: 'green', recipe: 'accent' };
+const FILL: Record<Kind, MiniPaint> = {
+  tip: 'soft',
+  tool: 'blue',
+  helper: 'green',
+  recipe: 'accent',
+};
 
 /** Rough widths of the scene's letters, in hundredths of their size. */
-const WIDE: Record<string, number> = { ' ': 22, i: 26, l: 26, j: 27, I: 27, t: 39, f: 39, r: 42, m: 91, w: 84, M: 89, W: 96, '1': 33, '+': 51, '/': 36, ',': 20, '.': 24 };
+const WIDE: Record<string, number> = {
+  ' ': 22,
+  i: 26,
+  l: 26,
+  j: 27,
+  I: 27,
+  t: 39,
+  f: 39,
+  r: 42,
+  m: 91,
+  w: 84,
+  M: 89,
+  W: 96,
+  '1': 33,
+  '+': 51,
+  '/': 36,
+  ',': 20,
+  '.': 24,
+};
 function width(s: string, size: number) {
   let w = 0;
   for (const ch of s) w += WIDE[ch] ?? (/[A-ZÉ]/.test(ch) ? 66 : /\d/.test(ch) ? 61 : 58);
@@ -46,7 +69,10 @@ const said = (coins: number, points: number) =>
   [coins && plural(coins, 'coin'), points && plural(points, 'point')]
     .filter(Boolean)
     .join(' and ') || 'nothing';
-const facts = (it: Item) => describe(it).split('. ').map((f) => f.replace(/\.$/, ''));
+const facts = (it: Item) =>
+  describe(it)
+    .split('. ')
+    .map((f) => f.replace(/\.$/, ''));
 const moveOf = (p: number): Move => (p === PASS ? ['pass'] : ['buy', p]);
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -133,7 +159,10 @@ export default defineMini<View>({
       if (b.kept) now.push(`(${b.kept} kept)`);
       if (points) now.push({ n: `+${points}`, of: 'point' });
       line(now, SIDE - 6, 9, 13, 130, { end: true });
-      line([last ? 'Closing' : 'Next turn'], (SIDE + W) / 2, 9, 11, W - SIDE, { mid: true, fill: 'muted' });
+      line([last ? 'Closing' : 'Next turn'], (SIDE + W) / 2, 9, 11, W - SIDE, {
+        mid: true,
+        fill: 'muted',
+      });
     }
 
     const n = b.hand.length;
@@ -159,7 +188,7 @@ export default defineMini<View>({
         label: it.name,
         a11y: {
           label: `${it.name}, gave ${said(c, p)}`,
-          about: [it.draw && `drew ${plural(it.draw, 'more card')}`, fresh && 'just bought'],
+          about: [!!it.draw && `drew ${plural(it.draw, 'more card')}`, fresh && 'just bought'],
         },
       });
     });
@@ -175,14 +204,27 @@ export default defineMini<View>({
         .map((c, i) => ({ c, n: b.earned[i] }))
         .filter((r) => r.n > 0)
         .sort((x, y) => y.n - x.n);
-      const list = [...rows.map((r) => ({ name: ITEMS[r.c].name, n: r.n, kind: ITEMS[r.c].kind as Kind | null })), { name: 'Total', n: b.score, kind: null }];
+      const list = [
+        ...rows.map((r) => ({
+          name: ITEMS[r.c].name,
+          n: r.n,
+          kind: ITEMS[r.c].kind as Kind | null,
+        })),
+        { name: 'Total', n: b.score, kind: null },
+      ];
       list.forEach((r, i) => {
         const y = 60 + i * 31;
         shapes.push({ rect: [20, y, W - 40, 27, 7], fill: r.kind ? 'soft' : 'tint' });
-        if (r.kind) shapes.push({ circle: [34, y + 13.5, 6], fill: FILL[r.kind], line: 'ink', width: 1.2 });
+        if (r.kind)
+          shapes.push({ circle: [34, y + 13.5, 6], fill: FILL[r.kind], line: 'ink', width: 1.2 });
         line([r.name], 48, y + 13.5, 14, 120);
         line([{ n: String(r.n), of: 'point' }], W - 30, y + 13.5, 14, 80, { end: true });
-        spots.push({ id: `r${i}`, r: [20, y, W - 40, 27], label: r.name, a11y: { label: `${r.name}: ${plural(r.n, 'point')}`, value: r.n } });
+        spots.push({
+          id: `r${i}`,
+          r: [20, y, W - 40, 27],
+          label: r.name,
+          a11y: { label: `${r.name}: ${plural(r.n, 'point')}`, value: r.n },
+        });
       });
       const prompt = !b.par
         ? 'The ovens are off for the day'
@@ -192,7 +234,10 @@ export default defineMini<View>({
       return {
         prompt,
         score,
-        a11y: { label: `The bakery closed with ${plural(b.score, 'point')}.`, about: [b.par > 0 && `the target was ${b.par}`] },
+        a11y: {
+          label: `The bakery closed with ${plural(b.score, 'point')}.`,
+          about: [b.par > 0 && `the target was ${b.par}`],
+        },
         parts: [scene('Points each card earned')],
       };
     }
@@ -201,7 +246,8 @@ export default defineMini<View>({
     const ahead = (next: Bakery) => (last ? said(0, gained(next)) : said(next.coins, gained(next)));
     const coming = (next: Bakery) => {
       const seen = new Map<string, number>();
-      for (const i of next.hand) seen.set(ITEMS[next.own[i]].name, (seen.get(ITEMS[next.own[i]].name) ?? 0) + 1);
+      for (const i of next.hand)
+        seen.set(ITEMS[next.own[i]].name, (seen.get(ITEMS[next.own[i]].name) ?? 0) + 1);
       return [...seen].map(([name, k]) => (k > 1 ? `${k}× ${name}` : name)).join(', ');
     };
     const when = last ? 'closing turn' : 'next turn';
@@ -221,7 +267,12 @@ export default defineMini<View>({
         width: can ? 1.6 : 1,
       });
       shapes.push({ rect: [5, y + 6, 5, ROW - 12, 2.5], fill: FILL[it.kind] });
-      shapes.push({ circle: [25, cy, 10.5], fill: can ? 'yellow' : 'faint', line: ink, width: 1.3 });
+      shapes.push({
+        circle: [25, cy, 10.5],
+        fill: can ? 'yellow' : 'faint',
+        line: ink,
+        width: 1.3,
+      });
       text(String(it.cost), 25, cy, 13, ink);
 
       const gives: Bit[] = [];
@@ -232,7 +283,8 @@ export default defineMini<View>({
       line(name, 42, top, 13, 82, { fill: ink });
       line(gives, SIDE - 6, top, 12, 88, { end: true, fill: ink });
       const extra: Bit[] = [];
-      if (it.bonus) extra.push({ n: `+${it.bonus.n}`, of: it.bonus.gives === 'coins' ? 'coin' : 'point' });
+      if (it.bonus)
+        extra.push({ n: `+${it.bonus.n}`, of: it.bonus.gives === 'coins' ? 'coin' : 'point' });
       if (it.glaze) extra.push({ n: `+${it.glaze}`, of: 'point' });
       extra.push(it.brief ?? it.kind[0].toUpperCase() + it.kind.slice(1));
       line(extra, 42, cy + 7.5, 10.5, SIDE - 48, { fill: it.brief ? ink : 'muted' });
@@ -242,8 +294,19 @@ export default defineMini<View>({
       const next = can ? after(b, i) : null;
       if (next) {
         const then = amounts(last ? 0 : next.coins, gained(next));
-        line(then.length ? then : [{ n: '0', of: 'point' }], (SIDE + W) / 2 - 1, cy, 11.5, W - SIDE - 10, { mid: true });
-      } else line([`${it.cost - b.coins} short`], (SIDE + W) / 2 - 1, cy, 11, W - SIDE - 10, { mid: true, fill: 'muted' });
+        line(
+          then.length ? then : [{ n: '0', of: 'point' }],
+          (SIDE + W) / 2 - 1,
+          cy,
+          11.5,
+          W - SIDE - 10,
+          { mid: true },
+        );
+      } else
+        line([`${it.cost - b.coins} short`], (SIDE + W) / 2 - 1, cy, 11, W - SIDE - 10, {
+          mid: true,
+          fill: 'muted',
+        });
       spots.push({
         id: `s${i}`,
         r: [0, y, W, ROW],
@@ -282,14 +345,26 @@ export default defineMini<View>({
       }
     });
 
-    const button = (id: string, bits: Bit[], label: string, x: number, w: number, on: boolean, dark = false, a11y?: string) => {
+    const button = (
+      id: string,
+      bits: Bit[],
+      label: string,
+      x: number,
+      w: number,
+      on: boolean,
+      dark = false,
+      a11y?: string,
+    ) => {
       shapes.push({
         rect: [x + 1, FOOT + 1, w - 2, 30, 9],
         fill: dark ? 'ink' : on ? 'paper' : 'soft',
         line: on ? 'ink' : 'faint',
         width: 1.8,
       });
-      line(bits, x + w / 2, FOOT + 16, 13, w - 10, { mid: true, fill: dark ? 'paper' : on ? 'ink' : 'faint' });
+      line(bits, x + w / 2, FOOT + 16, 13, w - 10, {
+        mid: true,
+        fill: dark ? 'paper' : on ? 'ink' : 'faint',
+      });
       spots.push({ id, r: [x, FOOT, w, 32], label, a11y: a11y ?? label });
     };
     const skip = after(b, PASS);
@@ -315,7 +390,11 @@ export default defineMini<View>({
 
     if (live) {
       if (free && b.undo)
-        moves.push({ to: 'scene:undo', move: ['undo'], a11y: { label: 'Undo the last turn', icon: 'undo' } });
+        moves.push({
+          to: 'scene:undo',
+          move: ['undo'],
+          a11y: { label: 'Undo the last turn', icon: 'undo' },
+        });
       moves.push({
         to: 'scene:skip',
         move: ['pass'],
@@ -340,7 +419,10 @@ export default defineMini<View>({
           ask: it ? `Try buying ${it.name}` : 'Try skipping this turn',
           label: it ? `Buy ${it.name} for ${it.cost}` : 'Skip this turn',
           move: moveOf(p),
-          a11y: { label: it ? `Take the hint and buy ${it.name}` : 'Take the hint and skip', thing: 'hint' },
+          a11y: {
+            label: it ? `Take the hint and buy ${it.name}` : 'Take the hint and skip',
+            thing: 'hint',
+          },
         });
       }
     }

@@ -53,7 +53,9 @@ const spikes = (() => {
   for (let i = 0; i < 20; i++) {
     const a = (i * Math.PI) / 10 - Math.PI / 2;
     const r = i % 2 ? 27 : 45;
-    pts.push(`${i ? 'L' : 'M'}${Math.round(50 + Math.cos(a) * r)} ${Math.round(50 + Math.sin(a) * r)}`);
+    pts.push(
+      `${i ? 'L' : 'M'}${Math.round(50 + Math.cos(a) * r)} ${Math.round(50 + Math.sin(a) * r)}`,
+    );
   }
   return `${pts.join('')}Z`;
 })();
@@ -86,7 +88,10 @@ const ART: Record<string, PieceArt> = {
   ],
   snatch: [
     { circle: [50, 69, 17] },
-    { d: 'M50 8V56M50 29C31 29 21 42 21 58C21 69 25 75 33 79M50 29C69 29 79 42 79 58C79 69 75 75 67 79', stroke: 10 },
+    {
+      d: 'M50 8V56M50 29C31 29 21 42 21 58C21 69 25 75 33 79M50 29C69 29 79 42 79 58C79 69 75 75 67 79',
+      stroke: 10,
+    },
   ],
   topple: [
     { rect: [14, 72, 56, 19, 9] },
@@ -97,7 +102,11 @@ const ART: Record<string, PieceArt> = {
   thorns: [{ d: spikes }, { circle: [50, 50, 11], paint: 'detail' }],
   nest: [
     { d: 'M8 36H92C90 66 73 83 50 83C27 83 10 66 8 36Z' },
-    { d: 'M17 51Q50 66 83 51M27 68Q50 77 73 68M29 39L54 60M62 39L79 54', paint: 'detail', stroke: 5 },
+    {
+      d: 'M17 51Q50 66 83 51M27 68Q50 77 73 68M29 39L54 60M62 39L79 54',
+      paint: 'detail',
+      stroke: 5,
+    },
   ],
 };
 
@@ -109,7 +118,10 @@ const cardOf = (c: NestCard) => (kindOf(c) >= 0 ? some(kindOf(c), countOf(c)) : 
 const did = (s: number, a: string, b: string) => `{${s}} {${s}:${a}|${b}}`;
 
 function tell(e: News): string {
-  if (e.weave) return e.built ? `${did(e.by, 'build', 'builds')} 1 level.` : `${did(e.by, 'discard', 'discards')} a card.`;
+  if (e.weave)
+    return e.built
+      ? `${did(e.by, 'build', 'builds')} 1 level.`
+      : `${did(e.by, 'discard', 'discards')} a card.`;
   const k = kindOf(e.card);
   const done = e.hoard ? ' Hoard complete!' : '';
   if (k >= 0) return `${did(e.by, 'stash', 'stashes')} ${some(k, countOf(e.card))}.${done}`;
@@ -137,7 +149,13 @@ const face = (c: NestCard): MiniFace => {
       a11y: { label: n === 1 ? KIND_NAMES[k] : `${n} ${lows(k)}`, value: n },
     };
   }
-  return { art: c, label: ACTIONS[c].name, sub: ACTIONS[c].brief, tone: 'accent', a11y: ACTIONS[c].name };
+  return {
+    art: c,
+    label: ACTIONS[c].name,
+    sub: ACTIONS[c].brief,
+    tone: 'accent',
+    a11y: ACTIONS[c].name,
+  };
 };
 
 const W = 296;
@@ -266,7 +284,12 @@ export default defineMini<View>({
           value: held,
           about: [h > 0 && `${plural(h, 'hoard')}, safe from raids`, `${l} loose`],
         });
-        icon({ art: GLYPHS[k], tone: held ? 'blue' : 'gray' }, held ? x + 15 : x + CELL / 2, cy, big);
+        icon(
+          { art: GLYPHS[k], tone: held ? 'blue' : 'gray' },
+          held ? x + 15 : x + CELL / 2,
+          cy,
+          big,
+        );
         const pips = (py: number) => {
           for (let i = 0; i < SET - 1; i++)
             shapes.push({
@@ -332,7 +355,12 @@ export default defineMini<View>({
             : `${SET - looseIn(next[me].held[news.kind])} more for a ${low(news.kind)} hoard`;
         if (p.weave)
           return capped
-            ? { label: `Discard ${cardOf(p.card)}`, icon: 'discard', value: 0, about: ['your nest is as high as it goes'] }
+            ? {
+                label: `Discard ${cardOf(p.card)}`,
+                icon: 'discard',
+                value: 0,
+                about: ['your nest is as high as it goes'],
+              }
             : {
                 label: `Build 1 level with ${cardOf(p.card)}`,
                 thing: 'build',
@@ -415,7 +443,8 @@ export default defineMini<View>({
           moves.push(tap(p, `scene:${to}`));
         }
         // Weaving Twigs that can be played does the same or less.
-        if (card !== 'twigs' || !options.length) moves.push(tap({ card, weave: true }, 'scene:weave'));
+        if (card !== 'twigs' || !options.length)
+          moves.push(tap({ card, weave: true }, 'scene:weave'));
         // As in the full game, a second tap on the card plays it.
         if (options.length === 1) again.push(tap(options[0], from));
       });

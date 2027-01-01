@@ -76,9 +76,7 @@ export default defineMini<View>({
           label: hands[s].length === 1 ? 'card' : 'cards',
           a11y: `{${s}} held ${plural(hands[s].length, 'card')}`,
         }));
-      const parts: MiniPart[] = [
-        { a11y: 'Cards held at the end', table: { piles, look: 'rows' } },
-      ];
+      const parts: MiniPart[] = [{ a11y: 'Cards held at the end', table: { piles, look: 'rows' } }];
       const moves: MiniMove[] = [];
       if (live) {
         parts.push({
@@ -90,7 +88,9 @@ export default defineMini<View>({
           a11y: {
             label: `Deal hand ${v.hand + 2}`,
             icon: 'draw',
-            about: [`{${leader(v.hand + 1, seats)}} {${leader(v.hand + 1, seats)}:lead|leads} next`],
+            about: [
+              `{${leader(v.hand + 1, seats)}} {${leader(v.hand + 1, seats)}:lead|leads} next`,
+            ],
           },
         });
       }
@@ -266,9 +266,7 @@ export default defineMini<View>({
           label: 'Pass',
           icon: 'pass',
           about: [
-            ends
-              ? `lets {${facing.seat}} lead anything`
-              : 'you can still play on your next turn',
+            ends ? `lets {${facing.seat}} lead anything` : 'you can still play on your next turn',
           ],
         };
         // The full game passes for the player when nothing beats the play.
@@ -292,10 +290,8 @@ export default defineMini<View>({
             ? `${passed} passed`
             : `{${top.seat}} played ${aName(topShape)}`;
     } else if (stuck) prompt = 'Nothing in your hand beats that';
-    else if (!on)
-      prompt = climb.over ? 'Everyone passed. Lead anything' : 'Choose cards to lead';
-    else if (onlyBombs(options, on))
-      prompt = `Only ${kindOf(options[0]).toLowerCase()} beats that`;
+    else if (!on) prompt = climb.over ? 'Everyone passed. Lead anything' : 'Choose cards to lead';
+    else if (onlyBombs(options, on)) prompt = `Only ${kindOf(options[0]).toLowerCase()} beats that`;
     else prompt = `${cap(need)} or pass`;
 
     const news =

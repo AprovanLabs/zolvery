@@ -181,10 +181,19 @@ export default defineMini<View>({
     };
 
     if (live) {
-      for (const i of options) moves.push({ to: `scene:c${i}`, move: ['play', i], a11y: playWords(i) });
+      for (const i of options)
+        moves.push({ to: `scene:c${i}`, move: ['play', i], a11y: playWords(i) });
       if (v.stock) moves.push({ to: 'scene:stock', move: ['draw'], a11y: drawWords });
 
-      const button = (id: string, label: string, x: number, y: number, w: number, on: boolean, dark = false) => {
+      const button = (
+        id: string,
+        label: string,
+        x: number,
+        y: number,
+        w: number,
+        on: boolean,
+        dark = false,
+      ) => {
         shapes.push({
           rect: [x, y, w, 32, 9],
           fill: dark ? 'ink' : on ? 'paper' : 'soft',
@@ -255,7 +264,8 @@ export default defineMini<View>({
     else if (live) {
       if (blocked) prompt = 'Out of moves. Undo or finish here';
       else if (!options.length) prompt = 'Nothing fits. Draw a card';
-      else if (last !== undefined && last >= 0 && last < 3) prompt = 'Peak cleared. 10 bonus points';
+      else if (last !== undefined && last >= 0 && last < 3)
+        prompt = 'Peak cleared. 10 bonus points';
       else if (t.run > 1) prompt = `Keep going. The next card is worth ${t.run + 1}`;
       else prompt = `${letter(rank(top))} takes ${fits}`;
     }

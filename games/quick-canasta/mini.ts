@@ -30,6 +30,7 @@ import {
   plainLay,
   points,
   rankIn,
+  type Tally,
   tally,
   tryLay,
   tryTake,
@@ -99,10 +100,12 @@ export default defineMini<View>({
     });
 
     if (v.tally) {
-      const rows: [string, (t: (typeof v.tally)[number]) => number][] = [
+      const rows: [string, (t: Tally) => number][] = [
         ['Cards laid down', (t) => t.cards],
         ['Canastas', (t) => t.canastas],
-        ...(v.out === null ? [] : [['Going out', (t: { out: number }) => t.out] as (typeof rows)[0]]),
+        ...(v.out === null
+          ? []
+          : [['Going out', (t: { out: number }) => t.out] as (typeof rows)[0]]),
         ['Left in hand', (t) => -t.left],
         ['Total', (t) => t.total],
       ];
@@ -159,7 +162,10 @@ export default defineMini<View>({
         label: `{${seat}'s} ${setName(m)}`,
         value: m.length,
         ...(isCanasta(m) ? { thing: 'canasta' } : {}),
-        about: [wildsIn(m) > 0 && `holds ${many(wildsIn(m), 'wild card')}`, `worth ${many(worth(m), 'point')}`],
+        about: [
+          wildsIn(m) > 0 && `holds ${many(wildsIn(m), 'wild card')}`,
+          `worth ${many(worth(m), 'point')}`,
+        ],
       });
       const ms = v.melds[seat];
       shapes.push({ rect: [0, y, W, BAND, 10], fill: 'soft' });
@@ -177,7 +183,13 @@ export default defineMini<View>({
         },
       });
       if (!ms.length) {
-        text(seat === me && !watching ? 'Your sets go here' : 'No sets yet', 165, y + BAND / 2, 13, 'muted');
+        text(
+          seat === me && !watching ? 'Your sets go here' : 'No sets yet',
+          165,
+          y + BAND / 2,
+          13,
+          'muted',
+        );
         return;
       }
       const each = Math.min(46, (W - 37) / ms.length);
@@ -186,7 +198,9 @@ export default defineMini<View>({
         const big = isCanasta(m);
         const face = m.find((c) => !isWild(c))!;
         const cw = Math.max(30, Math.min(40, each - 4));
-        const cx = r1(ms.length > 8 ? 36 + (i * (W - 37 - cw)) / (ms.length - 1) : x + (each - cw) / 2);
+        const cx = r1(
+          ms.length > 8 ? 36 + (i * (W - 37 - cw)) / (ms.length - 1) : x + (each - cw) / 2,
+        );
         shapes.push({
           card: {
             card: face,
@@ -196,7 +210,11 @@ export default defineMini<View>({
           r: [cx, y + 3, r1(cw), BAND - 8],
         });
         if (big)
-          shapes.push({ piece: { mark: 'star', tone: 'yellow' }, at: [r1(cx + cw - 5), y + 7], size: 15 });
+          shapes.push({
+            piece: { mark: 'star', tone: 'yellow' },
+            at: [r1(cx + cw - 5), y + 7],
+            size: 15,
+          });
         spots.push({
           id: `m${seat}-${rankIn(m)}`,
           r: [cx, y + 3, r1(cw), BAND - 8],
@@ -307,7 +325,11 @@ export default defineMini<View>({
         a11y: {
           label: 'Draw a card',
           icon: 'draw',
-          about: [v.stock === 1 ? 'the last card, so this is the last turn' : `${v.stock} left in the deck`],
+          about: [
+            v.stock === 1
+              ? 'the last card, so this is the last turn'
+              : `${v.stock} left in the deck`,
+          ],
         },
       });
     }
@@ -317,7 +339,13 @@ export default defineMini<View>({
       const wilds = hand.filter(isWild);
       const target = (r: Rank) => (find(mine, r) && !crowded ? `scene:m${me}-${r}` : 'scene:lay');
 
-      const layTap = (l: Lay, from: string | undefined, to: string, ask?: string, menu = false): MiniTap | null => {
+      const layTap = (
+        l: Lay,
+        from: string | undefined,
+        to: string,
+        ask?: string,
+        menu = false,
+      ): MiniTap | null => {
         const a = tryLay(v.cards, mine, [l]);
         if (typeof a === 'string') return null;
         const own = rankIn(l.cards);
@@ -344,7 +372,9 @@ export default defineMini<View>({
             big && `makes a canasta for ${BONUS} extra points`,
             `scores ${many(gain(a.melds), 'point')}`,
             `the set has ${many(now.length, 'card')}`,
-            a.hand.length ? `leaves ${many(a.hand.length, 'card')} in hand` : `goes out for ${OUT} more points`,
+            a.hand.length
+              ? `leaves ${many(a.hand.length, 'card')} in hand`
+              : `goes out for ${OUT} more points`,
           ],
         };
         return {
@@ -386,7 +416,10 @@ export default defineMini<View>({
           id: 'lay',
           r,
           label: out ? 'Go out' : 'Lay down',
-          a11y: { label: out ? 'Go out' : 'Lay down cards', about: [`${many(v.stock, 'card')} left in the deck`] },
+          a11y: {
+            label: out ? 'Go out' : 'Lay down cards',
+            about: [`${many(v.stock, 'card')} left in the deck`],
+          },
         };
       }
 
@@ -435,7 +468,8 @@ export default defineMini<View>({
         ask,
         move: ['discard', c],
         a11y: {
-          label: hand.length === 1 ? `Go out by discarding the ${said(c)}` : `Discard the ${said(c)}`,
+          label:
+            hand.length === 1 ? `Go out by discarding the ${said(c)}` : `Discard the ${said(c)}`,
           icon: 'discard',
           about: [
             hand.length === 1
@@ -444,7 +478,9 @@ export default defineMini<View>({
                 ? 'ends the game'
                 : 'ends your turn',
             isWild(c) && hand.length > 1 && 'nobody can take a pile with a 2 on top',
-            !isWild(c) && !!find(v.melds[them], c[0] as Rank) && `{${them}} {${them}:have|has} ${plural(c[0])} down`,
+            !isWild(c) &&
+              !!find(v.melds[them], c[0] as Rank) &&
+              `{${them}} {${them}:have|has} ${plural(c[0])} down`,
             !isWild(c) && groupOf(hand, c).length > 1 && `splits your ${plural(c[0])}`,
           ],
         },
@@ -469,17 +505,18 @@ export default defineMini<View>({
           for (const r of ranks) {
             const l = options.get(r)!.find((o) => wildsIn(o.cards) === 1);
             if (!l) continue;
-                        for (const d of groupOf(hand, l.cards[0]).slice(0, hand.length > 16 ? 1 : 4)) taps.push(layTap(l, from, at(d), '')!);
+            for (const d of groupOf(hand, l.cards[0]).slice(0, hand.length > 16 ? 1 : 4))
+              taps.push(layTap(l, from, at(d), '')!);
           }
-          if (taps.length) ask = grows ? (crowded ? 'Tap Lay down' : 'Tap a set or pair') : 'Tap a pair';
+          if (taps.length)
+            ask = grows ? (crowded ? 'Tap Lay down' : 'Tap a set or pair') : 'Tap a pair';
         } else {
           const r = c[0] as Rank;
           const ls = options.get(r)!;
           for (const l of ls) taps.push(layTap(l, from, target(r), '', ls.length > 1)!);
           const one = ls.find((o) => wildsIn(o.cards) === 1);
           if (one && hand.length <= 16)
-            for (const w of wilds)
-              taps.push(layTap(one, from, at(w), '')!);
+            for (const w of wilds) taps.push(layTap(one, from, at(w), '')!);
           if (ls.length) ask = find(mine, r) && !crowded ? 'Add or discard' : 'Lay or discard';
         }
         for (const t of taps) moves.push({ ...t, ask });
@@ -526,7 +563,9 @@ export default defineMini<View>({
     return {
       prompt,
       a11y: {
-        label: `${news} ${drawing ? (canTake ? `Draw, or take the pile with your ${plural(top![0])}.` : 'Draw a card.') : playing ? (out ? 'You can go out now.' : !v.stock ? 'Last turn. Lay down what you can, then discard.' : 'Lay down sets, then discard.') : ''}`.trim() || 'Waiting for the next move.',
+        label:
+          `${news} ${drawing ? (canTake ? `Draw, or take the pile with your ${plural(top![0])}.` : 'Draw a card.') : playing ? (out ? 'You can go out now.' : !v.stock ? 'Last turn. Lay down what you can, then discard.' : 'Lay down sets, then discard.') : ''}`.trim() ||
+          'Waiting for the next move.',
         about: [
           `{${them}} {${them}:hold|holds} ${many(v.counts[them], 'card')}`,
           `${many(v.stock, 'card')} in the deck`,
