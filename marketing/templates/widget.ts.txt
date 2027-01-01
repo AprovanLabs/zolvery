@@ -1,0 +1,15 @@
+// Widget video for $NAME: three parts of 4 seconds. See marketing/README.md and capture/widget.ts.
+import { widgetVideo } from 'kit';
+
+export default widgetVideo({
+  // 'home' plays alone and switches games, 'friends' trades turns and opens the app,
+  // 'wrist' carries one match between the widget and a watch. Left out, the game decides.
+  // concept: 'home',
+  hook: 'TODO hook for $NAME',
+  caption: 'TODO one or two plain sentences.',
+  // One caption per part. null keeps the concept's own.
+  caps: ['TODO what the player does', null, null],
+  // Without a seed, the first that ends in a win is used. `at` and `n` choose the moves.
+  // seed: 1, at: -5, n: [3, 1, 2],
+  // find: { best: (g) => g.search(5, (w) => (w[4].won ? 1 : 0)) },   run with `pnpm marketing tool find widget-games/$SLUG`
+});

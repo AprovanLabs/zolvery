@@ -111,3 +111,12 @@
 .l-store .mock-row img{width:52px;height:52px;border-radius:13px}
 .l-store .mock-row small{display:block;font-size:14px;font-weight:500;color:#5f5f68;margin-top:2px}
 .l-store .mock-row em{margin-left:auto;font-style:normal;font-size:14px;font-weight:650}
+.on-widget .tap{background:rgba(24,24,27,.28);border-color:#fff;box-shadow:0 0 0 3px rgba(24,24,27,.55),0 4px 18px rgba(24,24,27,.4)}
+.handset{background:#18181b;box-shadow:0 0 0 4px #4a4a52,0 40px 90px rgba(24,24,27,.25)}
+.on-widget .panel{border-radius:56px 56px 0 0}
+.on-widget .line{box-shadow:0 0 0 5px #fff,0 10px 30px rgba(24,24,27,.3)}
+.pulse{border-style:solid;border-color:#fff;box-shadow:0 0 0 5px rgba(24,24,27,.7),0 10px 40px rgba(24,24,27,.35)}
+.who{text-align:center;line-height:1}
+.who span{display:inline-block;background:#18181b;color:#fff;font-weight:650;letter-spacing:-.02em}
+.note{left:50%;display:flex;align-items:center;gap:12px;background:#fff;color:#18181b;font-weight:650;font-size:36px;letter-spacing:-.02em;padding:14px 28px 14px 22px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #18181b,0 10px 30px rgba(24,24,27,.25)}
+.note svg{width:36px;height:36px}
