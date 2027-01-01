@@ -179,6 +179,10 @@ The test plays a whole match through the mini view, then shorter ones at the few
 
 The build runs a shorter version in the sandbox. For one position, use `(await play(game)).mini(mini, { seat, room })`.
 
+## Keeping rules unchanged
+
+Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packages/kit/src/mini`, so editing either keeps the rules digest and open matches. Keep code that only the mini view uses inside `mini.ts`, and kit helpers for mini views inside that folder. Rules can't import those helpers. See [this decision](decisions/2027-01-01-mini-code-apart-from-rules.md).
+
 ## How it works
 
 `packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.

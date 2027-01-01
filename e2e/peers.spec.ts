@@ -123,7 +123,10 @@ test('hands the match to another player and takes the host back', async ({ page,
   expect(await host()).toBe(await s.id(ada.name));
 
   await game(ada.page).getByRole('button', { name: /Roll/ }).click();
-  await expect(game(bo.page).getByRole('status')).toBeVisible();
+  // Leaving before the server has the roll would lose it.
+  await expect
+    .poll(async () => (await get(bo.page, `/tables/${idOf(link)}`)).match.observation.state.rolls)
+    .toBe(1);
   await ada.page.goto('about:blank');
   await expect.poll(host, { timeout: 15_000 }).toBe(await s.id(bo.name));
   await wire(bo.page, 'direct');

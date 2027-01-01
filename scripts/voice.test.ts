@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { locate } from 'zolvery/locate';
 import { suitsVoice } from 'zolvery/platform';
 import {
   describeMini,
@@ -69,6 +70,10 @@ it.each(slugs)('offers the moves of %s by voice', async (slug) => {
     if (d.actions.some((a) => a.kind !== 'open' && (a.kind !== 'pick' || a.targets.length)))
       expect(list.length).toBeGreaterThan(0);
     expect(new Set(list.map((c) => c.label)).size).toBe(list.length);
+    // An empty screen has nothing to point at.
+    const find = locate(here.frame, d, { w: 400, h: 600, groups: [], spots: [] });
+    for (const { touch } of list.slice(0, 20))
+      if (touch) expect(find(touch.a, touch.targets, touch.set)).toBeNull();
     if (!list.length) continue;
     const ask = readAsk({
       heard: 'play',

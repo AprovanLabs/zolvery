@@ -17,6 +17,7 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
 - `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. Its strip keeps one height, so the game doesn't move. On a wide window it sits beside a game too tall to leave room below.
+- `Marks.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing, and the pill moves up off any target it would cover.
 - `state.ts` keeps consent and preferences on the device.
 
 ## Supporting a game
