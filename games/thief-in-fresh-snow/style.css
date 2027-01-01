@@ -1,0 +1,140 @@
+.thief-snow {
+  gap: 12px;
+}
+.thief-snow .z-cells {
+  isolation: isolate;
+  box-shadow: var(--z-shadow);
+  margin-bottom: 4px;
+}
+.thief-snow .z-cells[data-look] .tf-cell {
+  appearance: none;
+  background: none;
+  box-shadow: none;
+}
+.thief-snow .z-cells .tf-cell:focus-visible,
+.thief-snow .z-cells .tf-cell:has([data-flying]) {
+  z-index: auto;
+}
+.thief-snow .tf-cell > * {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+.thief-snow .tf-cell > :not(.tf-field) {
+  position: relative;
+  z-index: 1;
+}
+.thief-snow .tf-cell > [data-flying] {
+  z-index: 4;
+}
+
+.thief-snow .tf-cell > .tf-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 800%;
+  height: 900%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tf-lines {
+  stroke: var(--z-rule);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.tf-bank {
+  fill: color-mix(in srgb, var(--z-accent) 60%, var(--z-deep));
+}
+.tf-water {
+  fill: color-mix(in srgb, var(--z-accent) 65%, white);
+  /* A thin edge in the same color closes hairline gaps between pieces. */
+  stroke: color-mix(in srgb, var(--z-accent) 65%, white);
+  stroke-width: 0.2;
+}
+.tf-ripple {
+  stroke: color-mix(in srgb, var(--z-deep) 50%, white);
+  stroke-width: 0.45;
+}
+.tf-rock {
+  stroke: #c9cfdc;
+  stroke-width: 8.4;
+}
+.tf-stone {
+  stroke: #8d95a8;
+  stroke-width: 0.45;
+}
+
+.thief-snow .tf-cell[data-mark="dot"]::after {
+  z-index: 1;
+  width: 18%;
+  opacity: 0.35;
+}
+.thief-snow .tf-cell[data-mark="ring"]::after {
+  z-index: 2;
+  inset: 3%;
+  border-width: max(2.5px, calc(var(--z-c) * 0.06));
+  opacity: 0.7;
+}
+.thief-snow .tf-end::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 8px;
+  background: var(--z-hold);
+}
+@media (hover: hover) {
+  .thief-snow .z-cells[data-look] button.tf-cell:hover:not([aria-disabled], [data-selected]) {
+    background: rgb(22 22 22 / 0.08);
+  }
+}
+
+.tf-print {
+  width: calc(var(--z-c) * 0.68);
+  height: calc(var(--z-c) * 0.68);
+  overflow: visible;
+  fill: var(--seat);
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.tf-print[data-kind="own"] {
+  opacity: 0.6;
+}
+.tf-print[data-kind="old"] {
+  opacity: 0.35;
+}
+.tf-print[data-kind="plan"] {
+  fill: color-mix(in srgb, var(--seat) 45%, white);
+}
+
+.tf-cell > .tf-fox {
+  --z-fig: calc(var(--z-c) * 0.88);
+}
+.tf-ghost {
+  opacity: 0.85;
+}
+.tf-cell > .tf-egg {
+  --z-fig: calc(var(--z-c) * 0.74);
+}
+/* What waits at the end of a route moves to the corner. */
+.tf-end > .tf-ghost ~ .z-figure {
+  --z-fig: calc(var(--z-c) * 0.5);
+  z-index: 2;
+  place-self: end;
+}
+.tf-pair > .tf-fox {
+  --z-fig: calc(var(--z-c) * 0.62);
+}
+.tf-pair > .tf-fox:nth-last-child(2) {
+  translate: -28% -28%;
+}
+.tf-pair > .tf-fox:last-child {
+  translate: 28% 28%;
+}
+
+.tf-count {
+  display: inline-flex;
+  align-items: center;
+}

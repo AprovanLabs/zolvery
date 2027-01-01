@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Thief in Fresh Snow</title>
+  <path d="M40 112L52 24l52 46h48l52-46 12 88 22 36c-34 16-66 44-110 84-44-40-76-68-110-84z" fill="#ff9a62"/>
+  <path d="M22 150c44-10 76 6 106 38 30-32 62-48 106-38-32 16-64 42-106 82-42-40-74-66-106-82z"/>
+  <circle cx="94" cy="128" r="13" fill="#111" stroke="none"/>
+  <circle cx="162" cy="128" r="13" fill="#111" stroke="none"/>
+  <path d="M112 206h32l-16 20z" fill="#111"/>
+</svg>
