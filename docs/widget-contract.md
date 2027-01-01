@@ -4,7 +4,7 @@ What installed widgets do so that the server can later show a player's own match
 
 The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) and answers at level 2 for players a release flag includes ([how](widgets.md#matches-at-tables)). Everyone else gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
 
-On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift).
+On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift). On Android it is in `GameWidget`, `WidgetApi`, and `WidgetKey` under [`apps/android`](../apps/android/README.md#matches-in-the-widget).
 
 Clients know nothing about matches, tables, or turns. They show what the server sends and report taps.
 
@@ -56,6 +56,19 @@ The answer is `{ "key": "<43 base64url characters>", "expires": 1800000000000 }`
 - When a fresh catalog lacks `widget`, delete the key.
 - Ask one at a time. If the session changed while asking, discard the answer.
 - Store the key only on this device, readable in the background after the first unlock. Never log it or put it in a URL.
+
+### Pairing through the browser
+
+An app that runs the site in a browser can't read the session. It gets a key this way in place of the steps above. `WIDGET_PAIRING` names the addresses.
+
+1. The app makes a random `verifier` of 32 bytes and keeps it. It opens `/widget/connect?challenge=<SHA-256 of the verifier, base64url>` in the browser that holds the session.
+2. The player signs in if needed and approves. The page sends `POST /api/widget-key/pair` with `{ challenge }` and gets `{ code }`.
+3. The page returns to the app at `app.aprovan.zolvery://widget/paired?code=<code>`, or at `/cancel` when the player declines.
+4. The app sends `POST /api/widget-key/claim` with `{ code, verifier }` and no session, and gets a key as above. A code works once, within five minutes.
+
+Verifier, challenge, and code have the shape of a key. A 400, 401, 403, or 404 from the claim means the pairing is over and the player has to begin again. The app never asks for a key by itself. When a key ends, a card with the `signin` icon begins pairing, and so does choosing an entry while no key is held.
+
+`GET /api/widget-key/pair` answers `{ open, entry?, rest? }`. `open` says whether this visitor may pair. `entry` is the item that leads to pairing and `rest` the heading for games beside it, given to whoever may pair and to visitors while everyone may. An app that can pair adds `pair=1` to the addresses it opens. The site then puts `entry` ahead of a list without entries in the app's picker, and offers pairing on the account page, which calls the app at `/start?entry=<id>`.
 
 ### Using a key
 

@@ -10,6 +10,7 @@ import {
   IOS_AGENT,
   inApp,
   SHELL_PARAM,
+  WIDGET_PAIRING,
 } from 'zolvery/platform';
 import { bridge } from './bridge';
 import { marked, recall, remember } from './memory';
@@ -120,7 +121,7 @@ export const installed = () =>
   document.referrer.startsWith('android-app://');
 
 /** Read once, before anything rewrites the address. */
-function here(): { shell: Shell; platform: AppPlatform | null } {
+function here(): { shell: Shell; platform: AppPlatform | null; pairs?: boolean } {
   if (
     typeof document === 'undefined' ||
     typeof location === 'undefined' ||
@@ -145,13 +146,19 @@ function here(): { shell: Shell; platform: AppPlatform | null } {
     shell: bridge ? ('store' as const) : shellOf(at),
     platform: platformOf(at, bridge?.platform),
   };
-  // Keeps the mark out of links players share.
+  const pairs =
+    found.platform === 'android' && marked('pairs', opened.searchParams.has(WIDGET_PAIRING.mark));
+  // Keeps the marks out of links players share.
   const mark = opened.searchParams.get(SHELL_PARAM);
   if (mark !== null && (marked('shell', false) || mark === ALERT_SHELL)) {
     opened.searchParams.delete(SHELL_PARAM);
+    if (pairs) opened.searchParams.delete(WIDGET_PAIRING.mark);
     history.replaceState(history.state, '', opened);
   }
-  return found;
+  return { ...found, pairs };
 }
 
-export const { shell: SHELL, platform: PLATFORM } = here();
+const now = here();
+export const { shell: SHELL, platform: PLATFORM } = now;
+/** Whether the app this tab runs in can connect its widgets. */
+export const PAIRS = !!now.pairs;

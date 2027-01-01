@@ -1,22 +1,31 @@
 // Keys that let one device's widgets reach its player's matches. Each belongs
 // to one session and is stored only as a hash.
 import { createHash, randomBytes } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
+  type ApproveWidgetPairing,
   type AskWidgetKey,
+  type ClaimWidgetKey,
   can,
   isWidgetKey,
   WIDGET_CONTRACT,
+  WIDGET_PAIRING,
   type WidgetKey,
+  type WidgetPairing,
+  type WidgetPairingCode,
 } from 'zolvery/platform';
+import { same as alike, holding } from '../auth/flow';
 import { defineFeature, PLAYERS, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { HttpError, requireCan } from '../core/http';
+import { type Ctx, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, lookups } from '../core/shared';
 import { inBatches, type Param } from '../core/store';
 import { FLAGS_SERVICE } from '../flags/contract';
+import { BOARD_ART } from '../previews';
+import { listings, sectioned } from '../widgets/listing';
 import { WIDGET_KEYS, type WidgetHolder } from './service';
 
 const FLAG = 'zolvery-widget-matches';
@@ -245,60 +254,121 @@ export default defineFeature({
       (await store.get<{ n: number }>('SELECT count(*) AS n FROM widget_keys'))!.n;
     const full = () => new HttpError(503, "Widgets can't connect right now. Try again later.");
 
+    /** The key `key` when it is still this session's, else a new one in its place. */
+    const issue = async (
+      req: IncomingMessage,
+      actor: Actor,
+      session: string,
+      key?: unknown,
+    ): Promise<WidgetKey> => {
+      const me = actor.id!;
+      const held = isWidgetKey(key) ? hashOf(key) : null;
+      const kept = (r: Row | undefined): WidgetKey | null =>
+        r && r.hash === held && r.player === me && r.expires > Date.now()
+          ? { key: key as string, expires: r.expires }
+          : null;
+
+      const before = await bySession(session);
+      const same = kept(before);
+      if (same) return same;
+      const most = actor.guest ? L.guestsBelow : L.total;
+      if (!before) {
+        adds(req);
+        if ((await count()) >= most) await sweep();
+        if ((await count()) >= most) throw full();
+      }
+
+      const fresh = randomBytes(32).toString('base64url');
+      return store.tx(async () => {
+        await store.guard('widget_keys');
+        const s = await sessions.holder(session, req);
+        if (!s || s.actor.id !== me) throw signedOut();
+        requireCan(s.actor, 'account.widget');
+        const now = await bySession(session);
+        const again = kept(now);
+        if (again) return again;
+        if (!now && (await count()) >= most) throw full();
+        const created = Date.now();
+        // A guest's session grows as they play, so only an account's end is known.
+        const expires = s.actor.guest
+          ? created + L.lastsMs
+          : Math.min(created + L.lastsMs, s.expires);
+        await drop('session = ?', session);
+        await store.run(
+          'INSERT INTO widget_keys (session, hash, player, created, expires) VALUES (?, ?, ?, ?, ?)',
+          session,
+          hashOf(fresh),
+          me,
+          created,
+          expires,
+        );
+        await trim(me, session);
+        return { key: fresh, expires };
+      });
+    };
+    /** The session of whoever asks for a key. */
+    const asking = async (ctx: Ctx) => {
+      ctx.require('account.widget');
+      const session = await sessions.of(ctx.req);
+      if (!session) throw signedOut();
+      asks(ctx.actor.id!);
+      return session;
+    };
+
     app.route(
       `POST ${WIDGET_CONTRACT.keyPath}`,
       async (ctx): Promise<WidgetKey> => {
-        ctx.require('account.widget');
-        const me = ctx.actor.id!;
-        const session = await sessions.of(ctx.req);
-        if (!session) throw signedOut();
-        asks(me);
+        const session = await asking(ctx);
         const { key } = body<AskWidgetKey>(await ctx.body());
-        const held = isWidgetKey(key) ? hashOf(key) : null;
-        const kept = (r: Row | undefined): WidgetKey | null =>
-          r && r.hash === held && r.player === me && r.expires > Date.now()
-            ? { key: key!, expires: r.expires }
-            : null;
-
-        const before = await bySession(session);
-        const same = kept(before);
-        if (same) return same;
-        const most = ctx.actor.guest ? L.guestsBelow : L.total;
-        if (!before) {
-          adds(ctx.req);
-          if ((await count()) >= most) await sweep();
-          if ((await count()) >= most) throw full();
-        }
-
-        const fresh = randomBytes(32).toString('base64url');
-        return store.tx(async () => {
-          await store.guard('widget_keys');
-          const s = await sessions.holder(session, ctx.req);
-          if (!s || s.actor.id !== me) throw signedOut();
-          requireCan(s.actor, 'account.widget');
-          const now = await bySession(session);
-          const again = kept(now);
-          if (again) return again;
-          if (!now && (await count()) >= most) throw full();
-          const created = Date.now();
-          // A guest's session grows as they play, so only an account's end is known.
-          const expires = s.actor.guest
-            ? created + L.lastsMs
-            : Math.min(created + L.lastsMs, s.expires);
-          await drop('session = ?', session);
-          await store.run(
-            'INSERT INTO widget_keys (session, hash, player, created, expires) VALUES (?, ?, ?, ?, ?)',
-            session,
-            hashOf(fresh),
-            me,
-            created,
-            expires,
-          );
-          await trim(me, session);
-          return { key: fresh, expires };
-        });
+        return issue(ctx.req, ctx.actor, session, key);
       },
       { shown: on, bodyBytes: 1024 },
+    );
+
+    // Pairing, for an app that runs in the browser and can't read the session.
+    // An approval waits in memory, and the key is made only when collected.
+    const approvals = holding<{ session: string; player: string; challenge: string }>(L.pairingMs);
+    const claims = app.clientLimit(L.perClientHour, 3600_000);
+
+    // Asked by ordinary pages, so a refusal is an answer too. A widget's picker has
+    // no session and hears only what everyone is offered.
+    app.route(`GET ${WIDGET_PAIRING.approvePath}`, async (ctx): Promise<WidgetPairing> => {
+      const open = allows(ctx.actor) && !!(await sessions.of(ctx.req));
+      const art = app.services.find(BOARD_ART);
+      if (!art || !(open || (!ctx.actor.id && flags.everyone(FLAG)))) return { open };
+      const latest = await listings(art.tile).latestListing();
+      const [entry, beside] = sectioned([latest], [latest]);
+      return { open, entry, rest: beside!.section };
+    });
+
+    app.route(
+      `POST ${WIDGET_PAIRING.approvePath}`,
+      async (ctx): Promise<WidgetPairingCode> => {
+        const session = await asking(ctx);
+        const { challenge } = body<ApproveWidgetPairing>(await ctx.body());
+        if (!isWidgetKey(challenge)) throw new HttpError(400, 'Expected a challenge');
+        return { code: approvals.put({ session, player: ctx.actor.id!, challenge }) };
+      },
+      { shown: on, bodyBytes: 1024 },
+    );
+
+    app.route(
+      `POST ${WIDGET_PAIRING.claimPath}`,
+      async (ctx): Promise<WidgetKey> => {
+        claims(ctx.req);
+        const { code, verifier } = body<ClaimWidgetKey>(await ctx.body());
+        if (!isWidgetKey(code) || !isWidgetKey(verifier))
+          throw new HttpError(400, 'Expected a code and a verifier');
+        const got = approvals.take(code);
+        if (!got || !alike(hashOf(verifier), got.challenge))
+          throw new HttpError(403, 'That approval has expired');
+        const s = await sessions.holder(got.session, ctx.req);
+        if (!s || s.actor.id !== got.player) throw signedOut();
+        if (!on(s.actor)) throw new HttpError(404, 'Not found');
+        requireCan(s.actor, 'account.widget');
+        return issue(ctx.req, s.actor, got.session);
+      },
+      { shown: () => flags.anyone(FLAG), bodyBytes: 1024 },
     );
   },
 });

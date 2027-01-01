@@ -76,6 +76,7 @@ public class LauncherActivityTest {
         // The library counts live launchers in a static field.
         for (ActivityController<Launcher> c : open) c.pause().stop().destroy();
         AgeSource.given = null;
+        WidgetGate.forget();
     }
 
     private Intent home() {
@@ -141,7 +142,7 @@ public class LauncherActivityTest {
         assertNull(a.opened);
         play.heldApplies.setResult(FakePlay.features(false));
         idle();
-        assertEquals("https://zolvery.com/?shell=android", a.opened.toString());
+        assertEquals("https://zolvery.com/?shell=android&pair=1", a.opened.toString());
     }
 
     @Test
@@ -160,7 +161,7 @@ public class LauncherActivityTest {
         Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://zolvery.com/play/chess"))
                 .setClass(app, Launcher.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        assertEquals("https://zolvery.com/play/chess?shell=android", launch(link).opened.toString());
+        assertEquals("https://zolvery.com/play/chess?shell=android&pair=1", launch(link).opened.toString());
     }
 
     @Test
@@ -268,6 +269,29 @@ public class LauncherActivityTest {
             assertFalse(i.name, i.name.contains("Shortcut"));
             if (i.exported && !i.name.equals(Launcher.class.getName())) assertEquals(LauncherActivity.class.getName(), i.name);
         }
+    }
+
+    private Intent callback(String rest) {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("app.aprovan.zolvery://widget" + rest))
+                .setClass(app, Launcher.class);
+    }
+
+    @Test
+    public void handsWidgetPairingsToTheirScreen() {
+        Intent seen = new Intent(Intent.ACTION_VIEW, Uri.parse("app.aprovan.zolvery://widget/cancel"))
+                .addCategory(Intent.CATEGORY_BROWSABLE);
+        assertEquals(1, app.getPackageManager().queryIntentActivities(seen, 0).size());
+
+        Launcher a = launch(callback("/paired?code=ccccccccccccccccccccccccccccccccccccccccccc"));
+        assertTrue(a.isFinishing());
+        assertNull(a.opened);
+        assertNull(shadowOf(a).getNextStartedActivity());
+
+        a = launch(callback("/start?entry=_latest"));
+        assertTrue(a.isFinishing());
+        assertNull(a.opened);
+        assertEquals(WidgetSetupActivity.class.getName(),
+                shadowOf(a).getNextStartedActivity().getComponent().getClassName());
     }
 
     @Test

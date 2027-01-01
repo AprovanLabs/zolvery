@@ -9,7 +9,7 @@
     <dimen name="widget_foot">40dp</dimen>
 
     <string name="widget_name">Zolvery game</string>
-    <string name="widget_about">Play a board game against the computer</string>
+    <string name="widget_about">Play a board game from your home screen</string>
     <string name="widget_loading">Setting up the board…</string>
     <string name="widget_locked">Tap to play</string>
     <string name="widget_locked_hint">Opens Zolvery</string>
@@ -40,6 +40,10 @@
     <string name="widget_again">New game</string>
     <string name="widget_play_again">Play again</string>
     <string name="widget_choose">Choose a game</string>
+    <string name="widget_unpaired">Couldn\'t connect your widget</string>
+    <string name="widget_unpaired_hint">That took too long or was interrupted. Try again.</string>
+    <string name="widget_paired">Your widget is connected</string>
+    <string name="widget_paired_hint">Touch and hold your home screen, tap Widgets, and add Zolvery game.</string>
     <string name="widget_open">%1$s. %2$s. Opens %1$s in Zolvery</string>
 
     <style name="WidgetWords">

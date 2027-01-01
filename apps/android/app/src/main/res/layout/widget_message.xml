@@ -38,4 +38,15 @@
             android:textSize="14sp"
             android:visibility="gone" />
     </LinearLayout>
+    <!-- Where the same button sits under a board. -->
+    <ImageView
+        android:id="@+id/widget_switch"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|left"
+        android:layout_marginLeft="@dimen/widget_pad"
+        android:layout_marginBottom="4dp"
+        android:contentDescription="@string/widget_choose"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 </FrameLayout>

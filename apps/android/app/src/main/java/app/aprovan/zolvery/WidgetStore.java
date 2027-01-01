@@ -7,6 +7,8 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -22,10 +24,48 @@ final class WidgetStore {
         return new File(dir, id + ".json");
     }
 
-    /** `{ slug, state, turn }`, or an empty object for a new widget. */
+    /** `{ slug, state, turn }`, with `at` and `key` beside an answer that can change. Empty for a new widget. */
     JSONObject read(int id) {
+        return load(file(id));
+    }
+
+    void write(int id, String slug, JSONObject state, int turn) {
+        write(id, slug, state, turn, 0, null);
+    }
+
+    /** `at` is when `state` arrived, and `key` the digest of the key that fetched it. */
+    void write(int id, String slug, JSONObject state, int turn, long at, String key) {
         try {
-            byte[] raw = new AtomicFile(file(id)).readFully();
+            JSONObject o = new JSONObject().put("slug", slug).put("turn", turn);
+            if (state != null) {
+                state.remove("before");
+                o.put("state", state);
+                if (at > 0) o.put("at", at);
+                if (key != null && !key.isEmpty()) o.put("key", key);
+            }
+            save(file(id), o);
+        } catch (JSONException e) {
+            WidgetFailure.warn("Couldn't keep a game", e);
+        }
+    }
+
+    void drop(int id) {
+        new AtomicFile(file(id)).delete();
+    }
+
+    /** Widgets with something kept. */
+    List<Integer> ids() {
+        List<Integer> out = new ArrayList<>();
+        String[] names = dir.list();
+        if (names != null)
+            for (String n : names)
+                if (n.matches("[0-9]{1,9}\\.json")) out.add(Integer.parseInt(n.substring(0, n.length() - 5)));
+        return out;
+    }
+
+    static JSONObject load(File file) {
+        try {
+            byte[] raw = new AtomicFile(file).readFully();
             return new JSONObject(new String(raw, StandardCharsets.UTF_8));
         } catch (FileNotFoundException e) {
             return new JSONObject();
@@ -35,26 +75,17 @@ final class WidgetStore {
         }
     }
 
-    void write(int id, String slug, JSONObject state, int turn) {
-        dir.mkdirs();
-        AtomicFile f = new AtomicFile(file(id));
+    static void save(File file, JSONObject o) {
+        file.getParentFile().mkdirs();
+        AtomicFile f = new AtomicFile(file);
         FileOutputStream out = null;
         try {
-            JSONObject o = new JSONObject().put("slug", slug).put("turn", turn);
-            if (state != null) {
-                state.remove("before");
-                o.put("state", state);
-            }
             out = f.startWrite();
             out.write(o.toString().getBytes(StandardCharsets.UTF_8));
             f.finishWrite(out);
-        } catch (IOException | JSONException e) {
+        } catch (IOException e) {
             WidgetFailure.warn("Couldn't keep a game", e);
             if (out != null) f.failWrite(out);
         }
-    }
-
-    void drop(int id) {
-        new AtomicFile(file(id)).delete();
     }
 }
