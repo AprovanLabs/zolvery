@@ -132,6 +132,11 @@ export interface TrickRules {
   suit?: (card: PlayingCard) => Suit;
   /** Strength within a suit. Defaults to `rankValue`. */
   power?: (card: PlayingCard) => number;
+  /**
+   * Decides a trick that isn't empty in place of suits and trumps, with null
+   * for a tie. `judgeTrick`, `useTrick`, and `miniTrick` follow it.
+   */
+  judge?: (trick: readonly Play[]) => Play | null;
 }
 
 const SAME_COLOR: Record<Suit, Suit> = { C: 'S', S: 'C', D: 'H', H: 'D' };
@@ -176,7 +181,10 @@ export function beats(
   return a === led && b !== rules.trump;
 }
 
-/** The play winning a trick so far, or null when it is empty. The earlier of equal cards wins. */
+/**
+ * The play winning a trick so far, or null when it is empty. The earlier of
+ * equal cards wins. Use `judgeTrick` for rules with a `judge`.
+ */
 export function trickWinner(trick: readonly Play[], rules: TrickRules = {}): Play | null {
   if (!trick.length) return null;
   const led = (rules.suit ?? suitOf)(trick[0].card);

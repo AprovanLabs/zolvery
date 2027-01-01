@@ -931,7 +931,8 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
           c.who(s, dot[0], dot[1], seatDot * 1.25);
           c.areas.push({ r: q, label: spoken(c.tell.play(p, s)) });
         };
-        const of = (s: Seat) => trick.find((t) => t.seat === s)?.card;
+        // Of several cards from one seat, the latest shows.
+        const of = (s: Seat) => trick.findLast((t) => t.seat === s)?.card;
         if (cross) {
           // With a prize in a corner, the side cards leave it room.
           const ch = Math.min(b.h / (p.center ? 2.8 : 2.3), big * ratio);

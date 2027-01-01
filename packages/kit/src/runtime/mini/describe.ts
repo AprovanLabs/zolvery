@@ -857,7 +857,7 @@ export function teller(
             : GROUP[p.kind],
       ),
     play: (p, seat) => {
-      const f = p.trick?.find((q) => q.seat === seat)?.card;
+      const f = p.trick?.findLast((q) => q.seat === seat)?.card;
       const w = face(f);
       return {
         ...w,
