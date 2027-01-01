@@ -10,6 +10,11 @@
   max-width: 440px;
 }
 
+.z-bidding > .z-heading h2,
+.z-hand-recap > .z-heading h2 {
+  font-size: 24px;
+}
+
 .z-bids {
   display: grid;
   grid-template-columns: repeat(var(--z-bid-cols), minmax(0, 1fr));
@@ -186,7 +191,10 @@
   font: 700 16px / 1.3 var(--z-display);
 }
 .z-hand-recap tbody th {
-  width: 100%;
+  width: 45%;
+}
+.z-hand-recap td {
+  white-space: nowrap;
 }
 .z-hand-recap tbody tr:last-child > * {
   border-bottom: 0;
