@@ -15,7 +15,7 @@ Aprovan hosts production and handles DNS, certificates, the proxy, rollouts, and
 Get Aprovan's agreement before changing any of these:
 
 - `deploy/compose.yml`. Aprovan deploys with this file and refuses one that raises the limits, publishes a port, or leaves its network.
-- The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given.
+- The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given. Aprovan takes exit code 2 from `migrate` to mean a release without remote storage, so `migrate` must never exit 2, and every release with it accepts `restore --yes --rebuild-schema`. The host also looks for `.backup/swapping` in the volume to recognize an interrupted restore.
 - `deploy/zolvery.caddy`. Aprovan's Caddy configuration follows it and has to be updated to match.
 - `FRAME_ORIGIN`. Production uses `https://frames.zolvery.com` once Aprovan has routed that hostname. See [Frame origin](#frame-origin).
 
@@ -282,6 +282,12 @@ GRANT USAGE, CREATE ON SCHEMA zolvery TO zolvery;
 A restore into DSQL checks every value against DSQL's limits before changing anything, then replaces tables in batches and compares checksums. If it is interrupted, the server refuses to start until a restore completes.
 
 **Returning to an older release.** A plain restore refuses a DSQL schema that a newer release has migrated, even partway. Run `zolvery-backup restore --yes --rebuild-schema < archive` with the older release and its settings. After checking the whole archive, it drops every table in the schema, builds this release's schema, and fills it. Everything written since the archive is lost, as in any restore. The flag changes nothing when the schema isn't newer or storage is local, so a host can pass it on every rollback. If the rebuild is interrupted, run the restore again.
+
+**Recovering an unfinished rollout in production.** When a rollout on remote storage stops the server, Aprovan's host records the backup taken beforehand in its `migrating` marker, and removes the marker just before it next starts a server. If the rollout dies in between, or its rollback fails, the schema may be one the configured release can't back up. While the marker exists and no server runs, `deploy --restore NAME` goes ahead without a fresh backup. Normally name the recorded backup. The host accepts any other backup too, which an older release needs when the recorded one is too new for it. Whatever came after that backup is lost, and deletions stay deleted.
+
+- `serve` restarts only the proxy and leaves the marker in place.
+- Moves between local and remote storage use the host's `moving` marker. Finish an interrupted move with `deploy --storage local|cloud --restore NAME`.
+- The host ignores `migrating` while a server started by hand is running. Don't start one by hand while the marker exists. Once that server stops, the marker counts again although data has changed since the recorded backup.
 
 **Guards.** While `storage.json` exists, the server and `create` refuse local settings, and only a local `restore --yes` clears it. While `DATA_DIR` holds a local database, remote `migrate --yes` refuses and points to `restore`. On an empty volume, `migrate --yes` sets up a new installation.
 

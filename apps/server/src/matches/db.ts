@@ -3,9 +3,15 @@
 import type { EntryRef, MatchStatus } from 'zolvery/platform';
 import type { LoggedMove, Manifest, Match, MatchSeat, Result, Seat } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
-import { inTransaction } from '../core/db/store';
 import { cache } from '../core/shared';
-import { inBatches, insertRows, type Param, type Store, type Value } from '../core/store';
+import {
+  inBatches,
+  insertRows,
+  inTransaction,
+  type Param,
+  type Store,
+  type Value,
+} from '../core/store';
 
 /** The least whole number not below `n`, kept within what an integer column holds. */
 export const wholeAtLeast = (n: number) =>

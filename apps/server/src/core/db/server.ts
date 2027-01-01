@@ -7,7 +7,7 @@ import { directRules } from 'zolvery/runtime';
 import { arena } from '../../matches/testing';
 import { LISTINGS } from '../../publish/service';
 import { seedGame } from '../../publish/testing';
-import { type Store, type StoreOptions } from './store';
+import type { Store, StoreOptions } from './store';
 import { allFeatures } from './testing';
 
 const score = defineGame({

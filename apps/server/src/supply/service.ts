@@ -21,11 +21,10 @@ import {
 import { addDays, platformDay } from 'zolvery/runtime';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
-import { chunks } from '../core/db/store';
 import { HttpError } from '../core/http';
 import * as sequential from '../core/seq';
 import { serializer } from '../core/shared';
-import { insertRows } from '../core/store';
+import { chunks, insertRows } from '../core/store';
 import { createDropped, deleteInBatches } from '../generate/dropped';
 import { GENERATE } from '../generate/service';
 import { MATCHES } from '../matches/service';
