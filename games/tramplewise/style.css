@@ -1,0 +1,126 @@
+.trample.z-board {
+  --tw-meadow: #b9e3a8;
+  --tw-tuft: #5aa85f;
+  --tw-worn: #f1dcb4;
+  gap: 10px;
+}
+.trample .tw-stats .z-stat {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.trample .tw-stats .z-stat > b {
+  font-size: 19px;
+}
+.trample .z-controls {
+  gap: 6px;
+}
+.trample .z-status {
+  min-height: 40px;
+}
+@media (min-width: 420px) {
+  .trample .z-status {
+    min-height: 28px;
+  }
+}
+@media (max-width: 380px) {
+  .trample .tw-stats .z-stat {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+}
+
+.trample .tw-meadow.z-cells.z-cells:has(> .z-points) {
+  background: var(--tw-meadow);
+}
+.tw-land {
+  stroke: none;
+  stroke-linejoin: round;
+}
+.tw-ahead {
+  fill: var(--tw-worn);
+  stroke: #b98a4a;
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 4;
+}
+.tw-tufts {
+  stroke: var(--tw-tuft);
+  stroke-width: 2.2px;
+}
+.tw-pond {
+  fill: #8cc8f0;
+}
+.tw-ripples {
+  stroke: #e3f2fc;
+  stroke-width: 2.2px;
+}
+.tw-rocks {
+  fill: #c9cfdc;
+  stroke: var(--z-ink);
+  stroke-width: 2px;
+}
+.tw-cracks {
+  stroke: var(--z-ink);
+  stroke-width: 1.6px;
+  opacity: 0.4;
+}
+.tw-spot {
+  fill: var(--tw-worn);
+}
+
+.trample .tw-meadow.z-cells.z-cells:has(> .z-points) > .z-cell.z-cell.z-cell::before {
+  content: none;
+}
+.trample .tw-meadow.z-cells.z-cells:has(> .z-points) > .tw-cell.tw-cell[data-selected]::before {
+  content: "";
+  inset: -2%;
+  border: var(--z-line) solid var(--z-ink);
+  background: var(--z-paper);
+}
+.trample .tw-meadow > .tw-cell > .tw-home {
+  --z-fig: calc(var(--z-c) * 0.96);
+}
+.tw-walker,
+.tw-sign {
+  display: grid;
+  place-items: center;
+  transition: scale var(--z-speed);
+}
+.tw-walker > .tw-animal {
+  --z-fig: calc(var(--z-c) * 0.9);
+}
+.trample .tw-meadow > .tw-cell > :is(.tw-walker[data-home], .tw-sign) {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+.tw-walker[data-home] > .tw-animal,
+.tw-sign > .tw-animal {
+  --z-fig: calc(var(--z-c) * 0.6);
+  margin-top: calc(var(--z-c) * 0.26);
+}
+.tw-sign > .tw-animal {
+  opacity: 0.75;
+}
+.trample .tw-meadow > .tw-cell[data-awaiting] > .tw-walker[data-home] > .tw-animal {
+  scale: 1.4;
+}
+.tw-aimed > .tw-walker {
+  scale: 1.06;
+}
+.tw-turn {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: max(16px, calc(var(--z-c) * 0.4));
+  aspect-ratio: 1;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 700 max(10px, calc(var(--z-c) * 0.26)) / 1 var(--z-body);
+}

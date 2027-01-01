@@ -329,8 +329,10 @@ export interface Steps<T = any> {
   hints: number;
   /** The difficulty chosen in practice. Null in the daily match. */
   level: Strength | null;
-  /** Set once the player settles for a solve in a puzzle ranked by `fewest`. */
+  /** Set once the player settles for a solve in a puzzle ranked by `fewest` or `ranked`. */
   settled?: boolean;
+  /** The best solution, shown once a `ranked` puzzle that reveals it is over. */
+  answer?: T[];
 }
 
 export type StepsAnswered<T = any> = Steps<T> & { solution: T[] };
@@ -378,14 +380,31 @@ export interface StepPuzzle<P extends object, T> {
    * move, so players may go back and improve it.
    */
   fewest?: string;
+  /**
+   * Ranks daily solves by a score of your own, then time. `solve` gives a
+   * best solution. A worse solve waits for the `finish` move.
+   */
+  ranked?: StepRanking<P, T>;
   /** Words for a solve, such as "Finished in 8 moves". */
   label?(s: P & StepsAnswered<T>): string;
+}
+
+/** How a `stepPuzzle` scores its solves. */
+export interface StepRanking<P extends object, T> {
+  /** Title of the leaderboard. */
+  title: string;
+  /** What the steps taken are worth. */
+  score(s: P & Steps<T>): number;
+  /** `asc` when lower is better. Defaults to `desc`. */
+  order?: 'asc' | 'desc';
+  /** Shows the best solution as `answer` once the puzzle is over. */
+  reveal?: boolean;
 }
 
 export type StepMoves<S, T> = {
   step: (s: S, edits: StepEdit<T>[]) => void;
   hint: (s: S) => void;
-  /** Only in puzzles ranked by `fewest`. */
+  /** Only in puzzles ranked by `fewest` or `ranked`. */
   finish: (s: S) => void;
 };
 
@@ -402,7 +421,16 @@ export type StepGame<P, T> = GameDef<
 export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P, T> {
   type S = P & StepsAnswered<T>;
   const { daily, begin } = source(o);
-  const fewest = o.fewest;
+  const rank: StepRanking<P, T> | undefined =
+    o.ranked ??
+    (o.fewest ? { title: o.fewest, order: 'asc', score: (s) => s.steps.length } : undefined);
+  const over = (s: S) => {
+    if (!o.done(s)) return false;
+    if (!rank || s.settled) return true;
+    const mine = rank.score(s);
+    const top = rank.score({ ...s, steps: s.solution });
+    return rank.order === 'asc' ? mine <= top : mine >= top;
+  };
   const finish = {
     finish(s: S) {
       if (!o.done(s)) refuse('Finish the puzzle first');
@@ -421,7 +449,7 @@ export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P
       return { ...p, steps: [], hints: 0, level, solution } as unknown as S;
     },
     moves: {
-      ...((fewest ? finish : {}) as typeof finish),
+      ...((rank ? finish : {}) as typeof finish),
       step(s, edits) {
         if (!Array.isArray(edits) || !edits.length || edits.length > MOST_STEPS) {
           refuse('Choose a step');
@@ -449,10 +477,14 @@ export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P
         s.hints++;
       },
     },
-    view: ({ solution: _, ...seen }) => seen as unknown as P & Steps<T>,
+    view(s) {
+      const { solution, ...seen } = s;
+      const shown = seen as unknown as P & Steps<T>;
+      if (rank?.reveal && over(s)) shown.answer = solution;
+      return shown;
+    },
     end(s) {
-      if (!o.done(s)) return null;
-      if (fewest && !s.settled && s.steps.length > s.solution.length) return null;
+      if (!over(s)) return null;
       return o.label ? solved(s.hints, o.label(s)) : won(s, o.name);
     },
     bot(v) {
@@ -462,13 +494,13 @@ export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P
       return ['step', [[keep, answer.slice(keep, keep + MOST_STEPS)]]];
     },
     boards: {
-      today: fewest
+      today: rank
         ? {
             ...FASTEST_SOLVE,
-            title: fewest,
-            order: 'asc',
+            title: rank.title,
+            order: rank.order ?? 'desc',
             tiebreak: 'time',
-            score: (s: S) => s.steps.length,
+            score: (s: S) => rank.score(s),
           }
         : FASTEST_SOLVE,
     },

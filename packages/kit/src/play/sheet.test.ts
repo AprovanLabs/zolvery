@@ -243,6 +243,34 @@ describe('stepPuzzle', () => {
     expect(quick.result?.label).toBe('Done in 2');
   });
 
+  it('ranks by a score and reveals the best solve afterwards', async () => {
+    const sum = defineGame(
+      stepPuzzle<{ n: number }, number>({
+        name: 'Sum',
+        description: 'Pick two.',
+        make: () => ({ n: 2 }),
+        solve: () => [5, 5],
+        problem: () => '',
+        done: (s) => s.steps.length === s.n,
+        ranked: {
+          title: 'Highest',
+          score: (s) => s.steps.reduce((a, b) => a + b, 0),
+          reveal: true,
+        },
+      }),
+    );
+    const m = await play(sum, { daily: true });
+    await m.move(['step', [[0, [1, 2]]]]);
+    expect(m.result).toBeNull();
+    expect((await m.view(0)).answer).toBeUndefined();
+    await m.move(['finish']);
+    expect((await m.view(0)).answer).toEqual([5, 5]);
+    expect(await m.entries()).toMatchObject([{ board: 'today', value: 3 }]);
+    const top = await play(sum, { daily: true });
+    await top.move(['step', [[0, [4, 6]]]]);
+    expect(top.result?.winners).toEqual([0]);
+  });
+
   it('compares and edits sequences', async () => {
     expect(sharedSteps([[1, 2], [3]], [[1, 2], [4]])).toBe(1);
     const s = { steps: [1, 2], hints: 0, level: null };
