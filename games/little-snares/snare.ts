@@ -143,12 +143,15 @@ export function glide(f: Field, p: Pos, to: number, trace?: Trace): Pos {
     const d = f.shy[who] ? side : (side + 2) % 4;
     let at = imps[who];
     const path = trace ? [at] : null;
+    let went = false;
     for (let guard = 0; guard < CELLS; guard++) {
       let c = NEXT[at][d];
       if (c < 0 || g[c] === ROCK || g[c] === POND || imps.includes(c)) break;
       if (f.exit[c] >= 0) {
         const out = f.exit[c];
-        if (imps.includes(out) && out !== imps[who]) break;
+        // The wisp plugs a burrow, and an imp goes through only once a run.
+        if (c === to || went || (imps.includes(out) && out !== imps[who])) break;
+        went = true;
         if (path) path.push(c);
         c = out;
       }
@@ -251,7 +254,7 @@ export const PIECES: Record<string, PieceInfo> = {
   u: {
     name: 'Burrow',
     many: 'burrows',
-    does: 'An imp that runs in comes out the other end and keeps going.',
+    does: 'Imps run in and come out the other end. The wisp blocks the way in.',
   },
   b: { name: 'Berry', many: 'berries', does: 'Stops the first imp, which eats it.' },
   a: { name: 'Arch', many: 'arches', does: 'Imps run under it. The wisp can’t pass.' },

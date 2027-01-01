@@ -112,7 +112,7 @@ function usePlay(f: Field, limit: number, key: string) {
     const ch =
       k >= 0 ? (f.shy[k] ? 'S' : 'I') : i === pos.wisp ? 'W' : isImp(g) || g === 'W' ? '.' : g;
     if (k >= 0 && g === 'o') say('Caught! A trapped imp stays put and blocks the way.');
-    else say(ch === '.' ? 'The wisp glides in straight lines. Pick a dotted square.' : about(ch));
+    else say(ch === '.' ? 'The wisp glides in straight lines. Pick a shaded square.' : about(ch));
   };
   const drag = (from: number, to: number, done: boolean) => {
     if (from !== pos.wisp) return;
@@ -153,6 +153,8 @@ function usePlay(f: Field, limit: number, key: string) {
       f={f}
       pos={pos}
       step={fresh ? last : undefined}
+      last={last}
+      before={steps[steps.length - 2]}
       turn={`${way.length}:${kept}`}
       open={open}
       preview={preview}
@@ -162,7 +164,8 @@ function usePlay(f: Field, limit: number, key: string) {
       onDrag={drag}
     />
   );
-  return { way, pos, won, left, last, said, board, undo, reset, help };
+  const took = last && !calm() ? lengthOf(f, last, steps[steps.length - 2]) : 0;
+  return { way, pos, won, left, last, took, said, board, undo, reset, help };
 }
 
 function MovesLeft({ left, limit }: { left: number; limit: number }) {
@@ -214,6 +217,8 @@ function useWatch(f: Field, way: string, auto: boolean) {
         f={f}
         pos={last ? last.to : f.start}
         step={run ? last : undefined}
+        last={last}
+        before={steps[shown - 2]}
         turn={`w${run}:${shown}`}
       />
     ),
@@ -236,7 +241,7 @@ function Round({ s, r, move, send, error }: Part & { r: Shown }) {
   latest.current = { send, move };
 
   const packed = packWay(play.way);
-  const wait = play.last && !calm() ? lengthOf(play.last) + 350 : 0;
+  const wait = play.took ? play.took + 350 : 0;
   useEffect(() => {
     if (!play.won || over) return;
     const t = setTimeout(
@@ -267,7 +272,7 @@ function Round({ s, r, move, send, error }: Part & { r: Shown }) {
               ? play.last?.trace.runs.length
                 ? goalOf(r.board, r.limit)
                 : 'No imp moved.'
-              : `${goalOf(r.board, r.limit)} Tap a dot to glide there.`);
+              : `${goalOf(r.board, r.limit)} Tap a shaded square to glide.`);
   const tone = over
     ? r.used
       ? 'good'

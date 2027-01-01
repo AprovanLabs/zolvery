@@ -3,7 +3,18 @@ import { turnBoard } from 'zolvery';
 import { play } from 'zolvery/test';
 import { sceneOf } from './art';
 import { game } from './rules';
-import { glide, packWay, readField, shapeProblem, solve, targets } from './snare';
+import {
+  glide,
+  type Pos,
+  packWay,
+  readField,
+  shapeProblem,
+  solve,
+  type Trace,
+  targets,
+  unpackWay,
+} from './snare';
+import { BOX, type Pose, poseAt, restOf, showOf, sideOf } from './stage';
 import {
   entryOf,
   examplesOf,
@@ -56,6 +67,13 @@ describe('little snares rules', () => {
     expect(glide(f, glide(f, p, 10), 4).imps).toEqual([4]);
   });
 
+  it('stops imps at a burrow the wisp is on and sends them through once', () => {
+    expect(after(board('I.u...', '......', 'u.....', '..W...'), 2).imps).toEqual([1]);
+    // An imp resting on a burrow goes round once and stops.
+    const f = readField(board('I.u.u.', '.....W'));
+    expect(glide(f, { wisp: 11, imps: [2], eaten: 0 }, 5).imps).toEqual([3]);
+  });
+
   it('finds the shortest solution', () => {
     expect(packWay(solve(readField(MINE)).way!)).toBe(WAY);
     expect(solve(readField(board('o#I.W.', '##....'))).way).toBe(null);
@@ -69,6 +87,57 @@ describe('little snares rules', () => {
     expect(shapeProblem(board('WI.o.u'))).toMatch(/burrow/);
     expect(shapeProblem(board('WI.o.m'), kitFor('ub'))).toMatch(/this week/);
     expect(shapeProblem(MINE, kitFor(''))).toBe('');
+  });
+});
+
+describe('little snares stage', () => {
+  const box = (p: Pose, i: number) => {
+    const [w, h] = i ? BOX.imp : BOX.wisp;
+    return [p.x - w * p.k, p.y - h * p.k, p.x + w * p.k, p.y + h * p.k];
+  };
+  const apart = (ps: Pose[]) =>
+    ps.every((p, i) =>
+      ps.every((q, j) => {
+        if (j <= i || p.o < 0.05 || q.o < 0.05) return true;
+        const [a, b] = [box(p, i), box(q, j)];
+        return a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+      }),
+    );
+  const follow = (b: string, way: number[]) => {
+    const f = readField(b);
+    let p: Pos = f.start;
+    let was = 1;
+    for (const t of way) {
+      expect(targets(f, p)).toContain(t);
+      const trace: Trace = { to: t, runs: [] };
+      const q = glide(f, p, t, trace);
+      const s = { from: p, to: q, trace };
+      const show = showOf(f, s, was);
+      let clear = apart(restOf(f, q, sideOf(f, s)));
+      for (let ms = 0; ms <= show.ms; ms += 15)
+        if (!apart(show.tracks.map((k) => poseAt(k, ms)))) clear = false;
+      expect(clear).toBe(true);
+      was = sideOf(f, s);
+      p = q;
+    }
+  };
+
+  it('keeps the wisp and imps apart through every kind of move', () => {
+    // Arrive from each side, leave across the imp, and pass over it.
+    follow(
+      board('......', '......', 'I..W..', '......', '......', '.....o'),
+      [14, 12, 24, 26, 2, 32, 35, 30],
+    );
+    follow(
+      board('..I...', '......', '......', 'W.....', '......', '.....o'),
+      [20, 2, 32, 30, 6, 8],
+    );
+    follow(board('Iu....', '......', '.u....', '.....W', '......', 'o.....'), [5]);
+    follow(board('Iu....', '......', '.u....', '...W..', '......', 'o.....'), [23, 5, 11, 10]);
+    for (const n of [0, 1, 2]) {
+      const [b, way] = examplesOf(weekAt(n))[3];
+      follow(b, unpackWay(way)!);
+    }
   });
 });
 

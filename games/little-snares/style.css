@@ -1,5 +1,6 @@
 .ls {
-  --ls-track: #e6e6ea;
+  --ls-open: color-mix(in srgb, var(--z-accent) 30%, white);
+  --ls-aim: color-mix(in srgb, var(--z-accent) 50%, white);
   gap: 10px;
 }
 .ls .z-heading h2 {
@@ -41,50 +42,39 @@
 
 .ls-ground {
   display: block;
-  width: 92%;
+  width: 76%;
   pointer-events: none;
 }
-.ls-ground[data-under] {
-  width: 100%;
+.ls-edit .ls-ground {
+  width: 88%;
+}
+.ls-floor {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
 }
 
-.ls-open::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  width: 16%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--z-deep);
-  opacity: 0.55;
-  pointer-events: none;
+.ls .z-cells.ls-field .ls-open {
+  background: var(--ls-open);
 }
-.ls-open:has(.ls-ground)::before {
-  right: 7%;
-  bottom: 7%;
-  width: 18%;
-  box-shadow: 0 0 0 2px var(--z-paper);
-  opacity: 1;
+.ls .z-cells.ls-field .ls-way {
+  background: var(--ls-open);
 }
-@media (hover: hover) {
-  .ls .z-cells.ls-field:not(.ls-edit) button.z-cell:not(.ls-open, .ls-hint):hover {
-    background: none;
-  }
-  .ls .z-cells.ls-field button.ls-open:hover {
-    background: var(--z-tint);
-  }
-  .ls-open:hover::before {
-    opacity: 1;
-    scale: 1.3;
-  }
+.ls .z-cells.ls-field .ls-run {
+  background: var(--z-used);
+}
+.ls .z-cells.ls-field .ls-stop {
+  background: var(--z-used);
+  box-shadow: inset 0 0 0 2.5px var(--z-ink);
+}
+.ls .z-cells.ls-field .ls-aim {
+  background: var(--ls-aim);
+  box-shadow: inset 0 0 0 2.5px var(--z-deep);
 }
 .ls .z-cells.ls-field .ls-hint {
   background: var(--z-hold);
   box-shadow: inset 0 0 0 3px var(--z-ink);
-}
-.ls-hint::before {
-  background: var(--z-ink);
-  opacity: 1;
 }
 
 .ls .ls-layer {
@@ -101,24 +91,9 @@
   position: absolute;
   top: 0;
   left: 0;
-  display: grid;
-  place-items: center;
+  display: block;
   width: calc(100% / 6);
   height: calc(100% / 6);
-}
-.ls-mover:first-child {
-  z-index: 1;
-}
-.ls-body {
-  display: block;
-  width: 92%;
-  transition: transform 160ms ease-out;
-}
-.ls-body[data-perch] {
-  transform: translate(30%, -30%) scale(0.55);
-}
-.ls-body[data-caught] {
-  transform: scale(0.74);
 }
 
 .ls-meter {
@@ -294,10 +269,4 @@
 }
 .ls-tally b {
   text-align: right;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ls-body {
-    transition: none;
-  }
 }

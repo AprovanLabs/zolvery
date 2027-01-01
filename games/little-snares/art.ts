@@ -22,7 +22,6 @@ const poly = (path: number[], fill: ScenePaint, width = 2.6): SceneShape => ({
 });
 
 const WISP: SceneShape[] = [
-  { circle: [0, 2, 20], fill: 'tint' },
   blob([3, -19, 7, -9, 13, 2, 10, 12, 0, 16, -10, 12, -13, 3, -8, -7, -2, -11], 'accent'),
   { oval: [-4, 5, 1.9, 2.8], fill: 'ink' },
   { oval: [4, 5, 1.9, 2.8], fill: 'ink' },
@@ -38,13 +37,13 @@ const IMP: SceneShape[] = [
 ];
 
 const SHY: SceneShape[] = [
-  poly([-11, -5, -17, -15, -4, -11], 'paper'),
-  poly([11, -5, 17, -15, 4, -11], 'paper'),
+  poly([-11, -5, -15, -16, -4, -11], 'paper'),
+  poly([11, -5, 15, -16, 4, -11], 'paper'),
   blob([0, -13, 12, -8, 15, 4, 11, 14, 0, 16, -11, 14, -15, 4, -12, -8], 'paper'),
   { path: [-9, 1, -6, 4, -3, 1], smooth: true, ...ink(2.4) },
   { path: [3, 1, 6, 4, 9, 1], smooth: true, ...ink(2.4) },
-  { circle: [-10, 8, 2.6], fill: 'accent' },
-  { circle: [10, 8, 2.6], fill: 'accent' },
+  { circle: [-9.5, 8, 2.6], fill: 'accent' },
+  { circle: [9.5, 8, 2.6], fill: 'accent' },
 ];
 
 const rope = (path: number[], width = 2.2): SceneShape => ({ path, line: 'deep', width });
@@ -138,9 +137,92 @@ export const ART: Record<string, SceneShape[]> = {
   a: ARCH,
 };
 
+/** A slimmer copy of some shapes, so two characters fit side by side. */
+const slim = (shapes: SceneShape[], by: number, dx: number, dy: number): SceneShape[] => {
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return placeShapes(shapes, { x: dx, y: dy }).map((h) => {
+    if ('path' in h) return { ...h, path: h.path.map((v, i) => (i % 2 ? v : r(v * by))) };
+    if ('circle' in h) return { ...h, circle: [r(h.circle[0] * by), h.circle[1], h.circle[2]] };
+    if ('oval' in h) return { ...h, oval: [r(h.oval[0] * by), h.oval[1], h.oval[2], h.oval[3]] };
+    return h;
+  });
+};
+
+/** Characters centered in their square, for moving about the board. */
+export const BODY: Record<string, SceneShape[]> = {
+  W: slim(WISP, 0.86, 0, 1.5),
+  I: slim(IMP, 0.86, 0, 1),
+  S: slim(SHY, 0.86, 0, 0),
+  b: slim(BERRY, 0.86, -0.7, 1.2),
+};
+
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+];
+const wave = (y: number): SceneShape => ({
+  path: [-14, y, -9.3, y - 2.4, -4.7, y, 0, y + 2.4, 4.7, y, 9.3, y - 2.4, 14, y],
+  smooth: true,
+  line: 'muted',
+  width: 2,
+});
+
+/** Ground drawn around whoever stands on it, with its marks kept to the edges. */
+export const UNDER: Record<string, SceneShape[]> = {
+  o: [
+    { rect: [-20, -20, 40, 40, 5], fill: 'tint' },
+    ...[-26, -13, 0, 13, 26].flatMap((v) =>
+      [1, -1].map((m): SceneShape => {
+        const [lo, hi] = [Math.max(-20, v - 20), Math.min(20, v + 20)];
+        return { path: [m * lo, lo - v, m * hi, hi - v], line: 'accent', width: 1.6 };
+      }),
+    ),
+    { rect: [-20, -20, 40, 40, 5], line: 'deep', width: 3 },
+    ...CORNERS.map(([x, y]): SceneShape => ({ circle: [x * 19.5, y * 19.5, 3.8], fill: 'deep' })),
+  ],
+  m: [
+    {
+      path: [
+        -22, 4, -20, -12, -10, -19, 2, -17, 12, -21, 21, -11, 22, 4, 18, 17, 6, 20, -5, 18, -16, 19,
+      ],
+      closed: true,
+      smooth: true,
+      fill: 'faint',
+    },
+    { oval: [-14, 13, 3.6, 1.8], line: 'muted', width: 1.6 },
+    { circle: [15, -13, 2.2], fill: 'muted' },
+    { circle: [-15, -11, 1.6], fill: 'muted' },
+  ],
+  '~': [
+    { rect: [-22, -22, 44, 44, 12], fill: 'soft', line: 'faint', width: 2 },
+    wave(-17),
+    wave(18),
+  ],
+  u: [
+    { oval: [0, 1, 22.5, 20.5], fill: 'faint', ...ink(2.2) },
+    { oval: [0, 0, 18, 16.5], fill: 'soft', line: 'muted', width: 1.6 },
+  ],
+  a: [
+    {
+      path: [
+        -23, 22, -23, -6, -17, -17, -7, -23, 7, -23, 17, -17, 23, -6, 23, 22, 19.5, 22, 19.5, -5,
+        14.5, -14, 6, -19, -6, -19, -14.5, -14, -19.5, -5, -19.5, 22,
+      ],
+      closed: true,
+      fill: 'soft',
+      ...ink(1.8),
+    },
+    { path: [0, -23, 0, -19], ...ink(1.6) },
+    { path: [-23, 8, -19.5, 8], ...ink(1.6) },
+    { path: [19.5, 8, 23, 8], ...ink(1.6) },
+  ],
+};
+
 /** Fewer shapes for each piece, to keep the picture of an entry small. */
 const SMALL: Record<string, SceneShape[]> = {
-  W: [WISP[1], WISP[2], WISP[3]],
+  W: WISP,
   I: [
     poly([-13, -2, -15, -18, 0, -9, 15, -18, 13, -2], 'paper'),
     IMP[2],

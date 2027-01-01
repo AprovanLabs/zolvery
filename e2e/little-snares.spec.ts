@@ -1,5 +1,6 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { glide, PIECES, readField, solve, solvedAt, targets } from '../games/little-snares/snare';
+import { BOX } from '../games/little-snares/stage';
 import { openSheet } from './sheet';
 
 const CODE: Record<string, string> = { empty: '.' };
@@ -14,6 +15,23 @@ async function solveOn(cells: Locator, from = 0, way?: number[]) {
   const path = way ?? solve(readField(await read(cells))).way!;
   for (const t of path.slice(from)) await cells.nth(t).click();
 }
+
+/** How many pairs of characters are drawn over each other. */
+const overlaps = (game: ReturnType<Page['frameLocator']>) =>
+  game.locator('[data-mover]').evaluateAll((els, box) => {
+    const all = els.map((el, i) => {
+      const r = el.getBoundingClientRect();
+      const [w, h] = i ? box.imp : box.wisp;
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      return { x, y, w: w * r.width, h: h * r.height };
+    });
+    let n = 0;
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1))
+        if (Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.y - b.y) < a.h + b.h) n++;
+    });
+    return n;
+  }, BOX);
 
 /** Moves that wander until none are left. */
 function wander(board: string, n: number) {
@@ -36,7 +54,7 @@ test('solves, rates, and builds in Little Snares @phone', async ({ page }) => {
     'Board',
   );
   await expect(game.getByText('Puzzle 1 of 3')).toBeVisible();
-  await expect(status).toContainText('Tap a dot');
+  await expect(status).toContainText('Tap a shaded square');
   await expect(button('Undo')).toBeDisabled();
 
   const board = await read(cells);
@@ -51,11 +69,22 @@ test('solves, rates, and builds in Little Snares @phone', async ({ page }) => {
   await drag(f.start.wisp, way[0]);
   await left(way.length - 1);
   await expect(cells.nth(way[0])).toHaveAccessibleName(/wisp/);
+  expect(await overlaps(game)).toBe(0);
+  // The wisp is drawn inside the cell it moved to.
+  const [spot, wisp] = [
+    (await cells.nth(way[0]).boundingBox())!,
+    (await game.locator('[data-mover]').first().boundingBox())!,
+  ];
+  expect(Math.abs(wisp.x + wisp.width / 2 - spot.x - spot.width / 2)).toBeLessThan(spot.width / 2);
+  expect(Math.abs(wisp.y + wisp.height / 2 - spot.y - spot.height / 2)).toBeLessThan(
+    spot.height / 2,
+  );
   await button('Undo').click();
   await left(way.length);
 
   await solveOn(cells, 0, wander(board, way.length));
   await expect(status).toContainText('Out of moves');
+  expect(await overlaps(game)).toBe(0);
   await button('Hint').click();
   await expect(status).toContainText('ringed square');
   await expect(game.locator('[aria-label$="hint"]')).toHaveCount(1);

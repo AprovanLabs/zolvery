@@ -1,7 +1,7 @@
 // The board: a grid of cells with the wisp and imps moving over it.
-import { memo, useLayoutEffect, useRef } from 'react';
-import { type Cell, Grid, placeShapes, type Scene, SceneView, type Trail } from 'zolvery';
-import { ACCENT, ART, CELL } from './art';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { type Cell, Grid, placeShapes, type Scene, type SceneShape, SceneView } from 'zolvery';
+import { ACCENT, ART, BODY, CELL, UNDER } from './art';
 import {
   CELLS,
   caught,
@@ -15,20 +15,45 @@ import {
   SIZE,
   type Trace,
 } from './snare';
+import {
+  berryPose,
+  between,
+  byBerry,
+  type Pose,
+  restOf,
+  type Show,
+  type Step,
+  showOf,
+  sideOf,
+} from './stage';
 
-const ICONS: Record<string, Scene> = {};
-for (const ch in ART)
-  ICONS[ch] = {
-    width: CELL,
-    height: CELL,
-    accent: ACCENT,
-    shapes: placeShapes(ART[ch], { x: CELL / 2, y: CELL / 2 }),
-  };
+const icons = (art: Record<string, SceneShape[]>) => {
+  const out: Record<string, Scene> = {};
+  for (const ch in art)
+    out[ch] = {
+      width: CELL,
+      height: CELL,
+      accent: ACCENT,
+      shapes: placeShapes(art[ch], { x: CELL / 2, y: CELL / 2 }),
+    };
+  return out;
+};
+const ICONS = icons(ART);
+const BODIES = icons(BODY);
+const FLOORS = icons(UNDER);
 
 export const Icon = memo(function Icon({ ch }: { ch: string }) {
   return (
     <span className="ls-icon" aria-hidden="true">
       <SceneView scene={ICONS[ch]} bare />
+    </span>
+  );
+});
+
+const Drawn = memo(function Drawn({ scene }: { scene: Scene }) {
+  return (
+    <span className="ls-icon" aria-hidden="true">
+      <SceneView scene={scene} bare />
     </span>
   );
 });
@@ -44,13 +69,6 @@ const groundOf = (f: Field, p: Pos, i: number) => {
   return ch;
 };
 
-/** One move as it looked. */
-export interface Step {
-  from: Pos;
-  to: Pos;
-  trace: Trace;
-}
-
 export function stepsOf(f: Field, way: readonly number[]): Step[] {
   const out: Step[] = [];
   let p = f.start;
@@ -63,67 +81,56 @@ export function stepsOf(f: Field, way: readonly number[]): Step[] {
   return out;
 }
 
-/** Splits a run where it goes through a burrow. */
-function legs(f: Field, path: number[]): number[][] {
-  const out: number[][] = [[path[0]]];
-  for (let i = 1; i < path.length; i++) {
-    if (f.exit[path[i - 1]] === path[i] && i > 1) out.push([path[i]]);
-    else out[out.length - 1].push(path[i]);
-  }
-  return out;
-}
-
-const far = (a: number, b: number) =>
-  Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) + Math.abs((a % SIZE) - (b % SIZE));
-const spot = (i: number) => `translate(${(i % SIZE) * 100}%, ${Math.floor(i / SIZE) * 100}%)`;
-
-const GLIDE_MS = 170;
-const RUN_MS = 55;
-
 /** How long a move takes to show. */
-export function lengthOf(s: Step): number {
-  let ms = GLIDE_MS;
-  for (const r of s.trace.runs) ms += 60 + r.path.length * RUN_MS;
-  return ms;
-}
+export const lengthOf = (f: Field, s: Step, before?: Step) => showOf(f, s, sideOf(f, before)).ms;
 
-function play(el: HTMLElement | null, path: number[], f: Field, delay: number, ms: number) {
-  if (!el) return;
-  for (const a of el.getAnimations()) a.cancel();
-  const frames: Keyframe[] = [];
-  const n = path.length - 1;
-  path.forEach((c, i) => {
-    const jump = i > 0 && f.exit[path[i - 1]] === c && i > 1;
-    if (jump) frames.push({ transform: spot(path[i - 1]), offset: i / n, opacity: 0 });
-    frames.push({ transform: spot(c), offset: i / n, opacity: 1 });
-  });
-  el.animate(frames, {
-    duration: ms,
-    delay,
-    fill: 'backwards',
-    easing: n === 1 ? 'cubic-bezier(0.3, 0.1, 0.2, 1)' : 'ease-in-out',
-  });
-}
+const pct = (v: number) => `${((v - 0.5) * 100).toFixed(2)}%`;
+const look = (p: Pose) => ({
+  transform: `translate(${pct(p.x)}, ${pct(p.y)}) scale(${p.k.toFixed(3)})`,
+  opacity: p.o,
+});
 
-export function trailsOf(f: Field, s: Step, preview = false): Trail[] {
-  const out: Trail[] = [];
-  if (preview)
-    out.push({ cells: [s.from.wisp, s.trace.to], color: 'var(--z-accent)', width: 0.14 });
-  for (const r of s.trace.runs)
-    for (const leg of legs(f, r.path))
-      if (leg.length > 1)
-        out.push(
-          preview
-            ? { cells: leg, color: 'var(--z-ink)', width: 0.08, arrow: true, dashed: true }
-            : { cells: leg, color: 'var(--ls-track)', width: 0.3 },
-        );
+const Mover = ({ ch, at, still }: { ch: string; at: Pose; still?: boolean }) => (
+  <span className="ls-mover" data-mover={still ? undefined : ''} style={look(at)}>
+    <Drawn scene={BODIES[ch]} />
+  </span>
+);
+
+type Mark = 'aim' | 'way' | 'run' | 'stop';
+
+/** How each cell is shaded for a move being weighed. */
+function marksOf(s: Step | undefined): Map<number, Mark> {
+  const out = new Map<number, Mark>();
+  if (!s) return out;
+  for (const c of between(s.from.wisp, s.trace.to)) out.set(c, 'way');
+  for (const r of s.trace.runs) for (const c of r.path.slice(0, -1)) out.set(c, 'run');
+  for (const r of s.trace.runs) out.set(r.path[r.path.length - 1], 'stop');
+  out.set(s.trace.to, 'aim');
   return out;
 }
+
+// How soon a cell clears behind someone, and how early it makes room ahead.
+const LEAVE = 70;
+const AHEAD = 110;
+const BITE = 60;
+
+/** The moments in a show when the ground under someone changes. */
+const beatsOf = (show: Show) =>
+  [
+    LEAVE,
+    show.landed - AHEAD,
+    ...show.start.map((t) => t + LEAVE),
+    ...show.arrive.flatMap((t) => [t - AHEAD, t - BITE]),
+  ]
+    .filter((t) => t > 0 && t < show.ms)
+    .sort((a, b) => a - b);
 
 export function FieldView({
   f,
   pos,
   step,
+  last = step,
+  before,
   turn,
   open = [],
   preview,
@@ -136,6 +143,10 @@ export function FieldView({
   pos: Pos;
   /** The latest move, to animate. */
   step?: Step;
+  /** The latest move, even when it isn't animated. */
+  last?: Step;
+  /** The move before the latest, which set where the wisp stood. */
+  before?: Step;
   /** Changes whenever a new move should animate. */
   turn: string;
   open?: number[];
@@ -146,44 +157,76 @@ export function FieldView({
   onDrag?: (from: number, to: number, done: boolean) => void;
 }) {
   const layer = useRef<HTMLSpanElement>(null);
-  const latest = useRef({ step, f });
-  latest.current = { step, f };
+  const was = sideOf(f, before);
+  const show = step && !calm() ? showOf(f, step, was) : null;
+  const latest = useRef(show);
+  latest.current = show;
+  const [clock, setClock] = useState({ turn, t: Number.POSITIVE_INFINITY });
+  if (clock.turn !== turn) setClock({ turn, t: show ? 0 : Number.POSITIVE_INFINITY });
+  const now = clock.turn === turn ? clock.t : show ? 0 : Number.POSITIVE_INFINITY;
+
   useLayoutEffect(() => {
     const root = layer.current;
-    const { step: s, f } = latest.current;
+    const s = latest.current;
     if (!root || !turn) return;
     const els = [...root.querySelectorAll<HTMLElement>('[data-mover]')];
     for (const el of els) for (const a of el.getAnimations()) a.cancel();
-    if (!s || calm()) return;
-    play(els[0], [s.from.wisp, s.trace.to], f, 0, GLIDE_MS + far(s.from.wisp, s.trace.to) * 12);
-    const body = els[0].firstElementChild as HTMLElement;
-    for (const a of body.getAnimations()) a.cancel();
-    if (body.dataset.perch)
-      body.animate([{ transform: 'none' }, { transform: 'none' }], {
-        duration: lengthOf(s) - 80,
-      });
-    let at = GLIDE_MS;
-    for (const r of s.trace.runs) {
-      const ms = 60 + r.path.length * RUN_MS;
-      play(els[r.imp + 1], r.path, f, at, ms);
-      at += ms;
-    }
+    if (!s) return;
+    s.tracks.forEach((keys, i) => {
+      els[i]?.animate(
+        keys.map((k) => ({ ...look(k), offset: Math.min(1, k.t / s.ms) })),
+        { duration: s.ms, easing: 'linear' },
+      );
+    });
+    const timers = [...beatsOf(s), s.ms].map((t) =>
+      setTimeout(() => setClock({ turn, t: t >= s.ms ? Number.POSITIVE_INFINITY : t }), t),
+    );
+    return () => {
+      for (const id of timers) clearTimeout(id);
+    };
   }, [turn]);
 
-  const shared = pos.imps.includes(pos.wisp);
+  const moving = show && step && now < show.ms ? show : null;
+  /** Whether someone stands on a cell at this moment of the move. */
+  const stood = (i: number) => {
+    if (!moving || !step) return i === pos.wisp || pos.imps.includes(i);
+    if (i === step.from.wisp && now < LEAVE) return true;
+    if (i === step.to.wisp && now >= moving.landed - AHEAD) return true;
+    return pos.imps.some((c, k) => {
+      const old = step.from.imps[k];
+      if (old === c) return c === i;
+      if (old === i) return now < moving.start[k] + LEAVE;
+      return c === i && now >= moving.arrive[k] - AHEAD;
+    });
+  };
+
+  const side = sideOf(f, last);
+  const rest = restOf(f, pos, side);
+  const marks = marksOf(moving ? undefined : preview);
+  // A berry the wisp shares a cell with sits beside it.
+  let berry = byBerry(f, pos) ? pos.wisp : -1;
+  let berrySide = 1;
+  if (moving && step) {
+    const { wisp: a } = step.from;
+    const { wisp: b } = step.to;
+    const eater = pos.imps.indexOf(b);
+    berry = -1;
+    if (hasBerry(f, step.from, a) && now < LEAVE) berry = a;
+    else if (
+      hasBerry(f, step.from, b) &&
+      now >= moving.landed - AHEAD &&
+      (eater < 0 || now < moving.arrive[eater] - BITE)
+    ) {
+      berry = b;
+      if (eater >= 0) berrySide = side;
+    }
+  }
   const movers = (
     <span className="ls-layer" ref={layer} aria-hidden="true">
-      <span className="ls-mover" data-mover="" style={{ transform: spot(pos.wisp) }}>
-        <span className="ls-body" data-perch={shared || undefined}>
-          <Icon ch="W" />
-        </span>
-      </span>
-      {pos.imps.map((c, k) => (
-        <span key={k} className="ls-mover" data-mover="" style={{ transform: spot(c) }}>
-          <span className="ls-body" data-caught={caught(f, pos, k) || undefined}>
-            <Icon ch={f.shy[k] ? 'S' : 'I'} />
-          </span>
-        </span>
+      {berry >= 0 && <Mover ch="b" at={berryPose(berry, berrySide)} still />}
+      <Mover ch="W" at={rest[0]} />
+      {pos.imps.map((_, k) => (
+        <Mover key={k} ch={f.shy[k] ? 'S' : 'I'} at={rest[k + 1]} />
       ))}
     </span>
   );
@@ -198,24 +241,47 @@ export function FieldView({
     if (g !== '.' || !parts.length) parts.push(nameOf(g));
     if (can) parts.push('can go here');
     if (hint === i) parts.push('hint');
+
+    let drawn = g;
+    if (moving && step && g === '.' && hasBerry(f, step.from, i)) {
+      const eater = pos.imps.indexOf(i);
+      if (now < moving.arrive[eater] - BITE) drawn = 'b';
+    }
+    const under = stood(i);
+    let ground = null;
+    if (drawn !== '.') {
+      if (i === berry) ground = null;
+      else if (under && FLOORS[drawn])
+        ground = (
+          <span className="ls-floor">
+            <Drawn scene={FLOORS[drawn]} />
+          </span>
+        );
+      else
+        ground = (
+          <span className="ls-ground">
+            <Icon ch={drawn} />
+          </span>
+        );
+    }
+    const mark = marks.get(i);
+    const cls = ['ls-cell'];
+    if (can && (!marks.size || mark === 'aim')) cls.push('ls-open');
+    if (mark) cls.push(`ls-${mark}`);
+    if (hint === i) cls.push('ls-hint');
     return {
       label: `${where(i)}, ${parts.join(', ')}`,
       piece: false,
-      className: `ls-cell${can ? ' ls-open' : ''}${hint === i ? ' ls-hint' : ''}`,
+      className: cls.join(' '),
       content: (
         <>
-          {g !== '.' && (
-            <span className="ls-ground" data-under={k >= 0 || pos.wisp === i || undefined}>
-              <Icon ch={g} />
-            </span>
-          )}
+          {ground}
           {i === CELLS - 1 && movers}
         </>
       ),
     };
   };
 
-  const trail = preview ? trailsOf(f, preview, true) : step ? trailsOf(f, step) : [];
   return (
     <Grid
       columns={SIZE}
@@ -224,7 +290,6 @@ export function FieldView({
       maxCell={56}
       motion={false}
       cell={cell}
-      trail={trail}
       onCell={onCell}
       onAim={onAim}
       onDrag={onDrag}
