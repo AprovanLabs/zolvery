@@ -11,7 +11,7 @@ export * from './day';
 export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules } from './debug';
 export * from './device';
 export { type Draft, type DraftStore, draftsFor } from './drafts';
-export { checkEntry, entryProblem, entryTexts } from './entry';
+export { checkEntry, entryProblem, entryTexts, pictureOf } from './entry';
 export * from './host';
 export {
   allowsDirect,

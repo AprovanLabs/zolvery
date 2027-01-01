@@ -7,7 +7,7 @@ import {
   type VoteEntry,
   type VoteSheet,
 } from 'zolvery/platform';
-import { counts, type ManifestBoard, matchKinds } from 'zolvery/runtime';
+import type { ManifestBoard } from 'zolvery/runtime';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { Slot } from '../app/registry';
@@ -16,34 +16,13 @@ import { Button, Icon, Load, Notice, Problem, Strip, TextButton } from '../app/u
 import { playPath } from '../play/model';
 import { Entry } from './Entry';
 import { nextBatch, ownStatus } from './format';
+import { Judging } from './Judging';
+import { announce, modeFor, useChanges } from './shared';
 
 type Board = Extract<ManifestBoard, { kind: 'votes' }>;
 type Rules = Board['votes'];
 
 const BATCH = 5;
-
-// Every view of one board on a page follows the others' changes.
-const listeners = new Set<(path: string, from: object) => void>();
-export const announce = (path: string, from: object) => {
-  for (const l of listeners) l(path, from);
-};
-export function useChanges(path: string, self: object, onChange: () => void) {
-  const latest = useRef(onChange);
-  latest.current = onChange;
-  useEffect(() => {
-    const l = (p: string, from: object) => p === path && from !== self && latest.current();
-    listeners.add(l);
-    return () => {
-      listeners.delete(l);
-    };
-  }, [path, self]);
-}
-
-/** The mode in which a player can enter this board. */
-function modeFor({ manifest }: GameDetail, board: Board) {
-  const kind = matchKinds(manifest).find((k) => counts(board, k));
-  return kind === 'daily' ? 'daily' : kind === 'solo' ? 'ranked' : undefined;
-}
 
 const isLike = ({ range: [min, max] }: Rules) => min === 0 && max === 1;
 
@@ -431,6 +410,20 @@ export function Voting({
         const sheet = after?.from === from ? after.sheet : from;
         const { board } = sheet;
         if (board.kind !== 'votes') return null;
+        if (board.votes.style)
+          return (
+            <Judging
+              path={path}
+              game={game}
+              sheet={sheet}
+              board={board}
+              self={self}
+              update={(s) => setAfter({ from, sheet: s })}
+              reload={loaded.retry}
+              inline={inline}
+              done={done}
+            />
+          );
         if (!sheet.open) return inline ? null : <Notice title="Voting is closed" />;
         if (inline && sheet.locked) return null;
         return (

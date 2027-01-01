@@ -2,6 +2,7 @@ import {
   type BoardOverview,
   dayOfPeriod,
   dealtRound,
+  GALLERY,
   isJudged,
   type Leaderboard,
   lastRound,
@@ -26,6 +27,7 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import {
   type Ballot,
+  type BallotEntry,
   type BoardRef,
   type DealtEntry,
   type Finished,
@@ -124,6 +126,13 @@ export interface Boards {
     hidden: boolean,
     by?: string,
   ): Promise<void>;
+  /** How others answered a split entry `voter` answered. */
+  answered(
+    game: string,
+    board: ManifestBoard,
+    voter: string,
+    entry: string,
+  ): Promise<BallotEntry | null>;
   /** Entries to deal into a match `player` starts on `day`. */
   deal(game: string, board: VoteManifest, player: string, day: string): Promise<DealtEntry[]>;
   /** Drops what closed rounds no longer need. */
@@ -207,14 +216,15 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     return rows.map((r) => ({ ...r, name: r.example ? (r.name ?? 'Example') : name(r.player) }));
   };
   /** Whether results of this period are still sealed. */
-  const closed = (r: BoardRef) =>
+  const sealedIn = (r: BoardRef) =>
     isJudged(r.board) && (roundOf(r.board, dayOfPeriod(r.period))?.closes ?? 0) > now();
   /** The day a board shows when none is asked for. */
   const usual = (b: ManifestBoard) =>
     isJudged(b) ? (lastRound(b, now())?.day ?? platformDay(now())) : platformDay(now());
 
   const placed = async (r: BoardRef, player: string): Promise<Ranked | null> => {
-    if (closed(r)) return null;
+    if (sealedIn(r)) return null;
+    if (isJudged(r.board) && r.board.deal) await settled(r.board);
     const rk = ranking(r.board);
     const row = rk?.standing
       ? await rk.standing(r, player)
@@ -235,10 +245,11 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     if (!player) return [];
     const groups = new Map<Ranking, number[]>();
     refs.forEach((r, i) => {
-      const rk = r && !closed(r) && ranking(r.board);
+      const rk = r && !sealedIn(r) && ranking(r.board);
       if (rk) groups.set(rk, [...(groups.get(rk) ?? []), i]);
     });
     for (const [rk, at] of groups) {
+      if (isJudgedRanking(rk) && at.some((i) => isJudged(refs[i]!.board))) await rk.settle();
       const asked = at.map((i) => refs[i]!);
       const got = rk.standings
         ? await rk.standings(asked, player)
@@ -253,7 +264,8 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     return rows.map((r) => (r ? full[k++] : null));
   };
   const total = async (r: BoardRef | null, shown?: Ranked[]) => {
-    if (!r || closed(r)) return 0;
+    if (!r || sealedIn(r)) return 0;
+    if (isJudged(r.board) && r.board.deal) await settled(r.board);
     const rk = ranking(r.board);
     return (await rk?.count?.(r)) ?? (shown ?? (await rk?.list({ ...r, limit: 100 })) ?? []).length;
   };
@@ -264,6 +276,12 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
   const judge = (b: ManifestBoard): JudgedRanking | null => {
     const rk = ranking(b);
     return isJudged(b) && isJudgedRanking(rk) ? rk : null;
+  };
+  /** The ranking of a judged board, with every judgment counted. */
+  const settled = async (b: ManifestBoard) => {
+    const rk = judge(b);
+    if (rk && (b as VoteManifest).deal) await rk.settle();
+    return rk;
   };
   const info = async (r: BoardRef, round: Round): Promise<RoundInfo> => {
     const prompt = await judge(r.board)?.prompt(r);
@@ -297,18 +315,20 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     const { small, top } = BUDGET.judging;
     const count = await total(r);
     const skip = await blockedBy(app, viewer);
-    const keep = (rows: Ranked[], n: number) =>
-      rows.filter((x) => !skip.has(x.player)).slice(0, n);
+    const keep = (rows: Ranked[], n: number) => rows.filter((x) => !skip.has(x.player)).slice(0, n);
     const few = count < small;
     const n = Math.min(limit, few ? small : top);
     const rows = keep(await rk.list({ ...r, limit: n + skip.size }), n);
     const room = Math.min(limit, small) - rows.length;
-    const rest =
+    let rest =
       few && room > 0
         ? keep(await rk.rest(r, room + skip.size, viewer ?? undefined), room)
         : few && viewer && !rows.some((x) => x.player === viewer)
           ? (await rk.rest(r, 1, viewer)).filter((x) => x.player === viewer)
           : [];
+    const shown = rows.length + rest.length;
+    const gap = Math.min(limit, GALLERY) - shown;
+    if (count < GALLERY && shown && gap > 0) rest = [...rest, ...(await rk.rest(r, gap, '', true))];
     return {
       ...base,
       total: count,
@@ -323,6 +343,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     board: VoteManifest,
     rk: JudgedRanking,
     viewer: string | null,
+    review = false,
   ): Promise<VoteSheet> {
     const t = now();
     const known = await epochsOf([game]);
@@ -340,19 +361,16 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       const latest = open.at(-1);
       const current = latest && taking && latest.day === taking.day ? latest : null;
       // Whether today's round is shut to this viewer.
-      const shut =
-        !current ||
-        (!!board.votes.entrantsOnly &&
-          !!viewer &&
-          (await (async () => {
-            const m = await rk.mine(at(current), viewer);
-            return m.own === null && !m.ownHidden;
-          })()));
+      let shut = !current;
+      if (current && viewer && open.length > 1 && board.votes.entrantsOnly && !review) {
+        const m = await rk.mine(at(current), viewer);
+        shut = m.own === null && !m.ownHidden;
+      }
       for (const o of open) {
         const past = o.ends <= t;
         if (!viewer) break;
         got = await rk.deal(at(o), viewer, {
-          anyone: past,
+          anyone: past || review,
           skip,
           needy: past && !shut,
         });
@@ -371,7 +389,8 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         }
       }
     }
-    if (!round || !got) return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
+    if (!round || !got)
+      return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
 
     let ownRound: RoundInfo | undefined;
     if (taking && viewer && taking.day !== round.day) {
@@ -404,26 +423,25 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         const r = refIn(known, rest.game, board, day);
         const rk = judge(board);
         if (rk && isJudged(board)) {
-          const from = board.deal && dealtRound(board, day);
-          if (from && now() < from.closes)
-            for (const e of mine) {
-              if (e.kind !== 'votes' || !e.dealing || !e.judged) continue;
-              const votes = e.dealing.flatMap((id, i) => {
-                const value = e.judged![i];
-                return value == null ? [] : [{ id, value }];
-              });
-              await rk.judge(refIn(known, rest.game, board, from.day)!, e.player, votes);
-            }
+          const from = board.deal ? dealtRound(board, day) : null;
           const round = roundOf(board, day);
-          if (!round || now() >= round.closes || !mine.some((e) => e.kind === 'votes' && e.entry !== null))
-            continue;
+          const dealtFrom =
+            from && now() < from.closes
+              ? refIn(known, rest.game, board, from.day)!.period
+              : undefined;
+          const open = !!round && now() < round.closes;
+          const kept = open
+            ? mine
+            : mine.map((e) => (e.kind === 'votes' ? { ...e, entry: null } : e));
+          if (r && (open || dealtFrom)) await rk.apply({ ...rest, ...r, entries: kept, dealtFrom });
+          continue;
         }
         if (r) await ranking(board)?.apply({ ...rest, ...r, entries: mine });
       }
     },
 
     async list(game, board, { day, limit = 10, viewer } = {}) {
-      const rk = judge(board);
+      const rk = await settled(board);
       if (rk && isJudged(board)) return results(game, board, rk, { day, limit, viewer });
       const r = await ref(game, board, day);
       const skip = await blockedBy(app, viewer);
@@ -458,9 +476,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       if (!manifest.boards.length) return [];
       const day = platformDay(now());
       const known = await epochsOf([game]);
-      const refs = manifest.boards.map((b) =>
-        refIn(known, game, b, isJudged(b) ? usual(b) : day),
-      );
+      const refs = manifest.boards.map((b) => refIn(known, game, b, isJudged(b) ? usual(b) : day));
       const me = await places(refs, viewer);
       return sequential.map(manifest.boards, async (board, i) => ({
         board,
@@ -481,8 +497,8 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     },
 
     async sheet(game, board, viewer, review) {
-      const rk = judge(board);
-      if (rk && isJudged(board)) return judging(game, board, rk, viewer);
+      const rk = await settled(board);
+      if (rk && isJudged(board)) return judging(game, board, rk, viewer, review);
       const v = ballot(board);
       const r = await ref(game, board);
       if (!r) return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
@@ -505,8 +521,14 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       await rk.vote(found.r, voter, entry, value);
     },
 
+    async answered(game, board, voter, entry) {
+      if (!isJudged(board) || board.votes.style !== 'split') return null;
+      const found = await locate(game, board, entry);
+      return found && judge(board)!.answered(found.r, voter, entry);
+    },
+
     async deal(game, board, player, day) {
-      const rk = judge(board);
+      const rk = await settled(board);
       const round = rk && board.deal ? dealtRound(board, day) : null;
       if (!rk || !round || now() >= round.closes) return [];
       const r = await ref(game, board, round.day);

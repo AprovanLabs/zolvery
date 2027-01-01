@@ -14,25 +14,22 @@ import type {
   Ranked,
   VoteRanking,
 } from '../core/ranking';
-import { inBatches, insertRows, type Store, type Value } from '../core/store';
+import { inBatches, insertRows, inTransaction, type Store, type Value } from '../core/store';
 import { key, SHOWN, WHERE } from './standings';
 
 /**
- * `average` also holds how a judged entry scores. `house` marks examples that
- * never rank. `offered` counts how often an entry was dealt.
+ * `average` also holds how a judged entry scores. `house` is 1 on examples, which
+ * never rank, and 2 on the row that holds a round's prompt, so one statement
+ * stores them all. `offered` counts how often an entry was dealt.
  */
 export const JUDGED_SQL = `
 ALTER TABLE board_entries ADD COLUMN mid REAL NOT NULL DEFAULT 0;
 ALTER TABLE board_entries ADD COLUMN house INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE board_entries ADD COLUMN offered INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE board_entries ADD COLUMN closes INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE board_entries ADD COLUMN grp TEXT NOT NULL DEFAULT '';
 ALTER TABLE board_entries ADD COLUMN secret TEXT;
+CREATE INDEX board_entries_owed ON board_entries (at) WHERE board = '~owed';
 ALTER TABLE board_votes ADD COLUMN at INTEGER NOT NULL DEFAULT 0;
-CREATE TABLE board_rounds (
-  game TEXT NOT NULL, board TEXT NOT NULL, period TEXT NOT NULL, prompt TEXT NOT NULL,
-  PRIMARY KEY (game, board, period)
-);
 CREATE TABLE board_ballots (
   game TEXT NOT NULL, board TEXT NOT NULL, period TEXT NOT NULL, voter TEXT NOT NULL,
   dealt TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, closes INTEGER NOT NULL,
@@ -45,8 +42,11 @@ CREATE INDEX board_ballots_closes ON board_ballots (closes);
 export const SPAN = 1_000_000;
 // Examples are held under ids no account can have.
 export const EXAMPLE = '~example-';
+const PROMPT = '~prompt';
+/** Holds judgments a match left until `settle` counts them. No board id starts with `~`. */
+const OWED = '~owed';
 export const marked = (player: string) =>
-  player.startsWith(EXAMPLE) ? { example: true as const } : {};
+  player.startsWith(EXAMPLE) || player === PROMPT ? { example: true as const } : {};
 
 export const rules = ({ board }: BoardRef) => {
   if (board.kind !== 'votes') throw new HttpError(400, "This leaderboard doesn't take votes");
@@ -104,6 +104,10 @@ export function judged(
     shape: (row: any, r: BoardRef) => Omit<Ranked, 'rank'>;
   },
 ): Judging {
+  // Whether judgments may be waiting. A restart can't know, so it looks once.
+  let owed = true;
+  let marks = 0;
+
   const own = async (r: BoardRef, voter: string | null) => {
     const row = voter
       ? await store.get<{ id: string; entry: string; votes: number; hidden: number }>(
@@ -136,7 +140,12 @@ export function judged(
     r: BoardRef,
     voter: string,
     skip: ReadonlySet<string>,
-    { house = 0, limit, under, cols = 'e.id, e.player, e.entry, e.votes, e.total' }: {
+    {
+      house = 0,
+      limit,
+      under,
+      cols = 'e.id, e.player, e.entry, e.votes, e.total',
+    }: {
       house?: number;
       limit: number;
       under?: number;
@@ -205,8 +214,6 @@ export function judged(
       const v = rules(r);
       const even = v.style === 'split';
       const mid = (v.range[0] + v.range[1]) / 2;
-      const score = even ? 1 : mid;
-      const closes = closesOf(r);
       const rows: Record<string, Value>[] = [];
       const add = (
         player: string,
@@ -224,48 +231,81 @@ export function judged(
           entry: JSON.stringify(entry),
           average: even ? EVEN : SMOOTH,
           mid,
-          score,
-          rank_score: 0 - score,
-          house: player.startsWith(EXAMPLE) ? 1 : 0,
-          closes,
+          house: player === PROMPT ? 2 : player.startsWith(EXAMPLE) ? 1 : 0,
           grp: more.group ?? '',
           secret: more.secret == null ? null : JSON.stringify(more.secret),
           mix: Math.floor(Math.random() * SPAN),
           at: now(),
         });
       let prompt: Json | undefined;
+      let owes = false;
       for (const e of r.entries) {
+        if (e.kind !== 'votes') continue;
+        const votes = (r.dealtFrom === undefined ? [] : (e.dealing ?? [])).flatMap((id, i) => {
+          const value = e.judged?.[i];
+          return value != null &&
+            Number.isInteger(value) &&
+            value >= v.range[0] &&
+            value <= v.range[1]
+            ? [[id, value]]
+            : [];
+        });
+        if (votes.length) {
+          add(e.player, r.board.id, votes as Json);
+          Object.assign(rows[rows.length - 1], {
+            board: OWED,
+            period: `${r.match}:${r.dealtFrom}`,
+            house: 3,
+          });
+          owes = true;
+        }
         // The engine refuses such entries. This covers matches that end another way.
-        if (e.kind !== 'votes' || e.entry === null || entryProblem(e.entry)) continue;
+        if (e.entry === null || entryProblem(e.entry)) continue;
         add(e.player, e.name ?? 'Player', e.entry, e);
         prompt ??= e.prompt;
         for (const [i, x] of (e.examples ?? []).entries()) add(`${EXAMPLE}${i}`, 'Example', x);
       }
+      if (prompt !== undefined) add(PROMPT, 'Prompt', prompt);
       await insertRows(store, 'board_entries', rows, { ignore: true });
-      if (prompt !== undefined)
-        await store.run(
-          'INSERT INTO board_rounds (game, board, period, prompt) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
-          ...key(r),
-          JSON.stringify(prompt),
-        );
+      if (owes) {
+        const mark = () => {
+          owed = true;
+          marks++;
+        };
+        mark();
+        store.afterCommit(mark);
+      }
     },
 
     async prompt(r) {
-      const row = await store.get<{ prompt: string }>(
-        `SELECT prompt FROM board_rounds WHERE ${WHERE}`,
+      const row = await store.get<{ entry: string }>(
+        `SELECT entry FROM board_entries WHERE ${WHERE} AND player = ?`,
         ...key(r),
+        PROMPT,
       );
-      return row ? JSON.parse(row.prompt) : null;
+      return row ? JSON.parse(row.entry) : null;
     },
 
     async periodOf(game, board, id) {
       const row = await store.get<{ period: string }>(
-        'SELECT period FROM board_entries WHERE id = ? AND game = ? AND board = ?',
+        'SELECT period FROM board_entries WHERE id = ? AND game = ? AND board = ? AND house < 2',
         id,
         game,
         board,
       );
       return row?.period ?? null;
+    },
+
+    async answered(r, voter, id) {
+      const row = await store.get<Row>(
+        `SELECT e.id, e.player, e.entry, e.votes, e.total, v.value AS mine
+         FROM board_votes v JOIN board_entries e ON e.id = v.entry
+         WHERE v.entry = ? AND v.voter = ? AND ${E}`,
+        id,
+        voter,
+        ...key(r),
+      );
+      return row ? card(r, row) : null;
     },
 
     async mine(r, voter) {
@@ -359,13 +399,14 @@ export function judged(
       });
     },
 
-    async rest(r, limit, first = '') {
+    async rest(r, limit, first = '', examples = false) {
       const rows = await store.all<any>(
         `SELECT e.id, e.player, e.name, e.entry, e.votes, e.total, e.score FROM board_entries e
-         WHERE ${E} AND ${OPEN} AND e.house = 0 AND e.votes < ?
+         WHERE ${E} AND ${OPEN} AND e.house = ? AND e.votes < ?
          ORDER BY CASE WHEN e.player = ? THEN 0 ELSE 1 END, e.votes DESC, e.at, e.id LIMIT ?`,
         ...key(r),
-        rules(r).minimum,
+        examples ? 1 : 0,
+        examples ? Number.MAX_SAFE_INTEGER : rules(r).minimum,
         first,
         limit,
       );
@@ -401,30 +442,59 @@ export function judged(
       }));
     },
 
-    async judge(r, voter, votes) {
-      const [min, max] = rules(r).range;
-      const fit = votes.filter((x) => Number.isInteger(x.value) && x.value >= min && x.value <= max);
-      if (!fit.length) return;
-      const rows = await rowsOf(
-        r,
-        fit.map((x) => x.id),
-        new Set([voter]),
-      );
-      const there = new Set(rows.map((x) => x.id));
-      await record(
-        voter,
-        fit.filter((x) => there.has(x.id)),
-      );
+    async settle() {
+      if (!owed) return;
+      const seen = marks;
+      const each = BUDGET.judging.settle;
+      for (;;) {
+        const n = await store.tx(async () => {
+          const rows = await store.all<any>(
+            `SELECT id, game, name, period, player, entry, at FROM board_entries
+             WHERE board = '${OWED}' ORDER BY at LIMIT ?`,
+            each,
+          );
+          if (!rows.length) return 0;
+          const values: Value[] = [];
+          const picks: string[] = [];
+          const touched = new Set<string>();
+          for (const row of rows) {
+            const period = row.period.slice(row.period.indexOf(':') + 1);
+            for (const [id, value] of JSON.parse(row.entry) as [string, number][]) {
+              picks.push(
+                `SELECT e.id, CAST(? AS TEXT), ${Math.trunc(value)}, CAST(? AS BIGINT)
+                 FROM board_entries e WHERE e.id = ? AND ${E} AND ${OPEN} AND e.player != ?`,
+              );
+              values.push(row.player, row.at, id, row.game, row.name, period, row.player);
+              touched.add(id);
+            }
+          }
+          await store.run(
+            `INSERT INTO board_votes (entry, voter, value, at) ${picks.join(' UNION ALL ')}
+             ON CONFLICT DO NOTHING`,
+            ...values,
+          );
+          await recount([...touched]);
+          await store.run(
+            'DELETE FROM board_entries WHERE id IN (?)',
+            rows.map((x) => x.id),
+          );
+          return rows.length;
+        });
+        if (n < each) break;
+      }
+      if (seen === marks && !inTransaction(store)) owed = false;
     },
 
     async sweep(t) {
+      owed = true;
+      await this.settle();
       await inBatches(
         store,
         async (limit) =>
           (
             await store.run(
               `DELETE FROM board_ballots WHERE (game, board, period, voter) IN
-               (SELECT game, board, period, voter FROM board_ballots WHERE closes < ? LIMIT ?)`,
+               (SELECT game, board, period, voter FROM board_ballots WHERE closes <= ? LIMIT ?)`,
               t,
               limit,
             )

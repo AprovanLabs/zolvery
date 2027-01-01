@@ -78,6 +78,12 @@ export function dealtRound(b: VoteManifest, day: string): Round | null {
   return r && b.votes.judging?.after ? roundBefore(b, r) : r;
 }
 
+/** Rounds with fewer ranked entries than this are a gallery without ranks. */
+export const GALLERY = 5;
+
+/** How many places a round with `total` ranked entries numbers. */
+export const placesShown = (total: number) => (total < GALLERY ? 0 : total < 30 ? 3 : 10);
+
 /** An entry as an object, whatever form it came in. */
 export function partsOf(e: Json | undefined): Entry {
   if (typeof e === 'string') return { text: e };
@@ -105,7 +111,10 @@ const one = (n: number) => String(Math.round(n * 10) / 10);
 export function verdict(b: VoteManifest, sum: number, votes: number): string {
   const { style, range, unit } = b.votes;
   if (!votes) return 'No votes';
-  if (style === 'split') return splitOf(sum, votes).map((p) => `${p}%`).join(' / ');
+  if (style === 'split')
+    return splitOf(sum, votes)
+      .map((p) => `${p}%`)
+      .join(' / ');
   if (style === 'pick') return `Picked ${sum} of ${votes}`;
   if (style === 'play' && range[0] === 0 && range[1] === 1) {
     const verb = unit ? unit[0].toUpperCase() + unit.slice(1) : 'Scored';

@@ -10,12 +10,14 @@ import {
   type GameDetail,
   GUEST,
   isCategory,
+  isJudged,
   isTag,
   isTopPlace,
   type LinkPreview,
   type PlaceLink,
   PREVIEW_SIZE,
   placePath,
+  placesShown,
   readPlaceLink,
   readTableLink,
   type Summary,
@@ -300,7 +302,7 @@ export default defineFeature({
         limit: 1,
         viewer: link.player,
       });
-      if (!me || !isTopPlace(me)) return null;
+      if (!me || !isTopPlace(me) || (isJudged(board) && me.rank > placesShown(total))) return null;
       const place = summarizePlace(g.manifest.name, board, me, total, day);
       const face = await faceOf(me.player, viewer);
       return { game: g, place, face, day, key: keyOf('place', 2, g.version, place, face) };

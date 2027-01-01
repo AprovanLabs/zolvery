@@ -1,0 +1,196 @@
+.board-votes.judging {
+  gap: 12px;
+}
+.board-votes.judging > * {
+  margin-bottom: 0;
+}
+.board-votes.judging > .board-votes-head:not(:has(p, h2:not(.sr-only))) {
+  margin-bottom: -12px;
+}
+.judge-count {
+  flex: none;
+  margin-left: auto;
+}
+.judging .board-own,
+.judge-when {
+  margin-top: -8px;
+  font-size: 13px;
+}
+.judge-prompt {
+  text-align: center;
+  font-weight: 550;
+}
+.judge-prompt .entry-scene {
+  --most: 180px;
+}
+.judge-prompt[data-compact] .entry-scene {
+  --most: 110px;
+}
+.judge-prompt .entry-caption {
+  font-weight: 400;
+}
+.board > .judge-prompt {
+  padding-bottom: 4px;
+}
+.judge-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+}
+.judge-batch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  animation: judge-in 220ms ease-out;
+}
+.judge-batch[data-pair] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.judge-batch[data-pair] .board-card {
+  padding: 10px;
+  align-content: start;
+}
+@keyframes judge-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.board-votes.judging .board-card {
+  position: relative;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.board-votes.judging .board-card[data-own] {
+  margin-top: 8px;
+  border-color: var(--soft);
+  background: var(--soft);
+}
+.board-votes.judging .judge-batch[data-pair] .board-card {
+  padding: 10px;
+  gap: 10px;
+}
+.board-votes.judging .board-card > .board-card-top {
+  margin: 0 0 -4px;
+  flex-wrap: nowrap;
+}
+.judge-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.judge-pick .board-card-tools,
+.judge-pick .entry-scene button {
+  position: relative;
+  z-index: 1;
+}
+.judge-pick .board-card-tools {
+  gap: 8px;
+}
+.judge-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #c4c4ca;
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    background var(--speed),
+    border-color var(--speed);
+}
+.board-votes.judging .judge-pick {
+  transition:
+    border-color var(--speed),
+    box-shadow var(--speed);
+}
+@media (hover: hover) {
+  .board-votes.judging .judge-pick:has(.judge-hit:hover) {
+    border-color: var(--ink);
+  }
+  .judge-pick:has(.judge-hit:hover) .judge-mark {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+}
+.board-votes.judging .judge-pick[data-chosen] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.judge-pick[data-chosen] .judge-mark,
+.judge-pick[data-chosen]:has(.judge-hit:hover) .judge-mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.judge-rate {
+  flex: none;
+  gap: 6px;
+}
+.judge-rate button {
+  flex: 1 1 0;
+  min-width: min-content;
+  height: 44px;
+  padding: 0 10px;
+}
+.judge-after {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.judge-after > :only-child {
+  margin: 0 auto;
+}
+.board-votes.judging > .board-round {
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+}
+.board-votes.judging .board-review {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board-votes.judging .board-review > .text-link {
+  margin: 0;
+}
+.judge-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.judge-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-weight: 550;
+}
+.board-rows[data-judged] .board-line b {
+  min-width: 0;
+  font-size: 13.5px;
+}
+.board-rows[data-plain] .board-row .board-entry {
+  margin-left: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .judge-batch {
+    animation: none;
+  }
+}

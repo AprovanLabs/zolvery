@@ -1,11 +1,14 @@
 import {
   type BoardOverview,
   boardTime,
+  isJudged,
   isTopPlace,
   ordinal,
+  placesShown,
   type Standing,
   TOP_PLACES,
   type VoteSheet,
+  verdict,
 } from 'zolvery/platform';
 import {
   counts,
@@ -18,6 +21,8 @@ import {
   platformDay,
   type Result,
   teamOf,
+  type VoteManifest,
+  type VoteStyle,
 } from 'zolvery/runtime';
 import { number, plural, timeLeft } from '../app/format';
 
@@ -39,6 +44,11 @@ export function describe(b: ManifestBoard): string {
 }
 
 function measure(b: ManifestBoard): string {
+  if (b.kind === 'votes' && b.votes.style) {
+    if (b.votes.style === 'split') return 'The most even split wins.';
+    if (b.votes.style === 'pick') return 'Ranked by how often players picked each entry.';
+    return '';
+  }
   if (b.kind === 'votes') return b.votes.tally === 'average' ? 'Ranked by average rating.' : '';
   if (b.source === 'time') return b.order === 'asc' ? 'Fastest time wins.' : 'Longest time wins.';
   const low = b.order === 'asc' ? ' Lowest wins.' : '';
@@ -217,9 +227,13 @@ export function sharedResult(
   return `${m.name} · ${shortDay(day)}\n${said}`;
 }
 
+/** How one standing reads. */
+export const resultOf = (b: ManifestBoard, s: Standing) =>
+  isJudged(b) ? verdict(b, s.sum ?? 0, s.votes ?? 0) : formatValue(b, s.value);
+
 /** "Fewest guesses · 2 in 1:05" */
 export const standingLine = (b: ManifestBoard, s: Standing) =>
-  `${b.title} · ${formatValue(b, s.value)}${s.time !== undefined ? ` in ${duration(s.time)}` : ''}`;
+  `${b.title} · ${resultOf(b, s)}${s.time !== undefined ? ` in ${duration(s.time)}` : ''}`;
 
 /** "#3 of 40" */
 export const placeLine = (rank: number, total: number) => `#${rank} of ${total.toLocaleString()}`;
@@ -242,7 +256,7 @@ export function earned(
   { day, result, me, seats }: Pick<Observation, 'day' | 'result' | 'me' | 'seats'>,
   today = platformDay(),
 ): boolean {
-  if (!isTopPlace(place) || !counts(board, kind)) return false;
+  if (!isTopPlace(place) || !counts(board, kind) || isJudged(board)) return false;
   if (periodKey(board.period, day) !== periodKey(board.period, today)) return false;
   if (!result || me === null || result.forfeit === me) return false;
   return seats.length < 2 || !result.winners.length || result.winners.includes(me);
@@ -254,5 +268,81 @@ export function sharedPlace(game: string, { board, total, me }: BoardOverview, d
   const when = board.period === 'all' ? '' : ` · ${periodLabel(board.period, day, false)}`;
   const of = total > 1 ? ` of ${total.toLocaleString()}` : '';
   const time = me.time !== undefined ? ` in ${duration(me.time)}` : '';
+  if (isJudged(board))
+    return `I'm #${me.rank}${of} in ${game}${when}\n${board.title}: ${resultOf(board, me)}`;
   return `I'm #${me.rank}${of} in ${game}${when}\n${board.title}: ${formatValue(board, me.value)}${time}`;
+}
+
+/** Words for each way of judging. */
+export const JUDGING: Record<VoteStyle, { ask: string; tab: string; more: string; unit: string }> =
+  {
+    pick: { ask: 'Which do you like best?', tab: 'Vote', more: 'Keep picking', unit: 'pick' },
+    rate: { ask: 'How was this one?', tab: 'Vote', more: 'Rate more', unit: 'rating' },
+    split: { ask: 'Which would you choose?', tab: 'Answer', more: 'Answer more', unit: 'answer' },
+    play: { ask: 'What you played', tab: 'This round', more: '', unit: 'play' },
+  };
+
+/** "in 6h 12m" or "in 3 days". */
+export function until(at: number, now = Date.now()): string {
+  const left = Math.max(0, at - now);
+  return `in ${left < 2 * DAY ? timeLeft(left) : `${Math.floor(left / DAY)} days`}`;
+}
+
+/** "Today", "Yesterday", or the date of a round. */
+export function roundLabel(b: VoteManifest, day: string, today = platformDay()): string {
+  if (periodKey(b.period, day) === periodKey(b.period, today))
+    return periodLabel(b.period, day, true);
+  if (b.period === 'day' && day === shift('day', today, -1)) return 'Yesterday';
+  if (b.period === 'week' && periodKey('week', day) === periodKey('week', shift('week', today, -1)))
+    return 'Last week';
+  return periodLabel(b.period, day, false);
+}
+
+/** How the viewer's entry stands while results are sealed. */
+export function waitingLine(b: VoteManifest, votes: number, r: { opens: number; closes: number }) {
+  const now = Date.now();
+  const when =
+    r.opens > now ? `Judging starts ${until(r.opens, now)}` : `Results ${until(r.closes, now)}`;
+  const { style } = b.votes;
+  const seen =
+    style === 'play'
+      ? `Played ${votes === 1 ? 'once' : `${number.format(votes)} times`}`
+      : style === 'pick'
+        ? `Shown ${votes === 1 ? 'once' : `${number.format(votes)} times`}`
+        : plural(votes, JUDGING[style ?? 'rate'].unit);
+  return votes ? `${seen} · ${when}` : when;
+}
+
+/** What one player made of an entry they played. */
+export function playedLine(b: VoteManifest, mine: number): string {
+  const { range, unit } = b.votes;
+  if (range[0] === 0 && range[1] === 1) {
+    if (!mine) return '';
+    return unit ? `${unit[0].toUpperCase()}${unit.slice(1)} you` : 'Scored';
+  }
+  return `You gave it ${mine} of ${range[1]}`;
+}
+
+/** How the viewer's entry did, told kindly to them alone. */
+export function kindNote(b: VoteManifest, me: Standing, total: number): string {
+  const votes = me.votes ?? 0;
+  const sum = me.sum ?? 0;
+  if (!votes) return 'Your entry is in the gallery.';
+  if (me.rank > 0 && placesShown(total)) {
+    if (me.rank <= placesShown(total))
+      return `You finished ${ordinal(me.rank)} of ${number.format(total)}`;
+    const share = (me.rank / total) * 100;
+    const band = [10, 25, 50].find((x) => share <= x);
+    if (band) return `Top ${band}% of ${number.format(total)}`;
+  }
+  const { style, range, unit } = b.votes;
+  const people = plural(votes, 'person', 'people');
+  if (style === 'pick')
+    return sum ? `${plural(sum, 'person', 'people')} picked yours` : `${people} saw yours`;
+  if (style === 'split') return `${people} answered yours`;
+  if (style === 'play')
+    return unit && range[0] === 0 && range[1] === 1 && sum
+      ? `Yours ${unit} ${sum} of ${votes}`
+      : `${people} played yours`;
+  return `${people} rated yours`;
 }

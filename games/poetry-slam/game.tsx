@@ -20,7 +20,7 @@ const bare = (lines: string[]) =>
 
 export const game = defineGame({
   name: 'Poetry Slam',
-  description: "Write a haiku for today's prompt, then rate what others wrote.",
+  description: "Write a haiku for today's prompt, then pick your favorites.",
   daily: {
     attempts: 1,
     // A prompt is no secret, so the date picks it and none repeats early.
@@ -49,23 +49,16 @@ export const game = defineGame({
       : null,
   bot: (v) => (v.poem ? null : ['submit', SPARE]),
   boards: {
-    today: {
-      title: "Today's haiku",
+    // A new id, so ratings from before picks stay apart.
+    haiku: {
+      title: 'Best haiku',
       period: 'day',
       when: (_, f) => f.daily,
       entry: (s) => s.poem,
       format: 'verse',
       examples: ({ content }) => readPrompt(content).examples,
-      votes: {
-        range: [1, 5],
-        start: 3,
-        batch: 3,
-        perPlayer: 10,
-        perEntry: 50,
-        tally: 'average',
-        minimum: 2,
-        entrantsOnly: true,
-      },
+      prompt: ({ content }) => readPrompt(content).prompt,
+      votes: { style: 'pick', ask: 'Which haiku do you like better?', perPlayer: 10 },
     },
   },
 });

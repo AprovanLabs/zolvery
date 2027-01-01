@@ -18,6 +18,7 @@
     "./maker": "./src/maker/index.ts",
     "./maker/types": "./src/maker/types.ts",
     "./templates": "./src/maker/templates.ts",
+    "./scene": "./src/ui/scene.tsx",
     "./platform": "./src/platform/index.ts",
     "./test": "./src/test.ts",
     "./tokens.css": "./src/ui/tokens.css",

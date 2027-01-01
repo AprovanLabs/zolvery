@@ -196,15 +196,28 @@ it('lets a new account finish a match begun as a visitor', async () => {
   expect((await board()).rows).toHaveLength(0);
 });
 
-it('lets a new account enter the vote after a private entry', async () => {
-  await move('v', await a.visitor('v', 'slam'));
+it('carries a private entry into the vote once its author has an account', async () => {
+  const sheet = async (who: string) => (await a.as(who)('/games/slam/boards/today/entries')).body;
+  const m = await move('v', await a.visitor('v', 'slam'));
   await upgrade('v', 'new');
+  // Publishing waits for the terms.
+  expect((await a.as('v')('/matches', { game: 'slam' })).status).toBe(403);
+  expect((await sheet('v')).own).toBeNull();
   await a.as('v')('/account/terms', { version: TERMS_VERSION });
-  expect(await open('v', 'slam')).toMatchObject({
-    status: 'open',
-    ranked: true,
-    today: { used: 1 },
-  });
+  const back = await open('v', 'slam');
+  expect(back).toMatchObject({ id: m.id, status: 'finished', ranked: true, today: { used: 1 } });
+  expect(back.guest).toBeUndefined();
+  expect((await sheet('v')).own).toBe('A line');
+  expect((await open('v', 'slam')).id).toBe(m.id);
+});
+
+it('ranks an entry begun as a guest and finished in an existing account', async () => {
+  const m = await move('v', await a.visitor('v', 'slam'), 'add');
+  await upgrade('v', 'ann');
+  const back = await open('v', 'slam');
+  expect(back).toMatchObject({ id: m.id, status: 'open', ranked: true });
+  await move('v', back);
+  expect((await a.as('ann')('/games/slam/boards/today/entries')).body.own).toBe('A line');
 });
 
 it('moves results to an existing account on days it has not played', async () => {

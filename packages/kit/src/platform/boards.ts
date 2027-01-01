@@ -44,7 +44,7 @@ export interface RoundInfo {
   prompt?: Json;
   /** True while results are sealed. */
   sealed?: true;
-  /** Entries without enough votes to rank, when few are ranked. */
+  /** Entries without enough votes to rank, when few are ranked, and examples in a gallery. */
   rest?: Standing[];
 }
 
@@ -84,6 +84,8 @@ export interface VoteSheet {
    * viewer's latest entry, from this round or the one now taking entries.
    */
   round?: RoundInfo;
+  /** After answering a split entry, that entry with how others answered. */
+  answered?: VoteEntry;
   ownId?: string;
   /** The round `own` belongs to, when it isn't `round`. */
   ownRound?: RoundInfo;

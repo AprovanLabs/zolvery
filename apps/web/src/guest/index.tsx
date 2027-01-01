@@ -7,6 +7,7 @@ import {
   GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
   hasAccount,
+  isJudged,
   type JoinAsGuest,
   safeNext,
   signInPath,
@@ -193,10 +194,19 @@ function AfterGame({ host, game }: Slots['game.result']) {
         Create a free account
       </a>
     );
+    const judged = game.manifest.boards.find(isJudged);
+    const span = judged?.period === 'week' ? "this week's" : "today's";
     return (
       <p className="guest-nudge">
         {entersVote(game.manifest) ? (
-          <>Only you can see this entry. {link} to enter today's vote.</>
+          judged?.votes.style === 'play' ? (
+            <>{link} to play what others made and enter your own.</>
+          ) : (
+            <>
+              Only you can see this entry. {link} to enter it in {span}{' '}
+              {judged?.votes.style === 'split' ? 'round' : 'vote'}.
+            </>
+          )
         ) : (
           <>
             {link} to keep this result

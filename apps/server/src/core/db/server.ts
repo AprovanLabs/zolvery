@@ -25,6 +25,36 @@ const score = defineGame({
   boards: { best: { title: 'Best', period: 'day', score: (s) => s.n } },
 });
 
+const creative = (board: object) =>
+  defineGame({
+    name: 'Creative',
+    daily: {},
+    setup: ({ dealt }) => ({ n: dealt.length, done: false }),
+    moves: {
+      add(s) {
+        s.n += 0;
+      },
+      stop(s) {
+        s.done = true;
+      },
+    },
+    end: (s) => (s.done ? { winners: [0] } : null),
+    boards: {
+      today: {
+        title: 'Today',
+        period: 'day',
+        prompt: () => 'Prompt',
+        entry: () => 'Mine',
+        ...(board as any),
+      },
+    },
+  });
+const picks = creative({ examples: () => ['One', 'Two'], votes: { style: 'pick' } });
+const plays = creative({
+  votes: { style: 'play' },
+  deal: { count: 3, secret: () => 'hidden', judge: (s: any) => Array(s.n).fill(1) },
+});
+
 const COUNT = 'x-count-statements';
 
 export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Store>) {
@@ -36,7 +66,15 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
     onQuery: (sql) => void request.getStore()?.push(sql),
   });
   const more = allFeatures().filter((f) => !['auth', 'matches', 'boards'].includes(f.name));
-  const a = await arena({ score }, ['ann'], more, undefined, false, undefined, store);
+  const a = await arena(
+    { score, picks, plays },
+    ['ann', 'bo'],
+    more,
+    undefined,
+    false,
+    undefined,
+    store,
+  );
   try {
     const [handle] = a.server.listeners('request') as ((q: IncomingMessage, r: unknown) => void)[];
     a.server.removeAllListeners('request');
@@ -78,6 +116,18 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
       within(await send(['stop'], 1), 12);
     }
     expect(await store.all('SELECT game FROM usage_days')).toEqual([{ game: 'score' }]);
+
+    // Finishing with an entry for others to judge, and with judgments of theirs.
+    await a.play('bo', 'plays', ['stop']);
+    for (const game of ['picks', 'plays']) {
+      const m = await a.play('ann', game);
+      const send = (move: unknown, seq: number) =>
+        counted('ann', `/matches/${m.id}/moves`, { move, seq });
+      within(await send(['add'], 0), 5);
+      within(await send(['stop'], 1), 12);
+    }
+    await call('ann', '/games/plays/boards/today/entries');
+    expect(await store.all('SELECT value FROM board_votes')).toEqual([{ value: 1 }]);
 
     const manifest = await directRules(score).call('describe', {});
     const listings = a.app.services.get(LISTINGS);

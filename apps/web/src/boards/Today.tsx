@@ -1,6 +1,6 @@
 // Today's game on the setup screen.
 import { useEffect } from 'react';
-import { hasAccount, signInPath, type Today } from 'zolvery/platform';
+import { hasAccount, isJudged, signInPath, type Today } from 'zolvery/platform';
 import { entersVote, type Manifest } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
@@ -13,6 +13,23 @@ import { dailyOutcome } from './format';
 function describe(m: Manifest, member: boolean) {
   const n = m.daily?.attempts ?? 1;
   const tries = n === 1 ? 'One attempt.' : `${plural(n, 'attempt')}.`;
+  const judged = m.boards.find(isJudged);
+  if (judged && entersVote(m)) {
+    const { style, judging } = judged.votes;
+    const weekly = judged.period === 'week';
+    const span = weekly ? 'this week' : 'today';
+    if (style === 'play')
+      return member
+        ? 'Try what others made, then make your own.'
+        : 'Try a few examples and make your own.';
+    if (!member)
+      return `The same prompt for everyone ${span}. Your entry stays private until you join.`;
+    if (style === 'split') return 'Write your own, then answer what others wrote.';
+    if (judging?.after) return 'Make your entry. Judging starts once entries close.';
+    return weekly
+      ? 'One entry a week. Make yours, then judge what others made.'
+      : 'Make your entry, then judge what others made.';
+  }
   if (entersVote(m))
     return member
       ? 'Make your entry, then vote on what others made.'

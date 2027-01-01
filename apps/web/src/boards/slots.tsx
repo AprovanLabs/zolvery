@@ -4,8 +4,11 @@ import {
   type BoardOverview,
   can,
   hasAccount,
+  isJudged,
   isPublic,
+  lastRound,
   type Progress,
+  placesShown,
   type Today,
 } from 'zolvery/platform';
 import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
@@ -19,10 +22,19 @@ import { DayLeft } from '../play/layout';
 import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
 import { addsPastDays, suppliesContent } from './Content';
-import { boardsFor, earned, placeLine, sharedResult, standingLine } from './format';
+import {
+  boardsFor,
+  earned,
+  kindNote,
+  placeLine,
+  roundLabel,
+  sharedResult,
+  standingLine,
+} from './format';
 import { DAILY, type LiveHost, liveModes, liveOf, RANKED } from './live';
+import { useChanges } from './shared';
 import { SharePlace, TopPlace } from './TopPlace';
-import { useChanges, Voting } from './Voting';
+import { Voting } from './Voting';
 
 /** Counts up whenever a match opens or ends. */
 function useTurns(host: MatchHost | null) {
@@ -215,6 +227,17 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           to={boardsPage(game.slug, top.board.id)}
           fresh={!!(host as LiveHost).watched}
         />
+      ) : placed?.me && isJudged(placed.board) ? (
+        <Link className="board-place" to={boardsPage(game.slug, placed.board.id)}>
+          <b>
+            {placed.me.rank <= placesShown(placed.total)
+              ? placeLine(placed.me.rank, placed.total)
+              : kindNote(placed.board, placed.me, placed.total)}
+          </b>
+          <span>
+            {roundLabel(placed.board, lastRound(placed.board, Date.now())?.day ?? day, today)}
+          </span>
+        </Link>
       ) : (
         placed?.me && (
           <Link className="board-place" to={boardsPage(game.slug, placed.board.id)}>
@@ -231,7 +254,7 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           inline
           done={
             <ButtonLink kind="secondary" to={boardsPage(game.slug, ballot.id)}>
-              See standings
+              {isJudged(ballot) ? 'See results' : 'See standings'}
             </ButtonLink>
           }
         />

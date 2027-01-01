@@ -21,8 +21,8 @@ import {
   CARRY_ON,
   checkMove,
   counts,
-  dealOf,
   type DeviceReport,
+  dealOf,
   deriveSeed,
   ExecError,
   entersVote,
@@ -1160,7 +1160,9 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
               settings: chosen,
               daily: shared,
               ...(extra === undefined ? {} : { content: extra }),
-              ...(daily ? { personal: await deriveSeed(secret, 'personal', slug, day, people[0]) } : {}),
+              ...(daily
+                ? { personal: await deriveSeed(secret, 'personal', slug, day, people[0]) }
+                : {}),
               ...(dealt.length
                 ? { dealt: dealt.map(({ entry, secret, group }) => ({ entry, secret, group })) }
                 : {}),
@@ -1455,9 +1457,14 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         const r = await need(seen.id);
         const player = r.seats.find((s) => s.player)?.player;
         if (!r.guest || !r.match || !player || r.status === 'closed') return r;
-        const entries = await entriesFor(await rulesFor(r.version), { ...r, ranked: true }, r.match);
+        const entries = await entriesFor(
+          await rulesFor(r.version),
+          { ...r, ranked: true },
+          r.match,
+        );
         const made = entries.filter(
-          (e): e is Extract<BoardEntry, { kind: 'votes' }> => e.kind === 'votes' && e.entry !== null,
+          (e): e is Extract<BoardEntry, { kind: 'votes' }> =>
+            e.kind === 'votes' && e.entry !== null,
         );
         if (r.match.result && !made.length) {
           await refund(r.id);

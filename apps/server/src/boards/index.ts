@@ -69,7 +69,9 @@ export default defineFeature({
       const { value } = body<CastVote>(await ctx.body());
       limit(ctx.actor.id!);
       await boards.vote(game.slug, board, ctx.actor.id!, ctx.params.entry, value as number);
-      return boards.sheet(game.slug, board, ctx.actor.id, can(ctx.actor, 'moderate'));
+      const sheet = await boards.sheet(game.slug, board, ctx.actor.id, can(ctx.actor, 'moderate'));
+      const answered = await boards.answered(game.slug, board, ctx.actor.id!, ctx.params.entry);
+      return answered ? { ...sheet, answered } : sheet;
     });
     app.route(
       `POST ${base}/:board/hide`,

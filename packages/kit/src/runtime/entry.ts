@@ -1,5 +1,5 @@
 // Checks what a vote board with a style takes in and gives out.
-import type { Dealt, Json, VoteStyle } from '../api';
+import type { Dealt, Json, Scene, VoteStyle } from '../api';
 import { unpack } from '../play/drawing';
 import { sceneProblem } from '../play/scene';
 import { hasLink, hasPhone, unfit } from '../play/screen';
@@ -76,6 +76,22 @@ export function entryTexts(e: Json | undefined): string[] {
     } else out.push(...entryTexts(e[k]));
   }
   return out.filter(Boolean);
+}
+
+/** The picture of an entry, a lone drawing included, or null. */
+export function pictureOf(value: Json | undefined): Scene | null {
+  if (!isObject(value)) return null;
+  const e: Record<string, any> = value;
+  if (isObject(e.scene)) return e.scene as Scene;
+  const d = typeof e.drawing === 'string' ? unpack(e.drawing) : null;
+  return (
+    d && {
+      width: d.width,
+      height: d.height,
+      label: 'Drawing',
+      shapes: [{ drawing: e.drawing }],
+    }
+  );
 }
 
 /** Why the text of an entry can't be shown to other players, or null. */

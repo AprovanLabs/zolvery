@@ -244,6 +244,8 @@ export const BUDGET = {
   },
   /** Judged boards. */
   judging: {
+    /** Finished matches whose judgments are counted in one transaction. */
+    settle: 10,
     /** Entries looked at to spread one match's deal across groups. */
     pool: 120,
     /** Entries a player judged that are listed after a match. */
