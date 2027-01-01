@@ -1,0 +1,58 @@
+{
+  "name": "Fountain pen",
+  "also": ["pen", "quill"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Fountain pen",
+    "shapes": [
+      { "rect": [89, 238, 183, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [77, 226, 207, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          251, 34, 258, 40, 261, 46, 261, 54, 257, 60, 188, 141, 185, 143, 178, 145, 171, 143, 168,
+          141, 162, 135, 159, 128, 159, 121, 162, 114, 231, 33, 234, 31, 241, 30, 248, 32
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [195, 75, 224, 99, 216, 110, 186, 85],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [256, 62, 264, 69, 224, 117], "width": 14.4 },
+      { "path": [256, 62, 264, 69, 224, 117], "line": "accent", "width": 5.4 },
+      {
+        "path": [154, 129, 179, 150, 166, 164, 141, 143],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          141, 143, 166, 164, 165, 167, 156, 180, 141, 195, 121, 209, 96, 222, 105, 196, 116, 174,
+          128, 156
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [130, 183, 100, 218], "width": 3 },
+      { "circle": [131, 181, 5.4] }
+    ]
+  },
+  "examples": [
+    "Dagger that bled ink on important promises.",
+    "Beak of a scribe bird, used to sign away fortunes.",
+    "Arrow for piercing contracts.",
+    "Stylus through which the ancients poured their finest lies."
+  ]
+}

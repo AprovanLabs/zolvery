@@ -1,0 +1,54 @@
+{
+  "name": "Eraser",
+  "also": ["rubber"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Eraser",
+    "shapes": [
+      { "rect": [63, 238, 234, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [51, 226, 258, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          83, 91, 246, 32, 253, 31, 261, 34, 267, 39, 268, 43, 287, 93, 288, 101, 287, 105, 283,
+          112, 276, 116, 114, 175, 106, 176, 98, 174, 92, 168, 72, 114, 71, 106, 74, 99, 79, 93
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          164, 62, 248, 31, 252, 30, 260, 32, 263, 34, 267, 40, 288, 96, 289, 104, 287, 108, 282,
+          113, 279, 115, 195, 146, 191, 147, 183, 145, 178, 140, 176, 137, 155, 81, 155, 77, 156,
+          69, 161, 64
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [152, 71, 180, 61, 207, 137, 179, 147], "closed": true, "fill": "paper" },
+      { "path": [150, 67, 181, 151], "width": 4.5 },
+      {
+        "path": [181, 56, 212, 44, 243, 129, 212, 140],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [109, 155, 146, 142], "width": 3 },
+      { "circle": [91, 200, 6], "fill": "accent" },
+      { "circle": [112, 205, 4.5], "fill": "accent" },
+      { "circle": [86, 221, 4.5], "fill": "accent" }
+    ]
+  },
+  "examples": [
+    "Brick of forgetting. Rub it and the past crumbles away.",
+    "Rubbery loaf that shrank whenever someone was wrong.",
+    "Soft stone for polishing away bad decisions.",
+    "Pillow for a very small, very forgetful scholar."
+  ]
+}

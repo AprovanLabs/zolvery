@@ -1,0 +1,46 @@
+{
+  "name": "Ruler",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Ruler",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          55, 160, 272, 35, 276, 35, 280, 38, 309, 88, 308, 94, 305, 97, 88, 222, 84, 222, 80, 218,
+          52, 170, 51, 164
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [70, 155, 86, 182], "width": 3 },
+      { "path": [83, 147, 92, 162], "width": 3 },
+      { "path": [96, 140, 112, 168], "width": 3 },
+      { "path": [108, 133, 117, 148], "width": 3 },
+      { "path": [121, 125, 137, 153], "width": 3 },
+      { "path": [134, 118, 142, 133], "width": 3 },
+      { "path": [146, 111, 162, 139], "width": 3 },
+      { "path": [159, 103, 168, 119], "width": 3 },
+      { "path": [172, 96, 188, 124], "width": 3 },
+      { "path": [184, 89, 193, 104], "width": 3 },
+      { "path": [197, 81, 213, 109], "width": 3 },
+      { "path": [209, 74, 218, 89], "width": 3 },
+      { "path": [222, 67, 238, 95], "width": 3 },
+      { "path": [235, 60, 244, 75], "width": 3 },
+      { "path": [247, 52, 264, 80], "width": 3 },
+      { "circle": [278, 88, 7.3], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Notched wand for judging whether a line was honest.",
+    "Ceremonial plank marked with the days of a very short year.",
+    "Scepter of a minor king who cared deeply about edges.",
+    "Ladder for ants, with every rung counted."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Headphones",
+  "also": ["headset", "earphones"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Headphones",
+    "shapes": [
+      { "rect": [63, 238, 233, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [51, 226, 257, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          92, 151, 92, 118, 94, 105, 101, 84, 110, 69, 122, 56, 140, 44, 160, 36, 178, 34, 200, 36,
+          220, 44, 238, 56, 250, 69, 261, 88, 266, 105, 268, 118, 268, 151
+        ],
+        "width": 23.7
+      },
+      {
+        "path": [
+          92, 151, 92, 118, 94, 105, 101, 84, 110, 69, 122, 56, 140, 44, 160, 36, 178, 34, 200, 36,
+          220, 44, 238, 56, 250, 69, 261, 88, 266, 105, 268, 118, 268, 151
+        ],
+        "line": "muted",
+        "width": 14.7
+      },
+      { "rect": [72, 128, 53, 94, 23], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [116, 140, 23, 70, 10], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [236, 128, 53, 94, 23], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [221, 140, 23, 70, 10], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Earmuffs that whispered music to lonely travelers.",
+    "Crown of the bards, clamping songs directly to the skull.",
+    "Device for pretending not to hear one's family.",
+    "Twin cushions that embraced the head during long journeys."
+  ]
+}

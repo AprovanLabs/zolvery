@@ -1,0 +1,91 @@
+[
+  {
+    "id": "carnival-of-ivrea",
+    "topic": "Customs",
+    "ask": "At the carnival in Ivrea, Italy, what do thousands of people in nine teams hurl at one another?",
+    "answer": "Oranges",
+    "fibs": ["Turnips", "Snowballs", "Chestnuts"],
+    "note": "Throwers on foot take on others riding in carts over three days. The fruit has to be brought in, since it doesn't grow in the Alpine foothills.",
+    "also": ["orange", "citrus"]
+  },
+  {
+    "id": "beard-tax",
+    "topic": "Laws",
+    "ask": "From 1698, what did Russian men have to pay a tax to keep?",
+    "answer": "Their beards",
+    "fibs": ["Their hunting dogs", "Their family portraits", "Their family crests"],
+    "note": "Men who paid had to carry a token showing the lower part of a face, beard included. The tax was repealed in 1772.",
+    "also": ["beard", "facial hair", "whiskers"]
+  },
+  {
+    "id": "peel-p50",
+    "topic": "Travel",
+    "ask": "The tiny 1960s Peel P50 car had no reverse gear. How could its owner move it backward?",
+    "answer": "By a handle at the rear",
+    "fibs": [
+      "By a swivel wheel underneath",
+      "By rocking it with the pedals",
+      "By cranking the engine backward"
+    ],
+    "note": "Built on the Isle of Man, it was advertised as seating \"one adult and a shopping bag\".",
+    "also": ["handle"]
+  },
+  {
+    "id": "art-competitions-at-the-summer-olympics",
+    "topic": "Games",
+    "ask": "From 1912 to 1948, Olympic medals were awarded in which unexpected field?",
+    "answer": "The arts",
+    "fibs": ["Astronomy", "Cookery", "Gardening"],
+    "note": "Medals went to sport-inspired architecture, literature, music, painting, and sculpture, first called the \"Pentathlon of the Muses\".",
+    "also": ["art", "painting", "sculpture", "architecture"]
+  },
+  {
+    "id": "turnspit-dog",
+    "topic": "Food",
+    "ask": "What kitchen job was a short-legged English dog breed, mentioned in 1576, bred to do?",
+    "answer": "Turn roasting meat",
+    "fibs": ["Guard the pantry", "Carry kindling indoors", "Fan the hearth fire"],
+    "note": "The dog ran on a wheel to turn the meat as it cooked. It was also known as the Kitchen Dog or the Cooking Dog.",
+    "also": ["spit", "rotisserie", "rotate"]
+  },
+  {
+    "id": "dord",
+    "topic": "Words",
+    "ask": "How did the word \"dord\", defined as \"density\", get into a 1934 Webster's dictionary?",
+    "answer": "An abbreviation was misread as a word",
+    "fibs": [
+      "A typesetter added it as a joke",
+      "A rival publisher planted it",
+      "A schoolboy mailed it in"
+    ],
+    "note": "An editor caught the error in 1939 after noticing that \"dord\" had no etymology.",
+    "also": ["abbreviation", "D or d", "misread"]
+  },
+  {
+    "id": "garden-hermit",
+    "topic": "Odd jobs",
+    "ask": "What were some men hired to do on wealthy estates in the 18th century, as a living ornament?",
+    "answer": "Live alone in a grotto",
+    "fibs": ["Stand still like a statue", "Play the flute at dawn", "Tend a maze of hedges"],
+    "note": "These ornamental hermits got room, board, and usually a stipend. Some gave advice to guests, while others never spoke to them.",
+    "also": ["hermit", "grotto", "hermitage"]
+  },
+  {
+    "id": "tkp-garden-city-osaka-umeda",
+    "topic": "Places",
+    "ask": "In an Osaka office tower, the elevator goes straight from floor 4 to floor 8. What occupies the floors in between?",
+    "answer": "A highway exit ramp",
+    "fibs": ["A commuter rail viaduct", "A city water reservoir", "A rooftop parking garage"],
+    "note": "The ramp crosses as a separate bridge on its own supports and never touches the building.",
+    "also": ["highway", "expressway", "motorway", "offramp"]
+  },
+  {
+    "id": "pierre-brassau",
+    "topic": "Music & art",
+    "ask": "In 1964 a Swedish critic praised the work of an unknown \"French artist\". Who had really painted it?",
+    "answer": "A chimpanzee",
+    "fibs": ["A toddler", "A parrot", "A machine"],
+    "note": "A journalist staged the hoax to test the critics. The paintings were shown at a gallery in Gothenburg.",
+    "also": ["chimp", "ape", "monkey"]
+  }
+]

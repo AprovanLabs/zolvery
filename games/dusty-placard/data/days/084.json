@@ -1,0 +1,38 @@
+{
+  "name": "Oven mitt",
+  "also": ["mitt"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Oven mitt",
+    "shapes": [
+      { "rect": [94, 238, 172, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [82, 226, 196, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          137, 194, 137, 144, 122, 136, 110, 122, 103, 108, 101, 100, 102, 95, 105, 90, 109, 86,
+          112, 86, 117, 86, 122, 89, 127, 93, 139, 108, 139, 60, 143, 48, 149, 41, 159, 34, 169, 31,
+          183, 29, 200, 31, 215, 37, 225, 46, 231, 57, 233, 68, 233, 194
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [157, 68, 215, 126], "line": "deep", "width": 3 },
+      { "path": [157, 119, 215, 177], "line": "deep", "width": 3 },
+      { "path": [215, 68, 157, 126], "line": "deep", "width": 3 },
+      { "path": [215, 119, 157, 177], "line": "deep", "width": 3 },
+      { "rect": [129, 189, 111, 33, 10], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [240, 205, 248, 205, 254, 208, 257, 212, 258, 222], "width": 15.3 },
+      { "path": [240, 205, 248, 205, 254, 208, 257, 212, 258, 222], "line": "deep", "width": 6.3 }
+    ]
+  },
+  "examples": [
+    "Gauntlet of the dragon tamers.",
+    "Padded throne for one hand of royalty.",
+    "Hand puppet too shy to speak.",
+    "Mitten for a land where winter was extremely hot."
+  ]
+}

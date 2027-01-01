@@ -28,7 +28,7 @@ import {
   usualName,
 } from 'zolvery/runtime';
 import { useObservation } from '../app/GameFrame';
-import { BarButton, Button, Dialog, Icon, More, Problem, SelectRow } from '../app/ui';
+import { BarButton, Button, Dialog, Icon, More, Problem, SelectRow, TextButton } from '../app/ui';
 import {
   Disc,
   MoveButton,
@@ -94,12 +94,15 @@ function Roster({
   usual = (i) => usualName(group.players[i].id),
   remove,
   add,
+  drop,
 }: {
   group: Group;
   onChange: (g: Group) => void;
   usual?: (i: number) => string;
   remove?: (i: number) => void;
   add?: () => void;
+  /** Lets teams play on without names. */
+  drop?: () => void;
 }) {
   const { players, teams, split } = group;
   const arrange = (next: number[]) => onChange({ ...group, split: next });
@@ -163,6 +166,7 @@ function Roster({
       <TeamSection
         names={teams}
         framed
+        also={drop && <TextButton onClick={drop}>Remove names</TextButton>}
         shuffle={() => arrange(shuffleTeams(split, (n) => Math.floor(Math.random() * n)))}
         action={(t) => <small>{playerCount(sizes[t])}</small>}
         seats={(t) => [...teamSeats(t, players.length, split).map(row), t === joins && more]}
@@ -192,9 +196,15 @@ export function GroupForm({
   });
   const last = useRef(g.players.length || l.start);
   if (g.players.length) last.current = g.players.length;
+  // Teams list their players only once asked to.
+  const listed = useRef(g.teams.length > 0 && g.players.length > 0);
 
   const choose = (scoring: Scoring, n = last.current, teams = g.teams.length || l.teams?.min) => {
     const t = scoring === 'teams' ? teams! : 0;
+    if (t && !listed.current) {
+      onChange(resolveGroup(l, { scoring, teams: t, players: [] }));
+      return;
+    }
     const size = Math.min(l.max, Math.max(fewestIn(l, scoring, t || 2), n));
     const players = Array.from({ length: size }, (_, i) => known.current[i] ?? '');
     let split: number[] | undefined;
@@ -204,6 +214,10 @@ export function GroupForm({
       if (teamSizes(split, t).some((k) => k < TEAM_LEAST)) split = dealTeams(size, t);
     }
     onChange(resolveGroup(l, { scoring, players, ...(t ? { teams: t, split } : {}) }));
+  };
+  const list = (on: boolean) => {
+    listed.current = on;
+    choose(g.scoring);
   };
   const low = fewestIn(l, g.scoring, g.teams.length || 2);
   const t = l.teams;
@@ -225,7 +239,7 @@ export function GroupForm({
           onChange={(n) => choose(g.scoring, g.players.length, n)}
         />
       )}
-      {!isOpen(l, g.scoring) && l.max > low && (
+      {g.players.length > 0 && l.max > low && (
         <SelectRow
           label="Players"
           value={g.players.length}
@@ -234,10 +248,12 @@ export function GroupForm({
         />
       )}
       {children}
+      {g.teams.length > 0 && !g.players.length && <More onClick={() => list(true)}>Add names</More>}
       {g.players.length > 0 &&
         (g.teams.length || naming ? (
           <Roster
             group={g}
+            drop={() => list(false)}
             onChange={(next) =>
               onChange(
                 resolveGroup(l, {
@@ -293,6 +309,7 @@ function RegroupDialog({
     players: group.players.map((p) => (p.id < first ? p : { name: p.name })),
     ...(group.teams.length ? { split: group.split } : {}),
   };
+  const bare = group.teams.length > 0 && !n;
   let problem = '';
   try {
     resolveGroup(l, choice, start.group);
@@ -356,10 +373,25 @@ function RegroupDialog({
       <div className="group-edit">
         <Problem>{seen.hold || problem || error}</Problem>
         <div className="group-edit" inert={!!seen.hold}>
-          {!open && (
+          {bare && (
+            <More
+              onClick={() => {
+                // Names dropped a moment ago come back.
+                setGroup(
+                  start.group!.players.length
+                    ? start.group!
+                    : resolveGroup(l, { players: Math.max(low, l.start) }, group, first),
+                );
+              }}
+            >
+              Add names
+            </More>
+          )}
+          {!open && !bare && (
             <Roster
               group={group}
               onChange={setGroup}
+              drop={() => setGroup({ ...group, players: [], split: [] })}
               usual={(i) =>
                 group.players[i].id < first ? usualName(group.players[i].id) : 'New player'
               }

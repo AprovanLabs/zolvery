@@ -1,0 +1,69 @@
+{
+  "name": "Watering can",
+  "also": ["watering"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Watering can",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          91, 117, 84, 117, 76, 120, 65, 127, 60, 133, 57, 140, 55, 147, 54, 155, 55, 162, 58, 170,
+          61, 177, 66, 183, 78, 190, 87, 192, 93, 193
+        ],
+        "width": 22.5
+      },
+      {
+        "path": [
+          91, 117, 84, 117, 76, 120, 65, 127, 60, 133, 57, 140, 55, 147, 54, 155, 55, 162, 58, 170,
+          61, 177, 66, 183, 78, 190, 87, 192, 93, 193
+        ],
+        "line": "accent",
+        "width": 13.5
+      },
+      {
+        "path": [
+          118, 95, 118, 89, 121, 80, 128, 69, 139, 62, 146, 59, 154, 59, 162, 59, 169, 62, 180, 69,
+          188, 80, 190, 89, 191, 95
+        ],
+        "width": 22.5
+      },
+      {
+        "path": [
+          118, 95, 118, 89, 121, 80, 128, 69, 139, 62, 146, 59, 154, 59, 162, 59, 169, 62, 180, 69,
+          188, 80, 190, 89, 191, 95
+        ],
+        "line": "accent",
+        "width": 13.5
+      },
+      {
+        "path": [199, 171, 256, 111, 269, 125, 207, 206],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [259, 106, 274, 122, 306, 112, 268, 74],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [91, 92, 122, 130, 14], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "path": [112, 122, 112, 190], "line": "paper", "width": 3 },
+      { "circle": [299, 117, 5.4], "fill": "accent" },
+      { "circle": [307, 138, 5.4], "fill": "accent" },
+      { "circle": [291, 141, 5.4], "fill": "accent" }
+    ]
+  },
+  "examples": [
+    "Long-beaked bird that rained on command.",
+    "Elephant-shaped ewer for blessing tulips.",
+    "Portable cloud with a handle.",
+    "Vessel from which gardeners poured applause onto seedlings."
+  ]
+}

@@ -4,9 +4,49 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-button {
+/* A game is a surface to play on. Taps, holds, and drags select no text and
+   draw no highlight of the browser's own. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+:where(img) {
+  -webkit-user-drag: none;
+}
+/* What players type, and words meant to be copied, stay selectable. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]),
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  [role="textbox"],
+  a[href],
+  code,
+  pre,
+  .z-selectable
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+button {
   touch-action: manipulation;
+}
+:where(details[open])::details-content,
+:where(.z-handoff-cover, .z-sketchpad-full, .z-reveal, .z-card-note > div) {
+  animation: z-fade calc(var(--z-speed) * 1.5) var(--z-ease);
+}
+:where(.z-private-head, .z-history header) > button {
+  transition: scale var(--z-speed) var(--z-ease);
+}
+:where(.z-private-head, .z-history header) > button:active {
+  scale: 0.95;
+}
+@keyframes z-fade {
+  from {
+    opacity: 0;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--z-seat-0);
@@ -219,8 +259,6 @@ button {
     box-shadow var(--z-speed),
     background var(--z-speed),
     opacity var(--z-speed);
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-button:active:not(:disabled),
 button.z-die:active:not(:disabled),
@@ -341,7 +379,12 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   border: 0;
   background: var(--z-paper);
   font-weight: 600;
-  transition: background var(--z-speed);
+  transition:
+    background var(--z-speed) var(--z-ease),
+    color var(--z-speed) var(--z-ease);
+}
+.z-choice button:active:enabled:not([aria-pressed="true"]) {
+  background: var(--z-soft);
 }
 .z-choice button:focus-visible {
   outline-offset: -5px;
@@ -985,8 +1028,6 @@ button.z-card[data-face]:focus-visible {
   border: 0;
   border-radius: calc(var(--z-card-w) * 0.14);
   background: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-pile:not(.z-piles .z-pile) {
   --z-card-w: 72px;
@@ -1098,8 +1139,6 @@ button.z-card[data-face]:focus-visible {
   border-radius: var(--z-radius-sm);
   background: var(--z-paper);
   container-type: inline-size;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-cells[data-look="tiles"] {
   overflow: visible;
@@ -1301,8 +1340,6 @@ button.z-cell[aria-disabled] {
   display: grid;
   gap: 8px;
   width: 100%;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-keys > div {
   display: flex;
@@ -1603,6 +1640,7 @@ button.z-cell[aria-disabled] {
   font: 600 13px / 1.2 var(--z-body);
   white-space: nowrap;
   cursor: pointer;
+  transition: color var(--z-speed) var(--z-ease);
 }
 .z-auto i {
   position: relative;
@@ -1611,7 +1649,7 @@ button.z-cell[aria-disabled] {
   height: 16px;
   border: 1.5px solid currentColor;
   border-radius: 999px;
-  transition: background var(--z-speed);
+  transition: background var(--z-speed) var(--z-ease);
 }
 .z-auto i::after {
   content: "";
@@ -1622,7 +1660,12 @@ button.z-cell[aria-disabled] {
   height: 9px;
   border-radius: 50%;
   background: currentColor;
-  transition: translate var(--z-speed);
+  transition:
+    translate calc(var(--z-speed) * 1.5) var(--z-ease),
+    scale var(--z-speed) var(--z-ease);
+}
+.z-auto:active i::after {
+  scale: 1.15;
 }
 .z-auto[aria-checked="true"] i {
   background: currentColor;

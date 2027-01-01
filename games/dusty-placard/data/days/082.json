@@ -1,0 +1,55 @@
+{
+  "name": "Battery",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Battery",
+    "shapes": [
+      { "rect": [108, 238, 144, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [96, 226, 168, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [204, 29, 228, 38, 229, 43, 224, 56, 219, 57, 195, 47, 194, 44, 198, 32, 201, 29],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          184, 39, 238, 59, 244, 66, 245, 72, 194, 214, 188, 221, 179, 223, 121, 202, 117, 198, 115,
+          189, 166, 47, 172, 40, 178, 38
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          166, 47, 171, 40, 175, 38, 181, 38, 236, 58, 243, 62, 245, 67, 245, 72, 228, 119, 150, 90
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [190, 122, 149, 154, 167, 160, 148, 190, 193, 155, 176, 149],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [203, 66, 196, 87], "width": 4.5 },
+      { "path": [189, 72, 210, 80], "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Small jar of bottled lightning.",
+    "Power idol buried in pairs inside hungry machines.",
+    "Metal cocoon from which energy never hatched.",
+    "Cylinder of vigor, licked by the brave to test its strength."
+  ]
+}

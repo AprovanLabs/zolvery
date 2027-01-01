@@ -1,0 +1,27 @@
+{
+  "name": "Yo-yo",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Yo-yo",
+    "shapes": [
+      { "rect": [100, 238, 160, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [88, 226, 184, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [175, 134, 178, 114, 191, 77, 192, 65, 189, 52], "width": 3 },
+      { "circle": [187, 40, 11.7], "line": "ink", "width": 3 },
+      { "circle": [189, 160, 63.4], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [171, 160, 63.4], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [171, 160, 39.9], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "circle": [171, 160, 14.1], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [124, 141, 132, 126, 139, 118, 147, 113], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Captive moon on a leash, trained to return when summoned.",
+    "Wheel that commuted up and down all day without arriving.",
+    "Spool of patience for fidgety philosophers.",
+    "Twin discs bound by string in an endless falling ritual."
+  ]
+}

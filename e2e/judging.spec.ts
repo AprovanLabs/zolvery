@@ -94,6 +94,40 @@ test('picks favorites, rests after five, and reads results @phone', async ({ pag
   expect(await fits(page)).toBe(true);
 });
 
+test('picks a moving scene by pressing its picture @phone', async ({ page, hasTouch }) => {
+  const slug = await fixture(
+    'Runners',
+    `{ entry: () => 'Mine', votes: { style: 'pick', ask: 'Which runner wins?' } }`,
+  );
+  const run = scene(60, {
+    time: 1,
+    shapes: [{ path: [40, 160, 280, 160], line: 'ink', trace: [0, 1] }],
+  });
+  for (const name of ['mira', 'theo', 'ines', 'omar'])
+    await s.put(slug, 'today', name, { scene: run });
+  await signIn(page, 'ann');
+  await enter(page, slug);
+  const ballot = page.getByRole('region', { name: 'Which runner wins?' });
+  await expect(ballot.getByRole('status')).toHaveText(/^1 of/);
+  const press = async (target: Locator) => {
+    await target.scrollIntoViewIfNeeded();
+    const b = (await target.boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  };
+
+  // Playing the scene again picks nothing.
+  const again = ballot.getByRole('button', { name: 'Play again' });
+  await expect(again).toHaveCount(2);
+  await press(again.first());
+  await expect(again).toHaveCount(1);
+  await expect(again).toHaveCount(2);
+  await expect(ballot.getByRole('status')).toHaveText(/^1 of/);
+
+  await press(ballot.getByRole('img', { name: /Shape/ }).first());
+  await expect(ballot.getByRole('status')).toHaveText(/^2 of/);
+});
+
 test('rates moving scenes with labels', async ({ page }) => {
   const slug = await fixture(
     'Runs',

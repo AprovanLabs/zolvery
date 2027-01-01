@@ -1,0 +1,285 @@
+## Plunger | plunge
+> Throne for a frog, carried from room to room.
+> Suction staff used by priests to pull secrets out of the earth.
+> Ceremonial bell that made one deeply unsatisfying sound.
+> Walking stick for climbing the outside of castles.
+t r 93 14 14 120 6
+a M100 116C140 116 156 146 158 172H42C44 146 60 116 100 116Z
+d r 36 170 128 16 7
+d r 88 110 24 14 4
+~w M64 156Q68 140 82 132
+
+## Rubber duck | duck, ducky
+> Admiral of the bathtub fleet.
+> Plump idol consulted on all matters of plumbing.
+> Deity of small ponds. Squeezing it produced prophecy.
+> Guardian of bathers, said to have never once sunk.
+a M52 118C52 104 70 104 84 108C70 98 66 84 68 72C72 50 90 40 108 42C134 44 146 66 140 86C138 96 132 102 128 106C146 112 164 110 180 96C184 146 156 176 108 176C72 176 52 156 52 118Z
+d M70 72C58 72 46 76 44 84C52 92 66 92 76 88Z
+.k c 96 72 6
+.w c 98 70 2
+t M92 132C112 124 140 128 148 138C134 158 100 158 92 132Z
+
+## Toothbrush | brush
+> Tiny broom for sweeping the halls of the mouth.
+> Scepter dipped in mint paste at the dawn ritual.
+> Scrubber for polishing a very small fence.
+> Wand of the tooth priests, waved twice daily.
+[turn -35 100 100]
+w r 124 74 58 26 4
+~ M138 76V98; M153 76V98; M168 76V98
+t M128 74C124 60 140 58 150 62C160 66 170 56 182 60C178 66 180 70 178 74Z
+a M20 100H182Q190 100 190 108Q190 116 182 116H120Q100 116 90 120H20Q8 120 8 110Q8 100 20 100Z
+]
+
+## Light bulb | bulb, lamp
+> Glass pear that held a captured piece of noon.
+> Thought made visible. Found above the heads of inventors.
+> Fragile egg from which daylight hatched.
+> Crystal fruit screwed into ceilings to ripen.
+- M100 6V-6; M44 30L35 21; M156 30L165 21; M26 80H14; M174 80H186
+t M80 136C80 116 52 104 52 74A48 48 0 0 1 148 74C148 104 120 116 120 136Z
+~d M90 136V100L84 84L94 92L100 82L106 92L116 84L110 100V136
+f r 78 136 44 36 6
+~ M80 148H120; M80 160H120
+m M88 172H112L106 184H94Z
+_w6 M68 72A32 32 0 0 1 88 44
+
+## Umbrella
+> Portable roof for one, deployed against falling sky.
+> Pet bat trained to perch above its owner's head.
+> Parachute for extremely cautious travelers.
+> Mushroom grown by hand to keep nobles dry.
+=m6 M100 90V168A16 16 0 0 1 68 168
+- M100 20V32
+a M16 100C20 56 60 32 100 32C140 32 180 56 184 100Q163 84 142 100Q121 84 100 100Q79 84 58 100Q37 84 16 100Z
+d M100 32C80 50 66 74 58 100Q79 84 100 100Q121 84 142 100C134 74 120 50 100 32Z
+~ M100 34V98
+
+## Key
+> Toothed amulet that persuaded doors to change their minds.
+> Tiny sword for dueling with locks.
+> Scepter granting its bearer power over one cupboard.
+> Comb with three teeth, treasured by a bald king.
+[turn -35 100 100]
+a M84 92H184L192 100L184 108H176V128H162V108H150V122H136V108H84Z
+a c 56 100 36
+w c 50 100 13
+~d M100 100H170
+]
+
+## Padlock | lock
+> Iron purse that opened only for its one true friend.
+> Earring of a giant who valued privacy.
+> Heavy pendant worn to show one had nothing more to say.
+> Small stern face guarding the secrets of a shed.
+=f14 M68 96V66A32 32 0 0 1 132 66V96
+a r 48 90 104 90 16
+.k c 100 126 12
+.k M94 130H106L110 158H90Z
+
+## Alarm clock | clock, alarm
+> Twin-belled beast that screamed every household awake.
+> Round-faced tyrant worshipped each morning with a slap.
+> Drum on legs that announced the end of dreams.
+> Idol of punctuality, frequently thrown across rooms.
+=m7 M70 150L56 178; M130 150L144 178
+- M100 50V32; M88 32H112
+[both 100]
+[turn -42 100 108]
+- M100 50V36
+a M72 44A28 24 0 0 1 128 44Z
+]
+]
+a c 100 108 60
+w c 100 108 47
+~ M100 68V76; M100 140V148; M60 108H68; M132 108H140
+- M100 108V82; M100 108L120 120
+.d c 100 108 5
+
+## Clothes iron | iron, ironing
+> Model warship sailed across wrinkled seas.
+> Heated sled for smoothing the hills of linen.
+> Flat-bottomed beast that hissed steam at creases.
+> Paperweight for keeping shirts from blowing away.
+~ M156 76C186 70 184 110 200 130
+=a12 M84 100L92 74Q95 66 106 66H152L160 100
+a M16 152C30 120 64 98 110 98H162L176 152Z
+t M60 136C70 122 86 116 104 116H150L156 136Z
+f M14 152H178V166H22Z
+d c 132 126 6
+
+## Coat hanger | hanger
+> Skeleton of a very broad-shouldered ancestor.
+> Triangular harp missing all its strings.
+> Perch where empty shirts slept standing up.
+> Hook for catching coats in dark closets.
+=a7 M100 76V60C100 52 116 50 116 36A16 16 0 1 0 84 36
+=a9 M100 76L22 136Q14 146 28 146H172Q186 146 178 136Z
+
+## Broom | sweep
+> Retired flying machine of the village witch.
+> Staff topped with the beard of a straw giant.
+> Instrument for herding dust into exile.
+> Oversized paintbrush used to paint floors clean.
+[turn 25 100 100]
+d r 94 6 12 110 5
+a M80 116H120L150 190Q125 198 100 192Q75 198 50 190Z
+~d M88 140L76 186; M100 140V188; M112 140L124 186
+d r 76 108 48 18 5
+]
+
+## Hair dryer | dryer, blowdryer
+> Handheld wind god, aimed at damp heads.
+> Horn that roared hot air to frighten off moisture.
+> Weather staff with a single setting: desert.
+> Tame dragon kept in the bathroom for its breath.
+~ M96 170C96 196 130 190 150 196
+a M84 96H118L108 168Q106 176 98 176H92Q84 176 84 168Z
+a M70 36C30 36 30 108 70 108L160 96V48Z
+m r 158 44 22 56 5
+w c 70 72 20
+~ c 70 72 9
+w r 92 120 10 18 4
+~f M190 58h14; M192 72h18; M190 86h14
+
+## Table lamp | lamp, lampshade
+> Mushroom that glowed when its stem was pinched.
+> Indoor sun wearing a modest skirt.
+> Lighthouse for guiding readers home.
+> Shaded beacon signaling that someone was still awake.
+=f7 M100 100V170
+a M70 186Q70 166 100 166Q130 166 130 186Z
+~ M124 100V124
+d c 124 128 5
+a M70 30H130L160 104H40Z
+~d M88 34L78 100; M112 34L122 100
+
+## Candle
+> Wax pillar that slowly sacrificed itself for the evening.
+> Edible-looking tower. Museum staff ask that you stop trying.
+> Timer that wept as the hours passed.
+> Torch for celebrating one more trip around the sun.
+=f8 M150 164C184 160 184 190 150 182
+f o 96 176 64 14
+a r 74 84 44 90 4
+w M74 88Q74 82 80 82H112Q118 82 118 88V104Q112 112 108 104V118Q102 126 98 118V100Q92 96 88 104Q82 112 80 104H74Z
+- M96 82V70
+a M96 26C112 46 114 72 96 72C78 72 80 46 96 26Z
+.t M96 48C103 58 103 67 96 67C89 67 89 58 96 48Z
+
+## Flashlight | torch
+> Club that threw a spear of daylight.
+> Portable noon for checking under beds.
+> Wand used to point accusingly into dark corners.
+> Captured sunbeam in a tube, released by thumb.
+[turn -25 100 100]
+.t M150 80L210 50V150L150 120Z
+~d M170 70L196 58; M172 100H204; M170 130L196 142
+a r 20 84 100 32 8
+d M116 84L146 68V132L116 116Z
+w r 144 66 12 68 5
+w r 70 78 20 10 3
+~ M36 86V114; M48 86V114
+]
+
+## Hairbrush | brush, comb
+> Paddle for taming the wild grass that grows on heads.
+> Spiny mirror that showed no reflection.
+> Hedgehog mounted on a handle for grooming royalty.
+> Instrument for smoothing quarrels out of one's hair.
+[turn 30 100 100]
+a M90 120H110L108 190Q100 198 92 190Z
+a o 100 72 40 54
+t o 100 72 29 42
+[rep 5 0 15]
+.k c 88 42 3; c 100 42 3; c 112 42 3
+]
+.k c 78 64 3; c 122 64 3; c 78 80 3; c 122 80 3
+]
+
+## Comb
+> Fence for keeping very small livestock in rows.
+> Jawbone of a fish that ate only hair.
+> Rake for the gardens ancient people grew on their heads.
+> Many-legged insect fossil, unusually tidy.
+[turn -15 100 100]
+a M20 70H180V96H172V140H162V100H152V140H142V100H132V140H122V100H112V140H102V100H92V140H82V100H72V140H62V100H52V140H42V100H32V140H20Z
+~w M32 82H120
+]
+
+## Soap dispenser | soap, dispenser
+> Altar that spat perfume when its head was pressed.
+> Potion pump for the ritual washing of hands.
+> Obedient bird that coughed up foam on command.
+> Sacred spring operated by slapping its beak.
+f r 92 44 16 30
+w M70 30H124V46H70V54H58V36Q58 30 70 30Z
+t M64 66q-8 12 0 16q8 -4 0 -16Z
+d r 80 70 40 16 4
+a r 60 86 80 100 20
+w c 100 136 20
+~a c 94 132 6; c 108 142 4
+
+## Bathtub | tub, bath
+> Four-legged trough where nobles simmered gently.
+> Indoor boat that never left harbor.
+> Porcelain cauldron for cooking one relaxed adult.
+> Drinking bowl of a household giant.
+=f7 M40 96V50Q40 34 56 34Q70 34 70 48
+w c 70 88 16; c 96 80 20; c 124 86 16; c 146 90 12
+d M50 156L44 180H56L64 160Z; M150 156L156 180H144L136 160Z
+a M26 100H174V120Q174 164 130 164H70Q26 164 26 120Z
+w r 18 94 164 14 7
+
+## Clothespin | clothespeg
+> Wooden crocodile that guarded drying laundry.
+> Nose guard worn by inspectors of cheese.
+> Tiny jaws that held the kingdom's shirts to a rope.
+> Two sticks bound for life by one wire.
+[turn 25 100 100]
+a M74 20H97V70Q86 80 97 90L97 184H88L80 110Z
+a M126 20H103V70Q114 80 103 90L103 184H112L120 110Z
+f r 74 98 52 26 5
+~ M76 107H124; M76 115H124
+]
+
+## Vacuum cleaner | vacuum, hoover
+> Wheeled beast that inhaled dust and roared for more.
+> Pet anteater kept to tidy the carpets.
+> Wind instrument that sucked in applause.
+> Household dragon with a bag for a belly.
+~ M60 150C30 150 40 184 14 180
+=f7 M120 150L80 22H58
+a M92 52Q130 50 138 96Q142 130 132 150H112Z
+~w M108 70Q124 90 124 124
+d M70 150H170Q190 150 190 172H70Z
+m c 84 170 16
+w c 84 170 6
+
+## Electric fan | fan
+> Caged flower that spun to make its own breeze.
+> Windmill kept indoors as a pet.
+> Shrine to the four winds, humming on hot days.
+> Propeller from an airship that preferred the bedroom.
+f M92 130H108L112 172H88Z
+a r 56 170 88 18 9
+w c 100 82 62
+[spin 3 100 82]
+a M100 82C80 60 84 30 104 32C124 34 118 64 100 82Z
+]
+~f c 100 82 50
+d c 100 82 11
+
+## Spray bottle | spray, sprayer
+> Squirt-powered rain cloud for misbehaving cats.
+> Pistol that dueled only with smudges.
+> Dragon in a bottle, spitting lemon mist.
+> Holy water dispenser of the window-cleaning order.
+f M84 52L70 84H80L96 56Z
+w M66 30H130V56H96L66 48Z
+m r 56 32 12 16 3
+a r 98 56 28 16
+t M98 72H126C126 96 150 100 150 130V176Q150 188 138 188H82Q70 188 70 176V130C70 100 98 96 98 72Z
+a M70 124H150V176Q150 188 138 188H82Q70 188 70 176Z
+.a c 40 34 4; c 30 44 4; c 42 50 4; c 26 30 3

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { type Ending, endingFor, type LogLine, type MatchHost } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
+import { still } from '../app/motion';
 import { Button, Icon, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
@@ -146,8 +147,7 @@ function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
       const end = Math.min(all.bottom + 8, Math.max(lead + 24, all.top + innerHeight * 0.5));
       const by = end - innerHeight;
       if (by <= 0) return;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollBy({ top: by, behavior: still ? 'instant' : 'smooth' });
+      window.scrollBy({ top: by, behavior: still() ? 'instant' : 'smooth' });
     }, SETTLE);
     for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
       addEventListener(kind, quit, { passive: true, signal: stop.signal });

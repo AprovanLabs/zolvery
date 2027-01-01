@@ -7,7 +7,7 @@ test('acts out one prompt in Charades @phone', async ({ page }) => {
   await g.button(/^Animals/).click();
   await g.fits();
   await g.button('Start turn').click();
-  await expect(g.game.getByText('Pass to Player 1 for Blue')).toBeVisible();
+  await expect(g.game.getByText('Pass to Blue')).toBeVisible();
   await g.peek();
   const offer = g.game.locator('.z-party-offers button').first();
   await g.hideAndShow(offer);
@@ -46,6 +46,6 @@ test('acts out many prompts in one Charades turn', async ({ page }) => {
   await g.answer('Got it');
   await g.timeUp(90);
   await expect(g.game.getByRole('heading', { name: '2 points' })).toBeVisible();
-  await expect(g.button('Next: Player 2 for Orange')).toBeVisible();
+  await expect(g.button('Next: Orange')).toBeVisible();
   expect(g.errors).toEqual([]);
 });

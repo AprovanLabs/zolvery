@@ -40,9 +40,9 @@
   color: var(--ink);
   font-weight: 550;
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
-.guest-me:hover {
+.guest-me:is(:hover, :active) {
   background: var(--soft);
 }
 .guest-me-name {
@@ -88,7 +88,7 @@
   border-radius: var(--radius);
   font-weight: 500;
 }
-.guest-links a:hover {
+.guest-links a:is(:hover, :active) {
   background: var(--soft);
 }
 .guest-links .icon {

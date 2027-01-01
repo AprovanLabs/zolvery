@@ -30,6 +30,7 @@ describe('toss around', () => {
     await expect(play(game, { settings: { target: '4' } })).rejects.toThrow();
     const m = await play(game, { settings: { target: '3' } });
     await m.refused(['record', '1']);
+    expect(m.group.players).toEqual([]);
     await m.regroup({ players: 5 });
     expect(m.state.roster.members[0]).toHaveLength(3);
     await m.move(['deal', 'mix']);

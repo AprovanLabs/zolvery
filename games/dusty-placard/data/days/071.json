@@ -1,0 +1,36 @@
+{
+  "name": "Safety pin",
+  "also": ["pin"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Safety pin",
+    "shapes": [
+      { "rect": [46, 238, 267, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [34, 226, 291, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [78, 173, 223, 66], "width": 17.4 },
+      { "path": [99, 208, 268, 110], "width": 17.4 },
+      { "path": [78, 173, 223, 66], "line": "faint", "width": 8.4 },
+      { "path": [99, 208, 268, 110], "line": "faint", "width": 8.4 },
+      { "circle": [83, 194, 27], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "circle": [83, 194, 10.1], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          194, 63, 245, 34, 256, 31, 264, 32, 271, 35, 278, 39, 284, 46, 291, 55, 301, 76, 304, 85,
+          304, 93, 302, 104, 295, 113, 256, 137, 241, 110, 261, 98, 246, 72, 211, 92
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Brooch of the common folk, guarding against wardrobe collapse.",
+    "Silver cocoon holding a single sharp secret.",
+    "Clasp that kept ancient garments and ancient plans together.",
+    "Sleeping grasshopper made of wire."
+  ]
+}

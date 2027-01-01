@@ -35,7 +35,7 @@
   color: var(--muted-strong);
   font-weight: 500;
   white-space: nowrap;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .desk-areas a:hover {
   background: #f7f7f8;

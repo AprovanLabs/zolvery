@@ -1,0 +1,45 @@
+{
+  "name": "Teabag",
+  "also": ["tea"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Teabag",
+    "shapes": [
+      { "rect": [96, 238, 169, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [84, 226, 193, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          158, 77, 160, 63, 164, 52, 171, 42, 179, 35, 188, 31, 201, 29, 210, 30, 219, 35, 225, 40,
+          230, 48, 235, 64, 235, 132
+        ],
+        "width": 3
+      },
+      { "rect": [216, 129, 41, 49, 5], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [131, 77, 185, 77, 213, 107, 213, 222, 103, 222, 103, 107],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [112, 159, 135, 153, 158, 151, 181, 153, 205, 159, 205, 214, 112, 214],
+        "closed": true,
+        "fill": "accent"
+      },
+      { "path": [144, 77, 158, 96, 172, 77], "width": 3 },
+      { "circle": [136, 187, 4.1], "fill": "deep" },
+      { "circle": [158, 178, 4.1], "fill": "deep" },
+      { "circle": [180, 192, 4.1], "fill": "deep" },
+      { "circle": [153, 200, 4.1], "fill": "deep" }
+    ]
+  },
+  "examples": [
+    "Tiny sandbag used to hold back floods of hot water.",
+    "Sachet of dreams lowered into a well on a string.",
+    "Anchor for a very small ship in a very hot harbor.",
+    "Prisoner of dried leaves, dunked until it talked."
+  ]
+}

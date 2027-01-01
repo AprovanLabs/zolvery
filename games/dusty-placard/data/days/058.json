@@ -1,0 +1,34 @@
+{
+  "name": "Popsicle",
+  "also": ["lolly", "icepop"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Popsicle",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [169, 152, 22, 72, 11], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          135, 165, 135, 72, 138, 56, 142, 46, 151, 36, 164, 31, 180, 29, 190, 30, 196, 32, 204, 36,
+          209, 40, 206, 49, 207, 55, 210, 59, 216, 62, 218, 71, 225, 76, 225, 165
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [162, 73, 162, 141], "line": "deep", "width": 3 },
+      { "path": [180, 65, 180, 141], "line": "deep", "width": 3 },
+      { "path": [198, 85, 198, 141], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Frozen tongue of a summer god, mounted for display.",
+    "Sacred tablet that melted if admired too long.",
+    "Shield on a stick issued to children in July.",
+    "Sweet relic. Sadly, only the stick survives in most collections."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Computer mouse",
+  "also": ["mouse"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Computer mouse",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [177, 72, 179, 62, 181, 58, 186, 53, 194, 48, 221, 38, 229, 33, 233, 28],
+        "width": 3
+      },
+      {
+        "path": [
+          128, 139, 131, 116, 137, 97, 147, 84, 153, 79, 162, 75, 169, 73, 180, 72, 190, 74, 197,
+          77, 205, 82, 211, 88, 217, 97, 221, 106, 224, 119, 226, 131, 225, 183, 223, 192, 219, 200,
+          214, 207, 206, 215, 194, 221, 180, 223, 166, 222, 153, 217, 142, 209, 135, 200, 130, 186,
+          128, 172
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          128, 141, 129, 129, 131, 114, 135, 102, 141, 91, 148, 83, 156, 78, 165, 74, 177, 72, 177,
+          141
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [128, 141, 226, 141], "width": 4.5 },
+      { "path": [177, 72, 177, 141], "width": 4.5 },
+      { "rect": [169, 94, 16, 29, 8], "fill": "muted", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Long-tailed rodent that guided a tiny arrow across glowing fields.",
+    "Smooth stone stroked by clerks to move the invisible.",
+    "Pet beetle on a leash, clicked to show affection.",
+    "Palm-sized oracle answering yes on the left and no on the right."
+  ]
+}

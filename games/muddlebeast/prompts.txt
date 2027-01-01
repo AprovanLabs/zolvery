@@ -1,0 +1,60 @@
+cliff|A windy cliff|It must keep its hat on.|steady grab|Braced,Gusty|Hatclinger,Galegrabber|rock suckers grump tophat anchor
+sea|The bottom of the sea|It has lost its keys in the dark.|glow see|Glimmering,Abyssal|Keygazer,Deepdoggle|jelly fins owl lure
+snow|A frozen lake|It's late for a party on the far shore.|quick warm|Hurried,Frosty|Skitterfrost,Slushdash|fluff skis goggles scarf
+desert|A scorching desert|It promised to deliver ice cream by noon.|cool carry|Parched,Dappled|Scoopsnort,Dunewaddle|cactus wheels shades sunhat pack
+forest|A mossy forest|The best berries grow at the very top.|reach grab|Lofty,Brambling|Canopicker,Mossgrabber|bean springs lashes curl trunk
+town|A busy city|It has to cross eight lanes before lunch.|quick see|Dashing,Nimble|Curbhopper,Dashmole|loaf wheels trio helmet bolt
+cave|A pitch-black cave|It's hosting a surprise party tonight.|glow sneak|Hushed,Twinkling|Gloomwink,Hushbat|puff paws owl batwings lamp
+home|A cluttered attic|It must guard the holiday decorations.|tough see|Watchful,Dusty|Tinselguard,Rafteroo|brick stumps cyclops spikes
+sky|A drifting cloud|The neighbors live three clouds over.|fly loud|Billowing,Breezy|Cloudcaller,Puffaroo|fluff talons googly buzz horn
+swamp|A soggy swamp|It refuses to get wet.|dry steady|Prim,Prissy|Bogtrotter,Mirewade|shroom stilts monocle anchor
+jungle|A tangled jungle|Its friends are hiding for a game of seek.|sniff see|Nosy,Rustling|Vinesnuffler,Peekaboon|worm scuttle specs antennae snout
+meadow|A sunny meadow|The village flower show is today.|charm carry|Dainty,Blooming|Posywhiff,Petalpuff|pear paws lashes sunhat basket
+rain|A rainy garden|Someone has to dig up the potatoes.|dig dry|Soggy,Mudlarking|Spudsnout,Drizzleroot|loaf boots visor snout
+moon|A tiny moon|Gravity is weak and the mail is due.|carry grab|Lunar,Drifting|Craterpost,Orbitmunk|puff suckers visor antennae pack
+volcano|A rumbling volcano|Pebbles keep bouncing down the slope.|tough cool|Rumbling,Cindery|Magmutt,Ashwaddle|shell stumps shades helmet
+cliff|A lighthouse rock|Ships need guiding through the fog.|glow loud|Foggy,Beaconing|Glimmergull,Fogwhistle|drop webbed owl lure horn
+sea|A coral reef|A talent show starts at high tide.|swim charm|Shimmering,Frilly|Reefdazzle,Coraloo|drop fins lashes crest fishtail
+snow|A snowy peak|It wants the longest nap of the winter.|warm cozy|Drowsy,Snug|Dozemuff,Yawnapuff|fluff paws sleepy beanie brush
+desert|A canyon at noon|Lunch is on the other side of the gorge.|fly reach|Soaring,Gulping|Gorgeglider,Mesawing|bean talons cyclops wings
+forest|An autumn wood|It needs to stash a thousand acorns.|carry dig|Hoarding,Rustly|Acornmole,Stashwhisk|pear paws beads antlers snout
+town|A rooftop at night|It's trying not to wake the pigeons.|sneak grab|Velvet,Tiptoeing|Guttercat,Chimneypaw|loaf paws beads cat curl
+home|A warm kitchen|The cookie jar is on the top shelf.|reach sneak|Sly,Crumbly|Jarpilfer,Shelfwhisker|worm springs many curl whiskers
+cave|A crystal cavern|Echoes are the only way to say hello.|loud glow|Booming,Chiming|Echowump,Glimmerhonk|rock stumps starry horn
+sky|A stormy sky|Its kite string snapped this morning.|fly grab|Squally,Whirling|Kitechaser,Gustwing|puff talons goggles batwings rudder
+swamp|A lily pond|The choir needs a lead singer.|loud swim|Warbling,Crooning|Pondtrill,Lilysoprano|puff webbed frog crest paddle
+meadow|A windy hilltop|It's in charge of the picnic blanket.|steady carry|Stalwart,Placid|Blanketwump,Picniclops|loaf roots sleepy basket
+jungle|A mango grove|Ripe fruit only falls for the patient.|grab cozy|Mellow,Lazing|Mangolump,Hammocko|pear roots sleepy curl claws
+rain|A flooded lane|The newspaper still has to arrive dry.|dry quick|Plucky,Splashing|Puddlepost,Drizzledash|drop wheels goggles umbrella
+moon|A space station garden|The tomatoes keep floating away.|grab reach|Orbital,Bobbing|Sproutnik,Vinebot|cactus tentacles trio sprout curl
+volcano|A hot spring|Everyone wants the warmest spot.|cozy tough|Smug,Steamy|Soakapotamus,Bubblump|rock paws sleepy shellpack
+cliff|A chalky seaside bluff|It collects pebbles from the beach below.|carry fly|Pebbly,Swooping|Shinglebeak,Bluffhopper|puff talons specs balloon beak
+sea|A shipwreck|Treasure is buried under the sand.|dig swim|Barnacled,Briny|Doubloondig,Wreckmole|prickle fins goggles snout
+snow|A village in a blizzard|The neighbors need to know dinner is ready.|warm loud|Hearty,Blustery|Supperhorn,Yodelump|fluff boots grump beanie horn
+desert|A dusty oasis|A sandstorm is rolling in.|tough steady|Gritty,Unshaken|Dunebrick,Gritwaddle|rock stumps grump horns club
+forest|A forest at dusk|It's leading the little ones home.|glow carry|Gentle,Glowing|Lanternmole,Duskwarden|pear paws owl lure pack
+town|A crowded market|It has to sell all its lemons by noon.|loud charm|Boisterous,Zesty|Lemonhawk,Barkerbird|drop unicycle lashes crest bell
+cave|An underground river|The current is strong and the way out is far.|swim quick|Rushing,Sleek|Torrentail,Rapidfin|drop fins goggles sail fishtail
+home|Under the sofa|It's collecting every lost sock.|sneak sniff|Furtive,Linty|Socksniffer,Underlump|loaf scuttle beads cat whiskers
+sky|A hot-air balloon race|It forgot to bring a balloon.|fly quick|Reckless,Zippy|Skyrocket,Whooshling|bean springs goggles rocket
+swamp|A misty marsh|Nobody can find the way across.|see steady|Misty,Wary|Fenlookout,Bogbeacon|bean stilts cyclops bunny anchor
+jungle|A waterfall pool|It wants to look its best for the portrait.|charm cool|Vain,Glossy|Plumepotter,Fanfarel|puff fins lashes fan bowtie
+meadow|A hayfield|The farmer needs help turning the soil.|dig steady|Earnest,Earthy|Furrowlump,Plowsnout|brick roots grump horns club
+rain|A muddy campsite|The tent blew away.|dry cozy|Snug,Sodden|Canvaslump,Puddlenook|worm suckers sleepy shellpack
+moon|The dark side of the moon|It's waiting for a friend to land.|glow see|Lonely,Patient|Moonbeacon,Stargazel|jelly suckers trio lure
+volcano|An island of ash|The ferry left without it.|swim fly|Stranded,Determined|Ferrychaser,Ashskipper|drop webbed grump sail rudder
+cliff|A seabird colony|Every ledge is taken.|grab reach|Bold,Clinging|Ledgeperch,Cragling|loaf talons googly antlers curl
+sea|A kelp forest|A game of tag is getting out of hand.|sneak swim|Slippery,Wily|Kelpslink,Frondle|worm tentacles shades snorkel
+snow|A ski lodge|It's judging the snowman contest.|warm charm|Distinguished,Frosted|Judgemuff,Snowbaron|fluff boots monocle tophat scarf
+desert|A salt flat|The land speed record is up for grabs.|quick tough|Blazing,Fearless|Flatracer,Saltstreak|brick wheels grump wind bolt
+forest|A hollow oak|Winter is coming and the pantry is empty.|carry cozy|Thrifty,Snuffling|Pantrymole,Oakhoard|pear paws sleepy pack brush
+town|A grand theater|It's the understudy and tonight's the night.|charm loud|Dazzling,Dramatic|Stageling,Divabeast|bean unicycle starry cape bell
+home|A quiet library|The last book it needs is on the top shelf.|sneak reach|Bookish,Tiptoeing|Shelfwhisper,Tomemoth|bean paws specs batwings
+cave|A mushroom grotto|Only the rarest truffle will do.|sniff dig|Earthy,Eager|Trufflenose,Grottohog|shroom roots beads snout club
+sky|A flock heading south|It has to keep up for a thousand miles.|fly steady|Tireless,Wayfaring|Longhauler,Southwinger|puff talons cyclops wings rudder
+swamp|A firefly marsh|The fireflies have gone on strike.|glow fly|Flickering,Dutiful|Glowmoth,Marshspark|jelly fins starry buzz lamp
+meadow|A beehive meadow|The bees want their honey back.|quick tough|Guilty,Sticky|Honeydash,Combgrabber|shell hoppers googly helmet
+jungle|A rope bridge|It's carrying soup across the gorge.|steady carry|Careful,Sloshing|Souptrotter,Ladleback|loaf suckers specs pack
+rain|A stormy harbor|The boats need tying down.|grab tough|Salty,Sturdy|Mooringcrab,Dockwump|shell suckers grump claws
+moon|A comet's tail|It's hitching a ride to the next star.|grab quick|Giddy,Cosmic|Comethitch,Starhopper|jelly springs starry curl
+volcano|A lava field|The ground is far too hot to stand on.|fly cool|Scorched,Hovering|Cinderflit,Emberwing|drop fins shades batwings

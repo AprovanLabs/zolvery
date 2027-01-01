@@ -1,0 +1,40 @@
+{
+  "name": "Soap dispenser",
+  "also": ["soap", "dispenser"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Soap dispenser",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [171, 47, 20, 37], "fill": "faint", "line": "ink", "width": 4.5 },
+      {
+        "path": [144, 29, 211, 29, 211, 49, 144, 49, 144, 59, 129, 59, 130, 34, 133, 31],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [137, 74, 132, 85, 133, 90, 137, 94, 139, 92, 141, 88, 141, 82],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [156, 79, 50, 20, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [132, 99, 99, 124, 25], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [181, 161, 24.8], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [174, 156, 7.4], "line": "accent", "width": 3 },
+      { "circle": [191, 168, 5], "line": "accent", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Altar that spat perfume when its head was pressed.",
+    "Potion pump for the ritual washing of hands.",
+    "Obedient bird that coughed up foam on command.",
+    "Sacred spring operated by slapping its beak."
+  ]
+}

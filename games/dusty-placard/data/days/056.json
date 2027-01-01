@@ -1,0 +1,32 @@
+{
+  "name": "Wristwatch",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Wristwatch",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [151, 29, 49, 195, 11], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "path": [162, 49, 189, 49], "line": "deep", "width": 3 },
+      { "path": [162, 203, 189, 203], "line": "deep", "width": 3 },
+      { "rect": [224, 117, 13, 18, 3], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "circle": [176, 126, 53.1], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "circle": [176, 126, 42], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [176, 93, 176, 99], "width": 3 },
+      { "path": [176, 153, 176, 159], "width": 3 },
+      { "path": [142, 126, 149, 126], "width": 3 },
+      { "path": [202, 126, 209, 126], "width": 3 },
+      { "path": [176, 126, 176, 104], "width": 4.5 },
+      { "path": [176, 126, 193, 137], "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Shackle worn voluntarily to obey the hours.",
+    "Bracelet oracle that told its owner they were late.",
+    "Tiny sundial strapped to the arm of the anxious.",
+    "Portable tyrant ticking away on every wrist."
+  ]
+}

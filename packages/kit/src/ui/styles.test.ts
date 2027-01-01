@@ -7,8 +7,9 @@ const sheets = readdirSync(dir).filter((f) => f.endsWith('.css'));
 /** Classes a stylesheet defines on their own, as in `.z-decks {` or `button.z-tile {`. */
 function defined(css: string): Set<string> {
   const found = new Set<string>();
+  // Commas inside `:where()` or `:is()` stay in one selector.
   for (const [, rule] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g))
-    for (const selector of rule.split(',')) {
+    for (const selector of rule.split(/,(?![^(]*\))/)) {
       const name = /^[a-z]*\.(z-[\w-]+)$/.exec(selector.trim())?.[1];
       if (name) found.add(name);
     }

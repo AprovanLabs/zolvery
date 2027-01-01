@@ -1,0 +1,43 @@
+{
+  "name": "Wrench",
+  "also": ["spanner"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Wrench",
+    "shapes": [
+      { "rect": [87, 238, 187, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [75, 226, 211, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          179, 99, 177, 92, 175, 82, 175, 72, 178, 62, 182, 53, 188, 45, 195, 38, 204, 33, 213, 30,
+          223, 30, 197, 61, 207, 91, 238, 95, 264, 65, 266, 74, 265, 84, 261, 93, 254, 104, 243,
+          113, 231, 119, 218, 121, 204, 120, 120, 219, 113, 222, 109, 222, 102, 220, 99, 217, 95,
+          210, 94, 207, 95, 203, 98, 196
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          166, 136, 172, 142, 175, 149, 175, 156, 172, 163, 129, 213, 126, 214, 119, 216, 112, 214,
+          109, 212, 102, 206, 99, 199, 100, 192, 103, 186, 145, 136, 152, 133, 156, 133, 163, 134
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [119, 196, 6.7], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Jawbone of an iron beast that fed on bolts.",
+    "Scepter with an open mouth, forever mid-sentence.",
+    "Key for doors that preferred to be twisted.",
+    "Crab claw forged for mechanics of the royal fleet."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Radio",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Radio",
+    "shapes": [
+      { "rect": [77, 238, 205, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [65, 226, 229, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [130, 90, 243, 29], "width": 4.5 },
+      { "path": [135, 92, 135, 77, 225, 77, 225, 92], "width": 17.8 },
+      { "path": [135, 92, 135, 77, 225, 77, 225, 92], "line": "muted", "width": 8.8 },
+      { "rect": [85, 92, 191, 131, 18], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [145, 157, 42.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [120, 142, 170, 142], "width": 3 },
+      { "path": [112, 157, 177, 157], "width": 3 },
+      { "path": [120, 172, 170, 172], "width": 3 },
+      { "rect": [205, 117, 53, 33, 5], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "path": [223, 120, 223, 147], "line": "deep", "width": 3 },
+      { "circle": [218, 185, 11.3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [248, 185, 11.3], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Talking box that pulled songs out of the air.",
+    "Music hive with a single antenna for sensing melodies.",
+    "Oracle that spoke all day and never listened.",
+    "Shrine whose resident choir performed on request."
+  ]
+}

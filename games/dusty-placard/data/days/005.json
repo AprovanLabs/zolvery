@@ -1,0 +1,37 @@
+{
+  "name": "Skateboard",
+  "also": ["skate"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Skateboard",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [111, 167, 23, 26], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "rect": [226, 167, 23, 26], "fill": "faint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          56, 138, 64, 146, 74, 151, 86, 155, 95, 156, 270, 155, 278, 154, 289, 150, 299, 144, 304,
+          138, 308, 144, 309, 151, 307, 157, 298, 166, 289, 171, 274, 175, 261, 176, 95, 176, 75,
+          172, 68, 170, 59, 164, 53, 157, 51, 151, 52, 144
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [122, 202, 20.2], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [238, 202, 20.2], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [122, 202, 7.2], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [238, 202, 7.2], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Chariot with no horse, no reins, and no brakes.",
+    "Serving tray that escaped across the city on wheels.",
+    "Four-wheeled plank for standing heroically while moving.",
+    "Tiny ferry for crossing concrete seas."
+  ]
+}

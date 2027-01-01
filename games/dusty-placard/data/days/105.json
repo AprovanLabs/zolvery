@@ -1,0 +1,52 @@
+{
+  "name": "Rolling pin",
+  "also": ["roller"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Rolling pin",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          58, 199, 93, 184, 96, 183, 102, 186, 104, 188, 106, 193, 106, 199, 102, 204, 65, 222, 62,
+          222, 56, 220, 52, 215, 51, 209, 52, 206, 53, 203
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          260, 105, 295, 89, 298, 89, 304, 91, 308, 96, 309, 99, 308, 105, 305, 110, 267, 127, 261,
+          127, 258, 125, 256, 123, 254, 118, 254, 112, 256, 109
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          100, 157, 237, 94, 244, 95, 250, 99, 268, 138, 268, 145, 263, 152, 260, 154, 123, 217,
+          116, 216, 110, 212, 93, 177, 92, 173, 92, 166, 97, 159
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [113, 171, 200, 130], "line": "paper", "width": 3 },
+      { "path": [200, 163, 239, 144], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Club of the bakers' guild, feared by lumps everywhere.",
+    "Axle from a chariot that carried only dough.",
+    "Smoothing wand for flattening arguments.",
+    "Log rolled across the table to announce that winter baking had begun."
+  ]
+}

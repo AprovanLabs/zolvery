@@ -237,6 +237,28 @@ describe('party game', () => {
     expect(party.done(m.state)).toBe(true);
   });
 
+  it('plays teams without names, keeping turns and scores as names come and go', async () => {
+    const m = await play(game, { group: { scoring: 'teams' }, settings: { rounds: '2' } });
+    expect(takerName(m.state.roster)).toBe('Blue');
+    expect(party.length(m.state)).toBe(4);
+    await m.move(['deal', 'a']);
+    await m.move(['record', '11']);
+    expect(takerName(m.state.roster)).toBe('Orange');
+    await m.regroup({ players: ['Ana', 'Bo', 'Cy', 'Di'] });
+    expect(takerName(m.state.roster)).toBe('Bo for Orange');
+    await m.regroup({ players: [] });
+    expect(takerName(m.state.roster)).toBe('Orange');
+    expect(m.state.roster.scores).toEqual([2, 0]);
+    expect(party.length(m.state)).toBe(4);
+    for (let i = 0; i < 3; i++) {
+      await m.move(['deal', 'a']);
+      await m.move(['record', '']);
+    }
+    expect(party.done(m.state)).toBe(true);
+    await m.move(['finish']);
+    expect(m.result?.label).toBe('Blue wins with 2 points');
+  });
+
   it('changes the turn length between turns', async () => {
     const open = partyGame({ name: 'O', description: 'O.', bank });
     const m = await play(defineGame(open.rules), { settings: { seconds: '30' } });

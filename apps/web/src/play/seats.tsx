@@ -164,35 +164,46 @@ export const TeamList = ({
 /** Where teams are arranged: a `TeamList` under one title, with a way to deal them again. */
 export const TeamSection = ({
   shuffle,
+  also,
   count,
   disabled,
   children,
   ...list
 }: Parameters<typeof TeamList>[0] & {
   shuffle?: () => void;
+  /** Another control beside the shuffle. */
+  also?: ReactNode;
   /** Shown beside the title when there is no shuffle. */
   count?: string;
   disabled?: boolean;
   /** Whatever belongs under the teams. */
   children?: ReactNode;
-}) => (
-  <SeatSection
-    title="Teams"
-    aside={
-      shuffle ? (
-        <TextButton className="text-link teams-shuffle" disabled={disabled} onClick={shuffle}>
-          <Icon name="shuffle" size={14} />
-          Shuffle
-        </TextButton>
-      ) : (
-        count
-      )
-    }
-  >
-    <TeamList {...list} />
-    {children}
-  </SeatSection>
-);
+}) => {
+  const deal = shuffle && (
+    <TextButton className="text-link teams-shuffle" disabled={disabled} onClick={shuffle}>
+      <Icon name="shuffle" size={14} />
+      Shuffle
+    </TextButton>
+  );
+  return (
+    <SeatSection
+      title="Teams"
+      aside={
+        also ? (
+          <div className="teams-tools">
+            {also}
+            {deal}
+          </div>
+        ) : (
+          deal || count
+        )
+      }
+    >
+      <TeamList {...list} />
+      {children}
+    </SeatSection>
+  );
+};
 
 /** Moves a player from team `from` to the next team. */
 export function MoveButton({

@@ -30,7 +30,7 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await g.button(/^Animals/).click();
   await g.fits();
   await g.button('Start turn').click();
-  await expect(g.game.getByText('Pass to Player 1 for Blue')).toBeVisible();
+  await expect(g.game.getByText('Pass to Blue')).toBeVisible();
   await expect(g.game.getByText('Hard · 3 points')).toHaveCount(0);
   await g.peek();
   await g.fits();
@@ -60,7 +60,7 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await expect(g.game.getByRole('heading', { name: '3 points' })).toBeVisible();
   await expect(g.game.getByRole('img', { name: `Drawing of ${prompt}` })).toBeVisible();
 
-  await g.button('Next: Player 2 for Orange').click();
+  await g.button('Next: Orange').click();
   await g.regroup((d) => pick(d.getByLabel('Pen'), 'line'));
   await g.button('Start turn').click();
   await g.peek();

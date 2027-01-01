@@ -50,6 +50,7 @@ describe('watch me draw', () => {
 
   it('plays to the end by itself', async () => {
     const m = await play(game);
+    expect(m.group.players).toEqual([]);
     await m.autoplay();
     expect(m.state.turns.length).toBe(6);
     expect(m.result).toBeTruthy();

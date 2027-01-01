@@ -38,6 +38,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.group-edit > .options-more {
+  margin: 0 0 0 -12px;
+}
 .group-edit[inert] {
   opacity: 0.55;
 }

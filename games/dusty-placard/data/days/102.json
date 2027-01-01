@@ -1,0 +1,54 @@
+{
+  "name": "Light bulb",
+  "also": ["bulb", "lamp"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Light bulb",
+    "shapes": [
+      { "rect": [85, 238, 190, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [73, 226, 214, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [180, 41, 180, 28], "width": 4.5 },
+      { "path": [122, 65, 113, 56], "width": 4.5 },
+      { "path": [238, 65, 247, 56], "width": 4.5 },
+      { "path": [104, 117, 92, 117], "width": 4.5 },
+      { "path": [256, 117, 268, 117], "width": 4.5 },
+      {
+        "path": [
+          159, 174, 158, 168, 156, 162, 140, 139, 134, 129, 131, 114, 132, 102, 134, 93, 138, 85,
+          148, 73, 155, 68, 164, 64, 178, 61, 188, 62, 196, 64, 210, 71, 216, 77, 222, 85, 226, 93,
+          228, 102, 229, 114, 226, 129, 220, 139, 204, 162, 202, 168, 201, 174
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          170, 174, 170, 137, 164, 121, 174, 129, 180, 119, 186, 129, 196, 121, 190, 137, 190, 174
+        ],
+        "line": "deep",
+        "width": 3
+      },
+      { "rect": [157, 174, 45, 37, 6], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "path": [159, 187, 201, 187], "width": 3 },
+      { "path": [159, 199, 201, 199], "width": 3 },
+      {
+        "path": [168, 211, 192, 211, 186, 224, 174, 224],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [147, 109, 149, 100, 152, 92, 158, 86, 168, 80], "line": "paper", "width": 6.2 }
+    ]
+  },
+  "examples": [
+    "Glass pear that held a captured piece of noon.",
+    "Thought made visible. Found above the heads of inventors.",
+    "Fragile egg from which daylight hatched.",
+    "Crystal fruit screwed into ceilings to ripen."
+  ]
+}

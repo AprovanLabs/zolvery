@@ -1,0 +1,51 @@
+{
+  "name": "Snorkel mask",
+  "also": ["snorkel", "goggles", "mask", "diving"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Snorkel mask",
+    "shapes": [
+      { "rect": [80, 238, 200, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [68, 226, 224, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          270, 33, 270, 168, 269, 180, 266, 189, 264, 195, 258, 202, 254, 205, 246, 210, 233, 213,
+          205, 213
+        ],
+        "width": 21.3
+      },
+      {
+        "path": [
+          270, 33, 270, 168, 269, 180, 266, 189, 264, 195, 258, 202, 254, 205, 246, 210, 233, 213,
+          205, 213
+        ],
+        "line": "accent",
+        "width": 12.3
+      },
+      { "rect": [190, 203, 22, 20, 6], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [89, 124, 265, 124], "width": 18.9 },
+      { "path": [89, 124, 265, 124], "line": "muted", "width": 9.9 },
+      { "rect": [104, 80, 153, 94, 32], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          121, 114, 122, 107, 125, 102, 129, 99, 139, 97, 226, 97, 232, 99, 236, 102, 239, 107, 240,
+          114, 239, 146, 236, 151, 229, 155, 205, 156, 181, 134, 156, 156, 135, 156, 129, 154, 125,
+          151, 122, 146, 121, 139
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [136, 129, 151, 112], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Window for spying on the private lives of fish.",
+    "Single wide eye with its own chimney.",
+    "Face crab that let swimmers stare at coral.",
+    "Spectacles for reading underwater."
+  ]
+}

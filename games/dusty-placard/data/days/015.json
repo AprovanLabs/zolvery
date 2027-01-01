@@ -1,0 +1,46 @@
+{
+  "name": "Ice cream cone",
+  "also": ["ice cream"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Ice cream cone",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [142, 121, 218, 121, 180, 224],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [155, 136, 193, 178], "line": "deep", "width": 3 },
+      { "path": [176, 126, 203, 155], "line": "deep", "width": 3 },
+      { "path": [205, 136, 167, 178], "line": "deep", "width": 3 },
+      { "path": [184, 126, 157, 155], "line": "deep", "width": 3 },
+      {
+        "path": [
+          138, 126, 132, 122, 129, 117, 129, 111, 130, 104, 136, 97, 140, 95, 145, 94, 145, 80, 147,
+          75, 151, 68, 159, 61, 169, 57, 191, 57, 200, 60, 206, 64, 211, 70, 214, 77, 216, 87, 215,
+          94, 220, 95, 226, 99, 229, 102, 231, 108, 231, 115, 229, 121, 217, 130, 212, 132, 208,
+          132, 201, 128, 197, 132, 190, 135, 186, 134, 180, 128, 176, 132, 170, 134, 163, 132, 159,
+          128, 155, 131, 150, 132, 145, 131
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [180, 51, 11.5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [180, 40, 185, 33, 189, 30, 195, 28], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Torch carried in the midsummer games, cold to the touch.",
+    "Edible tower topped with a captured cloud.",
+    "Dunce cap awarded upside down to the best-behaved child.",
+    "Bouquet of frozen milk presented to visiting queens."
+  ]
+}

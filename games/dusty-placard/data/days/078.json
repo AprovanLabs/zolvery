@@ -1,0 +1,65 @@
+{
+  "name": "Sunglasses",
+  "also": ["shades", "glasses", "spectacles"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Sunglasses",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [61, 138, 90, 103, 106, 103], "width": 4.5 },
+      { "path": [299, 138, 270, 103, 254, 103], "width": 4.5 },
+      { "path": [161, 157, 172, 150, 180, 149, 188, 150, 199, 157], "width": 4.5 },
+      {
+        "path": [
+          52, 135, 164, 135, 164, 175, 161, 192, 158, 200, 151, 208, 146, 213, 135, 218, 122, 221,
+          103, 221, 90, 218, 79, 214, 70, 207, 63, 198, 58, 188, 55, 170
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          68, 147, 151, 147, 151, 175, 148, 188, 145, 195, 140, 200, 134, 204, 127, 207, 118, 208,
+          103, 208, 94, 206, 84, 201, 79, 196, 74, 190, 70, 179, 69, 170
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [87, 183, 109, 160], "line": "paper", "width": 3 },
+      {
+        "path": [
+          308, 135, 196, 135, 196, 175, 199, 192, 202, 200, 209, 208, 214, 213, 225, 218, 238, 221,
+          257, 221, 270, 218, 281, 214, 290, 207, 297, 198, 302, 188, 305, 170
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          292, 147, 209, 147, 209, 175, 212, 188, 215, 195, 220, 200, 226, 204, 233, 207, 242, 208,
+          257, 208, 266, 206, 276, 201, 281, 196, 286, 190, 289, 183, 291, 170
+        ],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [273, 183, 251, 160], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Twin eclipses worn on the face to look important.",
+    "Windows for hiding one's eyes from the sun and from creditors.",
+    "Portable nightfall for celebrities.",
+    "Mask believed to make its wearer twenty percent more mysterious."
+  ]
+}

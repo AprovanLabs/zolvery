@@ -1,0 +1,52 @@
+{
+  "name": "Clothespin",
+  "also": ["clothespeg"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Clothespin",
+    "shapes": [
+      { "rect": [112, 238, 136, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [100, 226, 160, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          186, 29, 210, 40, 185, 94, 179, 97, 175, 101, 173, 106, 175, 115, 129, 216, 119, 211, 147,
+          128
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          241, 55, 217, 43, 192, 97, 194, 103, 192, 111, 188, 115, 182, 118, 135, 219, 145, 223,
+          190, 148
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          152, 115, 197, 136, 199, 138, 200, 140, 200, 143, 190, 163, 187, 164, 184, 163, 139, 143,
+          137, 141, 136, 138, 136, 135, 144, 118, 148, 115
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [144, 123, 196, 147], "width": 3 },
+      { "path": [140, 131, 192, 155], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Wooden crocodile that guarded drying laundry.",
+    "Nose guard worn by inspectors of cheese.",
+    "Tiny jaws that held the kingdom's shirts to a rope.",
+    "Two sticks bound for life by one wire."
+  ]
+}

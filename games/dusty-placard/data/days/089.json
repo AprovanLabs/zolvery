@@ -1,0 +1,39 @@
+{
+  "name": "Vinyl record",
+  "also": ["vinyl"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Vinyl record",
+    "shapes": [
+      { "rect": [76, 238, 208, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [64, 226, 232, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 126, 96.9], "fill": "muted", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          112, 126, 113, 115, 117, 102, 123, 89, 132, 78, 143, 69, 156, 63, 169, 59, 180, 58
+        ],
+        "line": "faint",
+        "width": 3
+      },
+      {
+        "path": [
+          248, 126, 246, 140, 243, 150, 237, 163, 228, 174, 217, 183, 204, 189, 194, 192, 180, 194
+        ],
+        "line": "faint",
+        "width": 3
+      },
+      { "path": [132, 141, 136, 150, 144, 162, 153, 168, 165, 174], "line": "faint", "width": 3 },
+      { "path": [228, 111, 222, 99, 216, 90, 207, 84, 195, 78], "line": "faint", "width": 3 },
+      { "circle": [180, 126, 33.9], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [180, 126, 7.3], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Black disc whose grooves remembered entire orchestras.",
+    "Ceremonial platter. Spinning it released the voices of the past.",
+    "Wheel from a very flat, very musical cart.",
+    "Round shield engraved with one long spiral spell."
+  ]
+}

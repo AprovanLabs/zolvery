@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Fib Almanac</title>
+  <path d="M52 40a16 16 0 0 1 16-16h136v180H68a16 16 0 0 0-16 16z" fill="#c3a6ff"/>
+  <path d="M52 220a16 16 0 0 0 16 16h136v-32"/>
+  <path d="M104 92a26 26 0 1 1 38 23c-8 4-12 10-12 19" fill="none"/>
+  <circle cx="130" cy="166" r="9" fill="#111" stroke="none"/>
+</svg>

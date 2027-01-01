@@ -38,7 +38,7 @@
   background: var(--paper);
   text-align: left;
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .mk-templates button:hover:not(:disabled) {
   background: var(--soft);
@@ -514,6 +514,8 @@
   background: var(--paper);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
   overflow: auto;
+  --away: 16px 0;
+  animation: var(--appear);
 }
 .ed-panel .section-title {
   padding-right: 32px;

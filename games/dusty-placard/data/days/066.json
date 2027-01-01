@@ -1,0 +1,56 @@
+{
+  "name": "Shovel",
+  "also": ["spade"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Shovel",
+    "shapes": [
+      { "rect": [105, 238, 150, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [93, 226, 174, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          214, 31, 246, 49, 240, 59, 236, 65, 229, 69, 221, 70, 214, 68, 208, 61, 205, 55, 206, 47,
+          209, 41
+        ],
+        "closed": true,
+        "line": "ink",
+        "width": 18.2
+      },
+      {
+        "path": [
+          214, 31, 246, 49, 240, 59, 236, 65, 229, 69, 221, 70, 214, 68, 208, 61, 205, 55, 206, 47,
+          209, 41
+        ],
+        "closed": true,
+        "line": "accent",
+        "width": 9.2
+      },
+      {
+        "path": [208, 64, 220, 71, 169, 160, 157, 154],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          137, 137, 193, 169, 172, 205, 167, 212, 160, 217, 155, 220, 140, 223, 125, 222, 117, 210,
+          113, 198, 112, 189, 113, 181, 117, 173
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [163, 157, 141, 195], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Oversized spoon for eating the earth.",
+    "Oar used by those who sailed underground.",
+    "Key to buried treasure, requiring considerable effort.",
+    "Ceremonial scoop for digging one's way out of obligations."
+  ]
+}

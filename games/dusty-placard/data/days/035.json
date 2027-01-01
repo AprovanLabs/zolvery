@@ -1,0 +1,42 @@
+{
+  "name": "Traffic cone",
+  "also": ["cone", "pylon"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Traffic cone",
+    "shapes": [
+      { "rect": [92, 238, 176, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [80, 226, 200, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [165, 29, 195, 29, 236, 201, 124, 201],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [155, 71, 205, 71, 212, 100, 148, 100],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [142, 127, 218, 127, 225, 157, 135, 157],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [99, 198, 162, 25, 7], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Striped crown worn by the rulers of the road.",
+    "Sacred pyramid marking where carts must not go.",
+    "Hat of the highway wizards.",
+    "Nesting idol. Found stacked in great colonies near unfinished roads."
+  ]
+}

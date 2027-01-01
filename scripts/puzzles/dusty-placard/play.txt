@@ -1,0 +1,192 @@
+## Yo-yo
+> Captive moon on a leash, trained to return when summoned.
+> Wheel that commuted up and down all day without arriving.
+> Spool of patience for fidgety philosophers.
+> Twin discs bound by string in an endless falling ritual.
+~ M100 110C100 80 120 70 112 40
+~ c 110 30 10
+d c 112 132 54
+a c 96 132 54
+t c 96 132 34
+d c 96 132 12
+~w M56 116Q62 100 76 92
+
+## Kite
+> Pet diamond walked on a very long leash.
+> Paper bird kept prisoner by a child on a hill.
+> Letter sent to the wind, still awaiting a reply.
+> Shield flown high to frighten low clouds.
+~ M100 140C80 160 130 170 104 196
+d M96 156l-14 -8v16Z; M112 176l14 -8v16Z
+a M100 14L150 64L100 140L50 64Z
+d M100 14L150 64H100Z; M100 64V140L50 64Z
+
+## Rubber stamp | stamp
+> Seal of office that bruised documents with approval.
+> Mushroom-handled press for making decisions look official.
+> Foot of bureaucracy, leaving the same print everywhere.
+> Handheld altar that kissed each page it blessed.
+a M84 110C90 84 70 76 70 52A30 30 0 0 1 130 52C130 76 110 84 116 110Z
+d r 44 108 112 36 8
+m r 50 144 100 14 3
+~w M86 50Q88 38 100 36
+
+## Trophy
+> Two-eared goblet from which champions never actually drank.
+> Cauldron awarded to the fastest member of the tribe.
+> Loving cup with handles for lifting one's own importance.
+> Urn holding the ashes of the runner-up's hopes.
+=a9 M62 50H38Q36 96 76 104; M138 50H162Q164 96 124 104
+a M92 120H108V150H92Z
+a M58 30H142C142 90 124 124 100 124C76 124 58 90 58 30Z
+d r 64 164 72 22 4
+a r 76 148 48 18 4
+w M100 52l7 14l15 2l-11 11l3 15l-14 -7l-14 7l3 -15l-11 -11l15 -2Z
+
+## Bowling pin | bowling, pin, skittle
+> Pale soldier who stood in formation waiting to be knocked down.
+> Vase with a striped collar and a nervous disposition.
+> Wooden penguin worshipped briefly before each catastrophe.
+> Club-shaped idol toppled to appease the gods of thunder.
+w M100 16C122 16 126 40 118 62C112 78 116 86 128 104C146 132 138 166 124 186H76C62 166 54 132 72 104C84 86 88 78 82 62C74 40 78 16 100 16Z
+a M85 70H115L116 80H84Z
+a M83 88H117L122 98H78Z
+
+## Tennis racket | racket, racquet, tennis
+> Snowshoe for a one-legged explorer.
+> Net for catching extremely fast, fuzzy birds.
+> Lute strung for players who preferred percussion.
+> Window with a handle, used to swat away summer.
+[turn 30 100 100]
+=a8 M84 112L100 136L116 112
+w o 100 66 42 52
+~f M80 24V108; M93 18V114; M107 18V114; M120 24V108; M66 44H134; M62 60H138; M62 76H138; M68 92H132
+=a7 o 100 66 42 52
+d r 91 134 18 62 7
+]
+
+## Whistle
+> Silver snail that shrieked when blown upon.
+> Tiny engine that summoned order on playing fields.
+> Voice of authority, small enough to lose in a pocket.
+> Metal bird whose single note froze athletes mid-stride.
+~ M38 124C6 130 10 70 44 64
+=f5 c 46 122 9
+a M100 78H180V114H146A46 46 0 1 1 100 78Z
+k M112 78H130L124 90H114Z
+w c 100 124 18
+d c 100 124 7
+~ M150 62L158 48; M166 64L180 54
+
+## Dice
+> Spotted bones thrown to let the gods decide.
+> Cube-shaped calendar for a six-day week.
+> Oracle with twenty-one eyes and no opinion of its own.
+> Cornerstone that changed its mind every time it was moved.
+[turn -12 100 100]
+w r 44 44 112 112 20
+.k c 72 72 10; c 128 72 10; c 72 128 10; c 128 128 10
+.d c 100 100 11
+]
+
+## Guitar | ukulele, lute
+> Hollow-bellied instrument stroked until it sang.
+> Waisted wooden box holding six sighs.
+> Wooden torso serenaded by wandering suitors.
+> Paddle strung with wires to frighten off silence.
+[turn 35 100 100]
+d r 93 30 14 90
+m r 88 6 24 32 5
+a M100 84C126 84 132 104 122 118C146 130 146 184 100 184C54 184 54 130 78 118C68 104 74 84 100 84Z
+d r 93 84 14 40
+k c 100 134 13
+m r 84 160 32 8 3
+]
+
+## Maraca
+> Ceremonial egg on a stick, shaken to wake the sun.
+> Rattle used to soothe enormous dancing babies.
+> Dried gourd that applauded in gravel.
+> Lollipop filled with the sound of rain.
+[turn -20 70 120]
+t r 63 110 14 80 7
+a o 70 70 36 46
+d M34 60Q70 70 106 60Q107 72 104 82Q70 92 36 82Q33 72 34 60Z
+.w c 60 44 5; c 80 44 5; c 70 102 5
+]
+[turn 25 140 130]
+t r 133 120 14 70 7
+w o 140 86 30 38
+a M110 78Q140 86 170 78Q171 88 168 96Q140 104 112 96Q109 88 110 78Z
+]
+
+## Teddy bear | teddy
+> Stuffed guardian posted at the beds of the young.
+> Forest predator rendered harmless and extremely huggable.
+> Pot-bellied idol that kept every childhood secret.
+> Soft ambassador from the kingdom of naps.
+[both 100]
+a c 68 44 17
+t c 68 44 8
+[turn 30 62 128]
+a o 62 128 14 24
+]
+]
+a o 100 138 38 42
+t o 100 144 22 24
+[both 100]
+a c 70 172 19
+t c 70 172 10
+]
+a c 100 76 40
+t o 100 88 18 14
+.k c 85 68 5; c 115 68 5; o 100 83 7 5
+~ M100 88V95
+
+## Skateboard | skate
+> Chariot with no horse, no reins, and no brakes.
+> Serving tray that escaped across the city on wheels.
+> Four-wheeled plank for standing heroically while moving.
+> Tiny ferry for crossing concrete seas.
+f r 52 112 16 18; r 132 112 16 18
+a M14 92Q24 104 44 104H156Q176 104 186 92Q194 100 184 110Q174 118 156 118H44Q26 118 16 110Q6 100 14 92Z
+w c 60 136 14; c 140 136 14
+d c 60 136 5; c 140 136 5
+
+## Paper airplane | airplane, plane
+> Folded falcon released during dull lectures.
+> Winged letter that delivered itself badly.
+> Glider of the smallest air force ever assembled.
+> Dart creased from an unfinished treaty.
+~f M20 170q10 -6 20 -4; M50 160q8 -8 18 -10
+d M84 116L92 156L112 128Z
+w M20 92L184 36L130 160L96 124Z
+t M20 92L184 36L84 116Z
+- M84 116L96 124
+
+## Piggy bank | piggy
+> Ceramic hog fed on coins and never thanked.
+> Round treasurer of the household, opened only in emergencies.
+> Swine idol guarding a fortune in small change.
+> Plump vault with a snout and no known key.
+w c 100 38 18
+~ M100 30V46
+d r 62 140 22 34 6; r 118 140 22 34 6
+~ M42 108C24 112 18 96 28 94C38 92 36 108 22 112
+a M118 72L132 50L144 82Z
+a o 100 112 62 48
+a r 154 100 22 30 8
+.k c 136 96 5; c 168 115 3
+- M86 74H114
+
+## Snow globe | globe
+> Glass prison holding one village in eternal winter.
+> Crystal ball that forecast only snow.
+> Portable blizzard for homesick northerners.
+> Dome under which the ancients kept a spare December.
+t c 100 92 66
+w M44 126Q100 108 156 126A66 66 0 0 1 44 126Z
+d r 95 112 10 14
+a M100 52L126 90H114L132 114H68L86 90H74Z
+.f c 64 70 4; c 136 66 4; c 56 100 4; c 144 98 4; c 80 46 3; c 122 44 3
+d M58 146H142L156 184H44Z

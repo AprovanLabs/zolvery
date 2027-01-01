@@ -1,0 +1,53 @@
+{
+  "name": "Broom",
+  "also": ["sweep"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Broom",
+    "shapes": [
+      { "rect": [108, 238, 144, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [96, 226, 168, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          241, 29, 245, 31, 245, 37, 201, 130, 199, 133, 195, 133, 191, 130, 190, 125, 234, 31, 237,
+          29
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          175, 124, 212, 141, 208, 224, 194, 221, 180, 216, 170, 210, 160, 204, 146, 200, 133, 194,
+          124, 187, 114, 180
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [172, 150, 141, 188], "line": "deep", "width": 3 },
+      { "path": [183, 155, 162, 200], "line": "deep", "width": 3 },
+      { "path": [194, 160, 186, 208], "line": "deep", "width": 3 },
+      {
+        "path": [
+          179, 117, 216, 134, 218, 139, 213, 149, 210, 151, 207, 150, 170, 133, 169, 128, 172, 119,
+          175, 116
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Retired flying machine of the village witch.",
+    "Staff topped with the beard of a straw giant.",
+    "Instrument for herding dust into exile.",
+    "Oversized paintbrush used to paint floors clean."
+  ]
+}

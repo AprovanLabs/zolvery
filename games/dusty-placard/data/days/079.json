@@ -1,0 +1,43 @@
+{
+  "name": "Piggy bank",
+  "also": ["piggy"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Piggy bank",
+    "shapes": [
+      { "rect": [76, 238, 207, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [64, 226, 231, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [181, 52, 22.6], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [181, 42, 181, 62], "width": 3 },
+      { "rect": [133, 180, 28, 43, 8], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [203, 180, 28, 43, 8], "fill": "deep", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          108, 140, 97, 140, 91, 138, 87, 136, 85, 132, 85, 127, 87, 124, 90, 122, 95, 122, 97, 125,
+          98, 128, 97, 133, 92, 140, 83, 145
+        ],
+        "width": 3
+      },
+      {
+        "path": [203, 95, 221, 67, 236, 107],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "oval": [181, 145, 77.8, 60.3], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [249, 130, 28, 38, 10], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [226, 125, 6.3] },
+      { "circle": [266, 149, 3.8] },
+      { "path": [163, 97, 198, 97], "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Ceramic hog fed on coins and never thanked.",
+    "Round treasurer of the household, opened only in emergencies.",
+    "Swine idol guarding a fortune in small change.",
+    "Plump vault with a snout and no known key."
+  ]
+}

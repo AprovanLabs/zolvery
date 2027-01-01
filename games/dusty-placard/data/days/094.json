@@ -1,0 +1,46 @@
+{
+  "name": "Bowling pin",
+  "also": ["bowling", "pin", "skittle"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Bowling pin",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 29, 188, 30, 195, 34, 200, 39, 203, 46, 205, 54, 205, 63, 203, 72, 198, 91, 198, 102,
+          202, 113, 217, 139, 221, 149, 223, 158, 224, 175, 222, 191, 216, 208, 207, 223, 153, 223,
+          143, 205, 137, 184, 136, 165, 139, 149, 144, 136, 159, 110, 162, 99, 162, 91, 156, 66,
+          155, 54, 157, 46, 160, 39, 165, 34, 172, 30
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [163, 91, 197, 91, 198, 102, 162, 102],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [161, 111, 199, 111, 205, 123, 155, 123],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Pale soldier who stood in formation waiting to be knocked down.",
+    "Vase with a striped collar and a nervous disposition.",
+    "Wooden penguin worshipped briefly before each catastrophe.",
+    "Club-shaped idol toppled to appease the gods of thunder."
+  ]
+}

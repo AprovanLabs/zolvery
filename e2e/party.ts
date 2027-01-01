@@ -14,11 +14,18 @@ export interface PartyChoices {
 /** Makes choices on a party game's setup screen and starts it. */
 export async function setUpParty(page: Page, slug: string, { pick, names, more }: PartyChoices) {
   await page.goto(`/play/${slug}`);
-  for (const [label, value] of Object.entries(pick ?? {})) await choose(page, label, value);
-  if (names) {
+  const name = async () => {
     const add = page.getByRole('button', { name: 'Add names' });
     await page.locator('.options').waitFor();
     if (await add.count()) await add.click();
+  };
+  for (const [label, value] of Object.entries(pick ?? {})) {
+    // Teams ask how many play only once they are named.
+    if (label === 'Players') await name();
+    await choose(page, label, value);
+  }
+  if (names) {
+    await name();
     for (const [i, n] of names.entries()) await page.getByLabel(`Name of Player ${i + 1}`).fill(n);
   }
   await more?.();

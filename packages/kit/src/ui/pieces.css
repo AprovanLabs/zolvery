@@ -443,8 +443,6 @@ button.z-tile {
   border-width: var(--z-line);
   box-shadow: var(--z-shadow);
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
 }
 button.z-tile:active:not(:disabled) {
   transform: translateY(var(--z-lift));
@@ -1209,8 +1207,6 @@ button.z-score > b {
   background: color-mix(in srgb, var(--z-accent) 16%, white);
   box-shadow: var(--z-shadow-lg);
   container-type: inline-size;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-edges[data-live] {
   touch-action: none;
@@ -1930,8 +1926,6 @@ button.z-score > b {
   background: var(--z-paper);
   color: var(--z-ink);
   font: 800 calc(var(--z-tile) * 0.5) / 1 var(--z-display);
-  user-select: none;
-  -webkit-user-select: none;
   transition:
     transform var(--z-speed),
     box-shadow var(--z-speed),

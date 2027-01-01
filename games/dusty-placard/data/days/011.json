@@ -1,0 +1,38 @@
+{
+  "name": "Fire hydrant",
+  "also": ["hydrant"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Fire hydrant",
+    "shapes": [
+      { "rect": [105, 238, 150, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [93, 226, 174, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [112, 109, 24, 36, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [224, 109, 24, 36, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [136, 82, 87, 126], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          132, 85, 132, 77, 135, 70, 139, 64, 145, 57, 151, 53, 161, 50, 179, 47, 189, 47, 199, 50,
+          209, 53, 215, 57, 221, 64, 225, 70, 228, 77, 228, 85
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [170, 29, 19, 19, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [124, 78, 111, 17, 6], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [124, 203, 111, 19, 6], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [180, 138, 19.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 138, 7.3], "fill": "faint", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Squat iron guardian of the street corner.",
+    "Idol in a little helmet, worshipped by passing dogs.",
+    "Armored fountain that served only heroes in long coats.",
+    "Stout iron soldier posted at every crossing."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Paint roller",
+  "also": ["roller", "paint"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Paint roller",
+    "shapes": [
+      { "rect": [89, 238, 183, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [77, 226, 207, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [244, 55, 263, 55, 263, 103, 177, 122, 177, 146], "width": 16.2 },
+      { "path": [244, 55, 263, 55, 263, 103, 177, 122, 177, 146], "line": "faint", "width": 7.2 },
+      { "rect": [96, 29, 153, 55, 14], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [113, 84, 132, 84, 132, 101, 129, 104, 123, 106, 119, 104, 117, 101],
+        "closed": true,
+        "fill": "deep"
+      },
+      { "path": [115, 46, 196, 46], "line": "paper", "width": 3 },
+      { "rect": [163, 144, 29, 79, 11], "fill": "accent", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Stamp for printing one endless stripe.",
+    "Royal seal that approved entire walls.",
+    "Scroll that wrote a single broad word: color.",
+    "Sleeping log on a wire, rolled out to change the seasons."
+  ]
+}

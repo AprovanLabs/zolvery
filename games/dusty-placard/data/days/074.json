@@ -1,0 +1,38 @@
+{
+  "name": "Clipboard",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Clipboard",
+    "shapes": [
+      { "rect": [113, 238, 134, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [101, 226, 158, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [120, 45, 120, 178, 11], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [136, 65, 89, 142, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [156, 41, 204, 41, 204, 68, 156, 68],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [180, 39, 10], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [149, 97, 154, 103, 164, 90], "width": 3 },
+      { "path": [176, 99, 211, 99], "width": 3 },
+      { "path": [149, 125, 154, 132, 164, 119], "width": 3 },
+      { "path": [176, 128, 211, 128], "width": 3 },
+      { "path": [149, 154, 154, 161, 164, 148], "width": 3 },
+      { "path": [176, 157, 211, 157], "width": 3 },
+      { "path": [149, 183, 154, 190, 164, 177], "width": 3 },
+      { "path": [176, 185, 211, 185], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Shield of the inspectors, who wrote down your sins.",
+    "Portable altar with a metal jaw guarding the day's orders.",
+    "Board carried by officials to look busy while walking.",
+    "Serving tray for a single course of paperwork."
+  ]
+}

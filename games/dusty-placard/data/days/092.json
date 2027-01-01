@@ -1,0 +1,42 @@
+{
+  "name": "Tape dispenser",
+  "also": ["tape"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Tape dispenser",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [168, 69, 284, 148, 284, 166, 189, 145],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [149, 124, 58.1], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [149, 124, 30.6], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          52, 222, 52, 201, 54, 188, 58, 176, 65, 163, 72, 155, 81, 148, 91, 143, 107, 139, 126,
+          149, 138, 152, 149, 153, 161, 152, 173, 149, 192, 139, 205, 144, 218, 153, 229, 165, 235,
+          176, 272, 176, 284, 148, 309, 148, 309, 222
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [82, 200, 189, 200], "line": "paper", "width": 3 },
+      { "path": [284, 148, 290, 139, 296, 148, 302, 139, 309, 148], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Snail with a see-through shell that bit off its own trail.",
+    "Altar holding a sacred ring of sticky air.",
+    "Machine that dispensed invisible ribbon to the faithful.",
+    "Small boat carrying one clear wheel to market."
+  ]
+}

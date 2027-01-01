@@ -1,0 +1,312 @@
+.z-board.riddlewright {
+  gap: 14px;
+}
+.r-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 4px;
+  font: 700 15px / 1.2 var(--z-body);
+}
+.r-score > :last-child {
+  justify-self: end;
+}
+.r-steps {
+  display: flex;
+  gap: 6px;
+}
+.r-steps i {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-radius: 50%;
+}
+.r-steps i[data-now] {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+}
+.r-steps i[data-outcome] {
+  border-color: var(--z-ink);
+  background: var(--z-good);
+}
+.r-steps i[data-outcome="missed"] {
+  border-color: var(--z-faint);
+  background: var(--z-faint);
+}
+.r-card {
+  display: grid;
+  width: 100%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+  overflow: hidden;
+}
+.r-halves {
+  display: grid;
+}
+.r-half {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  /* Room for two lines, so opening the plain half moves nothing. */
+  min-height: calc(100px * var(--z-grow, 1));
+  padding: 8px 16px 10px;
+  text-align: center;
+}
+.r-half + .r-half {
+  border-top: var(--z-line-thin) dashed var(--z-used);
+}
+.r-name {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.riddlewright .r-clue {
+  margin: 0;
+  font: 700 calc(20px * var(--z-grow, 1)) / 1.25 var(--z-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.r-fold {
+  margin: 0;
+  border: 0;
+  background: var(--z-soft);
+  color: var(--z-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.r-half + .r-fold {
+  border-top-color: var(--z-ink);
+}
+.r-fold:hover {
+  background: var(--z-tint);
+}
+.r-fold:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: -5px;
+}
+.r-unfold {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 17px / 1.2 var(--z-body);
+}
+
+.r-answer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 10px 8px;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+}
+.r-answer > *,
+.r-shake {
+  width: 100%;
+}
+.r-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.r-letters {
+  --gap: clamp(3px, 1vw, 6px);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 40px));
+  justify-content: center;
+  gap: var(--gap);
+  container-type: inline-size;
+}
+.r-letters span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  max-height: 50px;
+  border: var(--z-line-thin) solid var(--z-used);
+  border-radius: 8px;
+  background: var(--z-paper);
+  font: 800 min(24px, calc(62cqi / var(--n))) / 1 var(--z-display);
+}
+.r-letters span[data-next] {
+  border-color: var(--z-faint);
+  box-shadow: inset 0 -3px 0 var(--z-accent);
+}
+.r-letters span[data-full] {
+  border-color: var(--z-ink);
+}
+.r-letters span[data-given] {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+}
+.r-letters[data-tone="good"] span {
+  background: var(--z-good);
+}
+.r-letters[data-tone="bad"] span {
+  background: var(--z-soft);
+}
+
+.riddlewright .r-dock {
+  justify-content: flex-start;
+}
+.r-rate {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  padding-top: 8px;
+}
+.r-ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.r-ratings button,
+.r-words button {
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow);
+  color: var(--z-ink);
+  font: 700 16px / 1.2 var(--z-body);
+  cursor: pointer;
+  transition: transform var(--z-speed);
+}
+.r-ratings button:active,
+.r-words button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--z-ink);
+}
+.r-ratings button:focus-visible,
+.r-words button:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 3px;
+}
+.r-ratings button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 4px 14px;
+}
+@media (hover: hover) {
+  .r-ratings button:hover {
+    background: var(--z-soft);
+  }
+}
+.r-mark {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.r-mark [data-fill] {
+  fill: var(--z-accent);
+  stroke-width: 2.2;
+}
+
+.r-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  border: 0;
+}
+.r-words button {
+  min-height: 44px;
+  padding: 6px 16px;
+  font: 800 18px / 1.1 var(--z-display);
+}
+.r-words button[aria-pressed="true"] {
+  background: var(--z-accent);
+}
+
+.riddlewright .r-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.r-recap li {
+  flex: 1 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  text-align: center;
+}
+.r-recap b {
+  max-width: 100%;
+  font: 800 16px / 1.2 var(--z-display);
+  overflow-wrap: anywhere;
+}
+.r-recap span {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.r-recap li:not([data-outcome="missed"]) {
+  background: var(--z-good);
+}
+.r-recap li:not([data-outcome="missed"]) span {
+  color: var(--z-ink);
+}
+.r-recap li[data-outcome="missed"] {
+  border-color: var(--z-used);
+  background: var(--z-soft);
+}
+.r-done {
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  text-align: center;
+}
+.r-done .r-clue + .r-clue {
+  justify-self: stretch;
+  padding-top: 8px;
+  border-top: var(--z-line-thin) dashed var(--z-used);
+}
+.r-house {
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-radius);
+  text-align: center;
+}
+
+@media (max-width: 400px) {
+  .r-half {
+    min-height: 94px;
+    padding: 8px 12px 10px;
+  }
+  .riddlewright .r-clue {
+    font-size: 18px;
+  }
+  .r-letters span {
+    border-radius: 6px;
+  }
+  .r-words button {
+    padding: 6px 12px;
+    font-size: 16px;
+  }
+}

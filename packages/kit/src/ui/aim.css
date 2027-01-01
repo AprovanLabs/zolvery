@@ -23,9 +23,6 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 .z-shots[data-beside] {
   grid-template: "tools table power" auto / var(--z-column) auto 44px;
@@ -37,7 +34,6 @@
   height: auto;
   overflow: hidden;
   border-radius: var(--z-radius);
-  -webkit-tap-highlight-color: transparent;
 }
 .z-shots-table[data-live] {
   touch-action: none;
@@ -62,7 +58,6 @@
   background: var(--z-paper);
   touch-action: none;
   cursor: ns-resize;
-  -webkit-tap-highlight-color: transparent;
 }
 .z-power[aria-disabled],
 .z-roller[aria-disabled],

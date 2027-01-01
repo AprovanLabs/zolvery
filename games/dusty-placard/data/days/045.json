@@ -1,0 +1,29 @@
+{
+  "name": "Funnel",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Funnel",
+    "shapes": [
+      { "rect": [90, 238, 180, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [78, 226, 204, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [98, 47, 262, 47, 195, 138, 195, 210, 165, 223, 165, 138],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "oval": [180, 47, 82.4, 18], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [129, 78, 167, 127], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Hat worn by inventors during thunderstorms.",
+    "Megaphone for whispering instructions to ants.",
+    "Horn that taught rivers to walk single file.",
+    "Goblet for guests who had overstayed their welcome."
+  ]
+}

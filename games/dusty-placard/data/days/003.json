@@ -1,0 +1,58 @@
+{
+  "name": "Salt shaker",
+  "also": ["salt", "pepper"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Salt shaker",
+    "shapes": [
+      { "rect": [114, 238, 132, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [102, 226, 156, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          137, 88, 223, 88, 238, 211, 235, 219, 227, 222, 137, 223, 130, 222, 125, 219, 122, 214,
+          122, 207
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          132, 157, 228, 157, 233, 210, 231, 215, 226, 217, 223, 218, 137, 218, 134, 217, 129, 215,
+          127, 210, 127, 207
+        ],
+        "closed": true,
+        "fill": "soft"
+      },
+      { "circle": [160, 177, 3.8], "fill": "faint" },
+      { "circle": [185, 190, 3.8], "fill": "faint" },
+      { "circle": [205, 172, 3.8], "fill": "faint" },
+      { "circle": [170, 202, 3.8], "fill": "faint" },
+      { "circle": [208, 202, 3.8], "fill": "faint" },
+      {
+        "path": [
+          134, 90, 137, 66, 140, 55, 146, 45, 152, 38, 161, 33, 170, 30, 180, 29, 190, 30, 201, 34,
+          208, 38, 214, 45, 219, 53, 223, 66, 226, 90
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [129, 83, 102, 18, 6], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [167, 57, 5.1] },
+      { "circle": [193, 57, 5.1] },
+      { "circle": [180, 70, 5.1] },
+      { "circle": [180, 45, 3.8] }
+    ]
+  },
+  "examples": [
+    "Tiny lighthouse that snowed when shaken.",
+    "Rattle filled with ground-up sea.",
+    "Tower that wept white sand over every feast.",
+    "Shrine to winter, kept beside the soup."
+  ]
+}

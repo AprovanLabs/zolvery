@@ -1,0 +1,95 @@
+[
+  {
+    "id": "history-of-basketball",
+    "topic": "Games",
+    "ask": "In the earliest basketball games, what happened every time someone scored?",
+    "answer": "Someone fetched the ball",
+    "fibs": [
+      "The teams swapped baskets",
+      "The scorer swapped teams",
+      "The baskets were moved higher"
+    ],
+    "note": "The goals were peach baskets nailed to a gym balcony. Eventually their bottoms were cut out.",
+    "also": ["retrieve", "fetched", "fetch", "took the ball"]
+  },
+  {
+    "id": "rai-stones",
+    "topic": "Trade",
+    "ask": "In the Yap islands of Micronesia, what usually happened to a large stone \"coin\" when it changed owners?",
+    "answer": "It stayed where it was",
+    "fibs": [
+      "It was rolled to its new home",
+      "It was carved with a new mark",
+      "It was repainted in new colors"
+    ],
+    "note": "Ownership rested on shared agreement. Each large stone had an oral history naming its previous owners.",
+    "also": ["stayed", "unmoved", "not moved", "left in place"]
+  },
+  {
+    "id": "zond-5",
+    "topic": "Science",
+    "ask": "Which animals were among the first from Earth to fly around the Moon, aboard a Soviet probe in 1968?",
+    "answer": "Tortoises",
+    "fibs": ["Rabbits", "Hamsters", "Lizards"],
+    "note": "Two of them made the trip along with fruit flies and plants, and the craft returned safely to Earth.",
+    "also": ["tortoise", "turtle"]
+  },
+  {
+    "id": "robot-building",
+    "topic": "Places",
+    "ask": "A Bangkok tower finished in 1986 was shaped like a giant robot. What kind of business was it built for?",
+    "answer": "A bank",
+    "fibs": ["A toy company", "A car maker", "A TV station"],
+    "note": "The robot shape was meant to reflect the computerization of banking. Its lidded eyeballs served as windows.",
+    "also": ["banking"]
+  },
+  {
+    "id": "volkswagen-currywurst",
+    "topic": "Food",
+    "ask": "Which product has the carmaker Volkswagen made since 1973 and given its own part number?",
+    "answer": "A curry sausage",
+    "fibs": ["A gingerbread car", "A pretzel wheel", "A mustard jar"],
+    "note": "It is jokingly branded as an original Volkswagen part. The company also makes a ketchup to go with it.",
+    "also": ["currywurst", "sausage", "wurst"]
+  },
+  {
+    "id": "niuafo-ou",
+    "topic": "Customs",
+    "ask": "In the early 20th century, how did mail from passing ships reach the Tongan island of Niuafo'ou, where landing was difficult?",
+    "answer": "Swimmers fetched it in sealed tins",
+    "fibs": [
+      "Kites carried it ashore in bundles",
+      "Trained dogs paddled out for it",
+      "Pulleys hauled it in on a cable"
+    ],
+    "note": "The mail was sealed in a biscuit or kerosene tin and thrown overboard. Stamp collectors came to know the place as Tin Can Island.",
+    "also": ["swim", "tin"]
+  },
+  {
+    "id": "radio-hat",
+    "topic": "Inventions",
+    "ask": "What was built into the \"Man-from-Mars\" pith helmet sold across the US in 1949?",
+    "answer": "A portable radio",
+    "fibs": ["A battery fan", "An electric headlamp", "A folding camera"],
+    "note": "It cost $7.95 and picked up stations within 20 miles. Its maker was a Brooklyn supplier of party hats and noisemakers.",
+    "also": ["radio", "transistor"]
+  },
+  {
+    "id": "coffee-sniffers",
+    "topic": "Odd jobs",
+    "ask": "In the 1780s, what did Prussian inspectors use their noses to track down?",
+    "answer": "Smuggled coffee",
+    "fibs": ["Untaxed leather", "Hidden gunpowder", "Counterfeit perfume"],
+    "note": "Prussia had put coffee roasting under state control. The inspectors worked from 1781 to 1787, when the monopoly was abolished.",
+    "also": ["coffee"]
+  },
+  {
+    "id": "barra-airport",
+    "topic": "Travel",
+    "ask": "What serves as the runway for scheduled flights to the Scottish island of Barra?",
+    "answer": "A tidal beach",
+    "fibs": ["A frozen loch", "A sheep pasture", "A floating pier"],
+    "note": "The airport opened in 1936. At high tide its runways are under the sea, so flight times vary with the tide.",
+    "also": ["beach", "sand"]
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "name": "Toaster",
+  "also": ["toast"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Toaster",
+    "shapes": [
+      { "rect": [64, 238, 232, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [52, 226, 256, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          118, 98, 118, 60, 114, 49, 115, 40, 118, 36, 122, 33, 129, 31, 142, 30, 201, 30, 213, 32,
+          220, 36, 223, 40, 224, 46, 223, 52, 221, 60, 221, 98
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          131, 98, 131, 62, 129, 55, 130, 50, 131, 48, 136, 45, 147, 43, 195, 44, 203, 45, 207, 48,
+          209, 53, 207, 62, 207, 98
+        ],
+        "closed": true,
+        "fill": "accent"
+      },
+      { "rect": [267, 117, 22, 16, 5], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "rect": [72, 84, 201, 125, 41], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "path": [112, 87, 226, 87], "width": 4.5 },
+      { "circle": [223, 165, 14.9], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [223, 165, 232, 157], "width": 3 },
+      { "path": [99, 165, 99, 127, 100, 120, 105, 112, 115, 108], "line": "paper", "width": 3 },
+      { "rect": [93, 209, 27, 14, 4], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [223, 209, 27, 14, 4], "fill": "muted", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Shrine that launched offerings of bread toward the heavens.",
+    "Two-slot treasury. Deposits came back warmer and browner.",
+    "Small furnace for punishing bread that had misbehaved.",
+    "Household oracle that announced its verdict with a loud pop."
+  ]
+}

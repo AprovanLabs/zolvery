@@ -1,0 +1,39 @@
+{
+  "name": "Tape measure",
+  "also": ["measuring"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Tape measure",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [186, 180, 114, 33], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "path": [225, 180, 225, 195], "width": 3 },
+      { "path": [249, 180, 249, 201], "width": 3 },
+      { "path": [273, 180, 273, 195], "width": 3 },
+      { "rect": [297, 174, 12, 48, 3], "fill": "faint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          51, 213, 51, 127, 55, 110, 59, 98, 66, 86, 72, 79, 78, 73, 89, 65, 105, 58, 114, 56, 127,
+          54, 136, 54, 149, 57, 161, 61, 169, 65, 177, 70, 186, 79, 195, 90, 199, 98, 204, 110, 207,
+          127, 207, 213
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [129, 135, 41.9], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [129, 135, 18], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [183, 72, 27, 21, 6], "fill": "muted", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Snail whose striped tongue measured the world.",
+    "Coiled serpent that hissed out distances.",
+    "Sacred ribbon dispensed to settle boasts about fish.",
+    "Tongue of a bureaucrat, marked in tiny steps."
+  ]
+}

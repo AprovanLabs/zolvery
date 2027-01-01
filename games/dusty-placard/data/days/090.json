@@ -1,0 +1,57 @@
+{
+  "name": "Alarm clock",
+  "also": ["clock", "alarm"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Alarm clock",
+    "shapes": [
+      { "rect": [82, 238, 196, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [70, 226, 220, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [141, 184, 122, 221], "width": 18.2 },
+      { "path": [219, 184, 238, 221], "width": 18.2 },
+      { "path": [141, 184, 122, 221], "line": "muted", "width": 9.2 },
+      { "path": [219, 184, 238, 221], "line": "muted", "width": 9.2 },
+      { "path": [180, 53, 180, 30], "width": 4.5 },
+      { "path": [164, 30, 196, 30], "width": 4.5 },
+      { "path": [129, 73, 117, 59], "width": 4.5 },
+      {
+        "path": [
+          97, 91, 93, 86, 90, 80, 90, 69, 91, 62, 94, 55, 103, 43, 116, 35, 123, 33, 130, 33, 140,
+          35, 146, 38, 151, 42
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [231, 73, 243, 59], "width": 4.5 },
+      {
+        "path": [
+          263, 91, 269, 83, 270, 76, 270, 69, 269, 62, 266, 55, 257, 43, 244, 35, 237, 33, 230, 33,
+          223, 34, 217, 36, 209, 42
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [180, 129, 78.6], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [180, 129, 61.6], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [180, 77, 180, 87], "width": 3 },
+      { "path": [180, 171, 180, 182], "width": 3 },
+      { "path": [128, 129, 138, 129], "width": 3 },
+      { "path": [222, 129, 232, 129], "width": 3 },
+      { "path": [180, 129, 180, 95], "width": 4.5 },
+      { "path": [180, 129, 206, 145], "width": 4.5 },
+      { "circle": [180, 129, 6.5], "fill": "deep" }
+    ]
+  },
+  "examples": [
+    "Twin-belled beast that screamed every household awake.",
+    "Round-faced tyrant worshipped each morning with a slap.",
+    "Drum on legs that announced the end of dreams.",
+    "Idol of punctuality, frequently thrown across rooms."
+  ]
+}
