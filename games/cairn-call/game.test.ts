@@ -47,7 +47,7 @@ describe('cairn call', () => {
     }
     const said = await m.summary(summary);
     expect(said).toMatchObject({ scores: [0, 0, 0], unit: 'points', note: 'Round 1 of 2' });
-    expect(said!.board!.cells[10].piece).toEqual({ tone: 'dark', label: '2' });
+    expect(said!.board!.cells[10]?.piece).toEqual({ tone: 'dark', label: '2' });
     await m.move(['slide', 1]);
     expect(m.state.offer).toEqual(s.next);
     expect(m.turn).toEqual([1]);
@@ -207,7 +207,7 @@ describe('cairn call bot', () => {
       const said = await m.summary(summary);
       expect(said).toMatchObject({ scores: scores(m.state), unit: 'points' });
       expect(said!.note).toBeUndefined();
-      expect(said!.board!.cells[4].piece).toBeDefined();
+      expect(said!.board!.cells[4]?.piece).toBeDefined();
     }
   });
 

@@ -103,7 +103,11 @@
   z-index: 4;
   pointer-events: none;
 }
-.cc-first[data-late] {
+.cc-first g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cc-first[data-late] g {
   animation-delay: 450ms;
 }
 .cc-first rect {

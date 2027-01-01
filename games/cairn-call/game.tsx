@@ -138,7 +138,7 @@ function describe(t: Track, [stone, steps]: Step) {
 
 function Tag({ x, y, w, h }: Box) {
   return (
-    <g>
+    <g className="z-appear">
       <rect x={x} y={y} width={w} height={h} rx={h / 2} />
       <text x={x + w / 2} y={y + h / 2} dy="0.36em">
         {PLACES[0]}
@@ -276,7 +276,7 @@ function Course({
       {tag && (
         <svg
           key={`${shown.at[first]}:${shown.up[first]}`}
-          className="cc-path cc-first z-appear"
+          className="cc-path cc-first"
           data-late={(!after && !!moved) || undefined}
           viewBox={`0 0 ${W} ${H}`}
           aria-hidden="true"
@@ -389,7 +389,9 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
   else if (canCall) hint = 'Call a winner, or move a stone.';
   else hint = 'Choose a stone to move.';
 
-  const last = past ? (held === s.done.length - 1 ? s.last : null) : s.moves ? s.last : null;
+  // Bots may already be playing the next round while this one is shown.
+  const justWon = ended || (held === s.done.length - 1 && !s.moves);
+  const last = past ? (justWon ? s.last : null) : s.moves ? s.last : null;
 
   return (
     <Board accent="stone" width={480} className="cc">
