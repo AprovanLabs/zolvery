@@ -26,6 +26,12 @@
 .nine .nd-course.z-cells.z-cells:has(> .z-points) {
   background: var(--z-rule);
 }
+.nine .nd-course > .z-points {
+  border-radius: inherit;
+}
+.nd-ground {
+  stroke: none;
+}
 .nd-fill {
   fill: var(--z-paper);
   fill-rule: evenodd;
@@ -33,7 +39,7 @@
 .nd-edge {
   fill: none;
   stroke: var(--z-ink);
-  stroke-width: 0.06;
+  stroke-width: 2px;
 }
 .nd-checks {
   fill: #cfcfd6;
@@ -41,7 +47,7 @@
 .nd-dots {
   fill: none;
   stroke: var(--z-faint);
-  stroke-width: 0.14;
+  stroke-width: 4.5px;
   stroke-linecap: round;
 }
 

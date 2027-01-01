@@ -76,7 +76,7 @@ export function Ground({ map }: { map: string }) {
     else dots += `M${x + 0.5} ${y + 0.5}h0`;
   }
   return (
-    <>
+    <g className="nd-ground">
       <clipPath id="nd-clip">
         <path d={d} />
       </clipPath>
@@ -84,7 +84,7 @@ export function Ground({ map }: { map: string }) {
       <path d={checks} className="nd-checks" clipPath="url(#nd-clip)" />
       <path d={dots} className="nd-dots" />
       <path d={d} className="nd-edge" />
-    </>
+    </g>
   );
 }
 

@@ -5,6 +5,7 @@ import {
   type Cell,
   defineGame,
   Grid,
+  type Places,
   puzzleBank,
   SheetControls,
   Stat,
@@ -80,6 +81,13 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [0, -1],
   ArrowRight: [0, 1],
 };
+/** Every dot of the course, one unit apart. */
+const DOTS: Places = {
+  width: W,
+  height: H,
+  at: Array.from({ length: W * H }, (_, i) => [colOf(i) + 0.5, rowOf(i) + 0.5] as const),
+};
+
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 export default function View({ move, result }: ViewProps<typeof game>) {
@@ -242,9 +250,8 @@ export default function View({ move, result }: ViewProps<typeof game>) {
         <Stat label="Speed" value={over ? '–' : Math.max(Math.abs(here.dr), Math.abs(here.dc))} />
       </Stats>
       <Grid
-        columns={W}
-        rows={H}
         label="Course"
+        places={DOTS}
         ground={<Ground map={map} />}
         maxCell={27}
         className="nd-course"
