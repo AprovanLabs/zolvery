@@ -19,7 +19,7 @@ import pictures from '../apps/server/src/pictures';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
-import { closePanel, openPanel } from './people';
+import { closePanel, gameAction, openPanel } from './people';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -214,18 +214,49 @@ test('explains what is missing offline @phone', async ({ page, context }) => {
   await expect(page.getByText('No games saved yet')).toBeVisible();
 });
 
+const save = (page: Page) => page.getByRole('button', { name: 'Save offline' });
+const kept = (page: Page) => page.getByRole('button', { name: 'Saved', exact: true });
+
 test('saves and removes a game @phone', async ({ page, context }) => {
-  await page.goto(s.url + GAME);
-  await expect(cell(page)).toBeVisible();
-  await openPanel(page);
-  await page.getByRole('button', { name: 'Save offline' }).click();
-  await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto(`${s.url}/play/tic-tac-toe`);
+  await expect(
+    page.locator('.entry-head').getByRole('button', { name: 'Save offline' }),
+  ).toBeInViewport();
+  const panel = await openPanel(page);
+  await expect(panel.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
+  await closePanel(page);
+  await save(page).click();
+  await expect(kept(page)).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${s.url}/offline`);
   await expect(page.getByRole('heading', { name: /Saved/ })).toBeVisible();
   expect(await held(context)).toHaveLength(1);
   await page.getByRole('button', { name: 'Remove Tic Tac Toe', exact: true }).click();
   await expect(page.getByText('No games saved yet')).toBeVisible();
   expect(await held(context)).toEqual([]);
+});
+
+test('saves and stops keeping a game in the Android app @phone', async ({ page }) => {
+  const asked = page.waitForRequest('**/api/games/tic-tac-toe?app=android');
+  await page.goto(`${s.url}/play/tic-tac-toe?shell=android`);
+  await asked;
+  await save(page).click();
+  await expect(kept(page)).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await kept(page).click();
+  await expect(save(page)).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('explains a game that could not be saved @phone', async ({ page }) => {
+  await page.goto(`${s.url}/play/tic-tac-toe`);
+  await expect(save(page)).toBeVisible();
+  s.reach(false);
+  await save(page).click();
+  const failed = page.getByRole('dialog', { name: "Couldn't save this game" });
+  await expect(failed).toBeVisible();
+  s.reach(true);
+  await failed.getByRole('link', { name: 'Manage offline games' }).click();
+  await expect(page).toHaveURL(/\/offline$/);
+  await expect(page.getByText('No games saved yet')).toBeVisible();
 });
 
 test('recovers a saved game the browser evicted @phone', async ({ page, context }) => {
@@ -393,6 +424,24 @@ test.describe('with online matches', () => {
     await expect(round(page, 1, cached)).toBeVisible();
   });
 
+  test('offers saving in the top bar of a game with no setup screen @phone', async ({ page }) => {
+    const slug = await b.custom(`
+import { Board, Button, defineGame } from 'zolvery';
+export const game = defineGame({
+  name: 'One Tap',
+  setup: () => ({ done: false }),
+  moves: { tap(s) { s.done = true; } },
+  end: (s) => (s.done ? { winners: [0], label: 'Done' } : null),
+});
+export default function View({ move }) {
+  return <Board><Button onClick={() => move('tap')}>Tap once</Button></Board>;
+}`);
+    await page.goto(`${b.url}/play/${slug}`);
+    await expect(direct(page).getByRole('button', { name: 'Tap once' })).toBeVisible();
+    await (await gameAction(page, 'Save offline')).click();
+    await expect(kept(page)).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('keeps games that disallow local play online only @phone', async ({ page, context }) => {
     const slug = b.add('poem');
     await b.content(slug, 'A private prompt');
@@ -400,6 +449,7 @@ test.describe('with online matches', () => {
     await page.goto(url);
     await expect(direct(page).getByText('Prompt: A private prompt')).toBeVisible();
     await saved(page, slug);
+    await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
     await openPanel(page);
     await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
     await closePanel(page);

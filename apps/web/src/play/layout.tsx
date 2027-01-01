@@ -91,6 +91,7 @@ export function GameLayout({
   setup,
   primary,
   secondary,
+  extra,
   details,
   scores,
   intro,
@@ -108,6 +109,8 @@ export function GameLayout({
   primary?: ReactNode;
   /** Other `BarButton`s for the match on screen. Phones keep them under More. */
   secondary?: ReactNode;
+  /** More `BarButton`s for the game, ahead of those in `game.tools`. */
+  extra?: ReactNode;
   /** Sections about the game and its match, shown in a dialog. */
   details: ReactNode;
   /** True when `details` holds leaderboards. */
@@ -164,6 +167,7 @@ export function GameLayout({
   const asked = <Slot name="game.bar" props={{ game, version }} off={offline} />;
   const tools = (
     <>
+      {extra}
       <Slot name="game.tools" props={{ game }} off={offline} />
       {game.private ? (
         <Slot name="game.share" props={{ game }} />

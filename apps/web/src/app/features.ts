@@ -79,6 +79,11 @@ export interface Slots {
   'home.game': { game: GameSummary };
   /** A `RowButton` beside a game's row or on its featured card on the home page. */
   'home.actions': { game: GameSummary };
+  /**
+   * A `BarButton` beside the player count on a game's setup screen, such as
+   * Save offline. A game with no setup screen shows it in the top bar with `game.tools`.
+   */
+  'setup.actions': GameSlot;
   /** `ChipLinks` under a game's name on its setup screen. */
   'setup.tags': GameSlot;
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
