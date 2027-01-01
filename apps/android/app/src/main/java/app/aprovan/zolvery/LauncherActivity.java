@@ -97,10 +97,14 @@ public class LauncherActivity
 
     @Override
     protected Uri getLaunchingUrl() {
-        Uri uri = super.getLaunchingUrl();
+        return marked(super.getLaunchingUrl());
+    }
 
-        // Tells the site it runs inside this app, which sells nothing and offers only the
-        // phone apps' games. Links opened from elsewhere arrive without the mark.
+    /**
+     * Tells the site it runs inside this app, which sells nothing and offers only the
+     * phone apps' games. Links opened from elsewhere arrive without the mark.
+     */
+    static Uri marked(Uri uri) {
         if (uri == null || uri.isOpaque() || ANDROID.equals(uri.getQueryParameter(SHELL))) return uri;
         return uri.buildUpon().appendQueryParameter(SHELL, ANDROID).build();
     }

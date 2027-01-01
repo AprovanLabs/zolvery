@@ -115,7 +115,10 @@ if (opened?.reads && admits(opened.webOnly, null))
   askEarly(opened.reads(match(opened.path, location.pathname)!));
 if (bridge) attach(bridge, dismiss);
 feelPresses();
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+// Drops what the server prerendered for crawlers.
+root.replaceChildren();
+createRoot(root).render(
   <StrictMode>
     <Root />
   </StrictMode>,

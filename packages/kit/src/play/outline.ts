@@ -105,10 +105,24 @@ export interface SceneMark {
   width: number;
   /** Outlines as straight pieces, x and y in turn. */
   paths: readonly number[][];
-  text?: { text: string; x: number; y: number; size: number };
+  /** `width` bounds the text, and `align` says which end of it `x` is. */
+  text?: {
+    text: string;
+    x: number;
+    y: number;
+    size: number;
+    face?: 'display' | 'body';
+    align?: 'left' | 'center' | 'right';
+    width?: number;
+  };
+  /** A rounded box or a disc in place of `paths`. Its line lies inside the edge. */
+  box?: [x: number, y: number, w: number, h: number, round: number];
+  disc?: [x: number, y: number, r: number];
+  /** A picture the host holds, such as an avatar, drawn in `box` or `disc`. */
+  image?: string;
 }
 
-function oval(x: number, y: number, rx: number, ry: number, n: number): number[] {
+export function oval(x: number, y: number, rx: number, ry: number, n: number): number[] {
   const out: number[] = [];
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * 2 * Math.PI;
@@ -117,7 +131,7 @@ function oval(x: number, y: number, rx: number, ry: number, n: number): number[]
   return out;
 }
 
-function box(x: number, y: number, w: number, h: number, round = 0): number[] {
+export function box(x: number, y: number, w: number, h: number, round = 0): number[] {
   const r = Math.min(round, w / 2, h / 2);
   if (r <= 0) return [x, y, x + w, y, x + w, y + h, x, y + h, x, y];
   const out: number[] = [];

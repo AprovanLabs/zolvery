@@ -36,8 +36,29 @@ export function appPolicy(config: Config, path: string): string {
   ].join('; ');
 }
 
+export const escapeHtml = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
+
 /** Rewrites the app's page for one address. */
 export type Dress = (html: string) => Promise<{ html: string; headers?: Record<string, string> }>;
+
+/** Applies each rewrite in turn. */
+export const dressAll =
+  (all: Dress[]): Dress =>
+  async (html) => {
+    let out: Awaited<ReturnType<Dress>> = { html };
+    for (const dress of all) {
+      const next = await dress(out.html);
+      out = {
+        html: next.html,
+        headers: out.headers ? { ...out.headers, ...next.headers } : next.headers,
+      };
+    }
+    return out;
+  };
 
 export async function serveStatic(config: Config, path: string, dress?: Dress): Promise<Reply> {
   const root = join(config.distDir, 'web');

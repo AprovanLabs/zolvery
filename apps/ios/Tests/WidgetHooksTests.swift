@@ -66,6 +66,8 @@ final class WidgetHooksTests: XCTestCase {
     WidgetStub.answer = { [unowned self] path, body in
       let key = WidgetStub.seen.last?.value(forHTTPHeaderField: "Authorization")
         .map { String($0.dropFirst("Bearer ".count)) }
+      var body = body
+      if path.hasPrefix("/api/widgets/") { XCTAssertEqual(body.removeValue(forKey: "picker") as? Bool, true) }
       asked.append((path, body, key))
       if path == "/api/widgets" { return .json(200, Self.fixtures["catalog"]!) }
       return serve(String(path.split(separator: "/").last!), body, key)
@@ -502,9 +504,10 @@ final class WidgetHooksTests: XCTestCase {
     let hand = try XCTUnwrap(staged("hand").picture.stage)
     XCTAssertEqual([hand.bare, hand.hideBar, hand.private], [true, true, true])
     XCTAssertEqual(hand.spots[6].does, .tap(.action("pass")))
-    XCTAssertEqual(hand.spots[8].does, .open(Site.appLink("/play/dice-table?from=widget&hand=1")))
+    XCTAssertEqual(hand.spots[8].does, .tap(.pick(.open)))
+    XCTAssertEqual(hand.spots[9].does, .open(Site.appLink("/play/dice-table?from=widget&hand=1")))
     XCTAssertEqual(Site.path(fromAppLink: Site.appLink("/play/a?from=widget&hand=1")), "/play/a?from=widget&hand=1")
-    XCTAssertEqual(hand.spots[9].does, .tap(.again))
+    XCTAssertEqual(hand.spots[10].does, .tap(.again))
     XCTAssertEqual(try staged("many").picture.stage?.spots.count, 100)
     XCTAssertEqual(try staged("tall", ["before": stages["wide"]!]).before?.stage, wide)
   }
@@ -525,7 +528,7 @@ final class WidgetHooksTests: XCTestCase {
 
     let r = [0, 0, 10, 10]
     let spots: [JSON] = [
-      ["r": r, "action": "No Way"], ["r": r, "pick": true], ["r": r, "open": "/api/x"],
+      ["r": r, "action": "No Way"], ["r": r, "pick": false], ["r": r, "open": "/api/x"],
       ["r": r, "cell": 10000], ["r": r, "cell": 1.5], ["r": [0, 0, 0, 5]], ["r": r, "cell": 9999],
     ]
     XCTAssertEqual(try stage(["spots": spots])?.spots.map(\.does), [.nothing, .nothing, .nothing, .tap(.cell(9999))])
@@ -560,7 +563,10 @@ final class WidgetHooksTests: XCTestCase {
     let kept = try await table.show("dice-table", room: [334, 368])
     XCTAssertEqual(last, ["room": [334, 368]])
     await table.act("dice-table", turn: kept.turn, .cell(40))
-    XCTAssertEqual(last, request("room"))
+    let sent = request("room").mutableCopy() as! NSMutableDictionary
+    XCTAssertEqual(sent["picker"] as? Bool, true)
+    sent["picker"] = nil
+    XCTAssertEqual(last, sent)
     _ = try await table.show("dice-table", room: [300, 310])
     await table.act("dice-table", turn: kept.turn + 1, .action("pass"))
     XCTAssertEqual(last, ["token": "fixture-wide", "action": "pass", "room": [300, 310]])

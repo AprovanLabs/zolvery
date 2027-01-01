@@ -18,6 +18,11 @@ export interface Route {
   keep?: string;
   /** The API path the page reads first, asked for alongside the session when the app opens here. */
   reads?: (params: Params) => string;
+  /**
+   * What the server puts in this page's HTML for readers that run no scripts, such as
+   * crawlers. The build renders it for a signed-out reader, and browsers never show it.
+   */
+  prerender?: ComponentType;
   /** A page phone apps leave out, or keep only for moderators. */
   webOnly?: WebOnly;
 }

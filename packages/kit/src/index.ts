@@ -1,6 +1,9 @@
 // Everything a game may import from "zolvery".
 export type * from './api';
 export { defineGame, refuse } from './core';
+export type * from './mini';
+export { defineMini } from './mini';
+export * from './mini/helpers';
 export * from './play';
 export {
   type Glide,

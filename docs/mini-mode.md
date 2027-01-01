@@ -1,0 +1,174 @@
+# Mini mode
+
+Mini mode lets people play a game in a small space, such as a home screen widget or a watch. The game describes what to show with shared parts and lists the moves on offer. Zolvery lays the parts out, draws them, adds the bar with players and scores, and turns taps into moves.
+
+## Add it to a game
+
+Export `defineMini()` as the default of `games/<slug>/mini.ts`:
+
+```ts
+import { defineMini, miniGrid } from 'zolvery';
+import { free, type State } from './rules';
+
+export default defineMini<State>({
+  scored: true,
+  things: { stone: 'stone' },
+  view: (s, { myTurn }) => ({
+    prompt: myTurn ? 'Place a stone' : '',
+    a11y: `${free(s).length} squares left`,
+    parts: [
+      {
+        ...miniGrid(5, 5, (i) => ({
+          piece: s.cells[i] === null ? undefined : { seat: s.cells[i], a11y: { thing: 'stone' } },
+        })),
+        a11y: 'Board',
+      },
+    ],
+    moves: free(s).map((i) => ({
+      to: i,
+      move: ['place', i],
+      a11y: `Place a stone in row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}`,
+    })),
+  }),
+});
+```
+
+`mini.ts` is compiled apart from the rules, so editing it leaves open matches running. Import from the game's rules modules and keep React out. It runs in the same sandbox as the rules, without `Date` or `Math.random`.
+
+`view` receives what seat `ctx.me` may see. `ctx` also has `myTurn`, `room`, `watching`, and everything a summary gets (`seats`, `settings`, `turn`, `result`, `seq`). Moves returned outside the player's turn are ignored.
+
+Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/src/mini/types.ts).
+
+| Option          | Meaning                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `scored`        | Shows the summary's scores in the bar. A view may give `scores` and `unit` itself.       |
+| `players`       | Seats in a game against computers. Defaults to 2, or the nearest allowed.                |
+| `settings`      | Settings for games against computers. Tables choose their own.                           |
+| `accent`, `art` | The color of accented things, and drawings of pieces as in [widgets](widgets.md).        |
+| `lines`         | Lines kept for the prompt (0–3, default 1). With 0 a two-player game puts it in the bar. |
+| `watch`         | Forces the game on or off watches. By default it is offered when its layout fits.        |
+| `things`        | Words for kinds of pieces, places, and actions. See [Words](#words).                     |
+| `order`         | Lower numbers come first in the list of games.                                           |
+
+## Parts
+
+Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), and `panel`.
+
+| Part      | Draws                                                                                               | Targets                                     |
+| --------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `grid`    | Up to 12 by 12 cells with pieces, `text`, `note`, `regions`, edge `clues`, `flip`, and `wide` cells | Cell index                                  |
+| `track`   | `places` joined by `links`, with `count` on stacks and `drawn` links                                | Place index, `'track:e3'` for link 3        |
+| `hand`    | The player's `cards`. Unplayable cards fade and long hands page                                     | Card index                                  |
+| `table`   | `piles` of cards, or a `trick` with a `winner` and a `center`                                       | Pile id, `'table:2.1'` for card 1 of pile 2 |
+| `dice`    | `dice` or a `race`, as pips, lots, sticks, or numbers, with a `total`                               | Die index                                   |
+| `choices` | Buttons, chips, or a list. `tool` makes a switch and `range` a number chooser                       | Choice id                                   |
+| `stats`   | Up to 4 numbers, pips, meters, or a prize                                                           | None                                        |
+| `keys`    | A rack, a `letters` keyboard, `digits`, or a `pad`                                                  | The key, as `'keys:5'`                      |
+| `roster`  | Players with a `tag`, or a slim `strip`                                                             | Seat                                        |
+| `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors and pieces                    | Spot id                                     |
+
+Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. Colors come from the shared tones and accents. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+
+## Moves
+
+A target is a number on the first part that isn't `stats`, or `'part:id'`.
+
+| Move                                                | Use                                                                                                                                                       |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ to, move }`                                      | One tap.                                                                                                                                                  |
+| `{ from, to, move }`, `{ path: [a, b, c], move }`   | Several taps in turn. `ask` is the prompt after the first.                                                                                                |
+| Several moves on the same taps, each with a `label` | The player chooses one from a menu.                                                                                                                       |
+| `{ pick: { from, min, max, submit, move } }`        | Choose several, then tap `submit`. `sets` lists the only allowed sets, `values` what each target stands for, and `alike` groups interchangeable targets.  |
+| `{ enter: { length, min, as, move } }`              | Type with a `keys` part.                                                                                                                                  |
+| `{ choices: { range: { min, max, step, move } } }`  | Choose a number. Up to 10 steps show as buttons.                                                                                                          |
+| `{ auto, label?, to? }`                             | A move without a decision. Against computers it plays at once. At a table it follows the player's own move at once, and is a button when it opens a turn. |
+| `{ to, open: true }`                                | Opens the full game for a step that doesn't suit mini mode.                                                                                               |
+
+Put `MINI_INPUT` in a move's arguments where the picked list, entered text, or chosen number goes: `['guess', MINI_INPUT]`. The rules may refuse free input, and the player sees the reason. Every other move offered must be legal.
+
+Aim for one tap per turn. Each tap is a request to the server.
+
+## Helpers
+
+- `miniGrid(rows, cols, cell, more)` builds a grid.
+- `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
+- `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
+- `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
+- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
+- `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`.
+
+Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), and [Star Battle](../games/star-battle/mini.ts) (regions, tools).
+
+## Words
+
+Name seats in text as `{1}` ("Sam" or "you"), `{1's}` ("Sam's" or "your"), and `{1:take|takes}`. The bar already shows who is playing, so keep names out of the parts.
+
+Everything that is drawn or done takes `a11y`: the view, each part, cells, pieces, faces, piles, stats, keys, players, spots, and every kind of move. A string is the label. Every field is optional:
+
+```ts
+a11y: {
+  label: 'Capture their piece',            // what it is, or what the move does
+  about: ['sends it back to the start'],   // up to 5 short facts
+  aliases: ['knock it off'],               // other names players use
+  icon: 'attack',                          // the kind of action
+  value: 7,                                // a rank, count, or points
+  thing: 'rosette',                        // an entry of the game's `things`
+}
+```
+
+Write words for a kind of piece, place, or action once, in `things` on `defineMini`, and name it with `thing`. Pieces and cards drawn with `art` of that name, and choices, piles, and spots with that `id`, use it without being told. The entry's label joins the words around it, as in "Row 2, column 3, your knight".
+
+```ts
+things: {
+  rosette: { label: 'rosette', about: ['gives another throw'], aliases: ['flower'] },
+}
+```
+
+Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap.
+
+Much is worked out already, so leave it out:
+
+- Rows, columns, regions, corners, edges, and "third from the left".
+- The direction of a move, captures on a board, and which piece is furthest forward or back.
+- Card and domino names, suits, colors, and ranks, and the colors of plain pieces.
+- The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
+- Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action.
+- Whose turn it is, the scores, and what is chosen or unavailable.
+
+Worked-out positions and extremes go in `derived` on the description and stay out of what screen readers read. A long track may be turned to fit, so give it `upright: true` when directions matter.
+
+Say the rest, as facts this player can see. Leave out advice and anything hidden.
+
+- What each piece, shaded cell, and colored key means, and how custom art looks.
+- Where places on a track are, and what a scene shows.
+- What each move on a track, table, or scene does, and what a pick or entry is for. Start with a verb and give every move its own label.
+- What a move causes, in `about`: "extra turn", "captures 4".
+- A `value` when the drawing doesn't show one, and `aliases` only for the game's own slang.
+- Where the game stands, in a sentence or two on the view itself.
+
+`icon` is one of `up`, `down`, `left`, `right`, `move`, `place`, `attack`, `defend`, `card`, `draw`, `discard`, `roll`, `keep`, `score`, `bid`, `pass`, `challenge`, `yes`, `swap`, `build`, `word`, `number`, `choose`, and `undo`.
+
+Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 100, `aliases` 6 of 40, and `things` 60 entries. Going over, or naming an unknown icon or thing, is an error.
+
+## Sizes and tables
+
+- The usual room is 320 by 340 points, and tap areas need 28. A layout that doesn't fit fails the check.
+- `ctx.room` is `square`, `wide`, `tall`, or `watch`. Most games ignore it. On a watch (about 176 by 160) optional parts drop out and hands page. Swap a dense board for a few buttons there, or set `watch: false`.
+- At a table any seat may be `me`, with any seat count and settings the game allows. Turn the board so the player's side is at the bottom.
+- With `ctx.watching`, `view` is the spectator's. Return something sensible without private cards.
+- A view with a hand is hidden on locked devices. Set `private` for other secrets.
+
+## Check it
+
+```sh
+pnpm vitest run scripts/mini.test.ts -t <slug>
+MINI_SHOTS=.data/mini pnpm vitest run scripts/mini.test.ts -t <slug>
+```
+
+The test plays a whole match through the mini view, then shorter ones at the fewest and most seats and across settings. It fails on a refused move, a turn without a move, a layout that doesn't fit, missing `a11y`, and a match too large for a widget. The smallest table with default settings has to fit too. Other tables that don't fit open the full game, and `<slug>-tables.json` lists them. `MINI_SHOTS` draws moments of the game for a phone and a watch and writes their words to `<slug>.json`.
+
+The build runs a shorter version in the sandbox. For one position, use `(await play(game)).mini(mini, { seat, room })`.
+
+## How it works
+
+`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.

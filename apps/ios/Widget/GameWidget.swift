@@ -28,17 +28,21 @@ struct TapIntent: AppIntent {
   private static let nothing = -1
   private static let again = -2
   private static let offered = -3
+  private static let picking = -4
 
   @Parameter(title: "Game") var slug: String
   @Parameter(title: "Turn") var turn: Int
   @Parameter(title: "Cell") var cell: Int
   @Parameter(title: "Action") var action: String?
+  /// The value the widget was configured with, for the picker.
+  @Parameter(title: "Configured") var configured: String?
 
   init() {}
-  init(_ tap: WidgetTap, slug: String = "", turn: Int = 0) {
+  init(_ tap: WidgetTap, slug: String = "", turn: Int = 0, configured: String? = nil, rows: Int = 3) {
     self.slug = slug
     self.turn = turn
     action = nil
+    self.configured = nil
     switch tap {
     case .cell(let i): cell = i
     case .again: cell = Self.again
@@ -46,10 +50,41 @@ struct TapIntent: AppIntent {
     case .action(let id):
       cell = Self.offered
       action = id
+    case .pick(let what):
+      cell = Self.picking
+      self.configured = configured
+      switch what {
+      case .open:
+        action = "open"
+        self.turn = rows
+      case .close: action = "close"
+      case .page(let i):
+        action = "page"
+        self.turn = i
+      case .choose(let id):
+        action = "choose"
+        self.slug = id
+      }
+    }
+  }
+
+  private var picked: WidgetPicking? {
+    switch action {
+    case "open": .open
+    case "close": .close
+    case "page": .page(turn)
+    case "choose": .choose(slug)
+    default: nil
     }
   }
 
   func perform() async throws -> some IntentResult {
+    if cell == Self.picking {
+      guard let what = picked, await allowed() else { return .result() }
+      await WidgetTable.shared.pick(
+        what, configured: configured, shown: slug.isEmpty ? nil : slug, rows: turn == 2 ? 2 : 3)
+      return .result()
+    }
     guard !slug.isEmpty, await allowed() else { return .result() }
     let tap: WidgetTap
     switch cell {
@@ -63,39 +98,83 @@ struct TapIntent: AppIntent {
   }
 }
 
-/// Offers the games by slug. The choice is a plain string because the simulator drops
-/// App Entities in builds signed without a team.
-struct GameOptions: DynamicOptionsProvider {
-  /// The game a new widget shows.
-  func defaultResult() async -> String? {
-    let shelf = WidgetShelf()
-    return shelf.first ?? shelf.games.first?.slug
+/// A game offered in Edit Widget, which shows its name and keeps its slug as `id`.
+/// iOS 26 simulators drop App Entities in builds signed without a team, so there
+/// Edit Widget has no effect. Signed builds and iOS 18 simulators keep them.
+struct GameChoice: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Game"
+  static var defaultQuery = GameOptions()
+
+  let id: String
+  var name: String
+  var subtitle: String?
+  var icon: Data?
+
+  init(_ g: WidgetGame, icon: Data? = nil) {
+    id = g.slug
+    name = g.name
+    subtitle = g.subtitle
+    self.icon = icon
   }
 
-  func results() async throws -> ItemCollection<String> {
+  init(kept id: String, in shelf: WidgetShelf) {
+    self.id = id
+    name = shelf.name(of: id)
+  }
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(
+      title: "\(name)", subtitle: subtitle.map { "\($0)" },
+      image: icon.map { .init(data: $0, isTemplate: false) })
+  }
+}
+
+struct GameOptions: EntityQuery {
+  /// Answers from what is kept, for every id, so a widget keeps its choice offline and
+  /// after its game leaves the list. iOS keeps the name it saw when the game was chosen.
+  func entities(for identifiers: [String]) async throws -> [GameChoice] {
+    let shelf = WidgetShelf()
+    return identifiers.map { GameChoice(kept: $0, in: shelf) }
+  }
+
+  /// The game a new widget shows.
+  func defaultResult() async -> GameChoice? {
+    let shelf = WidgetShelf()
+    return (shelf.first ?? shelf.games.first?.slug).map { GameChoice(kept: $0, in: shelf) }
+  }
+
+  func suggestedEntities() async throws -> ItemCollection<GameChoice> {
     let games = await allowed() ? try await WidgetTable.shared.games() : []
-    return ItemCollection {
-      ItemSection(items: games.map { IntentItem($0.slug, title: "\($0.name)") })
-    }
+    let icons = await WidgetTable.shared.icons.load(games.compactMap(\.icon))
+    return ItemCollection(sections: WidgetPage.sections(games).map { s in
+      let items = s.games.map { IntentItem(GameChoice($0, icon: $0.icon.flatMap { icons[$0] })) }
+      return s.title.map { ItemSection("\($0)", items: items) } ?? ItemSection(items: items)
+    })
   }
 }
 
 struct ChooseGame: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose a game"
   static var description = IntentDescription("Pick the game this widget plays.")
-  @Parameter(title: "Game", optionsProvider: GameOptions()) var game: String?
+  // Named apart from the plain string earlier builds kept here.
+  @Parameter(title: "Game") var choice: GameChoice?
+  var game: String? { choice?.id }
 }
 
 struct Entry: TimelineEntry {
   enum Shows {
     case board(WidgetState, turn: Int, waiting: Bool, trouble: WidgetTrouble?)
     case trouble(WidgetTrouble)
+    case picker(WidgetPage)
     case locked
   }
   var date = Date.now
   var shows: Shows
   /// Seconds until the server wants to be asked again.
   var refresh: TimeInterval?
+  /// The value the widget was configured with, and the rows its picker has.
+  var configured: String?
+  var rows = 3
 
   static var sample: Entry {
     Entry(shows: WidgetState.sample.map { .board($0, turn: 0, waiting: false, trouble: nil) } ?? .locked)
@@ -114,7 +193,7 @@ struct Provider: AppIntentTimelineProvider {
   func timeline(for configuration: ChooseGame, in context: Context) async -> Timeline<Entry> {
     await listen()
     let all = await entries(configuration, context.displaySize)
-    await tidy(keeping: all.last)
+    await tidy(keeping: all.last, configured: configuration.game)
     if let wait = all.last?.refresh {
       return Timeline(entries: all, policy: .after(.now.addingTimeInterval(wait)))
     }
@@ -134,18 +213,41 @@ struct Provider: AppIntentTimelineProvider {
     if let token = await soon(2, asked) { _ = await WidgetTable.shared.hear(token) }
   }
 
-  private func tidy(keeping shown: Entry?) async {
-    guard !WidgetShelf().entries.isEmpty else { return }
+  private func tidy(keeping shown: Entry?, configured: String?) async {
+    let shelf = WidgetShelf()
+    guard !shelf.entries.isEmpty || !shelf.picks.isEmpty else { return }
     let asked = Task<[WidgetInfo]?, Never> { try? await WidgetCenter.shared.currentConfigurations() }
     guard let placed = await soon(2, asked), !placed.isEmpty, var keep = choices(placed) else { return }
+    // The list may lag behind a change just made.
+    keep.append(configured)
     if case .board(let s, _, _, _) = shown?.shows { keep.append(s.game.slug) }
     await WidgetTable.shared.prune(placed: keep)
   }
 
   private func entries(_ configuration: ChooseGame, _ size: CGSize) async -> [Entry] {
     guard await allowed() else { return [Entry(shows: .locked)] }
+    let table = WidgetTable.shared
+    var all: [Entry]
+    if var page = await table.page(configuration.game) {
+      page.icons = await table.icons.load(page.games.compactMap(\.icon))
+      // An abandoned picker gives way to the board.
+      var after = await board(configuration, size).suffix(1)
+      after[after.startIndex].date = page.closes
+      all = [Entry(shows: .picker(page))] + after
+    } else {
+      all = await board(configuration, size)
+    }
+    for i in all.indices {
+      all[i].configured = configuration.game
+      all[i].rows = WidgetPage.rows(height: size.height)
+    }
+    return all
+  }
+
+  private func board(_ configuration: ChooseGame, _ size: CGSize) async -> [Entry] {
     do {
-      let kept = try await WidgetTable.shared.show(configuration.game, room: WidgetRoom.inside(size))
+      let kept = try await WidgetTable.shared.show(
+        await WidgetTable.shared.choice(configuration.game), room: WidgetRoom.inside(size))
       let now = Date.now
       let s = kept.state
       // WidgetKit moves on at about the next whole second, so this holds for one to two.
@@ -180,13 +282,25 @@ struct EntryView: View {
       .environment(\.colorScheme, .light)
   }
 
+  private func button(_ tap: WidgetTap, _ label: AnyView, slug: String = "", turn: Int = 0) -> some View {
+    Button(intent: TapIntent(tap, slug: slug, turn: turn, configured: entry.configured, rows: entry.rows)) {
+      label
+    }
+    .buttonStyle(.plain)
+  }
+
   @ViewBuilder private var content: some View {
     switch entry.shows {
     case .board(let s, let turn, let waiting, let trouble):
       WidgetBoard(state: s, waiting: waiting, trouble: trouble) { tap, label in
-        Button(intent: TapIntent(tap, slug: s.game.slug, turn: turn)) { label }.buttonStyle(.plain)
+        button(tap, label, slug: s.game.slug, turn: turn)
       }
       .widgetURL(s.game.link)
+    case .picker(let page):
+      WidgetPicker(page: page) { button($0, $1) }
+    case .trouble(.stopped):
+      Button(intent: TapIntent(.nothing)) { WidgetNotice(.stopped) }.buttonStyle(.plain)
+        .picking { button($0, $1) }
     case .trouble(let t) where t.retries:
       Button(intent: TapIntent(.nothing)) { WidgetNotice(t) }.buttonStyle(.plain)
     case .trouble(let t):

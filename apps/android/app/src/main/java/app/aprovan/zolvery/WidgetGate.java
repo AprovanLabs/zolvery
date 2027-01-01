@@ -42,7 +42,9 @@ final class WidgetGate {
         }
         waiting.add(answer);
         if (waiting.size() > 1) return;
+        final long asked = SystemClock.elapsedRealtime();
         AgeSource.create(context.getApplicationContext()).run(o -> {
+            WidgetFailure.note("Age check took " + (SystemClock.elapsedRealtime() - asked) + " ms");
             boolean yes = o == AgeCheck.Outcome.PASSED;
             if (yes) passed();
             List<Answer> all = new ArrayList<>(waiting);

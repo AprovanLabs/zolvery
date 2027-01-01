@@ -1,0 +1,243 @@
+// Plays a game through its mini view to find what doesn't work there.
+import type { Move, Seat, Settings, SettingValue } from '../../api';
+import type { Seed } from '../chance';
+import { seatsFor, tableMinimum } from '../manifest';
+import type { Manifest, Match } from '../protocol';
+import { type Rules, RulesError } from '../rules';
+import type { MiniSetup, MiniShown } from './check';
+import { describeMini, miniGaps, miniInputMove } from './describe';
+import { layMini, type MiniFrame, miniRoom } from './layout';
+import { miniFrame, showMini } from './play';
+import { miniMoves, offered, offers } from './select';
+
+/** What a trial of a mini view found. */
+export interface MiniTrial {
+  setup: MiniSetup;
+  /** Moves played. */
+  moves: number;
+  /** Turns where nothing was offered. */
+  stuck: number;
+  /** Why a layout didn't fit the usual room, when one didn't. */
+  tight?: string;
+  /** Why spectators can't be shown the game, when they can't. */
+  unwatched?: string;
+  /** Whether every layout tried fits a watch. */
+  watch: boolean;
+  /** What the view leaves unsaid. */
+  gaps: string[];
+  /** Most taps one move takes. */
+  taps: number;
+  /** The largest match and view seen, in characters. */
+  matchChars: number;
+  viewChars: number;
+  end: Match;
+}
+
+export interface MiniTrialOptions {
+  seed: Seed;
+  day: string;
+  /** Most moves to play. */
+  moves?: number;
+  /** Most offered moves to try on each turn. */
+  sample?: number;
+  /** Called before each move. */
+  each?: (f: MiniFrame, setup: MiniSetup, match: Match) => void;
+  /** Plays as a table would, with these seats and settings. */
+  table?: { seats: number; settings?: Settings; setup?: MiniSetup };
+  /** Whether to stop early. */
+  stop?: () => boolean;
+}
+
+const PHONE = miniRoom(undefined);
+const WATCH = miniRoom(undefined, true);
+
+const tapsFor = (s: MiniShown, move: Move) => {
+  const key = JSON.stringify(move);
+  const t = s.taps.find((x) => x.move && JSON.stringify(x.move) === key);
+  return t ? t.path.length : s.auto ? 0 : 2;
+};
+
+/** A move for a view that offers only free input. */
+async function anyMove(rules: Rules, m: Manifest, match: Match, f: MiniFrame, i: number) {
+  if (m.hasBot) {
+    const move = await rules.call('bot', { match, seat: f.me, strength: 'easy' });
+    if (move) return move;
+  }
+  const names = match.seats.map((s) => s.name);
+  for (const a of describeMini(f, { names }).actions) {
+    if (a.kind !== 'enter' && a.kind !== 'pick') continue;
+    const n = a.targets.length;
+    const count = a.kind === 'enter' ? a.max! : Math.max(1, a.min!);
+    const input = Array.from(
+      { length: count },
+      (_, k) => a.targets[(i * 5 + (a.kind === 'pick' || a.once ? k : k * 3)) % n],
+    );
+    const move = miniInputMove(f.shown, a, input);
+    if (move) return move;
+  }
+  return null;
+}
+
+/** A move the view offers and the rules refuse. */
+export class MiniRefused extends RulesError {}
+
+/**
+ * Plays every seat through the mini view, with the settings it asks for.
+ * Throws when the view fails or offers a move the rules refuse.
+ */
+export async function tryMini(
+  rules: Rules,
+  m: Manifest,
+  { seed, day, moves: most = 24, sample = 4, each, stop, table }: MiniTrialOptions,
+): Promise<MiniTrial> {
+  const start = (n: number, settings?: MiniSetup['settings']) =>
+    rules.call('start', {
+      seed,
+      day,
+      daily: false,
+      seats: Array.from({ length: seatsFor(m, n) }, (_, i) => ({
+        name: `Player ${i + 1}`,
+        bot: null,
+      })),
+      ...(settings ? { settings } : {}),
+    });
+  let match = table ? await start(table.seats, table.settings) : await start(2);
+  const setup = table?.setup ?? (await showMini(rules, m, match, 0, { setup: true })).setup!;
+  if (!table) match = await start(setup.players ?? 2, setup.settings);
+  const names = match.seats.map((s) => s.name);
+  const out: MiniTrial = {
+    setup,
+    moves: 0,
+    stuck: 0,
+    watch: !table,
+    gaps: [],
+    taps: 0,
+    matchChars: 0,
+    viewChars: 0,
+    end: match,
+  };
+  const gaps = new Set<string>();
+  const chrome = { name: m.name, names, tool: { again: true as const, label: 'New game' } };
+
+  const look = async (seat: Seat, i: number) => {
+    const f = miniFrame(m, match, seat, await showMini(rules, m, match, seat), {});
+    out.matchChars = Math.max(out.matchChars, JSON.stringify(match).length);
+    out.viewChars = Math.max(out.viewChars, JSON.stringify(f.shown).length);
+    each?.(f, setup, match);
+    if (i % 3 === 0 || match.result) {
+      const laid = layMini({ ...f, shown: offered(f.shown) }, setup, PHONE, chrome);
+      if (laid.tight) out.tight ??= laid.tight;
+      for (const g of miniGaps(f)) gaps.add(g);
+      if (out.watch && setup.watch !== false) {
+        const small = miniFrame(
+          m,
+          match,
+          seat,
+          offered(await showMini(rules, m, match, seat, { room: 'watch' })),
+          {},
+        );
+        if (layMini(small, setup, WATCH, chrome).tight) out.watch = false;
+      }
+    }
+    return f;
+  };
+
+  for (let i = 0; i < most && !match.result && match.turn.length; i++) {
+    if (i > 2 && stop?.()) break;
+    const seat = match.turn[i % match.turn.length];
+    const f = await look(seat, i);
+    const offered = miniMoves(f.shown);
+    if (!offers(f.shown)) out.stuck++;
+    const step = Math.max(1, Math.ceil(offered.length / sample));
+    for (let k = i % step; k < offered.length && sample > 0; k += step) {
+      const r = await rules.call('move', { match, seat, move: offered[k] });
+      if (!r.ok)
+        throw new MiniRefused(`The mini view offers seat ${seat} a refused move: ${r.reason}`);
+    }
+    let move = offered.length
+      ? offered[(i * 7 + 3) % offered.length]
+      : await anyMove(rules, m, match, f, i);
+    // A lone player's random moves rarely finish, so the bot steers now and then.
+    if (offered.length > 1 && m.hasBot && match.seats.length === 1 && i % 4 === 3) {
+      const best = await rules.call('bot', { match, seat, strength: 'medium' });
+      if (best) move = best;
+    }
+    if (!move) break;
+    const r = await rules.call('move', { match, seat, move });
+    if (!r.ok) {
+      if (offered.length)
+        throw new MiniRefused(`The mini view offers seat ${seat} a refused move: ${r.reason}`);
+      break;
+    }
+    out.taps = Math.max(
+      out.taps,
+      offered.length ? tapsFor(f.shown, move) : (f.shown.enter?.length ?? 2) + 1,
+    );
+    match = r.match;
+    out.moves++;
+  }
+  await look(0, 0);
+  // Seats waiting for their turn see the match too.
+  if (table) for (let k = 1; k < Math.min(match.seats.length, 4); k++) await look(k, 1);
+  if (m.hasView)
+    await showMini(rules, m, match, 0, { watching: true }).catch((e) => {
+      if (!(e instanceof RulesError)) throw e;
+      out.unwatched = e.message;
+    });
+  out.watch = setup.watch ?? out.watch;
+  out.gaps = [...gaps];
+  out.end = match;
+  return out;
+}
+
+/** Each other value of each setting, one at a time. */
+export function otherSettings(m: Manifest, most: number): Settings[] {
+  const out: Settings[] = [];
+  for (const [id, s] of Object.entries(m.settings)) {
+    const values: SettingValue[] =
+      s.type === 'choice'
+        ? s.options.map((o) => o.value)
+        : s.type === 'number'
+          ? [s.min, s.max]
+          : [!s.default];
+    for (const v of new Set(values)) if (v !== s.default) out.push({ [id]: v });
+  }
+  const step = Math.max(1, Math.ceil(out.length / most));
+  return out.filter((_, i) => i % step === 0);
+}
+
+/**
+ * Plays a mini view as tables would: at the fewest and most seats and across
+ * settings. Returns those it can't show, which open the full game. Throws when
+ * it offers a refused move.
+ */
+export async function tryMiniTables(
+  rules: Rules,
+  m: Manifest,
+  { settings = 8, ...o }: MiniTrialOptions & { settings?: number },
+): Promise<string[]> {
+  const few = seatsFor(m, tableMinimum(m));
+  const many = seatsFor(m, m.seats.max);
+  const tries: [string, { seats: number; settings?: Settings }][] = [
+    [`${few} seats`, { seats: few }],
+  ];
+  if (many !== few) tries.push([`${many} seats`, { seats: many }]);
+  for (const s of otherSettings(m, settings)) {
+    const [[id, value]] = Object.entries(s);
+    tries.push([`${id} = ${value}`, { seats: few, settings: s }]);
+  }
+  const unfit: string[] = [];
+  for (const [said, table] of tries) {
+    if (o.stop?.()) break;
+    try {
+      const t = await tryMini(rules, m, { ...o, table });
+      if (t.tight) unfit.push(`${said} (${t.tight})`);
+      else if (t.stuck) unfit.push(`${said} (a turn offers no move)`);
+    } catch (e) {
+      if (e instanceof MiniRefused) throw new MiniRefused(`${e.message} (${said})`);
+      if (!(e instanceof RulesError)) throw e;
+      unfit.push(`${said} (${e.message})`);
+    }
+  }
+  return unfit;
+}

@@ -8,6 +8,7 @@ final class WidgetStub: URLProtocol {
   enum Reply {
     case json(Int, Any)
     case fail(URLError.Code)
+    case data(Data)
     indirect case later(Double, Reply)
   }
   nonisolated(unsafe) static var answer: (String, [String: Any]) -> Reply = { _, _ in .json(500, [:]) }
@@ -36,6 +37,11 @@ final class WidgetStub: URLProtocol {
     case .later(let wait, let r):
       DispatchQueue.global().asyncAfter(deadline: .now() + wait) { self.reply(r, url) }
     case .fail(let code): client?.urlProtocol(self, didFailWithError: URLError(code))
+    case .data(let d):
+      let res = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+      client?.urlProtocol(self, didReceive: res, cacheStoragePolicy: .notAllowed)
+      client?.urlProtocol(self, didLoad: d)
+      client?.urlProtocolDidFinishLoading(self)
     case .json(let status, let value):
       let res = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
       client?.urlProtocol(self, didReceive: res, cacheStoragePolicy: .notAllowed)

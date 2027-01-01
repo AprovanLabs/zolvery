@@ -57,7 +57,7 @@ export function cognitoConfig(env: NodeJS.ProcessEnv): CognitoConfig | null {
   const url = URL.parse(raw.includes('://') ? raw : `https://${raw}`);
   if (url?.protocol !== 'https:' || url.pathname !== '/' || url.search || url.username)
     throw new Error(
-      'COGNITO_DOMAIN should look like https://name.auth.us-east-2.amazoncognito.com',
+      'COGNITO_DOMAIN should look like https://name.auth.us-east-2.amazoncognito.com or https://auth.example.com',
     );
   return { poolId, clientId, domain: url.origin, ...(socialId ? { socialId } : {}) };
 }
@@ -243,6 +243,8 @@ export function cognitoIssuer(
 
   return {
     providers,
+    // Every iOS build opens Cognito's own hosts in its web view. Older ones don't open others.
+    handoff: !new URL(domain).hostname.endsWith('.amazoncognito.com'),
     ...(o.admin ? { forget: forget(o.admin) } : {}),
     authorizeUrl({ state, challenge, redirectUri, nonce, remove, provider, plain }) {
       const q = new URLSearchParams({

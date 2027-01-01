@@ -1,4 +1,5 @@
 export * from '../api';
+export type { Mini } from '../mini';
 export { artMarks, type SceneMark, sceneMarks } from '../play/outline';
 export * from '../realtime/link';
 export * from '../realtime/tape';
@@ -39,6 +40,7 @@ export {
   tableMinimum,
   takesContent,
 } from './manifest';
+export * from './mini';
 export * from './peer';
 export {
   type BotDelay,

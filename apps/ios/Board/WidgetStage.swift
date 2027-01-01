@@ -17,9 +17,10 @@ struct WidgetSpot: Codable, Equatable {
   var open: String?
   var again: Bool?
   var action: String?
+  var pick: Bool?
   var round: Bool?
 
-  private enum Keys: String, CodingKey { case r, label, cell, open, again, action, round }
+  private enum Keys: String, CodingKey { case r, label, cell, open, again, action, pick, round }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: Keys.self)
@@ -29,6 +30,7 @@ struct WidgetSpot: Codable, Equatable {
     open = try c.decodeIfPresent(String.self, forKey: .open)
     again = try c.decodeIfPresent(Bool.self, forKey: .again)
     action = try c.decodeIfPresent(String.self, forKey: .action)
+    pick = try c.decodeIfPresent(Bool.self, forKey: .pick)
     round = try? c.decodeIfPresent(Bool.self, forKey: .round)
     guard r.count == 4, r.allSatisfy(\.isFinite), r[2] > 0, r[3] > 0,
       cell.map(WidgetStage.valid) ?? true
@@ -39,7 +41,8 @@ struct WidgetSpot: Codable, Equatable {
     if let cell { return .tap(.cell(cell)) }
     if let open { return Site.validPage(open) ? .open(Site.appLink(open)) : .nothing }
     if again == true { return .tap(.again) }
-    if let action, WidgetAction.valid(action) { return .tap(.action(action)) }
+    if let action { return WidgetAction.valid(action) ? .tap(.action(action)) : .nothing }
+    if pick == true { return .tap(.pick(.open)) }
     return .nothing
   }
 }

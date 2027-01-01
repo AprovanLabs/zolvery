@@ -40,7 +40,14 @@ const states = known as Record<string, WidgetState>;
 
 /** Fails to compile when a field is missing here. */
 const fields = <T>(all: Record<keyof T, true>) => Object.keys(all);
-const TAP = fields<WidgetTap>({ token: true, cell: true, action: true, push: true, room: true });
+const TAP = fields<WidgetTap>({
+  token: true,
+  cell: true,
+  action: true,
+  push: true,
+  room: true,
+  picker: true,
+});
 const ADDED = fields<
   Pick<WidgetState, 'opens' | 'title' | 'result' | 'refresh' | 'action' | 'card'>
 >({ opens: true, title: true, result: true, refresh: true, action: true, card: true });
@@ -104,6 +111,7 @@ it('gives examples of stages', () => {
     open: true,
     again: true,
     action: true,
+    pick: true,
     round: true,
   });
   const { malformed, oddSpots, ...good } = fixtures.stages as Record<string, WidgetState>;
@@ -131,7 +139,7 @@ it('gives examples of stages', () => {
       const [x, y, w, h] = p.r;
       expect(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= s.w && y + h <= s.h).toBe(true);
       expect(
-        [p.cell, p.open, p.again, p.action].filter((v) => v !== undefined).length,
+        [p.cell, p.open, p.again, p.action, p.pick].filter((v) => v !== undefined).length,
       ).toBeLessThan(2);
       if (p.cell !== undefined) expect(isWidgetStageCell(p.cell)).toBe(true);
       if (p.open) page(p.open);

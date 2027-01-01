@@ -18,6 +18,7 @@ class WidgetApi {
     private static final int MOST = 2 * 1024 * 1024;
     private static final int CONNECT_MS = 3_000;
     private static final int READ_MS = 5_000;
+    private static final long RETRY_MS = 500;
 
     /** Replaces the network in tests. */
     static WidgetApi given;
@@ -33,19 +34,58 @@ class WidgetApi {
     }
 
     private final String origin;
+    Context context;
 
     WidgetApi(String origin) {
         this.origin = origin;
     }
 
     static WidgetApi of(Context context) {
-        return given != null ? given : new WidgetApi(context.getString(R.string.widgetOrigin));
+        WidgetApi api = given != null ? given : new WidgetApi(context.getString(R.string.widgetOrigin));
+        api.context = context.getApplicationContext();
+        return api;
+    }
+
+    /**
+     * Asks once more when the first try failed in a way that may pass. The server keeps nothing
+     * about a game, so the same request twice plays the move once.
+     */
+    private JSONObject ask(String path, JSONObject body) throws IOException {
+        boolean held = WidgetJob.running();
+        try {
+            return call(path, body);
+        } catch (IOException e) {
+            // Android may have withheld the network until the job arrived.
+            boolean joined = !(e instanceof Refused) && !WidgetFailure.unreadable(e) && WidgetJob.joined(held);
+            if (!passes(e)) throw e;
+            WidgetFailure.warn("Trying " + path + " again", e);
+            if (given == null && !joined) {
+                try {
+                    Thread.sleep(RETRY_MS);
+                } catch (InterruptedException stop) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+            return call(path, body);
+        }
+    }
+
+    private boolean passes(IOException e) {
+        // A busy server (429, 503) is left alone until the next tap.
+        if (e instanceof Refused) {
+            int status = ((Refused) e).status;
+            return status >= 500 && status != 503;
+        }
+        if (WidgetFailure.unreadable(e)) return false;
+        if (context == null) return true;
+        return WidgetJob.running() ? WidgetFailure.opens(context) : WidgetFailure.reachable(context);
     }
 
     /** The games on offer, the default first. */
     JSONArray games() throws IOException {
         try {
-            return call("/api/widgets", null).getJSONArray("games");
+            return ask("/api/widgets", null).getJSONArray("games");
         } catch (JSONException e) {
             throw new IOException(e);
         }
@@ -57,7 +97,7 @@ class WidgetApi {
             JSONObject body = new JSONObject();
             if (token != null) body.put("token", token);
             if (token != null && cell >= 0) body.put("cell", cell);
-            return call("/api/widgets/" + URLEncoder.encode(slug, "UTF-8"), body);
+            return ask("/api/widgets/" + URLEncoder.encode(slug, "UTF-8"), body);
         } catch (JSONException e) {
             throw new IOException(e);
         }

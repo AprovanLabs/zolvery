@@ -892,6 +892,25 @@ it('still hands deletion off after providers are turned off', async () => {
   }
 });
 
+it('always hands off sign-in on a custom domain', async () => {
+  const own = 'https://auth.zolvery.com';
+  const w = await socialServer({ ...env, COGNITO_DOMAIN: own });
+  try {
+    expect(await w.providers(APP)).toBeUndefined();
+    expect((await w.signin()).to.origin).toBe(own);
+    expect((await w.signin('', OLD_APP)).to.origin).toBe(own);
+    const h = await w.sheet(await w.where(w.get('/api/auth/signin?next=/games', '', APP)));
+    expect(h.t.to.origin).toBe(own);
+    expect(h.t.q.get('client_id')).toBe(config.clientId);
+    const cookie = cookieFrom(await h.collect(await w.back(h.t)), 'session')!;
+    expect(cookie).toBeTruthy();
+    await w.sheet((await w.post('/api/account/delete', cookie, APP)).to);
+    expect((await w.post('/api/auth/signout', cookie, APP)).to).toBe('/');
+  } finally {
+    await w.s.close();
+  }
+});
+
 it('offers the handoff in development when asked', async () => {
   const s = await testServer([auth], { env: { SIGN_IN_PROVIDERS: 'apple,google' } });
   try {

@@ -201,6 +201,12 @@ export type Loaded<T> =
   { status: 'loading' } | { status: 'error'; error: Error } | { status: 'ready'; data: T };
 
 /**
+ * Answers known before anything loads, by the key of `useLoad`. Set only when prerendering,
+ * where `Page` also leaves out its top bar.
+ */
+export const GivenContext = createContext<Record<string, unknown> | null>(null);
+
+/**
  * Runs `load` whenever `key` changes. With `keep`, earlier data stays shown
  * while newer data loads.
  */
@@ -209,6 +215,7 @@ export function useLoad<T>(
   load: () => Promise<T>,
   { keep = false } = {},
 ): Loaded<T> & { retry: () => void } {
+  const given = useContext(GivenContext);
   const [attempt, setAttempt] = useState(0);
   const id = `${key}#${attempt}`;
   const [state, setState] = useState<{ id: string; value: Loaded<T> }>();
@@ -223,6 +230,7 @@ export function useLoad<T>(
     };
   }, [id]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  if (given && Object.hasOwn(given, key)) return { status: 'ready', data: given[key] as T, retry };
   const shown = state && (state.id === id || (keep && state.value.status === 'ready'));
   return { ...(shown ? state.value : { status: 'loading' as const }), retry };
 }
