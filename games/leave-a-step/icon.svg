@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Leave a Step</title>
+  <rect x="22" y="182" width="212" height="52" rx="8"/>
+  <rect x="92" y="130" width="142" height="52" rx="8"/>
+  <path d="M134 130c0-22 12-36 30-36s30 14 30 36z" fill="#7aa2ff"/>
+  <circle cx="164" cy="62" r="28" fill="#7aa2ff"/>
+  <path d="M56 150V84M32 106l24-24 24 24" fill="none"/>
+</svg>

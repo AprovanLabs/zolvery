@@ -41,6 +41,7 @@ export function Tower({
   crowned,
   marked,
   count,
+  ground,
   size,
   label,
   className,
@@ -54,14 +55,44 @@ export function Tower({
   marked?: boolean;
   /** Shows how many pieces there are. Defaults to showing it from five up. */
   count?: boolean;
+  /**
+   * Draws the layers as fixed ground, such as raised terrain. `children`
+   * stand on top and move by themselves. With no layers they stand on the floor.
+   */
+  ground?: boolean;
   /** Width in pixels. Defaults to most of a cell. */
   size?: number;
   label?: string;
   className?: string;
   children?: ReactNode;
 }) {
-  if (!layers.length) return null;
+  if (!layers.length && !ground) return null;
   const all = layers.map((l) => (typeof l === 'number' ? { seat: l } : l));
+  if (ground) {
+    const blocks = shownLayers(all, 7);
+    return (
+      <span
+        className={cx('z-ground', className)}
+        data-shape={shape}
+        {...(label ? { role: 'img', 'aria-label': label } : {})}
+        style={vars({
+          '--z-s': size === undefined ? undefined : `${size}px`,
+          '--z-rise': Math.min(0.13, 0.52 / Math.max(1, blocks.length)),
+          '--z-under': blocks.length,
+        })}
+      >
+        {blocks.map((l, i) => (
+          <i
+            key={i}
+            data-striped={l.striped || undefined}
+            style={vars({ '--z-fill': layerFill(l), '--z-at': i })}
+          />
+        ))}
+        <span className="z-ground-top">{children}</span>
+        {all.length > 0 && (count ?? all.length >= 5) && <b>{all.length}</b>}
+      </span>
+    );
+  }
   const shown = shownLayers(all, 7);
   const head = all[all.length - 1];
   const under = shown.slice(0, -1);
