@@ -79,14 +79,12 @@ export default defineFeature({
       .get(PLAYERS)
       .onDelete(async (id) => tables.forget(id), { drain: (id) => tables.drain(id) });
     const opens = limiter(20, 60_000);
-    const acts = limiter(90, 60_000);
     const connects = limiter(40, 60_000);
     const invites = limiter(20, 10 * 60_000);
     const signals = limiter(600, 60_000);
     const guestConnects = app.clientLimit(40, 60_000);
     const guestHold = app.clientGauge(TABLE_LIMITS.guestSocketsPerClient);
     const guests = app.services.get(GUEST_PLAYERS);
-    const guestActs = app.clientLimit(BUDGET.guests.actionsPerClient, 60_000);
     const guestSignals = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
 
     await tables.sweep();
@@ -154,8 +152,7 @@ export default defineFeature({
           casual,
         );
         const o = body<object>(await ctx.body());
-        acts(ctx.actor.id!);
-        if (ctx.actor.guest) guestActs(ctx.req);
+        tables.pace(ctx.actor, ctx.req);
         if (action === 'invite') invites(ctx.actor.id!);
         return tables.act(ctx.actor, ctx.params.id, action, o);
       });
@@ -167,7 +164,7 @@ export default defineFeature({
     app.route('GET /api/table-invites', ({ actor }) => tables.invited(actor));
     app.route('POST /api/table-invites/:id/decline', async (ctx) => {
       ctx.require('table.leave');
-      acts(ctx.actor.id!);
+      tables.pace(ctx.actor);
       await tables.decline(ctx.actor, ctx.params.id);
       return { ok: true };
     });

@@ -200,6 +200,8 @@ export interface Moved {
   ok: boolean;
   reason?: string;
   record: MatchRecord;
+  /** True when a strict move found the match past its `seq`, or ended. */
+  stale?: true;
 }
 
 /** Takes a move sent to the server for a casual match. Null leaves it to the server. */
@@ -268,9 +270,11 @@ export interface Matches {
   /**
    * Applies `player`'s move and any bot replies. With `seq`, a repeated
    * request succeeds without applying twice. A move sent while other seats
-   * were moving at the same time still applies if this seat may act.
+   * were moving at the same time still applies if this seat may act. A
+   * `strict` move applies only at exactly `seq`, and otherwise answers
+   * `stale` unless it repeats the move applied there.
    */
-  move(id: MatchRef, player: string, move: unknown, seq?: number): Promise<Moved>;
+  move(id: MatchRef, player: string, move: unknown, seq?: number, strict?: boolean): Promise<Moved>;
   /**
    * Carries a match on without the seats holding it up, through the game's
    * `carryOn`, for a waiting `player`. Refuses if the match has moved past
@@ -1046,9 +1050,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     }
   }
 
-  async function play(r: MatchRecord, player: string, raw: unknown, seq?: number): Promise<Moved> {
+  async function play(
+    r: MatchRecord,
+    player: string,
+    raw: unknown,
+    seq?: number,
+    strict = false,
+  ): Promise<Moved> {
     const { id } = r;
     const over: Moved = { ok: false, reason: 'This game is over', record: r };
+    if (strict) over.stale = true;
     const seat = r.seats.findIndex((s) => s.player === player);
     if (seat < 0) throw new HttpError(403, "You're not in this game");
     if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
@@ -1062,6 +1073,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     }
     const stale: Moved = { ok: false, reason: MOVED_ON, record: r };
     const late = seq !== undefined && !!r.match && seq !== r.match.seq;
+    if (strict) {
+      stale.stale = true;
+      if (r.direct) return { ok: false, reason: "This game runs on players' devices", record: r };
+      if (late) {
+        const [next] = r.match!.seq > seq! ? await db.since(id, seq!, 1) : [];
+        return next?.seat === seat && next.move === JSON.stringify(move)
+          ? { ok: true, record: r }
+          : stale;
+      }
+    }
     if (late && raw === PAST) return stale;
     if (late) {
       const now = r.match!;
@@ -1483,17 +1504,22 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       };
     },
 
-    move: (ref, player, raw, seq) =>
+    move: (ref, player, raw, seq, strict) =>
       locked(idOf(ref), async (): Promise<Moved> => {
         const given = fresh(ref);
         if (given)
           try {
-            return await play(given, player, raw, seq);
+            return await play(given, player, raw, seq, strict);
           } catch (e) {
             // Another process or an untracked change got there first.
             if (!(e instanceof MovedOn)) throw e;
           }
-        return play(await need(idOf(ref)), player, raw, seq);
+        try {
+          return await play(await need(idOf(ref)), player, raw, seq, strict);
+        } catch (e) {
+          if (!strict || !(e instanceof MovedOn)) throw e;
+          return { ok: false, reason: MOVED_ON, record: await need(idOf(ref)), stale: true };
+        }
       }),
 
     async carryOn(id, player, seq, relayed = false) {

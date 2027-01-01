@@ -45,9 +45,16 @@ export interface Rules {
   summarize?(match: Match, view: Json): Promise<Summary | null>;
   /**
    * The game's widget for seat `me`, when it has one. `view` is what that
-   * seat sees. `setup` adds what stays the same through every match.
+   * seat sees. `setup` adds what stays the same through every match. With
+   * `watch`, `view` is what spectators see and no moves come back.
    */
-  widget?(match: Match, view: Json, me: Seat, setup?: boolean): Promise<WidgetShown>;
+  widget?(
+    match: Match,
+    view: Json,
+    me: Seat,
+    setup?: boolean,
+    watch?: boolean,
+  ): Promise<WidgetShown>;
 }
 
 /** How far a replay got. */
@@ -247,9 +254,9 @@ function rules(
         checkSummary(v, match.seats.length),
       );
   if (summarize && widget)
-    out.widget = async (match, view, me, setup = false) =>
+    out.widget = async (match, view, me, setup = false, watch = false) =>
       answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
-        checkWidget(v, match, me, setup),
+        checkWidget(v, match, me, setup, watch),
       );
   return out;
 }

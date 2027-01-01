@@ -267,3 +267,26 @@ it('shows', async () => { const m = await play(game); expect((await m.widget(Obj
   const lost = await run(files('inc', 'other'));
   expect(lost.report.problems[0].message).toContain('`widget`');
 });
+
+it('plays a widget from every seat and across table settings', async () => {
+  const files = (view: string) => ({
+    'game.tsx': game(
+      `seats: 2, turn: (s) => s.n % 2, bot: () => ['inc'],
+       settings: { big: { type: 'toggle', label: 'Big', default: false } }`,
+    ),
+    'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const widget = defineWidget({ view: (s, { me, settings }) => ${view} });`,
+  });
+  const good = "{ moves: [{ to: 0, move: ['inc'] }] }";
+  const bad = "{ moves: [{ to: 0, move: ['nope'] }] }";
+  expect(status(await run(files(good)), 'widget')).toBe('pass');
+  const second = await run(files(`me === 1 ? ${bad} : ${good}`));
+  expect(status(second, 'widget')).toBe('fail');
+  expect(second.report.problems[0].message).toContain('seat 1');
+  const other = await run(files(`settings.big ? ${bad} : ${good}`));
+  expect(other.report.problems[0].message).toContain('big = true');
+  const unfit = await run(files(`settings.big ? { board: { rows: 0 } } : ${good}`));
+  expect(status(unfit, 'widget')).toBe('warn');
+  expect(unfit.report.ok).toBe(true);
+});

@@ -48,6 +48,8 @@ Where `movesAhead` holds and the host has the first turn, the match begins at on
 
 List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`, one event at a time and in order, and `told` waits until listeners have heard what happened so far. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
 
+`recent(actor, { endedSince, limit })` lists the unhurried tables where a player has a seat in a server-run match, going on or ended since `endedSince`, newest move first and without running rules. It leaves out matches with anyone either side blocked, including someone who left. `rematch(actor, req, id, match)` asks for a rematch with the checks and limits of the API, and does nothing once the table has moved on to another match, kind, or settings.
+
 ## Direct play
 
 `peers.ts` chooses the device that runs each direct match. A device offers itself by adding `&peer=<id>` to its socket address. Only account holders' devices are chosen. The table's host is preferred, and each player's newest device speaks for them. `Table.peers`, sent only to seated players, names the host and a `term` that changes with every handover.

@@ -23,14 +23,12 @@ import {
   newSeed,
   platformDay,
   RULES_FAILED,
-  type Rules,
   RulesError,
   startWidget,
   tapWidget,
   type WidgetFrame,
   type WidgetGame,
   type WidgetSetup,
-  type WidgetShown,
 } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import type { IncomingMessage } from 'node:http';
@@ -40,6 +38,7 @@ import { cache } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
 import { admission, busy } from './admit';
+import { boardCache, remembering } from './boards';
 import { isSealed, ownDigest, type Sealed } from './carry';
 import { entries } from './entries';
 import { gridPicture, type Screen } from './layout';
@@ -83,23 +82,9 @@ export default defineFeature({
 
     /** Each version's widget, or null for versions without one. */
     const setups = cache<string, WidgetSetup | null>(L.games);
-    const boards = cache<string, WidgetShown>(L.boards);
+    const boards = boardCache(L.boards);
     const owns = cache<string, string | null>(L.games);
     const loading = new Map<string, Promise<WidgetSetup | null>>();
-
-    /** Rules that remember what the widget showed, so picking a piece runs nothing. */
-    const remembering = (rules: Rules, version: string): Rules => ({
-      ...rules,
-      async widget(match, view, me, setup) {
-        const k = `${version}:${match.seed}:${match.seq}`;
-        const hit = !setup && boards.get(k);
-        if (hit) return hit;
-        const shown = await rules.widget!(match, view, me, setup);
-        const { setup: _, ...kept } = shown;
-        boards.set(k, kept);
-        return shown;
-      },
-    });
 
     async function ownOf(version: string) {
       if (!owns.has(version)) {
@@ -170,7 +155,7 @@ export default defineFeature({
     const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => gridPicture(draw, f, s.art);
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
-      const rules = remembering(await matches.rules(g.version), g.version);
+      const rules = remembering(await matches.rules(g.version), g.version, boards);
       const digest = await matches.digest(g.version);
       const own = await ownOf(g.version);
       const seal = (game: WidgetGame) => {
