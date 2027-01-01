@@ -292,7 +292,8 @@ it('opens only what it sealed', () => {
   const t = one.seal({ a: 1 });
   expect(one.open(t)).toEqual({ a: 1 });
   expect(vault<object>('22'.repeat(32), 1000).open(t)).toBeNull();
-  expect(one.open(`${t.slice(0, -2)}AA`)).toBeNull();
+  // The second to last character always carries bits of a byte.
+  expect(one.open(`${t.slice(0, -2)}${t.at(-2) === 'A' ? 'B' : 'A'}A`)).toBeNull();
   expect(one.open('')).toBeNull();
 });
 
