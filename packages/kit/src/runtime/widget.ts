@@ -243,12 +243,7 @@ function ending(
 ): { said: string; won: boolean; winner?: Seat; own?: boolean } {
   const r = match.result!;
   const n = match.seats.length;
-  if (r.coop) {
-    const won = r.coop === 'won';
-    return won
-      ? { said: coopVerdict(r, n), won, winner: WIDGET_SEAT }
-      : { said: coopVerdict(r, n), won, own: true };
-  }
+  if (r.coop) return { said: coopVerdict(r, n), won: r.coop === 'won', own: true };
   const w = victors(r, n, m.teams);
   if (w.includes(WIDGET_SEAT)) return { said: 'You won!', won: true, winner: WIDGET_SEAT };
   if (n === 1) return { said: r.label ?? 'Game over', won: false, own: true };
@@ -289,7 +284,7 @@ function frame(m: Manifest, match: Match, s: WidgetShown, held: number | null): 
   if (up !== undefined) out.up = Math.min(up, most - 1);
   if (end?.winner !== undefined) out.winner = Math.min(end.winner, most - 1);
   if (s.scores) out.scores = s.scores.slice(0, most);
-  const note = end?.own ? end.said : s.note;
+  const note = end ? (end.own ? end.said : undefined) : s.note;
   if (note) out.note = note;
   return out;
 }

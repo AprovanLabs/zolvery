@@ -28,9 +28,10 @@ targets:
   Zolvery:
     type: application
     platform: iOS
-    sources: [App, Shared, Chat, Config/PrivacyInfo.xcprivacy]
+    sources: [App, Shared, Chat, Board, Config/PrivacyInfo.xcprivacy]
     dependencies:
       - target: ZolveryMessages
+      - target: ZolveryWidget
       # iOS 18 doesn't have it.
       - sdk: DeclaredAgeRange.framework
         weak: true
@@ -56,6 +57,25 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
         APPLICATION_EXTENSION_API_ONLY: YES
         INFOPLIST_FILE: Config/Messages.plist
+
+  ZolveryWidget:
+    type: app-extension
+    platform: iOS
+    # Widgets get about 30 MB, so the web view and its session stay out.
+    sources:
+      - Widget
+      - Board
+      - path: Shared
+        excludes: [WebHost.swift, SessionSync.swift, Install.swift]
+    dependencies:
+      - sdk: DeclaredAgeRange.framework
+        weak: true
+    settings:
+      groups: [iphone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        INFOPLIST_FILE: Config/Widget.plist
 
   ZolveryTests:
     type: bundle.unit-test

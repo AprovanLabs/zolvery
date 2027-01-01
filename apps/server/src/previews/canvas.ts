@@ -348,26 +348,55 @@ export class Canvas {
   }
 }
 
-/** A PNG of what `draw` paints over nothing. Painting on black and on white gives each pixel's cover. */
+/**
+ * A square PNG of what `draw` paints over nothing, trimmed to fit. `draw` gets a canvas
+ * twice `side`. Painting on black and on white gives each pixel's cover.
+ */
 export function cutout(side: number, draw: (c: Canvas) => void): Buffer {
+  const big = side * 2;
   const on = (ground: Rgb) => {
-    const c = new Canvas(side, side, ground);
+    const c = new Canvas(big, big, ground);
     draw(c);
     return c.pixels();
   };
   const dark = on([0, 0, 0]);
   const light = on([255, 255, 255]);
+  const cover = new Float32Array(big * big);
+  let [x0, y0, x1, y1] = [big, big, 0, 0];
+  for (let p = 0; p < cover.length; p++) {
+    const i = p * 3;
+    const through = light[i] - dark[i] + light[i + 1] - dark[i + 1] + light[i + 2] - dark[i + 2];
+    const a = Math.max(0, Math.min(1, 1 - through / 765));
+    cover[p] = a;
+    if (a < 0.05) continue;
+    const x = p % big;
+    const y = (p - x) / big;
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + 1);
+    y1 = Math.max(y1, y + 1);
+  }
+  const span = Math.max(1, x1 - x0, y1 - y0);
+  const k = span / side;
+  const left = (x0 + x1 - span) / 2;
+  const top = (y0 + y1 - span) / 2;
   const rows = Buffer.alloc((side * 4 + 1) * side);
+  // Four samples a pixel, each already weighted by its cover.
   for (let y = 0; y < side; y++)
     for (let x = 0; x < side; x++) {
-      const i = (y * side + x) * 3;
+      const sum = [0, 0, 0, 0];
+      for (let n = 0; n < 4; n++) {
+        const sx = Math.floor(left + (x + 0.25 + (n % 2) / 2) * k);
+        const sy = Math.floor(top + (y + 0.25 + (n >> 1) / 2) * k);
+        if (sx < 0 || sy < 0 || sx >= big || sy >= big) continue;
+        const p = sy * big + sx;
+        for (let c = 0; c < 3; c++) sum[c] += dark[p * 3 + c];
+        sum[3] += cover[p];
+      }
+      if (sum[3] <= 0) continue;
       const o = y * (side * 4 + 1) + 1 + x * 4;
-      const through =
-        (light[i] - dark[i] + light[i + 1] - dark[i + 1] + light[i + 2] - dark[i + 2]) / 3;
-      const a = Math.max(0, Math.min(255, Math.round(255 - through)));
-      if (!a) continue;
-      for (let k = 0; k < 3; k++) rows[o + k] = Math.min(255, Math.round((dark[i + k] * 255) / a));
-      rows[o + 3] = a;
+      for (let c = 0; c < 3; c++) rows[o + c] = Math.min(255, Math.round(sum[c] / sum[3]));
+      rows[o + 3] = Math.round((sum[3] / 4) * 255);
     }
   return encodePng(side, side, rows, 6, true);
 }

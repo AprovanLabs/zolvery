@@ -19,7 +19,7 @@ const UNSEEN = [
   // Generators only write into `games/`, where their output shows up as a change.
   /^scripts\/puzzles(\/|\.mjs$)/,
   /^apps\/android\//,
-  /^apps\/ios(-widgets)?\//,
+  /^apps\/ios\//,
 ];
 
 export interface Tree {

@@ -310,10 +310,10 @@ const artOf = ({ art }: WidgetPiece, all?: Record<string, PieceArt>) =>
 /** A PNG of one piece alone, over nothing, filling a square. */
 export function drawPiece(p: WidgetPiece, all: Record<string, PieceArt>, side: number): Buffer {
   const art = artOf(p, all);
-  const mid = side / 2;
   return cutout(side, (c) => {
-    if (art) drawn(c, art, p, mid, mid, side);
-    else piece(c, p, mid, mid, side * (p.shape === 'cross' || p.shape === 'ring' ? 1.1 : 1.12), 1);
+    const mid = c.width / 2;
+    if (art) drawn(c, art, p, mid, mid, c.width);
+    else piece(c, p, mid, mid, c.width, 1);
   });
 }
 

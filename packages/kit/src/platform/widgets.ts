@@ -56,7 +56,10 @@ export interface WidgetPicture {
   winner?: number;
   /** Each side's score, in games that show one. */
   scores?: number[];
-  /** The part of `status` worth printing beside the pieces, such as "Check!". */
+  /**
+   * The part of `status` worth printing beside the pieces, such as "Check!". Once over,
+   * only an ending that is neither a win nor a draw has one.
+   */
   note?: string;
   /** A tap anywhere on the board opens `game.path`. `taps` is empty and `holding` false. */
   opens?: true;

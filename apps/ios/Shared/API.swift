@@ -5,6 +5,8 @@ struct APIError: LocalizedError {
   var status: Int
   var message: String
   var code: String?
+  /// Why no answer came.
+  var cause: URLError.Code?
   var errorDescription: String? { message }
   var offline: Bool { status == 0 || status == 502 || status == 503 || status == 504 }
   /// The site can sort this out: signing in, joining as a guest, or accepting terms.
@@ -19,14 +21,16 @@ final class API {
   let surface: Surface
   private let session: URLSession
 
-  init(site: Site = .current, surface: Surface = .app) {
+  init(
+    site: Site = .current, surface: Surface = .app, patience: TimeInterval = 15,
+    config c: URLSessionConfiguration = .ephemeral
+  ) {
     self.site = site
     self.surface = surface
     vault = Vault(site: site)
-    let c = URLSessionConfiguration.ephemeral
     c.httpCookieStorage = nil
     c.httpShouldSetCookies = false
-    c.timeoutIntervalForRequest = 15
+    c.timeoutIntervalForRequest = patience
     c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)"]
     session = URLSession(configuration: c)
   }
@@ -50,7 +54,9 @@ final class API {
       data = got.0
       response = got.1
     } catch {
-      throw APIError(status: 0, message: "Can't reach Zolvery. Check your connection.")
+      throw APIError(
+        status: 0, message: "Can't reach Zolvery. Check your connection.",
+        cause: (error as? URLError)?.code)
     }
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0

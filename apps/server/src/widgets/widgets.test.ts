@@ -123,11 +123,11 @@ describe('widget routes', () => {
       over: true,
       won: true,
       winner: 0,
-      note: 'Done',
       taps: [],
       status: 'You won! · Done',
     });
     expect(s.up).toBeUndefined();
+    expect(s.note).toBeUndefined();
     expect(s.before).toBeUndefined();
   });
 

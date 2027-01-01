@@ -47,8 +47,9 @@ sign() {
     { echo "$bundle lost its keychain entitlement" >&2; exit 1; }
 }
 
-# The extension first, since the app's signature covers it.
+# The extensions first, since the app's signature covers them.
 sign "$app/PlugIns/ZolveryMessages.appex" Shared
+sign "$app/PlugIns/ZolveryWidget.appex" Shared
 sign "$app" App
 codesign --verify --deep --strict "$app"
 plutil -replace ApplicationProperties.Team -string "$team" "$out/Info.plist"
