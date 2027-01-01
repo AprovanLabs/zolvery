@@ -6,7 +6,7 @@ Use flags only for releases. Permissions stay in `can()`, paid entitlements in [
 
 ## Adding a flag
 
-1. Declare it in `FLAGS` in `contract.ts` as `zolvery-<feature>`, with a description, an owner, and a review date at most 90 days away.
+1. Declare it in `FLAGS` in `contract.ts` as `zolvery-<feature>`, with a plain title, a sentence on what changes for players while it is on, an owner, and a review date at most 90 days away.
 2. Read it in the one feature that owns it, with `after: ['flags']`. Other features ask that feature.
 
    ```ts

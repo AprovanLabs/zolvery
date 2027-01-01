@@ -1,5 +1,5 @@
 // What moderators see of release flags. Flags are changed elsewhere.
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
   type AskFlagId,
   type FlagId,
@@ -10,73 +10,112 @@ import {
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
-import { ago, fullDate, names } from '../app/format';
-import { Empty, InlineForm, Item, Items, Stack, Tag } from '../app/manage';
-import { Link } from '../app/router';
-import { CopyField, Load, Problem, Section, TextButton } from '../app/ui';
+import { ago, fullDate } from '../app/format';
+import {
+  Empty,
+  Fold,
+  Found,
+  InlineForm,
+  Item,
+  Items,
+  type Level,
+  Pill,
+  Pills,
+  Specs,
+  Stack,
+  Tag,
+  Task,
+  Toolbar,
+  ToolbarText,
+  Warning,
+} from '../app/manage';
+import { Avatar, Button, CopyField, Detail, Icon, Load, Problem, Section } from '../app/ui';
 import './flags.css';
 
-const MODES: Record<FlagMode, string> = {
-  off: 'Off',
-  some: 'On for some',
-  all: 'On for everyone',
+const MODES: Record<FlagMode, { label: string; level: Level }> = {
+  off: { label: 'Off', level: 'off' },
+  some: { label: 'On for some', level: 'part' },
+  all: { label: 'On for everyone', level: 'on' },
 };
 
 const day = (iso: string) => fullDate(Date.parse(`${iso}T12:00:00`));
 
+/** "zolvery-moderators" reads as "Moderators". */
+function groupName(g: string) {
+  const words = g.replace(/^zolvery-/, '').replaceAll('-', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function Flag({ f }: { f: FlagStatus }) {
+  const mode = MODES[f.mode];
   const who = [
-    ...f.groups.map((g) => <code key={g}>{g}</code>),
+    ...f.groups.map((g) => (
+      <Pill key={g} icon={<Icon name="people" size={14} />} hint={g}>
+        {groupName(g)}
+      </Pill>
+    )),
     ...f.accounts.map((a) => (
-      <Link key={a.id} className="text-link" to={profilePath(a.id)}>
+      <Pill key={a.id} icon={<Avatar name={a.name} player={a.id} />} to={profilePath(a.id)}>
         {a.name}
-      </Link>
+      </Pill>
     )),
   ];
   return (
     <Item
       article
       label={`Flag ${f.name}`}
-      title={f.name}
-      facts={[f.about]}
-      end={<Tag strong={f.mode !== 'off'}>{MODES[f.mode]}</Tag>}
+      title={f.title}
+      facts={[f.name]}
+      about={f.about}
+      end={<Tag level={mode.level}>{mode.label}</Tag>}
     >
-      {who.length > 0 && (
-        <p>
-          {who.map((w, i) => (
-            <Fragment key={w.key}>
-              {i > 0 && ', '}
-              {w}
-            </Fragment>
-          ))}
-        </p>
-      )}
       {f.refused && (
-        <p className="problem">
-          <strong>Refused:</strong> {f.refused}
-        </p>
+        <Warning title="Latest change refused" note="The flag keeps the state shown here.">
+          {f.refused}
+        </Warning>
       )}
-      <p className="hint">
-        Owner: {f.owner}.{' '}
-        {f.overdue ? (
-          <strong>Review was due {day(f.review)}.</strong>
-        ) : (
-          `Review by ${day(f.review)}.`
-        )}
-      </p>
+      {who.length > 0 && <Pills label="On for">{who}</Pills>}
+      <Specs
+        of={[
+          { label: 'Owner', value: f.owner },
+          {
+            label: f.overdue ? 'Review was due' : 'Review by',
+            value: (
+              <>
+                {day(f.review)}
+                {f.overdue && <Tag strong>Overdue</Tag>}
+              </>
+            ),
+          },
+        ]}
+      />
     </Item>
   );
 }
 
-function Lookup({ groups, where }: { groups: string[]; where: string }) {
+function Lookup({
+  groups,
+  flags,
+  where,
+}: {
+  groups: string[];
+  flags: FlagStatus[];
+  where: string;
+}) {
   const [player, setPlayer] = useState('');
   const [found, setFound] = useState<FlagId>();
   const act = useAction();
+  const titleOf = (name: string) => flags.find((f) => f.name === name)?.title ?? name;
   return (
-    <Stack>
+    <Task
+      title="Look up a player"
+      about={`See which flags a player has, and get the id that names them in ${where}.`}
+    >
       <InlineForm
         label="Player name or profile link"
         action="Get flag id"
+        bare
+        placeholder="Name or profile link"
         error={act.error}
         disabled={act.busy || !player.trim()}
         value={player}
@@ -92,92 +131,139 @@ function Lookup({ groups, where }: { groups: string[]; where: string }) {
             setFound(await api<FlagId>('/flags/id', { player } satisfies AskFlagId)),
           );
         }}
-        hint={
-          <>
-            To turn a flag on for one player, add a condition in {where} where{' '}
-            <code>flag_account</code> equals their flag id. For a group, use <code>flag_group</code>{' '}
-            with{' '}
-            {groups.map((g, i) => (
-              <Fragment key={g}>
-                {i > 0 && ' or '}
-                <code>{g}</code>
-              </Fragment>
-            ))}
-            .
-          </>
-        }
       />
       {found && (
-        <div className="card">
+        <Found>
           <CopyField key={found.id} label={`Flag id for ${found.player.name}`} value={found.id} />
+          {found.on.length ? (
+            <Pills label={`On for ${found.player.name}`}>
+              {found.on.map((n) => (
+                <Pill key={n} icon={<Icon name="check" size={14} />} hint={n}>
+                  {titleOf(n)}
+                </Pill>
+              ))}
+            </Pills>
+          ) : (
+            <p>No flags are on for {found.player.name}.</p>
+          )}
+          <p>
+            To turn a flag on for them, add a condition in {where} where <code>flag_account</code>{' '}
+            equals this id.
+          </p>
+        </Found>
+      )}
+      <Fold label={`How to set conditions in ${where}`}>
+        <div className="flag-guide">
+          <Detail label="Everyone">No conditions</Detail>
+          <Detail label="One player">
+            <code>flag_account</code> equals their flag id
+          </Detail>
+          {groups.map((g) => (
+            <Detail key={g} label={groupName(g)}>
+              <code>flag_group</code> equals <code>{g}</code>
+            </Detail>
+          ))}
           <p className="hint">
-            {found.on.length
-              ? `On for ${found.player.name}: ${names(found.on)}.`
-              : `No flags are on for ${found.player.name}.`}
+            Give each condition its own set at 100% rollout. Visitors and guests get a flag only
+            when it is on for everyone.
           </p>
         </div>
-      )}
-    </Stack>
+      </Fold>
+    </Task>
   );
 }
 
-function Shown({ first }: { first: FlagsStatus }) {
-  const [s, set] = useState(first);
-  const act = useAction();
+function Source({ s, busy, refresh }: { s: FlagsStatus; busy: boolean; refresh: () => void }) {
   const { source } = s;
+  if (!source?.url)
+    return (
+      <Toolbar>
+        <ToolbarText icon={source ? 'code' : 'offline'}>
+          {source
+            ? `Set by ${source.name.toLowerCase()}.`
+            : 'No flag service is connected, so every flag is off.'}
+        </ToolbarText>
+      </Toolbar>
+    );
   return (
-    <div className="flags">
-      <div className="flag-source">
-        <p className="muted">
-          {!source ? (
-            'No flag service is connected, so every flag is off.'
-          ) : source.url ? (
-            <>
-              Change flags in{' '}
-              <a className="text-link" href={source.url} target="_blank" rel="noopener noreferrer">
-                {source.name}
-              </a>
-              . Changes arrive within a minute.{' '}
-              {s.checked === null ? 'Not checked yet.' : `Last checked ${ago(s.checked)}.`}
-            </>
-          ) : (
-            `Set by ${source.name.toLowerCase()}.`
-          )}
-        </p>
-        {source?.url && (
-          <TextButton
-            disabled={act.busy}
-            onClick={() => act.run(async () => set(await api<FlagsStatus>('/flags')))}
-          >
-            Refresh
-          </TextButton>
-        )}
+    <Toolbar>
+      <ToolbarText
+        note={`${s.checked === null ? 'Not checked yet' : `Last checked ${ago(s.checked)}`} · Changes arrive within a minute`}
+      >
+        Flags are changed in {source.name}.
+      </ToolbarText>
+      <div className="actions">
+        <Button small kind="quiet" disabled={busy} onClick={refresh}>
+          <Icon name="restart" size={14} />
+          Refresh
+        </Button>
+        <a
+          className="btn btn-secondary btn-small"
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open {source.name}
+          <Icon name="out" size={14} />
+        </a>
       </div>
-      <Problem>{act.error}</Problem>
-      {s.failure && (
-        <p className="problem">
-          Couldn't check {source?.name}: {s.failure}. Flags keep their last settings.
-        </p>
-      )}
-      {s.flags.length ? (
-        <Items>
-          {s.flags.map((f) => (
-            <Flag key={f.name} f={f} />
-          ))}
-        </Items>
-      ) : (
-        <Empty icon="flag" title="There are no feature flags." />
-      )}
-      <Lookup groups={s.groups} where={source?.url ? source.name : 'PostHog'} />
-    </div>
+    </Toolbar>
   );
 }
 
 export function Status() {
   const loaded = useApi<FlagsStatus>('/flags');
+  const [next, set] = useState<FlagsStatus>();
+  const act = useAction();
+  const now = next ?? (loaded.status === 'ready' ? loaded.data : null);
+  const on = now?.flags.filter((f) => f.mode !== 'off').length;
   return (
-    <Section title="Feature flags">
-      <Load of={loaded}>{(s) => <Shown first={s} />}</Load>
+    <Section
+      title="Feature flags"
+      aside={now?.flags.length ? `${on} of ${now.flags.length} on` : undefined}
+    >
+      <Load of={loaded}>
+        {(first) => {
+          const s = next ?? first;
+          return (
+            <div className="flags">
+              <Stack>
+                <Source
+                  s={s}
+                  busy={act.busy}
+                  refresh={() => act.run(async () => set(await api<FlagsStatus>('/flags')))}
+                />
+                <Problem>{act.error}</Problem>
+                {s.failure && (
+                  <Warning
+                    icon="offline"
+                    title={`Couldn't check ${s.source?.name ?? 'for changes'}`}
+                    note="Flags keep their last settings."
+                  >
+                    {s.failure}
+                  </Warning>
+                )}
+                {s.flags.length ? (
+                  <Items framed label="Flags">
+                    {s.flags.map((f) => (
+                      <Flag key={f.name} f={f} />
+                    ))}
+                  </Items>
+                ) : (
+                  <Empty icon="flag" title="There are no feature flags.">
+                    Flags declared in Zolvery's code show up here.
+                  </Empty>
+                )}
+              </Stack>
+              <Lookup
+                groups={s.groups}
+                flags={s.flags}
+                where={s.source?.url ? s.source.name : 'PostHog'}
+              />
+            </div>
+          );
+        }}
+      </Load>
     </Section>
   );
 }
