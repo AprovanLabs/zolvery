@@ -1,3 +1,4 @@
+export * from './aside';
 export * from './decide';
 export * from './names';
 export * from './picks';

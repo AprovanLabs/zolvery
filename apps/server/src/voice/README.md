@@ -10,7 +10,7 @@ The [flag](../flags/README.md) `zolvery-voice` releases it. It is off until some
 
 - `GET /api/voice` says whether the caller has voice on, who reads commands, and how many the caller has left today. With `?game=<slug>` it also says whether that game has a mini view or widget to describe its moves.
 - `POST /api/voice` takes `{ account, on }` and keeps that choice for every game and device. `voice_on` holds one row for each account that has it on, removed with the account.
-- `POST /api/voice/decide` takes `{ game, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. The server fills in the game's name and rules.
+- `POST /api/voice/decide` takes `{ game, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. A miss carries `aside: true` when the model is sure the words choose nothing. The server fills in the game's name and rules.
 - `GET /api/voice/budget` and `POST` with `{ cap }` let moderators watch and cap spending on `/moderation/settings`.
 
 The first three answer 404 while the flag is off for the caller. `game.voice` in `can()` admits accounts in good standing, in first-party games, whatever their plan.
