@@ -321,6 +321,11 @@ it('runs matches with dealt entries and refuses unfit text', async () => {
   const g = await a.visitor('v', 'riddle');
   expect(g.observation.state.dealt.every((e: any) => e.example)).toBe(true);
   await a.as('v')(`/matches/${g.id}/moves`, { move: ['enter', 'Claws'], seq: 0 });
+  // A guest hears it too, since signing in keeps the first entry.
+  const next = (await a.as('v')('/matches', { game: 'snares' })).body;
+  expect(next.observation.state.entered).toBe(true);
+  vi.setSystemTime(end - 2 * 24 * HOUR);
+
   a.cookies.v = (await signInFrom(a, 'cy', a.cookies.v, '/')).cookie;
   expect((await a.as('v')('/matches', { game: 'riddle' })).body).toMatchObject({
     id: g.id,

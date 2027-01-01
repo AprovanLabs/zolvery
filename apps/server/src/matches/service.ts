@@ -59,6 +59,7 @@ import {
   splitSummary,
   startOf,
   type Tape,
+  type VoteManifest,
   victors,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -690,6 +691,35 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     });
   let delegate: Delegate | null = null;
 
+  /** Matches a guest finished on earlier days of a longer round that deals entries. */
+  async function earlier(
+    slug: string,
+    manifest: Manifest,
+    dealer: VoteManifest,
+    player: string,
+    day: string,
+  ) {
+    if (dealer.period === 'day' || !entersVote(manifest)) return [];
+    const from = roundOf(dealer, day)?.day;
+    if (!from || from >= day) return [];
+    const out: MatchRecord[] = [];
+    for (const id of await db.unclaimed(slug, player, from, day)) {
+      const r = await db.get(id);
+      if (r && (await app.catalog.rules(r.version)) !== null) out.push(await need(id));
+    }
+    return out;
+  }
+
+  /** Whether one of those matches holds an entry that signing in would claim. */
+  async function leftEntry(...at: Parameters<typeof earlier>) {
+    for (const r of await earlier(...at)) {
+      if (!r.match) continue;
+      const entries = await entriesFor(await rulesFor(r.version), { ...r, ranked: true }, r.match);
+      if (entries.some((e) => e.kind === 'votes' && e.entry !== null)) return true;
+    }
+    return false;
+  }
+
   async function entriesFor(
     rules: Rules,
     r: Pick<MatchRecord, 'ranked' | 'manifest' | 'game' | 'version'>,
@@ -1140,8 +1170,9 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       const dealt = deals ? await app.services.get(BOARDS).deal(slug, dealer, people[0], day) : [];
       // A round that outlasts a day, or a day of several attempts, may hold their entry already.
       const again = !!deals && (dealer.period !== 'day' || (daily?.attempts ?? 2) > 1);
-      const entered =
-        again && (await app.services.get(BOARDS).entered(slug, dealer, people[0], day));
+      const entered = again
+        ? await app.services.get(BOARDS).entered(slug, dealer, people[0], day)
+        : !!guest && !!dealer && (await leftEntry(slug, manifest, dealer, people[0], day));
       let match: Match = device
         ? {
             seed: '',
@@ -1511,15 +1542,9 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
     async claimEarlier({ slug, manifest }, player, name) {
       const dealer = dealOf(manifest);
-      if (!dealer || dealer.period === 'day' || !entersVote(manifest)) return;
-      const day = platformDay(now());
-      const from = roundOf(dealer, day)?.day;
-      if (!from || from >= day) return;
-      for (const id of await db.unclaimed(slug, player, from, day)) {
-        const r = await db.get(id);
-        if (r && (await app.catalog.rules(r.version)) !== null)
-          await this.claim(await need(id), name);
-      }
+      if (!dealer) return;
+      for (const r of await earlier(slug, manifest, dealer, player, platformDay(now())))
+        await this.claim(r, name);
     },
 
     take: (id, player, name) =>
