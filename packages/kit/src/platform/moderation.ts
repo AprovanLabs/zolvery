@@ -33,6 +33,7 @@ export const REASONS = {
   offensive: 'Offensive or hateful',
   harassment: 'Harassment or bullying',
   sexual: 'Sexual or violent content',
+  personal: 'Personal information',
   spam: 'Spam or scam',
   cheating: 'Cheating',
   other: 'Something else',
@@ -47,7 +48,10 @@ export interface NewReport {
   target: Target;
   reason: Reason;
   note?: string;
-  /** Also block the player behind it. Refused for ballot entries, whose authors stay anonymous. */
+  /**
+   * Also block the player behind it. On a judged board's ballot the author
+   * stays anonymous until results are out. Other ballots refuse it.
+   */
   block?: boolean;
 }
 
@@ -76,6 +80,8 @@ export interface Subject {
   /** The id of a profile picture, for `picturePath()`. Absent once its owner deleted it. */
   picture?: string;
   hidden: boolean;
+  /** True for an entry held back after several reports until a moderator decides. */
+  held?: true;
   /** False when it can't be hidden, such as a first-party game. */
   hideable: boolean;
   /** True once it no longer exists. */
@@ -120,7 +126,17 @@ export interface DirectAction {
   hidden: boolean;
 }
 
-/** `GET /api/blocks`. `POST /api/blocks/:player` with `{ blocked }`. */
+/**
+ * `GET /api/blocks`. `POST /api/blocks/:player` with `{ blocked }`, or
+ * `POST /api/blocks` with a `BlockAuthor`.
+ */
 export interface Blocked extends Person {
   at: number;
+  /** True while the player is an anonymous author. `id` then only serves to unblock them. */
+  anonymous?: true;
+}
+
+/** `POST /api/blocks` blocks the author of an entry on a judged board. */
+export interface BlockAuthor {
+  target: Extract<Target, { kind: 'entry' }>;
 }

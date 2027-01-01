@@ -6,19 +6,25 @@ import {
   type Arrival,
   type ArrivalTotals,
   CHALLENGES,
+  type EntryDesk,
+  type EntryPause,
+  type EntryReview,
+  type EntrySheet,
   isJudged,
   isShareKind,
+  readEntryLink,
   type SharedEntry,
   type ShareKind,
   type Showcase,
 } from 'zolvery/platform';
-import { addDays, platformDay } from 'zolvery/runtime';
+import { addDays, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import type { Opened, Viewer } from '../boards/sharing';
 import { defineFeature, GUEST_PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { body, gameFor } from '../core/shared';
 import { inBatches } from '../core/store';
 import { caller } from '../matches/caller';
@@ -162,6 +168,81 @@ export default defineFeature({
       const actor = await caller(app, ctx);
       return { entries: await sharing.showcase(game.slug, game.manifest, board, viewer(actor)) };
     });
+
+    app.route(
+      'POST /api/entries/:link/withdraw',
+      async (ctx) => {
+        const read = readEntryLink(ctx.params.link);
+        if (!read) throw new HttpError(404, 'That entry is gone');
+        // Only the author passes, and a held entry can be withdrawn too.
+        ctx.require('entry.withdraw', { ownerId: ctx.actor.id });
+        pace(ctx.actor.id!);
+        await boards.oversight.withdraw(read.id, ctx.actor.id!);
+        return { ok: true };
+      },
+      small,
+    );
+
+    const mod = { allow: 'moderate' as const };
+    app.route(
+      'GET /api/showcase/review',
+      async (): Promise<EntryDesk> => {
+        const games = (await app.catalog.list()).flatMap((g) => {
+          const board = g.manifest.boards.find(isJudged);
+          return board ? [{ game: g.slug, name: g.manifest.name, board }] : [];
+        });
+        return {
+          waiting: await sharing.waiting(),
+          games: await sequential.map(games, async (g) => ({
+            ...g,
+            paused: await boards.paused(g.game),
+          })),
+        };
+      },
+      mod,
+    );
+    app.route(
+      'POST /api/showcase/review',
+      async (ctx) => {
+        const { entries, show } = body<EntryReview>(await ctx.body());
+        if (typeof show !== 'boolean') throw new HttpError(400, 'show is true or false');
+        if (
+          !Array.isArray(entries) ||
+          entries.length > BUDGET.judging.sheet ||
+          !entries.every((e) => typeof e === 'string' && e.length <= 100)
+        )
+          throw new HttpError(400, 'Name the entries to review');
+        await boards.oversight.review(entries, show);
+        sharing.refresh();
+        return { ok: true };
+      },
+      { ...mod, bodyBytes: 16_384 },
+    );
+    app.route(
+      'GET /api/games/:slug/boards/:board/sheet',
+      async (ctx): Promise<EntrySheet> => {
+        const game = await gameFor(app, ctx.actor, ctx.params.slug);
+        const board = game.manifest.boards.find((b) => b.id === ctx.params.board);
+        if (!board) throw new HttpError(404, "We couldn't find that leaderboard");
+        const day = ctx.url.searchParams.get('day') ?? undefined;
+        if (day !== undefined && !isDay(day)) throw new HttpError(400, 'Use a day like 2026-01-31');
+        return boards.inspect(game.slug, board, day);
+      },
+      mod,
+    );
+    app.route(
+      'POST /api/games/:slug/pause',
+      async (ctx) => {
+        const { paused } = body<EntryPause>(await ctx.body());
+        if (typeof paused !== 'boolean') throw new HttpError(400, 'paused is true or false');
+        const game = await gameFor(app, ctx.actor, ctx.params.slug);
+        if (!game.manifest.boards.some(isJudged))
+          throw new HttpError(400, 'This game takes no entries to pause');
+        await boards.pause(game.slug, paused);
+        return { ok: true };
+      },
+      { ...mod, ...small },
+    );
 
     app.route(
       'GET /api/arrivals',

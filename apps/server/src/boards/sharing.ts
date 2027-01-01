@@ -6,6 +6,7 @@ import {
   isJudged,
   lastRound,
   previewOf,
+  type ReviewedEntry,
   type Round,
   type RoundInfo,
   readEntryLink,
@@ -22,11 +23,15 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { BoardRef, DealtEntry, JudgedRanking, Ranked } from '../core/ranking';
 import { cache, namer } from '../core/shared';
-import { authorLink, type Reaction, reactions } from './reactions';
+import { REVIEW_COLS, type ReviewRow, reviewed } from './oversight';
+import { authorLink, REVIEWER, type Reaction, reactions, unreported } from './reactions';
 import { key, SHOWN, WHERE } from './standings';
 
 const L = BUDGET.sharing;
 const OPEN = `e.hidden = 0 AND e.house = 0 AND e.${SHOWN}`;
+/** A moderator's decision on whether a showcase may show `e`. */
+const REVIEW = `SELECT q.value FROM board_reactions q WHERE q.entry = e.id AND q.who = '${REVIEWER}' AND q.kind = 'review'`;
+const APPROVED = `EXISTS (${REVIEW} AND q.value = 1)`;
 const COLS = 'e.id, e.game, e.board, e.period, e.player, e.entry, e.votes, e.total, e.share_key';
 
 interface Row {
@@ -76,13 +81,19 @@ export interface Sharing {
   arrived(game: string, who: string, links: unknown): Promise<void>;
   /** What a match that plays only this entry is dealt. Callers check who may play it. */
   challenge(game: string, id: string): Promise<{ day: string; dealt: DealtEntry } | null>;
-  /** The best entries of a board's recent finished rounds. */
+  /** The best entries of a board's recent finished rounds that a moderator approved. */
   showcase(
     game: string,
     manifest: Manifest,
     board: VoteManifest,
     viewer: Viewer,
   ): Promise<ShownEntry[]>;
+  /** Top entries of every showcase that wait for a moderator, newest first. */
+  waiting(): Promise<ReviewedEntry[]>;
+  /** Forgets which entries showcases chose, after a review. */
+  refresh(): void;
+  /** Ids among `ids` that `who` reported. */
+  reported(who: string, ids: readonly string[]): Promise<ReadonlySet<string>>;
   /** The link the author of entry `id` shares. */
   linkOf(id: string): Promise<string>;
   /** The id of `player`'s entry in the round of `day`, hidden or not. */
@@ -105,6 +116,7 @@ export function createSharing(
     info,
     placed,
     total,
+    paused,
   }: {
     now: () => number;
     ref: (game: string, board: VoteManifest, day: string) => Promise<BoardRef | null>;
@@ -112,13 +124,15 @@ export function createSharing(
     info: (r: BoardRef, round: Round) => Promise<RoundInfo>;
     placed: (r: BoardRef, player: string) => Promise<Ranked | null>;
     total: (r: BoardRef) => Promise<number>;
+    paused: (game: string) => Promise<boolean>;
   },
 ): Sharing {
   const { store } = app;
   const reacted = reactions(store, now);
   // The ids of each board's best recent entries. Rows are read again each time.
   const best = cache<string, { until: number; ids: string[] }>(L.cached);
-  const bestOf = async (game: string, board: VoteManifest, most: number) => {
+  /** The periods of a board's recent finished rounds, newest first. */
+  const recent = async (game: string, board: VoteManifest) => {
     const periods: string[] = [];
     for (
       let r = lastRound(board, now());
@@ -128,25 +142,41 @@ export function createSharing(
       const at = await ref(game, board, r.day);
       if (at) periods.push(at.period);
     }
-    if (!periods.length) return [];
-    const k = [game, board.id, periods[0], most].join(' ');
-    const had = best.get(k);
-    if (had && had.until > now()) return had.ids;
-    // The best of each round first, newest round first, then the runners-up.
-    const rows = await store.all<{ id: string }>(
-      `SELECT id FROM (
-         SELECT e.id, e.period, row_number() OVER (PARTITION BY e.period
+    return periods;
+  };
+  /** The best `each` entries of every round, the best of each round first and newest first. */
+  const top = <T>(
+    game: string,
+    board: VoteManifest,
+    periods: string[],
+    o: { cols: string; among?: string; only?: string; each: number; limit: number },
+  ) =>
+    store.all<T>(
+      `SELECT * FROM (
+         SELECT ${o.cols}, row_number() OVER (PARTITION BY e.period
            ORDER BY e.rank_score, e.rank_tie, e.at, e.player) AS place
          FROM board_entries e
-         WHERE e.game = ? AND e.board = ? AND e.period IN (?) AND ${OPEN} AND e.votes >= ?) b
-       WHERE place <= ? ORDER BY place, period DESC LIMIT ?`,
+         WHERE e.game = ? AND e.board = ? AND e.period IN (?) AND ${OPEN} AND e.votes >= ?${o.among ?? ''}) b
+       WHERE place <= ?${o.only ?? ''} ORDER BY place, period DESC LIMIT ?`,
       game,
       board.id,
       periods,
       board.votes.minimum,
-      most + 1,
-      most + L.spare,
+      o.each,
+      o.limit,
     );
+  const bestOf = async (game: string, board: VoteManifest, most: number) => {
+    const periods = await recent(game, board);
+    if (!periods.length) return [];
+    const k = [game, board.id, periods[0], most].join(' ');
+    const had = best.get(k);
+    if (had && had.until > now()) return had.ids;
+    const rows = await top<{ id: string }>(game, board, periods, {
+      cols: 'e.id, e.period',
+      among: ` AND ${APPROVED}`,
+      each: most + 1,
+      limit: most + L.spare,
+    });
     const ids = rows.map((x) => x.id);
     if (ids.length) best.set(k, { until: now() + L.cacheMs, ids });
     return ids;
@@ -215,8 +245,13 @@ export function createSharing(
     async open(link, viewer) {
       const read = readEntryLink(link);
       if (!read) return null;
+      const apart = viewer ? unreported(viewer) : { sql: '', args: [] };
       const find = () =>
-        store.get<Row>(`SELECT ${COLS} FROM board_entries e WHERE e.id = ? AND ${OPEN}`, read.id);
+        store.get<Row>(
+          `SELECT ${COLS} FROM board_entries e WHERE e.id = ? AND ${OPEN}${apart.sql}`,
+          read.id,
+          ...apart.args,
+        );
       let row = await find();
       if (!row) return null;
       const game = await app.catalog.get(row.game);
@@ -228,7 +263,9 @@ export function createSharing(
       const keyed = !!read.key && read.key === row.share_key;
       const shut = round.closes > now();
       if (shut && !keyed && row.player !== viewer) return null;
-      if ((await blockedBy(app, viewer)).has(row.player)) return null;
+      if ((await blockedBy(app, viewer, true)).has(row.player)) return null;
+      // A pause keeps entries of open rounds with their authors.
+      if (shut && row.player !== viewer && (await paused(row.game))) return null;
       if (board.deal && !shut) {
         if (!(await judge(board))) return null;
         row = (await find()) ?? row;
@@ -324,13 +361,15 @@ export function createSharing(
       if (!most || !(await judge(board))) return [];
       const found = await bestOf(game, board, most);
       if (!found.length) return [];
+      const apart = viewer.id ? unreported(viewer.id) : { sql: '', args: [] };
       const rows = (
         await store.all<Row>(
           `SELECT ${COLS} FROM board_entries e
-           WHERE e.id IN (?) AND ${OPEN} AND e.player != ? AND e.player NOT IN (?)`,
+           WHERE e.id IN (?) AND ${OPEN} AND ${APPROVED} AND e.player != ? AND e.player NOT IN (?)${apart.sql}`,
           found,
           viewer.id ?? '',
-          [...(await blockedBy(app, viewer.id))],
+          [...(await blockedBy(app, viewer.id, true))],
+          ...apart.args,
         )
       )
         .sort((x, y) => found.indexOf(x.id) - found.indexOf(y.id))
@@ -356,6 +395,44 @@ export function createSharing(
           told: true,
         }),
       );
+    },
+
+    async waiting() {
+      const found: { row: ReviewRow; name: string; board: VoteManifest }[] = [];
+      for (const g of await app.catalog.list()) {
+        for (const board of g.manifest.boards) {
+          if (!isJudged(board) || !board.votes.showcase || !(await judge(board))) continue;
+          const periods = await recent(g.slug, board);
+          if (!periods.length) continue;
+          const rows = await top<ReviewRow>(g.slug, board, periods, {
+            cols: `${REVIEW_COLS}, (CASE WHEN EXISTS (${REVIEW}) THEN 1 ELSE 0 END) AS seen`,
+            only: ' AND seen = 0',
+            each: L.perRound,
+            limit: L.review,
+          });
+          for (const row of rows) found.push({ row, name: g.manifest.name, board });
+        }
+      }
+      const page = found
+        .sort((x, y) => dayOfPeriod(y.row.period).localeCompare(dayOfPeriod(x.row.period)))
+        .slice(0, L.review);
+      const name = await namer(
+        app,
+        page.map((f) => f.row.player),
+      );
+      return page.map((f) => reviewed(f.row, f.name, f.board, name(f.row.player)));
+    },
+
+    refresh: () => best.clear(),
+
+    async reported(who, ids) {
+      if (!ids.length) return new Set();
+      const rows = await store.all<{ entry: string }>(
+        `SELECT entry FROM board_reactions WHERE who = ? AND kind = 'reported' AND entry IN (?)`,
+        who,
+        ids,
+      );
+      return new Set(rows.map((r) => r.entry));
     },
 
     async linkOf(id) {

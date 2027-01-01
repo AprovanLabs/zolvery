@@ -8,7 +8,9 @@ import { key } from './standings';
 /**
  * What people do with shared entries. None of it changes a ranking.
  * `like` is appreciation, `answer` a late answer to a split entry, and `came`
- * marks someone who arrived through the author's own link.
+ * marks someone who arrived through the author's own link. `reported` keeps
+ * an entry from whoever reported it. `review` and `cleared` hold moderators'
+ * decisions under `REVIEWER`.
  */
 export const REACTIONS_SQL = `
 ALTER TABLE board_entries ADD COLUMN share_key TEXT;
@@ -23,7 +25,16 @@ CREATE TABLE board_reactions (
 CREATE INDEX board_reactions_who ON board_reactions (who, kind);
 `;
 
-export type Reaction = 'like' | 'answer' | 'came';
+export type Reaction = 'like' | 'answer' | 'came' | 'reported' | 'review' | 'cleared';
+
+/** Decisions moderators made together outlive any one of them. */
+export const REVIEWER = '~review';
+
+/** Leaves out entries `who` reported. `e` is the entry. */
+export const unreported = (who: string) => ({
+  sql: ` AND NOT EXISTS (SELECT 1 FROM board_reactions q WHERE q.entry = e.id AND q.who = ? AND q.kind = 'reported')`,
+  args: [who],
+});
 
 /** The secret part of the link an author shares. */
 export const shareKey = () => randomBytes(8).toString('hex');
@@ -36,13 +47,13 @@ const CAME = `SELECT o.player FROM board_reactions x JOIN board_entries o ON o.i
   WHERE x.who = ? AND x.kind = 'came' AND o.game = ?`;
 
 /**
- * Leaves out entries by authors whose links brought `who` to the game, once
- * the round has enough entries from others. `e` is the entry.
+ * Leaves out entries `who` reported, and those by authors whose links brought
+ * `who` to the game once the round has enough entries from others. `e` is the entry.
  */
 export const unprompted = (r: BoardRef, who: string) => ({
-  sql: ` AND e.player NOT IN (${CAME} AND EXISTS (SELECT 1 FROM board_entries c
+  sql: `${unreported(who).sql} AND e.player NOT IN (${CAME} AND EXISTS (SELECT 1 FROM board_entries c
     WHERE c.game = ? AND c.board = ? AND c.period = ? AND c.house = 0 AND c.hidden = 0 LIMIT 1 OFFSET ${BUDGET.judging.small - 1}))`,
-  args: [who, r.game, ...key(r)],
+  args: [who, who, r.game, ...key(r)],
 });
 
 export function reactions(store: Store, now: () => number) {
@@ -60,6 +71,23 @@ export function reactions(store: Store, now: () => number) {
     ).changes > 0;
   return {
     put,
+    /** Records a decision in place of any earlier one. */
+    async set(entries: readonly string[], who: string, kind: Reaction, value = 1) {
+      if (!entries.length) return;
+      await store.run(
+        'DELETE FROM board_reactions WHERE entry IN (?) AND who = ? AND kind = ?',
+        entries,
+        who,
+        kind,
+      );
+      const at = now();
+      await insertRows(
+        store,
+        'board_reactions',
+        entries.map((entry) => ({ entry, who, kind, value, at })),
+        { ignore: true },
+      );
+    },
     async drop(entry: string, who: string, kind: Reaction) {
       await store.run(
         'DELETE FROM board_reactions WHERE entry = ? AND who = ? AND kind = ?',

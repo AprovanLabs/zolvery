@@ -1,18 +1,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { defineGame } from 'zolvery/guest';
-import {
-  entryLine,
-  entryLinkAt,
-  entryPath,
-  lastRound,
-  readEntryLink,
-  roundBefore,
-  sharedStanding,
-} from 'zolvery/platform';
-import { type Game, type Json, periodKey, platformDay, type VoteManifest } from 'zolvery/runtime';
+import { entryLine, entryLinkAt, entryPath, readEntryLink, sharedStanding } from 'zolvery/platform';
+import { type Json, platformDay } from 'zolvery/runtime';
 import { cookieFrom, signInFrom } from '../auth/testing';
-import { BOARDS } from '../boards/service';
-import { isJudgedRanking } from '../core/ranking';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -21,35 +10,8 @@ import { drawEntry } from '../previews/draw';
 import { summarizeEntry } from '../previews/entry';
 import tables from '../tables';
 import showcase from '.';
+import { creative, seeding } from './testing';
 
-const creative = (board: object): Game =>
-  defineGame({
-    name: 'Creative',
-    daily: { content: ({ day }: any) => `Content of ${day}` },
-    setup: ({ dealt, content, challenge }) => ({
-      dealt,
-      challenge,
-      content: content ?? null,
-      line: null as string | null,
-      done: false,
-    }),
-    moves: {
-      enter(s: any, line: string | null) {
-        s.line = line;
-        s.done = true;
-      },
-    },
-    end: (s) => (s.done ? { winners: [0] } : null),
-    boards: {
-      today: {
-        title: 'Today',
-        period: 'day',
-        prompt: () => 'A prompt',
-        entry: (s: any) => s.line,
-        ...(board as any),
-      },
-    },
-  });
 const games = {
   rate: creative({ votes: { style: 'rate', entrantsOnly: false, showcase: 3 } }),
   split: creative({
@@ -74,60 +36,7 @@ beforeEach(async () => {
 });
 afterEach(() => a.close());
 
-const boards = () => a.app.services.get(BOARDS);
-const def = async (g: string) => (await a.app.catalog.get(g))!.manifest.boards[0] as VoteManifest;
-const ranking = () => {
-  const rk = a.app.rankings.get('votes');
-  if (!isJudgedRanking(rk)) throw new Error('No judged ranking');
-  return rk;
-};
-const id = (who: string) => a.ids[who] ?? who;
-const put = async (g: string, who: string, entry: Json, day = platformDay(), more = {}) => {
-  const board = await def(g);
-  await ranking().apply({
-    game: g,
-    board,
-    period: periodKey(board.period, day)!,
-    match: 'seed',
-    durationMs: 0,
-    entries: [{ board: 'today', seat: 0, kind: 'votes', entry, player: id(who), ...more }],
-  });
-  return (await boards().sharing.idOf(g, board, id(who), day))!;
-};
-/** Gives an entry these votes from strangers. */
-const judge = async (g: string, entry: string, day: string, values: number[]) => {
-  const board = await def(g);
-  const period = periodKey(board.period, day)!;
-  for (const [i, value] of values.entries())
-    await ranking().apply({
-      game: g,
-      board,
-      period,
-      match: `${entry}-${i}`,
-      durationMs: 0,
-      dealtFrom: period,
-      entries: [
-        {
-          board: 'today',
-          seat: 0,
-          kind: 'votes',
-          entry: null,
-          player: `j${i}`,
-          dealing: [entry],
-          judged: [value],
-        },
-      ],
-    });
-  await ranking().settle();
-};
-const past = async (g: string, back = 0) => {
-  const d = await def(g);
-  let r = lastRound(d, Date.now())!;
-  for (let i = 0; i < back; i++) r = roundBefore(d, r)!;
-  return r.day;
-};
-const linkOf = async (g: string, who: string): Promise<string> =>
-  (await a.as(who)(`/games/${g}/boards/today/entries`)).body.ownLink;
+const { boards, def, ranking, put, judge, past, linkOf, rows } = seeding(() => a);
 /** Posts as someone new without an account and keeps them as `key`. */
 const stranger = async (key: string, path: string, body: unknown) => {
   const res = await fetch(`${a.url}/api${path}`, {
@@ -140,8 +49,6 @@ const stranger = async (key: string, path: string, body: unknown) => {
   expect(a.cookies[key], JSON.stringify(out)).toBeTruthy();
   return out;
 };
-const rows = (table: string) => a.app.store.all<any>(`SELECT * FROM ${table}`);
-
 it('reads links and words places', () => {
   const u = '0b7dada7-5fef-5318-964c-ce714ab6e2e9';
   expect(readEntryLink(`${u}-0011223344556677`)).toEqual({ id: u, key: '0011223344556677' });
@@ -242,6 +149,14 @@ it('shows the best past entries and lets anyone answer split ones', async () => 
   await judge('split', old, two, [0, 1]);
 
   const path = '/games/split/boards/today/showcase';
+  expect((await a.as(null)(path)).body.entries).toEqual([]);
+  const desk = (await a.as('mod')('/showcase/review')).body;
+  expect(desk.waiting.map((e: any) => e.id)).toEqual([even, lean, old]);
+  expect(desk.waiting[0]).toMatchObject({ game: 'split', author: 'Ann', day: one, votes: 2 });
+  const review = { entries: [even, lean, old], show: true };
+  expect((await a.as('ann')('/showcase/review', review)).status).toBe(403);
+  expect((await a.as('mod')('/showcase/review', review)).status).toBe(200);
+  expect((await a.as('mod')('/showcase/review')).body.waiting).toEqual([]);
   const list = (await a.as(null)(path)).body.entries;
   expect(list.map((e: any) => e.id)).toEqual([even, old, lean]);
   expect(list[0].votes).toBeUndefined();
@@ -256,8 +171,10 @@ it('shows the best past entries and lets anyone answer split ones', async () => 
 
   await boards().hide('split', await def('split'), a.ids.ann, true, one);
   expect((await a.as(null)(path)).body.entries).toHaveLength(2);
+  await a.as('mod')('/showcase/review', { entries: [old], show: false });
+  expect((await a.as(null)(path)).body.entries.map((e: any) => e.id)).toEqual([lean]);
   await boards().drain('j0');
-  expect(await rows('board_reactions')).toHaveLength(1);
+  expect((await rows('board_reactions')).filter((r) => r.kind === 'answer')).toHaveLength(1);
 });
 
 it('tells the place of a finished entry', async () => {
@@ -277,12 +194,11 @@ it('tells the place of a finished entry', async () => {
   expect((await a.as('ann')('/games/rate/boards/today')).body.ownLink).toBe(own);
   expect((await a.as('bo')('/games/rate/boards/today')).body.ownLink).toBeUndefined();
 
-  // Whoever knows the author may block them with a report.
+  // Once results are out, blocking an author names them.
   const target = { kind: 'entry', game: 'rate', board: 'today', day, entry: ids[0] };
   const report = { reason: 'spam', block: true };
-  expect((await a.as('bo')('/reports', { ...report, target })).status).toBe(400);
-  const named = { ...target, player: a.ids.ann };
-  expect((await a.as('bo')('/reports', { ...report, target: named })).status).toBe(200);
+  expect((await a.as('bo')('/reports', { ...report, target })).status).toBe(200);
+  expect((await a.as('bo')('/blocks')).body).toMatchObject([{ id: a.ids.ann, name: 'Ann' }]);
   expect((await a.as('bo')(`/entries/${ids[0]}`)).status).toBe(404);
 });
 
@@ -342,6 +258,7 @@ it('plays a past entry with the content of its day', async () => {
   });
   await judge('riddle', e, day, [1, 0]);
   const path = '/games/riddle/boards/today/showcase';
+  await boards().oversight.review([e], true);
   expect((await a.as('bo')(path)).body.entries).toMatchObject([
     { id: e, playable: true, entry: { text: 'Hint' } },
   ]);

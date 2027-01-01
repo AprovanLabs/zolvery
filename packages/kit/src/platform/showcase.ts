@@ -78,6 +78,7 @@ export interface ShownEntry {
 /**
  * `GET /api/entries/:link`. `POST .../like` with `{ on }` and `POST .../answer`
  * with `{ value }` answer the same. `StartMatch.challenge` plays one.
+ * `POST .../withdraw` takes the author's own entry down for good.
  */
 export interface SharedEntry extends ShownEntry {
   game: string;
@@ -105,6 +106,52 @@ export interface Showcase {
 export interface ArrivalTotals {
   days: number;
   rows: { game: string; name: string; kind: ShareKind; visits: number }[];
+}
+
+/** `GET /api/showcase/review`. What waits for moderators, and the games that take entries. */
+export interface EntryDesk {
+  /** Top entries waiting for review before a showcase shows them. */
+  waiting: ReviewedEntry[];
+  games: { game: string; name: string; paused: boolean; board: VoteManifest }[];
+}
+
+export interface ReviewedEntry {
+  id: string;
+  game: string;
+  name: string;
+  board: VoteManifest;
+  player: string;
+  author: string;
+  /** The first day of its round. */
+  day: string;
+  entry: Json;
+  votes: number;
+  sum: number;
+}
+
+/** `POST /api/showcase/review` decides whether a showcase may show these entries. */
+export interface EntryReview {
+  entries: string[];
+  show: boolean;
+}
+
+/** `POST /api/games/:slug/pause` stops or resumes entries and judging in a game. */
+export interface EntryPause {
+  paused: boolean;
+}
+
+/** `GET /api/games/:slug/boards/:board/sheet?day=` lists one round's entries for moderators. */
+export interface EntrySheet {
+  day: string;
+  prompt?: Json;
+  entries: (Omit<ReviewedEntry, 'game' | 'name' | 'board' | 'day'> & {
+    state?: 'hidden' | 'held';
+    reports: number;
+    /** Whether a moderator approved it for the showcase. */
+    shown?: boolean;
+  })[];
+  /** True when the round holds more than this. */
+  more?: true;
 }
 
 /** The band, such as 25 for the top quarter, that a place below the numbered ones falls in. */

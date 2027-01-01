@@ -185,7 +185,8 @@ export async function seenBy<G extends { slug: string; private?: true; invited?:
 
 /** Players each viewer chose not to see, offered by the moderation feature. */
 export interface Blocks {
-  blocked(viewer: string): Promise<ReadonlySet<string>>;
+  /** With `veiled`, also authors blocked from a ballot whose round is still open. */
+  blocked(viewer: string, veiled?: boolean): Promise<ReadonlySet<string>>;
   /** True when either player blocked the other. */
   apart(a: string, b: string): Promise<boolean>;
   /** Runs inside the transaction in which `viewer` blocks `player`. */
@@ -194,12 +195,13 @@ export interface Blocks {
 export const BLOCKS = serviceKey<Blocks>('blocks');
 
 const NOBODY: ReadonlySet<string> = new Set();
-/** The players `viewer` blocked. */
+/** The players `viewer` blocked. Boards pass `veiled` to include anonymous authors. */
 export const blockedBy = async (
   app: App,
   viewer: string | null | undefined,
+  veiled = false,
 ): Promise<ReadonlySet<string>> =>
-  (viewer && (await app.services.find(BLOCKS)?.blocked(viewer))) || NOBODY;
+  (viewer && (await app.services.find(BLOCKS)?.blocked(viewer, veiled))) || NOBODY;
 
 /** A paid plan given to one account for a while. */
 export interface Grant {
