@@ -25,5 +25,5 @@ The view says so over the `hold` bridge call. It calls once when such a hook fir
 
 - Games that pace play with the kit's hooks gain this without changes. A hook should be given only what the view really shows.
 - Results of matches opened after they ended, forfeits, and views without these hooks show at once.
-- The host waits at most one second for an answer and five seconds in all. A longer ending keeps playing while the result shows.
+- The host waits at most one second for an answer and ten seconds in all, which leaves room for the longest ordinary endings at the slowest speed. A longer ending keeps playing while the result shows.
 - Real-time games keep `holdMs`, which delays handing in the run.
