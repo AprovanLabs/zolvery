@@ -11,6 +11,7 @@ import {
   catching,
   type Day,
   fits,
+  flipped,
   H,
   type Piece,
   pack,
@@ -411,8 +412,32 @@ const shape = (c: Course, ps: Piece[]) => {
 };
 const apart = (a: Point[], b: Point[]) => a.reduce((n, p, i) => n + dist(p, b[i]), 0) / a.length;
 
+/** The same board seen in a mirror. */
+function mirrored({ course: c, runs }: Day): Day {
+  const m = ([x, y]: Point): Point => [W - x, y];
+  return {
+    course: {
+      name: c.name,
+      start: m(c.start),
+      cup: m(c.cup),
+      bells: c.bells.map(m),
+      ledges: c.ledges.map(([a, b, d, e]) => [W - a, b, W - d, e]),
+      pegs: c.pegs.map(m),
+    },
+    runs: runs.map((ps) => ps.map((p): Piece => [p[0], W - p[1], p[2], flipped(p)])),
+  };
+}
+
+/** Keeps the cup out of the corner where replays put their button. */
+function unhidden(g: { c: Course; ps: Piece[] }) {
+  if (g.c.cup[0] <= 210) return g;
+  const { course, runs } = mirrored({ course: g.c, runs: [g.ps] });
+  return run(course, runs[0]).solved ? { c: course, ps: runs[0] } : null;
+}
+
 function make(r: Random, kind: number): Day | null {
-  const g = grow(r, kind);
+  const grown = grow(r, kind);
+  const g = grown && unhidden(grown);
   if (!g) return null;
   const { c } = g;
   const first = center(c, trim(c, g.ps));

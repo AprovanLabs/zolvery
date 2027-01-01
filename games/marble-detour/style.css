@@ -219,3 +219,23 @@
 .m-done .m-field {
   width: 220px;
 }
+.m-entered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+.m-entered .m-field {
+  flex: none;
+  width: 96px;
+  border-radius: var(--z-radius-sm);
+}
+.m-entered[data-open] {
+  flex-direction: column;
+  gap: 8px;
+}
+.m-entered[data-open] .m-field {
+  width: 240px;
+  border-radius: var(--z-radius);
+}

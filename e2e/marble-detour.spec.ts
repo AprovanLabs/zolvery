@@ -1,19 +1,24 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
-import { H, NAMES, type Piece, unpack, W } from '../games/marble-detour/course';
-import { signIn, unique } from './people';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Json } from 'zolvery/runtime';
+import { entryOf } from '../games/marble-detour/art';
+import { type Day, H, NAMES, type Piece, run, unpack, W } from '../games/marble-detour/course';
+import { boardsServer } from './boards-server';
+import { agree, fits, openPanel } from './people';
 
-const BANK = readFileSync('games/marble-detour/boards.txt', 'utf8').trim().split('\n').map(unpack);
+const LINES = readFileSync('games/marble-detour/boards.txt', 'utf8').trim().split('\n');
+const BANK = LINES.map(unpack);
 
 type At = { x: number; y: number };
 
-async function open(page: Page, mode = 'local') {
+async function open(page: Page, url = '/play/marble-detour?mode=local', start?: string) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'warning' && /scene/i.test(m.text())) errors.push(m.text());
   });
-  await page.goto(`/play/marble-detour?mode=${mode}`);
+  await page.goto(url);
+  if (start) await page.getByRole('button', { name: start }).click();
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
   const field = game.locator('.m-field');
@@ -172,14 +177,113 @@ test('plays Marble Detour by keyboard and watches a run', async ({ page }) => {
   expect(t.errors).toEqual([]);
 });
 
-test("enters a run on today's board", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await signIn(page.request, unique('marble'));
-  const t = await open(page, 'daily');
-  await t.build(t.day.runs[0]);
-  await t.button('Drop marble').click();
-  await t.button('Enter run').click();
-  await expect(page.getByText('Marble run entered')).toBeVisible();
-  await expect(t.button('See another way')).toHaveCount(0);
-  expect(t.errors).toEqual([]);
+const quickest = (d: Day) =>
+  d.runs.reduce((a, b) => (run(d.course, b).time < run(d.course, a).time ? b : a));
+
+/** Checks that a run plays out and can be played again. */
+async function plays(where: Locator) {
+  const marble = where.locator('svg.z-scene g[transform]');
+  const again = where.getByRole('button', { name: 'Play again' });
+  await expect(again).toBeVisible({ timeout: 12000 });
+  const landed = await marble.getAttribute('transform');
+  await again.click();
+  await expect(again).toHaveCount(0);
+  await expect.poll(() => marble.getAttribute('transform')).not.toBe(landed);
+}
+
+test.describe('with other players', () => {
+  let s: Awaited<ReturnType<typeof boardsServer>>;
+  test.beforeAll(async () => {
+    s = await boardsServer();
+  });
+  test.afterAll(() => s?.close());
+
+  const today = BANK[3];
+  const past = BANK[4];
+  const seed = async () => {
+    const slug = await s.real('marble-detour');
+    await s.content(slug, { board: LINES[3] });
+    return slug;
+  };
+
+  test("enters a run, rates others' runs, and reads results @phone", async ({ page }) => {
+    test.setTimeout(60000);
+    const slug = await seed();
+    await s.moves(slug, 'mira', [['enter', today.runs[1]]]);
+    await s.moves(slug, 'theo', [['enter', today.runs[2]]]);
+    const day = s.finished(slug, 'today');
+    for (const [i, ps] of past.runs.entries())
+      await s.put(slug, 'today', `p${i}`, entryOf(past.course, ps) as Json, {
+        day,
+        prompt: past.course.name,
+      });
+    for (const j of [0, 1, 2]) await s.rate(slug, 'today', `j${j}`, (i) => 1 + (i % 3), 99, day);
+
+    await page.context().addCookies([await s.cookie('ann')]);
+    const t = await open(page, `${s.url}/play/${slug}?mode=daily`);
+    expect(t.day.course.name).toBe(today.course.name);
+    await t.build(quickest(today));
+    await t.button('Drop marble').click();
+    await t.button('Stop').click();
+    await t.button('Enter run').click();
+    await expect(page.getByText('Marble run entered')).toBeVisible();
+    await expect(t.game.getByText(today.course.name)).toBeVisible();
+    await expect(t.button('See another way')).toHaveCount(0);
+
+    const ballot = page.getByRole('region', { name: 'How was that run?' });
+    await expect(ballot.getByRole('status')).toHaveText(/^1 of \d$/);
+    const card = ballot.getByRole('article');
+    await expect(card.getByRole('img', { name: /lands in the cup/ })).toBeVisible();
+    await expect(card).toContainText(/\d pieces? · \d\.\d s/);
+    await expect(card.getByText('Example')).toHaveCount(0);
+    await plays(card);
+    expect(await fits(page)).toBe(true);
+    await ballot.getByRole('button', { name: 'Brilliant' }).click();
+    await expect(ballot.getByRole('status')).toHaveText(/^2 of \d$/);
+    await expect(card.getByText('Example')).toHaveCount(0);
+    await ballot.getByRole('button', { name: 'Clever' }).click();
+    await expect(ballot.getByRole('status')).toHaveText(/^3 of \d$/);
+
+    await t.button('Watch my run').click();
+    await expect(t.field.locator('g[transform]')).toBeVisible();
+    await t.button('Hide my run').click();
+    await expect(t.button('Watch my run')).toBeVisible();
+
+    const panel = await openPanel(page);
+    await expect(panel.getByText(past.course.name)).toBeVisible();
+    await panel.getByRole('link', { name: 'All results' }).click();
+    const rows = page.getByRole('list', { name: 'Best marble runs' }).getByRole('listitem');
+    await expect(rows).toHaveCount(past.runs.length);
+    await expect(rows.first().locator('.board-rank')).toHaveText('1');
+    await plays(rows.first());
+    expect(await fits(page)).toBe(true);
+    await page.getByRole('button', { name: 'Vote', exact: true }).click();
+    await expect(page.getByText(today.course.name)).toBeVisible();
+    await expect(page.getByText('Your entry')).toBeVisible();
+    expect(t.errors).toEqual([]);
+  });
+
+  test('keeps a signed-out run until the visitor signs up', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const slug = await seed();
+    await s.moves(slug, 'mira', [['enter', today.runs[1]]]);
+    const t = await open(page, `${s.url}/play/${slug}`, "Play today's game");
+    expect(t.day.course.name).toBe(today.course.name);
+    await t.build(quickest(today));
+    await t.button('Drop marble').click();
+    await t.button('Enter run').click();
+    await expect(page.getByText('Marble run entered')).toBeVisible();
+    await expect(page.getByText('Only you can see this entry.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Brilliant' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Create a free account' }).click();
+    await page.getByLabel('Test account').fill('newcomer');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByLabel('Display name').fill('newcomer');
+    await agree(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(t.game.getByText(today.course.name)).toBeVisible();
+    const ballot = page.getByRole('region', { name: 'How was that run?' });
+    await expect(ballot.getByRole('button', { name: 'Brilliant' })).toBeVisible();
+    expect(t.errors).toEqual([]);
+  });
 });

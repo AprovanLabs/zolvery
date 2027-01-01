@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Entry, SCENE } from 'zolvery';
 import { play } from 'zolvery/test';
-import { entryOf, plan, replay, rung } from './art';
+import { entryOf, LEAD, plan, replay, rung } from './art';
 import bank from './boards.txt';
 import {
   BUMP,
@@ -102,13 +102,17 @@ describe('boards', () => {
       for (const { course, runs } of DAYS.slice(from, from + 40)) {
         const bare = run(course, []);
         if (bare.end === 'cup' || rung(bare) > 1) bad.push(`${course.name} is too easy`);
+        if (course.cup[0] > 210) bad.push(`${course.name} hides its cup under the replay button`);
         if (runs.length < 4) bad.push(`${course.name} has few examples`);
         for (const ps of runs) {
           const r = run(course, ps);
           if (!r.solved || r.time > LONGEST) bad.push(`${course.name} fails`);
           const e = entryOf(course, ps, r);
-          if (e.scene!.shapes.length > SCENE.shapes || e.scene!.time! > SCENE.time)
+          const { shapes, time } = e.scene!;
+          if (shapes.length > SCENE.shapes || time! > SCENE.time)
             bad.push(`${course.name} draws too much`);
+          if (shapes.some((h) => 'trace' in h && h.trace![0] >= h.trace![1]))
+            bad.push(`${course.name} traces backward`);
           if (JSON.stringify(e).length > 8000) bad.push(`${course.name} is too long`);
         }
       }
@@ -123,6 +127,33 @@ describe('boards', () => {
         if (run(course, [p]).hits[0] >= 0) caught++;
       }
     expect(caught).toBeGreaterThan(50);
+  });
+
+  it('draws the trail close behind the marble', () => {
+    let worst = 0;
+    for (const { course, runs } of DAYS.slice(0, 20)) {
+      const r = run(course, runs[0]);
+      for (const h of replay(course, runs[0], r).shapes) {
+        if (!('path' in h) || !h.trace) continue;
+        const far = [0];
+        for (let i = 2; i < h.path.length; i += 2)
+          far.push(
+            far.at(-1)! + Math.hypot(h.path[i] - h.path[i - 2], h.path[i + 1] - h.path[i - 1]),
+          );
+        const [from, to] = h.trace;
+        const t = (from + to) / 2 - LEAD;
+        if (t > r.time) continue;
+        const half = far.at(-1)! / 2;
+        const k = far.findIndex((f) => f >= half);
+        const u = (half - far[k - 1]) / (far[k] - far[k - 1]);
+        const x = h.path[2 * k - 2] + (h.path[2 * k] - h.path[2 * k - 2]) * u;
+        const y = h.path[2 * k - 1] + (h.path[2 * k + 1] - h.path[2 * k - 1]) * u;
+        const [mx, my] = spotAt(r.track, t);
+        worst = Math.max(worst, Math.hypot(x - mx, y - my));
+      }
+    }
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThan(16);
   });
 
   it('draws a full board within limits', () => {

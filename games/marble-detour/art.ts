@@ -7,6 +7,7 @@ import {
   type ScenePaint,
   type SceneShape,
   sceneTrack,
+  trackPath,
 } from 'zolvery';
 import {
   BUMP,
@@ -23,13 +24,12 @@ import {
   type Run,
   run,
   SPRINGS,
-  spotAt,
   W,
 } from './course';
 
 export const ACCENT = 'clay';
 
-const r1 = (v: number) => Math.round(v * 10) / 10 + 0;
+const r0 = (v: number) => Math.round(v) + 0;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 const BELL_BODY = [0, -13, 7, -9, 9, 2, 14, 9, -14, 9, -9, 2, -7, -9];
@@ -78,7 +78,7 @@ function piece(p: Piece): SceneShape[] {
     const l = Math.sqrt(dx * dx + dy * dy);
     const ox = (-dy / l) * 3.5;
     const oy = (dx / l) * 3.5;
-    const d = [r1(a[0] + ox), r1(a[1] + oy), r1(b[0] + ox), r1(b[1] + oy)];
+    const d = [r0(a[0] + ox), r0(a[1] + oy), r0(b[0] + ox), r0(b[1] + oy)];
     return [
       { path: d, line: 'ink', width: 10 },
       { path: d, line: 'paper', width: 5 },
@@ -89,12 +89,12 @@ function piece(p: Piece): SceneShape[] {
   const l = Math.sqrt(px * px + py * py);
   const ux = px / l;
   const uy = py / l;
-  const at = (u: number, v: number) => [r1(x + ux * u - uy * v), r1(y + uy * u + ux * v)];
+  const at = (u: number, v: number) => [r0(x + ux * u - uy * v), r0(y + uy * u + ux * v)];
   const [sx, sy] = SPRINGS[t];
   const s = Math.sqrt(sx * sx + sy * sy);
   const fx = sx / s;
   const fy = sy / s;
-  const tip = (f: number, g: number) => [r1(x + fx * f - fy * g), r1(y + fy * f + fx * g)];
+  const tip = (f: number, g: number) => [r0(x + fx * f - fy * g), r0(y + fy * f + fx * g)];
   return [
     {
       path: [...at(-8, 5), ...at(8, 8), ...at(-8, 11), ...at(8, 14)],
@@ -126,8 +126,8 @@ function ground(c: Course): SceneShape[] {
 
 function cupBack([x, y]: Point): SceneShape[] {
   return [
-    // A handle, so the cup reads as a cup.
-    { circle: [x + (x > W - 60 ? -1 : 1) * (CUP - 1), y + 8, 9], line: 'ink', width: 3.5 },
+    // A handle, so the cup reads as a cup. It turns away from the replay button.
+    { circle: [x + (x > 180 ? -1 : 1) * (CUP - 1), y + 8, 9], line: 'ink', width: 3.5 },
     {
       path: [x - CUP - 1, y - 8, x + CUP + 1, y - 8, x + CUP - 8, y + 24, x - CUP + 8, y + 24],
       closed: true,
@@ -160,21 +160,21 @@ const scene = (shapes: SceneShape[], label: string): Scene => ({
   shapes,
 });
 
-/** A thinned track, as t, x, y. */
-function thinned(track: number[], slack: number, most = 90): number[] {
-  let m = sceneTrack(track, slack);
-  for (let s = slack * 1.4; m.length > 3 * most; s *= 1.4) m = sceneTrack(track, s);
-  for (let i = 0; i < m.length; i += 3) {
-    m[i + 1] = Math.round(track[1] + m[i + 1]);
-    m[i + 2] = Math.round(track[2] + m[i + 2]);
-  }
-  return m;
+/** How much to thin a track so it keeps at most `most` points. */
+function slackFor(track: number[], slack: number, most: number) {
+  let s = slack;
+  while (sceneTrack(track, s).length > 3 * most) s *= 1.4;
+  return s;
 }
 
-function pathOf(m: number[], from = 0, to = m.length / 3 - 1) {
-  const out: number[] = [];
-  for (let i = from; i <= to; i++) out.push(m[3 * i + 1], m[3 * i + 2]);
-  return out;
+/** A thinned track, as t, x, y. */
+function thinned(track: number[], slack: number, most: number): number[] {
+  const m = sceneTrack(track, slackFor(track, slack, most));
+  for (let i = 0; i < m.length; i += 3) {
+    m[i + 1] = r0(track[1] + m[i + 1]);
+    m[i + 2] = r0(track[2] + m[i + 2]);
+  }
+  return m;
 }
 
 export const rung = (r: Run) => r.bells.filter((t) => t >= 0).length;
@@ -202,7 +202,7 @@ export function plan(
   r: Run,
   held = -1,
 ): { under: Scene; over: Scene; path: number[] } {
-  const path = pathOf(thinned(r.track, 0.8, 120));
+  const path = trackPath(r.track, slackFor(r.track, 0.8, 120));
   const under: SceneShape[] = [...ground(c), ...cupBack(c.cup)];
   if (r.solved) under.push({ path, line: 'accent', width: 6 });
   if (pieces[held]) under.push(halo(pieces[held]));
@@ -224,8 +224,43 @@ export function plan(
 const shown = (list: SceneShape[], from: number, to: number): SceneShape[] =>
   list.map((h) => ({ ...h, show: [r2(from), r2(to)] }));
 
+/**
+ * The path behind the marble. A traced line grows at one speed, so the path
+ * is cut wherever that would stray from the marble.
+ */
+function trail(m: number[]): SceneShape[] {
+  const n = m.length / 3;
+  const far = [0];
+  for (let i = 1; i < n; i++) {
+    const dx = m[3 * i + 1] - m[3 * i - 2];
+    const dy = m[3 * i + 2] - m[3 * i - 1];
+    far.push(far[i - 1] + Math.sqrt(dx * dx + dy * dy));
+  }
+  const keeps = (a: number, b: number) => {
+    const span = m[3 * b] - m[3 * a];
+    for (let i = a + 1; i < b; i++) {
+      const at = far[a] + ((far[b] - far[a]) * (m[3 * i] - m[3 * a])) / span;
+      if (Math.abs(at - far[i]) > 10) return false;
+    }
+    return true;
+  };
+  const out: SceneShape[] = [];
+  let a = 0;
+  while (a < n - 1) {
+    let b = a + 1;
+    while (b < n - 1 && (m[3 * b] <= m[3 * a] || keeps(a, b + 1))) b++;
+    if (far[b] > far[a] && m[3 * b] > m[3 * a]) {
+      const path: number[] = [];
+      for (let i = a; i <= b; i++) path.push(m[3 * i + 1], m[3 * i + 2]);
+      out.push({ path, line: 'accent', width: 5, trace: [m[3 * a], m[3 * b]] });
+    }
+    a = b;
+  }
+  return out;
+}
+
 /** Seconds the marble waits before it drops. */
-export const LEAD = 0.3;
+export const LEAD = 0.5;
 
 /** The run played out. Its last moment shows the whole path. */
 export function replay(c: Course, pieces: readonly Piece[], r: Run): Scene {
@@ -233,27 +268,15 @@ export function replay(c: Course, pieces: readonly Piece[], r: Run): Scene {
   const track = [0, c.start[0], c.start[1]];
   for (let i = 0; i < r.track.length; i += 3)
     track.push(r.track[i] + lead, r.track[i + 1], r.track[i + 2]);
-  const m = thinned(track, 1.5, 48);
+  const m = thinned(track, 1.5, 50);
   const landed = r.time + lead;
   if (r.end === 'cup') {
     // Settle into the cup.
     m.push(r2(landed + 0.18), c.cup[0], c.cup[1] - 6);
   }
-  const end = r2(landed + 0.6);
+  const end = r2(landed + 0.5);
   const shapes: SceneShape[] = [...ground(c), ...cupBack(c.cup)];
-  // The trail grows behind the marble in short stretches.
-  const last = m[m.length - 3];
-  const parts = Math.min(14, Math.max(4, Math.round(last / 0.25)));
-  for (let k = 0; k < parts; k++) {
-    const t0 = (last * k) / parts;
-    const t1 = (last * (k + 1)) / parts;
-    const from = spotAt(m, t0);
-    const to = spotAt(m, t1);
-    const path = [Math.round(from[0]), Math.round(from[1])];
-    for (let i = 0; i < m.length; i += 3) if (m[i] > t0 && m[i] < t1) path.push(m[i + 1], m[i + 2]);
-    path.push(Math.round(to[0]), Math.round(to[1]));
-    shapes.push({ path, line: 'accent', width: 4, show: [r2((t0 + t1) / 2), end] });
-  }
+  shapes.push(...trail(m));
   c.bells.forEach((b, i) => {
     const t = r.bells[i];
     if (t < 0) {
@@ -262,7 +285,7 @@ export function replay(c: Course, pieces: readonly Piece[], r: Run): Scene {
     }
     const on = t + lead;
     shapes.push(...shown(bell(b, false), 0, on - 0.01), ...shown(bell(b, true), on, end));
-    shapes.push(...shown(chime(b), on, on + 0.5));
+    shapes.push(...shown(chime(b), on, Math.min(on + 0.5, end - 0.01)));
   });
   for (const p of pieces) shapes.push(...piece(p));
   let flashes = 0;
@@ -270,7 +293,13 @@ export function replay(c: Course, pieces: readonly Piece[], r: Run): Scene {
     const p = pieces[r.knocks[i]];
     if (p[0] === RAMP) continue;
     flashes++;
-    shapes.push(...shown(flash(p), r.knocks[i + 1] + lead, r.knocks[i + 1] + lead + 0.15));
+    shapes.push(
+      ...shown(
+        flash(p),
+        r.knocks[i + 1] + lead,
+        Math.min(r.knocks[i + 1] + lead + 0.15, end - 0.01),
+      ),
+    );
   }
   const move: number[] = [];
   for (let i = 0; i < m.length; i += 3)

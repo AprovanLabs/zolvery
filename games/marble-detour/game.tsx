@@ -2,6 +2,7 @@ import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Board,
   Button,
+  Column,
   Controls,
   dayNumber,
   defineGame,
@@ -101,7 +102,7 @@ export const game = defineGame({
       : ['enter', random.pick((v.at < 0 ? dayOf(content) : unpack(BOARDS[v.at])).runs)],
   boards: {
     today: {
-      title: "Today's marble runs",
+      title: 'Best marble runs',
       period: 'day',
       when: (_, f) => f.daily,
       prompt: ({ content }) => dayOf(content).course.name,
@@ -630,11 +631,49 @@ function Build({
   );
 }
 
-function Done({ course, built, others }: { course: Course; built: Piece[]; others: Piece[][] }) {
+function Done({
+  course,
+  built,
+  others,
+  daily,
+}: {
+  course: Course;
+  built: Piece[];
+  others: Piece[][];
+  daily: boolean;
+}) {
   const [shown, setShown] = useState(-1);
+  const [open, setOpen] = useState(false);
   const list = shown < 0 ? built : others[shown];
   const r = useMemo(() => run(course, list), [course, list]);
   const film = useMemo(() => replay(course, list, r), [r]);
+  const facts = `${piecesWord(list.length)} · ${seconds(r.time)}`;
+  // The ballot plays other runs below, so the player's own waits in a short row.
+  if (daily)
+    return (
+      <Board accent={ACCENT} fill={false} steady={false} width={360}>
+        <div className="m-entered" data-open={open || undefined}>
+          <div className="m-field">
+            {open ? (
+              <SceneView key="film" scene={film} bare />
+            ) : (
+              <SceneView key="still" scene={film} calm onPoint={noop} bare />
+            )}
+          </div>
+          <Column gap="tight" align={open ? undefined : 'start'}>
+            <Text look="title" align={open ? undefined : 'start'}>
+              {course.name}
+            </Text>
+            <Text look="quiet" align={open ? undefined : 'start'}>
+              {facts}
+            </Text>
+            <ToolButton aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? 'Hide my run' : 'Watch my run'}
+            </ToolButton>
+          </Column>
+        </div>
+      </Board>
+    );
   return (
     <Board accent={ACCENT} fill={false} width={360}>
       <div className="m-done">
@@ -642,8 +681,7 @@ function Done({ course, built, others }: { course: Course; built: Piece[]; other
           <SceneView scene={film} bare />
         </div>
         <Text look="quiet">
-          {shown < 0 ? course.name : `Another way, ${shown + 1} of ${others.length}`} ·{' '}
-          {piecesWord(list.length)} · {seconds(r.time)}
+          {shown < 0 ? course.name : `Another way, ${shown + 1} of ${others.length}`} · {facts}
         </Text>
         {others.length > 0 && (
           <ToolButton onClick={() => setShown(shown + 1 < others.length ? shown + 1 : -1)}>
@@ -659,7 +697,8 @@ export default function View({ state, move, myTurn, daily }: ViewProps<typeof ga
   const send = useSend();
   const id = JSON.stringify(state.course);
   const course = useMemo(() => state.course, [id]);
-  if (state.built) return <Done course={course} built={state.built} others={state.others} />;
+  if (state.built)
+    return <Done course={course} built={state.built} others={state.others} daily={state.at < 0} />;
   if (!myTurn)
     return (
       <Board accent={ACCENT} fill={false} width={360}>
