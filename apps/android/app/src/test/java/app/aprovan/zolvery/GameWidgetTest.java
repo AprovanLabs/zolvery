@@ -1,6 +1,7 @@
 package app.aprovan.zolvery;
 
 import static app.aprovan.zolvery.FakePlay.idle;
+import static app.aprovan.zolvery.FakePlay.pass;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -16,6 +17,10 @@ import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import org.robolectric.shadows.ShadowNetworkInfo;
@@ -39,8 +44,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -623,24 +630,116 @@ public class GameWidgetTest {
         assertFalse(WidgetGate.open());
     }
 
+    private static WebView web(View v) {
+        if (v instanceof WebView) return (WebView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                WebView f = web(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
+    private static WebResourceRequest request(String url, boolean main) {
+        return new WebResourceRequest() {
+            public Uri getUrl() { return Uri.parse(url); }
+            public boolean isForMainFrame() { return main; }
+            public boolean isRedirect() { return false; }
+            public boolean hasGesture() { return true; }
+            public String getMethod() { return "GET"; }
+            public Map<String, String> getRequestHeaders() { return new HashMap<>(); }
+        };
+    }
+
+    /** Follows a link in the picker, and says whether the app kept the page from it. */
+    private boolean follow(WebView w, String url) {
+        boolean kept = shadowOf(w).getWebViewClient().shouldOverrideUrlLoading(w, request(url, true));
+        deliver();
+        return kept;
+    }
+
     @Test
     public void switchesGames() {
         add();
         shown().findViewById(R.id.widget_switch).performClick();
         WidgetSetupActivity a = openSetup();
-        find(a.getWindow().getDecorView(), "Game second").performClick();
+        WebView w = web(a.getWindow().getDecorView());
+        assertEquals("https://zolvery.com/widget/pick?current=first&shell=android",
+                shadowOf(w).getLastLoadedUrl());
+        assertTrue(w.getSettings().getJavaScriptEnabled());
+        assertFalse(w.getSettings().getAllowFileAccess());
+        View cover = ((ViewGroup) w.getParent()).getChildAt(1);
+        assertEquals(View.VISIBLE, cover.getVisibility());
+        shadowOf(w).getWebViewClient().onPageFinished(w, shadowOf(w).getLastLoadedUrl());
+        assertEquals(View.GONE, cover.getVisibility());
+        pass(WidgetPicker.LIMIT_MS);
+        assertFalse(shadowOf(w).wasDestroyCalled());
+
+        int calls = server.calls.size();
+        assertFalse(follow(w, "https://zolvery.com/widget/pick?q=chess"));
+        for (String out : new String[] {
+            "https://zolvery.com/", "https://zolvery.com/widget/second", "http://zolvery.com/widget/pick/second",
+            "https://example.com/widget/pick/second", "https://zolvery.com:444/widget/pick/second",
+            "https://zolvery.com/widget/pick/", "https://zolvery.com/widget/pick/a/b",
+            "https://zolvery.com/widget/pick/..%2Fx", "intent://widget/pick/second"
+        }) assertTrue(out, follow(w, out));
+        assertTrue(shadowOf(w).getWebViewClient()
+                .shouldOverrideUrlLoading(w, request("https://zolvery.com/widget/pick/second", false)));
+        assertFalse(a.isFinishing());
+        assertEquals(calls, server.calls.size());
+
+        assertTrue(follow(w, "https://zolvery.com/widget/pick/second"));
+        assertTrue(a.isFinishing());
+        assertEquals("/api/widgets/second {}", lastCall());
+    }
+
+    @Test
+    public void keepsThePickerBehindTheAgeCheck() {
+        add();
+        shown().findViewById(R.id.widget_switch).performClick();
+        AgeSource.given = play = new FakePlay().range(0, 12);
+        WidgetGate.forget();
+        View root = openSetup().getWindow().getDecorView();
+        assertNotNull(find(root, "Zolvery is for ages 13 and up"));
+        assertNull(web(root));
+    }
+
+    @Test
+    public void hearsAChoiceMadeInPlace() {
+        add();
+        shown().findViewById(R.id.widget_switch).performClick();
+        WidgetSetupActivity a = openSetup();
+        WebView w = web(a.getWindow().getDecorView());
+        shadowOf(w).getWebViewClient().doUpdateVisitedHistory(w, "https://zolvery.com/widget/pick/second", false);
         deliver();
         assertTrue(a.isFinishing());
         assertEquals("/api/widgets/second {}", lastCall());
     }
 
     @Test
-    public void saysWhyGamesCouldNotBeListed() {
+    public void offersAnotherTryWhenThePickerFails() {
         add();
-        server.fail = new UnknownHostException("zolvery.com");
         shown().findViewById(R.id.widget_switch).performClick();
-        View root = openSetup().getWindow().getDecorView();
+        WidgetSetupActivity a = openSetup();
+        View root = a.getWindow().getDecorView();
+        WebView w = web(root);
+        shadowOf(w).getWebViewClient().onReceivedHttpError(
+                w, request("https://zolvery.com/widget/pick", true),
+                new WebResourceResponse("text/html", "utf-8", 502, "Bad", new HashMap<>(), null));
+        idle();
         assertNotNull(find(root, "Can't reach Zolvery"));
+        assertTrue(shadowOf(w).wasDestroyCalled());
+        assertNull(web(root));
+
+        find(root, app.getString(R.string.age_retry)).performClick();
+        idle();
+        assertNotNull(web(root));
+        disconnect();
+        pass(WidgetPicker.LIMIT_MS);
+        idle();
+        assertNotNull(find(root, "You're offline"));
     }
 
     private static View find(View v, String text) {
@@ -776,14 +875,6 @@ public class GameWidgetTest {
         s.remove("up");
         s.remove("note");
         shoot(dir, view.board(s, s, 0, true, null).apply(app, new FrameLayout(app)), "won");
-        shown().findViewById(R.id.widget_switch).performClick();
-        View root = openSetup().findViewById(android.R.id.content);
-        lay(root, 1080, 2160);
-        Bitmap b = Bitmap.createBitmap(1080, 2160, Bitmap.Config.ARGB_8888);
-        root.draw(new Canvas(b));
-        try (FileOutputStream out = new FileOutputStream(new File(dir, "choose.png"))) {
-            b.compress(Bitmap.CompressFormat.PNG, 100, out);
-        }
     }
 
     private static boolean has(JSONArray a, int n) {

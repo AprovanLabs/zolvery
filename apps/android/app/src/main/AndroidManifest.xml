@@ -160,6 +160,8 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />

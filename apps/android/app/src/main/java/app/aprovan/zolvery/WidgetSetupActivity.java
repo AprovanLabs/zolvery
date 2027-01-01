@@ -5,11 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.content.Context;
 import android.os.Bundle;
-import android.os.SystemClock;
-import java.io.IOException;
-import java.util.Arrays;
-import org.json.JSONArray;
-import org.json.JSONException;
+import android.view.View;
 
 /** Runs the age check a widget can't finish alone, and lets the player choose its game. */
 public class WidgetSetupActivity extends Activity {
@@ -20,6 +16,8 @@ public class WidgetSetupActivity extends Activity {
     private AgeCheck.Outcome outcome;
     private int id;
     private boolean away;
+    private WidgetPicker picker;
+    private View cover;
 
     /** With `resume`, the screen closes as soon as the check passes. */
     static Intent intent(Context context, int id, boolean resume) {
@@ -61,11 +59,13 @@ public class WidgetSetupActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (check != null) check.cancel();
+        close();
         super.onDestroy();
     }
 
     private void runCheck() {
         outcome = null;
+        close();
         screen.waiting();
         check.run(o -> {
             outcome = o;
@@ -85,39 +85,40 @@ public class WidgetSetupActivity extends Activity {
     }
 
     private void list() {
-        screen.waiting();
-        final WidgetApi api = WidgetApi.of(this);
-        GameWidget.worker.execute(() -> {
-            final long began = SystemClock.elapsedRealtime();
-            try {
-                JSONArray games = api.games();
-                String[] names = new String[games.length()], slugs = new String[games.length()];
-                for (int i = 0; i < names.length; i++) {
-                    names[i] = games.getJSONObject(i).getString("name");
-                    slugs[i] = games.getJSONObject(i).getString("slug");
+        close();
+        String now = new WidgetStore(this).read(id).optString("slug", null);
+        try {
+            picker = new WidgetPicker(this, now, new WidgetPicker.Host() {
+                @Override
+                public void shown() {
+                    cover.setVisibility(View.GONE);
                 }
-                String now = new WidgetStore(this).read(id).optString("slug");
-                int at = Math.max(0, Arrays.asList(slugs).indexOf(now));
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (names.length == 0) {
-                        screen.failed(R.string.widget_none, R.string.age_failed_text);
-                        return;
-                    }
-                    screen.choose(R.string.widget_choose, R.string.widget_choose_text, names, at, i -> {
-                        sendBroadcast(GameWidget.intent(this, GameWidget.CHOOSE, id)
-                                .putExtra(GameWidget.SLUG, slugs[i]));
-                        finish();
-                    });
-                });
-            } catch (IOException | JSONException e) {
-                final WidgetBar.Trouble trouble = WidgetFailure.of(
-                        getApplicationContext(), "Listing games", e, SystemClock.elapsedRealtime() - began);
-                runOnUiThread(() -> {
+
+                @Override
+                public void chosen(String slug) {
+                    sendBroadcast(GameWidget.intent(WidgetSetupActivity.this, GameWidget.CHOOSE, id)
+                            .putExtra(GameWidget.SLUG, slug));
+                    finish();
+                }
+
+                @Override
+                public void failed(WidgetBar.Trouble trouble) {
+                    close();
                     if (!isFinishing() && !isDestroyed())
                         screen.failed(trouble.title, R.string.age_failed_text);
-                });
-            }
-        });
+                }
+            });
+        } catch (RuntimeException e) {
+            // The device's WebView is missing or being updated.
+            WidgetFailure.warn("Couldn't open the picker", e);
+            screen.failed(R.string.widget_offline, R.string.age_failed_text);
+            return;
+        }
+        cover = screen.page(picker.view);
+    }
+
+    private void close() {
+        if (picker != null) picker.close();
+        picker = null;
     }
 }

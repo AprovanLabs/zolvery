@@ -40,7 +40,6 @@
     <string name="widget_again">New game</string>
     <string name="widget_play_again">Play again</string>
     <string name="widget_choose">Choose a game</string>
-    <string name="widget_choose_text">Play against the computer on your home screen.</string>
     <string name="widget_open">%1$s. %2$s. Opens %1$s in Zolvery</string>
 
     <style name="WidgetWords">

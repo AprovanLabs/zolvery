@@ -46,6 +46,8 @@ The manifest removes the library's shortcut activities, which would open the sit
 
 Before its first request the widget asks Google Play whether the age check applies. Where it does, the widget says **Tap to play** and `WidgetSetupActivity` runs the full check. A pass lasts 30 minutes in memory.
 
+The same screen chooses a game by showing the site's `/widget/pick` page in a WebView (`WidgetPicker`). Each choice there is a link to `/widget/pick/<id>`, which the app catches. The page can't navigate anywhere else, and Back leaves the game as it was. When the page can't load, the app says so and offers another try. The WebView has no session, so the page lists what a signed-out visitor sees. [Widgets](../../docs/widgets.md#choosing-a-game) describes the page.
+
 Battery Saver cuts off the network of an app that only a broadcast woke. So on Android 12 and later the widget asks for an expedited job (`WidgetJob`) alongside its work. The work doesn't wait for the job unless a request fails, and then waits up to three seconds for it before trying again. `WidgetApi` tries once more after a network failure or a 5xx other than 503. [This decision](../../docs/decisions/2027-01-01-widget-expedited-job.md) has the reasons.
 
 When the phone is online but Android still keeps the network from the app, the widget names the cause when it can: Data Saver, restricted battery use, or Battery Saver. Whenever that happens, and when offline, an ordinary job waits for the network and then loads the board or clears the message under it. A tap that failed isn't repeated. `adb logcat -s ZolveryWidget ZolveryAge` shows failures and what the app knew of the network.
