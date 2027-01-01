@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parse, perft, write } from './board';
+import { parse, perft, write } from '../../games/chinese-chess/board';
 
-// Published node counts for the standard xiangqi perft positions. Depths stay
-// small enough for these tests to run inside the sandbox.
+// Published node counts for the standard xiangqi perft positions.
 const CASES: [string, number[]][] = [
   ['rheakaehr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RHEAKAEHR w', [44, 1920]],
   ['r1ea1a3/4kh3/2h1e4/pHp1p1p1p/4c4/6P2/P1P2R2P/1CcC5/9/2EAKAE2 w', [38, 1128]],

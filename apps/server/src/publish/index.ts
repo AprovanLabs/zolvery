@@ -39,7 +39,7 @@ import {
   type VersionInfo,
   type VersionSource,
 } from 'zolvery/platform';
-import type { Executor, Manifest } from 'zolvery/runtime';
+import type { Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -152,9 +152,6 @@ export default defineFeature({
     // These run inside the transaction, and a failure undoes it.
     const publishers = listeners<[Published]>({ strict: true });
     const retirers = listeners<[string]>({ strict: true });
-    const testExecutor: Executor = {
-      run: (p, a) => app.rules.run(p, a, { ticks: TEST_TICKS }),
-    };
 
     // Source is read once a job's turn comes, so waiting jobs hold none.
     const stored = (id: string) => async () => decode(JSON.parse(await db.files(id)));
@@ -166,18 +163,23 @@ export default defineFeature({
       checking.run(owner, () =>
         compiler
           // `checking` bounds these, so a check may wait beside the same maker's preview.
-          .run('checks', async (kit, compiled) =>
-            checkGame(await files(), kit, app.rules, {
-              testExecutor,
+          .run('checks', async (kit, compiled) => {
+            // Live moves go ahead of these, and only the game's own time counts.
+            const rules = app.rules.behind();
+            return checkGame(await files(), kit, rules, {
+              testExecutor: {
+                run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS }),
+                spent: rules.spent,
+              },
               compiled,
               extra,
               owner,
               frameBytes: BUDGET.compile.frameBytes,
-              limits: { ms: BUDGET.compile.checkMs },
+              limits: { ms: BUDGET.compile.checkMs, waitMs: BUDGET.compile.checkWaitMs },
               unknownRankings: boards.unknown,
               scan,
-            }),
-          )
+            });
+          })
           .catch(failed),
       );
 

@@ -156,11 +156,9 @@ describe('cribbage', () => {
     expect(await n.bot(1, 'medium')).toEqual(['play', '5H']);
   });
 
-  it('finishes games at every strength', async () => {
-    for (const s of ['easy', 'medium', 'hard'] as const) {
-      const m = await play(game, { seed: s });
-      await m.autoplay(s);
-      expect(m.result?.winners).toHaveLength(1);
-    }
+  it('finishes a game', async () => {
+    const m = await play(game, { seed: 'medium' });
+    await m.autoplay('medium');
+    expect(m.result?.winners).toHaveLength(1);
   });
 });

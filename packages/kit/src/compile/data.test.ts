@@ -177,7 +177,7 @@ it('loads', async () => {
     const rt = source(`data: true, setup: ({ content }: any) => ({ n: content.n }), moves: {},
       end: (s) => (s.n >= 20 ? { winners: [0] } : null),
       realtime: { rate: 10, maxSteps: 100, tick(s, _, { content }) { s.n += content.n; }, sample: () => null }`);
-    const r = await checkGame(rt, kit, box, { data: DATA, extra: [localCrossCheck(box)] });
+    const r = await checkGame(rt, kit, box, { data: DATA, extra: [localCrossCheck()] });
     expect(r.report.problems).toEqual([]);
   });
 });

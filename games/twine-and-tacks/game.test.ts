@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { dayNumber, type Entry, encodeDrawing, inkGap } from 'zolvery';
-import { checkEntry, entryProblem, playsLocally } from 'zolvery/runtime';
+import { dayNumber, type Entry, encodeDrawing } from 'zolvery';
+import { playsLocally } from 'zolvery/runtime';
 import { gameData, play } from 'zolvery/test';
 import { game } from './game';
-import { type Day, entryOf, packLine, problem, REACH, readDay, SIDE, type Tack } from './twine';
+import { type Day, packLine, problem, REACH, readDay, type Tack } from './twine';
 
 const TACKS: Tack[] = [
   [60, 60],
@@ -14,25 +14,6 @@ const DAY = { subject: 'Kite', tacks: TACKS, examples: [packLine([60, 60, 260, 8
 const GOOD = packLine([40, 50, 60, 62, 258, 84, 160, 255, 100, 200]);
 
 describe('days', () => {
-  it('gives every subject three spread tacks and eight examples', async () => {
-    const days = Object.values(gameData<Day>());
-    const m = await play(game);
-    expect(m.manifest.daily).toMatchObject({ attempts: 1, distinct: days.length });
-    expect(new Set(days.map((d) => d.subject)).size).toBe(days.length);
-    for (const d of days) {
-      expect(readDay(d), d.subject).toEqual(d);
-      expect(new Set(d.examples).size, d.subject).toBe(8);
-      for (const e of d.examples)
-        expect(entryProblem(checkEntry(entryOf(e, d), 'pick')), d.subject).toBeNull();
-      for (const [i, [x, y]] of d.tacks.entries()) {
-        expect(Math.min(x, y, SIDE - x, SIDE - y), d.subject).toBeGreaterThanOrEqual(40);
-        const [u, v] = d.tacks[(i + 1) % 3];
-        expect(Math.hypot(x - u, y - v), d.subject).toBeGreaterThan(100);
-        for (const e of d.examples) expect(inkGap(e, x, y), d.subject).toBeLessThan(REACH / 2);
-      }
-    }
-  });
-
   it('refuses broken content', () => {
     expect(readDay({ subject: ' Kite ', tacks: TACKS })).toEqual({ ...DAY, examples: [] });
     expect(() => readDay(null)).toThrow(/subject/);

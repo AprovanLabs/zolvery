@@ -4,6 +4,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { buildKit, compileGame, type KitBuild, packGame } from '../compile';
 import { defineGame } from '../core';
 import { checkGame } from '../maker/check';
+import { createMeter } from '../maker/clock';
 import { bridgeFor } from '../runtime/bridge';
 import { directRules, ExecError, sandboxRules } from '../runtime/rules';
 import { crossCheck } from './crosscheck';
@@ -44,7 +45,7 @@ const wave = game(
   'const K = Math.sin(1);',
 );
 
-const run = async (files: Record<string, string>, extra = localCrossCheck(box)) =>
+const run = async (files: Record<string, string>, extra = localCrossCheck()) =>
   (await checkGame(files, kit, box, { extra: [extra] })).report.checks.find(
     (c) => c.id === 'replay',
   )!;
@@ -68,7 +69,7 @@ it('passes a game that agrees across engines', async () => {
   expect(
     await run(
       wave,
-      crossCheck(box, () => undefined),
+      crossCheck(() => undefined),
     ),
   ).toMatchObject({
     status: 'pass',
@@ -85,7 +86,7 @@ it('finds drift, unsteady globals, and slow games', async () => {
   expect((await run(game('s.x = `$' + '{Date.now()}`;'))).detail).toMatch(/uses Date/);
   const slow = game('for (let i = 0; i < 20000; i++) s.x += i % 3;', '', 600);
   expect((await run(slow)).detail).toMatch(/too slow/);
-  const broken = crossCheck(box, () => ({ error: 'nope' }));
+  const broken = crossCheck(() => ({ error: 'nope' }));
   expect((await run(wave, broken)).detail).toMatch(/on this device: nope/);
 }, 30_000);
 
@@ -98,15 +99,14 @@ export default function View() { return null; }`,
   };
   expect((await run(turns)).status).toBe('skip');
   const packed = await packGame(wave, kit, box);
-  const busy = crossCheck(
-    {
-      run() {
-        throw new ExecError('busy', 'busy');
-      },
+  const busy = createMeter({
+    run() {
+      throw new ExecError('busy', 'busy');
     },
-    () => undefined,
-  );
-  await expect(busy.run(packed, wave)).rejects.toMatchObject({ kind: 'busy' });
+  });
+  await expect(
+    crossCheck(() => undefined).run(packed, wave, undefined, busy),
+  ).rejects.toMatchObject({ kind: 'busy' });
   expect(unsteady('  // game:a.ts\n  const o = { window: 1 }; o.document.x;')).toBeNull();
 });
 
