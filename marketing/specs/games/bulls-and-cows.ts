@@ -28,7 +28,7 @@ export default video({
   hook: 'Crack the four-digit code',
   caption: 'Everyone gets the same secret code each day and eight guesses to crack it.',
   takes: {
-    a: code('4231', ['1234', '5678', '4239']),
+    a: code('4231', ['1234', '5678', '4230', '4239']),
     b: code('1243', ['1234', '1256', '3478']),
   },
   parts: [
@@ -36,7 +36,7 @@ export default video({
     { take: 'b', head: 'Now two digits are swapped', say: 'Which two need to trade places?', cap: '1 and 2 stay put, so 3 and 4 swap' },
   ],
   find: {
-    // `tool find bulls-and-cows fits 4231 1234 5678 4239` lists every code that agrees with those guesses.
+    // `tool find bulls-and-cows fits 4231 1234 5678 4230 4239` lists every code that agrees with those guesses.
     fits(_, secret, ...guesses) {
       const seen = guesses.map((g) => score(g, secret));
       console.log(seen.map((g) => `${g.code}: ${g.bulls} bulls ${g.cows} cows`).join(', '));
