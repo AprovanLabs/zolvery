@@ -70,8 +70,8 @@ export interface Shelves {
   picks: Suggestion[];
   /** Categories to browse. Empty when the catalog is short or has too few. */
   groups: Group[];
-  /** The tag featured today. */
-  spot: Spot | null;
+  /** Tags to feature, today's first. */
+  spots: Spot[];
   shelves: Shelf[];
   /** How many games the full list holds, when the page shows only some. */
   total: number;
@@ -211,48 +211,49 @@ function shuffled<T>(items: readonly T[], seed: string): T[] {
   return out;
 }
 
-/** The tag for `day`. Every tag has its turn before any comes round again. */
-export function spotOf(tags: readonly Tag[], day: string): Tag | null {
-  if (!tags.length) return null;
+/** Every tag once, beginning with the one for `day`. Each has its turn before any comes round again. */
+export function spotOrder(tags: readonly Tag[], day: string): Tag[] {
+  const len = tags.length;
+  if (!len) return [];
   const sorted = [...tags].sort();
   const n = dayNumber(day);
-  const len = sorted.length;
   const round = (k: number) => shuffled(sorted, `spot${k}`);
   const k = Math.floor(n / len);
   const order = round(k);
   // A new round never opens with the tag that closed the one before.
   if (len > 2 && order[0] === round(k - 1)[len - 1]) [order[0], order[1]] = [order[1], order[0]];
-  return order[n % len];
+  return [...order.slice(n % len), ...order.slice(0, n % len)];
 }
 
 function spotlight(
   all: readonly GameSummary[],
   day: string,
   skip: (g: GameSummary) => boolean,
-): Spot | null {
+): Spot[] {
   const counts = tagCounts(all);
   const offered = TAG_IDS.filter((t) => !isBroad(t) && offers(counts, t));
   const full = offered.filter((t) => counts.get(t)! >= SPOT_LEAST);
-  const tag = spotOf(full.length ? full : offered, day);
-  if (!tag) return null;
-  const list = fold(all.filter(isPublic)).kept.filter((g) => g.meta?.tags?.includes(tag));
-  const open = list.filter((g) => !skip(g));
-  const pool = open.length >= 3 ? open : list;
-  // Games this tag describes best lead.
-  const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1);
-  const ranges = list.map(playerRange);
-  return {
-    tag,
-    games: shuffled(pool, day)
-      .sort((a, b) => rank(a) - rank(b))
-      // One more icon says more than "+1".
-      .slice(0, list.length === CAP.spot + 1 && pool.length > CAP.spot ? CAP.spot + 1 : CAP.spot),
-    count: list.length,
-    players: {
-      min: Math.min(...ranges.map((r) => r.min)),
-      max: Math.max(...ranges.map((r) => r.max)),
-    },
-  };
+  const games = fold(all.filter(isPublic)).kept;
+  return spotOrder(full.length ? full : offered, day).map((tag) => {
+    const list = games.filter((g) => g.meta?.tags?.includes(tag));
+    const open = list.filter((g) => !skip(g));
+    const pool = open.length >= 3 ? open : list;
+    // Games this tag describes best lead.
+    const rank = (g: GameSummary) => (kinds(g)[0] === tag ? 0 : 1);
+    const ranges = list.map(playerRange);
+    return {
+      tag,
+      games: shuffled(pool, day)
+        .sort((a, b) => rank(a) - rank(b))
+        // One more icon says more than "+1".
+        .slice(0, list.length === CAP.spot + 1 && pool.length > CAP.spot ? CAP.spot + 1 : CAP.spot),
+      count: list.length,
+      players: {
+        min: Math.min(...ranges.map((r) => r.min)),
+        max: Math.max(...ranges.map((r) => r.max)),
+      },
+    };
+  });
 }
 
 /** The public games among `slugs`, in that order. Games that are gone drop out. */
@@ -329,7 +330,7 @@ export function arrange(
       : [];
   const base = {
     groups: [] as Group[],
-    spot: null,
+    spots: [],
     total: 0,
     favorites: shelf.length
       ? {
@@ -372,7 +373,7 @@ export function arrange(
   if (elsewhere) add('Today', daily, CAP.today, { daily: true });
   const played = [...new Set([...loved, ...recent.flatMap((s) => bySlug.get(s) ?? [])])];
   const grid = groups(shown, played);
-  const spot = spotlight(shown, day, (g) => skip(g) || recent.includes(g.slug));
+  const spots = spotlight(shown, day, (g) => skip(g) || recent.includes(g.slug));
   add('Popular', games, CAP.popular, { sort: 'popular' });
   add(
     'New',
@@ -381,7 +382,7 @@ export function arrange(
     { sort: 'newest' },
   );
   if (grid.length > 1)
-    return { ...base, again, picks: chosen, groups: grid, spot, shelves, total: games.length };
+    return { ...base, again, picks: chosen, groups: grid, spots, shelves, total: games.length };
   for (const c of collections(games).slice(0, CAP.collections))
     add(
       c,
@@ -407,7 +408,7 @@ export function arrange(
         ? { games: rest.slice(0, CAP.rest), more: { sort: 'popular' } }
         : { games: rest }),
     });
-  return { ...base, again, picks: chosen, spot, shelves };
+  return { ...base, again, picks: chosen, spots, shelves };
 }
 
 export function byline(g: GameSummary, remixes = 0): string {
