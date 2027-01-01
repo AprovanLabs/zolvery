@@ -209,6 +209,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'rivers',
+    title: 'Rivers and streams',
+    parts: ['play/river'],
+    words: w(
+      'rivers?\\b|riverbed|streams?\\b|streambed|creeks?\\b|brooks?\\b|tributar|downstream|upstream|watershed|estuaries|estuary|river delta|canals?\\b|irrigat|sluice|dams?\\b|rafts?\\b|rafting|canoe|kayak|waterways?|water ?mills?|valleys?\\b|forking|branching (path|route|channel|course|map)',
+    ),
+    with: ['layouts'],
+  },
+  {
     id: 'drawing',
     title: 'Drawing games',
     parts: ['play/drawing', 'play/relay', 'ui/drawing'],

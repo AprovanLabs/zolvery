@@ -302,6 +302,15 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.
 - `<RegionMap chart label pins lines />` draws a flat map from a `MapChart` of SVG paths. Add `zoom={4}` for zooming and `onPick` with `cursor` to let players tap a place or move there with the arrow keys.
 
+### Rivers and streams
+
+- `const river = makeRiver(ctx.random, { length: 6, width: 3, mouths: 2 })` in `setup` makes channels that fork and rejoin on their way down a valley without crossing. Keep `river` in state. `length` counts steps downstream, `width` the most points side by side, and `springs` and `mouths` the ends. `branching` and `rejoining` run from 0 to 1, `forks` aims for a number of forks, `toward` turns the flow, and `bounds` fits it to an area. To insist on a shape, wrap it in `generate`.
+- Read it with `const net = riverNet(river)`. `net.springs`, `mouths`, `forks`, and `joins` list points, and `net.below(p)` lists the channels leaving one, from left to right facing downstream. `net.flow(gates)` follows one way down, where `gates[p]` picks among `net.below(p)`. `net.odds(from)` gives the share of water reaching each point and channel, `net.courses(from, to)` lists ways down, and `net.path(a, b, cost)` finds the cheapest. `net.spots({ aside, gap, taken })` finds clear places on the banks.
+- For a journey where every route holds the same number of choices, as when a raft heads for one of two harbors, use `makeRiver(random, { even: true, length: 5, mouths: 2 })`. Compare `net.odds(net.beside(e)[1]).points[harbor]` across the channels at a fork to see how much each choice matters. Keep early forks close to even with `generate`.
+- Draw a river with `<EdgeBoard grid={net}>`, or on `<Grid places ground>` with the channels as SVG paths and cells at the forks and spots. `alongPath([a, b], 0.5)` places a boat partway down a channel.
+- For one stream winding across a `grid`, `makeStream(random, g, { from, to, through, length: [12, 18], wander })` returns its cells from spring to mouth, or null. Water never climbs `height`, which by default slopes down the board. `downhill(g, cell, ground)` lists the legal next cells, to check a path the player draws with `stepPuzzle`.
+- Build a village around a stream with `streamStraights(g, stream)` for bridges, `streamSides(g, stream)` for mills that face the water, and `streamBanks(g, stream)`, where opposite signs mean opposite banks. `findStreams(g, { ...ground, allow, fits })` counts the streams that fit the clues, and `onlySolution` confirms there is one. Keep such grids near 7 by 7, or make them ahead of time. `streamRiver(g, stream)` turns a stream into a river for `riverNet`.
+
 ### Drawing games
 
 - In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it, and in online matches it survives a reload.
