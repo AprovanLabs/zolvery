@@ -10,10 +10,12 @@ import type {
   Speed,
   Strength,
 } from 'zolvery/runtime';
+import { SQUAD } from 'zolvery/runtime';
 import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
 import { More, NumberRow, SelectRow, SwitchRow } from '../app/ui';
 import { GroupButton, GroupForm } from './group';
 import { type Choices, countsFor, LEVELS, opponentsFor, seatWords, sidesOf } from './model';
+import { SquadChoice, SquadLineup } from './squad';
 
 /** Settings shown before the rest fold away. */
 const SHOWN = 3;
@@ -28,16 +30,29 @@ export function SettingsForm({
   onChange,
   fold = false,
   after,
+  manifest,
+  alone,
 }: {
   defs: Record<string, Setting>;
+  /** The game whose `squad`, if any, leads the form. */
+  manifest?: Manifest;
+  /** True when one person plays against the computer. */
+  alone?: boolean;
   value: Settings;
   onChange: (value: Settings) => void;
   fold?: boolean;
   after?: ReactNode;
 }) {
   const [all, setAll] = useState(false);
-  const list = Object.entries(defs);
+  const squad = manifest?.squad;
+  const list = Object.entries(defs).filter(([id]) => !squad || id !== SQUAD);
   const folded = fold && !all && list.length > SHOWN + 1;
+  const lead = squad && (
+    <>
+      <SquadLineup manifest={manifest} alone={alone} />
+      <SquadChoice squad={squad} value={value} onChange={onChange} />
+    </>
+  );
   const rows = (folded ? list.slice(0, SHOWN) : list).map(([id, def]) => {
     const set = (v: SettingValue) => onChange({ ...value, [id]: v });
     const v = value[id] ?? def.default;
@@ -65,12 +80,14 @@ export function SettingsForm({
   if (!folded)
     return (
       <>
+        {lead}
         {rows}
         {after}
       </>
     );
   return (
     <>
+      {lead}
       {rows}
       <More onClick={() => setAll(true)}>More settings</More>
     </>
@@ -95,6 +112,7 @@ export function SpeedRow() {
 /** Whether a table has anything to choose. */
 export const hasChoices = (m: Manifest, online = false) =>
   !!m.group ||
+  !!m.squad ||
   countsFor(m, online).length > 1 ||
   (m.seats.max > 1 && opponentsFor(m, online).length > 1) ||
   Object.keys(m.settings).length > 0;
@@ -129,6 +147,8 @@ export function SetupForm({
   const settings = (
     <SettingsForm
       fold
+      manifest={manifest}
+      alone={value.opponent !== 'person'}
       defs={manifest.settings}
       value={value.settings}
       onChange={(settings) => onChange({ ...value, settings })}
@@ -149,6 +169,7 @@ export function SetupForm({
     );
   return (
     <>
+      {manifest.squad && settings}
       {counts.length > 1 && (
         <SelectRow
           label="Players"
@@ -179,7 +200,7 @@ export function SetupForm({
           }}
         />
       )}
-      {settings}
+      {!manifest.squad && settings}
     </>
   );
 }

@@ -195,7 +195,8 @@ export function Preview({
   const a = arrange(manifest, setup);
   const counts = a.daily && manifest.daily?.optional ? [1] : countsFor(manifest, false, true);
   const opponents = a.count > 1 ? opponentsFor(manifest) : [];
-  const settings = !!manifest.group || Object.keys(manifest.settings).length > 0;
+  const settings =
+    !!manifest.group || !!manifest.squad || Object.keys(manifest.settings).length > 0;
   const blocked =
     manifest.seats.min > 1 && !opponentsFor(manifest).length
       ? localBlock({ manifest, rules: build.rules })
@@ -260,6 +261,7 @@ export function Preview({
 
   const form = (
     <SettingsForm
+      manifest={manifest}
       defs={manifest.settings}
       value={a.choices.settings}
       onChange={(s) => set({ choices: { ...a.choices, settings: s } })}

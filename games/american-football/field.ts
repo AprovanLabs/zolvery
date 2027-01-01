@@ -168,6 +168,8 @@ export interface State {
   luck: number;
   /** Fixed for the match, so each computer has its own habits. */
   style: number;
+  /** Present when each person keeps one position all game. */
+  fixed?: 1;
 }
 
 const r2 = (v: number) => roundTo(v, 2);
@@ -224,7 +226,7 @@ function deal(s: State) {
     const all = mates(s, side);
     const people = all.filter((i) => !s.level[i]);
     const crew = people.length ? people : all;
-    const first = s.turns[side * 2 + k] % crew.length;
+    const first = s.fixed ? 0 : s.turns[side * 2 + k] % crew.length;
     const order = crew.map((_, i) => crew[(first + i) % crew.length]);
     s.lead[k] = order[0];
     const shares = SHARES[k][Math.min(order.length, 3) - 1];
@@ -281,6 +283,7 @@ export const spotAt = (s: State, p: Spot): Spot => [Math.min(s.snap + p[0], 108)
 export function usual(s: State, seat: number, p: Plan) {
   const k = attacking(s, seat) ? 0 : 1;
   const mine = SHARES[k][0][0].filter((i) => owns(s, seat, i));
+  if (s.fixed) return mine[0] ?? -1;
   if (k || mine[0] === QB) return mine[0] ?? -1;
   if (p.run) return mine.includes(p.run) ? p.run : mine[0];
   return mine.find((i) => p.jobs[i].kind === PATH) ?? mine[0] ?? -1;
@@ -355,7 +358,7 @@ function nextDrive(s: State, random: Random) {
   nextDown(s, random);
 }
 
-export function start(each: number, random: Random, seats = 2): State {
+export function start(each: number, random: Random, seats = 2, fixed = false): State {
   const s: State = {
     phase: 'plan',
     t: 0,
@@ -422,6 +425,7 @@ export function start(each: number, random: Random, seats = 2): State {
     luck: 0,
     style: random.int(0, 9999),
   };
+  if (fixed) s.fixed = 1;
   nextDrive(s, random);
   return s;
 }
@@ -487,7 +491,7 @@ function take(s: State, seat: number, body: string, lock: boolean, call: number)
     if (p.run && p.jobs[p.run].kind !== PATH) p.run = 0;
   }
   s.plans[k] = pack(p);
-  const c = got.plan.ctrl;
+  const c = s.fixed ? usual(s, seat, p) : got.plan.ctrl;
   s.ctrl[seat] = c >= 0 && owns(s, seat, c) ? base(s, seat) + c : -1;
   // While planning, marks that this seat has shared a draft.
   s.took[seat] = 1;
@@ -531,8 +535,15 @@ function reveal(s: State, random: Random) {
     a.jobs[3] = job(PATH, [[6, 28]]);
     s.plans[0] = pack(a);
   }
+  // Someone who keeps one receiver always runs a route.
+  if (!a.run && s.fixed)
+    for (const c of s.ctrl)
+      if (c > QB && c < SIDE && a.jobs[c].kind !== PATH) {
+        a.jobs[c] = job(PATH, [[8, LINEUP[c][1]]]);
+        s.plans[0] = pack(a);
+      }
   // A teammate left on a blocker moves to one of their receivers.
-  if (!a.run)
+  if (!a.run && !s.fixed)
     for (const seat of mates(s, s.poss)) {
       const c = s.ctrl[seat];
       if (c > QB && shared(s, seat) && a.jobs[c].kind !== PATH) s.ctrl[seat] = usual(s, seat, a);
@@ -641,6 +652,7 @@ function handOver(s: State) {
   if (s.ball !== 2) return;
   let q = seatOf(s, s.carrier);
   if (q < 0) {
+    if (s.fixed) return;
     const active = (i: number) => s.ctrl[i] >= 0;
     const owner = s.own[s.carrier];
     q = seatOf(s, QB);
@@ -927,7 +939,7 @@ function autoThrow(s: State, random: Random) {
     if (gain >= toGo(s)) v += 2;
     if (gain < 2) v -= 4;
     if (s.want === i) v += 8;
-    else if (s.team.length > 2 && seatOf(s, i) >= 0) v += 3;
+    else if ((s.team.length > 2 || s.fixed) && seatOf(s, i) >= 0) v += 3;
     if (v > top) {
       top = v;
       best = i;
@@ -1059,7 +1071,7 @@ function offense(s: State, i: number, pads: Pad[], acts: boolean[], random: Rand
   }
   if (s.held[i] > 0) return push(s, i, 0, 0);
   if (s.ball === 2) {
-    if (pad && pushing(pad) && s.mark[i] !== -2 && mates(s, s.poss).length > 1) {
+    if (pad && pushing(pad) && s.mark[i] !== -2 && (mates(s, s.poss).length > 1 || s.fixed)) {
       // A teammate without the ball steers into a defender to block them.
       const d = nearest(s, s.x[i], s.y[i]);
       if (gap(s, i, d) < 2) {

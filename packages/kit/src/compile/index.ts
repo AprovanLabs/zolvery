@@ -175,6 +175,7 @@ function entryCode(
   widget = false,
   mini?: string,
   art = '',
+  make = 'createGuest',
 ) {
   if (target === 'summary' && mini) {
     const own = `import mini from "./${mini}";`;
@@ -195,7 +196,7 @@ function entryCode(
       ? `import View, { game } from "./${entry}"; ${head} export default withMatch(View, game);`
       : `import View from "./${entry}"; ${head} export default withMatch(View);`;
   }
-  const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
+  const guest = keys.length ? `${make}(game, ${JSON.stringify(keys)})` : `${make}(game)`;
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
   if (target === 'summary' && widget)
@@ -204,7 +205,7 @@ function entryCode(
     return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
     return target === 'rules'
-      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
+      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { ${make} } from "zolvery"; globalThis.__run = ${guest};`
       : `import View, { game } from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View, game);`;
   return target === 'rules'
     ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
@@ -295,6 +296,9 @@ function plugin(
           definesWidget(files[entry]),
           mini,
           artFor(files, target, mini),
+          realtime && target === 'rules' && kit.whole === undefined && declaresSquad(files)
+            ? 'createSquadGuest'
+            : 'createGuest',
         ),
       }));
       b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
@@ -357,10 +361,14 @@ const codeOf = (files: GameSource, skip?: string) =>
     .filter(([path]) => path !== skip && isCode(CODE[posix.extname(path)]))
     .map(([, body]) => textOf(body));
 
+/** Whether a game may declare a `squad`. Others keep the plain engine and their digests. */
+const declaresSquad = (files: GameSource) => codeOf(files).some((c) => /\bsquad\b/.test(c));
+
 /** Adds the names the entry itself imports. */
 function withEntry(names: Set<string>) {
   for (const n of [
     'createGuest',
+    'createSquadGuest',
     'createSummary',
     'createWidget',
     'createMini',

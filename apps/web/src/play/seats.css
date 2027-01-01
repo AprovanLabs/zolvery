@@ -193,3 +193,82 @@
     gap: 10px;
   }
 }
+
+/* How many play on each side, and what computer teammates do. */
+.squad {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 0;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.options > :is(.squad, .kv) + .squad,
+.options > .squad + .kv {
+  border-top: 1px solid var(--line);
+}
+.squad-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.squad-head b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.squad p,
+.squad-sides {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.squad-sides {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.squad-sides li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.squad-dots {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 40%;
+}
+.squad-dots i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.squad-dots i[data-person] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.squad .cards {
+  font-weight: 400;
+}
+.teams-size {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .squad .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

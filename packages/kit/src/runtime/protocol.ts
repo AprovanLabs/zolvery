@@ -10,6 +10,7 @@ import type {
   Seat,
   Setting,
   Settings,
+  SquadControl,
   Strength,
   VoteRules,
 } from '../api';
@@ -89,6 +90,8 @@ export interface Manifest {
   onlineOnly?: true;
   /** Names of the teams seats are split into. See `teamOf`. */
   teams?: string[];
+  /** The players fielded on each side. See `GameDef.squad`. */
+  squad?: ManifestSquad;
   /** Seconds without a move before waiting players may carry on without the rest. */
   carryOn?: number;
   /** Present when the game also plays on a phone held sideways. */
@@ -113,6 +116,15 @@ export interface Manifest {
   moves: string[];
   hasBot: boolean;
   hasView: boolean;
+}
+
+/** A game's `squad` with its defaults. The setting `squad` holds the choice when `choice` is true. */
+export interface ManifestSquad {
+  size: number;
+  control: SquadControl;
+  choice: boolean;
+  about?: Partial<Record<SquadControl, string>>;
+  extra?: string;
 }
 
 export interface MatchSeat {
