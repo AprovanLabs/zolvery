@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { PICTURE } from 'zolvery/platform';
+import { encodeSquare } from '../apps/server/src/core/png';
 import { boardsServer } from './boards-server';
 import { closePanel, fits, listen, openPanel } from './people';
 
@@ -64,11 +66,20 @@ test('shows the picture and copies the link on a desktop', async ({ page }) => {
   const copied = await listen(page, false);
   await finish(page, slug, 'bo');
   await expect(page.getByText("You're in 1st place")).toBeVisible();
+  const side = PICTURE.side;
+  const face = encodeSquare(Buffer.alloc(side * side * 3, 120), side).toString('base64');
+  const added = await page.request.post(`${s.url}/api/account/picture`, {
+    data: { image: face },
+  });
+  expect(added.ok()).toBe(true);
   await button(page, 'Share result').click();
   const dialog = page.getByRole('dialog', { name: 'Share' });
   const image = dialog.getByRole('img', { name: /bo is 1st in Lucky Five/ });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+  // Cards that show a profile picture are kept only briefly.
+  const card = await page.request.get(s.url + (await image.getAttribute('src')));
+  expect(card.headers()['cache-control']).toBe('private, max-age=600');
   await expect(dialog.getByRole('link', { name: 'Save image' })).toHaveAttribute(
     'download',
     `${slug}-top-5.png`,

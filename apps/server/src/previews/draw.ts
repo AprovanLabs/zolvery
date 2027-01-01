@@ -1,5 +1,6 @@
 // Draws a table's summary in the house style: ink outlines, flat color, hard shadows.
 import {
+  initial,
   type MatchSummary,
   ordinal,
   PREVIEW_SIZE,
@@ -9,6 +10,7 @@ import {
   TOP_PLACES,
 } from 'zolvery/platform';
 import { resizeSquare } from '../core/png';
+import { PIXELS_SIDE } from '../pictures/service';
 import {
   band,
   Canvas,
@@ -278,6 +280,46 @@ function token(c: Canvas, p: Player, x: number, y: number, r: number) {
   }
   c.inked(circle(x, y, r), seat(p.seat), INK, w, r * 0.1);
   c.fill(emblem(p.seat, x, y, r * 0.4), INK);
+}
+
+const scaled = (px: Uint8Array, from: number, to: number) =>
+  resizeSquare(Buffer.from(px.buffer, px.byteOffset, px.byteLength), from, to);
+
+/**
+ * A player as the app's `Avatar` shows them: their profile picture, `PIXELS_SIDE`
+ * pixels square, or their initial. `ring` is the color around the picture and
+ * behind the initial.
+ */
+function avatar(
+  c: Canvas,
+  { name, face }: { name: string; face: Uint8Array | null },
+  x: number,
+  y: number,
+  r: number,
+  ring: Rgb = SOFT,
+) {
+  const w = Math.max(3, r * 0.07);
+  c.inked(circle(x, y, r), ring, INK, w, Math.max(3, r * 0.1));
+  if (face) {
+    const inner = Math.floor(r - w * 1.6 - r * 0.12);
+    c.fill(circle(x, y, inner + w * 0.6), INK);
+    c.paste(
+      scaled(face, PIXELS_SIDE, inner * 2),
+      inner * 2,
+      x - inner,
+      y - inner,
+      circle(x, y, inner),
+    );
+    return;
+  }
+  const letter = drawableText(initial(name)) || drawableText(initial(drawableText(name) ?? ''));
+  if (letter && letter !== '?') {
+    mid(c, letter, x, y, r, { align: 'center', width: r * 1.3 });
+    return;
+  }
+  // A plain figure for names these fonts can't draw.
+  c.fill(circle(x, y - r * 0.22, r * 0.24), INK);
+  c.fill(rect(x - r * 0.42, y + r * 0.12, r * 0.84, r * 0.36, r * 0.18), INK);
 }
 
 function crown(c: Canvas, x: number, y: number, r: number) {
@@ -611,8 +653,12 @@ function steps(c: Canvas, rank: number, { x, y, w, h }: Box) {
   }
 }
 
-/** A PNG of one player's place near the top of a leaderboard. */
-export function drawPlace(p: PlaceSummary, icon: Uint8Array | null): Buffer {
+/** A PNG of one player's place near the top of a leaderboard. `face` is their profile picture. */
+export function drawPlace(
+  p: PlaceSummary,
+  icon: Uint8Array | null,
+  face: Uint8Array | null = null,
+): Buffer {
   const c = new Canvas(W, H, PAPER);
   const game = drawableText(p.game) || 'Zolvery';
   const player = drawableText(p.player) || 'A player';
@@ -622,26 +668,23 @@ export function drawPlace(p: PlaceSummary, icon: Uint8Array | null): Buffer {
   const x = M + 20;
   const w = sx - x - 60;
 
-  if (icon) {
-    const art = 180;
-    const box = 224;
-    const ix = sx + (side - box) / 2;
-    c.inked(rect(ix, 48, box, box, 40), PAPER, INK, 7, 12);
-    const small = resizeSquare(
-      Buffer.from(icon.buffer, icon.byteOffset, icon.byteLength),
-      ICON_SIDE,
-      art,
-    );
-    c.paste(small, art, ix + (box - art) / 2, 48 + (box - art) / 2);
-    steps(c, p.rank, { x: sx, y: 384, w: side, h: 190 });
-  } else steps(c, p.rank, { x: sx, y: 200, w: side, h: 340 });
+  avatar(c, { name: p.player, face }, sx + side / 2, 164, 124, HOLD);
+  steps(c, p.rank, { x: sx, y: 396, w: side, h: 178 });
 
-  mid(c, game, x, 92, 60, { width: w, least: 40 });
-  label(c, 'Global leaderboard', HOLD, true, x, 176, w, 'left', 60);
-  const big = mid(c, ordinal(p.rank), x - 4, 318, 176);
+  let left = x;
+  if (icon) {
+    const box = 88;
+    const art = 72;
+    c.inked(rect(x, 48, box, box, 20), PAPER, INK, 5, 6);
+    c.paste(scaled(icon, ICON_SIDE, art), art, x + (box - art) / 2, 48 + (box - art) / 2);
+    left += box + 22;
+  }
+  mid(c, game, left, 92, 56, { width: x + w - left, least: 38 });
+  label(c, 'Global leaderboard', HOLD, true, x, 194, w, 'left', 56);
+  const big = mid(c, ordinal(p.rank), x - 4, 326, 164);
   const of = field(p);
-  if (of) mid(c, of, x + big + 22, 352, 40, { face: 'body', color: MUTED, width: w - big - 22 });
-  mid(c, player, x, 446, 56, { width: w, least: 38 });
+  if (of) mid(c, of, x + big + 22, 358, 40, { face: 'body', color: MUTED, width: w - big - 22 });
+  mid(c, player, x, 448, 56, { width: w, least: 38 });
   mid(c, `${board}: ${result(p)}`, x, 510, 36, { face: 'body', width: w, least: 28 });
   mid(c, p.when, x, 558, 30, { face: 'body', color: MUTED, width: w });
   return c.png();

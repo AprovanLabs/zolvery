@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
+import { initial, type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
 import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
@@ -90,8 +90,6 @@ export function BarButton({
     </Button>
   );
 }
-
-const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
 
 /** A game's icon, or its initial when it has none. */
 export function GameIcon({

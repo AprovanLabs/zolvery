@@ -37,3 +37,6 @@ export interface NewPicture {
 
 /** The base64 inside a data URL, as uploads carry it. */
 export const base64Of = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(',') + 1);
+
+/** The letter an avatar shows for someone without a picture. */
+export const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
