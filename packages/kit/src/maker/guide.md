@@ -211,12 +211,19 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 
 ### Dice games
 
-- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
+- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, `cowries` draws shells, `long` draws long dice, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
 - Put `<Dice values count>` or `<Die>`s inside a `<Panel>`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
 - Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.
 - Players choose whether rolls happen by themselves or by hand. For a race, extend `Race` in state, start from `raceStart()`, and run turns with `raceTurns({ roll, canMove, auto: true })`: `start` in `setup`, `ready` and `done` in the move, and a `roll` move that calls its `roll`. In the view call `const r = useRoll(state, () => send(() => move('roll')))`. Read `r.race.dice` and `r.race.passed` in place of the state's, and render `<Dice {...r.dice} />`, which adds the Roll button and the switch.
 - For any other step that needs no decision, such as the first roll of a turn, call `useAuto(myTurn && !rolled && roll)` and put `<AutoSwitch />` under the buttons. Never automate a real choice, such as whether to roll again.
+
+### Race games
+
+- For a race around a shared track, describe it once with `raceCourse({ routes, each, lane, safe, enter, stack, capture, block })`. Each route lists the squares one player visits, and routes meet wherever they share a square. `courseRing` and `courseLap` build routes, and `courseFor` keeps one course for each table size.
+- Run turns, extra throws, and bots with `const race = courseRace({ course, roll, played, bot: { odds: diceTotals(2) } })`. Extend `CourseState`, return `race.start(seats, rest, random)` from `setup`, and spread `...race.game` into `defineGame`. Return true from `played` to earn another throw. `split` plays dice one by one.
+- Place the squares, bases, and homes with `courseLayout(squares, { bases, homes })` and draw everything with `<CourseBoard race={race} state={state} move={move} layout={layout} turn="face"><Seats compact scores={race.scores(state)} goal={each} /></CourseBoard>`. `spot` marks squares and `piece` draws your own pieces.
+- `courseCountSetting` and `courseCount` let players choose how many pieces each has. For a race with rules of its own, use `raceCourse` alone and `chooseRaceMove` for bots.
 
 ### Aiming games
 

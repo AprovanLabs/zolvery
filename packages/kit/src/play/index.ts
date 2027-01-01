@@ -13,6 +13,8 @@ export * from './abilities';
 export * from './bag';
 export * from './cards';
 export * from './celloutline';
+export * from './course';
+export * from './courserace';
 export * from './crossword';
 export * from './decklist';
 export * from './dice';

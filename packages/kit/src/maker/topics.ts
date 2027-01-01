@@ -74,6 +74,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'races',
+    title: 'Race games',
+    parts: ['play/course', 'play/courserace', 'ui/course'],
+    words: w(
+      'ludo|parch(ee|i)si|pachisi|chaupar|aggravation|sorry!|uckers|yut|senet|royal game of ur|race (game|to the|home|around)|racing (game|board)|roll.and.move|cowrie|throwing sticks|cross.and.circle|home (lane|stretch|column)|safe squares?',
+    ),
+    with: ['dice'],
+  },
+  {
     id: 'boards',
     title: 'Hexagons, lines, jumps, and stacks',
     parts: ['play/hex', 'play/lines', 'play/edges', 'play/jumps', 'ui/edges', 'ui/tower'],
