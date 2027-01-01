@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["ball-sports", "teams", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["football", "gridiron", "touchdown", "quarterback", "arcade football"]
+  "aliases": ["football", "gridiron", "touchdown", "quarterback", "arcade football"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["sets-and-runs", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["majong", "mah jongg", "mah-jong", "majiang"]
+  "aliases": ["majong", "mah jongg", "mah-jong", "majiang"],
+  "app": true
 }

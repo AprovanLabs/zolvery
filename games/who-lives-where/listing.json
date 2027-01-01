@@ -8,5 +8,6 @@
     "einstein riddle",
     "deduction puzzle",
     "neighbors puzzle"
-  ]
+  ],
+  "app": true
 }

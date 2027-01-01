@@ -17,6 +17,7 @@ A first-party game describes itself for browsing in `games/<slug>/listing.json`.
 | `tags`                                | Up to three tags, most important first, and up to three styles.                |
 | `length`                              | `quick` (under 5 min), `medium` (5–20 min), or `long` (over 20 min).           |
 | `aliases`                             | Up to five other names players search for.                                     |
+| `app`                                 | Admits the game to the [phone apps](app-contract.md#admitting-a-game).         |
 | `featured`, `collections`, `formerly` | See [discovery](../apps/server/src/discovery/README.md).                       |
 
 ## Choosing tags

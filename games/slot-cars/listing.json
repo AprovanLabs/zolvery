@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["race", "arcade", "classic"],
   "length": "quick",
-  "aliases": ["slot car racing", "slot racing", "racing", "cars", "arcade"]
+  "aliases": ["slot car racing", "slot racing", "racing", "cars", "arcade"],
+  "app": true
 }

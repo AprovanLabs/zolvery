@@ -8,5 +8,6 @@
     "draw and guess",
     "sketch and guess",
     "guess the drawing"
-  ]
+  ],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["social-deduction", "classic"],
   "length": "long",
-  "aliases": ["werewolf", "social deduction"]
+  "aliases": ["werewolf", "social deduction"],
+  "app": true
 }

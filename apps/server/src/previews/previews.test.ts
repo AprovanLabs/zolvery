@@ -9,6 +9,7 @@ import {
   type MatchSummary,
   PICTURE,
   placePath,
+  pngIcon,
   type Sketch,
   type Summarizer,
   sharePath,
@@ -18,7 +19,7 @@ import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
 import { IMMUTABLE } from '../core/http';
-import { encodeSquare } from '../core/png';
+import { decodeSquare, encodeSquare } from '../core/png';
 import { StoreError } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
@@ -28,9 +29,9 @@ import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
-import { gameCard, gameIcon, siteCard } from './build';
+import { gameCard, gameIcon, gameIconPng, siteCard } from './build';
 import { drawPlace, drawSummary, facesFor } from './draw';
-import { GAME_CARD, GAME_ICON, ICON_SIDE } from './files';
+import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE } from './files';
 import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
 import { drawableText } from './text';
@@ -251,6 +252,21 @@ it('names pictures anew when only the icon changes', async () => {
   expect(later).not.toBe(table);
   for (const old of [card, `/preview/game/${v}.png`])
     expect((await fetchPath(old)).headers.get('cache-control')).toBe('no-cache');
+});
+
+it("serves a game's icon as a PNG", async () => {
+  const v = (await a.app.catalog.get('odd'))!.version;
+  const digest = 'c'.repeat(16);
+  const path = pngIcon({ version: v, icon: `/g/${v}/icon/${digest}` })!;
+  expect((await fetchPath(path)).status).toBe(404);
+  const dir = join(a.app.config.distDir, 'games', v);
+  mkdirSync(dir);
+  writeFileSync(join(dir, GAME_ICON_PNG), gameIconPng(await gameIcon(icon)));
+  a.app.catalog.icon = async () => ({ ...icon, digest });
+  const res = await fetchPath(path);
+  expect(res.headers.get('content-type')).toBe('image/png');
+  expect(res.headers.get('cache-control')).toBe(IMMUTABLE);
+  expect(decodeSquare(Buffer.from(await res.arrayBuffer()), ICON_SIDE)).not.toBeNull();
 });
 
 it("names Zolvery's own picture by its contents", async () => {

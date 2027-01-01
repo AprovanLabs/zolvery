@@ -3,5 +3,6 @@
   "tags": ["race", "strategy", "original"],
   "length": "quick",
   "aliases": ["snail forecast", "stacking stones", "prediction game", "cairn", "pick the winner"],
-  "formerly": ["snail-forecast"]
+  "formerly": ["snail-forecast"],
+  "app": true
 }

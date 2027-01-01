@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["territory", "strategy"],
   "length": "quick",
-  "aliases": ["color flood", "flood fill"]
+  "aliases": ["color flood", "flood fill"],
+  "app": true
 }

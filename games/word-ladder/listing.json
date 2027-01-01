@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-building", "classic", "historical"],
   "length": "quick",
-  "aliases": ["doublets", "word chain"]
+  "aliases": ["doublets", "word chain"],
+  "app": true
 }

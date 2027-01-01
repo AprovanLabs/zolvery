@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["race", "historical"],
   "length": "quick",
-  "aliases": ["yut", "yunnori", "yutnori", "yoot", "nyout"]
+  "aliases": ["yut", "yunnori", "yutnori", "yoot", "nyout"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["shedding", "classic", "strategy"],
   "length": "medium",
-  "aliases": ["big two", "tien len", "climbing", "shedding"]
+  "aliases": ["big two", "tien len", "climbing", "shedding"],
+  "app": true
 }

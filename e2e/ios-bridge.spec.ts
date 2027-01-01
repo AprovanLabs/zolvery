@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, type Page, request, test } from '@playwright/test';
 import { signIn, unique } from './people';
 
 // The script the iOS app injects (apps/ios/Shared/bridge.js) depends on how the
 // site talks to the server. This keeps the two in step.
-const bridge = readFileSync('apps/ios/Shared/bridge.js', 'utf8');
+const script = 'apps/ios/Shared/bridge.js';
+const bridge = existsSync(script) ? readFileSync(script, 'utf8') : '';
+test.skip(!bridge, 'The iOS app no longer injects this script');
 
 type Heard = { type: string; [k: string]: any };
 

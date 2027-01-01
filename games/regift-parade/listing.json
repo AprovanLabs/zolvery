@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["planning", "original", "strategy"],
   "length": "quick",
-  "aliases": ["gift exchange puzzle", "present puzzle", "regifting", "planning puzzle"]
+  "aliases": ["gift exchange puzzle", "present puzzle", "regifting", "planning puzzle"],
+  "app": true
 }

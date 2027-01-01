@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["crosswords", "codebreaking", "classic"],
   "length": "quick",
-  "aliases": ["coded crossword", "number code", "decode the grid"]
+  "aliases": ["coded crossword", "number code", "decode the grid"],
+  "app": true
 }

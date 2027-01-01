@@ -2,5 +2,12 @@
   "category": "board",
   "tags": ["drafting", "planning", "original", "strategy"],
   "length": "quick",
-  "aliases": ["worker placement", "market game", "contracts", "resource gathering", "delivery game"]
+  "aliases": [
+    "worker placement",
+    "market game",
+    "contracts",
+    "resource gathering",
+    "delivery game"
+  ],
+  "app": true
 }

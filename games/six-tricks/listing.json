@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["trick-taking", "strategy", "classic"],
   "length": "quick",
-  "aliases": ["bridge", "contract bridge", "whist", "double dummy", "card puzzle"]
+  "aliases": ["bridge", "contract bridge", "whist", "double dummy", "card puzzle"],
+  "app": true
 }

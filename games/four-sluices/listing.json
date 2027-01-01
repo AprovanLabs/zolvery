@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["social-deduction", "original"],
   "length": "medium",
-  "aliases": ["social deduction", "hidden traitor", "sabotage", "canal", "pirate"]
+  "aliases": ["social deduction", "hidden traitor", "sabotage", "canal", "pirate"],
+  "app": true
 }

@@ -1,5 +1,6 @@
 {
   "category": "board",
   "tags": ["in-a-row", "classic", "strategy", "historical"],
-  "length": "medium"
+  "length": "medium",
+  "app": true
 }

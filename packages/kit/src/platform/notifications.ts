@@ -13,12 +13,40 @@ export interface NotificationState {
  * `POST /api/notifications/off` turns them off.
  */
 export interface Subscribe {
-  /** Defaults to `web`. */
+  /** Defaults to `web`. `apns` reaches the iPhone app. */
   transport?: string;
-  /** Where the push service takes messages for this device. */
+  /** Where the push service takes messages for this device, or an APNs device token in hex. */
   endpoint: string;
   /** A browser's keys, in base64url. */
   keys?: { p256dh: string; auth: string };
+  /** Which APNs service issued the token. Defaults to `production`. */
+  environment?: ApnsEnvironment;
+}
+
+export const APNS = 'apns';
+export type ApnsEnvironment = 'production' | 'sandbox';
+
+/** What happened at a table that a notification tells of. */
+export type AlertKind = 'joined' | 'invited' | 'started' | 'turn' | 'over' | 'rematch';
+
+/** What the iPhone app receives through APNs. */
+export interface ApnsMessage {
+  aps: {
+    alert: { title: string; body: string };
+    badge: number;
+    sound: 'default';
+    'thread-id': string;
+    /** Lets the app attach `zolvery.image` before showing it. */
+    'mutable-content'?: 1;
+  };
+  zolvery: {
+    kind: AlertKind;
+    table: string;
+    /** Path on this site opened on a tap. */
+    path: string;
+    /** Absolute address of the table's preview picture. */
+    image?: string;
+  };
 }
 
 /**

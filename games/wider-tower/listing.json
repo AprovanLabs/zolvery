@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["planning", "original"],
   "length": "quick",
-  "aliases": ["tower of hanoi"]
+  "aliases": ["tower of hanoi"],
+  "app": true
 }

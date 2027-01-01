@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["numbers", "original", "relaxing"],
   "length": "quick",
-  "aliases": ["animal stacking puzzle", "tower puzzle", "piggyback", "adding puzzle"]
+  "aliases": ["animal stacking puzzle", "tower puzzle", "piggyback", "adding puzzle"],
+  "app": true
 }

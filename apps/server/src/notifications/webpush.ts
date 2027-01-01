@@ -93,6 +93,13 @@ export interface Signer {
 
 const HOUR = 3600_000;
 
+/** A JSON Web Token signed with ES256, as push services ask for. */
+export function es256(header: object, claims: object, key: KeyObject): string {
+  const part = (o: object) => b64(JSON.stringify(o));
+  const signed = `${part(header)}.${part(claims)}`;
+  return `${signed}.${b64(sign('sha256', Buffer.from(signed), { key, dsaEncoding: 'ieee-p1363' }))}`;
+}
+
 /** `subject` is a `mailto:` or https address where push services can reach the operator. */
 export function signer(stored: string, subject: string, now = Date.now): Signer {
   const jwk = JSON.parse(stored) as JsonWebKey;
@@ -105,14 +112,12 @@ export function signer(stored: string, subject: string, now = Date.now): Signer 
     header(aud) {
       const hit = made.get(aud);
       if (hit && hit.until > now()) return hit.value;
-      const part = (o: object) => b64(JSON.stringify(o));
-      const claims = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({
-        aud,
-        exp: Math.floor((now() + 12 * HOUR) / 1000),
-        sub: subject,
-      })}`;
-      const sig = sign('sha256', Buffer.from(claims), { key: secret, dsaEncoding: 'ieee-p1363' });
-      const value = `vapid t=${claims}.${b64(sig)}, k=${publicKey}`;
+      const token = es256(
+        { typ: 'JWT', alg: 'ES256' },
+        { aud, exp: Math.floor((now() + 12 * HOUR) / 1000), sub: subject },
+        secret,
+      );
+      const value = `vapid t=${token}, k=${publicKey}`;
       if (made.size >= 50) made.clear();
       made.set(aud, { value, until: now() + 6 * HOUR });
       return value;

@@ -6,7 +6,7 @@ Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-di
 
 `GameMeta` in `packages/kit/src/platform/discovery.ts` holds one category, up to three tags and three styles from the fixed list in `tags.ts`, a typical length, and other names for search. Every field is optional. Player count and in-person play (`playersOf()`), daily play, computer opponents, offline play, real-time play, and pass and play come from the manifest. [Tagging a game](../../../../docs/game-tags.md) explains how to choose.
 
-- First-party games keep details in an optional `games/<slug>/listing.json`, which may also set `featured`, `collections`, and `formerly`, the folder names the game had before. The build leaves that file out of the game's source, so editing it changes no version.
+- First-party games keep details in an optional `games/<slug>/listing.json`, which may also set `featured`, `collections`, `formerly` (the folder names the game had before), and `app` ([the phone apps](../../../../docs/app-contract.md#admitting-a-game)). The build leaves that file out of the game's source, so editing it changes no version.
 - Maker games keep details in `discovery_games`, by draft id. Makers describe a game when they submit it for review, or in the editor. An edit is a proposal until a reviewer approves the game or a moderator confirms it. Approval confirms only the proposal the reviewer saw. Proposals for games already listed also wait at `/moderation/reviews`.
 - Moderators choose which games may be featured, which remixes stand apart, and which collections hold a game. Collections appear under All categories.
 

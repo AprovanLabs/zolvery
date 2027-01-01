@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["deduction", "original", "relaxing"],
   "length": "quick",
-  "aliases": ["mystery puzzle", "deduction puzzle", "lost dog", "whodunit", "logic puzzle"]
+  "aliases": ["mystery puzzle", "deduction puzzle", "lost dog", "whodunit", "logic puzzle"],
+  "app": true
 }

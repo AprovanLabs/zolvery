@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "matching", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["three peaks solitaire", "3 peaks", "solitaire", "patience"]
+  "aliases": ["three peaks solitaire", "3 peaks", "solitaire", "patience"],
+  "app": true
 }

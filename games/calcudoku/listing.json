@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "numbers", "classic"],
   "length": "quick",
-  "aliases": ["mathdoku", "arithmetic puzzle", "math puzzle", "cage puzzle"]
+  "aliases": ["mathdoku", "arithmetic puzzle", "math puzzle", "cage puzzle"],
+  "app": true
 }

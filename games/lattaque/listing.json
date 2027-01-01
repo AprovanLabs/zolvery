@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["bluffing", "hidden-pieces", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["lattaque", "l attaque", "attaque", "capture the flag", "hidden ranks"]
+  "aliases": ["lattaque", "l attaque", "attaque", "capture the flag", "hidden ranks"],
+  "app": true
 }

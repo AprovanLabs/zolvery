@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["deduction", "classic"],
   "length": "quick",
-  "aliases": ["truth and lies", "liar puzzle", "deduction puzzle", "logic riddle"]
+  "aliases": ["truth and lies", "liar puzzle", "deduction puzzle", "logic riddle"],
+  "app": true
 }

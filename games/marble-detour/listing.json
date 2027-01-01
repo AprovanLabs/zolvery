@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["creative", "paths"],
   "length": "quick",
-  "aliases": ["marble run", "marble maze", "contraption", "chain reaction", "physics puzzle"]
+  "aliases": ["marble run", "marble maze", "contraption", "chain reaction", "physics puzzle"],
+  "app": true
 }

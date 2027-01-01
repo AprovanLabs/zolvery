@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "classic", "relaxing"],
   "length": "medium",
-  "aliases": ["solitaire", "patience", "klondike", "classic solitaire", "card solitaire"]
+  "aliases": ["solitaire", "patience", "klondike", "classic solitaire", "card solitaire"],
+  "app": true
 }

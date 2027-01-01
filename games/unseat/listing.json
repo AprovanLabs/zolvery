@@ -1,5 +1,6 @@
 {
   "category": "cards",
   "tags": ["planning", "original", "strategy"],
-  "length": "medium"
+  "length": "medium",
+  "app": { "chat": { "order": 14 } }
 }

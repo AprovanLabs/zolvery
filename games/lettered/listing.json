@@ -3,5 +3,6 @@
   "tags": ["word-guessing"],
   "length": "quick",
   "aliases": ["word guess", "five letter word"],
-  "featured": true
+  "featured": true,
+  "app": true
 }

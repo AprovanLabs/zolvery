@@ -1,10 +1,10 @@
 // What other features may add to notifications. See docs/decisions/0054-turn-notifications.md.
-import type { Subscribe } from 'zolvery/platform';
+import type { AlertKind, Subscribe } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 /** One notification, whatever carries it. It holds nothing a spectator can't see. */
 export interface Alert {
-  kind: 'joined' | 'invited' | 'started' | 'turn' | 'over' | 'rematch';
+  kind: AlertKind;
   table: string;
   title: string;
   body: string;
@@ -35,6 +35,8 @@ export interface Transport {
   /** Checks what a client sent. Throws an `HttpError` to refuse it. */
   accept(o: Partial<Subscribe>): Device;
   send(device: Device, alert: Alert): Promise<Delivery>;
+  /** Lets go of connections when the server stops. */
+  close?(): void;
 }
 
 export interface Notifications {

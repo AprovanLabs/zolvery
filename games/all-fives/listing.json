@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["matching", "numbers", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["dominoes", "domino", "muggins", "fives", "all 5s"]
+  "aliases": ["dominoes", "domino", "muggins", "fives", "all 5s"],
+  "app": true
 }

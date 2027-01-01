@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["territory", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["dots and dashes", "pipopipette", "squares", "boxes", "pigs in a pen"]
+  "aliases": ["dots and dashes", "pipopipette", "squares", "boxes", "pigs in a pen"],
+  "app": { "chat": { "sizes": [2, 3, 4], "settings": { "size": "4" }, "order": 17 } }
 }

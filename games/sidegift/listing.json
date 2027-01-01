@@ -1,5 +1,6 @@
 {
   "category": "cards",
   "tags": ["drafting", "original", "strategy"],
-  "length": "quick"
+  "length": "quick",
+  "app": { "chat": { "order": 15 } }
 }

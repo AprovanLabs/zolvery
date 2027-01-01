@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "classic", "historical"],
   "length": "quick",
-  "aliases": ["domino puzzle", "hidden dominoes"]
+  "aliases": ["domino puzzle", "hidden dominoes"],
+  "app": true
 }

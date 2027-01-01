@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["arcade", "classic"],
   "length": "quick",
-  "aliases": ["flipper", "arcade", "bagatelle", "high score", "bumper"]
+  "aliases": ["flipper", "arcade", "bagatelle", "high score", "bumper"],
+  "app": true
 }

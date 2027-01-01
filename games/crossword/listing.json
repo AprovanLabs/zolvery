@@ -3,5 +3,6 @@
   "tags": ["crosswords", "classic"],
   "length": "quick",
   "aliases": ["mini crossword"],
-  "featured": true
+  "featured": true,
+  "app": true
 }

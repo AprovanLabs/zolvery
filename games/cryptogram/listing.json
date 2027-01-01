@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["codebreaking", "classic", "historical"],
   "length": "quick",
-  "aliases": ["cipher", "substitution cipher", "code breaking", "secret message"]
+  "aliases": ["cipher", "substitution cipher", "code breaking", "secret message"],
+  "app": true
 }

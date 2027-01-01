@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["teams", "trick-taking", "classic", "strategy"],
   "length": "medium",
-  "aliases": ["partnership spades", "nil bid", "team card game"]
+  "aliases": ["partnership spades", "nil bid", "team card game"],
+  "app": true
 }

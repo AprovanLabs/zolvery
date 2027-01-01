@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["drafting", "strategy", "original"],
   "length": "quick",
-  "aliases": ["set collection", "take that", "magpies", "stealing card game", "building card game"]
+  "aliases": ["set collection", "take that", "magpies", "stealing card game", "building card game"],
+  "app": true
 }

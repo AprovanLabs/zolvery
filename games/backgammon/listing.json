@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["race", "classic", "historical"],
   "length": "medium",
-  "aliases": ["tavla", "nard"]
+  "aliases": ["tavla", "nard"],
+  "app": { "chat": { "order": 20 } }
 }

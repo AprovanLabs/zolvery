@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["aiming", "teams", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["pichenotte", "crokinole doubles", "flick discs", "finger flicking"]
+  "aliases": ["pichenotte", "crokinole doubles", "flick discs", "finger flicking"],
+  "app": true
 }

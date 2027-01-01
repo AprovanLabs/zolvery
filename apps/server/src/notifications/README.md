@@ -21,6 +21,10 @@ Types are in `packages/kit/src/platform/notifications.ts`.
 
 `webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created once on first use, even when several requests ask together, and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari.
 
+## APNs
+
+`apns.ts` delivers to the iPhone app as the `apns` transport. Clients subscribe with a hex device token as `endpoint` and an `environment`, `production` or `sandbox`, which is kept in `keys`. It needs `APPLE_TEAM_ID`, `APNS_KEY_ID`, and `APNS_PRIVATE_KEY`; without them a development server logs each notification instead. One HTTP/2 connection per environment is reused, and the provider token is renewed every 40 minutes. `ApnsMessage` is the payload. Dead tokens are dropped.
+
 ## Other transports
 
 List `notifications` in `after` and call `NOTIFICATIONS.carry(name, transport)`. Clients then subscribe with that `transport`. On the web side, a native host replaces `alerts` through `setHost` in `apps/web/src/app/host.ts`.

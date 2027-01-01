@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["estimation", "general-knowledge", "historical"],
   "length": "quick",
-  "aliases": ["history quiz", "timeline", "what year", "dates", "trivia"]
+  "aliases": ["history quiz", "timeline", "what year", "dates", "trivia"],
+  "app": true
 }

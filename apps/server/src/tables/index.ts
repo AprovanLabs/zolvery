@@ -1,15 +1,19 @@
 import {
+  type Actor,
+  chatPreset,
   isPeerId,
   type JoinAsGuest,
   type OpenAsGuest,
   type OpenTable,
   type PeerAction,
+  presetTable,
   type TableAction,
 } from 'zolvery/platform';
 import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body } from '../core/shared';
+import { body, gameFor } from '../core/shared';
 import { acceptSocket } from '../core/socket';
 import { DEVICES_SQL } from './devices';
 import { TABLES } from './events';
@@ -93,27 +97,37 @@ export default defineFeature({
 
     app.route('GET /api/tables', async ({ actor }) => tables.list(actor));
     const guestOpens = app.clientLimit(BUDGET.guests.opensPerClientHour, 3600_000);
+    /** What to open, with a preset's choices filled in. */
+    const asked = async (actor: Actor, o: Partial<OpenTable>): Promise<Partial<OpenTable>> => {
+      if (o.preset === undefined) return o;
+      if (o.preset !== 'chat') throw new HttpError(400, 'Unknown preset');
+      const game = await gameFor(app, actor, o.game);
+      const preset = chatPreset(game);
+      if (!preset) throw new HttpError(400, "This game isn't offered in chat");
+      try {
+        return presetTable(game.slug, preset, o.players ?? preset.players);
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message);
+      }
+    };
+    const open = (actor: Actor, o: Partial<OpenTable>) =>
+      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players);
     app.route('POST /api/tables', async (ctx) => {
       // The service checks the kind of table asked for.
       ctx.require('table.open', { casual: true, unhurried: true });
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
       if (ctx.actor.guest) guestOpens(ctx.req);
-      return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players);
+      return open(ctx.actor, await asked(ctx.actor, o));
     });
     app.route(
       'POST /api/tables/guest',
       async (ctx) => {
         const o = body<OpenAsGuest & OpenTable>(await ctx.body());
-        await tables.expectsHost(ctx.actor, o);
+        const want = await asked(ctx.actor, o);
+        await tables.expectsHost(ctx.actor, want);
         guestOpens(ctx.req);
-        return guests.admit(
-          ctx,
-          o.name,
-          o.terms,
-          (guest) => tables.open(guest, o.game, o.settings, o.casual, o.direct, o.pace, o.players),
-          true,
-        );
+        return guests.admit(ctx, o.name, o.terms, (guest) => open(guest, want), true);
       },
       { bodyBytes: 16 * 1024 },
     );

@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "classic", "strategy"],
   "length": "medium",
-  "aliases": ["spider patience", "spider cards", "solitaire", "patience"]
+  "aliases": ["spider patience", "spider cards", "solitaire", "patience"],
+  "app": true
 }

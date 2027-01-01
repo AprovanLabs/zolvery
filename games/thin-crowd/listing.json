@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-guessing", "original", "strategy"],
   "length": "quick",
-  "aliases": ["word deduction", "shared letters", "hidden word"]
+  "aliases": ["word deduction", "shared letters", "hidden word"],
+  "app": true
 }

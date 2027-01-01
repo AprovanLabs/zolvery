@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["bluffing", "original"],
   "length": "quick",
-  "aliases": ["high low", "higher or lower", "bluff"]
+  "aliases": ["high low", "higher or lower", "bluff"],
+  "app": true
 }

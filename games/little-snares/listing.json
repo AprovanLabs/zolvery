@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["planning", "creative", "original"],
   "length": "medium",
-  "aliases": ["puzzle maker", "level editor"]
+  "aliases": ["puzzle maker", "level editor"],
+  "app": true
 }

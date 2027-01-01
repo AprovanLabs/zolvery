@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["go", "weiqi", "baduk", "first capture go", "capture game"]
+  "aliases": ["go", "weiqi", "baduk", "first capture go", "capture game"],
+  "app": true
 }

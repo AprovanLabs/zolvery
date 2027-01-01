@@ -102,6 +102,7 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     featured,
     collections,
     formerly,
+    app,
   }: BuiltGame): GameSummary => ({
     slug,
     version,
@@ -114,6 +115,7 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     ...(featured ? { featured } : {}),
     ...(collections ? { collections } : {}),
     ...(formerly ? { formerly } : {}),
+    ...(app ? { app } : {}),
   });
   return {
     list: async () => index.map(summary),

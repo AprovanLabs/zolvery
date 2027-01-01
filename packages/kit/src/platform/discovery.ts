@@ -1,6 +1,7 @@
 // What helps players find a game: its category, tags, and length, and how
 // moderators place it in the catalog. Kept beside the game, outside its code.
 
+import type { Settings } from '../api';
 import { CATEGORIES, type Category, isBroad, TAG_IDS, TAGS, type Tag } from './tags';
 
 export * from './tags';
@@ -42,11 +43,30 @@ export interface Curation {
   collections?: string[];
 }
 
+/** How a game is played inside a chat, so choosing it skips setup. */
+export interface ChatPreset {
+  /** People in the match, the host included. Defaults to the fewest the game takes. */
+  players?: number;
+  /** Every number of people offered. Defaults to `players` alone. */
+  sizes?: number[];
+  settings?: Settings;
+  /** Lower comes first in the chat's list. */
+  order?: number;
+}
+
+/** The `app` field of a first-party game's `listing.json`. Games without it stay out of the phone apps. */
+export interface AppListing {
+  /** Present when the game is offered inside a chat. */
+  chat?: ChatPreset;
+}
+
 /** The optional `listing.json` of a first-party game. */
 export type ListingFile = GameMeta &
   Omit<Curation, 'standalone'> & {
     /** Folder names the game had before, so favorites follow it. */
     formerly?: string[];
+    /** Admits the game to the phone apps. */
+    app?: true | AppListing;
   };
 export const LISTING_FILE = 'listing.json';
 
@@ -139,11 +159,56 @@ export const tidyCuration = (c: Curation): Required<Curation> => ({
   collections: tidyNames(c.collections),
 });
 
+const isSize = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= 2 && (v as number) <= 32;
+
+/** Reads the `app` field of `listing.json`: `true`, or an object with a chat preset. */
+export function readAppListing(v: unknown): AppListing {
+  if (v === true) return {};
+  if (!isRecord(v)) throw new Error('app is true or an object');
+  const extra = Object.keys(v).find((k) => k !== 'chat');
+  if (extra) throw new Error(`Unknown field app.${extra.slice(0, 40)}`);
+  const { chat } = v;
+  if (chat === undefined) return {};
+  if (chat === true) return { chat: {} };
+  if (!isRecord(chat)) throw new Error('app.chat is true or an object');
+  const odd = Object.keys(chat).find((k) => !['players', 'sizes', 'settings', 'order'].includes(k));
+  if (odd) throw new Error(`Unknown field app.chat.${odd.slice(0, 40)}`);
+  const { players, sizes, settings, order } = chat;
+  if (players !== undefined && !isSize(players)) throw new Error('app.chat.players is a number');
+  if (
+    sizes !== undefined &&
+    !(Array.isArray(sizes) && sizes.length && sizes.length <= 16 && sizes.every(isSize))
+  )
+    throw new Error('app.chat.sizes lists numbers of players');
+  if (players !== undefined && sizes && !sizes.includes(players))
+    throw new Error('app.chat.sizes must include players');
+  if (
+    settings !== undefined &&
+    !(
+      isRecord(settings) &&
+      Object.values(settings).every((s) => ['string', 'number', 'boolean'].includes(typeof s))
+    )
+  )
+    throw new Error('app.chat.settings holds settings');
+  if (order !== undefined && !Number.isInteger(order))
+    throw new Error('app.chat.order is a number');
+  return {
+    chat: {
+      ...(players === undefined ? {} : { players }),
+      ...(sizes ? { sizes: [...new Set<number>(sizes)].sort((a, b) => a - b) } : {}),
+      ...(settings ? { settings: settings as Settings } : {}),
+      ...(order === undefined ? {} : { order: order as number }),
+    },
+  };
+}
+
 /** Reads a first-party game's `listing.json`. Throws on anything invalid. */
 export function readListing(text: string): {
   meta: GameMeta;
   curation: Curation;
   formerly?: string[];
+  app?: AppListing;
 } {
   let v: unknown;
   try {
@@ -152,7 +217,7 @@ export function readListing(text: string): {
     throw new Error(`${LISTING_FILE} isn't valid JSON`);
   }
   if (!isRecord(v)) throw new Error(`${LISTING_FILE} must hold an object`);
-  const { featured, collections, formerly, ...meta } = v;
+  const { featured, collections, formerly, app, ...meta } = v;
   const curation = {
     ...(featured === undefined ? {} : { featured }),
     ...(collections === undefined ? {} : { collections }),
@@ -170,11 +235,18 @@ export function readListing(text: string): {
     throw new Error(
       `${LISTING_FILE}: formerly lists at most ${META_LIMITS.formerly} earlier folder names`,
     );
+  let admitted: AppListing | undefined;
+  try {
+    if (app !== undefined) admitted = readAppListing(app);
+  } catch (e) {
+    throw new Error(`${LISTING_FILE}: ${(e as Error).message}`);
+  }
   const c = tidyCuration(curation as Curation);
   return {
     meta: tidyMeta(meta as GameMeta),
     curation: c,
     ...(formerly?.length ? { formerly: [...new Set<string>(formerly)] } : {}),
+    ...(admitted ? { app: admitted } : {}),
   };
 }
 

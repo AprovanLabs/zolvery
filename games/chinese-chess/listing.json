@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "classic", "strategy", "historical"],
   "length": "long",
-  "aliases": ["Xiangqi", "Xiang Qi", "Hsiang Chi", "Elephant chess", "象棋"]
+  "aliases": ["Xiangqi", "Xiang Qi", "Hsiang Chi", "Elephant chess", "象棋"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["planning", "original", "strategy"],
   "length": "quick",
-  "aliases": ["monkey puzzle", "fruit puzzle", "planning puzzle", "daily strategy"]
+  "aliases": ["monkey puzzle", "fruit puzzle", "planning puzzle", "daily strategy"],
+  "app": true
 }

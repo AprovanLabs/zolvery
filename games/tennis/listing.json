@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["ball-sports", "classic"],
   "length": "quick",
-  "aliases": ["lawn tennis", "racket", "racquet", "arcade", "tiebreak"]
+  "aliases": ["lawn tennis", "racket", "racquet", "arcade", "tiebreak"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["crosswords", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["fill-in", "kriss kross", "criss cross", "word fill"]
+  "aliases": ["fill-in", "kriss kross", "criss cross", "word fill"],
+  "app": true
 }

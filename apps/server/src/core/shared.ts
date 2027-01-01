@@ -1,4 +1,13 @@
-import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
+import {
+  type Action,
+  type Actor,
+  APP_PARAM,
+  can,
+  type GameDetail,
+  type GameSummary,
+  inApp,
+  isAppPlatform,
+} from 'zolvery/platform';
 import { type App, billing, PLAYERS, seenBy } from './app';
 import { BUDGET } from './config';
 import { inTransaction } from './db/store';
@@ -17,6 +26,14 @@ export async function gameFor(
   if (!game || !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
   requireCan(actor, action, game);
   return game;
+}
+
+/** Whether a request's `app` offers a game. Without one, every game is offered. */
+export function offered(url: URL): (g: GameSummary) => boolean {
+  const app = url.searchParams.get(APP_PARAM);
+  if (app === null) return () => true;
+  if (!isAppPlatform(app)) throw new HttpError(400, 'Unknown app');
+  return inApp;
 }
 
 /** Resolves current display names. */

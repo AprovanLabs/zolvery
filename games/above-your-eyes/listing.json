@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["in-person", "clue-giving", "cooperative", "classic"],
   "length": "medium",
-  "aliases": ["charades", "guessing game", "forehead game", "who am i", "guess the word"]
+  "aliases": ["charades", "guessing game", "forehead game", "who am i", "guess the word"],
+  "app": true
 }

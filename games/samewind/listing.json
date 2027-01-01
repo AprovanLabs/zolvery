@@ -1,5 +1,6 @@
 {
   "category": "board",
   "tags": ["planning", "original", "strategy"],
-  "length": "quick"
+  "length": "quick",
+  "app": { "chat": { "order": 8 } }
 }

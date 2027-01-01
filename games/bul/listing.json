@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "race", "historical"],
   "length": "quick",
-  "aliases": ["puluc", "buul", "boolik", "maya corn game"]
+  "aliases": ["puluc", "buul", "boolik", "maya corn game"],
+  "app": true
 }

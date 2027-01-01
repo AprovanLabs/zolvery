@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["geography", "classic"],
   "length": "quick",
-  "aliases": ["flags", "flag quiz", "guess the flag", "countries", "geography"]
+  "aliases": ["flags", "flag quiz", "guess the flag", "countries", "geography"],
+  "app": true
 }

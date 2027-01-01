@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "matching", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["pyramid patience", "pyramid cards", "solitaire", "patience"]
+  "aliases": ["pyramid patience", "pyramid cards", "solitaire", "patience"],
+  "app": true
 }

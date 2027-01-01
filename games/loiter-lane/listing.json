@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["drafting", "planning", "strategy", "original", "relaxing"],
   "length": "quick",
-  "aliases": ["set collection", "stroll", "last player moves", "time track", "window shopping"]
+  "aliases": ["set collection", "stroll", "last player moves", "time track", "window shopping"],
+  "app": true
 }

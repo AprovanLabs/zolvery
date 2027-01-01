@@ -1,5 +1,6 @@
 {
   "category": "board",
   "tags": ["territory", "drafting", "original", "strategy"],
-  "length": "quick"
+  "length": "quick",
+  "app": { "chat": { "order": 9 } }
 }

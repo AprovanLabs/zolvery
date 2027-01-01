@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["tents", "campsite puzzle", "trees and tents"]
+  "aliases": ["tents", "campsite puzzle", "trees and tents"],
+  "app": true
 }

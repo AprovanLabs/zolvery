@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["planning", "original", "strategy"],
   "length": "quick",
-  "aliases": ["tactics puzzle", "goat puzzle", "garden puzzle", "push puzzle"]
+  "aliases": ["tactics puzzle", "goat puzzle", "garden puzzle", "push puzzle"],
+  "app": true
 }

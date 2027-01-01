@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "classic", "strategy"],
   "length": "medium",
-  "aliases": ["draughts"]
+  "aliases": ["draughts"],
+  "app": { "chat": { "order": 19 } }
 }

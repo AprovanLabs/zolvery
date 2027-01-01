@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-guessing", "word-links", "relaxing"],
   "length": "medium",
-  "aliases": ["secret word", "word association", "semantic", "guess the word", "synonyms"]
+  "aliases": ["secret word", "word association", "semantic", "guess the word", "synonyms"],
+  "app": true
 }

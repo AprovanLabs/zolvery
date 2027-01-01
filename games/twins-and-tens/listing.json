@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["numbers", "matching", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["make ten", "take ten", "number pairs", "matching numbers"]
+  "aliases": ["make ten", "take ten", "number pairs", "matching numbers"],
+  "app": true
 }

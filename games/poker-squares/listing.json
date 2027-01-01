@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["poker solitaire", "poker patience", "poker square", "solitaire"]
+  "aliases": ["poker solitaire", "poker patience", "poker square", "solitaire"],
+  "app": true
 }
