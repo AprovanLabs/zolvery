@@ -6,4 +6,4 @@ export { fixMath } from '../realtime/math';
 export { createSummary, defineSummary } from '../summary';
 export { createWidget, defineWidget } from '../widget';
 export { createGuest } from './engine';
-export { createSquadGuest } from './squad-guest';
+export { createSquadGuest } from './squad-engine';

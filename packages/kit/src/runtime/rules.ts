@@ -31,7 +31,7 @@ import {
   type Step,
 } from './protocol';
 import { withSquad } from './squad';
-import { createSquadGuest } from './squad-guest';
+import { createSquadGuest } from './squad-engine';
 import {
   checkSummary,
   createSummary,
