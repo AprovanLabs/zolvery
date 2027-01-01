@@ -3,6 +3,7 @@ export type * from './api';
 export { defineGame, refuse } from './core';
 export type * from './mini';
 export { defineMini } from './mini';
+export * from './mini/bouts';
 export * from './mini/helpers';
 export * from './play';
 export {

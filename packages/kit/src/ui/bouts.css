@@ -1,6 +1,6 @@
 /* Attacks and the cards that beat them. */
 .z-bouts {
-  --z-bout-gap: 10px;
+  --z-bout-gap: 16px;
   --z-bout-foot: 0px;
   position: relative;
   width: 100%;
@@ -14,7 +14,7 @@
 }
 .z-bout-grid {
   --z-bout-w: min(
-    calc(var(--z-bout-max) * var(--z-grow-cards, 1)),
+    calc(var(--z-bout-max) * var(--z-grow, 1)),
     calc(
       (100cqw - (var(--z-bout-cols) - 1) * var(--z-bout-gap) - 8px) /
       (var(--z-bout-cols) * var(--z-bout-wide))
@@ -22,13 +22,22 @@
   );
   --z-bout-row: calc(var(--z-bout-w) * var(--z-bout-tall) + var(--z-bout-foot));
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--z-bout-cols), calc(var(--z-bout-w) * var(--z-bout-wide)));
-  grid-auto-rows: var(--z-bout-row);
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-content: center;
-  gap: 14px var(--z-bout-gap);
-  min-height: calc(var(--z-bout-rows) * var(--z-bout-row) + (var(--z-bout-rows) - 1) * 14px);
+  gap: 12px var(--z-bout-gap);
+  width: calc(
+    var(--z-bout-cols) *
+    var(--z-bout-w) *
+    var(--z-bout-wide) +
+    (var(--z-bout-cols) - 1) *
+    var(--z-bout-gap) +
+    2px
+  );
+  max-width: 100%;
+  margin-inline: auto;
+  min-height: calc(var(--z-bout-rows) * var(--z-bout-row) + (var(--z-bout-rows) - 1) * 12px);
   padding: 6px 0;
   box-sizing: content-box;
 }
@@ -41,6 +50,9 @@
 }
 .z-bout {
   position: relative;
+  flex: none;
+  width: calc(var(--z-bout-w) * var(--z-bout-wide));
+  height: var(--z-bout-row);
   display: grid;
   justify-items: center;
   align-content: start;
@@ -64,7 +76,26 @@
   top: calc(var(--z-w) * var(--z-bout-dy));
   left: calc(var(--z-w) * var(--z-bout-dx));
 }
-/* Only the corner of a covered attack shows. */
+.z-bouts[data-layout="reply"] .z-bout-cards > .z-card.z-bout-defense {
+  top: 0;
+}
+.z-bouts[data-layout="reply"] .z-bout-cards > .z-card.z-bout-attack {
+  top: calc(var(--z-w) * var(--z-bout-dy));
+}
+.z-bouts[data-layout="reply-across"] .z-bout-cards > .z-card.z-bout-defense {
+  left: 0;
+}
+.z-bouts[data-layout="reply-across"] .z-bout-cards > .z-card.z-bout-attack {
+  left: calc(var(--z-w) * var(--z-bout-dx));
+}
+.z-bout-cards > .z-card[data-veiled] {
+  border-style: dashed;
+  background: var(--z-used);
+}
+.z-bout-cards > .z-card[data-veiled] > * {
+  opacity: 0.6;
+}
+/* Only the top edge of a covered attack shows. */
 .z-bouts[data-layout="over"] .z-bout:not([data-open]) .z-bout-attack .z-card-pip {
   visibility: hidden;
 }
@@ -85,7 +116,7 @@
 }
 .z-bout-floor {
   position: absolute;
-  inset: -12px 0 -40px;
+  inset: -12px 0 -24px;
   pointer-events: none;
 }
 .z-bout[data-off] {
@@ -141,4 +172,58 @@
 }
 .z-shed-left > .z-spread {
   justify-content: center;
+}
+
+/* A note stays close under an attack that stands alone. */
+.z-bouts:is([data-layout="over"], [data-layout="under"]) .z-bout[data-open] .z-bout-note {
+  margin-top: calc(8px - var(--z-bout-w) * var(--z-bout-dy));
+}
+/* One attack with room beside it stays centered until it is answered. */
+.z-bouts[data-layout="beside"][data-lone] .z-bout[data-open] .z-bout-attack {
+  left: calc(var(--z-w) * var(--z-bout-dx) / 2);
+}
+
+.z-bout-actions {
+  width: 100%;
+  container-type: inline-size;
+}
+.z-bout-actions > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.z-bout-actions .z-status {
+  min-height: 44px;
+}
+.z-bout-actions .z-controls {
+  justify-content: center;
+}
+.z-bout-actions .z-actions {
+  flex-wrap: nowrap;
+}
+@container (min-width: 600px) {
+  .z-bout-actions > div {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    min-height: 50px;
+  }
+  .z-bout-actions .z-controls {
+    flex: none;
+    width: auto;
+  }
+}
+.z-bout-actions[data-inline] > div {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+}
+.z-bout-actions[data-inline] .z-controls {
+  flex: none;
+  width: auto;
+}
+.z-bout-actions[data-inline] .z-controls:empty {
+  display: none;
 }

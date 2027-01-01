@@ -1,12 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { defineGame } from '../core';
-import { miniBouts, miniShed } from '../mini/bouts';
+import { miniBouts, miniShed, miniShedRecap } from '../mini/bouts';
 import { type Bout, beatsAttack } from '../play/bouts';
 import { deck, type PlayingCard } from '../play/cards';
 import { describeMini, miniFrame, miniGaps, showMini } from '../runtime';
 import { directRules } from '../runtime/rules';
-import { Bouts, ShedRecap, shedEmpty, shedSeats, useBoutPick, useBoutRound } from './bouts';
+import {
+  Bouts,
+  ShedRecap,
+  shedEmpty,
+  shedSeats,
+  useBoutPick,
+  useBoutRound,
+} from './bouts';
 
 const can = (c: PlayingCard, a: PlayingCard) => beatsAttack(c, a, { trump: 'H' });
 const bouts: Bout[] = [
@@ -31,6 +38,50 @@ it('draws a hidden defense and an empty table', () => {
     'data-down',
   );
   expect(renderToStaticMarkup(<Bouts bouts={[]} empty="Nothing yet" />)).toContain('Nothing yet');
+  const reply = renderToStaticMarkup(
+    <Bouts layout="reply" bouts={[{ attack: '9S', defense: '7S', by: 1 }]} />,
+  );
+  expect(reply.indexOf('z-bout-defense')).toBeLessThan(reply.indexOf('z-bout-attack'));
+});
+
+it('keeps the latest attacks and shows a known hidden card', () => {
+  const html = renderToStaticMarkup(
+    <Bouts
+      layout="reply-across"
+      most={2}
+      latest
+      mark={(i) => i === 2}
+      bouts={[
+        { attack: '7S', defense: '6S' },
+        { attack: '8S', defense: '6S', hidden: true },
+        { attack: '9S', hidden: true },
+      ]}
+    />,
+  );
+  expect(html.match(/class="z-bout"/g)).toHaveLength(2);
+  expect(html).not.toContain('data-card="7S"');
+  expect(html).toContain('data-card="6S#1"');
+  expect(html).toContain('data-veiled');
+  expect(html).toContain('data-down');
+  expect(html).toContain('data-marked');
+});
+
+it('offers a defense and the attack after it in mini mode', () => {
+  const t = miniBouts<string>(
+    { myTurn: true, result: null },
+    {
+      hand: ['a', 'a', 'b'],
+      bouts: [],
+      reply: true,
+      face: (c) => ({ label: c }),
+      name: (c) => c,
+      follow: (c, n) => (c === 'a' ? ['play', [c, n]] : null),
+    },
+  );
+  expect(t.moves).toMatchObject([
+    { from: 'hand:0', to: 'hand:1', move: ['play', ['a', 'a']] },
+    { from: 'hand:0', to: 'hand:2', move: ['play', ['a', 'b']] },
+  ]);
 });
 
 it('plays a card with one target and holds one with several', () => {
@@ -38,13 +89,10 @@ it('plays a card with one target and holds one with several', () => {
   const other: string[] = [];
   let pick!: ReturnType<typeof useBoutPick<PlayingCard>>;
   const Probe = () => {
-    pick = useBoutPick(
-      bouts,
-      can,
-      (c, i) => played.push([c, i]),
-      true,
-      (c) => other.push(c),
-    );
+    pick = useBoutPick(bouts, can, (c, i) => played.push([c, i]), true, {
+      can: (c) => c === '6C' || c === '8D',
+      play: (c) => other.push(c),
+    });
     const round = useBoutRound(bouts, null, null);
     expect(round.busy).toBe(false);
     return <Bouts {...round.table} {...pick.table} />;
@@ -55,6 +103,7 @@ it('plays a card with one target and holds one with several', () => {
   pick.press('TS');
   pick.press('6H');
   pick.press('6C');
+  pick.press('8D');
   expect(played).toEqual([['TS', 2]]);
   expect(other).toEqual(['6C']);
   expect(pick.hand.drop!.accepts!('TS', 'bout1', 0)).toBe(false);
@@ -91,7 +140,8 @@ it('offers attacks and defenses in mini mode', async () => {
         bouts,
         can,
         defend: (c, i) => ['beat', [c, i]],
-        attack: (c) => (c === '6C' ? ['hit', c] : null),
+        attack: (c) => (c === '6C' || c === 'TS' ? ['hit', c] : null),
+        choice: 'Pass on',
         tags: true,
         most: 6,
       });
@@ -114,4 +164,12 @@ it('offers attacks and defenses in mini mode', async () => {
   const said = describeMini(f, { names }).actions.map((a) => a.label);
   expect(said.some((l) => /^Beat the .* with the /.test(l))).toBe(true);
   expect(said.some((l) => l.startsWith('Attack with the '))).toBe(true);
+});
+
+it('sums up the end in mini mode', () => {
+  const ctx = { me: 0, result: { winners: [1] } };
+  const v = miniShedRecap<PlayingCard>(ctx, [['AS', 'KS'], [], []], [1, 2]);
+  expect(v.prompt).toBe('{1} got out first');
+  expect(v.parts).toHaveLength(2);
+  expect(miniShedRecap({ me: 0, result: { winners: [] } }, [[], []], [0, 1]).parts).toHaveLength(1);
 });

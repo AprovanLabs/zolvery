@@ -11,7 +11,7 @@ In games such as Durak, one player attacks with a card and another beats it or p
 
 `packages/kit/src/play/bouts.ts` holds the rules side. A `Bout` is one attack and the card that beat it. `beatsAttack` applies the usual rule of a higher card or a trump, and `coverAttacks` finds an answer to every attack for bots. The seats that went out are a plain list in order, which `markOut`, `nextInPlay`, and `shedResult` work on.
 
-`Bouts` lays each defense over, beside, or under its attack and keeps room for a fixed number, so the table holds still. `useBoutPick` sends a card straight to the only attack it beats and asks which one otherwise. `useBoutRound` reuses the pacing of tricks to land cards one by one and hold a finished round. `shedSeats` and `ShedRecap` show who got out. `miniBouts` and `miniShed` do the same in mini mode.
+`Bouts` lays each defense over, beside, or under its attack, or before the attack that answered it, and keeps room for a fixed number, so the table holds still. `BoutActions` keeps the status and its buttons in a steady place. `useBoutPick` sends a card straight to the only attack it beats and asks which one otherwise. `useBoutRound` reuses the pacing of tricks to land cards one by one and hold a finished round. `shedSeats`, `ShedRecap`, and `useShedEnd` show who got out. `miniBouts`, `miniShed`, and `miniShedRecap` do the same in mini mode.
 
 `shedResult` names the first seat out as the winner.
 

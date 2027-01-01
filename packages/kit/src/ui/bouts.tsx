@@ -1,11 +1,19 @@
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
-import { type Bout, boutTargets, isOpenBout, shedOrdinal, shedPlace } from '../play/bouts';
+import {
+  type Bout,
+  boutTargets,
+  isOpenBout,
+  seatsInPlay,
+  shedOrdinal,
+  shedPlace,
+} from '../play/bouts';
 import { cardName, type Play, type PlayingCard } from '../play/cards';
 import { SPEEDS } from '../runtime/prefer';
-import { MatchContext } from '../view/context';
+import { MatchContext, useMatch } from '../view/context';
 import { useHold } from '../view/ending';
 import { quicken, useSpeed } from '../view/prefer';
+import { useRoom } from '../view/room';
 import { sound } from '../view/sound';
 import { cx, seatColor, vars } from './base';
 import { type HandDrop, Spread } from './cards';
@@ -15,10 +23,18 @@ import { animate, keysOf, slide, still, useCardMotion } from './motion';
 import { SeatTag } from './named';
 import { advance, arrive, goal, type Pace, start, type Table, waiting } from './pace';
 import { Heading } from './pieces';
-import { useDraft } from './table';
+import { Controls } from './puzzle';
+import { useDraft, useTable } from './table';
 
 /** How far a defense sits from its attack, in card widths. */
-const OFFSET = { over: [0.44, 0.3], beside: [1.1, 0], under: [0, 1.5], single: [0, 0] } as const;
+const OFFSET = {
+  over: [0.22, 0.5],
+  beside: [1.1, 0],
+  under: [0, 1.5],
+  reply: [0, 1.5],
+  'reply-across': [1.1, 0],
+  single: [0, 0],
+} as const;
 
 const nameOf = (card: string | null | undefined, faces?: CardFaces) =>
   card == null
@@ -33,9 +49,10 @@ const nameOf = (card: string | null | undefined, faces?: CardFaces) =>
  * With `onPick`, open attacks can be chosen, and cards can be dragged onto them.
  */
 export function Bouts<T extends string = PlayingCard>({
-  bouts,
+  bouts: all,
   faces,
   most,
+  latest,
   columns,
   layout = 'over',
   size,
@@ -58,14 +75,18 @@ export function Bouts<T extends string = PlayingCard>({
   faces?: CardFaces<T>;
   /** The most attacks shown at once. Defaults to how many there are. */
   most?: number;
-  /** Attacks in a row. Defaults to at most three, or four when `single`. */
+  /** Shows only the latest `most` attacks, letting older ones go. */
+  latest?: boolean;
+  /** Attacks in a row. Defaults to three or four, or up to six on a wide screen. */
   columns?: number;
   /**
    * Where the defense goes: `over` the attack, `beside` it, or `under` it.
-   * `single` keeps no room for one, for cards that stand alone.
+   * `single` keeps no room for one, for cards that stand alone. `reply` shows
+   * one player's turn, with the defense above the attack that followed it,
+   * and `reply-across` puts the defense to its left.
    */
   layout?: keyof typeof OFFSET;
-  /** The widest a card gets, in pixels. Cards shrink to fit the table. */
+  /** Card width in pixels before the board grows it. Cards shrink to fit the table. */
   size?: number;
   /** Hears the index of the attack chosen. */
   onPick?: (index: number) => void;
@@ -93,28 +114,55 @@ export function Bouts<T extends string = PlayingCard>({
 }) {
   const match = useContext(MatchContext);
   const ref = useRef<HTMLDivElement>(null);
+  const skip = latest && most ? Math.max(0, all.length - most) : 0;
+  const bouts = skip ? all.slice(skip) : all;
   const n = Math.max(1, most ?? bouts.length, bouts.length);
+  const { height: room, portrait } = useRoom();
+  const across = layout === 'reply-across';
+  const alone = layout === 'single' || layout === 'reply';
+  // Wide screens keep a few more in one row, where height is short.
   const cols = Math.max(
     1,
-    Math.min(n, columns ?? (layout === 'single' ? (n > 4 && n <= 6 ? 3 : 4) : n === 4 ? 2 : 3)),
+    Math.min(
+      n,
+      columns ??
+        (!portrait && n <= 6 && layout !== 'beside' && !across
+          ? n
+          : alone
+            ? n > 4 && n <= 6
+              ? 3
+              : 4
+            : n === 4
+              ? 2
+              : 3),
+    ),
   );
   const rows = Math.ceil(n / cols);
   const ratio = faces?.ratio ?? 1.4;
   const [dx, dy0] = OFFSET[layout];
-  const dy = layout === 'under' ? ratio + 0.1 : dy0;
+  const reply = layout === 'reply' || across;
+  const dy = layout === 'under' || layout === 'reply' ? ratio + 0.1 : dy0;
   const wide = 1 + dx;
   const tall = ratio + dy;
-  const base = size ?? (n <= 1 ? 104 : n <= 2 ? 84 : n <= 4 ? 70 : 62);
   const noted = !!tags || !!note;
+  // Starts small enough to leave room for seats, a hand, and controls. The
+  // board grows the cards into whatever height is spare.
+  const spare = Math.max(130, room - 470) - rows * (noted ? 30 : 0) - (rows - 1) * 12;
+  const base = Math.round(
+    Math.max(36, Math.min(size ?? (n <= 1 ? 110 : n <= 2 ? 96 : 88), spare / (rows * tall))),
+  );
 
   const flat: (string | null)[] = [];
-  const at = bouts.map((b) => {
+  let gone = 0;
+  const at = (latest ? all : bouts).map((b, i) => {
+    if (i === skip) gone = flat.length;
     const a = b.attack != null ? flat.push(b.attack) - 1 : -1;
-    const d = isOpenBout(b) ? -1 : flat.push(b.hidden ? null : b.defense!) - 1;
+    const d = isOpenBout(b) ? -1 : flat.push(b.hidden && !reply ? null : (b.defense ?? null)) - 1;
     return [a, d];
   });
+  if (skip) at.splice(0, skip);
   const ids = keysOf(flat);
-  useCardMotion(ref, ids, `${cols}:${layout}`, {
+  useCardMotion(ref, gone ? ids.slice(gone) : ids, `${cols}:${layout}`, {
     round: deal,
     deal: false,
     copies: true,
@@ -168,6 +216,7 @@ export function Bouts<T extends string = PlayingCard>({
       aria-label={label}
       className={cx('z-bouts', className)}
       data-layout={layout}
+      data-lone={n === 1 || undefined}
       data-past={past || undefined}
       data-skip={onSkip ? true : undefined}
       data-noted={noted || undefined}
@@ -185,12 +234,15 @@ export function Bouts<T extends string = PlayingCard>({
     >
       <div className="z-bout-grid">
         {!bouts.length && empty && <span className="z-empty">{empty}</span>}
-        {bouts.map((b, i) => {
-          const [a, d] = at[i];
+        {bouts.map((b, k) => {
+          const [a, d] = at[k];
+          const i = skip + k;
           const open = isOpenBout(b);
-          const can = !!onPick && (target ? target(i) : open);
+          const can = !!onPick && !reply && (target ? target(i) : open);
           const attack = `${who(b.by)}${nameOf(b.attack, faces)}`;
-          const defense = `${who(b.foe)}${nameOf(b.hidden ? null : b.defense, faces)}`;
+          // A player may see the card they laid face down themselves.
+          const known = reply && !!b.hidden && b.defense != null;
+          const defense = `${who(b.foe)}${nameOf(b.hidden && !known ? null : b.defense, faces)}${known ? ', face down' : ''}`;
           const words = note?.(i);
           const seat = b.by ?? b.foe;
           return (
@@ -205,6 +257,19 @@ export function Bouts<T extends string = PlayingCard>({
               style={vars({ '--z-seat': seat === undefined ? undefined : seatColor(seat) })}
             >
               <div className="z-bout-cards">
+                {reply && d >= 0 && (
+                  <Face
+                    card={b.hidden && !known ? null : (b.defense as PlayingCard)}
+                    own={faces}
+                    className="z-bout-defense"
+                    label={defense}
+                    more={{
+                      'data-card': ids[d],
+                      'data-mine': mine(seat),
+                      'data-veiled': known || undefined,
+                    }}
+                  />
+                )}
                 {a >= 0 ? (
                   <Face
                     card={b.attack as PlayingCard}
@@ -212,12 +277,16 @@ export function Bouts<T extends string = PlayingCard>({
                     className="z-bout-attack"
                     label={open && layout !== 'single' ? `${attack}, attack` : attack}
                     onClick={can ? () => onPick!(i) : undefined}
-                    more={{ 'data-card': ids[a], 'data-mine': mine(b.by) }}
+                    more={{
+                      'data-card': ids[a],
+                      'data-mine': mine(b.by),
+                      'data-across': (layout === 'over' && !open && !faces) || undefined,
+                    }}
                   />
                 ) : (
                   <Face slot own={faces} className="z-bout-attack" />
                 )}
-                {d >= 0 && (
+                {d >= 0 && !reply && (
                   <Face
                     card={b.hidden ? null : (b.defense as PlayingCard)}
                     own={faces}
@@ -246,15 +315,18 @@ export function Bouts<T extends string = PlayingCard>({
 /**
  * Answers attacks from a hand. A card that beats one attack goes there at
  * once. A card that beats several is held until the player chooses which.
- * Spread `hand` into `<Hand>` and `table` into `<Bouts>`. `other` takes cards
- * that beat nothing and have another use, such as passing an attack on.
+ * Spread `hand` into `<Hand>` and `table` into `<Bouts>`.
+ *
+ * `other` gives some cards a second use, such as passing an attack on. Such a
+ * card that beats nothing is used at once. One that also beats an attack is
+ * held, so the game can offer that use while `held` is set.
  */
 export function useBoutPick<T extends string = PlayingCard>(
   bouts: readonly Bout<T>[],
   can: (card: T, attack: T, index: number) => boolean,
   play: (card: T, index: number) => void,
   on = true,
-  other?: (card: T) => void,
+  other?: { can: (card: T) => boolean; play: (card: T) => void },
 ) {
   const [held, setHeld] = useDraft<T | null>(null);
   const [dragged, setDragged] = useState<T | null>(null);
@@ -273,18 +345,21 @@ export function useBoutPick<T extends string = PlayingCard>(
     setHeld(null);
     play(c, i);
   };
-  // Anywhere else on the table does what a press does.
   const press = (c: T) => {
     const list = targets(c);
+    const also = !!other?.can(c);
     if (card === c) setHeld(null);
-    else if (list.length === 1) send(c, list[0]);
+    else if (list.length === 1 && !also) send(c, list[0]);
     else if (list.length) setHeld(c);
-    else other?.(c);
+    else if (also) other!.play(c);
   };
+  // Anywhere else on the table does what a press does.
   const drop: HandDrop<T> = {
     accepts: (c, t) =>
-      t === 'bouts' ? !!other || targets(c).length > 0 : targets(c).some((i) => t === `bout${i}`),
-    onDrop: (c, t) => (t === 'bouts' ? press(c) : send(c, Number(t.slice(4)))),
+      t === 'bouts'
+        ? !!other?.can(c) || targets(c).length > 0
+        : targets(c).some((i) => t === `bout${i}`),
+    onDrop: (c, t) => (t === 'bouts' ? card !== c && press(c) : send(c, Number(t.slice(4)))),
     onDrag: (c) => setDragged(c),
   };
   const aimed = card ?? (on ? dragged : null);
@@ -444,6 +519,32 @@ export function useBoutRound<R extends BoutRound<any>>(
 }
 
 /**
+ * The status line and the buttons that go with it, such as taking cards.
+ * They share one row on a wide board and stack on a narrow one, and keep
+ * their room so nothing moves. With `inline`, for one short button, they
+ * share a row on a narrow board too.
+ */
+export function BoutActions({
+  status,
+  inline,
+  children,
+}: {
+  status: ReactNode;
+  inline?: boolean;
+  children?: ReactNode;
+}) {
+  const over = !!useContext(MatchContext)?.result;
+  return (
+    <div className="z-bout-actions" data-inline={inline || undefined}>
+      <div>
+        {status}
+        {!over && <Controls height={48}>{children}</Controls>}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Props for `<Seats>` in a game where players go out: the cards each holds,
  * and the place of each seat that got out. `notes` replaces the line under a
  * seat still in play.
@@ -484,10 +585,33 @@ export function shedSeats(
 }
 
 /** What to say in an empty hand once its player is out. */
-export const shedEmpty = (out: readonly Seat[], seat: Seat | null) => {
+export const shedEmpty = (out: readonly Seat[], seat: Seat | null, unit = 'card') => {
   const place = seat === null ? 0 : shedPlace(out, seat);
-  return place ? `You got out ${shedOrdinal(place)}` : 'No cards left';
+  return place ? `You got out ${shedOrdinal(place)}` : `No ${unit}s left`;
 };
+
+/** A status line for the end of a game settled by `shedResult` or `fewestWins`. */
+export function useShedEnd(
+  out: readonly Seat[],
+  seats: number,
+  unit = 'card',
+): { loser: Seat | null; hint: string } {
+  const { me, result } = useMatch();
+  const table = useTable();
+  const rest = seatsInPlay(seats, out);
+  const loser = rest.length === 1 ? rest[0] : null;
+  const won = result?.winners ?? [];
+  let hint: string;
+  if (result?.forfeit !== undefined) hint = 'The game ended early.';
+  else if (!won.length) hint = rest.length ? 'Nobody came out ahead.' : 'Everyone got out.';
+  else if (me === null || table.shared)
+    hint = `${table.name(won[0])} ${out[0] === won[0] ? 'got out first' : `held the fewest ${unit}s`}.`;
+  else if (won.includes(me))
+    hint = out[0] === me ? 'You got out first.' : `You held the fewest ${unit}s.`;
+  else if (shedPlace(out, me)) hint = 'You got out safely.';
+  else hint = loser === me ? `You were left holding ${unit}s.` : 'The game is over.';
+  return { loser, hint };
+}
 
 /**
  * The end of a game where players go out: who got out in what order, and the

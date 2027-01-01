@@ -112,7 +112,7 @@ function leftOf(el: HTMLElement) {
 }
 
 const GRIDS = '.z-cells, .z-grow';
-const HELD = '.z-hand, .z-trick, .z-pile, .z-ghost, .z-ghosts';
+const HELD = '.z-hand, .z-trick, .z-bouts, .z-pile, .z-ghost, .z-ghosts';
 /** Pieces sized by a CSS length, and the property that holds it. */
 const PIECES: [string, string][] = [
   ['.z-trick, .z-pile', '--z-card-w'],

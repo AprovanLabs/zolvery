@@ -13,6 +13,7 @@ import {
   shedOrdinal,
   shedPlace,
   shedResult,
+  sortByTrump,
   stillInPlay,
 } from './bouts';
 import type { PlayingCard } from './cards';
@@ -76,4 +77,8 @@ it('ends once one seat is left', () => {
   expect(fewestWins([3, 1, 4])).toEqual({ winners: [1] });
   expect(fewestWins([1, 1, 4])).toEqual({ winners: [] });
   expect(fewestWins([0, 0, 4], [1, 0])).toEqual({ winners: [1] });
+});
+
+it('puts trumps last', () => {
+  expect(sortByTrump(['AS', '7H', '6S'], 'S')).toEqual(['7H', '6S', 'AS']);
 });

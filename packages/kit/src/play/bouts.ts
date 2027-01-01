@@ -1,7 +1,7 @@
 // Games of attack and defense, where one card answers another and players
 // drop out as their hands empty. Runs in rules and views.
 import type { Result, Seat } from '../api';
-import { beats, type PlayingCard, suitOf, type TrickRules } from './cards';
+import { beats, type PlayingCard, type Suit, sortHand, suitOf, type TrickRules } from './cards';
 
 /** One attack on the table and the card that answered it. */
 export interface Bout<T extends string = PlayingCard> {
@@ -9,7 +9,10 @@ export interface Bout<T extends string = PlayingCard> {
   attack: T | null;
   /** The card that beat it. Null or absent while the attack stands. */
   defense?: T | null;
-  /** Draws the defense face down, for a card its player laid unseen. */
+  /**
+   * Draws the defense face down, for a card its player laid unseen. In a
+   * `reply` layout a known `defense` still shows, faded, to the one who laid it.
+   */
   hidden?: boolean;
   /** The seat that attacked. */
   by?: Seat;
@@ -20,6 +23,15 @@ export interface Bout<T extends string = PlayingCard> {
 /** Whether `card` beats `attack`: a higher card of its suit, or a trump over another suit. */
 export const beatsAttack = (card: PlayingCard, attack: PlayingCard, rules: TrickRules = {}) =>
   beats(card, attack, (rules.suit ?? suitOf)(attack), rules);
+
+const SUIT_ORDER: Suit[] = ['S', 'H', 'C', 'D'];
+
+/** A hand sorted low to high by suit, with trumps last. */
+export const sortByTrump = (hand: readonly PlayingCard[], trump: Suit | null) =>
+  sortHand(hand, {
+    low: true,
+    suits: trump ? [...SUIT_ORDER.filter((s) => s !== trump), trump] : SUIT_ORDER,
+  });
 
 /** Whether an attack still waits for an answer. */
 export const isOpenBout = (b: Bout<string>) => b.defense == null && !b.hidden;

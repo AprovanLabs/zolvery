@@ -207,7 +207,7 @@ export function Hand<T extends string = PlayingCard>({
     const card = split && !fixed ? widthFor(peak, was, base) : base;
     const { w, rows } =
       racked && was > 0
-        ? rackFor(peak, was, base, extras)
+        ? rackFor(peak, was, base, extras, faces?.least)
         : { w: card, rows: split ? rowsFor(peak, was, card) : 1 };
     const plain = { w, at: was };
     if (grow <= 1) return { base, w, rows, plain };
