@@ -76,6 +76,7 @@ export const game = defineGame({
   description:
     'Keep the cottages warm through one long night. Melt the creeping frost alone or together.',
   seats: [1, 3],
+  coop: true,
   settings: {
     level: DIFFICULTY,
     tips: { type: 'toggle', label: 'Tips while you play', default: true },

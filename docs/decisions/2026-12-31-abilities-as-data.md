@@ -17,7 +17,7 @@ It replaces `cardEffects` from the card battles record, so every game with card 
 
 In `packages/kit/src/ui/abilities.tsx`, `abilityFaces()` draws abilities as cards in a `Hand` and `useTarget()` handles choosing one and then its target. `useCoach()` picks the tip that fits the moment, and `Status` shows it in the one line of guidance. `Beside` sets a hand next to a map on wide screens, and `Controls` takes `toolbar={false}` for solo games that are no puzzle.
 
-Hold the Hollow plays in turns, with one action per move. Computer players join learning a card and ending a turn to a neighboring action in one move, since the host spaces every move alike. A win lists every seat as a winner and a loss lists none.
+Hold the Hollow plays in turns, with one action per move. Computer players join learning a card and ending a turn to a neighboring action in one move, since the host spaces every move alike. The game declares `coop` and builds its outcome with `coopResult` from [Cooperative games](2026-12-31-cooperative-games.md).
 
 ## Alternatives
 
@@ -32,4 +32,3 @@ Hold the Hollow plays in turns, with one action per move. Computer players join 
 - A new card is usually a few lines of data. An unusual card needs a new kind of effect.
 - Effects change state in place, so a game that previews or searches needs a cheap copy of its state.
 - Tips last for one match. The kit keeps nothing between matches, so a game offers a setting to turn them off.
-- Results have no notion of a shared loss. A lost game has no winners and says what happened in its label.

@@ -2,6 +2,7 @@
 import {
   abilities,
   claimOne,
+  coopResult,
   countOf,
   forTable,
   type HexShape,
@@ -19,7 +20,6 @@ import {
   roundAt,
   routes,
   type Seat,
-  seatOrder,
   spendCard,
   unclaimed,
 } from 'zolvery';
@@ -556,7 +556,7 @@ export function outcome(s: State): Result | null {
     : s.warmth
       ? 'The long night won'
       : `The hollow froze in hour ${hours}`;
-  return { winners: won(s) ? seatOrder(n) : [], label };
+  return coopResult(n, won(s), label);
 }
 
 /** A copy to try moves on. */

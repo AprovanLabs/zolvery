@@ -142,19 +142,19 @@ describe('hold the hollow', () => {
       s.melted = s.goal - 1;
     });
     await m.move(['play', { card: 'hammer', at }]);
-    expect(m.result).toEqual({ winners: [0], label: 'Dawn breaks in 1 hour' });
+    expect(m.result).toEqual({ winners: [0], label: 'Dawn breaks in 1 hour', coop: 'won' });
   });
 
   it('loses when the warmth or the night runs out', async () => {
     const m = await soloWith('flint', { [door]: 9 });
     await m.move(['end']);
-    expect(m.result).toEqual({ winners: [], label: 'The hollow froze in hour 1' });
+    expect(m.result).toEqual({ winners: [], label: 'The hollow froze in hour 1', coop: 'lost' });
 
     const late = await soloWith('flint', {}, (s) => {
       s.turns = HOURS - 1;
     });
     await late.move(['end']);
-    expect(late.result).toEqual({ winners: [], label: 'The long night won' });
+    expect(late.result).toEqual({ winners: [], label: 'The long night won', coop: 'lost' });
   });
 
   it('joins steps in one move', async () => {
@@ -170,5 +170,6 @@ describe('hold the hollow', () => {
     const m = await play(game, { seats: 2, settings: { level: 'easy' } });
     await m.autoplay('medium');
     expect(m.result?.winners).toEqual([0, 1]);
+    expect(m.result?.coop).toBe('won');
   });
 });
