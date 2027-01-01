@@ -126,6 +126,7 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
 - `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
+- `miniPush(board, { prompt, walker, block, floor })` is the whole view of a game made with `pushBoard(...).game(...)`. One tap steps, pushes, or walks to any open cell.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defineGame } from '../core';
+import { miniPush } from '../mini/push';
+import type { MiniContext } from '../mini/types';
 import { chance } from '../runtime/chance';
 import { play } from '../test';
 import { flood } from './flood';
@@ -61,6 +63,20 @@ describe('pushBoard', () => {
     await m.move(['hint']);
     await m.autoplay();
     expect(m.result).not.toBeNull();
+  });
+  it('offers steps, pushes, and walks in mini mode', async () => {
+    const game = defineGame(board.game({ name: 'Push', description: 'Push.', bank: TEXT }));
+    const m = await play(game, { daily: false });
+    const ctx = { myTurn: true, watching: false, result: null } as MiniContext;
+    const v = miniPush(board)({ board: TEXT, steps: [], hints: 0 } as any, ctx);
+    const moves = v.moves as any[];
+    expect(moves.map((x) => x.a11y.label)).toContain('Push block right');
+    expect(new Set(moves.map((x) => x.to)).size).toBe(moves.length);
+    expect(v.puzzle).toMatchObject({ steps: 0, reset: true });
+    await m.move(moves.find((x) => x.to === 7).move);
+    expect(
+      miniPush(board)({ board: TEXT, steps: [], hints: 0 } as any, { ...ctx, myTurn: false }).moves,
+    ).toEqual([]);
   });
   it('scatters walls that leave the floor joined', () => {
     const f = pushFloor(chance('cd'.repeat(32)), 6, 7, { walls: [6, 9] })!;

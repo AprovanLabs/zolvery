@@ -4,6 +4,7 @@ export { defineGame, refuse } from './core';
 export type * from './mini';
 export { defineMini } from './mini';
 export * from './mini/helpers';
+export * from './mini/push';
 export * from './play';
 export {
   type Glide,

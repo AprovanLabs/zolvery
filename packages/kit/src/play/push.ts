@@ -34,6 +34,29 @@ export interface PushPos {
   extra?: any;
 }
 
+/** What stands on one cell of a pushing board. */
+export interface PushSpot {
+  cell: number;
+  /** The floor character. */
+  floor: string;
+  /** Index of the block here, or -1. */
+  block: number;
+  /** The block's letter, or ''. */
+  kind: string;
+  walker: boolean;
+}
+
+export function pushSpot(room: PushRoom, pos: PushPos, cell: number): PushSpot {
+  const block = pos.blocks.indexOf(cell);
+  return {
+    cell,
+    floor: room.floor[cell],
+    block,
+    kind: block >= 0 ? pos.kinds[block] : '',
+    walker: pos.at === cell,
+  };
+}
+
 /** The fixed part of a pushing puzzle. */
 export interface PushRoom<E = any> {
   readonly text: string;
