@@ -333,9 +333,19 @@ export type SceneShape = {
         | [x: number, y: number, w: number, h: number]
         | [x: number, y: number, w: number, h: number, round: number];
     }
-  | { path: number[]; closed?: boolean; smooth?: boolean }
+  | {
+      path: number[];
+      closed?: boolean;
+      smooth?: boolean;
+      /** Seconds from and until which the line draws itself, as a pen would. */
+      trace?: [from: number, to: number];
+    }
   | { text: string; at: [x: number, y: number]; size?: number }
-  | { drawing: string }
+  | {
+      drawing: string;
+      /** Seconds from and until which the strokes draw themselves in turn. */
+      trace?: [from: number, to: number];
+    }
 );
 
 /** A picture made of shapes, which the app draws on ballots, results, and link previews. */

@@ -1509,7 +1509,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       if (!from || from >= day) return;
       for (const id of await db.unclaimed(slug, player, from, day)) {
         const r = await db.get(id);
-        if (r && (await app.catalog.rules(r.version)) !== null) await this.claim(r, name);
+        if (r && (await app.catalog.rules(r.version)) !== null)
+          await this.claim(await need(id), name);
       }
     },
 

@@ -10,7 +10,17 @@ import {
 } from 'react';
 import type { Scene, ScenePaint, SceneShape } from '../api';
 import { unpack } from '../play/drawing';
-import { curves, lookOf, offsetAt, paintOf, sceneProblem, showsAt } from '../play/scene';
+import {
+  curves,
+  cutLine,
+  lineLength,
+  lookOf,
+  offsetAt,
+  paintOf,
+  sceneProblem,
+  showsAt,
+  tracedAt,
+} from '../play/scene';
 import { cx } from './base';
 import { penWidth, strokePath } from './ink';
 import { still } from './motion';
@@ -30,7 +40,37 @@ function pathOf(p: readonly number[], closed = false, smooth = false) {
   return closed ? `${d}Z` : d;
 }
 
-const Body = memo(function Body({ scene, shape: h }: { scene: Scene; shape: SceneShape }) {
+/** A path as straight pieces, for drawing part of it. */
+function flat(p: readonly number[], closed = false, smooth = false): readonly number[] {
+  if (!smooth || p.length <= 4) return closed ? [...p, p[0], p[1]] : p;
+  const c = curves(p, closed);
+  const out = [p[0], p[1]];
+  for (let i = 0; i < c.length; i += 6) {
+    const [x, y] = out.slice(-2);
+    for (let k = 1; k <= 8; k++) {
+      const u = k / 8;
+      const v = 1 - u;
+      for (let j = 0; j < 2; j++)
+        out.push(
+          v * v * v * (j ? y : x) +
+            3 * v * v * u * c[i + j] +
+            3 * v * u * u * c[i + 2 + j] +
+            u * u * u * c[i + 4 + j],
+        );
+    }
+  }
+  return out;
+}
+
+const Body = memo(function Body({
+  scene,
+  shape: h,
+  part = 1,
+}: {
+  scene: Scene;
+  shape: SceneShape;
+  part?: number;
+}) {
   const { fill, line, width } = lookOf(scene, h);
   const color = (p?: ScenePaint) => (p ? paintOf(p, scene.accent) : 'none');
   const paint = {
@@ -54,6 +94,12 @@ const Body = memo(function Body({ scene, shape: h }: { scene: Scene; shape: Scen
         {...paint}
       />
     );
+  if ('path' in h && part < 1) {
+    const p = flat(h.path, h.closed, h.smooth);
+    const d = pathOf(cutLine(p, lineLength(p) * part).map(r1));
+    // A filled shape without an outline fills in as its edge grows.
+    return <path d={d} {...paint} />;
+  }
   if ('path' in h) return <path d={pathOf(h.path, h.closed, h.smooth)} {...paint} />;
   if ('text' in h)
     return (
@@ -73,11 +119,20 @@ const Body = memo(function Body({ scene, shape: h }: { scene: Scene; shape: Scen
     );
   const d = unpack(h.drawing);
   if (!d) return null;
+  // Dots take a moment too.
+  const lengths = part < 1 ? d.strokes.map((s) => Math.max(8, lineLength(s.points))) : [];
+  let left = lengths.reduce((a, b) => a + b, 0) * part;
   return (
     <g transform={`scale(${scene.width / d.width} ${scene.height / d.height})`} {...paint}>
-      {d.strokes.map((s, i) => (
-        <path key={i} d={strokePath(s.points)} strokeWidth={h.width ?? penWidth(s)} />
-      ))}
+      {d.strokes.map((s, i) => {
+        let points = s.points;
+        if (part < 1) {
+          if (left <= 0) return null;
+          if (left < lengths[i]) points = cutLine(points, left);
+          left -= lengths[i];
+        }
+        return <path key={i} d={strokePath(points)} strokeWidth={h.width ?? penWidth(s)} />;
+      })}
     </g>
   );
 });
@@ -88,7 +143,10 @@ export function SceneShapes({ scene, t }: { scene: Scene; t: number }) {
     <>
       {scene.shapes.map((h, i) => {
         if (!showsAt(h, t)) return null;
-        const body = <Body key={i} scene={scene} shape={h} />;
+        // Without motion, and once it is over, every line is whole.
+        const part = scene.time && t < scene.time ? tracedAt(h, t) : 1;
+        if (part <= 0) return null;
+        const body = <Body key={i} scene={scene} shape={h} part={part} />;
         if (!h.move) return body;
         const [x, y] = offsetAt(h.move, t);
         return (

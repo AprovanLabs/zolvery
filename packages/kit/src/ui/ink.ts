@@ -167,6 +167,7 @@ const sizeOf = (lines: Line[]) => lines.reduce((n, l) => n + l.code.length, 4);
 export interface InkOptions extends DrawingLimits {
   aspect?: number | 'fill';
   initial?: Drawing | null;
+  thick?: boolean;
 }
 
 /** A drawing being made, with its history. Listeners hear every finished change. */
@@ -179,6 +180,8 @@ export class Ink {
   drawing: Drawing = '';
   /** Hears each change the player makes. */
   onChange?: (d: Drawing) => void;
+  /** Hears the stroke under way as it grows, and null when it ends. */
+  onStroke?: (s: DrawingStroke | null) => void;
   private sheet = BLANK;
   private past: Sheet[] = [];
   private limits: { size: number; strokes: number };
@@ -195,6 +198,7 @@ export class Ink {
       this.thick = before.thick;
       this.box = before.box;
     }
+    if (options.thick !== undefined) this.thick = options.thick;
     const given = unpack(options.initial);
     if (given && options.initial!.length <= this.limits.size) {
       this.width = given.width;
@@ -269,6 +273,7 @@ export class Ink {
     if (this.live || this.full) return false;
     this.live = { thick: this.thick, points: [clamp(x, this.width), clamp(y, this.height)] };
     this.checked = 0;
+    this.tell();
     return true;
   }
 
@@ -292,7 +297,18 @@ export class Ink {
         return false;
       }
     }
+    this.tell();
     return true;
+  }
+
+  private tell() {
+    if (this.live && this.onStroke)
+      this.onStroke({ thick: this.live.thick, points: this.live.points.slice() });
+  }
+  private stop() {
+    if (!this.live) return;
+    this.live = null;
+    this.onStroke?.(null);
   }
 
   /** The sheet with one more stroke, simplified further if needed, or null. */
@@ -316,7 +332,7 @@ export class Ink {
   end() {
     const s = this.live;
     if (!s) return;
-    this.live = null;
+    this.stop();
     let next = this.place(s);
     if (!next) {
       // Keep as much of the stroke as fits.
@@ -336,7 +352,7 @@ export class Ink {
   }
 
   drop() {
-    this.live = null;
+    this.stop();
   }
 
   private put(sheet: Sheet) {
@@ -346,7 +362,7 @@ export class Ink {
   }
 
   undo = () => {
-    this.live = null;
+    this.stop();
     const was = this.past.pop();
     if (!was) return this.changed();
     this.sheet = was;
@@ -355,7 +371,7 @@ export class Ink {
 
   /** Wipes the drawing. Undo brings it back. */
   clear = () => {
-    this.live = null;
+    this.stop();
     if (this.empty) return this.changed();
     this.put(BLANK);
   };
@@ -368,7 +384,7 @@ export class Ink {
 
   /** Starts a new, empty drawing with the same pen. */
   reset = () => {
-    this.live = null;
+    this.stop();
     this.past = [];
     this.sheet = BLANK;
     this.shape();

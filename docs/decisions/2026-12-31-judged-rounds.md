@@ -20,6 +20,8 @@ A vote board names a `style`: `pick` a favorite, `rate` with labels, `split` bet
 - A game whose daily matches only make entries for one weekly or monthly round has one match for the whole round. It is kept under the round's first day, so attempts, content, and seeds need no new storage, and the app speaks of the week or month.
 - A game that deals entries keeps a match each day of a longer round, so players can try what arrived since. `setup` hears `entered` when the player already has an entry, and every match's judgments count. Entries a guest left on earlier days of the round are claimed with the next start.
 - An entry's `preview` stands in for its text before someone judges or opens it. Ballots send only the preview, and results show it until the reader asks for the rest.
+- `EntryField` and `EntryForm` are one editor. Given `rows`, `meter`, `advice`, `ideas`, or `review`, it guides while the player types and holds back complaints about unfinished text. Games add their own tools through `extra`, `below`, and children.
+- Entry text is screened word by word, so "mother's finest" passes. Usernames keep the stricter check across joined words.
 - A finish writes its entry, prompt, examples, and judgments in one statement. Judgments wait in that table and are counted before anyone next reads the board.
 - An entry made as a guest is kept through sign-in. The next `POST /api/matches` for that game, which requires `game.rank` and so accepted terms, enters it. A match that left no entry gives its attempt back.
 

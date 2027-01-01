@@ -112,6 +112,10 @@ export interface TextLimits {
   shortest?: number;
   /** Most words. 1 takes a single word. Defaults to 12. */
   words?: number;
+  /** Fewest words. Defaults to 1. */
+  fewest?: number;
+  /** Most lines. Above 1, line breaks are kept and blank lines dropped. Defaults to 1. */
+  lines?: number;
   /** Allows digits. Defaults to false for one word and true otherwise. */
   digits?: boolean;
   /** What the text is called in messages, such as "clue". Defaults to "answer". */
@@ -131,6 +135,22 @@ export const cleanText = (raw: string): string =>
     .replace(/[“”]/g, '"')
     .replace(/\s+/g, ' ')
     .trim();
+
+/** How many words `readText` counts in this text. */
+export function countWords(raw: string): number {
+  const t = cleanText(raw);
+  return t ? t.split(' ').length : 0;
+}
+
+/** Text tidied as `readText` returns it under these limits. */
+export const tidyText = (raw: string, l: TextLimits = {}): string =>
+  (l.lines ?? 1) > 1
+    ? raw
+        .split(/\r\n?|\n/)
+        .map(cleanText)
+        .filter(Boolean)
+        .join('\n')
+    : cleanText(raw);
 
 const WORD = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['-][\p{L}\p{M}\p{N}]+)*$/u;
 const PHRASE = /^[\p{L}\p{M}\p{N} '".,!?;:&()/+%$#-]+$/u;
@@ -158,8 +178,11 @@ export function textProblem(raw: unknown, l: TextLimits = {}): string | null {
   if (!(l.digits ?? !one) && /\p{N}/u.test(text)) return 'Use letters only';
   if (!(one ? WORD : PHRASE).test(text) || !/[\p{L}\p{N}]/u.test(text))
     return one ? 'Use letters only' : 'Use letters, numbers, and plain punctuation';
+  if ((l.lines ?? 1) > 1 && tidyText(raw, l).split('\n').length > l.lines!)
+    return `Use ${l.lines} lines or fewer`;
   if (text.length < (l.shortest ?? 1)) return `Use at least ${l.shortest} letters`;
   if (unfit(text)) return `Choose a different ${noun}`;
+  if (count < (l.fewest ?? 1)) return `Use at least ${l.fewest} words`;
   return null;
 }
 
@@ -167,7 +190,76 @@ export function textProblem(raw: unknown, l: TextLimits = {}): string | null {
 export function readText(raw: unknown, l: TextLimits = {}): string {
   const problem = textProblem(raw, l);
   if (problem) refuse(problem);
-  return cleanText(raw as string);
+  return tidyText(raw as string, l);
+}
+
+/** A line built from what a player wrote and the fixed words that end it. */
+export interface EndedLine {
+  /** What the player wrote before the ending. */
+  lead: string;
+  /** A space, or nothing after a hyphen. */
+  gap: string;
+  /** A quote or bracket opening right before the ending. */
+  open: string;
+  ending: string;
+  /** Punctuation that follows the ending. */
+  close: string;
+  /** True when the player typed the ending as well and it was folded in. */
+  doubled: boolean;
+  /** The whole line. */
+  text: string;
+}
+
+function splitTail(text: string) {
+  const m = /[\s.,!?;:"()]*$/.exec(text)!;
+  const lead = text.slice(0, m.index);
+  let open = '';
+  let close = '';
+  let quotes = lead.split('"').length - 1;
+  // A quote opened on an earlier line closes here when it hugs the words or their punctuation.
+  if (!quotes && lead && /^(\s*[.,!?;:)]+\s*)?"/.test(m[0])) quotes = 1;
+  for (const c of m[0]) {
+    if (c === '"') {
+      if (quotes++ % 2) close += c;
+      else open += c;
+    } else if (c === '(') open += c;
+    else if (c !== ' ') close += c;
+  }
+  return { lead, open, close };
+}
+
+/**
+ * Puts a fixed ending after what a player typed. Punctuation typed last goes
+ * after the ending, so "I saw the?" with "moon" reads "I saw the moon?".
+ * Use it in the rules on the text an `EntryForm` with `marks` sends.
+ */
+export function endLine(raw: string, ending: string): EndedLine {
+  let { lead, open, close } = splitTail(cleanText(raw));
+  let doubled = false;
+  if (!open && lead.toLowerCase().endsWith(ending.toLowerCase())) {
+    const before = lead.slice(0, lead.length - ending.length);
+    if (/[\s"(]$|[\p{L}\p{N}]-$/u.test(before)) {
+      const inner = splitTail(before);
+      if (/[\p{L}\p{N}]/u.test(inner.lead) && !inner.close) {
+        lead = inner.lead;
+        open = inner.open;
+        doubled = true;
+      }
+    }
+  }
+  const gap = /[\p{L}\p{N}]-$/u.test(lead) && !open ? '' : ' ';
+  return { lead, gap, open, ending, close, doubled, text: `${lead}${gap}${open}${ending}${close}` };
+}
+
+/** What a player would type to get `line` back from `endLine`, or null if it doesn't end that way. */
+export function unendLine(line: string, ending: string): string | null {
+  const text = cleanText(line);
+  const at = text.lastIndexOf(ending);
+  if (at < 0) return null;
+  const before = text.slice(0, at);
+  const after = text.slice(at + ending.length);
+  const typed = (after.startsWith('"') ? before.trimEnd() : before) + after;
+  return endLine(typed, ending).text === text ? typed.trim() : null;
 }
 
 // Matching words

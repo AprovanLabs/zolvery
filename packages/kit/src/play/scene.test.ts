@@ -6,7 +6,16 @@ import { checkEntry, entryProblem, entryTexts } from '../runtime/entry';
 import { play } from '../test';
 import { encodeDrawing } from './drawing';
 import { arena } from './physics';
-import { inkGap, offsetAt, placeShapes, sceneProblem, sceneTrack, weekNumber } from './scene';
+import {
+  cutLine,
+  inkGap,
+  offsetAt,
+  placeShapes,
+  sceneProblem,
+  sceneTrack,
+  tracedAt,
+  weekNumber,
+} from './scene';
 
 const scene: Scene = {
   width: 200,
@@ -51,6 +60,19 @@ it('moves and places shapes', () => {
   expect(placeShapes([{ rect: [0, 0, 10, 5] }], { x: 50, flip: true })).toEqual([
     { rect: [40, 0, 10, 5] },
   ]);
+});
+
+it('traces lines over time', () => {
+  const h = { path: [0, 0, 100, 0], trace: [1, 3] as [number, number] };
+  expect(sceneProblem({ ...scene, shapes: [h] })).toBeNull();
+  expect(sceneProblem({ ...scene, shapes: [{ ...h, trace: [3, 1] }] })).toMatch(/trace/);
+  expect(sceneProblem({ ...scene, shapes: [{ circle: [1, 2, 3], trace: [0, 1] }] })).toMatch(
+    /trace/,
+  );
+  expect([0, 2, 5].map((t) => tracedAt(h, t))).toEqual([0, 0.5, 1]);
+  expect(cutLine([0, 0, 10, 0, 10, 10], 15)).toEqual([0, 0, 10, 0, 10, 5]);
+  expect(placeShapes([h], { x: 5 })[0]).toEqual({ path: [5, 0, 105, 0], trace: [1, 3] });
+  expect(inkGap([0, 100, 300, 100], 150, 110)).toBe(10);
 });
 
 it('measures ink and weeks', () => {
