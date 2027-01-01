@@ -17,6 +17,8 @@ export * from './cards';
 export * from './celloutline';
 export * from './chess';
 export * from './chessart';
+export * from './course';
+export * from './courserace';
 export * from './crossword';
 export * from './decklist';
 export * from './dice';

@@ -1,0 +1,177 @@
+/* Races on a shared track. */
+.z-course-track .z-points * {
+  vector-effect: non-scaling-stroke;
+}
+.z-board.z-course {
+  gap: 10px;
+}
+.z-course .z-dice {
+  column-gap: 12px;
+}
+.z-course .z-dice-foot {
+  flex: none;
+}
+.z-course-crowd {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  width: 92%;
+  height: 92%;
+}
+.z-course-crowd > .z-token {
+  --z-t: calc(var(--z-c) * 0.44);
+}
+.z-course-crowd[data-n="2"] > .z-token {
+  --z-t: calc(var(--z-c) * 0.5);
+  margin: calc(var(--z-c) * -0.03);
+}
+.z-course-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.z-course-extra .z-choice:disabled {
+  opacity: 0.4;
+}
+
+.z-course .z-course-track.z-cells.z-cells {
+  --z-points: var(--z-deep);
+  background: var(--z-paper);
+}
+.z-course-spot {
+  fill: color-mix(in srgb, var(--z-accent) 30%, white);
+  stroke: var(--z-deep);
+  stroke-width: 1.5px;
+}
+.z-course-spot[data-safe] {
+  fill: color-mix(in srgb, var(--z-accent) 80%, white);
+}
+.z-course-spot[data-tinted] {
+  fill: color-mix(in srgb, var(--z-spot) 45%, white);
+  stroke: color-mix(in srgb, var(--z-spot) 60%, var(--z-ink));
+}
+.z-course-stop[data-faint] {
+  opacity: 0.35;
+}
+.z-course-mark {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-ink) 55%, transparent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.z-course-mark:is([data-sign="star"], [data-sign="dot"], [data-sign="diamond"]) {
+  fill: var(--z-paper);
+}
+.z-course-pen {
+  fill: color-mix(in srgb, var(--z-spot, var(--z-faint)) 18%, white);
+  stroke: color-mix(in srgb, var(--z-spot, var(--z-faint)) 70%, var(--z-ink));
+  stroke-width: 2px;
+  stroke-dasharray: 4 5;
+}
+.z-course-flag {
+  width: 56%;
+  fill: none;
+  stroke: var(--z-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.z-course-track.z-cells.z-cells > .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.76);
+}
+.z-course-track.z-cells .z-cell .z-tower {
+  --z-s: calc(var(--z-c) * 0.76);
+}
+.z-course-track.z-cells .z-cell:is([data-tone], [data-selected], [data-mark]) > .z-tower {
+  scale: 0.84;
+}
+.z-course-tiles.z-cells.z-cells > .z-cell:not(.z-course-base, .z-course-home)::before,
+.z-course-tiles.z-cells.z-cells
+  > .z-cell:not(.z-course-base, .z-course-home)[data-mark="ring"]::after {
+  inset: 4%;
+  border-radius: 18%;
+}
+.z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"][data-own]::before {
+  background: color-mix(in srgb, var(--z-c-own) 60%, white);
+}
+.z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"]::after {
+  z-index: 2;
+  width: 24%;
+  background: var(--z-ink);
+  opacity: 1;
+}
+.z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"]:not(:empty)::after {
+  content: none;
+}
+.z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"]:not(:empty)::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border: 3px dashed var(--z-ink);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-c-own, var(--z-gold)) 60%, white);
+}
+.z-course-home[data-mark] .z-course-flag {
+  stroke: var(--z-ink);
+}
+
+/* Cowrie shells and long dice. */
+.z-die[data-cowrie] svg {
+  fill: var(--z-used);
+  stroke: var(--z-muted);
+  stroke-width: 3;
+}
+.z-die[data-cowrie] [data-back] {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-linecap: round;
+}
+.z-die[data-cowrie][data-pyramid] [data-tip] {
+  fill: var(--z-seat, var(--z-gold));
+  stroke: var(--z-ink);
+}
+.z-die[data-cowrie] [data-mouth] {
+  fill: var(--z-ink);
+  stroke-width: 2;
+}
+.z-die[data-cowrie] [data-teeth] {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.z-die[data-cowrie][data-flip] svg {
+  rotate: 14deg;
+}
+.z-die[data-cowrie]:not([data-flip]) svg {
+  rotate: -10deg;
+}
+.z-dice-row[data-long] {
+  --z-die-size: 52px;
+}
+.z-die[data-long][data-pyramid],
+.z-dice-row[data-long] .z-dice-empty {
+  width: calc(var(--z-die-size, 52px) * 0.56);
+  height: calc(var(--z-die-size, 52px) * 1.2);
+}
+.z-die[data-long] svg {
+  fill: var(--z-paper);
+  stroke-width: 2.6;
+}
+.z-die[data-long] [data-strokes] {
+  fill: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.z-die[data-long][data-spent] svg {
+  fill: var(--z-used);
+  stroke: var(--z-faint);
+}
+.z-die[data-long][data-flash] [data-strokes] {
+  opacity: 0.3;
+}

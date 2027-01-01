@@ -20,6 +20,7 @@ export { useBoardMotion } from './board';
 export * from './cards';
 export * from './chess';
 export * from './council';
+export * from './course';
 export * from './crossword';
 export * from './dice';
 export * from './dominoes';

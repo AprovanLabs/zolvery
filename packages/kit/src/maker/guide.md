@@ -238,7 +238,7 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 
 ### Dice games
 
-- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
+- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, `cowries` draws shells, `long` draws long dice, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
 - Put `<Dice values count>` or `<Die>`s inside a `<Panel>`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
 - Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.
@@ -247,6 +247,13 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - Where players keep some dice and roll the rest, create `const r = rerollTurn({ dice: 5, rolls: 3 })` once, keep `r.start()` in state, and call `r.roll(s.turn, keep, random)`, `r.keep(s.turn, keep)`, and `r.reset(s.turn)`. Add `lock: true` when kept dice stay kept. Bots weigh `r.choices(s.turn)` and `rerollOdds`. In the view call `const k = useReroll(s.turn, (keep) => move('roll', keep))` and render `<RerollDice {...k.dice} />`, `<RollButton {...k.button} />`, and `<DiceFoot auto={false} />`. `<DiceRanking>` folds the order of rolls away. `miniReroll` and `miniKeep` do the same for a mini view.
 - Run a short match of rounds with `startRounds(seats, { rounds: 5, scoring: 'penalties' })`, or `scoring: 'lives'` or `'points'`. Call `penalize`, `reward`, or `handOver`, then `endTurn` after each seat or `closeRound` after a round, and return `roundsResult(t)` from `end`. Nobody is knocked out: `stop` ends the match after the round in which a score reaches it. Show `<RoundBar tally>`, `<RivalChoice>`, and `<RoundSheet tally>`, and use `roundsSummary`, `ROUND_WINS`, and `miniRival`.
 - Hide dice under `<DiceCup dice open roll seat onPress />`.
+
+### Race games
+
+- For a race around a shared track, describe it once with `raceCourse({ routes, each, lane, safe, enter, stack, capture, block })`. Each route lists the squares one player visits, and routes meet wherever they share a square. `courseRing` and `courseLap` build routes, and `courseFor` keeps one course for each table size.
+- Run turns, extra throws, and bots with `const race = courseRace({ course, roll, played, bot: { odds: diceTotals(2) } })`. Extend `CourseState`, return `race.start(seats, rest, random)` from `setup`, and spread `...race.game` into `defineGame`. Return true from `played` to earn another throw. `split` plays dice one by one.
+- Place the squares, bases, and homes with `courseLayout(squares, { bases, homes })` and draw everything with `<CourseBoard race={race} state={state} move={move} layout={layout} turn="face"><Seats compact scores={race.scores(state)} goal={each} /></CourseBoard>`. `spot` marks squares and `piece` draws your own pieces.
+- `courseCountSetting` and `courseCount` let players choose how many pieces each has. For a race with rules of its own, use `raceCourse` alone and `chooseRaceMove` for bots.
 
 ### Aiming games
 
