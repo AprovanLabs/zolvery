@@ -12,6 +12,7 @@ import {
   Dialog,
   GameIcon,
   Icon,
+  Logo,
   Notice,
   Page,
   Row,
@@ -165,7 +166,7 @@ function Footer({ games: catalog }: Slots['home.footer']) {
     <>
       {how && !dismissed && !offline && (
         <div className="pwa-install">
-          <img src="/logo.png" width={36} height={36} alt="" />
+          <Logo size={36} />
           <p>
             <b>Install Zolvery</b>
             <span>Open it like an app and play offline.</span>
@@ -299,7 +300,7 @@ function Library() {
           />
           {how && (
             <div className="pwa-install">
-              <img src="/logo.png" width={36} height={36} alt="" />
+              <Logo size={36} />
               <p>
                 <b>Install Zolvery</b>
                 <span>Open your saved games like an app.</span>

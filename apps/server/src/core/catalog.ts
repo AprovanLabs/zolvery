@@ -65,6 +65,10 @@ export const rulesDigest = (program: string) =>
 
 export const isHash = (s: string) => /^[0-9a-f]{32}$/.test(s);
 
+/** Names a picture's contents in its address. */
+export const contentDigest = (type: string, data: Uint8Array) =>
+  createHash('sha256').update(type).update(data).digest('hex').slice(0, 16);
+
 /** Whether `asked` names exactly these contents, so caches may keep them for good. */
 export const namesIcon = (icon: Pick<IconFile, 'digest'> | null, asked?: string) =>
   icon?.digest === asked;
@@ -81,7 +85,7 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     if (!g.iconType) continue;
     const data = await read(g.version, 'icon').catch(() => null);
     if (!data) continue;
-    const digest = createHash('sha256').update(g.iconType).update(data).digest('hex').slice(0, 16);
+    const digest = contentDigest(g.iconType, data);
     digests.set(g.version, digest);
     g.icon = `/g/${g.version}/icon/${digest}`;
   }

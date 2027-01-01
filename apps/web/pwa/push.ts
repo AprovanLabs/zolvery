@@ -1,5 +1,5 @@
 // Showing pushed notifications in browsers that leave that to the worker.
-import type { PushMessage } from 'zolvery/platform';
+import { APP_ICONS, type PushMessage } from 'zolvery/platform';
 
 export interface Shown {
   title: string;
@@ -45,8 +45,8 @@ export function shown(raw: unknown, origin: string): Shown {
     options: {
       body: text(n.body) ?? 'Something happened at one of your tables.',
       ...(tag ? { tag, renotify: true } : {}),
-      icon: '/pwa/icon-192.png',
-      badge: '/pwa/badge.png',
+      icon: APP_ICONS.small,
+      badge: APP_ICONS.badge,
       ...(image ? { image: pathOf(image, origin) } : {}),
       data: { path },
     },

@@ -31,7 +31,7 @@ import {
 import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { blockedBy, defineFeature, serviceKey } from '../core/app';
-import { isHash, namesIcon } from '../core/catalog';
+import { contentDigest, isHash, namesIcon } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
@@ -162,20 +162,31 @@ export default defineFeature({
       return file && unpackPixels(file, ICON_SIDE);
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
+    // Read once, on first use. Undefined while the build left no picture.
+    let siteDigest: Promise<string | undefined> | undefined;
+    const digestOfSite = () =>
+      (siteDigest ??= readFile(join(dir, SITE_CARD)).then(
+        (card) => contentDigest('image/png', card),
+        () => undefined,
+      ));
+    const siteImage = async (alt: string) => {
+      const digest = await digestOfSite();
+      return image(digest ? `/preview/site/${digest}.png` : SITE_PATH, alt);
+    };
     const digestOf = async (version: string) =>
       (await builtIn(version)) ? (await app.catalog.icon(version))?.digest : undefined;
     const gameImage = async (g: GameDetail) => {
-      if (!(await cardOf(g.version))) return image(SITE_PATH, g.manifest.name);
+      if (!(await cardOf(g.version))) return siteImage(g.manifest.name);
       const digest = await digestOf(g.version);
       const name = digest ? `${g.version}-${digest}` : g.version;
       return image(`/preview/game/${name}.png`, g.manifest.name);
     };
 
-    const site = (): LinkPreview => ({
+    const site = async (): Promise<LinkPreview> => ({
       kind: 'site',
       ...SITE,
       url: `${origin}/`,
-      image: image(SITE_PATH, SITE.title),
+      image: await siteImage(SITE.title),
     });
 
     async function ofGame(slug: string, q: URLSearchParams): Promise<LinkPreview> {
@@ -268,14 +279,14 @@ export default defineFeature({
       };
     }
 
-    function ofTopic(id: string): LinkPreview {
+    async function ofTopic(id: string): Promise<LinkPreview> {
       const words = isCategory(id)
         ? { title: CATEGORIES[id], description: CATEGORY_INFO[id].about }
         : isTag(id)
           ? { title: tagInfo(id).name, description: tagInfo(id).about }
           : null;
       if (!words) return site();
-      return { ...site(), kind: 'browse', ...words, url: `${origin}/browse/${id}` };
+      return { ...(await site()), kind: 'browse', ...words, url: `${origin}/browse/${id}` };
     }
 
     // Looked up when asked, since servers without profile pictures still have previews.
@@ -406,7 +417,13 @@ export default defineFeature({
     };
     const siteFile = () => fileBody(join(dir, SITE_CARD), false);
     const version = (file: string) => (file.endsWith('.png') ? file.slice(0, -4) : '');
-    app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), DAY_LONG));
+    app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), 'no-cache'));
+    app.route('GET /preview/site/:file', async ({ params }) => {
+      const asked = version(params.file);
+      const digest = await digestOfSite();
+      const exact = !!digest && namesIcon({ digest }, asked);
+      return png(asked ? await siteFile() : null, exact ? IMMUTABLE : 'no-cache');
+    });
     app.route('GET /preview/game/:file', async ({ params }) => {
       const [v, asked, ...rest] = version(params.file).split('-');
       const card = rest.length ? null : await cardOf(v);

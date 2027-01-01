@@ -1,6 +1,14 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!**/dist", "!pnpm-lock.yaml", "!apps/server/src/supply/batches"] },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!pnpm-lock.yaml",
+      "!apps/server/src/supply/batches",
+      "!apps/web/src/app/logo.svg"
+    ]
+  },
   "formatter": { "lineWidth": 100, "indentStyle": "space" },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": {

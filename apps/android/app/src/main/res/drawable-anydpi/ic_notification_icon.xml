@@ -1,21 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zolvery's face in one color, for the status bar. -->
+<!-- Zolvery's logo in one color, for the status bar. Written by pnpm icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="260"
-    android:viewportHeight="260">
-    <group android:translateX="-113" android:translateY="-124">
-        <path
-            android:pathData="M141,215a46,46 0 1,0 92,0a46,46 0 1,0 -92,0"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="30" />
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M290,215a34,34 0 1,0 68,0a34,34 0 1,0 -68,0" />
-        <path
-            android:pathData="M224,339a104,104 0 0,0 92,-55"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="30" />
-    </group>
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M20 24H76L20 76H54"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="15"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68.5,76a11.5,11.5 0 1,0 23,0a11.5,11.5 0 1,0 -23,0" />
 </vector>

@@ -376,9 +376,6 @@
   background: var(--soft);
   color: var(--ink);
 }
-.embed-foot img {
-  border-radius: 5px;
-}
 
 @media (max-width: 899px) {
   /* The game's bar holds every action, so tablets show icons alone too. */

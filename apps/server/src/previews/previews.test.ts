@@ -247,6 +247,19 @@ it('names pictures anew when only the icon changes', async () => {
     expect((await fetchPath(old)).headers.get('cache-control')).toBe('no-cache');
 });
 
+it("names Zolvery's own picture by its contents", async () => {
+  const card = (await preview('/')).image.url;
+  expect(card).toMatch(/\/preview\/site\/[0-9a-f]{16}\.png$/);
+  expect((await preview('/play/rally')).image.url).toBe(card);
+  expect((await fetchPath(card)).headers.get('cache-control')).toBe(IMMUTABLE);
+  for (const old of ['/preview/site.png', `/preview/site/${'0'.repeat(16)}.png`]) {
+    const res = await fetchPath(old);
+    expect(res.headers.get('cache-control')).toBe('no-cache');
+    expect(await res.text()).toBe('site');
+  }
+  expect((await fetchPath('/preview/site/x')).status).toBe(404);
+});
+
 it('keeps open matches when only the summary changes', async () => {
   const x = await t.started();
   const next = await a.publish('rally', rally, () => ({ scores: [7, 8] }));
