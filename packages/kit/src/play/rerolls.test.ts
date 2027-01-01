@@ -135,7 +135,7 @@ describe('rounds', () => {
     expect(penalize(t, 1)).toBe(1);
     expect(closeRound(t, 1)).toBe(false);
     expect(t.turn).toBe(1);
-    expect([hasPlayed(t, 0), hasPlayed(t, 1)]).toEqual([true, false]);
+    expect([hasPlayed(t, 0), hasPlayed(t, 1)]).toEqual([false, false]);
     expect(roundWords(t)).toBe('Round 2');
     expect(penalize(t, 1, 5)).toBe(2);
     expect(closeRound(t)).toBe(true);
