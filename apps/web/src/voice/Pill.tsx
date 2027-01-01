@@ -1,7 +1,7 @@
 // The one pill that shows what was heard and what will happen.
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { still } from '../app/motion';
-import type { Control, Face } from './control';
+import { type Control, type Face, question } from './control';
 import { Glyph, type IconKey } from './icons';
 
 const words = (t: string) => t.replace(/[.]+$/, '');
@@ -13,10 +13,10 @@ const Badge = ({ icon, look }: { icon: IconKey; look?: 'dim' | 'ok' }) => (
   </span>
 );
 
-const Text = ({ title, sub }: { title: string; sub?: string }) => (
+const Text = ({ title, sub, why }: { title: string; sub?: string; why?: boolean }) => (
   <span className="voice-text">
     <b>{title}</b>
-    {sub && <span>{sub}</span>}
+    {sub && <span data-why={why || undefined}>{sub}</span>}
   </span>
 );
 
@@ -54,7 +54,7 @@ export function announce(f: Face): string {
     case 'hear':
       return '';
     case 'go':
-      return f.ms ? `${f.label}. Say cancel to stop.` : `${f.label}? Say yes or cancel.`;
+      return f.ms ? `${f.label}. Say cancel to stop.` : question(f.label, f.caution);
     case 'ask':
       if (f.chosen !== undefined) return f.options[f.chosen];
       return `${f.title} ${f.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`;
@@ -121,7 +121,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
             </svg>
             <Glyph name={f.icon} />
           </span>
-          <Text title={f.label} sub={quote(f.heard)} />
+          <Text title={f.label} sub={f.caution ?? quote(f.heard)} why={!!f.caution} />
           {!f.ms && (
             <Act strong onClick={c.confirm}>
               Play
@@ -173,7 +173,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
       return (
         <div className="voice-col">
           {top}
-          <ul className="voice-list">
+          <ul className="voice-list" data-many={f.list.length > 7 || undefined}>
             {f.list.map((l) => (
               <li key={l}>{l}</li>
             ))}

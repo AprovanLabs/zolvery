@@ -70,6 +70,7 @@ export async function showMini(
   const shown = rules.mini
     ? await rules.mini(match, view, me, room, !!o.setup, watching)
     : miniOfWidget(await rules.widget!(match, view, me, !!o.setup, watching));
+  if (!rules.mini && match.daily && !watching) shown.daily = {};
   if (memory) {
     const { setup: _, ...rest } = shown;
     memory.set(match, me, room, watching, rest);

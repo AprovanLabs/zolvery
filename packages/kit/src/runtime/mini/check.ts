@@ -149,6 +149,7 @@ export interface Words {
   aliases?: string[];
   icon?: MiniIcon;
   value?: number;
+  caution?: string | false;
 }
 interface Described {
   a11y?: Words;
@@ -432,6 +433,8 @@ export interface MiniShown extends Described {
   score?: string;
   sides: Piece[];
   private: boolean;
+  /** Set for a daily match, with the hints used so far when the state counts them. */
+  daily?: { hints?: number };
   setup?: MiniSetup;
 }
 
@@ -519,6 +522,7 @@ function plain(v: any, most = 80): Words {
     aliases: each(v.aliases, 6, 40, 'An alias'),
     icon: opt(v.icon, (i) => oneOf(i, ICONS, 'choose', 'icon')),
     value: opt(v.value, (n) => num(n, 'An a11y value')),
+    caution: v.caution === false ? false : say(v.caution, 80, 'A caution'),
   });
 }
 
@@ -546,6 +550,7 @@ function glossary(given: unknown) {
           aliases: some([...(own.aliases ?? []), ...(kind.aliases ?? [])]),
           icon: own.icon ?? kind.icon,
           value: own.value ?? kind.value,
+          caution: own.caution ?? kind.caution,
         })
       : own;
     return Object.keys(out).length ? out : undefined;
@@ -1367,6 +1372,7 @@ export function checkMini(
     }
   // As `HintButton` does, ask before the first hint of a daily puzzle.
   const hints = v.hints ?? (seats === 1 && isObject(view) ? (view as any).hints : undefined);
+  if (m.daily && !watching) out.daily = isNum(hints) ? { hints } : {};
   if (m.daily && hints === 0)
     for (const t of out.taps) {
       const name = t.move?.[0];

@@ -24,7 +24,9 @@ import {
   situationOf,
   within,
 } from './choices';
+import { localChoice, picksIn, undoIn } from './local';
 import type { Deaf, Recognizer } from './speech';
+import { sample } from './wording';
 
 export type Glyph = VoiceIcon | 'x' | 'q' | 'again';
 
@@ -41,6 +43,8 @@ export type Face =
       /** Length of the countdown, or 0 while waiting for a yes. */
       ms: number;
       held?: boolean;
+      /** Why this move waits for a yes. */
+      caution?: string;
     }
   | { kind: 'ask'; title: string; heard: string; options: string[]; chosen?: number }
   | { kind: 'done'; label: string }
@@ -86,7 +90,13 @@ const DEAF: Record<Deaf, string> = {
 const SHOW = 1800;
 const HELP = 8000;
 const IDLE = 3 * 60_000;
+/** Most things listed when picking begins. */
+const LISTED = 12;
 const AGAIN = /^(play again|again|new game|another (game|one)|one more( game)?|rematch|restart)$/;
+
+/** Asks aloud whether to play a move that waits for a yes. */
+export const question = (label: string, caution?: string) =>
+  `${label}? ${caution ? `${caution.replace(/[.!?]+$/, '')}. ` : ''}Say yes or cancel.`;
 
 type Step = { pick: MiniAction; picked: number[] } | { ask: MiniAction };
 
@@ -272,6 +282,7 @@ export function createControl(s: Setup) {
     heard: pending!.heard,
     icon: pending!.c.icon,
     ms: pending!.ms,
+    ...(pending!.c.caution ? { caution: pending!.c.caution } : {}),
   });
 
   async function play(c: Choice, at: number, heard = '', which = 0) {
@@ -288,19 +299,23 @@ export function createControl(s: Setup) {
         return note(inputHint(c.next.ask), { icon: c.icon }, 2500);
       }
       const { pick, picked } = c.next;
+      const given =
+        picked.length || fixedCommand(heard) || nthChoice(heard, 3) >= 0
+          ? null
+          : picksIn(m, pick, picked, heard);
+      if (given) return propose(given, at, heard);
       if (picked.length >= (pick.max ?? 1)) {
         const all = pickChoices(m, pick, picked)[0];
         if (all) return propose(all, at, heard);
       }
       if (picked.length) return note(pastTense(c.label), { icon: c.icon }, 1200);
-      const some = pickChoices(m, pick, picked).slice(0, 5);
+      const all = pickChoices(m, pick, picked).map((x) => x.label.replace(/^Choose /, ''));
+      const list = all.slice(0, LISTED);
+      if (all.length > LISTED) list.push(`and ${all.length - LISTED} more`);
       return note(
         `Choose ${pick.min === pick.max ? pick.max : `up to ${pick.max}`}`,
-        {
-          icon: c.icon,
-          list: some.map((x) => x.label),
-        },
-        4000,
+        { icon: c.icon, list },
+        Math.max(4000, list.length * 700),
       );
     }
     step = null;
@@ -329,18 +344,18 @@ export function createControl(s: Setup) {
   }
 
   function propose(c: Choice, at: number, heard: string, sure = false, which = 0) {
-    if (sure) return void play(c, at, heard, which);
+    if (sure && !c.caution) return void play(c, at, heard, which);
     forget();
-    // Choosing one more thing to pick can be taken back, so it goes at once.
-    if (c.next && ('ask' in c.next || c.next.picked.length < (c.next.pick.max ?? 1)))
-      return void play(c, at, heard);
-    const ms = c.final ? 0 : s.wait();
+    // A step toward a move can be taken back, so it goes at once. The move
+    // it completes asks for itself.
+    if (c.next) return void play(c, at, heard);
+    const ms = c.caution ? 0 : s.wait();
     pending = { c, seq: at, heard, ms };
     aim = { list: [c], ask: false };
     if (s.say) {
       const p = pending;
       show({ ...pendingFace(), held: !!ms });
-      void aloud(ms ? c.label : `${c.label}? Say yes or cancel.`).then(() => {
+      void aloud(ms ? c.label : question(c.label, c.caution)).then(() => {
         if (pending === p) count();
       });
     } else count();
@@ -362,11 +377,11 @@ export function createControl(s: Setup) {
   const withIcon = (c: Choice, icon?: VoiceIcon): Choice => (icon ? { ...c, icon } : c);
 
   /** Takes option `i` of those offered, after showing which it was. */
-  function take(i: number, icon?: VoiceIcon, sure = true) {
+  function take(i: number, icon?: VoiceIcon) {
     const q = offered;
     if (!q?.list[i] || (face.kind === 'ask' && face.chosen !== undefined)) return;
     const c = withIcon(q.list[i], icon ?? q.icon);
-    if (!sure || !s.linger || !c.move) return propose(c, q.seq, q.heard, sure, i);
+    if (c.caution || !s.linger || !c.move) return propose(c, q.seq, q.heard, true, i);
     show({
       kind: 'ask',
       title: q.title,
@@ -444,17 +459,17 @@ export function createControl(s: Setup) {
         return note('Cancelled', { heard });
       }
       const n = cmd === 'confirm' && q.list.length === 1 ? 0 : nthChoice(heard, q.list.length);
-      if (n >= 0) return take(n, undefined, !q.list[n].final);
+      if (n >= 0) return take(n);
       const m = await look();
       if (offered !== q || !m) return;
       const hit = exactChoice(q.list, heard);
-      if (hit) return take(q.list.indexOf(hit), undefined, !hit.final);
+      if (hit) return take(q.list.indexOf(hit));
       if (q.list.length > 1) {
         const r = await decide(heard, m, q.list);
         if (!r) return;
         if (r.d.kind === 'go') {
           const c = r.list[r.d.pick];
-          return take(q.list.indexOf(c), r.d.icon, !c.final);
+          return take(q.list.indexOf(c), r.d.icon);
         }
       }
       forget();
@@ -495,7 +510,7 @@ export function createControl(s: Setup) {
       const a = onlyInput(m);
       if (a) return note(inputHint(a), { icon: 'q' }, 3000);
       if (!list.length) return note('Make this move by hand');
-      const some = list.slice(0, 5).map((c) => c.label);
+      const some = step ? list.slice(0, LISTED).map((c) => c.label) : sample(list);
       return note('You can say', { icon: 'q', list: some }, HELP);
     }
     if (!step) {
@@ -509,27 +524,39 @@ export function createControl(s: Setup) {
     }
     if (!list.length) return note('Make this move by hand', { heard });
 
-    const hit = exactChoice(list, heard);
+    const hit =
+      exactChoice(list, heard) ??
+      (cmd
+        ? null
+        : step && 'pick' in step.at
+          ? picksIn(m, step.at.pick, step.at.picked, heard)
+          : localChoice(m, list, heard));
     if (hit) return propose(hit, at, heard);
     if (cmd === 'confirm' && step && 'pick' in step.at && list[0].move)
       return propose(list[0], at, heard);
-    // Fixed words never reach the model. A game's own use of one, such as
+    // "Cancel" and "yes" never reach the model. A game's own use of one, such as
     // "stop" for banking, is asked about here.
     if ((cmd === 'cancel' || cmd === 'confirm') && !step) {
       const meant = list.filter((c) => c.names.includes(plainWords(heard)));
       if (meant.length) return offer(meant.slice(0, VOICE_LIMITS.options), at, heard);
     }
+    let from = list;
     if (cmd) {
       if (cmd === 'cancel') return note('Nothing to cancel', { heard });
       if (cmd === 'confirm') return note('Say a move', { heard, icon: 'q' });
       if (cmd === 'undo') {
-        const back = list.filter((c) => c.icon === 'undo' && /\bundo\b/i.test(c.label));
-        if (back.length === 1) return propose(back[0], at, heard);
-        return note("That can't be undone", { heard, icon: 'undo' });
+        if (step && 'pick' in step.at && step.at.picked.length) {
+          step = { at: { pick: step.at.pick, picked: step.at.picked.slice(0, -1) }, seq: at };
+          return note('Took back the last pick', { icon: 'undo' });
+        }
+        // Only "undo" may reach the model, and only to choose among ways back.
+        from = step ? [] : undoIn(m, list);
+        if (from.length === 1) return propose(from[0], at, heard);
+        if (!from.length) return note("That can't be undone", { heard, icon: 'undo' });
       }
     }
 
-    const r = await decide(heard, m, list);
+    const r = await decide(heard, m, from);
     if (!r) return;
     if (at !== seq()) return note('The game moved on', { heard });
     const { d } = r;
@@ -541,6 +568,7 @@ export function createControl(s: Setup) {
         heard,
         d.icon,
       );
+    else if (cmd === 'undo') note("That can't be undone", { heard, icon: 'undo' });
     else miss(heard);
   }
 
