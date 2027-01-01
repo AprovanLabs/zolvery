@@ -171,7 +171,7 @@ export const sideAt = (seats: number, quarter: number) => teamOf(seatAt(seats, q
 export function nextDisc(s: State) {
   const side = sideAt(s.seats, s.quarter);
   let gone = 0;
-  for (let i = 0; i < s.seats; i++) if (teamOf(i) === side) gone += share(s.seats, i) - s.left[i];
+  for (let i = 0; i < s.seats; i++) if (teamOf(i) === side) gone += share(s.seats) - s.left[i];
   return gone * 2 + side;
 }
 
