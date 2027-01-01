@@ -128,8 +128,7 @@ export async function openWorker(
       });
       const late = () => end(new Error(`The generator took longer than ${L.cpuMs / 1000} seconds`));
       watch = setInterval(() => {
-        if (held() > L.stopBytes)
-          end(new Crowded('The server is short of memory'));
+        if (held() > L.stopBytes) end(new Crowded('The server is short of memory'));
         else if (Date.now() - began > L.wallMs) late();
         else
           void used().then((u) => {
@@ -179,8 +178,7 @@ export async function loadMakers(dist: string): Promise<Makers> {
       {
         ...info,
         open: async () => {
-          if (held() > R.startBytes)
-            throw new Crowded('The server is short of memory');
+          if (held() > R.startBytes) throw new Crowded('The server is short of memory');
           return openWorker(join(dir, `${slug}.mjs`));
         },
       },

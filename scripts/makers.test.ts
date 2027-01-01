@@ -1,9 +1,14 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { Crowded, openWorker, Refused, type WorkerLimits } from '../apps/server/src/generate/makers';
-import { bundleMaker, optsIn } from './makers';
 import { chance } from 'zolvery/runtime';
+import {
+  Crowded,
+  openWorker,
+  Refused,
+  type WorkerLimits,
+} from '../apps/server/src/generate/makers';
+import { bundleMaker, optsIn } from './makers';
 
 const cache = resolve('node_modules/.cache');
 mkdirSync(cache, { recursive: true });
@@ -54,7 +59,9 @@ it('keeps secrets and the file system from generators', async () => {
   expect((await m.make(ask())).content).toBe('none');
   await m.close();
   await expect(
-    bundle(`import { readFileSync } from 'node:fs'; export const supply = { make: () => readFileSync('x') };`),
+    bundle(
+      `import { readFileSync } from 'node:fs'; export const supply = { make: () => readFileSync('x') };`,
+    ),
   ).rejects.toThrow(/offline/);
 });
 
