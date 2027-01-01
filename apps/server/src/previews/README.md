@@ -23,7 +23,7 @@ To show a picture on another card, get its id from `faceOf()`, put the id in the
 
 ## Drawings in mini mode
 
-The build turns the kit's figures and the pictures in each game's `art/` folder into pixels (`gameArt()` in `build.ts`). `scene.ts` lays them over mini pictures. A figure, or an SVG that paints with `currentColor`, keeps how much of each pixel takes the chosen color, so one copy serves every color. `BUDGET.widgets.artBytes` and `artSizedBytes` bound the copies kept in memory. See [the decision](../../../../docs/decisions/2027-01-01-shared-game-art.md).
+The build turns the kit's figures and the pictures in each game's `art/` folder into pixels (`gameArt()` in `build.ts`). `scene.ts` lays them over mini pictures. A figure, or an SVG that paints with `currentColor`, keeps how much of each pixel takes the chosen color, so one copy serves every color. Pictures stay packed in memory, within `BUDGET.widgets.artBytes`. Resized copies share one reused block of `artSizedBytes`. See [the decision](../../../../docs/decisions/2027-01-01-shared-game-art.md).
 
 ## Summarizing a game
 

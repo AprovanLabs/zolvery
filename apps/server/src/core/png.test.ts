@@ -110,6 +110,10 @@ it('averages pixels when shrinking', () => {
   expect(resizeSquare(Buffer.alloc(240 * 240 * 3, 255), 240, 192).every((v) => v === 255)).toBe(
     true,
   );
+  const into = Buffer.alloc(27, 9);
+  expect(resizeSquare(px, 2, 3, 3, into)).toBe(into);
+  expect(into).toEqual(resizeSquare(px, 2, 3));
+  expect(resizeSquare(px, 2, 2, 3, into.subarray(0, 12))).toEqual(px);
 });
 
 it('packs pixels for drawing', () => {

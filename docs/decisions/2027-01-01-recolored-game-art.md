@@ -5,7 +5,7 @@
 
 ## Context
 
-Moving more games to shared art showed gaps. Creatures and pieces take a different color per kind or seat, several mini views draw everything in a `scene`, and numbers sit on top of drawings.
+Moving more games to shared art showed gaps. Creatures and pieces take a different color per kind or seat, several mini views draw everything in a `scene`, and numbers sit on top of drawings. With many games played in turn, the cache of unpacked pictures kept replacing its entries, and the dropped buffers waited for garbage collection.
 
 ## Decision
 
@@ -15,14 +15,17 @@ Moving more games to shared art showed gaps. Creatures and pieces take a differe
 - `art` also works as a scene shape and on moves shown in a menu. A drawing's `tone` and a scene's paints accept exact hex colors.
 - `<Figure>` takes `at` to sit inside another `<svg>` and `still` to stay out of piece motion.
 - A game may hold 64 pictures. The 128 KB total is unchanged.
+- The server keeps pictures packed, a few KB each, and unpacks one only when it lacks that size. Resized copies fill one fixed block in turn and write over the oldest.
 
 ## Alternatives
 
 - One file per color: repeats the same drawing and uses up the file limit.
+- A larger cache of unpacked pictures: costs more memory and still churns once more games use art.
 - Inlining every SVG in the view: needs a far wider allowlist or a sanitizer for all of SVG.
 
 ## Consequences
 
 - Art that changes in one color needs one file. Art that turns, such as an animal facing four ways, still needs a file for each way.
 - A recolorable SVG can't use gradients, text, or style sheets.
+- The first drawing of a picture at a new size also unpacks it. `BUDGET.widgets.artBytes` now counts packed bytes.
 - Makers' games are still held to `SOURCE_LIMITS.files` files in all.
