@@ -150,6 +150,8 @@ export interface BlockOptions {
 export interface BlockLayout {
   readonly grid: GridShape;
   readonly gates: readonly BlockGate[];
+  /** Whether lifted blocks may leave the board. */
+  readonly liftOff: boolean;
   walled(cell: number): boolean;
   /** How a block moves. `along` comes back as `across`, `down`, or `straight`. */
   slideOf(block: GridBlock): Exclude<BlockSlide, 'along'>;
@@ -409,6 +411,7 @@ export function blockLayout(g: GridShape, o: BlockOptions = {}): BlockLayout {
   return {
     grid: g,
     gates,
+    liftOff: !!o.liftOff,
     walled: (c) => !!wall[c],
     slideOf,
     cells,
