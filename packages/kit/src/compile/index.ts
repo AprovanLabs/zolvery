@@ -8,7 +8,7 @@ import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 import type { DataFiles } from '../runtime/rules';
 import { SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
-import { facade, importedNames, type KitModules, splitKit } from './modules';
+import { facade, importedNames, type KitModules, mentionedNames, splitKit } from './modules';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -156,7 +156,7 @@ function plugin(
   realtime: boolean,
   keys: readonly string[],
   data: DataFiles,
-  names: Set<string> | null,
+  names: Set<string>,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   const modules = target === 'test' ? kit.harness! : kit.guest;
@@ -238,7 +238,7 @@ function plugin(
             loader: 'js',
             contents: `${stub(only, a.path)}\nexport default /* @__PURE__ */ __no("default");`,
           };
-        const used = names ? only.filter((n) => names.has(n)) : only;
+        const used = only.filter((n) => names.has(n));
         return {
           loader: 'js',
           contents: `${facade(modules, a.path, names)}\n${used.length ? stub(used, a.path) : 'export {};'}`,
@@ -266,15 +266,15 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
-/** The kit names a build can reach, or null for all of them. */
-function kitNames(files: GameSource, target: Target, kit: KitBuild) {
-  if (target === 'view' || kit.whole !== undefined) return null;
-  const code = Object.entries(files)
+/** The source of a game's code files. */
+const codeOf = (files: GameSource) =>
+  Object.entries(files)
     .filter(([path]) => isCode(CODE[posix.extname(path)]))
     .map(([, body]) => (typeof body === 'string' ? body : new TextDecoder().decode(body)));
-  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
-  const names = importedNames(code, specs);
-  for (const n of ['createGuest', 'createSummary', 'fixMath', 'runTests']) names?.add(n);
+
+/** Adds the names the entry itself imports. */
+function withEntry(names: Set<string>) {
+  for (const n of ['createGuest', 'createSummary', 'fixMath', 'runTests']) names.add(n);
   return names;
 }
 
@@ -286,17 +286,21 @@ async function bundle(
   realtime = false,
   data: DataFiles = {},
 ) {
-  const names = kitNames(files, target, kit);
+  const using = (names: Set<string>) =>
+    bundleWith(files, entry, target, kit, realtime, data, names);
+  if (target === 'view' || kit.whole !== undefined) return using(new Set());
+  const code = codeOf(files);
+  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
+  const names = importedNames(code, specs);
+  // However a game reaches the kit, it gets at most the names its code mentions.
+  const wide = () => using(withEntry(mentionedNames(code)));
+  if (!names) return wide();
   try {
-    return await bundleWith(files, entry, target, kit, realtime, data, names);
+    return await using(withEntry(names));
   } catch (e) {
     // Reading imports from the source only saves memory, so a miss costs a second build.
-    if (
-      names &&
-      e instanceof CompileError &&
-      e.problems.some((p) => /No matching export/.test(p.message))
-    )
-      return bundleWith(files, entry, target, kit, realtime, data, null);
+    if (e instanceof CompileError && e.problems.some((p) => /No matching export/.test(p.message)))
+      return wide();
     throw e;
   }
 }
@@ -308,7 +312,7 @@ async function bundleWith(
   kit: KitBuild,
   realtime: boolean,
   data: DataFiles,
-  names: Set<string> | null,
+  names: Set<string>,
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.

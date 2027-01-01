@@ -9,6 +9,7 @@ import {
   compileGame,
   compileTest,
   earlierRules,
+  GAME_SIZE,
   type GameSource,
   type KitBuild,
   packGame,
@@ -103,7 +104,7 @@ it('gives a build only the kit modules it imports', () => {
     ['zolvery'],
   );
   expect(names).toContain('grid');
-  const code = facade(kit.guest, 'zolvery', names);
+  const code = facade(kit.guest, 'zolvery', names!);
   expect(code).toContain('./core.js');
   expect(code).toContain('./play/grid.js');
   expect(code).not.toContain('./play/physics.js');
@@ -115,10 +116,28 @@ it('gives a build only the kit modules it imports', () => {
       );
 });
 
+/** The kit with one more module, larger than any bundle may be. */
+function grown(): KitBuild {
+  const grow = (part: KitBuild['guest']) => ({
+    files: {
+      ...part.files,
+      'play/huge.js': `export const huge = ${JSON.stringify('x'.repeat(GAME_SIZE.bundle))};`,
+    },
+    exports: Object.fromEntries(
+      Object.entries(part.exports).map(([spec, t]) => [spec, { ...t, huge: 'play/huge.js' }]),
+    ),
+  });
+  return { ...kit, guest: grow(kit.guest), harness: grow(kit.harness!) };
+}
+
 it('still finds every kit name however a game imports it', async () => {
+  const big = grown();
   const forms = [
     [`import * as k from 'zolvery';`, 'k.grid(2).cells.length'],
+    [`import * as k from 'zolvery';`, `k['grid'](2).cells.length`],
     [`const k = require('zolvery');`, 'k.grid(2).cells.length'],
+    [`const { grid } = require('zolvery');`, 'grid(2).cells.length'],
+    [`const k = require('zolvery');`, `k['\\u0067rid'](2).cells.length`],
     [`import { grid } /* c */ from 'zolvery';`, 'grid(2).cells.length'],
     [`import { \\u0067rid } from 'zolvery';`, 'grid(2).cells.length'],
     [`export { grid } from 'zolvery'; import { grid } from './lib';`, 'grid(2).cells.length'],
@@ -130,12 +149,18 @@ it('still finds every kit name however a game imports it', async () => {
         'game.tsx': source(`import { n } from './lib';`, 's.n = n;'),
         'lib.js': `${head} export const n = ${use};`,
       },
-      kit,
+      big,
     );
     const m = await play(sandboxRules(box, out.rules));
     await m.move(['inc']);
     expect(m.state).toEqual({ n: 4 });
   }
+  const program = await compileTest(
+    { 'game.test.ts': `import * as t from 'vitest'; t.it('runs', () => t.expect(1).toBe(1));` },
+    'game.test.ts',
+    big,
+  );
+  expect(program.length).toBeLessThan(GAME_SIZE.bundle);
   expect(
     await problems({ 'game.tsx': source(`import { nope } from 'zolvery';`, 'nope;') }),
   ).toEqual([expect.objectContaining({ message: expect.stringContaining('nope') })]);
