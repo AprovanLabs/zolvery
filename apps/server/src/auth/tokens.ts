@@ -59,8 +59,9 @@ export function createTokens(db: Store) {
       // Every scope so far is for making games.
       if (!can(actor, 'game.create')) throw new HttpError(403, 'Only makers can create tokens');
       return db.tx(async () => {
+        await db.guard(`auth:tokens:${actor.id}`);
         const now = Date.now();
-        await db.run('DELETE FROM api_tokens WHERE expires <= ?', now);
+        await db.run('DELETE FROM api_tokens WHERE player = ? AND expires <= ?', actor.id, now);
         const { n } = (await db.get<{ n: number }>(
           'SELECT COUNT(*) AS n FROM api_tokens WHERE player = ?',
           actor.id,

@@ -105,6 +105,10 @@ export const BUDGET = {
     sessionsPerPlayer: 10,
     openInvites: 100,
     tokensPerPlayer: 5,
+    /** Sessions, and players, remembered in memory. */
+    cached: 2000,
+    /** Tries at a sign-up or rename when someone else took the same name meanwhile. */
+    nameTries: 3,
   },
   /** Guests who play at casual tables with only a name. */
   guests: {
@@ -201,6 +205,8 @@ export const BUDGET = {
     eventsMs: 30 * 86_400_000,
     /** Gifts shown to moderators. */
     gifts: 100,
+    /** Players whose grants, and whether they subscribe, are remembered in memory. */
+    cached: 2000,
   },
   /** Casual matches players' devices run alone. */
   devices: {

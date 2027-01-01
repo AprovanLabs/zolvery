@@ -15,7 +15,8 @@ import { blockedBy, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body, gameFor } from '../core/shared';
+import { body, gameFor, serializer } from '../core/shared';
+import { inBatches } from '../core/store';
 import { LISTINGS, PUBLISHING } from '../publish/service';
 
 // `seq` orders favorites, newest highest.
@@ -27,10 +28,13 @@ CREATE TABLE favorites (
 );
 CREATE INDEX favorites_game ON favorites (game);`;
 
+// Deleted games whose remaining favorites are still to be cleared.
+const RETIRED_SQL = 'CREATE TABLE favorites_retired (game TEXT PRIMARY KEY);';
+
 export default defineFeature({
   name: 'favorites',
   after: ['auth'],
-  migrations: [SQL],
+  migrations: [SQL, RETIRED_SQL],
   setup(app) {
     const { store } = app;
     const L = BUDGET.favorites;
@@ -44,28 +48,66 @@ export default defineFeature({
     // Earlier slugs of first-party games. Fixed for the life of the server.
     let former = new Map<string, string>();
     const now = (slug: string) => former.get(slug) ?? slug;
-    app.onStart(async () => {
-      app.services.find(PUBLISHING)?.onRetire(async (slug) => {
-        await store.run('DELETE FROM favorites WHERE game = ?', slug);
+    const clear = async (slug: string, limit: number) =>
+      (
+        await store.run(
+          'DELETE FROM favorites WHERE seq IN (SELECT seq FROM favorites WHERE game = ? LIMIT ?)',
+          slug,
+          limit,
+        )
+      ).changes;
+    const one = serializer();
+    const clearRetired = () =>
+      one('retired', async () => {
+        for (const { game } of await store.all<{ game: string }>(
+          'SELECT game FROM favorites_retired',
+        )) {
+          await inBatches(store, (limit) => clear(game, limit));
+          await store.run('DELETE FROM favorites_retired WHERE game = ?', game);
+        }
       });
+    app.every(10 * 60_000, clearRetired);
+    app.onClose(() => one('retired', async () => {}));
+
+    app.onStart(async () => {
+      app.services.find(PUBLISHING)?.onRetire((slug) =>
+        store.tx(async () => {
+          // A popular game has more than one transaction should hold.
+          if ((await clear(slug, BUDGET.db.batchRows)) < BUDGET.db.batchRows) return;
+          await store.run(
+            'INSERT INTO favorites_retired (game) VALUES (?) ON CONFLICT DO NOTHING',
+            slug,
+          );
+          store.afterCommit(clearRetired);
+        }),
+      );
+      await clearRetired();
       const games = [...(await app.catalog.list())];
       for (const slug of (await app.services.find(LISTINGS)?.unlisted()) ?? []) {
         const g = await app.catalog.get(slug);
         if (g) games.push(g);
       }
       former = formerSlugs(games);
-      await store.tx(async () => {
-        for (const [old, slug] of former) {
+      for (const [old, slug] of former)
+        await inBatches(store, async (limit) => {
+          const part = (
+            await store.all<{ seq: number }>(
+              'SELECT seq FROM favorites WHERE game = ? LIMIT ?',
+              old,
+              limit,
+            )
+          ).map((r) => r.seq);
+          if (!part.length) return 0;
           await store.run(
-            `UPDATE favorites SET game = ? WHERE game = ? AND NOT EXISTS
+            `UPDATE favorites SET game = ? WHERE seq IN (?) AND NOT EXISTS
                (SELECT 1 FROM favorites AS held WHERE held.player = favorites.player AND held.game = ?)`,
             slug,
-            old,
+            part,
             slug,
           );
-          await store.run('DELETE FROM favorites WHERE game = ?', old);
-        }
-      });
+          await store.run('DELETE FROM favorites WHERE seq IN (?) AND game = ?', part, old);
+          return part.length;
+        });
     });
 
     const stored = async (player: string) =>
@@ -102,19 +144,22 @@ export default defineFeature({
     /** Adds games given newest first, and says whether all fit. The newest win when not. */
     async function keep(player: string, slugs: string[], shown: Set<string>) {
       return store.tx(async () => {
+        await store.guard(`favorites:${player}`);
         // The account may have gone while the catalog loaded.
         if (!(await people.get(player))) throw new HttpError(401, 'Sign in first');
         const have = new Set(await stored(player));
         const fresh = slugs.filter((s) => !have.has(s));
         let room = FAVORITES_MAX - have.size;
-        if (fresh.length > room)
+        if (fresh.length > room) {
           // Games out of reach give way to new ones.
-          for (const s of [...have].reverse()) {
-            if (fresh.length <= room) break;
-            if (shown.has(s)) continue;
-            await drop(player, s);
-            room++;
-          }
+          const out = [...have]
+            .reverse()
+            .filter((s) => !shown.has(s))
+            .slice(0, fresh.length - room);
+          if (out.length)
+            await store.run('DELETE FROM favorites WHERE player = ? AND game IN (?)', player, out);
+          room += out.length;
+        }
         for (const s of fresh.slice(0, Math.max(0, room)).reverse()) await add(player, s);
         return fresh.length <= room;
       });

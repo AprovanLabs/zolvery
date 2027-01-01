@@ -94,8 +94,9 @@ export const billingFeature = (
       const selling = () => !provider?.real || (!draft && everyone());
 
       players.onDelete(async (id) => {
-        await store.run('DELETE FROM billing_grants WHERE player = ?', id);
+        await grants.forget(id);
         await store.run('DELETE FROM billing_usage WHERE player = ?', id);
+        subs?.forget(id);
         await detach(store, id);
         return async () => {
           await subs?.recount();

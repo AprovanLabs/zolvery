@@ -63,6 +63,17 @@ Deleting an account takes a fresh sign-in. The server removes the account and th
 
 `deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one with `aws cognito-idp admin-delete-user --user-pool-id <pool> --username <sub>`.
 
+The server writes entries with `journal.record()` before the deletion commits, so a copy in S3 has them too when storage is remote.
+
+Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions and API tokens, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
+
+## Storage
+
+- The server remembers up to `BUDGET.auth.cached` sessions and players in memory, so identifying a returning player costs no query. Every change to a player or session in `players.ts` forgets what was remembered, and sign-out, deletion, hiding, and role changes apply to the next request. Reads inside a transaction go to the database. Only `players.ts` writes `players` and `sessions`.
+- The first moderator, the number of guests, open invites, and tokens per player are guarded, so overlapping transactions keep those limits. A sign-up or rename that loses a race for a name runs again.
+- Signing in clears one batch of expired sessions. Every ten minutes the rest, and expired API tokens, go in batches.
+- `people.names` and `people.joined` split long lists of ids across statements.
+
 ## Guests
 
 `POST /api/tables/guest`, `POST /api/tables/:id/guest`, and `POST /api/join/:token/guest` create a guest with only a name. See decisions [0036](../../../../docs/decisions/0036-guests-at-casual-tables.md) and [0052](../../../../docs/decisions/0052-guests-host-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
@@ -100,7 +111,7 @@ export default defineFeature({
 - Deleting an account calls `forget(id)` on every registered ranking.
 - Hooks also run at startup, to delete again accounts that a restored backup brought back. A hook that fails then stops the server from starting.
 - Hooks are async and run in the deleting transaction. Return a function for work after commit, or use `store.afterCommit`. A feature with many rows per player also passes `drain`, which clears them in batches when one transaction would be too large. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
-- In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
+- In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`. To change a player or session row directly, use `rewrite(server, sql, ...params)` from the same file, which also clears what the server remembers.
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
 - Below 600px the header's account control, though not a guest's menu, is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a visitor needs to sign in.

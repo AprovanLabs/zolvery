@@ -7,7 +7,7 @@ import { type PackedGame, packGame } from 'zolvery/compile';
 import type { Allowance, GameDetail } from 'zolvery/platform';
 import { type Json, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../apps/server/src/archive';
-import { auth, signIn } from '../apps/server/src/auth/testing';
+import { auth, rewrite, signIn } from '../apps/server/src/auth/testing';
 import billingFeature from '../apps/server/src/billing';
 import boards from '../apps/server/src/boards';
 import { BOARDS } from '../apps/server/src/boards/service';
@@ -323,7 +323,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
     },
     /** Makes it look as though the player accepted earlier terms. */
     async outdate(name: string) {
-      await app.store.run('UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);
+      await rewrite({ app }, 'UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);
     },
     async score(
       slug: string,

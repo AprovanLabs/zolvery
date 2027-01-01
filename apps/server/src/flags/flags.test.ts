@@ -19,7 +19,7 @@ import {
   some,
 } from './contract';
 import { posthog, posthogFrom, readFlag } from './posthog';
-import type { createFlags } from './rules';
+import { type createFlags, flagId } from './rules';
 import type { FlagSource, Reading } from './source';
 import { switchable } from './testing';
 
@@ -234,6 +234,23 @@ it('keeps saved rules through restarts and outages', async () => {
   s = await boot({ dataDir });
   expect(s.flags.anyone(F)).toBe(false);
   expect(await s.app.store.all('SELECT * FROM flag_rules')).toEqual([]);
+});
+
+it('gives one flag id to concurrent asks and reads rules without a query', async () => {
+  const sent: string[] = [];
+  const s = await testServer([auth, flags], {
+    env: { ZOLVERY_FLAGS: F },
+    db: { queue: false, onQuery: (q) => void sent.push(q) },
+  });
+  closers.push(() => s.close());
+  const { id, actor } = await signIn(s, 'ann');
+  const ids = await Promise.all([1, 2, 3].map(() => flagId(s.app.store, id)));
+  expect(new Set(ids).size).toBe(1);
+  const service = s.app.services.get(FLAGS_SERVICE);
+  sent.length = 0;
+  expect(service.on(F, service.subject(actor))).toBe(true);
+  expect(service.everyone(F)).toBe(true);
+  expect(sent).toEqual([]);
 });
 
 it('forgets deleted accounts', async () => {

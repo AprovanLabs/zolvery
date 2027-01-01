@@ -24,7 +24,7 @@ The async store behind `app.store` and the adapters under it. Features import it
 - `insertRows` writes many rows in few statements. `inBatches` repeats a bounded write, each batch in its own transaction, until the callback reports fewer rows than its limit. Return the number of rows handled.
 - `StoreError.kind` is `conflict`, `limit`, `unavailable`, `unknown`, or `constraint`. Limits are in `BUDGET.db`. A route that fails with `conflict` or `unavailable` answers 503.
 - Other requests run between two awaited calls. Read and write together inside one `tx`, or use `serializer()` from `core/shared.ts`.
-- `core/shared.ts` also has `listeners()` for telling other features and `cache()` for bounded memory. `core/seq.ts` has async forms of the array methods, which run one callback at a time.
+- `core/shared.ts` also has `listeners()` for telling other features and `cache()` for bounded memory. `lookups()` builds on that cache for values read from the store: call `drop(key)` in the transaction that changes one. `core/seq.ts` has async forms of the array methods, which run one callback at a time.
 - `Players.onDelete` takes a `drain` for rows too many for one transaction.
 
 ## Portable SQL
