@@ -4,7 +4,7 @@ What installed widgets do so that the server can later show a player's own match
 
 The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) and answers at level 2 for players a release flag includes ([how](widgets.md#matches-at-tables)). Everyone else gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
 
-On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift). On Android it is in `GameWidget`, `WidgetApi`, and `WidgetKey` under [`apps/android`](../apps/android/README.md#matches-in-the-widget).
+On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift). On Android it is in `GameWidget`, `WidgetStage`, `WidgetApi`, and `WidgetKey` under [`apps/android`](../apps/android/README.md#matches-in-the-widget).
 
 Clients know nothing about matches, tables, or turns. They show what the server sends and report taps.
 

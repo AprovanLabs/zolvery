@@ -15,6 +15,8 @@ import org.json.JSONObject;
 /** Each widget's game, kept in files that stay on this device. */
 final class WidgetStore {
     private final File dir;
+    /** The room the next answer written was asked for in, or null. */
+    int[] room;
 
     WidgetStore(Context context) {
         dir = new File(context.getNoBackupFilesDir(), "widgets");
@@ -24,7 +26,7 @@ final class WidgetStore {
         return new File(dir, id + ".json");
     }
 
-    /** `{ slug, state, turn }`, with `at` and `key` beside an answer that can change. Empty for a new widget. */
+    /** `{ slug, state, turn }`, with `at` and `key` beside an answer that can change and `room` beside one asked for in a known room. Empty for a new widget. */
     JSONObject read(int id) {
         return load(file(id));
     }
@@ -42,6 +44,7 @@ final class WidgetStore {
                 o.put("state", state);
                 if (at > 0) o.put("at", at);
                 if (key != null && !key.isEmpty()) o.put("key", key);
+                if (room != null) o.put("room", WidgetStage.json(room));
             }
             save(file(id), o);
         } catch (JSONException e) {

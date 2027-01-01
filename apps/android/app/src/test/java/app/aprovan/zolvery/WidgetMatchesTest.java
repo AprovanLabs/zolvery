@@ -91,6 +91,8 @@ public class WidgetMatchesTest {
         @Override
         JSONObject call(String path, JSONObject body, String bearer) throws IOException {
             calls.add(path);
+            // WidgetStageTest covers what every request says of the widget.
+            if (body != null) body.remove("picker");
             bodies.add(body);
             keys.add(bearer);
             if (fail != null) throw fail;
@@ -575,7 +577,10 @@ public class WidgetMatchesTest {
         add();
         forget();
         WebView w = picker();
-        assertNull(fetch(w, "GET", "https://zolvery.com/api/widgets"));
+        // Without a key the list still comes at this widget's level.
+        assertNotNull(fetch(w, "GET", "https://zolvery.com/api/widgets"));
+        assertNull(server.keys.get(0));
+        forget();
         connect();
         assertNull(fetch(w, "GET", "https://zolvery.com/api/widgets?x=1"));
         assertNull(fetch(w, "GET", "https://zolvery.com/api/widgets/_latest"));
@@ -718,7 +723,7 @@ public class WidgetMatchesTest {
     @Test
     public void sendsItsLevelAndKey() throws Exception {
         String h = headers("/api/widgets", key);
-        assertTrue(h.contains("x-zolvery-widget: 2"));
+        assertTrue(h.contains("x-zolvery-widget: 3"));
         assertTrue(h.contains("authorization: bearer " + key.toLowerCase()));
         h = headers(WidgetKey.CLAIM, null);
         assertFalse(h.contains("authorization"));

@@ -16,7 +16,7 @@ import org.json.JSONObject;
 /** The server's widget routes, described in docs/widgets.md and docs/widget-contract.md. */
 class WidgetApi {
     static final String LIST = "/api/widgets";
-    static final String LEVEL_HEADER = "X-Zolvery-Widget", LEVEL = "2";
+    static final String LEVEL_HEADER = "X-Zolvery-Widget", LEVEL = "3";
     private static final int MOST = 2 * 1024 * 1024;
     private static final int CONNECT_MS = 3_000;
     private static final int READ_MS = 5_000;
@@ -41,6 +41,8 @@ class WidgetApi {
     String used;
     /** Whether the last request lost its key and went again without a token. */
     boolean bared;
+    /** The room the widget asking has for a stage, or null when unknown. */
+    int[] room;
 
     WidgetApi(String origin) {
         this.origin = origin;
@@ -50,6 +52,7 @@ class WidgetApi {
         WidgetApi api = given != null ? given : new WidgetApi(context.getString(R.string.widgetOrigin));
         api.used = null;
         api.bared = false;
+        api.room = null;
         api.context = context.getApplicationContext();
         return api;
     }
@@ -136,18 +139,25 @@ class WidgetApi {
      */
     JSONObject play(String slug, String token, int cell, String action, boolean quiet) throws IOException {
         try {
-            JSONObject body = new JSONObject();
+            JSONObject body = screen();
             if (token != null) body.put("token", token);
             if (token != null && cell >= 0) body.put("cell", cell);
             else if (token != null && action != null) body.put("action", action);
             String path = LIST + "/" + URLEncoder.encode(slug, "UTF-8");
-            if (WidgetKey.isEntry(slug)) return keyed(path, body, new JSONObject(), !quiet);
+            if (WidgetKey.isEntry(slug)) return keyed(path, body, screen(), !quiet);
             used = null;
             bared = false;
             return ask(path, body, null, !quiet);
         } catch (JSONException e) {
             throw new IOException(e);
         }
+    }
+
+    /** What every request to play says of the widget. */
+    private JSONObject screen() throws JSONException {
+        JSONObject body = new JSONObject();
+        if (room != null) body.put("room", WidgetStage.json(room));
+        return body.put("picker", true);
     }
 
     /** Collects the key a player approved. A code works once, so this isn't tried again. */

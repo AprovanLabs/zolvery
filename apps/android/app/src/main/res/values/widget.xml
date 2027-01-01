@@ -65,4 +65,19 @@
         <item name="android:textColor">@color/ink</item>
         <item name="android:visibility">gone</item>
     </style>
+
+    <!-- A clear picture whose shape sets one length from the other. -->
+    <style name="WidgetShape">
+        <item name="android:adjustViewBounds">true</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetShape.Down">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+    <style name="WidgetShape.Across">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+    </style>
 </resources>
