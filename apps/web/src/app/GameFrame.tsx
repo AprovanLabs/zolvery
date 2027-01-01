@@ -7,6 +7,7 @@ import {
   DEBUG_NAMESPACE,
   dataBridge,
   debugBridge,
+  draftsFor,
   type LogLine,
   liveNotice,
   type MatchHost,
@@ -21,6 +22,7 @@ import {
 import { useSession } from './api';
 import { picturable } from './capture';
 import { gameDataAt } from './data';
+import { drafts } from './drafts';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { hurry, prefer, preferred, speed, watchPreferences } from './prefer';
 import { watchRoom } from './room';
@@ -65,13 +67,16 @@ export function GameFrame({
     let live = true;
     setReady(false);
     // Makers trying a game in the editor keep the quick pace.
+    const unsent = draftsFor(host, drafts);
     const inputs = () => {
       const pace = debug ? 'fast' : speed();
-      return withPreferences(host.get() as unknown as Record<string, unknown>, {
-        ...preferred(),
-        speed: pace,
-        ...(hurry(pace) ? { hurry: true } : {}),
-      });
+      return unsent.inputs(
+        withPreferences(host.get() as unknown as Record<string, unknown>, {
+          ...preferred(),
+          speed: pace,
+          ...(hurry(pace) ? { hurry: true } : {}),
+        }),
+      );
     };
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
@@ -101,7 +106,7 @@ export function GameFrame({
     );
     const bridge = roomBridge(
       tiltBridge(
-        preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) =>
+        preferBridge(unsent.bridge(dataBridge(bridgeFor(host), gameDataAt(src))), (p) =>
           prefer({ auto: p.auto, sound: p.sound }),
         ),
         tilt.want,
@@ -169,7 +174,10 @@ export function GameFrame({
       );
     };
     mount(cache);
-    const off = host.subscribe(() => frame.update(inputs()));
+    const off = host.subscribe(() => {
+      unsent.follow();
+      frame.update(inputs());
+    });
     let paced = speed();
     const unpace = watchPreferences(() => {
       if (speed() === paced) return;

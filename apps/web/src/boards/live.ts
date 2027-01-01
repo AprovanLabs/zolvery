@@ -198,6 +198,7 @@ export function liveHost(
   };
 
   return {
+    id: first.id,
     ...(first.observation.run && { run }),
     watched: first.status === 'open',
     get live() {

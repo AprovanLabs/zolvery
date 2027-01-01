@@ -1,24 +1,35 @@
 import { useContext, useRef, useState } from 'react';
 import type { Outcome, Seat } from '../api';
 import { MatchContext, useMatch } from '../view/context';
+import { keepDraft, keepsDrafts, keptDraft } from '../view/drafts';
 import { useKeys, useTouch } from './keys';
 import { SendGate } from './send';
 
 /**
  * State that lasts for one position and resets after every accepted move.
- * With `key`, it lasts until `key` changes instead.
+ * With `key`, it lasts until `key` changes instead. Name it with `keep` to
+ * hold on to it across a reload of an online match. Kept drafts are plain
+ * data, and null drops one.
  */
-export function useDraft<T>(empty: T, key?: string | number): [T, (value: T) => void] {
+export function useDraft<T>(
+  empty: T,
+  key?: string | number,
+  keep?: string,
+): [T, (value: T) => void] {
   const at = useContext(MatchContext)?.seq ?? 0;
   const seq = key ?? at;
   const now = useRef(seq);
   now.current = seq;
   const [draft, set] = useState<{ seq: string | number; value: T } | null>(null);
+  const name = keep !== undefined && keepsDrafts() ? keep.slice(0, 100) : null;
+  const kept = name === null ? undefined : (keptDraft(name, seq) as T | undefined);
   return [
-    draft && draft.seq === seq ? draft.value : empty,
+    draft && draft.seq === seq ? draft.value : kept === undefined ? empty : kept,
     (value) => {
       // A late write from an earlier position leaves the current draft alone.
-      if (now.current === seq) set({ seq, value });
+      if (now.current !== seq) return;
+      if (name !== null) keepDraft(name, seq, value);
+      set({ seq, value });
     },
   ];
 }

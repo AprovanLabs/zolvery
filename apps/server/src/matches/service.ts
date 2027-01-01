@@ -16,6 +16,7 @@ import {
   BOT_MOVES,
   type BoardEntry,
   botsOwe,
+  CARRY_ON,
   checkMove,
   type DeviceReport,
   deriveSeed,
@@ -241,6 +242,12 @@ export interface Matches {
    * were moving at the same time still applies if this seat may act.
    */
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
+  /**
+   * Carries a match on without the seats holding it up, through the game's
+   * `carryOn`, for a waiting `player`. Refuses if the match has moved past
+   * `seq`. Callers decide whether enough time has passed.
+   */
+  carryOn(id: string, player: string, seq: number): Promise<Moved>;
   /** The same for moves players send the server, which a delegate may take. */
   submit(id: string, player: string, move: unknown, seq: number): Promise<Moved>;
   delegate(fn: Delegate): void;
@@ -1032,6 +1039,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     );
   }
 
+  /** Marks a move as the game's `carryOn`. Only `carryOn` below holds it. */
+  const PAST = Symbol('carryOn');
+
   return {
     async create({
       game,
@@ -1378,13 +1388,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (seat < 0) throw new HttpError(403, "You're not in this game");
         if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
         let move: Move;
+        if (raw === PAST && (!r.manifest.carryOn || r.direct))
+          return { ok: false, reason: "This game can't carry on without them", record: r };
         try {
-          move = checkMove(raw);
+          move = raw === PAST ? [CARRY_ON] : checkMove(raw);
         } catch (e) {
           return { ok: false, reason: (e as Error).message, record: r };
         }
         const stale: Moved = { ok: false, reason: MOVED_ON, record: r };
         const late = seq !== undefined && !!r.match && seq !== r.match.seq;
+        if (late && raw === PAST) return stale;
         if (late) {
           const now = r.match!;
           const since =
@@ -1435,6 +1448,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (ran && !owes) keepRun(r.id, passed, after);
         return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
       }),
+
+    carryOn(id, player, seq) {
+      return this.move(id, player, PAST, seq);
+    },
 
     async submit(id, player, raw, seq) {
       const r = delegate ? get(id) : null;

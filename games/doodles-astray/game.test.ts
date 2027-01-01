@@ -167,6 +167,60 @@ describe('Doodles Astray', () => {
     expect((await m.view(0)).chose).toBe('A sofa on skis');
   });
 
+  it('carries on without absent players', async () => {
+    const m = await start();
+    await m.move(['draw', { drawing: sketch(0), prompt: 0 }], 0);
+    await m.move(['draw', { drawing: sketch(1), prompt: 0 }], 1);
+    const offer = m.state.offers[2];
+    await m.carryOn(0);
+    expect(m.state.relay.round).toBe(1);
+    expect(offer).toContain(m.state.starts[2]);
+    expect(m.turn).toEqual([0, 1, 2, 3]);
+    // Whoever holds a chain nobody drew starts it.
+    expect(await m.view(3)).toMatchObject({ phase: 'draw', given: m.state.starts[2] });
+    expect(await m.view(1)).toMatchObject({ phase: 'guess', given: sketch(0) });
+    await m.refused(['guess', 'a cat'], 3);
+    await m.refused(['draw', { drawing: sketch(3) }], 1);
+    await m.move(['draw', { drawing: sketch(3) }], 3);
+    await m.move(['guess', 'a cat'], 1);
+    await m.carryOn(3);
+    expect(await m.view(2)).toMatchObject({ phase: 'draw', given: 'a cat' });
+    expect(await m.view(3)).toMatchObject({ phase: 'guess', given: sketch(1) });
+    await m.move(['draw', { drawing: sketch(2) }], 2);
+    await m.move(['guess', 'a dog'], 3);
+    await m.carryOn();
+    await m.move(['guess', 'a cow'], 1);
+    await m.carryOn();
+    expect(m.state.phase).toBe('reveal');
+
+    // Chain 3 was never drawn, so three chains show.
+    expect(await m.view(0)).toMatchObject({ total: 3, at: 0, within: 0, length: 3 });
+    expect((await m.summary(summary))?.note).toBe('Revealing chain 1 of 3');
+    const steps = stepsOf(3) + stepsOf(2) + stepsOf(2);
+    for (let i = 0; i < steps; i++) {
+      expect(m.state.phase).toBe('reveal');
+      await m.move(['next', i], 0);
+    }
+    expect(m.result?.label).toBe('3 chains revealed');
+    const { chains } = await m.view(0);
+    expect(chains.map((c) => c.owner)).toEqual([0, 1, 2]);
+    expect(chains[0].links.map((l) => [l.by, l.kind])).toEqual([
+      [0, 'draw'],
+      [1, 'guess'],
+      [2, 'draw'],
+    ]);
+    expect(chains[2].dealt).toBe(true);
+    expect(chains[2].links.map((l) => l.by)).toEqual([3, 1]);
+  });
+
+  it('gives a prompt to an absent writer', async () => {
+    const m = await start(3, { theme: 'own' });
+    await m.move(['draw', { drawing: sketch(0), prompt: 'A sofa on skis' }], 0);
+    await m.carryOn();
+    for (const p of m.state.starts) expect(textProblem(p, GUESS)).toBeNull();
+    expect((await m.view(2)).given).toBe(m.state.starts[1]);
+  });
+
   it('ends every chain on a guess', () => {
     for (let n = MIN_SEATS; n <= MAX_SEATS; n++)
       for (const l of ['short', 'standard', 'long']) {

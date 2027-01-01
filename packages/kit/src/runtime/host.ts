@@ -4,7 +4,7 @@ import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
 import { isVersus } from './manifest';
 import { type BotDelay, botWait } from './prefer';
-import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
+import { CARRY_ON, type LoggedMove, type Manifest, type Match, type MatchConfig } from './protocol';
 import type { Rules } from './rules';
 import { teamOf } from './teams';
 
@@ -13,6 +13,8 @@ import { teamOf } from './teams';
  * implement this, and the UI talks only to it.
  */
 export interface MatchHost {
+  /** Names a match that outlives this page, so unsent drafts can be kept for it. */
+  id?: string;
   /** The latest observation. The same object until something changes. */
   get(): Observation;
   subscribe(listener: () => void): () => void;
@@ -169,10 +171,13 @@ export async function playBots(
   return match;
 }
 
+const CARRIED_ON = JSON.stringify([CARRY_ON]);
+
 /**
  * Judges a move made from an earlier `seq`. `since` holds the moves played
  * from there on, as JSON. `again` repeats a move already applied, and `late`
- * may still apply because only other seats moved meanwhile, each once.
+ * may still apply because only other seats moved meanwhile, each once, and
+ * none of them carried on without this one.
  */
 export function lateMove(
   match: Match,
@@ -184,6 +189,7 @@ export function lateMove(
   const others = new Set<Seat>();
   for (const p of since) {
     if (p.seat === seat) return p.move === JSON.stringify(move) ? 'again' : 'stale';
+    if (p.move === CARRIED_ON) return 'stale';
     if (others.has(p.seat)) break;
     others.add(p.seat);
   }

@@ -274,6 +274,21 @@ export interface Realtime<S, I = any, C = any> {
   sample?: (state: S, ctx: TickContext<C>) => I | null | undefined;
 }
 
+/**
+ * Lets a match at an online table go on without players who hold it up.
+ * Needs `serverHosted` and `turn`.
+ */
+export interface CarryOn<S, C = any> {
+  /** Seconds without a move before a waiting player may carry on, from 15 to 600. Defaults to 60. */
+  after?: number;
+  /**
+   * Moves the game on past `absent`, the seats whose turn it was, by skipping
+   * or filling in their moves. `ctx.seat` is the waiting player who asked.
+   * Always move on: games with `carryOn` offer no forfeit claim.
+   */
+  play: (state: S, absent: Seat[], ctx: MoveContext<C>) => S | void;
+}
+
 // The game
 
 export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
@@ -323,6 +338,11 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   view?: (state: S, seat: Seat | null) => V;
   end?: (state: S) => Result | null;
+  /**
+   * Lets waiting players carry on without those holding up the match, in
+   * place of claiming a forfeit. The server keeps the time.
+   */
+  carryOn?: CarryOn<S, C>;
   /**
    * Chooses a move for a computer seat from that seat's view. Online, bots may
    * make up to 1000 moves in a row while no person can act.

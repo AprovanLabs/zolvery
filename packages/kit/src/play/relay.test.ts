@@ -5,6 +5,7 @@ import {
   addToRelay,
   DRAWINGS_ROOM,
   drawingBudget,
+  fillRelay,
   newRelay,
   pageAuthor,
   pageHeld,
@@ -26,6 +27,22 @@ it('passes pages around the table once everyone has added', () => {
   expect([0, 1, 2].map((s) => passedTo(r, s))).toEqual(['c', 'a', 'b']);
   for (const round of [0, 1, 5])
     for (const s of [0, 1, 2]) expect(pageAuthor(3, pageHeld(r, s, round), round)).toBe(s);
+});
+
+it('ends a round without the seats still to add', () => {
+  const r = newRelay(3);
+  for (const s of [0, 1, 2]) addToRelay(r, s, `a${s}`);
+  addToRelay(r, 0, 'b0');
+  expect(fillRelay(r, () => '')).toEqual([1, 2]);
+  expect(r.round).toBe(2);
+  expect(r.pages).toEqual([
+    ['a0', ''],
+    ['a1', ''],
+    ['a2', 'b0'],
+  ]);
+  expect(passedTo(r, 2)).toBe('');
+  expect(passedTo(r, 2, (e) => e === '')).toBe('a0');
+  expect(passedTo(r, 2, () => true)).toBeNull();
 });
 
 it('shares room among the drawings of a match', () => {

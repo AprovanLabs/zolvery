@@ -6,10 +6,12 @@ import {
   type Drawing,
   drawingBudget,
   entriesSeen,
+  fillRelay,
   isBlankDrawing,
   MIXED_DECK,
   newRelay,
   pageAuthor,
+  pageHeld,
   passedTo,
   promptBank,
   type Random,
@@ -40,14 +42,16 @@ export type Kind = 'draw' | 'guess';
 export type Phase = Kind | 'reveal' | 'over';
 
 export interface State {
-  /** Rounds to play, always even so that every chain ends on a guess. */
+  /** Rounds to play, always even so that a chain nobody missed ends on a guess. */
   rounds: number;
+  /** The usual task of this round. A seat's own may differ after a missed link. */
   phase: Phase;
   /** Whether players write their own starting prompts. */
   own: boolean;
   offers: string[][];
   /** What each chain began with. */
   starts: string[];
+  /** Missed links are empty. */
   relay: Relay;
   /** Characters one drawing may use. */
   room: number;
@@ -65,10 +69,13 @@ export interface Shown {
   /** The seat that started the chain. */
   owner: Seat;
   start: string;
+  /** True when the owner missed the first round and the game chose the start. */
+  dealt?: true;
   links: Link[];
 }
 
 export interface View {
+  /** While playing, what this seat does this round. */
   phase: Phase;
   round: number;
   rounds: number;
@@ -87,6 +94,12 @@ export interface View {
   step: number;
   /** Index of the chain on show in the reveal. */
   at: number;
+  /** The step within that chain. */
+  within: number;
+  /** Links in that chain. */
+  length: number;
+  /** How many chains the reveal shows. */
+  total: number;
   /** The chain on show during the reveal, and every chain once over. */
   chains: Shown[];
 }
@@ -105,7 +118,8 @@ export function roundsFor(seats: number, length: string): number {
   return Math.min(CAPS[length] ?? 6, around);
 }
 
-export const kindOf = (round: number): Kind => (round % 2 ? 'guess' : 'draw');
+/** The kind of a chain's `k`th link. */
+export const kindOf = (k: number): Kind => (k % 2 ? 'guess' : 'draw');
 
 export function setup(seats: number, settings: Settings, random: Random): State {
   const rounds = roundsFor(seats, String(settings.length));
@@ -132,14 +146,44 @@ export const turn = (s: State): Seat[] => {
   return playing(s) ? awaitingVotes(s.relay.entries, all) : all;
 };
 
-function submit(s: State, seat: Seat, text: string) {
-  if (!addToRelay(s.relay, seat, text)) return;
+/** Stands for a link a player missed. */
+const MISSED = '';
+const missed = (text: string) => text === MISSED;
+
+/** Links made on a chain. Each chain alternates drawing and guessing whatever was missed. */
+const made = (s: State, owner: Seat) => s.relay.pages[owner].filter((t) => !missed(t)).length;
+
+/** What `seat` does with the chain it holds. */
+const taskOf = (s: State, seat: Seat) => kindOf(made(s, pageHeld(s.relay, seat)));
+
+function advance(s: State) {
   s.offers = [];
   s.phase = s.relay.round < s.rounds ? kindOf(s.relay.round) : 'reveal';
 }
 
+function submit(s: State, seat: Seat, text: string) {
+  if (addToRelay(s.relay, seat, text)) advance(s);
+}
+
+/**
+ * Moves on without the players still working. Their links are left out and
+ * the next player picks up from the latest one made. A chain nobody started
+ * gets a prompt from the bank.
+ */
+export function carryOn(s: State, absent: Seat[], random: Random) {
+  if (!playing(s)) refuse('Nobody is holding up the reveal');
+  if (s.relay.round === 0) {
+    const spare = s.own ? bank.draw(MIXED_DECK, absent.length, random) : [];
+    absent.forEach((seat, i) => {
+      s.starts[seat] = s.own ? bank.text(spare[i]) : random.pick(s.offers[seat]);
+    });
+  }
+  fillRelay(s.relay, () => MISSED);
+  advance(s);
+}
+
 export function draw(s: State, seat: Seat, args: DrawMove) {
-  if (s.phase !== 'draw') refuse("It's not time to draw");
+  if (!playing(s) || taskOf(s, seat) !== 'draw') refuse("It's not time to draw");
   if (typeof args !== 'object' || args === null || Array.isArray(args))
     refuse('Draw something first');
   const drawing = readDrawing(args.drawing, { size: s.room });
@@ -157,18 +201,42 @@ export function draw(s: State, seat: Seat, args: DrawMove) {
 }
 
 export function guess(s: State, seat: Seat, text: string) {
-  if (s.phase !== 'guess') refuse("It's not time to guess");
+  if (!playing(s) || taskOf(s, seat) !== 'guess') refuse("It's not time to guess");
   submit(s, seat, readText(text, GUESS));
 }
 
-/** Steps of one chain in the reveal: its start, each link, then start beside end. */
-export const stepsOf = (rounds: number) => rounds + 2;
+/**
+ * Steps of one chain in the reveal: its start, each link, then start beside
+ * end. A chain left on a drawing ends with that drawing.
+ */
+export const stepsOf = (links: number) => links + (links % 2 ? 1 : 2);
+
+/** Chains anyone added to, in the order they are revealed. */
+const shownChains = (s: State) => seatOrder(s.starts.length).filter((i) => made(s, i) > 0);
+
+export function ending(s: State) {
+  const n = shownChains(s).length;
+  return `${n} ${n === 1 ? 'chain' : 'chains'} revealed`;
+}
+
+/** Where the reveal stands: the index among shown chains and the step within it. */
+function place(s: State) {
+  const order = shownChains(s);
+  let step = s.step;
+  for (let at = 0; at < order.length; at++) {
+    const links = made(s, order[at]);
+    if (step < stepsOf(links)) return { order, at, step, links };
+    step -= stepsOf(links);
+  }
+  return { order, at: 0, step: 0, links: 0 };
+}
 
 /** Moves the reveal on. `from` is the step the player saw, so two taps at once move one step. */
 export function next(s: State, from: number) {
   if (s.phase !== 'reveal') refuse('The reveal has not started');
   if (from !== s.step) refuse('Someone already moved on');
-  if (s.step + 1 >= s.starts.length * stepsOf(s.rounds)) s.phase = 'over';
+  const { order, at, step, links } = place(s);
+  if (at === order.length - 1 && step === stepsOf(links) - 1) s.phase = 'over';
   else s.step++;
 }
 
@@ -180,18 +248,18 @@ export function skip(s: State) {
 
 function show(s: State, owner: Seat, count = s.rounds): Shown {
   const n = s.starts.length;
-  return {
-    owner,
-    start: s.starts[owner],
-    links: s.relay.pages[owner]
-      .slice(0, count)
-      .map((text, k) => ({ by: pageAuthor(n, owner, k), kind: kindOf(k), text })),
-  };
+  const links: Link[] = [];
+  s.relay.pages[owner].forEach((text, k) => {
+    if (!missed(text) && links.length < count)
+      links.push({ by: pageAuthor(n, owner, k), kind: kindOf(links.length), text });
+  });
+  const dealt = s.relay.pages[owner][0] === MISSED;
+  return { owner, start: s.starts[owner], ...(dealt && { dealt: true as const }), links };
 }
 
 export function view(s: State, seat: Seat | null): View {
-  const per = stepsOf(s.rounds);
   const seen = entriesSeen(s.relay.entries, s.starts.length, seat);
+  const here = playing(s) ? null : place(s);
   const v: View = {
     phase: s.phase,
     round: Math.min(s.relay.round, s.rounds - 1),
@@ -204,19 +272,23 @@ export function view(s: State, seat: Seat | null): View {
     mine: null,
     chose: null,
     step: s.step,
-    at: Math.floor(s.step / per),
+    at: here?.at ?? 0,
+    within: here?.step ?? 0,
+    length: here?.links ?? 0,
+    total: here?.order.length ?? s.starts.length,
     chains: [],
   };
   // What players make stays among the players at the table.
   if (seat === null) return v;
-  if (playing(s)) {
+  if (!here) {
+    v.phase = taskOf(s, seat);
     v.mine = seen.entries[seat];
     if (s.relay.round === 0) {
       v.offers = s.offers[seat];
       v.chose = s.starts[seat] || null;
-    } else v.given = passedTo(s.relay, seat);
-  } else if (s.phase === 'reveal') v.chains = [show(s, v.at, s.step % per)];
-  else v.chains = s.starts.map((_, i) => show(s, i));
+    } else v.given = passedTo(s.relay, seat, missed) ?? s.starts[pageHeld(s.relay, seat)];
+  } else if (s.phase === 'reveal') v.chains = [show(s, here.order[here.at], here.step)];
+  else v.chains = here.order.map((i) => show(s, i));
   return v;
 }
 

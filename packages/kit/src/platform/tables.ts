@@ -85,8 +85,12 @@ export interface Table {
   ranked: boolean;
   /** True when the leaderboards started over during this match, so it doesn't count. */
   reset: boolean;
-  /** The player holding up the match, whom the viewer may declare forfeit from `at` on. */
-  claim: { player: string; at: number } | null;
+  /**
+   * The player holding up the match, whom the viewer may declare forfeit from
+   * `at` on. With `carryOn`, claiming instead carries the match on without
+   * everyone holding it up.
+   */
+  claim: { player: string; at: number; carryOn?: true } | null;
   /** True when matches here are unranked and may include bots. */
   casual: boolean;
   /**
