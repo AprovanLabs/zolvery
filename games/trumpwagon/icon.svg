@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Trumpwagon</title>
+  <path d="M46 140V96c0-40 30-62 82-62s82 22 82 62v44z"/>
+  <path d="M128 62l26 30-26 30-26-30z" fill="#111" stroke-width="6"/>
+  <path d="M28 140h200l-16 44H44z" fill="#8fd694"/>
+  <circle cx="78" cy="196" r="26"/>
+  <circle cx="178" cy="196" r="26"/>
+  <circle cx="78" cy="196" r="5" fill="#111"/>
+  <circle cx="178" cy="196" r="5" fill="#111"/>
+</svg>
