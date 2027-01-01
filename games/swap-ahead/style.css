@@ -1,0 +1,81 @@
+.z-cells.sa-board {
+  box-shadow: var(--z-shadow);
+}
+.sa-board .z-cell > :not(.z-trail) {
+  grid-area: 1 / 1;
+}
+.z-cells.sa-board .z-cell.sa-wall {
+  box-shadow:
+    inset 0 0 0 0.5px var(--z-faint),
+    inset 0 -4px 0 var(--z-ink);
+}
+.sa-board .z-token {
+  --z-t: calc(var(--z-c) * 0.66);
+}
+.sa-glyph {
+  width: 36%;
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sa-board .z-cell.sa-water {
+  background: var(--z-ink);
+}
+.sa-water .sa-glyph,
+.sa-lotus .sa-glyph {
+  width: 66%;
+  stroke-width: 1.8;
+}
+.sa-water .sa-glyph {
+  stroke: var(--z-paper);
+}
+.sa-board .z-cell.sa-lotus:not([data-tone], [data-mark], [data-last]) {
+  background: var(--z-soft);
+}
+.sa-lotus .sa-glyph {
+  stroke: var(--z-ink);
+}
+.sa-lotus:has(.z-token) .sa-glyph {
+  place-self: start;
+  width: 26%;
+  margin: 3%;
+  stroke-width: 2.6;
+}
+.sa-board .z-cell[data-mark="dot"]::after {
+  z-index: 1;
+  width: 24%;
+  opacity: 0.75;
+}
+.sa-board .z-cell.sa-lotus[data-mark="dot"] .sa-glyph {
+  opacity: 0.25;
+}
+.sa-board .z-cell.sa-water[data-mark="dot"] {
+  background: var(--z-bad);
+}
+.sa-water[data-mark="dot"] .sa-glyph {
+  stroke: var(--z-ink);
+  opacity: 0.35;
+}
+.sa-board .z-cell[data-mark="ring"] {
+  background: var(--z-bad);
+}
+.sa-board .z-cell[data-mark="ring"]::after {
+  inset: 6%;
+  border-width: 2.5px;
+  opacity: 1;
+}
+.sa-board .z-cell.sa-finish {
+  background: var(--z-soft);
+}
+.sa-finish .sa-glyph {
+  width: 50%;
+  stroke: var(--z-ink);
+}
+.sa-board .z-cell.sa-finish[data-mark="dot"] {
+  background: var(--z-good);
+}
+.sa-board .z-cell.sa-finish[data-mark="dot"]::after {
+  display: none;
+}

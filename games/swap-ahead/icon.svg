@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Swap Ahead</title>
+  <path d="M62 92C70 30 170 22 196 78" fill="none"/>
+  <path d="M206 50l-8 32-32-6" fill="none"/>
+  <path d="M194 164c-8 62-108 70-134 14" fill="none"/>
+  <path d="M50 206l8-32 32 6" fill="none"/>
+  <circle cx="70" cy="128" r="44" fill="#7aa2ff"/>
+  <circle cx="186" cy="128" r="44" fill="#ff9a62"/>
+  <circle cx="70" cy="128" r="12" stroke-width="9"/>
+  <path d="M186 112l15 26h-30z" stroke-width="9"/>
+</svg>
