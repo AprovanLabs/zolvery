@@ -21,7 +21,7 @@ Everything the toolkit writes goes to `.data/marketing/`, which git ignores. Fin
 pnpm marketing list                       # every video and still
 pnpm marketing render launch              # a whole set
 pnpm marketing render clip-ur --games 200 # one video, with another catalog count
-pnpm marketing render themes --stores off # without store badges
+pnpm marketing render themes --stores both  # App Store and Google Play badges
 pnpm marketing preview cabbage-watch      # review sheet and warnings only
 pnpm marketing capture ur                 # record one take
 pnpm marketing new four-in-a-row          # start a single-game video
@@ -51,7 +51,7 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `ga
 | Option | Effect |
 | --- | --- |
 | `--games <n>` | Catalog size shown in copy |
-| `--stores on\|off` | App Store and Google Play badges on end cards |
+| `--stores ios\|both\|off` | Badges on end cards: the App Store alone (default), with Google Play, or none |
 | `--captures <dir>` | Folder of device screenshots and recordings for `app-store` |
 | `--draft` | Stands in for missing device captures and marks the output as a draft |
 | `--recapture` | Records takes again |
@@ -210,4 +210,4 @@ In `.data/marketing/review/`: `takes/<name>.jpg` samples a take, `<set>-<name>.j
 
 ## Store badges
 
-`kit/app-store.svg` and `kit/google-play.svg` are the official badges and belong to Apple and Google. Follow [Apple's](https://developer.apple.com/app-store/marketing/guidelines/) and [Google's](https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/) guidelines. Apple licenses its badge only for apps available on the App Store, so pass `--stores off` or change the default until then.
+`kit/app-store.svg` and `kit/google-play.svg` are the official badges and belong to Apple and Google. Follow [Apple's](https://developer.apple.com/app-store/marketing/guidelines/) and [Google's](https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/) guidelines. The default, `ios`, shows the App Store badge alone. `both` adds Google Play. The trademark line names only the stores shown. Apple licenses its badge only for apps available on the App Store, so pass `--stores off` or change the default until then.

@@ -1,7 +1,5 @@
 // Gameplay takes and stills for the launch campaign. Themed videos reuse some of them.
-import { readFileSync } from 'node:fs';
-import { decodeDrawing } from 'zolvery';
-import { open, sleep, ease, drag, span, slide, sim, makes, REPO, type Capture } from 'kit';
+import { open, sleep, ease, drag, span, slide, sim, makes, turns, type Capture } from 'kit';
 import * as K from 'repo/games/klondike-solitaire/rules';
 import * as C from 'repo/games/cabbage-watch/garden';
 import { best } from 'repo/games/crowflight/trip';
@@ -233,37 +231,7 @@ takes.branch = async () => {
   await c.close();
 };
 
-const day = (n: string) => JSON.parse(readFileSync(`${REPO}/games/twine-and-tacks/data/days/${n}.json`, 'utf8'));
-async function twine(name: string, n: string, ex = 0, sec = 3) {
-  const d = day(n);
-  const c = await open('twine-and-tacks', { content: d, daily: true, w: 440, h: 700, dpr: 2.2 });
-  const pad = c.frame.getByRole('application', { name: /Drawing board/ });
-  const b = await c.box(pad);
-  await c.freeze();
-  await span(c, '.z-heading', pad, 10);
-  await c.region('board', pad);
-  const p = decodeDrawing(d.examples[ex]).strokes[0].points;
-  const pts: { x: number; y: number; l: number }[] = [];
-  let L = 0;
-  for (let i = 0; i < p.length; i += 2) { if (i) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); pts.push({ x: b.x + (p[i] / 320) * b.width, y: b.y + (p[i + 1] / 320) * b.height, l: L }); }
-  await c.start(name);
-  await c.rec(0.3);
-  const m = c.page.mouse;
-  await m.move(pts[0].x, pts[0].y); await m.down();
-  let k = 1;
-  await c.rec(sec, async (i, t) => {
-    if (i % 12 === 0) c.cue('scribble', 0.5, (i % 5) - 2);
-    const u = (i + 1) / t, e = (0.5 * u + 0.5 * ease(u)) * L;
-    while (k < pts.length && pts[k].l <= e + 1e-6) { await m.move(pts[k].x, pts[k].y); k++; }
-  });
-  await m.up(); await m.move(1, 1);
-  c.mark('done'); c.cue('good', 0.8);
-  await c.rec(1);
-  await c.still(name);
-  await c.stop();
-  await c.close();
-}
-takes.twine = () => twine('twine', '019', 0, 2.8);
+takes.toad = () => turns('toad', 'toad-and-thistle', { seed: 1, daily: true, at: 7, n: 4, gap: 0.6, tail: 1, clip: '.tt-bed', pad: 10, tap: (m) => `[data-cell="${m[1][2] ?? m[1][1]}"]` });
 
 async function football(name: string, seed: number) {
   const c = await open('american-football', { w: 480, h: 860, dpr: 2, seed, level: 'easy' });
