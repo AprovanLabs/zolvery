@@ -2,15 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkEntry, playsLocally } from 'zolvery/runtime';
 import { gameData, play } from 'zolvery/test';
 import { game, OBJECTS } from './game';
-import {
-  advice,
-  countWords,
-  type Exhibit,
-  giveaway,
-  labelProblem,
-  readExhibit,
-  tidy,
-} from './label';
+import { advice, type Exhibit, giveaway, labelProblem, readExhibit, tidy } from './label';
 
 const STAPLER: Exhibit = {
   name: 'Stapler',
@@ -34,16 +26,14 @@ const many = (n: number) => Array.from({ length: n }, () => 'old').join(' ');
 
 describe('labels', () => {
   it('takes 3 to 15 words of plain text', () => {
-    expect(countWords('  two   words ')).toBe(2);
-    expect(countWords('')).toBe(0);
     expect(labelProblem(many(3), 'Stapler')).toBeNull();
     expect(labelProblem(many(15), 'Stapler')).toBeNull();
-    expect(labelProblem(many(17), 'Stapler')).toBe('Trim 2 words');
+    expect(labelProblem(many(17), 'Stapler')).toMatch(/15 words/);
     expect(labelProblem('old relic', 'Stapler')).toMatch(/at least 3/);
     expect(labelProblem('', 'Stapler')).toMatch(/Write your label/);
     expect(labelProblem(42, 'Stapler')).toMatch(/Write your label/);
     expect(labelProblem('see www.example.com now', 'Stapler')).toMatch(/links/);
-    expect(labelProblem('the staplers', 'Stapler')).toMatch(/curator/);
+    expect(labelProblem('the ice cream cone', 'Ice cream cone')).toMatch(/curator/);
     expect(tidy('  old   relic here ')).toBe('Old relic here');
   });
 
@@ -52,12 +42,13 @@ describe('labels', () => {
     expect(giveaway('A stapler of kings', 'Stapler', [])).toBe('stapler');
     expect(giveaway('Royal tea pot', 'Teapot', [])).toBe('teapot');
     expect(giveaway('A keyboard for monks', 'Key', [])).toBeNull();
-    expect(advice('', 'Stapler', []).say).toMatch(/baffled curator/);
-    expect(advice('A stapler', 'Stapler', [])).toMatchObject({ warn: true });
-    expect(advice('Royal', 'Stapler', []).say).toBe('2 words more to go.');
-    expect(advice(many(13), 'Stapler', []).say).toBe('Room for 2 words more.');
-    expect(advice('This is a hat for kings', 'Stapler', []).say).toMatch(/museum/);
-    expect(advice(MINE, 'Stapler', []).say).toMatch(/Ready to hang/);
+    expect(advice('', 'Stapler', []).text).toMatch(/baffled curator/);
+    expect(advice('A stapler', 'Stapler', [])).toMatchObject({ tone: 'hold' });
+    expect(advice(many(17), 'Stapler', [])).toMatchObject({ text: 'Trim 2 words', tone: 'bad' });
+    expect(advice('Royal', 'Stapler', []).text).toBe('2 words more to go.');
+    expect(advice(many(13), 'Stapler', []).text).toBe('Room for 2 words more.');
+    expect(advice('This is a hat for kings', 'Stapler', []).text).toMatch(/museum/);
+    expect(advice(MINE, 'Stapler', []).text).toMatch(/Ready to hang/);
   });
 
   it('refuses malformed content', () => {

@@ -1,6 +1,8 @@
 // What a museum label may say, and the help shown while one is written.
 import {
   cleanText,
+  countWords,
+  type EntryAdvice,
   foldText,
   SCENE,
   type Scene,
@@ -10,10 +12,10 @@ import {
   wordKey,
 } from 'zolvery';
 
-export const MOST = 15;
-export const FEWEST = 3;
-export const LONGEST = 110;
-export const LIMITS: TextLimits = { longest: LONGEST, words: MOST, noun: 'label' };
+const MOST = 15;
+const FEWEST = 3;
+const LONGEST = 110;
+export const LIMITS: TextLimits = { longest: LONGEST, words: MOST, fewest: FEWEST, noun: 'label' };
 
 /** One day's object. */
 export interface Exhibit {
@@ -24,26 +26,15 @@ export interface Exhibit {
   examples: string[];
 }
 
-export const countWords = (text: string) => {
-  const t = cleanText(text);
-  return t ? t.split(' ').length : 0;
-};
-
 const plural = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`;
 
+/** Why else a label can't go on display. */
+export const nameProblem = (text: string, name: string): string | null =>
+  sameWord(text, name) ? "The curator doesn't know what it's called" : null;
+
 /** Why a label can't go on display, or null when it can. */
-export function labelProblem(raw: unknown, name: string): string | null {
-  if (typeof raw === 'string' && raw.length <= LONGEST * 4) {
-    const over = countWords(raw) - MOST;
-    if (over > 0) return `Trim ${plural(over)}`;
-  }
-  const why = textProblem(raw, LIMITS);
-  if (why) return why;
-  const text = cleanText(raw as string);
-  if (sameWord(text, name)) return "The curator doesn't know what it's called";
-  if (countWords(text) < FEWEST) return `Use at least ${FEWEST} words`;
-  return null;
-}
+export const labelProblem = (raw: unknown, name: string): string | null =>
+  textProblem(raw, LIMITS) ?? nameProblem(raw as string, name);
 
 /** A label as it goes on display, opening with a capital. */
 export function tidy(raw: string): string {
@@ -90,21 +81,18 @@ export const ANGLES = [
 const CHATTY =
   /^(i think|i guess|maybe|this is|it is|its|its a|this was|it was|it looks like|looks like)\b/;
 
-/** Advice for a label in progress. `warn` marks a nudge worth heeding. */
-export function advice(
-  text: string,
-  name: string,
-  also: readonly string[],
-): { say: string; warn?: boolean } {
+/** Advice for a label in progress. */
+export function advice(text: string, name: string, also: readonly string[]): EntryAdvice {
   const n = countWords(text);
-  if (!n) return { say: 'What did a baffled curator think this was?' };
+  if (!n) return { text: 'What did a baffled curator think this was?' };
+  if (n > MOST) return { text: `Trim ${plural(n - MOST)}`, tone: 'bad', at: 0 };
   const told = giveaway(text, name, also);
-  if (told) return { say: `The curator has never heard of "${told}".`, warn: true };
-  if (n < FEWEST) return { say: `${plural(FEWEST - n)} more to go.` };
-  if (n === MOST) return { say: 'Not one more word fits on the placard.' };
-  if (n >= MOST - 3) return { say: `Room for ${plural(MOST - n)} more.` };
-  if (CHATTY.test(foldText(text))) return { say: 'Try opening like a museum: "Ceremonial…"' };
-  return { say: 'Sounds scholarly. Ready to hang.' };
+  if (told) return { text: `The curator has never heard of "${told}".`, tone: 'hold' };
+  if (n < FEWEST) return { text: `${plural(FEWEST - n)} more to go.` };
+  if (n === MOST) return { text: 'Not one more word fits on the placard.' };
+  if (n >= MOST - 3) return { text: `Room for ${plural(MOST - n)} more.` };
+  if (CHATTY.test(foldText(text))) return { text: 'Try opening like a museum: "Ceremonial…"' };
+  return { text: 'Sounds scholarly. Ready to hang.' };
 }
 
 const SHAPE = 'Content is {"name": "...", "scene": {...}, "examples": ["..."]}';
