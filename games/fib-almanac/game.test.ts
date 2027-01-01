@@ -61,7 +61,8 @@ describe('fib almanac', () => {
     const q = { ask: 'Why?', answer: 'To scare away crows' };
     expect(coach('', q)).toEqual({ text: 'Aim for something odd but believable.' });
     expect(coach('To scare crows away', q).text).toMatch(/too close/);
-    expect(coach('Keeping milk cool', q)).toMatchObject({ tone: 'hold', text: /"To"/ });
+    expect(coach('Keeping milk cool', q).tone).toBe('hold');
+    expect(coach('Keeping milk cool', q).text).toMatch(/"To"/);
     expect(coach('To keep milk cool', q).tone).toBe('good');
   });
 
