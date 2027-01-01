@@ -140,7 +140,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Logic puzzles
 
 - For a logic puzzle where the player fills cells to reach one solution, write `export const game = defineGame(sheetPuzzle({ name, description, make, solve, most }))`. It supplies the daily puzzle, difficulty, hints, bot, and leaderboard. Count solutions with `solutions({ choices, play, undo, answer }, 2, 500)` and return `onlySolution(...)` from `solve`. In the view call `const sheet = useSheet(move)` and render `<SheetHeader sheet={sheet} />`, a `<Grid motion="place">` whose `onCell` calls `sheet.fill([[i, value]])`, and `<SheetControls sheet={sheet} status="..." />`.
-- For a puzzle solved by a sequence of moves, such as drawing a path, use `stepPuzzle({ name, description, make, solve, problem, done })` and `useSteps(move)` with the same header and controls.
+- For a puzzle solved by a sequence of moves, such as drawing a path, use `stepPuzzle({ name, description, make, solve, problem, done })` and `useSteps(move)` with the same header and controls. Add `fewest: 'Fewest moves'` to rank by the number of steps; a solve longer than the shortest then waits for `finish()`.
 - These suit puzzles with one exact solution. For a looser puzzle, such as flipping lights or a tap game, write your own `defineGame`.
 
 ### Word games
