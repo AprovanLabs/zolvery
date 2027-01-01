@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
+import { playPaced } from './pace';
 import { signIn, unique } from './people';
 
 async function open(page: Page, slug: string, mode = 'local') {
@@ -87,19 +88,19 @@ test('drags, uses keys, and follows hints in FreeCell @phone', async ({ page }) 
 });
 
 async function clearPeaks(game: FrameLocator) {
-  await game.locator('body').evaluate(async () => {
+  await playPaced(game, async (pace) => {
     const tick = () => new Promise((r) => setTimeout(r, 10));
     const find = (q: string) => document.querySelector<HTMLElement>(q);
-    for (let i = 0; i < 60; i++) {
-      const next = find('[data-fits] button') ?? find('.tp-foot button');
-      if (!next) return;
-      const before = document.querySelector('.z-stats')!.textContent + next.outerHTML;
+    const pick = () => find('[data-fits] button') ?? find('.tp-foot button');
+    // Every move changes the score or the count left in the stock.
+    const seen = () => find('.z-stats')!.textContent + find('.tp-foot')!.textContent;
+    for (let next = pick(); next; next = pick()) {
+      const before = seen();
+      await pace();
       next.click();
-      for (let k = 0; k < 200; k++) {
+      for (let k = 0; pick() && seen() === before; k++) {
+        if (k === 300) throw new Error('The board stalled');
         await tick();
-        const now = find('[data-fits] button') ?? find('.tp-foot button');
-        if (!now || document.querySelector('.z-stats')!.textContent + now.outerHTML !== before)
-          break;
       }
     }
   });
@@ -134,7 +135,7 @@ test('clears a board of Mahjong Solitaire @phone', async ({ page }) => {
   await game.getByRole('button', { name: 'Undo' }).click();
   await expect(game.getByRole('img', { name: /^Cleared: 0 of/ })).toBeVisible();
 
-  await game.locator('body').evaluate(async () => {
+  await playPaced(game, async (pace) => {
     const tick = () => new Promise((r) => setTimeout(r, 10));
     const all = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
     const until = async (ok: () => boolean) => {
@@ -148,6 +149,7 @@ test('clears a board of Mahjong Solitaire @phone', async ({ page }) => {
       const [a, b] = all('.ms-spot[data-held] button');
       a.click();
       await until(() => a.getAttribute('aria-pressed') === 'true');
+      await pace();
       b.click();
       await until(() => all('.ms-spot').length < n);
     }
