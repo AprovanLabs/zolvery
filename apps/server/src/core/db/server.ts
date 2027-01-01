@@ -60,7 +60,7 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
       if (body) {
         expect(out.ok).toBe(true);
         // Reading a rating waits for that recording.
-        await call(who, '/games/score/rating');
+        await call('ann', '/games/score/rating');
       }
       return mine;
     };
@@ -109,6 +109,16 @@ export async function wholeServer(open: (o: StoreOptions) => Store | Promise<Sto
       expect(many.length, many.join('\n')).toBe(few[i]);
       within(many, 10);
     }
+
+    // The same limits hold for a daily match played without an account.
+    await a.publish('daily', defineGame({ ...score, daily: {} }));
+    const m = await a.visitor('visitor', 'daily');
+    expect((await call('visitor', '/today')).daily).toEqual({ status: 'open', rank: null });
+    const send = (move: unknown, seq: number) =>
+      counted('visitor', `/matches/${m.id}/moves`, { move, seq });
+    within(await send(['add', 3], 0), 5);
+    within(await send(['stop'], 1), 12);
+    within(await warm('visitor', '/today'), 10);
   } finally {
     await a.close();
   }
