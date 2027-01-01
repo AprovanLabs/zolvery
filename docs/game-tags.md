@@ -86,14 +86,15 @@ The list lives in `packages/kit/src/platform/tags.ts`, with each tag's search wo
 
 ### Logic
 
-| Id           | Name       | Meaning                                                |
-| ------------ | ---------- | ------------------------------------------------------ |
-| `grid-logic` | Grid logic | Fill a grid by following a few simple rules.           |
-| `numbers`    | Numbers    | Add, combine, and balance numbers.                     |
-| `paths`      | Paths      | Draw routes, connect points, and find the way through. |
-| `deduction`  | Deduction  | Weigh the clues and work out the one answer that fits. |
-| `planning`   | Planning   | Think a few moves ahead to make the most of each one.  |
-| `matching`   | Matching   | Find pairs and clear them away.                        |
+| Id             | Name         | Meaning                                                |
+| -------------- | ------------ | ------------------------------------------------------ |
+| `grid-logic`   | Grid logic   | Fill a grid by following a few simple rules.           |
+| `numbers`      | Numbers      | Add, combine, and balance numbers.                     |
+| `paths`        | Paths        | Draw routes, connect points, and find the way through. |
+| `deduction`    | Deduction    | Weigh the clues and work out the one answer that fits. |
+| `planning`     | Planning     | Think a few moves ahead to make the most of each one.  |
+| `matching`     | Matching     | Find pairs and clear them away.                        |
+| `block-pusher` | Block pusher | Walk around a board and push blocks into place.        |
 
 ### Word
 

@@ -2,8 +2,11 @@
 // games/<slug>/maps.txt with maps that bots have tried. `pnpm puzzles <slug>`
 // reports what it would write, `--yes` writes it, and `--count N` tries N
 // puzzles per level. The same generator writes the same bank.
+import { execFile } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { chance, deriveSeed } from 'zolvery/runtime';
 import type {
   Game,
@@ -13,12 +16,19 @@ import type {
   StartContext,
   Strength,
 } from '../../packages/kit/src/api';
+import type { PuzzleMaker } from '../../packages/kit/src/play/explore';
 import { turnBoard } from '../../packages/kit/src/play/sheet';
 import { play } from '../../packages/kit/src/test';
 
 export interface Maker {
   /** Tries once. Returns a puzzle with exactly one solution, or null. */
   make?(level: Strength, random: Random): string | null;
+  /**
+   * A seeded generator from `puzzleMaker`, in place of `make`. Puzzles are
+   * made side by side in several processes, and the bank comes out the same
+   * however many there are.
+   */
+  maker?: PuzzleMaker;
   /** The same text for every turned or mirrored copy of a puzzle. */
   same?(puzzle: string): string;
   /** Makes a whole group at once, in the order days will take them, in place of `make`. */
@@ -59,7 +69,53 @@ function report(file: string, write: boolean, trial: number) {
   );
 }
 
+const BATCH = '--batch';
+
+/** Makes puzzles `from` up to `to` of a level, each from its own seed. */
+function batch(slug: string, make: PuzzleMaker, level: Strength, from: number, to: number) {
+  const out: (string | null)[] = [];
+  for (let i = from; i < to; i++) out.push(make(`${slug}/${i}`, level));
+  return out;
+}
+
+/** Collects `count` distinct puzzles in seed order, spread over several processes. */
+export async function inParallel(
+  slug: string,
+  make: PuzzleMaker,
+  level: Strength,
+  count: number,
+  fresh: (puzzle: string) => boolean,
+  workers = Math.max(1, Math.min(8, availableParallelism())),
+): Promise<string[]> {
+  const size = Math.max(1, Math.min(20, Math.ceil(count / workers)));
+  const run = async (from: number, to: number): Promise<(string | null)[]> => {
+    if (workers === 1) return batch(slug, make, level, from, to);
+    const args = [process.argv[1], slug, BATCH, level, `${from}`, `${to}`];
+    const { stdout } = await promisify(execFile)(process.execPath, args, {
+      maxBuffer: 1 << 26,
+    });
+    return JSON.parse(stdout.trim().split('\n').pop()!);
+  };
+  const list: string[] = [];
+  for (let next = 0; list.length < count; ) {
+    if (next > count * 4 + 100) throw new Error(`Too few ${level} puzzles`);
+    const jobs: Promise<(string | null)[]>[] = [];
+    const want = Math.ceil((count - list.length) / size);
+    for (let w = 0; w < Math.min(workers, want); w++, next += size)
+      jobs.push(run(next, next + size));
+    for (const made of await Promise.all(jobs))
+      for (const p of made) if (p && list.length < count && fresh(p)) list.push(p);
+  }
+  return list;
+}
+
 export async function fill(slug: string, maker: Maker) {
+  const child = process.argv.indexOf(BATCH);
+  if (maker.maker && child >= 0) {
+    const [level, from, to] = process.argv.slice(child + 1);
+    console.log(`\n${JSON.stringify(batch(slug, maker.maker, level as Strength, +from, +to))}`);
+    return;
+  }
   const { trial, write } = asked();
   const seen = new Set<string>();
   const groups: string[] = [];
@@ -71,6 +127,15 @@ export async function fill(slug: string, maker: Maker) {
     let tries = 0;
     const began = Date.now();
     if (maker.group) list.push(...(await maker.group(level, count, random)));
+    if (maker.maker) {
+      const fresh = (p: string) => {
+        const key = maker.same ? maker.same(p) : p;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      };
+      list.push(...(await inParallel(slug, maker.maker, level, count, fresh)));
+    }
     while (list.length < count) {
       if (!maker.make || ++tries > count * 2000) throw new Error(`Too few ${level} puzzles`);
       const p = maker.make(level, random);
@@ -165,6 +230,12 @@ export interface Vetting {
   count?: number;
   /** Makes one candidate as a line of text, or null to skip this try. */
   make(group: string, random: Random): string | null;
+  /**
+   * A seeded generator from `puzzleMaker`, in place of `make`. Puzzles are
+   * made side by side in several processes, and the bank comes out the same
+   * however many there are.
+   */
+  maker?: PuzzleMaker;
   /** The same text for every turned or mirrored copy of a map. */
   same?(map: string): string;
   /** How a map is tried, the same for every group or chosen per group. */
