@@ -167,6 +167,8 @@ things: {
 
 Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap. [Voice control](../apps/web/src/voice/README.md) uses the same words, so a game with a mini view can be played by speaking. `observedMini()` gives a device the frame for its own seat from an observation alone. `miniSession(host, drafts)` does the same across moves, remembers fills for Undo, and shares drafts with the frame. Play its actions through `session.move()`.
 
+When a move's label can't say what it did, as with a free pick, list it in `news` on the view that follows: `news: [{ move: ['find', [[3, 8]]], says: 'Found OTTER' }]`. Voice control says that in place of the label. Give `news: []` before there is any. See [Word Search](../games/word-search/mini.ts).
+
 Much is worked out already, so leave it out:
 
 - Rows, columns, regions, corners, edges, and "third from the left".

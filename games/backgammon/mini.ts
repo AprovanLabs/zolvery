@@ -323,6 +323,7 @@ export default defineMini<State>({
           icon: 'yes',
           aliases: ['take', 'take it', 'accept'],
           about: ['you own the cube after this'],
+          caution: `Taking makes this game worth ${pts(cube.value * 2)}`,
         },
       });
       button('drop', 128, 'Drop', `−${cube.value}`, false, {
@@ -348,6 +349,7 @@ export default defineMini<State>({
             icon: 'bid',
             aliases: ['double', 'offer a double', 'raise the stakes'],
             about: [`{${them}} must take or drop`],
+            caution: `Doubling raises the stakes to ${pts(cube.value * 2)}`,
           },
         });
     } else if (playing) {

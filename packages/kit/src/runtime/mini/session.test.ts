@@ -396,3 +396,28 @@ it('leaves out directions on a part that asks', async () => {
   expect(none.scene).not.toMatch(/moves down/);
   expect(none.place).toBe('');
 });
+
+it('tells what a move did from the view after it', async () => {
+  const { rules, m, match } = await load(plan, {
+    view: (s) => ({
+      parts: [],
+      news: s.got == null ? [] : [{ move: ['go', s.got], says: `{0} got ${s.got}` }],
+    }),
+  });
+  const host = await createLocalHost(rules, m, { seed, day, seats });
+  const session = miniSession(host);
+  const f = (await session.look(rules, m, host.get())).frame;
+  expect(f.shown.news).toEqual([]);
+  await session.move(['go', 4]);
+  expect(session.news()).toBe('You got 4');
+  const after = (await session.look(rules, m, host.get())).frame;
+  expect(JSON.stringify(describeMini(after, { names }))).not.toMatch(/got 4/);
+  expect(() =>
+    runMini(
+      { view: () => ({ parts: [], news: [{ move: ['go'], says: '' }] }) },
+      match,
+      match.state,
+      0,
+    ),
+  ).toThrow(/says/);
+});

@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
 import { layout, nameOf } from '../games/crossword/crossword';
+import { locate } from '../games/word-search/search';
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
 import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
@@ -380,6 +381,32 @@ test.describe('voice control', () => {
     await expect(game.locator('[data-hint]')).toHaveCount(1);
     await say('draw from the stock');
     await expect(game.locator('[data-hint]')).toHaveCount(0);
+  });
+
+  test('names the word found in Word Search', async () => {
+    await microphone();
+    await open('/play/word-search?mode=local');
+    const game = page.frameLocator('iframe');
+    const cells = game.getByRole('group', { name: 'Word search grid' }).locator('[data-cell]');
+    await expect(cells).toHaveCount(100);
+    const letters = (await cells.allTextContents()).join('').toLowerCase();
+    const word = (await game
+      .getByRole('list', { name: 'Words' })
+      .locator('li')
+      .first()
+      .textContent())!;
+    const [a, b] = locate(letters, 10, word.toLowerCase())[0];
+    const cell = (c: number) =>
+      `choose ${letters[c]}, row ${Math.floor(c / 10) + 1}, column ${(c % 10) + 1}`;
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('pick both ends of a word');
+    await expect(pill()).toContainText('Choose 2');
+    await say(cell(b));
+    await expect(pill()).toContainText('Chose');
+    await say(cell(a));
+    await expect(game.getByRole('status')).toHaveText('1 of 8 found');
+    await expect(pill()).toContainText(`Found ${word}`);
   });
 
   test('listens through a native app that can', async () => {

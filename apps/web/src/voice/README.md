@@ -15,7 +15,7 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - `index.tsx` fills the `match.bar`, `match.dock`, and `match.settings` slots and loads the rest only for players with the `zolvery-voice` flag.
 - `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, so players' names stay on the device.
 - `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
-- Moves go through a `miniSession()` from `zolvery/runtime`. It remembers what was filled in a puzzle so "undo" works, reports what a check found and the `news` of a draft, such as a hint, and shares drafts with the game's frame.
+- Moves go through a `miniSession()` from `zolvery/runtime`. It remembers what was filled in a puzzle so "undo" works, reports what a check found and the `news` of a draft or a move, such as a hint or a word found, and shares drafts with the game's frame.
 - `local.ts` understands words to enter, several picks in one breath ("two aces"), and "undo" without the model. Only when several moves could be the undo does the model choose among them.
 - A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
 - `wording.ts` shapes labels and the help list.

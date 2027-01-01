@@ -4,9 +4,9 @@ import { joinOnce } from 'zolvery/voice';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** Words that lose their capital mid-sentence. Names such as "Florida" keep it. */
+/** Words that lose their capital mid-sentence. Names such as "Florida" and lone letters keep it. */
 const PLAIN =
-  /^(The|A|An|Your|My|Their|This|That|Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Jack|Queen|King|Die|Dice|Row|Column|Card|Tile|Stone|Piece|Left|Right|Top|Bottom|Middle|First|Second|Third|Last)\b/;
+  /^(The|A(?= \p{L})|An|Your|My|Their|This|That|Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Jack|Queen|King|Die|Dice|Row|Column|Card|Tile|Stone|Piece|Left|Right|Top|Bottom|Middle|First|Second|Third|Last)\b/u;
 export const inLine = (t: string) => (PLAIN.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 /** The label of one number in a range, such as "Stake 20". */

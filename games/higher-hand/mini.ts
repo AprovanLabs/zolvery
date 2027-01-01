@@ -29,10 +29,14 @@ import {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+// The rules spell it "6es".
+const sixes = (t: string) => t.replace('6es', 'sixes');
+const named = (s: Shape) => sixes(nameOf(s));
+const aNamed = (s: Shape) => sixes(aName(s));
 const word = (r: number) => nameOf({ run: false, rank: r, size: 1 });
 /** A play in words, with runs spelled out. */
 const spoken = (s: Shape) =>
-  s.run ? `the run from ${word(s.rank)} to ${word(s.rank + s.size - 1)}` : aName(s);
+  s.run ? `the run from ${word(s.rank)} to ${word(s.rank + s.size - 1)}` : aNamed(s);
 const kind = (s: Shape) => (s.run ? 'run' : ['', 'single', 'pair', 'three', 'four'][s.size]);
 const W = 296;
 const H = 114;
@@ -169,10 +173,10 @@ export default defineMini<View>({
         r: [Math.round(x0 * 10) / 10, y0, Math.round(total * 10) / 10, ch],
         label: climb.over ? 'Last play' : 'Play to beat',
         a11y: {
-          label: `{${top.seat}'s} ${nameOf(topShape)}`,
+          label: `{${top.seat}'s} ${named(topShape)}`,
           thing: kind(topShape),
           about: [
-            under && `beat {${under.seat}'s} ${nameOf(shapeOf(under.cards)!)}`,
+            under && `beat {${under.seat}'s} ${named(shapeOf(under.cards)!)}`,
             climb.over && 'nobody beat it',
           ],
         },
@@ -237,7 +241,7 @@ export default defineMini<View>({
               : many
                 ? `goes out and scores ${plural(prize, 'point')}`
                 : 'goes out and wins',
-            breaks && `splits your ${nameOf({ run: false, rank: s.rank, size: held[s.rank] })}`,
+            breaks && `splits your ${named({ run: false, rank: s.rank, size: held[s.rank] })}`,
             !s.run && s.rank === TWO && '2s are the highest cards',
           ],
         };
@@ -285,10 +289,10 @@ export default defineMini<View>({
     else if (!live) {
       if (top && topShape)
         prompt = climb.over
-          ? `Nobody beat {${top.seat}'s} ${nameOf(topShape)}`
+          ? `Nobody beat {${top.seat}'s} ${named(topShape)}`
           : passed
             ? `${passed} passed`
-            : `{${top.seat}} played ${aName(topShape)}`;
+            : `{${top.seat}} played ${aNamed(topShape)}`;
     } else if (stuck) prompt = 'Nothing in your hand beats that';
     else if (!on) prompt = climb.over ? 'Everyone passed. Lead anything' : 'Choose cards to lead';
     else if (onlyBombs(options, on)) prompt = `Only ${kindOf(options[0]).toLowerCase()} beats that`;
@@ -297,7 +301,7 @@ export default defineMini<View>({
     const news =
       top && topShape
         ? climb.over
-          ? `Nobody beat {${top.seat}'s} ${nameOf(topShape)}, so {${top.seat}} {${top.seat}:lead|leads}.`
+          ? `Nobody beat {${top.seat}'s} ${named(topShape)}, so {${top.seat}} {${top.seat}:lead|leads}.`
           : `{${top.seat}} played ${spoken(topShape)}.${passed ? ` ${passed} passed.` : ''}`
         : `{${v.turn}} {${v.turn}:lead|leads} first.`;
     return {

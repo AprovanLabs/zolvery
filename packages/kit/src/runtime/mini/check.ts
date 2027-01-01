@@ -72,6 +72,8 @@ export const MINI_LIMITS = {
   cells: 400,
   /** Values a puzzle's `fills` spells out. */
   fills: 100,
+  /** Moves a view's `news` speaks for. */
+  news: 40,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -464,6 +466,8 @@ export interface MiniShown extends Described {
   puzzle?: Puzzle;
   /** The draft this view shows and changes. */
   draft?: Omit<Draft, 'value'>;
+  /** What moves that led here did. Present, even empty, on views that tell such news. */
+  news?: { move: Move; says: string }[];
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;
@@ -1621,6 +1625,11 @@ export function checkMini(
     out.taps.push({ path: x.after, into: true, label: via ?? 'More' });
   }
 
+  if (v.news != null && !watching)
+    out.news = list(v.news, MINI_LIMITS.news, 'news').map((n) => ({
+      move: checkMove(obj(n, 'An entry of news').move),
+      says: need(n.says, MINI_LIMITS.prompt, 'says in news'),
+    }));
   const prompt = say(v.prompt, MINI_LIMITS.prompt, 'prompt');
   if (prompt) out.prompt = prompt;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;

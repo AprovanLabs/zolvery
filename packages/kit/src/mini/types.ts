@@ -705,6 +705,13 @@ export interface MiniView extends MiniDescribed {
    * player waits for their turn.
    */
   draft?: { name: string; key?: string | number };
+  /**
+   * What a move that led here did, such as "Found OTTER", when its label can't
+   * say. Voice control tells the player the `says` of the move just played in
+   * place of its label. Give an empty list before there is any, so that voice
+   * control knows to look.
+   */
+  news?: { move: Move; says: string }[];
 }
 
 export interface Mini<V = any> {
