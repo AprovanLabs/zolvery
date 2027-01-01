@@ -1,19 +1,20 @@
 // The home screen widget in a browser, drawn from the same picture and taps.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type {
-  WidgetCatalog,
-  WidgetListing,
-  WidgetPicture,
-  WidgetState,
-  WidgetTap,
+import {
+  type WidgetCatalog,
+  type WidgetListing,
+  type WidgetPicture,
+  type WidgetState,
+  type WidgetTap,
+  widgetPickPath,
 } from 'zolvery/platform';
 import { botWait } from 'zolvery/runtime';
 import { api, explain, useApi } from '../app/api';
 import type { IconName } from '../app/icons';
 import { recall, remember } from '../app/memory';
 import { botDelay, hurry } from '../app/prefer';
-import { Link, navigate, type Params } from '../app/router';
-import { ButtonLink, Chips, Icon, Load, Notice, Page, Spinner } from '../app/ui';
+import { Link, type Params } from '../app/router';
+import { ButtonLink, Icon, Load, Notice, Page, Spinner } from '../app/ui';
 import { barOf, type Side, TROUBLE, troubleOf } from './bar';
 import './widgets.css';
 
@@ -56,21 +57,17 @@ export function Widgets({ params }: { params: Params }) {
           <Load of={all}>
             {() =>
               game ? (
-                <>
-                  <Widget key={game.slug} game={game} />
-                  {games.length > 1 && (
-                    <Chips
-                      label="Game"
-                      options={games.map((g) => ({ value: g.slug, label: g.name }))}
-                      on={(v) => v === game.slug}
-                      onToggle={(v) => navigate(`/widget/${v}`, true)}
-                    />
-                  )}
-                </>
+                <Widget key={game.slug} game={game} others={games.length > 1} />
               ) : params.slug ? (
                 <Notice
                   title="No widget for this game"
-                  action={<ButtonLink to="/">See games</ButtonLink>}
+                  action={
+                    games.length ? (
+                      <ButtonLink to={widgetPickPath()}>Choose a game</ButtonLink>
+                    ) : (
+                      <ButtonLink to="/">See games</ButtonLink>
+                    )
+                  }
                 >
                   Only some board games can be played as a widget.
                 </Notice>
@@ -100,7 +97,8 @@ function Empty({ failed, retry }: { failed: Failed; retry: () => void }) {
   );
 }
 
-function Widget({ game }: { game: WidgetListing }) {
+/** `others` offers the way to another game. */
+function Widget({ game, others }: { game: WidgetListing; others: boolean }) {
   const key = `widget.${game.slug}`;
   const [state, setState] = useState<WidgetState | null>(null);
   const [shown, setShown] = useState<WidgetPicture | null>(null);
@@ -154,8 +152,11 @@ function Widget({ game }: { game: WidgetListing }) {
 
   if (!shown || !state)
     return failed ? (
-      // A kept game that stopped won't load again, so that one starts over.
-      <Empty failed={failed} retry={failed.kind === 'stopped' ? () => send({}) : resume} />
+      <>
+        {/* A kept game that stopped won't load again, so that one starts over. */}
+        <Empty failed={failed} retry={failed.kind === 'stopped' ? () => send({}) : resume} />
+        {others && <ButtonLink to={widgetPickPath(game.slug)}>Choose another game</ButtonLink>}
+      </>
     ) : (
       <Spinner />
     );
@@ -193,6 +194,16 @@ function Widget({ game }: { game: WidgetListing }) {
         </div>
       </div>
       <div className="widget-bar">
+        {others && (
+          <Link
+            to={widgetPickPath(game.slug)}
+            className="widget-tool"
+            aria-label="Choose a game"
+            title="Choose a game"
+          >
+            <Icon name="grid" size={15} />
+          </Link>
+        )}
         <span className="sr-only" role="status">
           {said}
         </span>
@@ -216,7 +227,7 @@ function Widget({ game }: { game: WidgetListing }) {
         </Link>
         <button
           type="button"
-          className="widget-again"
+          className="widget-tool"
           aria-label={again}
           title={again}
           data-filled={shown.over || failed?.kind === 'stopped' || undefined}

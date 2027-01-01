@@ -2,6 +2,7 @@
 import {
   type ButtonHTMLAttributes,
   type ComponentType,
+  createContext,
   type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
@@ -118,7 +119,7 @@ export const Logo = ({ size }: { size: number }) => (
   <img className="logo" src={logo} width={size} height={size} alt="" />
 );
 
-/** A game's icon, or its initial when it has none. */
+/** A game's icon, or its initial when it has none or it fails to load. */
 export function GameIcon({
   src,
   name,
@@ -131,10 +132,12 @@ export function GameIcon({
   /** Waits until the icon nears the screen, for long lists. */
   lazy?: boolean;
 }) {
-  return src ? (
+  const [broken, setBroken] = useState<string | null>(null);
+  return src && src !== broken ? (
     <img
       className="game-icon"
       src={src}
+      onError={() => setBroken(src)}
       width={size}
       height={size}
       alt=""
@@ -179,6 +182,12 @@ export function Avatar({
 /** A list of `Row`s. */
 export const Rows = ({ children }: { children: ReactNode }) => <ul className="rows">{children}</ul>;
 
+/**
+ * Turns the rows inside into choices, with a check on the `chosen` one. `take`
+ * hears where a choice leads. Without it, the address loads afresh for an app to catch.
+ */
+export const Choosing = createContext<{ take?: (to: string) => void } | null>(null);
+
 /** One item of a list: a game, a player, or anything with a name and a line under it. */
 export function Row({
   to,
@@ -189,6 +198,7 @@ export function Row({
   status,
   strong,
   actions,
+  chosen,
 }: {
   to?: string;
   icon?: ReactNode;
@@ -202,7 +212,10 @@ export function Row({
   strong?: boolean;
   /** Controls beside the row. */
   actions?: ReactNode;
+  /** Inside `Choosing`, whether this is the current choice. */
+  chosen?: boolean;
 }) {
+  const choosing = useContext(Choosing);
   const inner = (
     <>
       {icon}
@@ -216,13 +229,32 @@ export function Row({
           {status}
         </span>
       )}
-      {to && !actions && <Icon name="next" />}
+      {choosing
+        ? chosen && (
+            <span className="row-chosen">
+              <Icon name="check" size={13} />
+            </span>
+          )
+        : to && !actions && <Icon name="next" />}
     </>
   );
   return (
     <li>
       {to ? (
-        <Link to={to} className="row">
+        <Link
+          to={to}
+          className="row"
+          away={!!choosing && !choosing.take}
+          onClick={
+            choosing?.take &&
+            ((e) => {
+              if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              choosing.take?.(to);
+            })
+          }
+          aria-current={(choosing && chosen) || undefined}
+        >
           {inner}
         </Link>
       ) : (
@@ -400,6 +432,7 @@ export function Page({
   back,
   actions,
   narrow,
+  alone,
   children,
 }: {
   title?: string;
@@ -408,6 +441,8 @@ export function Page({
   actions?: ReactNode;
   /** Lines the top bar up with a single centered column. */
   narrow?: boolean;
+  /** Leaves out the top bar, for a page that leads nowhere else. */
+  alone?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -419,6 +454,12 @@ export function Page({
       <span>{title}</span>
     </h1>
   );
+  if (alone)
+    return (
+      <div className="page" data-narrow={narrow || undefined}>
+        {children}
+      </div>
+    );
   // A native app draws its own navigation around the page.
   if (host.surface)
     return (

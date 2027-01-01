@@ -127,9 +127,10 @@ export function decodeSquare(data: Buffer, side: number): Buffer | null {
 /** A PNG of square RGB pixels, filtered row by row so that photos stay small. */
 export const encodeSquare = (px: Buffer, side: number): Buffer => encodePixels(px, side, side);
 
-/** The same for RGB pixels of any shape. */
-export function encodePixels(px: Buffer, width: number, height: number): Buffer {
-  const stride = width * 3;
+/** The same for RGB pixels of any shape, or RGBA with `alpha`. */
+export function encodePixels(px: Buffer, width: number, height: number, alpha = false): Buffer {
+  const depth = alpha ? 4 : 3;
+  const stride = width * depth;
   const rows = Buffer.alloc((stride + 1) * height);
   const tries = [0, 1, 2, 3, 4].map(() => Buffer.alloc(stride));
   for (let y = 0; y < height; y++) {
@@ -140,9 +141,9 @@ export function encodePixels(px: Buffer, width: number, height: number): Buffer 
       const t = tries[f];
       let cost = 0;
       for (let i = 0; i < stride; i++) {
-        const a = i >= 3 ? px[from + i - 3] : 0;
+        const a = i >= depth ? px[from + i - depth] : 0;
         const b = y ? px[from + i - stride] : 0;
-        const c = y && i >= 3 ? px[from + i - stride - 3] : 0;
+        const c = y && i >= depth ? px[from + i - stride - depth] : 0;
         const v = (px[from + i] - predict(f, a, b, c)) & 255;
         t[i] = v;
         cost += v < 128 ? v : 256 - v;
@@ -155,7 +156,7 @@ export function encodePixels(px: Buffer, width: number, height: number): Buffer 
     rows[y * (stride + 1)] = best;
     tries[best].copy(rows, y * (stride + 1) + 1);
   }
-  return encodePng(width, height, rows, 6);
+  return encodePng(width, height, rows, 6, alpha);
 }
 
 /** Square RGB pixels as one deflated stream, which `unpackPixels()` reads with no decoding. */
