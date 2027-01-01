@@ -202,6 +202,7 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
 - Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Pass `true` as its fourth argument when a `useBeat` tells those plays.
+- For games where each turn draws and discards, extend `DrawTable` in state and run turns with `drawTurns<State>({ first, take, most, auto, hold, reshuffles, check, onDiscard })`. Start from its `deal`, call `draw`, `discard`, `play`, or `swap` in moves, and return its `see` from `view`. `lastRound` gives everyone one more turn after a knock.
 
 ### Dominoes and tiles
 

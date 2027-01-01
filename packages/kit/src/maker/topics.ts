@@ -22,6 +22,7 @@ export const TOPICS: Topic[] = [
       'play/cards',
       'play/sets',
       'play/sums',
+      'play/drawturns',
       'ui/cards',
       'ui/face',
       'ui/field',
