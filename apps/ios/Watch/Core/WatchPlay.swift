@@ -202,14 +202,18 @@ final class WatchPlay: ObservableObject {
   func touch(_ point: CGPoint, width: CGFloat) async {
     guard !busy, let targets else { return }
     if handoff { return elsewhere = page }
-    if trouble?.final == true { return await play(.tap(.again)) }
+    if stopped { return await play(.tap(.again)) }
     if let aimed = aim.target(in: targets)?.move { return await play(aimed) }
     await play(targets.move(at: point, width: width))
   }
 
+  /// Whether only a new game helps. Any move then starts over.
+  var stopped: Bool { !handoff && trouble?.final == true }
+
   /// What a double tap plays.
   var quick: WatchMove? {
     guard !busy, let state, let targets else { return nil }
+    if stopped { return .tap(.again) }
     if handoff {
       guard standing?.restart == true, let b = button else { return nil }
       return .tap(b.tap)

@@ -158,7 +158,8 @@ struct WatchGame: View {
       WatchBoard(
         picture: picture, targets: targets, wide: wide,
         aimed: play.aim.target(in: targets), sending: play.sending,
-        idle: play.busy, handoff: handoff, hidden: dimmed && picture.stage?.private == true,
+        idle: play.busy, handoff: handoff, stopped: play.stopped,
+        hidden: dimmed && picture.stage?.private == true,
         spoken: standing.spoken,
         touch: { p in Task { await play.touch(p, width: wide) } }, send: send
       )
@@ -204,6 +205,7 @@ struct WatchBoard: View {
   let sending: WidgetTap?
   let idle: Bool
   let handoff: Bool
+  let stopped: Bool
   let hidden: Bool
   let spoken: String
   let touch: (CGPoint) -> Void
@@ -286,6 +288,9 @@ struct WatchBoard: View {
     ZStack(alignment: .topLeading) {
       if handoff {
         Button("Continue on iPhone") { touch(.zero) }
+      } else if stopped {
+        // As a touch anywhere does, and as the widget offers.
+        if !idle { Button("Start over") { send(.tap(.again)) } }
       } else if !idle {
         ForEach(targets.targets) { t in
           let f = targets.frame(t, width: inner)

@@ -434,10 +434,13 @@ final class WatchTests: XCTestCase {
     serve = { _, _, _ in .json(503, [:]) }
     await p.play(.tap(.cell(0)))
     XCTAssertEqual(p.trouble, .busy)
+    XCTAssertFalse(p.stopped)
     XCTAssertEqual(felt.last, .nope)
     serve = { _, _, _ in .json(422, [:]) }
     await p.play(.tap(.cell(0)))
     XCTAssertEqual(p.trouble, .stopped)
+    XCTAssertTrue(p.stopped, "VoiceOver offers only starting over")
+    XCTAssertEqual(p.quick, .tap(.again))
     always(fixture("plain"))
     await p.touch(.zero, width: 150)
     XCTAssertNil(asked.last?.body["token"], "Starts over")
