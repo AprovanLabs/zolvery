@@ -153,7 +153,7 @@ const show = (r: Round): Shown => ({
 export const game = defineGame({
   name: 'Fib Almanac',
   description: 'Spot the true answer to odd questions from history, then write a fib of your own.',
-  daily: { distinct: 3 },
+  daily: { distinct: 4 },
   data: ({ today, daily, day, keys, random }) =>
     today ?? (daily ? keys[dayNumber(day) % keys.length] : random.pick(keys)),
 
@@ -261,14 +261,7 @@ export const game = defineGame({
         judging: { after: true },
       },
       entry: (s) => (s.fib ? entryOf({ q: s.mine[0], fib: s.fib }) : null),
-      // Spread through the pool, which runs from easy to hard.
-      examples: ({ content }) => {
-        const pool = readPool(content);
-        return Array.from({ length: 6 }, (_, i) => {
-          const q = pool[Math.floor((i * pool.length) / 6)];
-          return sampleOf({ q, fib: q.fibs[0] });
-        });
-      },
+      examples: ({ content }) => readPool(content).map((q) => sampleOf({ q, fib: q.fibs[0] })),
       deal: {
         count: ROUNDS,
         each: 1,

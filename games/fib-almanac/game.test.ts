@@ -122,7 +122,7 @@ describe('fib almanac', () => {
 
   it('fills in for an empty or unreadable deal', async () => {
     const { examples, ...board } = game.boards!.today as any;
-    expect(examples).toBeTypeOf('function');
+    expect(examples({ content }).map((e: any) => e.group)).toEqual(NAMES.map((_, i) => `q${i}`));
     const bare = { ...game, boards: { today: board } } as typeof game;
     const m = await play(bare, { content, dealt: [] });
     expect(m.state.rounds.map((r) => r.dealt)).toEqual([-1, -1, -1]);
@@ -155,6 +155,9 @@ describe('fib almanac', () => {
 
   it('rejects malformed content', async () => {
     expect(() => readPool([])).toThrow(/questions/);
+    expect(() => readPool(Array.from({ length: POOL.most + 1 }, (_, i) => question(i)))).toThrow(
+      /questions/,
+    );
     expect(() => readPool(Array(8).fill(question(0)))).toThrow(/share/);
     expect(() => readPool(NAMES.map(() => ({ ask: 'x' })))).toThrow(/needs/);
     await expect(play(game, { content: { nope: 1 } })).rejects.toThrow();

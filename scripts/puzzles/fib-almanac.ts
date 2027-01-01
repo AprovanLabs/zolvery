@@ -6,13 +6,20 @@
 //                                               a private batch for /moderation/puzzles
 //
 // Each question names an English Wikipedia article and patterns its text must
-// contain. The format is at the top of fib-almanac.txt.
+// contain. Doubtful claims also name a second source. The format is at the
+// top of fib-almanac.txt.
 //
 // A private ledger is always checked against its sources. Keep it and its
 // batch outside this repository.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { batchProblem, pickDay, type SupplyBatch, type SupplyDraft } from 'zolvery/platform';
+import {
+  batchProblem,
+  pickDay,
+  type SupplyBatch,
+  type SupplyDraft,
+  type SupplySource,
+} from 'zolvery/platform';
 import { POOL, type Question, vetQuestion } from '../../games/fib-almanac/fibs';
 import { hasLink, hasPhone, unfit } from '../../packages/kit/src/play/screen';
 import { slug, wikipediaUrl } from './facts/bank';
@@ -31,6 +38,8 @@ interface Entry {
   source: string;
   level: number;
   proof: string[];
+  /** Further sources a doubtful claim was confirmed against. */
+  more: SupplySource[];
 }
 
 const fields = (s: string) => s.split('|').map((x) => x.trim());
@@ -49,7 +58,7 @@ function readLedger(file: string): { entries: Entry[]; bad: string[] } {
     const [source, topic, level = '2'] = fields(lines[0].slice(2));
     const of = (mark: string) =>
       lines.filter((l) => l.startsWith(`${mark} `)).map((l) => l.slice(2).trim());
-    const stray = lines.slice(1).find((l) => !/^[?=~+>] /.test(l));
+    const stray = lines.slice(1).find((l) => !/^[?=~+>^] /.test(l));
     try {
       if (stray) throw new Error(`stray line "${stray}"`);
       if (!['1', '2', '3'].includes(level)) throw new Error('level is 1, 2, or 3');
@@ -74,7 +83,12 @@ function readLedger(file: string): { entries: Entry[]; bad: string[] } {
       if (entries.some((e) => e.q.id === q.id)) throw new Error('this source is used twice');
       const proof = of('+')[0].split(' && ');
       for (const p of proof) new RegExp(p, 'i');
-      entries.push({ q, source, level: Number(level), proof });
+      const more = of('^').map((l) => {
+        const [label, url = ''] = fields(l);
+        if (!url.startsWith('https://')) throw new Error('a second source needs an https address');
+        return { label, url };
+      });
+      entries.push({ q, source, level: Number(level), proof, more });
     } catch (e) {
       bad.push(`${source}: ${(e as Error).message}`);
     }
@@ -114,7 +128,7 @@ function stop(bad: string[]) {
   process.exit(1);
 }
 
-const draft = ({ q, source, level }: Entry): SupplyDraft => ({
+const draft = ({ q, source, level, more }: Entry): SupplyDraft => ({
   id: q.id,
   content: { ...q },
   ask: q.ask,
@@ -122,7 +136,7 @@ const draft = ({ q, source, level }: Entry): SupplyDraft => ({
   detail: `${q.note} Fibs: ${q.fibs.join(' / ')}`,
   group: q.topic,
   level,
-  sources: [{ label: `Wikipedia: ${source}`.slice(0, 80), url: wikipediaUrl(source) }],
+  sources: [{ label: `Wikipedia: ${source}`.slice(0, 80), url: wikipediaUrl(source) }, ...more],
 });
 
 const ledger = arg('batch');
@@ -141,6 +155,8 @@ if (ledger) {
     per: POOL.usual,
     items: entries.map(draft),
   };
+  if (entries.length % batch.per)
+    console.log(`${entries.length % batch.per} questions will wait as spares`);
   const why = batchProblem(batch);
   if (why) stop([why]);
   console.log(
@@ -162,7 +178,7 @@ if (ledger) {
     left = left.filter((e) => !day.includes(e));
     files[dayKey(d)] = day.map((e) => e.q);
   }
-  if (left.length) console.log(`${left.length} questions left over`);
+  if (left.length) stop([`${left.length} questions left over; give a multiple of ${POOL.usual}`]);
   console.log(`${Object.keys(files).length} days from ${entries.length} questions`);
   writeData(SLUG, files);
 }

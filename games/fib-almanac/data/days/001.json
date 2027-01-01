@@ -1,189 +1,38 @@
 [
   {
-    "id": "beard-tax",
-    "topic": "Laws",
-    "ask": "From 1698, what did Russian men have to pay a tax to keep?",
-    "answer": "Their beards",
-    "fibs": ["Their fur coats", "Their long sleeves", "Their family crests"],
-    "note": "Men who paid had to carry a token showing the lower part of a face, beard included. The tax was repealed in 1772.",
-    "also": ["beard", "facial hair", "whiskers"]
-  },
-  {
-    "id": "knocker-up",
-    "topic": "Odd jobs",
-    "ask": "Before cheap alarm clocks, what were \"knocker-ups\" in industrial Britain paid to do?",
-    "answer": "Wake people for work",
-    "fibs": [
-      "Collect the weekly rent",
-      "Deliver the morning bread",
-      "Check that doors were locked"
-    ],
-    "note": "They tapped on upper windows with long sticks, often bamboo. One photographed in 1931 used a pea-shooter.",
-    "also": ["wake", "waking", "rouse"]
-  },
-  {
-    "id": "bubble-wrap-brand",
-    "topic": "Inventions",
-    "ask": "What did the inventors of bubble wrap first try to sell it as in the late 1950s?",
-    "answer": "Wallpaper",
-    "fibs": ["Raincoats", "Lampshades", "Placemats"],
-    "note": "They made it by sealing two shower curtains together. Its first packaging customer was IBM, which used it to ship computers.",
-    "also": ["wall covering", "wall paper"]
-  },
-  {
     "id": "history-of-basketball",
     "topic": "Games",
     "ask": "In the earliest basketball games, what happened every time someone scored?",
-    "answer": "A janitor fetched the ball",
+    "answer": "Someone fetched the ball",
     "fibs": [
       "The teams swapped baskets",
-      "The scorer left the court",
+      "The scorer swapped teams",
       "The baskets were moved higher"
     ],
     "note": "The goals were peach baskets nailed to a gym balcony. Eventually their bottoms were cut out.",
-    "also": ["janitor", "ladder", "retrieve"]
+    "also": ["retrieve", "fetched", "fetch", "took the ball"]
   },
   {
-    "id": "michelin-guide",
-    "topic": "Food",
-    "ask": "What kind of company first published the guide that now awards stars to top restaurants?",
-    "answer": "A tire maker",
-    "fibs": ["A railway operator", "A newspaper publisher", "A luggage maker"],
-    "note": "The first guide, in 1900, was free and aimed to boost demand for cars and tires. It included tire repair instructions.",
-    "also": ["tyre", "tire", "rubber"]
-  },
-  {
-    "id": "polterabend",
-    "topic": "Customs",
-    "ask": "On the eve of a German wedding, what do guests traditionally do to bring the couple luck?",
-    "answer": "Smash porcelain dishes",
-    "fibs": ["Bury a copper kettle", "Hang old boots on the door", "Hide the bride's shoes"],
-    "note": "The saying goes \"shards bring luck\". Glass is spared, and the couple must clean up the pieces.",
-    "also": ["smash", "break", "porcelain", "crockery"]
-  },
-  {
-    "id": "steven-sasson",
-    "topic": "Inventions",
-    "ask": "Where did the first portable digital camera, built at Kodak in 1975, store its pictures?",
-    "answer": "On a cassette tape",
-    "fibs": ["On a floppy disk", "On a vinyl disc", "On punched cards"],
-    "note": "The 8-pound camera took 23 seconds to record each black-and-white image, which was just 100 by 100 pixels.",
-    "also": ["cassette", "tape"]
-  },
-  {
-    "id": "gavle-goat",
-    "topic": "Customs",
-    "ask": "Who designed and built the first giant straw Yule goat in Gävle, Sweden, in 1966, a figure vandals have often burned since?",
-    "answer": "The local fire department",
-    "fibs": ["The local dairy cooperative", "The town's scout troop", "The railway workers' union"],
-    "note": "The fire chief designed it, and his department put the goat up each year from 1966 to 1970 and again from 1986 to 2002.",
-    "also": ["fire department", "firefighters", "fire brigade", "fire chief"]
-  },
-  {
-    "id": "japan-national-route-339",
-    "topic": "Places",
-    "ask": "What unusual feature makes up one stretch of a national highway on Cape Tappi in northern Japan?",
-    "answer": "A staircase of 362 steps",
-    "fibs": [
-      "A tunnel of 480 metres",
-      "A rope bridge of 120 planks",
-      "A gravel ford of 15 streams"
-    ],
-    "note": "That section is open only to pedestrians and can close in winter.",
-    "also": ["staircase", "stairs", "steps"]
-  },
-  {
-    "id": "henley-on-todd-regatta",
-    "topic": "Games",
-    "ask": "Why was the 1993 Henley-on-Todd boat race in Alice Springs, Australia, cancelled?",
-    "answer": "Water was in the river",
-    "fibs": [
-      "A sandstorm buried the course",
-      "The boats failed inspection",
-      "Too few crews entered"
-    ],
-    "note": "Crews normally carry their boats through the sand of a dry riverbed. Organizers even put up \"no fishing\" signs.",
-    "also": ["flood", "rain", "wet"]
-  },
-  {
-    "id": "card-money-in-new-france",
+    "id": "rai-stones",
     "topic": "Trade",
-    "ask": "Short of coins in 1685, what did officials in French Canada sign and issue as money?",
-    "answer": "Playing cards",
-    "fibs": ["Beaver pelts", "Birch bark strips", "Musket balls"],
-    "note": "Meant as a stopgap, the cards became a regular part of the colony's currency and circulated until 1759.",
-    "also": ["cards"]
-  },
-  {
-    "id": "la-tomatina",
-    "topic": "Food",
-    "ask": "What must someone knock from the top of a greased pole before Spain's famous tomato fight begins?",
-    "answer": "A ham",
-    "fibs": ["A bell", "A flag", "A melon"],
-    "note": "Climbers scramble over each other while others are doused with hoses. The fight itself usually lasts about an hour.",
-    "also": ["jamon", "pork"]
-  },
-  {
-    "id": "la-bougie-du-sapeur",
-    "topic": "Words",
-    "ask": "When is the French satirical newspaper La Bougie du Sapeur, launched in 1980, published?",
-    "answer": "Only on leap day",
+    "ask": "In the Yap islands of Micronesia, what usually happened to a large stone \"coin\" when it changed owners?",
+    "answer": "It stayed where it was",
     "fibs": [
-      "Only on April Fools' Day",
-      "Only on the winter solstice",
-      "Only during a solar eclipse"
+      "It was rolled to its new home",
+      "It was carved with a new mark",
+      "It was repainted in new colors"
     ],
-    "note": "That schedule makes it the world's least frequently published newspaper.",
-    "also": ["leap", "February 29", "29 February"]
+    "note": "Ownership rested on shared agreement. Each large stone had an oral history naming its previous owners.",
+    "also": ["stayed", "unmoved", "not moved", "left in place"]
   },
   {
-    "id": "barra-airport",
-    "topic": "Travel",
-    "ask": "What serves as the runway for scheduled flights to the Scottish island of Barra?",
-    "answer": "A tidal beach",
-    "fibs": ["A frozen loch", "A sheep pasture", "A floating pier"],
-    "note": "The airport opened in 1936, and its only destination is Glasgow.",
-    "also": ["beach", "sand"]
-  },
-  {
-    "id": "peryton-astronomy",
+    "id": "zond-5",
     "topic": "Science",
-    "ask": "In 2015, what was found to cause mysterious signals picked up by an Australian radio telescope?",
-    "answer": "A microwave oven opened early",
-    "fibs": ["A faulty electric fence", "A passing diesel train", "A nearby weather radar"],
-    "note": "Astronomers at Parkes Observatory reproduced the signals by heating mugs of water and opening the door early.",
-    "also": ["microwave"]
-  },
-  {
-    "id": "great-stalacpipe-organ",
-    "topic": "Music & art",
-    "ask": "What does the giant organ in Virginia's Luray Caverns tap to make music?",
-    "answer": "Stalactites",
-    "fibs": ["Icicles", "Mine carts", "Glass bottles"],
-    "note": "Rubber mallets strike 37 naturally formed stalactites spread over 3.5 acres of the cavern.",
-    "also": ["stalagmite", "cave formations", "rocks"]
-  },
-  {
-    "id": "niuafo-ou",
-    "topic": "Customs",
-    "ask": "By 1912, how did mail from passing ships reach the Tongan island of Niuafo'ou, where landing was difficult?",
-    "answer": "Swimmers fetched it in sealed tins",
-    "fibs": [
-      "Kites carried it ashore in bundles",
-      "Trained dogs paddled out for it",
-      "Catapults launched it onto the beach"
-    ],
-    "note": "The mail was sealed in a biscuit or kerosene tin and thrown overboard. Stamp collectors came to know the place as \"Tin-can islands\".",
-    "also": ["swim", "tin"]
-  },
-  {
-    "id": "fugio-cent",
-    "topic": "Trade",
-    "ask": "What blunt advice is stamped below the sundial on the first official US coin for circulation, dated 1787?",
-    "answer": "Mind Your Business",
-    "fibs": ["Waste Not Want Not", "Haste Makes Waste", "Save for Tomorrow"],
-    "note": "The coin also carries the Latin word \"Fugio\", meaning \"I fly\", a nod to time flying by.",
-    "also": ["mind your own business"]
+    "ask": "Which animals were among the first from Earth to fly around the Moon, aboard a Soviet probe in 1968?",
+    "answer": "Tortoises",
+    "fibs": ["Rabbits", "Hamsters", "Lizards"],
+    "note": "Two of them made the trip along with fruit flies and plants, and the craft returned safely to Earth.",
+    "also": ["tortoise", "turtle"]
   },
   {
     "id": "robot-building",
@@ -191,16 +40,56 @@
     "ask": "A Bangkok tower finished in 1986 was shaped like a giant robot. What kind of business was it built for?",
     "answer": "A bank",
     "fibs": ["A toy company", "A car maker", "A TV station"],
-    "note": "The robot shape was meant to reflect the computerization of banking. Its lidded eyeballs serve as windows.",
+    "note": "The robot shape was meant to reflect the computerization of banking. Its lidded eyeballs served as windows.",
     "also": ["banking"]
   },
   {
-    "id": "garden-hermit",
+    "id": "volkswagen-currywurst",
+    "topic": "Food",
+    "ask": "Which product has the carmaker Volkswagen made since 1973 and given its own part number?",
+    "answer": "A curry sausage",
+    "fibs": ["A gingerbread car", "A pretzel wheel", "A mustard jar"],
+    "note": "It is jokingly branded as an original Volkswagen part. The company also makes a ketchup to go with it.",
+    "also": ["currywurst", "sausage", "wurst"]
+  },
+  {
+    "id": "niuafo-ou",
+    "topic": "Customs",
+    "ask": "In the early 20th century, how did mail from passing ships reach the Tongan island of Niuafo'ou, where landing was difficult?",
+    "answer": "Swimmers fetched it in sealed tins",
+    "fibs": [
+      "Kites carried it ashore in bundles",
+      "Trained dogs paddled out for it",
+      "Pulleys hauled it in on a cable"
+    ],
+    "note": "The mail was sealed in a biscuit or kerosene tin and thrown overboard. Stamp collectors came to know the place as Tin Can Island.",
+    "also": ["swim", "tin"]
+  },
+  {
+    "id": "radio-hat",
+    "topic": "Inventions",
+    "ask": "What was built into the \"Man-from-Mars\" pith helmet sold across the US in 1949?",
+    "answer": "A portable radio",
+    "fibs": ["A battery fan", "An electric headlamp", "A folding camera"],
+    "note": "It cost $7.95 and picked up stations within 20 miles. Its maker was a Brooklyn supplier of party hats and noisemakers.",
+    "also": ["radio", "transistor"]
+  },
+  {
+    "id": "coffee-sniffers",
     "topic": "Odd jobs",
-    "ask": "What were some men hired to do on wealthy estates in the 18th century, purely as a living ornament?",
-    "answer": "Live alone in a grotto",
-    "fibs": ["Stand still like a statue", "Play the flute at dawn", "Tend a maze of hedges"],
-    "note": "These ornamental hermits got room, board, and usually a stipend. Some gave advice to guests, while others never spoke to them.",
-    "also": ["hermit", "grotto", "hermitage"]
+    "ask": "In the 1780s, what did Prussian inspectors use their noses to track down?",
+    "answer": "Smuggled coffee",
+    "fibs": ["Untaxed leather", "Hidden gunpowder", "Counterfeit perfume"],
+    "note": "Prussia had put coffee roasting under state control. The inspectors worked from 1781 to 1787, when the monopoly was abolished.",
+    "also": ["coffee"]
+  },
+  {
+    "id": "barra-airport",
+    "topic": "Travel",
+    "ask": "What serves as the runway for scheduled flights to the Scottish island of Barra?",
+    "answer": "A tidal beach",
+    "fibs": ["A frozen loch", "A sheep pasture", "A floating pier"],
+    "note": "The airport opened in 1936. At high tide its runways are under the sea, so flight times vary with the tide.",
+    "also": ["beach", "sand"]
   }
 ]

@@ -6,15 +6,17 @@
 # ~ a fib (three of these)
 # > note shown after the guess
 # + patterns the article must contain, joined by &&
+# ^ label | https address of a second source (optional)
 
 @ Beard tax | Laws | 1
 ? From 1698, what did Russian men have to pay a tax to keep?
 = Their beards | beard | facial hair | whiskers
-~ Their fur coats
-~ Their long sleeves
+~ Their hunting dogs
+~ Their family portraits
 ~ Their family crests
 > Men who paid had to carry a token showing the lower part of a face, beard included. The tax was repealed in 1772.
 + In 1698.*instituted a beard tax && required to carry a .beard token && lower part of a face && In 1772, the tax was formally repealed
+^ Smithsonian: No Shave November could cost you | https://americanhistory.si.edu/explore/stories/no-shave-november-could-cost-you
 
 @ Brick tax | Laws | 2
 ? After Britain began taxing bricks by the thousand in 1784, how did manufacturers try to soften the blow?
@@ -22,8 +24,9 @@
 ~ They sold bricks unfired
 ~ They called bricks "clay tiles"
 ~ They gave away every tenth brick
-> In 1801, the government capped the size of a brick and doubled the tax on any larger ones. The tax ended in 1850.
+> In 1801 the government set a size limit and doubled the tax on larger bricks. The tax ended in 1850.
 + introduced in Great Britain in 1784 && taxed at 2s 6d per thousand && manufacturers began to increase the size of their bricks && In 1801, the government responded by limiting the dimensions && doubling the tax && finally abolished in 1850
+^ Economics Letters: the British brick tax | https://doi.org/10.1016/j.econlet.2022.110974
 
 @ King's Remembrancer | Customs | 3
 ? In a yearly ceremony dating to 1235, what rent does the City of London pay the Crown for a site called "The Forge"?
@@ -33,96 +36,94 @@
 ~ Chains and padlocks
 > The six horseshoes and 61 nails are over 550 years old. They are lent back to the City so they can be paid again the next year.
 + since 1235, for .The Forge && six horseshoes and 61 horseshoe nails && over 550 years old && loaned to the Corporation of London to be rendered again
-
-@ Icelandic Naming Committee | Laws | 2
-? Since 1991, what has an official three-person committee in Iceland approved or rejected?
-= New first names | names | baby names
-~ New loanwords
-~ New street signs
-~ New family crests
-> A name not already on the approved list must go to the committee. Names must fit Icelandic grammar and use only letters in its alphabet.
-+ established in 1991 && three appointees && approved Icelandic given names && compatible with Icelandic grammar && only letters occurring in the Icelandic alphabet
+^ HM Courts Service: history of the Royal Courts of Justice | https://web.archive.org/web/20100724214206/http:/www.hmcourts-service.gov.uk/infoabout/rcj/history.htm
 
 @ Knocker-up | Odd jobs | 1
 ? Before cheap alarm clocks, what were "knocker-ups" in industrial Britain paid to do?
 = Wake people for work | wake | waking | rouse
 ~ Collect the weekly rent
 ~ Deliver the morning bread
-~ Check that doors were locked
+~ Light the street lamps
 > They tapped on upper windows with long sticks, often bamboo. One photographed in 1931 used a pea-shooter.
 + rousing sleeping people so they could get to work on time && alarm clocks were neither cheap nor reliable && often made of bamboo && 1931.*pea-shooter
 
 @ Garden hermit | Odd jobs | 2
-? What were some men hired to do on wealthy estates in the 18th century, purely as a living ornament?
+? What were some men hired to do on wealthy estates in the 18th century, as a living ornament?
 = Live alone in a grotto | hermit | grotto | hermitage
 ~ Stand still like a statue
 ~ Play the flute at dawn
 ~ Tend a maze of hedges
 > These ornamental hermits got room, board, and usually a stipend. Some gave advice to guests, while others never spoke to them.
 + primarily during the 18th century && live alone in purpose-built hermitages, follies, grottoes && functioning as any other garden ornament && stipend in addition to room and board && would not communicate with visitors
+^ Smithsonian Magazine: Ornamental Hermits | https://www.smithsonianmag.com/history/ornamental-hermits-were-18th-century-englands-must-have-garden-accessory-180982469/
 
 @ Coffee sniffers | Odd jobs | 2
-? In the 1780s, what did about 400 Prussian inspectors use their noses to track down?
+? In the 1780s, what did Prussian inspectors use their noses to track down?
 = Smuggled coffee | coffee
 ~ Untaxed leather
 ~ Hidden gunpowder
 ~ Counterfeit perfume
-> Prussia had put a heavy luxury tax on coffee. The inspectors worked from 1781 to 1787, sniffing out coffee being roasted or drunk.
-+ about 400 war invalids && sniff out smuggled coffee being roasted or consumed && between 1781 and 1787 && high luxury tax on coffee
+> Prussia had put coffee roasting under state control. The inspectors worked from 1781 to 1787, when the monopoly was abolished.
++ sniff out smuggled coffee && between 1781 and 1787 && monopolize coffee roasting && abolished in 1787
+^ Kaffeemuhlenmuseum Wiernsheim: Coffee Roaster | https://www.museum.de/en/audioguide/422/5/EN
 
 @ Claque | Odd jobs | 2
-? In 19th-century Paris, what could a theater manager order from an agency in any number?
+? In 19th-century Paris, what could a theater manager order in any number for a performance?
 = Paid applauders | applaud | applause | claque
 ~ Spare costumes
 ~ Fresh candles
 ~ Extra ushers
-> An agency opened in 1820 to supply them. Specialists included laughers, criers who faked tears, and others who shouted for encores.
-+ professional applauders && In 1820.*agency in Paris opened && send an order for any number of claqueurs && feigned tears && request encores
+> Specialists included laughers, criers who faked tears, and others who shouted for encores.
++ professional applauders && send an order for any number of claqueurs && feigned tears && request encores
+^ Wortgeschichten: Claque | https://www.zdl.org/wb/wortgeschichten/Claque
 
 @ Niuafoʻou | Customs | 2
-? By 1912, how did mail from passing ships reach the Tongan island of Niuafo'ou, where landing was difficult?
+? In the early 20th century, how did mail from passing ships reach the Tongan island of Niuafo'ou, where landing was difficult?
 = Swimmers fetched it in sealed tins | swim | tin
 ~ Kites carried it ashore in bundles
 ~ Trained dogs paddled out for it
-~ Catapults launched it onto the beach
-> The mail was sealed in a biscuit or kerosene tin and thrown overboard. Stamp collectors came to know the place as "Tin-can islands".
-+ By 1912, the difficulty of ships landing && sealed in a biscuit or kerosene tin thrown overboard from passing ships and collected by swimmers && Tin-can islands
+~ Pulleys hauled it in on a cable
+> The mail was sealed in a biscuit or kerosene tin and thrown overboard. Stamp collectors came to know the place as Tin Can Island.
++ sealed in a biscuit or kerosene tin thrown overboard from passing ships and collected by swimmers && Tin-can island
+^ Australia Post: Tonga's Tin Can Mail | https://collectables.auspost.com.au/community-and-events/articles/shark-nearly-finished-mail-delivery-by-tony-shields
 
 @ Silbo Gomero | Customs | 1
 ? How did people on La Gomera in the Canary Islands traditionally send messages across deep ravines?
 = By whistling Spanish | whistle
 ~ By flashing polished mirrors
 ~ By waving colored scarves
-~ By blowing conch shells
+~ By ringing copper bells
 > The whistled messages can carry up to five kilometers. The skill has been taught in the island's schools since 1999.
 + whistled register of Spanish && communicate across the deep ravines && up to five kilometres && since 1999 were taught it formally in school
 
 @ Complaint tablet to Ea-nāṣir | Trade | 1
-? What was the world's oldest known customer complaint, written on clay around 1750 BC, grumbling about?
+? What was a famous customer complaint, written on clay around 1750 BC and found in the city of Ur, grumbling about?
 = Poor-quality copper | copper
 ~ A leaky boat
 ~ Sour dates
 ~ Moth-eaten wool
-> The buyer in the city of Ur had been promised fine ingots. Other complaint letters were found in the ruins thought to be the merchant's home.
+> The buyer had been promised fine ingots. Other letters complaining to the same merchant have also been found.
 + clay tablet written c. 1750 BC && Oldest Customer Complaint && poor-quality copper && promised they were of fine quality && among similar letters
+^ Archaeology Magazine: Cuneiform letters | https://archaeology.org/issues/may-june-2016/collection/cuneiform-letters/the-worlds-oldest-writing/
 
 @ Rai stones | Trade | 1
 ? In the Yap islands of Micronesia, what usually happened to a large stone "coin" when it changed owners?
 = It stayed where it was | stayed | unmoved | not moved | left in place
 ~ It was rolled to its new home
 ~ It was carved with a new mark
-~ It was kept in the village meetinghouse
-> Ownership rested on shared agreement. One stone that sank to the sea floor kept being traded even though no one saw it again.
-+ Yapese stone money && the stone itself is rarely moved && ownership was established by shared agreement && sank to the sea floor.*continued to be transacted
+~ It was repainted in new colors
+> Ownership rested on shared agreement. Each large stone had an oral history naming its previous owners.
++ Yapese stone money && the stone itself is rarely moved && ownership was established by shared agreement && names of previous owners
 
 @ Card money in New France | Trade | 2
 ? Short of coins in 1685, what did officials in French Canada sign and issue as money?
 = Playing cards | cards
-~ Beaver pelts
+~ Maple wood chips
 ~ Birch bark strips
-~ Musket balls
-> Meant as a stopgap, the cards became a regular part of the colony's currency and circulated until 1759.
-+ September 29, 1685 && singular playing cards bearing the intendant's arms and signature && remained in circulation until the fall of Quebec in 1759
+~ Copper buttons
+> Begun as a short-term fix, card money became part of the colony's currency. It was withdrawn in 1717, then brought back.
++ September 29, 1685 && singular playing cards bearing the intendant's arms and signature && withdrawal of card money in 1717 && re-issued card money
+^ Bank of Canada: A History of the Canadian Dollar | https://www.bankofcanada.ca/wp-content/uploads/2010/07/1600-1770.pdf
 
 @ Fugio cent | Trade | 2
 ? What blunt advice is stamped below the sundial on the first official US coin for circulation, dated 1787?
@@ -132,6 +133,7 @@
 ~ Save for Tomorrow
 > The coin also carries the Latin word "Fugio", meaning "I fly", a nod to time flying by.
 + first official circulation coin of the United States && dated 1787 && sundial with the caption, .Fugio.*time flying by && Mind your business
+^ Smithsonian: 1787 Fugio cent | https://americanhistory.si.edu/collections/object/nmah_1096631
 
 @ Carnival of Ivrea | Customs | 1
 ? At the carnival in Ivrea, Italy, what do thousands of people in nine teams hurl at one another?
@@ -142,95 +144,25 @@
 > Throwers on foot take on others riding in carts over three days. The fruit has to be brought in, since it doesn't grow in the Alpine foothills.
 + thousands of townspeople, divided into nine combat teams, who throw oranges && Sunday, Monday and Tuesday && on foot throw oranges.*riding in carts && oranges do not grow in the foothills
 
-@ Gävle goat | Customs | 2
-? Who designed and built the first giant straw Yule goat in Gävle, Sweden, in 1966, a figure vandals have often burned since?
-= The local fire department | fire department | firefighters | fire brigade | fire chief
-~ The local dairy cooperative
-~ The town's scout troop
-~ The railway workers' union
-> The fire chief designed it, and his department put the goat up each year from 1966 to 1970 and again from 1986 to 2002.
-+ Yule goat figure made of straw && first appearance in 1966 && chief of the Gävle fire department && carried out by the fire department.*1966 to 1970 and from 1986 to 2002
-
-@ Icelandic Christmas book flood | Customs | 1
-? Thanks partly to import limits during World War II, what became Iceland's favorite Christmas gift?
-= Books | book | novels
-~ Knitted sweaters
-~ Candles
-~ Board games
-> Imported paper faced looser restrictions than other goods. Each year a free catalog of new books goes to every household.
-+ books the most popular Christmas gift && during WWII, when strict currency restrictions && restrictions on imported paper were more lenient && distributed to all households for free
-
-@ Naki Sumo Crying Baby Festival | Customs | 1
-? At a Japanese festival where sumo wrestlers hold babies in the ring, which baby wins?
-= The first one to cry | cry | crying | cries
-~ The first one to laugh
-~ The heaviest one
-~ The one who stays asleep
-> The wrestlers make faces and noises to set the babies off. A Japanese proverb holds that crying babies grow fastest.
-+ sumo wrestlers in a sumo ring hold babies.*upsetting faces and sounds && The first baby to start crying is proclaimed the winner && crying babies grow fastest
-
-@ Night of the Radishes | Customs | 2
-? Every December 23 in Oaxaca, Mexico, artists compete to carve elaborate scenes out of what?
-= Oversized radishes | radish
-~ Giant pumpkins
-~ Blocks of beeswax
-~ Sugar cane stalks
-> Farmers first carved them to draw customers at the Christmas market. The works wilt within hours, so lines to see them are long.
-+ December 23 in Oaxaca, Mexico, dedicated to the carving of oversized radishes && attract customers' attention at the Christmas market && wilt soon after cutting.*very long lines
-
-@ Polterabend | Customs | 1
-? On the eve of a German wedding, what do guests traditionally do to bring the couple luck?
-= Smash porcelain dishes | smash | break | porcelain | crockery
-~ Bury a copper kettle
-~ Hang old boots on the door
-~ Hide the bride's shoes
-> The saying goes "shards bring luck". Glass is spared, and the couple must clean up the pieces.
-+ on the night before the wedding, the guests break porcelain to bring luck && Shards bring luck && Glass is not broken && couple must thereafter take care of cleaning up
-
-@ Candle auction | Trade | 2
-? In 17th-century England, how did some auctions decide the moment bidding closed?
-= When a candle burned out | candle
-~ When a rooster crowed
-~ When the sun touched the horizon
-~ When the town clock struck noon
-> The uncertain end kept anyone from timing a last-second bid. The Admiralty sold surplus ships this way in the 1660s.
-+ Bidding ceases as soon as the candles have burned out && last-second bid && popular in the 17th and 18th centuries && Admiralty.*sold surplus ships .by an inch of candle. .November 1660
-
-@ Digesting Duck | Inventions | 2
-? An 18th-century French mechanical duck seemed to digest grain. What were its fake droppings made of?
-= Breadcrumbs dyed green | bread | breadcrumbs
-~ Boiled peas rolled in ash
-~ Crushed olives mixed with wax
-~ Soaked lentils coated in soot
-> The grain went into one hidden container, and the pre-made pellets came out of a second. The duck was cased in gold-plated copper.
-+ breadcrumb pellets, dyed green && gold-plated copper
-
 @ Tempest prognosticator | Inventions | 2
 ? What did an 1850s English storm-warning device keep in twelve small bottles to set off its bell?
 = Leeches | leech
 ~ Frogs
 ~ Earthworms
 ~ Crickets
-> When a storm approached, the creatures tried to climb out and triggered a hammer. An ornate version was shown at the 1851 Great Exhibition.
+> Climbing out of a bottle triggered a small hammer that struck the bell. An ornate version was shown at the 1851 Great Exhibition.
 + twelve leeches are kept in small bottles && 1851 Great Exhibition
+^ Whitby Museum: Tempest Prognosticator | https://whitbymuseum.org.uk/tempest-prognosticator/
 
 @ Centennial Light | Inventions | 2
-? Where has the world's oldest known working light bulb been kept since it was donated in 1901?
+? What kind of place was given, in 1901, a light bulb that went on to shine for more than a century?
 = A fire station | fire department | firehouse | fire brigade
 ~ A public library
 ~ A railway depot
 ~ A post office
-> The handmade bulb in Livermore, California, began as a 60-watt light and now glows about as brightly as a nightlight.
+> The handmade bulb in Livermore, California, began as a 60-watt light and dimmed over the years to about the strength of a nightlight.
 + donated to the Livermore-Pleasanton Fire Department in 1901 && nightlight
-
-@ Lightning rod fashion | Inventions | 2
-? In a 1778 Paris fad, some ladies' hats trailed a silver chain to the ground. What was it meant to do?
-= Protect the wearer from lightning | lightning | thunder
-~ Keep the hat on in wind
-~ Warn pickpockets with a jingle
-~ Show the wearer's social rank
-> Gentlemen had their own version: an umbrella with a pointed rod on top and a metal chain running to the ground.
-+ small chain made of silver && umbrella with a tip extended into a pointed rod
+^ NBC Bay Area: World's longest-burning lightbulb turns 125 | https://www.nbcbayarea.com/news/local/worlds-longest-burning-lightbulb/4094547/
 
 @ Radio hat | Inventions | 2
 ? What was built into the "Man-from-Mars" pith helmet sold across the US in 1949?
@@ -240,60 +172,26 @@
 ~ A folding camera
 > It cost $7.95 and picked up stations within 20 miles. Its maker was a Brooklyn supplier of party hats and noisemakers.
 + portable radio built into a pith helmet && Man-from-Mars Radio Hat
+^ The New Yorker (1949): Revolutionary | https://www.newyorker.com/magazine/1949/04/16/revolutionary-2
 
 @ Trojan Room coffee pot | Inventions | 1
-? What did the world's first webcam, set up at Cambridge University in 1991, watch?
+? What did the 1991 Cambridge camera that became the world's first webcam watch?
 = A coffee machine | coffee | espresso
-~ A printer tray
+~ A mailroom shelf
 ~ A parking lot
 ~ A fish tank
 > Staff wanted to avoid walking over only to find it empty. The last machine seen online was later auctioned on eBay.
 + world's first webcam && coffee machine empty && eBay
+^ Cambridge Computer Lab: Trojan Room coffee pot timeline | https://www.cl.cam.ac.uk/coffee/qsf/timeline.html
 
 @ Peryton (astronomy) | Science | 2
 ? In 2015, what was found to cause mysterious signals picked up by an Australian radio telescope?
 = A microwave oven opened early | microwave
 ~ A faulty electric fence
 ~ A passing diesel train
-~ A nearby weather radar
+~ A faulty car alarm
 > Astronomers at Parkes Observatory reproduced the signals by heating mugs of water and opening the door early.
 + premature opening of a microwave oven door && ceramic mugs
-
-@ Bubble Wrap (brand) | Inventions | 1
-? What did the inventors of bubble wrap first try to sell it as in the late 1950s?
-= Wallpaper | wall covering | wall paper
-~ Raincoats
-~ Lampshades
-~ Placemats
-> They made it by sealing two shower curtains together. Its first packaging customer was IBM, which used it to ship computers.
-+ originally tried to sell as wallpaper && sealed two shower curtains together && first client was IBM
-
-@ Air conditioning | Inventions | 2
-? What was the first modern electric air-conditioning system, designed in 1902, built to help?
-= Color printing | print | ink
-~ Meat storage
-~ Film developing
-~ Silk weaving
-> At a Brooklyn printing plant, controlling humidity kept paper from changing size so the colored inks lined up.
-+ alignment of inks during color printing && 1902
-
-@ Microwave oven | Inventions | 1
-? What clue led an engineer working on radar to the idea of the microwave oven?
-= A candy bar melted in his pocket | candy | chocolate
-~ A cup of coffee boiled on his desk
-~ A sandwich toasted in his lunchbox
-~ A wax pencil softened on his bench
-> The first food he cooked on purpose was popcorn. The second, an egg, exploded in an experimenter's face.
-+ melt a candy bar he had in his pocket && popcorn
-
-@ Bowler hat | Customs | 1
-? Whom was the bowler hat originally designed for in 1849?
-= Gamekeepers on horseback | gamekeeper | game keeper
-~ Bank clerks in London
-~ Coal miners underground
-~ Coach drivers in the rain
-> Low-hanging branches easily knocked off and damaged their top hats, so a close-fitting, low-crowned hat was ordered.
-+ protect gamekeepers from low-hanging branches && 1849
 
 @ Crystal Palace Dinosaurs | Science | 1
 ? Where was a New Year's Eve dinner held in 1853 to celebrate London's new dinosaur sculptures?
@@ -303,24 +201,7 @@
 ~ On a raft in the park's lake
 > The dinner took place inside the mold of one model. Unveiled in 1854, they were the world's first dinosaur sculptures.
 + dinner on New Year's Eve 1853 inside the mould && first dinosaur sculptures
-
-@ Steven Sasson | Inventions | 2
-? Where did the first portable digital camera, built at Kodak in 1975, store its pictures?
-= On a cassette tape | cassette | tape
-~ On a floppy disk
-~ On a vinyl disc
-~ On punched cards
-> The 8-pound camera took 23 seconds to record each black-and-white image, which was just 100 by 100 pixels.
-+ recorded onto a cassette tape && twenty-three seconds
-
-@ Phoebus cartel | Trade | 2
-? Why did an international cartel of light bulb makers fine its members in the late 1920s?
-= Their bulbs lasted too long | too long | lasted | lifespan
-~ Their bulbs were too bright
-~ Their bulbs used too much glass
-~ Their bulbs flickered too often
-> The cartel cut standard bulb life from 2,500 hours to 1,000. It is often cited as an example of planned obsolescence.
-+ fined manufacturers for bulbs that lasted more than 1,000 hours && 2,500 hours
+^ Natural History Museum: Crystal Palace Dinosaurs | https://www.nhm.ac.uk/discover/crystal-palace-dinosaurs.html
 
 @ Zond 5 | Science | 2
 ? Which animals were among the first from Earth to fly around the Moon, aboard a Soviet probe in 1968?
@@ -328,8 +209,9 @@
 ~ Rabbits
 ~ Hamsters
 ~ Lizards
-> Two of them made the trip along with fruit fly eggs and plants, and the craft returned safely to Earth.
+> Two of them made the trip along with fruit flies and plants, and the craft returned safely to Earth.
 + two Russian tortoises && September 1968
+^ NASA: 50 Years Ago, On the Way to the Moon | https://www.nasa.gov/history/50-years-ago-on-the-way-to-the-moon-0/
 
 @ Trencher (tableware) | Food | 2
 ? At medieval meals, what was a diner's original trencher, used as a plate, made from?
@@ -339,15 +221,17 @@
 ~ Woven straw
 > After the meal, the trencher could be eaten with sauce. Later trenchers were small, flat plates of metal or wood.
 + round of .usually stale. bread used as a plate && eaten with sauce && small plate of metal or wood
+^ V&A: Trencher | https://collections.vam.ac.uk/item/O131241/trencher-unknown/
 
 @ Turnspit dog | Food | 2
 ? What kitchen job was a short-legged English dog breed, mentioned in 1576, bred to do?
 = Turn roasting meat | spit | rotisserie | rotate
 ~ Guard the pantry
-~ Chase kitchen rats
+~ Carry kindling indoors
 ~ Fan the hearth fire
 > The dog ran on a wheel to turn the meat as it cooked. It was also known as the Kitchen Dog or the Cooking Dog.
 + 1576 && run on a wheel.{0,60}to turn meat && the Cooking Dog
+^ The Kitchen Sisters: Turnspit dogs | https://kitchensisters.org/hiddenkitchens/turnspit-dogs/
 
 @ Volkswagen currywurst | Food | 2
 ? Which product has the carmaker Volkswagen made since 1973 and given its own part number?
@@ -358,55 +242,20 @@
 > It is jokingly branded as an original Volkswagen part. The company also makes a ketchup to go with it.
 + currywurst since 1973 && its part number is 199 398 500 A && also makes a ketchup
 
-@ La Tomatina | Food | 2
-? What must someone knock from the top of a greased pole before Spain's famous tomato fight begins?
-= A ham | jamon | pork
-~ A bell
-~ A flag
-~ A melon
-> Climbers scramble over each other while others are doused with hoses. The fight itself usually lasts about an hour.
-+ greased pole with a piece of ham && Once the ham falls && about one hour
-
-@ Michelin Guide | Food | 1
-? What kind of company first published the guide that now awards stars to top restaurants?
-= A tire maker | tyre | tire | rubber
-~ A railway operator
-~ A newspaper publisher
-~ A luggage maker
-> The first guide, in 1900, was free and aimed to boost demand for cars and tires. It included tire repair instructions.
-+ French tyre company && since 1900 && tyre repair and replacement instructions
-
-@ Chankonabe | Food | 2
-? Why is the stew served during sumo tournaments made only with chicken?
-= Chickens stand on two legs | two legs | upright | two feet
-~ Chickens are awake at dawn
-~ Chickens never back away
-~ Chickens guard their flock
-> The idea is that a wrestler should always stay on two legs and not end up on all fours.
-+ made exclusively with chicken && always be on two legs like a chicken
-
-@ Can opener | Food | 2
-? How did the instructions on early food cans tell people to open them?
-= With a chisel and hammer | chisel | hammer
-~ With a saw and file
-~ With a drill and pliers
-~ With a hatchet and iron wedge
-> The first cans weighed more than the food inside. Decades passed before a can opener was invented.
-+ with a chisel and hammer && weighed more than the food && gap of decades
-
 @ Henley-on-Todd Regatta | Games | 2
 ? Why was the 1993 Henley-on-Todd boat race in Alice Springs, Australia, cancelled?
 = Water was in the river | flood | rain | wet
 ~ A sandstorm buried the course
 ~ The boats failed inspection
 ~ Too few crews entered
-> Crews normally carry their boats through the sand of a dry riverbed. Organizers even put up "no fishing" signs.
-+ in 1993 the event was cancelled for the year due to water in the river && no fishing
+> Since the race began in 1962, crews have run their boats through the sand of the typically dry riverbed.
++ in 1993 the event was cancelled for the year due to water in the river && in 1962 && run their boats in races through the hot sand
+^ ABC News: Henley-on-Todd Regatta | https://www.abc.net.au/news/2024-06-27/henley-on-todd-cancelled-alice-springs-boat-race/104028850
 
 @ Art competitions at the Summer Olympics | Games | 2
 ? From 1912 to 1948, Olympic medals were awarded in which unexpected field?
 = The arts | art | painting | sculpture | architecture
-~ Chess
+~ Astronomy
 ~ Cookery
 ~ Gardening
 > Medals went to sport-inspired architecture, literature, music, painting, and sculpture, first called the "Pentathlon of the Muses".
@@ -414,39 +263,13 @@
 
 @ History of basketball | Games | 1
 ? In the earliest basketball games, what happened every time someone scored?
-= A janitor fetched the ball | janitor | ladder | retrieve
+= Someone fetched the ball | retrieve | fetched | fetch | took the ball
 ~ The teams swapped baskets
-~ The scorer left the court
+~ The scorer swapped teams
 ~ The baskets were moved higher
 > The goals were peach baskets nailed to a gym balcony. Eventually their bottoms were cut out.
 + the janitor could bring out a ladder and retrieve the ball && peach baskets && bottoms of the fruit baskets were removed
-
-@ Penalty card | Games | 1
-? What inspired the yellow and red cards first used by referees at the 1970 World Cup?
-= Traffic lights | stoplight | traffic signal
-~ Railway flags
-~ Naval signals
-~ Boxing corners
-> The color code was meant to cross language barriers and make a referee's decisions clear to everyone.
-+ same principle as used on traffic lights && transcend language barriers && 1970 FIFA World Cup
-
-@ Frisbee | Games | 1
-? What did Yale students toss around campus in the craze that gave the Frisbee its name?
-= Empty pie tins | pie
-~ Metal hubcaps
-~ Cafeteria trays
-~ Dustbin lids
-> The tins came from the Frisbie Pie Company. The plastic disc was first called the Pluto Platter.
-+ tossing empty pie tins && Frisbie Pie Company && Pluto Platter
-
-@ Hanafuda | Games | 2
-? What did Nintendo first make when it was founded in Japan in 1889?
-= Playing cards | cards | hanafuda
-~ Spinning tops
-~ Paper kites
-~ Wooden dolls
-> It sold hand-crafted hanafuda, or "flower cards", and still produces card decks in Japan.
-+ In 1889, Fusajiro Yamauchi founded Nintendo for the purposes of producing and selling hand-crafted hanafuda && continues to produce cards
+^ Springfield College: The History of Basketball | https://springfield.edu/about/birthplace-of-basketball
 
 @ TKP Garden City Osaka Umeda | Places | 2
 ? In an Osaka office tower, the elevator goes straight from floor 4 to floor 8. What occupies the floors in between?
@@ -456,15 +279,17 @@
 ~ A rooftop parking garage
 > The ramp crosses as a separate bridge on its own supports and never touches the building.
 + floor 4 being followed by floor 8 && highway offramp && does not make contact with the building
+^ Guinness World Records: Gate Tower | https://www.guinnessworldrecords.com/world-records/553755-first-building-with-a-highway-through-the-middle
 
 @ Japan National Route 339 | Places | 2
 ? What unusual feature makes up one stretch of a national highway on Cape Tappi in northern Japan?
 = A staircase of 362 steps | staircase | stairs | steps
-~ A tunnel of 480 metres
+~ A ferry crossing of 480 metres
 ~ A rope bridge of 120 planks
 ~ A gravel ford of 15 streams
 > That section is open only to pedestrians and can close in winter.
 + 362 stairs && open only to pedestrian
+^ Aomori Tourism: Route 339 staircase | https://aomori-tourism.com/spot/detail_413.html
 
 @ Robot Building | Places | 2
 ? A Bangkok tower finished in 1986 was shaped like a giant robot. What kind of business was it built for?
@@ -472,26 +297,8 @@
 ~ A toy company
 ~ A car maker
 ~ A TV station
-> The robot shape was meant to reflect the computerization of banking. Its lidded eyeballs serve as windows.
+> The robot shape was meant to reflect the computerization of banking. Its lidded eyeballs served as windows.
 + Completed in 1986 && computerization of banking && eyeballs that serve as windows
-
-@ Pheasant Island | Places | 2
-? How do France and Spain share control of an uninhabited island in the river between them?
-= They take turns every six months | six months | alternate | take turns
-~ They split it down the middle
-~ They swap it after each flood
-~ They rotate it every ten years
-> The 1659 Treaty of the Pyrenees was signed there. Despite its name, Pheasant Island has no pheasants.
-+ every six months && no pheasants && 1659
-
-@ Truth or Consequences, New Mexico | Places | 1
-? In 1950 the town of Hot Springs, New Mexico, took its new name from what?
-= A radio show | radio | quiz show | game show
-~ A Western film
-~ A comic strip
-~ A pulp novel
-> The town, now Truth or Consequences, was shaped by its geothermal hot springs.
-+ March 1950 && radio show && founded as Hot Springs
 
 @ Barra Airport | Travel | 2
 ? What serves as the runway for scheduled flights to the Scottish island of Barra?
@@ -499,8 +306,8 @@
 ~ A frozen loch
 ~ A sheep pasture
 ~ A floating pier
-> The airport opened in 1936, and its only destination is Glasgow.
-+ tidal beach as the runway && opened in 1936 && only destination is Glasgow
+> The airport opened in 1936. At high tide its runways are under the sea, so flight times vary with the tide.
++ tidal beach as the runway && opened in 1936 && flight times vary with the tide
 
 @ Peel P50 | Travel | 2
 ? The tiny 1960s Peel P50 car had no reverse gear. How could its owner move it backward?
@@ -510,6 +317,7 @@
 ~ By cranking the engine backward
 > Built on the Isle of Man, it was advertised as seating "one adult and a shopping bag".
 + handle at the rear && one adult and a shopping bag
+^ National Motor Museum: Peel P50 | https://nationalmotormuseum.org.uk/collections/vehicles/peel-p50/
 
 @ Dord | Words | 2
 ? How did the word "dord", defined as "density", get into a 1934 Webster's dictionary?
@@ -519,6 +327,7 @@
 ~ A schoolboy mailed it in
 > An editor caught the error in 1939 after noticing that "dord" had no etymology.
 + D or d was misinterpreted && 1934 && lacked an etymology
+^ Merriam-Webster: Ghost Word | https://www.youtube.com/watch?v=D3sDiH3FhnY
 
 @ La Bougie du Sapeur | Words | 2
 ? When is the French satirical newspaper La Bougie du Sapeur, launched in 1980, published?
@@ -526,17 +335,19 @@
 ~ Only on April Fools' Day
 ~ Only on the winter solstice
 ~ Only during a solar eclipse
-> That schedule makes it the world's least frequently published newspaper.
-+ only on Leap Day && 1980 && least frequently published
+> It began as a joke between friends. Its name refers to a comic character born on 29 February.
++ only on Leap Day && 1980 && joke between friends && Camember was born on 29 February
+^ AP News: La Bougie du Sapeur | https://apnews.com/article/leap-year-france-newspaper-c56c4fce4809ac0e3e67e194f4c19cd4
 
 @ Pierre Brassau | Music & art | 2
-? In 1964 Swedish critics praised the work of an unknown "French artist". Who had really painted it?
+? In 1964 a Swedish critic praised the work of an unknown "French artist". Who had really painted it?
 = A chimpanzee | chimp | ape | monkey
 ~ A toddler
 ~ A parrot
 ~ A machine
-> A journalist staged the hoax to test the critics. One of them remarked that "only an ape could have done this".
-+ chimpanzee && 1964 && only an ape could have done this
+> A journalist staged the hoax to test the critics. The paintings were shown at a gallery in Gothenburg.
++ chimpanzee && 1964 && journalist && Gothenburg
+^ TIME: Art: Zoo Story | https://time.com/archive/6808454/art-zoo-story/
 
 @ Great Stalacpipe Organ | Music & art | 2
 ? What does the giant organ in Virginia's Luray Caverns tap to make music?
@@ -546,3 +357,4 @@
 ~ Glass bottles
 > Rubber mallets strike 37 naturally formed stalactites spread over 3.5 acres of the cavern.
 + tapping of ancient stalactites && 3.5 acres && thirty-seven
+^ PBS NewsHour: the Great Stalacpipe Organ | https://www.pbs.org/newshour/science/mother-nature-pentagon-mathematician-created-worlds-largest-instrument

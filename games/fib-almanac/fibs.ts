@@ -12,8 +12,11 @@ import {
 /** Questions in one match, and answers offered for each. */
 export const ROUNDS = 3;
 export const OPTIONS = 4;
-/** Questions a day's pool holds. */
-export const POOL = { least: 8, most: 20, usual: 20 };
+/**
+ * Questions a day's pool holds. A small pool makes players share questions
+ * and stretches the supply. Ten is also the most examples a board may offer.
+ */
+export const POOL = { least: 8, most: 10, usual: 9 };
 
 export const FIB: TextLimits = { longest: 60, shortest: 2, words: 10, noun: 'fib' };
 export const MOST = { ask: 140, note: 150, topic: 24, id: 60 };
