@@ -27,6 +27,7 @@ export {
   type MiniTool,
   miniRoom,
 } from './layout';
+export { observedMini } from './observed';
 export type { Area as MiniArea } from './parts';
 export * from './play';
 export { type MiniHeld, miniMoves, tapMini } from './select';

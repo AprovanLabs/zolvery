@@ -1,0 +1,180 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { billingServer } from './billing-server';
+import { CALLS, nativeApp } from './native-app';
+import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
+
+test('offers no voice control while the flag is off', async ({ page }) => {
+  await signIn(page.request, unique('vo'));
+  await page.goto('/play/chess?mode=local');
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Voice control' })).toHaveCount(0);
+});
+
+test.describe('voice control', () => {
+  let s: Awaited<ReturnType<typeof billingServer>>;
+  let context: BrowserContext;
+  let page: Page;
+  let errors: string[];
+  test.beforeAll(async () => {
+    s = await billingServer({ ZOLVERY_FLAGS: 'zolvery-voice', ZOLVERY_AI_FAKE: '1' });
+  });
+  test.afterAll(() => s?.close());
+  test.beforeEach(async ({ browser }, info) => {
+    const { viewport, isMobile, hasTouch, userAgent } = info.project.use;
+    context = await browser.newContext({
+      baseURL: s.url,
+      viewport,
+      isMobile,
+      hasTouch,
+      userAgent,
+      serviceWorkers: 'block',
+    });
+    page = await context.newPage();
+    errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await signIn(page.request, unique('vo'));
+  });
+  test.afterEach(async () => {
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  /** Stands in for the browser's speech recognition. */
+  const microphone = () =>
+    page.addInitScript(() => {
+      const w = window as any;
+      w.SpeechRecognition = class {
+        onresult: ((e: unknown) => void) | null = null;
+        start() {
+          const done: unknown[] = [];
+          w.__say = (transcript: string, isFinal = true) => {
+            const r = Object.assign([{ transcript }], { isFinal });
+            if (isFinal) done.push(r);
+            this.onresult?.({ results: isFinal ? done : [...done, r] });
+          };
+          w.__mic = true;
+        }
+        abort() {
+          w.__mic = false;
+        }
+      };
+    });
+  const say = async (text: string, final = true) => {
+    await page.waitForFunction(() => (window as any).__mic);
+    await page.evaluate(([t, f]) => (window as any).__say(t, f), [text, final] as const);
+  };
+  const pill = () => page.locator('.voice-pill');
+  const toggle = () => page.locator('.topbar').getByRole('button', { name: 'Voice control' });
+  const open = async (path: string) => {
+    await page.goto(path);
+    await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  };
+  const turnOn = async () => {
+    await toggle().click();
+    await page
+      .getByRole('dialog', { name: 'Play by voice' })
+      .getByRole('button', { name: 'Turn on' })
+      .click();
+    await expect(pill()).toBeVisible();
+  };
+  const sq = (name: string) =>
+    page.frameLocator('iframe').getByRole('button', { name: new RegExp(`^${name}(,|$)`) });
+
+  test('plays chess by voice @phone', async () => {
+    await microphone();
+    await open('/play/chess?mode=local');
+    await toggle().click();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(pill()).toHaveCount(0);
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const frame = page.locator('.game-frame');
+    const before = await frame.boundingBox();
+    expect(await fits(page)).toBe(true);
+
+    await say('move the', false);
+    await expect(pill()).toHaveText(/move the/);
+    await say('banana smoothie');
+    await expect(pill()).toContainText("That move isn't available");
+
+    await say('move my pawn to e4');
+    await expect(pill()).toHaveAttribute('data-kind', 'go');
+    expect(await frame.boundingBox()).toEqual(before);
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+
+    await say('knight');
+    await expect(pill()).toContainText('Which one?');
+    expect(await frame.boundingBox()).toEqual(before);
+    expect(await fits(page)).toBe(true);
+    await say('the first one');
+    await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    await openPanel(page);
+    await choose(page, 'Before a move', '0');
+    await closePanel(page);
+    await say('move my pawn to e4');
+    await pill().getByRole('button', { name: 'Play' }).click();
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+
+    await say('stop listening');
+    await expect(pill()).toHaveText('Tap to talk');
+    expect(await page.evaluate(() => (window as any).__mic)).toBe(false);
+    await pill().getByRole('button').click();
+    await expect(pill()).toHaveAttribute('data-kind', 'idle');
+
+    // Consent is remembered.
+    await toggle().click();
+    await expect(pill()).toHaveCount(0);
+    await toggle().click();
+    await expect(pill()).toBeVisible();
+  });
+
+  test('takes typed commands in a match the server runs', async () => {
+    await page.addInitScript(() => {
+      Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
+    });
+    await open('/play/bulls-and-cows?mode=daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Say 4 digits');
+    const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
+    await page.getByLabel('Command').fill('guess 0 1 2 3');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await page.getByLabel('Command').fill('yes');
+    await page.getByLabel('Command').press('Enter');
+    expect((await sent).ok()).toBe(true);
+    await expect(
+      page.frameLocator('iframe').getByRole('list', { name: 'Guesses' }).getByRole('listitem'),
+    ).toHaveCount(1);
+  });
+
+  test('listens through a native app that can', async () => {
+    const app = await nativeApp(page, s.url, 'app', [...CALLS, 'listen']);
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await app.find('listen', (a) => a.on);
+    await app.tell('heard', { text: 'move my pawn to e4', final: true });
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+    await toggle().click();
+    await app.find('listen', (a) => !a.on);
+  });
+
+  test('falls back to typing in a native app that cannot listen', async () => {
+    await nativeApp(page, s.url, 'app');
+    await open('/play/chess?mode=local');
+    await toggle().click();
+    await expect(page.getByText("This version of the app can't listen yet.")).toBeVisible();
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.getByLabel('Command')).toBeVisible();
+  });
+
+  test('explains voice control on the privacy page', async () => {
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: 'Voice control' })).toBeVisible();
+  });
+});

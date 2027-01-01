@@ -82,6 +82,8 @@ it('decides with the game named by the server', async () => {
   });
   expect((await say('ann', { heard: 'banana' })).body).toEqual({ kind: 'miss' });
   expect((await a.as('ann')('/voice')).body).toEqual({ reader: 'google', left: L.perDay - 2 });
+  expect((await a.as('ann')('/voice?game=rally')).body.offered).toBe(false);
+  expect((await a.as('ann')('/voice?game=theirs')).status).toBe(403);
   expect((await say('ann', { choices: [] })).status).toBe(400);
 });
 

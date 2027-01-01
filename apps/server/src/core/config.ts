@@ -246,6 +246,8 @@ export const BUDGET = {
     retry: { tries: 1, backoffMs: 300, waitMs: 1_000 },
     bodyBytes: 64 * 1024,
     responseBytes: 128 * 1024,
+    /** Game versions remembered as describing their moves or not. */
+    games: 2000,
     /** How often counts are saved, and how often totals go to PostHog. */
     flushMs: 30_000,
     reportMs: 5 * 60_000,

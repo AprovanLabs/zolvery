@@ -1,6 +1,23 @@
-import { VOICE_READERS } from 'zolvery/platform';
-import { defineFeature, type Slots } from '../app/features';
+import { can, suitsVoice, VOICE_FLAG, VOICE_READERS } from 'zolvery/platform';
+import { useSession } from '../app/api';
+import { defineFeature, type MatchSlot, type Slots } from '../app/features';
+import { host } from '../app/host';
 import { later } from '../app/ui';
+
+/** Loads a part of voice control only for players who have it. */
+const part = (name: 'Toggle' | 'Dock' | 'Settings') => {
+  const Part = later<MatchSlot>(() => import('./Voice').then((m) => m[name]), null);
+  return (props: MatchSlot) => {
+    const { actor, flags } = useSession();
+    const g = props.game;
+    return flags?.includes(VOICE_FLAG) &&
+      !host.chat &&
+      suitsVoice(g.manifest) &&
+      can(actor, 'game.voice', g) ? (
+      <Part {...props} />
+    ) : null;
+  };
+};
 
 const Budget = later(() => import('./Budget').then((m) => m.Budget), null);
 
@@ -39,5 +56,8 @@ export default defineFeature({
   moderation: [{ area: 'settings', order: 20, component: Budget }],
   slots: {
     'privacy.section': [{ order: 5, component: Privacy }],
+    'match.bar': [{ component: part('Toggle') }],
+    'match.dock': [{ component: part('Dock') }],
+    'match.settings': [{ component: part('Settings') }],
   },
 });
