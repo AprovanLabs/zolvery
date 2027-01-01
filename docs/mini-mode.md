@@ -65,26 +65,32 @@ Parts stack from top to bottom, at most 8. Each is an object named by its kind, 
 | `stats`   | Up to 4 numbers, pips, meters, or a prize                                                                     | None                                        |
 | `keys`    | A rack, a `letters` keyboard, `digits`, or a `pad`                                                            | The key, as `'keys:5'`                      |
 | `roster`  | Players with a `tag`, or a slim `strip`                                                                       | Seat                                        |
-| `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors, pieces, and cards                      | Spot id                                     |
+| `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors, pieces, drawings, and cards            | Spot id                                     |
 | `groups`  | Things to swap between groups of fixed size, or to put in order                                               | Index across all groups                     |
 
-Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Other spots a chosen thing can go to get an outline and a dot, or only a thicker outline where the dot would cover text. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Other spots a chosen thing can go to get an outline and a dot, or only a thicker outline where the dot would cover text or a drawing. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
 
 Colors come from the shared tones and accents. Where a color is part of the rules, name it: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `brown`, or `gray`. Named colors are drawn at full strength and described with the same word.
 
 ### Drawings
 
-`art` on a piece, card, choice, cell, or stat names a drawing. It finds the first of these with that name:
+`art` on a piece, card, choice, cell, stat, or move in a menu names a drawing. It finds the first of these with that name:
 
 1. A drawing in `art` on `defineMini`.
 2. A picture in the game's `art/` folder.
 3. One of the drawings `<Figure>` knows, such as `'crown'` or `'tree'`.
 
-On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points.
+On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points. In a scene, `{ art, at, size, dim }` draws one in a square centered on `at`. It is silent, so put a spot with words over it.
 
-Figures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`.
+With a figure or a picture from `art/`, a piece's `label` sits in a badge in its corner, a cell's `text` is written in ink over the middle of the drawing, and a cell's `note` gets a tag of its own.
 
-For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. Pictures keep those colors, so give each seat its own file. A game holds up to 32 pictures and 128 KB in all. The build turns them into pixels, and the rules never see them.
+Figures and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
+
+For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. A game holds up to 64 pictures and 128 KB in all, apart from the 40 other files a game may have. The build turns them into pixels, and the rules never see them.
+
+To recolor one picture, paint the part that changes with `currentColor` and give the usual color as `color="#d9a877"` on `<svg>`. `<Figure art seat>` or `<Figure art color>` then fills that part as it fills a figure's body. Such an SVG holds only `<g>` and plain shapes such as `<path>` and `<circle>`, styled with attributes. Gradients, `<style>`, `<text>`, and `<use>` need a file with fixed colors.
+
+In `game.tsx`, `<Figure art at={[x, y, size]} />` places a picture inside another `<svg>`, and `still` keeps it from gliding as pieces do.
 
 ## Moves
 

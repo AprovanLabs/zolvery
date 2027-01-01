@@ -90,10 +90,8 @@
 }
 .cw-ripple {
   width: 50%;
-  fill: none;
-  stroke: var(--z-deep);
-  stroke-width: 2.5;
-  stroke-linecap: round;
+  height: auto;
+  aspect-ratio: 5 / 2;
   opacity: 0.5;
 }
 .cw-from {

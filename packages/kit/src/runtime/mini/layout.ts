@@ -381,7 +381,7 @@ function lay(
 
   /** `bare` leaves out the bar's own buttons, and `only` the parts opened input doesn't use. */
   const build = (passive: boolean, bare = false, only = false) => {
-    const pen = new Pen(setup.art, setup.accent, setup.files);
+    const pen = new Pen(setup.art, setup.accent, setup.files, setup.usual);
     let tight: string | undefined;
     let cut: string | undefined;
     plan.length = 0;
@@ -530,6 +530,7 @@ function lay(
           id: String(i),
           label: t.label ?? 'Play',
           ...(t.mark ? { mark: t.mark } : {}),
+          ...(t.art ? { art: t.art, artTone: t.artTone } : {}),
           ...(menu.length === 1 ? { main: true as const } : {}),
         })),
         most: menu.length,

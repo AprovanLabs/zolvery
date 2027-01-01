@@ -44,14 +44,8 @@
 }
 
 .s-climber {
-  flex: none;
   width: calc(var(--z-c) * 0.5);
   height: calc(var(--z-c) * 0.54);
-  overflow: visible;
-  fill: var(--seat);
-  stroke: var(--z-ink);
-  stroke-width: 3.2;
-  stroke-linejoin: round;
 }
 .s-cell[data-selected] .s-climber {
   translate: 0 calc(var(--z-c) * -0.05);
@@ -67,6 +61,8 @@
 .s-small {
   width: 15px;
   height: 16px;
+}
+.s-small > g {
   stroke-width: 4;
 }
 

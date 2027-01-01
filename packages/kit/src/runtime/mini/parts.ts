@@ -1,10 +1,10 @@
 // How each kind of part measures itself and is drawn.
 import type { Scene, SceneShape, Seat } from '../../api';
-import type { MiniMark, MiniPaint, MiniTone } from '../../mini';
+import type { MiniMark, MiniPaint } from '../../mini';
 import { sceneMarks } from '../../play/outline';
 import { lookOf, PAINTS } from '../../play/scene';
 import type { Accent } from '../../ui/pieces';
-import type { MiniShown, Words } from './check';
+import type { ArtTone, MiniShown, Words } from './check';
 import {
   type Cell,
   type Choice,
@@ -21,6 +21,7 @@ import {
 import { spoken, type Teller } from './describe';
 import {
   accentOf,
+  artColor,
   BAD,
   centered,
   FAINT,
@@ -139,7 +140,7 @@ export function button(
     off?: boolean;
     mark?: MiniMark;
     art?: string;
-    artTone?: MiniTone;
+    artTone?: ArtTone;
     value?: string;
     sub?: string;
     seat?: Seat;
@@ -300,14 +301,22 @@ function cellBody(
       dim: cell.faint,
       dark: under === INK,
     });
-  const full = cell?.piece || cell?.text;
+  const pictured = ground && pen.pictured(cell?.art);
+  const full = cell?.piece || cell?.text || pictured;
   if (marked) {
     if (full) pen.disc(x, y, s * 0.46, undefined, mix(INK, under, 0.55), Math.max(2, s * 0.08));
     else pen.disc(x, y, s * 0.14, mix(INK, under, 0.4));
   }
   if (!cell) return;
   const ink = cell.faint ? FAINT : inkOn(under);
-  if (cell.text)
+  if (cell.text && pictured)
+    // Written on the drawing, which leaves a light place for it in the middle.
+    pen.text(cell.text, x, y, s * 0.4, {
+      fill: cell.faint ? MUTED : INK,
+      width: s * 0.7,
+      least: 8,
+    });
+  else if (cell.text)
     pen.text(
       cell.text,
       x,
@@ -319,7 +328,8 @@ function cellBody(
         least: 8,
       },
     );
-  if (cell.note)
+  const tagged = !!cell.note && (pictured || pen.pictured(cell.piece?.art));
+  if (cell.note && !tagged)
     pen.text(cell.note, r.x + s * 0.1, r.y + s * 0.2, Math.max(8, s * 0.24), {
       fill: cell.faint ? FAINT : under === INK ? PAPER : MUTED,
       face: 'body',
@@ -336,16 +346,24 @@ function cellBody(
     const k = (held ? 1.04 : 1) * (ground ? 0.72 : 1);
     pen.piece(p, x, y - (held && !ground ? s * 0.03 : 0), s * k, cell.span ?? 1, ground);
   }
+  if (tagged && cell.note) {
+    // On a tag of its own, so that it reads over the drawing.
+    const fs = Math.max(9, s * 0.26);
+    const w = Math.min(r.w - 4, measure(cell.note, fs, 'body') + 6);
+    const q = { x: r.x + 2, y: r.y + 2, w, h: fs + 3 };
+    pen.box(q, PAPER, q.h / 2, INK, 1);
+    pen.text(cell.note, q.x + w / 2, q.y + q.h / 2, fs, {
+      fill: INK,
+      face: 'body',
+      width: w - 2,
+      least: 7,
+    });
+  }
   if (cell.count !== undefined && cell.count > 1) badge(pen, cell.count, x, y, s);
 }
 
-function badge(pen: Pen, n: number, x: number, y: number, s: number) {
-  const k = Math.max(7, s * 0.2);
-  const bx = x + s * 0.3;
-  const by = y + s * 0.3;
-  pen.disc(bx, by, k, INK, PAPER, 1.2);
-  pen.text(String(n), bx, by, k * 1.25, { fill: PAPER, width: k * 1.7, least: 6 });
-}
+const badge = (pen: Pen, n: number, x: number, y: number, s: number) =>
+  pen.badge(String(n), x, y, s);
 
 // Grid
 
@@ -1768,7 +1786,7 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
   const paint = (v: MiniPaint | undefined, plain: string | undefined) =>
     v === undefined || (PAINTS as readonly unknown[]).includes(v)
       ? plain
-      : toneColor(v as never, p.accent);
+      : artColor(v as ArtTone, p.accent);
   return {
     grow: 3,
     size: (w) => [Math.min(w * k, live ? need * p.height : 60), w * k, w * k],
@@ -1815,6 +1833,14 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
           if (marked) c.pen.box(inset(q, -3), HOLD, 8, INK, 1.5);
           c.pen.card(sh.card, q, { on: held || !!sh.card.on, top, seen, flat: top < q.h });
           if (held) c.pen.box(q, undefined, Math.min(10, q.w * 0.16), INK, 3);
+          return;
+        }
+        if ('art' in sh) {
+          const [x, y] = [b.x + sh.at[0] * s, b.y + sh.at[1] * s];
+          const fill = sh.artTone === undefined ? PAPER : artColor(sh.artTone, c.accent);
+          const d = sh.size * s;
+          c.pen.drawn(sh.art, x, y, d, fill, { tone: sh.artTone, dim: sh.dim });
+          words.push({ x: x - d / 2, y: y - d / 2, w: d, h: d });
           return;
         }
         if ('piece' in sh) {

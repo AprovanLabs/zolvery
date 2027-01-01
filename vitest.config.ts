@@ -1,9 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 const DATA = 'virtual:zolvery-data:';
 const reader = resolve('packages/kit/src/compile/data.ts');
+const ART = 'virtual:zolvery-art:';
+const artReader = resolve('packages/kit/src/compile/art.ts');
 
 export default defineConfig({
   plugins: [
@@ -19,8 +21,17 @@ export default defineConfig({
     {
       // Hands tests the data files of the games they import.
       name: 'zolvery-data',
-      resolveId: (id) => (id.startsWith(DATA) ? `\0${id}` : null),
+      resolveId: (id) => (id.startsWith(DATA) || id.startsWith(ART) ? `\0${id}` : null),
       load(id) {
+        if (id.startsWith(`\0${ART}`)) {
+          const dir = JSON.stringify(id.slice(ART.length + 1));
+          return `import { artNames, readArt } from ${JSON.stringify(artReader)};
+import { attachArt } from 'zolvery/runtime';
+export const attach = (mini) => {
+  const names = artNames(readArt(${dir}));
+  if (names.length) attachArt(mini, names);
+};`;
+        }
         if (!id.startsWith(`\0${DATA}`)) return null;
         const dir = JSON.stringify(id.slice(DATA.length + 1));
         return `import { readData } from ${JSON.stringify(reader)};
@@ -33,15 +44,9 @@ export const attach = (game) => attachData(game, read);`;
       transform(code, id) {
         // Tells a mini view which pictures its game keeps in `art/`.
         if (/\/games\/[^/]+\/mini\.[jt]s$/.test(id)) {
-          const art = `${dirname(id)}/art`;
-          if (!existsSync(art)) return null;
-          const names = readdirSync(art)
-            .filter((f) => /\.(svg|png)$/.test(f))
-            .map((f) => f.slice(0, -4))
-            .sort();
           return `${code.replace(/export default /, 'const __mini = ')}
-import { attachArt as __attachArt } from 'zolvery/runtime';
-__attachArt(__mini, ${JSON.stringify(names)});
+import { attach as __attach } from ${JSON.stringify(ART + dirname(id))};
+__attach(__mini);
 export default __mini;
 `;
         }

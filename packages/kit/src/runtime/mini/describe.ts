@@ -964,6 +964,7 @@ function thingsOf(p: Part, i: number, tell: Teller, seats: number, me: Seat): Mi
         ...p.shapes.flatMap((sh, n): MiniThing[] => {
           if ('card' in sh)
             return p.spots.some((q) => q.card === n) ? [] : [{ ...tell.face(sh.card) }];
+          if ('art' in sh) return [];
           if ('piece' in sh) {
             const a = sh.piece.a11y;
             return named(a)

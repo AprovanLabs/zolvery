@@ -87,22 +87,24 @@ export default defineMini<Seen>({
       const about: (string | false)[] = [];
       if (spot === here) {
         shapes.push({ circle: [x, y, 19], fill: caught ? 'good' : 'bad', line: 'ink', width: 2.5 });
-        shapes.push({ text: RUNNERS[s.runner!.who].name[0], at: [x, y], size: 22, fill: 'ink' });
+        shapes.push({ art: who, at: [x, y], size: 32 });
         what = `the ${who}`;
         about.push(s.runner!.way === 1 ? 'going clockwise' : 'going counterclockwise');
       } else if (age > 0) {
         shapes.push({
-          rect: [x - 16, y - 16, 32, 32, 8],
-          fill: done ? 'paper' : open ? 'accent' : 'ink',
-          line: recent ? 'hold' : 'ink',
-          width: recent ? 4 : 2,
+          circle: [x, y, 18],
+          fill: open ? 'accent' : 'paper',
+          line: recent ? 'hold' : done ? 'ink' : 'deep',
+          width: recent ? 4 : done ? 2 : 3,
         });
-        shapes.push({
-          text: String(age),
-          at: [x, y],
-          size: 19,
-          fill: done || open ? 'ink' : 'paper',
-        });
+        if (!done)
+          shapes.push({
+            art: { name: 'print', tone: open ? 'light' : 'accent' },
+            at: [x, y],
+            size: 30,
+            dim: !open,
+          });
+        shapes.push({ text: String(age), at: [x, y + (done ? 0 : 3)], size: 18, fill: 'ink' });
         what = `tracks from ${turns(age)} ago`;
         thing = 'tracks';
         about.push(open && 'the animal could be here now');
@@ -157,22 +159,23 @@ export default defineMini<Seen>({
     });
 
     RUNNERS.forEach((r, k) => {
-      const y = 6 + k * 62;
+      const y = 4 + k * 64;
       shapes.push({
-        rect: [SIDE + 6, y, 112, 54, 10],
+        rect: [SIDE + 6, y, 112, 58, 10],
         fill: fits[k] ? (done ? 'hold' : 'tint') : 'soft',
         line: fits[k] ? 'ink' : 'faint',
         width: 2,
       });
+      shapes.push({ art: r.name.toLowerCase(), at: [SIDE + 27, y + 21], size: 32, dim: !fits[k] });
       shapes.push({
         text: r.name,
-        at: [SIDE + 62, y + 18],
-        size: 17,
+        at: [SIDE + 79, y + 21],
+        size: 16,
         fill: fits[k] ? 'ink' : 'faint',
       });
       shapes.push({
         text: fits[k] ? `${r.pace} step${r.pace > 1 ? 's' : ''}/turn` : 'ruled out',
-        at: [SIDE + 62, y + 39],
+        at: [SIDE + 62, y + 46],
         size: 14,
         fill: fits[k] ? 'ink' : 'faint',
       });

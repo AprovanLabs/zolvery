@@ -187,35 +187,59 @@ function coverage(side: number, to: number) {
   });
 }
 
+/** Room for the rows `resizeSquare()` works on, kept so that resizing needs little new memory. */
+let spare = new Float32Array(0);
+/** Most numbers kept that way. */
+const SPARE = 16 * 1024;
+
 /**
  * Square RGB pixels averaged over the area each new pixel covers, at side `to`.
  * With a larger `depth`, pixels whose colors are already multiplied by their alpha.
+ * Writes into `into` when given.
  */
-export function resizeSquare(px: Buffer, side: number, to: number, depth = 3): Buffer {
-  if (to === side) return px;
+export function resizeSquare(
+  px: Buffer,
+  side: number,
+  to: number,
+  depth = 3,
+  into?: Buffer,
+): Buffer {
+  if (to === side) {
+    if (!into) return px;
+    px.copy(into);
+    return into;
+  }
   const cover = coverage(side, to);
-  // Across first, then down.
-  const wide = new Float32Array(to * side * depth);
-  for (let y = 0; y < side; y++)
+  const stride = to * depth;
+  const need = stride * 2;
+  if (spare.length < need && need <= SPARE) spare = new Float32Array(need);
+  const room = need <= SPARE ? spare : new Float32Array(need);
+  const wide = room.subarray(0, stride);
+  const row = room.subarray(stride, need);
+  let at = -1;
+  // Across for one source row, then down.
+  const across = (y: number) => {
+    if (at === y) return;
+    at = y;
+    wide.fill(0);
     for (let x = 0; x < to; x++) {
       const { first, weights } = cover[x];
-      const o = (y * to + x) * depth;
+      const o = x * depth;
       for (let j = 0; j < weights.length; j++) {
         const i = (y * side + first + j) * depth;
         for (let c = 0; c < depth; c++) wide[o + c] += px[i + c] * weights[j];
       }
     }
-  const out = Buffer.allocUnsafe(to * to * depth);
-  const row = new Float32Array(to * depth);
+  };
+  const out = into ?? Buffer.allocUnsafe(to * stride);
   for (let y = 0; y < to; y++) {
     const { first, weights } = cover[y];
     row.fill(0);
     for (let j = 0; j < weights.length; j++) {
-      const i = (first + j) * to * depth;
-      for (let n = 0; n < row.length; n++) row[n] += wide[i + n] * weights[j];
+      across(first + j);
+      for (let n = 0; n < stride; n++) row[n] += wide[n] * weights[j];
     }
-    for (let n = 0; n < row.length; n++)
-      out[y * to * depth + n] = Math.min(255, Math.round(row[n]));
+    for (let n = 0; n < stride; n++) out[y * stride + n] = Math.min(255, Math.round(row[n]));
   }
   return out;
 }

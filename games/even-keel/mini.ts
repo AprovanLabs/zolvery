@@ -4,6 +4,7 @@ import {
   countVotes,
   defineMini,
   type MiniA11y,
+  type MiniArt,
   type MiniFace,
   type MiniPart,
   type MiniShape,
@@ -35,6 +36,10 @@ import {
   total,
   type View,
 } from './rules';
+
+// The figures `ROLES` in game.tsx gives each role. That table is part of the compiled rules.
+const roleArt = (free: boolean): MiniArt =>
+  free ? { name: 'eye', tone: 'bad' } : { name: 'anchor', tone: 'accent' };
 
 const span = ([a, b]: Range) => `${a}–${b}`;
 const spoken = ([a, b]: Range) => `${a} to ${b}`;
@@ -320,12 +325,18 @@ export default defineMini<View>({
             ? [
                 {
                   label: free ? 'Stowaway' : 'Crew',
-                  mark: free ? ('flag' as const) : ('check' as const),
+                  art: roleArt(free),
                   a11y: free ? 'You are the stowaway' : 'You are crew',
                 },
               ]
             : []),
-        { label: 'Steady', value: steady, of: GOAL, a11y: `${steady} of ${GOAL} steady tricks` },
+        {
+          label: 'Steady',
+          value: steady,
+          of: GOAL,
+          art: 'boat',
+          a11y: `${steady} of ${GOAL} steady tricks`,
+        },
         { label: 'Tipped', value: tipped, of: LIMIT, a11y: `${tipped} of ${LIMIT} tipped tricks` },
       ];
       const goal = !seen
@@ -444,13 +455,14 @@ export default defineMini<View>({
       let facts = about(s)!;
       if (out) {
         const got = countVotes(v.votes, s);
-        text(s === culprit ? 'Stowaway' : 'Crew', 92);
+        shapes.push({ art: roleArt(s === culprit), at: [54, cy], size: 22 });
+        text(s === culprit ? 'Stowaway' : 'Crew', 106);
         label = `{${s}} {${s}:were|was} ${s === culprit ? 'the stowaway' : 'crew'}`;
         const b = v.votes[s];
         if (b !== null) {
-          text('voted', 168, 'muted', 13);
-          target(b, 208);
-          if (got) text(plural(got, 'vote'), 262, 'muted', 12);
+          text('voted', 174, 'muted', 12);
+          target(b, 210);
+          if (got) text(plural(got, 'vote'), 263, 'muted', 12);
           facts = [
             b !== null && `voted for {${b}}`,
             `got ${plural(got, 'vote')}`,
@@ -476,19 +488,20 @@ export default defineMini<View>({
               cite ? 'ink' : 'muted',
             );
         } else if (v.phase === 'talk') {
-          if (v.turn === s)
-            text(
-              s === me && seen ? `${free ? 'Stowaway' : 'Crew'}: your turn` : 'Speaking…',
-              s === me && seen ? 120 : 90,
-            );
+          if (v.turn === s && s === me && seen) {
+            shapes.push({ art: roleArt(free), at: [56, cy], size: 24 });
+            text(`${free ? 'Stowaway' : 'Crew'}: your turn`, 146);
+          } else if (v.turn === s) text('Speaking…', 90);
           else if (full) text(record(taken(v.done, s)).replace('took ', ''), 120, 'muted', 13);
           label =
             v.turn === s ? `{${s}} {${s}:are|is} speaking` : `{${s}} {${s}:have|has} yet to speak`;
         } else {
           const mine = tips.filter((i) => v.done[i].winner === s);
           if (s === me && role && !seen) text('Role hidden', 120, 'muted', 13);
-          else if (s === me && role) text(free ? 'You are the stowaway' : 'You are crew', 120);
-          else if (full) text(record(taken(v.done, s)).replace('took ', ''), 120, 'muted', 13);
+          else if (s === me && role) {
+            shapes.push({ art: roleArt(free), at: [56, cy], size: 24 });
+            text(free ? 'You are the stowaway' : 'You are crew', 146);
+          } else if (full) text(record(taken(v.done, s)).replace('took ', ''), 120, 'muted', 13);
           else if (mine.length)
             text(
               `Took tipped ${mine.length > 1 ? 'tricks' : 'trick'} ${mine.map((i) => i + 1).join(', ')}`,

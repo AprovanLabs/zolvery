@@ -37,16 +37,21 @@ export default defineMini<Seen>({
       const mine = t.mine.indexOf(i);
       const theirs = t.theirs.indexOf(i);
       const k = Math.max(mine, theirs);
-      if (k >= 0)
+      if (theirs >= 0)
+        return {
+          piece: {
+            art: 'monkey',
+            label: text,
+            a11y: { thing: 'theirs', value: s.stall[i], about: [`on pick ${k + 1}`] },
+          },
+          tint: 'bad',
+        };
+      if (mine >= 0)
         return {
           text,
           faint: !over,
-          tint: mine >= 0 ? 'good' : 'bad',
-          a11y: {
-            thing: mine >= 0 ? 'mine' : 'theirs',
-            value: s.stall[i],
-            about: [`on pick ${k + 1}`],
-          },
+          tint: 'good',
+          a11y: { thing: 'mine', value: s.stall[i], about: [`on pick ${k + 1}`] },
         };
       const can = reach.includes(i);
       return {
@@ -125,7 +130,7 @@ export default defineMini<Seen>({
           optional: true,
           stats: [
             { label: 'You', value: t.score, tone: 'good' },
-            { label: 'Monkey', value: t.lost, tone: 'bad' },
+            { art: 'monkey', label: 'Monkey', value: t.lost, tone: 'bad' },
           ],
         },
         {

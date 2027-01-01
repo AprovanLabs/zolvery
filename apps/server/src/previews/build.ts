@@ -85,7 +85,7 @@ export async function gameIcon(icon: Icon) {
  * With `tinted`, whatever the SVG paints in `currentColor` is kept apart in a
  * fifth byte, so that each drawing can give it a color.
  */
-export async function gameArt(art: Icon, tinted = false) {
+export async function gameArt(art: Icon & { tinted?: unknown }, tinted = !!art.tinted) {
   await load();
   const n = ART_SIDE;
   // resvg gives colors already multiplied by alpha, which stay clean at the edges when resized.
@@ -102,6 +102,7 @@ export async function gameArt(art: Icon, tinted = false) {
   }
   const svg = String(art.data);
   const dark = draw(svg.replaceAll('currentColor', '#000'));
+  if (!dark.some((v) => v)) throw new Error('This picture is empty or unreadable');
   const light = draw(svg.replaceAll('currentColor', '#fff'));
   const px = Buffer.alloc(n * n * 5);
   for (let i = 0; i < n * n; i++) {

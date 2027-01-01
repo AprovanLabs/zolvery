@@ -2,22 +2,13 @@ import { defineMini, type MiniCell, type MiniMove, type Move, miniGrid, type Ste
 import { Field, type Meadow, walk } from './meadow';
 
 const NAMES = ['Fox', 'Rabbit', 'Mouse', 'Owl', 'Duck', 'Bear'];
+const COLORS = ['#ff9a62', '#ff9ec4', '#7aa2ff', '#c3a6ff', '#ffd84d', '#d9a877'] as const;
 const edit = (keep: number, ...more: number[]): Move => ['step', [[keep, more]]];
 const squares = (n: number) => `${n} ${n === 1 ? 'square' : 'squares'}`;
 
 export default defineMini<Meadow & Steps<number>>({
   accent: 'leaf',
   settings: { level: 'easy' },
-  art: {
-    rock: [
-      { d: 'M14 78C10 60 22 40 36 30C48 20 66 24 76 38C88 52 92 68 86 78Z' },
-      { d: 'M40 40C34 46 30 52 28 60', paint: 'detail', stroke: 6 },
-    ],
-    pond: [
-      { d: 'M16 40Q27 28 39 40Q50 52 61 40Q73 28 84 40', stroke: 8 },
-      { d: 'M16 64Q27 52 39 64Q50 76 61 64Q73 52 84 64', stroke: 8 },
-    ],
-  },
   things: {
     rock: { label: 'rock', about: ['animals walk around it'] },
     pond: { label: 'pond', about: ['animals walk around it'], aliases: ['water'] },
@@ -45,24 +36,22 @@ export default defineMini<Meadow & Steps<number>>({
       if (a >= 0) {
         const name = NAMES[a].toLowerCase();
         const turn = s.steps.indexOf(a);
-        const label = NAMES[a][0];
         if (s.homes[a] === i)
           return turn >= 0
             ? {
                 tint: 'quiet',
                 won: !!result && w.left >= s.best,
+                art: { name: 'home', tone: 'light' },
                 piece: {
-                  label,
-                  shape: 'square',
-                  tone: 'dark',
+                  art: name,
                   a11y: { label: `${name} at home`, about: [`went home ${turn + 1} of ${all}`] },
                 },
               }
             : {
                 tint: 'quiet',
+                art: { name: 'home', tone: COLORS[a] },
                 piece: {
-                  label,
-                  shape: 'square',
+                  art: name,
                   a11y: { label: `${name}'s home`, about: ['empty, waiting'] },
                 },
               };
@@ -70,12 +59,11 @@ export default defineMini<Meadow & Steps<number>>({
           return { tint: 'quiet', a11y: { thing: 'worn', about: [`where the ${name} set off`] } };
         return {
           tint: 'quiet',
-          piece: { label, tone: 'hold', a11y: { label: name, about: ['waiting to go home'] } },
+          piece: { art: name, a11y: { label: name, about: ['waiting to go home'] } },
         };
       }
-      if (s.land[i] === '#')
-        return { piece: { art: 'rock', tone: 'dark', a11y: { label: 'rock' } } };
-      if (s.land[i] === '~') return { piece: { art: 'pond', seat: 0, a11y: { label: 'pond' } } };
+      if (s.land[i] === '#') return { piece: { art: 'rock', a11y: { label: 'rock' } } };
+      if (s.land[i] === '~') return { piece: { art: 'pond', a11y: { label: 'pond' } } };
       if (w.worn.cells[i])
         return {
           tint: 'quiet',

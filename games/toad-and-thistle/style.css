@@ -1,25 +1,9 @@
 .toad {
   gap: 10px;
 }
-.tt-life[data-happy] {
-  --tt-body: var(--z-gold);
-}
 .tt-land {
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.tt-land[data-kind="0"] {
-  stroke: #3f6fd0;
-}
-.tt-land[data-kind="1"] {
-  stroke: #7a55c8;
-}
-.tt-land[data-kind="2"] {
-  stroke: #3a8a48;
 }
 .tt-swatch {
   flex: none;

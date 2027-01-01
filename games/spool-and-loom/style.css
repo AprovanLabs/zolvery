@@ -6,6 +6,7 @@
 }
 
 .sl-symbol {
+  --z-fill: currentColor;
   flex: none;
   width: 1em;
   height: 1em;
@@ -64,22 +65,6 @@
   fill: none;
   stroke: var(--z-ink);
   stroke-width: 5;
-  stroke-linecap: round;
-}
-.sl-warp {
-  fill: none;
-  stroke: var(--z-ink);
-  stroke-width: 2;
-}
-.sl-cloth {
-  fill: var(--z-paper);
-  stroke: var(--z-ink);
-  stroke-width: 2;
-}
-.sl-frame {
-  fill: none;
-  stroke: var(--z-ink);
-  stroke-width: 4.5;
   stroke-linecap: round;
 }
 .spool-loom button.sl-card.z-card[data-face]:disabled {

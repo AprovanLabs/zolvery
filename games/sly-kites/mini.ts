@@ -2,7 +2,6 @@ import {
   defineMini,
   type MiniChoice,
   type MiniFace,
-  type MiniMark,
   type MiniMove,
   type MiniPart,
   type MiniPile,
@@ -38,14 +37,6 @@ import {
 } from './rules';
 
 const LABEL: Record<Act, string> = { climb: 'Climb', cut: 'Cut', ...NAMES };
-const MARK: Record<Act, MiniMark> = {
-  climb: 'up',
-  cut: 'cross',
-  crane: 'star',
-  octopus: 'flower',
-  hawk: 'down',
-  turtle: 'ring',
-};
 const MENU: Partial<Record<Act, string>> = {
   cut: 'Cut: take down a kite',
   hawk: 'Hawk: take down a kite',
@@ -63,7 +54,7 @@ const an = (k: Kite) => `${k === 'octopus' ? 'an' : 'a'} ${NAMES[k]}`;
 const kites = (n: number) => `${n} kite${n === 1 ? '' : 's'}`;
 const face = (k: Kite): MiniFace => ({
   label: NAMES[k],
-  mark: MARK[k],
+  art: k,
   a11y: { label: NAMES[k], thing: k },
 });
 const holderOf = (r: Turn) => (r.block ? r.judge! : r.by);
@@ -269,7 +260,7 @@ export default defineMini<View>({
               items: row.map((a) => ({
                 id: a,
                 label: LABEL[a],
-                mark: MARK[a],
+                art: a,
                 value: a === 'climb' ? '+1' : `+${SOAR}`,
                 on: isKite(a) && hand.includes(a),
               })),
@@ -293,7 +284,7 @@ export default defineMini<View>({
               confirm: true,
               ask: `What will you do to {${p.target}}?`,
               label: bluff ? `${what} (bluff)` : what,
-              mark: MARK[p.act],
+              art: p.act,
             });
           }
           parts.push(...mine.map((m) => ({ ...m, optional: true })));
@@ -313,7 +304,7 @@ export default defineMini<View>({
       const piles: MiniPile[] = [
         {
           seat: now.by,
-          card: isKite(now.act) ? face(now.act) : { label: LABEL[now.act], mark: MARK[now.act] },
+          card: isKite(now.act) ? face(now.act) : { label: LABEL[now.act], art: now.act },
           label: isKite(now.act) ? 'Claims' : 'Moves',
           a11y: deed(now, false),
         },
@@ -398,7 +389,7 @@ export default defineMini<View>({
               {
                 id: 'block',
                 label: `Block with ${NAMES[b]}`,
-                mark: MARK[b],
+                art: b,
                 sub: hand.includes(b) ? 'You hold it' : 'A bluff',
               },
               `Block with ${an(b)}`,

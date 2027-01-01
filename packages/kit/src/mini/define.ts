@@ -10,10 +10,13 @@ export function defineMini<V>(mini: Mini<V>): Mini<V> {
   return mini;
 }
 
-const attached = new WeakMap<object, string[]>();
+/** The name of a picture, with the usual color of one that can be recolored. */
+type ArtName = string | [name: string, usual: string];
+
+const attached = new WeakMap<object, ArtName[]>();
 
 /** Tells tests which pictures the game of `mini` keeps in `art/`. */
-export function attachArt(mini: Mini, names: string[]) {
+export function attachArt(mini: Mini, names: ArtName[]) {
   attached.set(mini, names);
 }
 
@@ -25,7 +28,7 @@ export function createMini(
   mini: Mini,
   fn?: Summarizer | null,
   other?: (input: any) => unknown,
-  files: string[] | undefined = mini && attached.get(mini),
+  files: ArtName[] | undefined = mini && attached.get(mini),
 ) {
   return (input: {
     view: unknown;

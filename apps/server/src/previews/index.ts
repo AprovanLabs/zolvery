@@ -212,7 +212,7 @@ export default defineFeature({
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
       return file && unpackPixels(file, ICON_SIDE);
     }
-    const kept = remember<string, MarkImage>(256, {
+    const kept = remember<string, MarkImage>(1024, {
       of: (img) => img.px.length,
       most: BUDGET.widgets.artBytes,
     });

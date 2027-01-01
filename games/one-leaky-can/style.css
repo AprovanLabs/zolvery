@@ -76,26 +76,10 @@
   position: absolute;
   width: 66%;
   height: 66%;
-  fill: none;
-  stroke: var(--z-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  overflow: visible;
-}
-.c-can .body {
-  fill: var(--z-accent);
-}
-.c-can .drop {
-  fill: var(--z-deep);
-  stroke-width: 2.4;
 }
 .c-tap {
   width: 50%;
   height: 50%;
-}
-.c-tap .body {
-  fill: var(--z-used);
 }
 :is(.dry, .bloom, .sunk) .c-can {
   width: 52%;

@@ -26,21 +26,21 @@
 .sa-water .sa-glyph,
 .sa-lotus .sa-glyph {
   width: 66%;
-  stroke-width: 1.8;
+  height: auto;
+  aspect-ratio: 1;
 }
 .sa-water .sa-glyph {
-  stroke: var(--z-paper);
+  --z-fill: var(--z-paper);
 }
 .sa-board .z-cell.sa-lotus:not([data-tone], [data-mark], [data-last]) {
   background: var(--z-soft);
-}
-.sa-lotus .sa-glyph {
-  stroke: var(--z-ink);
 }
 .sa-lotus:has(.z-token) .sa-glyph {
   place-self: start;
   width: 26%;
   margin: 3%;
+}
+.sa-lotus:has(.z-token) .sa-glyph > g {
   stroke-width: 2.6;
 }
 .sa-board .z-cell[data-mark="dot"]::after {
@@ -55,7 +55,7 @@
   background: var(--z-bad);
 }
 .sa-water[data-mark="dot"] .sa-glyph {
-  stroke: var(--z-ink);
+  --z-fill: var(--z-ink);
   opacity: 0.35;
 }
 .sa-board .z-cell[data-mark="ring"] {
@@ -71,7 +71,8 @@
 }
 .sa-finish .sa-glyph {
   width: 50%;
-  stroke: var(--z-ink);
+  height: auto;
+  aspect-ratio: 1;
 }
 .sa-board .z-cell.sa-finish[data-mark="dot"] {
   background: var(--z-good);

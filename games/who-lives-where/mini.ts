@@ -9,7 +9,7 @@ import {
 } from 'zolvery';
 import { type Clue, homesOf, judge, rowOf, type Street } from './street';
 import { themeOf } from './themes';
-import { called, cap, SPECIAL, sentence } from './words';
+import { called, cap, portraits, SPECIAL, sentence } from './words';
 
 const W = 296;
 const H = 280;
@@ -80,6 +80,7 @@ export default defineMini<Street & Sheet>({
     const { n, cast, cells, clues } = s;
     const theme = themeOf(s.theme)!;
     const at = homesOf(cells);
+    const faces = portraits(s);
     const wrong = new Set(result ? [] : s.wrong);
     const verdicts = clues.map((c) => judge(n, c, at));
     const broken = verdicts.filter((v) => v === 'broken').length;
@@ -95,8 +96,8 @@ export default defineMini<Street & Sheet>({
       shapes.push({ text: t, at: [x, y], size: Math.round(size * 10) / 10, fill });
 
     const roomy = clues.length <= 8;
-    const slot = roomy ? 34 : 29;
-    const roof = roomy ? 24 : 20;
+    const slot = clues.length <= 6 ? 44 : clues.length === 7 ? 40 : roomy ? 38 : 29;
+    const roof = roomy ? 20 : 18;
     const colW = W / n;
     for (let h = 0; h < n; h++) {
       const x = h * colW;
@@ -113,7 +114,7 @@ export default defineMini<Street & Sheet>({
         line: 'ink',
         width: 1.5,
       });
-      text(String(h + 1), x + colW / 2, roof * 0.68, 12);
+      text(String(h + 1), x + colW / 2, roof * 0.68, 11);
     }
     cells.forEach((v, c) => {
       const h = c % n;
@@ -127,16 +128,20 @@ export default defineMini<Street & Sheet>({
       const i = v - 1;
       shapes.push({
         rect: [r[0] + 3, r[1] + 2, r[2] - 6, r[3] - 4, 6],
-        fill: !v ? 'soft' : result ? 'good' : wrong.has(c) ? 'bad' : row ? 'tint' : 'accent',
+        fill: !v ? 'soft' : result ? 'good' : wrong.has(c) ? 'bad' : 'tint',
       });
       const label = v ? cap(cast[i]) : cap(what(row));
-      text(
-        label,
-        r[0] + r[2] / 2,
-        r[1] + r[3] / 2,
-        fit(label, r[2] - 12, v ? 14 : 11),
-        v ? 'ink' : 'muted',
-      );
+      const cx = r[0] + r[2] / 2;
+      const cy = r[1] + r[3] / 2;
+      if (!v) text(label, cx, cy, fit(label, r[2] - 12, 11), 'muted');
+      else if (roomy) {
+        const face = slot - 18;
+        shapes.push({ art: faces[i], at: [cx, r[1] + 3 + face / 2], size: face });
+        text(label, cx, r[1] + slot - 9.5, fit(label, r[2] - 10, 12));
+      } else {
+        shapes.push({ art: faces[i], at: [r[0] + 13, cy], size: 17 });
+        text(label, cx + 8, cy, fit(label, r[2] - 26, 11));
+      }
       const where = cap(home(h));
       const other = cells[row ? h : n + h] - 1;
       spots.push({
@@ -152,34 +157,36 @@ export default defineMini<Street & Sheet>({
       });
     });
 
-    const waiting = [0, 1].map((row) =>
-      cast.flatMap((w, i) => (at[i] < 0 && rowOf(n, i) === row ? [cap(w)] : [])),
+    const left = [0, 1].map((row) =>
+      cast.flatMap((_, i) => (at[i] < 0 && rowOf(n, i) === row ? [i] : [])),
     );
-    let top = roof + slot * 2 + 12;
+    const waiting = left.map((l) => l.map((i) => cap(cast[i])));
+    let top = roof + slot * 2 + 10;
     // The room for this list is fixed for the puzzle, so clues hold still.
-    const all = cast.map(cap);
-    const whole = `Waiting: ${all.join(', ')}`;
-    const two = whole.length > 50;
-    const used = two ? 34 : 20;
-    if (H - top - used >= clues.length * 19) {
-      const left = waiting.flat();
-      const lines = result
-        ? ['Everyone is home']
-        : !left.length
-          ? ['Everyone is placed']
-          : two && waiting[0].length && waiting[1].length
-            ? [`Waiting: ${waiting[0].join(', ')},`, waiting[1].join(', ')]
-            : [`Waiting: ${left.join(', ')}`];
-      lines.forEach((l, i) => {
-        text(
-          l,
-          W / 2,
-          top + used / 2 - 4 + (i - (lines.length - 1) / 2) * 14,
-          fit(l, W - 4, 12),
-          'muted',
-        );
+    const used = 44;
+    if (H - top - used >= clues.length * 16) {
+      if (result || !left.flat().length)
+        text(result ? 'Everyone is home' : 'Everyone is placed', W / 2, top + 20, 12, 'muted');
+      left.forEach((l, row) => {
+        const y = top + 10 + row * 20;
+        l.forEach((i, k) => {
+          const x = k * colW + 2;
+          const name = cap(cast[i]);
+          const size = fit(name, colW - 26, 12);
+          shapes.push({ art: faces[i], at: [x + 11, y], size: 19 });
+          text(name, Math.round((x + 23 + (ems(name) * size) / 2) * 10) / 10, y, size, 'muted');
+        });
       });
       top += used;
+    } else if (H - top - 20 >= clues.length * 19) {
+      const names = waiting.flat();
+      const l = result
+        ? 'Everyone is home'
+        : names.length
+          ? `Waiting: ${names.join(', ')}`
+          : 'Everyone is placed';
+      text(l, W / 2, top + 8, fit(l, W - 4, 12), 'muted');
+      top += 20;
     }
     const step = Math.min(30, (H - top) / clues.length);
     const size = Math.min(15, step * 0.72);
@@ -234,6 +241,7 @@ export default defineMini<Street & Sheet>({
           moves.push({
             to: c,
             label: there ? `${cap(cast[i])} (${at[i] + 1})` : cap(cast[i]),
+            art: faces[i],
             ask,
             move: ['fill', [[c, i + 1]]],
             a11y: {
