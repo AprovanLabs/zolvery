@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hide the Thorns</title>
+  <path d="M36 40h112l72 72v104H36z"/>
+  <path d="M148 40v72h72z" fill="#111"/>
+  <path d="M84.0 112.4C51.6 72.4 156.4 72.4 124.0 112.4C152.1 69.2 184.5 169.0 136.4 150.5C186.2 163.9 101.3 225.5 104.0 174.1C106.7 225.5 21.8 163.9 71.6 150.5C23.5 169.0 55.9 69.2 84.0 112.4Z" fill="#ff9ec4" stroke-width="12"/>
+  <circle cx="104" cy="140" r="17" stroke-width="12"/>
+</svg>

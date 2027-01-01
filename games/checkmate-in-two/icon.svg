@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#fff" stroke="#161616" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Checkmate in Two</title>
+  <g transform="translate(-12 2) rotate(-12 50 80)">
+    <path d="M50 10V32M41 18H59" fill="none" stroke-width="7"/>
+    <path d="M50 41C45 30 23 30 23 46C23 56 32 61 35 72H65C68 61 77 56 77 46C77 30 55 30 50 41Z" fill="#161616"/>
+    <path d="M50 45V60" fill="none" stroke="#fff" stroke-width="5"/>
+    <rect x="27" y="72" width="46" height="14" rx="5"/>
+  </g>
+  <circle cx="80" cy="22" r="14" fill="#7aa2ff"/>
+  <path d="M75.5 18.5C76 13 85 13.5 84.5 19C84 22.5 76 25 75.5 29H85" fill="none" stroke-width="4.5"/>
+</svg>

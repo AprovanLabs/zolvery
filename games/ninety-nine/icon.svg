@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Ninety-Nine</title>
+  <rect x="28" y="44" width="200" height="168" rx="28" fill="#6fd0c8"/>
+  <g fill="none">
+    <circle cx="92" cy="110" r="24" fill="#fff"/>
+    <path d="M116 110v28a32 32 0 0 1-32 32h-6"/>
+    <circle cx="162" cy="110" r="24" fill="#fff"/>
+    <path d="M186 110v28a32 32 0 0 1-32 32h-6"/>
+  </g>
+</svg>

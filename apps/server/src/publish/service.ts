@@ -46,6 +46,8 @@ export interface Publishing {
   remove(id: string): Promise<void>;
   /** Builds a playable preview of any source for the owner of draft `id`. */
   preview(id: string, files: SourceFiles): Promise<PreviewResult>;
+  /** The rules of a preview with a mini view, while they are kept. */
+  previewRules(id: string, preview: string): Promise<{ rules: string; manifest: Manifest } | null>;
   /** Runs the publish checks on any source, such as a proposed AI edit. */
   check(ownerId: string, files: SourceFiles): Promise<CheckReport>;
   /** Adds a check every publish must pass. */

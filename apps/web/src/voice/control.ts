@@ -1,5 +1,5 @@
 // Follows spoken commands through one match: hear, decide, count down, play.
-import type { MatchHost, MiniSession, Outcome } from 'zolvery/runtime';
+import type { MatchHost, MiniAction, MiniSession, Outcome } from 'zolvery/runtime';
 import {
   type Decider,
   fixedCommand,
@@ -8,6 +8,7 @@ import {
   placesIn,
   plainWords,
   readAsk,
+  strayEntry,
   VOICE_LIMITS,
   type VoiceDecision,
   type VoiceIcon,
@@ -40,6 +41,7 @@ import {
   stepBeside,
   undoIn,
 } from './local';
+import { NOISE, noiseWatch } from './noise';
 import type { Deaf, Recognizer } from './speech';
 import { placeExample } from './wording';
 
@@ -77,6 +79,8 @@ export type Face =
       kind: 'note';
       label: string;
       heard?: string;
+      /** Advice under the label. */
+      tip?: string;
       icon: Glyph;
       shake?: boolean;
       list?: Chip[];
@@ -146,6 +150,10 @@ const DEAF: Record<Deaf, string> = {
 const SHOW = 1800;
 const HELP = 8000;
 const IDLE = 3 * 60_000;
+/** How long speech holds a countdown after the latest words. */
+const HOLD = 4000;
+const NOISY = 'Lots of background talk';
+const NOISY_TIP = 'Tap to talk helps in a noisy room';
 /** Most things listed when picking begins. */
 const LISTED = 12;
 /** Most that one row may hold, as a hand of cards. */
@@ -159,6 +167,8 @@ const tipChip = (c: Choice): Chip => ({ label: entryTip(c), text: entryTip(c) })
 export const question = (label: string, caution?: string) =>
   `${label}? ${caution ? `${caution.replace(/[.!?]+$/, '')}. ` : ''}Say yes or cancel.`;
 
+type Along = { at: Step; seq: number; aim?: Aim };
+
 export function createControl(s: Setup) {
   let face: Face = { kind: 'paused' };
   const watchers = new Set<() => void>();
@@ -169,7 +179,8 @@ export function createControl(s: Setup) {
   /** Bumped whenever what is under way no longer counts. */
   let turn = 0;
   let asking: AbortController | null = null;
-  let pending: { c: Choice; seq: number; heard: string; ms: number } | null = null;
+  /** `until` ends the time other speech may hold the countdown. */
+  let pending: { c: Choice; seq: number; heard: string; ms: number; until?: number } | null = null;
   let offered: {
     list: Choice[];
     seq: number;
@@ -181,12 +192,21 @@ export function createControl(s: Setup) {
     parts?: string[];
   } | null = null;
   /** `aim` outlines the cell that a step asks about. */
-  let step: { at: Step; seq: number; aim?: Aim } | null = null;
+  let step: Along | null = null;
   let playing = false;
   let seen: { seq: number; m: Promise<Moment | null> } | null = null;
   let spoke = 0;
   let hints: string[] = [];
   let aim: Aim | null = null;
+  const noise = noiseWatch(s.game);
+  /** Whether other talk may be reaching the microphone. */
+  const open = () => !!s.recognizer && !s.once();
+  const noisy = () => open() && noise.noisy();
+  /**
+   * Set while words heard over a waiting move or question are weighed. What
+   * waits stays unless they name a move. Holds the step to go back to.
+   */
+  let kept: { step: Along | null; m?: Moment } | null = null;
 
   const show = (f: Face) => {
     if (closed) return;
@@ -203,6 +223,7 @@ export function createControl(s: Setup) {
       seen = { seq: now, m };
       void m.then((x) => {
         if (x?.seen.actions.length) hints = choicesOf(x).map((c) => c.label);
+        if (x && noise.noisy()) noise.learn(x);
       });
     }
     return seen.m;
@@ -216,6 +237,7 @@ export function createControl(s: Setup) {
     pending = null;
     offered = null;
     aim = null;
+    kept = null;
   };
 
   const speaks = () => (s.speaks?.() === false ? undefined : s.say);
@@ -243,6 +265,7 @@ export function createControl(s: Setup) {
       else {
         const a = onlyInput(m);
         if (a) note = inputHint(a);
+        else if (noisy()) note = 'Listening for moves';
       }
     }
     if (step?.aim && listening() && !o.result) aim = step.aim;
@@ -272,7 +295,7 @@ export function createControl(s: Setup) {
     await say(text);
     if (n !== spoke) return;
     talking = false;
-    if (was && !closed) wake();
+    if (was && !closed) wake(true);
   };
 
   const settle = () => {
@@ -280,9 +303,12 @@ export function createControl(s: Setup) {
   };
 
   const note = (label: string, more: Partial<Extract<Face, { kind: 'note' }>> = {}, ms = SHOW) => {
+    if (kept) return keep();
     show({ kind: 'note', label, icon: 'x', ...more });
     settle();
-    void aloud(more.list ? `${label}. ${listed(more)}` : label);
+    void aloud(
+      more.list ? `${label}. ${listed(more)}` : more.tip ? `${label}. ${more.tip}.` : label,
+    );
     after(ms, () => {
       aim = step?.aim && listening() ? step.aim : null;
       void rest();
@@ -316,7 +342,24 @@ export function createControl(s: Setup) {
   }
   const miss = (heard: string) => note("That move isn't available", { heard, shake: true });
 
-  function wake() {
+  /** Lets words pass without an answer. */
+  function ignore() {
+    if (kept) return keep();
+    if (face.kind !== 'hear') return;
+    face = { kind: 'idle' };
+    void rest();
+  }
+
+  /** Counts words that chose nothing. True when that made the room noisy and said so. */
+  function strayed(half = false): boolean {
+    if (!open() || !noise.stray(half)) return false;
+    stir();
+    if (kept) return false;
+    note(NOISY, { tip: NOISY_TIP, icon: 'q' }, 5000);
+    return true;
+  }
+
+  function wake(again = false) {
     if (!s.recognizer || stop || closed) return;
     let gone = false;
     const end = s.recognizer.listen(
@@ -335,16 +378,22 @@ export function createControl(s: Setup) {
     );
     if (gone) return;
     stop = end;
-    stir();
+    stir(again);
   }
-  const stir = () => {
+  let stirred = 0;
+  /** Puts off the pause after a quiet while. `again` keeps the time already counted. */
+  const stir = (again = false) => {
     clearTimeout(doze);
+    if (!again || !noisy()) stirred = Date.now();
     if (stop)
-      doze = setTimeout(() => {
-        forget();
-        hush();
-        show({ kind: 'paused', why: 'Paused after a quiet while' });
-      }, IDLE);
+      doze = setTimeout(
+        () => {
+          forget();
+          hush();
+          show({ kind: 'paused', why: 'Paused after a quiet while' });
+        },
+        Math.max(0, stirred + IDLE - Date.now()),
+      );
   };
 
   function count() {
@@ -354,19 +403,41 @@ export function createControl(s: Setup) {
     if (p.ms) after(p.ms, () => void play(p.c, p.seq));
   }
 
+  /** Holds the countdown. Other talk in the room can hold one countdown only so long. */
+  function hold() {
+    const p = pending;
+    if (!p?.ms) return;
+    let ms = HOLD;
+    if (open()) {
+      p.until ??= Date.now() + NOISE.hold;
+      ms = p.until - Date.now();
+      if (ms <= 0) return;
+    }
+    if (!(face.kind === 'go' && face.held)) show({ ...pendingFace(), held: true });
+    after(ms, count);
+  }
+
+  /** Goes on with what was waiting. */
+  function keep() {
+    if (!kept) return;
+    step = kept.step;
+    kept = null;
+    if (pending && face.kind === 'go' && face.held && !talking) count();
+  }
+
   function partial(text: string) {
     if (closed || playing) return;
-    stir();
+    if (!noisy()) stir();
     if (pending) {
       // Speaking holds the countdown, so "cancel" has time to arrive.
-      if (pending.ms && !(face.kind === 'go' && face.held)) {
-        clearTimeout(timer);
-        show({ ...pendingFace(), held: true });
-      }
-      if (pending.ms) after(4000, count);
-      return;
+      return hold();
     }
     if (offered || asking) return;
+    if (noisy()) {
+      const o = s.host.get();
+      if (o.result || o.me === null || !o.turn.includes(o.me)) return;
+      if (!(face.kind === 'hear' || noise.mentions(text))) return;
+    }
     turn++;
     show({ kind: 'hear', heard: text });
     after(5000, () => {
@@ -383,9 +454,17 @@ export function createControl(s: Setup) {
     ...(pending!.c.caution ? { caution: pending!.c.caution } : {}),
   });
 
+  /** The player was heard, so the room is taken as quiet again. */
+  const understood = () => {
+    const was = noise.noisy();
+    noise.calm();
+    if (was) stir();
+  };
+
   async function play(c: Choice, at: number, heard = '', which = 0) {
     const was = aim;
     forget();
+    understood();
     if (at !== seq()) return note('The game moved on', { heard });
     if (c.next) {
       step = { at: c.next, seq: at };
@@ -475,6 +554,7 @@ export function createControl(s: Setup) {
   function propose(c: Choice, at: number, heard: string, sure = false, which = 0) {
     if (sure && !c.caution) return void play(c, at, heard, which);
     forget();
+    understood();
     // A step toward a move can be taken back, so it goes at once. The move
     // it completes asks for itself.
     if (c.next) return void play(c, at, heard);
@@ -498,7 +578,18 @@ export function createControl(s: Setup) {
     ...(q.lead ? { lead: q.lead, parts: q.parts } : {}),
   });
 
+  /** Takes an entry, asking first when it could be stray talk. */
+  function enter(c: Choice, at: number, heard: string) {
+    const a = c.touch?.a;
+    const number = a?.kind === 'range' || !!a?.keys?.every((k) => /^\d$/.test(k));
+    if (noisy() && a && strayEntry(heard, number, a.label)) return void offer([c], at, heard);
+    propose(c, at, heard);
+  }
+
   async function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon) {
+    // A doubtful reading replaces what waits only when it sounds meant for the game.
+    if (kept && (noisy() || !noise.mentions(heard, kept.m))) return keep();
+    if (noisy() && noise.mentions(heard)) stir();
     forget();
     const title = list.length === 1 ? 'Did you mean this?' : 'Which one?';
     const row = optionsRow(
@@ -519,7 +610,8 @@ export function createControl(s: Setup) {
   }
 
   function act(r: Reading, at: number, heard: string) {
-    if ('go' in r) propose(r.go, at, heard);
+    if ('go' in r && r.go.touch?.a.kind === 'enter' && !r.go.enters) enter(r.go, at, heard);
+    else if ('go' in r) propose(r.go, at, heard);
     else if ('ask' in r) void offer(r.ask, at, heard);
     else miss(heard);
   }
@@ -530,6 +622,13 @@ export function createControl(s: Setup) {
   function take(i: number, icon?: VoiceIcon) {
     const q = offered;
     if (!q?.list[i] || (face.kind === 'ask' && face.chosen !== undefined)) return;
+    if (kept) {
+      // An answer by hand outranks words still being weighed.
+      keep();
+      turn++;
+      asking?.abort();
+      asking = null;
+    }
     const c = withIcon(q.list[i], icon ?? q.icon);
     if (c.caution || !s.linger || !c.move) return propose(c, q.seq, q.heard, true, i);
     show({ ...askFace(q), chosen: i });
@@ -562,7 +661,8 @@ export function createControl(s: Setup) {
     const mine = turn;
     const ctl = new AbortController();
     asking = ctl;
-    if (!offered) show({ kind: 'hear', heard, busy: true });
+    if (!offered && !kept && !(noisy() && !noise.mentions(heard, m)))
+      show({ kind: 'hear', heard, busy: true });
     try {
       const d = await s.decide(ask, ctl.signal);
       if (mine !== turn || closed) return null;
@@ -570,6 +670,11 @@ export function createControl(s: Setup) {
       return { d, list };
     } catch (e) {
       if (mine !== turn || closed) return null;
+      if (kept && !s.over(e)) {
+        asking = null;
+        keep();
+        return null;
+      }
       forget();
       if (s.over(e)) {
         hush();
@@ -582,8 +687,8 @@ export function createControl(s: Setup) {
   async function hear(raw: string) {
     const heard = raw.trim().slice(0, VOICE_LIMITS.heard);
     if (closed || !plainWords(heard)) return;
-    stir();
     const cmd = fixedCommand(heard);
+    if (cmd || !noisy()) stir();
     if (cmd === 'pause') {
       const idle = !pending && !offered && !asking && !playing && !step;
       forget();
@@ -598,6 +703,24 @@ export function createControl(s: Setup) {
       return;
     }
     if (playing) return;
+    // Words still being weighed give way to a plain answer and outlast other talk.
+    if (kept) {
+      const plain =
+        cmd ||
+        (offered && nthChoice(heard, offered.list.length) >= 0) ||
+        (kept.m && exactChoice(choicesOf(kept.m), heard));
+      if (!plain) return;
+      keep();
+      turn++;
+      asking?.abort();
+      asking = null;
+    }
+    const keeps = open() && cmd !== 'help';
+    let weighed = false;
+    const weigh = (m?: Moment) => {
+      kept = { step, m };
+      hold();
+    };
 
     if (pending) {
       const p = pending;
@@ -607,8 +730,9 @@ export function createControl(s: Setup) {
         return note('Cancelled', { heard });
       }
       if (cmd === 'confirm') return void play(p.c, p.seq, p.heard);
-      // Anything else replaces the move that was waiting.
-      forget();
+      // Anything else may replace the move that was waiting.
+      if (keeps) weigh();
+      else forget();
     } else if (offered) {
       const q = offered;
       if (face.kind === 'ask' && face.chosen !== undefined) return;
@@ -619,11 +743,13 @@ export function createControl(s: Setup) {
       const n = cmd === 'confirm' && q.list.length === 1 ? 0 : nthChoice(heard, q.list.length);
       if (n >= 0) return take(n);
       const m = await look();
-      if (offered !== q || !m) return;
+      if (offered !== q || !m || kept) return;
       const hit = exactChoice(q.list, heard);
       if (hit) return take(q.list.indexOf(hit));
       const g = q.list.length > 1 ? gridChoice(q.list, heard) : null;
       if (g && 'go' in g && q.list.includes(g.go)) return take(q.list.indexOf(g.go));
+      if (noisy() && !cmd && !noise.mentions(heard, m) && !noise.passes()) return;
+      if (keeps) weigh(m);
       if (q.list.length > 1) {
         const r = await decide(heard, m, q.list);
         if (!r) return;
@@ -631,8 +757,13 @@ export function createControl(s: Setup) {
           const c = r.list[r.d.pick];
           return take(q.list.indexOf(c), r.d.icon);
         }
+        if (kept && r.d.kind === 'miss' && r.d.aside && !noise.mentions(heard, m)) {
+          strayed();
+          return keep();
+        }
       }
-      forget();
+      if (!kept) forget();
+      weighed = true;
     } else if (cmd === 'cancel' && (asking || step)) {
       forget();
       step = null;
@@ -641,15 +772,17 @@ export function createControl(s: Setup) {
     if (asking) return;
 
     const o = s.host.get();
-    forget();
+    if (!kept) forget();
     if (o.result) {
       if (s.again && AGAIN.test(plainWords(heard))) {
         show({ kind: 'done', label: 'New game' });
         return s.again();
       }
+      if (noisy() && !cmd) return ignore();
       return note(s.again ? 'Say “play again”' : 'The game is over', { heard, icon: 'again' });
     }
-    if (o.me === null || !o.turn.includes(o.me)) return note("It's not your turn", { heard });
+    if (o.me === null || !o.turn.includes(o.me))
+      return noisy() && !cmd ? ignore() : note("It's not your turn", { heard });
 
     const at = seq();
     const mine = turn;
@@ -657,12 +790,20 @@ export function createControl(s: Setup) {
     if (mine !== turn || closed) return;
     if (at !== seq()) return note('The game moved on', { heard });
     if (!m) return note('Make this move by hand', { heard });
+    if (kept) kept.m = m;
     if (step && step.seq !== at) step = null;
+
+    /** Answers words that fit no entry. */
+    const unfit = (a: MiniAction, ms?: number) => {
+      if (!cmd && noisy()) return ignore();
+      if (!cmd && plainWords(heard).split(' ').length > 2 && strayed()) return;
+      note(inputHint(a), { heard, icon: a.icon, shake: true }, ms);
+    };
 
     if (step && 'ask' in step.at) {
       const a = step.at.ask;
       const c = inputFor(m, a, heard);
-      return c ? propose(c, at, heard) : note(inputHint(a), { heard, icon: a.icon, shake: true });
+      return c ? enter(c, at, heard) : unfit(a);
     }
     if (step && 'cell' in step.at) {
       const { cell, among } = step.at;
@@ -674,6 +815,7 @@ export function createControl(s: Setup) {
         );
       const r = cmd || placesIn(heard).places.length ? null : gridChoice(among, heard, cell);
       if (r) return act(r, at, heard);
+      if (!cmd && noisy() && !noise.mentions(heard, m)) return ignore();
       // Anything else is a command of its own.
       step = null;
     }
@@ -702,13 +844,10 @@ export function createControl(s: Setup) {
     }
     if (!step) {
       const c = directInput(m, heard);
-      if (c) return propose(c, at, heard);
+      if (c) return enter(c, at, heard);
       const a = onlyInput(m);
       if (a && word) return void offer([word], at, heard);
-      if (a)
-        return cmd === 'cancel'
-          ? note('Nothing to cancel', { heard })
-          : note(inputHint(a), { heard, icon: a.icon, shake: true }, 2600);
+      if (a) return cmd === 'cancel' ? note('Nothing to cancel', { heard }) : unfit(a, 2600);
     }
     if (!list.length) return note('Make this move by hand', { heard });
 
@@ -752,11 +891,14 @@ export function createControl(s: Setup) {
       }
     }
 
+    const off = open() && !cmd && !noise.mentions(heard, m);
+    if (off && !weighed && !noise.passes()) return ignore();
     const r = await decide(heard, m, from);
     if (!r) return;
     if (at !== seq()) return note('The game moved on', { heard });
     const { d } = r;
     if (d.kind === 'go') propose(withIcon(r.list[d.pick], d.icon), at, heard);
+    else if (d.kind === 'ask' && off && noisy()) ignore();
     else if (d.kind === 'ask')
       void offer(
         d.options.map((i) => r.list[i]),
@@ -765,7 +907,11 @@ export function createControl(s: Setup) {
         d.icon,
       );
     else if (cmd === 'undo') note("That can't be undone", { heard, icon: 'undo' });
-    else miss(heard);
+    else if (noisy()) ignore();
+    else if (!(open() && d.aside && strayed(!off))) {
+      if (off && d.aside) ignore();
+      else miss(heard);
+    }
   }
 
   let last = seq();
@@ -808,6 +954,7 @@ export function createControl(s: Setup) {
     },
     start() {
       forget();
+      noise.calm();
       wake();
       if (listening()) void rest();
     },

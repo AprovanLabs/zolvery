@@ -36,6 +36,7 @@ import {
 import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
 import { Emblem, useMarks } from './named';
 import type { TrickHand } from './pace';
+import { ring } from './ring';
 
 export { SeatTag } from './named';
 export type { TrickHand };
@@ -615,12 +616,17 @@ const FROM: Record<string, [number, number]> = {
   e: [80, 0],
 };
 
-/** Cards played to the middle, each on its player's side. The viewer sits at the bottom. */
+/**
+ * Cards played to the middle, each on its player's side. The viewer sits at
+ * the bottom. Five to eight seats sit in two rows.
+ */
 export function Trick({
   plays,
   winner,
+  tied,
   leading,
   turn,
+  deep = 1,
   past,
   sweep,
   onSkip,
@@ -632,10 +638,14 @@ export function Trick({
 }: {
   plays: readonly Play[];
   winner?: Seat | null;
+  /** Marks a finished trick nobody won. */
+  tied?: boolean;
   /** The seat winning so far. */
   leading?: Seat | null;
   /** The seat to play next, whose place is marked. */
   turn?: Seat | null;
+  /** The most cards one seat plays to a trick. Several cards of a seat overlap. */
+  deep?: number;
   /** Fades a finished trick left on the table. */
   past?: boolean;
   /** Sweeps the cards toward the winner. */
@@ -654,15 +664,22 @@ export function Trick({
   const ref = useRef<HTMLDivElement>(null);
   const count =
     hands?.length ?? match?.seats.length ?? Math.max(4, ...plays.map((p) => p.seat + 1));
-  const sides = SIDES[count];
+  const around = ring(count);
+  const sides = SIDES[count] ?? around?.map((p) => p.from);
   const local = match?.seats.filter((s) => s.local) ?? [];
   const me = hands ? 0 : local.length > 1 ? local[0].seat : (match?.me ?? 0);
   const side = (s: Seat) => sides?.[(s - me + count) % count];
   const name = (s: Seat) => (hands ?? match?.seats)?.[s]?.name ?? `Player ${s + 1}`;
   const color = (s: Seat) => hands?.[s]?.color ?? seatColor(s);
   const marked = !!useMarks(!hands && !!sides);
+  const spot = (s: Seat): CSSProperties => {
+    const at = around?.[(s - me + count) % count];
+    const style = vars({ '--z-seat': color(s) });
+    return at ? { ...style, gridArea: `${at.row} / ${at.col} / auto / span 2` } : style;
+  };
+  const over = winner != null || !!tied;
   const ids = plays.map((p) => p.card as string);
-  const [first] = useState(() => (winner != null ? ids.join() : ''));
+  const [first] = useState(() => (over ? ids.join() : ''));
 
   useCardMotion(ref, ids, '', {
     travels: false,
@@ -678,16 +695,18 @@ export function Trick({
 
   useLayoutEffect(() => {
     const box = ref.current;
-    if (!sweep || winner == null || !box) return;
+    if (!sweep || (winner == null && !tied) || !box) return;
     const all = [...box.querySelectorAll<HTMLElement>('.z-play[data-played]')];
     const to = all.find((p) => p.hasAttribute('data-won'))?.getBoundingClientRect();
-    if (!to) return;
+    if (!to && !tied) return;
     sound('sweep');
-    const [ox, oy] = FROM[side(winner) ?? ''] ?? [0, 0];
+    const [ox, oy] = FROM[(winner != null && side(winner)) || ''] ?? [0, 0];
+    const mid = box.getBoundingClientRect();
     const runs = all.map((p) => {
       const r = p.getBoundingClientRect();
-      const dx = to.left - r.left;
-      const dy = to.top - r.top;
+      // A tied trick gathers in the middle.
+      const dx = to ? to.left - r.left : mid.left + mid.width / 2 - r.left - r.width / 2;
+      const dy = to ? to.top - r.top : mid.top + mid.height / 2 - r.top - r.height / 2;
       return animate(
         p,
         [
@@ -703,10 +722,13 @@ export function Trick({
     return () => {
       for (const a of runs) a?.cancel();
     };
-  }, [sweep, winner]);
+  }, [sweep, winner, tied]);
 
   const open = (s: Seat) => !plays.some((p) => p.seat === s);
-  const waits = turn != null && sides && open(turn) && winner == null ? turn : null;
+  const waits = turn != null && sides && open(turn) && !over ? turn : null;
+  const piles = new Map<Seat, Play[]>();
+  for (const p of plays) piles.set(p.seat, [...(piles.get(p.seat) ?? []), p]);
+  const most = Math.max(deep, ...[...piles.values()].map((p) => p.length));
   const blank = !plays.length && empty;
   // A trick with something between its cards keeps a place for each seat.
   const places =
@@ -728,13 +750,16 @@ export function Trick({
       data-past={past || undefined}
       data-between={children ? true : undefined}
       data-skip={onSkip ? true : undefined}
+      data-deep={most > 1 || undefined}
+      style={most > 1 ? vars({ '--z-fan': Math.min(0.8, (most - 1) * 0.4) }) : undefined}
       onClick={onSkip}
     >
       {blank && <span className="z-empty">{empty}</span>}
       {children && <div className="z-between">{children}</div>}
-      {plays.map((p) => {
+      {[...piles.values()].map((pile) => {
+        const p = pile[0];
         const won = winner === p.seat;
-        const leads = winner == null && leading === p.seat;
+        const leads = !over && leading === p.seat;
         return (
           <div
             key={`${p.seat}${p.card}`}
@@ -742,15 +767,24 @@ export function Trick({
             data-played
             data-side={side(p.seat)}
             data-won={won || undefined}
-            data-lost={(winner != null && !won) || undefined}
+            data-lost={(over && !won) || undefined}
             data-leading={leads || undefined}
-            style={vars({ '--z-seat': color(p.seat) })}
+            data-next={(most > 1 && turn === p.seat && !over) || undefined}
+            style={
+              pile.length > 1
+                ? { ...spot(p.seat), ...vars({ '--z-gaps': pile.length - 1 }) }
+                : spot(p.seat)
+            }
           >
-            <Face
-              card={p.card}
-              label={`${name(p.seat)}: ${cardName(p.card)}${won ? ', wins' : leads ? ', winning' : ''}`}
-              more={{ 'data-card': p.card }}
-            />
+            {pile.map((q, i) => (
+              <Face
+                key={`${i}${q.card}`}
+                card={q.card}
+                label={`${name(q.seat)}: ${cardName(q.card)}${i < pile.length - 1 ? '' : won ? ', wins' : leads ? ', winning' : ''}`}
+                more={{ 'data-card': q.card, 'data-under': i < pile.length - 1 || undefined }}
+                style={i ? vars({ '--z-i': i }) : undefined}
+              />
+            ))}
             <span className="z-play-name" aria-hidden="true" data-marked={marked || undefined}>
               {marked ? (
                 <>
@@ -774,7 +808,7 @@ export function Trick({
           data-wait={s === waits || undefined}
           data-side={side(s)}
           aria-hidden="true"
-          style={vars({ '--z-seat': color(s) })}
+          style={spot(s)}
         >
           <Face slot />
           <span className="z-play-name" data-marked={marked || undefined}>
@@ -794,7 +828,7 @@ export function CardTable({
   children,
 }: {
   label?: string;
-  /** Keeps room for a four-seat trick, so the hand below stays put between phases. */
+  /** Keeps room for a trick at this table, so the hand below stays put between phases. */
   steady?: boolean;
   className?: string;
   children?: ReactNode;

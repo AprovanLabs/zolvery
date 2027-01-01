@@ -13,6 +13,7 @@ import { MatchContext } from '../view/context';
 import { roomNow, watchRoom } from '../view/room';
 import { refit, tended } from './fit';
 import { CARDS, chooseGrowth, columnWidth, MOST, SLACK, scaled, share, WIDEST } from './grow';
+import { RING_MOST } from './ring';
 import { lent, rehold, unheld } from './steady';
 
 /** How a hand is laid out at one growth. A `height` of 0 leaves it to the cards. */
@@ -406,7 +407,7 @@ class Growth {
 
     // A steady table keeps room for the trick it will hold.
     const probes: { table: HTMLElement; probe: HTMLElement; pad: number }[] = [];
-    if (this.seats >= 1 && this.seats <= 4)
+    if (this.seats >= 1 && this.seats <= RING_MOST)
       for (const table of all(board, '.z-table[data-steady]')) {
         if (table.querySelector('.z-trick') || !shown(table)) continue;
         const probe = document.createElement('div');

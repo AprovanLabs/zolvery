@@ -1,0 +1,43 @@
+.cu-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 2.6fr);
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-track li {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: 8px;
+  color: var(--z-muted);
+  font: 700 13px / 1 var(--z-display);
+  white-space: nowrap;
+  transition: background var(--z-speed);
+}
+.cu-track li[data-done] {
+  border-color: var(--z-soft);
+  background: var(--z-soft);
+  color: var(--z-faint);
+}
+.cu-track li[data-last] {
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+  color: var(--z-ink);
+}
+.cu-track li[data-now],
+.cu-track li[data-last][data-done] {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+  color: var(--z-ink);
+}
+.cu-scores {
+  max-width: 340px;
+}
+.cu-round {
+  min-width: 5.5em;
+  color: var(--z-muted);
+}
