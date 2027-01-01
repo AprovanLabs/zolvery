@@ -5,6 +5,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
+import { untilTouched } from './scroll';
 import type { WebOnly } from './shell';
 
 export type Params = Record<string, string>;
@@ -63,20 +64,18 @@ export function keepPlace(key: string, at: number) {
 }
 export const placeKept = (key: string): number | undefined => places[key] ?? kept().places?.[key];
 
-let restoring = 0;
+let letGo = () => {};
 /** Scrolls back once the page has loaded enough to reach `y`. */
 function restore(y: number) {
-  cancelAnimationFrame(restoring);
-  const until = performance.now() + 1500;
-  const stop = () => cancelAnimationFrame(restoring);
-  for (const e of ['wheel', 'touchstart', 'keydown'])
-    window.addEventListener(e, stop, { once: true, passive: true });
+  letGo();
+  let frame = 0;
+  letGo = untilTouched(() => cancelAnimationFrame(frame), 1500);
   const step = () => {
     window.scrollTo(0, y);
-    if (Math.abs(window.scrollY - y) > 2 && performance.now() < until)
-      restoring = requestAnimationFrame(step);
+    if (Math.abs(window.scrollY - y) > 2) frame = requestAnimationFrame(step);
+    else letGo();
   };
-  restoring = requestAnimationFrame(step);
+  frame = requestAnimationFrame(step);
 }
 
 let returning = false;
@@ -102,7 +101,7 @@ export function diverting(fn: (to: string) => boolean) {
  */
 export function navigate(to: string, replace = false, stay = false, deeper = false) {
   if (divert(to)) return;
-  cancelAnimationFrame(restoring);
+  letGo();
   const { from, places: before, depth } = kept();
   const left = { ...before, ...places };
   places = {};

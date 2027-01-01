@@ -84,7 +84,7 @@ final class BrowseUITests: UICase {
     wait(first)
     first.tap()
     wait(app.webViews.links["Capture"])
-    reveal(app, app.webViews.links["See all similar games"]).tap()
+    await scrollAndTap(app, app.webViews.links["See all similar games"])
     wait(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Games like'")).firstMatch)
     await pause()
     shot("linked-similar")
@@ -121,17 +121,10 @@ final class BrowseUITests: UICase {
     app.tabBars.buttons["You"].tap()
     app.buttons["Account"].tap()
     wait(link)
-    reveal(app, app.webViews.buttons["Sign out"]).tap()
+    await scrollAndTap(app, app.webViews.buttons["Sign out"])
     wait(app.buttons["signin"])
     app.tabBars.buttons["Games"].tap()
     wait(button(app, id: "featured-"))
     gone(mine)
-  }
-
-  /// Scrolls the page until `e` can be tapped.
-  private func reveal(_ app: XCUIApplication, _ e: XCUIElement, line: UInt = #line) -> XCUIElement {
-    for _ in 0..<10 where !(e.exists && e.isHittable) { app.webViews.firstMatch.swipeUp() }
-    wait(e, line: line)
-    return e
   }
 }
