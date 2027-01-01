@@ -120,6 +120,8 @@ export const GAME_SIZE = { source: 1024 * 1024, bundle: 384 * 1024 } as const;
 const ENTRIES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
 const SUMMARIES = ['summary.ts', 'summary.js'];
 const MINIS = ['mini.ts', 'mini.js'];
+/** Kit modules only mini views use. Rules never see them, so editing them keeps rules digests. */
+const MINI_KIT = 'mini/';
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
 
 const problem = (message: string): never => {
@@ -143,6 +145,9 @@ const TEST_IMPORTS: Record<string, string> = {
 const GUEST = 'runtime/guest.ts';
 const isCode = (loader: Loader | undefined) =>
   loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
+
+const miniOf = (files: GameSource) =>
+  MINIS.find((f) => Object.hasOwn(files, f) && textOf(files[f]).includes('defineMini'));
 
 /** Whether a summary's source also defines a widget. */
 const definesWidget = (body: unknown) => typeof body === 'string' && body.includes('defineWidget');
@@ -311,10 +316,10 @@ const toProblem = (m: Message): Problem => ({
 const textOf = (body: string | Uint8Array) =>
   typeof body === 'string' ? body : new TextDecoder().decode(body);
 
-/** The source of a game's code files. */
-const codeOf = (files: GameSource) =>
+/** The source of a game's code files, without `skip`. */
+const codeOf = (files: GameSource, skip?: string) =>
   Object.entries(files)
-    .filter(([path]) => isCode(CODE[posix.extname(path)]))
+    .filter(([path]) => path !== skip && isCode(CODE[posix.extname(path)]))
     .map(([, body]) => textOf(body));
 
 /** Adds the names the entry itself imports. */
@@ -366,7 +371,8 @@ async function bundle(
   const using = (names: Set<string> | null) =>
     bundleWith(files, entry, target, kit, realtime, data, names, mini);
   if (kit.whole !== undefined) return using(target === 'view' ? null : new Set());
-  const code = codeOf(files);
+  // The names a mini view mentions must not reorder the kit modules in the rules.
+  const code = codeOf(files, target === 'rules' ? miniOf(files) : undefined);
   if (target === 'view') {
     if (spoilsMarks(code)) return using(null);
     const found = await narrowed<Bundle>(code, ['zolvery'], async (names, wide) => {
@@ -396,14 +402,22 @@ async function bundle(
     });
     return found!;
   }
-  const specs = Object.keys((target === 'test' ? kit.harness! : kit.guest).exports);
+  const table = (target === 'test' ? kit.harness! : kit.guest).exports;
+  const specs = Object.keys(table);
+  const hidden = (n: string) => target === 'rules' && !!table.zolvery?.[n]?.startsWith(MINI_KIT);
   // However a game reaches the kit, it gets at most the names its code mentions.
   const out = await narrowed(code, specs, async (names, wide) => {
+    const offered = withEntry(names);
+    for (const n of offered) if (hidden(n)) offered.delete(n);
     try {
-      return await using(withEntry(names));
+      return await using(offered);
     } catch (e) {
       // Reading imports from the source only saves memory, so a miss costs a second build.
       if (!wide && missed(e)) return null;
+      const name =
+        missed(e) &&
+        /No matching export in "[^"]*" for import "([^"]+)"/.exec((e as Error).message)?.[1];
+      if (name && hidden(name)) problem(`Rules can't use "${name}". Only mini.ts can.`);
       throw e;
     }
   });
@@ -510,8 +524,11 @@ async function compileParts(
   checkFiles(files);
   const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
 
+  const mini = miniOf(files);
   // The manifest is unknown until compiling ends, so the source decides.
-  const hinted = Object.values(files).some((f) => typeof f === 'string' && f.includes('realtime'));
+  const hinted = Object.entries(files).some(
+    ([path, f]) => path !== mini && typeof f === 'string' && f.includes('realtime'),
+  );
   let rules = hinted ? await bundle(files, entry, 'rules', kit, true, data) : null;
   if (rules && looksRealtime(rules.js)) {
     const view = await bundle(files, entry, 'view', kit, true, data);
@@ -530,9 +547,6 @@ async function compileParts(
   const side = SUMMARIES.find((f) => Object.hasOwn(files, f));
   const body = side && files[side];
   const summary = side && typeof body === 'string' && body.includes('defineSummary') ? side : null;
-  const mini = MINIS.find(
-    (f) => Object.hasOwn(files, f) && textOf(files[f]).includes('defineMini'),
-  );
   const from = summary ?? mini;
   if (from) {
     const { js } = await bundle(files, from, 'summary', kit, false, data, mini);
