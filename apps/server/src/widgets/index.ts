@@ -209,7 +209,7 @@ export default defineFeature({
       return out;
     }
 
-    const filled = await entries(app, { draw, admit, listing });
+    const filled = await entries(app, { draw, admit, listing, boards });
 
     app.route('GET /api/widgets', async (ctx) => {
       const h = levelOf(ctx.req) >= 2 ? await filled.holderOf(ctx) : null;

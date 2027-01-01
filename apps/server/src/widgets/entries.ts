@@ -32,6 +32,7 @@ import { type RecentTable, TABLES } from '../tables/events';
 import { clip } from '../tables/words';
 import { WIDGET_KEYS, type WidgetHolder } from '../widgetkeys/service';
 import { type admission, busy } from './admit';
+import type { Boards } from './boards';
 import {
   after,
   choose,
@@ -126,6 +127,7 @@ export async function entries(
     draw: BoardArt;
     admit: ReturnType<typeof admission>;
     listing: ReturnType<typeof listings>;
+    boards: Boards;
   },
 ) {
   const L = BUDGET.widgetMatches;
@@ -136,7 +138,7 @@ export async function entries(
   const perKey = limiter(L.perKeyMinute, 60_000);
   const one = serializer();
   const layouts: Layout[] = [
-    gridLayout(matches, (v) => app.catalog.rules(v), draw),
+    gridLayout(matches, (v) => app.catalog.rules(v), draw, o.boards),
     glanceLayout(draw),
   ];
   const fitted = layouts.some((l) => l.fits);
@@ -451,11 +453,12 @@ export async function entries(
     const lead = p.holding && !opens ? 'Choose where to move' : standingNow.said + scores;
     const status = [note, lead, ...extra, opens ? 'Tap to open' : ''].filter(Boolean).join('. ');
 
-    let shownNote = p.note;
+    // A summary's note often holds all game, and would hide who the opponent is.
+    let shownNote = shown.plays ? p.note : undefined;
     if (end) shownNote = undefined;
     else if (note) shownNote = note;
-    else if (opens && m.turn.includes(seat))
-      shownNote = table.ranked ? 'Ranked game' : shown.plays || !may ? 'Open to play' : p.note;
+    else if (opens && m.turn.includes(seat) && (shown.plays || !may))
+      shownNote = table.ranked ? 'Ranked game' : 'Open to play';
 
     const facts: Facts = {
       ...p,
