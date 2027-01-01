@@ -25,12 +25,12 @@ function pond(seed: number, level: string, left: number): Take {
 }
 
 export default video({
-  hook: 'Rewind each stone the squares it slid',
+  hook: 'Pull each stone back the number on it',
   caption: 'Every stone slid once across the ice. Rewind the slides to find where they all began.',
-  takes: { a: pond(57, 'easy', 2), b: pond(13, 'easy', 2) },
+  takes: { a: pond(128, 'easy', 2), b: pond(13, 'easy', 2) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which blue stone goes back first?', cap: 'Move the 2 aside, then the 4 to the ring' },
-    { take: 'b', from: 0, to: 'end', head: 'One of these stones stopped the other', say: 'Which one slid last?', cap: 'The 2, since it bumped into the 3' },
+    { take: 'a', from: 0, to: 'end', say: 'Pull the 2 up or to the left?', cap: 'Left, to clear four squares for the 4' },
+    { take: 'b', from: 0, to: 'end', head: 'Stones slid until something stopped them', say: 'Which blue stone slid last?', cap: 'The 2, since the 3 below stopped it' },
   ],
   find: {
     // A last stone with two ways back, and last pairs that must go in one order.

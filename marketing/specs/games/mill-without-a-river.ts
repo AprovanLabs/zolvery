@@ -16,7 +16,7 @@ function valley(seed: number, left: number): Take {
     async play(c) {
       const path = st.solution.slice(-left - 1);
       await c.rec(0.2);
-      await drag(c, await Promise.all(path.map((i: number) => c.mid(cell(c, i)))), 1.6, { hold: 0.1 });
+      await drag(c, await Promise.all(path.map((i: number) => c.mid(cell(c, i)))), 1.3, { hold: 0.1 });
       await c.recUntil(c.over, 1);
       c.mark('flow');
       await c.rec(2.2);
@@ -25,12 +25,12 @@ function valley(seed: number, left: number): Take {
 }
 
 export default video({
-  hook: 'Draw the river past the mill wheel',
+  hook: 'The river has to flow past the mill wheel',
   caption: 'The river dried up long ago. Use the bridges, mills, and cottages it left behind to draw it back.',
-  takes: { a: valley(14, 5), b: valley(7, 4) },
+  takes: { a: valley(12, 3), b: valley(9, 3) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which way does it reach the sea?', cap: 'Left past the wheel, then down to sea' },
-    { take: 'b', from: 0, to: 'end', head: 'Matching cottages go on opposite banks', say: 'Where does the river go now?', cap: 'Right and down, between the two' },
+    { take: 'a', from: 0, to: 'end', say: 'Which way to the sea from here?', cap: 'Right, so it runs past the wheel' },
+    { take: 'b', from: 0, to: 'end', head: 'Matching cottages sit on opposite banks', say: 'Right or down to the sea?', cap: 'Right and down, to split the cottages' },
   ],
   find: {
     // Endings with a fork, where a mill or a pair of cottages is still waiting for the river.

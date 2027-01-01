@@ -28,12 +28,12 @@ function strips(seed: number, left: number[]): Take {
 }
 
 export default video({
-  hook: 'Keep one strip of numbers in each row',
+  hook: "Keep neighbors that add up to the row's total",
   caption: 'Keep one unbroken strip of numbers in each row so the totals across and down all add up.',
-  takes: { a: strips(2, [0]), b: strips(10, [1, 2]) },
+  takes: { a: strips(2, [0]), b: strips(46, [0]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which neighbors add up to 13?', cap: '3 + 5 + 5 makes 13' },
-    { take: 'b', from: 0, to: 'end', head: 'The totals on top have to match too', say: 'Which strips do these rows keep?', cap: '3 + 6 and 3 + 5 finish every column' },
+    { take: 'a', from: 0, to: 'end', say: 'Which strip makes 13?', cap: '3 + 5 + 5, the only strip that makes 13' },
+    { take: 'b', from: 0, to: 'end', head: 'Each column has to match its total too', say: 'Keep 1 + 6 or 2 + 5?', cap: '2 + 5, since the last column needs 5' },
   ],
   find: {
     // Rows whose strip has two or three numbers, with how many strips reach the row's total.

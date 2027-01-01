@@ -1,19 +1,22 @@
 import { video, type Take } from 'kit';
 import * as S from 'repo/games/sudoku/sudoku';
 
-/** Fills every cell but those in `left`, then fills those in order. `fresh` starts mid-puzzle and highlights the digit sought. */
+/** Fills every cell but those in `left`, then fills those in order. `fresh` starts mid-puzzle. */
 function grid(seed: number, left: number[], fresh = false): Take {
-  let sol: string, given: string;
+  let sol: string;
   return {
     open: { seed, settings: { level: 'medium' }, w: 460, h: 760, room: 500, dpr: 2.4, speed: 'normal' },
     async prepare(s, o) {
       const st = (await s.start(o)).state;
-      sol = st.solution; given = st.given;
+      sol = st.solution;
       const edits = S.shape.cells.filter((i) => st.given[i] === '0' && !left.includes(i) && (!fresh || (S.boxOf(i) !== S.boxOf(left[0]) && i % 3 === 0 && sol[i] !== sol[left[0]]))).map((i) => [i, S.digit(sol, i), 0]);
-      return { replay: [{ seat: 0, move: ['fill', edits] }] };
+      // The cursor starts on the first open cell. Hide it there so only the asked-about cell is marked.
+      const idle = `.z-cell[data-cell="${st.given.indexOf('0')}"][data-cursor]`;
+      const css = fresh ? `${idle} { outline: none; background: var(--z-paper) } .z-cells:has(${idle}) .z-cell[data-tone="soft"] { background: var(--z-paper) }` : '';
+      return { css, replay: [{ seat: 0, move: ['fill', edits] }] };
     },
     async setup(c) {
-      await c.click(c.loc(`[data-cell="${fresh ? given.indexOf(sol[left[0]]) : left[0]}"]`), { mark: false });
+      if (!fresh) await c.click(c.loc(`[data-cell="${left[0]}"]`), { mark: false });
       await c.skip(500);
       await c.fit('.z-cells', 10);
     },
@@ -32,11 +35,11 @@ function grid(seed: number, left: number[], fresh = false): Take {
 }
 
 export default video({
-  hook: 'Find the one spot for a 4 in the middle box',
-  caption: 'Fill the grid so every row, column, and box holds 1 to 9 once. Race the clock on the daily puzzle.',
+  hook: 'No number repeats in a row, column, or box',
+  caption: 'Fill the grid so every row, column, and box holds 1 to 9 once, and see how fast you can finish.',
   takes: { a: grid(24, [41], true), b: grid(1, [21, 19]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which cell takes the 4?', cap: 'Other 4s block every cell but this one' },
+    { take: 'a', from: 0, to: 'end', say: "Where's the 4 in the middle box?", cap: 'Other 4s block every cell but this one' },
     { take: 'b', from: 0, to: 'end', head: 'This row is missing a 4 and a 9', say: 'Which goes in the marked cell?', cap: 'A 9, since that column already has a 4' },
   ],
   find: {

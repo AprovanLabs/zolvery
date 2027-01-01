@@ -56,7 +56,7 @@ export default video({
   takes: { a: target(5, 'medium'), b: target(34, 'easy') },
   parts: [
     { take: 'a', from: 0, to: 'end', say: 'How do 7, 5, and 7 make 44?', cap: '7 × 7 is 49, and 5 less is 44' },
-    { take: 'b', from: 0, to: 'end', head: 'Now make 35 with 7, 4, and 9', say: 'What do you work out first?', cap: '9 − 4 is 5, and 5 × 7 is 35' },
+    { take: 'b', from: 0, to: 'end', head: 'Use all of 7, 4, and 9 to make 35', say: 'What do you work out first?', cap: '9 − 4 makes 5, and 5 × 7 is 35' },
   ],
   find: {
     async last(s, level = 'easy') {

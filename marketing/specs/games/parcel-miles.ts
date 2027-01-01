@@ -5,7 +5,8 @@ import * as P from 'repo/games/parcel-miles/post';
 function town(seed: number, left: number[]): Take {
   let st: any, all: P.Route[][];
   return {
-    open: { seed, settings: { level: 'medium' }, w: 460, h: 760, room: 500, dpr: 2.4, speed: 'normal' },
+    // Green houses and running totals would answer for the viewer while the choices show.
+    open: { css: '.p-house small{display:none}[data-tone] .p-house[data-is="good"]{background:#ffe3d1}', seed, settings: { level: 'easy' }, w: 460, h: 760, room: 500, dpr: 2.4, speed: 'normal' },
     async prepare(s, o) {
       st = (await s.start(o)).state;
       all = P.routes(st);
@@ -35,23 +36,23 @@ function town(seed: number, left: number[]): Take {
 }
 
 export default video({
-  hook: 'Where does the last parcel go?',
+  hook: "A house's number totals the miles it gets",
   caption: 'Each house sends one parcel. The number on a house adds up the miles of every parcel it receives.',
-  takes: { a: town(188, [6]), b: town(75, [5, 6]) },
+  takes: { a: town(5, [3]), b: town(78, [0]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Each number counts miles received', cap: 'Four miles to the house marked 4' },
-    { take: 'b', from: 0, to: 'end', head: 'Two parcels left to deliver', say: 'Where do those parcels go?', cap: 'Four miles plus two miles makes 6' },
+    { take: 'a', from: 0, to: 'end', say: 'Where does this last parcel go?', cap: 'Down to the 5, since 2 + 3 makes 5' },
+    { take: 'b', from: 0, to: 'end', head: 'Add up every parcel a house receives', say: 'Which house gets the last one?', cap: 'Right to the 7, which has 3 and needs 4' },
   ],
   find: {
     // Last parcels with several choices and no swapped parcels, sent to a numbered house.
     async last(s) {
       for (let seed = 1; seed <= 200; seed++) {
-        const st = (await s.start({ seed, settings: { level: 'medium' } })).state;
+        const st = (await s.start({ seed, settings: { level: 'easy' } })).state;
         const all = P.routes(st);
         const sol = st.houses.map((i: number, h: number) => P.routeOf(all, h, st.solution[i])!);
         sol.forEach((r: P.Route, h: number) => {
           const clue = st.clues[r.to];
-          if (clue < 0 || all[h].length < 3 || r.far < 2 || all[h].some((x) => st.clues[x.to] < 0)) return;
+          if (clue < 0 || all[h].length < 2 || r.far < 2 || all[h].some((x) => st.clues[x.to] < 0)) return;
           if (all[h].some((x) => sol[x.to].to === h)) return;
           const others = sol.flatMap((x: P.Route, k: number) => (k !== h && x.to === r.to ? [`${k}:${x.far}`] : []));
           console.log(seed, 'h', h, 'far', r.far, 'clue', clue, 'with', others.join(' ') || '-', 'opts', all[h].map((x) => x.far).join('/'));

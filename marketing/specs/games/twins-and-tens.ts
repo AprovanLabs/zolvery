@@ -34,17 +34,17 @@ function grid(seed: number, k: number, pairs: P.Pair[], held = false): Take {
 }
 
 export default video({
-  hook: 'Pair matching numbers or two that make 10',
+  hook: 'Pair twins or sums of 10 in a clear line',
   caption: 'Clear the grid by pairing equal numbers or two that add to 10. Each pair you clear can open up another.',
-  takes: { a: grid(11, 6, [[1, 22]], true), b: grid(130, 16, [[4, 11], [0, 5]]) },
+  takes: { a: grid(11, 6, [[1, 22]], true), b: grid(413, 16, [[19, 1], [0, 5]]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'What can this 3 pair with?', cap: 'The 7 on a clear diagonal' },
-    { take: 'b', from: 0, to: 'end', head: 'Clearing one pair can free another', say: 'Which pair do you clear first?', cap: 'The two 3s, which opens 9 and 1' },
+    { take: 'a', from: 0, to: 'end', say: 'What can this 3 pair with?', cap: 'The 7 makes 10 along a clear diagonal' },
+    { take: 'b', from: 0, to: 'end', head: 'Pair twins or sums of 10 to clear the grid', say: 'Which 4 pairs with the 6?', cap: 'The middle 4, so the outer 4s can meet' },
   ],
   find: {
-    // A number with one partner in reach across a gap, and endings where one pair opens the last.
+    // A number with one partner in reach across a gap, and endings where the wrong pair strands the rest.
     async pairs(s) {
-      for (let seed = 1; seed <= 150; seed++) {
+      for (let seed = 1; seed <= 450; seed++) {
         const st = (await s.start({ seed, settings: { level: 'medium' } })).state;
         const sol: P.Pair[] = st.solution;
         const far = (a: number, b: number) => Math.max(Math.abs(Math.floor(a / st.cols) - Math.floor(b / st.cols)), Math.abs((a % st.cols) - (b % st.cols)));
@@ -57,7 +57,9 @@ export default video({
           if (to.length === 1 && board[to[0]] !== v && far(a, to[0]) >= 2 && decoys >= 3) console.log('one', seed, k, JSON.stringify([[a, to[0]]]), say([a, to[0]]));
         });
         const e = sol.length - 2;
-        if (P.moves(st, P.after(st, sol.slice(0, e))).length === 1) console.log('end', seed, e, JSON.stringify(sol.slice(e)), say(sol[e]), 'then', say(sol[e + 1]));
+        const end = P.after(st, sol.slice(0, e)), ms = P.moves(st, end);
+        const works = ms.filter((m) => P.moves(st, P.after(st, [...sol.slice(0, e), m])).length);
+        if (ms.length > 1 && works.length === 1) console.log('end', seed, e, JSON.stringify(sol.slice(e)), say(sol[e]), 'then', say(sol[e + 1]));
       }
     },
   },

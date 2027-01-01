@@ -34,10 +34,10 @@ function sky(seed: number, left: number[]): Take {
 export default video({
   hook: 'Each row, column, and region gets one star',
   caption: 'Give every row, column, and region one star. No two stars may touch, even at a corner.',
-  takes: { a: sky(5, [10, 2]), b: sky(9, [14, 11]) },
+  takes: { a: sky(1, [20, 30]), b: sky(9, [14, 11]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Where do the last two go?', cap: 'Lower in peach, so blue keeps its space' },
-    { take: 'b', from: 0, to: 'end', head: 'Stars may never touch, even at corners', say: 'Where do these last two go?', cap: 'Low in green keeps clear of the top star' },
+    { take: 'a', from: 0, to: 'end', say: 'Where do the last two go?', cap: 'Blue takes the upper row, its only spot' },
+    { take: 'b', from: 0, to: 'end', head: 'Stars may never touch, even at corners', say: 'Where do these last two go?', cap: 'Low in green, away from the top star' },
   ],
   find: {
     // Pairs of last stars whose swapped places fit the regions but touch another star.

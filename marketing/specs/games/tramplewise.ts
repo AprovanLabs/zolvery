@@ -27,12 +27,12 @@ function meadow(seed: number): Take {
 }
 
 export default video({
-  hook: 'Animals follow paths worn in the grass',
+  hook: 'Animals prefer paths others have worn',
   caption: 'Choose who walks home first. Later animals follow the paths earlier ones wore through the grass.',
-  takes: { a: meadow(96), b: meadow(32) },
+  takes: { a: meadow(96), b: meadow(15) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Who should walk home first?', cap: 'The rabbit, so the mouse can follow' },
-    { take: 'b', from: 0, to: 'end', head: 'Leave as much grass standing as you can', say: 'Mouse or fox first?', cap: 'The mouse, so the fox follows its path' },
+    { take: 'a', from: 0, to: 'end', say: 'Who goes first to save grass?', cap: 'The rabbit, wearing a path for the mouse' },
+    { take: 'b', from: 0, to: 'end', head: 'Animals walk around friends still waiting', say: 'Owl or fox first to save grass?', cap: "The owl, which is blocking the fox's way" },
   ],
   find: {
     // Last pairs where the order matters most.

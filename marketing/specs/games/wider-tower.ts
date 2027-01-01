@@ -23,30 +23,30 @@ function tower(seed: number, left: number): Take {
       await c.rec(0.2);
       for (const m of st.known.slice(-left)) {
         await tap(T.fromOf(m));
-        await c.rec(0.4);
+        await c.rec(left > 3 ? 0.3 : 0.4);
         await tap(T.toOf(m));
-        await c.rec(0.6);
+        await c.rec(left > 3 ? 0.45 : 0.6);
       }
       await c.recUntil(c.over, 1);
-      await c.rec(left > 2 ? 1.0 : 1.3);
+      await c.rec(left > 3 ? 0.9 : 1.0);
     },
   };
 }
 
 export default video({
-  hook: 'Every disc grows when you move it',
+  hook: 'Discs land on wider discs, then grow by one',
   caption: 'Stack every disc on the flagged peg. Each disc grows one size wider whenever you move it.',
-  takes: { a: tower(21, 2), b: tower(73, 3) },
+  takes: { a: tower(73, 3), b: tower(195, 4) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which disc goes on the goal first?', cap: 'The 6 grows to 7, then the 5 to 6' },
-    { take: 'b', from: 0, to: 'end', head: 'Discs only land on wider discs', say: 'How do you stack these in three?', cap: 'Grow the 5 aside so the 6 fits on it' },
+    { take: 'a', from: 0, to: 'end', say: 'Where does the 5 go first?', cap: 'Aside, to grow a base for the other disc' },
+    { take: 'b', from: 0, to: 'end', head: 'Land on a wider disc and grow one size', say: 'Which disc moves first?', cap: 'The 1, to clear the goal for the 5s' },
   ],
   find: {
     // Endings with one right first move and another move onto the goal that fails.
     async ends(s) {
       for (let seed = 1; seed <= 300; seed++) {
         const st = (await s.start({ seed, settings: { level: 'easy' } })).state;
-        for (const left of [2, 3]) {
+        for (const left of [3, 4]) {
           const pegs = T.replay(st.start, st.known.slice(0, -left)), tail: number[] = st.known.slice(-left);
           const ms = T.legal(pegs);
           const rest = ms.map((m) => T.solve(T.shift(pegs, m), st.goal, 5000).path);

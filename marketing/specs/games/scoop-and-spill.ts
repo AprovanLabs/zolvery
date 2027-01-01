@@ -22,12 +22,12 @@ function hill(seed: number, level: string, last: H.Scoop): Take {
 }
 
 export default video({
-  hook: 'Dig a way for the stream to reach the field',
+  hook: 'Water only flows onto level or lower ground',
   caption: 'Move scoops of earth to steer a stream downhill to every field and away from the cottages.',
-  takes: { a: hill(24, 'easy', [10, 8]), b: hill(32, 'easy', [14, 10]) },
+  takes: { a: hill(24, 'easy', [10, 8]), b: hill(50, 'easy', [20, 14]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Water only flows level or downhill', cap: 'Lower the square just above the field' },
-    { take: 'b', from: 0, to: 'end', head: 'One scoop has to fix both problems', say: 'Where do you dig, and where pile?', cap: 'Dig by the field, dam by the cottage' },
+    { take: 'a', from: 0, to: 'end', say: 'Which square do you dig down?', cap: 'Dig the 5 down to 4 to match the stream' },
+    { take: 'b', from: 0, to: 'end', head: 'Piling earth raises a square by one', say: 'Where do you dam the stream?', cap: 'Raise the 2 to 3, above the stream' },
   ],
   find: {
     // Last scoops that visibly open a channel or dam a cottage.

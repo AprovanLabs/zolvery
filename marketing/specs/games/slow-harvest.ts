@@ -23,8 +23,8 @@ export default video({
   caption: 'Slide your basket to pick one crop a move. Every crop you pass on the way doubles in value.',
   takes: { a: field(16, [23, 3, 18, 13, 10, 14, 11, 12]), b: field(62, [15, 0, 20, 5, 10, 12, 22, 17]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'How do you score most in 2 moves?', cap: 'Pass the 8, then come back for 16' },
-    { take: 'b', from: 0, to: 'end', head: 'You need 13 more to beat par', say: 'Which crop do you pick first?', cap: 'Take the 1 and let the 6 grow to 12' },
+    { take: 'a', from: 0, to: 'end', say: 'Best two moves from here?', cap: 'Pass the 8 to double it, then take 16' },
+    { take: 'b', from: 0, to: 'end', head: 'Crops double as you pass. Score 13 more', say: 'Which crop do you pick first?', cap: 'The bottom 1, so the 6 doubles to 12' },
   ],
   find: {
     // Endings where passing a crop and coming back for it clearly wins.

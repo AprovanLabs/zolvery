@@ -14,8 +14,8 @@ function garden(seed: number, left: number): Take {
     async play(c) {
       const path = st.best.slice(-left - 1);
       await c.rec(0.25);
-      await drag(c, await Promise.all(path.map((i: number) => c.mid(c.loc(`[data-cell="${i}"]`)))), 0.4 * left, { hold: 0.1 });
-      await c.rec(1.5);
+      await drag(c, await Promise.all(path.map((i: number) => c.mid(c.loc(`[data-cell="${i}"]`)))), 0.6 * left, { hold: 0.1 });
+      await c.rec(1.8);
       const now = await c.state();
       if (now.steps.join() !== st.best.join()) throw new Error('the walk went astray: ' + now.steps);
     },
@@ -29,20 +29,20 @@ function best(st: any, steps: number[]): number {
 }
 
 export default video({
-  hook: 'Four drops left in this leaky can',
+  hook: "Each step drips once. Fill a sprout's drops",
   caption: 'Every step drips once. Give a flower exactly the drops it needs, because one extra drop floods it.',
-  takes: { a: garden(6, 4), b: garden(4, 4) },
+  takes: { a: garden(131, 2), b: garden(81, 2) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which way should you walk?', cap: 'Loop around and three flowers bloom' },
-    { take: 'b', from: 0, to: 'end', head: 'An extra drop floods a flower in bloom', say: 'Where do the last four drops go?', cap: 'Skip the bloom and water the other two' },
+    { take: 'a', from: 0, to: 'end', say: 'Best use of your last two drops?', cap: 'Down, where one drop finishes the 3' },
+    { take: 'b', from: 0, to: 'end', head: 'An extra drop floods a flower in bloom', say: 'Which way with two drops left?', cap: 'Left, around the bloom to the dry sprout' },
   ],
   find: {
     // Endings where one first step alone reaches the best score.
     async ends(s) {
-      for (let seed = 1; seed <= 40; seed++) {
+      for (let seed = 1; seed <= 100; seed++) {
         const st = (await s.start({ seed, settings: { level: 'easy' } })).state;
         if (st.best.length !== st.drops) continue;
-        for (const left of [3, 4, 5]) {
+        for (const left of [2, 3]) {
           const pre = st.best.slice(0, -left), w = G.walk(st, pre), end = G.walk(st, st.best);
           const opts = G.ahead(st, pre);
           if (opts.length < 2 || end.score - w.score < 3) continue;

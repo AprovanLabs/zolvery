@@ -2,20 +2,22 @@ import { video, type Take, drag } from 'kit';
 import * as C from 'repo/games/who-found-biscuit/case';
 import * as W from 'repo/games/who-found-biscuit/words';
 
-/** Places every witness but `left`, shows only statement `clue`, then drags those two into place. */
-function park(seed: number, left: number[], clue: number): Take {
+/** Places every witness but `left`, then drags those two into place. The headline carries the statement. */
+function park(seed: number, left: number[]): Take {
   let st: any;
   return {
     open: {
-      seed, settings: { level: 'easy' }, w: 420, h: 900, room: 500, dpr: 2.6, speed: 'normal',
-      css: `.b-said li:not(:nth-child(${clue + 1})), .b-title { display: none } .b-main ~ * { visibility: hidden }`,
+      seed, settings: { level: 'easy' }, w: 360, h: 900, room: 500, dpr: 3, speed: 'normal',
+      // Head counts read like distances here. The dashed gaps already show the open spots.
+      css: `.b-said, .b-title, .b-found, .b-count, .b-bench { display: none } .b-main ~ * { visibility: hidden }
+        ${[0, 1, 2, 3].filter((i) => !left.includes(i)).map((i) => `.b-wait[data-place="${20 + i}"]`).join(',')} { visibility: hidden }`,
     },
     async prepare(s, o) {
       st = (await s.start(o)).state;
       const fills = st.solution.flatMap((v: number, i: number) => (left.includes(i) ? [] : [[i, v]]));
       return { replay: [{ seat: 0, move: ['fill', fills] }] };
     },
-    async setup(c) { await c.skip(500); await c.around(['.b-left', `.b-said li:nth-child(${clue + 1})`], 8); },
+    async setup(c) { await c.skip(500); await c.around(['.b-left'], 8); },
     async play(c) {
       await c.rec(0.2);
       for (const i of left) {
@@ -31,12 +33,12 @@ function park(seed: number, left: number[], clue: number): Take {
 }
 
 export default video({
-  hook: 'The witness nearest Biscuit found him',
+  hook: 'Hana stood two paths away from Biscuit',
   caption: 'Use what the witnesses say to place them around the park. Whoever was nearest found the lost dog.',
-  takes: { a: park(7, [2, 1], 2), b: park(6, [2, 0], 2) },
+  takes: { a: park(21, [1, 3]), b: park(140, [3, 0]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Did Rosa or Nell find the dog?', cap: 'Rosa, one path away at the swings' },
-    { take: 'b', from: 0, to: 'end', head: 'Where was Kofi standing?', say: 'On the lawn or at the bandstand?', cap: 'On the lawn, so Ben was nearest Biscuit' },
+    { take: 'a', from: 0, to: 'end', say: 'Rosa in the woods or on the lawn?', cap: 'The woods, leaving Hana two paths away' },
+    { take: 'b', from: 0, to: 'end', head: 'Wren stood closer to Biscuit than Kofi did', say: 'Wren in the woods or by the tower?', cap: 'The woods, a path nearer than Kofi' },
   ],
   find: {
     // The finder and one other witness, told apart by a single short statement.

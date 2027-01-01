@@ -38,12 +38,12 @@ function street(seed: number, left: number[], clue: number): Take {
 }
 
 export default video({
-  hook: 'Two pets still need a house',
+  hook: "The dog doesn't live next door to the parrot",
   caption: 'Follow the clues to work out who lives in each home along the street, and who lives with them.',
-  takes: { a: street(8, [4, 5], 3), b: street(14, [6, 4], 1) },
+  takes: { a: street(45, [5, 4], 3), b: street(66, [4, 5], 2) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Which house does the cat get?', cap: 'Lena has the cat, next door to Jo' },
-    { take: 'b', from: 0, to: 'end', head: 'Find a cottage for the daisy', say: "Kofi's cottage or Pia's?", cap: 'Two doors down from Jude, with Pia' },
+    { take: 'a', from: 0, to: 'end', say: 'Which pet lives with Yara?', cap: 'The cat, as the dog stays clear of Wes' },
+    { take: 'b', from: 0, to: 'end', head: 'Lena lives somewhere between the cat and Kit', say: 'Who has the dog, Lena or Gwen?', cap: 'Lena, so the cat can go past her to Gwen' },
   ],
   find: {
     // Two of a kind told apart by one short clue.
@@ -53,9 +53,9 @@ export default video({
         if (theme && st.theme !== theme) continue;
         const at = S.homesOf(st.solution);
         st.clues.forEach((c: S.Clue, k: number) => {
-          if (!['beside', 'next', 'gap', 'with', 'between'].includes(c.kind)) return;
+          if (!['beside', 'apart', 'gap', 'with', 'between'].includes(c.kind)) return;
           const text = W.sentence(st, k);
-          if (text.length > 44) return;
+          if (text.length > 46) return;
           for (const a of c.of) for (let b = 0; b < 2 * st.n; b++) {
             if (c.of.includes(b) || S.rowOf(st.n, a) !== S.rowOf(st.n, b)) continue;
             const sw = at.slice();

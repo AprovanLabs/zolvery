@@ -30,12 +30,12 @@ function camp(seed: number, left: number[]): Take {
 }
 
 export default video({
-  hook: 'One tree still needs a tent',
+  hook: 'The numbers count tents in each line',
   caption: 'Pitch one tent beside every tree. Tents never touch, and the numbers count the tents in each line.',
-  takes: { a: camp(1, [16]), b: camp(4, [12, 26]) },
+  takes: { a: camp(1, [16]), b: camp(29, [20]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Each tree gets one tent beside it', cap: 'Above the tree, in the row short a tent' },
-    { take: 'b', from: 0, to: 'end', head: 'Now find room for two more', say: 'Tents never touch, even at corners', cap: 'Each fills the row and column still open' },
+    { take: 'a', from: 0, to: 'end', say: "Where's the lone tree's tent?", cap: 'Above it, where row and column need one' },
+    { take: 'b', from: 0, to: 'end', head: "Tents can't touch, even at a corner", say: 'Pitch a tent by the lone tree', cap: 'Left, the only side clear of other tents' },
   ],
   find: {
     // Last tents for a tree standing apart, with several open sides.

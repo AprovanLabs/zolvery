@@ -35,14 +35,14 @@ function night(path: number, who: number, start: number, way: 1 | -1, back: [num
 }
 
 export default video({
-  hook: 'The tortoise moves one step a turn',
-  caption: 'Each number on the path says how many turns ago the animal passed. There are three new chases every day.',
+  hook: 'Tortoise: one step a turn. Tracks: turns ago',
+  caption: 'Read the tracks on a garden path to work out which animal is circling it and where it is now.',
   takes: {
     a: night(0, 0, 4, 1, [2, 1]),
-    b: night(5, 2, 8, -1, [7, 3]),
+    b: night(5, 1, 10, -1, [3, 2]),
   },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Where is the tortoise now?', cap: 'Two steps past the tracks marked 2' },
-    { take: 'b', from: 0, to: 'end', head: 'The dog covers three steps a turn', say: 'Which spot hides the dog?', cap: 'Six steps on from the tracks marked 2' },
+    { take: 'a', from: 0, to: 'end', say: 'Where is the tortoise now?', cap: 'Two steps on, two turns after the 2' },
+    { take: 'b', from: 0, to: 'end', head: 'Cat: two steps a turn. Tracks: turns ago', say: 'Where is the cat now?', cap: 'Two turns after the 2, four steps along' },
   ],
 });

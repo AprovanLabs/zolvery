@@ -1,34 +1,34 @@
 import { video, type Take } from 'kit';
 import * as G from 'repo/games/thornstop/garden';
 
-/** Lays the first `k` stones of a strong defense, then taps the next `n`. */
-function garden(seed: number, k: number, n: number): Take {
-  let st: any;
+/** Lays the first `k` stones of a strong defense, then taps `at`, framed on the `n` by `n` squares from `row` and `col`. */
+function garden(seed: number, k: number, at: number, row: number, col: number, n = 7): Take {
   return {
-    open: { seed, settings: { level: 'easy' }, w: 460, h: 800, room: 500, dpr: 2.4, speed: 'normal' },
+    // The last stone laid is marked yellow, which would point at a square nobody is asked about.
+    open: { seed, settings: { level: 'easy' }, w: 460, h: 800, room: 500, dpr: 3.2, speed: 'normal', css: `.ts-last:not([data-cell="${at}"]) .ts-stone .top{fill:var(--z-paper)}.ts-last:not([data-cell="${at}"]) .ts-stone .seam{stroke:var(--z-faint)}` },
     async prepare(s, o) {
-      st = (await s.start(o)).state;
+      const st = (await s.start(o)).state;
       return { replay: [{ seat: 0, move: ['pave', st.best.slice(0, k)] }] };
     },
-    async setup(c) { await c.skip(600); await c.around(['.z-stats', '.z-cells'], 8); },
+    async setup(c) {
+      await c.skip(600);
+      await c.around([row * 9 + col, (row + n - 1) * 9 + col + n - 1].map((i) => `[data-cell="${i}"]`), 0);
+    },
     async play(c) {
       await c.rec(0.3);
-      for (const i of st.best.slice(k, k + n)) {
-        await c.click(c.loc(`[data-cell="${i}"]`));
-        await c.rec(1.0);
-      }
-      await c.rec(n > 1 ? 1.3 : 2.0);
+      await c.click(c.loc(`[data-cell="${at}"]`));
+      await c.rec(3.0);
     },
   };
 }
 
 export default video({
-  hook: 'This bramble seed is about to sprout',
+  hook: 'Brambles spread across and up or down',
   caption: 'Brambles spread every turn. Lay one paving stone at a time to keep them off your flower beds.',
-  takes: { a: garden(37, 4, 1), b: garden(6, 6, 1) },
+  takes: { a: garden(121, 2, 48, 3, 2), b: garden(13, 3, 39, 3, 0) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Where should the next stone go?', cap: 'Beside the seed, closing off the gap' },
-    { take: 'b', from: 0, to: 'end', head: 'One stone can save seven flower beds', say: 'Where do you lay it?', cap: 'In the last gap above the pond' },
+    { take: 'a', from: 0, to: 'end', say: 'Where does one stone save flowers?', cap: 'In the only gap leading to two flowers' },
+    { take: 'b', from: 0, to: 'end', head: "Brambles can't cross ponds or stones", say: 'Which square guards three flowers?', cap: 'Close the one gap in front of them' },
   ],
   find: {
     // Stones that save flower beds no other single stone saves.

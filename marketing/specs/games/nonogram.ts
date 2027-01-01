@@ -9,7 +9,8 @@ const named = (title: string) => pictures().find((p) => p.startsWith(title + '|'
 function picture(title: string, rows: number[]): Take {
   let st: any, runs: number[][] = [];
   return {
-    open: { daily: true, content: named(title), w: 460, h: 760, room: 500, dpr: 2.4, speed: 'normal' },
+    // The crosses the game adds in the open rows would give the answer away.
+    open: { daily: true, css: rows.flatMap((r) => P.linesOf(8)[r]).map((i) => `[data-cell="${i}"]::after`).join() + '{display:none}', content: named(title), w: 460, h: 760, room: 500, dpr: 2.4, speed: 'normal' },
     async prepare(s, o) {
       st = (await s.start(o)).state;
       const n = st.size, lines = P.linesOf(n);
@@ -32,18 +33,18 @@ function picture(title: string, rows: number[]): Take {
         await c.rec(rows.length > 1 ? 0.15 : 0.35);
       }
       await c.recUntil(c.over, 1);
-      await c.rec(rows.length > 1 ? 1.3 : 1.6);
+      await c.rec(rows.length > 1 ? 1.3 : 1.8);
     },
   };
 }
 
 export default video({
-  hook: 'Finish shading this fir tree',
+  hook: 'Each number is a run of shaded squares',
   caption: 'Each number beside a row is a run of shaded squares. Fill them all in to reveal a picture.',
-  takes: { a: picture('Fir tree', [5, 6]), b: picture('Cat face', [3]) },
+  takes: { a: picture('Toadstool', [3]), b: picture('Cat face', [3]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'What goes in the two empty rows?', cap: 'Eight across, then two for the trunk' },
-    { take: 'b', from: 0, to: 'end', head: 'Give this cat its eyes', say: 'How does 1 4 1 fit across eight?', cap: 'One gap each side leaves the eyes' },
+    { take: 'a', from: 0, to: 'end', say: 'Where do 3 and 4 fit in this row?', cap: '3 + a gap + 4 fills all eight squares' },
+    { take: 'b', from: 0, to: 'end', head: 'Leave at least one gap between runs', say: 'How does 1 4 1 fit across eight?', cap: 'Six squares and two gaps make eight' },
   ],
   find: {
     // Small pictures with a row whose numbers alone settle every square.

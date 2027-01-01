@@ -22,17 +22,17 @@ function woods(seed: number, left: number): Take {
 }
 
 export default video({
-  hook: 'You hold four mushrooms. Walk every square',
+  hook: 'A number says how many mushrooms you hold',
   caption: 'Walk every square on the way home. Each number says how many mushrooms you should hold when you reach it.',
-  takes: { a: woods(20, 8), b: woods(31, 8) },
+  takes: { a: woods(159, 8), b: woods(523, 8) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Each number counts what you hold', cap: 'Pass the 4, pick one more, then the 5' },
-    { take: 'b', from: 0, to: 'end', head: 'Pick one more mushroom before the 4', say: 'Which way home from here?', cap: 'Pick one, pass the 4, then grab the last' },
+    { take: 'a', from: 0, to: 'end', say: 'You hold four. Which way home?', cap: 'Left, to pick a fifth before the 5' },
+    { take: 'b', from: 0, to: 'end', head: 'Walk every square on the way home', say: 'Holding four, which way now?', cap: 'Up, to reach the 4 before picking more' },
   ],
   find: {
     // Endings where another path covers every square and only the count rules it out.
     async ends(s) {
-      for (let seed = 1; seed <= 150; seed++) {
+      for (let seed = 1; seed <= 600; seed++) {
         const { map, solution } = (await s.start({ seed, settings: { level: 'easy' } })).state;
         const g = T.shapeOf(map);
         for (let left = 5; left <= 10; left++) {
