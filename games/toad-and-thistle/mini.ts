@@ -43,7 +43,6 @@ interface Seen {
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const where = (i: number) => `row ${g.row(i) + 1}, column ${g.col(i) + 1}`;
-const brief = (i: number) => `row ${g.row(i) + 1} col ${g.col(i) + 1}`;
 const LAND = GROUNDS.map((x) => x.toLowerCase());
 const LIFE = CREATURES.map((x) => x.toLowerCase());
 const PAINT: MiniPaint[] = [0, 'hold', 'accent'];
@@ -265,14 +264,13 @@ export default defineMini<Seen>({
                 ? `Lay ${land} at ${where(lay)}, no ${life}`
                 : put === lay
                   ? `Lay ${land} and ${life} at ${where(lay)}`
-                  : `Lay ${land} ${brief(lay)}, ${life} ${brief(put)}`,
+                  : `Lay ${land} at ${where(lay)}, ${life} at ${where(put)}`,
             thing: 'play',
             value: gain,
             about: [
               gain > 0 ? `earns ${plural(gain, 'point')}` : 'earns nothing yet',
               put >= 0 && `${life} ${wish(next, put)}`,
               put < 0 && `no home for the ${life}`,
-              put >= 0 && put !== lay && `${land} at ${where(lay)}, ${life} at ${where(put)}`,
             ],
           },
         });

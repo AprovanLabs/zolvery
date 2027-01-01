@@ -812,3 +812,36 @@ it('keeps a prize clear of the cards in a trick', async () => {
       );
   }
 });
+
+it('keeps the dot of a marked spot off its text', async () => {
+  const dots = async (words: boolean) => {
+    const t = await setup({
+      parts: [
+        {
+          scene: {
+            width: 200,
+            height: 100,
+            label: 'Yard',
+            shapes: words ? [{ text: 'Build +1', at: [150, 50], size: 14 }] : [],
+            spots: [
+              { r: [0, 30, 90, 40], label: 'Twig' },
+              { r: [105, 30, 90, 40], label: 'Build' },
+            ],
+          },
+        },
+      ],
+      moves: [{ from: 0, to: 1, move: ['go'] }],
+    });
+    const l = lay(t, taps(t.shown, 0).held);
+    const { r } = l.areas.find((a) => a.cell === 1)!;
+    const inside = l.marks.filter(
+      (k) =>
+        k.disc &&
+        Math.abs(k.disc[0] - (r.x + r.w / 2)) < 1 &&
+        Math.abs(k.disc[1] - (r.y + r.h / 2)) < 1,
+    );
+    return inside.length;
+  };
+  expect(await dots(false)).toBe(1);
+  expect(await dots(true)).toBe(0);
+});

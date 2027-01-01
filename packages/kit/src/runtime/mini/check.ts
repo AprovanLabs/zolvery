@@ -70,6 +70,10 @@ export const MINI_LIMITS = {
   past: 2000,
   /** Cells of a puzzle. */
   cells: 400,
+  /** Values a puzzle's `fills` spells out. */
+  fills: 100,
+  /** Moves a view's `news` speaks for. */
+  news: 40,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -372,7 +376,8 @@ export type Body =
       does?: Words;
     };
 
-export type Part = Body & Described & { id: string; optional?: true; panel?: true };
+export type Part = Body &
+  Described & { id: string; optional?: true; panel?: true; directions?: false };
 
 export interface Tap extends Described {
   path: number[];
@@ -385,6 +390,7 @@ export interface Tap extends Described {
   asks?: string[];
   tool?: string;
   unmarked?: true;
+  news?: string;
   confirm?: true;
   /** Opens the input that waits after this path. */
   into?: true;
@@ -434,6 +440,8 @@ export interface MiniSetup {
 export interface Puzzle {
   cells: number[];
   hints: number;
+  /** What follows the cell in a fill for each value. */
+  fills?: Json[][];
   /** What the last check found. */
   news: string;
   /** The Undo control, without its move. */
@@ -458,6 +466,8 @@ export interface MiniShown extends Described {
   puzzle?: Puzzle;
   /** The draft this view shows and changes. */
   draft?: Omit<Draft, 'value'>;
+  /** What moves that led here did. Present, even empty, on views that tell such news. */
+  news?: { move: Move; says: string }[];
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;
@@ -1114,6 +1124,7 @@ function part(
       id: given.id == null ? kind : id(given.id, "A part's id"),
       optional: yes(given.optional),
       panel: yes(given.panel),
+      directions: given.directions === false ? false : undefined,
       a11y: a11y(given.a11y, 120),
     }) as Part,
     names,
@@ -1327,7 +1338,8 @@ export function checkMini(
   read.forEach(({ part: p, later: g }) => {
     if (p.kind === 'choices' && p.range) Object.assign(p.range, later(g));
   });
-  if (live && v.draft != null) {
+  // A draft with a key outlasts the turn, so it shows while the player waits too.
+  if (v.draft != null && (live || (!watching && !m.result && v.draft.key != null))) {
     const d = obj(v.draft, 'draft');
     check(
       typeof d.name === 'string' && d.name.length > 0 && d.name.length <= 100,
@@ -1475,6 +1487,7 @@ export function checkMini(
               : undefined,
             tool: g.tool ?? undefined,
             unmarked: yes(g.unmarked),
+            news: g.draft != null ? say(g.news, MINI_LIMITS.prompt, 'news') : undefined,
             a11y: said(g),
           }),
         );
@@ -1538,7 +1551,21 @@ export function checkMini(
         int(c, 0, 1e6, 'A puzzle cell'),
       );
       const fixed = new Set(list(z.fixed, MINI_LIMITS.cells, 'fixed cells'));
-      const filled = cells.flatMap((c, i) => (c && !fixed.has(i) ? [[i, 0]] : []));
+      const fills = opt(z.fills, (f) => {
+        const all = list(f, MINI_LIMITS.fills, 'puzzle fills');
+        check(
+          all.length && all.every((x) => Array.isArray(x) && x.length),
+          'Each of fills is a list of what follows the cell',
+        );
+        check(
+          cells.every((c) => c < all.length),
+          'fills needs an entry for each value in cells',
+        );
+        return copy<Json[][]>(all, 'fills', 8000);
+      });
+      const filled = cells.flatMap((c, i) =>
+        c && !fixed.has(i) ? [[i, ...(fills?.[0] ?? [0])]] : [],
+      );
       const wrong = z.wrong == null ? 0 : int(z.wrong, 0, 1e6, 'wrong');
       const unit = z.unit == null ? {} : obj(z.unit, 'unit');
       const one = say(unit.one, 20, 'unit') ?? 'cell';
@@ -1546,6 +1573,7 @@ export function checkMini(
       out.puzzle = tidy({
         cells,
         hints: used,
+        fills,
         news: wrong
           ? `${wrong} ${wrong === 1 ? `${one} is` : `${many} are`} wrong`
           : 'No mistakes so far',
@@ -1597,6 +1625,11 @@ export function checkMini(
     out.taps.push({ path: x.after, into: true, label: via ?? 'More' });
   }
 
+  if (v.news != null && !watching)
+    out.news = list(v.news, MINI_LIMITS.news, 'news').map((n) => ({
+      move: checkMove(obj(n, 'An entry of news').move),
+      says: need(n.says, MINI_LIMITS.prompt, 'says in news'),
+    }));
   const prompt = say(v.prompt, MINI_LIMITS.prompt, 'prompt');
   if (prompt) out.prompt = prompt;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;

@@ -5,6 +5,7 @@ import type { MatchHost } from '../host';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { isDrafting } from './check';
+import { nameSeats } from './describe';
 import type { MiniFrame } from './layout';
 import { type MiniSeatLook, type SeatMini, seatMini } from './play';
 import { type MiniHeld, moved } from './select';
@@ -47,6 +48,16 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
   let last: MiniFrame | null = null;
   let edits = 0;
   let news = false;
+  let told: string | undefined;
+  let using: [Rules, Manifest] | null = null;
+  const named = (said: string) => {
+    const seen = host.get();
+    return nameSeats(
+      said,
+      seen.me ?? 0,
+      seen.seats.map((s) => s.name),
+    );
+  };
   const watchers = new Set<() => void>();
   const changed = () => {
     edits++;
@@ -76,6 +87,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
     if (seen.seq === host.get().seq) {
       held = got.held;
       last = got.frame;
+      using = [rules, m];
     }
     return got;
   }
@@ -90,6 +102,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
     },
     async move(move: Move): Promise<Outcome> {
       news = false;
+      told = undefined;
       if (!last)
         return isDrafting(move) ? { ok: false, reason: 'Make this move by hand' } : host.move(move);
       const was = held;
@@ -97,27 +110,41 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
       if (isDrafting(move)) {
         if (!next.draft) return { ok: false, reason: "That move isn't available" };
         held = next;
+        const same = JSON.stringify(move);
+        const said = last.shown.taps.find((t) => t.news && JSON.stringify(t.move) === same)?.news;
+        if (said) told = named(said);
         drafts?.put(next.draft);
         changed();
         return { ok: true };
       }
+      const tells = last.shown.news && using;
       held = next;
       news = next.past?.did === 'check';
+      let out: Outcome;
       try {
-        const out = await host.move(move);
-        if (!out.ok) {
-          held = was;
-          news = false;
-        }
-        return out;
+        out = await host.move(move);
       } catch (e) {
         held = was;
         news = false;
         throw e;
       }
+      if (!out.ok) {
+        held = was;
+        news = false;
+      } else if (tells) {
+        // What the move did is known only from the view after it.
+        const after = await look(tells[0], tells[1], host.get()).catch(() => null);
+        const same = JSON.stringify(move);
+        const said = after?.frame.shown.news?.find((n) => JSON.stringify(n.move) === same)?.says;
+        if (said) told = named(said);
+      }
+      return out;
     },
-    /** What the latest move found out, such as the result of a check, once `look` has run since. */
-    news: () => (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
+    /**
+     * What the latest move found out, such as the result of a check, a hint, or
+     * a word found. A check's result is known once `look` has run since.
+     */
+    news: () => told ?? (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
     close() {
       off?.();
       watchers.clear();

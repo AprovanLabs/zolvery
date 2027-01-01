@@ -170,7 +170,7 @@ export default function View({ state: v, me, move, result, seq }: ViewProps<type
   const send = useSend();
   const placing = !v.ready[0] || !v.ready[1];
   const arranging = placing && table.active && me !== null;
-  const [draft, setDraft] = useDraft<Layout | null>(null, 'setup');
+  const [draft, setDraft] = useDraft<Layout | null>(null, 'setup', 'army');
   const [held, setHeld] = useDraft(-1, 'setup');
   const [why, setWhy] = useDraft('', 'setup');
   const [peek, setPeek] = useDraft(-1);

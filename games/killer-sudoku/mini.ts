@@ -1,4 +1,12 @@
-import { defineMini, type MiniPart, type MiniTap, type Move, miniGrid, type Sheet } from 'zolvery';
+import {
+  defineMini,
+  type MiniPart,
+  type MiniTap,
+  type Move,
+  miniGrid,
+  miniSheet,
+  type Sheet,
+} from 'zolvery';
 import {
   bit,
   boxOf,
@@ -116,31 +124,6 @@ export default defineMini<Puzzle & Sheet>({
           ],
         },
       });
-      if (filled)
-        moves.push({
-          to: 'menu',
-          label: 'Check',
-          mark: 'check',
-          move: ['check'],
-          a11y: {
-            label: 'Check my numbers',
-            icon: 'yes',
-            about: ['marks wrong numbers', 'counts as a hint'],
-            aliases: ['check'],
-          },
-        });
-      moves.push({
-        to: 'menu',
-        label: 'Hint',
-        mark: 'star',
-        move: ['hint'],
-        a11y: {
-          label: 'Take a hint',
-          icon: 'choose',
-          about: ['fills in or fixes one number'],
-          aliases: ['hint', 'clue'],
-        },
-      });
       for (const i of open) {
         const v = digitOf(cells[i]);
         const ask = asks(cages[groups[i]], cells);
@@ -196,6 +179,16 @@ export default defineMini<Puzzle & Sheet>({
       },
       parts,
       moves,
+      puzzle: miniSheet(s, {
+        open: () => false,
+        most: SIZE,
+        without: filled ? ['clear'] : ['clear', 'check'],
+        unit: { one: 'number', many: 'numbers' },
+        says: {
+          check: { about: ['marks wrong numbers', 'counts as a hint'] },
+          hint: { about: ['fills in or fixes one number', 'counts as a hint'] },
+        },
+      }).puzzle,
     };
   },
 });

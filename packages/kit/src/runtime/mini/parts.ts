@@ -1685,6 +1685,7 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
       p.spots.forEach((sp, j) => {
         if (sp.card !== undefined) over.set(sp.card, j);
       });
+      const words: Rect[] = [];
       p.shapes.forEach((sh, n) => {
         if ('card' in sh) {
           const q = boxOf(sh.r);
@@ -1721,7 +1722,12 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
               : ('ink' as never);
         const shape = { ...sh.shape, fill: real(sh.fill), line: real(sh.line) } as SceneShape;
         const open = 'path' in shape && !shape.closed;
-        for (const m of sceneMarks({ ...base, shapes: [shape] }, s * 2))
+        for (const m of sceneMarks({ ...base, shapes: [shape] }, s * 2)) {
+          if (m.text) {
+            const w = measure(m.text.text, m.text.size * s);
+            const h = m.text.size * s;
+            words.push({ x: b.x + m.text.x * s - w / 2, y: b.y + m.text.y * s - h / 2, w, h });
+          }
           c.pen.marks.push({
             fill: look.fill ? paint(sh.fill, m.fill) : undefined,
             line: look.line ? paint(sh.line ?? (open ? sh.fill : undefined), m.line) : undefined,
@@ -1739,6 +1745,7 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
                 }
               : {}),
           });
+        }
       });
       if (p.label || p.a11y) c.areas.push({ r: b, label: spoken(c.tell.group(p)) });
       p.spots.forEach((sp, j) => {
@@ -1747,7 +1754,16 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
         const { held, marked } = stateOf(j);
         const side = Math.min(q.w, q.h);
         const round = sp.round ? q.w : Math.min(8, side / 4);
-        if (held && sp.card === undefined) {
+        const k = clamp(side * 0.14, 3.5, 6);
+        const cx = q.x + q.w / 2;
+        const cy = q.y + q.h / 2;
+        // A dot in the middle would hide words there, so a thicker band marks those spots.
+        const worded =
+          marked &&
+          words.some(
+            (o) => o.x < cx + k && o.x + o.w > cx - k && o.y < cy + k && o.y + o.h > cy - k,
+          );
+        if ((held || worded) && sp.card === undefined) {
           // A yellow band edged in ink shows on any ground.
           const w = clamp(side * 0.14, 3.5, 6);
           c.pen.box(inset(q, w / 2 - 1), undefined, round, INK, w + 3);
@@ -1755,8 +1771,7 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
         } else if (marked && sp.card === undefined) {
           c.pen.box(inset(q, 1), undefined, round, INK, 4.5);
           c.pen.box(inset(q, 1), undefined, round, HOLD, 2);
-          const k = clamp(side * 0.14, 3.5, 6);
-          c.pen.disc(q.x + q.w / 2, q.y + q.h / 2, k, HOLD, INK, 1.5);
+          c.pen.disc(cx, cy, k, HOLD, INK, 1.5);
         }
         area(c, t, q, { quiet: !sp.a11y, ...(sp.round ? { round: true as const } : {}) });
       });

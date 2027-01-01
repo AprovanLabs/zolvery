@@ -438,9 +438,11 @@ export function createControl(s: Setup) {
       out = { ok: false, reason: s.explain(e) };
     }
     const news =
-      out.ok && s.session && c.move![0] === 'check'
-        ? await look().then(() => s.session!.news())
-        : undefined;
+      !out.ok || !s.session
+        ? undefined
+        : c.move![0] === 'check'
+          ? await look().then(() => s.session!.news())
+          : s.session.news();
     playing = false;
     // The played aim stays until the next one, so a quick move still shows its landing.
     if (mine === turn && !out.ok) aim = null;
