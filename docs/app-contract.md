@@ -68,7 +68,7 @@ The web app applies the apps' limits itself, in `apps/web/src/app/shell.ts`. It 
 
 - Features, routes, and slots marked `webOnly` are left out: the editor, remixing, review, AI help, and moderation tools. Players can still report and block.
 - A link to a game or page left out explains that it isn't available in the app and offers only a way back. Never offer to open it in a browser.
-- Nothing is sold. Prices and links to buy are hidden, as `sells()` decides.
+- Nothing is sold and nobody is asked for tips. Prices, links to buy, and the tip link in the home page's footer are hidden, as `sells()` decides. Features and slots marked `sells` are left out whole, also in embeds and in any web view that announces a host or carries `ZolveryApp/`. `webOnly` alone is too loose for them.
 - The Android app keeps the site's own navigation, sharing, and web push. Its service worker answers narrowed reads offline and hides saved games the apps leave out.
 
 ## Entry pages

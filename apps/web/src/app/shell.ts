@@ -21,6 +21,8 @@ export interface Surroundings {
   framed: boolean;
   /** Whether this window is an installed app's. */
   installed: boolean;
+  /** Whether a native app announced itself, even one this page can't talk to. */
+  hosted?: boolean;
   /** Remembers for this tab that the app opened it. */
   remember: (now: boolean) => boolean;
   /** Remembers on this device that the app has run here. */
@@ -44,12 +46,13 @@ export function storeOf(at: Surroundings): AppPlatform | null {
 }
 
 export function shellOf(at: Surroundings): Shell {
+  if (at.hosted) return 'store';
   const store = storeOf(at);
   if (at.framed || /^\/embed(\/|$)/.test(at.url.pathname)) return 'embed';
   return store ? 'store' : 'web';
 }
 
-/** The one answer to whether prices and ways to buy may be shown. */
+/** The one answer to whether prices, ways to buy, and requests for tips may be shown. */
 export const sells = (shell: Shell) => shell === 'web';
 
 /**
@@ -61,6 +64,18 @@ export function platformOf(at: Surroundings, bridged?: AppPlatform): AppPlatform
   if (at.framed) return null;
   return storeOf(at) === 'android' ? 'android' : null;
 }
+
+/** What decides where a feature, route, or slot entry is offered. */
+export interface Reach {
+  /** True for what phone apps leave out. */
+  webOnly?: boolean;
+  /** True for what asks for money. Only places where `sells()` allows it offer this. */
+  sells?: boolean;
+}
+
+/** Whether this place offers something marked with `Reach`. */
+export const offeredIn = (x: Reach, shell: Shell, platform: AppPlatform | null) =>
+  !(platform && x.webOnly) && (!x.sells || sells(shell));
 
 /** Reads of the API that a phone app narrows to its catalog. */
 const NARROWED = /^\/(games(\/[^/?]+)?|today|players\/[^/?]+\/matches)(\?|$)/;
@@ -107,6 +122,7 @@ function here(): { shell: Shell; platform: AppPlatform | null } {
     agent: navigator.userAgent,
     framed: window.top !== window,
     installed: installed(),
+    hosted: !!bridge || !!(globalThis as { __zolveryHost?: unknown }).__zolveryHost,
     remember: (now) => marked('shell', now),
     known(now) {
       if (now) remember('shell', true);
@@ -114,7 +130,7 @@ function here(): { shell: Shell; platform: AppPlatform | null } {
     },
   };
   const found = {
-    shell: bridge ? ('store' as const) : shellOf(at),
+    shell: shellOf(at),
     platform: platformOf(at, bridge?.platform),
   };
   // Keeps the mark out of links players share.

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Actor } from 'zolvery/platform';
 import type { Feature, SlotEntry, Slots } from './features';
-import { PLATFORM } from './shell';
+import { offeredIn, PLATFORM, type Reach, SHELL } from './shell';
 
 const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../pwa/index.tsx'], {
   eager: true,
@@ -9,7 +9,7 @@ const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../p
 const all = Object.keys(found)
   .sort()
   .map((k) => found[k].default);
-const offered = (x: { webOnly?: boolean }) => !(PLATFORM && x.webOnly);
+const offered = (x: Reach) => offeredIn(x, SHELL, PLATFORM);
 const features = all.filter(offered);
 
 const ordered = <T extends { order?: number }>(list: T[]) =>

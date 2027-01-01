@@ -31,6 +31,7 @@ import type {
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
+import type { Reach } from './shell';
 import type { HostSource, LobbySource } from './sources';
 
 /** One way to play a game: a source, or local play with the id `local`. */
@@ -287,11 +288,9 @@ export interface OtherBuild {
   actions?: { label: string; primary?: boolean; run: () => void }[];
 }
 
-export type SlotEntry<K extends keyof Slots> = {
+export type SlotEntry<K extends keyof Slots> = Reach & {
   order?: number;
   component: ComponentType<Slots[K]>;
-  /** True for what phone apps leave out. */
-  webOnly?: boolean;
 };
 
 /** A top-level destination. Shown in the top bar, or along the bottom on phones. */
@@ -325,10 +324,11 @@ export interface MatchWatch {
   fail?(from: 'rules' | 'view', error: Error, host: MatchHost | null): void;
 }
 
-/** The default export of `src/<feature>/index.tsx`. */
-export interface Feature {
-  /** True for a feature phone apps leave out, such as making games. */
-  webOnly?: boolean;
+/**
+ * The default export of `src/<feature>/index.tsx`. Mark a feature phone apps
+ * leave out, such as making games, `webOnly`.
+ */
+export interface Feature extends Reach {
   routes?: Route[];
   /** Short or former addresses of this feature's pages. */
   alias?: Alias;

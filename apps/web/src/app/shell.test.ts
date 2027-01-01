@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { gameIn, narrowed, offersHere, platformOf, sells, shellOf } from './shell';
+import { gameIn, narrowed, offeredIn, offersHere, platformOf, sells, shellOf } from './shell';
 
 const around = (
   path: string,
@@ -38,6 +38,20 @@ it('sells only on the open web', () => {
   expect(at('/embed/x')).toBe('embed');
   expect(at('/plans', { framed: true })).toBe('embed');
   expect(sells('store') || sells('embed')).toBe(false);
+});
+
+it('offers what asks for money only on the open web', () => {
+  const paid = { sells: true };
+  const offered = (x: Parameters<typeof offeredIn>[0], where: ReturnType<typeof around>) =>
+    offeredIn(x, shellOf(where), platformOf(where));
+  expect(offered(paid, around('/'))).toBe(true);
+  expect(offered(paid, around('/?shell=android'))).toBe(false);
+  expect(offered(paid, around('/', { agent: 'ZolveryApp/1' }))).toBe(false);
+  expect(offered(paid, around('/', { framed: true }))).toBe(false);
+  expect(offeredIn(paid, shellOf({ ...around('/'), hosted: true }), null)).toBe(false);
+  expect(offeredIn(paid, shellOf({ ...around('/'), hosted: true }), 'ios')).toBe(false);
+  expect(offered({ webOnly: true }, around('/?shell=android'))).toBe(false);
+  expect(offered({}, around('/?shell=android'))).toBe(true);
 });
 
 it('knows which phone app limits what is offered', () => {
