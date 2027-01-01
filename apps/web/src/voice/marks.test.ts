@@ -65,3 +65,15 @@ it('outlines everything to pick only when each has its own place', () => {
   expect(arrangeAll([{ at: [[1]] }, { at: [[1]] }]).marks).toEqual([]);
   expect(tellsAll(arrange([{ at: [[5]] }, { at: [[5]] }], true), 2, true)).toBe(false);
 });
+
+it('stands in for words only when each mark shows its whole move', () => {
+  const one = { at: [[1]] };
+  expect(tellsAll(arrange([one, { at: [[2]] }], true), 2, true)).toBe(true);
+  expect(tellsAll(arrange([one, { at: [[2, 3]] }], true), 2, true)).toBe(true);
+  const moves = arrange([{ at: [[1], [2]], travels: true }, { at: [[3], [4]] }], true);
+  expect(moves.marks).toHaveLength(2);
+  expect(tellsAll(moves, 2, true)).toBe(false);
+  const ends = arrange([{ at: [[1], [2]] }, { at: [[1], [3]] }], true);
+  expect(tellsAll(ends, 2, true)).toBe(false);
+  expect(tellsAll(arrange([one, { at: [[2]], partial: true }], true), 2, true)).toBe(false);
+});

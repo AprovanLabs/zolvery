@@ -178,7 +178,8 @@ export function createControl(s: Setup) {
     lead?: string;
     parts?: string[];
   } | null = null;
-  let step: { at: Step; seq: number } | null = null;
+  /** `aim` outlines the cell that a step asks about. */
+  let step: { at: Step; seq: number; aim?: Aim } | null = null;
   let playing = false;
   let seen: { seq: number; m: Promise<Moment | null> } | null = null;
   let spoke = 0;
@@ -240,6 +241,7 @@ export function createControl(s: Setup) {
         if (a) note = inputHint(a);
       }
     }
+    if (step?.aim && listening() && !o.result) aim = step.aim;
     show(listening() ? { kind: 'idle', note } : { kind: 'paused' });
   }
 
@@ -277,7 +279,7 @@ export function createControl(s: Setup) {
     settle();
     void aloud(more.list ? `${label}. ${listed(more)}` : label);
     after(ms, () => {
-      aim = null;
+      aim = step?.aim && listening() ? step.aim : null;
       void rest();
     });
   };
@@ -385,6 +387,7 @@ export function createControl(s: Setup) {
       const m = await look();
       if (!m) return note('Make this move by hand', { heard });
       if ('cell' in c.next) {
+        if (c.touch) aim = step.aim = { list: [c], ask: false };
         return note(cellHint(c.next.cell, c.next.among), { icon: 'q' }, 4000);
       }
       if ('ask' in c.next) {
@@ -759,10 +762,16 @@ export function createControl(s: Setup) {
   }
 
   let last = seq();
+  const movers = new Set<() => void>();
   const follow = () => {
     const now = seq();
     if (now === last) return;
     last = now;
+    for (const w of movers) w();
+    if (step?.aim && aim === step.aim) {
+      aim = null;
+      for (const w of watchers) w();
+    }
     step = null;
     if (playing) return;
     if (pending || offered || asking) forget();
@@ -779,6 +788,13 @@ export function createControl(s: Setup) {
   return {
     get: () => face,
     aim: () => aim,
+    /** The match as it stands, or null once it is over. */
+    moment: () => (closed || s.host.get().result ? Promise.resolve(null) : look()),
+    /** Hears whenever the match moves on. */
+    onMove(fn: () => void) {
+      movers.add(fn);
+      return () => void movers.delete(fn);
+    },
     subscribe(fn: () => void) {
       watchers.add(fn);
       return () => void watchers.delete(fn);
@@ -814,6 +830,7 @@ export function createControl(s: Setup) {
       off();
       closed = true;
       watchers.clear();
+      movers.clear();
       if (s.say) globalThis.speechSynthesis?.cancel();
     },
   };

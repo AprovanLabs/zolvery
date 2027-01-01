@@ -32,6 +32,7 @@ const CR = /\bcol(?:umn)?\.?\s*(\d{1,2})\s*[,;/ -]*\s*(?:and\s+)?row\s*(\d{1,2})
 const SHORT = /\br(\d{1,2})\s*c(\d{1,2})\b/i;
 const PAIR = /^\(?(\d{1,2})\s*,\s*(\d{1,2})\)/;
 const SQ = /^([a-z])(\d{1,2})(?=$|[\s,:;.)])/i;
+const AT = /\b(?:at|on) ([a-t])(\d{1,2})(?=$|[,:;.])/i;
 
 /** The board position a label names, if it names one. */
 export function placeIn(t: string): Place | null {
@@ -40,7 +41,7 @@ export function placeIn(t: string): Place | null {
   if (m) return { rc: [+m[1], +m[2]] };
   m = CR.exec(s);
   if (m) return { rc: [+m[2], +m[1]] };
-  m = SQ.exec(s);
+  m = SQ.exec(s) ?? AT.exec(s);
   if (m) return { sq: `${m[1].toLowerCase()}${+m[2]}` };
   return null;
 }
@@ -56,6 +57,7 @@ export const restOf = (t: string) =>
     .replace(SHORT, ' ')
     .replace(PAIR, ' ')
     .replace(SQ, ' ')
+    .replace(AT, ' ')
     .replace(/\bregion \d+/gi, ' ')
     .replace(/^place \d+/i, ' ');
 

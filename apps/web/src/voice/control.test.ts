@@ -643,9 +643,14 @@ it('fills cells of a grid without the model', async () => {
   await t.say('cancel');
   await t.say('row 3 column 1');
   expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Which number in row 3, column 1?' });
+  expect(t.c.aim()?.list[0].touch?.targets).toEqual([8]);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(t.c.get()).toMatchObject({ kind: 'idle', note: 'Which number in row 3, column 1?' });
+  expect(t.c.aim()?.list[0].touch?.targets).toEqual([8]);
   await t.say('two');
   expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Put 2 in row 3, column 1' });
   await t.say('cancel');
+  expect(t.c.aim()).toBeNull();
   await t.say('9 in row 3 column 1');
   expect(t.c.get()).toMatchObject({ kind: 'note', shake: true });
   expect(t.asks).toEqual([]);

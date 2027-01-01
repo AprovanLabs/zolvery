@@ -3,18 +3,30 @@
 import type { Outcome } from '../api';
 import { BRIDGE_NAMESPACE, type BridgeCall } from '../runtime/bridge';
 import {
+  type Around,
   askText,
+  type Beside,
   BRIDGE_LOCATE,
   GROUP_KINDS,
   LOCATE_LIMITS as L,
   type Placed,
+  SIDE,
   type Sighting,
   SPOT_KINDS,
   type Spot,
   type SpotGroup,
 } from './wire';
 
-export type { GroupKind, Placed, Sighting, Spot, SpotGroup, SpotKind } from './wire';
+export type {
+  Around,
+  Beside,
+  GroupKind,
+  Placed,
+  Sighting,
+  Spot,
+  SpotGroup,
+  SpotKind,
+} from './wire';
 export { GROUP_KINDS, IS, LOCATE_LIMITS, SPOT_KINDS } from './wire';
 
 const num = (v: unknown, lo: number = -L.far, hi: number = L.far): v is number =>
@@ -24,6 +36,38 @@ const int = (v: unknown, lo: number, hi: number): v is number =>
 const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 const row = (v: unknown, n: number): v is unknown[] => Array.isArray(v) && v.length === n;
 
+const rect = (v: unknown[]): v is [number, number, number, number] =>
+  v.length === 4 && num(v[0]) && num(v[1]) && num(v[2], 0) && num(v[3], 0);
+
+function readBeside(bs: unknown, most: number): Beside[] | null {
+  if (!Array.isArray(bs) || bs.length > most) return null;
+  const out: Beside[] = [];
+  for (const b of bs) {
+    if (!row(b, 5) || !str(b[0], L.id)) return null;
+    const r = b.slice(1);
+    if (!rect(r)) return null;
+    out.push({ text: b[0], x: r[0], y: r[1], w: r[2], h: r[3] });
+  }
+  return out;
+}
+
+function readAround(raw: unknown, groups: number, spots: number): Around | null {
+  if (!row(raw, 5)) return null;
+  const [light, bs, boards, hs, busy] = raw;
+  if (!num(light, 0, 1) || !row(boards, groups)) return null;
+  if (typeof busy !== 'string' || busy.length !== spots || /[^0-9a-f]/.test(busy)) return null;
+  const beside = readBeside(bs, L.around);
+  const holders = readBeside(hs, L.holders);
+  if (!beside || !holders) return null;
+  const out: Around['boards'] = [];
+  for (const b of boards) {
+    if (b === 0) out.push(null);
+    else if (row(b, 4) && rect(b)) out.push(b);
+    else return null;
+  }
+  return { light, beside, boards: out, holders, busy: [...busy].map((c) => parseInt(c, 16)) };
+}
+
 /** Rebuilds a frame's list, or null when any of it is malformed. */
 export function readSighting(text: string): Sighting | null {
   let raw: unknown;
@@ -32,8 +76,8 @@ export function readSighting(text: string): Sighting | null {
   } catch {
     return null;
   }
-  if (!row(raw, 4)) return null;
-  const [w, h, gs, ps] = raw;
+  if (!row(raw, 4) && !row(raw, 5)) return null;
+  const [w, h, gs, ps, ar] = raw;
   if (!num(w, 0) || !num(h, 0) || !Array.isArray(gs) || !Array.isArray(ps)) return null;
   if (gs.length > L.groups || ps.length > L.spots) return null;
   const groups: SpotGroup[] = [];
@@ -76,7 +120,9 @@ export function readSighting(text: string): Sighting | null {
       h: ph,
     });
   }
-  return { w, h, groups, spots };
+  if (ar === undefined) return { w, h, groups, spots };
+  const around = readAround(ar, groups.length, spots.length);
+  return around && { w, h, groups, spots, around };
 }
 
 export function readPlaced(raw: unknown, n: number): (Placed | null)[] | null {
@@ -103,12 +149,17 @@ export interface FrameLocator {
   look(ms: number): Promise<Sighting | null>;
   /** Follows some things of the last list until the returned function is called. */
   hold(spots: number[], tell: (at: (Placed | null)[]) => void): () => void;
+  /**
+   * A second line of questions that leaves the first alone. Its lists say
+   * what lies around the spots, and it follows each thing's whole box.
+   */
+  side?: FrameLocator;
 }
 
 const NO: Outcome = { ok: false, reason: 'Nothing was asked for' };
 
-/** Host side for one frame. */
-export function locateBridge(next: BridgeCall, reveal: (text: string) => void) {
+/** One line of questions to a frame. */
+function lane(reveal: (text: string) => void, prefix: string) {
   let n = 0;
   let open: {
     id: string;
@@ -162,7 +213,7 @@ export function locateBridge(next: BridgeCall, reveal: (text: string) => void) {
     look(ms) {
       drop();
       return new Promise((resolve) => {
-        const id = String(++n);
+        const id = `${prefix}${++n}`;
         const timer = setTimeout(() => done(null), ms);
         const done = (s: Sighting | null) => {
           clearTimeout(timer);
@@ -196,14 +247,31 @@ export function locateBridge(next: BridgeCall, reveal: (text: string) => void) {
   };
 
   return {
-    ...locator,
-    call: ((namespace, operation, args) =>
-      namespace === BRIDGE_NAMESPACE && operation === BRIDGE_LOCATE
-        ? take(args ?? {})
-        : next(namespace, operation, args)) as BridgeCall,
+    locator,
+    take,
     close() {
       open?.done?.(null);
       open = null;
+    },
+  };
+}
+
+/** Host side for one frame. */
+export function locateBridge(next: BridgeCall, reveal: (text: string) => void) {
+  const main = lane(reveal, '');
+  const side = lane(reveal, SIDE);
+  return {
+    ...main.locator,
+    side: side.locator,
+    call: ((namespace, operation, args) => {
+      if (namespace !== BRIDGE_NAMESPACE || operation !== BRIDGE_LOCATE)
+        return next(namespace, operation, args);
+      const a = (args ?? {}) as Record<string, unknown>;
+      return (typeof a.id === 'string' && a.id.startsWith(SIDE) ? side : main).take(a);
+    }) as BridgeCall,
+    close() {
+      main.close();
+      side.close();
     },
   };
 }
