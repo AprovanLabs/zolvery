@@ -117,7 +117,7 @@ export default video({
   },
   parts: [
     { take: 'a', from: 0.1, to: 'end', cap: 'Collect goods, then trade them in' },
-    { take: 'b', from: 0.1, to: 'end', cap: 'An ignored order adds up to 3 points',
+    { take: 'b', from: 0.1, to: 'end', cap: 'Orders left waiting earn a bigger tip',
       cam: [{ at: 0.5, z: 1.7, x: 0.72, y: 0.3, over: 0.6 }, { at: 'm0+0.1', z: 1, over: 0.6 }]  },
     { take: 'c', from: 0.1, to: 'end', cap: 'Your last errand puts you ahead' },
   ],

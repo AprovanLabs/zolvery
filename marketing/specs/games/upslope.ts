@@ -95,7 +95,7 @@ const gain = (m: Step) => m.after.scores[m.seat] - m.before.scores[m.seat];
 const tag = (m: Step) => `${m.seat ? 'b' : 'a'}${m.after.taken[m.seat].at(-1)}${gain(m) ? '' : 'x'}`;
 
 export default video({
-  hook: 'Only score when you take a higher tile',
+  hook: 'Score by taking a higher tile each turn',
   caption: 'Two players share twenty tiles in five stacks, and everyone can see what lies underneath.',
   takes: {
     a: play(226, 6, 5),

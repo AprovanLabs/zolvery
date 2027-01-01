@@ -116,7 +116,7 @@ const tag = (m: Step) => `${m.seat ? 'b' : 'a'}${m.move[1].roads.length}+${joine
 
 export default video({
   hook: 'Claim roads between your secret towns',
-  caption: 'Everyone holds three secret routes on the same map. A route you leave unfinished costs you its points.',
+  caption: 'Everyone starts with three secret routes on the same map. A route you leave unfinished costs you its points.',
   takes: {
     a: play(37, 4, 3, { focus: { 0: 2 }, tail: 0.5, ...MAP }),
     b: play(63, 5, 3, { focus: { 1: 2 }, look: 0.9, aim: 0.6, gap: (m) => (m.seat ? 0.9 : 1.3), ...MAP }),
@@ -125,7 +125,7 @@ export default video({
   parts: [
     { take: 'a', from: 0.1, to: 'end', cap: 'Take two short roads each turn' },
     { take: 'b', from: 0.1, to: 'end', cap: 'Only two bridges cross the river' },
-    { take: 'c', from: 0.1, to: 'end', cap: 'Your last road joins all four routes' },
+    { take: 'c', from: 0.1, to: 'end', cap: 'One last road finishes your four routes' },
   ],
   find: {
     bridge: (s) => search(s, 150, tag, ([m]) => {

@@ -98,7 +98,7 @@ const tag = (m: Step) => (m.seat ? 'b' : 'a') + kind(m);
 
 export default video({
   hook: 'Race home along an ancient Egyptian path',
-  caption: 'This race adapts a reconstruction of an ancient Egyptian game. Two pieces side by side protect each other.',
+  caption: 'This race is based on an ancient Egyptian board game. Two of your pieces side by side protect each other.',
   mood: 'ancient',
   takes: {
     a: play(36, 22, 3),

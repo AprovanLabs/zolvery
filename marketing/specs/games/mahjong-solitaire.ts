@@ -42,7 +42,7 @@ export default video({
     c: clear(59, -5, 5, { hold: 0.3, gap: 0.45, tail: 0.7, close: true }),
   },
   parts: [
-    { take: 'a', from: 0.1, to: 'end', cap: 'Tap two matching tiles to clear them' },
+    { take: 'a', from: 0.1, to: 'end', cap: 'A free tile has one open side' },
     { take: 'b', from: 0.1, to: 'end', cap: 'Clear the top tiles to reach more' },
     { take: 'c', from: 0.1, to: 'end', cap: 'The last pair clears the board' },
   ],

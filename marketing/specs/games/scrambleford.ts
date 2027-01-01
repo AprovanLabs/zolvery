@@ -87,7 +87,7 @@ export default video({
   },
   parts: [
     { take: 'a', from: 0.1, to: 'end', cap: 'Walk into a grey village to claim it' },
-    { take: 'b', from: 0.1, to: 'end', cap: "Hold a rival's town for a turn" },
+    { take: 'b', from: 0.1, to: 'end', cap: "Hold a rival's town a turn to take it" },
     { take: 'c', from: 0.1, to: 'end', cap: 'Take their last town to win' },
   ],
   find: {

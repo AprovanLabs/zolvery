@@ -121,7 +121,7 @@ export default video({
     c: play(260, -4, 4, { end: true, hold: 0.5, think: 0.7, gap: (m) => (m.seat ? 0.6 : 0.5), tail: 1.5 }),
   },
   parts: [
-    { take: 'a', from: 0.1, to: 'end', cap: 'Discard one tile and draw another' },
+    { take: 'a', from: 0.1, to: 'end', cap: 'Draw a tile, then throw one away' },
     { take: 'b', from: 0.1, to: 'end', cap: 'Claim a discarded dragon for a set' },
     { take: 'c', from: 0.1, to: 'end', cap: 'The last tile you need wins the hand' },
   ],

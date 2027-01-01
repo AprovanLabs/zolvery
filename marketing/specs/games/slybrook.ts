@@ -110,7 +110,7 @@ export default video({
   },
   parts: [
     { take: 'a', from: 0.1, to: 'end', cap: 'Each field on the river scores a point' },
-    { take: 'b', from: 0.1, to: 'end', cap: "Flip a gate to dry out your rival's" },
+    { take: 'b', from: 0.1, to: 'end', cap: "Flip a gate and leave your rival dry" },
     { take: 'c', from: 0.1, to: 'end', cap: 'Water all four fields on your last turn' },
   ],
   find: {
