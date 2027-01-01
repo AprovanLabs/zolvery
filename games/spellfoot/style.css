@@ -1,0 +1,295 @@
+.spellfoot.z-board {
+  gap: 10px;
+  padding-block: 6px 10px;
+}
+.spellfoot .z-status {
+  min-height: 40px;
+}
+@media (min-width: 420px) {
+  .spellfoot .z-status {
+    min-height: 30px;
+  }
+}
+
+.sf-bar {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: calc(400px * var(--z-grow, 1));
+  margin-bottom: 4px;
+}
+.spellfoot .sf-stats {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: auto;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}
+.spellfoot .sf-stats .z-stat {
+  flex: none;
+  gap: 0;
+  min-width: 50px;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+}
+.spellfoot .sf-stats .z-stat + .z-stat {
+  border-left: var(--z-line-thin) solid var(--z-rule);
+  border-radius: 0;
+}
+.spellfoot .sf-stats .z-stat > b {
+  font-size: 19px;
+}
+.spellfoot .sf-bar > .z-button {
+  flex: none;
+  min-width: 80px;
+  padding-inline: 14px;
+}
+.sf-word {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 50px;
+  padding-inline: 6px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  font: 800 22px / 1 var(--z-display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transition: background var(--z-speed);
+}
+.sf-word[data-ready] {
+  background: var(--z-good);
+}
+.sf-word em {
+  overflow: hidden;
+  color: var(--z-muted);
+  font: 700 15px / 1.2 var(--z-display);
+  font-style: normal;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+}
+.sf-route {
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+.sf-route span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.spellfoot .sf-valley.z-cells.z-cells:has(> .z-points) {
+  background: var(--z-soft);
+}
+.spellfoot .sf-valley > .z-points {
+  border-radius: inherit;
+}
+.sf-ground {
+  stroke: none;
+}
+.sf-finish {
+  fill: var(--z-tint);
+}
+.sf-line {
+  stroke: var(--z-deep);
+  stroke-width: 2px;
+  stroke-dasharray: 6 6;
+}
+.sf-pole {
+  stroke: var(--z-ink);
+  stroke-width: 2.5px;
+}
+.sf-flag {
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.sf-head {
+  fill: var(--z-ink);
+  font: 800 0.3px var(--z-display);
+}
+/* Ponds scale with the squares. */
+.spellfoot .sf-ground .sf-shore,
+.spellfoot .sf-ground .sf-water {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: none;
+}
+.sf-shore {
+  stroke: var(--z-ink);
+  stroke-width: 0.82;
+}
+.sf-water {
+  stroke: var(--z-accent);
+  stroke-width: 0.76;
+}
+.sf-ripple {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 2.5px;
+}
+
+.spellfoot .sf-valley.z-cells > .z-cell.sf-cell.sf-cell::before {
+  content: none;
+}
+/* Only the stones catch a drag, so a slanting one slips past the corners. */
+.spellfoot .sf-valley > .sf-cell {
+  pointer-events: none;
+}
+.spellfoot .sf-valley > .sf-cell > .sf-stone {
+  pointer-events: auto;
+}
+.sf-stone::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+}
+.spellfoot .sf-valley > .sf-pond {
+  pointer-events: auto;
+}
+.spellfoot .sf-valley > .sf-here {
+  z-index: 2;
+}
+.spellfoot .sf-valley > .sf-cell > * {
+  grid-area: 1 / 1;
+}
+
+.sf-stone {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-c) * 0.76);
+  height: calc(var(--z-c) * 0.76);
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: 800 calc(var(--z-c) * 0.38) / 1 var(--z-display);
+  transition:
+    background var(--z-speed),
+    scale var(--z-speed) var(--z-spring);
+}
+.sf-stone > b {
+  font-weight: inherit;
+}
+.sf-stone[data-walked] {
+  background: var(--z-used);
+}
+.sf-stone[data-stop] {
+  border-color: var(--z-deep);
+}
+.sf-stone[data-is="open"] {
+  border: var(--z-line) solid var(--z-ink);
+  box-shadow: var(--z-shadow-sm);
+}
+.sf-stone[data-is="on"],
+.sf-stone[data-is="land"] {
+  border: var(--z-line) solid var(--z-ink);
+  background: var(--z-hold);
+  scale: 1.06;
+}
+.sf-stone[data-is="land"] {
+  background: var(--z-good);
+  box-shadow:
+    0 0 0 2px var(--z-paper),
+    0 0 0 4.5px var(--z-ink);
+}
+.sf-stone[data-is="other"] {
+  border: var(--z-line) dashed var(--z-ink);
+  background: color-mix(in srgb, var(--z-good) 35%, white);
+}
+@media (hover: hover) {
+  button.sf-cell:hover > .sf-stone {
+    border-color: var(--z-ink);
+  }
+}
+
+/* The walker carries its own stone and wears the letter beneath it. */
+.spellfoot .sf-valley > .sf-cell > .sf-walker {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-c) * 0.9);
+  height: calc(var(--z-c) * 0.9);
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-deep);
+  box-shadow: var(--z-shadow-sm);
+  pointer-events: none;
+}
+.spellfoot .sf-valley > .sf-cell > .sf-walker[data-is] {
+  background: var(--z-hold);
+}
+.spellfoot .sf-valley > .sf-cell > .sf-walker[data-is="land"] {
+  background: var(--z-good);
+}
+.sf-walker > .z-figure {
+  --z-fig: calc(var(--z-c) * 0.7);
+  margin: 0 8% 8% 0;
+}
+.spellfoot .sf-valley > .sf-cell > .sf-under {
+  position: absolute;
+  box-sizing: border-box;
+  right: -3%;
+  bottom: -3%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.42);
+  height: calc(var(--z-c) * 0.42);
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: 800 calc(var(--z-c) * 0.26) / 1 var(--z-display);
+  pointer-events: none;
+}
+.spellfoot .sf-valley > .sf-cell > .sf-under[data-is] {
+  background: var(--z-hold);
+}
+.spellfoot .sf-valley > .sf-cell > .sf-under[data-is="land"] {
+  background: var(--z-good);
+}
+.spellfoot .sf-valley > .sf-cell[data-awaiting] > .sf-under {
+  visibility: hidden;
+}
+
+@media (max-width: 599px) {
+  .spellfoot.z-board {
+    gap: 8px;
+    padding: 4px 8px 10px;
+  }
+}
+@media (max-width: 380px) {
+  .sf-bar {
+    gap: 6px;
+  }
+  .spellfoot .sf-stats .z-stat {
+    min-width: 44px;
+    padding-inline: 3px;
+  }
+  .spellfoot .sf-bar > .z-button {
+    min-width: 70px;
+    padding-inline: 10px;
+  }
+  .sf-word:not(.sf-route) {
+    font-size: 19px;
+    letter-spacing: 0.03em;
+  }
+  .sf-word em {
+    font-size: 13px;
+  }
+}
