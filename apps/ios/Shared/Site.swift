@@ -96,7 +96,8 @@ struct Site {
 
   /// Where the sign-in flow may go besides this site.
   static func isIssuer(_ url: URL) -> Bool {
-    url.scheme == "https" && (url.host?.lowercased().hasSuffix(".amazoncognito.com") ?? false)
+    guard url.scheme == "https", let host = url.host?.lowercased() else { return false }
+    return host == "auth.zolvery.com" || host.hasSuffix(".amazoncognito.com")
   }
 
   /// Apple's and Google's sign-in pages. They belong in the sign-in sheet, since Safari

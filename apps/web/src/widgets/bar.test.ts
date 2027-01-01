@@ -94,3 +94,13 @@ it('names what went wrong', () => {
     'stopped',
   ]);
 });
+
+it('shows the server’s words for a board that refreshes', () => {
+  const live = { refresh: 1800, title: 'vs Sam' };
+  expect(bar({ ...live, up: 1 })).toMatchObject({ words: 'vs Sam', strong: false });
+  expect(bar({ ...live, up: 0, note: 'Check!' })).toMatchObject({ words: 'Check!', strong: true });
+  expect(bar({ ...live })).toMatchObject({ words: 'vs Sam' });
+  expect(bar({ ...live, ...end, winner: 1, result: 'Sam won' }).words).toBe('Sam won');
+  const before = pic({ up: 1, title: 'vs Sam' });
+  expect(barOf(state({ ...live, before }), before, 'Chess').words).toBeNull();
+});

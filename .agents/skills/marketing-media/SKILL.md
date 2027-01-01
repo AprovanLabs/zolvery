@@ -20,7 +20,7 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
 1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps.
 2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or keep a search in the `find` field of the game's spec.
 3. **Start a spec.**
-   - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. The game's category fixes the format, length, music, and ending, so write only the hook, the captions, and the play. The other files there are examples.
+   - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. The game's category fixes the format, length, music, and ending, so write only the hook, the captions, and the play. The other files there are examples, and `shared/` holds filming helpers to reuse.
    - Several games: `pnpm marketing new <set>/<name>` writes a trailer and a capture file. Reuse takes from other sets where they fit.
 4. **Record.** `pnpm marketing capture <target>`, then look at `.data/marketing/review/takes/<take>.jpg`. Tie cuts to marks (`m2+10`) so they survive small timing changes.
 5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a set's take is played, add `--recapture`. Single-game takes refresh themselves.

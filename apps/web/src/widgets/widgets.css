@@ -5,8 +5,12 @@
   gap: 28px;
   padding: 32px 16px 48px;
 }
-.widgets .chips {
-  justify-content: center;
+.widget-picker [aria-current] {
+  scroll-margin-block: 24px;
+}
+/* A long press would offer to open a choice elsewhere. */
+.widget-picker .row {
+  -webkit-touch-callout: none;
 }
 .widget {
   width: min(100%, 380px);
@@ -32,6 +36,14 @@
   position: absolute;
   inset: 0;
   display: grid;
+}
+.widget-opens {
+  position: absolute;
+  inset: 0;
+}
+.widget-opens:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
 }
 .widget-cells button {
   min-width: 0;
@@ -173,7 +185,7 @@
   border-radius: 50%;
   background: var(--muted-strong);
 }
-.widget-again {
+.widget-tool {
   display: grid;
   flex: none;
   place-items: center;
@@ -187,24 +199,27 @@
   cursor: pointer;
   transition: var(--shift);
 }
-.widget-again > .icon {
+span.widget-tool {
+  cursor: default;
+}
+.widget-tool > .icon {
   box-sizing: content-box;
   padding: 6.5px;
   border-radius: 50%;
   transition: var(--shift);
 }
-.widget-again:hover > .icon {
+.widget-tool:hover > .icon {
   background: var(--soft);
   color: var(--ink);
 }
-.widget-again[data-filled] > .icon {
+.widget-tool[data-filled] > .icon {
   width: 13px;
   height: 13px;
   padding: 7.5px;
   background: var(--ink);
   color: var(--paper);
 }
-.widget-again[data-filled]:hover > .icon {
+.widget-tool[data-filled]:hover > .icon {
   background: var(--ink-hover);
 }
 .widget-empty {

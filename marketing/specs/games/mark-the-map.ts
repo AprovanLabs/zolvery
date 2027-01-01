@@ -45,13 +45,13 @@ function round(region: string, name: string, off: [number, number]): Take {
 
 export default video({
   hook: 'Can you find Mount Rushmore?',
-  caption: 'How close did you get? There are five new places every day.',
+  caption: "Drop a pin where you think each place is. The fewer kilometers you're off, the more you score.",
   takes: {
     a: round('usa', 'Mount Rushmore', [0.5, 0.9]),
     b: round('europe', 'Venice', [-0.3, -0.5]),
   },
   parts: [
-    { take: 'a', from: 'pin-0.1', to: 'end', say: 'Pick your spot on the map', cap: 'In western South Dakota' },
-    { take: 'b', from: 'pin-0.1', to: 'end', head: 'Where is Venice?', say: 'Pick your spot on the map', cap: 'At the top of the Adriatic Sea' },
+    { take: 'a', from: 'pin-0.1', to: 'end', say: 'Pick your spot on the map', cap: "It's in South Dakota's Black Hills" },
+    { take: 'b', from: 'pin-0.1', to: 'end', head: 'Where is Venice?', say: 'Pick your spot on the map', cap: 'Venice sits in a lagoon on the Adriatic' },
   ],
 });

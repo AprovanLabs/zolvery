@@ -7,7 +7,10 @@ import { allowance, clientKey, gauge, limiter, slots, tooMany } from '../core/li
 
 export const busy = () => new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
 
-/** Returns a function that runs one tap of the game `seed` names, or of a new game. */
+/**
+ * Returns a function that runs one tap of the game `seed` names, or of a new
+ * game. A `refresh` nobody tapped for gives way while little time is left.
+ */
 export function admission(
   app: Pick<App, 'config' | 'clientIp' | 'clientLimit' | 'clientGauge'>,
   now = () => performance.now(),
@@ -25,12 +28,17 @@ export function admission(
     if (time.left() < 0.5) throw tooMany();
   });
 
-  return async <T>(req: IncomingMessage, seed: string | null, work: () => Promise<T>) => {
+  return async <T>(
+    req: IncomingMessage,
+    seed: string | null,
+    work: () => Promise<T>,
+    refresh = false,
+  ) => {
     if (seed === null) starts(req);
     if (app.config.dev) return turn(work);
     if (seed !== null) perGame(seed);
     fair(clientKey(app.clientIp(req)));
-    if (time.left() <= 0) throw busy();
+    if (time.left() <= 0 || (refresh && time.left() < L.refreshAbove)) throw busy();
     const release = held(req);
     if (!release) throw tooMany();
     const done = seed === null ? () => {} : inGame(seed);

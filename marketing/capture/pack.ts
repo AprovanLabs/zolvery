@@ -6,15 +6,14 @@ import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { connectWorker } from '@aprovan/rules-sandbox/host';
 import { packGame, stopCompiler } from 'zolvery/compile';
-import { BUDGET } from 'repo/apps/server/src/core/config';
 import { createRulesQueue } from 'repo/apps/server/src/core/queue';
+import { workerData } from 'repo/apps/server/src/core/worker';
 
 import { REPO, WORK, json } from '../kit/env.mjs';
 import { runs } from '../kit/runs.mjs';
 
 const wasm = createRequire(createRequire(REPO + '/package.json').resolve('@aprovan/rules-sandbox/package.json')).resolve('quickjs-wasi/quickjs.wasm');
-const { ticks, memoryBytes } = BUDGET.rules;
-const rules = createRulesQueue(() => connectWorker(new Worker(pathToFileURL(REPO + '/dist/worker.mjs'), { workerData: { wasm, ticks, memoryBytes } })), { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 });
+const rules = createRulesQueue(() => connectWorker(new Worker(pathToFileURL(REPO + '/dist/worker.mjs'), { workerData: workerData(wasm) })), { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 });
 const kit = json(REPO + '/dist/kit.json');
 const out = WORK + '/games';
 rmSync(out, { recursive: true, force: true });

@@ -27,6 +27,7 @@ import {
   type Summary,
   tablePath,
   tagInfo,
+  WIDGET_CONTRACT,
 } from 'zolvery/platform';
 import { cadenceOf, ExecError, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -42,7 +43,18 @@ import { MATCHES, type MatchRecord } from '../matches/service';
 import { PICTURES } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { drawBoard, drawEntry, drawPiece, drawPlace, drawSummary, facesFor } from './draw';
+import {
+  drawBoard,
+  drawEntry,
+  drawFace,
+  drawGlance,
+  drawPiece,
+  drawPlace,
+  drawSummary,
+  drawTile,
+  facesFor,
+  type StockTile,
+} from './draw';
 import { entryWording, summarizeEntry } from './entry';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
@@ -54,9 +66,22 @@ export interface Previews {
 }
 export const PREVIEWS = serviceKey<Previews>('previews');
 /** Draws a board alone, for widgets. */
-export const BOARD_ART = serviceKey<{ board: typeof drawBoard; piece: typeof drawPiece }>(
-  'board-art',
-);
+export interface BoardArt {
+  board: typeof drawBoard;
+  piece: typeof drawPiece;
+  /** The path of a game's icon tile, or of a stock one. Games without art get `plain`. */
+  tile(of: { version: string } | StockTile): Promise<string>;
+  face: typeof drawFace;
+  glance: typeof drawGlance;
+  /** The pixels of a game's icon. */
+  icon(version: string): Promise<Uint8Array | null>;
+  /** The id of `player`'s profile picture as `viewer` sees it. */
+  faceOf(player: string, viewer: string): Promise<string | null>;
+  pixels(face: string): Promise<Uint8Array | null>;
+  /** What the game says of a match to everyone. Undefined when it can't say now. */
+  summary(r: MatchRecord): Promise<Summary | null | undefined>;
+}
+export const BOARD_ART = serviceKey<BoardArt>('board-art');
 
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
@@ -397,7 +422,6 @@ export default defineFeature({
       return site();
     }
     app.services.provide(PREVIEWS, { of });
-    app.services.provide(BOARD_ART, { board: drawBoard, piece: drawPiece });
 
     app.dress((url) => async (html) => {
       if (url.pathname.startsWith('/embed/')) return { html };
@@ -454,6 +478,45 @@ export default defineFeature({
       });
     ofVersion('game', cardOf);
     ofVersion('icon', (v) => builtFile(v, GAME_ICON_PNG));
+
+    // Tiles are named by their own contents, since phones keep them for good.
+    const tiles = remember<string, { body: Buffer; digest: string }>(L.tiles);
+    const stock = (name: string): name is StockTile => name === 'latest' || name === 'plain';
+    const tileDraws = app.clientLimit(L.tilesPerClientMinute, 60_000);
+    async function tileOf(name: string, req?: IncomingMessage) {
+      if (!stock(name) && !(await builtIn(name))) return null;
+      const hit = tiles.get(name);
+      if (hit) return hit;
+      const art = stock(name) ? name : await iconOf(name).catch(() => null);
+      if (!art) return null;
+      if (req) tileDraws(req);
+      const body = drawTile(art);
+      if (body.length > WIDGET_CONTRACT.iconBytes) return null;
+      const made = { body, digest: contentDigest('image/png', body) };
+      tiles.set(name, made);
+      return made;
+    }
+    app.route('GET /preview/tile/:file', async ({ params, req }) => {
+      const [name, asked, ...rest] = version(params.file).split('-');
+      const found = rest.length ? null : await tileOf(name, req);
+      return png(found?.body ?? null, namesIcon(found, asked) ? IMMUTABLE : 'no-cache');
+    });
+    app.services.provide(BOARD_ART, {
+      board: drawBoard,
+      piece: drawPiece,
+      face: drawFace,
+      glance: drawGlance,
+      icon: (v) => iconOf(v).catch(() => null),
+      faceOf,
+      pixels: pixelsOf,
+      summary: ownSummary,
+      async tile(of) {
+        const name = typeof of === 'string' ? of : of.version;
+        const found = await tileOf(name);
+        if (found) return `/preview/tile/${name}-${found.digest}.png`;
+        return `/preview/tile/plain-${(await tileOf('plain'))!.digest}.png`;
+      },
+    });
 
     // Drawn pictures, oldest first.
     const cache = new Map<string, Buffer>();

@@ -1,16 +1,16 @@
 // The rules worker of the build. It adds the fuel each run spent to a shared counter.
-import { readFile } from 'node:fs/promises';
 import { parentPort, workerData } from 'node:worker_threads';
 import { serveWorker } from '@aprovan/rules-sandbox';
+import { sandboxOptions } from '../apps/server/src/core/sandbox';
 import { createMetered, type MeterData } from './meter';
 
-const { wasm, ticks, memoryBytes, spent } = workerData as MeterData;
-const total = new Int32Array(spent);
+const data = workerData as MeterData;
+const total = new Int32Array(data.spent);
 
 serveWorker(
   parentPort!,
-  readFile(wasm)
-    .then((bytes) => createMetered({ wasm: bytes, limits: { ticks, memoryBytes } }))
+  sandboxOptions(data)
+    .then(createMetered)
     .then((box) => ({
       fold: box.fold,
       async run(program, args, limits) {

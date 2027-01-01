@@ -21,12 +21,13 @@
     "./scene": "./src/ui/scene.tsx",
     "./platform": "./src/platform/index.ts",
     "./browse": "./src/browse/index.ts",
+    "./voice": "./src/voice/index.ts",
     "./test": "./src/test.ts",
     "./tokens.css": "./src/ui/tokens.css",
     "./kit.css": "./src/ui/kit.css"
   },
   "dependencies": {
-    "@aprovan/rules-sandbox": "0.1.0",
+    "@aprovan/rules-sandbox": "0.2.0",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

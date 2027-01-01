@@ -1,9 +1,17 @@
+import type { VoiceReader } from './voice';
+
 /** `GET /api/privacy` */
 export interface PrivacyContact {
   /** A private way to reach whoever runs the site, when one is configured. */
   contact: { href: string; label: string; email: boolean } | null;
   /** True when the reader should see how paid plans handle data. */
   plans?: true;
+  /** True while widgets can show players' turn-based matches. */
+  widgets?: true;
+  /** Present while players can play by voice: who reads their words. */
+  voice?: VoiceReader;
+  /** True with `voice` when totals of its use go to PostHog. */
+  voiceTotals?: true;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */
   emailStays?: true;
 }

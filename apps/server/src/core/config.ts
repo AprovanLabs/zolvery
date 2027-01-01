@@ -194,6 +194,11 @@ export const BUDGET = {
     ticks: 2000,
     memoryBytes: 24 * 1024 * 1024,
     workerHeapMb: 32,
+    /**
+     * Compiled rules kept between runs, about 22 games. They sit outside the
+     * worker's heap and go when the worker exits.
+     */
+    bytecodeCacheBytes: 8 * 1024 * 1024,
     /** The worker exits after this long idle. */
     idleMs: 60_000,
     /**
@@ -222,6 +227,28 @@ export const BUDGET = {
     responseBytes: 2 * 1024 * 1024,
     /** Accounts one flag may name. */
     accounts: 100,
+  },
+  voice: {
+    /** Dollars a day all voice commands may cost, and the most a moderator may allow. */
+    dollars: 5,
+    mostDollars: 100,
+    /** Commands one account may send in a day and in a minute, and one address in an hour. */
+    perDay: 1500,
+    perMinute: 30,
+    perClientHour: 3000,
+    /** Accounts counted in one day. */
+    accounts: 20_000,
+    /** Calls to the model at once, more waiting, and how long each may wait and run. */
+    calls: 12,
+    queue: 24,
+    waitMs: 2_000,
+    callMs: 5_000,
+    retry: { tries: 1, backoffMs: 300, waitMs: 1_000 },
+    bodyBytes: 64 * 1024,
+    responseBytes: 128 * 1024,
+    /** How often counts are saved, and how often totals go to PostHog. */
+    flushMs: 30_000,
+    reportMs: 5 * 60_000,
   },
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
@@ -486,6 +513,10 @@ export const BUDGET = {
     /** Table pictures drawn a minute, in all and for one client address. */
     perMinute: 120,
     perClientMinute: 30,
+    /** Icon tiles for widgets kept in memory, about 8 KB each. */
+    tiles: 96,
+    /** Icon tiles drawn a minute for one client address that asks for ones not kept. */
+    tilesPerClientMinute: 120,
     /** Games' summaries kept in memory, and how many are asked for a minute. */
     summaries: 200,
     summariesPerMinute: 240,
@@ -527,6 +558,52 @@ export const BUDGET = {
     /** Games whose widget is remembered, and recent boards kept for the next tap. */
     games: 1000,
     boards: 64,
+    /** Share of `burstMs` below which refreshes wait and only taps run. */
+    refreshAbove: 0.25,
+  },
+  /** Players' own matches in widgets. */
+  widgetMatches: {
+    /** Requests a minute for one widget key or browser session. */
+    perKeyMinute: 120,
+    /** Moves remembered in case a tap is sent twice. */
+    landed: 256,
+    /** Moves needing no decision played after one tap. */
+    followUps: 3,
+    /** Matches looked through. */
+    looked: 30,
+    /** How long a finished match stays. */
+    endedMs: 4 * 3600_000,
+    /** Seconds between refreshes while waiting on someone, and otherwise. */
+    waiting: 1800,
+    idle: 7200,
+    /** Drawn boards remembered, about 100 KB each, and avatars. */
+    pictures: 12,
+    faces: 64,
+    /** Boards whose game's widget failed, remembered so they aren't tried again. */
+    failed: 256,
+    /** Games whose widget drawings are remembered. */
+    setups: 64,
+  },
+  /** Pushes that tell widgets a match changed. */
+  widgetPush: {
+    /** How long one waits, so changes close together go out once. Longer than clients reuse an answer. */
+    waitMs: 15_000,
+    /** Least time between two to one device. */
+    gapMs: 5 * 60_000,
+    /** Pushes a day to one device. WidgetKit rations reloads at about 40 to 70. */
+    perDay: 30,
+    /** Pushes a minute in all. */
+    perMinute: 300,
+    /** Seconds a push stays worth delivering. */
+    ttl: 1800,
+    retryMs: 30_000,
+    /** Players waiting for one, and being served at once. */
+    waiting: 1000,
+    inFlight: 4,
+    /** Changed matches remembered for one waiting player. */
+    changes: 8,
+    /** Devices whose recent pushes and requests are remembered. */
+    devices: 4000,
   },
   /** Keys that let a device's widgets reach its player's matches. */
   widgetKeys: {
@@ -542,6 +619,8 @@ export const BUDGET = {
     perClientHour: 60,
     /** Keys remembered in memory. */
     cached: 2000,
+    /** Changes an hour to where one key's widgets are reached. */
+    pushChangesPerHour: 20,
   },
   /** Email the server sends. */
   mail: {

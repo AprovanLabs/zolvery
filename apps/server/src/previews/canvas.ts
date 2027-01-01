@@ -1,5 +1,5 @@
 // A small rasterizer for flat shapes, and a PNG encoder. No native code.
-import { encodePng } from '../core/png';
+import { encodePixels, encodePng } from '../core/png';
 
 export type Rgb = readonly [number, number, number];
 export const rgb = (hex: string): Rgb => {
@@ -346,6 +346,22 @@ export class Canvas {
     spare = this.data;
     return out;
   }
+}
+
+/** A square PNG of what `draw` paints on a canvas `side` across, cut to `shape`. */
+export function shaped(side: number, ground: Rgb, shape: Shape, draw: (c: Canvas) => void) {
+  const c = new Canvas(side, side, ground);
+  draw(c);
+  const px = c.pixels();
+  const out = Buffer.alloc(side * side * 4);
+  for (let p = 0; p < side * side; p++) {
+    const x = p % side;
+    const a = Math.max(0, Math.min(1, 0.5 - shape.at(x + 0.5, (p - x) / side + 0.5)));
+    if (!a) continue;
+    px.copy(out, p * 4, p * 3, p * 3 + 3);
+    out[p * 4 + 3] = Math.round(a * 255);
+  }
+  return encodePixels(out, side, side, true);
 }
 
 /**

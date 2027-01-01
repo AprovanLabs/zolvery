@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@aprovan/rules-sandbox': file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+  '@aprovan/rules-sandbox': file:vendor/aprovan-rules-sandbox-0.2.0.tgz
   '@aprovan/patchwork': file:vendor/aprovan-patchwork-0.4.0.tgz
 
 importers:
@@ -16,8 +16,8 @@ importers:
         specifier: file:vendor/aprovan-patchwork-0.4.0.tgz
         version: file:vendor/aprovan-patchwork-0.4.0.tgz
       '@aprovan/rules-sandbox':
-        specifier: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
-        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+        specifier: file:vendor/aprovan-rules-sandbox-0.2.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.2.0.tgz
       '@biomejs/biome':
         specifier: ^2.6.12
         version: 2.6.12
@@ -70,8 +70,8 @@ importers:
         specifier: file:../../vendor/aprovan-patchwork-0.4.0.tgz
         version: file:vendor/aprovan-patchwork-0.4.0.tgz
       '@aprovan/rules-sandbox':
-        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
-        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.2.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.2.0.tgz
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -85,8 +85,8 @@ importers:
         specifier: file:../../vendor/aprovan-patchwork-0.4.0.tgz
         version: file:vendor/aprovan-patchwork-0.4.0.tgz
       '@aprovan/rules-sandbox':
-        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
-        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.2.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.2.0.tgz
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -140,8 +140,8 @@ importers:
         specifier: file:../../vendor/aprovan-patchwork-0.4.0.tgz
         version: file:vendor/aprovan-patchwork-0.4.0.tgz
       '@aprovan/rules-sandbox':
-        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
-        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.2.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.2.0.tgz
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -159,9 +159,9 @@ packages:
     version: 0.4.0
     engines: {node: '>=20.0.0'}
 
-  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.1.0.tgz':
-    resolution: {integrity: sha512-9HUasJwJ3wHNDtNg+fD0tIr28M7N2It/rVbM/VL0pF2QWyPmIkF0pGoMf12XVAX4dlr4O5j5YFXGPNnK0G8PuQ==, tarball: file:vendor/aprovan-rules-sandbox-0.1.0.tgz}
-    version: 0.1.0
+  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.2.0.tgz':
+    resolution: {integrity: sha512-K7NEWh89DBBBzgRfX3grWzkiKTp1xrvMpNBWBOe0nWe7YlHGosjHwGLtRSSFZK0dQ1/2RTwkT8rw2P4i/KppTg==, tarball: file:vendor/aprovan-rules-sandbox-0.2.0.tgz}
+    version: 0.2.0
     engines: {node: '>=20.19.0'}
 
   '@biomejs/biome@2.6.12':
@@ -984,7 +984,7 @@ snapshots:
       esbuild-wasm: 0.27.7
       zod: 3.25.76
 
-  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.1.0.tgz':
+  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.2.0.tgz':
     dependencies:
       quickjs-wasi: 3.12.0
 

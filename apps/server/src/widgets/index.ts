@@ -1,16 +1,20 @@
 // Games played from a home screen widget. The server runs the rules and draws
 // the board, and the device keeps the game as a sealed token.
+
+import type { IncomingMessage } from 'node:http';
 import {
   can,
   formerSlugs,
   type GameSummary,
   GUEST,
   inApp,
-  pngIcon,
+  isWidgetEntry,
+  WIDGET_LEVEL_HEADER,
+  WIDGET_STAGE,
   type WidgetCatalog,
-  type WidgetListing,
   type WidgetPicture,
   type WidgetState,
+  widgetLevel,
 } from 'zolvery/platform';
 import {
   botWait,
@@ -38,14 +42,10 @@ import { BOARD_ART } from '../previews';
 import { admission, busy } from './admit';
 import { boardCache, remembering } from './boards';
 import { isSealed, ownDigest, type Sealed } from './carry';
+import { entries } from './entries';
+import { gridPicture, type Screen } from './layout';
+import { listings, sectioned } from './listing';
 import { vault } from './seal';
-
-const listing = (g: GameSummary): WidgetListing => ({
-  slug: g.slug,
-  name: g.manifest.name,
-  icon: pngIcon(g),
-  path: `/play/${encodeURIComponent(g.slug)}`,
-});
 
 const offered = (g: GameSummary | null): g is GameSummary =>
   !!g && inApp(g) && can(GUEST, 'game.view', g) && fitsWidget(g.manifest);
@@ -56,6 +56,22 @@ const passing = (e: unknown) =>
 const failed = (e: unknown): e is Error =>
   (e instanceof RulesError || e instanceof ExecError) && !passing(e);
 
+const levelOf = (req: IncomingMessage) => widgetLevel(req.headers[WIDGET_LEVEL_HEADER]);
+const screenOf = (req: IncomingMessage, given: any): Screen => {
+  const room = given?.room;
+  const side = (n: unknown) =>
+    Number.isInteger(n) && (n as number) > 0 && (n as number) <= WIDGET_STAGE.side;
+  return {
+    level: Number(req.headers[WIDGET_LEVEL_HEADER]),
+    surface:
+      typeof given?.surface === 'string' && /^[a-z]{1,20}$/.test(given.surface)
+        ? given.surface
+        : null,
+    picker: given?.picker === true,
+    room: Array.isArray(room) && room.length === 2 && room.every(side) ? [room[0], room[1]] : null,
+  };
+};
+
 export default defineFeature({
   name: 'widgets',
   after: ['matches', 'previews'],
@@ -63,6 +79,8 @@ export default defineFeature({
     const L = BUDGET.widgets;
     const matches = app.services.get(MATCHES);
     const draw = app.services.get(BOARD_ART);
+    const listing = listings(draw.tile);
+    const { gameListing, shownGame } = listing;
     const sealed = vault<Sealed>(await matches.key('widgets'), LIMITS.stateBytes * 2);
     const perClient = app.clientLimit(L.perClientMinute, 60_000);
     const admit = admission(app);
@@ -123,7 +141,10 @@ export default defineFeature({
         if (s) found.push({ g, order: s.order ?? Number.MAX_SAFE_INTEGER });
       }
       found.sort((a, b) => a.order - b.order || a.g.manifest.name.localeCompare(b.g.manifest.name));
-      return { v: 1, games: found.map(({ g }) => listing(g)) };
+      return {
+        v: 1,
+        games: sectioned([], await Promise.all(found.map(({ g }) => gameListing(g)))),
+      };
     }
 
     const drawn = cache<string, string>(L.pieces);
@@ -138,24 +159,7 @@ export default defineFeature({
         return png;
       });
 
-    const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => ({
-      image: draw.board(f, s.art, L.side).toString('base64'),
-      rows: f.board.rows,
-      cols: f.board.cols,
-      taps: f.taps,
-      holding: f.held !== null,
-      labels: f.board.cells.map(
-        (c, i) =>
-          c?.label ?? `Row ${Math.floor(i / f.board.cols) + 1}, column ${(i % f.board.cols) + 1}`,
-      ),
-      status: f.status,
-      over: f.over,
-      won: f.won,
-      up: f.up,
-      winner: f.winner,
-      scores: f.scores,
-      note: f.note,
-    });
+    const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => gridPicture(draw, f, s.art);
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
       const rules = remembering(await matches.rules(g.version), g.version, boards);
@@ -167,7 +171,7 @@ export default defineFeature({
           throw new HttpError(422, 'This game is too long for a widget. Open it in Zolvery.');
         return token;
       };
-      const head = { v: 1 as const, game: listing(g) };
+      const head = { v: 1 as const, game: await shownGame(g) };
       const same = was?.rules === digest;
       const kept = was && (same || (own && was.own === own)) ? await setupOf(g) : null;
       // A game carried over a change in the kit starts over if it no longer plays.
@@ -205,19 +209,35 @@ export default defineFeature({
       return out;
     }
 
-    app.route('GET /api/widgets', async ({ req }) => {
-      perClient(req);
+    const filled = await entries(app, { draw, admit, listing, boards });
+
+    app.route('GET /api/widgets', async (ctx) => {
+      const h = levelOf(ctx.req) >= 2 ? await filled.holderOf(ctx) : null;
+      if (!h) perClient(ctx.req);
       finding ??= find().finally(() => {
         finding = null;
       });
-      return finding.catch((e) => {
+      const all = await finding.catch((e) => {
         throw passing(e) ? busy() : e;
       });
+      if (!h) return all;
+      const out: WidgetCatalog = { v: 1, games: sectioned(await filled.list(h), all.games) };
+      return out;
     });
 
     app.route(
       'POST /api/widgets/:slug',
-      async ({ req, params, body }) => {
+      async (ctx) => {
+        const { req, params, body } = ctx;
+        if (isWidgetEntry(params.slug) && levelOf(req) >= 2) {
+          const h = await filled.holderOf(ctx);
+          if (!h) perClient(req);
+          const given = await body().catch((e) => {
+            if (e instanceof HttpError && e.status < 500) return {};
+            throw e;
+          });
+          return filled.answer(ctx, h, given, screenOf(req, given));
+        }
         perClient(req);
         const given = await body();
         const { token, cell } = given && typeof given === 'object' ? given : {};

@@ -196,7 +196,7 @@
 .topic-head {
   margin-bottom: 18px;
 }
-.topic-head h2 {
+.topic-head :is(h1, h2) {
   font-size: 24px;
   font-weight: 650;
   line-height: 1.2;
@@ -216,6 +216,10 @@
 .topic .filter-open {
   margin-right: -10px;
   padding: 0 10px;
+}
+.topic .finder .filter-open {
+  margin-right: 0;
+  padding: 0 14px;
 }
 .topic .row:has(.row-about) {
   align-items: flex-start;

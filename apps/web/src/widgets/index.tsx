@@ -1,12 +1,25 @@
+import { WIDGET_CONTRACT, WIDGET_LEVEL, WIDGET_LEVEL_HEADER } from 'zolvery/platform';
+import { markRequests } from '../app/api';
 import { defineFeature } from '../app/features';
+import { PLATFORM } from '../app/shell';
 import { later } from '../app/ui';
+import { chosenIn, widgetPath } from './choices';
 
 const Widgets = later(() => import('./Widgets').then((m) => m.Widgets));
+const Picker = later(() => import('./Picker').then((m) => m.Picker));
 
+// In a browser the widget shows the player's own matches. Apps' own widgets choose for themselves.
+if (!PLATFORM) markRequests('/widgets', { [WIDGET_LEVEL_HEADER]: String(WIDGET_LEVEL) });
+
+// The Android app shows the picker too. Only the widget itself stays on the website.
 export default defineFeature({
-  webOnly: true,
   routes: [
-    { path: '/widget', component: Widgets, keep: 'widget' },
-    { path: '/widget/:slug', component: Widgets, keep: 'widget' },
+    { path: '/widget', component: Widgets, keep: 'widget', webOnly: true },
+    { path: '/widget/:slug', component: Widgets, keep: 'widget', webOnly: true },
+    { path: WIDGET_CONTRACT.pickPath, component: Picker, reads: () => '/widgets' },
   ],
+  alias(path) {
+    const id = chosenIn(path);
+    return id && widgetPath(id);
+  },
 });
