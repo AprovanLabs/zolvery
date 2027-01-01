@@ -90,7 +90,7 @@ Never show an entry's kept answer in a widget gallery or other preview. Delete i
 | `action` | The `id` of the action tapped. Sent with `token` and never with `cell`.                                                                                       |
 | `push`   | Where to tell this device to refresh, in the shape of `POST /api/notifications`: `{ "transport": "apns", "endpoint": "<hex>", "environment": "production" }`. |
 
-Send `push` with every request that carries a key, whenever the device has a push token. The server remembers the latest for that key and ignores one it can't use. A request without `push` leaves the one remembered. A push only says to refresh and holds no content. On iOS it is a WidgetKit push to the topic `app.aprovan.zolvery.push-type.widgets`.
+Send `push` with every request that carries a key, whenever the device has a push token. The server remembers the latest for that key and ignores one it can't use. A request without `push` leaves the one remembered. A push only says to refresh and holds no content. On iOS it is a WidgetKit push to the topic `app.aprovan.zolvery.push-type.widgets`. On Android send `{ "transport": "fcm", "endpoint": "<Firebase installation ID>" }`; the push is a data message `{ "wake": "1" }`.
 
 ## Answers
 

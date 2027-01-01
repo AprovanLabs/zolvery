@@ -123,7 +123,7 @@ it('follows a match from start to rematch', async () => {
   expect((await a.as(null)('/notifications')).status).toBe(401);
   const before = await state('ann');
   expect(before).toMatchObject({ on: false, transports: ['web'] });
-  expect((await on('ann')).body).toEqual({ ...before, on: true });
+  expect((await on('ann')).body).toEqual({ ...before, on: true, transport: 'web' });
   await on('bob');
 
   const x = await t.started();

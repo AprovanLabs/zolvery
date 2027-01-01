@@ -1,14 +1,18 @@
-// Tokens signed with ES256, as push services and Apple ask for.
+// Signed tokens, as push services, Apple, and Google ask for.
 import { createPrivateKey, type KeyObject, sign } from 'node:crypto';
 
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
 
-/** A JSON Web Token signed with ES256. */
-export function es256(header: object, claims: object, key: KeyObject): string {
+function jwt(header: object, claims: object, key: KeyObject): string {
   const part = (o: object) => b64(JSON.stringify(o));
   const signed = `${part(header)}.${part(claims)}`;
   return `${signed}.${b64(sign('sha256', Buffer.from(signed), { key, dsaEncoding: 'ieee-p1363' }))}`;
 }
+
+/** A JSON Web Token signed with ES256. */
+export const es256 = jwt;
+/** A JSON Web Token signed with RS256. The key decides the algorithm. */
+export const rs256 = jwt;
 
 /** Reads Apple's ten-character team id. Empty means none. */
 export function appleTeam(raw = ''): string | null {
