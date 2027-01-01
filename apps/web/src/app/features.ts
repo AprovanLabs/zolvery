@@ -18,10 +18,14 @@ import type {
 } from 'zolvery/platform';
 import type {
   Group,
+  LocalHost,
+  Manifest,
   ManifestBoard,
+  MatchConfig,
   MatchHost,
   MatchKind,
   MatchSeat,
+  Rules,
   Settings,
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
@@ -100,6 +104,16 @@ export interface Slots {
   'game.boards': GameSlot;
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
+  /** Shown under the result of a finished match in the editor's preview. */
+  'preview.result': {
+    manifest: Manifest;
+    host: LocalHost;
+    rules: Rules;
+    /** Entries dealt into the match ahead of its examples. */
+    dealt?: MatchConfig['dealt'];
+    /** Starts another match that deals this entry. */
+    play: (entry: NonNullable<MatchConfig['dealt']>[number]) => void;
+  };
   /** Somewhere else to play, last under the result on a game page. Tables leave it out. */
   'game.next': GameSlot;
   /** A `Section` at the end of a game's details dialog, such as similar games. */

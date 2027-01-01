@@ -1,5 +1,5 @@
 // The ballot of a judged board: one dealt batch at a time, each vote final.
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import {
   type GameDetail,
   hasAccount,
@@ -19,6 +19,7 @@ import { Button, Icon, Notice, Problem, Strip, TextButton } from '../app/ui';
 import { playPath } from '../play/model';
 import { Choices, Entry } from './Entry';
 import { JUDGING, playedLine, roundLabel, until, waitingLine } from './format';
+import { Rehearsed } from './rehearsed';
 import { announce, modeFor } from './shared';
 import './judging.css';
 
@@ -104,7 +105,9 @@ export function Judging({
   done: ReactNode;
 }) {
   const { actor, day: today } = useSession();
-  const allowed = offered(actor, 'vote.cast', { hidden: game.hidden, ownerId: game.ownerId });
+  const rehearse = useContext(Rehearsed);
+  const allowed =
+    !!rehearse || offered(actor, 'vote.cast', { hidden: game.hidden, ownerId: game.ownerId });
   const rules = board.votes;
   const style = rules.style!;
   const words = JUDGING[style];
@@ -139,7 +142,7 @@ export function Judging({
       setChosen({ id, value });
       try {
         const [next] = await Promise.all([
-          api<VoteSheet>(`${path}/entries/${id}`, { value }),
+          rehearse?.(id, value) ?? api<VoteSheet>(`${path}/entries/${id}`, { value }),
           style === 'split' ? null : new Promise((r) => setTimeout(r, BEAT)),
         ]);
         setGiven((n) => n + 1);

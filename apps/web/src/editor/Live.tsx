@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { isJudged } from 'zolvery/platform';
 import {
   addDays,
   createLocalHost,
+  dealOf,
   deriveSeed,
   isDay,
   type Json,
@@ -9,14 +11,17 @@ import {
   type LoggedMove,
   type LogLine,
   type Manifest,
+  type MatchConfig,
   type MatchSeat,
   playsSideways,
   previewRules,
+  type Rules,
 } from 'zolvery/runtime';
 import { useSession } from '../app/api';
 import { useObservation } from '../app/GameFrame';
 import { localExecutor } from '../app/local';
 import { Sideways } from '../app/orientation';
+import { Slot } from '../app/registry';
 import { SoundButton } from '../app/SoundButton';
 import { BarButton, Button, Notice, Pick } from '../app/ui';
 import { GroupForm } from '../play/group';
@@ -41,6 +46,8 @@ interface Setup {
   day: string;
   daily: boolean;
   content: string;
+  /** An entry the maker made in an earlier preview, dealt into this one. */
+  dealt?: MatchConfig['dealt'];
 }
 
 const randomSeed = () => Math.random().toString(36).slice(2, 7);
@@ -165,14 +172,24 @@ export function Preview({
   const [turned, setTurned] = useState(false);
   const turns = playsSideways(manifest);
   const sideways = turns && turned;
-  const [live, setLive] = useState<{ host: LocalHost; build: Build } | null>(null);
+  const [live, setLive] = useState<{
+    host: LocalHost;
+    build: Build;
+    rules: Rules;
+    n: number;
+    dealt?: Setup['dealt'];
+  } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const kept = useRef<{ key: string; host: LocalHost } | null>(null);
+  const starts = useRef(0);
   const log = useRef(onLog);
   log.current = onLog;
 
   const set = (patch: Partial<Setup>) => setSetup((s) => ({ ...s, ...patch }));
-  const restart = () => setRound((r) => r + 1);
+  const restart = () => {
+    if (setup.dealt) set({ dealt: undefined });
+    setRound((r) => r + 1);
+  };
   const a = arrange(manifest, setup);
   const counts = a.daily && manifest.daily?.optional ? [1] : countsFor(manifest, false, true);
   const opponents = a.count > 1 ? opponentsFor(manifest) : [];
@@ -210,7 +227,8 @@ export function Preview({
         }
       }
       const rules = previewRules(localExecutor(), build.rules, (l) => alive && log.current(l));
-      return createLocalHost(
+      const dealt = dealOf(build.manifest)?.deal?.count ? setup.dealt : undefined;
+      const host = await createLocalHost(
         rules,
         build.manifest,
         {
@@ -221,14 +239,16 @@ export function Preview({
           group: choices.group,
           content,
           daily,
+          dealt,
         },
         { history: true, replay, onError: fail, botDelayMs: 500 },
       );
-    })().then((host) => {
+      return { host, rules, dealt };
+    })().then(({ host, rules, dealt }) => {
       if (!alive) return host.close();
       made = host;
       kept.current = { key, host };
-      setLive({ host, build });
+      setLive({ host, build, rules, dealt, n: ++starts.current });
     }, fail);
     return () => {
       alive = false;
@@ -420,6 +440,24 @@ export function Preview({
                 log.current([{ level: 'error', text, from: 'view' }]);
               }}
               onRestart={restart}
+              extra={
+                live?.build.manifest.boards.some(isJudged) ? (
+                  <Slot
+                    key={live.n}
+                    name="preview.result"
+                    props={{
+                      manifest: live.build.manifest,
+                      host: live.host,
+                      rules: live.rules,
+                      dealt: live.dealt,
+                      play: (entry) => {
+                        set({ dealt: [entry] });
+                        setRound((r) => r + 1);
+                      },
+                    }}
+                  />
+                ) : undefined
+              }
               onLog={onLog}
             />
           </Sideways>

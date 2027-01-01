@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, expect, it } from 'vitest';
 import { readGame } from 'zolvery/compile';
 import { buildTypes } from 'zolvery/maker/types';
-import { TEMPLATES } from 'zolvery/templates';
+import { TEMPLATES, templateFor } from 'zolvery/templates';
 import { createLanguage } from './language';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -33,7 +33,7 @@ it.each(readdirSync(at('../../../../games')).sort())(
 );
 
 it('finds type errors and completes kit members', () => {
-  const src = `${TEMPLATES[2].files['game.tsx']}\nconst x: number = 'a';\n`;
+  const src = `${templateFor('blank')!.files['game.tsx']}\nconst x: number = 'a';\n`;
   expect(lang.check({ files: { 'game.tsx': src } })[0].message).toMatch(/not assignable/);
   const more = `import { defineGame } from 'zolvery';\nexport const game = defineGame({ name: 'a', setup: () => ({ n: 1 }), moves: {}, bo });`;
   const c = lang.complete({

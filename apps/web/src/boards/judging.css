@@ -204,3 +204,15 @@
     animation: none;
   }
 }
+
+/* The ballot tried out in the editor. */
+.judge-trial {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+.judge-seen {
+  width: 100%;
+  max-width: 476px;
+  text-align: left;
+}

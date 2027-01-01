@@ -78,6 +78,12 @@ export function dealtRound(b: VoteManifest, day: string): Round | null {
   return r && b.votes.judging?.after ? roundBefore(b, r) : r;
 }
 
+/** How many entries a ballot deals at once, and the fewest it can show. */
+export const batchOf = (v: VoteManifest['votes']) => ({
+  size: v.batch ?? 1,
+  least: v.style === 'pick' ? 2 : 1,
+});
+
 /** Rounds with fewer ranked entries than this are a gallery without ranks. */
 export const GALLERY = 5;
 
