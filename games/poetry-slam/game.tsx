@@ -130,7 +130,7 @@ function Verse({ line, i, now }: { line: Line; i: number; now: boolean }) {
 }
 
 const Poem = ({ lines }: { lines: string[] }) => (
-  <p className="p-poem">
+  <p className="p-poem z-selectable">
     {lines.map((l, i) => (
       <span key={i}>{l}</span>
     ))}

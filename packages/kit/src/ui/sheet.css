@@ -184,8 +184,6 @@
   font: 700 14.5px / 1.2 var(--z-body);
   white-space: nowrap;
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
   transition:
     background var(--z-speed),
     border-color var(--z-speed),
@@ -364,9 +362,6 @@
 /* Pieces dragged with `useDragDrop` */
 [data-drags] [data-grab] {
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 [data-drags] [data-lifted] {
   opacity: 0.3;

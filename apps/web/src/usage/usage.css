@@ -8,7 +8,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   text-align: left;
-  animation: play-in calc(var(--speed) * 2) ease-out;
+  animation: var(--appear);
 }
 .rate-line {
   display: flex;
@@ -39,9 +39,7 @@
   background: var(--paper);
   color: var(--muted-strong);
   cursor: pointer;
-  transition:
-    background var(--speed),
-    color var(--speed);
+  transition: var(--shift);
 }
 .thumbs button:hover,
 .rate-close:hover {

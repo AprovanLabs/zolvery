@@ -20,6 +20,7 @@ import { initial, type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/pl
 import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
+import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
 import { type Back, Link, usePath } from './router';
@@ -310,7 +311,7 @@ export function Toast({
   // A modal dialog covers the page, so a problem is told inside it.
   const over = useSyncExternalStore(watchModals, topModal, () => null);
   const toast = (
-    <div className="toast" role={alert ? 'alert' : 'status'}>
+    <div ref={leaves} className="toast" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
       <span>{children}</span>
       {action}
@@ -709,7 +710,7 @@ function PickList<T extends string | number>({
   onPick: (value: T) => void;
   onClose: (refocus: boolean) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useLeave<HTMLDivElement>(!sheet);
   const [at, setAt] = useState(() =>
     Math.max(
       0,
@@ -1437,7 +1438,7 @@ export function Dialog({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useLeave<HTMLDialogElement>();
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {

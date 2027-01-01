@@ -15,8 +15,6 @@
 .z-map[data-zoom] > svg,
 .z-map[data-pick] > svg {
   touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-map[data-pick] > svg {
   cursor: crosshair;

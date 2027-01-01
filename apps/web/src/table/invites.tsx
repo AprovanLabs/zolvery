@@ -14,6 +14,7 @@ import { api, useLoad, useSession } from '../app/api';
 import { ago } from '../app/format';
 import { host } from '../app/host';
 import { recall, remember } from '../app/memory';
+import { leaves } from '../app/motion';
 import { Slot } from '../app/registry';
 import { navigate, usePath } from '../app/router';
 import {
@@ -121,7 +122,7 @@ export function InviteNotice() {
     hide((n) => n + 1);
   };
   return (
-    <aside className="table-toast" aria-label="Invitation">
+    <aside ref={leaves} className="table-toast" aria-label="Invitation">
       <Avatar name={i.from.name} player={i.from.id} />
       <p role="status">
         <b>{i.from.name}</b> invited you to play {i.title}

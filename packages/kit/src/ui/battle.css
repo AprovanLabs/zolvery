@@ -195,8 +195,6 @@
 }
 button.z-lane-place {
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-lane-piece {
   position: absolute;

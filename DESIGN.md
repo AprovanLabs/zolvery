@@ -156,10 +156,18 @@ App controls use `md` and the featured card uses `lg`. Game pieces and buttons u
 
 ```yaml
 motion:
-  state-change: { duration: 120ms, timingFunction: ease }
+  state-change: { duration: 120ms, timingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+  app-press: { duration: 70ms, timingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+  app-open: { duration: 160ms, timingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+  app-close: { duration: 110ms, timingFunction: "cubic-bezier(0.4, 0, 0.8, 0.6)" }
+  app-sheet: { duration: 240ms, timingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
   piece-move: { duration: 240ms, timingFunction: "cubic-bezier(0.4, 0.1, 0.2, 1)" }
   dice-roll: { duration: 420ms, timingFunction: ease-out }
 ```
+
+App controls answer a press at once. Buttons, chips, and tabs shrink about 3%, wide ones less and lone icons more, and text links dim. Menus, dialogs, and toasts fade in while travelling a few pixels from where they came, and leave the same way a little faster. On phones a dialog rises from the bottom edge as a sheet, the More menu included, and a dialog that replaces another keeps the page shaded. Switches slide, disclosure chevrons turn, and folded content fades in. Closing never waits for motion: the layer is gone for input and focus straight away, and only a picture of it fades. Timing and easing are the `--speed-*` and `--ease*` tokens in `apps/web/src/app/app.css`. Controls use `transition: var(--shift)`, and a layer uses `animation: var(--appear)` with `--away` and `--away-scale`, plus `leaves` from `apps/web/src/app/motion.ts` to fade out.
+
+Controls, bars, and game surfaces select no text and show no tap highlight from the browser. Prose, values, results, errors, text fields, and anything meant to be copied stay selectable. In the app `.unselectable` and `.selectable` adjust this for one element, and in a game `z-selectable` does.
 
 A pressed game piece drops 4px onto its shadow. A selected die lifts 8px and a selected card 10px. Cards slide from where they were to where they go, and a finished trick sweeps toward its winner. Pieces glide or hop along their path, captured pieces shrink away, and dice tumble once the pieces have landed. A seat bumps gently when its turn comes or its score changes, and a winner's seat and pieces hop once. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Games get it from the kit and write no animation of their own.
 

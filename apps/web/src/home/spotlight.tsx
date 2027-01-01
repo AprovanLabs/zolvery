@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import { playerCount } from 'zolvery/platform';
 import { plural } from '../app/format';
+import { still } from '../app/motion';
 import { keepPlace, Link, placeKept } from '../app/router';
 import { GameIcon, Icon, RowButton, Section } from '../app/ui';
 import { topicAbout, topicName } from './search';
@@ -59,10 +60,9 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
     const i = Math.max(0, Math.min(last, (goal.current ?? shown.current) + by));
     if (i === (goal.current ?? shown.current)) return null;
     const el = track.current!;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     goal.current = i;
     mark(i);
-    el.scrollTo({ left: i * step(), behavior: still ? 'instant' : 'smooth' });
+    el.scrollTo({ left: i * step(), behavior: still() ? 'instant' : 'smooth' });
     // A turn the browser cut short must not hold the count.
     clearTimeout(settle.current);
     settle.current = window.setTimeout(letGo, 1500);

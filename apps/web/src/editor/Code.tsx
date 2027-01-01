@@ -59,6 +59,7 @@ const theme = EditorView.theme({
     borderRadius: '10px',
     boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
     overflow: 'hidden',
+    animation: 'var(--fade)',
   },
   '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'inherit', maxHeight: '260px' },
   '.cm-tooltip-autocomplete ul li[aria-selected]': { background: '#e6ecfb', color: '#18181b' },

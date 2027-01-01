@@ -85,7 +85,7 @@
   border: 1px solid #d9d9de;
   border-radius: 14px;
   background: var(--paper);
-  transition: border-color var(--speed);
+  transition: var(--shift);
 }
 .ai-box:focus-within {
   border-color: var(--muted);

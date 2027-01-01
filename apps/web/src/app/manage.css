@@ -163,7 +163,7 @@
   color: var(--ink);
 }
 .fold > summary .icon {
-  transition: transform var(--speed);
+  transition: var(--shift);
 }
 .fold[open] > summary .icon {
   transform: rotate(90deg);

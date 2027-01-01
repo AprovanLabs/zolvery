@@ -52,7 +52,7 @@
   color: var(--muted-strong);
   font-size: 13.5px;
   font-weight: 500;
-  animation: play-in var(--speed) ease-out;
+  animation: var(--appear);
 }
 /* A game that fills its space takes the strip kept for refusals, which float over it. */
 .play-stage:has(> .game-frame[data-fill]) {
@@ -111,7 +111,7 @@
   width: 100%;
   max-width: 440px;
   padding: 16px 12px 24px;
-  animation: play-in calc(var(--speed) * 2) ease-out;
+  animation: var(--appear);
 }
 .play-outcome {
   display: grid;
@@ -155,12 +155,6 @@
 .play-extra:empty,
 .play-next:empty {
   display: none;
-}
-@keyframes play-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 
 .play-top {
@@ -295,6 +289,7 @@
 }
 .entry-new > .btn,
 .entry .card > .btn {
+  --give: 0.5;
   height: 48px;
   border-radius: 12px;
   font-size: 15px;
@@ -374,7 +369,7 @@
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 500;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .embed-foot a:hover,
 .embed-foot button:hover {
