@@ -152,6 +152,7 @@ test('passes drawings and guesses around three devices @phone', async ({
     await games[1].getByRole('button', { name: 'Skip reveal' }).click();
     await games[1].getByRole('button', { name: 'Tap again to skip' }).click();
     await expect(page.getByText('3 chains revealed')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
     await expect.poll(() => kept(0)).toBe('');
     await expect(games[0].locator('.da-whole li')).toHaveCount(2);
     await games[0].locator('.da-thumbs button').nth(1).click();

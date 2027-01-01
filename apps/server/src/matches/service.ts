@@ -773,7 +773,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         r.id,
       )?.ranked;
       if (!ranked && r.daily) refund(r.id);
-      for (const seat of victors(m.result.winners, r.seats.length, r.manifest.teams))
+      for (const seat of victors(m.result, r.seats.length, r.manifest.teams))
         store.run('UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?', r.id, seat);
       const scored = entries.flatMap((e) => {
         const s = r.seats[e.seat];
@@ -874,7 +874,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   /** Works out a forfeit's outcome and scores. */
   async function forfeited(r: MatchRecord, before: Match, seat: Seat) {
-    const after = forfeit(before, seat, r.manifest.teams);
+    const after = forfeit(before, seat, r.manifest);
     const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
     const entries = r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
     return { after, entries };
@@ -923,7 +923,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           return;
         }
         // The forfeit stands even when it can't be scored.
-        end = { after: forfeit(r.match, seat, r.manifest.teams), entries: [] };
+        end = { after: forfeit(r.match, seat, r.manifest), entries: [] };
       }
       if (stopped || get(id)?.status !== 'open') return;
       save(r, r.match.seq, end.after, [], end.entries, true);

@@ -1,4 +1,4 @@
-import type { Settings, Strength } from '../api';
+import type { CoopOutcome, Settings, Strength } from '../api';
 import { seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
 import type { LiveMatch } from './matches';
@@ -170,6 +170,10 @@ export interface TableBrief {
     winners: number[] | null;
     /** The seat that gave up. */
     forfeit?: number;
+    /** Present when every seat plays on one side. */
+    coop?: true;
+    /** How such a match ended. */
+    outcome?: CoopOutcome;
   } | null;
 }
 

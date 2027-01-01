@@ -143,7 +143,11 @@ describe('twins out', () => {
       await give(m, 'trunk', 'ivory');
       await m.move(['guess', i < 4 ? 'elephant' : 'zebra']);
     }
-    expect(m.result).toEqual({ winners: [0, 1, 2], label: 'Won together, 4 of 6 guessed' });
+    expect(m.result).toEqual({
+      winners: [0, 1, 2],
+      label: 'Won together, 4 of 6 guessed',
+      coop: 'won',
+    });
     expect((await m.summary(summary))?.note).toBe('4 of 4 points');
   });
 

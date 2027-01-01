@@ -512,7 +512,7 @@ function faceOff(c: Canvas, s: MatchSummary, all: Player[]) {
     }
     if (p.won && p.score !== undefined) crown(c, x + w - 22, top + 6, 34);
   });
-  mid(c, 'vs', W / 2, top + h / 2, 48, { align: 'center' });
+  mid(c, s.coop ? '&' : 'vs', W / 2, top + h / 2, 48, { align: 'center' });
 }
 
 function standings(c: Canvas, s: MatchSummary, all: Player[]) {

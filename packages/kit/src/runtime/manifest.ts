@@ -108,6 +108,8 @@ export function normalizeManifest(m: any): Manifest {
   const optional = m.daily?.optional === true;
   check(!optional || min === 1, 'A game with an optional daily match needs to allow one seat');
 
+  check(m.coop === undefined || typeof m.coop === 'boolean', 'coop must be true or false');
+
   check(
     m.onlineOnly === undefined || typeof m.onlineOnly === 'boolean',
     'onlineOnly must be true or false',
@@ -160,6 +162,7 @@ export function normalizeManifest(m: any): Manifest {
       `With ${n} teams, seats must start and end on multiples of ${n} and reach at least ${n * 2}`,
     );
     check(!m.daily, 'A game with teams has no daily match');
+    check(!m.coop, 'A cooperative game has one side, so it has no teams');
   }
 
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
@@ -171,6 +174,7 @@ export function normalizeManifest(m: any): Manifest {
     description,
     seats: { min, max },
     shared: m.shared === true && !(m.realtime && max > 1),
+    ...(m.coop ? { coop: true as const } : {}),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
     ...(m.teams ? { teams: m.teams.slice() } : {}),

@@ -46,6 +46,7 @@ export const game = defineGame({
   name: 'Twins Out',
   description: 'Write one-word clues together. Matching clues cancel out.',
   seats: [3, 8],
+  coop: true,
   serverHosted: true,
   setup: ({ seats, random }) => setup(seats, random),
   turn,
@@ -102,7 +103,7 @@ export default function View({ state: v, me, myTurn, result, move }: ViewProps<t
 
   if (result) {
     const last = recap.at === null ? null : v.rounds[done - 1];
-    const won = result.winners.length === v.seats && result.forfeit === undefined;
+    const won = result.coop === 'won';
     return (
       <Board width={560} accent="sea" className="twins">
         <Heading

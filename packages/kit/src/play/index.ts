@@ -1,6 +1,14 @@
 // Helpers that run in both rules and views. No Date, no DOM.
 
-export { TEAM_NAMES, type TeamSplit, teamOf, teamSeats, teamWins } from '../runtime/teams';
+export {
+  coopResult,
+  coopVerdict,
+  TEAM_NAMES,
+  type TeamSplit,
+  teamOf,
+  teamSeats,
+  teamWins,
+} from '../runtime/teams';
 export * from './abilities';
 export * from './cards';
 export * from './decklist';

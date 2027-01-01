@@ -93,6 +93,7 @@ function describe(game: Game): Manifest {
     description: game.description,
     seats: { min, max },
     shared: game.shared ?? (!game.view && !game.onlineOnly),
+    coop: game.coop,
     onlineOnly: game.onlineOnly,
     serverHosted: game.serverHosted,
     teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
@@ -165,7 +166,8 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
 
   const settle = (m: Match, state: unknown, random: { cursor: number }): Match => {
     const n = m.seats.length;
-    const result = checkResult(game.end?.(state) ?? (game.realtime ? m.result : null), n);
+    const end = game.end?.(state) ?? (game.realtime ? m.result : null);
+    const result = checkResult(end, n, game.coop === true);
     let turn: Seat[] = [];
     const many = !!game.realtime && n > 1;
     // Nobody waits for a turn in a real-time match.
@@ -311,7 +313,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
       check(result, 'The game is not over');
       const humans = match.seats.filter((s) => !s.bot).length;
       const out: BoardEntry[] = [];
-      const winners = victors(result.winners, match.seats.length, info().teams);
+      const winners = victors(result, match.seats.length, info().teams);
       for (const b of info().boards) {
         const def = game.boards![b.id];
         if (result.forfeit !== undefined && (b.kind !== 'score' || !b.forfeits)) continue;

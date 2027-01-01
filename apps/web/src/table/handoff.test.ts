@@ -64,6 +64,15 @@ it('shares how the game ended', () => {
   expect(over([])).toBe('Draw in Rally');
 });
 
+it('shares how a game played together ended', () => {
+  const over = (result: object) =>
+    of(table({ status: 'over' }, { turn: [], result: { winners: [], ...result } }))?.shared.text;
+  expect(over({ winners: [0, 1], coop: 'won' })).toBe('We won Rally together');
+  expect(over({ coop: 'lost' })).toBe('We lost Rally together');
+  expect(over({ coop: 'done' })).toBe('We finished Rally');
+  expect(over({ coop: 'lost', forfeit: 1 })).toBe('Rally ended early');
+});
+
 it('keeps room for passing turns at unhurried tables with others', () => {
   expect(passesTurns(table({}, { turn: [0] }), 'a')).toBe(true);
   expect(passesTurns(table({ pace: undefined }), 'a')).toBe(false);

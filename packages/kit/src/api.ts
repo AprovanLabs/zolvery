@@ -47,14 +47,27 @@ export type Settings = Record<string, SettingValue>;
 /** A move as plain data: its name and one optional argument. */
 export type Move<N extends string = string, A = any> = [name: N] | [name: N, args: A];
 
+/** How a match ended that every seat played together. `done` is for games with nothing to win. */
+export type CoopOutcome = 'won' | 'lost' | 'done';
+
 export interface Result {
-  /** Seats that won. Empty or several winners is a draw, unless they are one team in a game with `teams`. */
+  /**
+   * Seats that won. Empty or several winners is a draw, unless they are one
+   * team in a game with `teams` or the result is `coop`.
+   */
   winners: Seat[];
   /** A short line shown under the game, such as "Solved in 4". */
   label?: string;
   /**
+   * Present when every seat played together. `winners` then holds every seat
+   * for `won` and none otherwise. Build it with `coopResult()`. In a `coop`
+   * game the platform fills it in from `winners`.
+   */
+  coop?: CoopOutcome;
+  /**
    * The seat that gave up, which ends the match early. Only the platform sets
-   * this. The other seats are the winners, and `state` is where play stopped.
+   * this. The other seats are the winners, or nobody in a `coop` game, and
+   * `state` is where play stopped.
    */
   forfeit?: Seat;
 }
@@ -141,7 +154,7 @@ export type Keep = 'best' | 'first' | 'latest' | 'sum';
 export interface Finish<C = any> extends Context<C> {
   seat: Seat;
   result: Result;
-  /** True when `seat` is the only winner, or plays for the winning team. */
+  /** True when `seat` is the only winner, plays for the winning team, or won a cooperative game. */
   won: boolean;
   /** How many seats were people. */
   humans: number;
@@ -298,6 +311,12 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   seats?: number | [min: number, max: number];
   /** Whether several people may share one device. Defaults to true when there is no `view`. */
   shared?: boolean;
+  /**
+   * Every seat plays on one side and wins or loses together. Setup and tables
+   * treat the others as teammates, bots included, and each result is marked
+   * `coop`. `end` names every seat as a winner or none.
+   */
+  coop?: boolean;
   /**
    * Plays only at online tables, each person on a device of their own. Needs
    * at least two seats and no daily match. Bots may still fill seats at casual tables.

@@ -110,7 +110,7 @@ describe('Doodles Astray', () => {
     expect((await m.view(2)).chains[0].links).toEqual([{ by: 0, kind: 'draw', text: sketch(0) }]);
     const total = 4 * stepsOf(4);
     for (let i = 1; i < total; i++) await m.move(['next', i], i % 4);
-    expect(m.result).toEqual({ winners: [], label: '4 chains revealed' });
+    expect(m.result).toEqual({ winners: [], label: '4 chains revealed', coop: 'done' });
     const { chains } = await m.view(3);
     expect(chains).toHaveLength(4);
     expect(chains[3].links.map((l) => l.by)).toEqual([3, 0, 1, 2]);

@@ -1,4 +1,4 @@
-import type { Json, Move, Observation, Outcome, Seat } from '../api';
+import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
 import { checkPoint, movedTo, type RunLink, type RunPoint } from '../realtime/link';
 import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
@@ -105,12 +105,21 @@ export async function observe(
   };
 }
 
-/** Ends a match because `seat` gave up. The other seats win, or the other teams. */
-export function forfeit(match: Match, seat: Seat, teams?: readonly string[]): Match {
+/**
+ * Ends a match because `seat` gave up. The other seats win, or the other
+ * teams, or nobody in a cooperative game.
+ */
+export function forfeit(
+  match: Match,
+  seat: Seat,
+  { teams, coop }: Partial<Pick<Manifest, 'teams' | 'coop'>> = {},
+): Match {
   const n = teams?.length;
   const lost = (i: Seat) => (n ? teamOf(i, n) === teamOf(seat, n) : i === seat);
-  const winners = match.seats.flatMap((_, i) => (lost(i) ? [] : [i]));
-  return { ...match, turn: [], result: { winners, forfeit: seat }, seq: match.seq + 1 };
+  const result: Result = coop
+    ? { winners: [], coop: 'lost', forfeit: seat }
+    : { winners: match.seats.flatMap((_, i) => (lost(i) ? [] : [i])), forfeit: seat };
+  return { ...match, turn: [], result, seq: match.seq + 1 };
 }
 
 /** Plays every pending bot move. Shared by local and server hosts. */

@@ -49,7 +49,7 @@ describe('teams', () => {
 
   it('counts a win for the whole team and gives a forfeit to the other', async () => {
     const t = await play(defineGame(g as any), { seats: 4 });
-    expect(forfeit(t.match, 2, t.manifest.teams).result).toEqual({ winners: [1, 3], forfeit: 2 });
+    expect(forfeit(t.match, 2, t.manifest).result).toEqual({ winners: [1, 3], forfeit: 2 });
     await t.move(['win']);
     expect((await t.entries()).map((e) => e.seat)).toEqual([1, 3]);
     expect(teamOf(5)).toBe(1);
