@@ -168,6 +168,7 @@ button.l-plan-card {
 .l-table.z-table {
   gap: 8px;
   padding: 8px 14px 10px;
+  container-type: inline-size;
 }
 .l-track {
   display: grid;
@@ -214,12 +215,23 @@ button.l-plan-card {
   color: var(--z-paper);
 }
 
+/* Cards grow into spare height, as far as the width allows. */
 .l-arena {
-  --z-card-w: 88px;
+  --l-base: 88px;
+  --l-gap: 8px;
+  --l-stake: calc(84px * (0.5 + var(--z-grow-cards, 1) * 0.5));
+  /* Leaves room beside each card for the marks of a spare. */
+  --z-card-w: max(
+    var(--l-base),
+    min(
+      calc(var(--l-base) * var(--z-grow-cards, 1)),
+      calc((100cqw - var(--l-stake) - var(--l-gap) * 2) / 2 - 28px)
+    )
+  );
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
-  gap: 8px;
+  gap: var(--l-gap);
   width: 100%;
   margin-block: auto;
   padding-top: 4px;
@@ -306,9 +318,9 @@ button.l-plan-card {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 84px;
-  height: 84px;
-  margin-top: calc(var(--z-card-w) * 0.7 - 42px);
+  width: var(--l-stake);
+  height: var(--l-stake);
+  margin-top: calc(var(--z-card-w) * 0.7 - var(--l-stake) / 2);
   border: var(--z-line) dashed var(--z-muted);
   border-radius: 50%;
   background: var(--z-paper);
@@ -378,8 +390,23 @@ button.l-plan-card {
 
 /* Hand */
 .l-dock {
+  --l-base: 72px;
+  --l-gap: 10px;
+  --l-apart: 16px;
   display: grid;
   width: 100%;
+  container-type: inline-size;
+}
+/* Four cards across: three in hand and the spare beyond its divider. */
+.l-hands,
+.l-ask {
+  --z-card-w: max(
+    var(--l-base),
+    min(
+      calc(var(--l-base) * var(--z-grow-cards, 1)),
+      calc((100cqw - var(--l-gap) * 2 - var(--l-apart) * 2 - 16px) / 4)
+    )
+  );
 }
 .l-dock > * {
   grid-area: 1 / 1;
@@ -387,7 +414,7 @@ button.l-plan-card {
 .l-hands {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  gap: var(--l-apart);
   min-width: 0;
 }
 .l-hands[data-away] {
@@ -395,26 +422,29 @@ button.l-plan-card {
 }
 .l-hand {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
 }
 .l-hand .z-hand[data-layout="row"] {
-  --z-card-w: 72px;
   flex-wrap: nowrap;
-  gap: 10px;
-  width: calc(var(--z-card-w) * 3 + 20px);
+  gap: var(--l-gap);
+  width: calc(var(--z-card-w) * 3 + var(--l-gap) * 2);
+  /* Cards measure against the dock, as their row does. */
+  container-type: normal;
 }
-.l-bench .z-hand[data-layout="row"] {
+/* Outranks the kit's size for grown hands, so cards match their row. */
+.l-hand .z-hand[data-layout="row"] > .z-card[data-face] {
+  --z-w: var(--z-card-w);
+}
+.l-hand.l-bench .z-hand[data-layout="row"] {
   width: var(--z-card-w);
 }
 .l-hand .l-label {
   white-space: nowrap;
 }
 .l-bench {
-  flex: none;
-  padding-left: 16px;
+  padding-left: var(--l-apart);
   border-left: var(--z-line-thin) dashed var(--z-used);
 }
 .l-next {
@@ -442,7 +472,6 @@ button.l-plan-card {
   opacity: 1;
 }
 .l-ask {
-  --z-card-w: 72px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -524,13 +553,9 @@ button.l-plan-card {
     gap: 2px;
   }
   .l-arena {
-    --z-card-w: 84px;
-    gap: 4px;
-  }
-  .l-stake {
-    width: 72px;
-    height: 72px;
-    margin-top: calc(var(--z-card-w) * 0.7 - 36px);
+    --l-base: 84px;
+    --l-gap: 4px;
+    --l-stake: calc(72px * (0.5 + var(--z-grow-cards, 1) * 0.5));
   }
   .l-stake b {
     font-size: 24px;
@@ -548,19 +573,10 @@ button.l-plan-card {
   .l-minis {
     gap: 3px;
   }
-  .l-hands {
-    gap: 10px;
-  }
-  .l-hand .z-hand[data-layout="row"] {
-    --z-card-w: 64px;
-    gap: 8px;
-    width: calc(var(--z-card-w) * 3 + 16px);
-  }
-  .l-ask {
-    --z-card-w: 66px;
-  }
-  .l-bench {
-    padding-left: 10px;
+  .l-dock {
+    --l-base: 64px;
+    --l-gap: 8px;
+    --l-apart: 10px;
   }
   .spare-lance .l-record .z-score {
     grid-template-columns: 60px repeat(2, minmax(0, 1fr));
