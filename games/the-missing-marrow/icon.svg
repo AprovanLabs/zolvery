@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>The Missing Marrow</title>
+  <path d="M150 62l22-30 26 20-26 26z"/>
+  <path d="M168 74c34 30 22 72-18 112s-82 62-110 52c-28-10-30-40-12-66 20-30 50-44 76-74s40-46 64-24z" fill="#7cc47f"/>
+  <path d="M142 100c-28 36-62 70-94 102M160 132c-20 28-48 54-78 74" fill="none" stroke-width="11"/>
+  <path d="M196 196l34 34" fill="none" stroke-width="22"/>
+  <circle cx="166" cy="166" r="42"/>
+  <path d="M153 154a14 14 0 1 1 20 13c-5 3-7 6-7 11" fill="none" stroke-width="11"/>
+  <circle cx="166" cy="192" r="3" fill="#111" stroke-width="8"/>
+</svg>
