@@ -223,6 +223,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
         rules: async (v) => byVersion.get(v)?.rules ?? built.rules(v),
         frame: async (v) => byVersion.get(v)?.frame ?? built.frame(v),
         icon: (v) => built.icon(v),
+        data: built.data,
       },
     },
   );

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { Json } from 'zolvery/runtime';
 import { boardsServer } from './boards-server';
 import { openPanel } from './people';
@@ -198,4 +198,59 @@ test('speaks of the week in a weekly game and veils previews @phone', async ({ p
   await expect(page.getByText('The whole story')).toHaveCount(0);
   await page.getByRole('button', { name: 'Reveal' }).click();
   await expect(page.getByText('The whole story')).toBeVisible();
+});
+
+test('fits a picture and its words in results @phone', async ({ page }) => {
+  const slug = await fixture('Beasts', `{ entry: () => 'Mine', votes: { style: 'pick' } }`);
+  const day = s.finished(slug, 'today');
+  const beast = (i: number, text: string): Json => ({
+    title: `Clasping Gripwhistle ${i}`,
+    scene: scene(80 + i * 10),
+    text,
+    tags: ['Hold on', 'Toughen up'],
+    caption: 'Habitat: A stormy harbor',
+  });
+  const note = 'It sticks fast to slick rock and shields its face from grit.';
+  for (let i = 0; i < 6; i++)
+    await s.put(
+      slug,
+      'today',
+      `p${i}`,
+      beast(i, i === 5 ? Array(10).fill('It sticks fast to slick rock.').join('\n') : note),
+      { day },
+    );
+  for (let i = 0; i < 6; i++) await s.rate(slug, 'today', `j${i}`, () => 0, 6, day);
+
+  const check = async (within: Page | Locator) => {
+    const rows = within.locator('.board-row');
+    await expect(rows.first().getByRole('img', { name: /Shape/ })).toBeVisible();
+    for (const row of await rows.all()) {
+      const parts = await row
+        .locator('.entry-body > *')
+        .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+      expect(parts).toHaveLength(5);
+      const [, picture] = parts;
+      expect(Math.abs(picture.height - picture.width)).toBeLessThan(2);
+      for (let i = 1; i < parts.length; i++)
+        expect(parts[i].top).toBeGreaterThanOrEqual(parts[i - 1].bottom);
+      const more = row.getByRole('button', { name: 'Show more' });
+      if (await row.getByText('Clasping Gripwhistle 5').count()) {
+        await more.click();
+        await expect(row.getByRole('button', { name: 'Show less' })).toBeVisible();
+      } else {
+        await expect(more).toHaveCount(0);
+        const body = (await row.locator('.entry-body').boundingBox())!;
+        expect(parts[4].bottom).toBeLessThanOrEqual(body.y + body.height + 1);
+      }
+    }
+  };
+
+  await signIn(page, 'p5');
+  await page.goto(`${s.url}/play/${slug}?mode=daily`);
+  const panel = await openPanel(page);
+  await check(panel);
+  await panel.getByRole('link', { name: 'All results' }).click();
+  await expect(page.getByRole('button', { name: 'Earlier' })).toBeVisible();
+  await check(page);
+  expect(await fits(page)).toBe(true);
 });
