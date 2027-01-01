@@ -1,25 +1,24 @@
-// Video for $NAME. See marketing/README.md and marketing/capture/spec.ts.
-import { video } from 'kit';
+// Video for $NAME: $FORMAT, three parts of 4 seconds. See marketing/README.md and capture/spec.ts.
+import { video, moment } from 'kit';
+
+// `pnpm marketing tool scout $SLUG` shows selectors. `pnpm marketing tool seeds $SLUG` lists seeds.
+const open = { seed: 1, level: 'easy' };
 
 export default video({
-  // walkthrough | playalong | highlights
-  format: 'walkthrough',
-  // On screen from the first frame. Say what the player does, in two short lines.
+  // On screen from the first frame. Say what the player does.
   hook: 'TODO hook for $NAME',
-  // A track from audio/tracks.mjs, or a style: caravan | marbles | tiptoe | gameDay | cardTable | postcard | porch | waltz
-  music: 'porch',
-  caption: 'TODO one or two plain sentences. Free at zolvery.com #freegames',
-  end: 'TODO a short line for the end card.',
+  // One or two plain sentences. The link and hashtags are added.
+  caption: 'TODO one or two plain sentences.',
   takes: {
-    main: {
-      // `pnpm marketing tool seeds $SLUG` finds a seed the first seat wins.
-      open: { seed: 1, level: 'easy', botDelay: 800 },
-      // `pnpm marketing tool scout $SLUG` shows the selectors. Leave out to fit automatically.
-      // crop: ['.z-seats', '.z-cells'],
-      steps: [{ wait: 0.5 }, { mark: 'go' }, { auto: 8, gap: 1 }, { wait: 1 }],
-    },
+    a: moment({ open, at: '30%', n: 5, gap: 0.9 }),
+    b: moment({ open, at: '60%', n: 5, gap: 0.9 }),
+    // Add `win: true` to try seeds until the first seat wins.
+    c: moment({ open, at: -4, n: 4, gap: 1, tail: 1.2 }),
   },
-  shots: [
-    { from: 0, to: 'end', dur: 12, cap: [[0, 'TODO first caption'], ['50%', 'TODO second caption']] },
+  parts: [
+    { take: 'a', from: 0.2, to: 'end', cap: 'TODO what the player does' },
+    { take: 'b', from: 0.2, to: 'end', cap: 'TODO what makes it interesting' },
+    { take: 'c', from: 0.2, to: 'end', cap: 'TODO how it pays off' },
   ],
+  // find: { best: async (s) => { ... } },   run with `pnpm marketing tool find $SLUG best`
 });

@@ -163,10 +163,11 @@ export default defineFeature({
     const holdExchange = app.clientGauge(BUDGET.auth.exchangesPerClient);
 
     const allowed = (req: IncomingMessage) => !dev || isLocal(req);
+    const ours = (p: PlayerRow | undefined) =>
+      p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     const current = async (req: IncomingMessage) => {
       if (!allowed(req)) return undefined;
-      const p = await players.session(jar.get(req, 'session'));
-      return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
+      return ours(await players.session(jar.get(req, 'session')));
     };
     /** The player others may know of. A visitor passes for someone without an id. */
     const known = async (req: IncomingMessage) => {
@@ -180,6 +181,13 @@ export default defineFeature({
     app.services.provide(SESSIONS, {
       ...players.sessions,
       of: async (req) => ((await known(req)) ? hash(jar.get(req, 'session')!) : null),
+      async holder(id, req) {
+        if (req && !allowed(req)) return null;
+        const s = await players.holder(id);
+        const p = ours(s?.player);
+        if (!s || !p || isVisitor(p)) return null;
+        return { actor: await billing(app).entitle(toActor(p)), expires: s.expires };
+      },
     });
     const G = BUDGET.guests;
     const HOUR = 3600_000;

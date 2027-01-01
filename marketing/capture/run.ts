@@ -1,11 +1,15 @@
 // Capture entry point, bundled with every spec. The CLI calls it two ways:
 //   index <slug...>   writes WORK/build/index.json: which capture makes each take or still, and single-game plans
+//   find <slug> [name] [args]   runs a search kept in a game's spec
 //   <capture...>      records those captures
-import { writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
-import { open, quit, sheet, drag, WORK, REPO, type Cap } from './lib';
+import { writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { open, quit, sheet, drag, WORK, KIT, type Cap } from './lib';
+import { series } from '../kit/series.mjs';
 import { sim, catalog } from './sim';
 import { stopApp } from './app';
 import type { Take, Step, Video, Capture } from './spec';
+import { watch } from './watch';
 import { specs, sets } from 'specs';
 import { fallback } from './fallback';
 
@@ -37,10 +41,26 @@ async function run(c: Cap, steps: Step[]) {
   }
 }
 
+/** Changes when anything that could alter a game's takes changes. Words, cuts, and searches don't count. */
+function stampOf(slug: string, name: string, t: Take) {
+  const h = createHash('sha1').update(catalog.find((x: any) => x.slug === slug)?.version ?? '').update(name);
+  h.update(JSON.stringify(t, (_, v) => (typeof v === 'function' ? String(v) : v)));
+  if (specs[slug]) {
+    const src = readFileSync(`${KIT}/specs/games/${slug}.ts`, 'utf8');
+    const at = src.indexOf('export default video(');
+    // Top-level fields sit two spaces in. A file laid out otherwise is hashed whole.
+    const body = at < 0 ? '' : src.slice(at).split(/\n(?=  \S)/);
+    const kept = body.filter((f) => !/^  (hook|caption|parts|find|quiet|mood):/.test(f));
+    h.update(body.some((f) => f.startsWith('  takes:')) ? src.slice(0, at) + kept.join('\n') : src);
+  }
+  return h.digest('hex').slice(0, 12);
+}
+
 async function record(slug: string, name: string, t: Take) {
   const o = { ...(t.open ?? {}) };
   Object.assign(o, (await t.prepare?.(sim(slug), o)) ?? {});
   const c = await open(slug, o);
+  const w = watch(c);
   try {
     await c.freeze();
     await c.skip(300);
@@ -48,18 +68,19 @@ async function record(slug: string, name: string, t: Take) {
     if (t.crop) await c.around([t.crop].flat(), t.pad ?? 10);
     else if (!c.cropped) await c.autoFit(t.pad ?? 10);
     await c.start(`${slug}.${name}`);
+    await w.look();
     if (t.steps) await run(c, t.steps);
     await t.play?.(c);
-    await c.stop();
-  } finally { await c.close(); }
+    await w.look();
+    await c.stop({ stamp: stampOf(slug, name, t), seen: w.seen() });
+  } finally { w.stop(); await c.close(); }
 }
 
 function specFor(slug: string): Video {
   if (specs[slug]) return specs[slug];
   const g = catalog.find((x: any) => x.slug === slug);
   if (!g) throw new Error('no game ' + slug);
-  const f = `${REPO}/games/${slug}/listing.json`;
-  return fallback(slug, g.manifest, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {});
+  return fallback(slug, g.manifest);
 }
 
 const captures: Record<string, Capture> = {};
@@ -73,10 +94,20 @@ const claim = (id: string, fn: Capture) => {
   }
 };
 for (const set of sets) for (const [id, fn] of Object.entries<Capture>(set)) claim(id, fn);
+const stamps: Record<string, string> = {};
 const plan = (slug: string) => {
-  const { takes, ...rest } = specFor(slug);
-  for (const [name, t] of Object.entries(takes)) claim(`${slug}.${name}`, () => record(slug, name, t));
-  return { slug, name: catalog.find((x: any) => x.slug === slug).manifest.name, auto: !specs[slug], ...rest, takes: Object.keys(takes) };
+  const g = catalog.find((x: any) => x.slug === slug);
+  if (!g) throw new Error('no game ' + slug);
+  const { takes, find, mood, ...rest } = specFor(slug);
+  const extra = Object.keys(rest).filter((k) => !['hook', 'caption', 'parts', 'quiet'].includes(k));
+  if (extra.length) throw new Error(`${slug}: unknown field ${extra.join(', ')}. The series sets format, music, length, and ending.`);
+  if (!takes || !rest.parts?.length) throw new Error(`${slug} needs takes and parts`);
+  for (const [name, t] of Object.entries(takes)) {
+    claim(`${slug}.${name}`, () => record(slug, name, t));
+    stamps[`${slug}.${name}`] = stampOf(slug, name, t);
+  }
+  const { post, parts, think, ...fixed } = series(slug, g.manifest.name, mood);
+  return { slug, name: g.manifest.name, auto: !specs[slug], ...rest, ...fixed, text: rest.caption, caption: post(rest.caption ?? ''), takes: Object.keys(takes) };
 };
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -86,7 +117,12 @@ if (cmd === 'index') {
   for (const slug of new Set([...Object.keys(specs), ...args])) {
     try { plans[slug] = plan(slug); } catch (e: any) { plans[slug] = { error: e.message }; }
   }
-  writeFileSync(`${WORK}/build/index.json`, JSON.stringify({ makes, app: Object.keys(captures).filter((k) => captures[k].app), plans }));
+  writeFileSync(`${WORK}/build/index.json`, JSON.stringify({ makes, stamps, app: Object.keys(captures).filter((k) => captures[k].app), plans }));
+} else if (cmd === 'find') {
+  const [slug, ...more] = args, all = specs[slug]?.find ?? {}, names = Object.keys(all);
+  const name = all[more[0]] ? more.shift()! : names.length === 1 ? names[0] : '';
+  if (!all[name]) { console.error(names.length ? `${slug} has: ${names.join(', ')}` : `Add a \`find\` entry to specs/games/${slug}.ts`); failed = 1; }
+  else await all[name](sim(slug), ...more);
 } else {
   const list = [cmd, ...args];
   for (const slug of new Set(list.filter((k) => !captures[k] && k.includes('.')).map((k) => k.split('.')[0]))) plan(slug);

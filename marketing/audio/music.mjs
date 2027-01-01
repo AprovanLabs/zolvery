@@ -98,9 +98,17 @@ const voice = (c, lo, k = 4) => voicing(c, lo, k).slice(0, Math.max(k, 1));
 export const hash = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 
+/** The tempo nearest `bpm` that fits whole bars into `seconds`, or whole beats when no such tempo is close. */
+function wholeBars(bpm, seconds, meter) {
+  const snap = (n) => (Math.max(1, Math.round((bpm * seconds) / 60 / n)) * n * 60) / seconds;
+  const b = snap(meter);
+  return Math.abs(b - bpm) <= 5 ? b : snap(1);
+}
+
 /**
  * Resolves a music choice: the name of a written track in tracks.mjs, or a style in styles.mjs
  * (a name, or { style, seed, bpm, key }) that the composer varies by seed.
+ * `{ style, seconds }` picks a tempo at which that many seconds hold whole bars or beats.
  */
 export function plan(music, slug = 'demo') {
   if (TRACKS[music]) { const T = TRACKS[music]; return { track: music, bpm: T.bpm, meter: 4, title: T.title, length: T.prog.length * 4 }; }
@@ -109,7 +117,8 @@ export function plan(music, slug = 'demo') {
   if (!S) throw new Error(`unknown music ${m.style}. Try ${[...Object.keys(TRACKS), ...Object.keys(STYLES)].join(', ')}`);
   const seed = hash(m.seed ?? slug);
   const r = rng(seed); r(); r();
-  const bpm = m.bpm ?? Math.round(S.bpm[0] + r() * (S.bpm[1] - S.bpm[0]));
+  let bpm = m.bpm ?? Math.round(S.bpm[0] + r() * (S.bpm[1] - S.bpm[0]));
+  if (m.seconds) bpm = wholeBars(bpm, m.seconds, S.meter ?? 4);
   const key = m.key !== undefined ? (typeof m.key === 'string' ? midi(m.key + '4') % 12 : m.key) : pick(r, S.keys ?? [0, 2, 3, 5, 7, 9, 10]);
   const prog = pick(r, S.progs).split(' ');
   return { style: m.style, seed, bpm, key, prog, meter: S.meter ?? 4, title: S.title, about: S.about, length: 8 * (S.meter ?? 4) };

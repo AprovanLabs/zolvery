@@ -520,6 +520,21 @@ export const BUDGET = {
     games: 1000,
     boards: 64,
   },
+  /** Keys that let a device's widgets reach its player's matches. */
+  widgetKeys: {
+    /** Keys kept in all and for one player. A player's oldest go first. */
+    total: 20_000,
+    perPlayer: 5,
+    /** Past this many keys, guests get no more. */
+    guestsBelow: 16_000,
+    /** How long a key lasts at most. */
+    lastsMs: 30 * 86_400_000,
+    /** Asks a minute by one player, and new keys an hour from one client address. */
+    asksPerMinute: 20,
+    perClientHour: 60,
+    /** Keys remembered in memory. */
+    cached: 2000,
+  },
   /** Email the server sends. */
   mail: {
     callMs: 10_000,

@@ -36,15 +36,18 @@ import {
   lateMove,
   type Manifest,
   type Match,
+  type MatchConfig,
   type MatchSeat,
   MOVED_ON,
   type Move,
   newSeed,
   type Observation,
   observe,
+  type PreparedRules,
   periodEnd,
   platformDay,
   playBots,
+  prepareTurn,
   type Result,
   RULES_FAILED,
   type Rules,
@@ -58,6 +61,8 @@ import {
   seatsFit,
   startOf,
   type Tape,
+  type TurnPlan,
+  thinSteps,
   type VoteManifest,
   victors,
 } from 'zolvery/runtime';
@@ -505,13 +510,21 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     viewed -= views.get(k)?.size ?? 0;
     views.delete(k);
   };
-  function stateFor(rules: Rules, r: MatchRecord, m: Match, me: Seat | null) {
+  function stateFor(
+    rules: Rules,
+    r: Pick<MatchRecord, 'id' | 'manifest'>,
+    m: Match,
+    me: Seat | null,
+    known?: Json,
+  ) {
     // Without a view, everyone sees the state as it is.
     if (r.manifest.hasView === false) return m.state;
     const k = `${r.id}:${m.seq}:${me}`;
     const hit = views.get(k);
     if (hit) return hit.state;
-    const entry = { state: rules.call('view', { match: m, seat: me }), size: 100 };
+    const state =
+      known === undefined ? rules.call('view', { match: m, seat: me }) : Promise.resolve(known);
+    const entry = { state, size: 100 };
     views.set(k, entry);
     viewed += entry.size;
     entry.state.then(
@@ -527,6 +540,24 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     trimViews();
     return entry.state;
   }
+  /** Works out the calls of a turn in one rules run. */
+  const planTurn = (
+    rules: Rules,
+    r: Pick<MatchRecord, 'ranked' | 'manifest' | 'seats'>,
+    from: TurnPlan,
+    between: number = BUDGET.steps.most,
+  ) =>
+    prepareTurn(rules, {
+      ...from,
+      bots: from.bots ?? BOT_MOVES,
+      seats: r.manifest.hasView === false ? [] : r.seats.flatMap((s, i) => (s.player ? [i] : [])),
+      between,
+      entries: r.ranked && r.manifest.boards.length > 0,
+    });
+  /** Keeps the views a turn worked out, before anyone hears of it. */
+  const keepViews = (rules: PreparedRules, r: Pick<MatchRecord, 'id' | 'manifest'>) => {
+    for (const v of rules.seen ?? []) stateFor(rules, r, v.match, v.seat, v.state);
+  };
   function trimViews() {
     for (const k of views.keys()) {
       if (viewed <= L.viewCacheChars) break;
@@ -648,8 +679,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const S = BUDGET.steps;
     const between = passed.filter((m) => m.seq < after.seq && !m.result);
     if (!between.length) return;
-    const every = Math.ceil(between.length / S.most);
-    const steps = between.filter((_, i) => (between.length - 1 - i) % every === 0);
+    const steps = thinSteps(between, S.most);
     const size = steps.reduce((n, m) => n + JSON.stringify(m.state).length, 0);
     if (size > S.runChars) return;
     runs.set(id, { seq: after.seq, at: now(), steps, size });
@@ -779,8 +809,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     conceded = false,
     botting: number | null = null,
     replace = false,
+    ready?: PreparedRules,
   ) {
     const next = await write(r, before, m, played, entries, conceded, botting, replace);
+    if (ready) keepViews(ready, r);
     await watchers.get(r.id)?.tell(next);
     await movers.tell(next, r);
     if (next.result) await finishers.tell(next);
@@ -938,7 +970,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     };
     const most = Math.min(BOT_MOVES, L.botRun - ran, L.moves - before.seq);
     if (most <= 0 || logged >= L.logChars) return endless();
-    const rules = await rulesFor(r.version);
+    const rules = await planTurn(await rulesFor(r.version), r, { match: before, bots: most }, 0);
     const played: LoggedMove[] = [];
     const after = await watched(r.game, r.version, bots(rules, before, played, most), passing);
     const entries = await entriesFor(rules, r, after);
@@ -948,7 +980,17 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const size = logged + played.reduce((n, p) => n + JSON.stringify(p.move).length, 0);
     if (owes && (ran + played.length >= L.botRun || after.seq >= L.moves || size >= L.logChars))
       return endless();
-    await save(r, before.seq, after, played, entries, false, owes ? ran + played.length : null);
+    await save(
+      r,
+      before.seq,
+      after,
+      played,
+      entries,
+      false,
+      owes ? ran + played.length : null,
+      false,
+      rules,
+    );
     return owes;
   }
 
@@ -1033,7 +1075,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const before = open(r, 'live');
     if (before.seq >= L.moves || source(r).logged + JSON.stringify(move).length > L.logChars)
       return { ok: false, reason: 'This game has gone on too long', record: r };
-    const rules = await rulesFor(r.version);
+    const rules = await planTurn(await rulesFor(r.version), r, {
+      match: before,
+      move: { seat, move },
+    });
     const step = await watched(
       r.game,
       r.version,
@@ -1054,7 +1099,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     const owes = botsOwe(after, ran) ? ran : null;
     if (ran && !owes) keepRun(r.id, passed, after);
     try {
-      return { ok: true, record: await save(r, before.seq, after, played, entries, false, owes) };
+      return {
+        ok: true,
+        record: await save(r, before.seq, after, played, entries, false, owes, false, rules),
+      };
     } catch (e) {
       // Someone may have conceded while the rules ran.
       if (e instanceof MovedOn && (await db.conceded(id)) !== null) return over;
@@ -1164,7 +1212,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         extra = found.content;
       }
       const seen = resets;
-      const rules = await rulesFor(version);
+      let rules: PreparedRules = await rulesFor(version);
       const digest = cache.get(version)?.digest;
       const list = seats.map((s) => ({
         player: s.player,
@@ -1189,6 +1237,11 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           !challenge &&
           !!dealer &&
           (await leftEntry(slug, manifest, dealer, people[0], day));
+      const begin = async (start: MatchConfig) => {
+        if (mode === 'live')
+          rules = await planTurn(rules, { ranked, manifest, seats: list }, { start });
+        return rules.call('start', start);
+      };
       let match: Match = device
         ? {
             seed: '',
@@ -1207,7 +1260,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         : await watched(
             slug,
             version,
-            rules.call('start', {
+            begin({
               seed: daily
                 ? await deriveSeed(secret, ...(begins?.seedParts ?? [slug, day]))
                 : newSeed(),
@@ -1284,6 +1337,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           : added;
       });
       if (played.length && !owes) keepRun(id, passed, match);
+      keepViews(rules, { id, manifest });
       if (made.result) await finishers.tell(made);
       if (made.botting) carryOn(id);
       return made;
