@@ -1,6 +1,6 @@
 // The lane as drawn from above, and the throw an aim on it makes. On the
 // table x runs from the foul line toward the pins and y across the lane.
-import { arena, clampTo, type Point, type Shot } from 'zolvery';
+import { type ArenaOptions, clampTo, type Point, type Shot } from 'zolvery';
 import {
   BALL,
   FULL,
@@ -33,8 +33,10 @@ export const along = (y: number) => FOUL + (y < DECK ? y * SHORT : RUN + (y - DE
 
 export const onTable = (x: number, y: number): Point => [along(y), MID + x];
 
-export const LENGTH = along(PIT) + BACK;
-export const TABLE = arena({ width: LENGTH, height: 2 * WALL, radius: BALL, edges: 'open' });
+export const LENGTH = FOUL + RUN + (PIT - DECK) + BACK;
+
+// Plain options, since importing the kit's table maker would reorder the compiled rules.
+export const TABLE: ArenaOptions = { width: LENGTH, height: 2 * WALL, radius: BALL, edges: 'open' };
 
 /** The span of power the controls cover. */
 export const RANGE: [number, number] = [0.15, 1];

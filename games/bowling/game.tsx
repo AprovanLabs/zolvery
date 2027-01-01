@@ -1,7 +1,6 @@
 import {
   Board,
   defineGame,
-  type Point,
   type Roll,
   Seats,
   ShotTable,
@@ -77,7 +76,8 @@ export const game = defineGame({
   },
 });
 
-const OPENING = toThrow(20, 20, -70, 60);
+// This line is part of the compiled rules, so changing it would close open matches.
+const OPENING = toThrow(20, 20, -50, 60);
 const pins = (n: number) => (n === 1 ? '1 pin' : `${n} pins`);
 
 function callOf(p: Play) {
@@ -98,15 +98,16 @@ function callOf(p: Play) {
 
 /** Nothing on the table moves by itself; the lane draws its own ball and pins. */
 const STAGE: Roll = { spots: [], first: -1, hits: [], drops: [], time: 1, cost: 0 };
-const CALL: Point = [FOUL + (LENGTH - FOUL) * 0.36, MID];
 
 /**
  * Where the ball waits. A player keeps their stance, aim, and hook for a full
  * rack and stands across from the pins left for a spare.
  */
 function opening(rack: number, kept: Throw | undefined): Throw {
-  if (rack === FULL)
-    return kept ? toThrow(kept.at / 10, kept.to / 10, hookOf(kept.hook), kept.power) : OPENING;
+  if (rack === FULL) {
+    const k = kept ?? OPENING;
+    return toThrow(k.at / 10, k.to / 10, hookOf(k.hook), k.power);
+  }
   const plan = suggest(rack, 0, 60);
   const at = plan.at / 10;
   return toThrow(at, (at + plan.to / 10) / 2, 0, 60);
@@ -232,7 +233,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
               play && told
                 ? [
                     {
-                      at: CALL,
+                      at: [FOUL + (LENGTH - FOUL) * 0.36, MID],
                       art: (
                         <text
                           className="bowl-call"
