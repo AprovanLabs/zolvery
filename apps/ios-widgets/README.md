@@ -2,8 +2,6 @@
 
 A WidgetKit version of the [home screen widget](../../docs/widgets.md), inside a separate app with the bundle id `app.aprovan.zolvery.widgetdemo`. Nothing in `apps/ios` or its release uses this folder.
 
-This code was written without a Mac. Only `Shared/Board.swift` has been compiled and run.
-
 - `Shared/Board.swift` calls the server and keeps one game for each slug.
 - `Shared/BoardView.swift` draws the board, the tap targets, and the status line.
 - `Widget/GameWidget.swift` holds the widget, its App Intents, and the choice of game. The intents belong only to the extension, so they run there and need no App Group.
@@ -20,13 +18,16 @@ apps/ios-widgets/scripts/run.sh
 
 The script starts a local server, runs the unit tests, and opens the demo in a simulator. Add the widget from the Home Screen: hold an empty spot, tap **Edit**, then **Add Widget**, and search for Zolvery Widgets. Hold the widget and choose **Edit Widget** to change the game.
 
-## What to check on a Mac
+`scripts/run.sh test` only runs the tests, and `SIMULATOR=<udid>` picks the simulator. `xcrun simctl io booted recordVideo moves.mov` records a few moves.
 
-1. Fix any build errors in `BoardView.swift`, `GameWidget.swift`, and `DemoApp.swift`.
-2. Confirm that the clear buttons over the board take taps. If a tap opens the app, give the cell a fill with an opacity of 0.001.
-3. Confirm that the player's move shows briefly before the computer's. WidgetKit may merge timeline entries that close together. If it delays or drops the answer, return only the last entry in `Provider.entries`.
-4. Check that the board fits the large widget on a small and a large iPhone, and that it stays readable with tinted and clear Home Screens.
-5. Record a few moves with `xcrun simctl io booted recordVideo`.
+## How it behaves
+
+Checked in the iOS 26.5 simulator on an iPhone SE, an iPhone 17, and an iPhone 17 Pro Max.
+
+- Taps on the board play without opening the app. A tap on the status line opens it.
+- The player's move shows for one to two seconds before the computer's answer. WidgetKit moves to the next timeline entry at about the next whole second.
+- The game choice is a plain string. The simulator drops App Entities in builds signed without a team, so a chosen game never arrived.
+- Tinted and clear Home Screens keep the board in full color. They paint other shapes in one color, so filled capsules become outlines there.
 
 ## Move it into the iPhone app
 

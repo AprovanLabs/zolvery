@@ -26,31 +26,20 @@ struct TapIntent: AppIntent {
   }
 }
 
-struct GameChoice: AppEntity {
-  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Game"
-  static var defaultQuery = GameQuery()
-  let id: String
-  let name: String
-  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
-}
-
-struct GameQuery: EntityQuery {
-  func suggestedEntities() async throws -> [GameChoice] {
-    try await BoardAPI().games().map { GameChoice(id: $0.slug, name: $0.name) }
-  }
-
-  func entities(for identifiers: [String]) async throws -> [GameChoice] {
-    let all = (try? await suggestedEntities()) ?? []
-    return identifiers.map { id in
-      all.first { $0.id == id }
-        ?? GameChoice(id: id, name: Shelf().read(id)?.state.game.name ?? id)
+/// Offers the games by slug. The choice is a plain string because the simulator drops
+/// App Entities in builds signed without a team.
+struct GameOptions: DynamicOptionsProvider {
+  func results() async throws -> ItemCollection<String> {
+    let games = try await BoardAPI().games()
+    return ItemCollection {
+      ItemSection(items: games.map { IntentItem($0.slug, title: "\($0.name)") })
     }
   }
 }
 
 struct ChooseGame: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose a game"
-  @Parameter(title: "Game") var game: GameChoice?
+  @Parameter(title: "Game", optionsProvider: GameOptions()) var game: String?
 }
 
 struct Entry: TimelineEntry {
@@ -75,9 +64,10 @@ struct Provider: AppIntentTimelineProvider {
 
   private func entries(_ configuration: ChooseGame) async -> [Entry] {
     do {
-      let kept = try await Table.shared.show(configuration.game?.id)
+      let kept = try await Table.shared.show(configuration.game)
       let now = Date.now
       let slug = kept.state.game.slug
+      // WidgetKit moves on at about the next whole second, so this holds for one to two.
       let wait = kept.state.before == nil ? 0 : min(Double(kept.state.wait ?? 0), 1500) / 1000
       let last = Entry(
         date: now.addingTimeInterval(wait), slug: slug, turn: kept.turn,
@@ -106,6 +96,7 @@ struct EntryView: View {
             Text("Tap to try again").font(.subheadline).foregroundStyle(Look.muted)
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
       } else {
