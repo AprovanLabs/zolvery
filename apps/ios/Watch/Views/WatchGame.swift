@@ -84,6 +84,10 @@ struct WatchGame: View {
       #endif
       await play.follow()
     }
+    .onReceive(model.stirred) { id in
+      guard id == play.slug, room != nil else { return }
+      Task { await play.look() }
+    }
     .task(id: play.aim) {
       #if DEBUG
         if WatchLaunch.scripted { return }

@@ -231,7 +231,7 @@ A watch is a level 3 client, such as [the Apple Watch app](../apps/ios/README.md
 - `feel` on the answer to a tap that made no move is `select` when only the selection or page changed, `nope` when the rules refused the move, and `none` when nothing happened.
 - `live` is the seconds to wait before asking again while a match that waits on someone else is on screen. It comes with `same` too, grows while the server is busy, and `0` stops asking.
 - An `open` spot leads to the phone. The client supplies its own way to start over, and the server draws "Play again" once a game ends.
-- A watch shares its phone's widget key and sends no `push`.
+- A watch shares its phone's widget key and sends no `push`. A notification about a match names its entry in `zolvery.widget`, which a watch opens even when the list leaves that match out.
 
 ## What the server promises
 

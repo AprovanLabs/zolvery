@@ -148,16 +148,16 @@ final class WatchPlay: ObservableObject {
     }
   }
 
-  #if DEBUG || ZOLVERY_WATCH_TESTS
-    /// Asks the server now, for recordings.
-    func look() async {
-      if var k = shelf.read(slug) {
-        k.got = nil
-        shelf.write(slug, k)
-      }
-      await load()
+  /// Asks the server now, as when a notification tells of this match.
+  func look() async {
+    // A look under way may have asked too early.
+    while looking, !Task.isCancelled { try? await Task.sleep(nanoseconds: 100_000_000) }
+    if var k = shelf.read(slug) {
+      k.got = nil
+      shelf.write(slug, k)
     }
-  #endif
+    await load()
+  }
 
   /// Seconds until the next look while this is on screen. Nil when looking won't help.
   var interval: TimeInterval? {

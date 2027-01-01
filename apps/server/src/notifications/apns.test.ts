@@ -8,7 +8,7 @@ import moderation from '../moderation';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import notifications from '.';
-import { apns, apnsKeys, apnsOutcome, loggedApns } from './apns';
+import { apns, apnsKeys, apnsMessage, apnsOutcome, loggedApns } from './apns';
 import { type Alert, NOTIFICATIONS, type Transport } from './service';
 
 const pem = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
@@ -103,6 +103,12 @@ it('wakes widgets without saying anything', async () => {
   expect(await via.wake!(via.accept({ endpoint: token }), 1800)).toBe('gone');
 });
 
+it('names the widget entry only for news of a match', () => {
+  expect(apnsMessage(alert).zolvery.widget).toBe('_table_t1');
+  expect(apnsMessage({ ...alert, kind: 'invited' }).zolvery.widget).toBeUndefined();
+  expect(apnsMessage({ ...alert, kind: 'joined' }).zolvery.widget).toBeUndefined();
+});
+
 it('sends signed alerts over one connection', async () => {
   const d = via.accept({ endpoint: token });
   expect(await via.send(d, alert)).toBe('sent');
@@ -126,7 +132,12 @@ it('sends signed alerts over one connection', async () => {
       sound: 'default',
       'thread-id': 'table-t1',
     },
-    zolvery: { kind: 'turn', table: 't1', path: '/table/t1?turn=abcd1234.7' },
+    zolvery: {
+      kind: 'turn',
+      table: 't1',
+      path: '/table/t1?turn=abcd1234.7',
+      widget: '_table_t1',
+    },
   });
   expect(second.body.aps['mutable-content']).toBe(1);
   expect(second.body.zolvery.image).toContain('/preview/table/t1/');

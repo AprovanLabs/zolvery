@@ -1,3 +1,4 @@
+import Combine
 import UIKit
 import XCTest
 
@@ -242,6 +243,10 @@ final class WatchTests: XCTestCase {
     XCTAssertNil(WatchFit.entry(for: ["zolvery": ["table": "zzz"]], in: [games[1]]), "Never another match")
     XCTAssertNil(WatchFit.entry(for: ["aps": 1], in: games))
     XCTAssertNil(WatchFit.entry(for: ["zolvery": ["table": "abc"]], in: [games[2]]))
+    let far: [AnyHashable: Any] = ["zolvery": ["table": "zzz", "widget": "_table_zzz"]]
+    XCTAssertEqual(WatchFit.entry(for: far, in: [games[1]], keyed: true), "_table_zzz")
+    XCTAssertNil(WatchFit.entry(for: far, in: [games[2]]), "No entry opens without a key")
+    XCTAssertNil(WatchFit.entry(for: ["zolvery": ["widget": "reversi"]], in: [games[2]], keyed: true))
   }
 
   // MARK: Targets and the crown
@@ -605,6 +610,32 @@ final class WatchTests: XCTestCase {
     XCTAssertTrue(model.path.isEmpty)
     XCTAssertEqual(model.games.map(\.slug), ["tic-tac-toe"])
     await settle()
+  }
+
+  func testOpensNewsOfMatchesOnScreenAndOffTheList() async {
+    list = ["v": 1, "surface": "watch", "games": [game("_table_a", ["path": "/table/a"]), game("tic-tac-toe")]]
+    let model = WatchModel(table: table, shelf: shelf, vault: vault, phone: FakePhone(pass(secret)))
+    await model.start()
+    var stirred: [String] = []
+    let hearing = model.stirred.sink { stirred.append($0) }
+    defer { hearing.cancel() }
+
+    model.open(["zolvery": ["table": "far", "widget": "_table_far"]])
+    await settle { model.path == ["_table_far"] }
+    XCTAssertEqual(model.path, ["_table_far"])
+    XCTAssertTrue(stirred.isEmpty)
+
+    always(fixture("waiting"))
+    let p = await play("_table_far")
+    always(fixture("turn"))
+    model.open(["zolvery": ["table": "far", "widget": "_table_far"]])
+    await settle { !stirred.isEmpty }
+    XCTAssertEqual(stirred, ["_table_far"], "A match on screen hears of it")
+    XCTAssertNotNil(shelf.read("_table_far"))
+    var felt: [WatchFeel] = []
+    p.feel = { felt.append($0) }
+    await p.look()
+    XCTAssertEqual(felt, [.turn])
   }
 
   func testAsksForAnotherKeyAfterARefusal() async {
