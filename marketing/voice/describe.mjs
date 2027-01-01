@@ -103,6 +103,24 @@ export function fromWidget(w, me) {
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
+/** Choices from a mini mode description (`describeMini()`), with no per-game code. */
+export function fromMini(d) {
+  const moves = d.actions.filter((a) => a.kind === 'move' && a.move).map((a) => {
+    const about = [...new Set([...(a.about ?? []), ...(a.derived ?? [])])];
+    const bits = [...about, ...(a.aliases?.length ? [`also called: ${a.aliases.join(', ')}`] : [])];
+    // "the nine of hearts" reads faster as "the 9 of hearts".
+    const label = a.label.replace(SUIT, (all, r, s) => (RANKS[r.toLowerCase()] <= 10 ? `${RANKS[r.toLowerCase()]} of ${s}` : all));
+    return { move: a.move, label, about, targets: a.targets, kind: a.icon, text: bits.length ? `${label} (${bits.join('; ')})` : label };
+  });
+  // What is on show besides the choices themselves.
+  const seen = d.groups.filter((g) => g.kind !== 'choices' && g.kind !== 'keys').map((g) => {
+    const board = g.kind === 'grid' || g.kind === 'track';
+    const things = g.things.filter((t) => !board || t.piece || t.seat !== undefined).slice(0, 32).map((t) => t.label);
+    return things.length ? `${g.label}: ${things.join('; ')}` : '';
+  });
+  return { context: [d.status, ...seen].filter(Boolean).join('. '), moves };
+}
+
 const RANKS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, jack: 11, queen: 12, king: 13, ace: 14 };
 const SUIT = /\b(two|three|four|five|six|seven|eight|nine|ten|jack|queen|king|ace|\d+) of (spades|hearts|clubs|diamonds)/i;
 
@@ -186,11 +204,12 @@ export function shown(list) {
 const PAST = { bring: 'brought', move: 'moved', capture: 'captured', land: 'landed', sow: 'sowed', play: 'played', draw: 'drew', bid: 'bid', call: 'called', order: 'ordered',
   discard: 'discarded', pass: 'passed', roll: 'rolled', reroll: 'rerolled', score: 'scored', keep: 'kept', take: 'took', jump: 'jumped', make: 'made', drop: 'dropped',
   castle: 'castled', lead: 'led', place: 'placed', put: 'put', pick: 'picked', choose: 'chose', swap: 'swapped', build: 'built', buy: 'bought', hit: 'hit', stand: 'stood',
-  fold: 'folded', raise: 'raised', check: 'checked', bet: 'bet', hold: 'held', skip: 'skipped', go: 'went', give: 'gave', steal: 'stole', claim: 'claimed', select: 'selected' };
+  fold: 'folded', raise: 'raised', check: 'checked', bet: 'bet', hold: 'held', skip: 'skipped', go: 'went', give: 'gave', steal: 'stole', claim: 'claimed', select: 'selected',
+  bank: 'banked', enter: 'entered', throw: 'threw', start: 'started', win: 'won', knock: 'knocked', finish: 'finished', name: 'named', set: 'set', flip: 'flipped' };
 /** "Capture their piece" becomes "Captured their piece". Labels that don't start with a known verb stay as they are. */
 export function past(label) {
   const [v, ...rest] = label.split(' '), p = PAST[v.toLowerCase()];
-  if (p) return [cap(p), ...rest].join(' ').replace(/ and reroll$/, ' and rerolled');
+  if (p) return [cap(p), ...rest].join(' ').replace(/ and (re)?roll( \d+)?$/, ' and $1rolled$2').replace(/ and bank\b/, ' and banked');
   const chess = /^(Pawn|Knight|Bishop|Rook|Queen|King) (to|takes) /.exec(label);
   return chess ? label.replace(chess[0], `${chess[1]} ${chess[2] === 'to' ? 'moved to' : 'took'} `) : label;
 }

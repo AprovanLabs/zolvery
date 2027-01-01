@@ -21,7 +21,7 @@ export const DEMO_MODEL = process.env.VOICE_MODEL ?? 'google/gemini-decision-2';
 export const TRYING = !!process.env.VOICE_TRY;
 
 /** The model's answer, kept so a trial run and the recording agree. VOICE_FRESH=1 asks again. */
-async function decided(turn, heard, model) {
+export async function decided(turn, heard, model) {
   const f = `${dir(`${WORK}/voice/decisions`)}/${key(model, request(turn, heard))}.json`;
   if (existsSync(f) && !process.env.VOICE_FRESH) return json(f);
   const d = { ...(await decide(turn, heard, { model })), at: new Date().toISOString() };
@@ -67,6 +67,7 @@ export function spotsOf(m, turn, scope) {
  *        selector, a locator, or a { x, y, width, height } box in page pixels.
  * scope  the page or frame selectors resolve in
  * model, speaker, tempo, countdown (seconds), gap (seconds between speech and answer)
+ * chosen, dropped   (choice, entry) => run when a choice shows, and when it is cancelled
  * free   commands such as 'yes' or 'no' that go to the model because the game uses them
  */
 export function voice(r, o) {
@@ -161,6 +162,7 @@ export function voice(r, o) {
     r.mark('s' + k);
     await rec(u.dur + gap);
     e.at = r.n; r.mark('d' + k);
+    if (m) await o.chosen?.(m, e);
     asked = null;
     if (m) {
       const span = x.countdown ?? (d.by === 'number' ? Math.min(0.7, countdown) : countdown);
@@ -170,7 +172,7 @@ export function voice(r, o) {
         e.cut = { kind, ...heardOf(u2, r.n) };
         await rec(u2.dur + 0.05);
         e.cut.at = r.n;
-        if (kind === 'cancel') { r.mark('x' + k); e.end = r.n; }
+        if (kind === 'cancel') { r.mark('x' + k); e.end = r.n; await o.dropped?.(m, e); }
       } else await rec(span);
       if (!e.end) {
         await x.before?.(m);
@@ -242,7 +244,8 @@ export function pageTake(name, o) {
       if (o.crop) await c.around([o.crop].flat(), o.pad ?? 12, o.extra ?? 0, !!o.full);
       await c.start(name);
       const v = voice(c, { ...o, take: name, turn: () => o.turn(c), play: async (m, e) => { await o.play(m, c, e); await c.settle(); },
-        spots: o.spots && ((m, t) => o.spots(m, t, c)) });
+        spots: o.spots && ((m, t) => o.spots(m, t, c)),
+        chosen: o.chosen && ((m, e) => o.chosen(m, c, e)), dropped: o.dropped && ((m, e) => o.dropped(m, c, e)) });
       await perform(name, v, c, o);
     } finally { await ctx.close(); }
   };

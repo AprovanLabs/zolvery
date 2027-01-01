@@ -1,6 +1,6 @@
 // Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
 import { type Scene, type SceneMark, sceneMarks } from 'zolvery/runtime';
-import { resizeSquare } from '../core/png';
+import { encodePng, resizeSquare } from '../core/png';
 import { band, Canvas, circle, Outline, outset, type Rgb, rect, rgb } from './canvas';
 import { capHeight, drawableText, fit, measure, text } from './text';
 
@@ -61,6 +61,46 @@ export function drawPicture(
   const c = new Canvas(W, H, [255, 255, 255]);
   drawMarks(c, marks, 0, 0, W, H, k, images);
   return c.png();
+}
+
+/** A transparent PNG of the marks inside the box at `x`, `y`, `w` by `h` points. */
+export function drawClear(
+  marks: readonly SceneMark[],
+  [x, y, w, h]: readonly [number, number, number, number],
+  k: number,
+): Buffer {
+  const W = Math.max(1, Math.round(w * k));
+  const H = Math.max(1, Math.round(h * k));
+  const on = (g: number) => {
+    const c = new Canvas(W, H, [g, g, g]);
+    const moved = marks.map((m) => shift(m, -x, -y));
+    drawMarks(c, moved, 0, 0, W, H, k, new Map());
+    return c.pixels();
+  };
+  const dark = on(0);
+  const light = on(255);
+  const rows = Buffer.alloc((W * 4 + 1) * H);
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      const p = (j * W + i) * 3;
+      const o = j * (W * 4 + 1) + 1 + i * 4;
+      const through = light[p] - dark[p] + light[p + 1] - dark[p + 1] + light[p + 2] - dark[p + 2];
+      const a = Math.max(0, Math.min(1, 1 - through / 765));
+      if (a <= 0) continue;
+      for (let c = 0; c < 3; c++) rows[o + c] = Math.min(255, Math.round(dark[p + c] / a));
+      rows[o + 3] = Math.round(a * 255);
+    }
+  return encodePng(W, H, rows, 3, true);
+}
+
+function shift(m: SceneMark, dx: number, dy: number): SceneMark {
+  return {
+    ...m,
+    paths: m.paths.map((p) => p.map((v, i) => v + (i % 2 ? dy : dx))),
+    ...(m.box ? { box: [m.box[0] + dx, m.box[1] + dy, m.box[2], m.box[3], m.box[4]] } : {}),
+    ...(m.disc ? { disc: [m.disc[0] + dx, m.disc[1] + dy, m.disc[2]] } : {}),
+    ...(m.text ? { text: { ...m.text, x: m.text.x + dx, y: m.text.y + dy } } : {}),
+  };
 }
 
 /** Draws marks scaled by `k` into the box at `left`, `top`. */

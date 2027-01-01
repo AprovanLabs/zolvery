@@ -79,6 +79,8 @@ export interface Ctx {
   who: (seat: Seat, x: number, y: number, size: number, dim?: boolean) => void;
   /** Notes that a tap area came out smaller than it should. */
   tight: (why: string) => void;
+  /** Told where everything is drawn, whether or not it can be tapped. */
+  trace?: (what: number | string, r: Rect) => void;
 }
 
 export interface Laid {
@@ -98,6 +100,7 @@ const leastOf = (c: Ctx) => (c.watch ? MINI_LIMITS.watchLeast : MINI_LIMITS.leas
 /** Adds the area for target `t`. */
 function area(c: Ctx, t: number, r: Rect, o: Partial<Area> & { quiet?: boolean } = {}) {
   const { quiet, minor, ...more } = o;
+  c.trace?.(t, r);
   const live = c.reach.open.has(t) || c.reach.live.has(t);
   if (quiet && !live) return;
   const label = c.tell.say(t);
@@ -534,6 +537,7 @@ function track(c: Ctx, p: Of<'track'>, i: number): Laid {
           { x: x - hit / 2, y: y - hit / 2, w: hit, h: hit },
           { quiet: blank(cell), minor: true },
         );
+        c.trace?.(id, q);
       });
     },
   };
@@ -594,6 +598,7 @@ function hand(c: Ctx, p: Of<'hand'>, i: number): Laid {
           const q = { x: x0 + k * adv, y: y0 - (on ? lift : 0), w: cw, h: ch };
           const seen = k < list.length - 1 ? adv : cw;
           c.pen.card(f, q, { dim, on, seen });
+          c.trace?.(`card:${t}`, q);
           area(c, t, { x: q.x, y: y0 - lift, w: Math.min(seen, cw), h: ch + lift });
         });
       }
@@ -661,6 +666,7 @@ function prize(c: Ctx, s: Stat, r: Rect) {
     );
     pen.text(v, cx + b.w * 0.12, y, 22, { width: b.w * 0.55 });
   } else pen.text(v, cx, y, Math.min(30, b.h * 0.45), { width: b.w - 10 });
+  c.trace?.(`stat:${s.label}`, b);
   c.areas.push({ r: b, label: spoken(c.tell.stat(s)) });
 }
 
@@ -700,6 +706,7 @@ function stat(c: Ctx, s: Stat, r: Rect) {
     if (f > 0) pen.box({ x, y: cy - 6, w: Math.max(12, room * f), h: 12 }, color, 6);
     pen.box({ x, y: cy - 6, w: room, h: 12 }, undefined, 6, INK, 1.5);
   } else pen.text(said, x, cy, c.watch ? 16 : 19, { align: 'left', width: end - x + 1 });
+  c.trace?.(`stat:${s.label}`, r);
   c.areas.push({ r, label: spoken(c.tell.stat(s)) });
 }
 
@@ -766,6 +773,7 @@ function table(c: Ctx, p: Of<'table'>, i: number): Laid {
           if (f) c.pen.card(f, q, { on: p.winner === s });
           else c.pen.slot(q);
           c.who(s, dot[0], dot[1], seatDot * 1.25);
+          c.trace?.(`play:${s}`, q);
           c.areas.push({ r: q, label: spoken(c.tell.play(p, s)) });
         };
         const of = (s: Seat) => trick.find((t) => t.seat === s)?.card;
@@ -1121,6 +1129,7 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
         const y = b.y + b.h / 2;
         pen.disc(x, y, k, p.seat !== undefined ? seatColor(p.seat) : PAPER, INK, 2);
         pen.text(String(p.total), x, y, k * 1.05, { width: k * 1.6 });
+        c.trace?.(`total:${i}`, { x: x - k, y: y - k, w: k * 2, h: k * 2 });
         c.areas.push({
           r: { x: x - k, y: y - k, w: k * 2, h: k * 2 },
           label: spoken(c.tell.total(p)),

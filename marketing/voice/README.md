@@ -62,6 +62,23 @@ takes['my-mini'] = pageTake('my-mini', {
 
 For any other recorder, call `voice(r, { take, slug, turn, play, spots })` after starting it, `await v.say(line, opts)`, then `await v.stop()`. That covers `open()`, `app.film()`, your own `recorder()`, and the `r` inside `app.record()`, where `stop` is unnecessary and waiting on models is cut from the footage. `scope` sets the frame selectors resolve in. `free: ["confirm"]` or `["cancel"]` sends those words to the model when the game itself uses them.
 
+### Mini mode
+
+`miniTake` plays a game in mini mode. Choices come from `describeMini()`, moves go through `playMini()`, and the picture is the one widgets draw, with pieces moving between turns. It takes the options of `voiceTake` and:
+
+```ts
+takes['my-mini'] = miniTake('my-mini', 'chess', {
+  seed: 7, at: 4, size: [300, 328],                 // or line: moves to make first
+  wording: 'legal',                                 // shorter labels from legalTurn() where it has them
+  reword: (m) => undefined,                         // a shorter label for a choice
+  frame: { desk: { w: 480, h: 400, html, css } },   // a page the window floats on
+  steps: (s) => s.slice(0, 1),                      // leave out the replies
+  say: ['Castle kingside.'],
+});
+```
+
+`MINI=1 pnpm marketing tool voice chess 1-20 'castle'` searches mini mode moments, and `SHOTS=<dir>` draws them. `specs/mini-voice` is a full example.
+
 ### Find and try moments
 
 ```sh

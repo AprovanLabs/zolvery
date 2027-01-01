@@ -225,12 +225,21 @@ function finish(areas: Area[], w: number, h: number): Area[] {
     .map(({ minor: _, ...a }) => a);
 }
 
+/** For hosts that animate between two layouts. */
+export interface MiniTrace {
+  /** Where every target is drawn, and things such as `play:<seat>` that take no taps. */
+  at: Map<number | string, Rect>;
+  /** Targets whose parts keep the room they take while in play. */
+  keep?: Iterable<number>;
+}
+
 /** Lays out `f` in `w` by `h` points. */
 export function layMini(
   f: MiniFrame,
   setup: MiniSetup,
   size: { w: number; h: number; room: MiniRoom },
   chrome: MiniChrome,
+  trace?: MiniTrace,
 ): MiniLayout {
   const { w, h } = size;
   const watch = size.room === 'watch';
@@ -300,12 +309,15 @@ export function layMini(
       }
     };
     const empty = reach({ ...s, taps: [], picks: [], enter: undefined }, {});
+    for (const t of trace?.keep ?? []) for (const x of [r, empty]) x.used.add(t);
+    trace?.at.clear();
     const c: Ctx = {
       pen,
       shown: passive ? { ...s, enter: undefined } : s,
       held: passive ? {} : held,
       reach: passive || f.still ? empty : r,
       areas,
+      ...(trace ? { trace: (what: number | string, q: Rect) => void trace.at.set(what, q) } : {}),
       me: f.me,
       seats: f.seats,
       watch,

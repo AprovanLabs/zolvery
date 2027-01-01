@@ -25,6 +25,7 @@ export {
   type MiniFrame,
   type MiniLayout,
   type MiniTool,
+  type MiniTrace,
   miniRoom,
 } from './layout';
 export type { Area as MiniArea } from './parts';
