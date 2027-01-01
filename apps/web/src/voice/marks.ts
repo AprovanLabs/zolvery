@@ -1,5 +1,5 @@
 // Works out what to draw over the board for the choices in the pill.
-import type { Found, Placed } from 'zolvery/locate';
+import { type Found, LOCATE_LIMITS, type Placed } from 'zolvery/locate';
 
 export interface Box {
   x: number;
@@ -81,6 +81,23 @@ export function arrange(found: (Found | null)[], ask: boolean): Drawing {
   });
   return { marks };
 }
+
+/** A light outline on each thing that can be picked, or nothing unless all can have one. */
+export function arrangeAll(found: (Found | null)[]): Drawing {
+  const marks: Mark[] = [];
+  const done = new Set<string>();
+  for (const [i, f] of found.entries()) {
+    const spots = f?.at.length === 1 ? f.at[0] : null;
+    if (!spots || done.has(key(spots))) return { marks: [] };
+    done.add(key(spots));
+    marks.push({ spots, lag: 30 * i, of: i });
+  }
+  return spotsOf({ marks }).length > LOCATE_LIMITS.held ? { marks: [] } : { marks };
+}
+
+/** Whether a drawing tells every one of `n` choices apart. */
+export const tellsAll = (d: Drawing, n: number, ask: boolean) =>
+  n > 0 && d.marks.length === n && (!ask || d.marks.every((m) => m.n));
 
 /** Every spot a drawing needs, once. */
 export const spotsOf = (d: Drawing) => [...new Set(d.marks.flatMap((m) => m.spots))];

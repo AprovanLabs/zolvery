@@ -17,7 +17,7 @@ import {
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
-import { inLine, rangeLabel, statusLine } from './wording';
+import { inLine, rangeLabel, statusLine, thingName } from './wording';
 
 export { inputHint } from './wording';
 
@@ -36,6 +36,8 @@ export interface Choice {
   next?: { pick: MiniAction; picked: number[] } | { ask: MiniAction };
   /** Words that name it exactly. */
   names: string[];
+  /** The thing it adds while picking several. */
+  thing?: string;
   /** Where it shows on the board. */
   touch?: Touch;
 }
@@ -219,7 +221,15 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
 
 const apart = (out: Choice[]) => {
   const labels = distinctLabels(out.map((c) => ({ label: c.label })));
-  return out.map((c, i) => (labels[i] === c.label ? c : { ...c, label: labels[i] }));
+  return out.map((c, i) =>
+    labels[i] === c.label
+      ? c
+      : {
+          ...c,
+          label: labels[i],
+          ...(c.thing ? { thing: c.thing + labels[i].slice(c.label.length) } : {}),
+        },
+  );
 };
 
 /** Choices while picking several things: each thing left, and finishing. */
@@ -236,7 +246,7 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
   const out: Choice[] = [];
   if (!single && picked.length >= (a.min ?? 0)) {
     const move = miniInputMove(m.frame.shown, a, picked);
-    const what = picked.map((t) => seen.get(t)?.label ?? '').join(', ');
+    const what = picked.map((t) => thingName(seen.get(t)?.label ?? '')).join(', ');
     const label = what ? `${verb}: ${what}` : verb;
     if (move)
       out.push({
@@ -257,14 +267,24 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
     const x = seen.get(t);
     if (!x || picked.includes(t)) continue;
     const w = told.get(t) ?? x;
-    const label = single ? `${verb}: ${x.label}` : `Choose ${inLine(x.label)}`;
+    const thing = thingName(x.label);
+    const label = single ? `${verb}: ${thing}` : `Choose ${inLine(thing)}`;
     const text = describeChoice({ ...w, label: `${toldVerb}: ${w.label}` });
     const names = [plainWords(label), ...namesOf(x)];
     const at = touch(m, a, [t]);
     if (single) {
       const move = miniInputMove(m.frame.shown, a, [t]);
       if (move) out.push({ label, text, icon, move, names, caution: a.caution, ...at });
-    } else out.push({ label, text, icon, names, next: { pick: a, picked: [...picked, t] }, ...at });
+    } else
+      out.push({
+        label,
+        text,
+        icon,
+        names,
+        thing,
+        next: { pick: a, picked: [...picked, t] },
+        ...at,
+      });
   }
   return out;
 }

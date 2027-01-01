@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest';
-import { arrange, arrowPath, isDark, numberAt, outline, spotsOf, union } from './marks';
+import {
+  arrange,
+  arrangeAll,
+  arrowPath,
+  isDark,
+  numberAt,
+  outline,
+  spotsOf,
+  tellsAll,
+  union,
+} from './marks';
 
 const at = (x: number, y: number, w = 44, h = w, r = 0) => ({ x, y, w, h, r, turn: 0, light: 1 });
 
@@ -42,4 +52,16 @@ it('sizes outlines, numbers, and arrows', () => {
   expect(isDark(0.4)).toBe(true);
   expect(union([at(0, 0), at(100, 50)])).toMatchObject({ x: 0, y: 0, w: 144, h: 94 });
   expect(union([at(0, 0), null])).toBeNull();
+});
+
+it('outlines everything to pick only when each has its own place', () => {
+  const d = arrangeAll([{ at: [[1]] }, { at: [[2]] }]);
+  expect(d.marks.map((m) => [m.spots[0], m.n])).toEqual([
+    [1, undefined],
+    [2, undefined],
+  ]);
+  expect(tellsAll(d, 2, false)).toBe(true);
+  expect(arrangeAll([{ at: [[1]] }, null]).marks).toEqual([]);
+  expect(arrangeAll([{ at: [[1]] }, { at: [[1]] }]).marks).toEqual([]);
+  expect(tellsAll(arrange([{ at: [[5]] }, { at: [[5]] }], true), 2, true)).toBe(false);
 });

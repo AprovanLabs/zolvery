@@ -8,18 +8,21 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { locate, type Placed } from 'zolvery/locate';
+import { locate, type Placed, type Sighting } from 'zolvery/locate';
 import { locatorIn } from '../app/locate';
 import { still } from '../app/motion';
+import type { Choice } from './choices';
 import type { Aim, Control } from './control';
 import {
   arrange,
+  arrangeAll,
   arrowPath,
   type Drawing,
   isDark,
   numberAt,
   outline,
   spotsOf,
+  tellsAll,
   union,
 } from './marks';
 import { reveal, stageOf } from './room';
@@ -27,6 +30,28 @@ import './marks.css';
 
 /** How long a frame has to answer. Frames built before this never do. */
 const PATIENCE = 1200;
+/** How long the pill waits to learn whether the board can show its choices. */
+const HURRY = 500;
+
+function draw(list: Choice[], seen: Sighting, ask: boolean, all?: boolean): Drawing {
+  const m = list.find((c) => c.touch)?.touch?.m;
+  if (!m) return { marks: [] };
+  try {
+    const find = locate(m.frame, m.seen, seen);
+    const found = list.map((c) => (c.touch ? find(c.touch.a, c.touch.targets, c.touch.set) : null));
+    return all ? arrangeAll(found) : arrange(found, ask);
+  } catch {
+    return { marks: [] };
+  }
+}
+
+/** Whether every choice in `list` can be pointed out in the frame inside `stage`. */
+export async function pointsAt(stage: Element | null | undefined, list: Choice[], ask: boolean) {
+  const found = locatorIn(stage);
+  if (!found || !list.every((c) => c.touch)) return false;
+  const seen = await found.ask.look(HURRY);
+  return !!seen && tellsAll(draw(list, seen, ask, !ask), list.length, ask);
+}
 
 interface Shown {
   id: number;
@@ -74,6 +99,7 @@ function Layer({ s, chosen }: { s: Shown; chosen?: number }) {
             key={m.spots.join()}
             className="voice-mark"
             data-to={m.to || undefined}
+            data-soft={s.aim.all || undefined}
             data-dark={isDark(p.light) || undefined}
             data-faded={faded}
             style={styleOf(p, { '--lag': `${m.lag}ms` })}
@@ -200,17 +226,7 @@ export function Marks({
     };
     void found.ask.look(PATIENCE).then((seen) => {
       if (!on || !seen) return;
-      const m = list.find((c) => c.touch)!.touch!.m;
-      let d: Drawing;
-      try {
-        const find = locate(m.frame, m.seen, seen);
-        d = arrange(
-          list.map((c) => (c.touch ? find(c.touch.a, c.touch.targets, c.touch.set) : null)),
-          aim.ask,
-        );
-      } catch {
-        return;
-      }
+      const d = draw(list, seen, aim.ask, aim.all);
       const spots = spotsOf(d);
       if (!spots.length) return;
       const id = ++count.current;

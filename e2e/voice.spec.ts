@@ -109,8 +109,10 @@ test.describe('voice control', () => {
 
     await say('move the', false);
     await expect(pill()).toHaveText(/move the/);
+    expect(await frame.boundingBox()).toEqual(before);
     await say('banana smoothie');
     await expect(pill()).toContainText("That move isn't available");
+    expect(await frame.boundingBox()).toEqual(before);
 
     await say('move my pawn to e4');
     await expect(pill()).toHaveAttribute('data-kind', 'go');
@@ -122,6 +124,7 @@ test.describe('voice control', () => {
     await say('knight');
     await expect(pill()).toContainText('Which one?');
     await apart().toBe(true);
+    expect(await frame.boundingBox()).toEqual(before);
     expect(await fits(page)).toBe(true);
     await say('the first one');
     await expect(pill()).toHaveAttribute('data-kind', 'done');
@@ -234,9 +237,12 @@ test.describe('voice control', () => {
     await turnOn();
     await expect(pill()).toHaveText('Listening');
     await apart().toBe(true);
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
     await say('what can I say');
     await expect(pill().locator('.voice-list')).toBeVisible();
     await apart().toBe(true);
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
     await expect
       .poll(async () => {
         const f = (await page.locator('iframe').boundingBox())!;
@@ -249,7 +255,7 @@ test.describe('voice control', () => {
     );
   });
 
-  test('keeps a long list of picks below the cards @phone', async () => {
+  test('shows picks as small cards below the game @phone', async () => {
     await microphone();
     await page.route('**/api/voice/decide', (r) => {
       const { choices } = r.request().postDataJSON() as { choices: string[] };
@@ -261,9 +267,13 @@ test.describe('voice control', () => {
     await open('/play/i-doubt-it?mode=local');
     await turnOn();
     await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
     await say('something else entirely');
-    const list = pill().locator('.voice-list[data-many]');
+    const list = pill().locator('.voice-list');
     await expect(list).toBeVisible();
+    expect(await list.locator('[data-look="card"]').count()).toBeGreaterThan(5);
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
     for (const [width, height] of [
       [390, 844],
       [375, 667],
@@ -278,7 +288,31 @@ test.describe('voice control', () => {
         })
         .toBe(true);
       expect(await list.evaluate((l) => l.scrollHeight <= l.clientHeight + 1)).toBe(true);
+      expect(await fits(page)).toBe(true);
     }
+  });
+
+  test('points out picks too long for the pill on the board @phone', async () => {
+    await microphone();
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'go', pick: choices.findIndex((c) => c.startsWith('Pick the two')) },
+      });
+    });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open('/play/either-side?mode=daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
+    await say('something else entirely');
+    await expect(pill()).toContainText('Choose 2');
+    await expect(page.locator('.voice-mark[data-soft]').nth(3)).toBeVisible();
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    await apart().toBe(true);
+    await say('cancel');
+    await expect(page.locator('.voice-mark')).toHaveCount(0);
   });
 
   test('takes typed commands in a match the server runs', async () => {
@@ -304,8 +338,22 @@ test.describe('voice control', () => {
     await open('/play/wider-tower?mode=daily');
     await turnOn();
     await expect(pill()).toHaveText('Listening');
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
     await say('play a hint move');
     await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    // The whole reason shows.
+    expect(
+      await pill()
+        .locator('.voice-text')
+        .evaluate((t) =>
+          [t, ...t.children].every(
+            (e) => e.scrollHeight <= e.clientHeight + 2 || getComputedStyle(e).display === 'inline',
+          ),
+        ),
+    ).toBe(true);
     expect(await fits(page)).toBe(true);
     await apart().toBe(true);
     await say('cancel');

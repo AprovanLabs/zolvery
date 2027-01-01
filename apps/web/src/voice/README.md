@@ -18,9 +18,10 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - `local.ts` understands words to enter, several picks in one breath ("two aces"), and "undo" without the model. Only when several moves could be the undo does the model choose among them.
 - A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
 - `wording.ts` shapes labels and the help list.
+- `chips.ts` gives choices their compact form in the pill and decides whether they fit one row. `control.ts` records the layout as `form` on the face: one `row`, a short prompt for choices pointed out on the `board`, or an `open` pill that grows.
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
 - `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. On a wide window it sits beside a game too tall to leave room below.
-- `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space.
+- `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space. The strip has a fixed height (`--voice-tall` in `voice.css`) and grows only for an open pill, so new content has to fit that height.
 - `Marks.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing.
 - `state.ts` keeps consent and preferences on the device.
 

@@ -1,15 +1,14 @@
 // Shares the window between a game and the pill under it, so the pill never
 // covers the game. The game gets the space above and scrolls inside it when
-// it is too tall. The pill's strip grows with the pill.
+// it is too tall. The strip keeps one height, except while the pill opens to
+// hold choices that fit nowhere else.
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { still } from '../app/motion';
 
 /** Smallest a game is drawn to fit above the resting pill. Taller games scroll. */
 const FIT = 0.72;
-/** Smallest a game is drawn to stay whole while the pill is open. */
-const SQUEEZE = 0.55;
-/** Space kept above the pill inside its strip. */
-const GAP = 8;
+/** Most an open pill shrinks a game further. Past that the game keeps its size and scrolls. */
+const GIVE = 0.9;
 
 /**
  * The scale that fits a game `tall` pixels high into the space above the pill.
@@ -20,7 +19,9 @@ export function fitFor(tall: number, rest: number, now: number): number {
   const whole = Math.min(1, rest / tall);
   if (whole < FIT) return 1;
   if (now >= rest) return whole;
-  return Math.min(whole, Math.max(SQUEEZE, now / tall));
+  const need = now / tall;
+  if (need >= whole) return whole;
+  return need >= whole * GIVE ? need : whole;
 }
 
 /**
@@ -107,11 +108,14 @@ export function useRoom(dock: RefObject<HTMLElement | null>, on: boolean, face: 
     const hold = el?.querySelector<HTMLElement>('.voice-hold');
     if (!on || !el || !hold || !stage?.classList.contains('play-stage')) return;
     let scaled: HTMLElement | null = null;
+    let grown = false;
+    let ease: ReturnType<typeof setTimeout> | undefined;
     const reset = () => {
+      clearTimeout(ease);
       if (!scaled) return;
-      scaled.style.height = '';
+      scaled.style.height = scaled.style.transition = '';
       const f = scaled.querySelector('iframe');
-      if (f) f.style.transform = f.style.transformOrigin = '';
+      if (f) f.style.transform = f.style.transformOrigin = f.style.transition = '';
       scaled = null;
     };
     const leave = () => {
@@ -133,12 +137,19 @@ export function useRoom(dock: RefObject<HTMLElement | null>, on: boolean, face: 
       if (el.getAttribute('data-room-keep') !== `${rest}`)
         el.setAttribute('data-room-keep', `${rest}`);
 
-      // The settled size, whatever the pill is animating through.
-      const body = hold.querySelector<HTMLElement>('.voice-face');
+      // Only an open pill takes more, measured at its settled size.
+      const body = hold.querySelector<HTMLElement>('.voice-pill[data-open] > .voice-face');
       const form = hold.querySelector<HTMLElement>('form');
-      const inside = (body?.offsetHeight ?? 0) + (form ? form.offsetHeight + (body ? 8 : 0) : 0);
-      const tall = Math.max(rest, Math.ceil(inside + GAP + px(s.paddingBottom)));
+      const inside = body
+        ? body.offsetHeight +
+          (form ? form.offsetHeight + px(getComputedStyle(hold).rowGap) : 0) +
+          px(s.getPropertyValue('--voice-gap')) +
+          px(s.paddingBottom)
+        : 0;
+      const tall = Math.max(rest, Math.ceil(inside));
       if (el.style.height !== `${tall}px`) el.style.height = `${tall}px`;
+      const moved = grown !== tall > rest;
+      grown = tall > rest;
 
       const frame = stage.querySelector<HTMLElement>(':scope > .game-frame[data-ready]');
       const inner = frame?.querySelector('iframe');
@@ -148,7 +159,21 @@ export function useRoom(dock: RefObject<HTMLElement | null>, on: boolean, face: 
       const now = stage.clientHeight - other;
       const game = inner.offsetHeight;
       const k = fitFor(game, now + (el.offsetHeight - rest), now);
-      if (k > 0.999) return reset();
+      if (moved && !still() && (scaled || k <= 0.999)) {
+        if (!scaled) {
+          frame.style.height = `${game}px`;
+          inner.style.transform = 'scale(1)';
+          frame.getBoundingClientRect();
+        }
+        frame.style.transition = 'height 280ms var(--ease)';
+        inner.style.transition = 'transform 280ms var(--ease)';
+        clearTimeout(ease);
+        ease = setTimeout(() => {
+          frame.style.transition = inner.style.transition = '';
+          run();
+        }, 320);
+      }
+      if (k > 0.999 && !inner.style.transition) return reset();
       scaled = frame;
       inner.style.transformOrigin = '50% 0';
       inner.style.transform = `scale(${k})`;

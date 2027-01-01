@@ -7,9 +7,12 @@ it('fits a game above the pill', () => {
   // Too tall to shrink, so it scrolls.
   expect(fitFor(1000, 500, 500)).toBe(1);
   expect(fitFor(1000, 500, 300)).toBe(1);
-  // An open pill squeezes a game that fit, down to a limit.
-  expect(fitFor(500, 500, 400)).toBe(0.8);
-  expect(fitFor(500, 500, 100)).toBe(0.55);
+  // An open pill shrinks a game a little, or leaves its size alone.
+  expect(fitFor(400, 500, 450)).toBe(1);
+  expect(fitFor(500, 500, 475)).toBe(0.95);
+  expect(fitFor(600, 480, 456)).toBeCloseTo(0.76);
+  expect(fitFor(500, 500, 400)).toBe(1);
+  expect(fitFor(600, 480, 300)).toBe(0.8);
   expect(fitFor(0, 500, 500)).toBe(1);
 });
 

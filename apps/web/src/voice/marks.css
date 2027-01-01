@@ -56,6 +56,19 @@
     0 0 0 1.5px rgb(var(--mark-gap)),
     0 0 2px 3.5px rgb(var(--mark-ink) / 0.9);
 }
+/* One of many things that can be picked. */
+.voice-mark[data-soft] {
+  animation: voice-mark-in 240ms linear var(--lag) backwards;
+}
+.voice-mark[data-soft] > i:first-child {
+  box-shadow: 0 0 10px 3px rgb(var(--mark-ink) / 0.3);
+  animation: none;
+}
+.voice-mark[data-soft] > i:last-child {
+  box-shadow:
+    0 0 0 1.5px rgb(var(--mark-gap)),
+    0 0 0 3.5px rgb(var(--mark-ink) / 0.75);
+}
 .voice-marks [data-faded] {
   opacity: 0.35;
 }

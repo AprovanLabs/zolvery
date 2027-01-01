@@ -180,3 +180,4 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
     return { at: at.map((i) => [i]), ...(go ? { travels: true } : {}) };
   };
 }
+export { type CardLook, cardsOf, type Look, looksOf } from './looks';
