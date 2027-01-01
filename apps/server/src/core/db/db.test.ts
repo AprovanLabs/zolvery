@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,10 +7,10 @@ import { build } from 'esbuild';
 import { afterAll, describe, expect, it } from 'vitest';
 import { presign } from '../aws';
 import { BUDGET } from '../config';
+import { BASELINE } from './baseline';
 import { dbConfig, dsqlToken } from './dsql';
 import { StoreError, type StoreErrorKind } from './errors';
 import { Migrator, migrateAll, type Runner } from './migrate';
-import { BASELINE, PENDING } from './pending';
 import { classify } from './postgres';
 import { migrationText, scanFolder, scanSource } from './scan';
 import { createIndex, createTable, Derivation, deriveSchema, type Scope } from './schema';
@@ -133,20 +134,15 @@ describe('engine', () => {
     await expect(db.all('SELECT rowid FROM c')).rejects.toThrow(/portable/);
   });
 
-  it('holds ported features to the rules and exempts pending ones', async () => {
-    const db = await testStore(':memory:', { strict: true, pending: ['old'] });
-    await db.migrate('new', ['CREATE TABLE fresh (id INTEGER PRIMARY KEY)']);
-    await db.migrate('old', ['CREATE TABLE stale (id INTEGER PRIMARY KEY)']);
-    const tries = async (table: string) => {
-      let n = 0;
-      await db.tx(async () => {
-        n++;
-        await db.run(`INSERT INTO ${table} (id) VALUES (1)`);
-      });
-      return n;
-    };
-    expect(await tries('fresh')).toBe(2);
-    expect(await tries('stale')).toBe(1);
+  it('holds every feature test to the rules', async () => {
+    const db = await testStore();
+    await db.migrate('s', ['CREATE TABLE fresh (id INTEGER PRIMARY KEY)']);
+    let tries = 0;
+    await db.tx(async () => {
+      tries++;
+      await db.run('INSERT INTO fresh (id) VALUES (1)');
+    });
+    expect(tries).toBe(2);
     await expect(db.run('INSERT INTO fresh VALUES (2)')).rejects.toThrow(/portable/);
     await db.close();
   });
@@ -200,21 +196,30 @@ describe('sql', () => {
     expect(scanSource('f.ts', src, 'INSERT OR IGNORE INTO t SELECT 1')).toHaveLength(1);
   });
 
-  it('is portable in every folder no longer pending', async () => {
+  it('is portable in every folder', async () => {
     const root = join(import.meta.dirname, '../..');
     const migrations = migrationText((await featureScopes()).flatMap((s) => s.steps.map(stepSql)));
     const found = readdirSync(root, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && !PENDING.includes(d.name))
+      .filter((d) => d.isDirectory())
       .flatMap((d) => scanFolder(root, d.name, migrations));
     expect(found).toEqual([]);
   });
 });
 
 describe('schema', () => {
+  it('keeps the baseline frozen', () => {
+    const digest = createHash('sha256')
+      .update(JSON.stringify(Object.entries(BASELINE).sort()))
+      .digest('hex');
+    // A live DSQL database applies later steps one at a time. Give them a `dsql` form.
+    expect(digest.slice(0, 16)).toBe('00df73b3b88f6f25');
+  });
+
   it('derives every feature and every step after the baseline', async () => {
     const d = new Derivation();
     for (const { scope, steps } of await featureScopes()) {
       const base = BASELINE[scope] ?? 0;
+      expect(steps.length, scope).toBeGreaterThanOrEqual(base);
       d.baseline(steps.slice(0, base), 'dsql');
       for (let i = base; i < steps.length; i++) d.step(steps[i], 'dsql', `${scope}[${i}]`);
     }
@@ -516,7 +521,7 @@ describe('migrations on DSQL', () => {
     await a.close();
   });
 
-  it('stays off in zolvery-backup until the server is ready for DSQL', async () => {
+  it('answers migrate in zolvery-backup without exiting 2', async () => {
     const cli = join(dir, 'backup.mjs');
     await build({
       entryPoints: [join(import.meta.dirname, '../../../../../deploy/backup-cli.ts')],
@@ -530,9 +535,14 @@ describe('migrations on DSQL', () => {
       },
       logLevel: 'silent',
     });
-    const r = spawnSync(process.execPath, [cli, 'migrate', '--yes'], {
-      env: { ...process.env, DATA_DIR: dir },
-    });
-    expect(r.status).toBe(2);
+    const run = (env: NodeJS.ProcessEnv, ...args: string[]) =>
+      spawnSync(process.execPath, [cli, 'migrate', ...args], {
+        env: { PATH: process.env.PATH, DATA_DIR: dir, ...env },
+        encoding: 'utf8',
+      });
+    const local = run({}, '--yes');
+    expect(local.status).toBe(0);
+    expect(local.stderr).toMatch(/Nothing to migrate/);
+    expect(run({ ZOLVERY_DB: 'dsql' }).status).toBe(1);
   });
 });

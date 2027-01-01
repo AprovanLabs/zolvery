@@ -231,22 +231,20 @@ describe.skipIf(remote())('offline', () => {
 
   it('answers migrate in local mode and with bad settings', async () => {
     const said: string[] = [];
-    const run = (args: string[], on: boolean, env: NodeJS.ProcessEnv = {}) =>
+    const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
       command(args, {
-        remote: on,
         scopes: () => [LEGACY],
         env: { DATA_DIR: at('c'), ...env },
         say: (m) => said.push(m),
       });
-    expect(await run(['migrate', '--yes'], true)).toBe(0);
+    expect(await run(['migrate', '--yes'])).toBe(0);
     expect(said.at(-1)).toMatch(/Nothing to migrate/);
-    expect(await run(['migrate'], true, { ZOLVERY_DB: 'dsql' })).toBe(1);
-    expect(await run(['nonsense'], true)).toBe(2);
+    expect(await run(['migrate'], { ZOLVERY_DB: 'dsql' })).toBe(1);
+    expect(await run(['nonsense'])).toBe(2);
     // Hosts may pass the flag on every rollback, including one into local storage.
     const back = ['restore', FIXTURE, '--yes', '--rebuild-schema'];
-    expect(await run(back, false)).toBe(2);
-    expect(await run(['create', '--rebuild-schema'], true)).toBe(2);
-    expect(await run(['migrate', '--rebuild-schema'], true)).toBe(1);
-    expect(await run(back, true)).toBe(0);
+    expect(await run(['create', '--rebuild-schema'])).toBe(2);
+    expect(await run(['migrate', '--rebuild-schema'])).toBe(1);
+    expect(await run(back)).toBe(0);
   });
 });

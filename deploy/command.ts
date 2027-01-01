@@ -9,8 +9,6 @@ import { WORK_DIR } from '../apps/server/src/core/store';
 import { createBackup, type Manifest, migrateRemote, type Remote, restoreBackup } from './backup';
 
 export interface Options {
-  /** Turns on `migrate` and remote storage. */
-  remote: boolean;
   /** The migrations of this build. */
   scopes: () => readonly Scope[];
   env?: NodeJS.ProcessEnv;
@@ -20,15 +18,12 @@ export interface Options {
 
 const REBUILD = '--rebuild-schema';
 
-const usage = (remote: boolean) => `Usage:
+const USAGE = `Usage:
   zolvery-backup create [file]          Write a backup of DATA_DIR (default: stdout)
-  zolvery-backup restore [file] --yes   Replace DATA_DIR with a backup (default: stdin)${
-    remote
-      ? '\n    --rebuild-schema                    Rebuild a remote schema newer than this build' +
-        '\n  zolvery-backup migrate [--yes]        Apply schema steps to the remote database'
-      : ''
-  }
-Without --yes, restore only verifies the backup${remote ? ' and migrate only lists the steps' : ''}.`;
+  zolvery-backup restore [file] --yes   Replace DATA_DIR with a backup (default: stdin)
+    --rebuild-schema                    Rebuild a remote schema newer than this build
+  zolvery-backup migrate [--yes]        Apply schema steps to the remote database
+Without --yes, restore only verifies the backup and migrate only lists the steps.`;
 
 const describe = (m: Manifest) =>
   `backup from ${m.created} with ${Object.keys(m.files).length - 1} stored files`;
@@ -48,15 +43,14 @@ async function run(args: string[], o: Options, say: (s: string) => void): Promis
   const env = o.env ?? process.env;
   const yes = args.includes('--yes');
   const given = args.filter((a) => a !== '--yes');
-  const rebuild = o.remote && given[0] === 'restore' && given.includes(REBUILD);
+  const rebuild = given[0] === 'restore' && given.includes(REBUILD);
   const [name, file = '-', ...rest] = rebuild ? given.filter((a) => a !== REBUILD) : given;
   const remote = (): Remote | null => {
-    if (!o.remote) return null;
     const placement = (o.placement ?? placementOf)(env);
     return isRemote(placement) ? { placement, scopes: o.scopes(), say, rebuild } : null;
   };
 
-  if (o.remote && name === 'migrate') {
+  if (name === 'migrate') {
     // Hosts read exit code 2 as a release without this command, so never use it here.
     if (args.filter((a) => a !== '--yes').length > 1)
       throw new Error('Usage: zolvery-backup migrate [--yes]');
@@ -77,7 +71,7 @@ async function run(args: string[], o: Options, say: (s: string) => void): Promis
   }
 
   if (rest.length || file.startsWith('--') || !['create', 'restore'].includes(name)) {
-    say(usage(o.remote));
+    say(USAGE);
     return 2;
   }
   const dataDir = dataDirOf(env);
