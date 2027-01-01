@@ -18,10 +18,11 @@ import {
   type DrawingStroke,
   unpack,
 } from '../play/drawing';
+import { penWidth } from '../play/outline';
 import { dropDraft, keepDraft, keptDraft } from '../view/drafts';
 import { useRoom } from '../view/room';
 import { cx, vars } from './base';
-import { Ink, inkBox, penWidth, rawPath, strokePath } from './ink';
+import { Ink, inkBox, rawPath, strokePath } from './ink';
 import { ToolButton } from './puzzle';
 import { SceneShapes } from './scene';
 

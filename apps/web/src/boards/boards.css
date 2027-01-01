@@ -742,7 +742,7 @@ a.board-who:hover .board-name {
 }
 /* Keeps a small replay button easy to press. */
 .board-entry[data-compact] .z-scene-again::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: -10px -6px -6px -10px;
 }

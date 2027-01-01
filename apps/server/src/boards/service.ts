@@ -41,6 +41,7 @@ import {
 import * as sequential from '../core/seq';
 import { listeners, lookups, namer } from '../core/shared';
 import { inTransaction, isStoreError } from '../core/store';
+import { createSharing, type Sharing } from './sharing';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -137,6 +138,8 @@ export interface Boards {
   deal(game: string, board: VoteManifest, player: string, day: string): Promise<DealtEntry[]>;
   /** Whether `player` already entered the round of `day`. */
   entered(game: string, board: VoteManifest, player: string, day: string): Promise<boolean>;
+  /** Entries of judged boards outside their round. */
+  sharing: Sharing;
   /** Drops what closed rounds no longer need. */
   sweep(): Promise<void>;
   /** Starts a board over. Earlier results are kept but no longer shown. */
@@ -331,11 +334,14 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     const shown = rows.length + rest.length;
     const gap = Math.min(limit, GALLERY) - shown;
     if (count < GALLERY && shown && gap > 0) rest = [...rest, ...(await rk.rest(r, gap, '', true))];
+    const me = await place(r, viewer);
+    const mine = me?.id ?? (viewer ? rest.find((x) => x.player === viewer)?.id : undefined);
     return {
       ...base,
       total: count,
       rows: await named(rows),
-      me: await place(r, viewer),
+      me,
+      ...(mine ? { ownLink: await sharing.linkOf(mine) } : {}),
       round: { ...about, ...(rest.length ? { rest: await named(rest) } : {}) },
     };
   }
@@ -413,7 +419,11 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     };
   }
 
+  const sharing = createSharing(app, { now, ref, judge: settled, info, placed, total });
+
   return {
+    sharing,
+
     async record({ manifest, day, entries, ...rest }) {
       let known: Epochs | undefined;
       for (const board of manifest.boards) {

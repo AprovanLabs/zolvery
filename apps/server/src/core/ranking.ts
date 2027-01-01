@@ -100,8 +100,8 @@ export interface Ballot {
   ownVotes?: number;
   /** True when the voter must enter first. */
   locked?: true;
-  /** The id of the voter's own entry on a judged board. */
-  ownId?: string;
+  /** The link to the voter's own entry on a judged board. */
+  ownLink?: string;
   ownHidden?: true;
 }
 

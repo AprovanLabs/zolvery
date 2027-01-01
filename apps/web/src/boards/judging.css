@@ -16,6 +16,19 @@
   margin-top: -8px;
   font-size: 13px;
 }
+.judge-own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -8px;
+}
+.judge-own > .board-own {
+  margin: 0;
+}
+.judge-own > .btn {
+  flex: none;
+}
 .judge-prompt {
   text-align: center;
   font-weight: 550;
@@ -97,6 +110,13 @@
 .judge-pick .entry-scene button {
   position: relative;
   z-index: 1;
+}
+/* A moving scene lies over the button that picks it, so presses pass through. */
+.judge-pick .entry-scene {
+  pointer-events: none;
+}
+.judge-pick .entry-scene button {
+  pointer-events: auto;
 }
 .judge-pick .board-card-tools {
   gap: 8px;
@@ -184,6 +204,15 @@
   border-radius: 12px;
   background: var(--soft);
   font-weight: 550;
+}
+div.judge-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+div.judge-note > .btn {
+  flex: none;
 }
 .board-rows[data-judged] .board-line b {
   min-width: 0;

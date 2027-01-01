@@ -29,7 +29,8 @@ const exists = (s: Source, game: GameDetail, open: Source[]) =>
   open.includes(s) || (!game.hidden && !!s.exists?.(game));
 
 /** Whether a game has anything to show before it starts. */
-export function hasEntry(game: GameDetail, offered: Source[], open: Source[]) {
+export function hasEntry(game: GameDetail, offered: Source[], usable: Source[]) {
+  const open = usable.filter((s) => isLobby(s) || !s.linked || s.exists);
   if (!open.length) return false;
   if (open.some(isLobby)) return true;
   const all = new Set([...open, ...offered.filter((s) => exists(s, game, open))]);

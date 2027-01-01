@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { openRounds, roundOf, verdict } from 'zolvery/platform';
+import { openRounds, readEntryLink, roundOf, verdict } from 'zolvery/platform';
 import {
   addDays,
   cadenceDay,
@@ -140,7 +140,7 @@ it('deals a stable pair, counts one final pick, and keeps results sealed', async
   expect(s.entries.some((e) => e.example || e.entry === 'Line 0')).toBe(false);
   expect((await b.sheet('pick', d, 'p0')).entries).toEqual(s.entries);
 
-  const other = (await b.sheet('pick', d, 'p1')).ownId!;
+  const other = readEntryLink((await b.sheet('pick', d, 'p1')).ownLink)!.id;
   const stray = (await a.app.store.all<{ id: string }>('SELECT id FROM board_entries')).find(
     (r) => !s.entries.some((e) => e.id === r.id) && r.id !== other,
   )!;
@@ -223,7 +223,12 @@ it('ranks the most even split first and shows the split once answered', async ()
       await b.vote('split', d, `v${i}`, e.id, (e.entry as any).choices[0] === 'Tea' ? i % 2 : 0);
     }
   expect(
-    await b.answered('split', d, 'v0', (await b.sheet('split', d, 'even')).ownId!),
+    await b.answered(
+      'split',
+      d,
+      'v0',
+      readEntryLink((await b.sheet('split', d, 'even')).ownLink)!.id,
+    ),
   ).toMatchObject({ votes: 4, sum: 2 });
   clock = start + 40 * HOUR;
   const out = await b.list('split', d);

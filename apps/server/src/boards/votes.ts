@@ -5,6 +5,7 @@ import { HttpError } from '../core/http';
 import type { BoardRef, JudgedRanking } from '../core/ranking';
 import { inBatches, insertRows, type Store, type Value } from '../core/store';
 import { EXAMPLE, judged, marked, rules, SCORING, SPAN } from './judged';
+import { reactions } from './reactions';
 import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
@@ -216,12 +217,14 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
       await store.tx(async () => {
         await store.run('DELETE FROM board_entries WHERE player = ?', player);
         await store.run('DELETE FROM board_ballots WHERE voter = ?', player);
+        await reactions(store, now).forget(player);
         await unvote(player);
       });
     },
 
     async drain(player) {
       const theirs = 'SELECT id FROM board_entries WHERE player = ?';
+      await reactions(store, now).drain(player);
       await inBatches(
         store,
         async (limit) =>

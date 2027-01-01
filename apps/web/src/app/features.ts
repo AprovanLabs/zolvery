@@ -23,6 +23,7 @@ import type {
   MatchKind,
   MatchSeat,
   Settings,
+  VoteManifest,
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
@@ -120,6 +121,21 @@ export interface Slots {
     /** Hides the entry for everyone, offered to moderators. The board offers to undo it. */
     hide: () => void;
   };
+  /** A small control that shares one entry of a judged board. `own` marks the viewer's. */
+  'board.share': {
+    game: GameDetail;
+    board: VoteManifest;
+    link: string;
+    own?: boolean;
+    /** True once its results are out. */
+    over?: boolean;
+    /** Names the entry, such as "Ada's entry". */
+    label?: string;
+    /** Shows only an icon, for a row among many. */
+    compact?: boolean;
+  };
+  /** The best past entries of a judged board, after the player's turn. */
+  'board.showcase': { game: GameDetail; board: VoteManifest; inline: boolean };
   /** A small control beside another player at an online table. */
   'table.player': {
     player: Person;

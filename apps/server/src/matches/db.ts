@@ -660,6 +660,25 @@ export function matchDb(store: Store) {
      */
     async settleGuest(from: string, into: string, most: number) {
       const same = from === into;
+      // Challenges begun as a guest become ordinary ones.
+      const tried = (
+        await store.all<{ id: string }>(
+          `SELECT m.id ${MINE} AND m.guest IS NOT NULL AND ${ARCHIVED} LIMIT ?`,
+          from,
+          most,
+        )
+      ).map((r) => r.id);
+      if (tried.length) {
+        await store.run('UPDATE matches SET guest = NULL WHERE id IN (?)', tried);
+        if (!same)
+          await store.run(
+            'UPDATE match_seats SET player = ? WHERE player = ? AND match IN (?)',
+            into,
+            from,
+            tried,
+          );
+        changed();
+      }
       const rows = await store.all<{
         id: string;
         game: string;
@@ -673,7 +692,7 @@ export function matchDb(store: Store) {
              THEN 1 ELSE 0 END AS played,
            CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
              WHERE a.game = m.game AND a.player = ? AND a.day = m.day) THEN 1 ELSE 0 END AS taken
-         ${MINE} AND m.guest IS NOT NULL
+         ${MINE} AND m.guest IS NOT NULL AND m.casual = 0
          ORDER BY m.started DESC, m.arrival DESC LIMIT ?`,
         into,
         from,
@@ -730,7 +749,7 @@ export function matchDb(store: Store) {
     /** Makes a guest's match an ordinary ranked one. False when it no longer is a guest's. */
     async claim(id: string, player: string, name: string) {
       const done = await changes(
-        "UPDATE matches SET guest = NULL, ranked = 1 WHERE id = ? AND guest IS NOT NULL AND status != 'closed'",
+        "UPDATE matches SET guest = NULL, ranked = 1 WHERE id = ? AND guest IS NOT NULL AND casual = 0 AND status != 'closed'",
         id,
       );
       if (!done) return false;
@@ -921,7 +940,7 @@ export function matchDb(store: Store) {
       player: string,
       o: { game?: string; only?: string[]; casual: boolean; before: number; limit: number },
     ) {
-      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? '((m.casual = 1 AND m.daily = 0) OR m.guest IS NOT NULL)' : 'm.casual = 0 AND m.guest IS NULL'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
+      const from = `${MINE} AND m.status = 'finished' AND ${o.casual ? '((m.casual = 1 AND m.daily = 0) OR (m.guest IS NOT NULL AND m.casual = 0))' : 'm.casual = 0 AND m.guest IS NULL'}${o.game == null ? '' : ' AND m.game = ?'}${o.only ? ' AND m.game IN (?)' : ''}`;
       const args: Param[] = [
         player,
         ...(o.game == null ? [] : [o.game]),

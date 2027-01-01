@@ -1,4 +1,5 @@
 export * from '../api';
+export { type SceneMark, sceneMarks } from '../play/outline';
 export * from '../realtime/link';
 export * from '../realtime/tape';
 export * from '../realtime/trace';

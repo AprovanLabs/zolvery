@@ -43,22 +43,24 @@ export function Split({
   cast,
   busy,
 }: {
-  entry: VoteEntry;
+  entry: Pick<VoteEntry, 'entry' | 'mine' | 'votes' | 'sum'>;
   cast?: (value: number) => void;
   busy?: boolean;
 }) {
   const { choices = [] } = partsOf(entry.entry);
-  const more = Object.keys(partsOf(entry.entry)).some((k) => k !== 'choices');
+  const more = Object.keys(partsOf(entry.entry)).some((k) => k !== 'choices' && k !== 'preview');
   return (
     <>
       {more && <Entry entry={entry.entry} whole bare />}
-      <Choices
-        choices={choices}
-        mine={entry.mine}
-        split={entry.votes ? splitOf(entry.sum ?? 0, entry.votes) : undefined}
-        onPick={cast}
-        busy={busy}
-      />
+      {choices.length > 0 && (
+        <Choices
+          choices={choices}
+          mine={entry.mine}
+          split={entry.votes ? splitOf(entry.sum ?? 0, entry.votes) : undefined}
+          onPick={cast}
+          busy={busy}
+        />
+      )}
     </>
   );
 }
@@ -182,7 +184,16 @@ export function Judging({
     </span>
   );
 
-  if (!round) return inline ? null : <Notice title="Voting is closed" />;
+  const showcase = rules.showcase ? (
+    <Slot name="board.showcase" props={{ game, board, inline }} />
+  ) : null;
+  if (!round)
+    return (
+      <>
+        {!inline && <Notice title="Voting is closed" />}
+        {showcase}
+      </>
+    );
   const earlier = round.ends <= Date.now();
   const when = roundLabel(board, round.day, today);
   const status = ownRound ? waitingLine(board, sheet.ownVotes ?? 0, ownRound) : '';
@@ -192,10 +203,19 @@ export function Judging({
     </Link>
   );
 
+  const share = sheet.ownLink && (
+    <Slot
+      name="board.share"
+      props={{ game, board, link: sheet.ownLink, own: true, over: !ownRound?.sealed }}
+    />
+  );
   const own = sheet.ownHidden ? (
     <p className="muted">Your entry is hidden.</p>
   ) : sheet.own === null ? null : inline ? (
-    <p className="muted board-own">Your entry · {status}</p>
+    <div className="judge-own">
+      <p className="muted board-own">Your entry · {status}</p>
+      {share}
+    </div>
   ) : (
     <div className="board-card" data-own>
       <div className="board-card-top">
@@ -203,6 +223,7 @@ export function Judging({
         <small>{status}</small>
       </div>
       <Entry entry={sheet.own} format={board.format} />
+      {share && <div className="actions">{share}</div>}
     </div>
   );
   const undo = hidden && (
@@ -212,9 +233,9 @@ export function Judging({
   );
 
   if (style === 'play') {
-    if (inline && !own && !sheet.entries.length && !hidden) return null;
+    if (inline && !own && !sheet.entries.length && !hidden) return showcase;
     const open = review || !inline;
-    return (
+    const view = (
       <section
         className="board-votes judging"
         data-inline={inline || undefined}
@@ -257,9 +278,15 @@ export function Judging({
         {inline && done && <div className="actions board-next">{done}</div>}
       </section>
     );
+    return (
+      <>
+        {view}
+        {showcase}
+      </>
+    );
   }
 
-  if (inline && sheet.locked) return null;
+  if (inline && sheet.locked) return showcase;
   const total = Math.min(goal, given + left);
   const ask = rules.ask ?? words.ask;
   const pictures = shown.some((e) => pictureOf(e.entry));
@@ -335,7 +362,7 @@ export function Judging({
         ? "You've judged every entry so far."
         : 'No entries to judge yet. Check back later.';
 
-  return (
+  const view = (
     <section
       className="board-votes judging"
       data-inline={inline || undefined}
@@ -438,5 +465,11 @@ export function Judging({
       )}
       {!inline && own}
     </section>
+  );
+  return (
+    <>
+      {view}
+      {!voting && showcase}
+    </>
   );
 }

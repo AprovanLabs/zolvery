@@ -23,6 +23,7 @@ import { ApiFailure, api, unreachable } from '../app/api';
 import { CADENCE } from '../app/format';
 import { botDelay, speed } from '../app/prefer';
 import { type HostSource, Unavailable } from '../app/sources';
+import { arrivalsFor } from './arrivals';
 
 /** A match the server runs. */
 export interface LiveHost extends MatchHost {
@@ -302,8 +303,23 @@ function source(daily: boolean): HostSource {
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;
       const o: StartMatch = daily
-        ? { game: game.slug, daily, fresh, bot, seats: game.manifest.seats.min }
-        : { game: game.slug, daily, fresh, bot, seats: seats.length, settings };
+        ? {
+            game: game.slug,
+            daily,
+            fresh,
+            bot,
+            seats: game.manifest.seats.min,
+            ...arrivalsFor(game.slug),
+          }
+        : {
+            game: game.slug,
+            daily,
+            fresh,
+            bot,
+            seats: seats.length,
+            settings,
+            ...arrivalsFor(game.slug),
+          };
       const w = CADENCE[cadenceOf(game.manifest)];
       try {
         const m = await start(

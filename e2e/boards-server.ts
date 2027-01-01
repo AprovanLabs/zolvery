@@ -34,6 +34,7 @@ import pictures from '../apps/server/src/pictures';
 import previews from '../apps/server/src/previews';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
+import showcase from '../apps/server/src/showcase';
 import stats from '../apps/server/src/stats';
 import tables from '../apps/server/src/tables';
 import usage from '../apps/server/src/usage';
@@ -212,6 +213,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
       favorites,
       pictures,
       notifications,
+      showcase,
       ...(previewed ? [previews] : []),
     ],
     {
@@ -392,6 +394,14 @@ export async function boardsServer({ split = false, billing = false, previewed =
         durationMs: 1000,
         entries: [{ board, seat: 0, kind: 'votes', entry, ...rest, player, name }],
       });
+    },
+    /** The link the author of an entry on a judged board shares. */
+    async link(slug: string, board: string, name: string, day = platformDay()) {
+      const def = boardOf(slug, board);
+      if (!isJudged(def)) throw new Error('Not a judged board');
+      const id = await ranking.sharing.idOf(slug, def, (await who(name)).id, day);
+      if (!id) throw new Error('No such entry');
+      return ranking.sharing.linkOf(id);
     },
     /**
      * Rates every entry the voter can, or the first `count`. On a judged board
