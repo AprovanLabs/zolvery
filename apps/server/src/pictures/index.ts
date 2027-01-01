@@ -66,10 +66,10 @@ export default defineFeature({
         new Set(
           (
             await store.all<{ blob: string }>(
-              `WITH asked AS (SELECT value FROM json_each(?))
-               SELECT blob FROM pictures WHERE blob IN asked
-               UNION ALL SELECT pixels FROM pictures WHERE pixels IN asked`,
-              JSON.stringify(hashes),
+              `SELECT blob FROM pictures WHERE blob IN (?)
+               UNION ALL SELECT pixels FROM pictures WHERE pixels IN (?)`,
+              hashes,
+              hashes,
             )
           ).map((r) => r.blob),
         ),
@@ -120,13 +120,14 @@ export default defineFeature({
         const r = await byId(id);
         return r ? { id, player: r.player, hidden: !!r.hidden, stored: !!r.blob } : null;
       },
-      async setHidden(id, hidden) {
-        const r = await byId(id);
-        if (!r) return false;
-        if (!hidden && !r.blob) await store.run('DELETE FROM pictures WHERE id = ?', id);
-        else await store.run('UPDATE pictures SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
-        return true;
-      },
+      setHidden: (id, hidden) =>
+        store.tx(async () => {
+          const r = await byId(id);
+          if (!r) return false;
+          if (!hidden && !r.blob) await store.run('DELETE FROM pictures WHERE id = ?', id);
+          else await store.run('UPDATE pictures SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
+          return true;
+        }),
     });
 
     /** Refuses an upload this player can't make now. */
@@ -176,30 +177,32 @@ export default defineFeature({
           // Written anew from its pixels, so nothing but the picture is kept.
           const png = encodeSquare(px, PICTURE.side);
           const copy = packPixels(resizeSquare(px, PICTURE.side, PIXELS_SIDE));
-          return files.keepAll([png, copy], async ([blob, pixels]) => {
-            // The account or its picture may have changed while the body arrived.
-            const old = hashes(await allow(id));
-            const row = {
-              player: id,
-              id: randomBytes(12).toString('base64url'),
-              blob,
-              pixels,
-              hidden: 0,
-            };
-            await store.run(
-              `INSERT INTO pictures (player, id, blob, pixels, bytes, at)
+          return files.keepAll([png, copy], ([blob, pixels]) =>
+            store.tx(async () => {
+              // The account or its picture may have changed while the body arrived.
+              const old = hashes(await allow(id));
+              const row = {
+                player: id,
+                id: randomBytes(12).toString('base64url'),
+                blob,
+                pixels,
+                hidden: 0,
+              };
+              await store.run(
+                `INSERT INTO pictures (player, id, blob, pixels, bytes, at)
                VALUES (?, ?, ?, ?, ?, ?)
                ON CONFLICT (player) DO UPDATE SET id = excluded.id, blob = excluded.blob,
                  pixels = excluded.pixels, bytes = excluded.bytes, at = excluded.at, hidden = 0`,
-              id,
-              row.id,
-              blob,
-              pixels,
-              png.length + copy.length,
-              Date.now(),
-            );
-            return { row, old };
-          });
+                id,
+                row.id,
+                blob,
+                pixels,
+                png.length + copy.length,
+                Date.now(),
+              );
+              return { row, old };
+            }),
+          );
         });
         if (old.length) await files.drop(...old);
         return own(row);
@@ -212,15 +215,18 @@ export default defineFeature({
       async (ctx): Promise<OwnPicture> => {
         const id = self(ctx);
         removals(id);
-        const r = await ofPlayer(id);
-        if (r?.hidden)
-          await store.run(
-            'UPDATE pictures SET blob = NULL, pixels = NULL, bytes = 0 WHERE player = ?',
-            id,
-          );
-        else await store.run('DELETE FROM pictures WHERE player = ?', id);
+        const r = await store.tx(async () => {
+          const r = await ofPlayer(id);
+          if (r?.hidden)
+            await store.run(
+              'UPDATE pictures SET blob = NULL, pixels = NULL, bytes = 0 WHERE player = ?',
+              id,
+            );
+          else await store.run('DELETE FROM pictures WHERE player = ?', id);
+          return r;
+        });
         if (r?.blob) await files.drop(...hashes(r));
-        return own(await ofPlayer(id));
+        return own(r?.hidden ? r : undefined);
       },
       { bodyBytes: 1024 },
     );
@@ -235,10 +241,7 @@ export default defineFeature({
       const ids = (url.searchParams.get('players') ?? '').split(',').filter(Boolean);
       if (ids.length > PICTURE.batch) throw new HttpError(400, 'Ask about fewer players');
       if (!ids.length) return {};
-      const rows = await store.all<Row>(
-        'SELECT * FROM pictures WHERE player IN (SELECT value FROM json_each(?))',
-        JSON.stringify(ids),
-      );
+      const rows = await store.all<Row>('SELECT * FROM pictures WHERE player IN (?)', ids);
       const visible = await people.names(rows.map((r) => r.player));
       const blocked = await blockedBy(app, actor.id);
       const out: Pictures = {};

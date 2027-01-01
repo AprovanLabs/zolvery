@@ -1,5 +1,6 @@
 import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
 import { type App, billing, PLAYERS, seenBy } from './app';
+import { BUDGET } from './config';
 import { inTransaction } from './db/store';
 import { HttpError, requireCan } from './http';
 import type { Store } from './store';
@@ -113,4 +114,61 @@ export function cache<K, V>(max: number) {
       return map.size;
     },
   };
+}
+
+const forgetting = new WeakMap<Store, (() => void)[]>();
+
+/**
+ * Remembers at most `max` values read from `store`. Call `drop(key)` in the
+ * transaction that changes what `key` holds. Reads inside a transaction go to the
+ * store. `undefined` isn't remembered.
+ */
+export function lookups<V>(store: Store, max: number) {
+  const kept = cache<string, V>(max);
+  // Keys being changed stay out of memory until their commit. A commit whose outcome
+  // is unknown never reports back, so a hold ends by itself after a while.
+  const held = cache<string, number>(max);
+  const holdMs = 2 * BUDGET.db.queryMs;
+  let allHeld = 0;
+  let epoch = 0;
+  const isHeld = (k: string) => {
+    if (!held.size && !allHeld) return false;
+    const now = Date.now();
+    return allHeld > now || (held.get(k) ?? 0) > now;
+  };
+  const forget = (k: string) => {
+    epoch++;
+    kept.delete(k);
+  };
+  const clear = () => {
+    epoch++;
+    kept.clear();
+  };
+  forgetting.set(store, [...(forgetting.get(store) ?? []), clear]);
+  return {
+    async get(k: string, load: () => Promise<V | undefined>): Promise<V | undefined> {
+      if (inTransaction(store)) return load();
+      if (kept.has(k)) return kept.get(k);
+      const before = epoch;
+      const v = await load();
+      if (v !== undefined && epoch === before && !isHeld(k)) kept.set(k, v);
+      return v;
+    },
+    drop(k: string) {
+      forget(k);
+      if (!inTransaction(store)) return;
+      const until = Date.now() + holdMs;
+      if (held.size >= max && !held.has(k)) allHeld = until;
+      held.set(k, until);
+      store.afterCommit(() => {
+        held.delete(k);
+        forget(k);
+      });
+    },
+  };
+}
+
+/** Empties every `lookups()` over `store`, for tests that write rows directly. */
+export function forgetLookups(store: Store) {
+  for (const clear of forgetting.get(store) ?? []) clear();
 }

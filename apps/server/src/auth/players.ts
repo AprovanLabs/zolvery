@@ -18,8 +18,9 @@ import type { Guests, Players, Sessions } from '../core/app';
 import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
-import type { Journal } from '../core/journal';
-import { isStoreError, type Store } from '../core/store';
+import type { Change, Journal } from '../core/journal';
+import { lookups, serializer } from '../core/shared';
+import { inBatches, isStoreError, type Param, type Store } from '../core/store';
 import { refuseName } from './names';
 
 export const MIGRATIONS = [
@@ -128,6 +129,27 @@ const gone = () => new HttpError(404, 'This invite has expired or was already us
 const DELETED = 'account';
 const OWED = 'identity';
 
+/** Thrown when someone signs in to an account whose deletion is under way. */
+export class BeingDeleted extends Error {}
+
+interface SessionRow {
+  player: string;
+  expires: number;
+}
+
+/** Rows for any number of ids, asked for in parts that fit one statement. */
+async function eachPart<T>(
+  ids: readonly string[],
+  read: (part: readonly string[]) => Promise<T[]>,
+): Promise<T[]> {
+  const most = BUDGET.db.params;
+  if (ids.length <= most) return ids.length ? read(ids) : [];
+  const all = [...new Set(ids)];
+  const out: T[] = [];
+  for (let i = 0; i < all.length; i += most) out.push(...(await read(all.slice(i, i + most))));
+  return out;
+}
+
 export function createPlayers(
   db: Store,
   journal: Journal,
@@ -142,22 +164,57 @@ export function createPlayers(
   const replacers: Parameters<Sessions['onReplace']>[0][] = [];
   const first = moderatorEmail?.trim().toLowerCase();
 
-  const row = async (id: string) => db.get<PlayerRow>('SELECT * FROM players WHERE id = ?', id);
+  const known = lookups<PlayerRow>(db, BUDGET.auth.cached);
+  const open = lookups<SessionRow>(db, BUDGET.auth.cached);
+  const row = (id: string) =>
+    known.get(id, () => db.get<PlayerRow>('SELECT * FROM players WHERE id = ?', id));
+  /** Changes one player inside a transaction. */
+  const change = async (id: string, sql: string, ...params: Param[]) => {
+    known.drop(id);
+    return db.run(sql, ...params, id);
+  };
+  /** Ends sessions inside a transaction. */
+  const endSessions = async (where: string, ...params: Param[]) => {
+    const ended = await db.all<{ hash: string }>(
+      `DELETE FROM sessions WHERE ${where} RETURNING hash`,
+      ...params,
+    );
+    for (const s of ended) open.drop(s.hash);
+    return ended.length;
+  };
+  const liveSession = async (id: string) => {
+    const s = await open.get(id, () =>
+      db.get<SessionRow>('SELECT player, expires FROM sessions WHERE hash = ?', id),
+    );
+    return s && s.expires > Date.now() ? s : undefined;
+  };
   const taken = async (name: string, except = '') =>
     !!(await db.get('SELECT 1 FROM players WHERE name_key = ? AND id != ?', nameKey(name), except));
 
+  /** A transaction that claims a name, tried again when another claimed it meanwhile. */
+  async function claiming<T>(work: () => Promise<T>): Promise<T> {
+    for (let i = 1; ; i++) {
+      try {
+        return await db.tx(work);
+      } catch (e) {
+        if (i >= BUDGET.auth.nameTries || !isStoreError(e, 'constraint')) throw e;
+      }
+    }
+  }
+
   /** Makes the configured player a moderator and maker while no moderator exists. */
-  async function bootstrap(only?: string) {
-    if (!first) return;
+  async function bootstrap(only?: { id: string; email: string }) {
+    if (!first || (only && only.email !== first)) return;
     await db.tx(async () => {
+      await db.guard('auth:moderator');
       if (await db.get('SELECT 1 FROM players WHERE moderator = 1 LIMIT 1')) return;
       const p = await db.get<{ id: string }>(
-        'SELECT id FROM players WHERE email = ? ORDER BY created DESC LIMIT 1',
+        'SELECT id FROM players WHERE email = ? ORDER BY created DESC, id DESC LIMIT 1',
         first,
       );
-      if (!p || (only && p.id !== only)) return;
-      await db.run('UPDATE players SET moderator = 1, maker = 1 WHERE id = ?', p.id);
-      console.log(`Player ${p.id} is now the first moderator`);
+      if (!p || (only && p.id !== only.id)) return;
+      await change(p.id, 'UPDATE players SET moderator = 1, maker = 1 WHERE id = ?');
+      db.afterCommit(() => console.log(`Player ${p.id} is now the first moderator`));
     });
   }
 
@@ -205,18 +262,20 @@ export function createPlayers(
       (await db.get<{ id: string }>('SELECT id FROM players WHERE name_key = ?', nameKey(name)))
         ?.id ?? null,
     async names(ids) {
-      if (!ids.length) return new Map();
-      const rows = await db.all<{ id: string; name: string }>(
-        'SELECT id, name FROM players WHERE hidden = 0 AND id IN (SELECT value FROM json_each(?))',
-        JSON.stringify(ids),
+      const rows = await eachPart(ids, (part) =>
+        db.all<{ id: string; name: string }>(
+          'SELECT id, name FROM players WHERE hidden = 0 AND id IN (?)',
+          part,
+        ),
       );
       return new Map(rows.map((p) => [p.id, p.name]));
     },
     async joined(ids) {
-      if (!ids.length) return new Map();
-      const rows = await db.all<{ id: string; created: number }>(
-        'SELECT id, created FROM players WHERE hidden = 0 AND guest IS NULL AND id IN (SELECT value FROM json_each(?))',
-        JSON.stringify(ids),
+      const rows = await eachPart(ids, (part) =>
+        db.all<{ id: string; created: number }>(
+          'SELECT id, created FROM players WHERE hidden = 0 AND guest IS NULL AND id IN (?)',
+          part,
+        ),
       );
       return new Map(rows.map((p) => [p.id, p.created]));
     },
@@ -229,7 +288,7 @@ export function createPlayers(
         const p = await row(id);
         if (!p) return false;
         if (!!p.hidden === hidden) return true;
-        await db.run('UPDATE players SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
+        await change(id, 'UPDATE players SET hidden = ? WHERE id = ?', hidden ? 1 : 0);
         for (const hook of hiders) await hook(id, hidden);
         return true;
       }),
@@ -255,26 +314,35 @@ export function createPlayers(
     if (typeof fn === 'function') db.afterCommit(fn);
   };
 
-  /**
-   * `owe` also records that the player's identity is still to be removed at the issuer.
-   * `quiet` leaves out the journal, for guests that expire or never played.
-   */
-  async function remove(id: string, owe = false, quiet = false) {
-    const record = (p: PlayerRow) => {
-      const changes: Parameters<Journal['set']> = [];
-      if (!quiet && !journal.get(DELETED, id))
-        changes.push({ kind: DELETED, key: id, value: 'deleted' });
-      if (owe) changes.push({ kind: OWED, key: hash(p.subject), value: p.subject, hold: true });
-      if (changes.length) journal.set(...changes);
+  const removing = serializer();
+  const deleted = (id: string) => journal.get(DELETED, id) !== null;
+  /** Players whose recorded deletion is under way or didn't finish. */
+  const unfinished = new Set<string>();
+
+  async function erase(id: string, owe: boolean, quiet: boolean) {
+    const record = async (p: PlayerRow) => {
+      const changes: Change[] = [];
+      if (!quiet && !deleted(id)) changes.push({ kind: DELETED, key: id, value: 'deleted' });
+      const key = hash(p.subject);
+      if (owe && journal.get(OWED, key) === null)
+        changes.push({ kind: OWED, key, value: p.subject, hold: true });
+      if (changes.length) await journal.record(...changes);
     };
     const once = async () =>
       db.tx(async () => {
         const p = await row(id);
         if (!p) return false;
+        // Forgotten ahead of what hooks do after the commit.
+        known.drop(id);
+        for (const s of await db.all<{ hash: string }>(
+          'SELECT hash FROM sessions WHERE player = ?',
+          id,
+        ))
+          open.drop(s.hash);
         for (const hook of hooks) runAfter(await hook(id));
         await db.run('DELETE FROM players WHERE id = ?', id);
         // Written before the commit, so a deletion that happened is never forgotten.
-        record(p);
+        await record(p);
         return true;
       });
     try {
@@ -285,31 +353,91 @@ export function createPlayers(
     // Too much for one transaction: record it, shut the player out, and clear in stages.
     const p = await row(id);
     if (!p) return false;
-    record(p);
-    await db.run('DELETE FROM sessions WHERE player = ?', id);
+    await record(p);
+    if (deleted(id)) unfinished.add(id);
+    await db.tx(async () => {
+      await endSessions('player = ?', id);
+      await db.run('DELETE FROM api_tokens WHERE player = ?', id);
+    });
     for (const drain of drains) await drain(id);
     return once();
   }
 
+  /**
+   * `owe` also records that the player's identity is still to be removed at the issuer.
+   * `quiet` leaves out the journal, for guests that expire or never played.
+   */
+  const remove = (id: string, owe = false, quiet = false) =>
+    removing(id, async () => {
+      try {
+        const done = await erase(id, owe, quiet);
+        unfinished.delete(id);
+        return done;
+      } catch (e) {
+        if (deleted(id)) unfinished.add(id);
+        throw e;
+      }
+    });
+
+  /** Finishes a recorded deletion of this identity's player that was cut short. */
+  async function finish(subject: string) {
+    if (!unfinished.size) return;
+    const id = await bySubject(subject);
+    if (id && deleted(id)) await remove(id);
+  }
+
   const liveGuest = async (id: string | undefined) => {
     const p = id ? await row(id) : undefined;
-    return p?.guest && p.guest > Date.now() ? p : undefined;
+    return p?.guest && p.guest > Date.now() && !deleted(p.id) ? p : undefined;
   };
+
+  // Sessions remembered past their end are refused all the same.
+  const expireSessions = async (limit: number) =>
+    (
+      await db.run(
+        'DELETE FROM sessions WHERE hash IN (SELECT hash FROM sessions WHERE expires <= ? LIMIT ?)',
+        Date.now(),
+        limit,
+      )
+    ).changes;
 
   return {
     service,
     remove,
+    finish,
     /** Deletes again every deleted player that a restored backup brought back. */
     async replay() {
       let n = 0;
-      for (const id of journal.keys(DELETED)) if (await remove(id)) n++;
+      const back = await eachPart(journal.keys(DELETED), (part) =>
+        db.all<{ id: string }>('SELECT id FROM players WHERE id IN (?)', part),
+      );
+      for (const { id } of back) if (await remove(id)) n++;
       if (n) console.log(`Removed ${n} deleted accounts that a restore brought back`);
+    },
+    /** Tries again to finish deletions cut short, and drops expired sessions and tokens. */
+    async tidy() {
+      for (const id of [...unfinished])
+        await remove(id).catch((e) =>
+          console.error('Finishing an account deletion failed:', (e as Error).message),
+        );
+      await inBatches(db, expireSessions);
+      await inBatches(
+        db,
+        async (limit) =>
+          (
+            await db.run(
+              'DELETE FROM api_tokens WHERE id IN (SELECT id FROM api_tokens WHERE expires <= ? LIMIT ?)',
+              Date.now(),
+              limit,
+            )
+          ).changes,
+      );
     },
     /** True while the issuer still holds an identity whose account was deleted. */
     owes: async (subject: string) =>
       journal.get(OWED, hash(subject)) !== null && !(await bySubject(subject)),
-    settled(subject: string) {
-      journal.set({ kind: OWED, key: hash(subject), value: null });
+    async settled(subject: string) {
+      await journal.record({ kind: OWED, key: hash(subject), value: null });
     },
     row,
     bootstrap,
@@ -324,14 +452,18 @@ export function createPlayers(
     async addGuest(raw: unknown, terms: unknown, admit: (alive: number) => void = () => {}) {
       const name = checkName(raw);
       checkTerms(terms);
+      let admitted = false;
       return db.tx(async () => {
+        await db.guard('auth:guests');
         const now = Date.now();
         const { n } = (await db.get<{ n: number }>(
           'SELECT count(*) AS n FROM players WHERE guest IS NOT NULL',
         ))!;
         if (n >= BUDGET.guests.total)
           throw new HttpError(503, 'Too many guests are playing. Create an account to join.');
-        admit(n);
+        // A retried transaction doesn't count against rate limits twice.
+        if (!admitted) admit(n);
+        admitted = true;
         const id = token(9);
         const t = token();
         // The key can't be a real name, so guests never hold one back from accounts.
@@ -359,14 +491,24 @@ export function createPlayers(
 
     /** Moves a guest's end to some days from now, within the most a guest lasts. */
     async keepGuest(id: string) {
-      const p = await liveGuest(id);
-      if (!p?.guest || p.hidden) return;
-      const until = Math.min(Date.now() + GUEST_ACTIVE_DAYS * DAY, p.created + GUEST_MAX_MS);
-      // Writing once an hour is close enough.
-      if (until < p.guest + 3600_000) return;
+      const later = (p: PlayerRow | undefined) => {
+        if (!p?.guest || p.hidden) return null;
+        const until = Math.min(Date.now() + GUEST_ACTIVE_DAYS * DAY, p.created + GUEST_MAX_MS);
+        // Writing once an hour is close enough.
+        return until < p.guest + 3600_000 ? null : until;
+      };
+      if (later(await liveGuest(id)) === null) return;
       await db.tx(async () => {
-        await db.run('UPDATE players SET guest = ? WHERE id = ?', until, id);
-        await db.run('UPDATE sessions SET expires = ? WHERE player = ?', until, id);
+        // The guest may have signed up or been hidden meanwhile.
+        const until = later(await liveGuest(id));
+        if (until === null) return;
+        await change(id, 'UPDATE players SET guest = ? WHERE id = ?', until);
+        for (const s of await db.all<{ hash: string }>(
+          'UPDATE sessions SET expires = ? WHERE player = ? RETURNING hash',
+          until,
+          id,
+        ))
+          open.drop(s.hash);
       });
     },
 
@@ -388,8 +530,9 @@ export function createPlayers(
      * merge hooks move, and the guest is deleted.
      */
     async signIn(who: Identity, guestId?: string): Promise<{ player: PlayerRow; token: string }> {
-      let spent: string | undefined;
-      const out = await db.tx(async () => {
+      await finish(who.subject);
+      const { spent, ...out } = await claiming(async () => {
+        let spent: string | undefined;
         const now = Date.now();
         const email = who.email.trim().toLowerCase();
         const guest = await liveGuest(guestId);
@@ -398,7 +541,8 @@ export function createPlayers(
           : [];
         let id = await bySubject(who.subject);
         if (id) {
-          await db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
+          if (deleted(id)) throw new BeingDeleted('This account is being deleted');
+          await change(id, 'UPDATE players SET email = ? WHERE id = ?', email);
           if (guest) {
             spent = guest.id;
             if (!guest.hidden && !(await row(id))!.hidden)
@@ -408,15 +552,15 @@ export function createPlayers(
           id = guest.id;
           const kept = await free(guest.name);
           const name = kept ? guest.name : await nearby(guest.name);
-          await db.run('DELETE FROM sessions WHERE player = ?', id);
-          await db.run(
+          await endSessions('player = ?', id);
+          await change(
+            id,
             'UPDATE players SET subject = ?, email = ?, name = ?, name_key = ?, named = ?, guest = NULL WHERE id = ?',
             who.subject,
             email,
             name,
             nameKey(name),
             +kept,
-            id,
           );
         } else {
           id = token(9);
@@ -431,9 +575,10 @@ export function createPlayers(
             now,
           );
         }
-        await bootstrap(id);
+        await bootstrap({ id, email });
         const t = token();
-        await db.run('DELETE FROM sessions WHERE expires <= ?', now);
+        // `tidy` clears what one batch leaves.
+        await expireSessions(BUDGET.db.batchRows);
         await db.run(
           'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
           hash(t),
@@ -441,8 +586,8 @@ export function createPlayers(
           now + SESSION_MS,
         );
         // The session just opened outlasts any other that ends at the same moment.
-        await db.run(
-          `DELETE FROM sessions WHERE hash IN (
+        await endSessions(
+          `hash IN (
              SELECT hash FROM (
                SELECT hash, row_number() OVER (
                  ORDER BY expires DESC, CASE WHEN hash = ? THEN 0 ELSE 1 END, hash DESC
@@ -456,60 +601,51 @@ export function createPlayers(
         );
         if (guest && !guest.hidden && !(await row(id))!.hidden)
           for (const old of held) for (const hook of replacers) await hook(old.hash, hash(t), id);
-        return { player: (await row(id))!, token: t };
+        return { player: (await row(id))!, token: t, spent };
       });
       if (spent) await remove(spent);
       return out;
     },
     async session(t: string | undefined): Promise<PlayerRow | undefined> {
       if (!isToken(t)) return undefined;
-      return db.get<PlayerRow>(
-        'SELECT p.* FROM sessions s JOIN players p ON p.id = s.player WHERE s.hash = ? AND s.expires > ?',
-        hash(t),
-        Date.now(),
-      );
+      const s = await liveSession(hash(t));
+      return s && row(s.player);
     },
     async signOut(t: string | undefined) {
       if (!isToken(t)) return;
       const id = hash(t);
       await db.tx(async () => {
-        if ((await db.run('DELETE FROM sessions WHERE hash = ?', id)).changes)
-          for (const hook of enders) await hook(id);
+        if (await endSessions('hash = ?', id)) for (const hook of enders) await hook(id);
       });
     },
     sessions: {
-      player: async (id) =>
-        (
-          await db.get<{ player: string }>(
-            'SELECT player FROM sessions WHERE hash = ? AND expires > ?',
-            id,
-            Date.now(),
-          )
-        )?.player ?? null,
+      player: async (id) => (await liveSession(id))?.player ?? null,
       onEnd: (hook) => void enders.push(hook),
       onReplace: (hook) => void replacers.push(hook),
     } satisfies Omit<Sessions, 'of'>,
 
     async acceptTerms(id: string, version: unknown) {
       checkTerms(version);
-      await db.run(
-        'UPDATE players SET terms = ?, terms_at = ? WHERE id = ? AND terms != ?',
-        TERMS_VERSION,
-        Date.now(),
-        id,
-        TERMS_VERSION,
+      await db.tx(() =>
+        change(
+          id,
+          'UPDATE players SET terms = ?, terms_at = ? WHERE terms != ? AND id = ?',
+          TERMS_VERSION,
+          Date.now(),
+          TERMS_VERSION,
+        ),
       );
     },
 
     async rename(id: string, raw: unknown): Promise<PlayerRow> {
       const name = checkName(raw);
-      return db.tx(async () => {
+      return claiming(async () => {
         if (await taken(name, id)) throw new HttpError(409, 'Someone already has that name');
-        await db.run(
+        await change(
+          id,
           'UPDATE players SET name = ?, name_key = ?, named = 1 WHERE id = ?',
           name,
           nameKey(name),
-          id,
         );
         const p = await row(id);
         if (!p) throw new HttpError(401, 'Sign in first');
@@ -535,6 +671,7 @@ export function createPlayers(
       const note = (raw ?? '').trim().replace(/\s+/g, ' ');
       if (note.length > NOTE_MAX) throw new HttpError(400, `Use ${NOTE_MAX} characters or fewer`);
       return db.tx(async () => {
+        await db.guard('auth:invites');
         const now = Date.now();
         await db.run('DELETE FROM invites WHERE expires <= ?', now);
         const open = (await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM invites'))!.n;
@@ -560,14 +697,15 @@ export function createPlayers(
     checkInvite: async (t: unknown) => ({ expires: (await invite(t)).expires }),
     async acceptInvite(id: string, t: unknown): Promise<PlayerRow> {
       return db.tx(async () => {
-        await db.run('DELETE FROM invites WHERE id = ?', (await invite(t)).id);
-        await db.run('UPDATE players SET maker = 1 WHERE id = ?', id);
+        if (!(await db.run('DELETE FROM invites WHERE id = ?', (await invite(t)).id)).changes)
+          throw gone();
+        await change(id, 'UPDATE players SET maker = 1 WHERE id = ?');
         return (await row(id))!;
       });
     },
     async removeMaker(id: string) {
       await db.tx(async () => {
-        if (!(await db.run('UPDATE players SET maker = 0 WHERE id = ?', id)).changes)
+        if (!(await change(id, 'UPDATE players SET maker = 0 WHERE id = ?')).changes)
           throw new HttpError(404, 'That player no longer exists');
         // Maker tokens end with the role, so a later invite doesn't revive them.
         await db.run('DELETE FROM api_tokens WHERE player = ?', id);

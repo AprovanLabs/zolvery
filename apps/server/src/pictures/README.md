@@ -7,6 +7,7 @@ Account holders add, crop, replace, and remove a profile picture on `/account`. 
 - Files live in the `pictures` storage folder (`DATA_DIR/pictures` by default) through `keptBlobs()` in `core/uploads.ts`. Each upload gets a random id and the address `/api/pictures/<id>.png`.
 - `account.picture` in `SHARING` guards uploads, so they need the current terms. Removing needs only `account.edit`.
 - `BUDGET.pictures` holds the rate limits and the cap on total storage.
+- Uploading, removing, hiding, and restoring each read and write the row in one transaction, so a moderator's removal and its owner's change can't cross.
 - [Moderation](../moderation/README.md) takes reports about one upload. A removed picture stays stored for moderators, and its owner can't add another until it is restored. If the owner deletes it through the API meanwhile, the restriction remains.
 
 ## Use it from another feature

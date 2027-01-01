@@ -2,10 +2,20 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { type Actor, can, FEEDBACK, type FeedbackList, GUEST } from 'zolvery/platform';
+import {
+  type Actor,
+  can,
+  FEEDBACK,
+  type FeedbackList,
+  type GameDetail,
+  GUEST,
+} from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
+import { auth, signIn } from '../auth/testing';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { insertRows } from '../core/store';
+import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import { fakePublishing } from '../publish/testing';
 import feedback from '.';
@@ -200,4 +210,82 @@ it('records reported mistakes with the day played', async () => {
   expect(only.total).toBe(2);
   expect(only.items.map((i) => i.mistake)).toEqual([{ day: null }, { day: platformDay() }]);
   expect((await list()).items[2].mistake).toBeUndefined();
+});
+
+async function alone() {
+  const d = {
+    slug: 'own',
+    version: 'a'.repeat(32),
+    author: 'Zolvery',
+    ownerId: null,
+    icon: null,
+    manifest: { name: 'Own' },
+  } as GameDetail;
+  const sent: string[] = [];
+  const t = await testServer([auth, feedback], {
+    catalog: {
+      list: async () => [d],
+      get: async (slug) => (slug === d.slug ? d : null),
+      rules: async () => null,
+      frame: async () => null,
+      icon: async () => null,
+    },
+    db: { queue: false, onQuery: (q) => void sent.push(q) },
+  });
+  const send = async (headers = {}) =>
+    (
+      await t.call(
+        '/api/games/own/feedback',
+        { text: 'Hello', version: d.version, viewport: { width: 390, height: 844, scale: 1 } },
+        headers,
+      )
+    ).status;
+  return { t, sent, send };
+}
+
+it('holds daily limits when feedback arrives together', async () => {
+  const { t, send } = await alone();
+  try {
+    const a = await signIn(t, 'ann');
+    Object.assign(BUDGET.feedback, { perPlayerDay: 2, anonymousPerDay: 1 });
+    const took = async (headers?: object) =>
+      (await Promise.all([1, 2, 3, 4].map(() => send(headers)))).filter((x) => x === 200).length;
+    expect(await took(a.headers)).toBe(2);
+    expect(await took()).toBe(1);
+  } finally {
+    await t.close();
+  }
+});
+
+it('clears old and surplus feedback in batches', async () => {
+  const { t, sent, send } = await alone();
+  const batch = BUDGET.db.batchRows;
+  BUDGET.db.batchRows = 4;
+  BUDGET.feedback.kept = 3;
+  try {
+    const row = {
+      game: 'own',
+      title: 'Own',
+      version: 'v',
+      width: 1,
+      height: 1,
+      scale: 1,
+      text: 'x',
+      anonymous: 0,
+    };
+    await insertRows(t.app.store, 'feedback', [
+      ...Array.from({ length: 10 }, () => ({ ...row, at: 0 })),
+      ...Array.from({ length: 12 }, () => ({ ...row, at: Date.now() })),
+    ]);
+    sent.length = 0;
+    expect(await send()).toBe(200);
+    expect(await t.app.store.get('SELECT count(*) AS n FROM feedback')).toEqual({ n: 3 });
+    const n = (part: string) =>
+      sent.filter((q) => q.startsWith('DELETE FROM feedback') && q.includes(part)).length;
+    expect(n('at < ?')).toBeGreaterThan(2);
+    expect(n('row_number')).toBeGreaterThan(2);
+  } finally {
+    BUDGET.db.batchRows = batch;
+    await t.close();
+  }
 });

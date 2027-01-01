@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AssistJob, isRunning } from 'zolvery/platform';
 import { templateFor } from 'zolvery/templates';
 import { MIGRATIONS } from '../auth/players';
+import { rewrite } from '../auth/testing';
 import { openStore } from '../core/store';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -429,7 +430,7 @@ describe('assist routes', () => {
     const refused = await t.ask();
     expect(refused.status).toBe(429);
     expect(refused.body.error).toContain('your share');
-    await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
+    await rewrite(s, 'UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
     expect((await s.as('ann')('/assist')).body.spent).toBe(false);
     expect((await s.as('ann')('/assist/games/h', { prompt: 'x', seq: 1 })).status).toBe(200);
   });

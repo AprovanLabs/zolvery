@@ -3,10 +3,11 @@ import { GUEST, nameProblem, safeNext, TERMS_VERSION } from 'zolvery/platform';
 import { createApp, defineFeature, PLAYERS, type Players } from '../core/app';
 import { BUDGET, loadConfig } from '../core/config';
 import { HttpError } from '../core/http';
+import { forgetLookups } from '../core/shared';
 import { openStore, StoreError } from '../core/store';
 import { testServer } from '../core/testing';
 import { MIGRATIONS } from './players';
-import { auth, cookieFrom, signIn, visit } from './testing';
+import { auth, cookieFrom, rewrite, signIn, visit } from './testing';
 
 let s: Awaited<ReturnType<typeof testServer>>;
 afterEach(async () => {
@@ -82,7 +83,7 @@ describe('sign-in', () => {
       vi.useRealTimers();
     }
     const b = await signIn(s, 'bob');
-    await s.app.store.run('UPDATE sessions SET expires = 0');
+    await rewrite(s, 'UPDATE sessions SET expires = 0');
     expect((await s.call('/api/account', undefined, b.headers)).status).toBe(401);
   });
 
@@ -188,13 +189,16 @@ describe('makers', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     s = await testServer([auth]);
     const a = await signIn(s, 'ada');
+    const starts: (() => unknown)[] = [];
     await auth.setup({
       ...s.app,
       config: { ...s.app.config, env: { ZOLVERY_MODERATOR: 'ada@example.test' } },
       services: { ...s.app.services, provide() {} },
       route() {},
-      onStart: (fn) => void fn(),
+      onStart: (fn) => void starts.push(fn),
     });
+    for (const fn of starts) await fn();
+    forgetLookups(s.app.store);
     expect((await s.call('/api/session', undefined, a.headers)).body.actor.moderator).toBe(true);
   });
 
@@ -290,7 +294,9 @@ describe('deletion', () => {
     const res = await visit(s, f.to, `${f.flow}; ${a.cookie}`);
     expect(res.headers.get('location')).toBe('/signin?done=deleted');
     expect(seen).toEqual([null]);
-    expect(forget).toHaveBeenCalledExactlyOnceWith(a.id);
+    // A retried transaction calls it again.
+    expect(forget).toHaveBeenCalledWith(a.id);
+    expect(new Set(forget.mock.calls.flat())).toEqual(new Set([a.id]));
     for (const t of ['scores', 'linked', 'sessions'])
       expect(await s.app.store.all(`SELECT player FROM ${t}`)).toEqual([{ player: b.id }]);
   });

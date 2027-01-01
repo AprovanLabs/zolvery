@@ -66,11 +66,17 @@ function parse(raw: string): Rule {
 
 /** The random id of an account where flags are managed, made on first use. */
 export async function flagId(store: Store, player: string): Promise<string> {
-  const had = await store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', player);
-  if (had) return had.id;
+  const find = async () =>
+    (await store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', player))?.id;
+  const had = await find();
+  if (had) return had;
   const id = `zolvery-${randomBytes(12).toString('hex')}`;
-  await store.run('INSERT INTO flag_ids (player, id) VALUES (?, ?)', player, id);
-  return id;
+  const made = await store.run(
+    'INSERT INTO flag_ids (player, id) VALUES (?, ?) ON CONFLICT (player) DO NOTHING',
+    player,
+    id,
+  );
+  return made.changes ? id : (await find())!;
 }
 
 export async function createFlags({
@@ -104,31 +110,23 @@ export async function createFlags({
 
   const rule = (name: string) => held.get(name) ?? OFF;
 
-  /** The rule with flag ids turned into account ids. Unknown ids are dropped. */
-  const inward = async (r: Rule): Promise<Rule> =>
-    r.mode !== 'some'
-      ? r
-      : some(
-          await sequential.flatMap(
-            r.accounts,
-            async (id) =>
-              (await store.get<{ player: string }>('SELECT player FROM flag_ids WHERE id = ?', id))
-                ?.player ?? [],
-          ),
-          r.groups,
-        );
-  const outward = async (r: Rule): Promise<Rule> =>
-    r.mode !== 'some'
-      ? r
-      : some(
-          await sequential.flatMap(
-            r.accounts,
-            async (p) =>
-              (await store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', p))
-                ?.id ?? [],
-          ),
-          r.groups,
-        );
+  /** The rule with each account's `from` turned into its `to`. Unknown ones are dropped. */
+  const turn = async (r: Rule, from: 'id' | 'player', to: 'id' | 'player'): Promise<Rule> => {
+    if (r.mode !== 'some') return r;
+    const rows = r.accounts.length
+      ? await store.all<{ v: string }>(
+          `SELECT ${to} AS v FROM flag_ids WHERE ${from} IN (?)`,
+          r.accounts,
+        )
+      : [];
+    return some(
+      rows.map((x) => x.v),
+      r.groups,
+    );
+  };
+  /** The rule with flag ids turned into account ids. */
+  const inward = (r: Rule) => turn(r, 'id', 'player');
+  const outward = (r: Rule) => turn(r, 'player', 'id');
   const save = async (name: string, r: Rule) => {
     if (source)
       await store.run(
@@ -152,13 +150,16 @@ export async function createFlags({
       await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
       continue;
     }
+    let saved: Rule;
     try {
-      held.set(row.name, await inward(parse(row.rule)));
+      saved = parse(row.rule);
     } catch {
       console.error(`Flags: the saved rule for ${row.name} can't be read`);
       refused.set(row.name, "The saved setting couldn't be read.");
       await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+      continue;
     }
+    held.set(row.name, await inward(saved));
   }
   for (const [name, r] of local ?? []) if (names.includes(name)) held.set(name, r);
 
@@ -230,9 +231,9 @@ export async function createFlags({
       reading = null;
     }));
 
-  players.onDelete(async (id) => {
-    await store.run('DELETE FROM flag_ids WHERE player = ?', id);
-    const touched = [...held].flatMap(([name, r]) =>
+  /** The rules that name this account, without it. */
+  const without = (id: string) =>
+    [...held].flatMap(([name, r]) =>
       r.mode === 'some' && r.accounts.includes(id)
         ? [
             [
@@ -245,9 +246,12 @@ export async function createFlags({
           ]
         : [],
     );
-    for (const [name, r] of touched) await save(name, r);
+  players.onDelete(async (id) => {
+    await store.run('DELETE FROM flag_ids WHERE player = ?', id);
+    for (const [name, r] of without(id)) await save(name, r);
+    // A rule may have changed since, so this reads the ones in force now.
     return async () => {
-      for (const [name, r] of touched) put(name, r);
+      for (const [name, r] of without(id)) put(name, r);
     };
   });
 

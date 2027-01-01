@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import type { PeerEvent, Table } from 'zolvery/platform';
+import { rewrite } from '../auth/testing';
 import { MATCH_LIMITS, MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -336,7 +337,7 @@ it('invites only people played with, and respects blocks', async () => {
   expect(await partners()).toEqual([{ id: a.ids.cy, name: 'Cy', invited: true }]);
   expect((await act('ann', next, 'invite', { player: a.ids.bob })).status).toBe(404);
 
-  await a.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', a.ids.ann);
+  await rewrite(a, 'UPDATE players SET terms = -1 WHERE id = ?', a.ids.ann);
   expect((await act('ann', next, 'invite', { player: a.ids.cy })).body.code).toBe('terms');
   expect(await a.app.services.get(MATCHES).partners(a.ids.dee)).toEqual([]);
 });
