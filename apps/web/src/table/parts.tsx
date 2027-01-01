@@ -86,8 +86,8 @@ const PACES = [
   {
     value: 'unhurried',
     label: 'Turn-based',
-    about: `Play anytime and send moves over chat. Up to ${UNHURRIED_DAYS} days a turn.`,
-    icon: 'chat',
+    about: `Play whenever you like. Up to ${UNHURRIED_DAYS} days a turn.`,
+    icon: 'hourglass',
   },
 ] as const;
 
