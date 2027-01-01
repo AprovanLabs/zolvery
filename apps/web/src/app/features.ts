@@ -125,7 +125,7 @@ export interface Slots {
   /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
   'match.dock': MatchSlot;
   /**
-   * Rows, such as a `SwitchRow`, for choices the player makes for every game.
+   * Rows, such as a `SwitchRow` or `ModeBar`, for choices the player makes for every game.
    * They sit among the choices on the setup screen and under Preferences in a
    * match's details dialog. Tables leave it out.
    */
