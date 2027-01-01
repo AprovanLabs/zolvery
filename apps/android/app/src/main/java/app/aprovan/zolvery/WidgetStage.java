@@ -104,7 +104,7 @@ final class WidgetStage {
         if (cell >= 0) return new Spot(cut, label, CELL, cell, null, round);
         if (!o.isNull("open")) {
             String path = o.optString("open");
-            return new Spot(cut, label, WidgetView.opens(path) ? OPEN : NOTHING, -1, path, round);
+            return new Spot(cut, label, AppLinks.claims(path) ? OPEN : NOTHING, -1, path, round);
         }
         if (yes(o.opt("again"))) return new Spot(cut, label, AGAIN, -1, null, round);
         if (!o.isNull("action")) {

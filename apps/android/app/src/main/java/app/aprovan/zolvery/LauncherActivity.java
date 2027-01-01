@@ -16,11 +16,14 @@
 package app.aprovan.zolvery;
 
 import android.app.ActivityManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.browser.customtabs.CustomTabsCallback;
 
 public class LauncherActivity
@@ -29,6 +32,12 @@ public class LauncherActivity
     private static final String SHELL = "shell";
     private static final String ANDROID = "android";
 
+    /** The longest a link waits for this activity to appear before going to the browser. */
+    static final long SETTLE_MS = 5000;
+
+    private final Handler later = new Handler(Looper.getMainLooper());
+    /** A link on its way to the browser. */
+    private Intent elsewhere;
     private AgeCheck check;
     private AgeScreen screen;
     /** Null until the check answers. Kept only while this activity lives. */
@@ -52,12 +61,50 @@ public class LauncherActivity
             finish();
             return;
         }
+        elsewhere = AppLinks.keeps(this, called) ? null : AppLinks.inBrowser(this, called);
+        if (elsewhere != null) {
+            boolean waits = AppLinks.handedOver(getReferrer(), elsewhere);
+            // Keeps the library from opening this again in a task of its own, or from
+            // closing it at once while the site is open.
+            setIntent(new Intent(getIntent()).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            super.onCreate(savedInstanceState);
+            if (savedInstanceState != null) {
+                elsewhere = null;
+                finish();
+            } else if (waits) {
+                // Chrome steps back after handing over a redirected link. Android 14 applies
+                // that late, so a link returned at once would leave the browser hidden.
+                later.postDelayed(this::sendOn, SETTLE_MS);
+            } else {
+                sendOn();
+            }
+            return;
+        }
         super.onCreate(savedInstanceState);
         // The library finishes at once when it has nothing to open.
         if (isFinishing()) return;
         check = AgeSource.create(this);
         screen = new AgeScreen(this, this::runCheck);
         screen.waiting();
+    }
+
+    @Override
+    public void onEnterAnimationComplete() {
+        super.onEnterAnimationComplete();
+        sendOn();
+    }
+
+    private void sendOn() {
+        Intent next = elsewhere;
+        if (next == null) return;
+        elsewhere = null;
+        later.removeCallbacksAndMessages(null);
+        try {
+            startActivity(next);
+        } catch (ActivityNotFoundException e) {
+            WidgetFailure.warn("Couldn't open the browser", e);
+        }
+        finish();
     }
 
     /** A call from the page that connects widgets. `WidgetSetupActivity` runs the age check. */
@@ -124,6 +171,8 @@ public class LauncherActivity
 
     @Override
     protected void onDestroy() {
+        elsewhere = null;
+        later.removeCallbacksAndMessages(null);
         if (check != null) check.cancel();
         super.onDestroy();
     }
