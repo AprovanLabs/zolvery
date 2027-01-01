@@ -12,6 +12,8 @@ Each session has one key of 32 random bytes. `widget_keys` stores its SHA-256 ha
 
 `WIDGET_KEYS.bearer(req)` in `service.ts` reads `Authorization: Bearer <key>` and answers with the player and an opaque `id` for that key. It throws 401 when the key is unknown or expired, its session has ended, the flag is off for the player, or `can()` refuses them. Only the widget routes call it. `app.identify` ignores the header, so a key signs in nowhere else.
 
+`session(actor, req)` answers the same for the website's own widget page, from the browser's session. Other features ask this service and never read the flag.
+
 Every check asks `SESSIONS.holder`, which applies the same checks as the session cookie and entitles the actor the same way. Up to `BUDGET.widgetKeys.cached` keys are remembered in memory.
 
 ## Ending

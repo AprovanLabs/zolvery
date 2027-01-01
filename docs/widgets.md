@@ -44,7 +44,13 @@ The game must be turn-based, admitted to the phone apps, playable locally, and e
 
 ## Matches at tables
 
-No route uses these yet. They prepare widgets to show a player's matches at unhurried tables.
+Clients at [level 2](widget-contract.md) or higher can show a player's matches at unhurried tables, for players the release flag `zolvery-widget-matches` includes. Widgets send a [widget key](../apps/server/src/widgetkeys/README.md), and the website's `/widget` page uses the browser's session.
+
+- `_latest` follows the match that needs the player, and `_table_<id>` stays on one table. [`choose.ts`](../apps/server/src/widgets/choose.ts) puts matches waiting on the player first, then those finished in the last four hours, then those waiting on others. A move just made stays on screen until the next refresh.
+- The bar shows each player's avatar. Its button steps to the next match, or asks for a rematch once one is over.
+- [`layout.ts`](../apps/server/src/widgets/layout.ts) holds the ways a match is drawn. The first `Layout` that can show it does: the game's widget, then the summary's board or the game's art. A layout of another shape goes ahead of these. It gets the client's level and room, may keep any JSON selection in the token, and receives the words, avatars, and action before drawing.
+- [`entries.ts`](../apps/server/src/widgets/entries.ts) answers requests. Ranked matches, terms due, and turns without a move show what spectators see and open the table. While the flag is on for only some accounts, everyone else gets level 1 answers.
+- `BUDGET.widgetMatches` bounds requests per key, caches, and refresh intervals. Refreshes wait while little of the time for taps is left.
 
 - `seatWidget` in `runtime/widget.ts` shows a match to any seat and works out what a tap does. It plays nothing itself. The seat comes first in `sides`, and `seats` maps each side back. `stuck` marks a turn the widget has no move for. `watch` draws what spectators see, without taps. Callers carry `held` and `cell` as opaque numbers.
 - [`boards.ts`](../apps/server/src/widgets/boards.ts) remembers recent views apart for each match, move, seat, and kind of view.
@@ -55,7 +61,7 @@ For games played at tables, the build also plays a few moves through the widget 
 
 ## Routes
 
-Neither route needs an account. [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts) has the types.
+Neither route needs an account for games against the computer. [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts) has the types.
 
 `GET /api/widgets` returns `{ v: 1, games: [{ slug, name, icon, path }] }`. `icon` is the path of a PNG or null, and `path` opens the full game.
 

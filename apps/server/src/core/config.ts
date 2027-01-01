@@ -528,6 +528,8 @@ export const BUDGET = {
   widgetMatches: {
     /** Requests a minute for one widget key or browser session. */
     perKeyMinute: 120,
+    /** Moves remembered in case a tap is sent twice. */
+    landed: 256,
     /** Moves needing no decision played after one tap. */
     followUps: 3,
     /** Matches looked through. */

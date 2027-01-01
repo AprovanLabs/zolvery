@@ -32,8 +32,31 @@ import { type RecentTable, TABLES } from '../tables/events';
 import { clip } from '../tables/words';
 import { WIDGET_KEYS, type WidgetHolder } from '../widgetkeys/service';
 import { type admission, busy } from './admit';
-import { after, choose, endingFor, isMine, listedAs, ordered, type Seen, seatOf, settled, standing, titleFor } from './choose';
-import { type Chrome, type Facts, glanceLayout, gridLayout, type Held, type Laid, type Layout, type Look, passing, type Screen } from './layout';
+import {
+  after,
+  choose,
+  endingFor,
+  isMine,
+  listedAs,
+  ordered,
+  type Seen,
+  seatOf,
+  settled,
+  standing,
+  titleFor,
+} from './choose';
+import {
+  type Chrome,
+  type Facts,
+  glanceLayout,
+  gridLayout,
+  type Held,
+  type Laid,
+  type Layout,
+  type Look,
+  passing,
+  type Screen,
+} from './layout';
 import type { listings } from './listing';
 import { vault } from './seal';
 
@@ -45,8 +68,6 @@ interface Kept {
   /** A digest of what was shown. */
   shown: string;
   seen?: Seen & { held: Held; layout: string; plays: boolean };
-  /** The last move played from here, so a retry of it isn't called stale. */
-  last?: { seq: number; cell: number; move: Move };
 }
 
 /** What is remembered of a drawn board. */
@@ -57,7 +78,7 @@ type Drawn = Omit<Laid, 'move' | 'draw'> & {
 };
 
 const BLANK =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
 
 const CARDS = {
   signedOut: { icon: 'signin', title: 'Play friends here', text: 'Tap to open Zolvery' },
@@ -78,10 +99,7 @@ const digest = (v: unknown) =>
 
 /** `seconds`, varied by up to a tenth so widgets don't all ask together. */
 const spread = (seconds: number) =>
-  Math.min(
-    C.refreshMax,
-    Math.max(C.refreshMin, Math.round(seconds * (0.9 + Math.random() * 0.2))),
-  );
+  Math.min(C.refreshMax, Math.max(C.refreshMin, Math.round(seconds * (0.9 + Math.random() * 0.2))));
 
 const TABLE = /^_table_([A-Za-z0-9_-]+)$/;
 const isEntry = (id: string) => id === LATEST_WIDGET || TABLE.test(id);
@@ -123,6 +141,8 @@ export async function entries(
   ];
   const fitted = layouts.some((l) => l.fits);
   const pictures = cache<string, Drawn>(L.pictures);
+  /** Moves just played from here, so a retry of one isn't called stale. */
+  const landed = cache<string, Move>(L.landed);
   const faces = cache<string, string>(L.faces);
 
   /** Whose matches this request reaches, or null for a visitor. */
@@ -180,7 +200,10 @@ export async function entries(
     if (quiet && was?.shown === shown) return { v: 1, same: true, refresh };
     return {
       v: 1,
-      game: await listing.shownListing(base.entry, null, { name: 'Zolvery', path: APP_PAGES.turns }),
+      game: await listing.shownListing(base.entry, null, {
+        name: 'Zolvery',
+        path: APP_PAGES.turns,
+      }),
       token: sealed.seal({ ...base, shown }),
       image: BLANK,
       rows: 1,
@@ -253,11 +276,11 @@ export async function entries(
     const find = () => all.find((t) => t.brief.id === seen?.table);
     let t = (tapped && find()) || choose(all, me, seen ?? null);
     let note: string | undefined;
-    let last: Kept['last'];
     let touched = seen?.touched ?? 0;
     if (tapped) touched = Date.now();
 
-    const same = () => !!t && !!seen && t.brief.id === seen.table && t.brief.match!.id === seen.match;
+    const same = () =>
+      !!t && !!seen && t.brief.id === seen.table && t.brief.match!.id === seen.match;
     if (tapped && !same()) note = 'Board updated';
 
     if (action && t && same()) {
@@ -324,18 +347,17 @@ export async function entries(
     let held = same() && seen!.seq === now.match.seq ? seen!.held : null;
     if (cell !== null && same()) {
       if (seen!.seq !== now.match.seq) {
-        const again = was!.last;
+        const again = landed.get(`${h.id}:${seen!.match}:${seen!.seq}:${cell}`);
         const retry =
-          again && again.seq === seen!.seq && again.cell === cell && allowed()
-            ? await work(() => moves.play(h.actor, req, now.record.id, again.move, again.seq)).catch(
+          again && allowed()
+            ? await work(() => moves.play(h.actor, req, now.record.id, again, seen!.seq)).catch(
                 (e) => {
                   if (refused(e)) return null;
                   throw e;
                 },
               )
             : null;
-        if (retry?.ok) last = again;
-        else note = 'Board updated';
+        if (!retry?.ok) note = 'Board updated';
       } else if (seen!.plays && allowed()) {
         const tried = await work(() => lay(look(held, cell), seen!.layout));
         held = tried?.laid.held ?? null;
@@ -345,7 +367,7 @@ export async function entries(
           const r = await play(move);
           held = null;
           if (r?.ok) {
-            last = { seq, cell, move };
+            landed.set(`${h.id}:${seen!.match}:${seq}:${cell}`, move);
             // Steps that follow a move and need no decision.
             for (let i = 0; i < L.followUps && now.match.turn.includes(now.me); i++) {
               got = await work(() => lay(look(null, null), seen!.layout));
@@ -427,9 +449,7 @@ export async function entries(
         ]
       : [table.ranked ? 'Ranked game' : '', p.note ?? ''];
     const lead = p.holding && !opens ? 'Choose where to move' : standingNow.said + scores;
-    const status = [note, lead, ...extra, opens ? 'Tap to open' : '']
-      .filter(Boolean)
-      .join('. ');
+    const status = [note, lead, ...extra, opens ? 'Tap to open' : ''].filter(Boolean).join('. ');
 
     let shownNote = p.note;
     if (end) shownNote = undefined;
@@ -461,7 +481,6 @@ export async function entries(
         layout: shown.layout,
         plays: may && shown.plays && !opens && !end,
       },
-      ...(last && JSON.stringify(last).length < 2000 ? { last } : {}),
     });
     const path = turnPath(table.brief.id, m.id, m.seq);
     const chrome: Chrome = {

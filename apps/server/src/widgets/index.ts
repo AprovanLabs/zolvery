@@ -1,5 +1,7 @@
 // Games played from a home screen widget. The server runs the rules and draws
 // the board, and the device keeps the game as a sealed token.
+
+import type { IncomingMessage } from 'node:http';
 import {
   can,
   formerSlugs,
@@ -8,10 +10,10 @@ import {
   inApp,
   isWidgetEntry,
   WIDGET_LEVEL_HEADER,
-  widgetLevel,
   type WidgetCatalog,
   type WidgetPicture,
   type WidgetState,
+  widgetLevel,
 } from 'zolvery/platform';
 import {
   botWait,
@@ -31,7 +33,6 @@ import {
   type WidgetSetup,
 } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
-import type { IncomingMessage } from 'node:http';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { cache } from '../core/shared';
@@ -202,10 +203,10 @@ export default defineFeature({
       return out;
     }
 
-    const mine = await entries(app, { draw, admit, listing });
+    const filled = await entries(app, { draw, admit, listing });
 
     app.route('GET /api/widgets', async (ctx) => {
-      const h = levelOf(ctx.req) >= 2 ? await mine.holderOf(ctx) : null;
+      const h = levelOf(ctx.req) >= 2 ? await filled.holderOf(ctx) : null;
       if (!h) perClient(ctx.req);
       finding ??= find().finally(() => {
         finding = null;
@@ -214,7 +215,7 @@ export default defineFeature({
         throw passing(e) ? busy() : e;
       });
       if (!h) return all;
-      const out: WidgetCatalog = { v: 1, games: sectioned(await mine.list(h), all.games) };
+      const out: WidgetCatalog = { v: 1, games: sectioned(await filled.list(h), all.games) };
       return out;
     });
 
@@ -223,13 +224,13 @@ export default defineFeature({
       async (ctx) => {
         const { req, params, body } = ctx;
         if (isWidgetEntry(params.slug) && levelOf(req) >= 2) {
-          const h = await mine.holderOf(ctx);
+          const h = await filled.holderOf(ctx);
           if (!h) perClient(req);
           const given = await body().catch((e) => {
             if (e instanceof HttpError && e.status < 500) return {};
             throw e;
           });
-          return mine.answer(ctx, h, given, screenOf(req, given));
+          return filled.answer(ctx, h, given, screenOf(req, given));
         }
         perClient(req);
         const given = await body();

@@ -68,3 +68,12 @@ it('makes a busy address yield first and everyone rest once time is spent', asyn
   wait(L.burstMs * 3);
   await expect(tap('192.0.2.3', 'z')).resolves.toBe('ok');
 });
+
+it('makes refreshes give way to taps', async () => {
+  const { admit, tap } = setup();
+  const refresh = () => admit({ url: '192.0.2.9' } as IncomingMessage, 'r', async () => 'ok', true);
+  await expect(refresh()).resolves.toBe('ok');
+  await tap('192.0.2.1', 'a', L.burstMs * 1.8);
+  await expect(refresh()).rejects.toMatchObject({ status: 503 });
+  await expect(tap('192.0.2.2', 'b')).resolves.toBe('ok');
+});

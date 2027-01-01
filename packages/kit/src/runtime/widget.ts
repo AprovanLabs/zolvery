@@ -422,7 +422,7 @@ export interface SeatWidget {
 }
 
 /** `me` and then the seats after it, keeping `also` among those shown. */
-function sidesFrom(me: Seat, n: number, also: Seat | undefined): Seat[] {
+export function sidesFrom(me: Seat, n: number, also: Seat | undefined): Seat[] {
   const all = Array.from({ length: n }, (_, i) => (me + i) % n);
   const shown = all.slice(0, WIDGET_LIMITS.sides);
   if (also !== undefined && !shown.includes(also)) shown[shown.length - 1] = also;

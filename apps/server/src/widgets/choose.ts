@@ -141,16 +141,3 @@ export function standing(m: Played, me: number) {
     mine: false,
   };
 }
-
-/** Seats in the order the bar shows them: `me` first, then those up or winning, then the rest. */
-export function sidesFor(m: Played, me: number, most: number): number[] {
-  const n = m.seats.length;
-  const rest = Array.from({ length: n - 1 }, (_, i) => (me + 1 + i) % n);
-  if (n <= most) return [me, ...rest];
-  const lit = m.winners ? winners(m) : m.turn;
-  return [
-    me,
-    ...rest.filter((s) => lit.includes(s)),
-    ...rest.filter((s) => !lit.includes(s)),
-  ].slice(0, most);
-}

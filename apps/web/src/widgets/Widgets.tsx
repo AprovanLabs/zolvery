@@ -84,11 +84,11 @@ export function Widgets({ params }: { params: Params }) {
             {() =>
               game ? (
                 <Widget
- key={`${me}:${game.slug}`}
- game={game}
- me={me}
- others={games.length > 1 || !games.includes(game)}
- />
+                  key={`${me}:${game.slug}`}
+                  game={game}
+                  me={me}
+                  others={games.length > 1 || !games.includes(game)}
+                />
               ) : params.slug ? (
                 <Notice
                   title="No widget for this game"
@@ -130,13 +130,13 @@ function Empty({ failed, retry }: { failed: Failed; retry: () => void }) {
 
 /** `others` offers the way to another game. */
 function Widget({
- game: listed,
- me,
- others,
+  game: listed,
+  me,
+  others,
 }: {
- game: WidgetListing;
- me: string;
- others: boolean;
+  game: WidgetListing;
+  me: string;
+  others: boolean;
 }) {
   const entry = isWidgetEntry(listed.slug);
   // What an entry showed belongs to one player.

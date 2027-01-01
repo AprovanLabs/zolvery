@@ -8,6 +8,7 @@ import {
   type Move,
   type Rules,
   seatWidget,
+  sidesFrom,
   WIDGET_LIMITS,
   type WidgetFrame,
   type WidgetSetup,
@@ -18,7 +19,7 @@ import { cache } from '../core/shared';
 import type { Matches, MatchRecord } from '../matches/service';
 import type { BoardArt } from '../previews';
 import { boardCache, remembering } from './boards';
-import { endingFor, type Played, sidesFor, standing } from './choose';
+import { endingFor, type Played, standing } from './choose';
 
 /** What the client asking can show. */
 export interface Screen {
@@ -157,17 +158,22 @@ export function gridLayout(
           `${r.version}:${r.id}`,
           boards,
         );
-        const view = r.manifest.hasView
-          ? (await matches.observe(r, watch ? null : r.seats[me].player)).state
-          : undefined;
         const kept = setups.get(r.version);
-        const s = await seatWidget(rules, r.manifest, match, me, {
-          held: typeof held === 'number' ? held : null,
-          cell,
-          watch,
-          setup: !kept,
-          ...(view === undefined ? {} : { view }),
-        });
+        const see = async (watching: boolean) => {
+          const view = r.manifest.hasView
+            ? (await matches.observe(r, watching ? null : r.seats[me].player)).state
+            : undefined;
+          return seatWidget(rules, r.manifest, match, me, {
+            held: typeof held === 'number' ? held : null,
+            cell,
+            watch: watching,
+            setup: !kept,
+            ...(view === undefined ? {} : { view }),
+          });
+        };
+        let s = await see(watch);
+        // A board that only opens the app shows what spectators see.
+        if (s.stuck && r.manifest.hasView) s = { ...(await see(true)), stuck: true };
         const setup = kept ?? s.setup;
         if (!setup) return null;
         if (!kept) setups.set(r.version, setup);
@@ -197,8 +203,9 @@ export function glanceLayout(draw: BoardArt): Layout {
     plays: false,
     async look({ record, match: m, me, art }) {
       const own = await draw.summary(record);
-      const seats = sidesFor(m, me, WIDGET_LIMITS.sides);
       const end = m.winners ? endingFor(m, me) : null;
+      const up = end ? undefined : m.turn.includes(me) ? me : m.turn[0];
+      const seats = sidesFrom(me, m.seats.length, up ?? end?.winner);
       const now = standing(m, me);
       const index = (s: number | undefined) => {
         const i = s === undefined ? -1 : seats.indexOf(s);
@@ -211,7 +218,7 @@ export function glanceLayout(draw: BoardArt): Layout {
         status: now.said,
         over: !!end,
         won: !!end?.won,
-        up: end ? undefined : index(m.turn.includes(me) ? me : m.turn[0]),
+        up: index(up),
         winner: index(end?.winner),
         scores: scores ? seats.map((s) => scores[s]) : undefined,
         note: own?.note,
@@ -226,7 +233,8 @@ export function glanceLayout(draw: BoardArt): Layout {
         whole: own !== undefined,
         facts,
         draw: async (told) => {
-          if (b && fits) return { ...gridOf(draw, { board: b, held: null, targets: [] }, {}), ...told };
+          if (b && fits)
+            return { ...gridOf(draw, { board: b, held: null, targets: [] }, {}), ...told };
           const glance = {
             game: record.manifest.name,
             said: now.short,
