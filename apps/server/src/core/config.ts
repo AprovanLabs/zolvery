@@ -489,6 +489,23 @@ export const BUDGET = {
     /** Failed deliveries in a row before a device is dropped. */
     failures: 20,
   },
+  /** Links between installs of the iPhone app and players. */
+  consent: {
+    /** A signed transaction is about 8 KB, and a notification carries one inside another. */
+    linkBytes: 32 * 1024,
+    noticeBytes: 128 * 1024,
+    /** Links a minute by one player. */
+    perMinute: 20,
+    /** Installs linked to one player, and players linked to one install. The oldest go first. */
+    perPlayer: 10,
+    perInstall: 50,
+    /** Verified certificate chains remembered. */
+    chains: 16,
+    /** How long a handled notification's id is kept. Apple retries for about three days. */
+    noticeMs: 30 * 86_400_000,
+    /** Suspended players listed for moderators. */
+    listed: 200,
+  },
   /** Model calls the provider turned away for now, for AI help and generated dailies. */
   modelRetry: {
     /** Most further tries of one call. */

@@ -39,6 +39,8 @@ export interface Purpose {
   remove?: string;
   /** Finishes removing an identity whose account is already deleted. */
   finish?: true;
+  /** Deletes the suspended account of whoever signs in. */
+  leave?: true;
   /** The guest who started this sign-in. */
   guest?: string;
 }

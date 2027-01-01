@@ -71,7 +71,19 @@ export const MIGRATIONS = [
   // When a guest without an account expires. Null for accounts.
   `ALTER TABLE players ADD COLUMN guest INTEGER;
    CREATE INDEX players_guest ON players(guest) WHERE guest IS NOT NULL;`,
+  // Players shut out. While a row exists, `players.hidden` has the `SUSPENDED` bit.
+  `CREATE TABLE suspensions (
+     player TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+     at INTEGER NOT NULL
+   );
+   CREATE INDEX suspensions_at ON suspensions(at);`,
 ];
+
+// Bits of `players.hidden`. Anything but 0 hides the player, also where other
+// features read the column.
+const MODERATED = 1;
+const SUSPENDED = 2;
+const isSuspended = (p: PlayerRow) => (p.hidden & SUSPENDED) !== 0;
 
 const DAY = 86_400_000;
 export const SESSION_MS = 30 * DAY;
@@ -105,8 +117,8 @@ export const isVisitor = (p: PlayerRow) => !!p.guest && !p.named;
 export const toActor = (p: PlayerRow): Actor => ({
   id: p.id,
   name: p.name,
-  maker: !!p.maker,
-  moderator: !!p.moderator,
+  maker: !!p.maker && !isSuspended(p),
+  moderator: !!p.moderator && !isSuspended(p),
   ...(p.hidden ? { hidden: true as const } : {}),
   ...(p.terms === TERMS_VERSION
     ? {}
@@ -136,6 +148,8 @@ const OWED = 'identity';
 
 /** Thrown when someone signs in to an account whose deletion is under way. */
 export class BeingDeleted extends Error {}
+/** Thrown when someone signs in to a suspended account. */
+export class Suspended extends Error {}
 
 interface SessionRow {
   player: string;
@@ -293,13 +307,40 @@ export function createPlayers(
       db.tx(async () => {
         const p = await row(id);
         if (!p) return false;
-        if (!!p.hidden === hidden) return true;
-        await change(id, 'UPDATE players SET hidden = ? WHERE id = ?', hidden ? 1 : 0);
-        for (const hook of hiders) await hook(id, hidden);
+        await hide(p, MODERATED, hidden);
         return true;
       }),
     onHide: (hook) => void hiders.push(hook),
+    setSuspended: async (id, suspended) =>
+      db.tx(async () => {
+        const p = await row(id);
+        if (!p) return false;
+        if (isSuspended(p) === suspended) return true;
+        if (suspended) {
+          await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', id, Date.now());
+          await endSessions('player = ?', id);
+          await db.run('DELETE FROM api_tokens WHERE player = ?', id);
+        } else await db.run('DELETE FROM suspensions WHERE player = ?', id);
+        await hide(p, SUSPENDED, suspended);
+        return true;
+      }),
+    suspended: async (limit) =>
+      (
+        await db.all<PlayerRow & { at: number }>(
+          `SELECT p.id, p.name, p.guest, s.at FROM suspensions s JOIN players p ON p.id = s.player
+           ORDER BY s.at DESC, s.player LIMIT ?`,
+          limit,
+        )
+      ).map((p) => ({ id: p.id, name: p.name, guest: !!p.guest, at: p.at })),
   };
+
+  /** Sets one reason to hide a player inside a transaction. Hooks hear the outcome change. */
+  async function hide(p: PlayerRow, why: number, on: boolean) {
+    const next = on ? p.hidden | why : p.hidden & ~why;
+    if (next === p.hidden) return;
+    await change(p.id, 'UPDATE players SET hidden = ? WHERE id = ?', next);
+    if (!next !== !p.hidden) for (const hook of hiders) await hook(p.id, !!next);
+  }
 
   const bySubject = async (subject: string) =>
     (await db.get<{ id: string }>('SELECT id FROM players WHERE subject = ?', subject))?.id;
@@ -394,7 +435,7 @@ export function createPlayers(
 
   const liveGuest = async (id: string | undefined) => {
     const p = id ? await row(id) : undefined;
-    return p?.guest && p.guest > Date.now() && !deleted(p.id) ? p : undefined;
+    return p?.guest && p.guest > Date.now() && !deleted(p.id) && !isSuspended(p) ? p : undefined;
   };
 
   // Sessions remembered past their end are refused all the same.
@@ -571,6 +612,7 @@ export function createPlayers(
         let id = await bySubject(who.subject);
         if (id) {
           if (deleted(id)) throw new BeingDeleted('This account is being deleted');
+          if (isSuspended((await row(id))!)) throw new Suspended('This account is suspended');
           await change(id, 'UPDATE players SET email = ? WHERE id = ?', email);
           if (guest) {
             spent = { id: guest.id, quiet: isVisitor(guest) };
@@ -647,7 +689,14 @@ export function createPlayers(
     async session(t: string | undefined): Promise<PlayerRow | undefined> {
       if (!isToken(t)) return undefined;
       const s = await liveSession(hash(t));
-      return s && row(s.player);
+      const p = s && (await row(s.player));
+      return p && !isSuspended(p) ? p : undefined;
+    },
+    /** The suspended account of this identity, if it has one. */
+    async suspendedId(subject: string) {
+      const id = await bySubject(subject);
+      const p = id ? await row(id) : undefined;
+      return p && isSuspended(p) ? p.id : null;
     },
     async signOut(t: string | undefined) {
       if (!isToken(t)) return;

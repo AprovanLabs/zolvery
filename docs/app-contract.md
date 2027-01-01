@@ -126,6 +126,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 | `seen`                                   | `{ table }`                             | `{}`                                                           |
 | `haptic`                                 | `{ kind: "tap"\|"success"\|"warning" }` | `{}`                                                           |
 | `orientation`                            | `{ turns }`                             | `{}`                                                           |
+| `appTransaction`                         | `{}`                                    | `{ jws: string\|null }`                                        |
 
 - `route` follows each load and navigation. The app draws the back button and the page hides its own, though it keeps its title. While `canGoBack` is true, send `back`. Otherwise, or when `back` returns false, leave the page.
 - `ready` says a board can be played.
@@ -138,6 +139,7 @@ A call is `{"v":2,"call":"turnDone","args":{...}}`. A reply is `{"ok":true,"resu
 - `openApp` opens a path in the main app, such as sign-in from a chat. `openOutside` opens an https URL in the browser.
 - The push calls (app) report, ask for, and end notifications. `seen` clears those delivered for a table.
 - `orientation` (app) says whether the phone may turn sideways.
+- `appTransaction` (iOS, both surfaces) returns StoreKit's signed app transaction. See [Age assurance](#age-assurance).
 
 A `ChatTable` holds nothing hidden: `id`, `game`, `title`, `rev`, `status` (`waiting`, `playing`, `over`), `seated`, `myTurn`, `invite`, `players: [{ id, name }]`, `match: { id, seq } | null`, and `caption`, `subcaption`, and `summary`, which read correctly for everyone and fit 80, 80, and 160 characters. Build the bubble's URL as `<origin>/table/<id>`, adding `?turn=<first 8 of match.id>.<seq>` when there is a match. For its image ask `GET /api/preview?path=<path>` without a cookie and fall back to the game's icon. Never capture the web view.
 
@@ -167,6 +169,58 @@ With `APPLE_TEAM_ID` set, `/.well-known/apple-app-site-association` claims `/tab
 `/support` shows the contact from `PRIVACY_CONTACT`, explains reporting, blocking, notifications, and deletion, and links to `/games`. `/games` lists every game in `GET /api/app/catalog`, each linking to its `path`, which the apps claim. Both pages are public and show the same in a browser and in an app. The home page's footer and the account page link to `/support`.
 
 `/support`, `/games`, `/terms`, and `/privacy` are written for every platform. Keep them free of the names of particular phone platforms and stores.
+
+## Age assurance
+
+The iPhone app checks the age range on the device and keeps it in memory. No age, age range, declaration type, or sign that the check applied ever leaves the device. Every install links the same way. [Age assurance](../apps/server/src/consent/README.md) describes the server.
+
+### The `appTransaction` call
+
+Support it on both surfaces and list it in `hello`'s `capabilities`.
+
+```json
+{"v":2,"call":"appTransaction","args":{}}
+{"ok":true,"result":{"jws":"eyJhbGciOiJFUzI1NiIsIng1YyI6..."}}
+```
+
+- `jws` is `(try await AppTransaction.shared).jwsRepresentation`, unchanged, whether or not StoreKit verified it. The server verifies it. Never call `AppTransaction.refresh()`, which can prompt for sign-in.
+- Answer `{ "jws": null }` when there is none, and answer within about 10 seconds. A reply is usually 5 to 8 KB.
+- Keep the value in memory. Don't log it or write it to disk.
+- The page calls in the background once a session exists, when a daily match opens for an anonymous visitor, and on `resume` after a failure. Builds that don't list the call are left alone.
+- If the Messages extension can't read the transaction, it may answer with one the main app handed over, or leave the call out.
+
+### Linking
+
+`POST /api/app/transaction` with `{ "jws": "..." }` and nothing else links the install to the player behind the cookie. The page calls it. Native code should call it too, once per launch when it holds a session, because a launch may open no web view.
+
+| Status                    | Meaning                                       | Client does                     |
+| ------------------------- | --------------------------------------------- | ------------------------------- |
+| 200 `{ "linked": true }`  | Linked                                        | Done for this player and launch |
+| 200 `{ "linked": false }` | Valid, without an `appTransactionId`          | Done                            |
+| 400, 404, 413, 415        | Refused, unsupported, over 32 KB, or not JSON | Don't retry this launch         |
+| 401                       | No session                                    | Try again when one appears      |
+| 429, 5xx, network         | Temporary                                     | Retry later, quietly            |
+
+### Withdrawn consent
+
+Apple posts App Store Server Notifications V2 to `/api/app-store/notifications` for production and sandbox. The app never calls it. After a parent withdraws consent, the linked players' cookies stop working and requests behave as signed out. Signing in to such an account ends at `/signin?error=suspended`, so leave the web view on `/signin`.
+
+### Testing locally
+
+Under `ZOLVERY_DEV=1` both endpoints accept unsigned data in any environment. A debug build in the simulator can answer with `<base64url header>.<base64url payload>.dev` and the payload `{ "bundleId": "app.aprovan.zolvery", "appTransactionId": "sim-1", "receiptType": "LocalTesting" }`. To withdraw consent:
+
+```sh
+b64() { printf %s "$1" | base64 | tr '+/' '-_' | tr -d '=\n'; }
+jws() { printf '%s.%s.dev' "$(b64 '{"alg":"ES256"}')" "$(b64 "$1")"; }
+T=$(jws '{"bundleId":"app.aprovan.zolvery","appTransactionId":"sim-1","receiptType":"LocalTesting"}')
+N=$(jws "{\"notificationType\":\"RESCIND_CONSENT\",\"notificationUUID\":\"$(uuidgen)\",\"version\":\"2.0\",\"appData\":{\"bundleId\":\"app.aprovan.zolvery\",\"environment\":\"LocalTesting\",\"signedAppTransactionInfo\":\"$T\"}}")
+curl -X POST http://127.0.0.1:3799/api/app-store/notifications \
+  -H 'content-type: application/json' -d "{\"signedPayload\":\"$N\"}"
+```
+
+### Later
+
+Consent for significant changes isn't built. The plan adds `changes: [{ id, effective, description }]` to the catalog, handled natively with PermissionKit. See [the design](../apps/server/src/consent/README.md#later-significant-changes).
 
 ## Local server
 
