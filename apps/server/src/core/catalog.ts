@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameDetail, GameSummary } from 'zolvery/platform';
-import { isDataKey } from 'zolvery/runtime';
+import { isDataKey, splitSummary } from 'zolvery/runtime';
 import { type Body, type FileBody, fileBody } from './http';
 
 /** A built frame document. */
@@ -24,6 +24,8 @@ export interface Catalog {
   get(slug: string): Promise<GameDetail | null>;
   /** The rules program of one immutable version. */
   rules(version: string): Promise<string | null>;
+  /** The digest of the same rules as an earlier compiler built them. */
+  earlierRules?(version: string): string | undefined;
   frame(hash: string): Promise<FrameFile | null>;
   icon(version: string): Promise<IconFile | null>;
   /** One data file of a version, or with a null key every undated one in one object. */
@@ -54,7 +56,12 @@ export interface FileGate {
 export interface BuiltGame extends GameDetail {
   iconType: string | null;
   frameHeaders: Record<string, string>;
+  earlierRules?: string;
 }
+
+/** Names what a rules program does. A game's summary plays no part in its rules. */
+export const rulesDigest = (program: string) =>
+  createHash('sha256').update(splitSummary(program).rules).digest('hex');
 
 export const isHash = (s: string) => /^[0-9a-f]{32}$/.test(s);
 
@@ -119,6 +126,7 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
         : null;
     },
     rules: async (v) => (byVersion.has(v) ? (await read(v, 'rules.js')).toString() : null),
+    earlierRules: (v) => byVersion.get(v)?.earlierRules,
     frame: async (h) => {
       const g = byVersion.get(h);
       const html = g && (await fileBody(join(dir, h, 'frame.html')));

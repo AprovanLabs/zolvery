@@ -3,6 +3,7 @@ import { defineGame, refuse } from 'zolvery/guest';
 import { CALENDAR } from 'zolvery/platform';
 import { addDays, type Game, periodEnd, platformDay, RULES_FAILED } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
+import { rulesDigest } from '../core/catalog';
 import { createMatches, MATCH_LIMITS, MATCHES } from './service';
 import { arena } from './testing';
 
@@ -243,6 +244,31 @@ describe('rebuilt games', () => {
     const fresh = (await a.as('bob')('/matches', { game: 'score' })).body;
     expect(fresh.id).not.toBe(other.id);
     expect(fresh.version).toBe(changed.version);
+  });
+
+  it('carries matches over from rules an earlier compiler built', async () => {
+    const ann = a.as('ann');
+    const old = await a.play('ann', 'daily', ['add', 1]);
+    const next = await a.publish('daily', daily);
+    const later = await a.publish('daily', daily);
+    const { rules, get } = a.app.catalog;
+    let live = next;
+    a.app.catalog.get = async (slug) => (slug === 'daily' ? live : get(slug));
+    a.app.catalog.rules = async (v) => (v === live.version ? rules(v) : null);
+    a.app.catalog.earlierRules = (v) => (v === next.version ? rulesDigest(old.version) : undefined);
+    await matches().carryOver();
+    expect((await ann('/matches', { game: 'daily' })).body).toMatchObject({
+      id: old.id,
+      version: next.version,
+    });
+    // The new version keeps its own digest for the rebuild after.
+    live = later;
+    a.app.catalog.rules = async (v) => (v === later.version ? next.version : null);
+    await matches().carryOver();
+    expect((await ann('/matches', { game: 'daily' })).body).toMatchObject({
+      id: old.id,
+      version: later.version,
+    });
   });
 });
 
