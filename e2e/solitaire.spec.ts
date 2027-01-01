@@ -91,8 +91,6 @@ async function clearPeaks(game: FrameLocator) {
     const tick = () => new Promise((r) => setTimeout(r, 10));
     const find = (q: string) => document.querySelector<HTMLElement>(q);
     for (let i = 0; i < 60; i++) {
-      // A whole game played at once can pass the frame's limit on messages per second.
-      await new Promise((r) => setTimeout(r, 100));
       const next = find('[data-fits] button') ?? find('.tp-foot button');
       if (!next) return;
       const before = document.querySelector('.z-stats')!.textContent + next.outerHTML;
