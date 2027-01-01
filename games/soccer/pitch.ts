@@ -193,7 +193,12 @@ const HOOKS: PlayHooks<State> = {
     if (tripped) say(s, 'trip', sport.sideOf(i));
   },
   goal(s, g) {
-    const f = s.ball.flight;
+    const b = s.ball;
+    const f = b.flight;
+    // The net catches the ball.
+    b.x = at(g, LINE - DEEP + R + 8);
+    b.y = clampTo(b.y, MID - MOUTH + R + 6, MID + MOUTH - R - 6);
+    b.vx = b.vy = b.z = b.vz = 0;
     sport.score(s, 1 - g, 1, f === 'volley' || f === 'quick' ? f : 'goal');
     return true;
   },
