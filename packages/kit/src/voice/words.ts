@@ -197,7 +197,7 @@ const ONES =
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 
 /** Reads the number that starts at word `i`. */
-function numberAt(w: string[], i: number): { n: number; end: number } | null {
+export function numberAt(w: readonly string[], i: number): { n: number; end: number } | null {
   if (/^\d{1,9}$/.test(w[i] ?? '')) return { n: Number(w[i]), end: i + 1 };
   let total = 0;
   let part = 0;
@@ -233,6 +233,33 @@ function numberAt(w: string[], i: number): { n: number; end: number } | null {
   return last ? { n: total + part, end: j } : null;
 }
 
+const NTHS =
+  'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'.split(
+    ' ',
+  );
+
+/** The place in order that one word names, such as 3 for "third" or "3rd". */
+export function ordinalOf(w: string | undefined): number | null {
+  if (!w) return null;
+  const d = /^(\d{1,3})(st|nd|rd|th)$/.exec(w);
+  if (d) return Number(d[1]);
+  const i = NTHS.indexOf(w);
+  return i < 0 ? null : i + 1;
+}
+
+/** Words with every number written in digits. */
+export function inDigits(text: string): string[] {
+  const w = plainWords(text).split(' ').filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < w.length; ) {
+    const r = numberAt(w, i);
+    const nth = r ? null : ordinalOf(w[i]);
+    out.push(r ? `${r.n}` : nth !== null ? `${nth}` : w[i]);
+    i = r ? r.end : i + 1;
+  }
+  return out;
+}
+
 /** The last number said, in digits or words. */
 export function spokenNumber(heard: string): number | null {
   const w = plainWords(heard.replace(/(\d),(\d{3})/g, '$1$2')).split(' ');
@@ -245,7 +272,7 @@ export function spokenNumber(heard: string): number | null {
   return found;
 }
 
-const SOUNDS: Record<string, string> = {
+export const SOUNDS: Record<string, string> = {
   oh: '0',
   o: '0',
   won: '1',

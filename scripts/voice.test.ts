@@ -16,6 +16,7 @@ import {
 } from 'zolvery/runtime';
 import { readAsk, VOICE_ICONS } from 'zolvery/voice';
 import { choicesOf, seatNames, situationOf, within } from '../apps/web/src/voice/choices';
+import { gridChoice } from '../apps/web/src/voice/local';
 import { ICONS } from '../packages/kit/src/runtime/mini/check';
 
 const games = join(import.meta.dirname, '../games');
@@ -66,7 +67,13 @@ it.each(slugs)('offers the moves of %s by voice', async (slug) => {
     const names = seatNames(match.seats.length);
     const d = describeMini(here.frame, { names, accent: setup.accent, people: true });
     const moment = { frame: here.frame, seen: d, told: d };
-    const list = within(choicesOf(moment), 'play');
+    const all = choicesOf(moment);
+    const list = within(all, 'play', moment);
+    // A place on a grid read on the device never leads to another move.
+    for (const c of all.filter((x) => x.grid).slice(0, 12)) {
+      const r = gridChoice(all, c.label);
+      if (r) expect('go' in r ? [r.go] : 'ask' in r ? r.ask : []).toContain(c);
+    }
     if (d.actions.some((a) => a.kind !== 'open' && (a.kind !== 'pick' || a.targets.length)))
       expect(list.length).toBeGreaterThan(0);
     expect(new Set(list.map((c) => c.label)).size).toBe(list.length);

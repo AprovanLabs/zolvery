@@ -225,7 +225,7 @@ export function announce(f: Face): string {
     case 'idle':
       return f.note ?? 'Listening';
     case 'paused':
-      return f.why ?? 'Voice paused';
+      return f.why ?? (f.tip ? `Voice paused. ${f.tip}` : 'Voice paused');
     case 'hear':
       return '';
     case 'go':
@@ -288,6 +288,8 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
           </span>
           {f.why ? (
             <Text title={f.why} sub="Tap to try again" />
+          ) : f.tip ? (
+            <Text title="Tap to talk" sub={f.tip} />
           ) : (
             <span className="voice-idle">Tap to talk</span>
           )}
