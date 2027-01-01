@@ -1,7 +1,7 @@
 // The moments both stores show. Each is recorded on the phone of the store that uses it.
 // lineup.mjs gives them their headlines and order.
 import { promptBank } from 'zolvery';
-import { app, sim, drag, scenes, gameScene, FOUR, column, type Cap, type Phone, type Scene } from 'kit';
+import { app, sim, drag, scenes, gameScene, sharedScene, FOUR, column, type Cap, type Phone, type Scene } from 'kit';
 import prompts from 'repo/games/charades/prompts.txt';
 import * as C from 'repo/games/cabbage-watch/garden';
 import * as S from 'repo/games/slybrook/rules';
@@ -133,15 +133,7 @@ const all: Record<string, Scene> = {
   }),
 
   // Pass and play, partway through Maya's turn.
-  shared: {
-    async still(p) {
-      const o = { seed: 8, count: 3 };
-      const s = sim('gullmarch'), r = await s.play(await s.start({ ...o, level: 'medium' }), undefined, 21);
-      const page = await p.player();
-      await app.resume(page, 'gullmarch', { ...o, shared: true, names: ['Maya', 'Theo', 'Priya'] }, r.log);
-      await p.snap(page, 1500);
-    },
-  },
+  shared: sharedScene('gullmarch', { seed: 8 }, ['Maya', 'Theo', 'Priya'], 21),
 
   // Drop a token, send the move, and watch the reply.
   friend: {

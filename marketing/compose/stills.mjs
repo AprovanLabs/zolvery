@@ -19,15 +19,19 @@ export const fitted = (inner, style = '', o = '') => `<div class="panel" style="
 export const kick = (t, badge, size = 34) => `<div class="gname kicker" style="font-size:${size}px">${t}${badge ? `<span class="badge">${badge}</span>` : ''}</div>`;
 export const grid = (cols, tiles, style = '') => `<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));${style}">${tiles.join('')}</div>`;
 /** Portrait post: logo, headline, body, footer. */
-export const post = ({ kicker, head, sub, body, foot = SUB, url = 'zolvery.com', size = 76, css }) => ({ w: 1080, h: 1350, css, html: `<div class="post">${logo(40)}<div class="hd">${kicker ?? ''}<h1 style="font-size:${size}px">${head}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="body" data-fit>${body}</div><div class="foot"><span class="pill">${url}</span><span class="muted">${foot}</span></div></div>` });
+export const post = ({ h = 1350, kicker, head, sub, body, foot = SUB, url = 'zolvery.com', size = 76, css }) => ({ w: 1080, h, css, html: `<div class="post">${logo(40)}<div class="hd">${kicker ?? ''}<h1 style="font-size:${size}px">${head}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="body" data-fit>${body}</div><div class="foot"><span class="pill">${url}</span><span class="muted">${foot}</span></div></div>` });
 /** Landscape slide with text on the left. */
 export const side = ({ w = 1270, h = 760, kicker, head, sub, extra = '', body, size = 54, left = 400, url, css }) => ({ w, h, css, html: `<div class="side" style="grid-template-columns:${left}px 1fr"><div class="l"><div class="hd">${kicker ?? ''}<h1 style="font-size:${size}px">${head}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${extra}</div><div class="foot">${logo(32)}${url ? `<span class="pill">${url}</span>` : ''}</div></div><div class="body" data-fit>${body}</div></div>` });
 /** Landscape slide with the headline on top. */
 export const top = ({ w = 1270, h = 760, head, body, size = 50, right, css }) => ({ w, h, css, html: `<div class="top"><div class="bar"><h1 style="font-size:${size}px">${head}</h1>${right ?? logo(32)}</div><div class="body" data-fit>${body}</div></div>` });
 
 export const phone = (src, w) => `<div class="cardx phone" style="width:${w}px"><img src="${src}"></div>`;
+/** A screen `w` px wide in a plain case. Sizes are shares of the screen's short side `k`. */
+const cased = (cls, src, w, k, { pad, edge, round }) => `<div class="case ${cls}" style="width:${w + 2 * (pad + edge) * k}px"><div style="padding:${k * pad}px;border-width:${k * edge}px;border-radius:${k * (round + pad + edge)}px"><img src="${src}" style="border-radius:${k * round}px"></div></div>`;
 /** A watch screen `w` px wide in a plain case. */
-export const watch = (src, w) => `<div class="wrist" style="width:${w * 1.14}px"><div style="padding:${w * 0.03}px;border-width:${w * 0.04}px;border-radius:${w * 0.31}px"><img src="${src}" style="border-radius:${w * 0.24}px"></div></div>`;
+export const watch = (src, w) => cased('wrist', src, w, w, { pad: 0.03, edge: 0.04, round: 0.24 });
+/** A recorded iPad screen `w` px wide in a plain case, held whichever way it was recorded. */
+export const tablet = (name, w) => { const s = still(name); return cased('tablet', pic(name), w, (w * Math.min(s.w, s.h)) / s.w, { pad: 0.026, edge: 0.006, round: 0.035 }); };
 export const arrow = (dir = 'down', s = 56) => `<svg class="arrow" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${dir === 'down' ? 90 : 0}deg)"><path d="M4 12h16M13 5l7 7-7 7"/></svg>`;
 /** A chat or code block in a rounded card. */
 export const block = (html, w, r = 32) => `<div class="cardx" style="width:${w}px;border-radius:${r}px">${html}</div>`;

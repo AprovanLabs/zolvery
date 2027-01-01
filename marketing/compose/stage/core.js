@@ -127,33 +127,40 @@ function centered(parent, c, W, H, pad, o = {}) {
   return board(parent, c, { ...F, x: (W - F.w) / 2, y: (H - F.h) / 2, ...o });
 }
 
-// ---- The watch
+// ---- Device cases
 
-const RIM = 0.07; // of the screen's width
-/** Outer size of a watch whose screen has shape `ar`, fitted inside maxW×maxH. */
-function wristSize(ar, maxW, maxH) {
-  const h = Math.min(maxH / (1 + 2 * RIM * ar), maxW / (ar * (1 + 2 * RIM))), w = h * ar, e = w * RIM;
-  return { w: w + 2 * e, h: h + 2 * e };
+// Sizes are shares of the screen's short side. `rim` is the case around the screen, `edge` the
+// share of that rim drawn lighter, `round` the screen's corners, and `most` its widest in a single-game video.
+const CASES = {
+  watch: { rim: 0.07, edge: 0.55, round: 0.24, crown: true, glass: '#000', most: 720 },
+  ipad: { rim: 0.032, edge: 0.18, round: 0.035, glass: '#fff', most: 1020 },
+};
+/** Outer size of a case whose screen has shape `ar`, fitted inside maxW×maxH. */
+function caseSize(kind, ar, maxW, maxH) {
+  const k = 2 * CASES[kind].rim * Math.min(1, ar);
+  const h = Math.min(maxH / (1 + k), maxW / (ar + k));
+  return { w: h * (ar + k), h: h * (1 + k), ar };
 }
 /**
- * A plain watch case with a crown on its right. The first clip fills its screen. With several,
- * `items` holds a board for each, stacked inside the screen. `turn(c, t)` rolls the crown's ridges.
+ * A plain case for a watch, with a crown on its right, or for a tablet. The first clip fills its
+ * screen. With several, `items` holds a board for each, stacked inside the screen. `turn(c, t)` rolls the crown's ridges.
  */
-function wrist(parent, clips, { x, y, w: W2, h: H2 }) {
-  const w = W2 / (1 + 2 * RIM), e = w * RIM, h = H2 - 2 * e, r = w * 0.24, ch = H2 * 0.16;
+function cased(kind, parent, clips, { x, y, w: W2, h: H2, ar }) {
+  const C = CASES[kind], h = H2 / (1 + 2 * C.rim * Math.min(1, ar)), w = h * ar, e = (H2 - h) / 2, r = Math.min(w, h) * C.round, ch = H2 * 0.16;
   const card = parent.appendChild(el('div', 'abs', '', { left: x, top: y, width: W2, height: H2 }));
-  const crown = card.appendChild(el('div', 'abs wrist-crown', '', { left: W2 - e, top: H2 * 0.27, width: e * 1.5, height: ch, borderRadius: e * 0.3 }));
-  card.append(el('div', 'abs wrist-case', '', { left: 0, top: 0, width: W2, height: H2, borderRadius: r + e, borderWidth: e * 0.55 }));
+  const crown = C.crown ? card.appendChild(el('div', 'abs case-crown', '', { left: W2 - e, top: H2 * 0.27, width: e * 1.5, height: ch, borderRadius: e * 0.3 })) : null;
+  card.append(el('div', 'abs case', '', { left: 0, top: 0, width: W2, height: H2, borderRadius: r + e, borderWidth: e * C.edge }));
   const one = clips.length === 1;
-  const screen = one ? card : card.appendChild(el('div', 'abs wrist-screen', '', { left: e, top: e, width: w, height: h, borderRadius: r }));
+  const screen = one ? card : card.appendChild(el('div', 'abs case-screen', '', { left: e, top: e, width: w, height: h, borderRadius: r, background: C.glass }));
   const items = clips.map((c) => {
     const b = board(screen, c, one ? { x: e, y: e, w, h, radius: r, shadow: 'none' } : { x: 0, y: 0, w, h, radius: 0, shadow: 'none' });
-    b.card.style.background = '#000';
+    b.card.style.background = C.glass;
     return b;
   });
   const pitch = ch / 9;
-  if (clips.some((c) => c.turns?.length)) crown.style.backgroundImage = `repeating-linear-gradient(#3a3a40 0 ${pitch * 0.55}px,#6a6a72 ${pitch * 0.55}px ${pitch}px)`;
+  if (crown && clips.some((c) => c.turns?.length)) crown.style.backgroundImage = `repeating-linear-gradient(#3a3a40 0 ${pitch * 0.55}px,#6a6a72 ${pitch * 0.55}px ${pitch}px)`;
   const turn = (c, t) => {
+    if (!crown) return;
     let at = 0;
     for (const k of c.turns || []) at += k.d * out((t - k.t) / 0.2);
     crown.style.backgroundPositionY = at * pitch * 1.5 + 'px';
@@ -222,7 +229,7 @@ window.setup = async (spec) => {
   root.style.width = S.w + 'px'; root.style.height = S.h + 'px';
   await Promise.all([400, 500, 650, 800].map((w) => document.fonts.load(`${w} 40px Inter`)));
   drawAll = LAYOUTS[S.layout]() || drawAll;
-  if (S.draft) root.append(txt('div', 'draft', S.draft, { fontSize: S.w * 0.05 }));
+  if (S.draft) root.append(txt('div', 'draft', S.draft, { fontSize: Math.min(S.w, S.h) * 0.05 }));
   if (S.safe && S.h > S.w) {
     const o = root.appendChild(el('div')); o.id = 'safe';
     for (const [x, y, w, h] of [[0, 0, 1080, SAFE.top], [0, SAFE.bottom, 1080, 1920 - SAFE.bottom], [SAFE.rail + 10, SAFE.railTop, 1080 - SAFE.rail - 10, SAFE.bottom - SAFE.railTop], [0, SAFE.top, 60, SAFE.bottom - SAFE.top]]) o.append(el('div', '', '', { left: x, top: y, width: w, height: h }));

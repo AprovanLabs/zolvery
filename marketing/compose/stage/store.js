@@ -1,4 +1,4 @@
-// Store listing layout: a headline over one whole phone screen. It draws both
+// Store listing layout: a headline over one whole device screen. It draws both
 // screenshots (S.screen) and app previews (S.scenes). Sizes are in 1/1206 of the width.
 LAYOUTS.store = () => {
 const W = S.w, H = S.h, u = W / 1206;
@@ -11,26 +11,28 @@ const labelH = L.label ? px(L.label * 1.35 + L.gap) : 0;
 const headH = px(L.size * 1.06 * L.lines);
 const areaY = px(L.top) + labelH + headH + px(L.below), areaH = H - areaY - px(L.foot);
 
-/** One phone screen fitted in the area. A stand-in draws a plain screen around a board or HTML. */
+/** One screen fitted in the area. A stand-in draws a plain screen around a board or HTML. */
 function screen(parent, c) {
-  const ar = c.standIn ? 1206 / 2622 : shape(c);
-  if (L.watch) {
-    const z = wristSize(ar, W - px(L.side ?? 260), areaH);
-    return wrist(parent, [c], { x: (W - z.w) / 2, y: areaY + (areaH - z.h) / 2, ...z });
+  // A stand-in's screen in points: [width, height, status bar].
+  const [mw, mh, bar] = L.mock || [402, 874, 62];
+  const ar = c.standIn ? mw / mh : shape(c);
+  if (L.cased) {
+    const z = caseSize(L.cased, ar, W - px(L.side ?? 260), areaH);
+    return cased(L.cased, parent, [c], { x: (W - z.w) / 2, y: areaY + (areaH - z.h) / 2, ...z });
   }
   const h = Math.min(areaH, (W - px(L.side ?? 150)) / ar), w = h * ar;
-  const box = { x: (W - w) / 2, y: areaY, w, h, radius: w * (L.round ?? 0.1) };
+  const box = { x: (W - w) / 2, y: areaY, w, h, radius: Math.min(w, h) * (L.round ?? 0.1) };
   const shadow = `0 0 0 ${px(3)}px rgba(24,24,27,.12),0 ${px(24)}px ${px(70)}px rgba(24,24,27,.18)`;
   if (!c.standIn) return { ...board(parent, c, { ...box, shadow }), w };
-  const card = parent.appendChild(el('div', 'card mock', '', { left: box.x, top: box.y, width: w, height: h, borderRadius: box.radius, boxShadow: shadow }));
-  const k = w / 402; // one point on a 402-point phone
-  card.append(el('div', 'mock-bar', '<b>9:41</b><span></span>', { height: 62 * k, fontSize: 17 * k }));
-  const body = card.appendChild(el('div', 'abs', '', { left: 0, top: 62 * k, width: w, height: h - 62 * k }));
+  const card = parent.appendChild(el('div', ar > 1 ? 'card mock wide' : 'card mock', '', { left: box.x, top: box.y, width: w, height: h, borderRadius: box.radius, boxShadow: shadow }));
+  const k = w / mw; // one point
+  card.append(el('div', 'mock-bar', '<b>9:41</b><span></span>', { height: bar * k, fontSize: Math.min(17, bar / 2) * k }));
+  const body = card.appendChild(el('div', 'abs', '', { left: 0, top: bar * k, width: w, height: h - bar * k }));
   if (c.html) {
-    body.append(el('div', 'mock-html', c.html, { width: 402, height: h / k - 62, transform: `scale(${k})` }));
+    body.append(el('div', 'mock-html', c.html, { width: mw, height: h / k - bar, transform: `scale(${k})` }));
     return { card, w, draw() {} };
   }
-  const b = centered(body, c, w, h - 96 * k, c.cover ? 0 : 14 * k, { radius: c.cover ? 0 : 8 * k, shadow: 'none' });
+  const b = centered(body, c, w, h - (bar + 34) * k, c.cover ? 0 : 14 * k, { radius: c.cover ? 0 : 8 * k, shadow: 'none' });
   return { card, w, draw: b.draw };
 }
 

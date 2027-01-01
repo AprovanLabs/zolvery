@@ -30,11 +30,12 @@ const ENDING = { head: 'Free. No ads.', sub: `${COUNT} games ${WHERE}` };
 
 /**
  * Where a series shows its games. The Apple Watch app has its own short list of games, so its
- * videos leave out the size of the catalog and show only the App Store.
+ * videos leave out the size of the catalog. Videos made for one Apple device show only the App Store.
  */
 export const EDITIONS = {
   app: { end: ENDING, post: (name) => `Play ${name} free at zolvery.com`, tag: '#freegames' },
   watch: { end: { head: ENDING.head, sub: 'Quick games on your Apple Watch' }, post: (name) => `Play ${name} free on Apple Watch with Zolvery.`, tag: '#applewatch', stores: 'ios' },
+  ipad: { end: { head: ENDING.head, sub: `${COUNT} games on your iPad` }, post: (name) => `Play ${name} free on iPad with Zolvery.`, tag: '#ipadgames', stores: 'ios' },
 };
 
 // `mood` names a group of music styles in audio/styles.mjs. `also` gives games with a listing tag another mood,

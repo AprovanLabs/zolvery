@@ -81,6 +81,18 @@ export type Video = {
 
 export const video = (v: Video) => v;
 
+/**
+ * A single-game video filmed on the whole screen of an iPad, for specs/<set>/<slug>.ts. `base` is
+ * usually the game's own video from specs/games. Its crops and camera moves were measured on a
+ * cropped board, so they are dropped. `o` replaces any field, and `portrait` holds the iPad upright.
+ */
+export function ipadVideo(base: Video, { portrait = false, ...o }: Partial<Video> & { portrait?: boolean } = {}) {
+  const parts = o.parts ?? base.parts.map(({ crop, cam, aspect, ...p }) => p);
+  const used = new Set(parts.map((p) => p.take ?? Object.keys(o.takes ?? base.takes)[0]));
+  const takes = Object.fromEntries(Object.entries(o.takes ?? base.takes).filter(([k]) => used.has(k)));
+  return { ...base, ...o, takes, parts, on: 'ipad' as const, screen: portrait ? 'ipad-mini-portrait' as const : 'ipad-mini' as const };
+}
+
 /** A capture script. `makes` lists the takes and stills it writes when they differ from its own name. */
 export type Capture = (() => Promise<any>) & { makes?: string[]; app?: boolean };
 export const makes = (names: string[], fn: () => Promise<any>): Capture => Object.assign(fn, { makes: names });

@@ -42,7 +42,9 @@ export function checkFootage(tl) {
   for (const take of new Set(tl.shots.map((s) => s.take))) for (const w of meta(take).seen ?? []) warn.push(`${take.split('.')[1]}: ${w}`);
   for (const s of tl.shots) {
     if (s.think) continue;
-    const frames = sample(s.take, s.crop), at = (f) => frames[Math.min(frames.length - 1, Math.round(f / (FPS / RATE)))];
+    // On a whole screen, judge the part of it below the app's header.
+    const a = meta(s.take).area;
+    const frames = sample(s.take, s.crop ?? (a && [a.x, a.y, a.w, a.h])), at = (f) => frames[Math.min(frames.length - 1, Math.round(f / (FPS / RATE)))];
     // Walk the part in finished time.
     const step = 1 / RATE, seq = [];
     for (const [a, b, sp] of s.seg) for (let f = a; f < b; f += step * FPS * sp) seq.push(at(f));

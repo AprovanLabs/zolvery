@@ -10,6 +10,7 @@ import { ANDROID_SHELL, BRIDGE_HANDLER, BRIDGE_VERSION, IOS_AGENT, SHELL_PARAM, 
 import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
+import { PHONES } from '../kit/phones.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
 import { ease, type Surround } from './lib';
 import { clockScript, extend, grabber, recorder } from './recorder';
@@ -73,14 +74,16 @@ async function signIn(p: Page, code: string, name = code) {
 /**
  * Opens the app as a signed-in person, or as a guest when `name` is null.
  * `maker` invites them to the AI builder. `clock` installs the virtual clock for `film()`.
- * `touch` acts as a phone. `phone` ('android' or 'iphone') opens the site as that phone's app does,
+ * `touch` acts as a phone. `phone` (a name in kit/phones.mjs) opens the site as that device's app does,
  * with only the games the phone apps offer, less any slugs in `hide` and with the slugs in `first`
  * leading the list. `left` sets the minutes left before the next daily games.
  */
 export async function person(name: string | null, o: any = {}) {
   const b = await launch();
+  const shell = o.phone && (PHONES as any)[o.phone]?.app;
+  if (o.phone && !shell) throw new Error(`No phone named "${o.phone}"`);
   const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch,
-    ...(o.phone === 'iphone' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
+    ...(shell === 'ios' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
@@ -115,7 +118,7 @@ export async function person(name: string | null, o: any = {}) {
       if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
       await r.fulfill({ response: res, json: list });
     });
-    if (o.phone === 'iphone') await ctx.addInitScript({ content: iosBridge(APP) });
+    if (shell === 'ios') await ctx.addInitScript({ content: iosBridge(APP) });
     else {
       // Android's share sheet, which takes a link and closes.
       await ctx.addInitScript(() => { if (window === window.top) Object.defineProperty(navigator, 'share', { value: async (d: any) => void (window as any).got.push(d.url) }); });

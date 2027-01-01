@@ -1,23 +1,24 @@
-// Whole screens of the phone apps. A scene is written once and recorded on each phone in
-// kit/phones.mjs, as that phone's app shows it. compose/store.mjs finds the results by scene name.
+// Whole screens of the apps on phones and tablets. A scene is written once and recorded on each
+// screen in kit/phones.mjs, as that device's app shows it. compose/store.mjs finds the results by scene name.
 import type { Page } from '@playwright/test';
 import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { FPS, WORK, dir, ff, json, sleep } from '../kit/env.mjs';
-import { PHONES, sceneStill, sceneTake } from '../kit/phones.mjs';
+import { EVERY, PHONES, sceneStill, sceneTake } from '../kit/phones.mjs';
 import { launch, page as serveHtml, serve } from '../kit/server.mjs';
 import { stillFile } from '../kit/takes.mjs';
-import { person, record, surround } from './app';
+import { person, record, resume, surround } from './app';
+import { sim } from './sim';
 import { open, within, type Cap, type Surround } from './lib';
 import { inApp, type Capture } from './spec';
 
-export type PhoneName = 'android' | 'iphone';
+export type PhoneName = keyof typeof PHONES;
 type Act = (p: Phone) => Promise<any>;
 
 /** One moment in the app. `film` records footage and `still` saves a screenshot. */
 export type Scene = {
   film?: Act;
   still?: Act;
-  /** The phones to record it on. Every phone by default. */
+  /** The screens to record it on. Both phones by default. */
   on?: PhoneName[];
 };
 
@@ -65,10 +66,21 @@ export function gameScene(slug: string, s: {
   return scene;
 }
 
-/** Turns scenes into captures. `o` holds app.person() options for every player. */
-export function scenes(all: Record<string, Scene>, o: any = {}): Record<string, Capture> {
+/** A still of pass and play in the app itself, `at` moves into a match between the named players. */
+export const sharedScene = (slug: string, o: any, names: string[], at: number): Scene => ({
+  async still(p) {
+    const open = { ...o, count: names.length };
+    const s = sim(slug), r = await s.play(await s.start({ ...open, level: 'medium' }), undefined, at);
+    const page = await p.player();
+    await resume(page, slug, { ...open, shared: true, names }, r.log);
+    await p.snap(page, 1500);
+  },
+});
+
+/** Turns scenes into captures. `o` holds app.person() options for every player, and `on` the screens for scenes that name none. */
+export function scenes(all: Record<string, Scene>, o: any = {}, on: PhoneName[] = EVERY): Record<string, Capture> {
   const out: Record<string, Capture> = {};
-  for (const [id, s] of Object.entries(all)) for (const phone of s.on ?? (Object.keys(PHONES) as PhoneName[])) {
+  for (const [id, s] of Object.entries(all)) for (const phone of s.on ?? on) {
     for (const kind of ['film', 'still'] as const) {
       const act = s[kind];
       if (!act) continue;
@@ -131,22 +143,30 @@ export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, 
   return { p, close: async () => { for (const x of pages) await x.context().close().catch(() => {}); } };
 }
 
-/** The status bar and back bar of the iOS app (apps/ios/App/ZolveryApp.swift), drawn as HTML. */
-function barsHtml({ status, back }: any, w: number) {
+const WIFI = `<svg width="17" height="12.5" viewBox="0 0 17 12.5"><g fill="none" stroke="#000" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.4 10.4 0 0 1 14.4 0"/><path d="M4.1 7.2a6.4 6.4 0 0 1 8.8 0"/></g><path d="M8.5 12.2 6.3 9.9a3.1 3.1 0 0 1 4.4 0z"/></svg>`;
+const BATTERY = `<svg width="27.5" height="13" viewBox="0 0 27.5 13"><rect x=".5" y=".5" width="24" height="12" rx="3.8" fill="none" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="21" height="9" rx="2.5"/><path d="M26 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill-opacity=".4"/></svg>`;
+
+/** An iPhone's status bar around its island. */
+function phoneStatus(w: number) {
   const mid = 32.5;
   const signal = [4, 6.5, 9, 12].map((t, i) => `<rect x="${i * 5}" y="${12 - t}" width="3.2" height="${t}" rx="1"/>`).join('');
+  return `<div class="abs time" style="left:40px;width:66px;top:${mid - 11}px;text-align:center;font-size:17px">9:41</div>
+  <div class="abs" style="left:${(w - 125) / 2}px;top:14px;width:125px;height:37px;border-radius:19px;background:#000"></div>
+  <div class="abs icons" style="right:34px;top:${mid - 6.5}px;gap:7px"><svg width="18.2" height="12">${signal}</svg>${WIFI}${BATTERY}</div>`;
+}
+/** An iPad's status bar: the time and date at the left, the charge at the right. */
+const tabletStatus = (h: number) => `<div class="abs time" style="left:24px;top:${h / 2 - 11}px;font-size:14px">9:41 AM&ensp;Wed Apr 1</div>
+  <div class="abs icons time" style="right:24px;top:${h / 2 - 11}px;height:22px;gap:6px;font-size:14px">${WIFI}<span>100%</span>${BATTERY}</div>`;
+
+/** The status bar and back bar of the iOS app (apps/ios/App/ZolveryApp.swift), drawn as HTML. */
+function barsHtml({ status, back, tablet }: any, w: number) {
   return `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/brand.css"><style>
     .abs{position:absolute} svg{display:block;fill:#000}
-    .time{left:40px;width:66px;top:${mid - 11}px;text-align:center;font:600 17px/22px Inter;color:#000;letter-spacing:-.3px}
+    .time{font:600 17px/22px Inter;color:#000;letter-spacing:-.3px;white-space:nowrap}
+    .icons{display:flex;align-items:center}
     .back{left:14px;top:${status}px;height:${back}px;display:flex;align-items:center;gap:5px;font:400 15px Inter;color:#18181b;letter-spacing:-.2px}
   </style><body style="width:${w}px;height:${status + back}px;position:relative">
-  <div class="abs time">9:41</div>
-  <div class="abs" style="left:${(w - 125) / 2}px;top:14px;width:125px;height:37px;border-radius:19px;background:#000"></div>
-  <div class="abs" style="right:34px;top:${mid - 6.5}px;display:flex;gap:7px;align-items:center">
-    <svg width="18.2" height="12">${signal}</svg>
-    <svg width="17" height="12.5" viewBox="0 0 17 12.5"><g fill="none" stroke="#000" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.4 10.4 0 0 1 14.4 0"/><path d="M4.1 7.2a6.4 6.4 0 0 1 8.8 0"/></g><path d="M8.5 12.2 6.3 9.9a3.1 3.1 0 0 1 4.4 0z"/></svg>
-    <svg width="27.5" height="13" viewBox="0 0 27.5 13"><rect x=".5" y=".5" width="24" height="12" rx="3.8" fill="none" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="21" height="9" rx="2.5"/><path d="M26 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill-opacity=".4"/></svg>
-  </div>
+  ${tablet ? tabletStatus(status) : phoneStatus(w)}
   <div class="abs back"><svg width="9" height="14" viewBox="0 0 9 14"><path d="M7.3 1.3 1.6 7l5.7 5.7" fill="none" stroke="#18181b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</div>`;
 }
 

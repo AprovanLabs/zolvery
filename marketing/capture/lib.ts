@@ -129,7 +129,9 @@ export async function open(slug: string, o: any = {}) {
       const all = await page.evaluate(() => { (window as any).frameNo = -1; const s = (window as any).sounds; return s.splice(0); });
       let loops: any[] = [];
       for (const s of all) if (s.f < 0 && s.loops) loops = s.loops;
-      return r.save(all.filter((s: any) => s.f >= 0), { loops0: loops, ...extra });
+      // Inside the app, `area` is the part of the screen below its header, where the game draws.
+      const area = S && { x: S.at.x / w, y: S.at.y / h, w: S.at.width / w, h: (h - S.at.y) / h };
+      return r.save(all.filter((s: any) => s.f >= 0), { loops0: loops, ...(area ? { area } : {}), ...extra });
     },
     async move(mv: any) { const r = await page.evaluate((mv) => (window as any).cap.host.move(mv), mv); if (!r.ok) throw new Error(`${slug} refused ${JSON.stringify(mv)}: ${r.reason}`); await c.settle(); return r; },
     async auto(s = 'hard') { const r = await page.evaluate((s) => (window as any).cap.auto(s), s); await c.settle(); return r; },

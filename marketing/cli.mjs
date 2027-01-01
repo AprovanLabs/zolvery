@@ -24,14 +24,14 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, play-store, watch, watch-games, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, ipad, ipad-games, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
 Options:
   --games <n>            Catalog size shown in copy
   --stores ios|both|off  Store badges on end cards: App Store only, with Google Play, or none
-  --captures <dir>       Folder of device screenshots and recordings for app-store or watch
+  --captures <dir>       Folder of device screenshots and recordings for app-store, ipad-store, or watch
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
   --only videos|stills   Limit a set to one kind
