@@ -1,5 +1,5 @@
 // Everything a video or still spec needs.
-export { GAMES, COUNT, TAGLINE, WHERE, SUB, PANEL, logo, mark } from '../kit/brand.mjs';
+export { GAMES, COUNT, TAGLINE, WHERE, SUB, PANEL, logo, mark, brandColor } from '../kit/brand.mjs';
 export { prompt, runs } from '../kit/runs.mjs';
 export { meta, nameOf, cropOf, frameOf, pic, frame, still } from './takes.mjs';
 export { clip, img, place, box } from './timeline.mjs';

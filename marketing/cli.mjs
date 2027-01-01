@@ -23,9 +23,9 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, play-store, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
-cat:<category> for draft videos of a whole category, or all (without sets that need device captures).
+cat:<category> for draft videos of a whole category, or all (without store sets, unless --captures is given).
 
 Options:
   --games <n>            Catalog size shown in copy

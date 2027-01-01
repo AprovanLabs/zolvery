@@ -1,7 +1,7 @@
 ---
 
 name: marketing-media
-description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, or when the catalog count or store badges shown in them should change.
+description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, Google Play screenshots and graphics, or when the catalog count or store badges shown in them should change.
 ---
 
 # Marketing media
@@ -38,6 +38,12 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 4. Before real captures exist, `--draft` renders marked drafts from stand-ins.
 
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
+
+## Make Google Play media
+
+Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines and alt text are in `marketing/specs/play-store/store.mjs`, and `pnpm marketing report` collects the alt text for upload.
+
+The App Store rules above apply here too. Google also asks for at least three screenshots of actual gameplay, headlines that take no more than a fifth of the image, and no device frames. Leave out "best", "new", "top", "sale", and calls to action such as "play now". Keep the feature graphic colorful, with its main content near the center and without a large copy of the app icon. Avoid cartoon animals there, since art that appeals to children can draw a rejection for an app meant for ages 13 and up.
 
 ## Rerender existing media
 
