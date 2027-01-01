@@ -101,7 +101,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Cannons here must jump a piece to capture',
-  caption: 'Chinese chess, with a river across the middle and a palace each general has to stay inside.',
+  caption: 'A river runs across the middle of the board, and each general has to stay inside their own palace.',
   takes: { a: shot(105, 10, 4, { len: 5 }), b: shot(48, 14, 3), c: shot(34, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Send your horse and chariot forward' },

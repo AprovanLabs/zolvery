@@ -113,7 +113,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Force every reply on the way to five in a row',
-  caption: 'Gomoku. Place stones where the lines cross and be first to make an unbroken line of five.',
+  caption: 'Place stones where the lines cross and be first to make an unbroken line of five.',
   takes: { a: shot(250, -11, 4), b: shot(250, -7, 4), c: shot(250, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Build lines of three open at both ends' },

@@ -99,7 +99,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Surround five white stones to win',
-  caption: 'A quick way into Go on a small board, where every capture counts.',
+  caption: 'A quick way into Go on a small board. The first capture wins, or you can play to three or five.',
   takes: { a: shot(60, 16, 4), b: shot(31, 10, 3), c: shot(60, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Fill the open points around a stone' },

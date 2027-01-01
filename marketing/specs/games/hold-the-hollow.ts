@@ -124,7 +124,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 const map = { crop: ['.z-stats', '.hh-map'], act: (c: Cap, m: M) => act(c, m, false) };
 
 export default video({
-  hook: 'Melt the frost before it reaches the cottages',
+  hook: 'Keep the frost away from the cottages',
   caption: 'Hold off the frost alone or with up to two friends. Each keeper brings their own cards.',
   takes: { a: shot(81, 13, 3), b: shot(24, 12, 3, map), c: shot(111, -3, 3, map) },
   parts: [

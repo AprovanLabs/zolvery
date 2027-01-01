@@ -98,8 +98,8 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 }
 
 export default video({
-  hook: 'Cross the whole star in one chain of jumps',
-  caption: 'Chinese checkers for two to six players. Jump over any marble and keep going as long as you can.',
+  hook: 'Hop across the board in one chain of jumps',
+  caption: 'Two to six players can race. Jump over any marble and keep going as long as you can.',
   takes: { a: shot(17, 18, 4, { len: 5.2 }), b: shot(27, 38, 2, { len: 5 }), c: shot(107, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Hop over marbles to move faster' },

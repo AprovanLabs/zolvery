@@ -107,7 +107,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Pick the winning stone, then push it ahead',
-  caption: 'Nobody owns a stone in this race. Call the winner early for more points, with up to four players.',
+  caption: 'Nobody owns a stone in this race for up to four players, so anyone can move the one you picked.',
   takes: { a: shot(66, 4, 3, { open: { w: 360, h: 640, css: '.z-bar,.cc-status,.cc-next,.cc-lower{display:none!important}' }, setup: async (c) => { const b = await c.bounds(['.cc-course', '.cc-desk'], 10); const cut = Math.round(b.height * 0.36); c.setClip({ ...b, y: b.y + cut, height: b.height - cut }); }, act: (c, m) => m.mv[0] === 'call' ? GAME.act(c, m) : course.act(c, m) }), b: shot(84, 12, 3, course), c: shot(90, -3, 3, course) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Call a winner early for more points' },

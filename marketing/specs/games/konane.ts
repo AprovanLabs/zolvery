@@ -97,7 +97,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Every move in this Hawaiian game is a jump',
-  caption: 'Kōnane, a traditional board game from Hawaii. The board starts full and the last player able to jump wins.',
+  caption: 'The board starts full in this traditional game, and the last player able to jump wins.',
   takes: { a: shot(10, 18, 4, { len: 5 }), b: shot(9, 24, 3), c: shot(100, -3, 3, { len: 5 }) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Hop over a stone to take it' },

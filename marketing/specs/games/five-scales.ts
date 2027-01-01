@@ -96,7 +96,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Let them take a light weight, then grab the 9',
-  caption: 'Tip five scales your way. Every weight you take uncovers the next one in line.',
+  caption: 'The heavier side of each scale wins its prize. Every weight you take uncovers the next one in line.',
   takes: { a: shot(57, 4, 4), b: shot(48, 9, 3, { w: (m) => (m.k === 1 ? 1.8 : 1) }), c: shot(62, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Take the first weight in any line' },
