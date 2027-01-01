@@ -36,8 +36,7 @@ export interface TermsSection {
 }
 
 export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
-  intro:
-    `These terms apply when you use a Zolvery account or play as a guest at an online table or in a private game, whether on the Zolvery website or in the Zolvery app. "We" means ${OPERATOR}, who runs Zolvery.`,
+  intro: `These terms apply when you use a Zolvery account or play as a guest at an online table or in a private game, whether on the Zolvery website or in the Zolvery app. "We" means ${OPERATOR}, who runs Zolvery.`,
   sections: [
     {
       title: "Objectionable content isn't allowed",
@@ -88,6 +87,12 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
       body: [
         "You can report a player, profile picture, result, entry, or community game from its options, and block players you don't want to see. Moderators review reports. We may refuse a display name, hide content that breaks these terms, and hide the accounts or guests behind it, which turns off ranked and online play for them. The host of a table may remove a guest from it. We may also take away a maker's ability to publish.",
         `Our [support page](${SUPPORT_PATH}) explains how to report or block a player and how to reach us.`,
+      ],
+    },
+    {
+      title: 'The Zolvery app',
+      body: [
+        'The Zolvery app offers a selection of our own games. Some games and features described here, such as making and publishing games, are available only on the Zolvery website. We decide which games the app offers and may add or remove them.',
       ],
     },
     {

@@ -1,10 +1,12 @@
 // Bundled with the app, so it opens offline too.
 import {
+  APP_PAGES,
   billingOn,
   FEEDBACK,
   GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
   GUEST_MAX_DAYS,
+  OPERATOR,
 } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature } from '../app/features';
@@ -22,10 +24,49 @@ function Privacy() {
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
         <h2>Privacy at Zolvery</h2>
-        <p className="privacy-date">Updated December 31, 2026</p>
+        <p className="privacy-date">Updated January 1, 2027</p>
         <p>
-          Zolvery is a place to play and make small games, run by Aprovan Labs. This page explains
-          what we keep, who sees it, and how to remove it.
+          Zolvery is a place to play and make small games, run by {OPERATOR}. "We" on this page
+          means {OPERATOR}. This page explains what we keep, who sees it, and how to remove it. It
+          covers the Zolvery website and the Zolvery app.
+        </p>
+
+        <h3>How we use what we keep</h3>
+        <p>
+          We use what this page describes to run Zolvery: to sign you in, play games with other
+          people, keep results and leaderboards, send the notifications you ask for, answer
+          feedback, and handle reports. We also use the games played, ratings, feedback, and reports
+          to understand what works and to improve Zolvery, and we use favorites and the games the
+          same people play to suggest games.
+        </p>
+        <p>
+          We don't sell your information or use it for advertising. Apart from what other people
+          see, as described below, it goes only to the services that help us run Zolvery, such as
+          our hosting provider, the sign-in service, and the push services that deliver
+          notifications.
+        </p>
+
+        <h3>The Zolvery app</h3>
+        <p>
+          The app loads its games from our server and uses the same accounts, guests, and tables as
+          the website, so what this page says about your browser applies to the app too. Some things
+          described here, such as making games, private games, and AI help, are available only on
+          the website.
+        </p>
+        <p>
+          The app doesn't read your contacts or your messages. When you play inside a chat in a
+          messaging app, Zolvery puts a link to the table in that chat, with the game's name, the
+          players' names, whose turn it is or who won, and the same picture a link preview shows.
+          Everyone in the chat can see it, and the messaging app may keep it after the table is
+          gone. Games played inside a chat always run on our server. The app may remember on your
+          device which tables belong to which chat, and doesn't send that to us. When you send such
+          a link, our server hears that it went out, so we can skip a duplicate notification. We
+          hold that in memory for a few seconds.
+        </p>
+        <p>
+          The app keeps your sign-in on your device so that its parts, such as the one inside a
+          messaging app, share it. Signing out or deleting your account or guest data ends that
+          sign-in. The app may also keep a copy of the list of games on your device.
         </p>
 
         <h3>Playing without an account</h3>
@@ -33,8 +74,8 @@ function Privacy() {
           You can play without an account. Apart from daily games, games you play on your own run on
           your device, and we don't keep your moves or scores, except for any feedback you choose to
           send. To limit abuse, our server holds your IP address in memory, usually for up to a day,
-          and doesn't store it. Our hosting provider may keep ordinary server logs, such as IP
-          addresses.
+          and doesn't store it or use it to work out where you are. Our hosting provider may keep
+          ordinary server logs, such as IP addresses.
         </p>
         <p>
           Daily games run on our server, so everyone gets the same one. When you start one without
@@ -50,19 +91,20 @@ function Privacy() {
 
         <h3>Playing as a guest</h3>
         <p>
-          When you open or join an online table, or join a private game, as a guest, we store the
-          name you chose, when you started, which version of our terms of use you accepted, and your
-          tables, matches, private games, notification settings, reports, feedback, and blocks, as
-          described below. We don't ask for an email. A cookie keeps you signed in as that guest in
-          this browser and can last up to {GUEST_MAX_DAYS} days. Other players see your name marked
-          as a guest.
+          When you open or join an online table, or join a private game, as a guest, we store a
+          random identifier for that guest, the name you chose, when you started, which version of
+          our terms of use you accepted, and your tables, matches, private games, notification
+          settings, reports, feedback, and blocks, as described below. We don't ask for an email. A
+          cookie keeps you signed in as that guest in this browser and can last up to{' '}
+          {GUEST_MAX_DAYS} days. Other players see your name marked as a guest.
         </p>
         <p>
           We delete your guest name and data the same way we delete an account after {GUEST_DAYS}{' '}
           days. Each move you make at a table moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
           {GUEST_MAX_DAYS} days after you started. The date we keep shows roughly when you last
-          played. You can delete them sooner: open the menu under your initial, choose Your games
-          and data, then Delete guest data.
+          played. You can delete them sooner: open the menu under your initial and choose Your games
+          and data, or open <Link to={APP_PAGES.delete}>your guest settings</Link> in the browser or
+          app you play in, then choose Delete guest data.
         </p>
         <p>
           If you create an account as a guest, it takes over your name, your seats and tables, your
@@ -76,10 +118,13 @@ function Privacy() {
 
         <h3>Your account</h3>
         <p>
-          Amazon Cognito, a service from Amazon Web Services, handles sign-in. We store your email
-          address, an identifier from that service, your display name, when you joined, and which
-          version of our <Link to="/terms">terms of use</Link> you accepted and when. Only you see
-          your email in Zolvery. A cookie keeps you signed in for up to 30 days.
+          Amazon Cognito, a service from Amazon Web Services, handles sign-in and holds your email
+          address and password. We store your email address, an identifier from that service, a
+          random identifier of our own for your account, your display name, when you joined, and
+          which version of our <Link to="/terms">terms of use</Link> you accepted and when. We use
+          your email to sign you in and to confirm it's you. Only you see your email in Zolvery. Our
+          identifier for your account ties together what we keep for you and appears in the link to
+          your public profile. A cookie keeps you signed in for up to 30 days.
         </p>
 
         <h3>Profile pictures</h3>
@@ -154,11 +199,12 @@ function Privacy() {
         <h3>Matches</h3>
         <p>
           For ranked, daily, and online matches we store your moves or inputs, the state of the
-          match, its result, your votes, and the daily attempts you used. We delete moves, inputs,
-          and match state 90 days after a match ends, or sooner when an account has stored a great
-          deal. Results stay until you delete your account. Results from casual tables appear only
-          on your own account page. An online table, with its players and settings, is deleted about
-          a day after it goes quiet, or about a week when its host chose Turn-based.
+          match, its result, your votes and entries, and the daily attempts you used. We use these
+          to run the match and show results, and to count how games are played. We delete moves,
+          inputs, and match state 90 days after a match ends, or sooner when an account has stored a
+          great deal. Results stay until you delete your account. Results from casual tables appear
+          only on your own account page. An online table, with its players and settings, is deleted
+          about a day after it goes quiet, or about a week when its host chose Turn-based.
         </p>
 
         <h3>Shared entries</h3>
@@ -258,23 +304,33 @@ function Privacy() {
 
         <h3>Notifications</h3>
         <p>
-          Notifications are off until you turn them on. When you do, we store an address and keys
-          from your browser that let us send notifications to that device, linked to your sign-in
-          there and to when you turned them on. We use them only to tell you about invitations and
-          about what happens at turn-based tables, such as when it's your turn.
+          Notifications are off until you turn them on. When you do, we store what lets us send
+          notifications to that device: in a browser, an address and keys from the browser, and in
+          an app that uses Apple's push service, a push token for that device and whether it belongs
+          to a test version of the app. We link them to your sign-in there and to when you turned
+          them on. We use them only to tell you about invitations and about what happens at
+          turn-based tables, such as when it's your turn.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
-          table, and the same picture a link preview shows. It travels encrypted through the push
-          service of your browser's maker, such as Google, Apple, Mozilla, or Microsoft. That
-          service can't read it, though it sees when we send one to your device. Anyone who can see
-          your screen may read it. To show the picture, your device fetches it from our server.
+          table, the number of turns waiting for you, and the same picture a link preview shows.
+          Anyone who can see your screen may read it. To show the picture, your device fetches it
+          from our server.
+        </p>
+        <p>
+          Notifications sent through a browser travel encrypted through the push service of the
+          browser's maker, such as Google, Apple, Mozilla, or Microsoft. That service can't read
+          them, though it sees when we send one to your device. Notifications sent with a push token
+          travel through the Apple Push Notification service. Apple receives the token and the
+          content of each notification to deliver it, under Apple's own privacy policy.
         </p>
         <p>
           Turn notifications off with the Turn notifications switch on your{' '}
-          <Link to="/account">account page</Link> or at a table. We delete the address and keys when
-          you do, when you sign out, within about an hour after your sign-in expires, when the push
-          service stops accepting them, or when your account or guest data is deleted.
+          <Link to="/account">account page</Link>, at a table, or in the app's own settings where it
+          has them. We delete the address and keys or the push token when you do, when you sign out,
+          within about an hour after your sign-in expires, when the push service stops accepting
+          them, or when your account or guest data is deleted. Blocking notifications only in your
+          device's settings leaves them stored until one of those happens.
         </p>
 
         <h3>Statistics for makers</h3>
@@ -343,11 +399,12 @@ function Privacy() {
 
         <h3>Reports and blocking</h3>
         <p>
-          When you report something, moderators see your name, the reason, and your note. The person
-          you reported doesn't. We delete reports 90 days after a moderator closes them. Only you
-          can see whom you blocked, and we don't notify them. Reports by or about a guest are
-          deleted with that guest, unless an account took them over. A blocked player may work it
-          out if they try to join an online table you're at, lose access to a private game one of
+          When you report something, we store it and moderators see your name, the reason, and your
+          note. We use reports to keep Zolvery safe and to improve how we moderate it. The person
+          you reported doesn't see them. We delete reports 90 days after a moderator closes them.
+          Only you can see whom you blocked, and we don't notify them. Reports by or about a guest
+          are deleted with that guest, unless an account took them over. A blocked player may work
+          it out if they try to join an online table you're at, lose access to a private game one of
           you made, or if you forfeit a game with them by blocking them.
         </p>
         <p>
@@ -419,16 +476,21 @@ function Privacy() {
           or clear this site's data in your browser. Zolvery uses no advertising or third-party
           tracking.
         </p>
+        <p>
+          Searching for a game happens on your device, and we don't keep what you type. A few games
+          can use motion, such as tilting your phone, once you allow it. Your device reads the
+          motion and tells the game only which way you tilted. We don't receive the motion readings.
+        </p>
 
         <h3>Deleting your account</h3>
         <p>
-          Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
-          This permanently removes your profile and profile picture, email, matches, results, votes,
-          likes, ratings, favorites, the record of games you played, notification settings, reports,
-          feedback, blocks, access to private games, and the games you made with their reviews. A
-          few things remain without your name: results of matches you shared with other players,
-          games others remixed from yours, anonymous statistics and AI costs, and the web addresses
-          of deleted games, which are never reused.
+          Open <Link to={APP_PAGES.delete}>your account</Link>, sign in if asked, and choose Delete
+          account. This permanently removes your profile and profile picture, email, matches,
+          results, votes, likes, ratings, favorites, the record of games you played, notification
+          settings, reports, feedback, blocks, access to private games, and the games you made with
+          their reviews. A few things remain without your name: results of matches you shared with
+          other players, games others remixed from yours, anonymous statistics and AI costs, and the
+          web addresses of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there
@@ -448,6 +510,13 @@ function Privacy() {
           ) : (
             ' You can then delete it again.'
           )}
+        </p>
+
+        <h3>Changes to this page</h3>
+        <p>
+          When we change this page, we update the date at the top. Our{' '}
+          <Link to={APP_PAGES.support}>support page</Link> has help with reporting, blocking,
+          notifications, and deleting your data.
         </p>
 
         <Questions />

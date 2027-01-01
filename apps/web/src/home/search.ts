@@ -16,7 +16,8 @@ import {
 } from 'zolvery/platform';
 import { facts, fold, offers, tagCounts } from '../discovery/model';
 
-const plain = (s: string) =>
+/** Lowercase words without accents, apostrophes, or hyphens, for matching what people type. */
+export const plain = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')

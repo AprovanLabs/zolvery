@@ -62,6 +62,7 @@ it('raises the version when the text changes', () => {
     2: 'dcb8fbe3f0cd',
     3: 'f847b7892612',
     4: '8e5eefd20cf0',
+    5: '7bea5a887dc4',
   };
   const hash = createHash('sha256').update(JSON.stringify(TERMS)).digest('hex').slice(0, 12);
   expect(hash).toBe(known[TERMS_VERSION]);

@@ -14,9 +14,10 @@
   margin: 0;
 }
 .support-links {
-  margin-top: 32px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--line);
 }
-.support-links a {
+.support .support-links a {
   text-decoration: none;
 }
 /* The index shows each name and description in full. */
@@ -26,4 +27,11 @@
 }
 .support .row-text > .row-about {
   display: block;
+}
+.support .row small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.support > .search {
+  margin-bottom: 24px;
 }
