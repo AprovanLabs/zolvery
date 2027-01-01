@@ -1,13 +1,16 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Actor } from 'zolvery/platform';
 import type { Feature, SlotEntry, Slots } from './features';
+import { PLATFORM } from './shell';
 
 const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../pwa/index.tsx'], {
   eager: true,
 });
-const features = Object.keys(found)
+const all = Object.keys(found)
   .sort()
   .map((k) => found[k].default);
+const offered = (x: { webOnly?: boolean }) => !(PLATFORM && x.webOnly);
+const features = all.filter(offered);
 
 const ordered = <T extends { order?: number }>(list: T[]) =>
   list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -15,11 +18,16 @@ const ordered = <T extends { order?: number }>(list: T[]) =>
 // Static paths win over parameters.
 export const routes = features
   .flatMap((f) => f.routes ?? [])
+  .filter(offered)
   .sort((a, b) => a.path.split(':').length - b.path.split(':').length);
+/** Pages this phone app leaves to the website. */
+export const withheld = all.flatMap((f) =>
+  (f.routes ?? []).filter((r) => !offered(f) || !offered(r)).map((r) => r.path),
+);
 
 export const aliases = features.flatMap((f) => (f.alias ? [f.alias] : []));
 export const nav = ordered(features.flatMap((f) => f.nav ?? []));
-export const moderation = ordered(features.flatMap((f) => f.moderation ?? []));
+export const moderation = PLATFORM ? [] : ordered(features.flatMap((f) => f.moderation ?? []));
 export const sources = features.flatMap((f) => f.sources ?? []);
 /** Games outside the catalog that `player`'s home page offers. */
 export const unlisted = async (player: string) =>
@@ -31,7 +39,7 @@ export const Locked = features.find((f) => f.locked)?.locked;
 export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>
-  ordered(features.flatMap((f) => (f.slots?.[name] ?? []) as SlotEntry<K>[]));
+  ordered(features.flatMap((f) => (f.slots?.[name] ?? []) as SlotEntry<K>[]).filter(offered));
 
 /** Whether any feature fills this slot. */
 export const filled = (name: keyof Slots) => entries(name).length > 0;

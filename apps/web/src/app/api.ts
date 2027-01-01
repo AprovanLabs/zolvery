@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import { gameIn, narrowed, PLATFORM } from './shell';
 
 export class ApiFailure extends Error {
   constructor(
@@ -13,7 +14,12 @@ export class ApiFailure extends Error {
   ) {
     super(message);
   }
+  /** The slug of a game this phone app doesn't offer. */
+  outside?: string;
 }
+
+/** Whether a failure means the game asked for is left out of this phone app. */
+export const outsideApp = (e: unknown) => e instanceof ApiFailure && e.outside !== undefined;
 
 const VAGUE: Record<string, string> = {
   'Not found': "We couldn't find that. It may have been removed.",
@@ -82,10 +88,18 @@ async function request<T>(path: string, body: unknown, method: string) {
 
 const UNREACHABLE = "Can't reach Zolvery. Check your connection.";
 
+/** Whether the website has a game the phone app left out. */
+const onWeb = (path: string) =>
+  fetch(`/api${path}`).then(
+    (r) => r.ok,
+    () => false,
+  );
+
 async function send<T>(path: string, body: unknown, method: string) {
   let res: Response;
+  const asked = method === 'GET' ? narrowed(path, PLATFORM) : path;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`/api${asked}`, {
       method,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -97,6 +111,12 @@ async function send<T>(path: string, body: unknown, method: string) {
   const offline = res.headers.has(OFFLINE_HEADER);
   if (res.ok) return { data: data as T, offline };
   if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
+  const slug = res.status === 404 && asked !== path ? gameIn(path) : null;
+  if (slug && (await onWeb(path))) {
+    const e = new ApiFailure(404, "This game isn't in the app.");
+    e.outside = slug;
+    throw e;
+  }
   throw new ApiFailure(
     res.status,
     (Object.hasOwn(VAGUE, data?.error ?? '') ? VAGUE[data.error] : data?.error) ??

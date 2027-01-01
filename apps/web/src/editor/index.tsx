@@ -5,6 +5,7 @@ import { later } from '../app/ui';
 import { RemixActions, RemixCredit } from './Remix';
 
 export default defineFeature({
+  webOnly: true,
   routes: [
     { path: '/make', component: later(() => import('./Games').then((m) => m.GamesPage)) },
     { path: '/make/tokens', component: later(() => import('./Games').then((m) => m.TokensPage)) },

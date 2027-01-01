@@ -1,6 +1,9 @@
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
+  chatPath,
+  chatPreset,
   type GameDetail,
+  type GoneReason,
   hasAccount,
   needsPlan,
   offered,
@@ -14,13 +17,15 @@ import {
 } from 'zolvery/platform';
 import { hasTables, isVersus, type Manifest, ranks, seatsFit, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { ApiFailure, api, explain, useLoad, useSession } from '../app/api';
+import { ApiFailure, api, explain, outsideApp, unreachable, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { names, plural } from '../app/format';
+import { host as around } from '../app/host';
 import { played, remember } from '../app/memory';
 import { Slot, watchers } from '../app/registry';
 import { navigate, type Params } from '../app/router';
 import {
+  Absent,
   Avatar,
   BarButton,
   Button,
@@ -32,7 +37,7 @@ import {
   type IconName,
   Load,
   More,
-  Notice,
+  Outside,
   Page,
   Problem,
   Section,
@@ -73,6 +78,7 @@ import {
 } from './parts';
 import { heir, hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
+import { DeliveryNote, SendToChat, type Talk, TurnBar, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
 import { PassAlong } from './turns';
 
@@ -89,6 +95,14 @@ interface Props {
   setDirect: (on: boolean) => void;
   /** True while a player who opted out earlier must agree to direct play again. */
   again: boolean;
+  /** Present inside a chat that the page sends to. */
+  talk: Talk | null;
+}
+
+/** Where another table of this game starts. */
+function freshPath(game: GameDetail) {
+  if (!around.talk) return playPath(game.slug, ONLINE);
+  return chatPreset(game) ? chatPath(game.slug) : BACK.to;
 }
 
 const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? 'The host';
@@ -361,13 +375,15 @@ function OpenWiring({
 }
 
 /** Pace, casual or ranked, and after a game the computer players that fill seats. */
-function Setup({ table, game, me, act }: Props) {
+function Setup({ table, game, me, act, talk }: Props) {
   const { actor } = useSession();
   const m = game.manifest;
   const edits = table.status !== 'playing' && hostsTable(actor, table);
   const ranked = ranks(m, 'online');
   const seated = table.players.some((p) => p.id === me);
   const pace = table.pace && <PaceDetail />;
+  // A chat's preset settles all of this.
+  if (talk) return null;
   // Before a game, facts under the headline say this.
   if (!edits)
     return table.status !== 'waiting' && !table.invitation?.open && pace ? (
@@ -439,12 +455,12 @@ function Setup({ table, game, me, act }: Props) {
   );
 }
 
-function Settings({ table, game, act }: Props) {
+function Settings({ table, game, act, talk }: Props) {
   const { actor } = useSession();
   const defs = game.manifest.settings;
   const ids = Object.keys(defs);
   if (!ids.length) return null;
-  const edits = table.status !== 'playing' && hostsTable(actor, table);
+  const edits = !talk && table.status !== 'playing' && hostsTable(actor, table);
   const shown = (table.status === 'playing' && table.match?.observation.settings) || table.settings;
   return (
     <div className={edits ? 'table-settings options' : 'table-settings'}>
@@ -486,8 +502,9 @@ const Stir = () => (
 );
 
 /** What kind of table this is, for those who can't change it. */
-function Facts({ table, game }: Props) {
+function Facts({ table, game, talk }: Props) {
   const m = game.manifest;
+  if (talk) return null;
   const facts: [IconName, string][] = [];
   if (table.pace) facts.push(['hourglass', PACED]);
   if (ranks(m, 'online')) facts.push(table.casual ? ['people', 'Casual'] : ['trophy', 'Ranked']);
@@ -546,6 +563,7 @@ function Leave({ table, me, busy, act }: Props) {
   const next = heir(table, me);
   const label = others.length ? 'Leave table' : table.invitation ? 'Cancel invite' : 'Close table';
   const asks = table.host === me && others.length > 0;
+  const stays = around.talk ? 'close this instead.' : 'use the back arrow instead.';
   return (
     <div className="table-exit">
       <Button kind="quiet" disabled={busy} onClick={() => (asks ? setAsking(true) : act('leave'))}>
@@ -561,8 +579,8 @@ function Leave({ table, me, busy, act }: Props) {
           onClose={() => setAsking(false)}
         >
           {next
-            ? `${next.name} becomes the host. To keep your seat, use the back arrow instead.`
-            : `The table closes for ${names(others)}, since guests can't host this game. To keep your seat, use the back arrow instead.`}
+            ? `${next.name} becomes the host. To keep your seat, ${stays}`
+            : `The table closes for ${names(others)}, since guests can't host this game. To keep your seat, ${stays}`}
         </Ask>
       )}
     </div>
@@ -570,7 +588,7 @@ function Leave({ table, me, busy, act }: Props) {
 }
 
 function Waiting(props: Props & { error: string | null }) {
-  const { table, game, me, busy, act, error } = props;
+  const { table, game, me, busy, act, error, talk } = props;
   const { actor, signIn } = useSession();
   const { manifest } = game;
   const seated = table.players.some((p) => p.id === me);
@@ -673,7 +691,7 @@ function Waiting(props: Props & { error: string | null }) {
       <div className="table-answer">
         <Problem>{error}</Problem>
         <div className="actions table-buttons">
-          <ButtonLink to={playPath(game.slug, ONLINE)} kind="secondary">
+          <ButtonLink to={freshPath(game)} kind="secondary">
             Open a new table
           </ButtonLink>
         </div>
@@ -699,7 +717,7 @@ function Waiting(props: Props & { error: string | null }) {
         {guest && answer}
         {list}
         {!guest && answer}
-        {options}
+        {!talk && options}
         {wiring}
       </div>
     );
@@ -772,18 +790,30 @@ function Waiting(props: Props & { error: string | null }) {
   } else if (host && (!fixed || (planned(actor) && need <= 0)))
     go = start(need > 0 ? `Need ${need} more` : bots ? withBots : `Start with ${people} players`);
 
-  const gather =
-    free > 0 ? (
-      <Invite
-        table={table}
-        game={game}
-        primary={host ? gathers : !size}
-        title={size && !game.private ? undefined : 'Invite friends'}
-        between={list}
-      />
-    ) : (
-      list
-    );
+  const chat = talk && { talk, table, game, me };
+  const gather = chat ? (
+    <>
+      {free > 0 && (
+        <div className="table-send">
+          <div className="table-send-row">
+            <SendToChat {...chat} calm={!host} />
+          </div>
+          <DeliveryNote {...chat} />
+        </div>
+      )}
+      {list}
+    </>
+  ) : free > 0 ? (
+    <Invite
+      table={table}
+      game={game}
+      primary={host ? gathers : !size}
+      title={size && !game.private ? undefined : 'Invite friends'}
+      between={list}
+    />
+  ) : (
+    list
+  );
 
   return (
     <div className="table-room table-lobby">
@@ -800,7 +830,7 @@ function Waiting(props: Props & { error: string | null }) {
         </div>
       </header>
       {gather}
-      {options}
+      {!talk && options}
       {wiring}
       <Leave {...props} />
       {(go || error) && (
@@ -819,7 +849,7 @@ function Next(props: Props) {
   const mine = table.players.find((p) => p.id === me);
   const min = peopleNeeded(game.manifest, table.bots, table.players.length);
   const fresh = (
-    <ButtonLink to={playPath(game.slug, ONLINE)} kind="secondary">
+    <ButtonLink to={freshPath(game)} kind="secondary">
       Open a new table
     </ButtonLink>
   );
@@ -1021,6 +1051,7 @@ function Room({
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { match } = table;
+  const talk = useTalk(live, game, me);
 
   const casual = table.direct && !match?.ranked;
   const alone = !!match?.device;
@@ -1029,8 +1060,8 @@ function Room({
     const fail = (e: Error) => setFailed(explain(e));
     return (alone || (casual && conn.peer)) && me && match.observation.me !== null
       ? directHost(match, conn, me, fail)
-      : liveHost(match, fail);
-  }, [match?.id, match?.observation.me, attempt, conn, alone || (casual && !!conn.peer)]);
+      : liveHost(match, fail, undefined, false, talk?.watch);
+  }, [match?.id, match?.observation.me, attempt, conn, alone || (casual && !!conn.peer), talk]);
   const wire = host && 'start' in host ? host : null;
   useEffect(() => wire?.start(), [wire]);
   const ready = useSyncExternalStore(wire?.watch ?? quiet, wire?.ready ?? (() => true));
@@ -1074,7 +1105,8 @@ function Room({
 
   const act: Props['act'] = (action, body) =>
     void run(async () => {
-      await conn.act(action, body);
+      const go = () => conn.act(action, body);
+      await (talk ? talk.act(action, go, () => conn.get().table) : go());
       if (action === 'leave') {
         const { who, list } = myTables.get();
         myTables.publish(
@@ -1086,6 +1118,7 @@ function Room({
     });
   const again = !!table.device && planned(actor) && !privy(actor) && !direct;
   const props: Props = {
+    talk,
     again,
     table,
     game,
@@ -1115,14 +1148,29 @@ function Room({
   const pass = handoff(table, game, me, location.origin);
   // At live tables, wait out a moment's absence.
   const settled = useSettled(!!pass);
-  const passing =
-    pass && !inChat() && (table.pace || settled) ? <PassAlong handoff={pass} /> : null;
+  const chat = talk && { talk, table: live, game, me };
+  const passing = chat ? (
+    <SendToChat {...chat} calm />
+  ) : pass && !inChat() && (table.pace || settled) ? (
+    <PassAlong handoff={pass} />
+  ) : null;
+  const players = game.manifest.teams ? (
+    <TeamSwitcher table={table} manifest={game.manifest} me={me} changed={conn.refresh} />
+  ) : (
+    <PlayerList table={table} me={me} changed={conn.refresh} />
+  );
+  const leave = table.status === 'over' && seated && (
+    <Button className="table-leave" disabled={busy} onClick={() => act('leave')}>
+      <Icon name="leave" />
+      Leave table
+    </Button>
+  );
 
   return (
     <GameLayout
       game={game}
       version={!lobby ? match?.version : undefined}
-      scores={boards && !lobby}
+      scores={boards && !lobby && !talk}
       intro={intro}
       setup={lobby}
       primary={
@@ -1130,70 +1178,68 @@ function Room({
           <BarButton
             icon={ahead ? 'close' : 'flag'}
             label={ahead ? 'Cancel invite' : 'Forfeit'}
+            aria-haspopup={talk ? 'dialog' : undefined}
             onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
           />
         )
       }
       details={
-        <>
-          {!lobby && (
-            <Section
-              title="This table"
-              aside={
-                table.ranked
-                  ? 'Ranked'
-                  : table.reset
-                    ? 'Unranked'
-                    : table.casual && ranks(game.manifest, 'online')
-                      ? 'Casual'
-                      : seats(game.manifest)
-              }
-            >
-              {game.manifest.teams ? (
-                <TeamSwitcher
-                  table={table}
-                  manifest={game.manifest}
-                  me={me}
-                  changed={conn.refresh}
-                />
-              ) : (
-                <PlayerList table={table} me={me} changed={conn.refresh} />
-              )}
-              {ahead && <Invite table={table} game={game} primary={false} people />}
-              <Setup {...props} />
-              <Settings {...props} />
-              {playing && paced(game.manifest) && match.observation.seats.some((s) => s.bot) && (
-                <div className="table-settings options">
-                  <SpeedRow />
-                </div>
-              )}
-              <Wiring {...props} status={playing && direct ? status : undefined} />
-              {seated && (
-                <div className="table-settings">
-                  <Slot name="table.settings" props={{ table }} />
-                </div>
-              )}
-              {table.status === 'over' && seated && (
-                <>
-                  {table.players.length < game.manifest.seats.max && (
-                    <Invite table={table} game={game} primary={false} />
-                  )}
-                  <Button className="table-leave" disabled={busy} onClick={() => act('leave')}>
-                    <Icon name="leave" />
-                    Leave table
-                  </Button>
-                </>
-              )}
-              <Problem>{error}</Problem>
-            </Section>
-          )}
-          {boards && (
-            <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
-          )}
-          <About game={game} actions={game.private && <Slot name="game.actions" props={slot} />}>
-            <Slot name="game.about" props={slot} />
-          </About>
-        </>
+        talk ? (
+          <Section title="Players">
+            {players}
+            <Settings {...props} />
+            {leave}
+            <Problem>{error}</Problem>
+          </Section>
+        ) : (
+          <>
+            {!lobby && (
+              <Section
+                title="This table"
+                aside={
+                  table.ranked
+                    ? 'Ranked'
+                    : table.reset
+                      ? 'Unranked'
+                      : table.casual && ranks(game.manifest, 'online')
+                        ? 'Casual'
+                        : seats(game.manifest)
+                }
+              >
+                {players}
+                {ahead && <Invite table={table} game={game} primary={false} people />}
+                <Setup {...props} />
+                <Settings {...props} />
+                {playing && paced(game.manifest) && match.observation.seats.some((s) => s.bot) && (
+                  <div className="table-settings options">
+                    <SpeedRow />
+                  </div>
+                )}
+                <Wiring {...props} status={playing && direct ? status : undefined} />
+                {seated && (
+                  <div className="table-settings">
+                    <Slot name="table.settings" props={{ table }} />
+                  </div>
+                )}
+                {table.status === 'over' && seated && (
+                  <>
+                    {table.players.length < game.manifest.seats.max && (
+                      <Invite table={table} game={game} primary={false} />
+                    )}
+                    {leave}
+                  </>
+                )}
+                <Problem>{error}</Problem>
+              </Section>
+            )}
+            {boards && (
+              <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
+            )}
+            <About game={game} actions={game.private && <Slot name="game.actions" props={slot} />}>
+              <Slot name="game.about" props={slot} />
+            </About>
+          </>
+        )
       }
     >
       <Banner
@@ -1262,17 +1308,22 @@ function Room({
             retryLabel="Try again"
             action={<Next {...props} />}
             below={
-              <>
-                {ahead && <SendAhead table={table} game={game} />}
-                {passing}
-                {playing && seated && <Slot name="table.below" props={{ table }} />}
-              </>
+              chat ? (
+                seated && <TurnBar {...chat} />
+              ) : (
+                <>
+                  {ahead && <SendAhead table={table} game={game} />}
+                  {passing}
+                  {playing && seated && <Slot name="table.below" props={{ table }} />}
+                </>
+              )
             }
-            hold={(ahead || passesTurns(table, me)) && !inChat()}
+            hold={chat ? seated : (ahead || passesTurns(table, me)) && !inChat()}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}
                 {passing}
+                {chat && <DeliveryNote {...chat} />}
                 <Problem>{error}</Problem>
                 {seated && <Slot name="game.result" props={{ ...slot, host }} />}
               </div>
@@ -1338,14 +1389,24 @@ const EmptyTable = () => (
   </svg>
 );
 
-const Gone = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Notice title={title} art={<EmptyTable />} action={<ButtonLink to="/">See all games</ButtonLink>}>
+const Gone = ({
+  reason,
+  title,
+  children,
+}: {
+  reason: GoneReason;
+  title: string;
+  children: string;
+}) => (
+  <Absent reason={reason} title={title} art={<EmptyTable />}>
     {children}
-  </Notice>
+  </Absent>
 );
 
 const Removed = () => (
-  <Gone title="This game was removed">Its maker took it down, so this table has closed.</Gone>
+  <Gone reason="removed" title="This game was removed">
+    Its maker took it down, so this table has closed.
+  </Gone>
 );
 
 /** The outline of a table while it loads. */
@@ -1383,11 +1444,7 @@ function WithGame(props: Wired & { table: Table; link: Link }) {
   const live = game.status === 'ready' && isVersus(game.data.manifest);
   useEffect(() => need(live), [need, live]);
   if (game.status === 'error' && game.error instanceof ApiFailure && game.error.status === 404)
-    return (
-      <Page back={BACK}>
-        <Removed />
-      </Page>
-    );
+    return <Page back={BACK}>{outsideApp(game.error) ? <Outside /> : <Removed />}</Page>;
   if (game.status !== 'ready')
     return (
       <Page back={BACK}>
@@ -1402,15 +1459,21 @@ function WithGame(props: Wired & { table: Table; link: Link }) {
 function Connected(wired: Wired) {
   const { conn } = wired;
   const { table, link, error } = useSyncExternalStore(conn.subscribe, conn.get);
+  const cut = !table && unreachable(error) ? error!.message : null;
+  useEffect(() => {
+    if (cut) void around.unavailable?.('offline', cut);
+  }, [cut]);
   if (table) return <WithGame table={table} link={link} {...wired} />;
   return (
     <Page back={BACK}>
       {error?.status === 410 ? (
         <Removed />
       ) : error?.status === 403 ? (
-        <Gone title="You can't be at this table">{error.message}</Gone>
+        <Gone reason="barred" title="You can't be at this table">
+          {error.message}
+        </Gone>
       ) : error?.status === 404 ? (
-        <Gone title="This table has closed">
+        <Gone reason="closed" title="This table has closed">
           Tables close when everyone leaves. Ask for a new link, or open your own.
         </Gone>
       ) : (

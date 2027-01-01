@@ -283,6 +283,8 @@ export interface OtherBuild {
 export type SlotEntry<K extends keyof Slots> = {
   order?: number;
   component: ComponentType<Slots[K]>;
+  /** True for what phone apps leave out. */
+  webOnly?: boolean;
 };
 
 /** A top-level destination. Shown in the top bar, or along the bottom on phones. */
@@ -318,6 +320,8 @@ export interface MatchWatch {
 
 /** The default export of `src/<feature>/index.tsx`. */
 export interface Feature {
+  /** True for a feature phone apps leave out, such as making games. */
+  webOnly?: boolean;
   routes?: Route[];
   /** Short or former addresses of this feature's pages. */
   alias?: Alias;

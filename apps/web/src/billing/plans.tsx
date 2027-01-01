@@ -33,6 +33,7 @@ import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import { fullDate, plural } from '../app/format';
 import { Link, navigate, type Params } from '../app/router';
+import { SHELL, sells } from '../app/shell';
 import {
   Button,
   ButtonLink,
@@ -50,8 +51,6 @@ import {
 import { BACK } from '../play/layout';
 import { Reach, useContact } from '../privacy/policy';
 import { Agree } from '../terms';
-import { SHELL } from './here';
-import { sells } from './shell';
 import './billing.css';
 
 const PERKS: Record<Entitlement, { icon: IconName; title: string; about: string }> = {

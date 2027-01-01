@@ -1,6 +1,7 @@
 // One shared copy of a list that belongs to the signed-in player, refreshed while anything shows it.
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '../app/api';
+import { host } from '../app/host';
 
 const POLL_MS = 20_000;
 
@@ -31,7 +32,9 @@ export function polled<T>(path: string) {
       const again = () => void load(who);
       const timer = setInterval(again, POLL_MS);
       document.addEventListener('visibilitychange', again);
+      const unwake = host.onWake?.(again);
       stop = () => {
+        unwake?.();
         clearInterval(timer);
         document.removeEventListener('visibilitychange', again);
       };
@@ -46,6 +49,12 @@ export function polled<T>(path: string) {
     get: () => held,
     publish,
     refresh: () => void (held.who && load(held.who)),
+    /** Fetches the list now, failing aloud. */
+    async load(who: string) {
+      const list = await api<T[]>(path);
+      publish(who, list);
+      return list;
+    },
     /** The list for `who`, empty until it loads or when `who` is null. */
     use(who: string | null): T[] {
       const now = useSyncExternalStore(subscribe, () => held);

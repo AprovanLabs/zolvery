@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   type Account,
   can,
@@ -9,8 +9,10 @@ import {
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { useApi, useSession } from '../app/api';
+import { host } from '../app/host';
 import { Slot } from '../app/registry';
-import { Link } from '../app/router';
+import { Link, useSearch } from '../app/router';
+import { PLATFORM } from '../app/shell';
 import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
 import { CreateAccount } from '../guest';
 import { Reach, useContact } from '../privacy/policy';
@@ -51,7 +53,8 @@ function SignedOut() {
             games you made. <Link to="/privacy">Privacy</Link> explains what remains.
           </p>
           <p>
-            Playing as a guest? Open the menu under your initial and choose Your games and data.
+            {!host.surface &&
+              'Playing as a guest? Open the menu under your initial and choose Your games and data. '}
             Guest data is also deleted on its own after {GUEST_DAYS} days, or {GUEST_ACTIVE_DAYS}{' '}
             days after your last move and at most {GUEST_MAX_DAYS} days in all.
           </p>
@@ -76,7 +79,20 @@ function Details({ account }: { account: Account }) {
   const guest = actor.guest;
   const out = useAction();
   const del = useAction();
-  const [confirming, setConfirming] = useState(false);
+  const asked = new URLSearchParams(useSearch()).get('delete') === '1';
+  const [confirming, setConfirming] = useState(asked);
+  const confirm = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asked) setConfirming(true);
+  }, [asked]);
+  useEffect(() => {
+    if (!asked || !confirming) return;
+    // Sections above load late and push this down.
+    const show = () => confirm.current?.scrollIntoView({ block: 'center' });
+    show();
+    const t = setTimeout(show, 600);
+    return () => clearTimeout(t);
+  }, [asked, confirming]);
   const code = query('error');
   const returned = code
     ? Object.hasOwn(ERRORS, code)
@@ -102,10 +118,10 @@ function Details({ account }: { account: Account }) {
             <>
               <h3>You're playing as a guest</h3>
               <p className="muted">
-                Your name and results stay on this browser until {date(guest.until, true)}. Playing
-                moves that to {GUEST_ACTIVE_DAYS} days after your last move, up to {GUEST_MAX_DAYS}{' '}
-                days in all. A free account keeps them for good and lets you host live games and
-                play ranked.
+                Your name and results stay on this {PLATFORM ? 'device' : 'browser'} until{' '}
+                {date(guest.until, true)}. Playing moves that to {GUEST_ACTIVE_DAYS} days after your
+                last move, up to {GUEST_MAX_DAYS} days in all. A free account keeps them for good
+                and lets you host live games and play ranked.
               </p>
             </>
           )}
@@ -137,7 +153,9 @@ function Details({ account }: { account: Account }) {
         {!guest && <Detail label="Email">{account.email}</Detail>}
         <div className="acct-links">
           {!guest && <RowLink to={profilePath(account.id)}>View public profile</RowLink>}
-          {can(actor, 'moderate') && <RowLink to="/account/makers">Makers and invites</RowLink>}
+          {can(actor, 'moderate') && !PLATFORM && (
+            <RowLink to="/account/makers">Makers and invites</RowLink>
+          )}
           <Slot name="account.links" props={{}} />
         </div>
       </Section>
@@ -159,7 +177,7 @@ function Details({ account }: { account: Account }) {
         </div>
         <Problem>{out.error}</Problem>
         {confirming && (
-          <div className="card card acct-card">
+          <div className="card card acct-card" ref={confirm}>
             <h3>{guest ? 'Delete your guest data?' : 'Delete your account?'}</h3>
             <p className="muted">
               {guest

@@ -22,7 +22,7 @@ export interface JoinAsGuest {
  * `POST /api/tables/guest`. Creates a guest and opens a casual, unhurried
  * table they host. Answers with the `Table` and sets a session cookie.
  */
-export type OpenAsGuest = JoinAsGuest & Pick<OpenTable, 'game' | 'settings' | 'players'>;
+export type OpenAsGuest = JoinAsGuest & Pick<OpenTable, 'game' | 'settings' | 'players' | 'preset'>;
 
 /** Where the browser goes to sign in, or to create an account, and come back to `next`. */
 export const authPath = (next = '/') => `/api/auth/signin?${new URLSearchParams({ next })}`;

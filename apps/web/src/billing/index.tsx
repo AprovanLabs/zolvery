@@ -20,9 +20,8 @@ import {
 import { api, shared, useLoad, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { Link, type Params } from '../app/router';
+import { SHELL, sells } from '../app/shell';
 import { ButtonLink, later, Missing, Notice, Page, RowLink } from '../app/ui';
-import { SHELL } from './here';
-import { sells } from './shell';
 import './upgrade.css';
 
 const NOTES: Record<Entitlement, string> = {
@@ -202,6 +201,7 @@ export default defineFeature({
     'profile.section': [
       {
         order: 90,
+        webOnly: true,
         component: ({ profile }) =>
           useModerates() && !profile.guest ? <GiftFor key={profile.id} profile={profile} /> : null,
       },

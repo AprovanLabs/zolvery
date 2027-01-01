@@ -1,6 +1,8 @@
 // The page's side of the service worker and installation.
 import { useSyncExternalStore } from 'react';
+import { bridge } from '../src/app/bridge';
 import { cacheFailure, frameCache } from '../src/app/frames';
+import { installed, offersHere } from '../src/app/shell';
 import {
   type Answer,
   type Ask,
@@ -190,8 +192,10 @@ export async function library(m: Ask) {
   if (!worker) throw new Error("Offline play isn't available in this browser.");
   const a = await (m.type === 'list' ? ask(worker, m) : change(worker, m));
   if (!a.ok) throw new Error(a.error);
-  set({ games: a.games, ready: true });
-  return a.games;
+  // The browser shares this library with the Android app.
+  const games = a.games.filter((g) => offersHere(g.game));
+  set({ games, ready: true });
+  return games;
 }
 
 const quietly = (m: Ask) => library(m).catch(() => {});
@@ -294,10 +298,7 @@ async function register() {
   setInterval(check, CHECK_MS);
 }
 
-export const installed = () =>
-  matchMedia('(display-mode: standalone)').matches ||
-  (navigator as { standalone?: boolean }).standalone === true ||
-  document.referrer.startsWith('android-app://');
+export { installed };
 
 export async function install() {
   const p = prompt;
@@ -312,6 +313,8 @@ let started = false;
 export function start() {
   if (started || !BUILD || !('serviceWorker' in navigator)) return;
   if (window.top !== window || location.pathname.startsWith('/embed/')) return;
+  // A native app handles being offline itself.
+  if (bridge) return;
   started = true;
   if (!installed()) {
     addEventListener('beforeinstallprompt', (e) => {

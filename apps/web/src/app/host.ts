@@ -2,8 +2,20 @@
 // Android app use the share sheet or the clipboard, and web push. A native
 // host, such as an iMessage app, takes over with `setHost` or announces itself
 // in `window.__zolveryHost`.
-import { tablePath, turnPath } from 'zolvery/platform';
+import {
+  type BridgeShareOutcome,
+  type BridgeSurface,
+  type ChatTable,
+  type GoneReason,
+  type Haptic,
+  type PushState,
+  type SendOutcome,
+  type TurnReason,
+  tablePath,
+  turnPath,
+} from 'zolvery/platform';
 import { webAlerts } from '../../pwa/alerts';
+import { type Bridge, bridge } from './bridge';
 
 export interface Shared {
   /** Absolute address. */
@@ -43,6 +55,20 @@ export interface Alerts {
   badge?(n: number): void;
   /** Clears notifications about a table now in sight. */
   seen?(table: string): Promise<void>;
+  /** Calls `fn` when the state changes outside the page. */
+  watch?(fn: () => void): () => void;
+}
+
+/** A conversation whose app sends bubbles when the page asks. */
+export interface ChatHost {
+  /** Tells the app where the table stands. */
+  show(table: ChatTable): void;
+  /** Sends a bubble after something this player did. */
+  done(reason: TurnReason, table: ChatTable): Promise<SendOutcome>;
+  /** Sends a bubble from a tap on Send. */
+  send(table: ChatTable, url: string): Promise<BridgeShareOutcome>;
+  /** Hears that a staged bubble was sent or taken back. */
+  on(fn: (table: string, sent: boolean) => void): () => void;
 }
 
 export interface Host {
@@ -57,6 +83,22 @@ export interface Host {
    * Tables opened there are turn-based, and the page leaves sending to the app.
    */
   chat?: boolean;
+  /** Present where the page itself offers to send to the chat. */
+  talk?: ChatHost;
+  /** Present inside a native app that draws its own navigation. */
+  surface?: BridgeSurface;
+  /** Asks the app to explain why something can't be shown. False leaves it to the page. */
+  unavailable?(reason: GoneReason, message: string): Promise<boolean>;
+  /** Leaves this page for the app's own screens. */
+  leave?(): void;
+  /** Calls `fn` when the app wants news of a table, or of everything when none is named. */
+  onWake?(fn: (table?: string) => void): () => void;
+  /** Says that a board can be played. */
+  ready?(): void;
+  /** Says whether the phone may turn sideways. */
+  turns?(on: boolean): void;
+  /** Buzzes the device. False leaves it to the browser. */
+  feel?(kind: Haptic): boolean;
   /** An address that opens the device's messaging app with this, where one is known to exist. */
   message?(s: Shared): string | null;
 }
@@ -96,8 +138,99 @@ const browser: Host = {
   },
 };
 
+const PUSH: readonly PushState[] = ['on', 'off', 'blocked', 'none'];
+const pushOf = (r: { state: PushState } | null): PushState =>
+  r && PUSH.includes(r.state) ? r.state : 'none';
+
+function nativeAlerts(b: Bridge): Alerts {
+  return {
+    known: () => true,
+    state: async () => pushOf(await b.call('pushState', {})),
+    async enable() {
+      const r = await b.call('enablePush', {});
+      if (!r) throw new Error("Couldn't turn on notifications. Try again.");
+      return r.state === 'on';
+    },
+    async disable() {
+      if (!(await b.call('disablePush', {})))
+        throw new Error("Couldn't turn off notifications. Try again.");
+    },
+    badge: (count) => void b.call('badge', { count }),
+    seen: async (table) => void (await b.call('seen', { table })),
+    watch(fn) {
+      const offs = [b.on('push', () => void fn()), b.on('resume', () => void fn())];
+      return () => {
+        for (const off of offs) off();
+      };
+    },
+  };
+}
+
+const shared = (r: { outcome: BridgeShareOutcome } | null): BridgeShareOutcome =>
+  r && ['sent', 'staged', 'cancelled'].includes(r.outcome) ? r.outcome : 'failed';
+
+/** A native app that speaks the bridge. */
+function native(b: Bridge): Host {
+  const chat = b.surface === 'chat';
+  return {
+    surface: b.surface,
+    chat,
+    alerts: chat ? null : nativeAlerts(b),
+    sheet: () => true,
+    async share({ url, title, text, bare, table }) {
+      await b.ready;
+      if (!b.can('share')) return chat ? 'failed' : browser.share({ url, title, text, bare });
+      const out = shared(
+        await b.call('share', {
+          url,
+          title,
+          ...(text && !bare ? { text } : {}),
+          ...(table ? { table: table.id } : {}),
+        }),
+      );
+      return out === 'staged' ? 'sent' : out;
+    },
+    talk: chat
+      ? {
+          show: (table) => void b.call('table', { table }),
+          async done(reason, table) {
+            const out = (await b.call('turnDone', { reason, table }))?.outcome;
+            return out && ['sent', 'staged', 'failed'].includes(out) ? out : 'needsTap';
+          },
+          send: async (t, url) =>
+            shared(await b.call('share', { url, title: t.title, table: t.id })),
+          on(fn) {
+            const offs = [
+              b.on('sent', (d) => void fn(d.table, true)),
+              b.on('withdrawn', (d) => void fn(d.table, false)),
+            ];
+            return () => {
+              for (const off of offs) off();
+            };
+          },
+        }
+      : undefined,
+    unavailable: async (reason, message) => !!(await b.call('unavailable', { reason, message })),
+    leave: () => void b.call('close', {}),
+    onWake(fn) {
+      const offs = [b.on('bubble', (d) => void fn(d.table)), b.on('resume', () => void fn())];
+      return () => {
+        for (const off of offs) off();
+      };
+    },
+    ready: () => void b.call('ready', { path: location.pathname + location.search }),
+    turns: chat ? undefined : (turns) => void b.call('orientation', { turns }),
+    feel(kind) {
+      if (!b.can('haptic')) return false;
+      void b.call('haptic', { kind });
+      return true;
+    },
+  };
+}
+
 /** The iOS prototype announces itself before the page loads. */
 function embedded(): Host {
+  if (bridge) return native(bridge);
   const given = (globalThis as { __zolveryHost?: { origin?: string; chat?: boolean } })
     .__zolveryHost;
   if (!given?.chat || typeof location === 'undefined' || given.origin !== location.origin)
@@ -135,6 +268,20 @@ export const host: Host = {
     return !!current.chat;
   },
   message: (s) => current.message?.(s) ?? null,
+  get talk() {
+    return current.talk;
+  },
+  get surface() {
+    return current.surface;
+  },
+  unavailable: async (reason, message) => (await current.unavailable?.(reason, message)) ?? false,
+  get leave() {
+    return current.leave;
+  },
+  onWake: (fn) => current.onWake?.(fn) ?? (() => {}),
+  ready: () => current.ready?.(),
+  turns: (on) => current.turns?.(on),
+  feel: (kind) => current.feel?.(kind) ?? false,
 };
 
 /** Replaces parts of the browser's behavior. Null restores it. */

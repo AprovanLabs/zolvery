@@ -39,6 +39,13 @@ export interface LiveHost extends MatchHost {
 /** Another way to carry moves. Resolves null to leave the move to the server. */
 export type Carrier = (move: unknown, seq: number) => Promise<Outcome | null>;
 
+/** Hears of moves this player makes. */
+export interface MoveWatch {
+  /** Awaited before a move goes to the server. */
+  before(): Promise<void>;
+  after(m: LiveMatch): void;
+}
+
 export const liveOf = (host: MatchHost | null): LiveMatch | null =>
   host && 'live' in host ? (host as LiveHost).live : null;
 
@@ -60,6 +67,7 @@ export function liveHost(
   onError: (e: Error) => void,
   carry?: Carrier,
   poll = false,
+  watch?: MoveWatch,
 ): LiveHost {
   let live = first;
   let closed = false;
@@ -169,8 +177,10 @@ export function liveHost(
       }
       const carried = await carry?.(move, seen.seq);
       if (carried) return carried;
+      await watch?.before();
       const r = await send(move, seen.seq);
       update(r.match, true);
+      if (r.ok) watch?.after(r.match);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? "You can't do that now" };
     } catch (e) {
       if (passing(e) || (e instanceof ApiFailure && e.code === 'terms'))

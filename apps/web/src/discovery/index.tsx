@@ -70,7 +70,7 @@ export default defineFeature({
     'game.about': [
       { order: 5, component: (p) => isPublic(p.game) && p.game.meta && <Facts {...p} /> },
     ],
-    'game.actions': [{ order: 150, component: CurateAction }],
+    'game.actions': [{ order: 150, component: CurateAction, webOnly: true }],
     'editor.panel': [
       {
         order: -10,

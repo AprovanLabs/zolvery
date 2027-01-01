@@ -171,6 +171,7 @@ function Status({ game }: Slots['maker.game']) {
 }
 
 export default defineFeature({
+  webOnly: true,
   routes: [
     { path: '/join/:token', component: later(() => import('./share').then((m) => m.JoinPage)) },
     {

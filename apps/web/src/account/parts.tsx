@@ -53,7 +53,7 @@ export function SignInFirst({ title, children }: { title: string; children: Reac
   return (
     <Notice
       title={title}
-      action={<ButtonLink to={signInPath(location.pathname)}>Sign in</ButtonLink>}
+      action={<ButtonLink to={signInPath(location.pathname + location.search)}>Sign in</ButtonLink>}
     >
       {children}
     </Notice>
