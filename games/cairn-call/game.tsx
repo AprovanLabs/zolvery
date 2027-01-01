@@ -10,6 +10,7 @@ import {
   Seats,
   Status,
   Steady,
+  TableBar,
   Tile,
   Token,
   useBeat,
@@ -23,18 +24,20 @@ import {
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { Emblem, Snail } from './art';
+import { Stone } from './art';
 import { choose } from './bot';
+import { type Box, groundOf, H, PAD, PATH, path, STEPS, spot, tagAt, W, xOf, yOf } from './layout';
 import {
+  above,
   advance,
   backers,
+  call,
   copy,
-  crawl,
   FINISH,
   type Finished,
-  forecast,
   isOpen,
   leader,
+  leftward,
   mustCall,
   NAMES,
   type News,
@@ -42,14 +45,14 @@ import {
   outcome,
   over,
   placeOf,
-  RACES,
-  type Race,
-  ROW,
-  ridersOf,
-  SNAILS,
+  ROUNDS,
+  type Round,
+  rowOf,
+  STONES,
   type State,
   type Step,
   scores,
+  slide,
   stackAt,
   start,
   TIERS,
@@ -59,28 +62,29 @@ import {
 import './style.css';
 
 export const game = defineGame({
-  name: 'Snail Forecast',
-  description: 'Forecast the winner of a snail race, then nudge the snails to make it come true.',
+  name: 'Cairn Call',
+  description:
+    'Call which of four stacking stones will reach the flag first, then nudge them along to make it come true.',
   seats: [2, 4],
   settings: {
-    races: {
+    rounds: {
       type: 'choice',
-      label: 'Races',
+      label: 'Rounds',
       options: [
-        { value: '1', label: '1 race' },
-        { value: '2', label: '2 races' },
-        { value: '3', label: '3 races' },
+        { value: '1', label: '1 round' },
+        { value: '2', label: '2 rounds' },
+        { value: '3', label: '3 rounds' },
       ],
-      default: String(RACES),
+      default: String(ROUNDS),
     },
   },
-  setup: ({ seats, random, settings }) => start(seats, random, Number(settings.races) || RACES),
+  setup: ({ seats, random, settings }) => start(seats, random, Number(settings.rounds) || ROUNDS),
   turn: (s) => (over(s) ? [] : s.turn),
   moves: {
-    forecast(s, snail: number) {
-      forecast(s, snail);
+    call(s, stone: number) {
+      call(s, stone);
     },
-    crawl(s, i: number, { random }) {
+    slide(s, i: number, { random }) {
       return advance(s, i, random);
     },
   },
@@ -98,194 +102,163 @@ export const game = defineGame({
   },
 });
 
-const ROWS = Math.ceil((FINISH + 1) / ROW);
-const STEPS = Array.from({ length: FINISH + 1 }, (_, i) => i);
 const ALL = NAMES.map((_, i) => i);
 const PLACES = ['1st', '2nd', '3rd', '4th'];
+const TRAIL = path();
 
-// The track is drawn in a box this size, climbing from the bottom left.
-const W = 120;
-const H = 80;
-const GUTTER = 13;
-const CELL = (W - GUTTER - 4) / ROW;
-const TALL = H / ROWS;
-const SIZE = 19;
-const HIGH = (SIZE * 46) / 60;
-
-const rowOf = (step: number) => Math.floor(step / ROW);
-const leftward = (step: number) => rowOf(step) % 2 === 1;
-const colOf = (step: number) => (leftward(step) ? ROW - 1 - (step % ROW) : step % ROW);
-const xOf = (col: number) => GUTTER + col * CELL + CELL / 2;
-const groundOf = (row: number) => H - row * TALL - 3.5;
-
-const pct = (x: number, y: number, w: number, h: number): CSSProperties => ({
+const pct = ({ x, y, w, h }: Box): CSSProperties => ({
   left: `${(x / W) * 100}%`,
   top: `${(y / H) * 100}%`,
   width: `${(w / W) * 100}%`,
   height: `${(h / H) * 100}%`,
 });
-
-function spot(step: number, level: number, height: number) {
-  const rise = height > 3 ? 4.8 : height > 2 ? 6 : 7.5;
-  const lean = (leftward(step) ? 1 : -1) * level * 0.8;
-  return pct(
-    xOf(colOf(step)) - SIZE / 2 + lean,
-    groundOf(rowOf(step)) - HIGH - level * rise + 1.2,
-    SIZE,
-    HIGH,
-  );
-}
-const place = (step: number, level: number) => step * SNAILS + level;
-
-const PATH = (() => {
-  const l = xOf(0);
-  const r = xOf(ROW - 1);
-  const bend = 11;
-  let d = `M${l - 5} ${groundOf(0)}`;
-  for (let row = 0; row < ROWS; row++) {
-    const back = row % 2 === 1;
-    const x = back ? l : r;
-    const out = back ? x - bend : x + bend;
-    d += `H${x}`;
-    if (row < ROWS - 1)
-      d += `C${out} ${groundOf(row)} ${out} ${groundOf(row + 1)} ${x} ${groundOf(row + 1)}`;
-  }
-  return d;
-})();
-
-const withRiders = (riders: number[]) =>
-  riders.length === 0
-    ? ''
-    : riders.length === 1
-      ? ` carrying ${NAMES[riders[0]]}`
-      : ` carrying ${riders.length} snails`;
+const place = (step: number, level: number) => step * STONES + level;
+const carried = (load: number[]) => (load.length === 1 ? NAMES[load[0]] : `${load.length} stones`);
 
 function tell(e: News) {
-  if ('call' in e) return `Forecast: ${NAMES[e.call]} for ${e.worth}.`;
-  return `${NAMES[e.snail]} moved ${e.to - e.from}${withRiders(e.riders)}.`;
+  if ('call' in e) return `Called ${NAMES[e.call]} for ${e.worth}.`;
+  return `${NAMES[e.stone]} moved ${e.to - e.from}${e.load.length ? ` carrying ${carried(e.load)}` : ''}.`;
 }
 
-function describe(t: Track, [snail, steps]: Step) {
+function describe(t: Track, [stone, steps]: Step) {
   const after = copy(t);
-  const to = crawl(after, snail, steps);
-  const riders = ridersOf(t, snail);
-  const top = riders.length ? riders[riders.length - 1] : snail;
-  if (to === FINISH) return `${NAMES[top]} wins the race!`;
+  const to = slide(after, stone, steps);
+  const load = above(t, stone);
+  const top = load.length ? load[load.length - 1] : stone;
+  if (to === FINISH) return `${NAMES[top]} wins the round!`;
   const under = stackAt(t, to);
-  const how = riders.length
-    ? ` carries ${riders.length === 1 ? NAMES[riders[0]] : riders.length}`
+  const how = load.length
+    ? ` carries ${carried(load)}`
     : under.length
-      ? ` climbs on ${NAMES[under[under.length - 1]]}`
+      ? ` lands on ${NAMES[under[under.length - 1]]}`
       : '';
   const rank = `${NAMES[top]} ${PLACES[placeOf(after, top)]}.`;
-  return how ? `${NAMES[snail]}${how}. ${rank}` : rank;
+  return how ? `${NAMES[stone]}${how}. ${rank}` : rank;
+}
+
+function Tag({ x, y, w, h }: Box) {
+  return (
+    <g className="z-appear">
+      <rect x={x} y={y} width={w} height={h} rx={h / 2} />
+      <text x={x + w / 2} y={y + h / 2} dy="0.36em">
+        {PLACES[0]}
+      </text>
+    </g>
+  );
 }
 
 function Course({
-  race,
+  round,
   last,
   aim,
   finished,
 }: {
-  race: Race;
+  round: Round;
   last: News | null;
   aim: Step | null;
   finished: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const moved = last && 'snail' in last ? last : null;
+  const moved = last && 'stone' in last ? last : null;
   const paths = moved
-    ? [moved.snail, ...moved.riders].map((k, i) => {
-        const from = stackAt(race, moved.from).length + i;
+    ? [moved.stone, ...moved.load].map((k, i) => {
+        const from = stackAt(round, moved.from).length + i;
         const out: number[] = [];
         for (let s = moved.from; s < moved.to; s++) out.push(place(s, from));
-        out.push(place(moved.to, race.up[k]));
+        out.push(place(moved.to, round.up[k]));
         return out;
       })
     : undefined;
   useBoardMotion(ref, paths, { together: true });
 
-  const heights = STEPS.map((s) => stackAt(race, s).length);
-  const after = aim ? copy(race) : null;
-  const to = aim && after ? crawl(after, aim[0], aim[1]) : -1;
-  const going = aim ? [aim[0], ...ridersOf(race, aim[0])] : [];
-  const lead = leader(race);
-  const ranked = order(race);
-  const piece = (k: number, step: number, real: boolean) => (
+  const after = aim ? copy(round) : null;
+  const to = aim && after ? slide(after, aim[0], aim[1]) : -1;
+  const going = aim ? [aim[0], ...above(round, aim[0])] : [];
+  const lead = leader(round);
+  const ranked = order(round);
+  const shown = after ?? round;
+  const first = order(shown)[0];
+  const tag = shown.up[first] > 0 ? tagAt(shown.at[first], shown.up[first], !!after) : null;
+  const piece = (k: number, real: boolean) => (
     <div
-      className="sf-piece"
-      data-piece={real ? `snail${k}` : undefined}
-      data-left={leftward(step) || undefined}
+      className="cc-piece"
+      data-piece={real ? `stone${k}` : undefined}
       data-going={(real && going.includes(k)) || undefined}
     >
-      <Snail snail={k} backers={backers(race, k)} />
+      <Stone stone={k} backers={backers(round, k)} />
     </div>
   );
 
   return (
     <div
       ref={ref}
-      className="sf-track"
+      className="cc-track"
       role="img"
-      aria-label={`Race order: ${ranked.map((k) => `${NAMES[k]} on step ${race.at[k]}`).join(', ')}. The finish is step ${FINISH}.`}
+      aria-label={`Standings: ${ranked.map((k) => `${NAMES[k]} on step ${round.at[k]}`).join(', ')}. The finish is step ${FINISH}.`}
     >
-      <svg className="sf-path" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        <path d={PATH} className="sf-road" />
-        <path d={PATH} className="sf-trail" />
+      <svg className="cc-path" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <path d={TRAIL} className="cc-trail" strokeWidth={PATH * 2 + 2} />
         {aim && (
-          <polyline
-            className="sf-ahead"
-            points={STEPS.slice(race.at[aim[0]], to + 1)
-              .map((n) => `${xOf(colOf(n))},${groundOf(rowOf(n))}`)
-              .join(' ')}
-          />
+          <path d={path(round.at[aim[0]], to)} className="cc-ahead" strokeWidth={PATH * 2 + 2} />
         )}
-        {STEPS.map((s) => (
-          <circle
-            key={s}
-            cx={xOf(colOf(s))}
-            cy={groundOf(rowOf(s))}
-            r={s === to || (!aim && moved?.to === s) ? 2.3 : 1.5}
-            data-aim={s === to || undefined}
-            data-last={(!aim && moved?.to === s) || undefined}
-          />
-        ))}
+        {STEPS.map((s) => {
+          const held = round.at.includes(s);
+          const dir = leftward(s) ? -1 : 1;
+          return (
+            <g key={s}>
+              <rect
+                className="cc-pad"
+                x={xOf(s) - PAD / 2}
+                y={yOf(s) - PATH + 0.5}
+                width={PAD}
+                height={PATH * 2 - 1}
+                rx={PATH}
+                data-aim={s === to || undefined}
+                data-held={held || undefined}
+                data-last={(!aim && moved?.to === s) || undefined}
+              />
+              {!held && s !== FINISH && s !== to && (
+                <path
+                  className="cc-way"
+                  d={`M${xOf(s) - dir * 3} ${yOf(s) - 24}l${dir * 6} 5.5 ${-dir * 6} 5.5`}
+                />
+              )}
+            </g>
+          );
+        })}
         {TIERS.map((t, row) => (
           <g
             key={t.from}
-            className="sf-tier"
+            className="cc-tier"
             data-now={(!finished && rowOf(lead) === row) || undefined}
           >
-            <circle cx="5" cy={groundOf(row) - 6} r="4.6" />
-            <text x="5" y={groundOf(row) - 6} dy="0.36em">
+            <circle cx="14" cy={groundOf(row) - 20} r="12.5" />
+            <text x="14" y={groundOf(row) - 20} dy="0.36em">
               {t.worth}
             </text>
           </g>
         ))}
       </svg>
-      {!heights[FINISH] && to !== FINISH && (
+      {!round.at.includes(FINISH) && to !== FINISH && (
         <span
-          className="sf-flag"
-          style={pct(xOf(colOf(FINISH)) - 4, groundOf(rowOf(FINISH)) - 11.5, 9, 9)}
+          className="cc-flag"
+          style={pct({ x: xOf(FINISH) - 13, y: yOf(FINISH) - 38, w: 28, h: 28 })}
         >
           <Figure name="flag" color="var(--z-ink)" />
         </span>
       )}
       {STEPS.flatMap((s) =>
         ALL.map((level) => {
-          const k = race.at.findIndex((a, i) => a === s && race.up[i] === level);
+          const k = round.at.findIndex((a, i) => a === s && round.up[i] === level);
           return (
             <div
               key={place(s, level)}
-              className="sf-spot"
+              className="cc-spot"
               data-place={place(s, level)}
               data-won={(finished && k === ranked[0]) || undefined}
-              style={{
-                ...spot(s, level, heights[s]),
-                zIndex: level + 1 + (ROWS - rowOf(s)) * 5 + (moved?.to === s ? 20 : 0),
-              }}
+              style={{ ...pct(spot(s, level)), zIndex: moved?.to === s ? 2 : 1 }}
             >
-              {k >= 0 && piece(k, s, true)}
+              {k >= 0 && piece(k, true)}
             </div>
           );
         }),
@@ -294,15 +267,23 @@ function Course({
         going.map((k) => (
           <div
             key={k}
-            className="sf-spot sf-ghost"
-            style={{
-              ...spot(to, after.up[k], stackAt(after, to).length),
-              zIndex: 60 + after.up[k],
-            }}
+            className="cc-spot cc-ghost"
+            style={{ ...pct(spot(to, after.up[k])), zIndex: 3 }}
           >
-            {piece(k, to, false)}
+            {piece(k, false)}
           </div>
         ))}
+      {tag && (
+        <svg
+          key={`${shown.at[first]}:${shown.up[first]}`}
+          className="cc-path cc-first"
+          data-late={(!after && !!moved) || undefined}
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+        >
+          <Tag {...tag} />
+        </svg>
+      )}
     </div>
   );
 }
@@ -317,7 +298,7 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
   const ended = over(s);
   const held = ended ? s.done.length - 1 : result ? null : recap.at;
   const past: Finished | null = held === null ? null : s.done[held];
-  const race: Race = past ?? s;
+  const round: Round = past ?? s;
   const number = (held ?? s.done.length) + 1;
 
   const beat = useBeat<State>(s, (was, now) => {
@@ -337,11 +318,11 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
   const forced = live && mustCall(s);
   const canCall = live && !s.calls[s.turn];
   const canMove = live && !forced;
-  const go = useConfirm<number>((i) => send(() => move('crawl', i)));
-  const call = (k: number) => {
+  const go = useConfirm<number>((i) => send(() => move('slide', i)));
+  const back = (k: number) => {
     if (!canCall || !isOpen(s, k)) return;
     go.clear();
-    if (pick === k) send(() => move('forecast', k));
+    if (pick === k) send(() => move('call', k));
     else setPick(k);
   };
   const aimed = canMove ? (go.held ?? hover) : null;
@@ -355,23 +336,23 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
     }
     if (!live) return;
     const k = Number(key) - 1;
-    if (key.length === 1 && k >= 0 && k < SNAILS) {
+    if (key.length === 1 && k >= 0 && k < STONES) {
       const i = s.offer.findIndex((o) => o[0] === k);
-      if (forced) call(k);
-      else if (i >= 0) send(() => move('crawl', i));
+      if (forced) back(k);
+      else if (i >= 0) send(() => move('slide', i));
       return true;
     }
-    if ((key === 'f' || key === 'F') && canCall) {
+    if ((key === 'c' || key === 'C') && canCall) {
       const open = ALL.filter((n) => isOpen(s, n));
       const n = open[(open.indexOf(pick ?? -1) + 1) % open.length];
       go.clear();
       setPick(n);
-      // Enter then confirms the forecast just chosen.
-      document.querySelectorAll<HTMLElement>('.sf-call')[n]?.focus();
+      // Enter then confirms the call just chosen.
+      document.querySelectorAll<HTMLElement>('.cc-call')[n]?.focus();
       return true;
     }
     if (key === 'Enter' && pick !== null) {
-      call(pick);
+      back(pick);
       return true;
     }
     if (key === 'Escape' && pick !== null) {
@@ -381,11 +362,11 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
   });
 
   const totals = scores(held === null ? s : { ...s, done: s.done.slice(0, held + 1) });
-  const notes = race.calls.map((c, i) =>
+  const notes = round.calls.map((c, i) =>
     c ? (
-      <span className="sf-note">
-        <Emblem snail={c.snail} />
-        <span className="z-hidden">{NAMES[c.snail]} </span>
+      <span className="cc-note">
+        <Stone stone={c.stone} backers={[i]} />
+        <span className="z-hidden">{NAMES[c.stone]} </span>
         {past ? `+${past.points[i]}` : c.worth}
       </span>
     ) : (
@@ -401,28 +382,33 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
   } else if (result) hint = 'The match ended early.';
   else if (!live) hint = fresh ? tell(fresh) : table.waiting;
   else if (picking !== null)
-    hint = `Again to forecast ${NAMES[picking]} for ${countOf(worthFor(s, picking))}.`;
+    hint = `Again to call ${NAMES[picking]} for ${countOf(worthFor(s, picking))}.`;
   else if (aimed !== null)
     hint = `${describe(s, s.offer[aimed])}${go.held !== null ? ' Tap again.' : ''}`;
-  else if (forced) hint = 'Last chance to forecast a winner.';
-  else if (canCall) hint = 'Forecast a winner, or move a snail.';
-  else hint = 'Choose a snail to move.';
+  else if (forced) hint = 'Last chance to call a winner.';
+  else if (canCall) hint = 'Call a winner, or move a stone.';
+  else hint = 'Choose a stone to move.';
 
-  const last = past ? (held === s.done.length - 1 ? s.last : null) : s.moves ? s.last : null;
+  // Bots may already be playing the next round while this one is shown.
+  const justWon = ended || (held === s.done.length - 1 && !s.moves);
+  const last = past ? (justWon ? s.last : null) : s.moves ? s.last : null;
 
   return (
-    <Board accent="stone" width={480} className="sf">
+    <Board accent="stone" width={480} className="cc">
       <Seats
         scores={totals}
         notes={notes}
         beat={past ? undefined : beat}
         turn={past && !ended ? [] : undefined}
       />
-      <div className="sf-course z-grow">
-        <span className="sf-race">{s.races > 1 ? `Race ${number} of ${s.races}` : ''}</span>
+      <TableBar>
+        <span>{s.rounds > 1 ? `Round ${number} of ${s.rounds}` : 'One round'}</span>
+        <span>Top stone is ahead</span>
+      </TableBar>
+      <div className="cc-course z-grow" style={{ aspectRatio: `${W} / ${H}` }}>
         <Course
           key={number}
-          race={race}
+          round={round}
           last={last}
           aim={aimed === null ? null : s.offer[aimed]}
           finished={!!past}
@@ -433,28 +419,28 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
         tone={past ? 'good' : picking !== null || go.held !== null || forced ? 'hold' : undefined}
         turn={live ? s.turn : !past && fresh ? fresh.by : null}
         beat={past || picking !== null || aimed !== null ? undefined : beat}
-        className="sf-status"
+        className="cc-status"
       >
         {error || hint}
       </Status>
-      <div className="sf-desk">
-        <Row columns={SNAILS}>
+      <div className="cc-desk">
+        <Row columns={STONES}>
           {ALL.map((k) => {
-            const on = backers(race, k);
+            const on = backers(round, k);
             const can = canCall && isOpen(s, k);
-            const who = on.map((i) => `${table.whose(i)} forecast for ${race.calls[i]!.worth}`);
-            const said = [NAMES[k], PLACES[placeOf(race, k)], ...who].join(', ');
+            const who = on.map((i) => `${table.whose(i)} call for ${round.calls[i]!.worth}`);
+            const said = [NAMES[k], PLACES[placeOf(round, k)], ...who].join(', ');
             return (
               <Tile
                 key={k}
-                className="sf-call"
+                className="cc-call"
                 selected={can ? picking === k : undefined}
-                onClick={can ? () => call(k) : undefined}
-                label={can ? `Forecast ${said}. Worth ${countOf(worthFor(s, k))}` : said}
+                onClick={can ? () => back(k) : undefined}
+                label={can ? `Call ${said}. Worth ${countOf(worthFor(s, k))}` : said}
                 caption={
-                  <span className="sf-sub">
+                  <span className="cc-sub">
                     {past ? (
-                      PLACES[placeOf(race, k)]
+                      PLACES[placeOf(round, k)]
                     ) : picking === k ? (
                       `Lock ${worthFor(s, k)}`
                     ) : (
@@ -466,33 +452,33 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
                   </span>
                 }
               >
-                <span className="sf-name">
-                  <Emblem snail={k} />
+                <span className="cc-name">
+                  <Stone stone={k} backers={on} />
                   {NAMES[k]}
                 </span>
               </Tile>
             );
           })}
         </Row>
-        <Steady height={72} className="sf-lower">
+        <Steady height={72} className="cc-lower">
           {past ? (
             !ended && (
               <Button primary onClick={recap.next}>
-                Start race {number + 1}
+                Start round {number + 1}
               </Button>
             )
           ) : (
             <>
-              <Row columns={SNAILS}>
+              <Row columns={STONES}>
                 {ALL.map((k) => {
                   const i = s.offer.findIndex((o) => o[0] === k);
-                  if (i < 0) return <span key={k} className="sf-move" data-none />;
+                  if (i < 0) return <span key={k} className="cc-move" data-none />;
                   const steps = s.offer[i][1];
                   return (
                     <button
                       key={k}
                       type="button"
-                      className="sf-move"
+                      className="cc-move"
                       disabled={!canMove}
                       data-held={go.held === i || undefined}
                       aria-label={`Move ${NAMES[k]} ${countOf(steps, 'step')}`}
@@ -513,11 +499,11 @@ export default function View({ state: s, me, result, move, seq }: ViewProps<type
                 })}
               </Row>
               <div
-                className="sf-next"
+                className="cc-next"
                 role="img"
                 aria-label={`Moves next turn: ${s.next.map(([k, d]) => `${NAMES[k]} ${d}`).join(', ')}`}
               >
-                <Row columns={SNAILS}>
+                <Row columns={STONES}>
                   {ALL.map((k) => {
                     const o = s.next.find(([n]) => n === k);
                     return (

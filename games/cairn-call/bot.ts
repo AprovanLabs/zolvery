@@ -1,7 +1,6 @@
 import { bestOf, type Random, type Seat, type Strength, sample } from 'zolvery';
 import {
   copy,
-  crawl,
   FINISH,
   JOIN,
   leader,
@@ -11,19 +10,20 @@ import {
   payout,
   placeOf,
   room,
-  SNAILS,
+  STONES,
   type State,
   type Step,
+  slide,
   TIERS,
   type Track,
   worth,
   worthFor,
 } from './rules';
 
-export type Choice = ['forecast', number] | ['crawl', number];
+export type Choice = ['call', number] | ['slide', number];
 type Roll = (n: number) => number;
 
-/** A cheap generator for imagined races. */
+/** A cheap generator for imagined rounds. */
 function dice(seed: number): Roll {
   let x = Math.floor((seed % 1) * 4294967295) | 1;
   return (n) => {
@@ -36,7 +36,7 @@ function dice(seed: number): Roll {
 
 interface World {
   t: Track;
-  /** The snail each seat backs, or -1. */
+  /** The stone each seat backs, or -1. */
   back: number[];
   turn: Seat;
 }
@@ -56,7 +56,7 @@ function feel(t: Track, back: number[], seat: Seat, spite: number) {
   return v;
 }
 
-/** Plays a race out, with each seat steering for its own snail. */
+/** Plays a round out, with each seat steering for its own stone. */
 function run(w: World, known: Step[] | null, spite: number, roll: Roll) {
   const { t, back } = w;
   const at = t.at.slice();
@@ -65,52 +65,52 @@ function run(w: World, known: Step[] | null, spite: number, roll: Roll) {
   for (const k of back) if (k >= 0) keen = true;
   let now = known;
   while (leader(t) < FINISH) {
-    const skip = roll(SNAILS);
-    let snail = 0;
+    const skip = roll(STONES);
+    let stone = 0;
     let steps = 1;
     let top = -1e9;
     if (keen)
-      for (let j = 0; j < SNAILS; j++) {
+      for (let j = 0; j < STONES; j++) {
         at[j] = t.at[j];
         up[j] = t.up[j];
       }
     const lucky = roll(OFFERS);
     for (let i = 0; i < OFFERS; i++) {
-      const k = now ? now[i][0] : (skip + 1 + i) % SNAILS;
+      const k = now ? now[i][0] : (skip + 1 + i) % STONES;
       const d = now ? now[i][1] : roll(3) + 1;
       let v = i === lucky ? 0.1 : 0;
       if (keen) {
-        crawl(t, k, d);
+        slide(t, k, d);
         v += feel(t, back, w.turn, spite);
-        for (let j = 0; j < SNAILS; j++) {
+        for (let j = 0; j < STONES; j++) {
           t.at[j] = at[j];
           t.up[j] = up[j];
         }
       }
       if (v > top) {
         top = v;
-        snail = k;
+        stone = k;
         steps = d;
       }
     }
     now = null;
-    crawl(t, snail, steps);
+    slide(t, stone, steps);
     w.turn = (w.turn + 1) % back.length;
   }
 }
 
-/** The share of a forecast's worth each snail is expected to earn. */
+/** The share of a call's worth each stone is expected to earn. */
 function odds(w: World, known: Step[], runs: number, spite: number, seed: number) {
   const sum = [0, 0, 0, 0];
   for (let r = 0; r < runs; r++) {
     const x = { t: copy(w.t), back: w.back, turn: w.turn };
     run(x, known, spite, dice(seed + r * 0.618034));
-    for (let k = 0; k < SNAILS; k++) sum[k] += payout(placeOf(x.t, k), 1);
+    for (let k = 0; k < STONES; k++) sum[k] += payout(placeOf(x.t, k), 1);
   }
   return sum.map((v) => v / runs);
 }
 
-/** Gives every undecided seat the likeliest snail still open. */
+/** Gives every undecided seat the likeliest stone still open. */
 function fill(back: number[], guess: number[], from: Seat, value: number[]) {
   const out = back.slice();
   const n = back.length;
@@ -137,14 +137,14 @@ function fill(back: number[], guess: number[], from: Seat, value: number[]) {
   return out;
 }
 
-/** How sure a bot wants to be before it forecasts, by table size. */
+/** How sure a bot wants to be before it calls, by table size. */
 const NEED = [0, 0, 0.7, 0.55, 0.45];
 
 export function choose(s: State, strength: Strength, random: Random): Choice {
   const me = s.turn;
   const seats = s.calls.length;
   const spite = seats === 2 ? 1 : 1.2 / (seats - 1);
-  const back = s.calls.map((c) => (c ? c.snail : -1));
+  const back = s.calls.map((c) => (c ? c.stone : -1));
   const seed = random.next();
   const runs = strength === 'hard' ? 40 : strength === 'medium' ? 20 : 8;
   const free = open(s);
@@ -155,7 +155,7 @@ export function choose(s: State, strength: Strength, random: Random): Choice {
     if (strength === 'easy') {
       if (mustCall(s) || (lead >= 3 && random.next() < 0.35))
         return [
-          'forecast',
+          'call',
           random.next() < 0.4 ? random.pick(free) : bestOf(free, (k) => -placeOf(s, k))!,
         ];
     } else {
@@ -165,7 +165,7 @@ export function choose(s: State, strength: Strength, random: Random): Choice {
       const now = worth(s);
       const rel = (k: number) => worthFor(s, k) / now;
       const shortlist = free.slice().sort((a, b) => g[b] * rel(b) - g[a] * rel(a));
-      let snail = shortlist[0];
+      let stone = shortlist[0];
       let chance = -1;
       for (const k of shortlist.slice(0, 2)) {
         const mine = back.slice();
@@ -179,26 +179,26 @@ export function choose(s: State, strength: Strength, random: Random): Choice {
         const o = odds({ t: s, back: b, turn: me }, s.offer, runs, spite, seed)[k] * rel(k);
         if (o > chance) {
           chance = o;
-          snail = k;
+          stone = k;
         }
       }
       const need = NEED[seats] - Math.max(0, lead - 4) * 0.03;
       const closing = TIERS.some((t) => t.from > lead && t.from - lead <= 2);
       if (mustCall(s) || chance >= need || (closing && chance >= need - 0.08))
-        return ['forecast', snail];
+        return ['call', stone];
     }
   }
 
   const moves = s.offer.map((_, i) => i);
   const after = moves.map((i) => {
     const t = copy(s);
-    crawl(t, s.offer[i][0], s.offer[i][1]);
+    slide(t, s.offer[i][0], s.offer[i][1]);
     return t;
   });
 
   if (strength === 'easy') {
-    if (random.next() < 0.35) return ['crawl', random.pick(moves)];
-    return ['crawl', bestOf(moves, (i) => feel(after[i], back, me, spite), random)!];
+    if (random.next() < 0.35) return ['slide', random.pick(moves)];
+    return ['slide', bestOf(moves, (i) => feel(after[i], back, me, spite), random)!];
   }
 
   const value = s.calls.map((c) => (c ? c.worth : worth(s)));
@@ -224,5 +224,5 @@ export function choose(s: State, strength: Strength, random: Random): Choice {
       return v;
     },
   });
-  return ['crawl', found.move!];
+  return ['slide', found.move!];
 }
