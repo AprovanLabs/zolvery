@@ -166,7 +166,13 @@ describe('ledger storage', () => {
     const l = await createLedger(
       await overlapping(),
       Date.now,
-      plan({ allows: async (_, used, more) => used + more <= 50 }),
+      plan({
+        allows: async (_, used, more) => {
+          // Leaves room for another reservation to read the same total.
+          await new Promise((ok) => setTimeout(ok, 5));
+          return used + more <= 50;
+        },
+      }),
     );
     const got = await times(5, () => l.reserve('o', 20));
     expect(got.filter((id) => id !== null)).toHaveLength(2);
