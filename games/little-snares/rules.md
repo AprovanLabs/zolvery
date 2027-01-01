@@ -16,4 +16,4 @@ Lure every imp into a snare before you run out of moves.
 - **Burrow:** an imp that runs in comes out the other end and keeps going. A wisp on a burrow blocks the way in.
 - **Berry:** stops the first imp to reach it, which eats the berry.
 - **Arch:** imps run under it, but the wisp can't pass.
-- Your own puzzle must take between 3 and 12 moves.
+- You get new puzzles every day and one entry a week. Your puzzle must take between 3 and 12 moves.

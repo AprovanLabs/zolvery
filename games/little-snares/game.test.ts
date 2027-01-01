@@ -23,6 +23,7 @@ import {
   solves,
   spareOf,
   titleOf,
+  todaysExamples,
   WEEK_COUNT,
   weekAt,
   weekOf,
@@ -151,7 +152,14 @@ describe('little snares weeks', () => {
     for (let i = 0; i < WEEK_COUNT; i++) {
       const w = weekAt(i);
       const all = examplesOf(w);
-      expect(all.length).toBeGreaterThanOrEqual(4);
+      expect(all.length).toBe(21);
+      const seen = new Set<number>();
+      for (let d = 1; d <= 7; d++) {
+        const today = todaysExamples(w, `2027-01-0${d}`);
+        expect(today).toHaveLength(3);
+        for (const { at } of today) seen.add(at);
+      }
+      expect(seen.size).toBe(21);
       const names = namesOf(w);
       const titles = [...all, spareOf(w)].map(([b], k) => titleOf(b, names[k]));
       expect(new Set(titles).size).toBe(titles.length);
@@ -233,20 +241,66 @@ describe('little snares match', () => {
     const [f] = (await b.entries()) as any[];
     expect(f.entry).toBe(null);
     expect(f.judged[0]).toBe(3);
+  });
 
+  it('skips building once the player has entered this week', async () => {
+    const secret = { board: MINE, way: WAY, name: 2 };
+    const sample = { entry: entryOf(secret) as any, secret };
+    const m = await play(game, { day: DAY, dealt: [sample], entered: true });
+    expect((await m.view(0)).entered).toBe(true);
+    expect(await m.refused(['build'])).toMatch(/build/);
+    for (const r of m.state.rounds) {
+      await m.move(['solve', r.way]);
+      await m.move(['rate', 2]);
+    }
+    expect(m.state.phase).toBe('done');
+    expect(m.result?.label).toBe('Solved 3 of 3');
+    expect(await m.entries()).toMatchObject([{ entry: null, judged: [2, 2, 2] }]);
+
+    const bot = await play(game, { day: DAY, entered: true });
+    await bot.autoplay();
+    expect(bot.state.entry).toBe(null);
+    const bad = { entry: 'Broken', secret: null };
+    const none = await play(game, { day: DAY, dealt: [bad, bad, bad], entered: true });
+    expect(none.result?.label).toBe('No puzzles played');
+  });
+
+  it('plays one shared puzzle from any week and ends there', async () => {
+    const secret = { board: MINE, way: WAY, name: 2 };
+    const sample = { entry: entryOf(secret) as any, secret };
     const c = await play(game, { day: '2027-02-10', dealt: [sample], challenge: true });
-    expect(c.state.rounds).toHaveLength(1);
+    const v = await c.view(0);
+    expect(v.rounds).toHaveLength(1);
+    expect(v.rounds[0].title).toBe(titleOf(MINE, 2));
+    expect(v.rounds[0].way).toBe('');
     expect(await c.refused(['build'])).toMatch(/build/);
     await c.move(['solve', WAY]);
-    expect(await c.refused(['rate', 3])).toMatch(/rated/);
-    await c.move(['close']);
-    expect(c.result).toEqual({ winners: [0], label: `Solved in 3 moves` });
+    expect(c.result).toEqual({ winners: [0], label: 'Solved in 3 moves' });
+    expect((await c.view(0)).rounds[0].way).toBe(WAY);
+    expect(await c.entries()).toMatchObject([{ entry: null, judged: [null] }]);
+
+    // Only the secret matters, whatever content came with it.
+    const lost = await play(game, {
+      content: { name: 'x' },
+      dealt: [sample],
+      challenge: true,
+      daily: false,
+    });
+    await lost.move(['quit']);
+    expect(lost.result).toEqual({ winners: [], label: 'The imps got away' });
+    expect((await lost.view(0)).rounds[0].way).toBe(WAY);
+
+    const bot = await play(game, { dealt: [sample], challenge: true });
+    await bot.autoplay();
+    expect(bot.result?.winners).toEqual([0]);
+
+    for (const dealt of [[], [{ entry: 'Broken', secret: 'x' }]]) {
+      const empty = await play(game, { dealt, challenge: true });
+      expect(empty.result).toEqual({ winners: [], label: 'This puzzle can’t be played' });
+    }
   });
 
   it('copes with an empty deal and broken entries', async () => {
-    const empty = await play(game, { dealt: [], challenge: true });
-    expect(empty.result?.winners).toEqual([]);
-
     const bad = { entry: 'Broken', secret: { board: 'x', way: 'y' } };
     const m = await play(game, { day: DAY, dealt: [bad, bad, bad] });
     expect(m.state.phase).toBe('build');

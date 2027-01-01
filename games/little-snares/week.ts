@@ -1,5 +1,5 @@
 // Weekly piece sets, the puzzles made from them, and their names.
-import { type Entry, weekNumber } from 'zolvery';
+import { dayNumber, type Entry, weekNumber } from 'zolvery';
 import { kitScene, sceneOf } from './art';
 import {
   countOf,
@@ -38,8 +38,27 @@ export const split = (p: string): [board: string, way: string] => {
   return [board, way];
 };
 
-/** Examples to deal. The last puzzle of a week is kept for the computer player. */
+/** Every example of a week. The last puzzle is kept for the computer player. */
 export const examplesOf = (w: Week) => w.puzzles.slice(0, -1).map(split);
+
+const TIERS = ['warm-up', 'middle', 'hard'];
+
+/**
+ * The examples to deal on one day, as indexes into `examplesOf`. Examples come
+ * easiest first in three equal runs, and each day of the week takes the next
+ * of every run, so daily visitors meet new puzzles.
+ */
+export function todaysExamples(w: Week, day: string): { at: number; tier: string }[] {
+  const n = w.puzzles.length - 1;
+  const d = (((dayNumber(day) + 3) % 7) + 7) % 7;
+  const out: { at: number; tier: string }[] = [];
+  TIERS.forEach((tier, t) => {
+    const from = Math.floor((t * n) / TIERS.length);
+    const run = Math.floor(((t + 1) * n) / TIERS.length) - from;
+    if (run > 0) out.push({ at: from + (d % run), tier });
+  });
+  return out;
+}
 export const spareOf = (w: Week) => split(w.puzzles[w.puzzles.length - 1]);
 
 export const kitFor = (extras: string) => kitOf(extras.split(''));
@@ -72,7 +91,7 @@ export function readWeek(c: any): Week {
     [...c.extras].every((e) => EXTRAS.includes(e)) &&
     Array.isArray(c.puzzles) &&
     c.puzzles.length >= 2 &&
-    c.puzzles.length <= 11 &&
+    c.puzzles.length <= 22 &&
     c.puzzles.every((p: unknown) => typeof p === 'string' && solves(...split(p)));
   if (!ok) throw new Error('A week needs a name, up to two extra pieces, and solved puzzles');
   return { name: c.name, extras: c.extras, puzzles: c.puzzles.slice() };
@@ -196,14 +215,20 @@ const SUPPLY: Record<string, string> = {
   a: 'arches',
 };
 
+export function supplyOf(extras: string): string {
+  const names = extras
+    .split('')
+    .filter(Boolean)
+    .map((e) => SUPPLY[e]);
+  return names.length
+    ? `This week’s builders get the usual imps, snares, and rocks, plus ${names.join(' and ')}.`
+    : 'This week’s builders get imps, snares, and rocks.';
+}
+
 export function promptOf(w: Week): Entry {
-  const extras = w.extras.split('');
-  const names = extras.map((e) => SUPPLY[e]);
   return {
     title: w.name,
-    text: names.length
-      ? `This week’s builders get the usual imps, snares, and rocks, plus ${names.join(' and ')}.`
-      : 'This week’s builders get imps, snares, and rocks.',
-    scene: kitScene(extras, `Pieces for ${w.name}`),
+    text: supplyOf(w.extras),
+    scene: kitScene(w.extras.split('').filter(Boolean), `Pieces for ${w.name}`),
   };
 }

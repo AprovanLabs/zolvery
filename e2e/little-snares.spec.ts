@@ -1,6 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { glide, PIECES, readField, solve, solvedAt, targets } from '../games/little-snares/snare';
+import type { Json } from 'zolvery/runtime';
+import { sceneOf } from '../games/little-snares/art';
+import {
+  glide,
+  PIECES,
+  readField,
+  sameAs,
+  solve,
+  solvedAt,
+  targets,
+  unpackWay,
+} from '../games/little-snares/snare';
 import { BOX } from '../games/little-snares/stage';
+import { boardsServer } from './boards-server';
 import { openSheet } from './sheet';
 
 const CODE: Record<string, string> = { empty: '.' };
@@ -64,7 +77,7 @@ test('solves, rates, and builds in Little Snares @phone', async ({ page }) => {
     expect(game.getByRole('img', { name: `Moves left: ${n} of ${way.length}` })).toBeVisible();
 
   await cells.nth(f.start.imps[0]).click();
-  await expect(status).toContainText('Imp:');
+  await expect(status).toContainText(/imp:/i);
 
   await drag(f.start.wisp, way[0]);
   await left(way.length - 1);
@@ -141,7 +154,7 @@ test('solves, rates, and builds in Little Snares @phone', async ({ page }) => {
 
   await expect(page.getByText('Solved 2 of 3 and built a puzzle')).toBeVisible();
   await expect(game.getByText('Your practice puzzle')).toBeVisible();
-  await expect(game.getByText('Gave up')).toBeVisible();
+  await expect(game.getByText('This week’s builders get')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -171,6 +184,160 @@ test('plays Little Snares by keyboard and skips ahead', async ({ page }) => {
   await button('Skip').click();
   await button('Finish').click();
   await expect(page.getByText('No puzzles played')).toBeVisible();
-  await expect(game.getByRole('heading', { name: 'That’s all for now' })).toBeVisible();
+  await expect(game.getByText('This week’s builders get')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+type Secret = { board: string; way: string; name: number };
+const WEEKS: { name: string; extras: string; puzzles: string[] }[] = JSON.parse(
+  readFileSync('games/little-snares/weeks.json', 'utf8'),
+);
+const secretOf = (p: string, name = 0): Secret => {
+  const [board, way] = p.split(' ');
+  return { board, way, name };
+};
+
+test.describe('on the weekly board', () => {
+  let s: Awaited<ReturnType<typeof boardsServer>>;
+  test.beforeAll(async () => {
+    s = await boardsServer();
+  });
+  test.afterAll(() => s?.close());
+
+  const seed = (
+    slug: string,
+    name: string,
+    secret: Secret,
+    more: { day?: string; prompt?: Json } = {},
+  ) =>
+    s.put(
+      slug,
+      'week',
+      name,
+      {
+        title: `Puzzle by ${name}`,
+        caption: `Catch every imp in ${secret.way.length} moves.`,
+        scene: sceneOf(secret.board, `A puzzle board by ${name}`) as Json,
+      },
+      { secret, group: sameAs(secret.board), ...more },
+    );
+
+  async function open(page: Page, slug: string) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${s.url}/play/${slug}?mode=daily`);
+    const game = page.frameLocator('iframe');
+    const cells = game.getByRole('group', { name: 'Board' }).locator('[data-cell]');
+    await expect(cells.first()).toBeVisible();
+    const button = (name: string) => game.getByRole('button', { name, exact: true });
+    return { game, cells, button, status: game.getByRole('status') };
+  }
+  const prompted = async (game: ReturnType<Page['frameLocator']>) => {
+    await expect(game.getByText('This week’s builders get')).toBeVisible();
+    const name = await game.getByRole('heading').textContent();
+    return WEEKS.find((w) => w.name === name)!;
+  };
+
+  test('judges other players’ puzzles and enters one a week @phone', async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const slug = await s.real('little-snares');
+    // The last puzzle of each set is never dealt as an example.
+    const made = WEEKS.slice(0, 4).map((w, i) => ({
+      name: `maker${i}`,
+      secret: secretOf(w.puzzles[w.puzzles.length - 1], i),
+    }));
+    for (const m of made) await seed(slug, m.name, m.secret);
+
+    // Guests play examples.
+    const guest = await browser.newPage({ viewport: page.viewportSize() });
+    const g = await open(guest, slug);
+    await expect(g.game.getByText('Puzzle 1 of 3 · Example')).toBeVisible();
+    await g.button('Skip ahead and build my own').click();
+    await g.button('Skip').click();
+    await g.button('Finish').click();
+    const week = await prompted(g.game);
+    expect(week).toBeTruthy();
+    await guest.close();
+
+    await page.context().addCookies([await s.cookie('ann')]);
+    const { game, cells, button, status } = await open(page, slug);
+    await expect(page.getByText('One entry a week')).toBeVisible();
+    const dealt: string[] = [];
+    for (const [i, rating] of ['Brilliant', 'Clever', 'So-so'].entries()) {
+      await expect(game.getByText(`Puzzle ${i + 1} of 3`, { exact: true })).toBeVisible();
+      const board = await read(cells);
+      const m = made.find((o) => o.secret.board === board)!;
+      expect(m).toBeTruthy();
+      dealt.push(m.name);
+      await solveOn(cells, 0, unpackWay(m.secret.way)!);
+      await expect(status).toContainText('How was this puzzle?');
+      await button(rating).click();
+    }
+
+    await expect(game.getByRole('heading', { name: 'Build your own' })).toBeVisible();
+    await button('Clear').click();
+    const kit = game.getByRole('group', { name: 'Pieces' });
+    for (const [name, at] of [
+      ['Wisp', 25],
+      ['Imp', 26],
+      ['Rock', 29],
+      ['Rock', 30],
+      ['Snare', 31],
+    ] as const) {
+      await kit.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+      await cells.nth(at).click();
+    }
+    await button('Try it').click();
+    await solveOn(cells);
+    await expect(status).toContainText('one entry a week');
+    await button('Enter puzzle').click();
+    await expect(page.getByText('Solved 3 of 3 and entered a puzzle')).toBeVisible();
+    expect(await prompted(game)).toEqual(week);
+    await expect(game.getByText('Your puzzle')).toBeVisible();
+
+    const after = page.getByRole('region', { name: "You're in" });
+    await expect(after.getByText('Your entry')).toBeVisible();
+    await after.getByRole('button', { name: 'What you played (3)' }).click();
+    for (const [i, name] of dealt.entries())
+      await expect(
+        after.getByRole('article').filter({ hasText: `Puzzle by ${name}` }),
+      ).toContainText(`You gave it ${3 - i} of 3`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+
+    // Whoever entered earlier in the week only plays and judges.
+    await page.context().addCookies([await s.cookie('maker0')]);
+    await open(page, slug);
+    await expect(game.getByText('Puzzle 1 of 3', { exact: true })).toBeVisible();
+    await expect(button('Skip ahead and build my own')).toHaveCount(0);
+    for (let i = 1; i <= 3; i++) {
+      await expect(game.getByText(`Puzzle ${i} of 3`, { exact: true })).toBeVisible();
+      await button('Give up').click();
+      await button('Show solution').click();
+      await button('Clever').click();
+    }
+    await expect(page.getByText('Solved 0 of 3')).toBeVisible();
+    expect(await prompted(game)).toEqual(week);
+    await expect(game.getByText('already in')).toBeVisible();
+    await expect(after.getByText('Your entry')).toBeVisible();
+  });
+
+  test('shows a finished week’s results @phone', async ({ page }) => {
+    const slug = await s.real('little-snares');
+    const day = s.finished(slug, 'week');
+    const prompt = { title: 'The Old Grove', text: 'Builders got imps, snares, and rocks.' };
+    const names = [0, 1, 2, 3, 4, 5].map((i) => `maker${i}`);
+    for (const [i, name] of names.entries())
+      await seed(slug, name, secretOf(WEEKS[0].puzzles[i]), { day, prompt });
+    for (let i = 0; i < 6; i++) await s.rate(slug, 'week', `judge${i}`, () => 3, 99, day);
+
+    await page.context().addCookies([await s.cookie('ann')]);
+    await page.goto(`${s.url}/boards/${slug}`);
+    await expect(page.getByText('The Old Grove')).toBeVisible();
+    const rows = page.getByRole('list', { name: 'This week’s puzzles' }).getByRole('listitem');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.first()).toContainText(/^1.*3(\.0)? of 3/);
+    await expect(rows.first().getByRole('img', { name: /A puzzle board/ })).toBeVisible();
+    for (const name of names) await expect(page.getByText(`Puzzle by ${name}`)).toBeVisible();
+  });
 });

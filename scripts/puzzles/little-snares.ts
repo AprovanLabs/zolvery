@@ -52,16 +52,22 @@ interface Grade {
   least: number;
   most: number;
 }
-// Five examples, easiest first, then one kept back for the computer player.
+// Three examples for each day of the week, easiest first, then one kept back
+// for the computer player. `games/little-snares/week.ts` reads them in this order.
+const DAYS = 7;
+const TIERS: Grade[][] = [
+  [
+    { imps: 1, least: 3, most: 3 },
+    { imps: 2, least: 3, most: 4 },
+  ],
+  [{ imps: 2, least: 4, most: 5 }],
+  [{ imps: 2, least: 5, most: 8 }],
+];
 const GRADES: Grade[] = [
-  { imps: 1, least: 3, most: 3 },
-  { imps: 2, least: 3, most: 4 },
-  { imps: 2, least: 4, most: 5 },
-  { imps: 2, least: 5, most: 6 },
-  { imps: 2, least: 6, most: 8 },
+  ...TIERS.flatMap((t) => Array.from({ length: DAYS }, (_, d) => t[d % t.length])),
   { imps: 2, least: 4, most: 6 },
 ];
-const TRIES = 12000;
+const TRIES = 24000;
 
 function scatter(extras: string, imps: number, r: Random): string {
   const cells = r.shuffle([...Array(36).keys()]);
@@ -244,26 +250,27 @@ for (const [name, extras] of WEEKS) {
     if (j && !known.has(sameAs(j.b))) pool.push(j);
   }
   const puzzles: string[] = [];
-  let lead = '';
+  const leads: string[] = [];
   for (const [gi, g] of GRADES.entries()) {
     const fit = pool.filter(
       (j) => j.imps === g.imps && j.way.length >= g.least && j.way.length <= g.most,
     );
-    // The second warm-up teaches whatever the first left out.
+    // Each day's second puzzle teaches whatever its first left out.
+    const lead = gi >= DAYS && gi < 2 * DAYS ? leads[gi - DAYS] : '';
     const rank = (j: Found) =>
-      j.score + (gi === 1 && [...extras].every((e) => (lead + j.used).includes(e)) ? 6 : 0);
+      j.score + (lead && [...extras].every((e) => (lead + j.used).includes(e)) ? 6 : 0);
     fit.sort((x, y) => rank(y) - rank(x));
     let best: Found | null = null;
-    for (const j of fit.slice(0, 8)) {
+    let from: Found | null = null;
+    for (const j of fit.slice(0, 4)) {
       const t = judge(tidy(j.b, j.way.length), extras);
       const c = t && t.used.length >= j.used.length ? t : j;
-      if (!best || rank(c) > rank(best)) best = c;
+      if (!best || rank(c) > rank(best)) [best, from] = [c, j];
     }
-    if (!best) throw new Error(`No puzzle ${gi} for ${name}`);
-    if (gi === 0) lead = best.used;
-    const key = sameAs(best.b);
-    known.add(key);
-    for (const j of fit.slice(0, 8)) pool.splice(pool.indexOf(j), 1);
+    if (!best || !from) throw new Error(`No puzzle ${gi} for ${name}`);
+    leads.push(best.used);
+    known.add(sameAs(best.b));
+    pool.splice(pool.indexOf(from), 1);
     puzzles.push(`${best.b} ${packWay(best.way)}`);
     console.log(
       `${name} #${gi} len ${best.way.length} uses ${best.used} of ${fit.length}\n${show(best.b)}`,

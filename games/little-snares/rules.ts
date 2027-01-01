@@ -6,6 +6,7 @@ import {
   examplesOf,
   isName,
   knownWay,
+  moves,
   namesOf,
   promptOf,
   readWeek,
@@ -13,6 +14,7 @@ import {
   solves,
   spareOf,
   titleOf,
+  todaysExamples,
   WEEK_COUNT,
   weekOf,
 } from './week';
@@ -37,6 +39,8 @@ interface State {
   extras: string;
   daily: boolean;
   challenge: boolean;
+  /** The player already entered a puzzle this week. */
+  entered: boolean;
   dealt: number;
   rounds: Round[];
   at: number;
@@ -54,7 +58,6 @@ export interface Shown {
   used: number | null;
   /** The moves to show once the round is over. */
   way: string;
-  rating: number | null;
 }
 
 export interface Seen {
@@ -62,6 +65,7 @@ export interface Seen {
   extras: string;
   daily: boolean;
   challenge: boolean;
+  entered: boolean;
   phase: Phase;
   at: number;
   rounds: Shown[];
@@ -69,18 +73,24 @@ export interface Seen {
   entry: { title: string; board: string; limit: number } | null;
 }
 
+const builds = (s: { challenge: boolean; entered: boolean }) => !s.challenge && !s.entered;
+
 function next(s: State) {
   s.at++;
   if (s.at < s.rounds.length) s.phase = 'play';
-  else s.phase = s.challenge ? 'done' : 'build';
+  else s.phase = builds(s) ? 'build' : 'done';
+}
+
+/** Ends a round. A shared puzzle is over at once. */
+function finish(s: State) {
+  if (s.challenge) next(s);
+  else s.phase = 'rate';
 }
 
 function playing(s: State): Round {
   if (s.phase !== 'play') refuse('This puzzle is over');
   return s.rounds[s.at];
 }
-
-const TIERS = ['warm-up', 'middle', 'middle', 'hard', 'hard'];
 
 export const game = defineGame({
   name: 'Little Snares',
@@ -90,11 +100,11 @@ export const game = defineGame({
     content: ({ day }) => weekOf(day),
     distinct: WEEK_COUNT * 7,
   },
-  setup: ({ content, daily, dealt, challenge }): State => {
+  setup: ({ content, daily, dealt, challenge, entered }): State => {
     // A shared puzzle brings everything it needs.
     const week = challenge ? { name: '', extras: '', puzzles: [] } : readWeek(content);
     const rounds: Round[] = [];
-    dealt.forEach((d, i) => {
+    (challenge ? dealt.slice(0, 1) : dealt).forEach((d, i) => {
       const k = d.secret;
       if (!k || typeof k !== 'object' || !solves(k.board, k.way)) return;
       rounds.push({
@@ -110,7 +120,8 @@ export const game = defineGame({
     });
     // Easiest first, so newcomers warm up.
     rounds.sort((a, b) => a.way.length - b.way.length || a.dealt - b.dealt);
-    const taken = challenge
+    const build = builds({ challenge, entered });
+    const taken = !build
       ? []
       : [
           ...examplesOf(week).map(([b]) => b),
@@ -121,10 +132,11 @@ export const game = defineGame({
       extras: week.extras,
       daily,
       challenge,
+      entered,
       dealt: dealt.length,
       rounds,
       at: 0,
-      phase: rounds.length ? 'play' : challenge ? 'done' : 'build',
+      phase: rounds.length ? 'play' : build ? 'build' : 'done',
       taken,
       entry: null,
     };
@@ -139,27 +151,21 @@ export const game = defineGame({
       if (!end || !solvedAt(f, end)) refuse('Catch every imp first');
       r.used = steps.length;
       r.mine = way;
-      s.phase = 'rate';
+      finish(s);
     },
     quit(s) {
       playing(s).used = 0;
-      s.phase = 'rate';
+      finish(s);
     },
     rate(s, n: number) {
       if (s.phase !== 'rate') refuse('Finish the puzzle first');
-      if (s.challenge) refuse('Shared puzzles aren’t rated');
       if (!Number.isInteger(n) || n < 1 || n > RATINGS.length) refuse('Choose a rating');
       s.rounds[s.at].rating = n;
       next(s);
     },
-    /** Moves on from a shared puzzle. */
-    close(s) {
-      if (s.phase !== 'rate' || !s.challenge) refuse('Rate this puzzle first');
-      next(s);
-    },
     /** Leaves the puzzles still to play and goes to building. */
     build(s) {
-      if (s.challenge || (s.phase !== 'play' && s.phase !== 'rate')) refuse('You can’t build now');
+      if (!builds(s) || (s.phase !== 'play' && s.phase !== 'rate')) refuse('You can’t build now');
       s.at = s.rounds.length;
       s.phase = 'build';
     },
@@ -183,6 +189,7 @@ export const game = defineGame({
     extras: s.extras,
     daily: s.daily,
     challenge: s.challenge,
+    entered: s.entered,
     phase: s.phase,
     at: s.at,
     rounds: s.rounds.map((r, i) => ({
@@ -192,7 +199,6 @@ export const game = defineGame({
       example: r.example,
       used: r.used,
       way: r.used === null ? '' : r.used ? r.mine : r.way,
-      rating: r.rating,
     })),
     taken: s.phase === 'build' ? s.taken : [],
     entry: s.entry && {
@@ -208,7 +214,7 @@ export const game = defineGame({
       const r = s.rounds[0];
       if (!r) return { winners: [], label: 'This puzzle can’t be played' };
       return r.used
-        ? { winners: [0], label: `Solved in ${r.used} ${r.used === 1 ? 'move' : 'moves'}` }
+        ? { winners: [0], label: `Solved in ${moves(r.used)}` }
         : { winners: [], label: 'The imps got away' };
     }
     const played = s.rounds.filter((r) => r.used !== null).length;
@@ -229,7 +235,7 @@ export const game = defineGame({
       const found = solve(f, f.start, r.limit, 150).way;
       return found ? ['solve', packWay(found)] : ['quit'];
     }
-    if (v.phase === 'rate') return v.challenge ? ['close'] : ['rate', random.int(2, 3)];
+    if (v.phase === 'rate') return ['rate', random.int(2, 3)];
     if (v.phase === 'build') {
       if (!content) return ['finish'];
       const [board, way] = spareOf(content);
@@ -243,15 +249,17 @@ export const game = defineGame({
       title: 'This week’s puzzles',
       period: 'week',
       when: (_, f) => f.daily,
-      votes: { style: 'play', range: [1, 3], ask: 'How was this puzzle?', showcase: 10 },
+      votes: { style: 'play', range: [1, 3], showcase: 10 },
       prompt: ({ content }) => promptOf(readWeek(content)),
       entry: (s) => s.entry && entryOf(s.entry),
-      examples: ({ content }) => {
+      examples: ({ content, day }) => {
         const week = readWeek(content);
         const names = namesOf(week);
-        return examplesOf(week).map(([board, way], i) => {
-          const secret = { board, way, name: names[i] };
-          return { entry: entryOf(secret), secret, group: TIERS[i] ?? `extra-${i}` };
+        const all = examplesOf(week);
+        return todaysExamples(week, day).map(({ at, tier }) => {
+          const [board, way] = all[at];
+          const secret = { board, way, name: names[at] };
+          return { entry: entryOf(secret), secret, group: tier };
         });
       },
       deal: {

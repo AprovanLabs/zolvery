@@ -239,6 +239,7 @@
 .ls-done {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
   width: 100%;
 }
@@ -248,25 +249,5 @@
 }
 .ls-thumb {
   flex: none;
-  width: 132px;
-}
-.ls-tally {
-  display: grid;
-  width: 100%;
-  padding: 0;
-  list-style: none;
-  font: var(--z-font-body);
-}
-.ls-tally li {
-  display: grid;
-  grid-template-columns: 1fr auto 76px;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--z-rule);
-}
-.ls-tally li span + span {
-  color: var(--z-muted);
-}
-.ls-tally b {
-  text-align: right;
+  width: 104px;
 }

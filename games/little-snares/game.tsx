@@ -38,7 +38,7 @@ import {
   targets,
   unpackWay,
 } from './snare';
-import { COPY, extrasIn, goalOf, isCopy, kitFor, moves, NAMES, titleOf } from './week';
+import { COPY, extrasIn, goalOf, isCopy, kitFor, moves, NAMES, supplyOf, titleOf } from './week';
 import './style.css';
 
 export { game } from './rules';
@@ -59,15 +59,17 @@ export default function View({ state: s, move, myTurn }: Props) {
   };
   useKeepFocus(`${s.phase}${s.at}`);
   if (s.phase === 'build') return <Builder s={s} move={move} send={send} error={error} />;
-  if (s.phase === 'done')
+  // A shared puzzle stays on the board once it is over.
+  const at = s.challenge ? 0 : s.at;
+  if (s.phase === 'done' && !(s.challenge && s.rounds.length))
     return (
       <Screen>
         <Finished s={s} />
       </Screen>
     );
   return (
-    <Screen key={s.at}>
-      <Round s={s} r={s.rounds[s.at]} move={move} send={send} error={error} />
+    <Screen key={at}>
+      <Round s={s} r={s.rounds[at]} move={move} send={send} error={error} />
     </Screen>
   );
 }
@@ -234,9 +236,9 @@ interface Part {
 
 function Round({ s, r, move, send, error }: Part & { r: Shown }) {
   const f = useMemo(() => readField(r.board), [r.board]);
-  const play = usePlay(f, r.limit, `${s.at}${r.board}`);
+  const play = usePlay(f, r.limit, `${s.challenge ? 0 : s.at}${r.board}`);
   const [asking, ask] = useState(false);
-  const over = s.phase === 'rate';
+  const over = s.phase !== 'play';
   const latest = useRef({ send, move });
   latest.current = { send, move };
 
@@ -255,12 +257,11 @@ function Round({ s, r, move, send, error }: Part & { r: Shown }) {
     ? 'Shared puzzle'
     : `Puzzle ${s.at + 1} of ${s.rounds.length}${r.example && s.daily ? ' · Example' : ''}`;
   const watch = useWatch(f, r.way, over && !r.used);
-  const question = s.challenge ? '' : ' How was this puzzle?';
 
   const status = over
     ? r.used
-      ? `Solved in ${moves(r.used)}!${question}`
-      : `Here’s one way to solve it.${question}`
+      ? `Solved in ${moves(r.used)}! How was this puzzle?`
+      : `Here’s one way to solve it. How was this puzzle?`
     : play.won
       ? 'Caught!'
       : asking
@@ -289,66 +290,62 @@ function Round({ s, r, move, send, error }: Part & { r: Shown }) {
       <Heading kicker={kicker}>{r.title}</Heading>
       <MovesLeft left={!over ? play.left : r.limit - (r.used || watch.shown)} limit={r.limit} />
       {over ? watch.board : play.board}
-      <Controls
-        status={status}
-        error={error}
-        tone={tone}
-        className={over && !s.challenge ? 'ls-rate' : undefined}
-      >
-        {over ? (
-          s.challenge ? (
-            <Button primary onClick={() => send(() => move('close'))}>
-              Done
-            </Button>
-          ) : (
+      {over && s.challenge ? (
+        !r.used && <Text look="quiet">Here’s one way to solve it.</Text>
+      ) : (
+        <Controls
+          status={status}
+          error={error}
+          tone={tone}
+          className={over ? 'ls-rate' : undefined}
+        >
+          {over ? (
             RATINGS.map((label, i) => (
               <ToolButton key={label} onClick={() => send(() => move('rate', i + 1))}>
                 {label}
               </ToolButton>
             ))
-          )
-        ) : asking ? (
-          <>
-            <ToolButton onClick={() => ask(false)}>Keep trying</ToolButton>
-            <Button primary onClick={() => send(() => move('quit'))}>
-              Show solution
-            </Button>
-          </>
-        ) : (
-          <>
-            <ToolButton tool="undo" onClick={play.undo} disabled={!play.way.length || play.won} />
-            <ToolButton tool="reset" onClick={play.reset} disabled={!play.way.length || play.won}>
-              Reset
-            </ToolButton>
-            <ToolButton tool="skip" onClick={() => ask(true)} disabled={play.won}>
-              Give up
-            </ToolButton>
-            {play.won && error ? (
-              <Button primary onClick={() => send(() => move('solve', packed))}>
-                Continue
+          ) : asking ? (
+            <>
+              <ToolButton onClick={() => ask(false)}>Keep trying</ToolButton>
+              <Button primary onClick={() => send(() => move('quit'))}>
+                Show solution
               </Button>
-            ) : (
-              <ToolButton tool="hint" onClick={play.help} disabled={play.won} />
-            )}
-          </>
-        )}
-      </Controls>
+            </>
+          ) : (
+            <>
+              <ToolButton tool="undo" onClick={play.undo} disabled={!play.way.length || play.won} />
+              <ToolButton tool="reset" onClick={play.reset} disabled={!play.way.length || play.won}>
+                Reset
+              </ToolButton>
+              <ToolButton tool="skip" onClick={() => ask(true)} disabled={play.won}>
+                Give up
+              </ToolButton>
+              {play.won && error ? (
+                <Button primary onClick={() => send(() => move('solve', packed))}>
+                  Continue
+                </Button>
+              ) : (
+                <ToolButton tool="hint" onClick={play.help} disabled={play.won} />
+              )}
+            </>
+          )}
+        </Controls>
+      )}
       <Foot board={r.board}>
         {over ? (
           <button type="button" className="ls-quiet" onClick={watch.again} disabled={watch.busy}>
             Watch again
           </button>
-        ) : (
-          !s.challenge && (
-            <button
-              type="button"
-              className="ls-quiet"
-              disabled={play.won}
-              onClick={() => send(() => move('build'))}
-            >
-              Skip ahead and build my own
-            </button>
-          )
+        ) : s.entered || s.challenge ? null : (
+          <button
+            type="button"
+            className="ls-quiet"
+            disabled={play.won}
+            onClick={() => send(() => move('build'))}
+          >
+            Skip ahead and build my own
+          </button>
         )}
       </Foot>
     </>
@@ -568,7 +565,7 @@ function Trial({
   const [name, setName] = useDraft(0, board, 'name');
   const status = play.won
     ? s.daily
-      ? 'It works! Ready to enter.'
+      ? 'It works! You get one entry a week.'
       : 'It works!'
     : play.said || (play.left === 0 ? OUT : `Prove it can be done. ${goalOf(board, limit)}`);
   return (
@@ -614,23 +611,15 @@ function Trial({
   );
 }
 
+/** A short close under the week's prompt. The app lists what was played below. */
 function Finished({ s }: { s: Seen }) {
   const scene = useMemo(() => (s.entry ? sceneOf(s.entry.board, s.entry.title) : null), [s.entry]);
-  const played = s.rounds.filter((r) => r.used !== null);
-  if (s.challenge) {
-    const r = s.rounds[0];
-    if (!r) return <Heading>This puzzle can’t be played</Heading>;
-    return (
-      <>
-        <Heading kicker="Shared puzzle">{r.title}</Heading>
-        <div className="ls-thumb">
-          <SceneView scene={sceneOf(r.board, r.title)} />
-        </div>
-      </>
-    );
-  }
+  if (s.challenge) return <Heading>This puzzle can’t be played</Heading>;
   return (
     <>
+      <Heading kicker="This week" detail={supplyOf(s.extras)}>
+        {s.week}
+      </Heading>
       {s.entry && scene ? (
         <div className="ls-done">
           <div className="ls-thumb">
@@ -649,18 +638,13 @@ function Finished({ s }: { s: Seen }) {
           </div>
         </div>
       ) : (
-        <Heading kicker={s.week}>That’s all for now</Heading>
-      )}
-      {played.length > 0 && (
-        <ul className="ls-tally">
-          {played.map((r, i) => (
-            <li key={i}>
-              <span>{r.title}</span>
-              <span>{r.used ? `Solved in ${r.used}` : 'Gave up'}</span>
-              <b>{r.rating ? RATINGS[r.rating - 1] : ''}</b>
-            </li>
-          ))}
-        </ul>
+        s.daily && (
+          <Text look="quiet">
+            {s.entered
+              ? 'Your puzzle for this week is already in. New puzzles arrive every day.'
+              : 'New puzzles arrive every day, and you can enter one of your own each week.'}
+          </Text>
+        )
       )}
     </>
   );
