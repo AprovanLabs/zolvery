@@ -8,7 +8,7 @@ const LEN = 4.6;
 
 export default video({
   hook: 'How long a word can you grow around FIR?',
-  caption: 'Every word has to keep the same few letters together. Each letter you add is worth a point.',
+  caption: 'Every word has to keep the same few letters together, and each letter in it is worth a point.',
   takes: {
     main: {
       open: { content, patch: { words: ['bonfire'] }, w: 400, h: 700, dpr: 2.4, speed: 'normal', css: '.grow.z-board{padding:12px!important;gap:10px!important;min-height:0!important;justify-content:flex-start!important}.z-keys+.z-controls{display:none!important}.z-controls{min-height:0!important}' },

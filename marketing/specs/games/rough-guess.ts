@@ -43,6 +43,6 @@ export default video({
   },
   parts: [
     { take: 'a', from: 'go-0.1', to: 'end', say: 'Pick a low and a high guess', cap: 'Each day holds 86,400 seconds' },
-    { take: 'b', from: 'go-0.1', to: 'end', head: 'How many times do you blink in a year?', say: 'Pick a low and a high guess', cap: "That's about 17 blinks every minute" },
+    { take: 'b', from: 'go-0.1', to: 'end', head: 'How many times do you blink in a year?', say: 'Pick a low and a high guess', cap: "About 17 blinks per waking minute" },
   ],
 });
