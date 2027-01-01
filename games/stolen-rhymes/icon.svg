@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Stolen Rhymes</title>
+  <rect x="22" y="30" width="176" height="196" rx="22"/>
+  <path d="M56 80h34M56 128h50M56 176h34" fill="none"/>
+  <rect x="118" y="60" width="56" height="40" rx="12" fill="#ff9ec4"/>
+  <rect x="118" y="156" width="56" height="40" rx="12" fill="#ff9ec4"/>
+  <g transform="rotate(14 196 128)">
+    <rect x="160" y="106" width="68" height="44" rx="12" fill="#ff9ec4"/>
+  </g>
+</svg>

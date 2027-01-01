@@ -1,0 +1,49 @@
+.r-prompt {
+  align-self: flex-start;
+}
+
+.r-poem {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font: 500 18px / 1.4 var(--z-display);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.r-poem p {
+  margin: 0;
+  padding-left: 1em;
+  text-indent: -1em;
+}
+.r-poem span {
+  display: inline-block;
+  text-indent: 0;
+  white-space: nowrap;
+}
+.r-poem b {
+  padding: 0 3px 1px;
+  border-radius: 6px;
+  background: var(--z-tint);
+  box-shadow: inset 0 -3px 0 var(--z-accent);
+  font-weight: 800;
+}
+
+.r-example {
+  width: 100%;
+}
+.r-example > section {
+  border-style: dashed;
+  border-color: var(--z-faint);
+}
+.r-example .r-poem {
+  font: 500 16px / 1.45 var(--z-body);
+}
+.r-example .r-poem b {
+  font-weight: 700;
+}
+
+@media (max-width: 440px) {
+  .r-poem {
+    font-size: 17px;
+  }
+}

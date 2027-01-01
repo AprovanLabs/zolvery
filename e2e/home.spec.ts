@@ -15,9 +15,10 @@ test('features a turn-based daily game and labels daily games @phone', async ({ 
   await expect(page.locator('.rows a[href="/play/blackjack"]')).toContainText(
     'Daily · 1–4 players',
   );
-  await expect(rows.filter({ hasNotText: 'Daily' })).toHaveCount(0);
+  const others = rows.filter({ hasNotText: /Daily|Weekly|Monthly/ });
+  await expect(others).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove Daily game' }).click();
-  await expect(rows.filter({ hasNotText: 'Daily' }).first()).toBeVisible();
+  await expect(others.first()).toBeVisible();
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(featured).toBeVisible();
 });
