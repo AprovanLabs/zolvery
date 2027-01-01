@@ -50,7 +50,7 @@ const WORTH: Partial<Record<CardId, number>> = {
 
 /** How bad the frost on the board is. Lower is better for the keepers. */
 function threat(s: State, ahead: number): number {
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   const c = copy(s);
   c.warmth = 1000;
   let bad = 0;
@@ -85,7 +85,7 @@ function tries(s: State, seat: Seat, id: CardId): number[] {
   if (!cards.aims(id)) return [-1];
   const all = cards.targets(u, id);
   const kind = spell(id).effects[0].do;
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   if (kind !== 'shield' && kind !== 'leap')
     return all.length > 6
       ? all.sort((a, b) => m.far[a] - m.far[b] || s.frost[b] - s.frost[a]).slice(0, 6)
@@ -113,7 +113,7 @@ function after(s: State, seat: Seat, id: CardId, at: number) {
 
 /** How well placed a keeper is at `at`. */
 function footing(s: State, seat: Seat, at: number) {
-  const m = mapOf(seatsOf(s));
+  const m = mapOf(s);
   const k = s.keepers[seat];
   let v = 0;
   const hand = unspent(k).filter((id) => cards.aims(id) && cards.cost(id) <= k.embers);

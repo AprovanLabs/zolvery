@@ -2,10 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { CARDS, type CardId, type KEEPER_IDS, KEEPERS, LEARNABLE } from './content';
 import { game } from './game';
-import { advance, cards, danger, HOURS, mapOf, type State, spell } from './rules';
+import {
+  advance,
+  cards,
+  danger,
+  HOURS,
+  hollowOf,
+  mapsFor,
+  type State,
+  spell,
+  start,
+} from './rules';
 import summary from './summary';
 
-const solo = mapOf(1);
+const MAP = '...../.#../..k../..../#C#C#';
+const solo = hollowOf(MAP);
 const home = solo.homes[0];
 const door = solo.hex.cells.find((i) => solo.next[i] === home)!;
 const near = solo.hex.cells.find((i) => solo.next[i] === door)!;
@@ -15,7 +26,7 @@ function rigged(frost: Record<number, number>, more?: (s: State) => void) {
   return {
     ...game,
     setup: (ctx: any) => {
-      const s = game.setup(ctx);
+      const s = start(1, 'medium', ctx.random, MAP);
       s.frost = solo.hex.fill((i) => frost[i] ?? 0);
       s.coming = [];
       more?.(s);
@@ -36,14 +47,26 @@ async function soloWith(
 const beside = (i: number) => solo.near[i].find((j) => !solo.home[j])!;
 
 describe('hold the hollow', () => {
-  it('builds a map for every table where all frost finds a cottage', () => {
+  it('builds maps for every table where all frost finds a cottage', async () => {
     for (const n of [1, 2, 3]) {
-      const m = mapOf(n);
-      expect(m.starts).toHaveLength(n);
-      for (const i of m.hex.cells) {
-        expect(m.far[i]).toBeGreaterThanOrEqual(0);
-        if (!m.home[i]) expect(m.far[m.next[i]]).toBe(m.far[i] - 1);
+      expect(mapsFor(n).length).toBeGreaterThanOrEqual(10);
+      for (const map of mapsFor(n)) {
+        const m = hollowOf(map);
+        expect(m.starts).toHaveLength(n);
+        expect(m.homes).toHaveLength(n === 3 ? 3 : 2);
+        for (const i of m.hex.cells) {
+          expect(m.far[i]).toBeGreaterThanOrEqual(0);
+          if (!m.home[i]) expect(m.far[m.next[i]]).toBe(m.far[i] - 1);
+        }
       }
+      const seen = new Set<string>();
+      for (const seed of ['a', 'b', 'c', 'd']) {
+        const { state } = await play(game, { seats: n, seed });
+        expect(mapsFor(n)).toContain(state.map);
+        expect(state.frost).toHaveLength(hollowOf(state.map).hex.size);
+        seen.add(state.map);
+      }
+      expect(seen.size).toBeGreaterThan(1);
     }
   });
 

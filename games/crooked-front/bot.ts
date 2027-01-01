@@ -11,19 +11,16 @@ import {
   seatOrder,
   whim,
 } from 'zolvery';
+import { isleOf, WILDS } from './island';
 import {
   type Assault,
-  cutOff,
   FORTS,
   type Launch,
-  NEAR,
   repulsed,
   stormed,
   tableFor,
   taken,
-  targets,
   type View,
-  WILDS,
 } from './rules';
 
 export type Act =
@@ -49,7 +46,7 @@ const inIt = (a: Assault, i: Seat) => a.seat === i || a.ally === i;
 function density(v: View, forts: readonly (boolean | null)[]) {
   let hidden = FORTS;
   let unknown = 0;
-  for (const c of WILDS) {
+  for (let c = 0; c < WILDS; c++) {
     if (forts[c]) hidden--;
     else if (forts[c] === null && !stormed(v.assaults, c)) unknown++;
   }
@@ -140,11 +137,12 @@ const middle = (v: View) => (tableFor(v.seats).foothold + tableFor(v.seats).conq
 
 /** How much taking `c` is worth. */
 function prize(v: View, c: number, chance: (c: number) => number) {
+  const { near, cutOff } = isleOf(v.coast);
   const cut = cutOff(v.land, c);
   let x = 1 + cut.length;
-  for (const j of NEAR[c]) {
+  for (const j of near[c]) {
     if (v.land[j] || cut.includes(j)) continue;
-    const free = NEAR[j].filter((k) => !v.land[k] && k !== c).length;
+    const free = near[j].filter((k) => !v.land[k] && k !== c).length;
     // Loosen a field that is nearly cut off, most of all a fort.
     if (free === 1) x += 0.15 + 0.2 * chance(j);
     else x += 0.04;
@@ -159,7 +157,7 @@ function willBetray(v: View, me: Seat, c: number, other: Seat, random: Random) {
   const t = tableFor(v.seats);
   const left = t.turns - v.assaults.length;
   const got = taken(v.land);
-  const gain = 1 + cutOff(v.land, c).length;
+  const gain = 1 + isleOf(v.coast).cutOff(v.land, c).length;
   const done = v.assaults.filter((a) => a.betrayed.includes(me)).length;
   const fails = v.assaults.filter((a) => !a.won && inIt(a, me)).length;
   const tried = v.assaults.some((a) => a.cell === c);
@@ -183,7 +181,7 @@ function willBetray(v: View, me: Seat, c: number, other: Seat, random: Random) {
 function launch(v: View, me: Seat, strength: Strength, random: Random): Launch {
   const t = tableFor(v.seats);
   const { noise } = LEVELS[strength];
-  const opts = targets(v.land);
+  const opts = isleOf(v.coast).targets(v.land);
   const pool = seatOrder(v.seats).filter((i) => i !== me);
   const tried = repulsed(v.assaults);
   const joined = (i: Seat) => v.assaults.filter((a) => a.ally === i).length;

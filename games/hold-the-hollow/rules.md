@@ -10,6 +10,7 @@ Melt enough frost to bring the dawn before the long night ends or the cottages f
 
 ## Good to know
 
+- The hollow changes from game to game, so frost finds new ways down.
 - A played card rests through the next hour. Unspent embers carry over, up to 7.
 - You learn a new card in hours 2 and 4. From hour 4 you gain 4 embers.
 - Shields stay until frost enters them, and the frost they stop counts as melted.

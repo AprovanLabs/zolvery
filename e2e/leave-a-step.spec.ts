@@ -18,7 +18,7 @@ const pieces = (game: FrameLocator) => game.getByRole('button', { name: /can mov
 const targets = (game: FrameLocator) => game.getByRole('button', { name: /step here/ });
 const raised = (game: FrameLocator) => game.getByRole('button', { name: /level \d/ });
 
-/** A movable piece and a free square straight above or below it, away from `avoid`. */
+/** A movable piece and a free square of ground beside it, away from `avoid`. */
 async function lane(game: FrameLocator, avoid: number[] = []) {
   const cells = await game
     .locator('[data-cell]')
@@ -28,8 +28,11 @@ async function lane(game: FrameLocator, avoid: number[] = []) {
   const label = new Map(cells);
   for (const [i, text] of cells) {
     if (!text.includes('can move')) continue;
-    for (const j of [i - 5, i + 5])
-      if (label.has(j) && !label.get(j)!.includes('piece') && !avoid.includes(j)) return [i, j];
+    for (const j of [i - 5, i + 5, i - 1, i + 1, i - 6, i - 4, i + 4, i + 6]) {
+      if (Math.abs((j % 5) - (i % 5)) > 1) continue;
+      const to = label.get(j) ?? '';
+      if (to.includes('ground') && !to.includes('piece') && !avoid.includes(j)) return [i, j];
+    }
   }
   throw new Error('No free lane');
 }
@@ -46,7 +49,8 @@ test('climbs against the bot in Leave a Step @phone', async ({ page, isMobile })
   const at = await piece.getAttribute('data-cell');
   await (isMobile ? piece.tap() : piece.click());
   await expect(status).toHaveText('Choose where to step.');
-  const to = targets(game).first();
+  expect(await raised(game).count()).toBeGreaterThanOrEqual(3);
+  const to = game.getByRole('button', { name: /ground, step here/ }).first();
   if (isMobile) await to.tap();
   else {
     await to.hover();
@@ -70,6 +74,7 @@ test('finishes Leave a Step by dragging and keyboard between two people', async 
   await page.keyboard.press('Escape');
   await expect(targets(game)).toHaveCount(0);
 
+  const before = await raised(game).count();
   const [at, next] = await lane(game);
   const back = game.locator(`[data-cell="${at}"]`);
   const there = game.locator(`[data-cell="${next}"]`);
@@ -80,7 +85,7 @@ test('finishes Leave a Step by dragging and keyboard between two people', async 
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
   await page.mouse.up();
   await expect(status).toContainText("Player 2's turn.");
-  await expect(raised(game)).toHaveCount(1);
+  await expect(raised(game)).toHaveCount(before + 1);
 
   // Walking back and forth between two squares builds straight to the top.
   const [a, b] = (await lane(game, [at, next])).map((i) => game.locator(`[data-cell="${i}"]`));

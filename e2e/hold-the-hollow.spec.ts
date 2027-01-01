@@ -50,6 +50,7 @@ test('defends the hollow alone to the end @phone', async ({ page }) => {
   expect(await overflow(game)).toBeLessThanOrEqual(0);
   await keeper(game, 'Sorrel').click();
   await expect(cards(game)).toHaveCount(3);
+  await expect(game.locator('[aria-label^="Cottage"]')).toHaveCount(2);
   await expect(game.getByRole('status').filter({ hasText: 'Frost is coming.' })).toBeVisible();
   expect(await overflow(game)).toBeLessThanOrEqual(0);
 
