@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { TERMS_VERSION } from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
-import { cookieFrom } from '../auth/testing';
+import { cookieFrom, rewrite } from '../auth/testing';
 import { PLAYERS } from '../core/app';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
@@ -185,7 +185,7 @@ it('shows the share who liked a game from 20 ratings', async () => {
 
 it('orders by play, holds a spike, and lets moderators exclude accounts', async () => {
   const { s, svc } = await start();
-  await s.app.store.run('UPDATE players SET created = created - ?', 30 * DAY);
+  await rewrite(s, 'UPDATE players SET created = created - ?', 30 * DAY);
   const today = platformDay();
   const put = async (slug: string, player: string, day = today) =>
     s.app.store.run(

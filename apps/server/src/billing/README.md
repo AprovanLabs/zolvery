@@ -20,12 +20,14 @@ Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For 
 
 `billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `sell(plan)` puts a plan outside `SOLD` on sale, as AI help does for Max.
 
+The server remembers the grants of up to `BUDGET.billing.cached` players, and whether each has a live subscription, so a returning player's plan costs no query. Granting, revoking, deleting an account, and every change to a subscription forget what was remembered, and a grant past its end stops counting at once. Grants are written in transactions, and `onChange` hears of them after the commit. A test that edits these rows directly uses `rewrite()` from `auth/testing.ts`.
+
 ## Payments
 
 `provider.ts` is what billing needs from a payment provider. `stripe.ts` implements it and `fake.ts` stands in on development servers without Stripe settings. Elsewhere, billing without Stripe settings sells nothing and only grants work, for the accounts the flag names.
 
 - `POST /api/billing/checkout` opens a hosted checkout. Each account has one customer and at most one open checkout. The time and version of the terms the buyer agreed to are stored.
-- `POST /api/billing/webhook` verifies the signature, skips events already handled, and reads the subscription again from the provider.
+- `POST /api/billing/webhook` verifies the signature, skips events already handled, and reads the subscription again from the provider. Reconciliation forgets old events in batches.
 - `POST /api/billing/confirm` does the same when the buyer returns, and `reconcile` does it for everyone at start and every six hours.
 - `POST /api/billing/renew` cancels at the end of the period or resumes. `POST /api/billing/portal` opens the provider's page for payment methods and receipts.
 - A full refund or a dispute ends the customer's subscription at once. So does a second live subscription for one account; refund that payment by hand.

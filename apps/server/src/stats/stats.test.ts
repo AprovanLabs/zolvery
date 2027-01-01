@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
+import { rewrite } from '../auth/testing';
 import { arena } from '../matches/testing';
 import { fakePublishing } from '../publish/testing';
 import stats, { CLIENT_FAULTS } from '.';
@@ -62,7 +63,7 @@ it('counts plays and errors for the maker', async () => {
   );
 
   expect((await s.as('ann')('/stats/d1')).status).toBe(403);
-  await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
+  await rewrite(s, 'UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
   expect((await s.as('ann')('/stats/d1')).status).toBe(404);
 
   await pub.retire('boom');

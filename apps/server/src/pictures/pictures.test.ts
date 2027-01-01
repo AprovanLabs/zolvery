@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { type ModerationQueue, PICTURE, picturePath, TERMS_VERSION } from 'zolvery/platform';
-import { cookieFrom, signIn } from '../auth/testing';
+import { cookieFrom, rewrite, signIn } from '../auth/testing';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { decodeSquare, encodeSquare, pngChunk } from '../core/png';
@@ -119,7 +119,7 @@ it('needs an account and the terms to add, but not to remove', async () => {
   expect((await put('gus')).status).toBe(403);
 
   await add('ann');
-  await s.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', s.ids.ann);
+  await rewrite(s, 'UPDATE players SET terms = -1 WHERE id = ?', s.ids.ann);
   expect((await put('ann')).body.code).toBe('terms');
   expect((await s.as('ann')('/account/picture/remove', {})).status).toBe(200);
 });

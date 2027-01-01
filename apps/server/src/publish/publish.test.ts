@@ -9,7 +9,7 @@ import { templateFor } from 'zolvery/maker';
 import { type Actor, GUEST, isTestFile } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { MIGRATIONS as AUTH } from '../auth/players';
-import { auth, cookieFrom, signIn, visit } from '../auth/testing';
+import { auth, cookieFrom, rewrite, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import { BUDGET } from '../core/config';
 import * as sequential from '../core/seq';
@@ -637,10 +637,10 @@ describe('API tokens', () => {
     expect((await s.call('/api/maker/me', undefined, bearer(t))).status).toBe(401);
 
     const u = await issue('drafts');
-    await s.app.store.run('UPDATE players SET maker = 0 WHERE id = ?', ada.id);
+    await rewrite(s, 'UPDATE players SET maker = 0 WHERE id = ?', ada.id);
     expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(403);
     expect((await s.call('/api/tokens', { scope: 'drafts' }, cookie)).status).toBe(403);
-    await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', ada.id);
+    await rewrite(s, 'UPDATE players SET maker = 1 WHERE id = ?', ada.id);
     const m = await signIn(s, 'mod');
     await s.call(`/api/makers/${ada.id}/remove`, {}, m.headers);
     expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(401);

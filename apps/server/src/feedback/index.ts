@@ -14,6 +14,7 @@ import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { HttpError, imageReply, requireCan } from '../core/http';
 import { body, gameFor, intParam } from '../core/shared';
+import { inBatches } from '../core/store';
 import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
@@ -121,21 +122,28 @@ export default defineFeature({
       async (hashes) =>
         new Set(
           (
-            await store.all<{ shot: string }>(
-              'SELECT shot FROM feedback WHERE shot IN (SELECT value FROM json_each(?))',
-              JSON.stringify(hashes),
-            )
+            await store.all<{ shot: string }>('SELECT shot FROM feedback WHERE shot IN (?)', hashes)
           ).map((r) => r.shot),
         ),
       async () => {
-        await store.run('DELETE FROM feedback WHERE at < ?', Date.now() - FEEDBACK.keepDays * DAY);
-        await store.run(
-          `DELETE FROM feedback WHERE id IN (
-             SELECT id FROM (
-               SELECT id, row_number() OVER w AS n, sum(bytes) OVER w AS total FROM feedback
-               WINDOW w AS (ORDER BY id DESC)
-             ) AS ranked WHERE n > ? OR total > ?
-           )`,
+        const clear = (where: string, ...p: number[]) =>
+          inBatches(
+            store,
+            async (limit) =>
+              (
+                await store.run(
+                  `DELETE FROM feedback WHERE id IN (SELECT id FROM (${where}) AS old LIMIT ?)`,
+                  ...p,
+                  limit,
+                )
+              ).changes,
+          );
+        await clear('SELECT id FROM feedback WHERE at < ?', Date.now() - FEEDBACK.keepDays * DAY);
+        await clear(
+          `SELECT id FROM (
+             SELECT id, row_number() OVER w AS n, sum(bytes) OVER w AS total FROM feedback
+             WINDOW w AS (ORDER BY id DESC)
+           ) AS ranked WHERE n > ? OR total > ?`,
           L.kept,
           L.keptBytes,
         );
@@ -202,31 +210,33 @@ export default defineFeature({
             played.seats.some((p) => p.player === actor.id)
               ? played.entry.key
               : null;
-          const record = async (hash: string | null) => {
-            // The sender may have been deleted or hidden while the body arrived.
-            const now = actor.id ? await people.get(actor.id) : actor;
-            if (!now) throw new HttpError(401, 'Sign in first');
-            requireCan(now, 'game.feedback', game);
-            await allow(now);
-            await store.run(
-              `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
+          const record = (hash: string | null) =>
+            store.tx(async () => {
+              await store.guard('feedback');
+              // The sender may have been deleted or hidden while the body arrived.
+              const now = actor.id ? await people.get(actor.id) : actor;
+              if (!now) throw new HttpError(401, 'Sign in first');
+              requireCan(now, 'game.feedback', game);
+              await allow(now);
+              await store.run(
+                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-              game.slug,
-              game.manifest.name,
-              version,
-              view.width,
-              view.height,
-              view.scale,
-              text,
-              now.id,
-              hasAccount(now) ? 0 : 1,
-              Date.now(),
-              hash,
-              shot?.length ?? 0,
-              mistake ? 1 : 0,
-              day,
-            );
-          };
+                game.slug,
+                game.manifest.name,
+                version,
+                view.width,
+                view.height,
+                view.scale,
+                text,
+                now.id,
+                hasAccount(now) ? 0 : 1,
+                Date.now(),
+                hash,
+                shot?.length ?? 0,
+                mistake ? 1 : 0,
+                day,
+              );
+            });
           if (shot) await shots.keep(shot, record);
           else await record(null);
         });

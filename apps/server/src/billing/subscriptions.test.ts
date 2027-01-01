@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { BILLING_TERMS, offerOf } from 'zolvery/platform';
+import { rewrite } from '../auth/testing';
 import { billing as billingOf, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { arena } from '../matches/testing';
@@ -175,7 +176,7 @@ it('reconciles after lost events and a restored backup', async () => {
   await a.app.store.run('DELETE FROM billing_customers');
   await subs().reconcile();
   expect(await plan()).toBe('pro');
-  await a.app.store.run('DELETE FROM billing_grants');
+  await rewrite(a, 'DELETE FROM billing_grants');
   await subs().reconcile();
   expect(await plan()).toBe('pro');
   await fake.change(id, { status: 'ended' });
@@ -188,7 +189,7 @@ it('leaves subscriptions of unknown accounts alone', async () => {
   quiet();
   const id = await buy();
   await fake.change(id, { customer: 'cus_other', player: 'nobody' });
-  await a.app.store.run('DELETE FROM billing_subscriptions');
+  await rewrite(a, 'DELETE FROM billing_subscriptions');
   await subs().reconcile();
   expect((await fake.get(id))!.status).toBe('active');
 });
@@ -258,7 +259,7 @@ it('looks after subscriptions while paid plans are off', async () => {
   expect(off.body.subscription.renews).toBe(false);
   expect((await a.as('ann')('/billing/renew', { renews: true })).status).toBe(403);
 
-  await a.app.store.run('DELETE FROM billing_grants');
+  await rewrite(a, 'DELETE FROM billing_grants');
   await subs().reconcile();
   expect(await a.app.store.all('SELECT 1 FROM billing_grants')).toHaveLength(2);
   await tell({ kind: 'reversed', charge: await fake.charged(`cus_${a.ids.bob}`), why: 'refund' });

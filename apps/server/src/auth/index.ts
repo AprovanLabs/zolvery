@@ -9,6 +9,7 @@ import { limiter } from '../core/limit';
 import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
 import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
 import {
+  BeingDeleted,
   createPlayers,
   GUEST_MAX_MS,
   hash,
@@ -80,6 +81,7 @@ export default defineFeature({
     });
     app.every(10 * 60_000, async () => {
       await players.expireGuests();
+      await players.tidy();
     });
 
     const jar = cookies(secure);
@@ -218,7 +220,7 @@ export default defineFeature({
         return redirect('/signin?done=partial');
       }
       try {
-        players.settled(who.subject);
+        await players.settled(who.subject);
       } catch (e) {
         console.error('Recording a removed identity failed:', (e as Error).message);
       }
@@ -275,6 +277,12 @@ export default defineFeature({
         jar.set(ctx.res, 'session', '');
         return who.remove ? settle(who) : redirect('/signin?done=deleted');
       }
+      try {
+        await players.finish(who.subject);
+      } catch (e) {
+        console.error('Finishing an account deletion failed:', (e as Error).message);
+        return fail('failed', flow.next);
+      }
       if (flow.finish) return (await players.owes(who.subject)) ? settle(who) : fail('settled');
 
       const guest = await current(ctx.req);
@@ -286,7 +294,14 @@ export default defineFeature({
         jar.set(ctx.res, 'session', '');
         return redirect('/signin?done=partial');
       }
-      const { player, token: session } = await players.signIn(who, from);
+      let signed: Awaited<ReturnType<typeof players.signIn>>;
+      try {
+        signed = await players.signIn(who, from);
+      } catch (e) {
+        if (!(e instanceof BeingDeleted)) throw e;
+        return fail('failed', flow.next);
+      }
+      const { player, token: session } = signed;
       jar.set(ctx.res, 'session', session, SESSION_MS);
       if (player.named) return redirect(flow.next);
       return redirect(`/welcome?${new URLSearchParams({ next: flow.next })}`);

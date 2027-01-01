@@ -3,7 +3,7 @@ import { defineGame } from 'zolvery/guest';
 import { type Action, type Actor, can, GUESTS, type Table, TERMS_VERSION } from 'zolvery/platform';
 import { refuseName } from '../auth/names';
 import { GUEST_MS } from '../auth/players';
-import { cookieFrom, signInFrom } from '../auth/testing';
+import { cookieFrom, rewrite, signInFrom } from '../auth/testing';
 import { GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { MATCHES } from '../matches/service';
@@ -371,7 +371,7 @@ it('keeps a guest who plays for longer, up to a limit', async () => {
   expect(await until('Gus')).toBeGreaterThanOrEqual(born + 30 * DAY);
   expect(await until('Hal')).toBeLessThan(born + 8 * DAY);
 
-  await a.app.store.run('UPDATE players SET created = ? WHERE id = ?', born - 80 * DAY, a.ids.Hal);
+  await rewrite(a, 'UPDATE players SET created = ? WHERE id = ?', born - 80 * DAY, a.ids.Hal);
   await a.app.services.get(GUEST_PLAYERS).played(a.ids.Hal);
   expect(await until('Hal')).toBe(born + 10 * DAY);
 

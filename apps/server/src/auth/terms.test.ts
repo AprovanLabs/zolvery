@@ -15,7 +15,7 @@ import { platformDay } from 'zolvery/runtime';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '../tables';
-import { signIn } from './testing';
+import { rewrite, signIn } from './testing';
 
 const game = defineGame({
   name: 'Slam',
@@ -50,7 +50,7 @@ afterEach(() => s.close());
 
 /** Makes it look as though the player accepted an earlier version. */
 const outdate = async (who: string) =>
-  s.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', s.ids[who]);
+  rewrite(s, 'UPDATE players SET terms = -1 WHERE id = ?', s.ids[who]);
 const refused = { status: 403, body: { code: 'terms' } };
 const accept = (who: string, version: unknown = TERMS_VERSION) =>
   s.as(who)('/account/terms', { version });

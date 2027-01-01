@@ -2,8 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { hasAccount, isPaidPlan, type PaidPlan, type Plan, planRank } from 'zolvery/platform';
 import type { Billing, Grant, Players } from '../core/app';
+import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
-import { listeners } from '../core/shared';
+import { listeners, lookups } from '../core/shared';
 import type { Store } from '../core/store';
 import { createUsage } from './usage';
 
@@ -33,15 +34,24 @@ export interface GrantRow {
 
 export function createGrants(store: Store, players: Players, now = () => Date.now()) {
   const watchers = listeners<[string]>({ after: store });
-  const changed = watchers.tell;
+  const kept = lookups<GrantRow[]>(store, BUDGET.billing.cached);
+  const changed = async (player: string) => {
+    kept.drop(player);
+    await watchers.tell(player);
+  };
 
   /** Grants in force for one player. */
-  const of = async (player: string) =>
-    store.all<GrantRow>(
-      'SELECT * FROM billing_grants WHERE player = ? AND (until IS NULL OR until > ?) ORDER BY starts',
-      player,
-      now(),
+  const of = async (player: string) => {
+    const all = await kept.get(player, () =>
+      store.all<GrantRow>(
+        'SELECT * FROM billing_grants WHERE player = ? AND (until IS NULL OR until > ?) ORDER BY starts, id',
+        player,
+        now(),
+      ),
     );
+    const t = now();
+    return all!.filter((g) => g.until === null || g.until > t);
+  };
 
   const plan = async (player: string): Promise<Plan> =>
     (await of(player)).reduce<Plan>(
@@ -49,45 +59,52 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
       'free',
     );
 
+  const drop = (where: string, ...params: (string | number)[]) =>
+    store.tx(async () => {
+      const g = await store.get<{ player: string }>(
+        `DELETE FROM billing_grants WHERE ${where} RETURNING player`,
+        ...params,
+      );
+      if (g) await changed(g.player);
+      return !!g;
+    });
+
   const service: Pick<Billing, 'plan' | 'grant' | 'revoke' | 'spend' | 'left' | 'onChange'> = {
     ...createUsage(store, now),
     plan,
     async grant({ player, plan, source = 'grant', ref, until = null }: Grant) {
       if (!isPaidPlan(plan)) throw new HttpError(400, 'Choose a paid plan');
       if (until !== null && !Number.isFinite(until)) throw new HttpError(400, 'Bad end date');
-      const who = await players.get(player);
-      if (!who || !hasAccount(who)) throw new HttpError(404, 'That player was not found');
       const fresh = randomUUID();
       const key = ref ?? fresh;
-      const before = await store.get<GrantRow>(
-        'SELECT * FROM billing_grants WHERE source = ? AND ref = ?',
-        source,
-        key,
-      );
-      if (before && before.player === player && before.plan === plan && before.until === until)
-        return before.id;
-      await store.run(
-        `INSERT INTO billing_grants (id, player, plan, source, ref, starts, until) VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (source, ref) DO UPDATE SET player = excluded.player, plan = excluded.plan, until = excluded.until`,
-        fresh,
-        player,
-        plan,
-        source,
-        key,
-        now(),
-        until,
-      );
-      if (before && before.player !== player) await changed(before.player);
-      await changed(player);
-      return before?.id ?? fresh;
+      return store.tx(async () => {
+        const who = await players.get(player);
+        if (!who || !hasAccount(who)) throw new HttpError(404, 'That player was not found');
+        const before = await store.get<GrantRow>(
+          'SELECT * FROM billing_grants WHERE source = ? AND ref = ?',
+          source,
+          key,
+        );
+        if (before && before.player === player && before.plan === plan && before.until === until)
+          return before.id;
+        const { id } = (await store.get<{ id: string }>(
+          `INSERT INTO billing_grants (id, player, plan, source, ref, starts, until) VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (source, ref) DO UPDATE SET player = excluded.player, plan = excluded.plan, until = excluded.until
+           RETURNING id`,
+          fresh,
+          player,
+          plan,
+          source,
+          key,
+          now(),
+          until,
+        ))!;
+        if (before && before.player !== player) await changed(before.player);
+        await changed(player);
+        return id;
+      });
     },
-    async revoke(id) {
-      const g = await store.get<GrantRow>('SELECT * FROM billing_grants WHERE id = ?', id);
-      if (!g) return false;
-      await store.run('DELETE FROM billing_grants WHERE id = ?', id);
-      await changed(g.player);
-      return true;
-    },
+    revoke: (id) => drop('id = ?', id),
     onChange: watchers.add,
   };
 
@@ -112,21 +129,20 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
         limit,
       ),
     /** Ends the grant a source named. */
-    async end(source: string, ref: string) {
-      const g = await store.get<{ id: string }>(
-        'SELECT id FROM billing_grants WHERE source = ? AND ref = ?',
-        source,
-        ref,
-      );
-      return g ? await service.revoke(g.id) : false;
+    end: (source: string, ref: string) => drop('source = ? AND ref = ?', source, ref),
+    /** Drops every grant of a deleted account, inside the deleting transaction. */
+    async forget(player: string) {
+      kept.drop(player);
+      await store.run('DELETE FROM billing_grants WHERE player = ?', player);
     },
     /** Drops grants that ran out and tells watchers. */
     async sweep() {
-      const over = await store.all<GrantRow>(
-        'SELECT * FROM billing_grants WHERE until IS NOT NULL AND until <= ? LIMIT 500',
+      const over = await store.all<{ id: string }>(
+        'SELECT id FROM billing_grants WHERE until IS NOT NULL AND until <= ? LIMIT 500',
         now(),
       );
-      for (const g of over) await service.revoke(g.id);
+      // One renewed meanwhile stays.
+      for (const g of over) await drop('id = ? AND until IS NOT NULL AND until <= ?', g.id, now());
     },
   };
 }

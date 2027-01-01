@@ -15,6 +15,7 @@ import {
 } from 'zolvery/platform';
 import { auth, signIn } from '../auth/testing';
 import { BUDGET } from '../core/config';
+import { insertRows } from '../core/store';
 import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import { fakeListings, fakePublishing } from '../publish/testing';
@@ -198,5 +199,91 @@ it('moves favorites to the new slug of a renamed first-party game', async () => 
   } finally {
     await t.close();
     await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+function catalogOf(...games: Partial<GameDetail>[]) {
+  const all = games.map(
+    (g) => ({ version: 'v', author: 'Zolvery', ownerId: null, icon: null, ...g }) as GameDetail,
+  );
+  return {
+    list: async () => all,
+    get: async (slug: string) => all.find((g) => g.slug === slug) ?? null,
+    rules: async () => null,
+    frame: async () => null,
+    icon: async () => null,
+  };
+}
+const rows = (n: number, game: string) =>
+  Array.from({ length: n }, (_, i) => ({ player: `p${i}`, game }));
+
+it('moves and clears many favorites in batches, resuming after a restart', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'zolvery-fav-'));
+  const batch = BUDGET.db.batchRows;
+  BUDGET.db.batchRows = 4;
+  let sent: string[] = [];
+  let pub = fakePublishing();
+  const serve = (...games: Partial<GameDetail>[]) => {
+    pub = fakePublishing();
+    return testServer([auth, pub.feature, favorites], {
+      dataDir,
+      catalog: catalogOf(...games),
+      db: { onQuery: (q) => void sent.push(q) },
+    });
+  };
+  let t = await serve({ slug: 'before' });
+  const count = async () =>
+    (await t.app.store.get<{ n: number }>('SELECT count(*) AS n FROM favorites'))!.n;
+  const deletes = () => sent.filter((q) => q.startsWith('DELETE FROM favorites WHERE seq')).length;
+  try {
+    await insertRows(t.app.store, 'favorites', [...rows(10, 'before'), ...rows(3, 'after')]);
+    await t.close();
+    sent = [];
+    t = await serve({ slug: 'after', formerly: ['before'] });
+    expect(await t.app.store.all('SELECT DISTINCT game FROM favorites')).toEqual([
+      { game: 'after' },
+    ]);
+    expect(await count()).toBe(10);
+    expect(sent.filter((q) => q.includes('UPDATE favorites')).length).toBeGreaterThan(2);
+
+    sent = [];
+    await t.app.store.tx(() => pub.retire('after'));
+    expect(await count()).toBe(0);
+    expect(deletes()).toBeGreaterThan(2);
+    expect(await t.app.store.all('SELECT * FROM favorites_retired')).toEqual([]);
+
+    // As if the server stopped right after the game was deleted.
+    await insertRows(t.app.store, 'favorites', rows(10, 'gone'));
+    await t.app.store.run("INSERT INTO favorites_retired (game) VALUES ('gone')");
+    await t.close();
+    t = await serve({ slug: 'after' });
+    expect(await count()).toBe(0);
+  } finally {
+    BUDGET.db.batchRows = batch;
+    await t.close();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+it('holds the limit when changes arrive together', async () => {
+  const full = Array.from({ length: FAVORITES_MAX - 1 }, (_, i) => `g${i}`);
+  const more = ['one', 'two', 'three'];
+  const t = await testServer([auth, favorites], {
+    catalog: catalogOf(...[...full, ...more].map((slug) => ({ slug }))),
+    db: { queue: false },
+  });
+  try {
+    const { id, headers } = await signIn(t, 'ann');
+    await insertRows(
+      t.app.store,
+      'favorites',
+      full.map((game) => ({ player: id, game })),
+    );
+    const got = await Promise.all(
+      more.map((slug) => t.call(`/api/favorites/${slug}`, { account: id, on: true }, headers)),
+    );
+    expect(got.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+  } finally {
+    await t.close();
   }
 });

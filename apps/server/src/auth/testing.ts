@@ -1,5 +1,8 @@
 // Signs players in through the fake issuer in server tests.
 import { type Actor, TERMS_VERSION } from 'zolvery/platform';
+import type { App } from '../core/app';
+import { forgetLookups } from '../core/shared';
+import type { Param } from '../core/store';
 import type { testServer } from '../core/testing';
 import auth from '.';
 
@@ -15,6 +18,16 @@ export const cookieFrom = (res: Response, name: string) =>
 
 export function visit(s: Server, path: string, cookie = '') {
   return fetch(new URL(path, s.url), { redirect: 'manual', headers: { cookie } });
+}
+
+/**
+ * Writes rows that the server remembers, such as players, sessions, and grants,
+ * and makes it forget them.
+ */
+export async function rewrite(s: { app: App }, sql: string, ...params: Param[]) {
+  const done = await s.app.store.run(sql, ...params);
+  forgetLookups(s.app.store);
+  return done;
 }
 
 /**
@@ -38,7 +51,8 @@ export async function signIn(
   if (!cookie) throw new Error(`Sign-in failed: ${done.headers.get('location')}`);
   const headers = { cookie };
   if (o.maker || o.moderator)
-    await s.app.store.run(
+    await rewrite(
+      s,
       'UPDATE players SET maker = ?, moderator = ? WHERE subject = ?',
       +!!o.maker,
       +!!o.moderator,

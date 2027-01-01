@@ -4,17 +4,11 @@
  * its tests, and includes them in `pnpm test:pg`.
  */
 export const PENDING: readonly string[] = [
-  'auth',
-  'billing',
   'boards',
   'discovery',
-  'favorites',
-  'feedback',
-  'flags',
   'matches',
   'moderation',
   'notifications',
-  'pictures',
   'previews',
   'publish',
   'replay',

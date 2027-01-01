@@ -4,15 +4,15 @@ Games a player keeps close. See [ADR 0057](../../../../docs/decisions/0057-favor
 
 ## Storage
 
-- Accounts keep up to `FAVORITES_MAX` favorites in the `favorites` table, ordered by when they were added. Only that account can read them.
+- Accounts keep up to `FAVORITES_MAX` favorites in the `favorites` table, ordered by when they were added. Only that account can read them. Changes to one account's list are guarded, so two at once can't pass the limit.
 - Everyone else, guests at tables included, keeps them in `localStorage` under `zolvery.favorites`. After sign-in the browser sends them to `POST /api/favorites` and clears them once the server has them.
 - Only public games can be favorites. The `game.favorite` action in `can()` decides.
 
 ## Renamed and removed games
 
-Favorites hold slugs, and pages show each game's current name from the catalog. A maker game keeps its slug for life. When a first-party folder is renamed, list the old name under `formerly` in its `listing.json`. The server moves stored favorites at startup, the browser follows the same list, and no maker game can take the old slug.
+Favorites hold slugs, and pages show each game's current name from the catalog. A maker game keeps its slug for life. When a first-party folder is renamed, list the old name under `formerly` in its `listing.json`. The server moves stored favorites in batches at startup, the browser follows the same list, and no maker game can take the old slug.
 
-Deleting a maker game or an account deletes its favorites. A favorite of a game that is hidden, unlisted, withdrawn, or by a blocked maker stays stored but isn't returned, and gives way when the list is full.
+Deleting a maker game or an account deletes its favorites. The transaction that deletes a game clears one batch. When more remain, it notes the game in `favorites_retired` and the rest go in batches after the commit, or at the next start. A favorite of a game that is hidden, unlisted, withdrawn, or by a blocked maker stays stored but isn't returned, and gives way when the list is full.
 
 ## API
 
