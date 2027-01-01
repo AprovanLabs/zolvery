@@ -6,14 +6,7 @@ import { type Bout, beatsAttack } from '../play/bouts';
 import { deck, type PlayingCard } from '../play/cards';
 import { describeMini, miniFrame, miniGaps, showMini } from '../runtime';
 import { directRules } from '../runtime/rules';
-import {
-  Bouts,
-  ShedRecap,
-  shedEmpty,
-  shedSeats,
-  useBoutPick,
-  useBoutRound,
-} from './bouts';
+import { Bouts, ShedRecap, shedEmpty, shedSeats, useBoutPick, useBoutRound } from './bouts';
 
 const can = (c: PlayingCard, a: PlayingCard) => beatsAttack(c, a, { trump: 'H' });
 const bouts: Bout[] = [
