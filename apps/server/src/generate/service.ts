@@ -27,20 +27,23 @@ import {
   RulesError,
   takesContent,
 } from 'zolvery/runtime';
-import { ARCHIVE, type Archives } from '../archive';
-import { createLedger, type Ledger, ledgerSql, metered } from '../assist/ledger';
+import { ARCHIVE, type Archives, daysGuard } from '../archive';
+import { metered } from '../assist/metered';
 import { BadAnswer } from '../assist/prompt';
 import { MICROS, type ModelProvider, type ModelRequest } from '../assist/provider';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { createLedger, type Ledger, ledgerSql } from '../core/ledger';
 import * as sequential from '../core/seq';
+import { isStoreError } from '../core/store';
 import type { Filling } from '../matches/fill';
 import { entryTableSql } from '../matches/schema';
 import { direction, INFO, type InfoRow, infoOf } from '../matches/series';
 import { MATCHES } from '../matches/service';
 import { type BatchRow, createBatches } from './batches';
 import { DEFAULTS, type GenerateConfig, generatorProblem } from './config';
+import { createDropped, deleteInBatches } from './dropped';
 import { parseAnswer, reviewer, screen, solver, verdict, writer } from './prompt';
 
 export const GENERATE_SQL = `${ledgerSql('generate')}
@@ -213,38 +216,63 @@ export async function createGenerate(
       game,
       day,
     );
-  const update = async (game: string, day: string, set: Partial<Row>) => {
-    const r: Row = {
-      game,
-      series: CALENDAR,
-      key: day,
-      title: null,
-      added: Date.now(),
-      backfill: 0,
-      status: 'waiting',
-      tries: 0,
-      error: null,
-      content: null,
-      version: null,
-      stale: null,
-      model: null,
-      next: 0,
-      batch: null,
-      hash: null,
-      supplied: 0,
-      ...(await row(game, day)),
-      ...set,
-      at: Date.now(),
-    };
-    r.hash = r.content === null ? null : hashOf(r.content);
-    const keys = Object.keys(r) as (keyof Row)[];
-    const changed = keys.filter((k) => k !== 'game' && k !== 'series' && k !== 'key');
-    await store.run(
-      `INSERT INTO generate_days (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})
+  /** Runs `work` in a transaction that no other change to the game's days overlaps. */
+  const guarded = <T>(game: string, work: () => Promise<T>) =>
+    store.tx(async () => {
+      await store.guard(daysGuard(game));
+      return work();
+    });
+  const update = (game: string, day: string, set: Partial<Row>) =>
+    guarded(game, async () => {
+      const r: Row = {
+        game,
+        series: CALENDAR,
+        key: day,
+        title: null,
+        added: Date.now(),
+        backfill: 0,
+        status: 'waiting',
+        tries: 0,
+        error: null,
+        content: null,
+        version: null,
+        stale: null,
+        model: null,
+        next: 0,
+        batch: null,
+        hash: null,
+        supplied: 0,
+        ...(await row(game, day)),
+        ...set,
+        at: Date.now(),
+      };
+      r.hash = r.content === null ? null : hashOf(r.content);
+      const keys = Object.keys(r) as (keyof Row)[];
+      const changed = keys.filter((k) => k !== 'game' && k !== 'series' && k !== 'key');
+      await store.run(
+        `INSERT INTO generate_days (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})
        ON CONFLICT (game, series, key) DO UPDATE SET ${changed.map((k) => `${k} = excluded.${k}`).join(', ')}`,
-      ...keys.map((k) => r[k]),
-    );
-  };
+        ...keys.map((k) => r[k]),
+      );
+    });
+  /** Changes a day only while it is still waiting to be made. False when it isn't. */
+  const advance = (game: string, day: string, set: Partial<Row>) =>
+    guarded(game, async () => {
+      const r = await row(game, day);
+      if (r && r.status !== 'waiting') return false;
+      await update(game, day, set);
+      return true;
+    });
+
+  const dropped = createDropped(store, 'generate', (game) =>
+    deleteInBatches<string>(
+      store,
+      game,
+      'SELECT key AS id, coalesce(length(content), 0) AS size FROM generate_days WHERE game = ? LIMIT ?',
+      (keys) => store.run('DELETE FROM generate_days WHERE game = ? AND key IN (?)', game, keys),
+    ),
+  );
+  await dropped.finish();
 
   // Content kept before hashes were.
   for (const r of await store.all<{ game: string; key: string; content: string }>(
@@ -438,6 +466,7 @@ export async function createGenerate(
       });
     } catch (e) {
       if (closed() || e instanceof Short || e instanceof Unavailable) throw e;
+      if (isStoreError(e)) throw new Unavailable(`The database didn't answer: ${message(e)}`);
       throw new BadAnswer(message(e));
     }
     const c = screen(made);
@@ -476,17 +505,21 @@ export async function createGenerate(
     status: 'held' | 'stored',
     how: Filling = AHEAD,
     more: Partial<Row> = {},
+    /** Whether the day's record is still as the caller found it. */
+    still: (r: Row | undefined) => boolean = () => true,
   ) {
     if (closed()) throw new Taken('The server is stopping');
-    const no = await rule.refusal(game.slug, day, how);
-    if (no) throw new Taken(no.status === 400 && !how.backfill ? 'That day has begun' : no.message);
-    if ((await content.get(game.slug, day)) !== null)
-      throw new Taken('That day already has content');
-    await store.tx(async () => {
+    await guarded(game.slug, async () => {
+      if (!still(await row(game.slug, day))) throw new Taken('That day changed meanwhile');
+      const no = await rule.refusal(game.slug, day, how);
+      if (no)
+        throw new Taken(no.status === 400 && !how.backfill ? 'That day has begun' : no.message);
+      if ((await content.get(game.slug, day)) !== null)
+        throw new Taken('That day already has content');
       await save(game, day, c, status, more);
       if (how.backfill && status === 'stored') {
         await archive()?.filled(game.slug, CALENDAR, day);
-        matches.refilled(dayRef(game.slug, day));
+        store.afterCommit(() => matches.refilled(dayRef(game.slug, day)));
       }
     });
   }
@@ -514,30 +547,30 @@ export async function createGenerate(
       if (!(await rule.fillable(slug, day, AHEAD))) return true;
       const tries = (r?.tries ?? 0) + 1;
       if (tries > most) {
-        await update(slug, day, { status: 'failed' });
+        await advance(slug, day, { status: 'failed' });
         return true;
       }
       if (r && r.next > Date.now()) return true;
       // Counted first, so a try that crashes the server still counts.
-      await update(slug, day, { tries, model: a.provider.model, next: 0 });
+      if (!(await advance(slug, day, { tries, model: a.provider.model, next: 0 }))) return true;
       making = keyOf(slug, day);
       try {
         const c = await attempt(game, a, day, r?.error ?? null, memo);
-        await keep(game, day, c, kept(a));
+        await keep(game, day, c, kept(a), AHEAD, {}, (now) => now?.status === 'waiting');
         return true;
       } catch (e) {
         if (closed()) return false;
         const error = message(e);
         if (e instanceof Taken) {
-          await update(slug, day, { status: 'dropped', error });
+          await advance(slug, day, { status: 'dropped', error });
           return true;
         }
         if (e instanceof Short) {
-          await update(slug, day, { tries: tries - 1, next: periodEnd('day', Date.now())! });
+          await advance(slug, day, { tries: tries - 1, next: periodEnd('day', Date.now())! });
           return false;
         }
         const over = tries >= most;
-        await update(slug, day, {
+        await advance(slug, day, {
           status: over ? 'failed' : 'waiting',
           error,
           next: e instanceof BadAnswer ? 0 : Date.now() + L.retryMs,
@@ -573,42 +606,49 @@ export async function createGenerate(
   }
 
   async function check(game: GameDetail, r: Row, c: Json): Promise<Json | null> {
-    const same = async () => {
-      const now = closed() ? undefined : await row(r.game, r.key);
-      return now?.status === 'stored' && now.content === r.content;
-    };
+    /** Records the outcome unless the day changed while it was checked. */
+    const record = (set: () => Promise<Partial<Row>>) =>
+      closed()
+        ? false
+        : guarded(r.game, async () => {
+            const now = await row(r.game, r.key);
+            if (now?.status !== 'stored' || now.content !== r.content) return false;
+            await update(r.game, r.key, await set());
+            return true;
+          });
     try {
       await playable(game, r.key, c, false);
     } catch (e) {
       if (e instanceof Unavailable) throw new ExecError('busy', e.message);
       if (!(e instanceof BadAnswer)) throw e;
-      if (!(await same())) return null;
-      console.error(`Set aside generated ${r.game} for ${r.key}: ${JSON.stringify(e.message)}`);
-      await update(
-        r.game,
-        r.key,
+      const error = message(e);
+      const aside = await record(async () =>
         !r.supplied && (await rule.fillable(r.game, r.key, AHEAD))
           ? {
               status: 'waiting',
               tries: 0,
-              error: message(e),
+              error,
               content: null,
               version: null,
               stale: null,
               next: 0,
             }
-          : { stale: game.version, error: message(e) },
+          : { stale: game.version, error },
       );
+      if (aside)
+        console.error(`Set aside generated ${r.game} for ${r.key}: ${JSON.stringify(e.message)}`);
       return null;
     }
-    if (!(await same())) return null;
-    await store.run(
-      `UPDATE generate_days SET version = ?, stale = NULL, error = NULL WHERE game = ? AND ${ON_CALENDAR} AND key = ?`,
+    if (closed()) return null;
+    const { changes } = await store.run(
+      `UPDATE generate_days SET version = ?, stale = NULL, error = NULL
+       WHERE game = ? AND ${ON_CALENDAR} AND key = ? AND status = 'stored' AND content = ?`,
       game.version,
       r.game,
       r.key,
+      r.content,
     );
-    return c;
+    return changes ? c : null;
   }
 
   // Today's match and replays of past days both read here, after uploaded content.
@@ -636,7 +676,7 @@ export async function createGenerate(
   });
   matches.onGame(async (slug, change) => {
     if (change !== 'dropped') return;
-    await store.run('DELETE FROM generate_days WHERE game = ?', slug);
+    await dropped.drop(slug);
     // Batches stay, so what they spent still counts.
     await store.run(
       "UPDATE generate_batches SET status = 'stopped' WHERE game = ? AND status = 'running'",
@@ -673,13 +713,14 @@ export async function createGenerate(
     const memo = new Map<string, any>();
     const purse = { ledger: batches.ledger, owner: String(id) };
     const next = async (b: BatchRow) => (await archive()?.open(game, b.series, 1, howOf(b)))?.[0];
-    const failed = async (b: BatchRow, error: string) => {
-      const fails = b.fails + 1;
-      await batches.set(id, { fails, tries: 0, error, next: 0 });
-      if (fails < B.failures) return true;
-      await batches.stop(id, `Stopped after ${fails} failed days in a row. ${error}`);
-      return false;
-    };
+    const failed = (b: BatchRow, error: string) =>
+      store.tx(async () => {
+        const fails = b.fails + 1;
+        await batches.set(id, { fails, tries: 0, error, next: 0 });
+        if (fails < B.failures) return true;
+        await batches.stop(id, `Stopped after ${fails} failed days in a row. ${error}`);
+        return false;
+      });
     for (;;) {
       const b = await batches.get(id);
       if (closed() || b?.status !== 'running' || b.next > Date.now()) return false;
@@ -701,9 +742,9 @@ export async function createGenerate(
           at = other;
           await playable(game, at, c, false);
         }
-        if ((await batches.get(id))?.status !== 'running') return false;
         const made = b.made + 1;
-        await store.tx(async () => {
+        const going = await guarded(game.slug, async () => {
+          if ((await batches.get(id))?.status !== 'running') return false;
           await keep(game, at, c, kept(a), howOf(b), {
             backfill: 1,
             batch: id,
@@ -718,8 +759,9 @@ export async function createGenerate(
             error: null,
             status: made >= b.count ? 'done' : 'running',
           });
+          return true;
         });
-        return made < b.count;
+        return going && made < b.count;
       } catch (e) {
         if (closed() || (await batches.get(id))?.status !== 'running') return false;
         const error = message(e);
@@ -746,6 +788,7 @@ export async function createGenerate(
   }
 
   async function work() {
+    await dropped.finish();
     await recheck();
     const games: [GameDetail, Active][] = [];
     for (const [slug, a] of active) {
@@ -903,25 +946,27 @@ export async function createGenerate(
         series,
         { count, ceiling, replace, confirm },
       ): Promise<BackfillBatch | null> {
-        if (!(await roomOf(game)))
-          throw new HttpError(503, "Puzzles aren't generated for this game");
-        if ((await batches.running()).some((b) => b.game === game.slug))
-          throw new HttpError(409, 'A batch for this game is still running');
-        const most = await batches.ceiling(game.slug);
-        if (most <= 0) throw new HttpError(409, 'The budget for generated past days is used up');
-        let limit = most;
-        if (ceiling !== undefined) {
-          if (typeof ceiling !== 'number' || !(ceiling > 0) || micros(ceiling) > most)
-            throw new HttpError(
-              400,
-              `Choose a limit up to $${(Math.floor(most / 10_000) / 100).toFixed(2)}`,
-            );
-          limit = micros(ceiling);
-        }
-        if (!confirm) return null;
-        const b = await batches.add(game.slug, series, count, limit, replace);
-        kick();
-        return batches.view(b);
+        return guarded(game.slug, async () => {
+          if (!(await roomOf(game)))
+            throw new HttpError(503, "Puzzles aren't generated for this game");
+          if ((await batches.running()).some((b) => b.game === game.slug))
+            throw new HttpError(409, 'A batch for this game is still running');
+          const most = await batches.ceiling(game.slug);
+          if (most <= 0) throw new HttpError(409, 'The budget for generated past days is used up');
+          let limit = most;
+          if (ceiling !== undefined) {
+            if (typeof ceiling !== 'number' || !(ceiling > 0) || micros(ceiling) > most)
+              throw new HttpError(
+                400,
+                `Choose a limit up to $${(Math.floor(most / 10_000) / 100).toFixed(2)}`,
+              );
+            limit = micros(ceiling);
+          }
+          if (!confirm) return null;
+          const b = await batches.add(game.slug, series, count, limit, replace);
+          store.afterCommit(kick);
+          return batches.view(b);
+        });
       },
     });
   };
@@ -940,8 +985,15 @@ export async function createGenerate(
       // Content this version already played needs no second look in a batch.
       if (!trusted || r.version !== game.version)
         await playable(game, day, c, !!active.get(slug)?.g.solve);
-      if ((await row(slug, day))?.status !== 'held') throw new Taken('That day changed meanwhile');
-      await keep(game, day, c, 'stored', how);
+      await keep(
+        game,
+        day,
+        c,
+        'stored',
+        how,
+        {},
+        (now) => now?.status === 'held' && now.content === r.content,
+      );
     } catch (e) {
       throw refusal(e);
     }
@@ -1002,7 +1054,7 @@ export async function createGenerate(
       if (!day) return null;
       try {
         await playable(game, day, c, false);
-        await store.tx(async () => {
+        await guarded(game.slug, async () => {
           const r = await row(game.slug, day);
           if (r?.status === 'stored' || r?.status === 'held' || making === keyOf(game.slug, day))
             throw new Taken('That day changed meanwhile');
@@ -1042,11 +1094,14 @@ export async function createGenerate(
       if (!config) throw new HttpError(503, 'Generated dailies are off');
       if (typeof cap !== 'number' || !(cap >= 0 && cap <= config.budget))
         throw new HttpError(400, `Choose a cap from $0 to $${config.budget}`);
-      await ledger.setCap(Math.min(micros(config.budget), Math.round(cap * 100) * (MICROS / 100)));
-      await store.run(
-        `UPDATE generate_days SET next = 0 WHERE ${ON_CALENDAR} AND status = 'waiting' AND key > ?`,
-        platformDay(Date.now()),
-      );
+      const most = Math.min(micros(config.budget), Math.round(cap * 100) * (MICROS / 100));
+      await store.tx(async () => {
+        await ledger.setCap(most);
+        await store.run(
+          `UPDATE generate_days SET next = 0 WHERE ${ON_CALENDAR} AND status = 'waiting' AND key > ?`,
+          platformDay(Date.now()),
+        );
+      });
       kick();
     },
 
@@ -1096,8 +1151,8 @@ export async function createGenerate(
 
     async stopBatch(id: string) {
       const b = await batchOf(id);
-      if (b.status !== 'running') throw new HttpError(409, 'That batch has already ended');
-      await batches.stop(b.id, 'Stopped by a moderator');
+      if (!(await batches.stop(b.id, 'Stopped by a moderator')))
+        throw new HttpError(409, 'That batch has already ended');
     },
 
     /**
@@ -1106,10 +1161,10 @@ export async function createGenerate(
      * Replays of a withdrawn day go with it.
      */
     async drop(slug: string, day: string) {
-      const r = await find(slug, day);
-      if (r.status === 'stored' && day <= platformDay() && day > matches.settled())
-        throw new HttpError(409, 'That day is being played. Withdraw it once the day is over.');
-      await store.tx(async () => {
+      await guarded(slug, async () => {
+        const r = await find(slug, day);
+        if (r.status === 'stored' && day <= platformDay() && day > matches.settled())
+          throw new HttpError(409, 'That day is being played. Withdraw it once the day is over.');
         if ((await statusOf(r)) === 'stored') await matches.discardArchived(dayRef(slug, day));
         await update(slug, day, { status: 'dropped', content: null, stale: null, error: null });
       });
@@ -1117,20 +1172,22 @@ export async function createGenerate(
 
     /** Starts a day over with fresh tries. */
     async retry(slug: string, day: string) {
-      await find(slug, day);
-      if (!active.has(slug)) throw new HttpError(503, "This game isn't being generated");
-      await ahead(slug, day);
-      if ((await content.get(slug, day)) !== null)
-        throw new HttpError(409, 'That day has content a moderator added');
-      await update(slug, day, {
-        status: 'waiting',
-        supplied: 0,
-        tries: 0,
-        error: null,
-        content: null,
-        version: null,
-        stale: null,
-        next: 0,
+      await guarded(slug, async () => {
+        await find(slug, day);
+        if (!active.has(slug)) throw new HttpError(503, "This game isn't being generated");
+        await ahead(slug, day);
+        if ((await content.get(slug, day)) !== null)
+          throw new HttpError(409, 'That day has content a moderator added');
+        await update(slug, day, {
+          status: 'waiting',
+          supplied: 0,
+          tries: 0,
+          error: null,
+          content: null,
+          version: null,
+          stale: null,
+          next: 0,
+        });
       });
       kick();
     },

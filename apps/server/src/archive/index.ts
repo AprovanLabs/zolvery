@@ -16,6 +16,7 @@ import { BACKFILL_SQL, createCalendar } from './calendar';
 import { createSeries, type SeriesKind } from './series';
 
 export type { Backfill, BatchMaker } from './backfill';
+export { daysGuard } from './calendar';
 export type { SeriesKind };
 
 export interface Archives extends Backfill {

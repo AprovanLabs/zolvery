@@ -1,4 +1,5 @@
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,13 +12,14 @@ import {
 } from 'zolvery/platform';
 import { MIGRATIONS } from '../auth/players';
 import { BILLING_ON, billing, billingSwitch, flags, subscribe } from '../billing/testing';
-import { openStore } from '../core/store';
+import { testStore } from '../core/db/teststore';
+import { insertRows } from '../core/store';
 import { arena } from '../matches/testing';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
+import { LEDGER_SQL } from './budget';
 import { CREDIT, CREDITS_SQL, createCredits, periodOf } from './credits';
 import { createJobs, JOB_ORDER_SQL, JOBS_SQL } from './jobs';
-import { LEDGER_SQL } from './ledger';
 import { MICROS, ModelError, type ModelProvider, type ModelRequest } from './provider';
 
 const DAY = 86_400_000;
@@ -27,8 +29,8 @@ const whole = "SUMMARY: Made it.\n<<<WRITE game.tsx\nexport const game = { name:
 
 const STEPS = [LEDGER_SQL, CREDITS_SQL + JOBS_SQL, JOB_ORDER_SQL];
 
-async function store(steps = STEPS) {
-  const s = openStore(':memory:');
+async function store(steps = STEPS, file = ':memory:') {
+  const s = await testStore(file);
   await s.migrate('auth', MIGRATIONS);
   await s.migrate('assist', steps);
   for (const id of ['x', 'y'])
@@ -124,6 +126,28 @@ describe('credits', () => {
     expect(await jobs.get('y', 'j3')).toBeNull();
   });
 
+  it('sweeps old requests in batches and keeps open ones', async () => {
+    const db = await store();
+    const jobs = createJobs(db, { kept: 100, keepMs: DAY });
+    await insertRows(
+      db,
+      'assist_jobs',
+      Array.from({ length: 50 }, (_, i) => ({
+        id: `j${i}`,
+        player: 'x',
+        game: 'g',
+        title: 't',
+        at: i === 0 ? Date.now() : 5,
+        open: i === 1 ? 1 : 0,
+        paid: 0,
+        view: JSON.stringify({ id: `j${i}` }),
+        suggestion: '{}',
+      })),
+    );
+    await jobs.sweep();
+    expect((await jobs.of('x', 'g')).map((j) => j.id)).toEqual(['j0', 'j1']);
+  });
+
   it('orders requests made at the same moment as they were stored', async () => {
     const jobs = createJobs(await store(), { kept: 2, keepMs: DAY });
     const put = async (id: string, accepted?: true) =>
@@ -142,7 +166,9 @@ describe('credits', () => {
   });
 
   it('keeps icon requests stored before their kind had a column apart', async () => {
-    const db = await store(STEPS.slice(0, 2));
+    const dir = mkdtempSync(join(tmpdir(), 'jobs-'));
+    const file = join(dir, 'db');
+    const db = await store(STEPS.slice(0, 2), file);
     for (const [at, id, icon] of [
       [5, 'a', true],
       [6, 'b', false],
@@ -155,10 +181,16 @@ describe('credits', () => {
         at,
         JSON.stringify({ id, game: 'g', at, status: 'done', ...(icon ? { icon } : {}) }),
       );
-    await db.migrate('assist', STEPS);
-    const jobs = createJobs(db, { kept: 1, keepMs: DAY });
+    await db.close();
+    // Postgres takes further steps only from a new connection.
+    const later = await testStore(file);
+    await later.migrate('auth', MIGRATIONS);
+    await later.migrate('assist', STEPS);
+    const jobs = createJobs(later, { kept: 1, keepMs: DAY });
     await jobs.trim('x');
     expect((await jobs.of('x', 'g')).map((j) => j.id)).toEqual(['c', 'a']);
+    await later.close();
+    rmSync(dir, { recursive: true });
   });
 });
 

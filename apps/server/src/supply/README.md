@@ -40,6 +40,10 @@ The server also loads `batches/<id>.json` files committed in this folder, once a
 
 A game takes each item `id` and each `content` once, and importing a file again skips what is already there. Before storing anything, the server screens the content and starts a match with it in the sandbox. One refused item refuses that part of the import.
 
+The server looks up repeats and stores items in parts of up to 500 items or 2 MiB, each part in its own transaction. An upload fits in one part. A larger file shipped with the server is listed in `supply_loading` until its last part is stored. If loading stops midway, the parts already stored stay, and the next run adds the rest without repeats.
+
+When a game is dropped, its batches go at once and its items are deleted in parts afterward. `supply_dropped` remembers the game until that is done, so an interrupted cleanup finishes on the next run or import.
+
 ## Review
 
 Moderators find **Puzzle supply** at `/moderation/puzzles`. Each game shows 50 items at a time with their sources, or 25 to 200 by choice. Mark the wrong ones with **Reject**, then approve the rest in one step. **Undo** takes back the last decision until the moderator leaves the list. Rejected items can come back with **Review again**, one at a time or several at once.

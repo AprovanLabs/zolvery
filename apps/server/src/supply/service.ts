@@ -21,9 +21,12 @@ import {
 import { addDays, platformDay } from 'zolvery/runtime';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
+import { chunks } from '../core/db/store';
 import { HttpError } from '../core/http';
 import * as sequential from '../core/seq';
 import { serializer } from '../core/shared';
+import { insertRows } from '../core/store';
+import { createDropped, deleteInBatches } from '../generate/dropped';
 import { GENERATE } from '../generate/service';
 import { MATCHES } from '../matches/service';
 
@@ -58,6 +61,9 @@ CREATE INDEX supply_items_day ON supply_items (game, day) WHERE day IS NOT NULL;
 
 export const BAND_SQL = 'ALTER TABLE supply_items ADD COLUMN band INTEGER;';
 
+/** Large batches being stored in parts, until the last part is in. */
+export const LOADING_SQL = 'CREATE TABLE supply_loading (batch TEXT PRIMARY KEY);';
+
 const L = BUDGET.supply;
 const STATES: SupplyState[] = ['waiting', 'approved', 'rejected'];
 const SHOWN = 'id, batch, state, grp, level, shown, day, error';
@@ -76,7 +82,7 @@ interface Row {
 }
 
 export interface Supply {
-  /** Imports a batch of any size. */
+  /** Imports a batch of any size. A large one cut off midway is completed by loading it again. */
   load(batch: SupplyBatch): Promise<SupplyImported>;
   /** Schedules approved items. */
   run(): Promise<void>;
@@ -159,45 +165,73 @@ export function createSupply(app: App, { manual = false } = {}) {
     };
   };
 
+  const dropped = createDropped(store, 'supply', (slug) =>
+    deleteInBatches<number>(
+      store,
+      slug,
+      'SELECT id, length(content) + length(shown) AS size FROM supply_items WHERE game = ? LIMIT ?',
+      (ids) => store.run('DELETE FROM supply_items WHERE id IN (?)', ids),
+    ),
+  );
+
+  /** Refuses a batch that doesn't fit the game's others. */
+  async function fits(b: SupplyBatch, slug: string) {
+    const had = await store.get<{ game: string }>(
+      'SELECT game FROM supply_batches WHERE id = ?',
+      b.id,
+    );
+    if (had && had.game !== slug) throw new HttpError(409, 'Another game has that batch');
+    const per = (await perOf(slug)) ?? b.per;
+    if (per !== b.per) throw new HttpError(409, `This game takes ${per} items a day`);
+    return per;
+  }
+
+  /** Refuses more items than a game may keep. */
+  async function room(slug: string, items: { content: string }[]) {
+    const kept = (await store.get<{ n: number; chars: number }>(
+      'SELECT count(*) AS n, coalesce(sum(length(content)), 0) AS chars FROM supply_items WHERE game = ?',
+      slug,
+    ))!;
+    const chars = items.reduce((n, i) => n + i.content.length, kept.chars);
+    if (kept.n + items.length > L.items || chars > L.keptChars)
+      throw new HttpError(413, 'This game has no room for more puzzles');
+  }
+
   async function load(b: SupplyBatch, limit = Infinity): Promise<SupplyImported> {
     const bad = batchProblem(b);
     if (bad) throw new HttpError(400, bad);
     if (b.items.length > limit) throw new HttpError(413, `Send at most ${limit} items at a time`);
     const game = await official(b.game);
     return turn(game.slug, async () => {
-      const had = await store.get<{ game: string }>(
-        'SELECT game FROM supply_batches WHERE id = ?',
-        b.id,
-      );
-      if (had && had.game !== game.slug) throw new HttpError(409, 'Another game has that batch');
-      const per = (await perOf(game.slug)) ?? b.per;
-      if (per !== b.per) throw new HttpError(409, `This game takes ${per} items a day`);
+      await dropped.finish(game.slug);
+      const per = await fits(b, game.slug);
 
       const seen = new Set<string>();
       const fresh: { d: SupplyDraft; json: string; hash: string }[] = [];
-      for (const d of b.items) {
+      const all = b.items.map((d) => {
         const json = JSON.stringify(d.content);
-        const hash = hashOf(json);
-        if (seen.has(`i${d.id}`) || seen.has(`h${hash}`)) continue;
-        seen.add(`i${d.id}`).add(`h${hash}`);
-        if (
-          await store.get(
-            'SELECT 1 FROM supply_items WHERE game = ? AND (fact = ? OR hash = ?)',
-            game.slug,
-            d.id,
-            hash,
-          )
-        )
-          continue;
-        fresh.push({ d, json, hash });
+        return { d, json, hash: hashOf(json) };
+      });
+      for (let i = 0; i < all.length; i += BUDGET.db.batchRows) {
+        const part = all.slice(i, i + BUDGET.db.batchRows);
+        const had = await store.all<{ fact: string; hash: string }>(
+          'SELECT fact, hash FROM supply_items WHERE game = ? AND (fact IN (?) OR hash IN (?))',
+          game.slug,
+          part.map((p) => p.d.id),
+          part.map((p) => p.hash),
+        );
+        const taken = new Set(had.flatMap((h) => [`i${h.fact}`, `h${h.hash}`]));
+        for (const p of part) {
+          const [fact, hash] = [`i${p.d.id}`, `h${p.hash}`];
+          if (seen.has(fact) || seen.has(hash)) continue;
+          seen.add(fact).add(hash);
+          if (!taken.has(fact) && !taken.has(hash)) fresh.push(p);
+        }
       }
-      const kept = (await store.get<{ n: number; chars: number }>(
-        'SELECT count(*) AS n, coalesce(sum(length(content)), 0) AS chars FROM supply_items WHERE game = ?',
+      await room(
         game.slug,
-      ))!;
-      const chars = fresh.reduce((n, f) => n + f.json.length, kept.chars);
-      if (kept.n + fresh.length > L.items || chars > L.keptChars)
-        throw new HttpError(413, 'This game has no room for more puzzles');
+        fresh.map((f) => ({ content: f.json })),
+      );
 
       // Every new item is played once, so reviewers see only what the game accepts.
       const pool = fresh.map((f) => f.d);
@@ -230,39 +264,55 @@ export function createSupply(app: App, { manual = false } = {}) {
             throw new HttpError(422, `${part.map((d) => d.id).join(', ')}: ${e.message}`);
           throw e;
         }
-        if (limit === Infinity) await pause();
+        if (limit === Infinity && !manual) await pause();
         if (closed) throw new HttpError(503, 'The server is stopping');
       }
 
-      await store.tx(async () => {
-        await store.run(
-          'INSERT INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-          b.id,
-          game.slug,
-          b.title.trim(),
-          per,
-          Date.now(),
-        );
-        for (const { d, json, hash } of fresh)
-          await store.run(
-            'INSERT INTO supply_items (game, batch, fact, hash, grp, level, band, shown, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            game.slug,
+      const rows = fresh.map(({ d, json, hash }) => ({
+        game: game.slug,
+        batch: b.id,
+        fact: d.id,
+        hash,
+        grp: d.group?.trim() ?? null,
+        level: d.level ?? null,
+        band: d.band ?? null,
+        shown: JSON.stringify({
+          ask: d.ask.trim(),
+          answer: d.answer.trim(),
+          ...(d.detail ? { detail: d.detail.trim() } : {}),
+          sources: d.sources.map(({ label, url }) => ({ label: label.trim(), url })),
+        }),
+        content: json,
+      }));
+      // Each part is its own transaction. Until the last is stored the batch
+      // doesn't count as loaded, and loading it again adds only what is missing.
+      const parts = rows.length ? chunks(rows, Object.keys(rows[0]).length) : [[]];
+      let added = 0;
+      for (const [i, part] of parts.entries()) {
+        if (i > 0 && closed) throw new HttpError(503, 'The server is stopping');
+        const last = i === parts.length - 1;
+        added += await store.tx(async () => {
+          await store.guard(`supply:${game.slug}`);
+          await fits(b, game.slug);
+          if (i === 0) await room(game.slug, rows);
+          else if (!(await store.get('SELECT 1 FROM supply_batches WHERE id = ?', b.id)))
+            throw new HttpError(409, 'That batch was removed meanwhile');
+          const made = await store.run(
+            'INSERT INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
             b.id,
-            d.id,
-            hash,
-            d.group?.trim() ?? null,
-            d.level ?? null,
-            d.band ?? null,
-            JSON.stringify({
-              ask: d.ask.trim(),
-              answer: d.answer.trim(),
-              ...(d.detail ? { detail: d.detail.trim() } : {}),
-              sources: d.sources.map(({ label, url }) => ({ label: label.trim(), url })),
-            }),
-            json,
+            game.slug,
+            b.title.trim(),
+            per,
+            Date.now(),
           );
-      });
-      return { added: fresh.length, skipped: b.items.length - fresh.length };
+          if (made.changes && !last)
+            await store.run('INSERT INTO supply_loading (batch) VALUES (?)', b.id);
+          const { changes } = await insertRows(store, 'supply_items', part, { ignore: true });
+          if (last) await store.run('DELETE FROM supply_loading WHERE batch = ?', b.id);
+          return changes;
+        });
+      }
+      return { added, skipped: b.items.length - added };
     });
   }
 
@@ -303,17 +353,12 @@ export function createSupply(app: App, { manual = false } = {}) {
       );
       try {
         const day = await days.schedule(game, content, async (at) => {
-          for (const p of picked)
-            if (
-              !(
-                await store.run(
-                  "UPDATE supply_items SET day = ?, error = NULL WHERE id = ? AND state = 'approved' AND day IS NULL",
-                  at,
-                  p.id,
-                )
-              ).changes
-            )
-              throw new HttpError(409, 'An item changed meanwhile');
+          const { changes } = await store.run(
+            "UPDATE supply_items SET day = ?, error = NULL WHERE id IN (?) AND state = 'approved' AND day IS NULL",
+            at,
+            picked.map((p) => p.id),
+          );
+          if (changes !== picked.length) throw new HttpError(409, 'An item changed meanwhile');
         });
         stopped.delete(slug);
         if (!day) return;
@@ -348,6 +393,7 @@ export function createSupply(app: App, { manual = false } = {}) {
     running = (async () => {
       do {
         again = false;
+        await dropped.finish();
         for (const { game } of await slugs()) if (!closed) await fill(game);
       } while (again && !closed);
     })().finally(() => {
@@ -376,14 +422,18 @@ export function createSupply(app: App, { manual = false } = {}) {
 
   matches.onGame(async (slug, change) => {
     if (change !== 'dropped') return;
-    await store.run('DELETE FROM supply_items WHERE game = ?', slug);
+    await store.run(
+      'DELETE FROM supply_loading WHERE batch IN (SELECT id FROM supply_batches WHERE game = ?)',
+      slug,
+    );
     await store.run('DELETE FROM supply_batches WHERE game = ?', slug);
+    await dropped.drop(slug);
   });
 
   /** Takes an upcoming day off the calendar and returns its items to the pool. */
   const release = async (slug: string, day: string) => {
-    await matches.fill.require(slug, day, { lead: 1 });
     await store.tx(async () => {
+      await matches.fill.require(slug, day, { lead: 1 });
       if ((await days.get(slug, day))?.status !== 'dropped') await days.drop(slug, day);
       await store.run('UPDATE supply_items SET day = NULL WHERE game = ? AND day = ?', slug, day);
     });
@@ -392,7 +442,13 @@ export function createSupply(app: App, { manual = false } = {}) {
   return {
     load: (b: SupplyBatch) => load(b),
     import: (b: SupplyBatch) => load(b, SUPPLY.chunk),
-    has: async (id: string) => !!(await store.get('SELECT 1 FROM supply_batches WHERE id = ?', id)),
+    /** Whether the whole batch is stored. */
+    has: async (id: string) =>
+      !!(await store.get(
+        `SELECT 1 FROM supply_batches b WHERE b.id = ?
+         AND NOT EXISTS (SELECT 1 FROM supply_loading l WHERE l.batch = b.id)`,
+        id,
+      )),
     run,
     kick,
     warn,
@@ -513,11 +569,15 @@ export function createSupply(app: App, { manual = false } = {}) {
 
     /** Withdraws a day. Its items count as rejected. */
     async drop(game: GameDetail, day: string) {
-      if (
-        !(await store.get('SELECT 1 FROM supply_items WHERE game = ? AND day = ?', game.slug, day))
-      )
-        throw new HttpError(404, 'Nothing is scheduled for that day');
       await store.tx(async () => {
+        if (
+          !(await store.get(
+            'SELECT 1 FROM supply_items WHERE game = ? AND day = ?',
+            game.slug,
+            day,
+          ))
+        )
+          throw new HttpError(404, 'Nothing is scheduled for that day');
         await days.drop(game.slug, day);
         await store.run(
           "UPDATE supply_items SET state = 'rejected', day = NULL WHERE game = ? AND day = ?",

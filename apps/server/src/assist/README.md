@@ -42,12 +42,13 @@ Setting `ZOLVERY_AI_MODEL` alone uses that one model for everything. `ZOLVERY_AI
 
 Moderators and invited makers share one budget per platform day, which starts at midnight UTC+9. It is $2 (`AI_DAILY_CAP`) unless `ZOLVERY_AI_BUDGET` sets up to $50. Moderators see today's spending at `/moderation/settings` and can lower the cap. A cap of $0 pauses this budget. One maker may spend up to half of that day's cap (`AI_MAKER_SHARE`). A maker who has spent nothing that day may make one call even when it alone passes their share.
 
-- Before each call, `ledger.ts` reserves an upper bound on that call's cost in SQLite, in one transaction. A call that doesn't fit the cap or the maker's share is refused.
+- Before each call, `core/ledger.ts` reserves an upper bound on that call's cost in the database, in one transaction. `budget.ts` sets this budget's rules. A call that doesn't fit the cap or the maker's share is refused. Reservations take a guard for the ledger, so two made at once can't both pass the cap.
 - Afterward the reported cost replaces the reservation. A call that was stopped, timed out, was cut off by a restart, or reported no cost is charged in full.
+- When the database can't record a cost, the ledger tries again, then logs the call and its cost. The reservation keeps counting, and the ledger reserves nothing more until it has written that cost. After a restart the call is charged in full.
 - The OpenRouter provider sends `max_price`, so no endpoint dearer than the reserved price answers, and `data_collection: 'deny'`.
 - OpenRouter sometimes turns a call away for a while: when the requests in progress on the whole account fill its in-flight budget (402 with `openrouter_in_flight_budget`), or at a rate limit (429). `metered` waits as long as `Retry-After` asks, or with growing backoff, and tries again under the same reservation. Only refusals that cost nothing are repeated. `BUDGET.modelRetry` bounds the tries and the total wait, which doesn't count against `callMs`. After that the maker hears that the service is busy.
 - Failed calls log OpenRouter's status, message, and reason codes. `ModelError.reason` keeps the code.
-- Entries are kept for 90 days.
+- Entries are kept for 90 days. Older ones are deleted in batches once a day, before a reservation.
 - [Generated dailies](../generate/README.md) reuses the ledger and provider with a budget of its own.
 
 ## Credits
@@ -55,7 +56,7 @@ Moderators and invited makers share one budget per platform day, which starts at
 `ZOLVERY_AI_PAID_KEY`, a second OpenRouter key, puts Max on sale through `billing(app).sell`. Stripe also needs `max-month` and `max-year` in `STRIPE_PRICES`.
 
 - One credit is half a cent of model use. `AI_CREDITS` gives 500 a month and allows 150 a day. Months count from the account's first use, and unused credits expire.
-- `credits.ts` keeps an append-only list of grants, spending, refunds, and expiry. The balance is their sum.
+- `credits.ts` keeps an append-only list of grants, spending, refunds, and expiry. The balance is their sum. Every entry for an account is written under one guard, so a month is granted once and concurrent charges and refunds stay within their limits. A charge is written in the same transaction that settles its call in the shared ledger.
 - A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. Beside the balance, the `plan.link` slot offers an upgrade or leads to the plan. It is charged what it cost, never past the balance or the day's limit.
 - Failures on Zolvery's side and of the provider are refunded. So are five unusable answers a day. A stopped request is charged.
 - Subscribers confirm once that they are 18 or older.
@@ -67,7 +68,7 @@ The model sees the request, the last four requests about that game, up to 96 KB 
 
 An untouched starter is pointed out, and the model then writes a whole game with rules and a test. It answers with edit blocks, and the server forgives slightly mistyped markers and forgotten kit imports. If the blocks can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
 
-Requests run as jobs that the page polls, one per account and four at once. `jobs.ts` keeps each account's ten latest about games, and ten about icons, for 14 days. The `arrival` and `icon` columns of `assist_jobs` record the order requests were stored in and which are about icons. A follow-up sent with `from` builds on an open proposal and replaces it. `BUDGET.assist` holds the limits.
+Requests run as jobs that the page polls, one per account and four at once. `jobs.ts` keeps each account's ten latest about games, and ten about icons, for 14 days. The `arrival` and `icon` columns of `assist_jobs` record the order requests were stored in and which are about icons. A request takes its place before anything is reserved and holds it until its result is stored. A follow-up sent with `from` builds on an open proposal and replaces it. `BUDGET.assist` holds the limits.
 
 Makers can report an offensive suggestion through [moderation](../moderation/README.md), which reads it from the `SUGGESTIONS` service. The editor offers this through the `assist.suggestion` slot and discards the suggestion afterward.
 

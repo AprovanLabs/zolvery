@@ -1,8 +1,8 @@
 // Batches of generated past days and the one-time budget that pays for them.
 import type { BackfillBatch, BackfillBatchStatus } from 'zolvery/platform';
-import { createLedger, ledgerSql } from '../assist/ledger';
 import { MICROS } from '../assist/provider';
 import { BUDGET } from '../core/config';
+import { createLedger, ledgerSql } from '../core/ledger';
 import type { Store } from '../core/store';
 
 export const BATCHES_SQL = `${ledgerSql('backfill')}
@@ -156,12 +156,14 @@ export async function createBatches(store: Store, budget: number) {
         Date.now(),
       ))!;
     },
+    /** False when the batch had already ended. */
     async stop(id: number, error: string) {
-      await store.run(
+      const { changes } = await store.run(
         "UPDATE generate_batches SET status = 'stopped', error = ?, next = 0 WHERE id = ? AND status = 'running'",
         error,
         id,
       );
+      return changes > 0;
     },
   };
 }

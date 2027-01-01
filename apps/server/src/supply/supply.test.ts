@@ -11,12 +11,13 @@ import {
 } from 'zolvery/platform';
 import { addDays, type Game, periodEnd, platformDay } from 'zolvery/runtime';
 import archive from '../archive';
+import { BUDGET } from '../core/config';
 import { generateFeature } from '../generate';
 import { GENERATE } from '../generate/service';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import { supplyFeature } from '.';
-import { SUPPLIES } from './service';
+import { createSupply, SUPPLIES } from './service';
 
 const on = (n: number) => addDays(platformDay(), n);
 
@@ -188,6 +189,99 @@ it('keeps scheduled content a new version refuses', async () => {
   (await s.publish('quiz', quiz())).ownerId = null;
   await s.app.services.get(GENERATE).run();
   expect(await t.served(on(1))).toEqual(['secret 1', 'secret 2']);
+});
+
+const stored = async (table = 'supply_items') =>
+  (await s.app.store.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))!.n;
+
+/** A second supply over the same data, whose content checks pass at once. */
+async function bulk() {
+  await start();
+  const gen = s.app.services.get(GENERATE);
+  vi.spyOn(gen, 'check').mockImplementation(async (_, c) => c as any);
+  return createSupply(s.app, { manual: true });
+}
+
+/** Fails every statement that begins with `prefix`. */
+function cutOff(prefix: string) {
+  const { store } = s.app;
+  const run = store.run;
+  return vi.spyOn(store, 'run').mockImplementation(async (sql, ...p) => {
+    if (sql.startsWith(prefix)) throw new Error('Cut off');
+    return run(sql, ...p);
+  });
+}
+
+it('imports 5,000 items within the limits of one transaction', async () => {
+  const supply = await bulk();
+  const b = batch(5000);
+  expect(await supply.load(b)).toEqual({ added: 5000, skipped: 0 });
+  expect(await supply.has(b.id)).toBe(true);
+  expect(await supply.load(b)).toEqual({ added: 0, skipped: 5000 });
+  await s.app.services.get(MATCHES).drop('quiz');
+  expect(await stored()).toBe(0);
+  expect(await stored('supply_dropped')).toBe(0);
+});
+
+it('splits an import of large items by size', async () => {
+  const supply = await bulk();
+  const items = Array.from({ length: 100 }, (_, i) =>
+    draft(i, { content: `${i} ${'x'.repeat(50_000)}` }),
+  );
+  const tx = vi.spyOn(s.app.store, 'tx');
+  expect(await supply.load(batch(0, { items }))).toEqual({ added: 100, skipped: 0 });
+  expect(tx).toHaveBeenCalledTimes(3);
+  await s.app.services.get(MATCHES).drop('quiz');
+  expect(await stored()).toBe(0);
+});
+
+it('completes an interrupted import on the next run without repeats', async () => {
+  const supply = await bulk();
+  const b = batch(1200);
+  // Forced conflicts run each statement twice, so count committed parts instead.
+  const { store } = s.app;
+  const tx = store.tx;
+  let parts = 0;
+  const spy = vi.spyOn(store, 'tx').mockImplementation(async (work) => {
+    if (++parts === 2) throw new Error('Cut off');
+    return tx(work);
+  });
+  await expect(supply.load(b)).rejects.toThrow('Cut off');
+  spy.mockRestore();
+  expect(await stored()).toBe(BUDGET.db.batchRows);
+  expect(await supply.has(b.id)).toBe(false);
+
+  const again = createSupply(s.app, { manual: true });
+  expect(await again.load(b)).toEqual({ added: 700, skipped: 500 });
+  expect(await again.has(b.id)).toBe(true);
+  expect(await stored()).toBe(1200);
+});
+
+it('finishes clearing a dropped game after an interruption', async () => {
+  const supply = await bulk();
+  await supply.load(batch(1200));
+  const spy = cutOff('DELETE FROM supply_items');
+  await s.app.services.get(MATCHES).drop('quiz');
+  spy.mockRestore();
+  expect(await stored()).toBe(1200);
+  expect(await supply.has('q1')).toBe(false);
+  expect(await supply.load(batch(4))).toEqual({ added: 4, skipped: 0 });
+  expect(await stored()).toBe(4);
+});
+
+it("holds concurrent imports to one game's limit", async () => {
+  const one = await bulk();
+  const two = createSupply(s.app, { manual: true });
+  const other = batch(0, { id: 'q2', items: Array.from({ length: 10 }, (_, i) => draft(100 + i)) });
+  const most = BUDGET.supply.items;
+  BUDGET.supply.items = 15;
+  try {
+    const got = await Promise.allSettled([one.load(batch(10)), two.load(other)]);
+    expect(got.map((g) => g.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await stored()).toBe(10);
+  } finally {
+    BUDGET.supply.items = most;
+  }
 });
 
 it('mixes groups and levels within a day', () => {

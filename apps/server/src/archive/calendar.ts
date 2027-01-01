@@ -24,6 +24,9 @@ ALTER TABLE archive_starts ADD COLUMN origin TEXT;
 ALTER TABLE archive_starts ADD COLUMN built INTEGER NOT NULL DEFAULT 0;
 `;
 
+/** The `store.guard` key for transactions that check and then fill a game's days. */
+export const daysGuard = (game: string) => `days:${game}`;
+
 interface Start {
   day: string;
   origin: string;
@@ -70,8 +73,14 @@ export function createCalendar(app: App) {
     const today = platformDay();
     const played = await matches.firstDaily(game.slug);
     const day = addDays(played && played < today ? played : today, -BUDGET.archive.backfillDays);
-    await startOn(game.slug, day);
-    return day;
+    const { changes } = await store.run(
+      'INSERT INTO archive_starts (game, day, origin) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+      game.slug,
+      day,
+      day,
+    );
+    // Another caller may have set it meanwhile.
+    return changes ? day : ((await known(game.slug))?.day ?? day);
   }
 
   /** Whether offered built-in days nobody played may still be replaced. */
@@ -88,10 +97,12 @@ export function createCalendar(app: App) {
       return !!how.replace && replaceable();
     },
     filled: async (game, day) => earlier(game, day),
-    async cleared(game) {
-      const s = await known(game);
-      if (s) await store.run('UPDATE archive_starts SET day = ? WHERE game = ?', base(s), game);
-    },
+    cleared: (game) =>
+      store.tx(async () => {
+        await store.guard(daysGuard(game));
+        const s = await known(game);
+        if (s) await store.run('UPDATE archive_starts SET day = ? WHERE game = ?', base(s), game);
+      }),
     async describe(game, day) {
       const s = await known(game);
       return s && day < s.origin ? { backfill: true } : {};

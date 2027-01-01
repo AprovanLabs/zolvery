@@ -23,6 +23,7 @@ Whoever `game.author` allows, the maker or moderators for first-party games, can
 - **Built-in:** moves the start earlier, after starting a spread of the new days in the sandbox. A game may add `daily.distinct` days, up to 365, or 30 when it declares none.
 - **Uploaded:** up to 60 puzzles at a time, 16 KB each and 365 in all, each with an optional title of up to 60 characters. Every puzzle must start, and the batch is stored whole or not at all. Uploads for listed maker games wait for [review](../review/README.md) like other content.
 - **Generated:** [generated dailies](../generate/README.md#past-days) register through `ARCHIVE.maker` and fill days in the background.
+- **One at a time:** each addition checks the limits and the days again in the transaction that stores it. That transaction takes `daysGuard(game)`, as generated dailies do, so two additions can't pass a limit or take the same day. The first start stored for a game is kept.
 - **Fixed content:** an added day keeps its puzzle. Moderators can withdraw an upload, which removes its replays. Authors can withdraw uploads still waiting for review.
 
 ## API
