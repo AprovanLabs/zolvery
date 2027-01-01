@@ -1,13 +1,14 @@
 // Pictures a game keeps in `art/`, which its view and its mini view both name.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { SOURCE_LIMITS } from '../platform/editor';
 import { isId } from '../runtime/check';
 import type { ArtShape, KeptArt } from '../ui/kept';
 
 export const ART_DIR = 'art';
 export const ART_LIMITS = {
   /** Pictures in one game. */
-  files: 64,
+  files: SOURCE_LIMITS.artFiles,
   /** Bytes of all of them together. They travel inside the view. */
   bytes: 128 * 1024,
 } as const;

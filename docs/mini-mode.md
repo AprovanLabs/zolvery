@@ -86,7 +86,7 @@ With a figure or a picture from `art/`, a piece's `label` sits in a badge in its
 
 Figures and recolorable pictures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`. `tone` there, and `fill` and `line` in a scene, also take an exact color such as `'#d9a877'` to match the game's art.
 
-For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. A game holds up to 64 pictures and 128 KB in all. The build turns them into pixels, and the rules never see them.
+For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. A game holds up to 64 pictures and 128 KB in all, apart from the 40 other files a game may have. The build turns them into pixels, and the rules never see them.
 
 To recolor one picture, paint the part that changes with `currentColor` and give the usual color as `color="#d9a877"` on `<svg>`. `<Figure art seat>` or `<Figure art color>` then fills that part as it fills a figure's body. Such an SVG holds only `<g>` and plain shapes such as `<path>` and `<circle>`, styled with attributes. Gradients, `<style>`, `<text>`, and `<use>` need a file with fixed colors.
 
