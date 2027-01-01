@@ -10,6 +10,7 @@ import {
   inApp,
   isWidgetEntry,
   WIDGET_LEVEL_HEADER,
+  WIDGET_STAGE,
   type WidgetCatalog,
   type WidgetPicture,
   type WidgetState,
@@ -58,9 +59,14 @@ const failed = (e: unknown): e is Error =>
 const levelOf = (req: IncomingMessage) => widgetLevel(req.headers[WIDGET_LEVEL_HEADER]);
 const screenOf = (req: IncomingMessage, given: any): Screen => {
   const room = given?.room;
-  const side = (n: unknown) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= 10_000;
+  const side = (n: unknown) =>
+    Number.isInteger(n) && (n as number) > 0 && (n as number) <= WIDGET_STAGE.side;
   return {
     level: Number(req.headers[WIDGET_LEVEL_HEADER]),
+    surface:
+      typeof given?.surface === 'string' && /^[a-z]{1,20}$/.test(given.surface)
+        ? given.surface
+        : null,
     picker: given?.picker === true,
     room: Array.isArray(room) && room.length === 2 && room.every(side) ? [room[0], room[1]] : null,
   };

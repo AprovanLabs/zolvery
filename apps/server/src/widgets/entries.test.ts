@@ -308,6 +308,24 @@ it('opens the app for whatever the widget cannot play', async () => {
   expect((await t.see('bob', x)).match!.observation.seq).toBe(0);
 });
 
+it('serves newer clients and two devices sharing one key', async () => {
+  const x = await t.started();
+  const phone = { room: [334, 368], push: { transport: 'apns', endpoint: 'ab'.repeat(32) } };
+  const watch = { room: [150, 130], surface: 'watch' };
+  const on = async (body: object) => (await call('ann', body, LATEST_WIDGET, '3')).body;
+  const p: WidgetState = await on(phone);
+  const w: WidgetState = await on(watch);
+  expect(p).toMatchObject({ title: 'vs Bob', taps: [0] });
+  expect(p.stage).toBeUndefined();
+  expect((await on({ ...watch, token: w.token })).same).toBe(true);
+  expect((await on({ ...watch, token: w.token, cell: 0 })).up).toBe(1);
+  expect((await on({ ...phone, token: p.token })).up).toBe(1);
+  expect(await seq(x)).toBe(1);
+  expect((await a.call('/api/widgets?surface=watch', undefined, head('ann', '3'))).status).toBe(
+    200,
+  );
+});
+
 it('takes the browser session and limits each key', async () => {
   await t.started();
   const web = await a.call(

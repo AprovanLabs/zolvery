@@ -27,6 +27,8 @@ export interface Screen {
   level: number;
   /** Width and height in points, when the client says. */
   room: [number, number] | null;
+  /** The kind of device, such as `watch`, when the client names one. */
+  surface: string | null;
   /** Whether the client has its own picker. */
   picker: boolean;
 }
@@ -35,7 +37,7 @@ export interface Screen {
 export type Held = Json;
 
 /** The facts of one moment, before anything is drawn. */
-export type Facts = Omit<WidgetPicture, 'image' | 'rows' | 'cols' | 'labels'>;
+export type Facts = Omit<WidgetPicture, 'image' | 'rows' | 'cols' | 'labels' | 'stage'>;
 
 /** What a layout that draws its own bar needs beside the facts. */
 export interface Chrome {
