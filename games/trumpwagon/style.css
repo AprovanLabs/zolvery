@@ -1,0 +1,239 @@
+.trumpwagon.z-board {
+  gap: 8px;
+}
+.trumpwagon > .z-seats {
+  max-width: 640px;
+}
+
+.tw-chart {
+  position: relative;
+  container-type: inline-size;
+  /* Small enough to share a short phone with the cards. Spare room grows it. */
+  max-width: calc(230px * var(--tw-ratio));
+}
+@container (min-width: 860px) {
+  .tw-chart {
+    max-width: calc(340px * var(--tw-ratio));
+  }
+}
+.tw-chart > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tw-coast path {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+  stroke-width: 9;
+  stroke-linejoin: round;
+}
+.tw-land {
+  fill: var(--z-paper);
+  stroke: var(--z-faint);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: fill var(--z-speed);
+}
+.tw-land[data-state="open"] {
+  fill: color-mix(in srgb, var(--z-accent) 50%, white);
+}
+.tw-chart[data-live] .tw-land[data-state="open"] {
+  fill: var(--z-accent);
+  cursor: pointer;
+}
+.tw-chart[data-live] .tw-land[data-aim] {
+  fill: var(--z-hold);
+}
+.tw-land:is([data-state="gone"], [data-state="here"]) {
+  fill: var(--z-used);
+}
+.tw-rims path {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.tw-chart[data-live] .tw-rims path {
+  stroke: var(--z-ink);
+  stroke-width: 4;
+}
+.tw-trail,
+.tw-way {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 10;
+  pointer-events: none;
+}
+.tw-trail {
+  opacity: 0.45;
+}
+.tw-way {
+  stroke-width: 5;
+}
+
+.tw-spot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--z-ink);
+  translate: -50% -50%;
+  pointer-events: none;
+  font-size: max(12px, calc(var(--tw-unit) * 0.27));
+}
+button.tw-spot {
+  pointer-events: auto;
+  cursor: pointer;
+}
+button.tw-spot:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: -4px;
+}
+.tw-spot[data-state="here"] {
+  z-index: 2;
+}
+.tw-lot {
+  display: flex;
+  align-items: center;
+  gap: 0.14em;
+  padding: 0.14em 0.32em;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-pill);
+  font: 800 1em / 1.1 var(--z-display);
+  transition: scale var(--z-speed) var(--z-ease);
+}
+.tw-lot .z-suit {
+  width: 0.95em;
+  height: 0.95em;
+}
+.tw-spot[data-state="far"] .tw-lot {
+  opacity: 0.72;
+}
+.tw-spot[data-state="open"] .tw-lot {
+  border-color: var(--z-ink);
+  background: var(--z-paper);
+}
+button.tw-spot .tw-lot {
+  box-shadow: var(--z-shadow-sm);
+}
+.tw-spot[data-aim] .tw-lot {
+  scale: 1.12;
+}
+.tw-spot > .z-tag[data-marked="only"] {
+  min-width: 1.5em;
+  height: 1.5em;
+}
+.tw-spot .z-emblem {
+  width: 1.1em;
+  height: 1.1em;
+}
+.tw-start {
+  width: 0.8em;
+  height: 0.8em;
+  border: 3px solid var(--z-muted);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+
+.tw-wagon {
+  position: relative;
+  display: block;
+  width: calc(var(--tw-unit) * 0.95);
+  height: calc(var(--tw-unit) * 0.95);
+}
+.tw-wagon > .z-figure {
+  width: 100%;
+  height: 100%;
+  stroke-width: 3;
+}
+.tw-wagon > .z-suit {
+  position: absolute;
+  left: 34%;
+  top: 21%;
+  width: 32%;
+  height: 32%;
+}
+
+.tw-trump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--z-ink);
+}
+.tw-trump-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 8px;
+  background: var(--z-paper);
+  font-size: 16px;
+}
+.tw-trump[data-next] .tw-trump-mark {
+  background: var(--z-hold);
+}
+.tw-trump b {
+  font-weight: 700;
+}
+
+.tw-table.z-table {
+  --tw-card: calc(64px * var(--z-grow-cards, 1));
+  min-height: calc(var(--tw-card) * 1.4 + 54px);
+  padding: 10px 8px;
+}
+.tw-table .z-trick[data-sides] {
+  --z-card-w: var(--tw-card);
+  grid-template-rows: calc(var(--z-card-w) * 1.4 + 34px);
+  grid-template-columns: none;
+  grid-auto-columns: calc(var(--z-card-w) + 20px);
+  min-height: 0;
+}
+.tw-table .z-trick[data-sides="2"] {
+  grid-template-areas: "s n";
+}
+.tw-table .z-trick[data-sides="3"] {
+  grid-template-areas: "s w e";
+}
+.tw-table .z-trick[data-sides="4"] {
+  grid-template-areas: "s w n e";
+}
+.tw-table .z-trick[data-sides] > .z-play {
+  align-self: start;
+  padding-top: 4px;
+}
+.tw-scores {
+  max-width: 340px;
+}
+.tw-hint {
+  min-height: 30px;
+}
+
+@media (max-width: 480px) {
+  .trumpwagon.z-board {
+    gap: 6px;
+    padding-block: 6px 8px;
+  }
+  .tw-table.z-table {
+    --tw-card: min(calc(48px * var(--z-grow-cards, 1)), 16vw);
+    min-height: calc(var(--tw-card) * 1.4 + 46px);
+    padding: 6px 4px;
+  }
+  .tw-table .z-trick[data-sides] {
+    grid-auto-columns: calc(var(--z-card-w) + 16px);
+  }
+}
+.tw-foot:has(> .z-button) {
+  justify-content: start;
+}
