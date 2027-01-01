@@ -1,6 +1,6 @@
 // The setup screen before a game: what is waiting, today's game, and choices for a new one.
 import { useEffect, useMemo, useState } from 'react';
-import { type Actor, can, type GameDetail } from 'zolvery/platform';
+import { type Actor, can, type GameDetail, playersOf } from 'zolvery/platform';
 import { useLoad } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { ago } from '../app/format';
@@ -10,15 +10,7 @@ import { navigate } from '../app/router';
 import type { HostSource, LobbySource, Unfinished } from '../app/sources';
 import { Button, GameIcon, Section, SwitchRow, Tabs } from '../app/ui';
 import { LOCAL } from './local';
-import {
-  type Choices,
-  choicesFor,
-  choicesOf,
-  playersOf,
-  playPath,
-  setupFor,
-  summarize,
-} from './model';
+import { type Choices, choicesFor, choicesOf, playPath, setupFor, summarize } from './model';
 import { hasChoices, SettingsForm, SetupForm } from './setup';
 
 export type Source = HostSource | LobbySource;
@@ -141,7 +133,7 @@ export function Entry({
         <div>
           <h2>{manifest.name}</h2>
           {manifest.description && <p>{manifest.description}</p>}
-          <small>{playersOf(game)}</small>
+          <small>{playersOf(manifest).label}</small>
         </div>
       </header>
       <Slot name="setup.tags" props={slot} off={offline} />

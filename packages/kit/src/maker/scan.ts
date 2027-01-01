@@ -5,6 +5,7 @@ import { needsPlaythrough, type Playthrough, REVIEW_LIMITS } from '../platform/r
 import { isSeed } from '../runtime/chance';
 import { check, checkMove, copy, isDay, isInt, isObject, resolveSettings } from '../runtime/check';
 import { addDays } from '../runtime/day';
+import { isRegroup, resolveGroup, sampleGroups, usualName } from '../runtime/group';
 import { counts } from '../runtime/manifest';
 import type { LoggedMove, Manifest, Match, MatchConfig } from '../runtime/protocol';
 import { type Executor, type Rules, RulesError, replayMoves, sandboxRules } from '../runtime/rules';
@@ -88,11 +89,19 @@ export function readPlaythrough(value: unknown, m: Manifest): Playthrough {
     seats: Array.from({ length: n }, (_, i) => ({ name: `Player ${i + 1}`, bot: null })),
     settings: resolveSettings(m.settings, isObject(c.settings) ? c.settings : {}),
   };
+  if (m.group && c.group !== undefined) {
+    const g = resolveGroup(m.group, c.group);
+    config.group = { ...g, players: g.players.map((p) => ({ ...p, name: usualName(p.id) })) };
+  }
   if (typeof c.daily === 'boolean') config.daily = c.daily;
   if (c.content !== undefined && c.content !== null) config.content = copy(c.content, 'Content');
   const moves = value.moves.map((x: any): LoggedMove => {
     check(isObject(x) && isInt(x.seat, 0, n - 1), 'Invalid playthrough');
-    return { seat: x.seat, move: checkMove(x.move) };
+    const move = checkMove(x.move);
+    const list = m.group && isRegroup(move) ? move[1]?.group?.players : undefined;
+    if (Array.isArray(list))
+      move[1].group.players = list.map((p: any) => (isObject(p) ? { id: p.id } : {}));
+    return { seat: x.seat, move };
   });
   return { config, moves };
 }
@@ -133,6 +142,10 @@ export async function scanGame(
       return { ...c, day: u.day, content: u.content, daily: true };
     }
     if (m.daily?.optional && (!m.daily.generated || seats > 1)) c.daily = false;
+    if (m.group && i > 0) {
+      const all = sampleGroups(m.group);
+      c.group = all[(i - 1) % all.length];
+    }
     return c;
   };
 

@@ -89,6 +89,23 @@ const picture = async (url: string, init?: RequestInit) => {
   return png;
 };
 
+it('says who plays a game for a group in one room', async () => {
+  await a.publish(
+    'circle',
+    defineGame({
+      name: 'Circle',
+      description: 'Act it out.',
+      group: { players: [4, 10], scoring: ['teams'] },
+      setup: () => 0,
+      moves: { go: () => 1 },
+      end: (s) => (s ? { winners: [0] } : null),
+    }),
+  );
+  expect((await preview('/play/circle')).description).toBe(
+    'In person · Team · 4–10 players · Act it out.',
+  );
+});
+
 it('describes games and escapes what they say', async () => {
   expect(await preview('/play/rally')).toMatchObject({
     kind: 'game',

@@ -128,5 +128,7 @@ test('lets the iOS app turn only for games that play sideways', async ({ page, b
   await page.goto('/play/above-your-eyes?mode=local');
   await find((h) => h.type === 'orientation' && h.turns === true);
   await page.locator('.topbar a.back').click();
+  // Back leads to the setup screen first.
+  await page.locator('.topbar a.back[href="/"]').click();
   await find((h) => h.type === 'orientation' && h.turns === false);
 });

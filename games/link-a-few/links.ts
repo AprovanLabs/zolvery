@@ -1,13 +1,14 @@
 import {
   addPoints,
   countOf,
+  type Group,
+  type GroupDef,
   MIXED_DECK,
   type PartyRoster,
+  partyRoster,
+  passTurn,
   promptBank,
   type Random,
-  type RosterChoice,
-  type RosterLimits,
-  readRoster,
   refuse,
   turnTaker,
 } from 'zolvery';
@@ -28,12 +29,7 @@ export const TURNS = 6;
 export const PACES = [3, 4, 5];
 export const PACE = 4;
 
-export const ROSTER: RosterLimits = {
-  kinds: ['together'],
-  min: 2,
-  max: 8,
-  start: { kind: 'together', count: 4 },
-};
+export const GROUP: GroupDef = { players: [2, 8], start: 4, scoring: ['together'] };
 
 export const turnsFor = (players: number) => Math.max(TURNS, players);
 
@@ -87,6 +83,8 @@ export function fill(board: number[], used: number[], random: Random): number[] 
 }
 
 export interface Turn {
+  /** The clue-giver's id. */
+  by: number;
   /** The clue-giver's words. */
   words: number[];
   /** How many of them were found. */
@@ -94,8 +92,8 @@ export interface Turn {
 }
 
 export interface State {
-  phase: 'setup' | 'pick' | 'guess' | 'reveal' | 'over';
-  roster: PartyRoster | null;
+  phase: 'pick' | 'guess' | 'reveal' | 'over';
+  roster: PartyRoster;
   turns: number;
   target: number;
   board: number[];
@@ -106,31 +104,19 @@ export interface State {
   played: Turn[];
 }
 
-export interface Start {
-  roster: RosterChoice;
-  pace: number;
-}
-
-export const blank = (): State => ({
-  phase: 'setup',
-  roster: null,
-  turns: TURNS,
-  target: TURNS * PACE,
-  board: [],
-  picks: [],
-  guesses: [],
-  played: [],
-});
-
-export function begin(s: State, arg: Start, random: Random) {
-  if (s.phase !== 'setup') refuse('The game has started');
-  const roster = readRoster(arg?.roster, ROSTER);
-  if (!PACES.includes(arg.pace)) refuse('Choose a target');
-  s.roster = roster;
-  s.turns = turnsFor(roster.names.length);
-  s.target = s.turns * arg.pace;
-  s.board = fill(new Array<number>(SIZE).fill(-1), [], random);
-  s.phase = 'pick';
+export function begin(group: Group | undefined, pace: number, random: Random): State {
+  const roster = partyRoster(group);
+  const turns = turnsFor(roster.names.length);
+  return {
+    phase: 'pick',
+    roster,
+    turns,
+    target: turns * pace,
+    board: fill(new Array<number>(SIZE).fill(-1), [], random),
+    picks: [],
+    guesses: [],
+    played: [],
+  };
 }
 
 export const bonusFor = (t: Turn) => (t.found === t.words.length ? BONUS[t.found] : 0);
@@ -156,11 +142,14 @@ export function guess(s: State, cells: number[]) {
   if (s.phase !== 'guess') refuse('Wait for the clue first');
   const n = s.picks.length;
   s.guesses = places(cells, n, n);
+  const who = turnTaker(s.roster);
   const t = {
+    by: s.roster.ids[who],
     words: s.picks.map((c) => s.board[c]),
     found: s.guesses.filter((c) => s.picks.includes(c)).length,
   };
-  addPoints(s.roster!, turnTaker(s.roster!, s.played.length), scoreOf(t));
+  addPoints(s.roster, who, scoreOf(t));
+  passTurn(s.roster);
   s.played.push(t);
   s.phase = 'reveal';
 }
@@ -185,7 +174,7 @@ export function next(s: State, random: Random) {
 }
 
 export function verdict(s: State): string {
-  const n = s.roster!.scores[0];
+  const n = s.roster.scores[0];
   return n >= s.target
     ? `Target reached with ${countOf(n)}`
     : `${countOf(n)}, ${s.target - n} short of the target`;

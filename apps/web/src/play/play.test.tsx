@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { GameSummary } from 'zolvery/platform';
-import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/runtime';
+import {
+  describeGroup,
+  normalizeManifest,
+  type Observation,
+  RUNTIME_VERSION,
+  resolveGroup,
+} from 'zolvery/runtime';
 import { timeLeft } from '../app/format';
 import { search } from '../home/search';
 import { arrange } from '../home/shelves';
@@ -54,6 +60,25 @@ describe('setup', () => {
     const live = { ...m, realtime: { rate: 60, maxSteps: 600 } };
     expect(countsFor(live)).toEqual([2]);
     expect(countsFor(live, false, true)).toEqual([2, 4, 6]);
+  });
+
+  it('sets up a group around one device', () => {
+    const group = describeGroup({
+      players: [2, 8],
+      scoring: ['players', 'teams', 'together'],
+      open: true,
+      change: () => {},
+    });
+    const m = manifest({ seats: { min: 1, max: 1 }, settings: {}, group });
+    const first = choicesFor(m);
+    expect(first.group?.players).toHaveLength(4);
+    const chosen = resolveGroup(m.group!, { scoring: 'teams', players: 6, teams: 3 });
+    const setup = setupFor({ ...first, group: chosen });
+    expect(setup.seats).toHaveLength(1);
+    expect(choicesOf(m, setup).group).toEqual(chosen);
+    expect(summarize(m, choicesOf(m, setup))).toBe('6 players · 3 teams');
+    const stale = choicesFor(m, { group: { ...chosen, teams: ['a'], split: [] } });
+    expect(stale.group).toMatchObject({ scoring: 'teams', teams: ['Blue', 'Orange'] });
   });
 
   it('names seats', () => {

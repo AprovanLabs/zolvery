@@ -29,10 +29,10 @@ import {
   ShareButton,
   TextButton,
 } from '../app/ui';
+import { Seat, SeatGroup } from '../play/seats';
 import { path } from './connection';
 import { invitation } from './handoff';
 import { polled } from './polled';
-import { Seat, SeatGroup } from './seats';
 
 const FEW = 4;
 const inbox = polled<TableInvite>('/table-invites');

@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openParty } from './party';
 
-async function open(page: Page) {
-  const g = await openParty(page, 'toss-around');
+async function open(page: Page, mode = 'classic') {
+  const g = await openParty(page, 'toss-around', { pick: { Mode: mode } });
   const card = g.game.locator('.t-card');
   return {
     ...g,
@@ -39,17 +39,17 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
   await page.clock.fastForward(12_000);
   await expect(g.game.getByRole('timer')).toHaveText('0:48');
   await expect(g.game.getByRole('img', { name: 'Seconds left: 48 of 60' })).toBeVisible();
-  await g.got('Orange team');
+  await g.got('Orange');
   await g.button(/Skip/).click();
   await expect(g.button(/Skip/)).toContainText('2');
   await page.clock.fastForward(80_000);
   await g.settle();
-  await expect(g.game.getByRole('heading', { name: 'Blue team scores!' })).toBeVisible();
+  await expect(g.game.getByRole('heading', { name: 'Blue scores!' })).toBeVisible();
   await g.fits();
-  await g.button('Give this point to Orange team').click();
-  await expect(g.game.getByRole('heading', { name: 'Orange team scores!' })).toBeVisible();
+  await g.button('Give this point to Orange').click();
+  await expect(g.game.getByRole('heading', { name: 'Orange scores!' })).toBeVisible();
   await g.start('Next round');
-  await expect(g.card).toContainText('Blue team');
+  await expect(g.card).toContainText('Blue');
   // The timer runs out while the word is covered.
   await g.button('Hide').click();
   await expect(g.card.locator('.z-bigtext')).toBeHidden();
@@ -57,13 +57,12 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
   await g.settle();
   await g.button('End game').click();
   await g.button('Tap again to end').click();
-  await expect(page.getByText('Orange team wins with 2 points')).toBeVisible();
+  await expect(page.getByText('Orange wins with 2 points')).toBeVisible();
   expect(g.errors).toEqual([]);
 });
 
 test('shows off-limits words in Sidestep @phone', async ({ page }) => {
-  const g = await open(page);
-  await g.button('Sidestep').click();
+  const g = await open(page, 'sidestep');
   await g.button(/Change/).click();
   // Only cards with off-limits words are counted, fewer than the full supply.
   await expect(g.game.locator('.z-deck-mix')).toContainText(/(^|\D)\d{3} words/);
@@ -78,6 +77,6 @@ test('shows off-limits words in Sidestep @phone', async ({ page }) => {
     await page.clock.fastForward(400);
   }
   await g.settle();
-  await expect(g.game.getByText('Blue team slipped with no skips left.')).toBeVisible();
+  await expect(g.game.getByText('Blue slipped with no skips left.')).toBeVisible();
   expect(g.errors).toEqual([]);
 });

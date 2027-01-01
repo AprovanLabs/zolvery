@@ -1,5 +1,6 @@
 import type {
   EntryFormat,
+  Group,
   Json,
   Keep,
   Move,
@@ -14,6 +15,7 @@ import type {
 import type { Trace } from '../realtime/trace';
 import type { Seed } from './chance';
 import type { Wanted } from './data';
+import type { GroupChoice, GroupLimits } from './group';
 
 /** Bumped whenever the engine's wire format or behavior changes incompatibly. */
 export const RUNTIME_VERSION = 1;
@@ -28,6 +30,7 @@ export const LIMITS = {
   stateBytes: 256 * 1024,
   moveBytes: 16 * 1024,
   seats: 12,
+  group: 16,
   boards: 12,
   settings: 12,
   moves: 64,
@@ -84,6 +87,8 @@ export interface Manifest {
   carryOn?: number;
   /** Present when the game also plays on a phone held sideways. */
   orientation?: 'any';
+  /** Present in a game for people in one room. Show players `playersOf()`, never `seats`. */
+  group?: GroupLimits;
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.
@@ -114,6 +119,8 @@ export interface MatchConfig {
   day: string;
   seats: MatchSeat[];
   settings?: Settings;
+  /** Who plays a game with a `group`. */
+  group?: GroupChoice;
   /** False starts an ordinary match, or practice of a game that is only daily. */
   daily?: boolean;
   /** Author-supplied daily content. Overrides `daily.content`. */
@@ -127,6 +134,11 @@ export interface Match {
   day: string;
   seats: MatchSeat[];
   settings: Settings;
+  group?: Group;
+  /** The id the next player to join gets. */
+  joined?: number;
+  /** Why the group can't change now. */
+  hold?: string;
   /** True in the day's shared match. Hosts that enforce limits should rely on `isDaily`. */
   daily?: boolean;
   content: Json;

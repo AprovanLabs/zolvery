@@ -1,11 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
-async function open(page: Page) {
+import { setUpParty } from './party';
+
+async function open(page: Page, pick?: Record<string, string>) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
-  await page.goto('/play/above-your-eyes?mode=local');
+  if (pick) await setUpParty(page, 'above-your-eyes', { pick });
+  else await page.goto('/play/above-your-eyes?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
   const card = game.locator('.a-card');
@@ -38,11 +41,8 @@ async function open(page: Page) {
 }
 
 test('plays two rounds of Above Your Eyes @phone', async ({ page }) => {
-  const g = await open(page);
+  const g = await open(page, { Scoring: 'players', Players: '2', 'Round length': '30' });
   await g.button(/^Animals/).click();
-  await g.button('30s').click();
-  await g.button('More players').click();
-  await expect(g.game.getByText('2 players')).toBeVisible();
   await g.start();
   await expect(g.game.getByRole('timer')).toHaveText('0:30');
   await expect(g.game.getByRole('img', { name: 'Seconds left: 30 of 30' })).toBeVisible();

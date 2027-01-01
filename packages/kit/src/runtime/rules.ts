@@ -15,6 +15,7 @@ import {
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
 import { createGuest } from './engine';
+import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
 import {
   LIMITS,
@@ -75,12 +76,12 @@ export class RulesError extends Error {
 
 // The engine shares a realm with untrusted rules, so the host rebuilds every
 // answer and keeps the fields only the host may decide.
-function keep(before: Match, after: any, seq: number, step: number): Match {
+function keep(before: Match, after: any, seq: number, step: number, regrouped = false): Match {
   check(isObject(after), 'The rules returned no match');
   check(isInt(after.cursor, before.cursor, Number.MAX_SAFE_INTEGER), 'Invalid chance cursor');
   const n = before.seats.length;
   const result = checkResult(after.result, n);
-  return {
+  const out: Match = {
     ...before,
     cursor: after.cursor,
     state: copy(after.state, 'State'),
@@ -89,6 +90,31 @@ function keep(before: Match, after: any, seq: number, step: number): Match {
     seq,
     step,
   };
+  if (before.group) {
+    if (regrouped) {
+      const g = checkGroup(after.group);
+      check(
+        g.scoring === before.group.scoring && g.teams.join('\n') === before.group.teams.join('\n'),
+        'Invalid group',
+      );
+      check(isObject(after.settings), 'Invalid settings');
+      out.settings = { ...before.settings };
+      for (const id of Object.keys(before.settings)) {
+        const v = after.settings[id];
+        check(typeof v === typeof before.settings[id], 'Invalid settings');
+        out.settings[id] = v;
+      }
+      out.group = g;
+      out.joined = Math.max(
+        joinedAfter(g, before.joined),
+        isInt(after.joined, 0, 10_001) ? after.joined : 0,
+      );
+    }
+    if (!result && typeof after.hold === 'string' && after.hold)
+      out.hold = after.hold.slice(0, 200);
+    else delete out.hold;
+  }
+  return out;
 }
 
 type Guard<K extends Operation> = (out: any, input: Operations[K]['in']) => Operations[K]['out'];
@@ -111,12 +137,19 @@ const guards: { [K in Operation]: Guard<K> } = {
       seq: 0,
       step: 0,
     };
+    if (out.group !== undefined) {
+      base.group = checkGroup(out.group);
+      base.joined = joinedAfter(base.group);
+    }
     return keep(base, out, 0, 0);
   },
-  move: (out, { match }) => {
+  move: (out, { match, move }) => {
     check(isObject(out), 'The rules returned no step');
     if (out.ok === true)
-      return { ok: true, match: keep(match, out.match, match.seq + 1, match.step) };
+      return {
+        ok: true,
+        match: keep(match, out.match, match.seq + 1, match.step, isRegroup(move)),
+      };
     return { ok: false, reason: String(out.reason ?? 'Not allowed').slice(0, 200) };
   },
   bot: (out) => (out === null ? null : checkMove(out)),
@@ -221,12 +254,12 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
       if (out.error !== undefined) {
         const played = isInt(out.played, 0, part.length - 1) ? out.played : 0;
         return {
-          match: checkAdvanced(match, out.match, played),
+          match: checkAdvanced(match, out.match, played, part.slice(0, played)),
           played: at + played,
           refused: String(out.error).slice(0, 200),
         };
       }
-      match = checkAdvanced(match, out.match, part.length);
+      match = checkAdvanced(match, out.match, part.length, part);
       at += part.length;
     }
     return { match, played: moves.length };
@@ -310,9 +343,15 @@ export function directRules(game: Game, summary?: Summarizer, data?: DataFiles):
 }
 
 /** Checks a match that a sandbox run advanced by `moves` moves at once. */
-export function checkAdvanced(before: Match, after: unknown, moves: number): Match {
+export function checkAdvanced(
+  before: Match,
+  after: unknown,
+  moves: number,
+  played: readonly LoggedMove[] = [],
+): Match {
   try {
-    return keep(before, after, before.seq + moves, before.step);
+    const regrouped = played.some((p) => isRegroup(p.move));
+    return keep(before, after, before.seq + moves, before.step, regrouped);
   } catch (e) {
     throw new RulesError((e as Error).message);
   }

@@ -12,6 +12,8 @@ import {
   type OpenTable,
   offered,
   PLAN_NAMES,
+  playerCount,
+  playersOf,
   signInPath,
   type Table,
   type TablePace,
@@ -52,15 +54,14 @@ import {
   SwitchRow,
 } from '../app/ui';
 import { GuestJoin } from '../guest';
-import { canPractice, players, playPath } from '../play/model';
+import { canPractice, playPath } from '../play/model';
 import { Invitations } from './invites';
 import { polled } from './polled';
 
 export const ONLINE = 'online';
 
 /** How many people a table seats. */
-export const seats = (m: Manifest) =>
-  players({ seats: { min: tableMinimum(m), max: m.seats.max } });
+export const seats = (m: Manifest) => playerCount(tableMinimum(m), playersOf(m).max);
 
 /** What the Ranked switch means at a table. */
 export const rankedHint = (m: Manifest, casual: boolean) =>

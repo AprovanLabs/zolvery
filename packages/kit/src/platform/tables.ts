@@ -1,6 +1,7 @@
 import type { CoopOutcome, Settings, Strength } from '../api';
 import { seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
+import { smallestTeam } from '../runtime/teams';
 import type { LiveMatch } from './matches';
 import type { Person } from './moderation';
 import type { TablePeers } from './peers';
@@ -289,7 +290,7 @@ export function lineup<P extends { team?: number | null }>(
     if (t && t.length < most) t.push(p);
     else rest.push(p);
   }
-  for (const p of rest) teams.reduce((a, b) => (b.length < a.length ? b : a)).push(p);
+  for (const p of rest) teams[smallestTeam(teams.map((t) => t.length))].push(p);
   const seats = seatsFor(m, Math.max(base, ...teams.map((t) => t.length * n)));
   return { seats, teams, open: teams.map((t) => seats / n - t.length), most };
 }

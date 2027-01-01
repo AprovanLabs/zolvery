@@ -1,6 +1,6 @@
 // Private games, invitations to them, and review before they are listed.
 import { type ComponentType, useState } from 'react';
-import { can, type GameSummary, offered, type ReviewQueue } from 'zolvery/platform';
+import { can, type GameSummary, offered, playersOf, type ReviewQueue } from 'zolvery/platform';
 import { api, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { moderationPath } from '../app/moderation';
@@ -16,7 +16,7 @@ import {
   Strip,
   TextButton,
 } from '../app/ui';
-import { playersOf, playPath } from '../play/model';
+import { playPath } from '../play/model';
 import { reviews, sharedGames } from './data';
 import { STATUS, subject } from './model';
 import './review.css';
@@ -43,7 +43,7 @@ function GameRows({ games, who, status }: { games: GameSummary[]; who: string; s
           to={playPath(g.slug)}
           icon={<GameIcon src={g.icon} name={g.manifest.name} />}
           title={g.manifest.name}
-          detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${playersOf(g)}`}
+          detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${playersOf(g.manifest).label}`}
           status={status}
         />
       ))}

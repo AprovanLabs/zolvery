@@ -2,11 +2,13 @@
 import type { GameDetail } from 'zolvery/platform';
 import {
   createLocalHost,
+  type Group,
   type LocalHost,
   type LoggedMove,
   type MatchConfig,
   newSeed,
   type Rules,
+  type Settings,
 } from 'zolvery/runtime';
 import { ApiFailure } from '../app/api';
 import { fetchRules } from '../app/local';
@@ -26,6 +28,8 @@ interface Kept {
   version: string;
   config: MatchConfig;
   log: LoggedMove[];
+  /** The group and settings after changes made during the match. */
+  now?: { group: Group; settings: Settings };
   at: number;
 }
 
@@ -52,7 +56,14 @@ export function drop(slug: string) {
 
 function keep({ slug, version }: GameDetail, config: MatchConfig, host: LocalHost) {
   if (host.get().result || host.log.length > MOVES) return drop(slug);
-  const value: Kept = { version, config, log: [...host.log], at: Date.now() };
+  const { group, settings } = host.match;
+  const value: Kept = {
+    version,
+    config,
+    log: [...host.log],
+    ...(group ? { now: { group, settings } } : {}),
+    at: Date.now(),
+  };
   if (JSON.stringify(value).length > CHARS) return drop(slug);
   const all = [slug, ...index().filter((s) => s !== slug)];
   for (const old of all.slice(KEPT)) forget(keyOf(old));
@@ -72,10 +83,11 @@ export function localSource(day: () => string, keeps = true): HostSource {
     async unfinished(game) {
       const k = keeps ? kept(game) : null;
       if (!k) return null;
-      return { setup: { seats: k.config.seats, settings: k.config.settings ?? {} }, at: k.at };
+      const setup = { seats: k.config.seats, settings: k.config.settings ?? {}, ...k.now };
+      return { setup, at: k.at };
     },
     ahead: async (game) => (keeps && kept(game) ? 'begun' : 'new'),
-    async open(game, { seats, settings, fresh, onError }) {
+    async open(game, { seats, settings, group, fresh, onError }) {
       rules ??= fetchRules(game.rules).catch(() => {
         rules = undefined;
         throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
@@ -108,6 +120,7 @@ export function localSource(day: () => string, keeps = true): HostSource {
         if (saving) drop(game.slug);
         // Practice gets a new puzzle every time.
         config = { seed: newSeed(), day: day(), settings, seats, daily: false };
+        if (group) config.group = group;
         host = await start(config);
       }
       const made = host;

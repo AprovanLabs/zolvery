@@ -12,6 +12,7 @@ export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules
 export * from './device';
 export { type Draft, type DraftStore, draftsFor } from './drafts';
 export { type Ending, endingFor } from './ending';
+export * from './group';
 export * from './host';
 export {
   allowsDirect,

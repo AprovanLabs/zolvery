@@ -3,10 +3,12 @@ import {
   CATEGORIES,
   CATEGORY_INFO,
   type Category,
+  fitsPlayers,
   type GameSummary,
   isCategory,
   isTag,
-  playerRange,
+  playersOf,
+  playerTags,
   TAG_IDS,
   TAGS,
   type Tag,
@@ -179,10 +181,7 @@ function parse(words: string[]): { asks: Ask[]; rest: string[] } {
       asks.push({
         text,
         strict: true,
-        fits: (g) => {
-          const { min, max } = playerRange(g);
-          return min <= n && n <= max;
-        },
+        fits: (g) => fitsPlayers(playersOf(g.manifest), n),
       });
       continue;
     }
@@ -212,11 +211,12 @@ interface Entry {
 
 function about(g: GameSummary) {
   const m = g.meta ?? {};
+  const tags = new Set([...(m.tags ?? []), ...playerTags(playersOf(g.manifest))]);
   return [
     isCategory(m.category)
       ? `${CATEGORIES[m.category]} ${CATEGORY_INFO[m.category].also.join(' ')}`
       : '',
-    ...(m.tags ?? []).filter(isTag).map((t) => `${TAGS[t]} ${(tagInfo(t).also ?? []).join(' ')}`),
+    ...[...tags].filter(isTag).map((t) => `${TAGS[t]} ${(tagInfo(t).also ?? []).join(' ')}`),
     ...(g.collections ?? []),
   ].join(' ');
 }

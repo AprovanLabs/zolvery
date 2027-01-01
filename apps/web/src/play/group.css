@@ -1,0 +1,48 @@
+/* Players of a group around one device. */
+.options > .group-roster {
+  padding-top: 16px;
+}
+.group-roster .section-title {
+  margin-bottom: 10px;
+}
+.group-roster .seats[data-framed] .seat {
+  min-height: 52px;
+}
+.seat-who > .group-name {
+  width: calc(100% + 10px);
+  height: 38px;
+  margin-left: -10px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.group-name::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .group-name:hover {
+    background: var(--soft);
+  }
+}
+.group-name:focus {
+  border-color: var(--line-strong);
+  background: var(--paper);
+}
+.group-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.group-edit[inert] {
+  opacity: 0.55;
+}
+@media (pointer: coarse) {
+  .seat-who > .group-name {
+    font-size: 16px;
+  }
+}

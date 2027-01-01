@@ -1,0 +1,189 @@
+.seats-section {
+  min-width: 0;
+}
+.seats[data-framed] {
+  padding: 4px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+}
+.seats + .seats {
+  margin-top: 12px;
+}
+.seats-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.seats-head h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seats-head > small {
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.seats-head > .btn {
+  flex: none;
+}
+.seats-section > .problem {
+  margin-top: 10px;
+}
+.seats-more {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.table-players {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+.seats[data-framed] .seat {
+  min-height: 60px;
+  animation: play-in calc(var(--speed) * 2) ease-out;
+}
+.seats[data-framed] .seat + .seat {
+  border-top: 1px solid var(--line);
+}
+.seats[data-framed] .seat {
+  border-bottom: 0;
+}
+.seat-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.seat-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-who a {
+  justify-self: start;
+  max-width: 100%;
+}
+.seat-who a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.seat-who small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.seat > .btn {
+  flex: none;
+}
+.seat > .row-btn {
+  color: var(--muted);
+}
+.seat-disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.seats[data-framed] :is(.avatar, .seat-disc) {
+  width: 36px;
+  height: 36px;
+}
+.seat[data-kind="away"] .avatar {
+  background: var(--soft);
+  color: var(--muted);
+}
+.seat[data-kind="away"] .avatar img {
+  opacity: 0.5;
+}
+.seat[data-kind="open"] {
+  color: var(--muted);
+  font-weight: 400;
+}
+.seat[data-kind="open"] .seat-disc,
+.table-ahead .seat-disc:not([data-done]) {
+  border: 1px dashed #c4c4cc;
+  background: none;
+  color: var(--muted);
+}
+.seat[data-kind="mine"] .seat-disc {
+  border: 1px dashed var(--muted);
+  background: none;
+  color: var(--ink);
+}
+/* The colors and shapes of the kit's seats. */
+.teams-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 9px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #7aa2ff;
+}
+.seats[data-framed] .teams-mark {
+  margin: 0 11px;
+}
+.teams-mark[data-team="1"] {
+  border-radius: 3px;
+  background: #ff9a62;
+}
+.teams-mark[data-team="2"] {
+  border-radius: 3px;
+  background: #5fcf95;
+  transform: rotate(45deg) scale(0.9);
+}
+.teams-mark[data-team="3"] {
+  background: #c3a6ff;
+}
+.teams-mark[data-team="4"] {
+  border-radius: 3px;
+  background: #ff9ec4;
+}
+.teams-mark[data-team="5"] {
+  border-radius: 3px;
+  background: #6fd3e0;
+  transform: rotate(45deg) scale(0.9);
+}
+.teams-shuffle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.teams-shuffle .icon {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 600px) {
+  .seats[data-framed] {
+    padding: 2px 12px;
+  }
+  .seat {
+    gap: 10px;
+  }
+}

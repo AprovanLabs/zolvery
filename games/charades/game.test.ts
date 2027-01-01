@@ -15,14 +15,14 @@ describe('charades', () => {
   });
 
   it('plays one chosen prompt a turn', async () => {
-    const m = await play(game);
-    await m.move(['deal', { deck: 'animals', choices: { rounds: 3 } }]);
+    const m = await play(game, { settings: { rounds: '3' } });
+    await m.move(['deal', 'animals']);
     expect(m.state.stack).toHaveLength(3);
     const chosen = m.state.stack[1];
     await m.move(['record', { marks: '1', pick: 1 }]);
     expect(m.state.turns[0].prompts).toEqual([chosen]);
     expect(m.state.roster.scores).toEqual([1, 0]);
-    await m.move(['deal', { deck: 'animals' }]);
+    await m.move(['deal', 'animals']);
     expect(m.state.stack).not.toContain(chosen);
     await m.move(['record', { marks: '', pick: 0 }]);
     await m.move(['fix', 0]);
@@ -33,14 +33,14 @@ describe('charades', () => {
   });
 
   it('plays many prompts in one turn', async () => {
-    const m = await play(game);
-    await m.move(['deal', { deck: 'mix', choices: { mode: 'many' } }]);
+    const m = await play(game, { settings: { mode: 'many' } });
+    await m.move(['deal', 'mix']);
     expect(m.state.stack.length).toBeGreaterThan(20);
     await m.move(['record', '1101']);
     expect(m.state.roster.scores).toEqual([3, 0]);
     await m.move(['fix', 4]);
     expect(m.state.roster.scores).toEqual([4, 0]);
     await m.move(['finish']);
-    expect(m.result?.label).toBe('Blue team wins with 4 points');
+    expect(m.result?.label).toBe('Blue wins with 4 points');
   });
 });

@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { bank, kin, PACE, PAIRS, SIZE, type Start } from './links';
+import { bank, kin, PAIRS, SIZE } from './links';
 
-const start = (count = 4, pace = PACE): ['begin', Start] => [
-  'begin',
-  { roster: { kind: 'together', count }, pace },
-];
-async function started(count = 4, seed = 'test') {
-  const m = await play(game, { seed });
-  await m.move(start(count));
-  return m;
-}
+const started = (players = 4, seed = 'test') => play(game, { seed, group: { players } });
 
 const shape = (board: number[]) => {
   const count = new Map<string, number>();
@@ -57,7 +49,7 @@ describe('link a few', () => {
       await m.move(['link', picks]);
       await m.move(['guess', guesses]);
       await m.move(['next']);
-      return m.state.roster!.scores[0];
+      return m.state.roster.scores[0];
     };
     expect(await round([0, 1], [1, 0])).toBe(3);
     expect(await round([0, 1, 2], [0, 1, 2])).toBe(9);
@@ -88,11 +80,8 @@ describe('link a few', () => {
 
   it('refuses bad choices', async () => {
     const m = await play(game);
-    expect(await m.refused(start(9))).toMatch(/2 to 8/);
-    expect(await m.refused(start(4, 7))).toMatch(/target/);
-    expect(await m.refused(['begin', null])).toMatch(/playing/);
-    await m.move(start());
-    expect(await m.refused(start())).toMatch(/started/);
+    await expect(started(9)).rejects.toThrow(/2 to 8/);
+    await expect(play(game, { settings: { pace: '7' } })).rejects.toThrow();
     expect(await m.refused(['guess', [0, 1]])).toMatch(/clue/);
     expect(await m.refused(['next'])).toMatch(/Finish/);
     expect(await m.refused(['link', [0]])).toMatch(/2 to 4/);
@@ -103,6 +92,17 @@ describe('link a few', () => {
     await m.move(['link', [0, 1, 2]]);
     expect(await m.refused(['link', [0, 1]])).toMatch(/already/);
     expect(await m.refused(['guess', [0, 1]])).toMatch(/3 words/);
+  });
+
+  it('remembers who gave each clue after they leave', async () => {
+    const m = await started(3);
+    await m.move(['link', [0, 1]]);
+    await expect(m.regroup({ players: 4 })).rejects.toThrow(/Finish/);
+    await m.move(['guess', [0, 1]]);
+    await m.regroup({ players: m.group.players.slice(1) });
+    expect(m.state.roster.gone[m.state.played[0].by]).toBe('Player 1');
+    expect(m.state.roster.names[m.state.roster.at]).toBe('Player 2');
+    expect(m.state.roster.scores).toEqual([3]);
   });
 
   it('plays itself to the end', async () => {
