@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Bul</title>
+  <path d="M128 18c34 0 54 50 54 112v60H74v-60c0-62 20-112 54-112z" fill="#f2b632"/>
+  <path d="M128 24v150M80 84h96M76 128h104" fill="none" stroke-width="11"/>
+  <path d="M128 238c-58 0-92-46-96-112 50 8 86 44 96 112z"/>
+  <path d="M128 238c58 0 92-46 96-112-50 8-86 44-96 112z"/>
+</svg>

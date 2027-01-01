@@ -32,6 +32,19 @@ export function sumDice(dice: readonly number[]): number {
   return n;
 }
 
+/**
+ * Counts the marked faces of two-sided dice. A throw with none marked counts
+ * one more than there are dice, so four blank dice make 5. No dice count 0.
+ */
+export const countLots = (dice: readonly number[]): number =>
+  dice.length ? sumDice(dice) || dice.length + 1 : 0;
+
+/** Every count `countLots` can give for `count` dice, lowest first, with its chance. */
+export const lotOdds = (count = 4): Odds<number>[] =>
+  diceTotals(count, BINARY)
+    .map(({ value, p }) => ({ value: value || count + 1, p }))
+    .sort((a, b) => a.value - b.value);
+
 /** The dice to play for a throw: a pair of equal dice is played twice over. */
 export const withDoubles = (dice: readonly number[]): number[] =>
   dice.length === 2 && dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : dice.slice();

@@ -3,9 +3,11 @@ import { chance } from '../runtime/chance';
 import {
   BINARY,
   chanceOf,
+  countLots,
   diceThrows,
   diceTotals,
   distanceLeft,
+  lotOdds,
   type Race,
   raceStart,
   raceTurns,
@@ -24,6 +26,14 @@ describe('dice', () => {
     expect(sumDice([2, 3, 4])).toBe(9);
     expect(withDoubles([4, 4])).toEqual([4, 4, 4, 4]);
     expect(withDoubles([4, 2])).toEqual([4, 2]);
+  });
+
+  it('counts a blank throw of lots as one more than the dice', () => {
+    expect(countLots([])).toBe(0);
+    expect(countLots([0, 1, 1, 0])).toBe(2);
+    expect(countLots([0, 0, 0, 0])).toBe(5);
+    expect(lotOdds(4).map((o) => o.value)).toEqual([1, 2, 3, 4, 5]);
+    expect(chanceOf(lotOdds(4), [5])).toBe(1 / 16);
   });
 
   it('lists the odds', () => {
