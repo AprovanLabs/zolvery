@@ -30,6 +30,7 @@ export {
   miniSideOf,
   miniSides,
 } from './layout';
+export { observedMini } from './observed';
 export type { Area as MiniArea } from './parts';
 export * from './play';
 export { carry as carryMini, type MiniHeld, miniMoves, tapMini } from './select';

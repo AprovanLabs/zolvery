@@ -39,6 +39,7 @@ export async function nativeApp(
     if (m.call === 'hello') return reply({ v: 2, capabilities: calls, style: 'expanded' });
     if (m.call === 'turnDone') return reply({ outcome: says.turnDone });
     if (m.call === 'share') return reply({ outcome: says.share });
+    if (m.call === 'listen') return reply({ state: m.args.on ? 'on' : 'off' });
     if (m.call === 'appTransaction') return reply({ jws: says.transaction || null });
     if (m.call === 'enablePush') says.push = 'on';
     if (m.call === 'disablePush') says.push = 'off';

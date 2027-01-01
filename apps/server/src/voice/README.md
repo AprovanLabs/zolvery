@@ -1,6 +1,6 @@
 # Voice control
 
-Decides which move a spoken command means. The browser builds the list of choices from what its player sees and plays the chosen move itself. This feature runs no rules, reads no match, and never receives audio. See [the decision](../../../../docs/decisions/2027-01-01-voice-control.md).
+Decides which move a spoken command means. The browser builds the list of choices from what its player sees and plays the chosen move itself. This feature runs no rules, reads no match, and never receives audio. See [the controls](../../../web/src/voice/README.md) and [the decision](../../../../docs/decisions/2027-01-01-voice-control.md).
 
 ## Turning it on
 
@@ -8,7 +8,7 @@ The [flag](../flags/README.md) `zolvery-voice` releases it. It is off until some
 
 ## API
 
-- `GET /api/voice` says who reads commands and how many the caller has left today.
+- `GET /api/voice` says who reads commands and how many the caller has left today. With `?game=<slug>` it also says whether that game has a mini view or widget to describe its moves.
 - `POST /api/voice/decide` takes `{ game, heard, situation?, choices }` and answers `{ kind: 'go', pick }`, `{ kind: 'ask', options }`, or `{ kind: 'miss' }`. The server fills in the game's name and rules.
 - `GET /api/voice/budget` and `POST` with `{ cap }` let moderators watch and cap spending on `/moderation/settings`.
 

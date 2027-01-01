@@ -1,0 +1,561 @@
+// Follows spoken commands through one match: hear, decide, count down, play.
+import type { MatchHost, MiniAction, Outcome } from 'zolvery/runtime';
+import {
+  type Decider,
+  fixedCommand,
+  nthChoice,
+  pastTense,
+  plainWords,
+  readAsk,
+  VOICE_LIMITS,
+  type VoiceDecision,
+  type VoiceIcon,
+} from 'zolvery/voice';
+import {
+  type Choice,
+  choicesOf,
+  directInput,
+  exactChoice,
+  inputFor,
+  inputHint,
+  type Moment,
+  onlyInput,
+  pickChoices,
+  situationOf,
+  within,
+} from './choices';
+import type { Deaf, Recognizer } from './speech';
+
+export type Glyph = VoiceIcon | 'x' | 'q' | 'again';
+
+/** What the pill shows. */
+export type Face =
+  | { kind: 'idle'; note?: string }
+  | { kind: 'paused'; why?: string }
+  | { kind: 'hear'; heard: string; busy?: boolean }
+  | {
+      kind: 'go';
+      label: string;
+      heard: string;
+      icon: Glyph;
+      /** Length of the countdown, or 0 while waiting for a yes. */
+      ms: number;
+      held?: boolean;
+    }
+  | { kind: 'ask'; title: string; heard: string; options: string[] }
+  | { kind: 'done'; label: string }
+  | { kind: 'note'; label: string; heard?: string; icon: Glyph; shake?: boolean; list?: string[] };
+
+export interface Setup {
+  host: MatchHost;
+  game: string;
+  /** Describes the match as it stands. Null when it can't be described. */
+  look(): Promise<Moment | null>;
+  decide: Decider;
+  /** Null when commands are typed. */
+  recognizer: Recognizer | null;
+  /** Milliseconds before a move plays, or 0 to wait for a yes. */
+  wait(): number;
+  /** Listens for one command at a time. */
+  once(): boolean;
+  again?(): void;
+  /** Reads text aloud when the player asked for that. */
+  say?(text: string): Promise<void>;
+  /** Whether a failure ends voice control for now. */
+  over(e: unknown): boolean;
+  explain(e: unknown): string;
+}
+
+const DEAF: Record<Deaf, string> = {
+  blocked: 'Allow the microphone to use voice',
+  none: "Speech recognition isn't available",
+  offline: "Speech recognition can't connect",
+  failed: 'Listening stopped',
+};
+const SHOW = 1800;
+const HELP = 8000;
+const IDLE = 3 * 60_000;
+const AGAIN = /^(play again|again|new game|another (game|one)|one more( game)?|rematch|restart)$/;
+
+type Step = { pick: MiniAction; picked: number[] } | { ask: MiniAction };
+
+export function createControl(s: Setup) {
+  let face: Face = { kind: 'paused' };
+  const watchers = new Set<() => void>();
+  let stop: (() => void) | null = null;
+  let closed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let doze: ReturnType<typeof setTimeout> | undefined;
+  /** Bumped whenever what is under way no longer counts. */
+  let turn = 0;
+  let asking: AbortController | null = null;
+  let pending: { c: Choice; seq: number; heard: string; ms: number } | null = null;
+  let offered: {
+    list: Choice[];
+    seq: number;
+    title: string;
+    heard: string;
+    icon?: VoiceIcon;
+  } | null = null;
+  let step: { at: Step; seq: number } | null = null;
+  let playing = false;
+  let seen: { seq: number; m: Promise<Moment | null> } | null = null;
+  let spoke = 0;
+  let hints: string[] = [];
+
+  const show = (f: Face) => {
+    if (closed) return;
+    face = f;
+    for (const w of watchers) w();
+  };
+  const seq = () => s.host.get().seq;
+
+  const look = () => {
+    const now = seq();
+    if (seen?.seq !== now) {
+      const m = s.look().catch(() => null);
+      seen = { seq: now, m };
+      void m.then((x) => {
+        if (x?.seen.actions.length) hints = choicesOf(x).map((c) => c.label);
+      });
+    }
+    return seen.m;
+  };
+
+  const forget = () => {
+    turn++;
+    clearTimeout(timer);
+    asking?.abort();
+    asking = null;
+    pending = null;
+    offered = null;
+  };
+
+  let talking = false;
+  const listening = () => !!stop || talking || !s.recognizer;
+
+  async function rest() {
+    if (closed || pending || offered || playing || asking) return;
+    if (!listening()) return show({ kind: 'paused' });
+    const o = s.host.get();
+    const mine = turn;
+    let note: string | undefined;
+    if (o.result) note = s.again ? 'Say “play again”' : 'Game over';
+    else if (o.me === null || !o.turn.includes(o.me)) note = 'Waiting for your turn';
+    else if (step && 'ask' in step.at) note = inputHint(step.at.ask);
+    else if (step && 'pick' in step.at)
+      note = `${step.at.pick.label}: ${step.at.picked.length} chosen`;
+    else {
+      const m = await look();
+      if (mine !== turn || closed || pending || offered || playing || asking) return;
+      if (face.kind === 'hear' && !face.busy) return;
+      if (!m?.seen.actions.some((a) => a.kind !== 'open')) note = 'Make this move by hand';
+      else {
+        const a = onlyInput(m);
+        if (a) note = inputHint(a);
+      }
+    }
+    show(listening() ? { kind: 'idle', note } : { kind: 'paused' });
+  }
+
+  const after = (ms: number, fn: () => void) => {
+    clearTimeout(timer);
+    timer = setTimeout(fn, ms);
+  };
+
+  const hush = () => {
+    talking = false;
+    clearTimeout(doze);
+    stop?.();
+    stop = null;
+  };
+
+  /** Says something aloud with the microphone off, so it isn't heard back. */
+  const aloud = async (text: string) => {
+    if (!s.say || !text) return;
+    const was = !!stop || talking;
+    const n = ++spoke;
+    hush();
+    talking = was;
+    await s.say(text);
+    if (n !== spoke) return;
+    talking = false;
+    if (was && !closed) wake();
+  };
+
+  const settle = () => {
+    if (s.once() && !pending && !offered && !step) hush();
+  };
+
+  const note = (label: string, more: Partial<Extract<Face, { kind: 'note' }>> = {}, ms = SHOW) => {
+    show({ kind: 'note', label, icon: 'x', ...more });
+    settle();
+    void aloud(more.list ? `${label}. ${more.list.join('. ')}` : label);
+    after(ms, () => void rest());
+  };
+  const miss = (heard: string) => note("That move isn't available", { heard, shake: true });
+
+  function wake() {
+    if (!s.recognizer || stop || closed) return;
+    let gone = false;
+    const end = s.recognizer.listen(
+      {
+        partial,
+        final: (t) => void hear(t),
+        stopped(why) {
+          gone = true;
+          stop = null;
+          clearTimeout(doze);
+          forget();
+          show({ kind: 'paused', why: DEAF[why] });
+        },
+      },
+      hints,
+    );
+    if (gone) return;
+    stop = end;
+    stir();
+  }
+  const stir = () => {
+    clearTimeout(doze);
+    if (stop)
+      doze = setTimeout(() => {
+        forget();
+        hush();
+        show({ kind: 'paused', why: 'Paused after a quiet while' });
+      }, IDLE);
+  };
+
+  function count() {
+    const p = pending;
+    if (!p) return;
+    show(pendingFace());
+    if (p.ms) after(p.ms, () => void play(p.c, p.seq));
+  }
+
+  function partial(text: string) {
+    if (closed || playing) return;
+    stir();
+    if (pending) {
+      // Speaking holds the countdown, so "cancel" has time to arrive.
+      if (pending.ms && !(face.kind === 'go' && face.held)) {
+        clearTimeout(timer);
+        show({ ...pendingFace(), held: true });
+      }
+      if (pending.ms) after(4000, count);
+      return;
+    }
+    if (offered || asking) return;
+    turn++;
+    show({ kind: 'hear', heard: text });
+    after(5000, () => {
+      face = { kind: 'idle' };
+      void rest();
+    });
+  }
+  const pendingFace = (): Extract<Face, { kind: 'go' }> => ({
+    kind: 'go',
+    label: pending!.c.label,
+    heard: pending!.heard,
+    icon: pending!.c.icon,
+    ms: pending!.ms,
+  });
+
+  async function play(c: Choice, at: number, heard = '') {
+    forget();
+    if (at !== seq()) return note('The game moved on', { heard });
+    if (c.next) {
+      step = { at: c.next, seq: at };
+      const m = await look();
+      if (!m) return note('Make this move by hand', { heard });
+      if ('ask' in c.next) {
+        const given = inputFor(m, c.next.ask, heard);
+        if (given) return propose(given, at, heard);
+        return note(inputHint(c.next.ask), { icon: c.icon }, 2500);
+      }
+      const { pick, picked } = c.next;
+      if (picked.length >= (pick.max ?? 1)) {
+        const all = pickChoices(m, pick, picked)[0];
+        if (all) return propose(all, at, heard);
+      }
+      if (picked.length) return note(pastTense(c.label), { icon: c.icon }, 1200);
+      const some = pickChoices(m, pick, picked).slice(0, 5);
+      return note(
+        `Choose ${pick.min === pick.max ? pick.max : `up to ${pick.max}`}`,
+        {
+          icon: c.icon,
+          list: some.map((x) => x.label),
+        },
+        4000,
+      );
+    }
+    step = null;
+    playing = true;
+    const mine = turn;
+    let out: Outcome;
+    try {
+      out = await s.host.move(c.move!);
+    } catch (e) {
+      out = { ok: false, reason: s.explain(e) };
+    }
+    playing = false;
+    if (closed || mine !== turn) return;
+    if (!out.ok) return note(out.reason || "That move isn't available", { shake: true }, 2600);
+    const label = pastTense(c.label);
+    show({ kind: 'done', label });
+    settle();
+    void aloud(label);
+    after(SHOW, () => void rest());
+  }
+
+  function propose(c: Choice, at: number, heard: string, sure = false) {
+    forget();
+    // Choosing one more thing to pick can be taken back, so it goes at once.
+    if (sure || (c.next && ('ask' in c.next || c.next.picked.length < (c.next.pick.max ?? 1))))
+      return void play(c, at, heard);
+    const ms = c.final ? 0 : s.wait();
+    pending = { c, seq: at, heard, ms };
+    if (s.say) {
+      const p = pending;
+      show({ ...pendingFace(), held: !!ms });
+      void aloud(ms ? c.label : `${c.label}? Say yes or cancel.`).then(() => {
+        if (pending === p) count();
+      });
+    } else count();
+  }
+
+  function offer(list: Choice[], at: number, heard: string, icon?: VoiceIcon) {
+    forget();
+    const title = list.length === 1 ? 'Did you mean this?' : 'Which one?';
+    offered = { list, seq: at, title, heard, icon };
+    show({ kind: 'ask', title, heard, options: list.map((c) => c.label) });
+    void aloud(
+      list.length === 1
+        ? `${list[0].label}? Say yes or cancel.`
+        : `${title} ${list.map((c, i) => `${i + 1}, ${c.label}.`).join(' ')}`,
+    );
+  }
+
+  const withIcon = (c: Choice, icon?: VoiceIcon): Choice => (icon ? { ...c, icon } : c);
+
+  async function decide(
+    heard: string,
+    m: Moment,
+    all: Choice[],
+  ): Promise<{
+    d: VoiceDecision;
+    list: Choice[];
+  } | null> {
+    const list = within(all, heard);
+    const ask = readAsk({
+      heard,
+      game: s.game,
+      situation: situationOf(m),
+      choices: list.map((c) => c.text),
+    });
+    if (!ask) return { d: { kind: 'miss' }, list };
+    const mine = turn;
+    const ctl = new AbortController();
+    asking = ctl;
+    if (!offered) show({ kind: 'hear', heard, busy: true });
+    try {
+      const d = await s.decide(ask, ctl.signal);
+      if (mine !== turn || closed) return null;
+      asking = null;
+      return { d, list };
+    } catch (e) {
+      if (mine !== turn || closed) return null;
+      forget();
+      if (s.over(e)) {
+        hush();
+        show({ kind: 'paused', why: s.explain(e) });
+      } else note(s.explain(e), {}, 2600);
+      return null;
+    }
+  }
+
+  async function hear(raw: string) {
+    const heard = raw.trim().slice(0, VOICE_LIMITS.heard);
+    if (closed || !plainWords(heard)) return;
+    stir();
+    const cmd = fixedCommand(heard);
+    if (cmd === 'pause') {
+      forget();
+      step = null;
+      hush();
+      return show({ kind: 'paused' });
+    }
+    if (playing) return;
+
+    if (pending) {
+      const p = pending;
+      if (cmd === 'cancel' || cmd === 'undo') {
+        forget();
+        step = null;
+        return note('Cancelled', { heard });
+      }
+      if (cmd === 'confirm') return void play(p.c, p.seq, p.heard);
+      // Anything else replaces the move that was waiting.
+      forget();
+    } else if (offered) {
+      const q = offered;
+      if (cmd === 'cancel') {
+        forget();
+        return note('Cancelled', { heard });
+      }
+      const n = cmd === 'confirm' && q.list.length === 1 ? 0 : nthChoice(heard, q.list.length);
+      if (n >= 0) return propose(withIcon(q.list[n], q.icon), q.seq, heard, !q.list[n].final);
+      const m = await look();
+      if (offered !== q || !m) return;
+      const hit = exactChoice(q.list, heard);
+      if (hit) return propose(withIcon(hit, q.icon), q.seq, heard, !hit.final);
+      if (q.list.length > 1) {
+        const r = await decide(heard, m, q.list);
+        if (!r) return;
+        if (r.d.kind === 'go') {
+          const c = withIcon(r.list[r.d.pick], r.d.icon ?? q.icon);
+          return propose(c, q.seq, heard, !c.final);
+        }
+      }
+      forget();
+    } else if (cmd === 'cancel' && (asking || step)) {
+      forget();
+      step = null;
+      return note('Cancelled', { heard });
+    }
+    if (asking) return;
+
+    const o = s.host.get();
+    forget();
+    if (o.result) {
+      if (s.again && AGAIN.test(plainWords(heard))) {
+        show({ kind: 'done', label: 'New game' });
+        return s.again();
+      }
+      return note(s.again ? 'Say “play again”' : 'The game is over', { heard, icon: 'again' });
+    }
+    if (o.me === null || !o.turn.includes(o.me)) return note("It's not your turn", { heard });
+
+    const at = o.seq;
+    const mine = turn;
+    const m = await look();
+    if (mine !== turn || closed) return;
+    if (at !== seq()) return note('The game moved on', { heard });
+    if (!m) return note('Make this move by hand', { heard });
+    if (step && step.seq !== at) step = null;
+
+    if (step && 'ask' in step.at) {
+      const a = step.at.ask;
+      const c = inputFor(m, a, heard);
+      return c ? propose(c, at, heard) : note(inputHint(a), { heard, icon: a.icon, shake: true });
+    }
+    const list =
+      step && 'pick' in step.at ? pickChoices(m, step.at.pick, step.at.picked) : choicesOf(m);
+    if (cmd === 'help') {
+      const a = onlyInput(m);
+      if (a) return note(inputHint(a), { icon: 'q' }, 3000);
+      if (!list.length) return note('Make this move by hand');
+      const some = list.slice(0, 5).map((c) => c.label);
+      return note('You can say', { icon: 'q', list: some }, HELP);
+    }
+    if (!step) {
+      const c = directInput(m, heard);
+      if (c) return propose(c, at, heard);
+      const a = onlyInput(m);
+      if (a)
+        return cmd === 'cancel'
+          ? note('Nothing to cancel', { heard })
+          : note(inputHint(a), { heard, icon: a.icon, shake: true }, 2600);
+    }
+    if (!list.length) return note('Make this move by hand', { heard });
+
+    const hit = exactChoice(list, heard);
+    if (hit) return propose(hit, at, heard);
+    if (cmd === 'confirm' && step && 'pick' in step.at && list[0].move)
+      return propose(list[0], at, heard);
+    // Fixed words never reach the model. A game's own use of one, such as
+    // "stop" for banking, is asked about here.
+    if ((cmd === 'cancel' || cmd === 'confirm') && !step) {
+      const meant = list.filter((c) => c.names.includes(plainWords(heard)));
+      if (meant.length) return offer(meant.slice(0, VOICE_LIMITS.options), at, heard);
+    }
+    if (cmd) {
+      if (cmd === 'cancel') return note('Nothing to cancel', { heard });
+      if (cmd === 'confirm') return note('Say a move', { heard, icon: 'q' });
+      if (cmd === 'undo') {
+        const back = list.filter((c) => c.icon === 'undo' && /\bundo\b/i.test(c.label));
+        if (back.length === 1) return propose(back[0], at, heard);
+        return note("That can't be undone", { heard, icon: 'undo' });
+      }
+    }
+
+    const r = await decide(heard, m, list);
+    if (!r) return;
+    if (at !== seq()) return note('The game moved on', { heard });
+    const { d } = r;
+    if (d.kind === 'go') propose(withIcon(r.list[d.pick], d.icon), at, heard);
+    else if (d.kind === 'ask')
+      offer(
+        d.options.map((i) => r.list[i]),
+        at,
+        heard,
+        d.icon,
+      );
+    else miss(heard);
+  }
+
+  let last = seq();
+  const off = s.host.subscribe(() => {
+    const now = seq();
+    if (now === last) return;
+    last = now;
+    step = null;
+    if (playing) return;
+    if (pending || offered || asking) forget();
+    else if (face.kind !== 'idle') return;
+    void rest();
+  });
+
+  return {
+    get: () => face,
+    subscribe(fn: () => void) {
+      watchers.add(fn);
+      return () => void watchers.delete(fn);
+    },
+    start() {
+      forget();
+      wake();
+      if (listening()) void rest();
+    },
+    pause() {
+      spoke++;
+      forget();
+      if (s.say) globalThis.speechSynthesis?.cancel();
+      hush();
+      show({ kind: 'paused' });
+    },
+    /** Takes a typed command. */
+    hear: (text: string) => void hear(text),
+    confirm() {
+      if (pending) void play(pending.c, pending.seq, pending.heard);
+    },
+    cancel() {
+      forget();
+      step = null;
+      note('Cancelled');
+    },
+    choose(i: number) {
+      const q = offered;
+      if (q?.list[i]) propose(withIcon(q.list[i], q.icon), q.seq, q.heard, true);
+    },
+    close() {
+      forget();
+      hush();
+      off();
+      closed = true;
+      watchers.clear();
+      if (s.say) globalThis.speechSynthesis?.cancel();
+    },
+  };
+}
+export type Control = ReturnType<typeof createControl>;

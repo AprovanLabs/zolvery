@@ -1,4 +1,5 @@
 // Playing by voice. The question and answer themselves are in `zolvery/voice`.
+import type { Manifest } from '../runtime/protocol';
 import type { VoiceAsk, VoiceDecision } from '../voice/decide';
 import type { AssistBudget } from './assist';
 
@@ -15,12 +16,17 @@ export type VoiceReply = VoiceDecision;
 /** Who reads the words a player says. */
 export type VoiceReader = 'google' | 'typesafe' | 'openrouter' | 'own';
 
-/** `GET /api/voice` */
+/** `GET /api/voice`, with `?game=<slug>` to ask about one game. */
 export interface VoiceSetup {
   reader: VoiceReader;
   /** Commands left today. */
   left: number;
+  /** Whether the game asked about describes its moves. */
+  offered?: boolean;
 }
+
+/** Whether a game's kind of play suits spoken moves. */
+export const suitsVoice = (m: Manifest) => !m.realtime && !m.group && !m.onlineOnly;
 
 /** `GET /api/voice/budget` and `POST` with `{ cap }`. Moderators only. */
 export interface VoiceBudget extends AssistBudget {

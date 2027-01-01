@@ -4,7 +4,7 @@ import { cadenceOf, type MatchHost, playsSideways } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, outsideApp, unreachable, useLoad, useSession } from '../app/api';
-import { defineFeature, type GameSlot, type Mode } from '../app/features';
+import { defineFeature, type GameSlot, type MatchSlot, type Mode } from '../app/features';
 import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall, remember } from '../app/memory';
@@ -348,6 +348,11 @@ function Table({
     };
   }, [cutOff, t.online, t.none, t.choosing]);
 
+  const match: MatchSlot | null =
+    offline || t.none || t.choosing || t.closed || t.failed || t.start
+      ? null
+      : { ...slot, version: t.version, again: t.again };
+
   return (
     <GameLayout
       game={game}
@@ -358,7 +363,10 @@ function Table({
       scores={boards && !offline}
       intro={t.start ? { action: 'Start playing', done: t.start } : null}
       primary={
-        t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
+        <>
+          {match && <Slot name="match.bar" props={match} />}
+          {t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />}
+        </>
       }
       secondary={t.regroup?.()}
       extra={
@@ -377,6 +385,7 @@ function Table({
               </div>
             </Section>
           )}
+          {match && <Slot name="match.settings" props={match} />}
           <About
             game={game}
             brief={t.choosing}
@@ -469,38 +478,41 @@ function Table({
           )}
         </Notice>
       ) : (
-        <Stage
-          src={t.frame}
-          ahead={t.ahead}
-          offline={offline && (!!away || !seen.current)}
-          title={manifest.name}
-          teams={manifest.teams}
-          host={host}
-          failed={t.failed}
-          onFail={t.fail}
-          onRestart={t.again}
-          onRetry={t.recover}
-          action={
-            t.back ? (
-              <ButtonLink kind="secondary" to={t.back.to} steps={t.back.steps}>
-                {t.back.more}
-              </ButtonLink>
-            ) : (
-              t.editable &&
-              !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
-            )
-          }
-          extra={
-            host && !offline && filled('game.result') ? (
-              <Slot name="game.result" props={{ ...slot, host }} />
-            ) : undefined
-          }
-          next={
-            host && !offline && !cutOff && filled('game.next') ? (
-              <Slot name="game.next" props={slot} />
-            ) : undefined
-          }
-        />
+        <>
+          <Stage
+            src={t.frame}
+            ahead={t.ahead}
+            offline={offline && (!!away || !seen.current)}
+            title={manifest.name}
+            teams={manifest.teams}
+            host={host}
+            failed={t.failed}
+            onFail={t.fail}
+            onRestart={t.again}
+            onRetry={t.recover}
+            action={
+              t.back ? (
+                <ButtonLink kind="secondary" to={t.back.to} steps={t.back.steps}>
+                  {t.back.more}
+                </ButtonLink>
+              ) : (
+                t.editable &&
+                !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
+              )
+            }
+            extra={
+              host && !offline && filled('game.result') ? (
+                <Slot name="game.result" props={{ ...slot, host }} />
+              ) : undefined
+            }
+            next={
+              host && !offline && !cutOff && filled('game.next') ? (
+                <Slot name="game.next" props={slot} />
+              ) : undefined
+            }
+          />
+          {match && <Slot name="match.dock" props={match} />}
+        </>
       )}
     </GameLayout>
   );

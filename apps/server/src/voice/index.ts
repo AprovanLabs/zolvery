@@ -2,13 +2,15 @@
 // what its player sees and plays the move itself, so this reads no match.
 import {
   type Actor,
+  type GameDetail,
+  suitsVoice,
   VOICE_FLAG,
   type VoiceBudget,
   type VoiceReply,
   type VoiceRequest,
   type VoiceSetup,
 } from 'zolvery/platform';
-import { periodEnd } from 'zolvery/runtime';
+import { hasMini, hasWidget, periodEnd } from 'zolvery/runtime';
 import { gate, readAsk } from 'zolvery/voice';
 import { meteredCall } from '../assist/metered';
 import { MICROS, ModelError } from '../assist/provider';
@@ -17,7 +19,7 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { createTally, type Shortfall, tallySql } from '../core/ledger';
 import { gauge, limiter, slots, tooMany } from '../core/limit';
-import { body, gameFor } from '../core/shared';
+import { body, cache, gameFor } from '../core/shared';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { fakeDecisions } from './fake';
 import { type PaidModel, voiceModel } from './models';
@@ -107,9 +109,27 @@ export const voiceFeature = (
       });
       given.onReady?.({ flush: tally.flush, report });
 
+      // Read from the program's marks, so asking runs no rules.
+      const described = cache<string, boolean>(L.games);
+      const offers = async (g: GameDetail) => {
+        if (!suitsVoice(g.manifest)) return false;
+        let yes = described.get(g.version);
+        if (yes === undefined) {
+          const program = await app.catalog.rules(g.version);
+          yes = !!program && (hasMini(program) || hasWidget(program));
+          described.set(g.version, yes);
+        }
+        return yes;
+      };
+
       app.route(
         'GET /api/voice',
-        ({ actor }): VoiceSetup => ({ reader: model!.reader, left: tally.left(actor.id!) }),
+        async ({ actor, url }): Promise<VoiceSetup> => {
+          const setup = { reader: model!.reader, left: tally.left(actor.id!) };
+          const slug = url.searchParams.get('game');
+          if (slug === null) return setup;
+          return { ...setup, offered: await offers(await gameFor(app, actor, slug, 'game.voice')) };
+        },
         { shown: on, allow: 'game.voice' },
       );
 
