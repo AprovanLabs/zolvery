@@ -1,6 +1,6 @@
 # Voice control
 
-Lets signed-in players play by speaking. A switch before a game, the same switch under Preferences in a match's More or Details dialog, and a microphone in the top bar all turn it on for the whole account. A pill under the game shows what was heard and what will happen. [The server](../../../server/src/voice/README.md) decides which move was meant.
+Lets signed-in players play by speaking. A bar that swaps between Touch and Voice, before a game and under Preferences in a match's More or Details dialog, and a microphone in the top bar all turn it on for the whole account. A pill under the game shows what was heard and what will happen. [The server](../../../server/src/voice/README.md) decides which move was meant.
 
 ## Trying it
 

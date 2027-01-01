@@ -2,9 +2,11 @@
 import {
   type ButtonHTMLAttributes,
   type ComponentType,
+  type CSSProperties,
   createContext,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   useContext,
   useEffect,
@@ -1512,6 +1514,124 @@ export function Tabs<T extends string>({
   ...props
 }: TabsProps<T> & { fit?: boolean; scroll?: boolean }) {
   return fit ? <FittedTabs {...props} /> : <TabRow {...props} scroll={scroll} />;
+}
+
+export interface ModeOption<T extends string> {
+  id: T;
+  label: string;
+  icon: IconName;
+  /** A few words under the label. */
+  hint?: string;
+  /** Fills the bar's marker with ink while this mode is chosen. */
+  strong?: boolean;
+}
+
+/**
+ * A full-width bar that swaps between a few ways of doing one thing, each with
+ * its icon. The marker slides to the chosen mode and can be dragged there.
+ */
+export function ModeBar<T extends string>({
+  label,
+  modes,
+  value,
+  onChange,
+}: {
+  label: string;
+  modes: readonly ModeOption<T>[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  const id = useId();
+  const bar = useRef<HTMLFieldSetElement>(null);
+  const from = useRef<{ x: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const [held, setHeld] = useState<number | null>(null);
+  const at = Math.max(
+    0,
+    modes.findIndex((m) => m.id === value),
+  );
+  const shown = modes[held === null ? at : Math.round(held)];
+  const choose = (i: number) => {
+    if (modes[i] && modes[i].id !== value) onChange(modes[i].id);
+  };
+  /** Where along the modes a pointer is. */
+  const place = (e: PointerEvent) => {
+    const r = bar.current!.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * modes.length - 0.5;
+    return Math.min(modes.length - 1, Math.max(0, x));
+  };
+  const drop = () => {
+    from.current = null;
+    setHeld(null);
+  };
+  const face = (m: ModeOption<T>, i: number, named: boolean) => (
+    <>
+      <span className="mode-icon">
+        <Icon name={m.icon} size={17} />
+      </span>
+      <span className="mode-text">
+        <b id={named ? `${id}l${i}` : undefined}>{m.label}</b>
+        {m.hint && <small id={named ? `${id}h${i}` : undefined}>{m.hint}</small>}
+      </span>
+    </>
+  );
+  return (
+    <fieldset
+      ref={bar}
+      className="mode-bar unselectable"
+      aria-label={label}
+      data-strong={shown?.strong || undefined}
+      data-held={held !== null || undefined}
+      style={{ '--modes': modes.length, '--at': held ?? at } as CSSProperties}
+      onPointerDown={(e) => {
+        dragged.current = false;
+        from.current = e.button === 0 ? { x: e.clientX, moved: false } : null;
+      }}
+      onPointerMove={(e) => {
+        const f = from.current;
+        if (!f) return;
+        if (!f.moved) {
+          if (Math.abs(e.clientX - f.x) < 8) return;
+          f.moved = true;
+          dragged.current = true;
+          bar.current!.setPointerCapture(e.pointerId);
+        }
+        setHeld(place(e));
+      }}
+      onPointerUp={(e) => {
+        if (from.current?.moved) choose(Math.round(place(e)));
+        drop();
+      }}
+      onPointerCancel={drop}
+      onPointerLeave={() => {
+        if (!from.current?.moved) drop();
+      }}
+    >
+      {modes.map((m, i) => (
+        <button
+          key={m.id}
+          type="button"
+          data-value={m.id}
+          aria-pressed={m.id === value}
+          aria-labelledby={`${id}l${i}`}
+          aria-describedby={m.hint ? `${id}h${i}` : undefined}
+          onClick={(e) => {
+            // The click that ends a drag has already been answered.
+            if (dragged.current && e.detail > 0) return;
+            choose(i);
+          }}
+        >
+          {face(m, i, true)}
+        </button>
+      ))}
+      {/* The same faces in the marker's colors, seen only through the marker. */}
+      <span className="mode-mark" aria-hidden="true">
+        {modes.map((m, i) => (
+          <span key={m.id}>{face(m, i, false)}</span>
+        ))}
+      </span>
+    </fieldset>
+  );
 }
 
 export function CopyField({

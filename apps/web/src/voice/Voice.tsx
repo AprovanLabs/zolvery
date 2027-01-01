@@ -19,7 +19,7 @@ import type { GameSlot, MatchSlot } from '../app/features';
 import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
 import { Link } from '../app/router';
-import { BarButton, Button, ChoiceRow, Dialog, SwitchRow, Toast } from '../app/ui';
+import { BarButton, Button, ChoiceRow, Dialog, ModeBar, SwitchRow, Toast } from '../app/ui';
 import { SETUP } from '../play/model';
 import { Coords } from './Coords';
 import { type Moment, seatNames } from './choices';
@@ -164,21 +164,26 @@ export function Toggle({ game }: MatchSlot) {
   );
 }
 
-/** The same choice as a row, before a game and among its preferences. */
+/** The same choice as a bar of two modes, before a game and among its preferences. */
 export function Preference({ game, mode }: GameSlot) {
   const v = useSwitch(game);
   if (!v.shown) return null;
   return (
     <>
-      <SwitchRow
+      <ModeBar<'touch' | 'voice'>
         label="Voice control"
-        hint={
-          v.on && secret(game)
-            ? 'Saying moves aloud can give away secrets.'
-            : 'Say your moves out loud.'
-        }
-        on={v.on}
-        onChange={v.turn}
+        value={v.on ? 'voice' : 'touch'}
+        modes={[
+          { id: 'touch', label: 'Touch', icon: 'touch', hint: 'Tap to move' },
+          {
+            id: 'voice',
+            label: 'Voice',
+            icon: 'mic',
+            hint: v.on && secret(game) ? 'Others may hear' : 'Say your moves',
+            strong: true,
+          },
+        ]}
+        onChange={(m) => v.turn(m === 'voice')}
       />
       {mode !== SETUP && v.on && <Settings />}
       {v.dialog}
