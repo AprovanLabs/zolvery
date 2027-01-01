@@ -7,7 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$(cd ../.. && pwd)
-port=3799
+# Any free port, since another program may hold the usual one.
+port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 origin=http://127.0.0.1:$port
 mode=${1:-chat}
 sim=${SIMULATOR:-$(xcrun simctl list devices available -j | python3 -c '
@@ -40,11 +41,11 @@ server=$!
 notes=
 trap 'kill $server $notes 2>/dev/null || true; rm -rf "${data:?}"' EXIT
 for _ in $(seq 60); do
-  curl -fs "$origin/health" >/dev/null && break
   kill -0 $server 2>/dev/null || break
+  curl -fs "$origin/health" >/dev/null && break
   sleep 1
 done
-curl -fs "$origin/health" >/dev/null || { cat "out/server-$mode.log" >&2; exit 1; }
+{ kill -0 $server 2>/dev/null && curl -fs "$origin/health" >/dev/null; } || { cat "out/server-$mode.log" >&2; exit 1; }
 
 terms=$(sed -n 's/^export const TERMS_VERSION = \([0-9]*\);/\1/p' "$root/packages/kit/src/platform/terms.ts")
 export TEST_RUNNER_ZOLVERY_ORIGIN=$origin TEST_RUNNER_ZOLVERY_SHOTS=$PWD/out/shots TEST_RUNNER_ZOLVERY_TERMS=$terms
