@@ -42,9 +42,18 @@ export type Face =
       ms: number;
       held?: boolean;
     }
-  | { kind: 'ask'; title: string; heard: string; options: string[] }
+  | { kind: 'ask'; title: string; heard: string; options: string[]; chosen?: number }
   | { kind: 'done'; label: string }
   | { kind: 'note'; label: string; heard?: string; icon: Glyph; shake?: boolean; list?: string[] };
+
+/** The choices the pill is about, for pointing them out on the board. */
+export interface Aim {
+  /** One choice about to play, or several offered. */
+  list: Choice[];
+  ask: boolean;
+  /** The index of the one being played. */
+  played?: number;
+}
 
 export interface Setup {
   host: MatchHost;
@@ -56,6 +65,8 @@ export interface Setup {
   recognizer: Recognizer | null;
   /** Milliseconds before a move plays, or 0 to wait for a yes. */
   wait(): number;
+  /** Milliseconds a chosen option stays marked before it plays. */
+  linger?: number;
   /** Listens for one command at a time. */
   once(): boolean;
   again?(): void;
@@ -102,6 +113,7 @@ export function createControl(s: Setup) {
   let seen: { seq: number; m: Promise<Moment | null> } | null = null;
   let spoke = 0;
   let hints: string[] = [];
+  let aim: Aim | null = null;
 
   const show = (f: Face) => {
     if (closed) return;
@@ -129,6 +141,7 @@ export function createControl(s: Setup) {
     asking = null;
     pending = null;
     offered = null;
+    aim = null;
   };
 
   let talking = false;
@@ -261,7 +274,8 @@ export function createControl(s: Setup) {
     ms: pending!.ms,
   });
 
-  async function play(c: Choice, at: number, heard = '') {
+  async function play(c: Choice, at: number, heard = '', which = 0) {
+    const was = aim;
     forget();
     if (at !== seq()) return note('The game moved on', { heard });
     if (c.next) {
@@ -292,6 +306,10 @@ export function createControl(s: Setup) {
     step = null;
     playing = true;
     const mine = turn;
+    if (was) {
+      aim = { ...was, played: which };
+      for (const w of watchers) w();
+    }
     let out: Outcome;
     try {
       out = await s.host.move(c.move!);
@@ -299,6 +317,8 @@ export function createControl(s: Setup) {
       out = { ok: false, reason: s.explain(e) };
     }
     playing = false;
+    // The played aim stays until the next one, so a quick move still shows its landing.
+    if (mine === turn && !out.ok) aim = null;
     if (closed || mine !== turn) return;
     if (!out.ok) return note(out.reason || "That move isn't available", { shake: true }, 2600);
     const label = pastTense(c.label);
@@ -308,13 +328,15 @@ export function createControl(s: Setup) {
     after(SHOW, () => void rest());
   }
 
-  function propose(c: Choice, at: number, heard: string, sure = false) {
+  function propose(c: Choice, at: number, heard: string, sure = false, which = 0) {
+    if (sure) return void play(c, at, heard, which);
     forget();
     // Choosing one more thing to pick can be taken back, so it goes at once.
-    if (sure || (c.next && ('ask' in c.next || c.next.picked.length < (c.next.pick.max ?? 1))))
+    if (c.next && ('ask' in c.next || c.next.picked.length < (c.next.pick.max ?? 1)))
       return void play(c, at, heard);
     const ms = c.final ? 0 : s.wait();
     pending = { c, seq: at, heard, ms };
+    aim = { list: [c], ask: false };
     if (s.say) {
       const p = pending;
       show({ ...pendingFace(), held: !!ms });
@@ -328,6 +350,7 @@ export function createControl(s: Setup) {
     forget();
     const title = list.length === 1 ? 'Did you mean this?' : 'Which one?';
     offered = { list, seq: at, title, heard, icon };
+    aim = { list, ask: true };
     show({ kind: 'ask', title, heard, options: list.map((c) => c.label) });
     void aloud(
       list.length === 1
@@ -337,6 +360,22 @@ export function createControl(s: Setup) {
   }
 
   const withIcon = (c: Choice, icon?: VoiceIcon): Choice => (icon ? { ...c, icon } : c);
+
+  /** Takes option `i` of those offered, after showing which it was. */
+  function take(i: number, icon?: VoiceIcon, sure = true) {
+    const q = offered;
+    if (!q?.list[i] || (face.kind === 'ask' && face.chosen !== undefined)) return;
+    const c = withIcon(q.list[i], icon ?? q.icon);
+    if (!sure || !s.linger || !c.move) return propose(c, q.seq, q.heard, sure, i);
+    show({
+      kind: 'ask',
+      title: q.title,
+      heard: q.heard,
+      options: q.list.map((x) => x.label),
+      chosen: i,
+    });
+    after(s.linger, () => propose(c, q.seq, q.heard, true, i));
+  }
 
   async function decide(
     heard: string,
@@ -399,22 +438,23 @@ export function createControl(s: Setup) {
       forget();
     } else if (offered) {
       const q = offered;
+      if (face.kind === 'ask' && face.chosen !== undefined) return;
       if (cmd === 'cancel') {
         forget();
         return note('Cancelled', { heard });
       }
       const n = cmd === 'confirm' && q.list.length === 1 ? 0 : nthChoice(heard, q.list.length);
-      if (n >= 0) return propose(withIcon(q.list[n], q.icon), q.seq, heard, !q.list[n].final);
+      if (n >= 0) return take(n, undefined, !q.list[n].final);
       const m = await look();
       if (offered !== q || !m) return;
       const hit = exactChoice(q.list, heard);
-      if (hit) return propose(withIcon(hit, q.icon), q.seq, heard, !hit.final);
+      if (hit) return take(q.list.indexOf(hit), undefined, !hit.final);
       if (q.list.length > 1) {
         const r = await decide(heard, m, q.list);
         if (!r) return;
         if (r.d.kind === 'go') {
-          const c = withIcon(r.list[r.d.pick], r.d.icon ?? q.icon);
-          return propose(c, q.seq, heard, !c.final);
+          const c = r.list[r.d.pick];
+          return take(q.list.indexOf(c), r.d.icon, !c.final);
         }
       }
       forget();
@@ -518,6 +558,7 @@ export function createControl(s: Setup) {
 
   return {
     get: () => face,
+    aim: () => aim,
     subscribe(fn: () => void) {
       watchers.add(fn);
       return () => void watchers.delete(fn);
@@ -545,8 +586,7 @@ export function createControl(s: Setup) {
       note('Cancelled');
     },
     choose(i: number) {
-      const q = offered;
-      if (q?.list[i]) propose(withIcon(q.list[i], q.icon), q.seq, q.heard, true);
+      take(i);
     },
     close() {
       forget();

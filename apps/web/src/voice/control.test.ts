@@ -271,3 +271,27 @@ it('shortens labels worked out from a board', () => {
     'Play row 3, column 4',
   ]);
 });
+
+it('says what to point out on the board', async () => {
+  const t = await start(buttons, { linger: 450 });
+  expect(t.c.aim()).toBeNull();
+  await t.say('roll');
+  expect(t.c.aim()).toMatchObject({
+    ask: false,
+    list: [{ label: 'Roll', touch: { targets: [0] } }],
+  });
+  await t.say('cancel');
+  expect(t.c.aim()).toBeNull();
+  t.will({ kind: 'ask', options: [0, 1] });
+  await t.say('do the thing');
+  const list = t.c.aim()!.list;
+  expect(t.c.aim()).toMatchObject({ ask: true });
+  await t.say('the second one');
+  expect(t.c.get()).toMatchObject({ kind: 'ask', chosen: 1 });
+  t.c.choose(0);
+  await vi.advanceTimersByTimeAsync(400);
+  expect(t.last()).toBe('');
+  await vi.advanceTimersByTimeAsync(100);
+  expect(t.last()).toBe('"b"');
+  expect(t.c.aim()).toEqual({ list, ask: true, played: 1 });
+});
