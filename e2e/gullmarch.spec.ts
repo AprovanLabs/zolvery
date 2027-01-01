@@ -1,0 +1,108 @@
+import { expect, type FrameLocator, type Locator, type Page, test } from '@playwright/test';
+import { choose, fits, seatTwo, startGame, toSetup } from './people';
+
+const map = (game: FrameLocator) => game.getByRole('group', { name: 'Map' });
+const mine = (game: FrameLocator) => map(game).getByRole('button', { name: /, Your,/ });
+const targets = (game: FrameLocator) => map(game).getByRole('button', { name: /, take for/ });
+const arrive = (game: FrameLocator) => game.getByText(/Pick where your \d+ troops arrive/);
+const end = (game: FrameLocator) => game.getByRole('button', { name: 'End turn' });
+
+// Cells overlap on the map, so a press goes to the middle of the territory.
+async function press(cell: Locator) {
+  await cell.click({ force: true });
+}
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/play/gullmarch?mode=local');
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  const game = page.frameLocator('iframe');
+  await expect(arrive(game)).toBeVisible({ timeout: 20_000 });
+  return { game, errors };
+}
+
+/** Places recruits where they can take something. */
+async function muster(game: FrameLocator) {
+  for (let i = 0; i < (await mine(game).count()); i++) {
+    await press(mine(game).nth(i));
+    await expect(end(game)).toBeVisible();
+    if (await targets(game).count()) return;
+  }
+  throw new Error('Nothing to take');
+}
+
+/** Ends the turn unless it has ended by itself. */
+async function finish(game: FrameLocator) {
+  if (await end(game).isVisible()) await end(game).click();
+}
+
+test('raises troops and takes land in Gullmarch @phone', async ({ page }) => {
+  test.setTimeout(60_000);
+  const { game, errors } = await open(page);
+  expect(await fits(page)).toBe(true);
+  await expect(mine(game)).toHaveCount(3);
+  await expect(game.getByText('Round 1/8')).toBeVisible();
+  const before = await map(game).boundingBox();
+
+  await press(mine(game).first());
+  await expect(mine(game).first()).toHaveAttribute('aria-pressed', 'true');
+  await game.getByRole('button', { name: 'Regroup' }).click();
+  await expect(game.getByText('Pick where these troops move.')).toBeVisible();
+  await expect(map(game).getByRole('button', { name: /, move here/ })).toHaveCount(2);
+  await game.getByRole('button', { name: 'Back' }).click();
+  await press(mine(game).first());
+  await expect(arrive(game)).toBeVisible();
+
+  await muster(game);
+  await press(targets(game).first());
+  await expect(mine(game)).toHaveCount(4);
+  expect(await map(game).boundingBox()).toEqual(before);
+  await finish(game);
+  await expect(game.getByText('Round 2/8')).toBeVisible({ timeout: 30_000 });
+  await expect(arrive(game)).toBeVisible({ timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('plays Gullmarch by keyboard', async ({ page }) => {
+  const { game, errors } = await open(page);
+  await mine(game).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(end(game)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(arrive(game)).toBeVisible();
+  await muster(game);
+  await targets(game).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(mine(game)).toHaveCount(4);
+  await finish(game);
+  await expect(game.getByText('Round 2/8')).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test('fills a map of islands for four players', async ({ page }) => {
+  const { game, errors } = await open(page);
+  await toSetup(page);
+  await choose(page, 'Players', '4');
+  await choose(page, 'Map', 'islands');
+  await startGame(page);
+  await expect(map(game).getByRole('button')).toHaveCount(24);
+  await expect(map(game).locator('.z-terr-face[data-own]')).not.toHaveCount(0);
+  expect(await map(game).locator('.z-terr-cross').getAttribute('d')).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('plays Gullmarch at an online table', async ({ page, browser, baseURL }) => {
+  const { host, away, close } = await seatTwo(page, browser, baseURL!, 'gullmarch', false, true);
+  await expect(map(host).getByRole('button')).toHaveCount(16);
+  await expect(map(away).getByRole('button')).toHaveCount(16);
+  const [first, second] = (await arrive(host).isVisible()) ? [host, away] : [away, host];
+  await expect(arrive(first)).toBeVisible();
+  await muster(first);
+  await press(targets(first).first());
+  await expect(mine(first)).toHaveCount(4);
+  await finish(first);
+  await expect(arrive(second)).toBeVisible();
+  await close();
+});

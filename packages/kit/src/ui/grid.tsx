@@ -11,6 +11,7 @@ import {
 import type { Seat } from '../api';
 import type { HexShape } from '../play/hex';
 import { type MazeWalls, mazeGrid, readMaze } from '../play/maze';
+import type { TerritoryMap } from '../play/territory';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 import { useMarked, useShifts } from './board';
@@ -28,6 +29,7 @@ import {
 import { useKeys } from './keys';
 import { Emblem } from './named';
 import { type Link, type Places, Points, placesLayout, placesRoute } from './points';
+import { TerritoryGround, territoryAt, territoryLayout, useMapRoom } from './territory';
 import { type Trail, TrailLayer, trailShares } from './trail';
 import { WallLayer } from './walls';
 
@@ -69,10 +71,16 @@ export interface Cell {
 }
 
 interface GridProps extends Box {
-  /** Needed unless `hex`, `places`, or `walls` is given. */
+  /** Needed unless `hex`, `map`, `places`, or `walls` is given. */
   columns?: number;
   /** Draws this hex board in place of rows and columns. */
   hex?: HexShape;
+  /**
+   * Draws a map from `territoryMap()`, one cell for each territory, with its
+   * coasts, regions, mountains, rivers, passes, and sea crossings. It turns to
+   * suit the screen. A `mark` outlines the territory.
+   */
+  map?: TerritoryMap;
   /** Turns a hex board clockwise in sixths of a circle. */
   turn?: number;
   /** Routes to draw beneath the pieces, such as the latest move. Each is a list of cells or a `Trail` with its own look. */
@@ -141,7 +149,7 @@ interface GridProps extends Box {
   onAlt?: (index: number) => void;
   /** Cell width divided by height. */
   aspect?: number;
-  /** Largest cell width in pixels. Defaults to 64. A board that fills grows past it. */
+  /** Largest cell width in pixels. Defaults to 64, or 110 on a `map`. A board that fills grows past it. */
   maxCell?: number;
   /** Cells each piece passed through in the latest move, like `[[from, to]]`. Moves are guessed without it. */
   paths?: readonly (readonly number[])[];
@@ -197,6 +205,7 @@ const MOVES: Record<string, [number, number]> = {
  * figures on a board move, land, and are captured by themselves.
  */
 export function Grid(props: GridProps) {
+  if (props.cell && props.map && !props.hex) return <MapCells {...props} map={props.map} />;
   // Points replace tiles. Only `pegs` keeps its look.
   if (props.cell && (props.points || props.places) && !props.hex)
     return (
@@ -206,6 +215,24 @@ export function Grid(props: GridProps) {
     return <Cells {...props} cell={props.cell} look="plain" />;
   if (props.cell) return <Cells {...props} cell={props.cell} />;
   return <Layout {...props} />;
+}
+
+function MapCells(props: GridProps & { map: TerritoryMap }) {
+  const { turned, room } = useMapRoom(props.map);
+  const plan = territoryLayout(props.map, turned, props.flip);
+  // Leaves room for scores above and controls below.
+  const fit = room ? Math.max(240, room - 280) / plan.height : Infinity;
+  return (
+    <Cells
+      key={+turned}
+      {...props}
+      cell={props.cell!}
+      look="plain"
+      gap={0}
+      turn={+turned}
+      maxCell={Math.min(props.maxCell ?? 110, Math.max(36, fit))}
+    />
+  );
 }
 
 function Layout({ columns, gap, className, style, children, paths, motion }: GridProps) {
@@ -233,6 +260,7 @@ function Cells({
   columns: cols = walls?.cols ?? 1,
   rows = walls?.rows ?? cols,
   hex,
+  map: chart,
   turn = 0,
   trail,
   points,
@@ -262,11 +290,18 @@ function Cells({
   className,
   style,
 }: GridProps & { cell: (index: number) => Cell | ReactNode }) {
-  const free = hex ? undefined : places;
-  const size = hex ? hex.size : free ? free.at.length : rows * cols;
+  const land = chart && !hex ? territoryLayout(chart, !!turn, flip) : null;
+  const free = hex || land ? undefined : places;
+  const size = hex ? hex.size : land ? land.x.length : free ? free.at.length : rows * cols;
   const sixths = turn + (flip ? 3 : 0);
   const margin = look === 'pegs' ? PEG_MARGIN : look === 'framed' ? FRAME_MARGIN : TILE_MARGIN;
-  const plan = hex ? hexLayout(hex, sixths, margin) : free ? placesLayout(free, flip) : null;
+  const plan = hex
+    ? hexLayout(hex, sixths, margin)
+    : land
+      ? land
+      : free
+        ? placesLayout(free, flip)
+        : null;
   const told = useRef<number | null>(null);
   const pressed = useRef<{ el: Element; i: number } | null>(null);
   // Only rows and columns have room for these.
@@ -380,13 +415,21 @@ function Cells({
 
   /** The cell meant by a press on a hex board. A near miss finds the cell beside it. */
   const aimed = (e: MouseEvent) => {
-    const i = indexOf(e.target);
-    if (!plan || (i >= 0 && !cells[i].disabled)) return i;
+    let i = indexOf(e.target);
+    if (!plan || (!land && i >= 0 && !cells[i].disabled)) return i;
     const box = ref.current!.getBoundingClientRect();
     const unit = box.width / plan.width;
     const open = (n: number) => !cells[n].hidden && !cells[n].disabled;
     const x = (e.clientX - box.left) / unit;
     const y = (e.clientY - box.top) / unit;
+    if (land) {
+      // Cells overlap on a map, so the outline under the pointer decides.
+      const hit = territoryAt(land, x, y);
+      if (hit >= 0 && !cells[hit].hidden) i = hit;
+      if (i >= 0 && open(i)) return i;
+      const j = hexNear(plan, x, y, Math.min(0.9, 24 / unit), open);
+      return j >= 0 ? j : i;
+    }
     // Small cells forgive more.
     const j = hexNear(plan, x, y, Math.max(0.62, Math.min(1, 22 / unit)), open);
     return j >= 0 ? j : i;
@@ -399,12 +442,19 @@ function Cells({
     told.current = now;
     onAim?.(now);
   };
-  const under = (e: PointerEvent) => indexOf(document.elementFromPoint(e.clientX, e.clientY));
+  const under = (e: PointerEvent) => {
+    if (land) {
+      const box = ref.current!.getBoundingClientRect();
+      const unit = box.width / land.width;
+      return territoryAt(land, (e.clientX - box.left) / unit, (e.clientY - box.top) / unit);
+    }
+    return indexOf(document.elementFromPoint(e.clientX, e.clientY));
+  };
   const pointer = drags && {
     onPointerDown(e: PointerEvent) {
       dragged.current = false;
       stroke.current++;
-      const i = indexOf(e.target);
+      const i = land ? under(e) : indexOf(e.target);
       if (i < 0 || e.button !== 0) return;
       drag.current = { from: i, to: i };
       (e.target as Element).releasePointerCapture?.(e.pointerId);
@@ -480,7 +530,7 @@ function Cells({
       paths,
       motion: motion ?? (walled ? 'glide' : undefined),
       way: walled ? (a, b) => readMaze({ rows, cols, walls: walled.walls }).path(a, b) : undefined,
-      shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}`,
+      shape: hex ? `hex:${sixths}` : land ? `map:${turn}:${!!flip}` : `${cols}:${!!flip}`,
       where:
         free && plan
           ? (root, i) => {
@@ -505,7 +555,8 @@ function Cells({
         live={live}
       />,
     );
-  if ((points || free) && !hex)
+  if (land) line.push(<TerritoryGround key="ground" l={land} cells={cells} />);
+  if ((points || free) && !hex && !land)
     line.push(
       <Points
         key="points"
@@ -549,7 +600,13 @@ function Cells({
     const dark = !plan && (rows - 1 - row + col) % 2 === 0;
     const name =
       x.label ??
-      (hex ? hex.name(i) : free ? `${i + 1}` : `${String.fromCharCode(97 + col)}${rows - row}`);
+      (hex
+        ? hex.name(i)
+        : land
+          ? chart!.territories[i].name
+          : free
+            ? `${i + 1}`
+            : `${String.fromCharCode(97 + col)}${rows - row}`);
     const wall = (q: number) => !!regions && regions[i] !== regions[at(q)];
     const right = !plan && c < cols - 1 && ((blocks && (c + 1) % blocks[1] === 0) || wall(p + 1));
     const below =
@@ -657,7 +714,8 @@ function Cells({
       aria-label={label}
       className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
-      data-hex={hex ? true : undefined}
+      data-hex={hex || land ? true : undefined}
+      data-map={land ? true : undefined}
       data-places={free ? true : undefined}
       data-drag={drags || undefined}
       data-regions={regions ? true : undefined}
@@ -676,6 +734,7 @@ function Cells({
       onKeyDown={key}
       onBlur={onAim ? () => tell(-1) : undefined}
       onPointerOver={onAim ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
+      onPointerMove={onAim && land ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
       onPointerLeave={onAim ? () => tell(-1) : undefined}
       onPointerDown={
         onAim && !drags

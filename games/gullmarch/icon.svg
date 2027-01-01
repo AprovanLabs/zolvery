@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gullmarch</title>
+  <path d="M40 150c-14-34 10-70 46-74 18-30 66-34 92-12 36-4 62 30 50 64 12 34-18 70-56 64-22 24-64 24-84 4-26 0-42-20-48-46z"/>
+  <path d="M132 56c-10 30 16 44 4 72 30 6 50 30 48 64 38 6 68-30 56-64 12-34-14-68-50-64-14-12-36-16-58-8z" fill="#ff9a62"/>
+  <path d="M136 128c-26 4-40 26-40 64" fill="none" stroke-width="10"/>
+  <path d="M70 122l22-34 22 34z" fill="#111" stroke-width="8"/>
+  <circle cx="184" cy="116" r="20" fill="#111"/>
+  <path d="M60 232c12-10 22-10 34 0s22 10 34 0 22-10 34 0 22 10 34 0" fill="none" stroke-width="10"/>
+</svg>

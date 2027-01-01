@@ -297,6 +297,15 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - Teach as people play: `const coach = useCoach(LESSONS, now)` with lessons `{ id, when, done, text }`, then `<Status coach={coach}>{hint}</Status>`. Keep each tip under 70 characters and let a toggle setting turn tips off.
 - Keep to about three characters and twenty cards. Take turns one seat at a time. Let bots join small steps, such as ending the turn, to another action in one move.
 
+### Territory maps
+
+- For a game of holding and taking land on an invented map, call `territoryMap(random, { count: 20 })` in `setup` and keep the result in state. `shape` is `'mainland'`, `'isthmus'`, `'islands'`, `'ring'`, or a list to choose among. `regions`, `mountains`, `rivers`, `crossings`, `harbors`, and `names` for regions tune the rest. About 16 to 28 territories fit a phone.
+- Each territory has a `name`, `region`, `terrain` (`'plain'` or `'mountain'`), and whether it is on the `coast`, a narrow `pass`, or a `harbor`. Give each feature one plain effect, such as costing one more to take or paying one more each turn.
+- `const g = territoryGraph(state.map)` works with `flood` and `routes`. `g.neighbors(i)` lists joined territories, `g.border(a, b)` is `'open'`, `'river'`, `'sea'`, or null, and `g.holder(region, (i) => owner[i])` says who holds a whole region, or null. Keep owners and troops in flat arrays beside the map.
+- `dealTerritories(map, seats, random, { each: 3 })` gives each seat a joined area far from the others. It returns the seat of each territory or -1. Leave out `each` to deal equal shares of the whole map, or add `together: false` to mix them.
+- Draw it with `<Grid map={state.map} cell={(i) => ({ seat, content: <Token seat={seat} count={n} />, count: n })} onCell={...} />`. It paints coasts, regions, mountains, rivers, passes, harbors, and sea crossings, and turns to suit the screen. `mark: 'ring'` outlines a target, `note` shows a short cost, and `trail` and `paths` show the latest move. `<Board accent="stone" width={640}>` suits it.
+- Keep turns to a few steps and end with a goal well short of the whole map, plus a round limit. Let a bot join placing, moving, and ending its turn in one move.
+
 ### Map games
 
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.

@@ -201,6 +201,14 @@ export const TOPICS: Topic[] = [
     with: ['cards', 'boards', 'effects'],
   },
   {
+    id: 'territory',
+    title: 'Territory maps',
+    parts: ['play/territory'],
+    words: w(
+      'territor|conquest|conquer|(like|of|called|version of|style of|simple|simplified|simpler|board game) risk\\b|risk[- ](style|like|board|clone|game)|risk-?(like|style)|world domination|area (control|majority)|provinces?\\b|kingdoms?\\b|empires?\\b|armies|army\\b|troops?\\b|wargame|war game|diplomacy|regions? (on|of) (a |the )?map|map (of|with|divided into|split into) (regions|countries|areas|provinces)|(generated|random|procedural|fantasy|fictional|invented|made-up) (world )?maps?|terrain|choke[ -]?points?|kingdom|strategy map|map of (land|territor)|isthmus|archipelago',
+    ),
+  },
+  {
     id: 'maps',
     title: 'Map games',
     parts: ['play/geo', 'ui/map'],
