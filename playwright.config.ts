@@ -53,6 +53,9 @@ export default defineConfig({
       // e2e/billing-server.ts starts its own server with paid plans.
       ZOLVERY_FLAGS: '',
       POSTHOG_SECRET_KEY: '',
+      POSTHOG_PROJECT_TOKEN: '',
+      ZOLVERY_VOICE_KEY: '',
+      ZOLVERY_VOICE_URL: '',
       STRIPE_SECRET_KEY: '',
       STRIPE_WEBHOOK_SECRET: '',
       STRIPE_PRICES: '',

@@ -1,5 +1,5 @@
 // Daily AI budgets, kept in the database in micro-dollars. AI help, paid credits,
-// generated dailies, and backfills each keep a ledger of their own.
+// generated dailies, and backfills each keep a ledger of their own. Voice keeps a tally.
 import { platformDay } from 'zolvery/runtime';
 import { BUDGET } from './config';
 import { inTransaction, pause } from './db/store';
@@ -241,3 +241,210 @@ export async function createLedger(store: Store, now: () => number, plan: Ledger
   };
 }
 export type Ledger = Awaited<ReturnType<typeof createLedger>>;
+
+/** The table for a tally. */
+export const tallySql = (name: string) => `
+CREATE TABLE ${name}_tally (
+  day TEXT NOT NULL,
+  account TEXT NOT NULL,
+  calls INTEGER NOT NULL,
+  cost INTEGER NOT NULL,
+  PRIMARY KEY (day, account)
+);
+CREATE INDEX ${name}_tally_account ON ${name}_tally (account);
+CREATE TABLE ${name}_cap (id INTEGER PRIMARY KEY CHECK (id = 1), cap INTEGER NOT NULL);
+`;
+
+export interface TallyPlan {
+  /** Prefix of the `<name>_tally` table. */
+  name: string;
+  /** The most a day may cost until `setCap` changes it, and the most that may be, in micro-dollars. */
+  cap: number;
+  most: number;
+  /** Calls one account may make a day. */
+  calls: number;
+  /** Accounts counted in one day. */
+  accounts: number;
+}
+
+interface Tallied {
+  calls: number;
+  cost: number;
+  held: number;
+}
+
+/**
+ * A ledger for very many cheap calls. It counts in memory and keeps one row per
+ * account and day, written by `flush()`. A crash loses what wasn't flushed, so
+ * it suits abuse limits and not money owed.
+ */
+export async function createTally(store: Store, now: () => number, plan: TallyPlan) {
+  const table = `${plan.name}_tally`;
+  let day = platformDay(now());
+  let accounts = new Map<string, Tallied>();
+  let total = { calls: 0, cost: 0, held: 0 };
+  /** Rows changed since the last flush. */
+  let dirty = new Map<string, { day: string; account: string; t: Tallied }>();
+  const holds = new Map<
+    number,
+    { t: Tallied; all: typeof total; most: number; day: string; account: string }
+  >();
+  let next = 0;
+  const saved = await store.get<{ cap: number }>(`SELECT cap FROM ${plan.name}_cap`);
+  let cap = Math.min(plan.most, saved?.cap ?? plan.cap);
+
+  for (const r of await store.all<{ account: string; calls: number; cost: number }>(
+    `SELECT account, calls, cost FROM ${table} WHERE day = ?`,
+    day,
+  )) {
+    accounts.set(r.account, { calls: r.calls, cost: r.cost, held: 0 });
+    total.calls += r.calls;
+    total.cost += r.cost;
+  }
+
+  const prune = () =>
+    inBatches(store, async (limit) => {
+      const old = await store.get<{ day: string }>(
+        `SELECT day FROM ${table} WHERE day < ? ORDER BY day LIMIT 1`,
+        platformDay(now() - KEEP_MS),
+      );
+      if (!old) return 0;
+      await store.run(
+        `DELETE FROM ${table} WHERE day = ? AND account IN (SELECT account FROM ${table} WHERE day = ? LIMIT ?)`,
+        old.day,
+        old.day,
+        limit,
+      );
+      return limit;
+    });
+  await prune();
+
+  const roll = () => {
+    const today = platformDay(now());
+    if (today === day) return;
+    day = today;
+    accounts = new Map();
+    total = { calls: 0, cost: 0, held: 0 };
+    prune().catch((e) => console.error(e));
+  };
+  const touch = (d: string, account: string, t: Tallied) =>
+    dirty.set(`${d} ${account}`, { day: d, account, t });
+
+  const short = (owner: string, most: number): Shortfall | null => {
+    roll();
+    const t = accounts.get(owner);
+    if (cap === 0 || total.cost + total.held + most > cap) return 'all';
+    if (!t && accounts.size >= plan.accounts) return 'all';
+    return (t?.calls ?? 0) >= plan.calls ? 'share' : null;
+  };
+
+  let writing: Promise<void> = Promise.resolve();
+  const write = async () => {
+    const batch = dirty;
+    dirty = new Map();
+    try {
+      for (const [key, r] of batch) {
+        await store.run(
+          `INSERT INTO ${table} (day, account, calls, cost) VALUES (?, ?, ?, ?)
+           ON CONFLICT (day, account) DO UPDATE SET calls = excluded.calls, cost = excluded.cost`,
+          r.day,
+          r.account,
+          r.t.calls,
+          r.t.cost,
+        );
+        batch.delete(key);
+      }
+    } finally {
+      for (const [key, r] of batch) if (!dirty.has(key)) dirty.set(key, r);
+    }
+  };
+  const flush = () => {
+    const done = writing.then(write);
+    writing = done.catch(() => {});
+    return done;
+  };
+
+  return {
+    short: async (owner: string, most: number) => short(owner, most),
+    async reserve(owner: string, most: number) {
+      if (short(owner, most)) return null;
+      let t = accounts.get(owner);
+      if (!t) {
+        t = { calls: 0, cost: 0, held: 0 };
+        accounts.set(owner, t);
+      }
+      t.calls++;
+      t.held += most;
+      total.calls++;
+      total.held += most;
+      touch(day, owner, t);
+      holds.set(++next, { t, all: total, most, day, account: owner });
+      return next;
+    },
+    async settle(id: number, cost: number | null) {
+      const h = holds.get(id);
+      if (!h) return;
+      holds.delete(id);
+      const paid = cost !== null && Number.isFinite(cost) && cost >= 0 ? Math.ceil(cost) : h.most;
+      for (const x of [h.t, h.all]) {
+        x.held -= h.most;
+        x.cost += paid;
+      }
+      if (h.account) touch(h.day, h.account, h.t);
+    },
+    /** Calls `owner` has left today. */
+    left(owner: string) {
+      roll();
+      return Math.max(0, plan.calls - (accounts.get(owner)?.calls ?? 0));
+    },
+    spend(): Spend & { accounts: number } {
+      roll();
+      return {
+        cap,
+        spent: total.cost,
+        reserved: total.held,
+        calls: total.calls,
+        accounts: accounts.size,
+      };
+    },
+    flush,
+    async setCap(micros: number) {
+      if (!Number.isInteger(micros) || micros < 0 || micros > plan.most)
+        throw new RangeError('Cap out of range');
+      await store.run(
+        `INSERT INTO ${plan.name}_cap (id, cap) VALUES (1, ?)
+         ON CONFLICT (id) DO UPDATE SET cap = excluded.cap`,
+        micros,
+      );
+      cap = micros;
+    },
+    /** Calls and cost over the last `days`, today included. */
+    async over(days: number) {
+      roll();
+      await flush();
+      const before = (await store.get<{ calls: number; cost: number }>(
+        `SELECT coalesce(sum(calls), 0) AS calls, coalesce(sum(cost), 0) AS cost
+         FROM ${table} WHERE day > ? AND day < ?`,
+        platformDay(now() - days * 86_400_000),
+        day,
+      ))!;
+      return { calls: before.calls + total.calls, spent: before.cost + total.cost };
+    },
+    /** Forgets an account. Call inside the transaction that deletes it. */
+    async forget(owner: string) {
+      await store.run(`DELETE FROM ${table} WHERE account = ?`, owner);
+      store.afterCommit(() => {
+        accounts.delete(owner);
+        for (const [key, r] of dirty) if (r.account === owner) dirty.delete(key);
+        for (const h of holds.values()) if (h.account === owner) h.account = '';
+        // A flush under way may have written the row back.
+        writing = writing
+          .then(() => store.run(`DELETE FROM ${table} WHERE account = ?`, owner))
+          .then(
+            () => {},
+            (e) => console.error(e),
+          );
+      });
+    },
+  } satisfies Wallet & Record<string, unknown>;
+}

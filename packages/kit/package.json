@@ -21,6 +21,7 @@
     "./scene": "./src/ui/scene.tsx",
     "./platform": "./src/platform/index.ts",
     "./browse": "./src/browse/index.ts",
+    "./voice": "./src/voice/index.ts",
     "./test": "./src/test.ts",
     "./tokens.css": "./src/ui/tokens.css",
     "./kit.css": "./src/ui/kit.css"

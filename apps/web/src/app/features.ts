@@ -14,6 +14,7 @@ import type {
   SourceFiles,
   Standing,
   Table,
+  VoiceReader,
   VoteEntry,
 } from 'zolvery/platform';
 import type {
@@ -218,6 +219,9 @@ export interface Slots {
     plans: boolean;
     /** True when the sign-in service keeps the email of an account deleted without its owner. */
     emailStays: boolean;
+    /** Who reads spoken commands, while voice control is offered. */
+    voice?: VoiceReader;
+    voiceTotals?: boolean;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;
