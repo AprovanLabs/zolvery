@@ -557,6 +557,27 @@ export const BUDGET = {
     /** Games whose widget drawings are remembered. */
     setups: 64,
   },
+  /** Pushes that tell widgets a match changed. */
+  widgetPush: {
+    /** How long one waits, so changes close together go out once. Longer than clients reuse an answer. */
+    waitMs: 15_000,
+    /** Least time between two to one device. */
+    gapMs: 5 * 60_000,
+    /** Pushes a day to one device. WidgetKit rations reloads at about 40 to 70. */
+    perDay: 30,
+    /** Pushes a minute in all. */
+    perMinute: 300,
+    /** Seconds a push stays worth delivering. */
+    ttl: 1800,
+    retryMs: 30_000,
+    /** Players waiting for one, and being served at once. */
+    waiting: 1000,
+    inFlight: 4,
+    /** Changed matches remembered for one waiting player. */
+    changes: 8,
+    /** Devices whose recent pushes and requests are remembered. */
+    devices: 4000,
+  },
   /** Keys that let a device's widgets reach its player's matches. */
   widgetKeys: {
     /** Keys kept in all and for one player. A player's oldest go first. */
@@ -571,6 +592,8 @@ export const BUDGET = {
     perClientHour: 60,
     /** Keys remembered in memory. */
     cached: 2000,
+    /** Changes an hour to where one key's widgets are reached. */
+    pushChangesPerHour: 20,
   },
   /** Email the server sends. */
   mail: {

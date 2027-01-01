@@ -9,6 +9,14 @@ export interface WidgetHolder {
   id: string;
 }
 
+/** Where one key's widgets hear that they should refresh. */
+export interface WidgetReach {
+  /** The `id` of the key's holder. */
+  id: string;
+  /** What was kept for it. */
+  to: string;
+}
+
 /** Widget keys and the release of matches in widgets. */
 export interface WidgetKeys {
   /** Whether keys are given to anyone. */
@@ -23,5 +31,17 @@ export interface WidgetKeys {
    * widget routes call this.
    */
   bearer(req: IncomingMessage): Promise<WidgetHolder | null>;
+  /**
+   * Keeps where the holder's widgets can be reached, in place of what was kept.
+   * It goes with the key, and from any other key that kept the same. False for
+   * a browser's session, which keeps nothing.
+   */
+  keep(h: WidgetHolder, to: string): Promise<boolean>;
+  /** Whether any of `player`'s keys keeps somewhere to reach. Asks memory alone. */
+  reaches(player: string): boolean;
+  /** The player's keys that are still good and keep somewhere to reach. */
+  reach(player: string): Promise<{ actor: Actor; keys: WidgetReach[] } | null>;
+  /** Forgets what was kept, unless something else took its place. */
+  forget(player: string, r: WidgetReach): Promise<void>;
 }
 export const WIDGET_KEYS = serviceKey<WidgetKeys>('widget-keys');

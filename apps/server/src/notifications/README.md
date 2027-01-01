@@ -28,3 +28,5 @@ Types are in `packages/kit/src/platform/notifications.ts`.
 ## Other transports
 
 List `notifications` in `after` and call `NOTIFICATIONS.carry(name, transport)`. Clients then subscribe with that `transport`. On the web side, a native host replaces `alerts` through `setHost` in `apps/web/src/app/host.ts`.
+
+`NOTIFICATIONS.transport(name)` lends a transport to another feature. One with `wake` can tell a device's widgets to refresh, as [widget pushes](../widgetpush/README.md) do over the same APNs connection.

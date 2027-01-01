@@ -91,6 +91,18 @@ it('accepts only device tokens and known environments', () => {
   );
 });
 
+it('wakes widgets without saying anything', async () => {
+  expect(await via.wake!(via.accept({ endpoint: token }), 1800)).toBe('sent');
+  expect(got[0].headers).toMatchObject({
+    ':path': `/3/device/${token}`,
+    'apns-topic': 'app.aprovan.zolvery.push-type.widgets',
+    'apns-push-type': 'widgets',
+  });
+  expect(got[0].body).toEqual({ aps: { 'content-changed': true } });
+  answer = { status: 410, reason: 'Unregistered' };
+  expect(await via.wake!(via.accept({ endpoint: token }), 1800)).toBe('gone');
+});
+
 it('sends signed alerts over one connection', async () => {
   const d = via.accept({ endpoint: token });
   expect(await via.send(d, alert)).toBe('sent');

@@ -67,6 +67,10 @@ export function apnsMessage(a: Alert): ApnsMessage {
   };
 }
 
+/** WidgetKit's push: it only says that content changed. */
+export const WIDGET_TOPIC = `${IOS_BUNDLE}.push-type.widgets`;
+export const WIDGET_MESSAGE = { aps: { 'content-changed': true } };
+
 /** What an answer from APNs means. */
 export function apnsOutcome(status: number, reason: string): Delivery {
   if (status === 410 || (status === 400 && reason === 'BadDeviceToken')) return 'gone';
@@ -88,6 +92,10 @@ export function loggedApns(log: (line: string) => void = console.log): Transport
     accept,
     async send(device, alert) {
       log(`apns (${device.keys}): ${JSON.stringify(apnsMessage(alert))}`);
+      return 'sent';
+    },
+    async wake(device) {
+      log(`apns (${device.keys}): widgets`);
       return 'sent';
     },
   };
@@ -173,40 +181,62 @@ export function apns(o: {
       req.end(body);
     });
 
+  const deliver = async (
+    device: Device,
+    headers: Record<string, string>,
+    ttl: number,
+    message: unknown,
+  ): Promise<Delivery> => {
+    const env = device.keys;
+    if (!isToken(device.endpoint) || !isEnvironment(env)) return 'gone';
+    const used = bearer();
+    try {
+      const { status, reason } = await post(
+        env,
+        {
+          ':path': `/3/device/${device.endpoint}`,
+          authorization: `bearer ${used.value}`,
+          ...headers,
+          'apns-expiration': String(Math.floor(now() / 1000) + ttl),
+          'content-type': 'application/json',
+        },
+        JSON.stringify(message),
+      );
+      if (reason === 'ExpiredProviderToken' && token === used && now() - used.at >= RENEW_MS)
+        token = null;
+      const out = apnsOutcome(status, reason);
+      // Device tokens identify devices, so only the answer is logged.
+      if (out === 'failed' && now() - warned > MINUTE) {
+        warned = now();
+        console.error(`APNs answered ${status} ${reason}`.trim());
+      }
+      return out;
+    } catch {
+      return 'retry';
+    }
+  };
+
   return {
     accept,
-    async send(device, alert) {
-      const env = device.keys;
-      if (!isToken(device.endpoint) || !isEnvironment(env)) return 'gone';
-      const used = bearer();
-      try {
-        const { status, reason } = await post(
-          env,
-          {
-            ':path': `/3/device/${device.endpoint}`,
-            authorization: `bearer ${used.value}`,
-            'apns-topic': IOS_BUNDLE,
-            'apns-push-type': 'alert',
-            'apns-priority': '10',
-            'apns-expiration': String(Math.floor(now() / 1000) + alert.ttl),
-            'apns-collapse-id': alert.tag.slice(0, 64),
-            'content-type': 'application/json',
-          },
-          JSON.stringify(apnsMessage(alert)),
-        );
-        if (reason === 'ExpiredProviderToken' && token === used && now() - used.at >= RENEW_MS)
-          token = null;
-        const out = apnsOutcome(status, reason);
-        // Device tokens identify devices, so only the answer is logged.
-        if (out === 'failed' && now() - warned > MINUTE) {
-          warned = now();
-          console.error(`APNs answered ${status} ${reason}`.trim());
-        }
-        return out;
-      } catch {
-        return 'retry';
-      }
-    },
+    send: (device, alert) =>
+      deliver(
+        device,
+        {
+          'apns-topic': IOS_BUNDLE,
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+          'apns-collapse-id': alert.tag.slice(0, 64),
+        },
+        alert.ttl,
+        apnsMessage(alert),
+      ),
+    wake: (device, ttl) =>
+      deliver(
+        device,
+        { 'apns-topic': WIDGET_TOPIC, 'apns-push-type': 'widgets' },
+        ttl,
+        WIDGET_MESSAGE,
+      ),
     close() {
       for (const s of open.values()) s.destroy();
       open.clear();

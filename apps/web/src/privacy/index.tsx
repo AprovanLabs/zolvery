@@ -132,6 +132,16 @@ function Privacy() {
               the widget. We hold recent pictures and a count of requests in memory for a short
               while.
             </p>
+            <p>
+              Where your device supports it, such as on iOS 26 and later, the widget gives us a push
+              token so we can tell it to update when one of those matches changes. This works
+              whether or not you turned on notifications. We store the token, and whether it belongs
+              to a test version of the app, with the widget key. The message only says to update and
+              holds nothing about you or your matches. It travels through the Apple Push
+              Notification service, which sees when we send one to your device. We delete the token
+              with the key, or sooner when the push service stops accepting it. We count recent
+              messages in memory to limit them.
+            </p>
           </>
         )}
 

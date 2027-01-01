@@ -35,6 +35,8 @@ export interface Transport {
   /** Checks what a client sent. Throws an `HttpError` to refuse it. */
   accept(o: Partial<Subscribe>): Device;
   send(device: Device, alert: Alert): Promise<Delivery>;
+  /** Tells the device's widgets to refresh, saying nothing else. Absent where widgets get no pushes. */
+  wake?(device: Device, ttl: number): Promise<Delivery>;
   /** Lets go of connections when the server stops. */
   close?(): void;
 }
@@ -42,6 +44,8 @@ export interface Transport {
 export interface Notifications {
   /** Adds a way of reaching devices under the name clients give as `transport`. */
   carry(name: string, transport: Transport): void;
+  /** The transport clients name, when this server has it. */
+  transport(name: string): Transport | undefined;
   /** Resolves once nothing is waiting or being delivered. */
   idle(): Promise<void>;
 }
