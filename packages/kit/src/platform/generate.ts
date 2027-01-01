@@ -128,7 +128,7 @@ export interface GeneratedBatch {
 /** What a generator written in code knows while it makes one instance. */
 export interface CodeMaking<C = any>
   extends Pick<Making<C>, 'day' | 'random' | 'recent' | 'builtIn'> {
-  /** The seed `random` comes from, new on every try. For generators that take a seed. */
+  /** Text that differs on every try, for generators that take a seed. */
   seed: string;
   /** The level chosen for this day. */
   level: Strength;

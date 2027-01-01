@@ -71,7 +71,7 @@ const draws = (l?: LineMaker | null) =>
   typeof l?.make === 'function' || typeof l?.maker === 'function';
 
 /** Why a generator can't run, or null. */
-export function makerProblem({ supply: g, lines }: MakerSource): string | null {
+export function makerProblem({ supply: g, lines }: Omit<MakerSource, 'slug'>): string | null {
   if (!g || typeof g !== 'object') return 'supply must be an object';
   const odd = Object.keys(g).find((k) => !FIELDS.includes(k));
   if (odd) return `supply has no field ${odd}`;
