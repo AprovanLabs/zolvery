@@ -80,11 +80,13 @@ jobs:
         with:
           # A pull request's checkout merges it into its base, the first parent.
           fetch-depth: 2
-      - uses: pnpm/action-setup@v4
+      # Caching waits until the tests are chosen. A shard with nothing to test
+      # installs nothing, and setup-node fails when it has no pnpm store to save.
+      # By default setup-node caches anyway, going by `packageManager`.
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          package-manager-cache: false
       # Pull requests run only the tests their changes can affect, and all of
       # them when that is unclear. Every other run tests everything.
       - id: select
@@ -99,6 +101,14 @@ jobs:
           fi
           args=$(node scripts/select-e2e.ts "$base" "$JOB" "$JOBS" "$RUNNER_TEMP/e2e.txt") || args=
           echo "args=${args:---shard=$JOB/$JOBS}" >> "$GITHUB_OUTPUT"
+      - if: steps.select.outputs.args != 'skip'
+        uses: pnpm/action-setup@v4
+      # Runs again only to cache the pnpm store, under the same key as the other jobs.
+      - if: steps.select.outputs.args != 'skip'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
       - if: steps.select.outputs.args != 'skip'
         run: pnpm install --frozen-lockfile
       # Each shard builds for itself, so none waits on another job.
