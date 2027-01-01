@@ -6,7 +6,7 @@ import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import { type GroupChoice, regroupMove } from './runtime/group';
 import { type MiniShown, runMini } from './runtime/mini/check';
 import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/protocol';
-import { attachedData, directRules, type Rules } from './runtime/rules';
+import { attachedData, plainRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
 import { checkSummary, summaryInput } from './runtime/summary';
 import { runWidget, type WidgetShown } from './runtime/widget';
@@ -95,7 +95,7 @@ export async function play<G extends Game>(
   options: TestOptions = {},
 ): Promise<TestMatch<G>> {
   const rules =
-    'call' in game && typeof game.call === 'function' ? (game as Rules) : directRules(game as G);
+    'call' in game && typeof game.call === 'function' ? (game as Rules) : plainRules(game as G);
   const manifest = await rules.call('describe', {});
   const seats = options.seats ?? manifest.seats.min;
   const list = typeof seats === 'number' ? Array<null>(seats).fill(null) : seats;
