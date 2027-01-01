@@ -45,7 +45,9 @@ export const JUMP = 30;
 export const HANG = 48;
 export const SHOT_CLOCK = 14 * RATE;
 
-export const secondsFor = (goal: number) => (goal <= 7 ? 100 : goal <= 11 ? 140 : 190);
+export const GOAL = 21;
+/** Seconds on the clock. Stoppages add about a fifth, so the usual game lasts two to three minutes. */
+export const secondsFor = (goal: number) => (goal <= 11 ? 100 : goal <= GOAL ? 150 : 200);
 
 export type Ball = SportBall & AirBody;
 
@@ -76,6 +78,8 @@ export interface State extends SportState {
   rel: number;
   /** Where a rebound comes down. */
   land: SportSpot;
+  /** How many times each side has brought the ball in, when seats share sides. */
+  turns?: number[];
 }
 
 export const sport = teamSport<State>({
@@ -174,12 +178,16 @@ function take(s: State, i: number, random: Random) {
   carry(s);
 }
 
-/** The runner steered for `side`. */
-const ledBy = (s: State, side: SportSide) => s.seats.find((t) => t.side === side)!.on;
+/** The runner who brings the ball in for `side`. Seats sharing a side take turns. */
+function ledBy(s: State, side: SportSide) {
+  const mine = s.seats.filter((t) => t.side === side);
+  return mine[(s.turns?.[side] ?? 0) % mine.length].on;
+}
 
 /** Gives the ball to the runner steered for `side` where they stand. */
 function inbound(s: State, side: SportSide, random: Random, wait?: number) {
   const i = ledBy(s, side);
+  if (s.turns) s.turns[side]++;
   s.ball.flight = '';
   s.ball.side = 1 - sport.sideOf(i);
   s.p.forEach((p, j) => {
@@ -195,8 +203,8 @@ function inbound(s: State, side: SportSide, random: Random, wait?: number) {
   t.to = sport.pickMate(s, [0, 0], undefined, t.to);
 }
 
-export function start(goal: number, random: Random): State {
-  const base = sport.start({ goal, seconds: secondsFor(goal) }, random);
+export function start(goal: number, random: Random, seats = 2): State {
+  const base = sport.start({ goal, seconds: secondsFor(goal), sides: seats }, random);
   const s: State = {
     ...base,
     ball: { ...base.ball, z: 0, vz: 0 },
@@ -215,6 +223,8 @@ export function start(goal: number, random: Random): State {
     rel: 2,
     land: { x: 0, y: 0 },
   };
+  // Seat 0 starts with the ball.
+  if (seats > 2) s.turns = [1, 0];
   carry(s);
   return s;
 }
@@ -396,70 +406,126 @@ const SPOTS: Point[] = [
   [HOOP + 15, 225],
 ];
 
+const above = (s: State, i: number, among: number[]) =>
+  among.every((j) => j === i || s.p[i].y < s.p[j].y || (s.p[i].y === s.p[j].y && i < j));
+
+/**
+ * Who on `side` goes after the ball. With several seats on a side it is the
+ * seat nearest the play.
+ */
+export function chaser(s: State, side: SportSide, at: SportSpot = s.ball) {
+  let best = -1;
+  let top = Infinity;
+  const shared = s.seats.length > 2;
+  for (const t of s.seats) {
+    if (t.side !== side) continue;
+    if (!shared) return t.on;
+    const p = s.p[t.on];
+    const home = sport.court.home(side);
+    // Prefer a defender between the ball and the hoop.
+    const d = gap(p, at) + (gap(p, home) > gap(at, home) + 20 ? 60 : 0);
+    if (d < top) {
+      top = d;
+      best = t.on;
+    }
+  }
+  return best;
+}
+
+/** Where runner `i` should be while someone else on their side has the ball. */
+export function spread(s: State, i: number): Point {
+  const side = sport.sideOf(i);
+  const b = s.ball;
+  const g = sport.court.goal(side);
+  const leadI = b.has >= 0 ? b.has : b.recv;
+  const lead = s.p[leadI];
+  const others = sport
+    .members(side)
+    .filter((j) => (s.seats.length > 2 ? j !== leadI : sport.seatOf(s, j) < 0));
+  const upper = above(s, i, others);
+  const off = lead.y - MID;
+  const deep = depth(1 - side, lead.x) < 220;
+  const pair =
+    Math.abs(off) < 80 ? [1, 2] : off < 0 ? (deep ? [0, 2] : [3, 2]) : deep ? [1, 0] : [1, 4];
+  const k = SPOTS[pair[upper ? 0 : 1]];
+  // Now and then one teammate cuts to the basket.
+  const cycle = (s.poss + (upper ? 0 : 150)) % 300;
+  if (cycle > 190 && cycle < 280 && gap(lead, g) > 150 && depth(side, lead.x) > CX - 100)
+    return [g.x - way(side) * 45, MID + (upper ? -40 : 40)];
+  const spot = { x: at(1 - side, k[0]), y: MID + k[1] };
+  const q = s.p[sport.nearest(s, 1 - side, spot)];
+  // Slide away from a defender sitting on the spot.
+  if (gap(q, spot) < 70) {
+    spot.y += q.y < spot.y ? 55 : -55;
+    spot.x -= way(side) * 25;
+  }
+  return [spot.x, clampTo(spot.y, 40, H - 40)];
+}
+
+/** Where runner `i` waits for a rebound while a shot is in the air. */
+export function crash(s: State, i: number): Point {
+  const side = sport.sideOf(i);
+  const b = s.ball;
+  const upper = above(
+    s,
+    i,
+    sport.members(side).filter((j) => (s.seats.length > 2 ? j !== b.by : sport.seatOf(s, j) < 0)),
+  );
+  const back = b.side === side ? 100 : 85;
+  const hoop = sport.court.goal(b.side);
+  return [hoop.x - way(b.side) * back, MID + (upper ? -70 : 70)];
+}
+
+/** Where runner `i` guards while `on` takes the ball handler. */
+export function cover(s: State, i: number, on: number): Point {
+  const side = sport.sideOf(i);
+  const b = s.ball;
+  const home = sport.court.home(side);
+  const mark = b.has >= 0 ? b.has : b.recv;
+  const guards = sport
+    .members(side)
+    .filter((j) => (s.seats.length > 2 ? j !== on : sport.seatOf(s, j) < 0));
+  const foes = sport.members(1 - side).filter((j) => j !== mark);
+  const q = s.p[sport.assign(s, guards, foes)[guards.indexOf(i)]];
+  const c = s.p[mark];
+  const cd = gap(c, home) || 1;
+  const first = sport.nearest(s, side, c, (j) => guards.includes(j));
+  // Help at the rim when the ball handler gets loose.
+  if (b.has >= 0 && cd < 260 && gap(s.p[on], c) > 110 && first === i)
+    return [c.x + ((home.x - c.x) / cd) * 50, c.y + ((home.y - c.y) / cd) * 50];
+  // Man to man, between the opponent and the hoop.
+  const d = gap(q, home) || 1;
+  const off = Math.min(d * 0.6, d > 330 ? d - 250 : 60 + gap(q, b) * 0.12);
+  return [q.x + ((home.x - q.x) / d) * off, q.y + ((home.y - q.y) / d) * off];
+}
+
 function support(s: State, i: number, random: Random) {
   const side = sport.sideOf(i);
   const p = s.p[i];
   const b = s.ball;
   const speed = RUN * 0.88;
-  const mates = sport.members(side);
-  const helpers = mates.filter((j) => sport.seatOf(s, j) < 0);
-  const led = s.p[mates.find((j) => sport.seatOf(s, j) >= 0) ?? i];
-  const upper = helpers.every((j) => j === i || p.y < s.p[j].y || (p.y === s.p[j].y && i < j));
-  const g = sport.court.goal(side);
-  const home = sport.court.home(side);
+  const go = ([x, y]: Point) => sport.toward(p, x, y, speed);
 
-  if (sport.attacking(s, side)) {
-    const lead = s.p[b.has >= 0 ? b.has : b.recv];
-    const off = lead.y - MID;
-    const deep = depth(1 - side, lead.x) < 220;
-    const pair =
-      Math.abs(off) < 80 ? [1, 2] : off < 0 ? (deep ? [0, 2] : [3, 2]) : deep ? [1, 0] : [1, 4];
-    const k = SPOTS[pair[upper ? 0 : 1]];
-    // Now and then one helper cuts to the basket.
-    const cycle = (s.poss + (upper ? 0 : 150)) % 300;
-    if (cycle > 190 && cycle < 280 && gap(lead, g) > 150 && depth(side, lead.x) > CX - 100)
-      return sport.toward(p, g.x - way(side) * 45, MID + (upper ? -40 : 40), speed);
-    const spot = { x: at(1 - side, k[0]), y: MID + k[1] };
-    const q = s.p[sport.nearest(s, 1 - side, spot)];
-    // Slide away from a defender sitting on the spot.
-    if (gap(q, spot) < 70) {
-      spot.y += q.y < spot.y ? 55 : -55;
-      spot.x -= way(side) * 25;
-    }
-    return sport.toward(p, spot.x, clampTo(spot.y, 40, H - 40), speed);
-  }
-
-  if (inAir(s)) {
-    // Crash the boards.
-    const back = b.side === side ? 100 : 85;
-    const hoop = sport.court.goal(b.side);
-    return sport.toward(p, hoop.x - way(b.side) * back, MID + (upper ? -70 : 70), speed);
-  }
+  if (sport.attacking(s, side)) return go(spread(s, i));
+  if (inAir(s)) return go(crash(s, i));
   if (b.has < 0 && b.flight !== 'pass') {
     const m = meet(s, p);
     if (gap(p, m) < 200 || sport.nearest(s, side, m) === i) {
       if (b.flight === 'board' && s.air[i] === 0 && b.age > 30 && gap(p, b) < 60) s.air[i] = JUMP;
-      return sport.toward(p, m.x, m.y, speed);
+      return go([m.x, m.y]);
     }
-    return sport.toward(p, CX - way(side) * 120, MID + (upper ? -120 : 120), speed);
+    const upper = above(
+      s,
+      i,
+      sport.members(side).filter((j) => sport.seatOf(s, j) < 0),
+    );
+    return go([CX - way(side) * 120, MID + (upper ? -120 : 120)]);
   }
 
-  // Man to man, between the opponent and the hoop.
-  const mark = b.has >= 0 ? b.has : b.recv;
-  const foes = sport.members(1 - side).filter((j) => j !== mark);
-  const q = s.p[sport.assign(s, helpers, foes)[helpers.indexOf(i)]];
-  const c = s.p[mark];
-  const cd = gap(c, home) || 1;
-  const first = sport.nearest(s, side, c, (j) => sport.seatOf(s, j) < 0);
-  if (b.has >= 0 && cd < 260 && gap(led, c) > 110 && first === i) {
-    // Help at the rim when the ball handler gets loose.
-    sport.toward(p, c.x + ((home.x - c.x) / cd) * 50, c.y + ((home.y - c.y) / cd) * 50, speed);
-  } else {
-    const d = gap(q, home) || 1;
-    const off = Math.min(d * 0.6, d > 330 ? d - 250 : 60 + gap(q, b) * 0.12);
-    sport.toward(p, q.x + ((home.x - q.x) / d) * off, q.y + ((home.y - q.y) / d) * off, speed);
-  }
+  go(cover(s, i, chaser(s, side)));
   if (s.air[i] > 0 || b.has < 0) return;
+  const c = s.p[b.has];
+  const cd = gap(c, sport.court.home(side)) || 1;
   if (s.rise === 12 && gap(p, c) < 80 && random.next() < 0.35) s.air[i] = JUMP;
   else if (cd < CLOSE + 25 && gap(p, c) < 65 && s.t % 10 === 0 && random.next() < 0.25)
     s.air[i] = JUMP;
@@ -501,9 +567,13 @@ function fly(s: State, random: Random) {
       }
     }
     if (d < 36) {
+      const from = s.seats.length > 2 ? sport.seatOf(s, b.by) : -1;
       take(s, b.recv, random);
       const k = sport.seatOf(s, b.has);
-      if (k >= 0 && s.seats[k].queued && toHoop(b.side, q) < CLOSE + 40) shoot(s, k, random, true);
+      // A passer who shares the side can call for the alley-oop too.
+      const oop = (k >= 0 && s.seats[k].queued) || (from >= 0 && s.seats[from].queued);
+      if (from >= 0) s.seats[from].queued = false;
+      if (k >= 0 && oop && toHoop(b.side, q) < CLOSE + 40) shoot(s, k, random, true);
       return;
     }
     if (b.age > 80) loose(s, '', random);
@@ -541,7 +611,10 @@ export function action(s: State, seat: Seat) {
   const p = s.p[t.on];
   const b = s.ball;
   if (b.has === t.on) return toHoop(t.side, p) < CLOSE ? 'Finish' : 'Shoot';
-  if (sport.attacking(s, t.side)) return 'Shoot';
+  if (sport.attacking(s, t.side)) {
+    if (b.recv === t.on || s.seats.length <= 2) return 'Shoot';
+    return b.has < 0 && b.by === t.on ? 'Shoot' : 'Cut';
+  }
   if (b.has >= 0) return s.rise > 0 || toHoop(b.side, p) < CLOSE + 40 ? 'Block' : 'Steal';
   if (inAir(s) && b.side !== t.side) return 'Block';
   return 'Jump';
@@ -671,14 +744,34 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
 
   if (b.flight === 'pass' && b.recv === t.on) {
     if (pad.pressed) t.queued = true;
-    sport.move(p, 0, 0, 0, 0.08);
+    // Someone who was already steering the receiver keeps running.
+    if (s.seats.length > 2 && sport.seatOf(s, b.by) >= 0) {
+      if (!sport.dashing(p)) sport.move(p, dx, dy, RUN);
+    } else sport.move(p, 0, 0, 0, 0.08);
     return;
   }
 
   const m = b.has >= 0 ? b : meet(s, p);
+  const own = !!pad.alt && sport.askOrDash(s, seat, dir);
   // Switch to the runner the dashed ring marks.
-  if ((pad.swap || pad.alt) && sport.switchFor(s, seat, pad, b, true)) return;
+  if ((pad.swap || (pad.alt && !own)) && sport.switchFor(s, seat, pad, b, true)) return;
   if (p.stun) return;
+  if (s.seats.length > 2) {
+    if (sport.dashing(p)) return;
+    if (sport.attacking(s, t.side)) {
+      if (pad.pressed) {
+        if (b.has < 0 && b.by === t.on) t.queued = true;
+        else {
+          // Cut toward the hoop, or the way the controls push.
+          const g = sport.court.goal(t.side);
+          if (dx || dy) sport.dash(p, dx, dy);
+          else sport.dash(p, g.x - p.x, g.y - p.y);
+        }
+      }
+      sport.move(p, dx, dy, RUN);
+      return;
+    }
+  }
 
   if (pad.pressed && s.air[t.on] === 0) {
     const c = b.has >= 0 ? s.p[b.has] : null;

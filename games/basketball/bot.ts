@@ -3,7 +3,10 @@ import {
   ARC,
   action,
   CLOSE,
+  chaser,
   contest,
+  cover,
+  crash,
   H,
   inAir,
   isFresh,
@@ -13,6 +16,7 @@ import {
   PEAK,
   type State,
   sport,
+  spread,
   toHoop,
 } from './play';
 
@@ -35,6 +39,28 @@ function worth(s: State, side: SportSide, i: number, bonus: number) {
   if (d > ARC + 50) return 0;
   const c = contest(s, i) * (d < CLOSE ? 0.5 : 0.28);
   return (odds(d) + bonus - c) * (d > ARC ? 3 : 2);
+}
+
+/** What a computer does off the ball when seats share a side, unless it goes after the ball. */
+function offBall(s: State, i: number): [number, number, number, boolean] | null {
+  const b = s.ball;
+  const p = s.p[i];
+  const side = sport.sideOf(i);
+  if (inAir(s) || (b.flight === 'pass' && b.recv === i)) return null;
+  if (sport.attacking(s, side)) return [...spread(s, i), 0.85, false];
+  if (b.has < 0 && b.flight !== 'pass') {
+    const m = meet(s, p);
+    if (chaser(s, side, m) === i || gap(p, m) < 160) return null;
+    return [sport.court.home(side).x + sport.court.way(side) * 300, MID, 0.7, false];
+  }
+  const on = chaser(s, side);
+  if (on === i) return null;
+  const jump =
+    b.has >= 0 &&
+    s.rise === PEAK - 12 &&
+    gap(p, s.p[b.has]) < 80 &&
+    action(s, sport.seatOf(s, i)) === 'Block';
+  return [...cover(s, i, on), 0.85, jump];
 }
 
 export const choose = sport.bot<Skill>({
@@ -77,6 +103,7 @@ export const choose = sport.bot<Skill>({
     },
   },
   follow(s, h) {
+    if (s.seats.length > 2 && s.seats[h.seat].on !== s.ball.by) return crash(s, s.seats[h.seat].on);
     const side = s.ball.side;
     const back = side === h.side ? 110 : 95;
     return [sport.court.goal(side).x - sport.court.way(side) * back, MID + s.luck[0] * 60];
@@ -99,6 +126,11 @@ export const choose = sport.bot<Skill>({
       const far = gap(p, g);
       const c = contest(s, t.on);
       const now = worth(s, side, t.on, isFresh(s) ? 0.12 : 0);
+      // Answer a teammate who calls for the ball.
+      if (s.seats.length > 2 && b.age >= k.think / 2)
+        for (const q of s.seats)
+          if (q.ask && q.side === side && sport.lane(s, side, p, s.p[q.on]) > 25)
+            return h.aim(s.p[q.on].x, s.p[q.on].y, 'alt');
       const late = s.shot < 2.5 * RATE || s.clock < 1.5 * RATE;
       if (late && b.age > 6) return fire();
       if (far < CLOSE - 15 && b.age > 4 && (c < 0.6 || !smart || b.age > 60)) return fire();
@@ -143,6 +175,11 @@ export const choose = sport.bot<Skill>({
         }
       }
       return h.go(x, y);
+    }
+
+    if (s.seats.length > 2) {
+      const shared = offBall(s, t.on);
+      if (shared) return h.go(shared[0], shared[1], shared[2], act(shared[3]));
     }
 
     if (b.has >= 0) {

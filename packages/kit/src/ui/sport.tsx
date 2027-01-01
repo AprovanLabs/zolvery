@@ -1,6 +1,16 @@
 // Drawing pieces for real-time team sports on a `Playfield`. Pieces that take
 // `view` go in `overlay` and stay upright. The rest go inside the field.
-import type { ReactNode, SVGProps } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type SVGProps,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { Seat } from '../api';
 import type { Body } from '../play/physics';
 import type { SportSide, SportSpot } from '../play/sport';
@@ -11,6 +21,7 @@ import { seatColor } from './base';
 import { clockText } from './party';
 import type { FieldPick, FieldView } from './playfield';
 import { useTable } from './table';
+import { placeTags } from './tags';
 
 type Marks = Omit<SVGProps<SVGGElement>, 'from' | 'to' | 'fill' | 'children'>;
 
@@ -51,7 +62,7 @@ export interface RunnerFigureProps extends Marks {
   ring?: 'mine' | 'mate' | null;
   /** Fades the runner, as when stunned. */
   dim?: boolean;
-  /** A short name drawn above the runner. */
+  /** A short name drawn beside the runner. Inside `RunnerLayer` names keep clear of each other. */
   tag?: string;
   /** SVG held by the runner, drawn around (0, 0) and turned to face along +x. */
   held?: ReactNode;
@@ -74,6 +85,11 @@ export function RunnerFigure({
 }: RunnerFigureProps) {
   const [x, y] = view.at(at.x, at.y);
   const k = r / 20;
+  const layer = useContext(LayerContext);
+  useLayoutEffect(() => {
+    layer?.all.set(layer.i, { x, y, r, tag, dim });
+  });
+  useLayoutEffect(() => () => layer?.all.drop(layer.i), [layer]);
   return (
     <g {...rest} opacity={dim ? 0.6 : 1}>
       {ring && (
@@ -103,25 +119,129 @@ export function RunnerFigure({
         strokeWidth={4.5 * k}
       />
       <SideMark side={side} x={x} y={y} r={7 * k} />
-      {tag && (
-        <text
-          x={x}
-          y={y - r - 20 * k}
-          textAnchor="middle"
-          fill="var(--z-ink)"
-          stroke="var(--z-paper)"
-          strokeWidth={5}
-          paintOrder="stroke"
-          style={{ font: `700 ${Math.max(18, 11 * view.px)}px var(--z-body)` }}
-        >
-          {tag}
-        </text>
-      )}
+      {tag && !layer && <Tag x={x} y={y - r * 1.7 - tagSize(view) / 2} text={tag} view={view} />}
     </g>
   );
 }
 
-/** Draws every runner in play, the lowest on screen last. For `overlay`. */
+const tagSize = (view: FieldView) => Math.max(18, 11 * view.px);
+
+function Tag({
+  x,
+  y,
+  text,
+  view,
+  dim,
+}: {
+  x: number;
+  y: number;
+  text: string;
+  view: FieldView;
+  dim?: boolean;
+}) {
+  const size = tagSize(view);
+  return (
+    <text
+      data-tag
+      x={x}
+      y={y + size * 0.35}
+      textAnchor="middle"
+      fill="var(--z-ink)"
+      stroke="var(--z-paper)"
+      strokeWidth={5}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      opacity={dim ? 0.6 : undefined}
+      style={{ font: `700 ${size}px var(--z-body)` }}
+    >
+      {text}
+    </text>
+  );
+}
+
+interface Figure {
+  x: number;
+  y: number;
+  r: number;
+  tag?: string;
+  dim?: boolean;
+}
+
+/** The figures inside one `RunnerLayer`, so their tags can be placed together. */
+function gather() {
+  const all = new Map<number, Figure>();
+  const heard = new Set<() => void>();
+  let version = 0;
+  const tell = () => {
+    version++;
+    for (const f of heard) f();
+  };
+  return {
+    all,
+    set(i: number, f: Figure) {
+      const o = all.get(i);
+      if (o && o.x === f.x && o.y === f.y && o.r === f.r && o.tag === f.tag && o.dim === f.dim)
+        return;
+      all.set(i, f);
+      if (f.tag || o?.tag || [...all.values()].some((q) => q.tag)) tell();
+    },
+    drop(i: number) {
+      if (all.delete(i)) tell();
+    },
+    hear(f: () => void) {
+      heard.add(f);
+      return () => {
+        heard.delete(f);
+      };
+    },
+    version: () => version,
+  };
+}
+type Gathered = ReturnType<typeof gather>;
+const LayerContext = createContext<{ all: Gathered; i: number } | null>(null);
+
+function Tags({ all, view }: { all: Gathered; view: FieldView }) {
+  useSyncExternalStore(all.hear, all.version, all.version);
+  const kept = useRef(new Map<number, number>()).current;
+  const list = [...all.all].sort((a, b) => a[0] - b[0]);
+  if (!list.some(([, f]) => f.tag)) return null;
+  const h = tagSize(view);
+  const places = placeTags(
+    list.map(([i, f]) => ({
+      x: f.x,
+      y: f.y,
+      r: f.r,
+      w: f.tag ? f.tag.length * h * 0.6 + 6 : 0,
+      h,
+      was: kept.get(i),
+    })),
+    view.size,
+  );
+  return (
+    <g pointerEvents="none">
+      {list.map(([i, f], k) => {
+        const at = places[k];
+        if (!at || !f.tag) return null;
+        kept.set(i, at.slot);
+        return <Tag key={i} x={at.x} y={at.y} text={f.tag} view={view} dim={f.dim} />;
+      })}
+    </g>
+  );
+}
+
+function Member({ all, i, children }: { all: Gathered; i: number; children: ReactNode }) {
+  const value = useMemo(() => ({ all, i }), [all, i]);
+  return (
+    <LayerContext.Provider value={value}>
+      <g>{children}</g>
+    </LayerContext.Provider>
+  );
+}
+
+/**
+ * Draws every runner in play, the lowest on screen last, and their tags over
+ * them all where none overlap. For `overlay`.
+ */
 export function RunnerLayer({
   view,
   runners,
@@ -131,6 +251,7 @@ export function RunnerLayer({
   runners: readonly Runner[];
   children: (p: Runner, i: number) => ReactNode;
 }) {
+  const [all] = useState(gather);
   return (
     <g>
       {runners
@@ -138,8 +259,11 @@ export function RunnerLayer({
         .filter(({ p }) => !p.out)
         .sort((a, b) => a.y - b.y)
         .map(({ p, i }) => (
-          <g key={i}>{children(p, i)}</g>
+          <Member key={i} all={all} i={i}>
+            {children(p, i)}
+          </Member>
         ))}
+      <Tags all={all} view={view} />
     </g>
   );
 }

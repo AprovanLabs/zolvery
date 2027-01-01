@@ -273,8 +273,79 @@ describe('basketball', () => {
     expect(t.over).toBe(true);
   });
 
+  it('seats several players on each team', async () => {
+    const s = start(7, random, 6);
+    until(s, () => s.phase === 'play');
+    expect(sport.crowded(s, 0)).toBe(true);
+    expect(s.ball.has).toBe(s.seats[0].on);
+    expect(action(s, 2)).toBe('Cut');
+    // Calling for the ball gets a pass from a computer teammate.
+    step(s, [null, null, toPad({ altTaps: 1 })], random);
+    expect(s.seats[2].ask).toBeGreaterThan(0);
+    for (let i = 0; i < 60 && s.ball.has === 0; i++) step(s, [choose(s, 0, 'medium')], random);
+    expect(s.ball.recv).toBe(s.seats[2].on);
+    until(s, () => s.ball.has === s.seats[2].on);
+    expect(s.seats[0].on).toBe(0);
+    // Tapping a teammate someone else steers passes to them.
+    const inputs: unknown[] = [];
+    inputs[2] = toPad({ swapTaps: 1, pick: s.seats[4].on });
+    step(s, inputs, random);
+    expect(s.ball.recv).toBe(s.seats[4].on);
+    expect(s.seats[2].on).toBe(1);
+    // With nobody to switch to, the second button dashes.
+    step(s, [null, toPad({ x: -1, altTaps: 1 })], random);
+    expect(s.p[s.seats[1].on].dash).toBeGreaterThan(0);
+    expect(JSON.stringify(s).length).toBeLessThan(3000);
+
+    // Teammates take turns bringing the ball in.
+    until(s, () => s.ball.has === s.seats[4].on);
+    put(s, s.seats[4].on, target - 60, MID);
+    for (let i = 3; i < 6; i++) put(s, i, 100, 60 + i * 60);
+    const shot: unknown[] = [];
+    shot[4] = toPad({ taps: 1 });
+    step(s, shot, random);
+    until(s, () => s.phase === 'ready');
+    expect(s.ball.has).toBe(s.seats[1].on);
+
+    until(s, () => s.phase === 'play');
+    s.scores = [0, 6];
+    put(s, s.seats[1].on, sport.court.goal(1).x + 60, MID);
+    for (let i = 0; i < 3; i++) put(s, i, 800, 100 + i * 100);
+    step(s, [null, toPad({ taps: 1 })], random);
+    const m = await play<typeof game>({ ...game, setup: () => s }, { seats: 6 });
+    await m.advance(Array.from({ length: 40 }, () => []));
+    expect(m.result?.winners).toEqual([1, 3, 5]);
+  });
+
+  it('lets the passer call an alley-oop for a friend', () => {
+    const s = start(7, random, 4);
+    until(s, () => s.phase === 'play');
+    for (let i = 3; i < 6; i++) {
+      put(s, i, 100, 60 + i * 60);
+      s.p[i].cool = 999;
+    }
+    const mate = s.seats[2].on;
+    put(s, 0, target - 260, MID);
+    put(s, mate, target - 60, MID - 30);
+    step(s, [toPad({ swapTaps: 1, pick: mate })], random);
+    expect(s.ball.recv).toBe(mate);
+    expect(action(s, 0)).toBe('Shoot');
+    press(s);
+    until(s, () => s.ball.flight === 'dunk');
+    expect(s.kind).toBe('oop');
+  });
+
+  it('plays out with two to a team', async () => {
+    const m = await play(game, {
+      seats: ['hard', 'easy', 'hard', 'easy'],
+      settings: { goal: '11' },
+    });
+    await m.autoplay();
+    expect(m.result?.winners).toHaveLength(2);
+  });
+
   it('plays out between computers', async () => {
-    const m = await play(game, { seats: ['hard', 'easy'], settings: { goal: '7' } });
+    const m = await play(game, { seats: ['hard', 'easy'], settings: { goal: '11' } });
     await m.autoplay();
     expect(m.result).toBeTruthy();
     expect(m.state.scores[0] + m.state.scores[1]).toBeGreaterThan(0);

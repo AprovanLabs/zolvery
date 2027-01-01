@@ -18,7 +18,7 @@ import {
   seatColor,
   TargetMark,
   useRealtime,
-  useTable,
+  useSportNames,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -29,6 +29,7 @@ import {
   CLOSE,
   CX,
   contest,
+  GOAL,
   H,
   HANG,
   HOOP,
@@ -51,20 +52,17 @@ const { at, way } = sport.court;
 export const game = defineGame({
   name: 'Basketball',
   description: 'Dribble, pass, and time your shot in a quick game of three on three.',
-  seats: 2,
+  seats: [2, 6],
+  teams: 2,
   settings: {
     goal: {
       type: 'choice',
       label: 'First to',
-      default: '11',
-      options: [
-        { value: '7', label: '7 points' },
-        { value: '11', label: '11 points' },
-        { value: '15', label: '15 points' },
-      ],
+      default: String(GOAL),
+      options: [11, 21, 31].map((n) => ({ value: String(n), label: `${n} points` })),
     },
   },
-  setup: ({ settings, random }) => start(Number(settings.goal) || 11, random),
+  setup: ({ settings, random, seats }) => start(Number(settings.goal) || GOAL, random, seats),
   moves: {},
   realtime: {
     rate: sport.rate,
@@ -79,6 +77,11 @@ const GLIDE = sport.glide(['ball.z']);
 const HINT = {
   touch: 'Drag to dribble. Hold Shoot and let go in the green zone. Tap a teammate to pass.',
   keys: 'Move with the arrow keys or mouse. Hold Space or click to shoot. E or right-click passes. Q switches on defense.',
+};
+const CROWDED = {
+  touch:
+    'Drag to dribble. Hold Shoot and let go in the green zone. Call asks a teammate for the ball.',
+  keys: 'Move with the arrow keys or mouse. Hold Space or click to shoot. E or right-click passes or calls for the ball.',
 };
 const CALLS: Record<string, string> = {
   two: '+2',
@@ -158,6 +161,7 @@ function Hooper({
   ring,
   air,
   rise,
+  tag,
 }: {
   p: Runner;
   i: number;
@@ -165,6 +169,7 @@ function Hooper({
   ring: ReturnType<SportLook['ring']>;
   air: number;
   rise: number;
+  tag?: string;
 }) {
   const [x, y] = v.at(p.x, p.y);
   const up = air > 0 ? Math.sin((air / JUMP) * Math.PI) : rise ? Math.min(1, rise / PEAK) * 0.6 : 0;
@@ -182,6 +187,7 @@ function Hooper({
         side={sport.sideOf(i)}
         r={SIZE * (1 + up * 0.12)}
         ring={ring}
+        tag={tag}
         dim={!!p.stun}
         transform={`translate(${sway} ${-up * 22})`}
         swing={up > 0 ? -90 - fieldAngle(v, p.x, p.y, p.fx, p.fy) : 0}
@@ -386,13 +392,22 @@ function Note({ p, v, text, under }: { p: SportSpot; v: FieldView; text: string;
 }
 
 export default function View({ me, result }: ViewProps<typeof game>) {
-  const table = useTable();
   const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000 });
   const s = run.state;
   const b = s.ball;
   const look = lookAtSport(sport, s, me, { done: !!result, held: !!run.hold });
   const { live, carrying, attacking, quick, next, to } = look;
   const side = look.side ?? 0;
+  const names = useSportNames(sport, s, me);
+  const second = look.supporting
+    ? 'Call'
+    : look.crowded
+      ? carrying
+        ? 'Pass'
+        : 'Dash'
+      : attacking
+        ? 'Pass'
+        : 'Switch';
   const scored = s.phase === 'pause';
   const shotLeft = Math.ceil(s.shot / sport.rate);
   const minor = s.call === 'steal' || s.call === 'block' || s.call === 'ankles';
@@ -407,12 +422,14 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   if (live && minor) {
     note = CALLS[s.call];
     noted = s.p[b.by];
+    if (s.seats.length > 2 && noted !== mine) note = '';
   } else if (live && aiming) {
     if (shotLeft <= 5) note = `${shotLeft}s`;
     else if (quick && far > CLOSE && far < ARC + 60 && contest(s, b.has) < 0.4) note = 'Open look';
   } else if (live && b.flight === 'shot' && b.side === look.side && s.rel !== 2 && b.age < 40) {
     note = s.rel === 0 ? 'Perfect' : s.rel < 0 ? 'Early' : 'Late';
     noted = s.p[b.by];
+    if (s.seats.length > 2 && noted !== mine) note = '';
   }
 
   return (
@@ -427,16 +444,16 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         width={W}
         height={H}
         margin={MARGIN}
-        label={`Basketball court. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}`}
+        label={`Basketball court. ${names.name(0)} ${s.scores[0]}, ${names.name(1)} ${s.scores[1]}`}
         flip={look.flip}
         controls="steer"
         button={me === null ? 'Shoot' : action(s, me)}
-        altButton={attacking ? 'Pass' : 'Switch'}
-        swapButton={!attacking}
+        altButton={second}
+        swapButton={second === 'Switch'}
         showKeys
         picks={look.picks}
         onInput={run.input}
-        hint={HINT}
+        hint={look.crowded ? CROWDED : HINT}
         call={call}
         callSeat={s.last >= 0 && s.call ? s.last : null}
         overlay={(v) => (
@@ -465,6 +482,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
                   ring={look.ring(i)}
                   air={s.air[i]}
                   rise={b.has === i ? s.rise : 0}
+                  tag={names.tag(i)}
                 />
               )}
             </RunnerLayer>
@@ -477,6 +495,16 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         <Court />
         {next >= 0 && <TargetMark data-next={next} at={s.p[next]} r={SIZE + 12} />}
         {to >= 0 && mine && aiming && <TargetMark at={s.p[to]} from={mine} r={SIZE + 12} />}
+        {live &&
+          s.seats.map(
+            (t, k) =>
+              t.ask &&
+              t.side === look.side && (
+                <g key={k} data-ask={t.on}>
+                  <CountdownRing at={s.p[t.on]} left={t.ask / sport.steps(1.2)} r={SIZE + 20} />
+                </g>
+              ),
+          )}
         {live && aiming && far > ARC && far < ARC + 70 && (
           <path
             d={`M${goal.x} ${MID - ARC}A${ARC} ${ARC} 0 0 ${side ? 1 : 0} ${goal.x} ${MID + ARC}`}
