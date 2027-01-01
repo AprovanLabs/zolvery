@@ -1,5 +1,6 @@
 // The parts and moves a mini view is made of.
 import type { Json, Move, ScenePaint, SceneShape, Seat, Settings } from '../api';
+import type { FigureName } from '../figures';
 import type { PlayingCard } from '../play/cards';
 import type { Faces, Race } from '../play/dice';
 import type { Domino } from '../play/dominoes';
@@ -131,8 +132,18 @@ export interface MiniDescribed {
   a11y?: string | MiniA11y;
 }
 
+/**
+ * A drawing by name: one in the mini view's `art`, a picture in the game's
+ * `art/` folder, or any drawing `Figure` knows, such as `'crown'`. Give
+ * `{ name, tone }` to fill a figure's body with that tone.
+ */
+export type MiniArt =
+  FigureName | (string & {}) | { name: FigureName | (string & {}); tone: MiniTone };
+
 /** A piece, as on a widget's board, or one of the shared marks. */
-export interface MiniPiece extends Omit<WidgetPiece, 'tone'>, MiniDescribed {
+export interface MiniPiece extends Omit<WidgetPiece, 'tone' | 'art'>, MiniDescribed {
+  /** A drawing in place of the piece. A figure takes the piece's seat or tone. */
+  art?: MiniArt;
   tone?: WidgetPiece['tone'] | MiniColor;
   mark?: MiniMark;
 }
@@ -144,8 +155,7 @@ export interface MiniFace extends MiniDescribed {
   /** A smaller line under the label or the playing `card`, up to 16 characters. */
   sub?: string;
   mark?: MiniMark;
-  /** The name of one of the drawings in `art`. */
-  art?: string;
+  art?: MiniArt;
   /** Draws a domino. */
   domino?: Domino;
   /** Draws this playing card, for when other fields are needed too. */
@@ -170,8 +180,10 @@ export interface MiniCell extends Omit<WidgetCell, 'tint' | 'piece'>, MiniDescri
   text?: string;
   /** Up to 6 smaller characters in the corner, such as a cage sum. */
   note?: string;
-  /** Writes `text` faintly. */
+  /** Writes `text` faintly, and fades `art`. */
   faint?: boolean;
+  /** A drawing on the cell itself, under any piece. A piece over it is drawn smaller. */
+  art?: MiniArt;
 }
 
 /** A board of cells, at most 12 each way. Targets are cell indexes. */
@@ -293,7 +305,7 @@ export interface MiniChoice extends MiniDescribed {
   /** Up to 40 characters under the label. */
   sub?: string;
   mark?: MiniMark;
-  art?: string;
+  art?: MiniArt;
   seat?: Seat;
   /** The main action. */
   main?: boolean;
@@ -341,6 +353,8 @@ export interface MiniStat extends MiniDescribed {
   pips?: (MiniTone | null)[];
   tone?: MiniTone;
   mark?: MiniMark;
+  /** A drawing in place of `mark`. It grows into spare room. */
+  art?: MiniArt;
 }
 
 export interface MiniKey extends MiniDescribed {
@@ -720,6 +734,7 @@ export interface MiniView extends MiniDescribed {
 }
 
 export interface Mini<V = any> {
+  /** Drawings of your own. Names here come before pictures in `art/` and figures. */
   art?: Record<string, PieceArt>;
   /**
    * Words for kinds of pieces, places, and actions, written once. Name one

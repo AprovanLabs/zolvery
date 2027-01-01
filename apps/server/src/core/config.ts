@@ -565,6 +565,9 @@ export const BUDGET = {
     /** Characters of those boards, and of the drawings and settings of mini games. */
     boardChars: 1024 * 1024,
     setupChars: 1024 * 1024,
+    /** Bytes of pictures and figures kept for mini games, and of their resized copies. */
+    artBytes: 2 * 1024 * 1024,
+    artSizedBytes: 1536 * 1024,
     /** Pixels to the point in a mini game's picture. */
     scale: 2,
     /** Share of `burstMs` below which refreshes wait and only taps run. */

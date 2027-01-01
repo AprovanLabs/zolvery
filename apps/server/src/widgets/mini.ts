@@ -345,7 +345,7 @@ export function miniLayout(matches: Matches, draw: BoardArt, all: Minis, boards:
           }
           frame = { ...frame, held: {}, watching: true, stuck: true };
         }
-        const p = painter(draw, frame, setup, size, m, screen, more);
+        const p = painter(draw, frame, setup, size, m, screen, more, r.version);
         return {
           seats: miniSides(frame),
           held: stuck ? null : heldOf(s.held),

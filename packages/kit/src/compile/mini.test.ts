@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { beforeAll, expect, it } from 'vitest';
 import { splitSummary } from '../runtime/summary';
 import { buildKit, compileGame, type GameSource, type KitBuild } from './index';
@@ -87,4 +88,27 @@ it('keeps mini kit code out of rules', async () => {
   const files = game(`import { defineGame, SIDE_WINS, suitOf, MINI_SUITS } from 'zolvery';`);
   files['game.tsx'] = files['game.tsx'].replace(`suitOf('AS')`, `suitOf('AS') + MINI_SUITS.S`);
   await expect(compileGame(files, kit)).rejects.toThrow(`Only mini.ts can`);
+});
+
+it('hands pictures in art/ to the view and their names to the mini view', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>';
+  const files = { ...game(), 'mini.ts': views[0] };
+  const plain = await compileGame(files, kit);
+  const out = await compileGame({ ...files, 'art/rosette.svg': svg }, kit);
+  expect(splitSummary(out.rules).rules).toBe(splitSummary(plain.rules).rules);
+  expect(out.view).toContain(Buffer.from(svg).toString('base64'));
+  const sum = runInNewContext(splitSummary(out.rules).summary!);
+  expect(sum({ view: {}, ctx: {}, ask: 'mini', art: true }).value.files).toEqual(['rosette']);
+  await expect(compileGame({ ...files, 'art/1.svg': svg }, kit)).rejects.toThrow('art/1.svg');
+  await expect(compileGame({ ...files, 'art/a.webp': svg }, kit)).rejects.toThrow('.svg or .png');
+});
+
+it('leaves art/ alone in games that share no pictures', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>';
+  const plain = await compileGame({ ...game(), 'art/1.svg': svg }, kit);
+  expect(plain.view).not.toContain('keepArt');
+  const shown = game(`import { defineGame, Figure, SIDE_WINS, suitOf } from 'zolvery';`);
+  shown['game.tsx'] = shown['game.tsx'].replace('return null', 'return <Figure art="rose" />');
+  const out = await compileGame({ ...shown, 'art/rose.svg': svg }, kit);
+  expect(out.view).toContain(Buffer.from(svg).toString('base64'));
 });

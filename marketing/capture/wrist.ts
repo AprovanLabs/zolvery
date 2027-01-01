@@ -1,11 +1,11 @@
 // Takes of the Apple Watch app without a simulator. The server's own code lays out and draws
 // every picture, and wrist.html puts it on a watch screen as apps/ios/Watch does.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { WIDGET_STAGE_LEVEL, type WidgetPicture, type WidgetSpot } from 'zolvery/platform';
 import * as R from 'zolvery/runtime';
 import { unpackPixels } from '../../apps/server/src/core/png';
-import { GAME_ICON, ICON_SIDE } from '../../apps/server/src/previews/files';
-import { drawPicture } from '../../apps/server/src/previews/scene';
+import { GAME_ART, GAME_ICON, ICON_SIDE } from '../../apps/server/src/previews/files';
+import { artImage, drawPicture, type MarkImage } from '../../apps/server/src/previews/scene';
 import { sizeOf, soloPainter, staged } from '../../apps/server/src/widgets/mini';
 import { FPS, WORK, frameFile } from '../kit/env.mjs';
 import { launch, serve } from '../kit/server.mjs';
@@ -143,12 +143,19 @@ export async function recordWatch(slug: string, id: string, t: WatchTake, v: Wat
   const { n, lead = 0.4, gap = 0.8, tail = 1.2, wait = 0.8, turn = 0.24 } = t;
   const pick = t.choose ?? v.choose, crown = t.crown ?? v.crown ?? false, sound = t.sound ?? v.sound ?? 'place';
 
-  const images = new Map([['icon', { px: unpackPixels(readFileSync(`${G.g.root}/${G.g.version}/${GAME_ICON}`), ICON_SIDE), side: ICON_SIDE }]]);
+  const images = new Map<string, MarkImage>([['icon', { px: unpackPixels(readFileSync(`${G.g.root}/${G.g.version}/${GAME_ICON}`), ICON_SIDE), side: ICON_SIDE }]]);
+  const load = (name?: string) => {
+    if (!name || images.has(name)) return;
+    const [kind, file] = name.split(':');
+    const at = `${G.g.root}/${kind + ':' === R.FIGURE_IMAGE ? '' : `${G.g.version}/`}${GAME_ART}/${file}.rgba`;
+    if (file && existsSync(at)) images.set(name, artImage(readFileSync(at)));
+  };
   const seen = new Set<string>(), stray = new RegExp(STRAY, 'i');
   // Videos show the picture larger than a watch does, so it is drawn sharper than the server sends it.
   const paint = soloPainter({
     picture: async (l) => {
       for (const m of l.marks) if (m.text && stray.test(m.text.text)) seen.add(`the game shows "${m.text.text}"`);
+      for (const m of l.marks) load(m.image);
       return drawPicture(l.marks, l.w, l.h, DPR, images);
     },
   }, { name: G.m.name, version: G.g.version, path: '/' }, SCREEN);

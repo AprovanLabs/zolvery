@@ -1,12 +1,15 @@
 // Plays every game that has a mini view. With MINI_SHOTS set to a folder, it
 // also draws a few moments of each game there and writes out their words.
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { BUDGET } from '../apps/server/src/core/config';
-import { drawPicture } from '../apps/server/src/previews/scene';
+import { figureImages, gameArt } from '../apps/server/src/previews/build';
+import { artImage, drawPicture, type MarkImage } from '../apps/server/src/previews/scene';
+import { artFiles } from '../packages/kit/src/compile/art';
 import type { Mini } from '../packages/kit/src/mini';
 import {
+  ART_IMAGE,
   botNames,
   deriveSeed,
   describeMini,
@@ -35,6 +38,7 @@ const seed = '5a'.repeat(32);
 const day = '2027-01-01';
 const shots = process.env.MINI_SHOTS;
 const MOMENTS = [0, 3, 8, 15, 30, 60];
+let figures: Promise<Map<string, MarkImage>> | undefined;
 
 it.each(slugs)(
   'plays %s in mini mode',
@@ -72,6 +76,15 @@ it.each(slugs)(
 
     if (shots) {
       mkdirSync(shots, { recursive: true });
+      figures ??= figureImages();
+      const images = new Map(await figures);
+      const files = existsSync(join(dir, 'art')) ? readdirSync(join(dir, 'art')) : [];
+      const art = artFiles({
+        'mini.ts': readFileSync(join(dir, 'mini.ts')),
+        ...Object.fromEntries(files.map((f) => [`art/${f}`, readFileSync(join(dir, 'art', f))])),
+      });
+      for (const [name, file] of Object.entries(art))
+        images.set(ART_IMAGE + name, artImage(await gameArt(file)));
       const said: unknown[] = [];
       for (const { at, f, setup, match } of seen) {
         const chrome = {
@@ -83,7 +96,7 @@ it.each(slugs)(
         const file = join(shots, `${slug}-${f.over ? 'end' : at}`);
         const shown = { ...f, shown: offered(f.shown) };
         const l = layMini(shown, setup, miniRoom(undefined), chrome);
-        writeFileSync(`${file}.png`, drawPicture(l.marks, l.w, l.h, 2));
+        writeFileSync(`${file}.png`, drawPicture(l.marks, l.w, l.h, 2, images));
         const small = await showMini(rules, m, match, f.me, { room: 'watch' });
         const w = layMini(
           miniFrame(m, match, f.me, offered(small), {}),
@@ -91,7 +104,7 @@ it.each(slugs)(
           miniRoom(undefined, true),
           chrome,
         );
-        writeFileSync(`${file}-watch.png`, drawPicture(w.marks, w.w, w.h, 2));
+        writeFileSync(`${file}-watch.png`, drawPicture(w.marks, w.w, w.h, 2, images));
         said.push({
           at,
           tight: l.tight,

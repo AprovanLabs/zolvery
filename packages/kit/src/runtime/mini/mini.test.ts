@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { defineGame, refuse } from '../../core';
 import { MINI_INPUT, type Mini, type MiniView, miniGrid, miniPlaces, miniTrick } from '../../mini';
 import { directRules } from '../rules';
-import { runMini, SUBMIT } from './check';
+import { attachArt, runMini, SUBMIT } from './check';
 import { describeMini, miniGaps, miniInputMove, nameSeats, teller } from './describe';
 import { layMini, miniRoom } from './layout';
 import { miniFrame, playMini, seatMini, startMini } from './play';
@@ -848,4 +848,67 @@ it('keeps the dot of a marked spot off its text', async () => {
   };
   expect(await dots(false)).toBe(1);
   expect(await dots(true)).toBe(0);
+});
+
+it('draws pictures from the art folder on cells, pieces, and stats', async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(2, 2, (i) =>
+        i === 0
+          ? { art: 'rose', piece: { seat: 0 }, a11y: 'Knight on a rose' }
+          : i === 1
+            ? { piece: { art: 'rose' }, a11y: 'Rose' }
+            : null,
+      ),
+      { stats: [{ art: 'rose', label: 'Roses', value: 2 }] },
+    ],
+    moves: [{ to: 0, move: ['go', 1] }],
+  };
+  await expect(setup(view)).rejects.toThrow('No drawing named rose');
+  const { m, match } = await setup({ parts: [board] });
+  const mini: Mini = { view: () => view };
+  attachArt(mini, ['rose']);
+  const shown = runMini(mini, match, match.state, 0);
+  expect(shown.setup!.files).toEqual(['rose']);
+  const l = layMini(miniFrame(m, match, 0, shown, {}), shown.setup!, miniRoom(undefined), {
+    name: 'Count',
+    names,
+  });
+  expect(l.marks.filter((k) => k.image === 'art:rose')).toHaveLength(3);
+});
+
+it("draws the kit's figures in their own color or the one given", async () => {
+  const view: MiniView = {
+    parts: [
+      miniGrid(
+        2,
+        2,
+        (i) =>
+          [
+            { art: 'crown' },
+            { art: { name: 'crown', tone: 'accent' as const } },
+            { piece: { art: 'cat', seat: 0 } },
+            { art: 'pawn' },
+          ][i],
+      ),
+      { choices: { items: [{ label: 'Go', art: { name: 'key', tone: 'bad' } }] } },
+    ],
+    sides: [{ seat: 0 }, { seat: 1 }],
+    moves: [{ to: 0, move: ['go', 1] }],
+  };
+  const fills = async (more: Partial<Mini>) => {
+    const { shown, frame } = await setup(view, more);
+    const l = layMini(frame(), shown.setup!, miniRoom(undefined), { name: 'Count', names });
+    return l.marks.filter((k) => k.image?.startsWith('figure:')).map((k) => [k.image, k.fill]);
+  };
+  expect(await fills({ accent: 'leaf' })).toEqual([
+    ['figure:crown', '#ffd84d'],
+    ['figure:crown', '#8fd694'],
+    ['figure:cat', '#7aa2ff'],
+    ['figure:pawn', '#8fd694'],
+    ['figure:key', '#ff7b72'],
+  ]);
+  // A game's own drawing of the same name comes first.
+  const own = await fills({ art: { pawn: [{ circle: [50, 50, 40] }] } });
+  expect(own.map(([n]) => n)).not.toContain('figure:pawn');
 });

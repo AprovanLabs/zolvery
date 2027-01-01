@@ -162,11 +162,15 @@ export function encodePixels(px: Buffer, width: number, height: number, alpha = 
 /** Square RGB pixels as one deflated stream, which `unpackPixels()` reads with no decoding. */
 export const packPixels = (px: Buffer): Buffer => deflateSync(px);
 
-/** The pixels of a square `side` pixels wide that `packPixels()` stored. Throws on anything else. */
-export function unpackPixels(data: Buffer, side: number): Buffer {
-  const size = side * side * 3;
-  const px = inflateSync(data, { maxOutputLength: size });
-  if (px.length !== size) throw new Error('Wrong number of pixels');
+/**
+ * The pixels of a square `side` pixels wide that `packPixels()` stored, with
+ * `depth` bytes each or else `other`. Throws on anything else.
+ */
+export function unpackPixels(data: Buffer, side: number, depth = 3, other = depth): Buffer {
+  const size = side * side;
+  const px = inflateSync(data, { maxOutputLength: size * depth });
+  if (px.length !== size * depth && px.length !== size * other)
+    throw new Error('Wrong number of pixels');
   return px;
 }
 
@@ -183,31 +187,35 @@ function coverage(side: number, to: number) {
   });
 }
 
-/** Square RGB pixels averaged over the area each new pixel covers, at side `to`. */
-export function resizeSquare(px: Buffer, side: number, to: number): Buffer {
+/**
+ * Square RGB pixels averaged over the area each new pixel covers, at side `to`.
+ * With a larger `depth`, pixels whose colors are already multiplied by their alpha.
+ */
+export function resizeSquare(px: Buffer, side: number, to: number, depth = 3): Buffer {
   if (to === side) return px;
   const cover = coverage(side, to);
   // Across first, then down.
-  const wide = new Float32Array(to * side * 3);
+  const wide = new Float32Array(to * side * depth);
   for (let y = 0; y < side; y++)
     for (let x = 0; x < to; x++) {
       const { first, weights } = cover[x];
-      const o = (y * to + x) * 3;
+      const o = (y * to + x) * depth;
       for (let j = 0; j < weights.length; j++) {
-        const i = (y * side + first + j) * 3;
-        for (let c = 0; c < 3; c++) wide[o + c] += px[i + c] * weights[j];
+        const i = (y * side + first + j) * depth;
+        for (let c = 0; c < depth; c++) wide[o + c] += px[i + c] * weights[j];
       }
     }
-  const out = Buffer.allocUnsafe(to * to * 3);
-  const row = new Float32Array(to * 3);
+  const out = Buffer.allocUnsafe(to * to * depth);
+  const row = new Float32Array(to * depth);
   for (let y = 0; y < to; y++) {
     const { first, weights } = cover[y];
     row.fill(0);
     for (let j = 0; j < weights.length; j++) {
-      const i = (first + j) * to * 3;
+      const i = (first + j) * to * depth;
       for (let n = 0; n < row.length; n++) row[n] += wide[i + n] * weights[j];
     }
-    for (let n = 0; n < row.length; n++) out[y * to * 3 + n] = Math.min(255, Math.round(row[n]));
+    for (let n = 0; n < row.length; n++)
+      out[y * to * depth + n] = Math.min(255, Math.round(row[n]));
   }
   return out;
 }

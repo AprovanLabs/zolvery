@@ -1,4 +1,12 @@
 // The shapes, colors, and text measures mini layouts are drawn with.
+import {
+  FIGURE_PAINTS,
+  FIGURES,
+  type FigureName,
+  figureSvg,
+  isFigure,
+  NATURAL,
+} from '../../figures';
 import type { MiniColor, MiniMark, MiniTone } from '../../mini';
 import { isRed, rankLabel, suitOf } from '../../play/cards';
 import { dominoHalves } from '../../play/dominoes';
@@ -184,12 +192,20 @@ export const centered = (r: Rect, w: number, h: number): Rect => ({
 
 const SUIT_MARK = { S: 'spade', H: 'heart', C: 'club', D: 'diamond' } as const;
 
+/** How a mark names a picture from the game's `art/` folder, and one of the figures. */
+export const ART_IMAGE = 'art:';
+export const FIGURE_IMAGE = 'figure:';
+/** Every figure as an SVG whose body is `currentColor`. */
+export const figureSvgs = () =>
+  (Object.keys(FIGURES) as FigureName[]).map((n): [string, string] => [n, figureSvg(n)]);
+
 /** Collects marks. */
 export class Pen {
   readonly marks: SceneMark[] = [];
   constructor(
     readonly art: Record<string, PieceArt> = {},
     readonly accent?: Accent,
+    readonly files: readonly string[] = [],
   ) {}
 
   box(r: Rect, fill: string | undefined, round = 0, line?: string, width = 0) {
@@ -344,9 +360,47 @@ export class Pen {
     }
   }
 
-  /** One of the game's drawings in a square `size` across. False when there is none. */
-  drawn(name: string | undefined, x: number, y: number, size: number, fill: string) {
-    if (!name || !Object.hasOwn(this.art, name)) return false;
+  /**
+   * A drawing in a square `size` across: the game's own, filled with `fill`,
+   * a picture from its `art/` folder, or a figure filled with `tone`. Those
+   * two sit on a light disc over a `dark` ground. False when there is none.
+   */
+  drawn(
+    name: string | undefined,
+    x: number,
+    y: number,
+    size: number,
+    fill: string,
+    { tone, dim, dark: night }: { tone?: MiniTone; dim?: boolean; dark?: boolean } = {},
+  ) {
+    if (!name) return false;
+    if (!Object.hasOwn(this.art, name)) {
+      const own = this.files.includes(name);
+      if (!own && !isFigure(name)) return false;
+      if (size <= 0) return true;
+      if (night) {
+        this.disc(x, y, size * 0.56, PAPER);
+        size *= 0.84;
+      }
+      const m: SceneMark = {
+        image: (own ? ART_IMAGE : FIGURE_IMAGE) + name,
+        width: 0,
+        paths: [],
+        box: [x - size / 2, y - size / 2, size, size, 0],
+      };
+      if (!own) {
+        const usual = isFigure(name) ? NATURAL[name] : undefined;
+        m.fill =
+          tone !== undefined
+            ? toneColor(tone, this.accent)
+            : usual
+              ? FIGURE_PAINTS[usual]
+              : accentOf(this.accent ?? 'sky');
+      }
+      if (dim) m.alpha = 0.4;
+      this.marks.push(m);
+      return true;
+    }
     const dark = fill === INK;
     const k = size / 100;
     for (const m of artMarks(this.art[name], {
@@ -363,8 +417,8 @@ export class Pen {
     return true;
   }
 
-  /** A piece that fits a cell `size` across. */
-  piece(p: Piece, x: number, y: number, size: number, span = 1) {
+  /** A piece that fits a cell `size` across. A `flat` one lies centered, without a shadow. */
+  piece(p: Piece, x: number, y: number, size: number, span = 1, flat = false) {
     const fill =
       p.seat !== undefined
         ? seatColor(p.seat)
@@ -376,7 +430,11 @@ export class Pen {
               ? PALETTE[p.tone]
               : PAPER;
     const on = inkOn(fill);
-    if (this.drawn(p.art, x, y, size * 0.88, fill)) return;
+    if (
+      p.art &&
+      this.drawn(p.art, x, y, size * 0.88, fill, { tone: p.artTone ?? p.seat ?? p.tone })
+    )
+      return;
     if (p.mark) {
       if (p.seat !== undefined || p.tone === 'hold' || isColor(p.tone)) {
         // A colored mark with an ink edge.
@@ -387,7 +445,7 @@ export class Pen {
     }
     const r = size * 0.4;
     const w = Math.max(1.2, size * 0.06);
-    const drop = Math.max(1, size * 0.05);
+    const drop = flat ? 0 : Math.max(1, size * 0.05);
     if (p.stones !== undefined) {
       const n = p.stones;
       const crowd = n / span;
@@ -443,7 +501,7 @@ export class Pen {
         );
       } else this.disc(x, cy + dy, r, c, line, w);
     };
-    body(drop, false);
+    if (drop) body(drop, false);
     body(0, true);
     if (p.label) this.text(p.label, x, cy, r * 1.15, { fill: on, width: r * 1.4, least: r * 0.5 });
     else if (p.crowned) this.mark('crown', x, cy, r * 1.05, on);
@@ -578,6 +636,11 @@ export class Pen {
           iy,
           s,
           dim ? RULE : f.tone !== undefined ? toneColor(f.tone, this.accent) : PAPER,
+          {
+            tone: f.artTone ?? (typeof f.tone === 'number' || isColor(f.tone) ? f.tone : undefined),
+            dim,
+            dark: fill === INK,
+          },
         )
       )
         if (f.mark) this.mark(f.mark, x, iy, s * 0.8, markInk);

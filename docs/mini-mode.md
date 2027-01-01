@@ -72,6 +72,20 @@ Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and 
 
 Colors come from the shared tones and accents. Where a color is part of the rules, name it: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `brown`, or `gray`. Named colors are drawn at full strength and described with the same word.
 
+### Drawings
+
+`art` on a piece, card, choice, cell, or stat names a drawing. It finds the first of these with that name:
+
+1. A drawing in `art` on `defineMini`.
+2. A picture in the game's `art/` folder.
+3. One of the drawings `<Figure>` knows, such as `'crown'` or `'tree'`.
+
+On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points.
+
+Figures keep the colors they have in the full game. On a piece they take its `seat` or `tone`, on a stat its `tone`, and on a card its `tone` when that is a seat or a named color. To choose a color anywhere, write `art: { name: 'crown', tone: 'accent' }`.
+
+For art of your own, put square `.svg` or `.png` files in the game's `art/` folder. `art/rosette.svg` is `<Figure art="rosette" />` in `game.tsx` and `art: 'rosette'` in `mini.ts`. Give an SVG a `viewBox` and fixed colors, since CSS variables don't reach it. Pictures keep those colors, so give each seat its own file. A game holds up to 32 pictures and 128 KB in all. The build turns them into pixels, and the rules never see them.
+
 ## Moves
 
 A target is a number on the first part that isn't `stats`, or `'part:id'`.

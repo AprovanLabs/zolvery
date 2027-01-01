@@ -1,4 +1,4 @@
-import { defineMini, type MiniCell, type MiniMove, type MiniPart } from 'zolvery';
+import { defineMini, type MiniArt, type MiniCell, type MiniMove, type MiniPart } from 'zolvery';
 import { GOODS, HIGH, LOTS, LOW, type Lot, possible, profit, RIVALS, tellText } from './sale';
 
 interface Seen {
@@ -10,6 +10,9 @@ interface Seen {
 
 const PRICES = Array.from({ length: HIGH - LOW + 1 }, (_, i) => HIGH - i);
 const good = (l: { good: number }) => GOODS[l.good]?.[0] ?? 'Lot';
+/** Every good is drawn in the game's accent, as in the full game. */
+const art = (l: { good: number }): MiniArt | undefined =>
+  GOODS[l.good] && { name: GOODS[l.good][1], tone: 'accent' };
 const who = (l: { rival: number }) => RIVALS[l.rival] ?? 'Rival';
 const won = (d: Lot & { bid: number }) => d.bid > d.limit;
 
@@ -55,6 +58,7 @@ export default defineMini<Seen>({
           ],
         };
       const cells: MiniCell[] = s.done.flatMap((d) => [
+        { art: art(d), a11y: good(d) },
         { text: String(d.bid), a11y: `${good(d)}: ${you.toLowerCase()} bid ${d.bid}` },
         { text: String(d.limit), a11y: `${who(d)}'s price ${d.limit}` },
         won(d)
@@ -74,10 +78,10 @@ export default defineMini<Seen>({
             a11y: 'Every lot',
             grid: {
               rows: s.done.length,
-              cols: 3,
-              wide: 2.2,
+              cols: 4,
+              wide: 1.7,
               cells,
-              clues: { top: [you, 'Rival', 'Profit'], left: s.done.map(who) },
+              clues: { top: ['Lot', you, 'Rival', 'Profit'], left: s.done.map(who) },
             },
           },
         ],
@@ -139,6 +143,7 @@ export default defineMini<Seen>({
             {
               a11y: 'Prices',
               stats: [
+                { art: art(lot), a11y: name },
                 { label: you, value: done.bid, tone: won(done) ? 'good' : 'bad' },
                 { label: rival, value: done.limit },
               ],
@@ -155,6 +160,7 @@ export default defineMini<Seen>({
             a11y: clue,
             stats: [
               {
+                art: art(lot),
                 label: rival,
                 value: maybe.join(' '),
                 a11y: `${rival} may pay ${maybe.join(', ')}`,
@@ -209,7 +215,7 @@ export default defineMini<Seen>({
       a11y: 'This lot',
       stats: [
         { label: 'Lot', value: s.at + 1, of: LOTS },
-        { label: 'Worth', value: lot.worth, mark: 'coin', tone: 'accent' },
+        { art: art(lot), label: 'Worth', value: lot.worth },
       ],
     };
     if (done)
