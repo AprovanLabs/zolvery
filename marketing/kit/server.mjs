@@ -65,7 +65,8 @@ export function page(html) { const p = `/p/${n++}`; pages.set(p, html); return b
 let browser;
 export async function launch() {
   const { chromium } = await import('@playwright/test');
-  browser ??= chromium.launch({ args: ['--disable-features=IsolateOrigins,site-per-process', '--disable-site-isolation-trials', '--hide-scrollbars', '--font-render-hinting=none'] });
+  browser ??= chromium.launch({ args: ['--disable-features=IsolateOrigins,site-per-process', '--disable-site-isolation-trials', '--hide-scrollbars', '--font-render-hinting=none'] })
+    .catch((e) => { browser = undefined; throw e; }); // setup installs the browser after a failed launch
   return browser;
 }
 export async function quit() { if (browser) await (await browser).close(); browser = undefined; }
