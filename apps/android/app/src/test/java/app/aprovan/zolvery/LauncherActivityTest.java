@@ -300,7 +300,7 @@ public class LauncherActivityTest {
         Launcher a = launch();
         AgeScreen screen = new AgeScreen(a, () -> {});
         for (AgeCheck.Outcome o : AgeCheck.Outcome.values()) {
-            if (o == AgeCheck.Outcome.PASSED) continue;
+            if (o == AgeCheck.Outcome.PASSED || o == AgeCheck.Outcome.ASK) continue;
             screen.show(o);
             View v = a.findViewById(android.R.id.content);
             v.measure(

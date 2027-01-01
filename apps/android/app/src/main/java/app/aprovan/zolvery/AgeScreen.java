@@ -46,7 +46,7 @@ final class AgeScreen {
         present(logo);
     }
 
-    void show(AgeCheck.Outcome outcome) {
+    private LinearLayout box() {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -59,6 +59,37 @@ final class AgeScreen {
         LinearLayout.LayoutParams mark = new LinearLayout.LayoutParams(dp(56), dp(56));
         mark.bottomMargin = dp(20);
         box.addView(logo, mark);
+        return box;
+    }
+
+    interface Chosen {
+        void chosen(int index);
+    }
+
+    /** Offers one of several things, such as the game for a widget. */
+    void choose(int title, int text, String[] names, int main, Chosen chosen) {
+        LinearLayout box = box();
+        words(box, title, text);
+        for (int i = 0; i < names.length; i++) {
+            final int at = i;
+            Button b = button(box, names[i], i == main, () -> chosen.chosen(at));
+            b.setMinWidth(dp(260));
+            b.setMinimumWidth(dp(260));
+            ((LinearLayout.LayoutParams) b.getLayoutParams()).topMargin = dp(i == 0 ? 24 : 10);
+        }
+        frame(box);
+    }
+
+    /** Says something went wrong and offers another try. */
+    void failed(int title, int text) {
+        LinearLayout box = box();
+        words(box, title, text);
+        button(box, R.string.age_retry, true, retry);
+        frame(box);
+    }
+
+    void show(AgeCheck.Outcome outcome) {
+        LinearLayout box = box();
 
         switch (outcome) {
             case TOO_YOUNG:
@@ -93,7 +124,10 @@ final class AgeScreen {
                 words(box, R.string.age_failed_title, R.string.age_failed_text);
                 button(box, R.string.age_retry, true, retry);
         }
+        frame(box);
+    }
 
+    private void frame(LinearLayout box) {
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(context.getColor(R.color.backgroundColor));
@@ -149,6 +183,10 @@ final class AgeScreen {
     }
 
     private void button(LinearLayout box, int label, boolean main, Runnable run) {
+        button(box, context.getString(label), main, run);
+    }
+
+    private Button button(LinearLayout box, String label, boolean main, Runnable run) {
         Button b = new Button(context);
         b.setText(label);
         b.setAllCaps(false);
@@ -168,6 +206,7 @@ final class AgeScreen {
         b.setPadding(dp(20), dp(8), dp(20), dp(8));
         b.setOnClickListener(v -> run.run());
         box.addView(b, row(main ? 24 : 10));
+        return b;
     }
 
     private LinearLayout.LayoutParams row(int top) {

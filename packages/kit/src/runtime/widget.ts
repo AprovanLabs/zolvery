@@ -261,11 +261,6 @@ export async function startWidget(
   return { game: { match: ready, held: null }, frame: frame(m, ready, shown, null), setup };
 }
 
-/** What stays the same about a game's widget. */
-export async function widgetSetup(rules: Rules, match: Match): Promise<WidgetSetup> {
-  return (await look(rules, m, match, true)).setup!;
-}
-
 /**
  * Taps cell `cell`, counted as shown, or only looks when it is null. `before`
  * is the player's move as it stood until the bots answered.

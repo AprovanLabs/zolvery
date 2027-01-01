@@ -32,13 +32,13 @@ const race = defineGame({
   setup: (): S => ({ at: [0, 3], turn: 0 }),
   turn: (s) => s.turn,
   moves: {
-    go(s, to: number) {
+    go(s: S, to: number) {
       s.at[s.turn] = to;
       s.turn = 1 - s.turn;
     },
   },
   end: (s) => (s.at[0] === 3 ? { winners: [0] } : s.at[1] === 0 ? { winners: [1] } : null),
-  bot: (s, { seat }) => ['go', s.at[seat] + (seat ? -1 : 1)],
+  bot: (s: S, { seat }) => ['go' as const, s.at[seat] + (seat ? -1 : 1)],
 }) as Game;
 const summary = () => ({ note: 'Done' });
 const widget: Widget<S> = {

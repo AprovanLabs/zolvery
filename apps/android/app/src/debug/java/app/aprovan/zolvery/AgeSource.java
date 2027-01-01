@@ -1,6 +1,7 @@
 package app.aprovan.zolvery;
 
 import android.app.Activity;
+import android.content.Context;
 import com.google.android.play.agesignals.AgeSignalsAccessResult;
 import com.google.android.play.agesignals.AgeSignalsException;
 import com.google.android.play.agesignals.AgeSignalsManager;
@@ -26,6 +27,15 @@ final class AgeSource {
     static AgeSignalsManager given;
 
     private AgeSource() {}
+
+    /** A check that runs without a screen. */
+    static AgeCheck create(Context context) {
+        if (given != null) return new AgeCheck(given, null, true);
+        return new AgeCheck(
+                AgeSignalsManagerFactory.create(context.getApplicationContext()),
+                null,
+                PlayStore.installed(context));
+    }
 
     static AgeCheck create(Activity activity) {
         if (given != null) return new AgeCheck(given, activity, true);

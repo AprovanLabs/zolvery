@@ -24,6 +24,8 @@
     package="app.aprovan.zolvery">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Home screen widgets fetch their boards from the server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- The age check sends players to the Play Store. -->
     <queries>
@@ -136,6 +138,23 @@
             </intent-filter>
 
         </activity>
+
+        <!-- A game on the home screen. It runs the age check too. -->
+        <receiver android:name=".GameWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
+        </receiver>
+        <activity android:name=".WidgetSetupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 

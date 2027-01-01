@@ -1,5 +1,4 @@
 // Games played from a home screen widget. The server runs the rules and draws
-
 // the board, and the device keeps the game as a sealed token.
 import {
   can,
