@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { BridgeEvents, ListenState } from 'zolvery/platform';
-import { browserRecognizer, nativeRecognizer } from './speech';
+import {
+  browserRecognizer,
+  type Hearing,
+  handedOver,
+  keepsListening,
+  nativeRecognizer,
+} from './speech';
 
 let now: Fake;
 class Fake {
@@ -56,6 +62,94 @@ it('gives up when refused or failing', () => {
     vi.advanceTimersByTime(300 * i);
   }
   expect(to.stopped).toHaveBeenLastCalledWith('failed');
+});
+
+it('keeps one session open on Android where Chrome can', () => {
+  const android = (v: number) =>
+    `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/${v}.0.0.0 Mobile Safari/537.36`;
+  expect(keepsListening(android(157))).toBe(true);
+  expect(keepsListening(android(156))).toBe(false);
+  expect(keepsListening('Mozilla/5.0 (Android 14; Mobile; rv:160.0) Gecko Firefox/160.0')).toBe(
+    false,
+  );
+  expect(keepsListening('Mozilla/5.0 (Macintosh) Version/26.0 Safari/605.1.15')).toBe(true);
+});
+
+it('goes back to one phrase a session when continuous ones fail', () => {
+  const to = ear();
+  const r = browserRecognizer(Fake, true, true);
+  let stop = r.listen(to);
+  now.onerror!({ error: 'no-speech' });
+  vi.advanceTimersByTime(5000);
+  now.onend!();
+  vi.advanceTimersByTime(500);
+  expect(now.continuous).toBe(true);
+  now.onerror!({ error: 'audio-capture' });
+  vi.advanceTimersByTime(500);
+  expect(now.continuous).toBe(false);
+  expect(to.stopped).not.toHaveBeenCalled();
+  now.onerror!({ error: 'audio-capture' });
+  expect(to.stopped).toHaveBeenCalledWith('none');
+  stop = r.listen(to);
+  expect(now.continuous).toBe(false);
+  stop();
+
+  browserRecognizer(Fake, true, true).listen(to);
+  for (const want of [true, false]) {
+    now.hear(['roll', false]);
+    vi.advanceTimersByTime(2000);
+    expect(now.continuous).toBe(want);
+  }
+  expect(to.final.mock.calls).toEqual([['roll'], ['roll']]);
+
+  browserRecognizer(Fake, true, true).listen(to);
+  now.onend!();
+  vi.advanceTimersByTime(500);
+  expect(now.continuous).toBe(false);
+});
+
+it('hands one open session to the next listener', () => {
+  let inner: ReturnType<typeof ear> | null = null;
+  const listen = vi.fn((to: Hearing) => {
+    inner = to as ReturnType<typeof ear>;
+    return () => {
+      inner = null;
+    };
+  });
+  const r = handedOver({ listen });
+  const [a, b] = [ear(), ear()];
+  let stop = r.listen(a);
+  r.hand(stop);
+  inner!.final('lost');
+  stop = r.listen(b);
+  r.free();
+  expect(listen).toHaveBeenCalledOnce();
+  inner!.final('roll');
+  expect(a.final).not.toHaveBeenCalled();
+  expect(b.final.mock.calls).toEqual([['roll']]);
+
+  stop();
+  expect(inner).toBeNull();
+
+  r.hand(r.listen(a));
+  r.free();
+  expect(inner).toBeNull();
+
+  r.hand(r.listen(a));
+  vi.advanceTimersByTime(10_000);
+  expect(inner).toBeNull();
+
+  r.hand(r.listen(a));
+  inner!.stopped('failed');
+  expect(a.stopped).not.toHaveBeenCalled();
+  stop = r.listen(b);
+  expect(listen).toHaveBeenCalledTimes(5);
+  inner!.stopped('blocked');
+  expect(b.stopped).toHaveBeenCalledWith('blocked');
+  stop();
+  r.listen(a);
+  r.close();
+  expect(inner).toBeNull();
 });
 
 it('listens through a native app', async () => {
