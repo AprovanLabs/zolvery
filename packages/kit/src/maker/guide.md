@@ -154,6 +154,7 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - `starts` are far apart with similar surroundings, and joined by land unless the map is islands. `home: ['forest', 'plain']` promises every start those neighbors. Pass `dirs: ALL_DIRS` when pieces move diagonally.
 - For your own kinds of land, give `water: 'sea'` and `biomes: [{ id: 'peak', share: 0.1, on: 'high', blocked: true }, { id: 'snow', share: 0.2, on: 'cold' }, { id: 'grass' }]`. The last fills what is left and holds the starts. `worth` says how valuable a kind is near a start.
 - To build a map yourself, `noiseField(random, g, { scale: 5 })` gives smooth values from 0 to 1, `landmasses(g, isLand)` lists separate islands, and `fairStarts(random, g, seats, { fits, worth, open })` picks balanced starts.
+- For fog of war, keep `fogOver(g)` per seat in state and update it with `explore(fog, sightFrom(g, cell, 1, ALL_DIRS))`. In `view`, send `hideInFog(fog, tiles, '?')`, only the pieces on cells where `isExplored(fog, cell)`, and trim rival moves with `pathInFog`. Let units walk only onto explored cells, and have bots head for unexplored ones. Show the whole map when the match ends.
 - Draw ground with a pale `color` on each cell and keep seat colors for pieces. `routes(g, from, { most, open, halt })` finds where a unit can walk, and `halt` stops it on rough ground. Keep maps near 10 by 10 so they fit a phone, and let bots join small steps into one move.
 
 ### Logic puzzles

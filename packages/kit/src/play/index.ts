@@ -30,6 +30,7 @@ export {
 export * from './edges';
 export * from './effects';
 export * from './flood';
+export * from './fog';
 export * from './generate';
 export * from './geo';
 export * from './grid';
