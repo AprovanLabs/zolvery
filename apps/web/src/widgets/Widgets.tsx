@@ -157,6 +157,7 @@ function Widget({ game }: { game: WidgetListing }) {
   const open = new Set(shown.taps);
   const bar = barOf(state, shown, game.name);
   const again = shown.over ? 'Play again' : 'New game';
+  const said = failed ? failed.said : shown.status;
   const words = failed ? TROUBLE[failed.kind].short : bar.words;
   return (
     <section className="widget" aria-label={`${game.name} widget`} aria-busy={busy !== null}>
@@ -186,12 +187,15 @@ function Widget({ game }: { game: WidgetListing }) {
         </div>
       </div>
       <div className="widget-bar">
-        <Link to={game.path} className="widget-open" title={`Open ${game.name}`}>
-          <span className="sr-only">{game.name}. </span>
-          <span className="sr-only" role="status">
-            {failed ? failed.said : shown.status}
-          </span>
-          <span className="sr-only">. Opens {game.name} in Zolvery</span>
+        <span className="sr-only" role="status">
+          {said}
+        </span>
+        <Link
+          to={game.path}
+          className="widget-open"
+          title={`Open ${game.name}`}
+          aria-label={`${game.name}. ${said}. Opens ${game.name} in Zolvery`}
+        >
           <span className="widget-sides" aria-hidden="true" data-scored={bar.scored || undefined}>
             <Seat side={bar.me} />
             <Middle

@@ -18,6 +18,9 @@ test('plays chess in a widget @phone', async ({ page }) => {
   const { widget, status, words, sq } = board(page);
   await expect(status).toHaveText('Your turn');
   await expect(words).toHaveText('Chess');
+  await expect(widget.getByRole('link')).toHaveAccessibleName(
+    'Chess. Your turn. Opens Chess in Zolvery',
+  );
   await expect(widget.locator('.widget-side').first()).toHaveAttribute('data-look', 'active');
   await expect(widget.locator('.widget-cells button')).toHaveCount(64);
   expect(
