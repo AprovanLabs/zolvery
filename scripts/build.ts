@@ -32,14 +32,26 @@ import {
   resolveSettings,
 } from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
-import { type BuiltGame, rulesDigest } from '../apps/server/src/core/catalog';
+import { type BuiltGame, contentDigest, rulesDigest } from '../apps/server/src/core/catalog';
 import { scopesOf } from '../apps/server/src/core/db/remote';
 import routes from '../apps/server/src/core/routes';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
-import { gameCard, gameIcon, gameIconPng, siteCard } from '../apps/server/src/previews/build';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, SITE_CARD } from '../apps/server/src/previews/files';
+import {
+  gameCard,
+  gameIcon,
+  gameIconPng,
+  gameTile,
+  siteCard,
+} from '../apps/server/src/previews/build';
+import {
+  GAME_CARD,
+  GAME_ICON,
+  GAME_ICON_PNG,
+  GAME_TILE,
+  SITE_CARD,
+} from '../apps/server/src/previews/files';
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPrerendered } from '../apps/web/prerender/build';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
@@ -257,12 +269,19 @@ async function buildGames() {
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
     await writeFile(join(dir, 'frame.html'), g.frame.html);
+    let tile: string | undefined;
     if (g.icon) {
       await writeFile(join(dir, 'icon'), g.icon.data);
       await writeFile(join(dir, GAME_CARD), await gameCard(g.icon).catch(fail));
       const pixels = await gameIcon(g.icon).catch(fail);
       await writeFile(join(dir, GAME_ICON), pixels);
       await writeFile(join(dir, GAME_ICON_PNG), gameIconPng(pixels));
+      // Every game gets one, since a widget can follow a match of any game.
+      const drawn = gameTile(pixels);
+      if (drawn) {
+        await writeFile(join(dir, GAME_TILE), drawn);
+        tile = contentDigest('image/png', drawn);
+      }
     }
     if (kept) {
       // Makers' games can't carry data, so there is no source to remix.
@@ -291,6 +310,7 @@ async function buildGames() {
       guide: g.guide,
       earlierRules: rulesDigest(g.earlier!),
       ...(mini ? { mini } : {}),
+      ...(tile ? { tile } : {}),
       ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),

@@ -155,10 +155,10 @@ export default defineFeature({
         // Watches keep an order of their own ahead of the usual one.
         let place: number | undefined;
         if (more) {
+          // A grid widget's listing carries the same order, so listing starts no game.
           const l = await all.listing(g.version, g.manifest);
-          if (staged(l, screen)) s = l;
-          else if (watch || !l) continue;
-          else s = await setupOf(g);
+          if (staged(l, screen) || (l && !watch)) s = l;
+          else continue;
           if (watch) place = l?.watchOrder;
         } else s = await setupOf(g);
         if (s)

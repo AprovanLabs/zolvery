@@ -6,4 +6,6 @@ export const SITE_CARD = 'card.png';
 export const GAME_ICON = 'icon.rgb';
 /** The same icon as a PNG, for native apps. */
 export const GAME_ICON_PNG = 'icon.png';
+/** The same icon as the rounded tile widgets show. */
+export const GAME_TILE = 'tile.png';
 export const ICON_SIDE = 240;

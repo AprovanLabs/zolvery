@@ -253,7 +253,7 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 [`apps/server/src/widgets/mini.ts`](../apps/server/src/widgets/mini.ts) serves mini mode as [level 3 stages](widget-contract.md#level-3-stages). [This decision](decisions/2027-01-01-mini-mode-in-widgets.md) explains the choices.
 
 - The release flag `zolvery-mini-mode` turns it on. Run `ZOLVERY_FLAGS=zolvery-mini-mode pnpm dev` and open `/widget/<slug>` to try a game. Accounts the flag includes see mini games in their matches and in the web preview. Installed widgets offer them against the computer once it is on for everyone.
-- The build records each game's `order` and whether and where it is listed on watches.
+- The build records each game's `order` and whether and where it is listed on watches, and draws its icon tile. Lists at level 3 use both, for `defineWidget` games too, so listing starts no game and draws no icon ([decision](decisions/2027-01-01-prebuilt-widget-tiles.md)).
 - At tables, a turn that is stuck or too tight for the client's room shows what spectators see, with a button that opens the full game. A chosen tool outlives the move made with it.
 - Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that suit a watch, including `defineWidget` games while the flag is off. Other matches show the game's art, without scores counted in `material` unless the game sets `scored`.
 - `describeMini()`, `seatMini()`, and `playMini()` ignore the flag, so other features can use a game's moves and words.
