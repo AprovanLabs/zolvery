@@ -42,17 +42,21 @@ export function checkFootage(tl) {
   for (const take of new Set(tl.shots.map((s) => s.take))) for (const w of meta(take).seen ?? []) warn.push(`${take.split('.')[1]}: ${w}`);
   for (const s of tl.shots) {
     if (s.think) continue;
-    const frames = sample(s.take, s.crop), at = (f) => frames[Math.min(frames.length - 1, Math.round(f / (FPS / RATE)))];
+    // A scene of several devices moves when any of them or the camera does.
+    const scene = meta(s.take).scene;
+    const tracks = (scene ? scene.devices.map((d) => d.take) : [s.take]).map((t) => sample(t, s.crop));
+    const at = (f) => tracks.map((frames) => frames[Math.min(frames.length - 1, Math.round(f / (FPS / RATE)))]);
+    const pans = scene ? [...scene.cam, ...scene.moves.filter((m) => !m.pulse)].filter((k) => k.over > 0) : [];
     // Walk the part in finished time.
-    const step = 1 / RATE, seq = [];
-    for (const [a, b, sp] of s.seg) for (let f = a; f < b; f += step * FPS * sp) seq.push(at(f));
-    seq.push(at(s.seg.at(-1)[1]));
-    const looks = [seq[0], seq[seq.length >> 1], seq.at(-1)].map(content);
+    const step = 1 / RATE, seq = [], when = [];
+    for (const [a, b, sp] of s.seg) for (let f = a; f < b; f += step * FPS * sp) { seq.push(at(f)); when.push(f); }
+    seq.push(at(s.seg.at(-1)[1])); when.push(s.seg.at(-1)[1]);
+    const looks = [seq[0], seq[seq.length >> 1], seq.at(-1)].map((l) => content(l[0]));
     if (looks.some((l) => l.ink < 0.004)) { warn.push(`part ${s.part} shows a blank frame`); continue; }
     if (looks.every((l) => Math.max(l.w, l.h) < 0.6 || Math.min(l.w, l.h) < 0.35)) warn.push(`part ${s.part} has wide empty margins; crop closer`);
     let still = 0, longest = 0, first = null, total = 0;
     for (let i = 1; i < seq.length; i++) {
-      if (moved(seq[i - 1], seq[i]) > MOVING) { total++; first ??= (i - 1) * step; still = 0; } else longest = Math.max(longest, (still += step));
+      if (seq[i].some((x, k) => moved(seq[i - 1][k], x) > MOVING) || pans.some((k) => when[i] > k.f && when[i - 1] < k.f + k.over)) { total++; first ??= (i - 1) * step; still = 0; } else longest = Math.max(longest, (still += step));
     }
     if (!total) warn.push(`part ${s.part} never moves`);
     else {

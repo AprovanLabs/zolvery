@@ -31,6 +31,7 @@ pnpm marketing render app-store --captures ~/captures  # App Store screenshots a
 pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
 pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
 pnpm marketing render watch-games         # single-game videos on the watch, no simulator
+pnpm marketing render widget-games        # single-game videos in a home screen widget
 ```
 
 | Command | Does |
@@ -41,6 +42,7 @@ pnpm marketing render watch-games         # single-game videos on the watch, no 
 | `shots <target...>` | Lists the device captures a store set needs |
 | `tool scout <slug...>` | A still and a DOM outline of each game. `SEED` and `AHEAD` adjust it |
 | `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins. `LOG=<seed>` prints that match move by move |
+| `tool minis [slug...]` | Plays each mini game and reports how it films in a widget. `SHOTS=1` saves a picture of each |
 | `tool find <slug> [name] [args]` | Runs a search kept in that game's spec |
 | `deliver <target...> --to <dir> [--review <dir>]` | Copies rendered single-game videos that passed every check, with their review sheet and details. `--accept` includes those with warnings |
 | `music <name...>` | Renders a track or style to MP3 |
@@ -49,7 +51,7 @@ pnpm marketing render watch-games         # single-game videos on the watch, no 
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `watch-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -248,7 +250,7 @@ Each clip comes with a `.json` of the same name that says when things happened. 
 
 ### Single games on the watch
 
-`specs/watch-games/<slug>.ts` makes a single-game video of a game on the watch's list, with no simulator. `capture/wrist.ts` plays a seeded game and draws each picture with the server's own code (`soloPainter` in `apps/server/src/widgets/mini.ts`). `capture/wrist.html` adds the bar, the pressed spot, and the crown's outline as `apps/ios/Watch` draws them.
+`specs/watch-games/<slug>.ts` makes a single-game video of a game on the watch's list, with no simulator. `capture/mini.ts` plays a seeded game and draws each picture with the server's own code (`soloPainter` in `apps/server/src/widgets/mini.ts`), and `capture/wrist.ts` films it. `capture/wrist.html` adds the bar, the pressed spot, and the crown's outline as `apps/ios/Watch` draws them.
 
 ```sh
 pnpm marketing tool find watch-games/four-in-a-row
@@ -270,6 +272,45 @@ These follow the single-game series: the same length, formats, limits, music, an
 | `find` | Searches given a game with `search(n, rate, { seeds, pick, show })`, which prints the best windows of `n` moves |
 
 `choose`, `crown`, and `sound` can be set for the whole video or for one take. Marks are `t0`, `t1`, ... where each turn begins, `m0`, `m1`, ... where each move lands, and `over`. A step in a search has `move`, the states `a` before, `mid` right after, and `b` after the reply, and `won`.
+
+## Widget videos
+
+`specs/widget-games/<slug>.ts` makes a single-game video of a mini game in a home screen widget, with no simulator. A spec picks a concept, and the concept decides what happens in each of the three parts.
+
+```sh
+pnpm marketing tool minis                       # how every mini game films
+pnpm marketing preview widget-games/checkers    # a draft with every default
+pnpm marketing new widget-games/checkers
+pnpm marketing tool find widget-games/color-claim
+pnpm marketing render widget-games
+```
+
+| `concept` | Shows | For |
+| --- | --- | --- |
+| `home` | Playing alone in the widget, picking another game there, then coming back to finish | Games played alone or against one computer |
+| `friends` | Your turn, a friend's answer on their own phone, then the rest of the match in the full app | Games with casual table matches |
+| `wrist` | One match carried from the widget to the watch and back | Matches of games on the watch's list |
+
+Only matches carry between devices. A game played alone stays in the widget, so `home` never opens the app. Moves from elsewhere arrive silently, as widget pushes do, after a few minutes pass on the clock.
+
+`capture/mini.ts` plays the game and draws every picture with the server's code. Matches go through `entries()` in `apps/server/src/widgets/entries.ts`, the code that answers real widgets. `capture/taps.ts` finds the taps for a move. `capture/home.html` draws the home screen, the picker, and the bar of grid widgets. `capture/widget.ts` records each device on its own track and writes a `scene` into the take, which `compose/stage/devices.js` arranges under a moving camera. The app footage in `friends` replays the same moves inside the screen of a real table.
+
+Every field of `widgetVideo()` is optional:
+
+| Field | Does |
+| --- | --- |
+| `concept` | One of the above. By default `friends` where the game has matches, otherwise `home` |
+| `hook`, `caption` | As in `video()` |
+| `caps` | A caption for each part. `null` keeps the concept's own |
+| `seed` | Without it, the first of a few seeds that ends in a win |
+| `at`, `n` | Moves played before filming (negative counts from the end) and moves shown in each part. By default the video ends with the game |
+| `choose`, `sound`, `find`, `mood`, `quiet` | As in `watchVideo()`. In matches a step also has `replies` |
+| `other` | `home`: the game picked in the second part |
+| `settings`, `level` | Matches: settings, and how well the friends play |
+| `tap` | `friends`: `(step) => selector` or `[selector, nth]`, where a touch shows in the full app |
+| `crown` | `wrist`: `false` taps without aiming with the Digital Crown |
+
+These videos run as one continuous walkthrough in every category. `EDITIONS.widget` in `kit/series.mjs` gives them an end card and post line without the catalog count. `wrist` videos show only the App Store badge.
 
 ## Recorded AI runs
 
