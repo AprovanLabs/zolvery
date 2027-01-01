@@ -26,6 +26,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Home screen widgets fetch their boards from the server. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Tells a phone that is offline from a server that can't be reached. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The age check sends players to the Play Store. -->
     <queries>

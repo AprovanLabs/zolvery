@@ -1,12 +1,19 @@
 package app.aprovan.zolvery;
 
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.content.res.Configuration;
+import android.os.Build;
+import android.os.Bundle;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -33,36 +40,47 @@ final class WidgetView {
         this.id = id;
     }
 
-    /** A card with only words on it. */
-    RemoteViews message(String words, boolean retry, PendingIntent tap) {
+    /** A card with an icon and a few words on it. */
+    private RemoteViews message(int icon, int words, int hint, PendingIntent tap) {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_message);
-        v.setTextViewText(R.id.widget_status, words);
-        v.setViewVisibility(R.id.widget_hint, retry ? View.VISIBLE : View.GONE);
+        v.setImageViewResource(R.id.widget_mark, icon);
+        v.setTextViewText(R.id.widget_status, context.getString(words));
+        v.setViewVisibility(R.id.widget_hint, hint != 0 ? View.VISIBLE : View.GONE);
+        if (hint != 0) v.setTextViewText(R.id.widget_hint, context.getString(hint));
         if (tap != null) v.setOnClickPendingIntent(android.R.id.background, tap);
         return v;
     }
 
     RemoteViews loading() {
-        return message(context.getString(R.string.widget_loading), false, null);
+        return message(R.drawable.splash, R.string.widget_loading, 0, null);
     }
 
     RemoteViews locked() {
         return message(
-                context.getString(R.string.widget_locked),
-                false,
+                R.drawable.splash,
+                R.string.widget_locked,
+                R.string.widget_locked_hint,
                 activity(WidgetSetupActivity.intent(context, id, true)));
     }
 
-    RemoteViews failed(String words) {
-        return message(words, true, send(GameWidget.SHOW, 0, -1));
+    RemoteViews failed(WidgetBar.Trouble trouble) {
+        return message(trouble.icon, trouble.title, R.string.widget_retry, send(GameWidget.SHOW, 0, -1));
+    }
+
+    RemoteViews none() {
+        return message(
+                R.drawable.splash, R.string.widget_none, R.string.widget_none_hint, activity(open("")));
     }
 
     /**
-     * `turn` numbers this drawing, so a tap meant for an earlier one is dropped.
-     * `trouble` replaces the status when the last tap didn't get through.
+     * `turn` numbers this drawing, so a tap meant for an earlier one is dropped. Without `live`,
+     * `p` is the moment ahead of the computer's answer. `trouble` replaces the words in the
+     * middle when the last tap didn't get through.
      */
-    RemoteViews board(JSONObject game, JSONObject p, int turn, boolean live, String trouble)
+    RemoteViews board(
+            JSONObject state, JSONObject p, int turn, boolean live, WidgetBar.Trouble trouble)
             throws JSONException {
+        JSONObject game = state.getJSONObject("game");
         int rows = p.getInt("rows"), cols = p.getInt("cols");
         if (rows < 1 || cols < 1 || rows > MOST_SIDE || cols > MOST_SIDE)
             throw new JSONException("Bad board");
@@ -88,25 +106,33 @@ final class WidgetView {
             v.addView(R.id.widget_cells, row);
         }
 
-        String status = trouble != null ? trouble : p.optString("status");
-        boolean over = p.optBoolean("over");
-        boolean won = trouble == null && p.optBoolean("won");
-        v.setTextViewText(R.id.widget_status, status);
-        v.setInt(R.id.widget_status, "setBackgroundResource", won ? R.drawable.widget_won : 0);
-        int side = won ? dp(10) : 0, edge = won ? dp(3) : 0;
-        v.setViewPadding(R.id.widget_status, side, edge, side, edge);
+        WidgetBar bar = new WidgetBar(context, state, p, !live);
+        // A narrow widget closes up its gaps. Where scores would still crowd out the words,
+        // they are left to the spoken status.
+        int room = room();
+        tight = room < (bar.scored ? 300 : 220);
+        boolean scored = bar.scored && room >= 256;
+        v.setImageViewBitmap(R.id.widget_me, side(bar.me, scored, false));
+        v.setImageViewBitmap(R.id.widget_them, side(bar.them, scored, true));
+        boolean signed = trouble != null || bar.words == null;
+        int shown = signed ? R.id.widget_sign : bar.strong ? R.id.widget_news : R.id.widget_status;
+        for (int each : new int[] {R.id.widget_status, R.id.widget_news, R.id.widget_sign})
+            v.setViewVisibility(each, each == shown ? View.VISIBLE : View.GONE);
+        if (signed) v.setImageViewBitmap(R.id.widget_sign, sign(trouble));
+        else v.setTextViewText(shown, bar.words);
+        String said = trouble != null ? context.getString(trouble.brief) : p.optString("status");
         v.setContentDescription(
-                R.id.widget_open,
-                context.getString(R.string.widget_open, status, game.optString("name")));
-        PendingIntent open = activity(open(game.optString("path")));
-        v.setOnClickPendingIntent(R.id.widget_open, open);
-        v.setOnClickPendingIntent(R.id.widget_logo, open);
+                R.id.widget_open, context.getString(R.string.widget_open, game.optString("name"), said));
+        v.setOnClickPendingIntent(R.id.widget_open, activity(open(game.optString("path"))));
 
-        v.setViewVisibility(R.id.widget_again, over ? View.GONE : View.VISIBLE);
-        v.setViewVisibility(R.id.widget_play_again, over ? View.VISIBLE : View.GONE);
-        PendingIntent again = send(GameWidget.AGAIN, live ? turn : -1, -1);
-        v.setOnClickPendingIntent(R.id.widget_again, again);
-        v.setOnClickPendingIntent(R.id.widget_play_again, again);
+        boolean over = p.optBoolean("over");
+        boolean filled = over || trouble == WidgetBar.Trouble.STOPPED;
+        v.setImageViewBitmap(R.id.widget_again, button(R.drawable.widget_again, filled));
+        v.setImageViewBitmap(R.id.widget_switch, button(R.drawable.widget_switch, false));
+        v.setContentDescription(
+                R.id.widget_again,
+                context.getString(over ? R.string.widget_play_again : R.string.widget_again));
+        v.setOnClickPendingIntent(R.id.widget_again, send(GameWidget.AGAIN, live ? turn : -1, -1));
         v.setOnClickPendingIntent(
                 R.id.widget_switch, activity(WidgetSetupActivity.intent(context, id, false)));
         return v;
@@ -136,15 +162,169 @@ final class WidgetView {
         return PendingIntent.getBroadcast(context, id, i, FLAGS);
     }
 
-    /** The picture with rounded corners and an ink edge. */
-    private Bitmap picture(String base64) throws JSONException {
-        Bitmap raw;
+    private static final int[] DISCS = {0xFF7AA2FF, 0xFFFF9A62, 0xFF5FCF95, 0xFFC3A6FF};
+    private static final int FAINT = 0x1F18181B;
+    private boolean tight;
+
+    /** About how many dp wide the bar is, from what the launcher says of this widget. */
+    private int room() {
+        Bundle o = AppWidgetManager.getInstance(context).getAppWidgetOptions(id);
+        boolean wide = context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int w = o == null ? 0 : o.getInt(
+                wide ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        return w > 0 ? w - 20 : 300;
+    }
+
+    /** A blank picture `w` by 36dp, and a canvas that draws on it in dp. */
+    private Bitmap blank(float w) {
+        return Bitmap.createBitmap(Math.max(1, dp(w)), dp(36), Bitmap.Config.ARGB_8888);
+    }
+
+    private Canvas canvas(Bitmap b) {
+        Canvas c = new Canvas(b);
+        float d = context.getResources().getDisplayMetrics().density;
+        c.scale(d, d);
+        return c;
+    }
+
+    private static Paint paint(int color) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setColor(color);
+        return p;
+    }
+
+    private static Paint stroke(int color, float width) {
+        Paint p = paint(color);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(width);
+        return p;
+    }
+
+    private static Paint type(int color, float size, int weight) {
+        Paint p = paint(color);
+        p.setTextSize(size);
+        p.setFontFeatureSettings("tnum");
+        if (Build.VERSION.SDK_INT >= 28) p.setTypeface(Typeface.create(Typeface.DEFAULT, weight, false));
+        else p.setTypeface(weight >= 700 ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-medium", 0));
+        return p;
+    }
+
+    private static float baseline(Paint p) {
+        Paint.FontMetrics m = p.getFontMetrics();
+        return 18 - (m.ascent + m.descent) / 2;
+    }
+
+    /** One side's piece in its ring, with its score. A null side leaves the room empty. */
+    private Bitmap side(WidgetBar.Side s, boolean scored, boolean far) {
+        int gap = tight ? 0 : 8, slot = scored ? (tight ? 58 : 64) : 32, between = tight ? 4 : 6;
+        float w = gap + slot;
+        Bitmap b = blank(w);
+        if (s == null) return b;
+        Canvas c = canvas(b);
+        int ink = context.getColor(R.color.ink), muted = context.getColor(R.color.muted);
+        float x = far ? w - gap - 16 : gap + 16, y = 18;
+
+        boolean active = s.look == WidgetBar.ACTIVE, waiting = s.look == WidgetBar.WAITING;
+        float ring = active ? 2 : 1.5f;
+        c.drawCircle(x, y, 16 - ring / 2, stroke(active ? ink : FAINT, ring));
+
+        c.saveLayerAlpha(x - 12, y - 12, x + 12, y + 12, waiting ? 89 : 255);
+        Bitmap art = s.piece == null ? null : decode(s.piece);
+        if (art != null) {
+            c.drawBitmap(art, null, new RectF(x - 10, y - 10, x + 10, y + 10), paint(ink));
+            art.recycle();
+        } else {
+            c.drawCircle(x, y, 9, paint(DISCS[s.seat % DISCS.length]));
+            c.drawCircle(x, y, 9, stroke(context.getColor(R.color.widget_ink), 2));
+        }
+        c.restore();
+
+        if (s.crown) crown(c, Math.max(8, Math.min(w - 8, far ? x + 13 : x - 13)), 8, ink);
+
+        if (s.score != null) {
+            Paint t = type(waiting ? muted : ink, 16, 700);
+            float room = slot - 32 - between, wide = t.measureText(s.score), off = 16 + between;
+            if (wide > room) t.setTextSize(16 * room / wide);
+            t.setTextAlign(far ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            c.drawText(s.score, far ? x - off : x + off, baseline(t), t);
+        }
+        return b;
+    }
+
+    private void crown(Canvas c, float x, float y, int ink) {
+        c.drawCircle(x, y, 8, paint(context.getColor(R.color.widget_gold)));
+        c.drawCircle(x, y, 7.25f, stroke(ink, 1.5f));
+        Path path = new Path();
+        path.moveTo(x - 3.6f, y + 2.8f);
+        path.lineTo(x - 4.4f, y - 2.4f);
+        path.lineTo(x - 1.8f, y - 0.4f);
+        path.lineTo(x, y - 3.4f);
+        path.lineTo(x + 1.8f, y - 0.4f);
+        path.lineTo(x + 4.4f, y - 2.4f);
+        path.lineTo(x + 3.6f, y + 2.8f);
+        path.close();
+        Paint p = paint(ink);
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(0.8f);
+        c.drawPath(path, p);
+    }
+
+    /** An icon and a few words about `trouble`, or three dots while the computer thinks. */
+    private Bitmap sign(WidgetBar.Trouble trouble) {
+        if (trouble == null) {
+            Bitmap b = blank(18);
+            Canvas c = canvas(b);
+            Paint p = paint(context.getColor(R.color.muted));
+            for (int i = 0; i < 3; i++) c.drawCircle(2 + 7 * i, 18, 2, p);
+            return b;
+        }
+        int ink = context.getColor(R.color.ink);
+        String words = context.getString(trouble.brief);
+        Paint t = type(ink, 14, 600);
+        Bitmap b = blank(19 + t.measureText(words) + 1);
+        Canvas c = canvas(b);
+        icon(c, trouble.icon, ink, 7, 14);
+        c.drawText(words, 19, baseline(t), t);
+        return b;
+    }
+
+    private void icon(Canvas c, int res, int color, float x, float size) {
+        Drawable icon = context.getDrawable(res).mutate();
+        icon.setTint(color);
+        c.save();
+        c.translate(x - size / 2, 18 - size / 2);
+        c.scale(size / 48, size / 48);
+        icon.setBounds(0, 0, 48, 48);
+        icon.draw(c);
+        c.restore();
+    }
+
+    /** A button at either end of the bar. */
+    private Bitmap button(int res, boolean filled) {
+        float w = tight ? 28 : 32;
+        Bitmap b = blank(w);
+        Canvas c = canvas(b);
+        if (filled) {
+            c.drawCircle(w / 2, 18, 14, paint(context.getColor(R.color.ink)));
+            icon(c, res, 0xFFFFFFFF, w / 2, 13);
+        } else icon(c, res, context.getColor(R.color.muted), w / 2, 15);
+        return b;
+    }
+
+    private static Bitmap decode(String base64) {
         try {
             byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-            raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
         } catch (IllegalArgumentException e) {
-            raw = null;
+            return null;
         }
+    }
+
+    /** The picture with rounded corners and an ink edge. */
+    private Bitmap picture(String base64) throws JSONException {
+        Bitmap raw = decode(base64);
         if (raw == null) throw new JSONException("Bad picture");
         int w = raw.getWidth(), h = raw.getHeight();
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -166,7 +346,7 @@ final class WidgetView {
         return out;
     }
 
-    private int dp(int n) {
+    private int dp(float n) {
         return Math.round(n * context.getResources().getDisplayMetrics().density);
     }
 }

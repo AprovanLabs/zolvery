@@ -11,8 +11,10 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Application;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
+import android.net.ConnectivityManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Bundle;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +26,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -56,6 +59,8 @@ public class GameWidgetTest {
         IOException fail;
         boolean over;
         int games;
+        boolean empty;
+        JSONObject extra;
 
         Server() {
             super("http://unused");
@@ -66,6 +71,7 @@ public class GameWidgetTest {
             calls.add(path + (body == null ? "" : " " + body));
             if (fail != null) throw fail;
             try {
+                if (body == null && empty) return new JSONObject().put("games", new JSONArray());
                 if (body == null)
                     return new JSONObject().put("games", new JSONArray()
                             .put(game("first")).put(game("second")));
@@ -79,6 +85,11 @@ public class GameWidgetTest {
                     if (over) s.put("over", true).put("won", true).put("taps", new JSONArray());
                     s.put("before", picture("Computer is thinking…", false, -1)).put("wait", 900);
                 } else s = picture("Your turn", false, 0).put("token", body.getString("token"));
+                if (extra != null)
+                    for (Iterator<String> k = extra.keys(); k.hasNext(); ) {
+                        String key = k.next();
+                        s.put(key, extra.get(key));
+                    }
                 return s.put("game", game(slug));
             } catch (JSONException e) {
                 throw new IOException(e);
@@ -143,8 +154,17 @@ public class GameWidgetTest {
         return drawn.get(drawn.size() - 1);
     }
 
+    /** The words printed. */
     private static String status(View v) {
-        return ((TextView) v.findViewById(R.id.widget_status)).getText().toString();
+        TextView t = v.findViewById(R.id.widget_status);
+        if (t.getVisibility() != View.VISIBLE) t = v.findViewById(R.id.widget_news);
+        return t.getVisibility() == View.VISIBLE ? t.getText().toString() : null;
+    }
+
+    /** What a screen reader says for the bar. */
+    private static String spoken(View v) {
+        String all = v.findViewById(R.id.widget_open).getContentDescription().toString();
+        return all.substring(all.indexOf(". ") + 2, all.lastIndexOf(". Opens "));
     }
 
     private View cell(int i) {
@@ -178,18 +198,22 @@ public class GameWidgetTest {
         add();
         assertEquals("Setting up the board…", status(drawn.get(0)));
         assertEquals("/api/widgets/first {}", lastCall());
-        assertEquals("Your turn", status(shown()));
+        assertEquals("Your turn", spoken(shown()));
+        assertEquals("Game first", status(shown()));
         assertEquals("Cell 4", cell(4).getContentDescription());
         assertFalse(cell(1).hasOnClickListeners());
 
         tap(cell(0));
-        assertEquals("Choose where to move", status(shown()));
+        assertEquals("Choose where to move", spoken(shown()));
         assertTrue(cell(5).hasOnClickListeners());
 
         tap(cell(1));
         assertTrue(lastCall().contains("\"token\":\"held\""));
-        assertEquals("Computer is thinking…", status(drawn.get(drawn.size() - 2)));
-        assertEquals("Your turn", status(shown()));
+        View thinking = drawn.get(drawn.size() - 2);
+        assertEquals("Computer is thinking…", spoken(thinking));
+        assertNull(status(thinking));
+        assertEquals(View.VISIBLE, thinking.findViewById(R.id.widget_sign).getVisibility());
+        assertEquals("Your turn", spoken(shown()));
     }
 
     @Test
@@ -199,7 +223,7 @@ public class GameWidgetTest {
         WidgetGate.forget();
         add();
         assertEquals(calls, server.calls.size());
-        assertEquals("Your turn", status(shown()));
+        assertEquals("Your turn", spoken(shown()));
         tap(shown().findViewById(R.id.widget_again));
         assertEquals("/api/widgets/first {}", lastCall());
         receive(new Intent(AppWidgetManager.ACTION_APPWIDGET_DELETED)
@@ -223,9 +247,11 @@ public class GameWidgetTest {
         add();
         tap(cell(0));
         tap(cell(1));
-        assertEquals("You won!", status(shown()));
-        assertEquals(View.GONE, shown().findViewById(R.id.widget_again).getVisibility());
-        tap(shown().findViewById(R.id.widget_play_again));
+        assertEquals("You won!", spoken(shown()));
+        assertEquals("You won", status(shown()));
+        View again = shown().findViewById(R.id.widget_again);
+        assertEquals("Play again", again.getContentDescription());
+        tap(again);
         assertEquals("/api/widgets/first {}", lastCall());
     }
 
@@ -236,14 +262,79 @@ public class GameWidgetTest {
         assertEquals("Can't reach Zolvery", status(shown()));
         server.fail = null;
         tap(shown().findViewById(android.R.id.background));
-        assertEquals("Your turn", status(shown()));
+        assertEquals("Your turn", spoken(shown()));
 
         server.fail = new WidgetApi.Refused(503, "Busy");
         tap(cell(0));
-        assertEquals("Busy", status(shown()));
+        assertEquals("Try again soon", spoken(shown()));
+        server.fail = new WidgetApi.Refused(422, "Broken");
+        tap(cell(0));
+        assertEquals("Game stopped", spoken(shown()));
+        shadowOf(app.getSystemService(ConnectivityManager.class)).setDefaultNetworkActive(false);
+        shadowOf(app.getSystemService(ConnectivityManager.class)).setActiveNetworkInfo(null);
+        server.fail = new IOException("offline");
+        tap(cell(0));
+        assertEquals("Offline", spoken(shown()));
         server.fail = null;
         tap(cell(0));
-        assertEquals("Choose where to move", status(shown()));
+        assertEquals("Choose where to move", spoken(shown()));
+    }
+
+    @Test
+    public void opensZolveryWhenNoGameIsOffered() {
+        server.empty = true;
+        add();
+        assertEquals("No games right now", status(shown()));
+        shown().findViewById(android.R.id.background).performClick();
+        Intent i = shadowOf(app).getNextStartedActivity();
+        assertEquals(LauncherActivity.class.getName(), i.getComponent().getClassName());
+    }
+
+    private static JSONObject state(String json) throws JSONException {
+        return new JSONObject(json).put("game", new JSONObject().put("name", "Chess"));
+    }
+
+    private String bar(String json) throws JSONException {
+        JSONObject s = state(json);
+        WidgetBar b = new WidgetBar(app, s, s, false);
+        String[] looks = {"active", "waiting", "plain"};
+        return looks[b.me.look] + " " + (b.them == null ? "-" : looks[b.them.look]) + " " + b.words;
+    }
+
+    private String newer(String json) throws JSONException {
+        return bar("{pieces:['a','b'],taps:[0]," + json + "}");
+    }
+
+    @Test
+    public void readsTheBarFromTheServersFields() throws JSONException {
+        assertEquals("active waiting Chess", newer("up:0"));
+        assertEquals("active waiting Check!", newer("up:0,note:'Check!'"));
+        assertEquals("waiting active null", newer("up:1"));
+        assertEquals("waiting waiting No moves left", newer("over:false"));
+        assertEquals("active waiting You won", newer("over:true,winner:0"));
+        assertEquals("waiting active Computer won", newer("over:true,winner:1"));
+        assertEquals("plain plain Draw", newer("over:true"));
+        assertEquals("plain plain You lost together", newer("over:true,note:'You lost together'"));
+        assertEquals("active - Chess", bar("{pieces:['a'],up:0}"));
+
+        JSONObject s = state("{pieces:['a','b','c'],up:2,scores:[3,4,5]}");
+        WidgetBar b = new WidgetBar(app, s, s, false);
+        assertTrue(b.scored);
+        assertEquals("3", b.me.score);
+        assertEquals("c", b.them.piece);
+        assertEquals("5", b.them.score);
+    }
+
+    @Test
+    public void readsTheBarFromOlderAnswers() throws JSONException {
+        assertEquals("active waiting Chess", bar("{taps:[0],status:'Your turn'}"));
+        assertEquals("active waiting Check!", bar("{taps:[0],status:'Check!'}"));
+        assertEquals("active waiting 2 to 2", bar("{taps:[0],status:'Your turn · 2 to 2'}"));
+        assertEquals("waiting waiting No moves left", bar("{taps:[],status:'No moves left'}"));
+        assertEquals("active waiting You won", bar("{over:true,won:true,status:'You won!'}"));
+        assertEquals("waiting active Computer won", bar("{over:true,status:'Computer won · Mate'}"));
+        assertEquals("plain plain Draw", bar("{over:true,status:\"It's a draw · Stalemate\"}"));
+        assertEquals("plain plain Game over", bar("{over:true,status:'Game over'}"));
     }
 
     @Test
@@ -275,7 +366,7 @@ public class GameWidgetTest {
 
         shown().findViewById(android.R.id.background).performClick();
         assertTrue(openSetup().isFinishing());
-        assertEquals("Your turn", status(shown()));
+        assertEquals("Your turn", spoken(shown()));
 
         ShadowSystemClock.advanceBy(Duration.ofMillis(WidgetGate.LASTS_MS + 1));
         tap(cell(0));
@@ -332,6 +423,7 @@ public class GameWidgetTest {
             lay(v, size[0], size[1]);
             View board = v.findViewById(R.id.widget_board);
             View cells = v.findViewById(R.id.widget_cells);
+            View stage = v.findViewById(R.id.widget_stage);
             View foot = v.findViewById(R.id.widget_foot);
             View card = v.findViewById(android.R.id.background);
             assertEquals(1.5, (double) board.getWidth() / board.getHeight(), 0.02);
@@ -339,12 +431,46 @@ public class GameWidgetTest {
             assertEquals(board.getTop(), cells.getTop());
             assertEquals(board.getRight(), cells.getRight());
             assertEquals(board.getBottom(), cells.getBottom());
-            assertEquals(board.getBottom(), foot.getTop());
-            assertEquals(board.getWidth(), foot.getWidth());
-            assertEquals(card.getHeight(), foot.getBottom());
-            assertEquals(card.getWidth(), board.getWidth() + 2 * board.getLeft());
+            assertEquals(board.getHeight(), stage.getHeight());
+            // Three pixels to a dp.
+            assertEquals(stage.getBottom() + 12, foot.getTop());
+            assertEquals(108, foot.getHeight());
+            assertEquals(stage.getWidth(), foot.getWidth());
+            assertEquals(Math.min(size[0] - 60, Math.max(900, board.getWidth())), foot.getWidth());
+            assertEquals(card.getHeight(), foot.getBottom() + 12);
+            assertEquals(card.getWidth(), stage.getWidth() + 2 * stage.getLeft());
             assertTrue(card.getWidth() == size[0] || card.getHeight() == size[1]);
         }
+    }
+
+    @Test
+    public void keepsTheBarsShapeWithScores() throws JSONException {
+        server.extra = new JSONObject("{pieces:['x','y'],up:0,scores:[14,9]}");
+        add();
+        resize(340);
+        View v = shown();
+        lay(v, 1020, 1110);
+        assertEquals(3 * 72, v.findViewById(R.id.widget_me).getWidth());
+        assertEquals(3 * 72, v.findViewById(R.id.widget_them).getWidth());
+
+        // Narrower widgets close up, then leave the scores out.
+        assertEquals(3 * 58, sideAt(280));
+        assertEquals(3 * 32, sideAt(250));
+    }
+
+    private void resize(int dp) {
+        Bundle o = new Bundle();
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, dp);
+        AppWidgetManager m = AppWidgetManager.getInstance(app);
+        m.updateAppWidgetOptions(id, o);
+        new GameWidget().onAppWidgetOptionsChanged(app, m, id, o);
+        idle();
+    }
+
+    private int sideAt(int dp) {
+        resize(dp);
+        lay(shown(), dp * 3, 1000);
+        return shown().findViewById(R.id.widget_me).getWidth();
     }
 
     private int shots;
@@ -394,11 +520,15 @@ public class GameWidgetTest {
         }
         WidgetView view = new WidgetView(app, id);
         shoot(dir, view.locked().apply(app, new FrameLayout(app)), "locked");
-        shoot(dir, view.failed("Can't reach Zolvery").apply(app, new FrameLayout(app)), "failed");
+        shoot(dir, view.failed(WidgetBar.Trouble.UNREACHABLE).apply(app, new FrameLayout(app)), "failed");
         JSONObject s = store.read(id).getJSONObject("state");
-        s.put("over", true).put("won", true).put("status", "You won!").put("taps", new JSONArray());
-        shoot(dir, view.board(s.getJSONObject("game"), s, 0, true, null)
-                .apply(app, new FrameLayout(app)), "won");
+        shoot(dir, view.board(s, s, 0, true, WidgetBar.Trouble.OFFLINE)
+                .apply(app, new FrameLayout(app)), "offline");
+        s.put("over", true).put("won", true).put("winner", 0).put("status", "You won!")
+                .put("taps", new JSONArray());
+        s.remove("up");
+        s.remove("note");
+        shoot(dir, view.board(s, s, 0, true, null).apply(app, new FrameLayout(app)), "won");
         shown().findViewById(R.id.widget_switch).performClick();
         View root = openSetup().findViewById(android.R.id.content);
         lay(root, 1080, 2160);

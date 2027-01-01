@@ -1,0 +1,145 @@
+package app.aprovan.zolvery;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** What the bar under the board shows: both sides and a few words between them. */
+final class WidgetBar {
+    static final int ACTIVE = 0, WAITING = 1, PLAIN = 2;
+    private static final int NONE = -1, MOST_SIDES = 4;
+    private static final List<String> STOCK = Arrays.asList(
+            "Your turn", "Choose where to move", "Computer is thinking…", "No moves left");
+
+    static final class Side {
+        final int seat, look;
+        /** A base64 PNG, or null for a plain disc. */
+        final String piece;
+        final boolean crown;
+        final String score;
+
+        Side(int seat, String piece, int look, boolean crown, String score) {
+            this.seat = seat;
+            this.piece = piece;
+            this.look = look;
+            this.crown = crown;
+            this.score = score;
+        }
+    }
+
+    /** Why a request failed. */
+    enum Trouble {
+        OFFLINE(R.string.widget_short_offline, R.string.widget_is_offline, R.drawable.widget_offline),
+        UNREACHABLE(R.string.widget_short_unreachable, R.string.widget_offline, R.drawable.widget_alert),
+        BUSY(R.string.widget_short_busy, R.string.widget_busy, R.drawable.widget_busy),
+        STOPPED(R.string.widget_short_stopped, R.string.widget_stopped, R.drawable.widget_alert);
+
+        final int brief, title, icon;
+
+        Trouble(int brief, int title, int icon) {
+            this.brief = brief;
+            this.title = title;
+            this.icon = icon;
+        }
+
+        static Trouble of(Context context, Exception e) {
+            if (e instanceof WidgetApi.Refused) {
+                int status = ((WidgetApi.Refused) e).status;
+                if (status == 429 || status == 503) return BUSY;
+                return status >= 400 && status < 500 ? STOPPED : UNREACHABLE;
+            }
+            if (!(e instanceof IOException)) return STOPPED;
+            ConnectivityManager net = context.getSystemService(ConnectivityManager.class);
+            return net != null && net.getActiveNetwork() == null ? OFFLINE : UNREACHABLE;
+        }
+    }
+
+    final Side me;
+    /** Null in a game for one player. */
+    final Side them;
+    final boolean scored;
+    /** Null while the computer thinks. */
+    final String words;
+    /** True for a note or a result, false for the game's name. */
+    final boolean strong;
+
+    private final JSONArray pieces, scores;
+    private final int lit, winner;
+    private final boolean over;
+
+    /** The bar for picture `p`, which is `state` or, with `before`, the moment ahead of the answer. */
+    WidgetBar(Context c, JSONObject state, JSONObject p, boolean before) {
+        pieces = state.optJSONArray("pieces");
+        int sides = pieces == null ? 2 : Math.max(1, Math.min(MOST_SIDES, pieces.length()));
+        over = p.optBoolean("over");
+        int up = NONE, won = NONE;
+        String note = null;
+        if (pieces != null) {
+            up = index(p, "up", sides);
+            won = index(p, "winner", sides);
+            note = text(p.opt("note"));
+        } else {
+            // An older server, or a game kept from before it sent these fields.
+            String said = p.optString("status");
+            JSONArray taps = p.optJSONArray("taps");
+            if (over) {
+                if (p.optBoolean("won") && !said.startsWith("You won together")) won = 0;
+                else if (said.startsWith("Computer won")) won = 1;
+                else if (!said.startsWith("It's a draw")) note = text(said);
+            } else if (before || said.equals("Computer is thinking…")) {
+                up = 1;
+            } else {
+                String rest = said.startsWith("Your turn · ") ? said.substring(12) : said;
+                if (!STOCK.contains(rest)) note = text(rest);
+                if ((taps != null && taps.length() > 0) || p.optBoolean("holding")) up = 0;
+            }
+        }
+        winner = over ? won : NONE;
+        lit = over ? winner : up;
+        JSONArray s = pieces == null ? null : p.optJSONArray("scores");
+        scores = s != null && s.length() > 0 ? s : null;
+        scored = scores != null;
+        me = side(0);
+        them = sides > 1 ? side(lit > 0 ? lit : 1) : null;
+
+        strong = over || lit != 0 || note != null;
+        if (over) {
+            if (winner == 0) words = c.getString(R.string.widget_you_won);
+            else if (winner > 0) words = c.getString(R.string.widget_computer_won);
+            else words = note != null ? note : c.getString(R.string.widget_draw);
+        } else if (lit == 0) {
+            JSONObject game = state.optJSONObject("game");
+            words = note != null ? note : game == null ? "" : game.optString("name");
+        } else if (lit > 0) {
+            words = null;
+        } else {
+            words = note != null ? note : c.getString(R.string.widget_stuck);
+        }
+    }
+
+    private Side side(int seat) {
+        int look = lit == seat ? ACTIVE : over && winner == NONE ? PLAIN : WAITING;
+        Object score = scores == null ? null : scores.opt(seat);
+        String shown = null;
+        if (score instanceof Number) {
+            double n = ((Number) score).doubleValue();
+            shown = n == Math.rint(n) ? String.valueOf((long) n) : String.valueOf(n);
+        }
+        return new Side(seat, pieces == null ? null : text(pieces.opt(seat)), look, winner == seat, shown);
+    }
+
+    private static int index(JSONObject p, String key, int sides) {
+        Object v = p.opt(key);
+        if (!(v instanceof Number)) return NONE;
+        int n = ((Number) v).intValue();
+        return n >= 0 && n < sides ? n : NONE;
+    }
+
+    private static String text(Object v) {
+        return v instanceof String && !((String) v).trim().isEmpty() ? (String) v : null;
+    }
+}
