@@ -799,6 +799,38 @@ export const BUDGET = {
     /** Moves the bot may take to prove content can be finished. */
     moves: 200,
   },
+  /** Instances requested on demand. One is made at a time, in a worker that lives for one request. */
+  requests: {
+    /** Most instances in one request, by code, by code for whole weeks, and by a model, and requests waiting at once. */
+    most: 100,
+    weeks: 12,
+    modelMost: 14,
+    waiting: 8,
+    /** Requests listed, and failures kept for each. */
+    shown: 10,
+    kept: 5,
+    /** CPU time and heap for one instance, and wall-clock time, rests included. */
+    cpuMs: 10_000,
+    heapMb: 32,
+    wallMs: 120_000,
+    /** Tries of a generator's `make` for one instance, and repeats it may make. */
+    draws: 20_000,
+    attempts: 5,
+    /** The worker rests `rest` times as long as it worked after each `sliceMs`. */
+    sliceMs: 25,
+    rest: 1,
+    /** Longest wait for players' moves before each instance, and the pause between instances. */
+    yieldMs: 5_000,
+    pauseMs: 100,
+    /** Resident memory past which no worker starts, and past which a running one stops. */
+    startBytes: 150 * 1024 * 1024,
+    stopBytes: 180 * 1024 * 1024,
+    /** Pause while the server is busy, and how many pauses in a row stop a request. */
+    retryMs: 30_000,
+    retries: 10,
+    /** Stored instances remembered to avoid repeats, newest first. */
+    known: 5000,
+  },
 };
 
 export interface Config {

@@ -1,5 +1,11 @@
-// Batches of generated past days and the one-time budget that pays for them.
-import type { BackfillBatch, BackfillBatchStatus } from 'zolvery/platform';
+// Batches of generated days: past days with the one-time budget that pays for
+// them, and upcoming days requested on demand.
+import type {
+  BackfillBatch,
+  BackfillBatchStatus,
+  GeneratorKind,
+  RequestFailure,
+} from 'zolvery/platform';
 import { MICROS } from '../assist/provider';
 import { BUDGET } from '../core/config';
 import { createLedger, ledgerSql } from '../core/ledger';
@@ -30,6 +36,14 @@ CREATE INDEX generate_days_batch ON generate_days (batch, key) WHERE batch IS NO
 CREATE INDEX generate_days_hash ON generate_days (game, hash) WHERE hash IS NOT NULL;
 `;
 
+/** Batches of upcoming days requested on demand. `kind` is null for past days. */
+export const REQUESTS_SQL = `ALTER TABLE generate_batches ADD COLUMN kind TEXT;
+ALTER TABLE generate_batches ADD COLUMN requester TEXT;
+ALTER TABLE generate_batches ADD COLUMN failed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE generate_batches ADD COLUMN failures TEXT;
+`;
+
+const PAST = 'kind IS NULL';
 const B = BUDGET.backfill;
 const micros = (d: number) => Math.round(d * MICROS);
 const dollars = (m: number) => m / MICROS;
@@ -52,14 +66,24 @@ export interface BatchRow {
   error: string | null;
   next: number;
   at: number;
+  /** What makes a request's instances. Null for a batch of past days. */
+  kind: GeneratorKind | null;
+  /** The account that asked. */
+  requester: string | null;
+  failed: number;
+  /** The latest `RequestFailure`s as JSON, newest first. */
+  failures: string | null;
 }
+
+export const failuresOf = (b: BatchRow): RequestFailure[] =>
+  b.failures ? JSON.parse(b.failures) : [];
 
 export async function createBatches(store: Store, budget: number) {
   const get = async (id: number) =>
     store.get<BatchRow>('SELECT * FROM generate_batches WHERE id = ?', id);
   const sum = async (column: 'spent' | 'made', game: string) =>
     (await store.get<{ n: number }>(
-      `SELECT coalesce(sum(${column}), 0) AS n FROM generate_batches WHERE game = ?`,
+      `SELECT coalesce(sum(${column}), 0) AS n FROM generate_batches WHERE game = ? AND ${PAST}`,
       game,
     ))!.n;
 
@@ -137,24 +161,59 @@ export async function createBatches(store: Store, budget: number) {
     }),
     list: async (game: string, series: string) =>
       store.all<BatchRow>(
-        'SELECT * FROM generate_batches WHERE game = ? AND series = ? ORDER BY id DESC LIMIT ?',
+        `SELECT * FROM generate_batches WHERE game = ? AND series = ? AND ${PAST} ORDER BY id DESC LIMIT ?`,
         game,
         series,
         B.batches,
       ),
-    running: async () =>
-      store.all<BatchRow>("SELECT * FROM generate_batches WHERE status = 'running' ORDER BY id"),
-    async add(game: string, series: string, count: number, most: number, replace: boolean) {
+    /** Running batches of past days, or running requests. */
+    running: async (requests = false) =>
+      store.all<BatchRow>(
+        `SELECT * FROM generate_batches WHERE status = 'running' AND ${requests ? 'kind IS NOT NULL' : PAST} ORDER BY id`,
+      ),
+    requests: async () =>
+      store.all<BatchRow>(
+        'SELECT * FROM generate_batches WHERE kind IS NOT NULL ORDER BY id DESC LIMIT ?',
+        BUDGET.requests.shown,
+      ),
+    async add(
+      game: string,
+      series: string,
+      count: number,
+      most: number,
+      replace: boolean,
+      asked?: { kind: GeneratorKind; requester: string | null },
+    ) {
       return (await store.get<BatchRow>(
-        `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at)
-         VALUES (?, ?, ?, ?, 'running', ?, ?) RETURNING *`,
+        `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at, kind, requester)
+         VALUES (?, ?, ?, ?, 'running', ?, ?, ?, ?) RETURNING *`,
         game,
         series,
         count,
         most,
         replace ? 1 : 0,
         Date.now(),
+        asked?.kind ?? null,
+        asked?.requester ?? null,
       ))!;
+    },
+    /** Counts one instance given up on. */
+    failure(b: BatchRow, f: RequestFailure): Partial<BatchRow> {
+      if (!b.kind) return {};
+      return {
+        failed: b.failed + 1,
+        failures: JSON.stringify([f, ...failuresOf(b)].slice(0, BUDGET.requests.kept)),
+      };
+    },
+    /** Adds what a request cost. */
+    async charge(id: number, cost: number) {
+      await store.run('UPDATE generate_batches SET spent = spent + ? WHERE id = ?', cost, id);
+    },
+    async forget(requester: string) {
+      await store.run(
+        'UPDATE generate_batches SET requester = NULL WHERE requester = ?',
+        requester,
+      );
     },
     /** False when the batch had already ended. */
     async stop(id: number, error: string) {
