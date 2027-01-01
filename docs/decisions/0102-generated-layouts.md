@@ -20,6 +20,8 @@ Games generate in `setup` and store the layout in state. `setup` has the full bu
 
 Pinball keeps its lower half fixed, so flippers feel the same, and generates the upper frame, targets, and bumpers. A table is playable when the ball can reach every target, no ground is shut off, and at least four targets can be hit straight from a flipper.
 
+Mini Golf builds each hole from a middle line widened with `corridor` and one kind of hazard. A hole is playable when `reachFrom` finds a dry way from tee to cup with room to spare, wider past water. The length and turns of that way set par and the order of holes. The same measure, taken from the cup, guides the computer player. The nine hand-made holes remain as a fallback and as a choice.
+
 ## Alternatives
 
 - A generator for each kind of game: what makes a track or a board good differs too much between games.

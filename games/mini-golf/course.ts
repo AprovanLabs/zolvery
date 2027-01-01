@@ -1,5 +1,14 @@
-// Nine original holes. Each is played from left to right inside 900 by 540.
-import { type Arena, arena, outlineWalls, type Point, type Post, type Zone } from 'zolvery';
+// What a hole is made of, and the nine classic holes. Each is played from left
+// to right inside 900 by 540.
+import {
+  type Arena,
+  arena,
+  outlineWalls,
+  type Point,
+  type Post,
+  type ReachGround,
+  type Zone,
+} from 'zolvery';
 
 export const W = 900;
 export const H = 540;
@@ -264,13 +273,21 @@ const zone = (p: Patch): Zone =>
         ? { outline: p.outline, drag: 0.35 }
         : { outline: p.outline, push: p.push };
 
-const built: Arena[] = [];
+/** What a body of `radius` can cross on a course, for `reachFrom`. `dry` keeps it out of water. */
+export function reachOf(c: Course, radius: number, dry: boolean): ReachGround {
+  const of = (kind: Ground) => (c.patches ?? []).filter((p) => p.kind === kind);
+  return {
+    outline: c.outline,
+    blocks: [...(c.blocks ?? []), ...(dry ? of('water').map((p) => p.outline) : [])],
+    slow: of('sand').map((p) => ({ outline: p.outline, cost: 2 })),
+    posts: [...(c.posts ?? []), ...(c.bumpers ?? [])],
+    radius,
+    cell: 20,
+  };
+}
 
-/** The arena of hole `i`, built on first use. */
-export function ground(i: number): Arena {
-  if (built[i]) return built[i];
-  const c = COURSES[i];
-  built[i] = arena({
+function arenaOf(c: Course): Arena {
+  return arena({
     width: W,
     height: H,
     radius: R,
@@ -283,5 +300,26 @@ export function ground(i: number): Arena {
     holes: [{ at: c.cup, r: CUP, limit: 0.36 }],
     zones: (c.patches ?? []).map(zone),
   });
-  return built[i];
 }
+
+/** Remembers what `make` builds for the last few courses, which arrive as fresh copies. */
+export function perCourse<T>(make: (c: Course) => T): (c: Course) => T {
+  const kept = new Map<string, T>();
+  const seen = new WeakMap<Course, T>();
+  return (c) => {
+    let v = seen.get(c);
+    if (v !== undefined) return v;
+    const key = JSON.stringify(c);
+    v = kept.get(key);
+    if (v === undefined) {
+      v = make(c);
+      if (kept.size >= 24) kept.clear();
+      kept.set(key, v);
+    }
+    seen.set(c, v);
+    return v;
+  };
+}
+
+/** The arena of a course, built on first use. */
+export const ground = perCourse(arenaOf);

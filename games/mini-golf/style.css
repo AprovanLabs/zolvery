@@ -42,3 +42,23 @@
 .z-shots[data-beside] .golf-hole b {
   font-size: 13px;
 }
+/* Light falls from the top of the screen, whichever way the table lies. */
+.golf-down {
+  transform: translateY(7px);
+}
+.golf-drop {
+  transform: translateY(9px);
+}
+.z-shots[data-turned] .golf-down {
+  transform: translateX(-7px);
+}
+.z-shots[data-turned] .golf-drop {
+  transform: translateX(-9px);
+}
+.z-shots[data-turned] .golf-up {
+  transform: rotate(90deg);
+}
+.golf-flag {
+  fill: var(--z-ink);
+  font: 800 22px var(--z-display);
+}

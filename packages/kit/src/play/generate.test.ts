@@ -225,6 +225,13 @@ describe('routes', () => {
     expect(bent.route([900, 55])).toEqual([]);
   });
 
+  it('starts and ends a route at the points given', () => {
+    const got = reachFrom({ outline, radius: 10, walls: wall }, [5, 55]);
+    const way = got.route([395, 55], 30);
+    expect(way[0]).toEqual([5, 55]);
+    expect(way[way.length - 1]).toEqual([395, 55]);
+  });
+
   it('goes around slow ground', () => {
     const slow = [{ outline: box(150, 0, 250, 120), cost: 5 }];
     const got = reachFrom({ outline, radius: 10, slow }, [55, 55]);

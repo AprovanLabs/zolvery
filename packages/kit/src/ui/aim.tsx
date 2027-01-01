@@ -191,7 +191,12 @@ const MARKS = ['dot', 'ring', 'bar', 'diamond'] as const;
 
 /** One ball or puck, centered on the origin. */
 function BallFace({ ball, r }: { ball: Ball; r: number }) {
-  if (ball.art) return <g className="z-ball">{ball.art}</g>;
+  if (ball.art)
+    return (
+      <g className="z-ball" data-probe-seat={ball.seat}>
+        {ball.art}
+      </g>
+    );
   const mark =
     ball.mark ??
     (ball.seat !== undefined && ball.label === undefined ? MARKS[ball.seat % 4] : undefined);
