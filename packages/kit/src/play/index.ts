@@ -39,6 +39,7 @@ export * from './jumps';
 export * from './lanes';
 export * from './lines';
 export * from './mahjong';
+export * from './mallet';
 export {
   generateMaze,
   type Maze,
