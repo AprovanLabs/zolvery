@@ -137,17 +137,46 @@ aws cognito-idp admin-delete-user --user-pool-id <pool> --username <username>
 
 `None` from the first command means the user is already gone.
 
+### Removing Cognito users without their owners
+
+The server deletes [suspended accounts](#suspension) after 30 days, when nobody is there to sign in. With `COGNITO_ADMIN_DELETE=1` it also removes every Cognito user still listed in an `identity` entry, right after such a deletion and every ten minutes. That includes users left by a failed removal.
+
+1. Allow the IAM user behind `AWS_ACCESS_KEY_ID` these two actions on this pool alone. Whoever holds that key can then list and delete the pool's users.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["cognito-idp:ListUsers", "cognito-idp:AdminDeleteUser"],
+         "Resource": "arn:aws:cognito-idp:us-east-2:<account>:userpool/<pool>"
+       }
+     ]
+   }
+   ```
+
+2. Set `COGNITO_ADMIN_DELETE=1` and restart.
+
+The server looks the user up by `sub` and deletes that username. A user already gone counts as removed. A failure is logged, the entry stays, and the next sweep tries again. Without the setting or the AWS key, entries wait for their owners or an operator, and `/privacy` says so.
+
+This can't end a Sign in with Apple connection, because Apple revokes only with a token and none is stored. As [Apple's TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) describes for that case, the data is deleted anyway, and the suspension screen and `/privacy` link to [Apple's steps](https://support.apple.com/102571) for ending the connection by hand. An owner who deletes a suspended account themselves goes through the usual revocation.
+
+### How deletion runs
+
 The server writes entries with `journal.record()` before the deletion commits, so a copy in S3 has them too when storage is remote.
 
 Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions and API tokens, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
 
 ## Suspension
 
-`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions and API tokens, refuses sign-in with `/signin?error=suspended`, and withholds their roles. `suspensions` records when.
+`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions and API tokens, refuses sign-in with `/signin?error=suspended&until=<ms>`, and withholds their roles. `suspensions` records when.
 
 `players.hidden` holds one bit for moderation and one for suspension, so anything but 0 hides the player and `onHide` hears only the change between shown and hidden. Lifting either leaves the other in place.
 
 The owner of a suspended account deletes it through `POST /api/auth/leave`, which starts a fresh sign-in and deletes only a suspended account. The handoff and Apple revocation apply as in any deletion.
+
+`people.removeSuspended(before, limit)` deletes players suspended at or before `before` through the same path, and records an `identity` entry for each account. It checks the suspension again inside the deleting transaction, so a player restored meanwhile stays. Once a staged deletion has begun, the player can't be restored.
 
 ## Storage
 

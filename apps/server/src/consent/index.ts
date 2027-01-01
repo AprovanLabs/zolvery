@@ -6,7 +6,9 @@ import {
   IOS_BUNDLE,
   type LinkedInstall,
   type LinkInstall,
+  SUSPENDED_DAYS,
   type Suspension,
+  suspendedUntil,
 } from 'zolvery/platform';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -114,6 +116,8 @@ export function consentFeature(trust?: Partial<Trust>) {
             ).changes,
         );
       app.every(3600_000, async () => {
+        const gone = await players.removeSuspended(Date.now() - suspendedUntil(0), L.removals);
+        if (gone) console.log(`Deleted ${gone} players suspended for ${SUSPENDED_DAYS} days`);
         await sweep();
       });
 
@@ -206,7 +210,8 @@ export function consentFeature(trust?: Partial<Trust>) {
       const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
       app.route(
         'GET /api/suspensions',
-        (): Promise<Suspension[]> => players.suspended(L.listed),
+        async (): Promise<Suspension[]> =>
+          (await players.suspended(L.listed)).map((s) => ({ ...s, until: suspendedUntil(s.at) })),
         mod,
       );
       app.route(

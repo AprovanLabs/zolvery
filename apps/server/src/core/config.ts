@@ -100,6 +100,8 @@ export const BUDGET = {
     removePauseMs: 400,
     /** No further try starts after this long. */
     removeMs: 6_000,
+    /** Identities removed without their owners in one sweep. */
+    forgets: 50,
     /** Sign-ins held in memory between two steps, such as on the way back to a phone app. */
     held: 500,
     /** Largest answer read from the identity provider. */
@@ -517,6 +519,8 @@ export const BUDGET = {
     chains: 16,
     /** How long a handled notification's id is kept. Apple retries for about three days. */
     noticeMs: 30 * 86_400_000,
+    /** Suspended players deleted in one hourly sweep. */
+    removals: 50,
     /** Suspended players listed for moderators. */
     listed: 200,
   },

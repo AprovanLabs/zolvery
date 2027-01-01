@@ -23,8 +23,11 @@ export default defineFeature({
     const body: PrivacyContact = { contact: contact(app.config.env.PRIVACY_CONTACT) };
     app.route(
       'GET /api/privacy',
-      ({ actor }): PrivacyContact =>
-        billing(app).disclosed(actor) ? { ...body, plans: true } : body,
+      ({ actor }): PrivacyContact => ({
+        ...body,
+        ...(billing(app).disclosed(actor) ? { plans: true } : {}),
+        ...(app.issuer && !app.config.dev && !app.issuer.forget ? { emailStays: true } : {}),
+      }),
     );
   },
 });

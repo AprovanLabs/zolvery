@@ -17,7 +17,7 @@ import { BACK } from '../play/layout';
 import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const { contact, plans: paid } = usePrivacy();
+  const { contact, plans: paid, emailStays } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
   return (
@@ -462,7 +462,7 @@ function Privacy() {
           We keep them as long as other reports.
         </p>
 
-        <Slot name="privacy.section" props={{ plans: paid || billingOn(actor) }} />
+        <Slot name="privacy.section" props={{ plans: paid || billingOn(actor), emailStays }} />
 
         <h3>On your device</h3>
         <p>

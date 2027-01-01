@@ -32,20 +32,28 @@ On `RESCIND_CONSENT` the server suspends every player linked to that install in 
 
 `people.setSuspended(id, true)` ends the player's sessions and API tokens, refuses sign-in, withholds maker and moderator roles, and hides the player. Hiding runs every `onHide` hook, which removes push registrations, takes the player out of open tables, and hides their results.
 
-Signing in to a suspended account leads to `/signin?error=suspended`. There its owner can delete it: `POST /api/auth/leave` starts a fresh sign-in and deletes the account only if it is suspended. It takes the same path as any deletion, including the phone app's sign-in handoff and revoking Sign in with Apple.
+Signing in to a suspended account leads to `/signin?error=suspended&until=<ms>`, which shows when the account will be deleted. There its owner can delete it at once: `POST /api/auth/leave` starts a fresh sign-in and deletes the account only if it is suspended. It takes the same path as any deletion, including the phone app's sign-in handoff and revoking Sign in with Apple.
 
-Moderators see suspended players under **Suspended accounts** at `/moderation` and can restore access (`GET /api/suspensions`, `POST /api/suspensions/:id/lift`). Apple sends nothing when a parent gives consent again, so this is the way back. Restore only when a parent or guardian has given permission again or the suspension was a mistake, for example a sibling who once signed in on the same device.
+Moderators see suspended players and the date each will be deleted under **Suspended accounts** at `/moderation`, and can restore access (`GET /api/suspensions`, `POST /api/suspensions/:id/lift`). Apple sends nothing when a parent gives consent again, so this is the way back. Restore only when a parent or guardian has given permission again or the suspension was a mistake, for example a sibling who once signed in on the same device.
 
-Suspensions last until then. Guests expire on their usual schedule. A withdrawn install isn't remembered, so if Apple lets the app launch again, a new guest or account links normally.
+## Deletion after 30 days
+
+An account still suspended after `SUSPENDED_DAYS` (30) is deleted through the same path its owner would use, with every `onDelete` hook and the same journal entry. Restoring access before then cancels the deletion, and a later suspension starts a new 30 days. Guests expire on their usual schedule, which is never later than this.
+
+The sweep runs hourly and takes up to `BUDGET.consent.removals` players, the oldest first. A deletion that fails is logged and tried again an hour later. The log shows how many players went.
+
+Nobody signs in for this deletion, so the server needs [`COGNITO_ADMIN_DELETE`](../auth/README.md#removing-cognito-users-without-their-owners) to remove the Cognito user too. Without it the email stays in Cognito until an operator or the owner removes it. A Sign in with Apple connection can't be revoked without the owner. The account is deleted all the same, and the suspension screen and `/privacy` explain how to end the connection by hand.
+
+A withdrawn install isn't remembered, so if Apple lets the app launch again, a new guest or account links normally.
 
 ## Deploying
 
-There are no settings, keys, or outbound connections. The endpoints are always on, and migrations add `app_installs`, `app_store_notices`, and `suspensions`.
+The endpoints need no settings, keys, or outbound connections. They are always on, and migrations add `app_installs`, `app_store_notices`, and `suspensions`.
 
 1. Deploy, and check that `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://zolvery.com/api/app-store/notifications -H 'content-type: application/json' -d '{}'` prints 400.
 2. In App Store Connect, open the app, then App Information > App Store Server Notifications. Choose Version 2 and enter `https://zolvery.com/api/app-store/notifications` as both the Production Server URL and the Sandbox Server URL.
-3. Set `PRIVACY_CONTACT`, which the suspension screen shows.
-4. With an App Store Server API key, Apple's Request a Test Notification call should log no refusal. On a device with Developer Mode, sign in to a throwaway account in a development or TestFlight build, then use Settings > Developer > Sandbox Apple Account > Manage > Revoke App Consent with `app.aprovan.zolvery`. The log should say `Consent withdrawn in Sandbox: 1 suspended`. Restore or delete that account afterwards.
+3. Set `PRIVACY_CONTACT`, which the suspension screen shows, and turn on [`COGNITO_ADMIN_DELETE`](../auth/README.md#removing-cognito-users-without-their-owners).
+4. With an App Store Server API key, Apple's Request a Test Notification call should log no refusal. On a device with Developer Mode, sign in to a throwaway account in a development or TestFlight build, then use Settings > Developer > Sandbox Apple Account > Manage > Revoke App Consent with `app.aprovan.zolvery`. The log should say `Consent withdrawn in Sandbox: 1 suspended`. Restore or delete that account afterwards, or it is deleted after 30 days.
 
 ## Privacy label
 

@@ -4,4 +4,6 @@ export interface PrivacyContact {
   contact: { href: string; label: string; email: boolean } | null;
   /** True when the reader should see how paid plans handle data. */
   plans?: true;
+  /** True when the sign-in service keeps the email of an account deleted without its owner. */
+  emailStays?: true;
 }

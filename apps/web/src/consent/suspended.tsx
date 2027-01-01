@@ -1,6 +1,6 @@
 import { profilePath, type Suspension } from 'zolvery/platform';
 import { api, useApi } from '../app/api';
-import { ago } from '../app/format';
+import { ago, fullDate } from '../app/format';
 import { Confirm, Item, Items } from '../app/manage';
 import { Load, Section } from '../app/ui';
 
@@ -20,7 +20,11 @@ export function Suspensions() {
                 label={s.name}
                 title={s.name}
                 to={profilePath(s.id)}
-                facts={[s.guest && 'Guest', `Suspended ${ago(s.at)}`]}
+                facts={[
+                  s.guest && 'Guest',
+                  `Suspended ${ago(s.at)}`,
+                  `${s.guest ? 'Will be deleted by' : 'Will be deleted on'} ${fullDate(s.until)}`,
+                ]}
                 actions={
                   <Confirm
                     label="Restore access"

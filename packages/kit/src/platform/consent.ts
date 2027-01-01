@@ -4,6 +4,14 @@
 /** The App Store's id for the iPhone app. */
 export const IOS_APP_ID = 6854994250;
 
+/** Days a suspended player is kept before being deleted. */
+export const SUSPENDED_DAYS = 30;
+/** When a player suspended at `at` is deleted. */
+export const suspendedUntil = (at: number) => at + SUSPENDED_DAYS * 86_400_000;
+
+/** Apple's steps for ending a Sign in with Apple connection by hand. */
+export const APPLE_DISCONNECT = 'https://support.apple.com/102571';
+
 /** `POST /api/app/transaction`. The body holds this field alone. */
 export interface LinkInstall {
   /** StoreKit's signed `AppTransaction`, as the app received it. */
@@ -21,4 +29,6 @@ export interface Suspension {
   name: string;
   guest: boolean;
   at: number;
+  /** When the player will be deleted unless restored first. */
+  until: number;
 }

@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
-import { IOS_BUNDLE } from 'zolvery/platform';
+import { APPLE_DISCONNECT, IOS_BUNDLE } from 'zolvery/platform';
 import { CALLS, nativeApp } from './native-app';
 import { fits, idOf, signIn, unique } from './people';
 
@@ -57,6 +57,18 @@ test('suspends a player whose consent was withdrawn @phone', async ({ page, base
   await page.getByRole('link', { name: /Continue with email/ }).click();
   await trySignIn(page, who);
   await expect(page.getByRole('heading', { name: 'This account is suspended' })).toBeVisible();
+  const until = Number(new URL(page.url()).searchParams.get('until'));
+  expect(Math.round((until - Date.now()) / 86_400_000)).toBe(30);
+  const day = await page.evaluate(
+    (ms) =>
+      new Date(ms).toLocaleDateString(undefined, {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    until,
+  );
+  await expect(page.getByText(`We'll permanently delete it on ${day}`)).toBeVisible();
   await expect(page.getByRole('link', { name: 'privacy@example.test' })).toBeVisible();
   expect(await fits(page)).toBe(true);
 
@@ -115,6 +127,7 @@ test('lets a moderator restore access', async ({ page, browser, baseURL }) => {
   await signIn(page.request, 'e2e-mod');
   await page.goto('/moderation');
   const row = page.getByRole('listitem', { name: who });
+  await expect(row.getByText(/Will be deleted on/)).toBeVisible();
   await row.getByRole('button', { name: 'Restore access' }).click();
   await row.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(row).toHaveCount(0);
@@ -126,4 +139,25 @@ test('lets a moderator restore access', async ({ page, browser, baseURL }) => {
 test('explains age checks on the privacy page', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'Age checks in the app' })).toBeVisible();
+  await expect(page.getByText('30 days after suspending an account, we delete it')).toBeVisible();
+  await expect(page.getByText('When we delete a suspended account ourselves')).toHaveCount(0);
+  await page.route('**/api/privacy', (r) =>
+    r.fulfill({ json: { contact: null, emailStays: true } }),
+  );
+  await page.reload();
+  await expect(page.getByText('When we delete a suspended account ourselves')).toBeVisible();
+});
+
+test('tells players how to disconnect Apple @phone', async ({ page }) => {
+  await page.route('**/api/session', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), providers: ['apple'] } });
+  });
+  const help = page.getByRole('link', { name: "Apple's instructions" });
+  await page.goto('/signin?error=suspended');
+  await expect(page.getByText('30 days after it was suspended')).toBeVisible();
+  await expect(help).toHaveAttribute('href', APPLE_DISCONNECT);
+  expect(await fits(page)).toBe(true);
+  await page.goto('/privacy');
+  await expect(help).toHaveAttribute('href', APPLE_DISCONNECT);
 });
