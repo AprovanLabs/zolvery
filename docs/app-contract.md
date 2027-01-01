@@ -150,6 +150,12 @@ In a chat the page draws its own controls and sends other links through `openApp
 
 With `APPLE_TEAM_ID` set, `/.well-known/apple-app-site-association` claims `/table/*`, `/t/*`, `/play/*`, and `/tables` for `app.aprovan.zolvery`.
 
+## Support and game index
+
+`/support` shows the contact from `PRIVACY_CONTACT`, explains reporting, blocking, notifications, and deletion, and links to `/games`. `/games` lists every game in `GET /api/app/catalog`, each linking to its `path`, which the apps claim. Both pages are public and show the same in a browser and in an app. The home page's footer and the account page link to `/support`.
+
+`/support`, `/games`, `/terms`, and `/privacy` are written for every platform. Keep them free of the names of particular phone platforms and stores.
+
 ## Local server
 
 ```sh

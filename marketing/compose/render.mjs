@@ -140,8 +140,9 @@ export async function renderStill(id, s, file) {
     o.check();
     dir(dirname(file));
     await o.p.screenshot({ path: file, fullPage: !s.h });
-    // Byte 25 of a PNG is its color type. 2 is RGB without alpha.
-    if (s.opaque && readFileSync(file)[25] !== 2) writeFileSync(file, ff('-i', file, '-pix_fmt', 'rgb24', '-c:v', 'png', '-f', 'image2pipe', '-'));
+    // Byte 25 of a PNG is its color type. 2 is RGB without alpha and 6 is RGB with it.
+    const [type, fmt] = s.opaque ? [2, 'rgb24'] : s.alpha ? [6, 'rgba'] : [];
+    if (type && readFileSync(file)[25] !== type) writeFileSync(file, ff('-i', file, '-pix_fmt', fmt, '-c:v', 'png', '-f', 'image2pipe', '-'));
     for (const w of warn) console.warn(`  ! ${id}: ${w}`);
     if (s.caption) writeFileSync(`${dir(`${WORK}/review`)}/${flat(id)}.json`, JSON.stringify({ id, file, name: basename(id), format: 'still', caption: s.caption, draft: !!s.draft, warn }, null, 1));
     console.log(`${id}: ${file}`);

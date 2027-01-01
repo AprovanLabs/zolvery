@@ -1,7 +1,8 @@
-// App Store screenshots and app previews made from real device captures.
-// A spec calls storefront() and exports the result. See "App Store media" in README.md.
-import { END, FPS } from '../kit/env.mjs';
-import { COUNT, GAMES } from '../kit/brand.mjs';
+// Store listing media: App Store screenshots and previews from device captures, and Google Play
+// screenshots and graphics. A spec calls storefront() and exports the result. See README.md.
+import { existsSync, readdirSync } from 'node:fs';
+import { END, FPS, REPO, json } from '../kit/env.mjs';
+import { COUNT, GAMES, drawing } from '../kit/brand.mjs';
 import { DEVICE, DRAFT, OFFERED, cut, image, importImage, importRecording, recording } from '../kit/device.mjs';
 import { plan } from '../audio/music.mjs';
 import { frame, frameOf, meta, nameOf, pic, still } from './takes.mjs';
@@ -14,37 +15,82 @@ export const SCREENS = {
 };
 // https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/
 const PREVIEW = { w: 886, h: 1920, delivery: { level: '4.0', rate: '11M', audio: '256k', seconds: [15, 30] } };
-const MOST = { screenshots: 10, imessage: 5, previews: 3 };
 const DRAFT_MARK = 'DRAFT · do not upload';
 
-// Wording Apple keeps out of listing media, and names that belong to other companies.
-const OFF_LIMITS = /\$\d|\b(free|android|google|play store|browser|website|web app|windows|desktop|for kids|for children|#1|number one|wordle|gamepigeon|scrabble|monopoly|catan|connect ?(4|four)|othello|battleship|yahtzee|uno|boggle|pictionary|taboo|heads up|stratego|avalon|jenga|mastermind|trivial pursuit|codenames|ticket to ride|new york times|nyt|github|open source)\b|\b[a-z0-9-]+\.(com|app|io|net|org)\b|https?:|©/i;
-export function storeCopy(texts) {
-  const bad = texts.filter(Boolean).filter((t) => OFF_LIMITS.test(t));
-  if (bad.length) throw new Error(`Store media can't say ${bad.map((t) => `"${t.match(OFF_LIMITS)[0]}" ("${t}")`).join(', ')}`);
+// Wording stores keep out of listing media, and names that belong to other companies.
+const COMMON = String.raw`\$\d|\b(free|browser|website|web app|windows|desktop|for kids|for children|#1|number one|wordle|gamepigeon|scrabble|monopoly|catan|connect ?(4|four)|othello|battleship|yahtzee|uno|boggle|pictionary|taboo|heads up|stratego|avalon|jenga|mastermind|trivial pursuit|codenames|ticket to ride|new york times|nyt|github|open source)\b|\b[a-z0-9-]+\.(com|app|io|net|org)\b|https?:|©`;
+const limits = (more) => new RegExp(`${COMMON}|\\b(${more})\\b`, 'i');
+
+/** What each store takes. */
+const STOREFRONTS = {
+  apple: {
+    name: 'App Store', screens: SCREENS, most: { screenshots: 10, imessage: 5, previews: 3 },
+    offLimits: limits('android|google|play store'),
+    odd: (name, w, h) => (Math.abs(w / h / (1206 / 2622) - 1) > 0.03 ? [`${name} is ${w}×${h}, which isn't a full iPhone portrait screen`] : []),
+  },
+  // https://support.google.com/googleplay/android-developer/answer/9866151
+  google: {
+    name: 'Google Play', screens: { phone: [1080, 1920] }, most: { screenshots: 8, imessage: 0, previews: 0 }, alt: 140,
+    offLimits: limits('iphone|ipad|ios|imessage|apple|app store|google|play store|best|new|top|popular|sale|discount|downloads|download now|install now|play now|try now'),
+    odd: (name, w, h) => (w > h || h / w > 2.3 ? [`${name} is ${w}×${h}, which isn't a portrait phone screen`] : []),
+    // Taglines may take a fifth of the image. The screen's own top bar names the game.
+    look: { top: 76, gap: 0, label: 0, size: 100, lines: 2, below: 60, foot: 64, side: 120, round: 0.05 },
+    graphics: { feature: { w: 1024, h: 500, opaque: true }, icon: { w: 512, h: 512, alpha: true } },
+  },
+};
+/** The app icon as the app's own icons draw it. The store rounds the corners, so the color runs to the edge. */
+const icon = ({ w, h }) => ({ css: 'svg{display:block}', html: drawing().field(w, h) });
+const READY = { icon };
+
+export function storeCopy(texts, store = 'apple') {
+  const { offLimits } = STOREFRONTS[store];
+  const bad = texts.filter(Boolean).filter((t) => offLimits.test(t));
+  if (bad.length) throw new Error(`Store media can't say ${bad.map((t) => `"${t.match(offLimits)[0]}" ("${t}")`).join(', ')}`);
   return check(texts);
 }
 
-const odd = (name, w, h) => (Math.abs(w / h / (1206 / 2622) - 1) > 0.03 ? [`${name} is ${w}×${h}, which isn't a full iPhone portrait screen`] : []);
+let apps;
+/** Slugs of the games whose listing.json admits them to the phone apps. */
+function admitted() {
+  if (apps) return apps;
+  const dir = `${REPO}/games`;
+  const all = readdirSync(dir).filter((g) => existsSync(`${dir}/${g}/listing.json`) && json(`${dir}/${g}/listing.json`).app);
+  if (!all.length) throw new Error('No game in this checkout is admitted to the phone apps. See docs/app-contract.md');
+  return (apps = new Set(all));
+}
 
 /**
- * captures:    { name: { show, slug?, sound?, standIn } }  What to capture on the device, and what stands in for drafts.
- * screenshots: [{ name, shot, head, at?, kicker? }]
+ * store:       'apple' (default) or 'google'.
+ * captures:    { name: { show, slug?, sound?, standIn, still? } }  What to capture on the device, and what stands in for drafts.
+ *              `still` names a whole screen the toolkit records itself, in place of a device capture.
+ * screenshots: [{ name, shot, head, at?, kicker?, alt? }]  `alt` describes the image and goes in the report.
  * imessage:    the same, for the App Store for iMessage.
  * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed? }], end? } }
+ * graphics:    { name: () => ({ html, css, head?, alt?, games? }) }  Other art the store asks for. `true` takes the ready-made one.
  * Times are seconds into a recording.
  */
-export function storefront({ captures, screenshots = [], imessage = [], previews = {} }) {
+export function storefront({ store = 'apple', captures, screenshots = [], imessage = [], previews = {}, graphics = {} }) {
+  const R = STOREFRONTS[store];
+  if (!R) throw new Error(`No store named "${store}"`);
+  const { most: MOST, odd } = R, copy = (texts) => storeCopy(texts, store);
   for (const [k, n] of [['screenshots', screenshots.length], ['imessage', imessage.length], ['previews', Object.keys(previews).length]])
-    if (n > MOST[k]) throw new Error(`${n} ${k} is more than the ${MOST[k]} the App Store takes`);
+    if (n > MOST[k]) throw new Error(`${n} ${k} is more than the ${MOST[k]} ${R.name} takes`);
   if (OFFERED && OFFERED.size < GAMES) throw new Error(`Copy says ${COUNT} games, but catalog.json lists ${OFFERED.size}. Pass --games <n>`);
+  // Screens the toolkit records itself are checked against the games this checkout admits to the phone apps.
+  const own = !OFFERED && Object.values(captures).some((c) => c.still);
+  const offered = (name, slug) => {
+    const apps = own ? admitted() : OFFERED;
+    if (own && apps.size < GAMES) throw new Error(`Copy says ${COUNT} games, but the phone apps offer ${apps.size}. Pass --games <n>`);
+    if (slug && apps && !apps.has(slug)) throw new Error(`${name} shows ${slug}, which ${own ? "the phone apps don't offer" : "catalog.json doesn't list"}`);
+  };
   const cap = (name) => {
     const c = captures[name];
     if (!c) throw new Error(`No capture named "${name}"`);
-    if (c.slug && OFFERED && !OFFERED.has(c.slug)) throw new Error(`${name} shows ${c.slug}, which catalog.json doesn't list`);
+    if (OFFERED) offered(name, c.slug);
     return c;
   };
   const draft = DRAFT ? DRAFT_MARK : undefined;
+  const altFits = (name, alt) => { if (R.alt && alt?.length > R.alt) throw new Error(`Alt text for ${name} is over ${R.alt} characters`); };
 
   /** The stand-in for a capture, as a clip. */
   function standIn(name, o, moving) {
@@ -59,12 +105,14 @@ export function storefront({ captures, screenshots = [], imessage = [], previews
   }
 
   function screen(s) {
-    const c = cap(s.shot), k = cut(s.shot), warn = storeCopy([s.head, s.kicker]);
+    const c = cap(s.shot), k = cut(s.shot), warn = copy([s.head, s.kicker]);
+    offered(s.shot, c.slug);
+    altFits(s.name, s.alt);
     let clip;
-    if (image(s.shot) || recording(s.shot)) {
+    if (c.still || image(s.shot) || recording(s.shot)) {
       const at = k.at ?? s.at ?? k.from ?? 0;
-      const m = image(s.shot) ? null : meta(importRecording(s.shot));
-      const name = importImage(s.shot, m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
+      const m = c.still || image(s.shot) ? null : meta(importRecording(s.shot));
+      const name = c.still ?? importImage(s.shot, m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
       warn.push(...odd(s.shot, w, h));
       clip = { src: pic(name), w, h };
     } else clip = standIn(s.shot, s, false);
@@ -74,7 +122,7 @@ export function storefront({ captures, screenshots = [], imessage = [], previews
 
   function preview(p) {
     const end = { head: `${COUNT} games to play`, sub: 'No ads.', ...p.end, url: false };
-    const warn = storeCopy([end.head, end.sub, ...p.scenes.map((s) => s.head)]);
+    const warn = copy([end.head, end.sub, ...p.scenes.map((s) => s.head)]);
     const beat = 60 / plan(p.music).bpm, secs = p.scenes.reduce((a, s) => a + s.beats, 0) * beat + END;
     const [lo, hi] = PREVIEW.delivery.seconds;
     if (secs < lo + 0.2 || secs > hi - 0.2) throw new Error(`This preview lasts ${secs.toFixed(1)}s. The App Store takes ${lo} to ${hi}s, end card included`);
@@ -98,14 +146,24 @@ export function storefront({ captures, screenshots = [], imessage = [], previews
   const stills = {}, needs = {};
   const add = (group, list) => list.forEach((s, i) => {
     cap(s.shot);
-    for (const [size, [w, h]] of Object.entries(SCREENS)) {
+    for (const [size, [w, h]] of Object.entries(R.screens)) {
       const id = `${group}${size}/${String(i + 1).padStart(2, '0')}-${s.name}`;
       needs[id] = [{ shot: s.shot, moving: false }];
-      stills[id] = () => { const { screen: sc, warn } = screen(s); return { w, h, warn, draft, opaque: true, caption: s.head, stage: { layout: 'store', screen: sc } }; };
+      stills[id] = () => { const { screen: sc, warn } = screen(s); return { w, h, warn, draft, opaque: true, caption: s.alt ?? s.head, stage: { layout: 'store', look: R.look, screen: sc } }; };
     }
   });
   add('', screenshots);
   add('imessage-', imessage);
+  for (const [name, make] of Object.entries(graphics)) {
+    const size = R.graphics?.[name];
+    if (!size || (make === true && !READY[name])) throw new Error(`${R.name} takes no "${name}" graphic`);
+    stills[`graphics/${name}`] = () => {
+      const { head, games = [], alt = head, ...g } = (make === true ? READY[name] : make)(size);
+      for (const slug of [undefined, ...games]) offered(name, slug);
+      altFits(name, alt);
+      return { ...g, ...size, warn: copy([head]), caption: alt };
+    };
+  }
   const videos = {};
   for (const [name, p] of Object.entries(previews)) {
     for (const s of p.scenes) cap(s.shot);
@@ -117,11 +175,12 @@ export function storefront({ captures, screenshots = [], imessage = [], previews
   const shotList = (ids = Object.keys(needs)) => {
     const want = new Map();
     for (const id of ids) for (const { shot, moving } of needs[id] ?? []) {
+      if (captures[shot].still) continue;
       const e = want.get(shot) ?? { name: shot, show: captures[shot].show, image: false, video: false };
       e[moving ? 'video' : 'image'] = true;
       want.set(shot, e);
     }
     return [...want.values()].map((e) => ({ ...e, found: e.video ? recording(e.name) : image(e.name) ?? recording(e.name) }));
   };
-  return { stills, videos, device: { shotList, ready: !!DEVICE || DRAFT, draft: DRAFT, title: `App Store media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
+  return { stills, videos, device: { shotList, ready: !!DEVICE || DRAFT, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
 }

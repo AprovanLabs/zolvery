@@ -3,9 +3,9 @@
 LAYOUTS.store = () => {
 const W = S.w, H = S.h, u = W / 1206;
 const moving = !!S.scenes;
-const L = moving
+const L = S.look || (moving
   ? { top: 120, gap: 30, label: 0, size: 84, lines: 2, below: 56, foot: 70 }
-  : { top: 100, gap: 36, label: 54, size: 112, lines: 2, below: 64, foot: 90 };
+  : { top: 100, gap: 36, label: 54, size: 112, lines: 2, below: 64, foot: 90 });
 const px = (v) => v * u;
 const labelH = L.label ? px(L.label * 1.35 + L.gap) : 0;
 const headH = px(L.size * 1.06 * L.lines);
@@ -14,8 +14,8 @@ const areaY = px(L.top) + labelH + headH + px(L.below), areaH = H - areaY - px(L
 /** One phone screen fitted in the area. A stand-in draws a plain screen around a board or HTML. */
 function screen(parent, c) {
   const ar = c.standIn ? 1206 / 2622 : shape(c);
-  const h = Math.min(areaH, (W - px(150)) / ar), w = h * ar;
-  const box = { x: (W - w) / 2, y: areaY, w, h, radius: w * 0.1 };
+  const h = Math.min(areaH, (W - px(L.side ?? 150)) / ar), w = h * ar;
+  const box = { x: (W - w) / 2, y: areaY, w, h, radius: w * (L.round ?? 0.1) };
   const shadow = `0 0 0 ${px(3)}px rgba(24,24,27,.12),0 ${px(24)}px ${px(70)}px rgba(24,24,27,.18)`;
   if (!c.standIn) return board(parent, c, { ...box, shadow });
   const card = parent.appendChild(el('div', 'card mock', '', { left: box.x, top: box.y, width: w, height: h, borderRadius: box.radius, boxShadow: shadow }));

@@ -23,13 +23,13 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, play-store, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
-cat:<category> for draft videos of a whole category, or all (without sets that need device captures).
+cat:<category> for draft videos of a whole category, or all (without store sets, unless --captures is given).
 
 Options:
   --games <n>            Catalog size shown in copy
-  --stores on|off        App Store and Google Play badges on end cards
+  --stores ios|both|off  Store badges on end cards: App Store only, with Google Play, or none
   --captures <dir>       Folder of device screenshots and recordings for app-store
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
@@ -46,7 +46,7 @@ function die(msg) { console.error(msg); process.exit(1); }
 // The switches are read when kit/brand.mjs loads, so set them first.
 const games = flag('games'), stores = flag('stores'), out = flag('out');
 if (games) { if (!(+games > 0)) die('--games needs a number'); process.env.MARKETING_GAMES = games; }
-if (stores) { if (!['on', 'off'].includes(stores)) die('--stores takes on or off'); process.env.MARKETING_STORES = stores === 'on' ? '1' : '0'; }
+if (stores) process.env.MARKETING_STORES = stores;
 if (out) process.env.MARKETING_OUT = resolve(process.env.INIT_CWD ?? '.', out);
 const captures = flag('captures');
 if (captures) process.env.MARKETING_CAPTURES = resolve(process.env.INIT_CWD ?? '.', captures);
@@ -57,9 +57,11 @@ if (cmd === 'help' || has('help')) { console.log(HELP); process.exit(0); }
 
 const { KIT, REPO, WORK, OUT, dir, ff, json, probe, catalog } = await import('./kit/env.mjs');
 const B = await import('./kit/bundle.mjs');
+if (stores) await import('./kit/brand.mjs').catch((e) => die(e.message));
 
-/** Games left out of automatic drafts and batches. */
-const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop'];
+/** Games left out of marketing: unpromoted ones, then those the mobile apps don't carry. */
+const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop',
+  'doodles-astray', 'dusty-placard', 'evenly-torn', 'fib-almanac', 'poetry-slam', 'riddlewright', 'stolen-rhymes', 'twine-and-tacks', 'twins-out'];
 const listing = (slug) => { const f = `${REPO}/games/${slug}/listing.json`; return existsSync(f) ? json(f) : {}; };
 const userPath = (p) => resolve(process.env.INIT_CWD ?? '.', p);
 
@@ -165,7 +167,7 @@ const commands = {
   async list() {
     const { GAMES, STORES } = await import('./kit/brand.mjs');
     for (const i of (await load()).values()) console.log(`${i.kind === 'videos' ? 'video' : 'still'}  ${i.id}`);
-    console.log(`\nCatalog count ${GAMES}+, store badges ${STORES ? 'on' : 'off'}. Music: ${(await import('./audio/music.mjs')).MUSIC.join(', ')}`);
+    console.log(`\nCatalog count ${GAMES}+, store badges ${STORES}. Music: ${(await import('./audio/music.mjs')).MUSIC.join(', ')}`);
   },
   games() {
     const specced = new Set(B.gameSpecs());

@@ -1,4 +1,4 @@
-// Where readers of the privacy page can reach whoever runs this site.
+// Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import type { PrivacyContact } from 'zolvery/platform';
 import { billing, defineFeature } from '../core/app';
 

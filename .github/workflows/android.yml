@@ -1,7 +1,7 @@
 name: Android
 
-# Builds a signed test APK on every push to main and keeps it as an artifact.
-# Nothing is uploaded to a store. See apps/android/README.md.
+# Builds a signed test APK and a signed bundle for Google Play on every push to main
+# and keeps them as artifacts. Nothing is uploaded to a store. See apps/android/README.md.
 on:
   push:
     branches: [main]
@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 20
     env:
       # Pull requests never get the signing key.
-      BUILD_TYPE: ${{ github.event_name == 'pull_request' && 'debug' || inputs.build_type || 'apk' }}
+      BUILD_TYPE: ${{ github.event_name == 'pull_request' && 'debug' || inputs.build_type || 'both' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -71,14 +71,27 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+      - id: bundle
+        if: env.BUNDLE != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: apps/android/out/${{ env.BUNDLE }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Summarize
         env:
           URL: ${{ steps.upload.outputs.artifact-url }}
+          BUNDLE_URL: ${{ steps.bundle.outputs.artifact-url }}
         run: |
           {
             echo "### [Download $FILE]($URL)"
             echo
+            if [ -n "$BUNDLE" ]; then
+              echo "### [Download $BUNDLE]($BUNDLE_URL) for Google Play"
+              echo
+            fi
             echo "- Version: $VERSION"
             echo "- Certificate SHA-256: \`$FINGERPRINT\`"
             if [ "$BUILD_TYPE" != debug ]; then

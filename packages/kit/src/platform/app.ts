@@ -8,7 +8,7 @@ import type { AppListing, ChatPreset, Length } from './discovery';
 import { isPublic } from './review';
 import { movesAhead, type OpenTable } from './tables';
 import type { Category } from './tags';
-import { TERMS_PATH } from './terms';
+import { SUPPORT_PATH, TERMS_PATH } from './terms';
 
 /** Bundle id of the iPhone app. Its Messages extension adds `.messages`. */
 export const IOS_BUNDLE = 'app.aprovan.zolvery';
@@ -26,7 +26,7 @@ export const APP_PAGES = {
   account: '/account',
   delete: '/account?delete=1',
   signin: '/signin',
-  support: '/support',
+  support: SUPPORT_PATH,
   index: '/games',
   terms: TERMS_PATH,
   privacy: '/privacy',

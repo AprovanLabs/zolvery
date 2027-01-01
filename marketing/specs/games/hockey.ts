@@ -22,7 +22,7 @@ export default video({
   format: 'highlights',
   hook: `Hockey ${WHERE}`,
   music: { style: 'gameDay', key: 'D', bpm: 124 },
-  caption: 'Pass it across and shoot. Up to six people can play one game of Hockey online. Free at zolvery.com #hockey #sportsgames #browsergames',
+  caption: 'Pass it across and shoot. Up to six people can play one game of Hockey online. Free at zolvery.com #hockey #sportsgames #freegames',
   end: 'Up to six people can play online.',
   takes: {
     a: goal(6, { min: 28 }),

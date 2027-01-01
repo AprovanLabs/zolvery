@@ -1,7 +1,7 @@
 ---
 
 name: marketing-media
-description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, or when the catalog count or store badges shown in them should change.
+description: Make, rerender, and review Zolvery marketing videos and images with the toolkit in marketing/. Use for trailers, single-game clips, social posts, ads, App Store screenshots and previews, Google Play screenshots and graphics, or when the catalog count or store badges shown in them should change.
 ---
 
 # Marketing media
@@ -17,7 +17,7 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
 
 ## Make a new video
 
-1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/cli.mjs`.
+1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/cli.mjs`, which includes those left out of the mobile apps.
 2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or add a block to `marketing/tools/find.ts`.
 3. **Start a spec.**
    - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. Pick `walkthrough` to explain play, `playalong` for puzzles and trivia, or `highlights` for sports and cards. The other files there are examples.
@@ -39,11 +39,17 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
 
+## Make Google Play media
+
+Run `pnpm marketing render play-store`. The toolkit records the screens itself from the local build, so rebuild first. Headlines and alt text are in `marketing/specs/play-store/store.mjs`, and `pnpm marketing report` collects the alt text for upload.
+
+The App Store rules above apply here too. Google also asks for at least three screenshots of actual gameplay, headlines that take no more than a fifth of the image, and no device frames. Leave out "best", "new", "top", "sale", and calls to action such as "play now". Keep the feature graphic colorful, with its main content near the center and without a large copy of the app icon. Avoid cartoon animals there, since art that appeals to children can draw a rejection for an app meant for ages 13 and up.
+
 ## Rerender existing media
 
 - `pnpm marketing list` shows every id. `pnpm marketing render <id or set>` renders it.
 - After game or app changes, rebuild and add `--recapture`. Preview first, because fixed frame numbers and crops may no longer line up.
-- To change the catalog count or the store badges for good, edit `settings` in `marketing/kit/brand.mjs`. For one run, pass `--games 200` or `--stores off`. Then rerender what shows them. Every video ends on the shared card, so a badge change affects all videos: `pnpm marketing render all --only videos`.
+- To change the catalog count or the store badges for good, edit `settings` in `marketing/kit/brand.mjs`. For one run, pass `--games 200` or `--stores ios|both|off`. Then rerender what shows them. Every video ends on the shared card, so a badge change affects all videos: `pnpm marketing render all --only videos`.
 - `--resume` continues an interrupted batch. `pnpm marketing shrink <file> 8` fits a video under 8 MB.
 
 ## Review
@@ -83,7 +89,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
 - Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text.
-- Store badges are the official artwork, side by side, and never move or scale. Use `--stores off` for anything published before the apps are in the stores.
+- Store badges are the official artwork and never move or scale. Show only stores where the app is live: `--stores ios` for the App Store alone, `--stores both` to add Google Play, `--stores off` for neither.
 
 ### Copy
 
