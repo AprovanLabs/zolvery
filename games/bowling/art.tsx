@@ -1,8 +1,9 @@
 // Draws the lane, the pins, and the ball as seen from behind the bowler.
 import type { ReactNode } from 'react';
 import { clampTo } from 'zolvery';
-import { BALL, GUTTER, gutterAt, HALF, HEAD, PIN, PIT, pathX, SPOTS, type Throw, up } from './lane';
+import { BALL, GUTTER, gutterAt, HALF, HEAD, PIT, SPOTS, type Throw, up } from './lane';
 import type { Camera, Seen, SeenPin } from './show';
+import { SIGHT } from './swing';
 
 const INK = 'var(--z-ink)';
 const WOOD = '#f3d6a8';
@@ -354,63 +355,63 @@ export function BallArt({
   );
 }
 
-/** Where a throw first meets a pin or leaves the lane. */
-export function meet(t: Throw, rack: number): { y: number; pin: number; gutter: boolean } {
+/**
+ * The first stretch of a throw's line, from the top of the ball partway up
+ * the lane, fading out well before the pins.
+ */
+export function Guide({ c, t, faint }: { c: Camera; t: Throw; faint?: boolean }) {
+  const [ax, floorY, s] = c.at(t.at / 10, 0);
+  const [bx, by] = c.at(t.to / 10, HEAD);
+  const ay = floorY - BALL * s;
+  const top = floorY - BALL * 2.1 * s - 8;
+  const len = (top - by) * SIGHT;
+  const spot = (u: number) => {
+    const y = top - len * u;
+    return [n1(ax + ((bx - ax) * (ay - y)) / (ay - by)), n1(y)];
+  };
   const g = gutterAt(t);
-  if (g >= 0 && g < HEAD) return { y: g, pin: -1, gutter: true };
-  const end = g >= 0 ? g : PIT;
-  for (let y = HEAD - 20; y <= end; y += 2) {
-    const x = pathX(t, y);
-    for (let i = 0; i < 10; i++) {
-      if (!up(rack, i)) continue;
-      const dx = SPOTS[i][0] - x;
-      const dy = SPOTS[i][1] - y;
-      if (dx * dx + dy * dy < (BALL + PIN) ** 2) return { y, pin: i, gutter: false };
-    }
-  }
-  return { y: Math.min(end, HEAD + 90), pin: -1, gutter: g >= 0 };
+  const floor = g >= 0 ? c.at(0, g)[1] : -1;
+  const early = floor >= top - len;
+  const tone = early ? 'var(--z-bad)' : 'var(--z-hold)';
+  const w = clampTo(c.w / 110, 4.5, 6.5);
+  const n = 5;
+  return (
+    <g data-guide="" opacity={faint ? 0.6 : 1} fill="none" strokeLinecap="round">
+      {Array.from({ length: n }, (_, i) => {
+        const p = spot((i + 0.15) / n);
+        const q = spot((i + 0.65) / n);
+        if (early && i > 0 && p[1] < floor) return null;
+        const d = `M${p[0]} ${p[1]}L${q[0]} ${q[1]}`;
+        return (
+          <g key={i} opacity={1 - (0.7 * i) / (n - 1)}>
+            <path d={d} stroke={INK} strokeWidth={w + 3.5} opacity={0.65} />
+            <path d={d} stroke={tone} strokeWidth={w} />
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
-/** The way a throw will go, drawn on the lane. */
-export function Guide({
-  c,
-  t,
-  rack,
-  faint,
-}: {
-  c: Camera;
-  t: Throw;
-  rack: number;
-  faint?: boolean;
-}) {
-  const m = meet(t, rack);
-  const pts: P3[] = [];
-  for (let y = 0; y < m.y; y += 25) pts.push([pathX(t, y), y]);
-  const ex = pathX(t, m.y);
-  pts.push([ex, m.y]);
-  const line = poly(c, pts);
-  const [x, y, s] = c.at(ex, m.y);
-  const tone = m.gutter ? 'var(--z-bad)' : 'var(--z-hold)';
-  const w = clampTo(c.w / 130, 3, 4.5);
+/** Chevrons ahead of a waiting ball that invite a drag up the lane. */
+export function Nudge({ c, at }: { c: Camera; at: number }) {
+  const [x, y, s] = c.at(at, 0);
   return (
-    <g opacity={faint ? 0.6 : 1} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points={line} stroke={INK} strokeWidth={w + 3} opacity={0.55} />
-      <polyline
-        points={line}
-        stroke={tone}
-        strokeWidth={w}
-        strokeDasharray={`${w * 2.2} ${w * 2.4}`}
-      />
-      <ellipse
-        cx={x}
-        cy={y}
-        rx={BALL * s}
-        ry={BALL * s * 0.45}
-        fill={tone}
-        fillOpacity={0.5}
-        stroke={INK}
-        strokeWidth={2}
-      />
+    <g
+      transform={`translate(${n1(x)} ${n1(y - 22 * s - 14)})`}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {[0, 1].map((i) => {
+        const d = `M-9 ${-i * 12}l9 -8l9 8`;
+        return (
+          <g key={i} opacity={i ? 0.5 : 0.9}>
+            <path d={d} stroke={INK} strokeWidth={6.5} />
+            <path d={d} stroke="#fff" strokeWidth={3} />
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -477,20 +478,5 @@ export function Rack({ rack, size = 64 }: { rack: number; size?: number }) {
         />
       ))}
     </svg>
-  );
-}
-
-/** A handle over the pins that marks where the throw is aimed. */
-export function Handle({ c, t, held }: { c: Camera; t: Throw; held: boolean }) {
-  const [x, y] = c.at(t.to / 10, HEAD, 60);
-  return (
-    <g transform={`translate(${n1(x)} ${n1(y)})`} strokeLinejoin="round" strokeLinecap="round">
-      <path
-        d="M-11 -16H11L0 -2Z"
-        fill={held ? 'var(--z-hold)' : '#fff'}
-        stroke={INK}
-        strokeWidth={2.5}
-      />
-    </g>
   );
 }

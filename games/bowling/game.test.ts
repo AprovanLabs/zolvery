@@ -5,7 +5,9 @@ import { game } from './game';
 import { count, FULL, gutterAt, HEAD, isSplit, pathX, roll, SPOTS, through, toThrow } from './lane';
 import { rollsAt, type State, totals } from './match';
 import { frames, nextBall, streak, total } from './score';
+import { camera } from './show';
 import summary from './summary';
+import { charge, LEAST, reach, shift, swing } from './swing';
 
 const from = (s: State, seats = s.rolls.length) =>
   play<typeof game>({ ...game, setup: () => s }, { seats });
@@ -109,6 +111,50 @@ describe('lane', () => {
     expect(isSplit((1 << 6) | (1 << 9))).toBe(true);
     expect(isSplit((1 << 1) | (1 << 3))).toBe(false);
     expect(isSplit(1 | (1 << 9))).toBe(false);
+  });
+});
+
+describe('swing', () => {
+  const sizes = [
+    [692, 453],
+    [392, 534],
+    [340, 300],
+  ];
+  const from = toThrow(20, 20, -50, 60);
+
+  it('bowls where the drag points and harder the longer it is', () => {
+    for (const [w, h] of sizes) {
+      const c = camera(w, h);
+      const full = reach(c);
+      const [bx, by] = c.at(20, 0);
+      const [tx, ty] = c.at(7, HEAD);
+      const k = (full * 0.6) / (by - ty);
+      const mid = swing(c, from, FULL, (tx - bx) * k, (ty - by) * k);
+      expect(Math.abs(mid.t.to - 70) <= 2).toBe(true);
+      expect(mid.t.hook).toBe(-50);
+      expect(mid.t.power > 45 && mid.t.power < 80).toBe(true);
+      expect(swing(c, from, FULL, 0, -full * 1.2).t.power).toBe(100);
+      expect(swing(c, from, FULL, 0, -10).pull < LEAST).toBe(true);
+      expect(swing(c, from, FULL, 0, 80).pull).toBe(0);
+      expect(roll(FULL, swing(c, from, FULL, 90, -110).t, 1).gutter).toBe(true);
+    }
+  });
+
+  it('carries a drag at a back pin through that pin', () => {
+    const c = camera(392, 534);
+    const start = toThrow(-30, -30, 0, 60);
+    const [bx, by] = c.at(-30, 0);
+    const [px, py] = SPOTS[9];
+    const [tx, ty] = c.at(px, py);
+    const { t } = swing(c, start, 1 << 9, (tx - bx) * 0.5, (ty - by) * 0.5);
+    expect(Math.abs(pathX(t, py) - px) < 1).toBe(true);
+  });
+
+  it('fills and empties the meter while a key is held', () => {
+    expect(charge(0)).toBe(15);
+    expect(charge(1300)).toBe(100);
+    expect(charge(1950)).toBe(charge(650));
+    expect(shift(toThrow(40, 30, 0, 60), 60)).toEqual(toThrow(44, 34, 0, 60));
   });
 });
 

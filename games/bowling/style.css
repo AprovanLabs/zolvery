@@ -260,21 +260,19 @@
 /* Power */
 .bowl-gauge {
   position: absolute;
-  right: 6px;
+  right: 12px;
   bottom: 12px;
-  width: 30px;
+  width: 18px;
   height: 46%;
   max-height: 240px;
-  touch-action: none;
-  cursor: ns-resize;
+  pointer-events: none;
 }
-.bowl-gauge[aria-disabled] {
+.bowl-gauge[data-off] {
   opacity: 0.55;
-  cursor: default;
 }
 .bowl-gauge-track {
   position: absolute;
-  inset: 0 6px;
+  inset: 0;
   overflow: hidden;
   border: var(--z-line-thin) solid var(--z-ink);
   border-radius: var(--z-pill);
@@ -283,7 +281,7 @@
 .bowl-gauge-fill {
   position: absolute;
   inset: auto 0 0;
-  height: calc(10px + var(--v) * (100% - 20px));
+  height: calc(var(--v) * 100%);
   background: var(--z-seat-0);
 }
 .bowl-gauge[data-heat="sweet"] .bowl-gauge-fill {
@@ -296,24 +294,13 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(10px + 0.5 * (100% - 20px));
-  height: calc(0.32 * (100% - 20px));
+  bottom: 50%;
+  height: 32%;
   border-block: 2px dashed var(--z-ink);
   opacity: 0.5;
 }
-.bowl-gauge-knob {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(6px + var(--v) * (100% - 24px));
-  height: 12px;
-  box-sizing: border-box;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-pill);
-  background: var(--z-paper);
-}
-.bowl-gauge[data-pulling] .bowl-gauge-knob {
-  background: var(--z-hold);
+.bowl-gauge[data-pulling] .bowl-gauge-track {
+  box-shadow: 0 0 0 3px var(--z-hold);
 }
 
 /* Hook */
@@ -322,7 +309,7 @@
   align-self: center;
   gap: 8px;
   width: 100%;
-  max-width: 480px;
+  max-width: 340px;
   margin-bottom: 4px;
 }
 .bowl-hook {
@@ -402,15 +389,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.bowl-gauge:focus-visible,
 .bowl-hook-slide:focus-visible {
   outline: 3px solid var(--z-deep);
   outline-offset: 2px;
   border-radius: var(--z-radius-sm);
-}
-.z-button.bowl-go {
-  flex: none;
-  padding-inline: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {

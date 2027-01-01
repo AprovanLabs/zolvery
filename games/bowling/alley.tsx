@@ -8,11 +8,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Button, clampTo, useKeys, useRoom, useSoundLoop } from 'zolvery';
-import { Alley, BallArt, Burst, Guide, Handle, Mask, meet, Pin, Rack } from './art';
-import { HEAD, up as isUp, SPOTS, type Throw, through, toThrow } from './lane';
+import { clampTo, useKeys, useRoom, useSoundLoop } from 'zolvery';
+import { Alley, BallArt, Burst, Guide, Mask, Nudge, Pin, Rack } from './art';
+import { HEAD, type Throw } from './lane';
 import type { Play } from './match';
 import { ballAt, camera, follow, pinsAt, rollTime, type Show, standing } from './show';
+import { charge, edit, LEAST, shift, swing } from './swing';
 
 const still = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,11 +34,8 @@ export interface AlleyProps {
   children?: ReactNode;
 }
 
-const edit = (t: Throw, e: Partial<{ at: number; to: number; hook: number; power: number }>) =>
-  toThrow(e.at ?? t.at / 10, e.to ?? t.to / 10, e.hook ?? t.hook, e.power ?? t.power);
-
-/** Least share of a full swipe that bowls. */
-const LEAST = 0.12;
+/** A key let go sooner than this, in milliseconds, leaves the meter running. */
+const TAP = 200;
 
 /** Fits the lane into the height the screen has left. */
 function useSize(ref: { current: HTMLDivElement | null }) {
@@ -83,11 +81,12 @@ type Grip = {
   x: number;
   y: number;
   from: Throw;
-  zone: 'ball' | 'lane' | 'pins';
-  mode: '' | 'move' | 'aim' | 'swipe';
+  mode: '' | 'move' | 'swing';
   pull: number;
   now: Throw;
 };
+
+type Charge = { since: number; frame: number; latched: boolean };
 
 export function BowlingAlley({
   rack,
@@ -106,14 +105,30 @@ export function BowlingAlley({
   const live = !!onBowl && !show;
   const grip = useRef<Grip | null>(null);
   const [held, setHeld] = useState<{ mode: Grip['mode']; pull: number; t: Throw } | null>(null);
+  const [keyed, setKeyed] = useState(false);
+  const charging = useRef<Charge | null>(null);
+  const [charged, setCharged] = useState<number | null>(null);
   const fired = useRef(0);
   const latest = useRef(aim);
   latest.current = aim;
 
+  const drop = () => {
+    grip.current = null;
+    setHeld(null);
+  };
+  const stop = () => {
+    if (charging.current) cancelAnimationFrame(charging.current.frame);
+    charging.current = null;
+    setCharged(null);
+  };
   useEffect(() => {
     if (!live) {
       grip.current = null;
       setHeld(null);
+      setKeyed(false);
+      if (charging.current) cancelAnimationFrame(charging.current.frame);
+      charging.current = null;
+      setCharged(null);
     }
   }, [live]);
 
@@ -123,10 +138,51 @@ export function BowlingAlley({
   };
   const fire = (t: Throw) => {
     fired.current = performance.now();
-    grip.current = null;
-    setHeld(null);
+    drop();
+    stop();
+    set(t);
     onBowl?.(t);
   };
+
+  const release = () => {
+    const k = charging.current;
+    if (k && live) fire(edit(latest.current, { power: charge(performance.now() - k.since) }));
+  };
+  /** Holding a key fills the meter and letting go bowls. A tap starts it and the next bowls. */
+  const press = () => {
+    if (charging.current) return release();
+    drop();
+    setKeyed(true);
+    const k: Charge = { since: performance.now(), frame: 0, latched: false };
+    charging.current = k;
+    const tick = () => {
+      setCharged(charge(performance.now() - k.since));
+      k.frame = requestAnimationFrame(tick);
+    };
+    tick();
+  };
+  const letGo = useRef(release);
+  letGo.current = release;
+  useEffect(() => {
+    const lift = (e: KeyboardEvent) => {
+      const k = charging.current;
+      if (!k || k.latched || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (performance.now() - k.since < TAP) k.latched = true;
+      else letGo.current();
+    };
+    const lose = () => {
+      if (charging.current) cancelAnimationFrame(charging.current.frame);
+      charging.current = null;
+      setCharged(null);
+    };
+    addEventListener('keyup', lift);
+    addEventListener('blur', lose);
+    return () => {
+      removeEventListener('keyup', lift);
+      removeEventListener('blur', lose);
+      if (charging.current) cancelAnimationFrame(charging.current.frame);
+    };
+  }, []);
 
   const rt = show ? rollTime(show.clip, show.t) : 0;
   const calm = still();
@@ -166,8 +222,8 @@ export function BowlingAlley({
     return [((e.clientX - r.left) * w) / r.width, ((e.clientY - r.top) * h) / r.height];
   };
   const [bx, by, bs] = c.at(aim.at / 10, 0);
-  const [, , hs] = c.at(0, HEAD);
-  const [, splitY] = c.at(0, 700);
+  // Gestures read against the settled view, even while the camera glides back.
+  const home = camera(w, h);
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (show) {
@@ -177,10 +233,10 @@ export function BowlingAlley({
     if (!live || e.button !== 0 || grip.current) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    stop();
+    setKeyed(false);
     const [x, y] = local(e);
-    const onBall = Math.hypot(x - bx, y - (by - 11 * bs)) < Math.max(40, 20 * bs);
-    const zone = onBall || y > by - 11 * bs ? 'ball' : y < splitY ? 'pins' : 'lane';
-    grip.current = { id: e.pointerId, x, y, from: aim, zone, mode: '', pull: 0, now: aim };
+    grip.current = { id: e.pointerId, x, y, from: aim, mode: '', pull: 0, now: aim };
   };
 
   const track = (e: PointerEvent<SVGSVGElement>) => {
@@ -188,16 +244,15 @@ export function BowlingAlley({
     const [x, y] = local(e);
     const dx = x - g.x;
     const dy = y - g.y;
-    if (!g.mode && Math.hypot(dx, dy) > 8) {
-      if (g.zone !== 'pins' && -dy > Math.abs(dx)) g.mode = 'swipe';
-      else g.mode = g.zone === 'ball' ? 'move' : 'aim';
+    if (!g.mode && Math.hypot(dx, dy) > 10) {
+      if (-dy > Math.abs(dx) * 0.8) g.mode = 'swing';
+      else if (Math.abs(dx) > Math.abs(dy)) g.mode = 'move';
     }
-    if (g.mode === 'move') g.now = edit(g.from, { at: g.from.at / 10 + dx / bs });
-    else if (g.mode === 'aim') g.now = edit(g.from, { to: g.from.to / 10 + (dx / hs) * 0.6 });
-    else if (g.mode === 'swipe') {
-      const full = clampTo(h * 0.5, 140, 280);
-      g.pull = clampTo(-dy / full, 0, 1);
-      g.now = edit(g.from, { power: g.pull * 100 });
+    if (g.mode === 'move') g.now = shift(g.from, g.from.at / 10 + dx / home.at(0, 0)[2]);
+    else if (g.mode === 'swing') {
+      const s = swing(home, g.from, rack, dx, dy);
+      g.pull = s.pull;
+      g.now = s.t;
     }
     return g;
   };
@@ -206,36 +261,21 @@ export function BowlingAlley({
     if (grip.current?.id !== e.pointerId) return;
     const g = track(e);
     if (!g.mode) return;
-    if (g.mode !== 'swipe') set(g.now);
+    if (g.mode === 'move') set(g.now);
     setHeld({ mode: g.mode, pull: g.pull, t: g.now });
   };
 
   const up = (e: PointerEvent<SVGSVGElement>, cancel = false) => {
     if (grip.current?.id !== e.pointerId) return;
     const g = cancel ? grip.current : track(e);
-    grip.current = null;
-    setHeld(null);
+    drop();
     if (cancel || !live) return;
-    if (g.mode === 'swipe') {
-      if (g.pull >= LEAST) {
-        set(g.now);
-        fire(g.now);
-      }
-    } else if (!g.mode && g.zone === 'pins') {
-      const [x] = local(e);
-      const t = g.from;
-      // Aim through the depth of the nearest pin, so a tap on a back pin finds it.
-      let depth = HEAD;
-      let gap = 14;
-      SPOTS.forEach(([px, py], i) => {
-        const d = Math.abs(c.xAt(x, py) - px);
-        if (isUp(rack, i) && d < gap) {
-          gap = d;
-          depth = py;
-        }
-      });
-      const to = through(t.at / 10, c.xAt(x, depth), depth, t.hook, t.power);
-      set(edit(t, { to: clampTo(to, -60, 60) }));
+    if (g.mode === 'swing') {
+      if (g.pull >= LEAST) fire(g.now);
+    } else if (!g.mode) {
+      // A tap beside the ball moves it there.
+      const [, fy, fs] = home.at(0, 0);
+      if (g.y > fy - 30 * fs) set(shift(g.from, home.xAt(g.x, 0)));
     }
   };
 
@@ -247,14 +287,16 @@ export function BowlingAlley({
           const k = key.length === 1 ? key.toLowerCase() : key;
           if (k === 'ArrowLeft') set(edit(t, { to: t.to / 10 - 2 * fine }));
           else if (k === 'ArrowRight') set(edit(t, { to: t.to / 10 + 2 * fine }));
-          else if (k === 'ArrowUp') set(edit(t, { power: t.power + 5 * fine }));
-          else if (k === 'ArrowDown') set(edit(t, { power: t.power - 5 * fine }));
-          else if (k === 'a') set(edit(t, { at: t.at / 10 - 4 * fine }));
-          else if (k === 'd') set(edit(t, { at: t.at / 10 + 4 * fine }));
+          else if (k === 'a') set(shift(t, t.at / 10 - 4 * fine));
+          else if (k === 'd') set(shift(t, t.at / 10 + 4 * fine));
           else if (k === 'q') set(edit(t, { hook: t.hook - 10 }));
           else if (k === 'e') set(edit(t, { hook: t.hook + 10 }));
-          else if (k === 'Enter' || k === ' ') fire(t);
-          else return;
+          else if (k === 'Enter' || k === ' ') press();
+          else if (k === 'Escape' && (charging.current || grip.current)) {
+            stop();
+            drop();
+          } else return;
+          setKeyed(true);
           return true;
         }
       : show && onSkip
@@ -270,8 +312,8 @@ export function BowlingAlley({
         : undefined,
   );
 
-  const swiping = held?.mode === 'swipe';
-  const shown = swiping ? held.t : aim;
+  const swinging = held?.mode === 'swing' && held.pull >= LEAST;
+  const shown = swinging ? held.t : aim;
   const things: { y: number; key: string; art: ReactNode }[] = [];
   let shake = '';
   let burst: ReactNode = null;
@@ -311,13 +353,12 @@ export function BowlingAlley({
             c={c}
             b={{ x: aim.at / 10, y: 0, low: 0, sunk: 0 }}
             color={color}
-            held={held?.mode === 'move' || swiping}
+            held={held?.mode === 'move' || swinging}
           />
         ),
       });
   }
   things.sort((a, b) => b.y - a.y);
-  const target = live ? meet(shown, rack) : null;
   const controls = show ? show.play.throw : shown;
   const rackSize = clampTo(w * 0.12, 44, 64);
 
@@ -333,7 +374,7 @@ export function BowlingAlley({
           tabIndex={live ? 0 : -1}
           data-live={live || undefined}
           data-rolling={show ? true : undefined}
-          data-aim={live ? aim.to : undefined}
+          data-aim={live ? shown.to : undefined}
           data-at={live ? aim.at : undefined}
           onPointerDown={down}
           onPointerMove={move}
@@ -344,30 +385,32 @@ export function BowlingAlley({
         >
           <g transform={shake || undefined} pointerEvents="none">
             <Alley c={c} />
-            {live && <Guide c={c} t={shown} rack={rack} />}
-            {show && show.t < 0 && <Guide c={c} t={show.play.throw} rack={show.play.rack} faint />}
-            {live && (
-              <g
-                transform={`translate(${bx} ${by - 11 * bs})`}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                {[-1, 1].map((d) => {
-                  const o = d * (11 * bs + 12);
-                  const p = `M${o} -7l${d * 7} 7l${-d * 7} 7`;
-                  return (
-                    <g key={d}>
-                      <path d={p} stroke="var(--z-ink)" strokeWidth={6} />
-                      <path d={p} stroke="#fff" strokeWidth={2.5} />
-                    </g>
-                  );
-                })}
-              </g>
+            {live && (swinging || keyed) && <Guide c={c} t={shown} />}
+            {show && show.t < 0 && <Guide c={c} t={show.play.throw} faint />}
+            {live && !swinging && !keyed && (
+              <>
+                <Nudge c={c} at={aim.at / 10} />
+                <g
+                  transform={`translate(${bx} ${by - 11 * bs})`}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {[-1, 1].map((d) => {
+                    const o = d * (11 * bs + 12);
+                    const p = `M${o} -7l${d * 7} 7l${-d * 7} 7`;
+                    return (
+                      <g key={d}>
+                        <path d={p} stroke="var(--z-ink)" strokeWidth={6} />
+                        <path d={p} stroke="#fff" strokeWidth={2.5} />
+                      </g>
+                    );
+                  })}
+                </g>
+              </>
             )}
             {things.map((t) => t.y > HEAD - 40 && <g key={t.key}>{t.art}</g>)}
             <Mask c={c} accent={accent} />
-            {live && <Handle c={c} t={shown} held={held?.mode === 'aim'} />}
             {things.map((t) => t.y <= HEAD - 40 && <g key={t.key}>{t.art}</g>)}
             {burst}
           </g>
@@ -378,17 +421,15 @@ export function BowlingAlley({
         {!show && (
           <Gauge
             live={live}
-            power={controls.power}
-            pulling={swiping}
-            onPower={(p) => set(edit(latest.current, { power: p }))}
-            onFire={() => fire(latest.current)}
+            power={swinging ? held.t.power : (charged ?? 0)}
+            pulling={swinging || charged !== null}
           />
         )}
         {children}
       </div>
       <p className="z-hidden" aria-live="polite">
-        {live && target
-          ? `Aiming ${Math.round(Math.abs(aim.to) / 10)} ${aim.to < 0 ? 'left' : 'right'} of center${target.gutter ? ', into the gutter' : target.pin >= 0 ? `, at pin ${target.pin + 1}` : ''}. Power ${aim.power}.`
+        {live && keyed
+          ? `Aiming ${Math.round(Math.abs(aim.to) / 10)} ${aim.to < 0 ? 'left' : 'right'} of center. ${charged !== null ? 'Let go to bowl.' : 'Hold Enter for power.'}`
           : ''}
       </p>
       <div className="bowl-tools">
@@ -396,25 +437,19 @@ export function BowlingAlley({
           live={live}
           hook={controls.hook}
           onHook={(v) => set(edit(latest.current, { hook: v }))}
-          onFire={() => fire(latest.current)}
+          onPress={press}
         />
-        <Button primary className="bowl-go" disabled={!live} onClick={() => fire(latest.current)}>
-          Bowl
-        </Button>
       </div>
     </div>
   );
 }
 
 /** A draggable control that reports where along it the pointer is, from 0 to 1. */
-function useSlide(live: boolean, upright: boolean, pad: number, on: (v: number) => void) {
+function useSlide(live: boolean, pad: number, on: (v: number) => void) {
   const id = useRef<number | null>(null);
   const read = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const v = upright
-      ? 1 - (e.clientY - r.top - pad) / (r.height - 2 * pad)
-      : (e.clientX - r.left - pad) / (r.width - 2 * pad);
-    on(clampTo(v, 0, 1));
+    on(clampTo((e.clientX - r.left - pad) / (r.width - 2 * pad), 0, 1));
   };
   const end = (e: PointerEvent) => {
     if (id.current === e.pointerId) id.current = null;
@@ -436,53 +471,23 @@ function useSlide(live: boolean, upright: boolean, pad: number, on: (v: number) 
   };
 }
 
-function Gauge({
-  live,
-  power,
-  pulling,
-  onPower,
-  onFire,
-}: {
-  live: boolean;
-  power: number;
-  pulling: boolean;
-  onPower: (p: number) => void;
-  onFire: () => void;
-}) {
-  const slide = useSlide(live, true, 12, (v) => onPower(Math.round(v * 100)));
+function Gauge({ live, power, pulling }: { live: boolean; power: number; pulling: boolean }) {
   const heat = power > 82 ? 'hot' : power >= 50 ? 'sweet' : 'soft';
   return (
     <div
       className="bowl-gauge"
-      role="slider"
-      tabIndex={live ? 0 : -1}
-      aria-label="Power"
-      aria-orientation="vertical"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={power}
-      aria-disabled={!live || undefined}
+      role="img"
+      aria-label={`Power ${power}`}
+      data-power={power}
+      data-off={!live || undefined}
       data-pulling={pulling || undefined}
       data-heat={heat}
       style={{ '--v': power / 100 } as CSSProperties}
-      {...slide}
-      onKeyDown={(e) => {
-        if (!live) return;
-        const by = e.shiftKey ? 1 : 5;
-        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') onPower(power + by);
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') onPower(power - by);
-        else if (e.key === 'Home') onPower(0);
-        else if (e.key === 'End') onPower(100);
-        else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) onFire();
-        else return;
-        e.preventDefault();
-      }}
     >
       <span className="bowl-gauge-track">
         <i className="bowl-gauge-fill" />
         <i className="bowl-gauge-band" />
       </span>
-      <i className="bowl-gauge-knob" />
     </div>
   );
 }
@@ -491,14 +496,14 @@ function Hook({
   live,
   hook,
   onHook,
-  onFire,
+  onPress,
 }: {
   live: boolean;
   hook: number;
   onHook: (v: number) => void;
-  onFire: () => void;
+  onPress: () => void;
 }) {
-  const slide = useSlide(live, false, 20, (v) => {
+  const slide = useSlide(live, 20, (v) => {
     const k = Math.round((v * 2 - 1) * 20) * 5;
     onHook(Math.abs(k) <= 5 ? 0 : k);
   });
@@ -527,7 +532,7 @@ function Hook({
           if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') onHook(hook - by);
           else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') onHook(hook + by);
           else if (e.key === 'Home') onHook(0);
-          else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) onFire();
+          else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) onPress();
           else return;
           e.preventDefault();
         }}

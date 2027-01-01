@@ -61,7 +61,7 @@ export const game = defineGame({
   },
 });
 
-const OPENING = toThrow(16, 16, -40, 60);
+const OPENING = toThrow(20, 20, -50, 60);
 const pins = (n: number) => (n === 1 ? '1 pin' : `${n} pins`);
 
 function callOf(p: Play) {
@@ -80,13 +80,14 @@ function callOf(p: Play) {
   return pins(p.knocked);
 }
 
-/** Where the aim starts: near the pins left, but not quite on them. */
-function opening(rack: number, seed: number, kept: Throw | undefined): Throw {
-  if (rack === FULL) return kept ?? OPENING;
-  const t = suggest(rack, 0, kept?.power ?? 60);
-  const off = (seed % 2 ? 1 : -1) * 14;
-  const to = Math.abs(t.to / 10 + off) > 50 ? t.to / 10 - off : t.to / 10 + off;
-  return toThrow(t.at / 10, to, 0, t.power);
+/**
+ * Where the ball waits, lined up straight ahead. A player keeps their stance
+ * and hook for a full rack and stands across from the pins left for a spare.
+ */
+function opening(rack: number, kept: Throw | undefined): Throw {
+  if (rack === FULL) return kept ? toThrow(kept.at / 10, kept.at / 10, kept.hook, 60) : OPENING;
+  const at = suggest(rack, 0, 60).at / 10;
+  return toThrow(at, at, 0, 60);
 }
 
 export default function View({ state, result, move }: ViewProps<typeof game>) {
@@ -103,11 +104,10 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const seat = play ? play.seat : state.turn;
   const sums = rolls.map((r) => total(r, state.frames));
 
-  // Each player picks up where their last opening ball left off.
   const kept = useRef<Record<number, Throw>>({});
   const prior = state.replays.recent.findLast((p) => p.seat === state.turn && p.rack === FULL);
   const [aim, setAim] = useDraft(
-    opening(state.rack, state.seed, kept.current[state.turn] ?? prior?.throw),
+    opening(state.rack, kept.current[state.turn] ?? prior?.throw),
     state.replays.count,
   );
 
@@ -133,8 +133,8 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     const mine = state.rolls[state.turn].length;
     const lead = solo ? '' : table.turnOf(state.turn);
     let tip = '';
-    if (mine === 0) tip = 'Drag sideways to aim, then swipe up to bowl.';
-    else if (mine === 1) tip = 'Drag the ball to move it. Hook carries more pins.';
+    if (mine === 0) tip = 'Drag up the lane and let go to bowl.';
+    else if (mine === 1) tip = 'Drag sideways to move. Hook carries more pins.';
     else if (next && next.frame === state.frames - 1 && next.ball === 0) tip = 'Last frame.';
     else if (next && !next.fresh) tip = `${pins(count(state.rack))} for the spare.`;
     else if (solo) tip = `Frame ${(next?.frame ?? 0) + 1} of ${state.frames}.`;
