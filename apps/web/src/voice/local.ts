@@ -2,6 +2,7 @@
 import type { MiniAction, MiniThing } from 'zolvery/runtime';
 import { donePicking, fixedCommand, plainWords, spokenPicks } from 'zolvery/voice';
 import { type Choice, choicesOf, inputFor, type Moment, pickChoices } from './choices';
+import { thingName } from './wording';
 
 const wordsOf = (t: string) => plainWords(t).split(' ').filter(Boolean);
 const stem = (w: string) => w.replace(/(ing|ed|es|s)$/, '');
@@ -77,7 +78,7 @@ function taking(m: Moment, a: MiniAction, before: number[], more: number[]): Cho
   const at = thingsOf(m);
   return {
     ...one,
-    label: `Choose ${more.map((t) => at.get(t)?.label ?? '').join(', ')}`,
+    label: `Choose ${more.map((t) => thingName(at.get(t)?.label ?? '')).join(', ')}`,
   };
 }
 

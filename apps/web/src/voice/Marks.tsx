@@ -1,4 +1,4 @@
-// Draws highlights over the game frame and keeps the pill off them.
+// Draws highlights over the game frame and brings them into view.
 import {
   type CSSProperties,
   type RefObject,
@@ -8,25 +8,50 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { locate, type Placed } from 'zolvery/locate';
+import { locate, type Placed, type Sighting } from 'zolvery/locate';
 import { locatorIn } from '../app/locate';
 import { still } from '../app/motion';
+import type { Choice } from './choices';
 import type { Aim, Control } from './control';
 import {
   arrange,
+  arrangeAll,
   arrowPath,
   type Drawing,
   isDark,
-  liftFor,
   numberAt,
   outline,
   spotsOf,
+  tellsAll,
   union,
 } from './marks';
+import { reveal, stageOf } from './room';
 import './marks.css';
 
 /** How long a frame has to answer. Frames built before this never do. */
 const PATIENCE = 1200;
+/** How long the pill waits to learn whether the board can show its choices. */
+const HURRY = 500;
+
+function draw(list: Choice[], seen: Sighting, ask: boolean, all?: boolean): Drawing {
+  const m = list.find((c) => c.touch)?.touch?.m;
+  if (!m) return { marks: [] };
+  try {
+    const find = locate(m.frame, m.seen, seen);
+    const found = list.map((c) => (c.touch ? find(c.touch.a, c.touch.targets, c.touch.set) : null));
+    return all ? arrangeAll(found) : arrange(found, ask);
+  } catch {
+    return { marks: [] };
+  }
+}
+
+/** Whether every choice in `list` can be pointed out in the frame inside `stage`. */
+export async function pointsAt(stage: Element | null | undefined, list: Choice[], ask: boolean) {
+  const found = locatorIn(stage);
+  if (!found || !list.every((c) => c.touch)) return false;
+  const seen = await found.ask.look(HURRY);
+  return !!seen && tellsAll(draw(list, seen, ask, !ask), list.length, ask);
+}
 
 interface Shown {
   id: number;
@@ -74,6 +99,7 @@ function Layer({ s, chosen }: { s: Shown; chosen?: number }) {
             key={m.spots.join()}
             className="voice-mark"
             data-to={m.to || undefined}
+            data-soft={s.aim.all || undefined}
             data-dark={isDark(p.light) || undefined}
             data-faded={faded}
             style={styleOf(p, { '--lag': `${m.lag}ms` })}
@@ -127,31 +153,6 @@ function Layer({ s, chosen }: { s: Shown; chosen?: number }) {
   );
 }
 
-/** Moves the pill clear of the targets, in pixels of the frame. */
-function dodge(dock: HTMLElement, frame: HTMLIFrameElement, boxes: Placed[]) {
-  const hold = dock.querySelector<HTMLElement>('.voice-hold');
-  const pill = hold?.querySelector<HTMLElement>('.voice-face');
-  if (!hold || !pill) return;
-  let up = 0;
-  if (boxes.length) {
-    const f = frame.getBoundingClientRect();
-    const h = hold.getBoundingClientRect();
-    const was = Number(hold.dataset.lift ?? 0);
-    const form = hold.querySelector<HTMLElement>('form');
-    const w = Math.max(pill.offsetWidth, form?.offsetWidth ?? 0);
-    const tall = Math.max(pill.offsetHeight, h.height);
-    const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
-    up = liftFor(
-      { x: h.left + h.width / 2 - w / 2, y: h.top + was, w, h: tall },
-      boxes.map((b) => ({ x: f.left + b.x, y: f.top + b.y - 6, w: b.w, h: b.h + 6 })),
-      Math.max(0, Math.min(bar, 80)) + 8,
-    );
-  }
-  if (up === Number(hold.dataset.lift ?? 0)) return;
-  hold.dataset.lift = String(up);
-  hold.style.translate = up ? `0 ${-up}px` : '';
-}
-
 export function Marks({
   control,
   dock,
@@ -169,26 +170,25 @@ export function Marks({
   const stop = useRef(() => {});
   const count = useRef(0);
 
-  useEffect(() => setHome(dock.current?.parentElement ?? null), [dock]);
-
-  /** Keeps the layer over the frame and the pill clear of what it shows. */
+  /** Keeps the layer over the frame. */
   const follow = useRef(() => {});
   follow.current = () => {
     const el = layer.current;
     const f = frame.current;
-    const d = dock.current;
-    if (!el || !f || !d) return;
+    if (!el || !f) return;
     const r = f.getBoundingClientRect();
     const o = el.getBoundingClientRect();
-    const [x, y] = (el.dataset.at ?? '0,0').split(',').map(Number);
+    const [x, y, k] = (el.dataset.at ?? '0,0,1').split(',').map(Number);
     const nx = x + r.left - o.left;
     const ny = y + r.top - o.top;
-    if (Math.abs(nx - x) > 0.2 || Math.abs(ny - y) > 0.2) {
-      el.dataset.at = `${nx},${ny}`;
+    // The frame may be drawn smaller to fit above the pill.
+    const nk = f.offsetWidth ? r.width / f.offsetWidth : 1;
+    if (Math.abs(nx - x) > 0.2 || Math.abs(ny - y) > 0.2 || Math.abs(nk - k) > 0.001) {
+      el.dataset.at = `${nx},${ny},${nk}`;
       el.style.translate = `${nx}px ${ny}px`;
+      el.style.scale = Math.abs(nk - 1) > 0.001 ? `${nk}` : '';
+      el.style.setProperty('--k', `${nk}`);
     }
-    const s = live.current;
-    dodge(d, f, s ? s.d.marks.flatMap((m) => boxOf(s, m.spots) ?? []) : []);
   };
 
   useEffect(() => {
@@ -217,31 +217,28 @@ export function Marks({
     if (!found) return;
     let on = true;
     let drop = () => {};
+    let back: (() => void) | undefined;
     stop.current = () => {
       on = false;
       drop();
+      back?.();
+      back = undefined;
     };
     void found.ask.look(PATIENCE).then((seen) => {
       if (!on || !seen) return;
-      const m = list.find((c) => c.touch)!.touch!.m;
-      let d: Drawing;
-      try {
-        const find = locate(m.frame, m.seen, seen);
-        d = arrange(
-          list.map((c) => (c.touch ? find(c.touch.a, c.touch.targets, c.touch.set) : null)),
-          aim.ask,
-        );
-      } catch {
-        return;
-      }
+      const d = draw(list, seen, aim.ask, aim.all);
       const spots = spotsOf(d);
       if (!spots.length) return;
       const id = ++count.current;
       frame.current = found.iframe;
+      // Inside the scrolling space, highlights scroll and clip with the game.
+      setHome(stageOf(found.iframe) ?? dock.current?.parentElement ?? null);
       drop = found.ask.hold(spots, (at) => {
         if (!on) return;
         const s: Shown = { id, aim, d, at: new Map(spots.map((k, i) => [k, at[i]])) };
         live.current = s;
+        const boxes = d.marks.flatMap((m) => boxOf(s, m.spots) ?? []);
+        if (!back && boxes.length) back = reveal(found.iframe, boxes);
         setLayers((l) => [...l.filter((x) => x.id !== id), s]);
         follow.current();
       });
@@ -252,10 +249,8 @@ export function Marks({
     () => () => {
       stop.current();
       live.current = null;
-      const f = frame.current;
-      if (f && dock.current) dodge(dock.current, f, []);
     },
-    [dock],
+    [],
   );
 
   const any = layers.length > 0;

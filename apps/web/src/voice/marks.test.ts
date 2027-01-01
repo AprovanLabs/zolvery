@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest';
-import { arrange, arrowPath, isDark, liftFor, numberAt, outline, spotsOf, union } from './marks';
+import {
+  arrange,
+  arrangeAll,
+  arrowPath,
+  isDark,
+  numberAt,
+  outline,
+  spotsOf,
+  tellsAll,
+  union,
+} from './marks';
 
 const at = (x: number, y: number, w = 44, h = w, r = 0) => ({ x, y, w, h, r, turn: 0, light: 1 });
 
@@ -44,12 +54,14 @@ it('sizes outlines, numbers, and arrows', () => {
   expect(union([at(0, 0), null])).toBeNull();
 });
 
-it('lifts the pill clear of targets', () => {
-  const pill = { x: 50, y: 500, w: 300, h: 100 };
-  expect(liftFor(pill, [at(100, 100)], 60)).toBe(0);
-  expect(liftFor(pill, [at(100, 520)], 60)).toBe(90);
-  // Past a second target just above the first.
-  expect(liftFor(pill, [at(100, 520), at(100, 450)], 60)).toBe(160);
-  // Beside the pill nothing moves.
-  expect(liftFor(pill, [at(380, 520)], 60)).toBe(0);
+it('outlines everything to pick only when each has its own place', () => {
+  const d = arrangeAll([{ at: [[1]] }, { at: [[2]] }]);
+  expect(d.marks.map((m) => [m.spots[0], m.n])).toEqual([
+    [1, undefined],
+    [2, undefined],
+  ]);
+  expect(tellsAll(d, 2, false)).toBe(true);
+  expect(arrangeAll([{ at: [[1]] }, null]).marks).toEqual([]);
+  expect(arrangeAll([{ at: [[1]] }, { at: [[1]] }]).marks).toEqual([]);
+  expect(tellsAll(arrange([{ at: [[5]] }, { at: [[5]] }], true), 2, true)).toBe(false);
 });

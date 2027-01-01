@@ -7,6 +7,7 @@
   width: 0;
   height: 0;
   overflow: visible;
+  transform-origin: 0 0;
   pointer-events: none;
 }
 .voice-marks > div {
@@ -55,19 +56,34 @@
     0 0 0 1.5px rgb(var(--mark-gap)),
     0 0 2px 3.5px rgb(var(--mark-ink) / 0.9);
 }
+/* One of many things that can be picked. */
+.voice-mark[data-soft] {
+  animation: voice-mark-in 240ms linear var(--lag) backwards;
+}
+.voice-mark[data-soft] > i:first-child {
+  box-shadow: 0 0 8px 1px rgb(var(--mark-ink) / 0.28);
+  animation: none;
+}
+.voice-mark[data-soft] > i:last-child {
+  box-shadow:
+    0 0 0 1px rgb(var(--mark-gap)),
+    0 0 0 3px rgb(var(--mark-ink) / 0.8);
+}
 .voice-marks [data-faded] {
   opacity: 0.35;
 }
 .voice-num {
+  /* Stays readable over a game drawn smaller. */
+  --grow: calc(max(var(--k, 1), 0.8) / var(--k, 1));
   position: absolute;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: calc(26px * var(--grow));
+  height: calc(26px * var(--grow));
   border-radius: 50%;
   background: #18181b;
   color: #fff;
-  font-size: 15px;
+  font-size: calc(15px * var(--grow));
   font-weight: 750;
   line-height: 1;
   box-shadow:

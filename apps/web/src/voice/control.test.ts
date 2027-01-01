@@ -11,8 +11,9 @@ import {
 import type { VoiceAsk, VoiceDecision } from 'zolvery/voice';
 import { MINI_INPUT, type MiniView, miniGrid } from '../../../../packages/kit/src/mini';
 import { choicesOf, type Moment, seatNames } from './choices';
-import { createControl, type Setup } from './control';
+import { createControl, type Face, listed, type Setup } from './control';
 import type { Hearing } from './speech';
+import { thingName } from './wording';
 
 const game = defineGame({
   name: 'Count',
@@ -138,7 +139,9 @@ it('handles fixed words without the model', async () => {
   await vi.advanceTimersByTimeAsync(5000);
   expect(t.last()).toBe('');
   for (const w of ['cancel', 'yes', 'undo', 'what can I say']) await t.say(w);
-  expect(t.c.get()).toMatchObject({ list: ['Roll', 'Bank', 'Resign'] });
+  expect(t.c.get()).toMatchObject({
+    list: [{ label: 'Roll' }, { label: 'Bank' }, { label: 'Resign' }],
+  });
   await t.say('roll');
   await t.say('yes');
   expect(t.last()).toBe('"a"');
@@ -365,7 +368,10 @@ it('picks several things at once and asks once', async () => {
   const t = await start(view, { wait: () => 0 });
   t.will({ kind: 'go', pick: 0 });
   await t.say('play cards');
-  expect((t.c.get() as { list: string[] }).list).toHaveLength(6);
+  const f = t.c.get() as Extract<Face, { kind: 'note' }>;
+  expect(f.form).toBe('row');
+  expect(f.list).toHaveLength(6);
+  expect(f.list![5]).toMatchObject({ look: 'card', card: { rank: '10', red: true } });
   await t.say("I'll take the three");
   expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Chose three of hearts' });
   await t.say('and the seven and the nine');
@@ -472,9 +478,48 @@ it('names a number by its range and samples the help list', async () => {
 
   const u = await start(menu(...Array.from({ length: 9 }, (_, i) => `Move ${i}`), 'Roll'));
   await u.say('help');
-  const { list } = u.c.get() as { list: string[] };
-  expect(list).toContain('Roll');
-  expect(list.at(-1)).toBe('and 4 more');
+  const f = u.c.get() as Extract<Face, { kind: 'note' }>;
+  expect(f.list!.map((c) => c.label)).toContain('Roll');
+  expect(listed(f)).toMatch(/and 4 more$/);
+});
+
+it('leaves long choices to the board when it can show them', async () => {
+  const view: MiniView = {
+    parts: [{ dice: { dice: [2, 3, 5] } }, { choices: { items: [{ id: 'ok', label: 'Done' }] } }],
+    moves: [
+      { pick: { from: [0, 1, 2], min: 2, max: 2, submit: 'choices:ok', move: ['go', MINI_INPUT] } },
+    ],
+  };
+  const t = await start(view, { wide: () => 100, points: async () => true });
+  t.will({ kind: 'go', pick: 0 });
+  await t.say('begin');
+  expect(t.c.get()).toMatchObject({ label: 'Choose 2', form: 'board' });
+  expect(t.c.aim()).toMatchObject({ all: true });
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(t.c.aim()).toBeNull();
+
+  const u = await start(view, { wide: () => 100, points: async () => false });
+  u.will({ kind: 'go', pick: 0 });
+  await u.say('begin');
+  expect(u.c.get()).toMatchObject({ label: 'Choose 2', form: 'open' });
+  expect(u.c.aim()).toBeNull();
+
+  const far = menu(
+    'Move piece from row 6, column 1 to row 5, column 2',
+    'Move piece from row 6, column 5 to row 5, column 4',
+    'Roll',
+  );
+  const v = await start(far, { points: async () => true, linger: 100 });
+  v.will({ kind: 'ask', options: [0, 1, 2] });
+  await v.say('move a piece');
+  expect(v.c.get()).toMatchObject({ kind: 'ask', form: 'board' });
+  v.c.choose(1);
+  expect(v.c.get()).toMatchObject({ form: 'board', chosen: 1 });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(v.last()).toBe('1');
+
+  expect(thingName('10, the King')).toBe('10 (King)');
+  expect(thingName('Row 1, column 2')).toBe('Row 1, column 2');
 });
 
 async function beside(g: Game, view: (s: any, ctx: any) => MiniView) {
