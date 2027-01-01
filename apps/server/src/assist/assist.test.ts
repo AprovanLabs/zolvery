@@ -2,10 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AssistJob, isRunning } from 'zolvery/platform';
 import { templateFor } from 'zolvery/templates';
 import { rewrite } from '../auth/testing';
+import { PLAYERS } from '../core/app';
+import { StoreError } from '../core/store';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
+import publish from '../publish';
+import { PUBLISHING } from '../publish/service';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
+import { createJobs } from './jobs';
 import {
   DEFAULT_MODEL,
   dollarsFrom,
@@ -320,6 +325,53 @@ describe('assist routes', () => {
     expect((await t.maker('/assist')).body.spent).toBe(true);
     expect((await t.ask()).status).toBe(429);
     expect(t.asked).toHaveLength(1);
+  });
+
+  it('saves an accepted proposal once when its transaction runs again', async () => {
+    s = await arena({}, [], [publish, assist]);
+    const service = s.app.services.get(PUBLISHING);
+    const owner = (await s.app.services.get(PLAYERS).get(s.ids.maker))!;
+    const before = templateFor('blank')!.files['game.tsx'] as string;
+    const after = before.replace('Untitled game', 'Renamed');
+    const draft = await service.create(owner, { 'game.tsx': before });
+    const jobs = createJobs(s.app.store, { kept: 10, keepMs: 1e9 });
+    for (const id of ['one', 'two'])
+      await jobs.put({
+        owner: owner.id!,
+        title: 't',
+        paid: false,
+        view: {
+          id,
+          game: draft.id,
+          prompt: 'p',
+          at: Date.now(),
+          seq: draft.seq,
+          status: 'done',
+          changes: [{ path: 'game.tsx', before, after }],
+        },
+        suggestion: { prompt: 'p', summary: '', answer: '', model: 'm' },
+      });
+    const { store } = s.app;
+    const run = store.run;
+    let saves = 0;
+    let failed = false;
+    const spy = vi.spyOn(store, 'run').mockImplementation(async (sql, ...p) => {
+      if (sql.startsWith('UPDATE maker_games')) saves++;
+      if (sql.startsWith('INSERT INTO assist_jobs') && !failed) {
+        failed = true;
+        throw new StoreError('conflict', 'Again');
+      }
+      return run(sql, ...p);
+    });
+    const r = await s.as('maker')('/assist/jobs/one/accept', {});
+    spy.mockRestore();
+    expect(r.body).toMatchObject({ accepted: true, seq: draft.seq + 1 });
+    expect(saves).toBeGreaterThanOrEqual(2);
+    expect(await service.draft(draft.id)).toMatchObject({
+      seq: draft.seq + 1,
+      files: { 'game.tsx': after },
+    });
+    expect((await jobs.get(owner.id!, 'two'))!.view.discarded).toBe(true);
   });
 
   it('takes one of two requests sent at once', async () => {

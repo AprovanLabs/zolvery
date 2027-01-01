@@ -957,11 +957,15 @@ export function assistFeature(given?: ModelProvider | Models) {
       app.route(
         'POST /api/assist/jobs/:job/accept',
         async (ctx): Promise<AssistJob> => {
+          const { j: seen, draft, files } = await fitting(ctx);
           return store.tx(async () => {
-            const { j, draft, files } = await fitting(ctx);
+            // `seq` refuses a draft changed since it was read.
             const seq = await publishing.save(draft.id, draft.seq, files);
             if (seq === null)
               throw new HttpError(409, 'This draft changed somewhere else. Reload to see it.');
+            const j = await kept.get(seen.owner, seen.view.id);
+            if (!j) throw new HttpError(404, 'That proposal has expired');
+            if (j.view.accepted) throw new HttpError(409, 'There is nothing to apply');
             const { discarded: _, ...view } = j.view;
             const next: AssistJob = { ...view, seq, accepted: true };
             await kept.put({ ...j, view: next });
