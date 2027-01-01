@@ -447,6 +447,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         <Seats
           label={s.goal === 1 ? 'One round' : `First to ${s.goal} rounds`}
           scores={s.scores}
+          goal={s.goal > 1 ? s.goal : undefined}
           notes={s.left.map(pucks)}
           turn={result ? undefined : s.phase === 'pause' && s.last >= 0 ? [s.last] : []}
         />
