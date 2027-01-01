@@ -12,7 +12,9 @@ Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0
 
 ## Profile pictures
 
-Previews don't draw players' profile pictures yet. To add them, list `pictures` in `after` and use `PICTURES` from `../pictures/service.ts`. `of(player)` returns the id of the picture the public sees, which belongs in the key of the drawn picture. Each upload stores a 192×192 copy in the same deflated RGB format as `icon.rgb`, about 110 KB decoded. `pixels(id)` returns it at `PIXELS_SIDE`, and `pixels(id, side)` resizes it for `Canvas.paste()`. Load only the few a card shows and draw the seat token when the answer is null. Photos compress worse than flat art, so measure the cache before shipping. See [profile pictures](../pictures/README.md), and mention previews under profile pictures on the privacy page.
+`avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. The top five card uses it. Table previews still draw seat tokens. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).
+
+To show a picture on another card, get its id from `faceOf()`, put the id in the card's key, load the pixels with `pixelsOf()` inside `draw()`, and set `personal`. Load only the few a card shows. `faceOf()` answers through `PICTURES` from `../pictures/service.ts` for an anonymous visitor and leaves out players the viewer blocked. Cards with a profile picture may be cached for ten minutes. A photo adds up to about 100 KB to a card. See [profile pictures](../pictures/README.md), and keep the privacy page in step.
 
 ## Summarizing a game
 

@@ -22,6 +22,8 @@ if (px) canvas.paste(px, PIXELS_SIDE, x, y);
 
 `pixels(id)` inflates the stored copy. `pixels(id, side)` also resizes it, up to twice `PIXELS_SIDE`. Ask only for the pictures a drawing shows, and draw the usual fallback on null.
 
+[Link previews](../previews/README.md#profile-pictures) draw them on the card for a top five place.
+
 `of` and `pixels` answer for an anonymous visitor. Put the id in any cache key, since it changes with each upload and disappears when the picture is removed or its owner is hidden. `picturePath(id)` from `zolvery/platform` is the address. Responses carry `cross-origin-resource-policy: same-origin`.
 
 On the web, `<Avatar name={p.name} player={p.id} />` shows the picture or the initial. Avatars ask `GET /api/pictures` together.

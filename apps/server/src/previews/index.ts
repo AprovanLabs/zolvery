@@ -24,13 +24,14 @@ import {
 } from 'zolvery/platform';
 import { ExecError, isDay, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { defineFeature, serviceKey } from '../core/app';
+import { blockedBy, defineFeature, serviceKey } from '../core/app';
 import { isHash, namesIcon } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { unpackPixels } from '../core/png';
 import { MATCHES, type MatchRecord } from '../matches/service';
+import { PICTURES } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
 import { drawPlace, drawSummary } from './draw';
@@ -48,6 +49,9 @@ const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
 /** Raised when pictures are redrawn in a new style, so cached ones give way. */
 const STYLE = 2;
+const DAY_LONG = 'public, max-age=86400';
+/** As long as browsers keep a profile picture itself. */
+const BRIEF = 'private, max-age=600';
 
 const escapeHtml = (s: string) =>
   s.replace(
@@ -265,8 +269,25 @@ export default defineFeature({
       return { ...site(), kind: 'browse', ...words, url: `${origin}/browse/${id}` };
     }
 
+    // Looked up when asked, since servers without profile pictures still have previews.
+    const faces = () => app.services.find(PICTURES);
+    /** The id of the profile picture everyone sees, unless `viewer` blocked its owner. */
+    async function faceOf(player: string, viewer?: string | null) {
+      const id = (await faces()?.of(player)) ?? null;
+      return id && !(await blockedBy(app, viewer)).has(player) ? id : null;
+    }
+    const pixelsOf = async (id: string | null) =>
+      id
+        ? ((await faces()
+            ?.pixels(id)
+            .catch((e) => {
+              console.error(e);
+              return null;
+            })) ?? null)
+        : null;
+
     /** A place near the top of a public leaderboard as it stands now. */
-    async function placeAt(link: PlaceLink) {
+    async function placeAt(link: PlaceLink, viewer?: string | null) {
       const g = boards ? await app.catalog.get(link.game) : null;
       if (!boards || !isPublic(g)) return null;
       const board = g.manifest.boards.find((b) => b.id === link.board);
@@ -280,7 +301,8 @@ export default defineFeature({
       });
       if (!me || !isTopPlace(me)) return null;
       const place = summarizePlace(g.manifest.name, board, me, total, day);
-      return { game: g, place, day, key: keyOf('place', g.version, place) };
+      const face = await faceOf(me.player, viewer);
+      return { game: g, place, face, day, key: keyOf('place', 2, g.version, place, face) };
     }
 
     async function ofPlace(link: PlaceLink): Promise<LinkPreview | null> {
@@ -338,17 +360,18 @@ export default defineFeature({
       return of(at);
     });
 
-    const png = (body: Body | null, cache: string) => {
+    const png = (body: Body | null, cache: string, more?: Record<string, string>) => {
       if (!body) throw new HttpError(404, 'Not found');
       return new Reply(body, {
         'content-type': 'image/png',
         'cache-control': cache,
         'x-content-type-options': 'nosniff',
+        ...more,
       });
     };
     const siteFile = () => fileBody(join(dir, SITE_CARD), false);
     const version = (file: string) => (file.endsWith('.png') ? file.slice(0, -4) : '');
-    app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), 'public, max-age=86400'));
+    app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), DAY_LONG));
     app.route('GET /preview/game/:file', async ({ params }) => {
       const [v, asked, ...rest] = version(params.file).split('-');
       const card = rest.length ? null : await cardOf(v);
@@ -358,15 +381,23 @@ export default defineFeature({
 
     // Drawn pictures, oldest first.
     const cache = new Map<string, Buffer>();
-    const drawing = new Map<string, Promise<Buffer>>();
+    const drawing = new Map<string, Promise<Drawn>>();
     let held = 0;
+    interface Drawn {
+      body: Buffer;
+      /** False when part of it is missing for now, so it isn't kept. */
+      whole: boolean;
+    }
     interface Picture {
       key: string;
-      draw(): Promise<Buffer>;
+      /** Shows a profile picture, which its owner or a moderator may take down. */
+      personal?: boolean;
+      draw(): Promise<Drawn>;
     }
     const iconFor = (v: string) => iconOf(v).catch(() => null);
-    async function draw({ key, draw: paint }: Picture) {
-      const body = await paint();
+    async function draw({ key, draw: paint }: Picture): Promise<Drawn> {
+      const { body, whole } = await paint();
+      if (!whole) return { body, whole };
       cache.set(key, body);
       held += body.length;
       for (const [k, old] of cache) {
@@ -374,10 +405,12 @@ export default defineFeature({
         cache.delete(k);
         held -= old.length;
       }
-      return body;
+      return { body, whole };
     }
-    function picture(req: IncomingMessage, state: Picture) {
-      const hit = cache.get(state.key) ?? drawing.get(state.key);
+    function picture(req: IncomingMessage, state: Picture): Drawn | Promise<Drawn> {
+      const kept = cache.get(state.key);
+      if (kept) return { body: kept, whole: true };
+      const hit = drawing.get(state.key);
       if (hit) return hit;
       perClient(req);
       drawn('all');
@@ -395,9 +428,10 @@ export default defineFeature({
       whole = true,
     ) {
       try {
-        const body = await picture(req, what);
-        const exact = whole && version(file) === what.key;
-        return png(body, exact ? 'public, max-age=86400' : 'no-cache');
+        const made = await picture(req, what);
+        const exact = whole && made.whole && version(file) === what.key;
+        const lasts = !exact ? 'no-cache' : what.personal ? BRIEF : DAY_LONG;
+        return png(made.body, lasts, { 'x-robots-tag': 'noindex' });
       } catch (e) {
         if (!(e instanceof HttpError)) console.error(`No preview of ${game.slug}: ${e}`);
       }
@@ -409,18 +443,28 @@ export default defineFeature({
       if (!found) throw new HttpError(404, 'Not found');
       const { game } = found;
       const { summary, board, key, whole } = await stateOf(found);
-      const paint = async () =>
-        drawSummary(summary, board, board ? null : await iconFor(game.version));
+      const paint = async () => ({
+        body: drawSummary(summary, board, board ? null : await iconFor(game.version)),
+        whole: true,
+      });
       return send(req, game, params.file, { key, draw: paint }, whole);
     });
 
-    app.route('GET /preview/place/:game/:board/:player/:day/:file', async ({ params, req }) => {
-      const { game: slug, board, player, day } = params;
-      const found = isDay(day) ? await placeAt({ game: slug, board, player, day }) : null;
-      if (!found) throw new HttpError(404, 'Not found');
-      const { game, place, key } = found;
-      const paint = async () => drawPlace(place, await iconFor(game.version));
-      return send(req, game, params.file, { key, draw: paint });
-    });
+    app.route(
+      'GET /preview/place/:game/:board/:player/:day/:file',
+      async ({ params, req, actor }) => {
+        const { game: slug, board, player, day } = params;
+        const found = isDay(day)
+          ? await placeAt({ game: slug, board, player, day }, actor.id)
+          : null;
+        if (!found) throw new HttpError(404, 'Not found');
+        const { game, place, face, key } = found;
+        const paint = async () => {
+          const [icon, px] = await Promise.all([iconFor(game.version), pixelsOf(face)]);
+          return { body: drawPlace(place, icon, px), whole: !face || !!px };
+        };
+        return send(req, game, params.file, { key, personal: !!face, draw: paint });
+      },
+    );
   },
 });

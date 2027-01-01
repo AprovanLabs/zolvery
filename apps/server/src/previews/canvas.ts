@@ -183,11 +183,24 @@ export class Canvas {
     }
   }
 
-  /** Lays square RGB pixels at `x0`, `y0`. */
-  paste(px: Uint8Array, side: number, x0: number, y0: number) {
+  /** Lays square RGB pixels at `x0`, `y0`, only inside `clip` when given. */
+  paste(px: Uint8Array, side: number, x0: number, y0: number, clip?: Shape) {
     const src = Buffer.from(px.buffer, px.byteOffset, px.byteLength);
-    for (let y = 0; y < side; y++)
-      src.copy(this.data, (y0 + y) * this.stride + 1 + x0 * 3, y * side * 3, (y + 1) * side * 3);
+    const d = this.data;
+    for (let y = 0; y < side; y++) {
+      const row = (y0 + y) * this.stride + 1 + x0 * 3;
+      if (!clip) {
+        src.copy(d, row, y * side * 3, (y + 1) * side * 3);
+        continue;
+      }
+      for (let x = 0; x < side; x++) {
+        const a = Math.min(1, 0.5 - clip.at(x0 + x + 0.5, y0 + y + 0.5));
+        if (a <= 0) continue;
+        const i = row + x * 3;
+        const j = (y * side + x) * 3;
+        for (let k = 0; k < 3; k++) d[i + k] += (src[j + k] - d[i + k]) * a;
+      }
+    }
   }
 
   /** A shape with an ink outline and, when `drop` is set, a hard shadow. */

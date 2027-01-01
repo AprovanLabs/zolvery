@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -6,6 +7,7 @@ import { defineGame } from 'zolvery/guest';
 import {
   type LinkPreview,
   type MatchSummary,
+  PICTURE,
   placePath,
   type Sketch,
   type Summarizer,
@@ -14,11 +16,14 @@ import {
 } from 'zolvery/platform';
 import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
-import { defineFeature } from '../core/app';
+import { defineFeature, PLAYERS } from '../core/app';
 import { IMMUTABLE } from '../core/http';
+import { encodeSquare } from '../core/png';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
+import pictures from '../pictures';
+import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
@@ -59,7 +64,7 @@ const summary: Summarizer = (v, { seq }) => {
 beforeEach(async () => {
   seen = [];
   const odd = defineGame({ ...rally, name: 'Odd "$&" <b>' } as any);
-  a = await arena({ odd }, ['ann', 'bob'], [shell, tables, moderation, previews]);
+  a = await arena({ odd }, ['ann', 'bob'], [shell, tables, moderation, pictures, previews]);
   version = (await a.publish('rally', rally, summary)).version;
   t = atTable(a);
 });
@@ -228,7 +233,8 @@ it('keeps open matches when only the summary changes', async () => {
   expect((await preview(`/t/${x.id}`)).description).toBe('Ann 7–8 Bob');
 });
 
-it('previews a place near the top of a public leaderboard', async () => {
+/** A game with one daily leaderboard. */
+async function quizBoard() {
   const quiz = defineGame({
     name: 'Quiz',
     setup: () => ({ n: 0 }),
@@ -250,6 +256,11 @@ it('previews a place near the top of a public leaderboard', async () => {
         { board: 'best', seat: 0, kind: 'score', value, tiebreak: 0, player, name: player },
       ],
     });
+  return { g, day, put };
+}
+
+it('previews a place near the top of a public leaderboard', async () => {
+  const { g, day, put } = await quizBoard();
   await put(a.ids.ann, 90);
   await put(a.ids.bob, 80);
   const path = placePath({ game: 'quiz', board: 'best', player: a.ids.bob, day });
@@ -277,6 +288,60 @@ it('previews a place near the top of a public leaderboard', async () => {
   expect((await fetchPath(p.image.url)).status).toBe(404);
 });
 
+it("draws only a public profile picture on a top place's card", async () => {
+  const { day, put } = await quizBoard();
+  await put(a.ids.bob, 80);
+  const path = placePath({ game: 'quiz', board: 'best', player: a.ids.bob, day });
+  const now = async () => (await preview(path)).image.url;
+  const upload = async (v: number): Promise<string> => {
+    const image = encodeSquare(Buffer.alloc(PICTURE.side ** 2 * 3, v), PICTURE.side);
+    return (await a.as('bob')('/account/picture', { image: image.toString('base64') })).body
+      .picture;
+  };
+  const svc = a.app.services.get(PICTURES);
+
+  const bare = await now();
+  const plain = await picture(bare);
+  expect((await fetchPath(bare)).headers.get('cache-control')).toBe('public, max-age=86400');
+
+  await upload(60);
+  const first = await now();
+  expect(first).not.toBe(bare);
+  const res = await fetchPath(first);
+  expect(res.headers.get('cache-control')).toBe('private, max-age=600');
+  expect(res.headers.get('x-robots-tag')).toBe('noindex');
+  const shown = Buffer.from(await res.arrayBuffer());
+  expect(shown.equals(plain)).toBe(false);
+
+  // Someone who blocked the player gets the initial.
+  await a.as('ann')(`/blocks/${a.ids.bob}`, { blocked: true });
+  expect((await picture(first, { headers: { cookie: a.cookies.ann } })).equals(plain)).toBe(true);
+
+  // A picture that can't be read for now isn't kept as missing.
+  const id = await upload(120);
+  const second = await now();
+  expect(second).not.toBe(first);
+  vi.spyOn(svc, 'pixels').mockResolvedValueOnce(null);
+  const late = await fetchPath(second);
+  expect(late.headers.get('cache-control')).toBe('no-cache');
+  expect(Buffer.from(await late.arrayBuffer()).equals(plain)).toBe(true);
+  expect((await fetchPath(second)).headers.get('cache-control')).toBe('private, max-age=600');
+
+  await svc.setHidden(id, true);
+  expect(await now()).toBe(bare);
+  expect((await picture(second)).equals(plain)).toBe(true);
+  await svc.setHidden(id, false);
+  expect(await now()).toBe(second);
+
+  await a.app.services.get(PLAYERS).setHidden(a.ids.bob, true);
+  expect(await now()).not.toBe(second);
+  await a.app.services.get(PLAYERS).setHidden(a.ids.bob, false);
+
+  await a.as('bob')('/account/picture/remove', {});
+  expect(await now()).toBe(bare);
+  expect((await picture(second)).equals(plain)).toBe(true);
+});
+
 it('words and draws every top place', () => {
   const board = {
     id: 'b',
@@ -297,10 +362,13 @@ it('words and draws every top place', () => {
     description: 'Fastest solve: 4:12 · Week of Dec 28, 2026',
   });
   const art = new Uint8Array(ICON_SIDE ** 2 * 3);
+  // Noise is the worst a photo can compress.
+  const noise = randomBytes(PIXELS_SIDE ** 2 * 3);
   for (let rank = 1; rank <= 5; rank++) {
     const png = drawPlace(
-      { ...one, rank, total: 123456, player: '李雷', time: '1:05' },
+      { ...one, rank, total: 123456, player: rank > 3 ? 'Ada' : '李雷', time: '1:05' },
       rank % 2 ? art : null,
+      rank % 3 ? noise : null,
     );
     expect(size(png)).toEqual([1200, 630]);
     expect(png.length).toBeLessThan(300_000);
