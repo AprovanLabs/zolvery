@@ -1,0 +1,106 @@
+# Developing Zolvery
+
+Notes for working in this repository. The [README](../README.md) has the quick start, and [`AGENTS.md`](../AGENTS.md) describes the layout and conventions.
+
+## Commands and tests
+
+`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off. They also hurry bots and animations, which only a development server allows; `defaultSpeed()` there restores the pace players get.
+
+On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test and a Postgres 16 database named by `ZOLVERY_TEST_POSTGRES` for `pnpm test:pg`, which runs every server test there. `--skip container` or `--skip postgres` leaves one out.
+
+## Write a game
+
+Create `games/<slug>/game.tsx`:
+
+```tsx
+import { Board, Button, defineGame, refuse, Seats, type ViewProps } from 'zolvery';
+
+export const game = defineGame({
+  name: 'Pig',
+  seats: [2, 4],
+  setup: ({ seats }) => ({ scores: Array<number>(seats).fill(0), turn: 0, pot: 0 }),
+  turn: (s) => s.turn,
+  moves: {
+    roll(s, _, { random }) {
+      const d = random.die();
+      if (d > 1) {
+        s.pot += d;
+        return;
+      }
+      s.pot = 0;
+      s.turn = (s.turn + 1) % s.scores.length;
+    },
+    hold(s) {
+      if (!s.pot) refuse('Roll first');
+      s.scores[s.turn] += s.pot;
+      s.pot = 0;
+      s.turn = (s.turn + 1) % s.scores.length;
+    },
+  },
+  end: (s) => {
+    const seat = s.scores.findIndex((n) => n >= 100);
+    return seat < 0 ? null : { winners: [seat] };
+  },
+  bot: (s) => (s.pot >= 20 ? ['hold'] : ['roll']),
+  boards: {
+    wins: {
+      title: 'Wins',
+      period: 'week',
+      keep: 'sum',
+      forfeits: true,
+      score: (_, f) => (f.won ? 1 : 0),
+    },
+  },
+});
+
+export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
+  return (
+    <Board>
+      <Seats scores={state.scores} />
+      <p>Pot: {state.pot}</p>
+      <Button primary disabled={!myTurn} onClick={() => move('roll')}>
+        Roll
+      </Button>
+      <Button disabled={!myTurn} onClick={() => move('hold')}>
+        Hold
+      </Button>
+    </Board>
+  );
+}
+```
+
+Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](../packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content (declare `content: 'authored'` when the author supplies it), voting boards, and real-time play.
+
+Turn-based games for two or more players get [online tables](../apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `teams: 2` to split seats into teams that players choose at the table ([decision 0098](decisions/0098-teams.md)), or `coop: true` when every seat wins or loses together, ending with `coopResult()` ([decision](decisions/2026-12-31-cooperative-games.md)). For people in one room sharing a device, declare `group: { players: [2, 8] }` or use `partyGame`. The platform then asks who is playing and lists the game as in person ([decision](decisions/2026-12-31-in-person-groups.md)). Set `onlineOnly: true` to offer a game only at those tables. Players and their plans decide where casual matches run, for every game alike ([decision](decisions/2026-12-31-one-rule-for-where-tables-run.md)). Set `forfeits: true` on a board that should count matches a player gave up. The rules dialog explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
+
+Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder. Compiled rules and the compiled view may each be 384 KB. First-party games keep bulky content in [data files](game-data.md) that load when a match needs them.
+
+A folder may also hold `rules.md`, which opens before a player's first match and from the Rules button, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. A `summary.ts` adds scores and a board to [link previews](../apps/server/src/previews/README.md). An optional `listing.json` gives its category, tags, and length for browsing ([how to tag a game](game-tags.md)), and `formerly` lists earlier folder names after a rename; see [discovery](../apps/server/src/discovery/README.md). [`games/tic-tac-toe`](../games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](../DESIGN.md) for the look. The [maker's guide](../packages/kit/src/maker/guide.md) has recipes for common kinds of games.
+
+Treat every file in a game's folder as public. Players can download rules, and other makers can remix the source. `view` hides state during a match, but it can't hide data written into the code. Put private data, such as a secret answer, in daily content that you upload for each day. Declare `daily: { content: 'authored' }` to require it. Keep secrets out of `Result.label` too, since results can appear in public histories and players can share them.
+
+Tests run in the sandbox when a game is published, and `pnpm build` runs the same checks on every game in `games/`. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
+
+For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run for one player. With two to six seats and a `realtime.bot`, everyone plays at once against bots or friends, in casual matches that run on players' devices. See [real-time games](../apps/server/src/replay/README.md) and the examples [`games/pinball`](../games/pinball) and [`games/hockey`](../games/hockey).
+
+Games play [tabletop sounds](sound.md) by themselves. For more, pick from the shared catalog with `useSound` or `playSound`.
+
+## Make a game in the editor
+
+Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. A published game is private: you invite players with a link, and they can join with an account or as guests. **Submit for review** asks a moderator to list it in the public catalog, after stricter checks of its rules and layout. The [command line](../packages/cli/README.md) does the same from a local folder. [Publishing](../apps/server/src/publish/README.md) and [review](../apps/server/src/review/README.md) describe the API.
+
+With an `OPENROUTER_API_KEY`, [AI help](../apps/server/src/assist/README.md) builds a game from a description on **My games** and changes it on request. Moderators and invited makers can use it, and so can Zolvery Max subscribers once `ZOLVERY_AI_PAID_KEY` is set and paid plans are on. [Generated dailies](../apps/server/src/generate/README.md) has a model write daily puzzles for official games when `ZOLVERY_GENERATE_BUDGET` is set, and [puzzle supply](../apps/server/src/supply/README.md) schedules batches that moderators review, such as those drafted from the [fact bank](../scripts/puzzles/facts/README.md). [Stats](../apps/server/src/stats/README.md) show how each published game is doing.
+
+## How it works
+
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, requests for its game's data files, the names of sounds to play, the inputs of a real-time run, and the messages and result of a real-time match for several players.
+
+The site installs as an app and [plays saved games offline](../apps/web/pwa/README.md). [`apps/android`](../apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](../apps/android/README.md#install-a-test-build). [`apps/ios`](../apps/ios/README.md) is a prototype for playing inside iMessage.
+
+## Serve it
+
+`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](../apps/server/src/matches/README.md) describes ranked play, and [moderation](../apps/server/src/moderation/README.md) covers reports and blocking. Players can send feedback with a screenshot from the page of a first-party game, and moderators read it at `/moderation/feedback`. See [feedback](decisions/0041-game-feedback.md).
+
+[Hosting](../deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
+
+Lasting decisions are recorded in [`docs/decisions`](decisions) in MADR-lite form, one file each, named `YYYY-MM-DD-<slug>.md`. To change course, add a new record that supersedes the old one. Fonts are used under the [SIL Open Font License](fonts-OFL.txt). Sounds are CC0 recordings, [listed by source](../apps/web/src/app/sounds/sources.json).
