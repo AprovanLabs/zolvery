@@ -1,0 +1,206 @@
+[
+  {
+    "id": "rai-stones",
+    "topic": "Trade",
+    "ask": "In the Yap islands of Micronesia, what usually happened to a large stone \"coin\" when it changed owners?",
+    "answer": "It stayed where it was",
+    "fibs": [
+      "It was rolled to its new home",
+      "It was carved with a new mark",
+      "It was kept in the village meetinghouse"
+    ],
+    "note": "Ownership rested on shared agreement. One stone that sank to the sea floor kept being traded even though no one saw it again.",
+    "also": ["stayed", "unmoved", "not moved", "left in place"]
+  },
+  {
+    "id": "frisbee",
+    "topic": "Games",
+    "ask": "What did Yale students toss around campus in the craze that gave the Frisbee its name?",
+    "answer": "Empty pie tins",
+    "fibs": ["Metal hubcaps", "Cafeteria trays", "Dustbin lids"],
+    "note": "The tins came from the Frisbie Pie Company. The plastic disc was first called the Pluto Platter.",
+    "also": ["pie"]
+  },
+  {
+    "id": "naki-sumo-crying-baby-festival",
+    "topic": "Customs",
+    "ask": "At a Japanese festival where sumo wrestlers hold babies in the ring, which baby wins?",
+    "answer": "The first one to cry",
+    "fibs": ["The first one to laugh", "The heaviest one", "The one who stays asleep"],
+    "note": "The wrestlers make faces and noises to set the babies off. A Japanese proverb holds that crying babies grow fastest.",
+    "also": ["cry", "crying", "cries"]
+  },
+  {
+    "id": "complaint-tablet-to-ea-nasir",
+    "topic": "Trade",
+    "ask": "What was the world's oldest known customer complaint, written on clay around 1750 BC, grumbling about?",
+    "answer": "Poor-quality copper",
+    "fibs": ["A leaky boat", "Sour dates", "Moth-eaten wool"],
+    "note": "The buyer in the city of Ur had been promised fine ingots. Other complaint letters were found in the ruins thought to be the merchant's home.",
+    "also": ["copper"]
+  },
+  {
+    "id": "icelandic-christmas-book-flood",
+    "topic": "Customs",
+    "ask": "Thanks partly to import limits during World War II, what became Iceland's favorite Christmas gift?",
+    "answer": "Books",
+    "fibs": ["Knitted sweaters", "Candles", "Board games"],
+    "note": "Imported paper faced looser restrictions than other goods. Each year a free catalog of new books goes to every household.",
+    "also": ["book", "novels"]
+  },
+  {
+    "id": "microwave-oven",
+    "topic": "Inventions",
+    "ask": "What clue led an engineer working on radar to the idea of the microwave oven?",
+    "answer": "A candy bar melted in his pocket",
+    "fibs": [
+      "A cup of coffee boiled on his desk",
+      "A sandwich toasted in his lunchbox",
+      "A wax pencil softened on his bench"
+    ],
+    "note": "The first food he cooked on purpose was popcorn. The second, an egg, exploded in an experimenter's face.",
+    "also": ["candy", "chocolate"]
+  },
+  {
+    "id": "carnival-of-ivrea",
+    "topic": "Customs",
+    "ask": "At the carnival in Ivrea, Italy, what do thousands of people in nine teams hurl at one another?",
+    "answer": "Oranges",
+    "fibs": ["Turnips", "Snowballs", "Chestnuts"],
+    "note": "Throwers on foot take on others riding in carts over three days. The fruit has to be brought in, since it doesn't grow in the Alpine foothills.",
+    "also": ["orange", "citrus"]
+  },
+  {
+    "id": "night-of-the-radishes",
+    "topic": "Customs",
+    "ask": "Every December 23 in Oaxaca, Mexico, artists compete to carve elaborate scenes out of what?",
+    "answer": "Oversized radishes",
+    "fibs": ["Giant pumpkins", "Blocks of beeswax", "Sugar cane stalks"],
+    "note": "Farmers first carved them to draw customers at the Christmas market. The works wilt within hours, so lines to see them are long.",
+    "also": ["radish"]
+  },
+  {
+    "id": "centennial-light",
+    "topic": "Inventions",
+    "ask": "Where has the world's oldest known working light bulb been kept since it was donated in 1901?",
+    "answer": "A fire station",
+    "fibs": ["A public library", "A railway depot", "A post office"],
+    "note": "The handmade bulb in Livermore, California, began as a 60-watt light and now glows about as brightly as a nightlight.",
+    "also": ["fire department", "firehouse", "fire brigade"]
+  },
+  {
+    "id": "chankonabe",
+    "topic": "Food",
+    "ask": "Why is the stew served during sumo tournaments made only with chicken?",
+    "answer": "Chickens stand on two legs",
+    "fibs": [
+      "Chickens are awake at dawn",
+      "Chickens never back away",
+      "Chickens guard their flock"
+    ],
+    "note": "The idea is that a wrestler should always stay on two legs and not end up on all fours.",
+    "also": ["two legs", "upright", "two feet"]
+  },
+  {
+    "id": "hanafuda",
+    "topic": "Games",
+    "ask": "What did Nintendo first make when it was founded in Japan in 1889?",
+    "answer": "Playing cards",
+    "fibs": ["Spinning tops", "Paper kites", "Wooden dolls"],
+    "note": "It sold hand-crafted hanafuda, or \"flower cards\", and still produces card decks in Japan.",
+    "also": ["cards", "hanafuda"]
+  },
+  {
+    "id": "pheasant-island",
+    "topic": "Places",
+    "ask": "How do France and Spain share control of an uninhabited island in the river between them?",
+    "answer": "They take turns every six months",
+    "fibs": [
+      "They split it down the middle",
+      "They swap it after each flood",
+      "They rotate it every ten years"
+    ],
+    "note": "The 1659 Treaty of the Pyrenees was signed there. Despite its name, Pheasant Island has no pheasants.",
+    "also": ["six months", "alternate", "take turns"]
+  },
+  {
+    "id": "claque",
+    "topic": "Odd jobs",
+    "ask": "In 19th-century Paris, what could a theater manager order from an agency in any number?",
+    "answer": "Paid applauders",
+    "fibs": ["Spare costumes", "Fresh candles", "Extra ushers"],
+    "note": "An agency opened in 1820 to supply them. Specialists included laughers, criers who faked tears, and others who shouted for encores.",
+    "also": ["applaud", "applause", "claque"]
+  },
+  {
+    "id": "lightning-rod-fashion",
+    "topic": "Inventions",
+    "ask": "In a 1778 Paris fad, some ladies' hats trailed a silver chain to the ground. What was it meant to do?",
+    "answer": "Protect the wearer from lightning",
+    "fibs": [
+      "Keep the hat on in wind",
+      "Warn pickpockets with a jingle",
+      "Show the wearer's social rank"
+    ],
+    "note": "Gentlemen had their own version: an umbrella with a pointed rod on top and a metal chain running to the ground.",
+    "also": ["lightning", "thunder"]
+  },
+  {
+    "id": "can-opener",
+    "topic": "Food",
+    "ask": "How did the instructions on early food cans tell people to open them?",
+    "answer": "With a chisel and hammer",
+    "fibs": ["With a saw and file", "With a drill and pliers", "With a hatchet and iron wedge"],
+    "note": "The first cans weighed more than the food inside. Decades passed before a can opener was invented.",
+    "also": ["chisel", "hammer"]
+  },
+  {
+    "id": "radio-hat",
+    "topic": "Inventions",
+    "ask": "What was built into the \"Man-from-Mars\" pith helmet sold across the US in 1949?",
+    "answer": "A portable radio",
+    "fibs": ["A battery fan", "An electric headlamp", "A folding camera"],
+    "note": "It cost $7.95 and picked up stations within 20 miles. Its maker was a Brooklyn supplier of party hats and noisemakers.",
+    "also": ["radio", "transistor"]
+  },
+  {
+    "id": "turnspit-dog",
+    "topic": "Food",
+    "ask": "What kitchen job was a short-legged English dog breed, mentioned in 1576, bred to do?",
+    "answer": "Turn roasting meat",
+    "fibs": ["Guard the pantry", "Chase kitchen rats", "Fan the hearth fire"],
+    "note": "The dog ran on a wheel to turn the meat as it cooked. It was also known as the Kitchen Dog or the Cooking Dog.",
+    "also": ["spit", "rotisserie", "rotate"]
+  },
+  {
+    "id": "digesting-duck",
+    "topic": "Inventions",
+    "ask": "An 18th-century French mechanical duck seemed to digest grain. What were its fake droppings made of?",
+    "answer": "Breadcrumbs dyed green",
+    "fibs": [
+      "Boiled peas rolled in ash",
+      "Crushed olives mixed with wax",
+      "Soaked lentils coated in soot"
+    ],
+    "note": "The grain went into one hidden container, and the pre-made pellets came out of a second. The duck was cased in gold-plated copper.",
+    "also": ["bread", "breadcrumbs"]
+  },
+  {
+    "id": "air-conditioning",
+    "topic": "Inventions",
+    "ask": "What was the first modern electric air-conditioning system, designed in 1902, built to help?",
+    "answer": "Color printing",
+    "fibs": ["Meat storage", "Film developing", "Silk weaving"],
+    "note": "At a Brooklyn printing plant, controlling humidity kept paper from changing size so the colored inks lined up.",
+    "also": ["print", "ink"]
+  },
+  {
+    "id": "king-s-remembrancer",
+    "topic": "Customs",
+    "ask": "In a yearly ceremony dating to 1235, what rent does the City of London pay the Crown for a site called \"The Forge\"?",
+    "answer": "Horseshoes and nails",
+    "fibs": ["Hammers and tongs", "An anvil and bellows", "Chains and padlocks"],
+    "note": "The six horseshoes and 61 nails are over 550 years old. They are lent back to the City so they can be paid again the next year.",
+    "also": ["horseshoe"]
+  }
+]

@@ -1,0 +1,210 @@
+[
+  {
+    "id": "silbo-gomero",
+    "topic": "Customs",
+    "ask": "How did people on La Gomera in the Canary Islands traditionally send messages across deep ravines?",
+    "answer": "By whistling Spanish",
+    "fibs": [
+      "By flashing polished mirrors",
+      "By waving colored scarves",
+      "By blowing conch shells"
+    ],
+    "note": "The whistled messages can carry up to five kilometers. The skill has been taught in the island's schools since 1999.",
+    "also": ["whistle"]
+  },
+  {
+    "id": "trojan-room-coffee-pot",
+    "topic": "Inventions",
+    "ask": "What did the world's first webcam, set up at Cambridge University in 1991, watch?",
+    "answer": "A coffee machine",
+    "fibs": ["A printer tray", "A parking lot", "A fish tank"],
+    "note": "Staff wanted to avoid walking over only to find it empty. The last machine seen online was later auctioned on eBay.",
+    "also": ["coffee", "espresso"]
+  },
+  {
+    "id": "bowler-hat",
+    "topic": "Customs",
+    "ask": "Whom was the bowler hat originally designed for in 1849?",
+    "answer": "Gamekeepers on horseback",
+    "fibs": ["Bank clerks in London", "Coal miners underground", "Coach drivers in the rain"],
+    "note": "Low-hanging branches easily knocked off and damaged their top hats, so a close-fitting, low-crowned hat was ordered.",
+    "also": ["gamekeeper", "game keeper"]
+  },
+  {
+    "id": "penalty-card",
+    "topic": "Games",
+    "ask": "What inspired the yellow and red cards first used by referees at the 1970 World Cup?",
+    "answer": "Traffic lights",
+    "fibs": ["Railway flags", "Naval signals", "Boxing corners"],
+    "note": "The color code was meant to cross language barriers and make a referee's decisions clear to everyone.",
+    "also": ["stoplight", "traffic signal"]
+  },
+  {
+    "id": "crystal-palace-dinosaurs",
+    "topic": "Science",
+    "ask": "Where was a New Year's Eve dinner held in 1853 to celebrate London's new dinosaur sculptures?",
+    "answer": "Inside a model of an Iguanodon",
+    "fibs": [
+      "On the back of a stone mammoth",
+      "In a cave dug under the park",
+      "On a raft in the park's lake"
+    ],
+    "note": "The dinner took place inside the mold of one model. Unveiled in 1854, they were the world's first dinosaur sculptures.",
+    "also": ["iguanodon", "inside", "belly"]
+  },
+  {
+    "id": "truth-or-consequences-new-mexico",
+    "topic": "Places",
+    "ask": "In 1950 the town of Hot Springs, New Mexico, took its new name from what?",
+    "answer": "A radio show",
+    "fibs": ["A Western film", "A comic strip", "A pulp novel"],
+    "note": "The town, now Truth or Consequences, was shaped by its geothermal hot springs.",
+    "also": ["radio", "quiz show", "game show"]
+  },
+  {
+    "id": "art-competitions-at-the-summer-olympics",
+    "topic": "Games",
+    "ask": "From 1912 to 1948, Olympic medals were awarded in which unexpected field?",
+    "answer": "The arts",
+    "fibs": ["Chess", "Cookery", "Gardening"],
+    "note": "Medals went to sport-inspired architecture, literature, music, painting, and sculpture, first called the \"Pentathlon of the Muses\".",
+    "also": ["art", "painting", "sculpture", "architecture"]
+  },
+  {
+    "id": "tempest-prognosticator",
+    "topic": "Inventions",
+    "ask": "What did an 1850s English storm-warning device keep in twelve small bottles to set off its bell?",
+    "answer": "Leeches",
+    "fibs": ["Frogs", "Earthworms", "Crickets"],
+    "note": "When a storm approached, the creatures tried to climb out and triggered a hammer. An ornate version was shown at the 1851 Great Exhibition.",
+    "also": ["leech"]
+  },
+  {
+    "id": "volkswagen-currywurst",
+    "topic": "Food",
+    "ask": "Which product has the carmaker Volkswagen made since 1973 and given its own part number?",
+    "answer": "A curry sausage",
+    "fibs": ["A gingerbread car", "A pretzel wheel", "A mustard jar"],
+    "note": "It is jokingly branded as an original Volkswagen part. The company also makes a ketchup to go with it.",
+    "also": ["currywurst", "sausage", "wurst"]
+  },
+  {
+    "id": "brick-tax",
+    "topic": "Laws",
+    "ask": "After Britain began taxing bricks by the thousand in 1784, how did manufacturers try to soften the blow?",
+    "answer": "They made bigger bricks",
+    "fibs": [
+      "They sold bricks unfired",
+      "They called bricks \"clay tiles\"",
+      "They gave away every tenth brick"
+    ],
+    "note": "In 1801, the government capped the size of a brick and doubled the tax on any larger ones. The tax ended in 1850.",
+    "also": ["bigger", "larger", "oversized"]
+  },
+  {
+    "id": "coffee-sniffers",
+    "topic": "Odd jobs",
+    "ask": "In the 1780s, what did about 400 Prussian inspectors use their noses to track down?",
+    "answer": "Smuggled coffee",
+    "fibs": ["Untaxed leather", "Hidden gunpowder", "Counterfeit perfume"],
+    "note": "Prussia had put a heavy luxury tax on coffee. The inspectors worked from 1781 to 1787, sniffing out coffee being roasted or drunk.",
+    "also": ["coffee"]
+  },
+  {
+    "id": "pierre-brassau",
+    "topic": "Music & art",
+    "ask": "In 1964 Swedish critics praised the work of an unknown \"French artist\". Who had really painted it?",
+    "answer": "A chimpanzee",
+    "fibs": ["A toddler", "A parrot", "A machine"],
+    "note": "A journalist staged the hoax to test the critics. One of them remarked that \"only an ape could have done this\".",
+    "also": ["chimp", "ape", "monkey"]
+  },
+  {
+    "id": "tkp-garden-city-osaka-umeda",
+    "topic": "Places",
+    "ask": "In an Osaka office tower, the elevator goes straight from floor 4 to floor 8. What occupies the floors in between?",
+    "answer": "A highway exit ramp",
+    "fibs": ["A commuter rail viaduct", "A city water reservoir", "A rooftop parking garage"],
+    "note": "The ramp crosses as a separate bridge on its own supports and never touches the building.",
+    "also": ["highway", "expressway", "motorway", "offramp"]
+  },
+  {
+    "id": "phoebus-cartel",
+    "topic": "Trade",
+    "ask": "Why did an international cartel of light bulb makers fine its members in the late 1920s?",
+    "answer": "Their bulbs lasted too long",
+    "fibs": [
+      "Their bulbs were too bright",
+      "Their bulbs used too much glass",
+      "Their bulbs flickered too often"
+    ],
+    "note": "The cartel cut standard bulb life from 2,500 hours to 1,000. It is often cited as an example of planned obsolescence.",
+    "also": ["too long", "lasted", "lifespan"]
+  },
+  {
+    "id": "zond-5",
+    "topic": "Science",
+    "ask": "Which animals were among the first from Earth to fly around the Moon, aboard a Soviet probe in 1968?",
+    "answer": "Tortoises",
+    "fibs": ["Rabbits", "Hamsters", "Lizards"],
+    "note": "Two of them made the trip along with fruit fly eggs and plants, and the craft returned safely to Earth.",
+    "also": ["tortoise", "turtle"]
+  },
+  {
+    "id": "dord",
+    "topic": "Words",
+    "ask": "How did the word \"dord\", defined as \"density\", get into a 1934 Webster's dictionary?",
+    "answer": "An abbreviation was misread as a word",
+    "fibs": [
+      "A typesetter added it as a joke",
+      "A rival publisher planted it",
+      "A schoolboy mailed it in"
+    ],
+    "note": "An editor caught the error in 1939 after noticing that \"dord\" had no etymology.",
+    "also": ["abbreviation", "D or d", "misread"]
+  },
+  {
+    "id": "peel-p50",
+    "topic": "Travel",
+    "ask": "The tiny 1960s Peel P50 car had no reverse gear. How could its owner move it backward?",
+    "answer": "By a handle at the rear",
+    "fibs": [
+      "By a swivel wheel underneath",
+      "By rocking it with the pedals",
+      "By cranking the engine backward"
+    ],
+    "note": "Built on the Isle of Man, it was advertised as seating \"one adult and a shopping bag\".",
+    "also": ["handle"]
+  },
+  {
+    "id": "candle-auction",
+    "topic": "Trade",
+    "ask": "In 17th-century England, how did some auctions decide the moment bidding closed?",
+    "answer": "When a candle burned out",
+    "fibs": [
+      "When a rooster crowed",
+      "When the sun touched the horizon",
+      "When the town clock struck noon"
+    ],
+    "note": "The uncertain end kept anyone from timing a last-second bid. The Admiralty sold surplus ships this way in the 1660s.",
+    "also": ["candle"]
+  },
+  {
+    "id": "trencher-tableware",
+    "topic": "Food",
+    "ask": "At medieval meals, what was a diner's original trencher, used as a plate, made from?",
+    "answer": "Stale bread",
+    "fibs": ["Birch bark", "Cabbage leaves", "Woven straw"],
+    "note": "After the meal, the trencher could be eaten with sauce. Later trenchers were small, flat plates of metal or wood.",
+    "also": ["bread", "loaf"]
+  },
+  {
+    "id": "icelandic-naming-committee",
+    "topic": "Laws",
+    "ask": "Since 1991, what has an official three-person committee in Iceland approved or rejected?",
+    "answer": "New first names",
+    "fibs": ["New loanwords", "New street signs", "New family crests"],
+    "note": "A name not already on the approved list must go to the committee. Names must fit Icelandic grammar and use only letters in its alphabet.",
+    "also": ["names", "baby names"]
+  }
+]
