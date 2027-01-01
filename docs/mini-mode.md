@@ -124,7 +124,7 @@ things: {
 }
 ```
 
-Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap.
+Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap. [Voice control](../apps/web/src/voice/README.md) uses the same words, so a game with a mini view can be played by speaking. `observedMini()` gives a device the frame for its own seat from an observation alone.
 
 Much is worked out already, so leave it out:
 

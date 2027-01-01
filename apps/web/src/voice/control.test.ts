@@ -3,7 +3,7 @@ import { defineGame } from 'zolvery';
 import { createLocalHost, describeMini, directRules, observedMini } from 'zolvery/runtime';
 import type { VoiceAsk, VoiceDecision } from 'zolvery/voice';
 import { MINI_INPUT, type MiniView } from '../../../../packages/kit/src/mini';
-import { seatNames } from './choices';
+import { choicesOf, type Moment, seatNames } from './choices';
 import { createControl, type Setup } from './control';
 import type { Hearing } from './speech';
 
@@ -240,4 +240,34 @@ it('picks several things in turn', async () => {
   await t.say('done');
   await t.say('yes');
   expect(t.last()).toBe('[0]');
+});
+
+it('shortens labels worked out from a board', () => {
+  const act = (label: string, n = 2) => ({
+    kind: 'move',
+    label,
+    guessed: true,
+    targets: Array.from({ length: n }, (_, i) => i),
+    move: ['go', label],
+  });
+  const d = {
+    status: '',
+    sides: [],
+    groups: [],
+    actions: [
+      act('Move E2, white pawn to E4'),
+      act('Move D4, white pawn to E5, black pawn'),
+      act('Move B1, white knight to D2'),
+      act('Move F3, white knight to D2'),
+      act('Play row 3, column 4, empty', 1),
+    ],
+  };
+  const list = choicesOf({ frame: {}, seen: d, told: d } as unknown as Moment);
+  expect(list.map((c) => c.label)).toEqual([
+    'Pawn to e4',
+    'Pawn takes e5',
+    'Knight to d2 from b1',
+    'Knight to d2 from f3',
+    'Play row 3, column 4',
+  ]);
 });

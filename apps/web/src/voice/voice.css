@@ -9,11 +9,22 @@
   container-type: inline-size;
   width: 100%;
   max-width: 640px;
-  height: 84px;
+  --voice-foot: max(12px, env(safe-area-inset-bottom));
+  height: calc(72px + var(--voice-foot));
   pointer-events: none;
 }
 .voice-dock[data-typed] {
-  height: 128px;
+  height: calc(116px + var(--voice-foot));
+}
+/* Beside a game too tall to leave room underneath. */
+.play-main:has(> .voice-dock[data-beside]) {
+  padding-right: 336px;
+}
+.voice-dock[data-beside] {
+  position: fixed;
+  right: 24px;
+  bottom: 12px;
+  width: 296px;
 }
 /* Takes the place of the empty strip kept for refusals. */
 .play-stage:has(+ .voice-dock) > .play-status {
@@ -34,7 +45,7 @@
 }
 .voice-hold {
   position: absolute;
-  inset: auto 0 12px;
+  inset: auto 8px var(--voice-foot);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -61,7 +72,7 @@
 .voice-face {
   box-sizing: border-box;
   width: max-content;
-  max-width: min(100cqw, 560px);
+  max-width: min(100cqw - 16px, 560px);
   padding: 9px 10px 9px 9px;
   animation: voice-in 200ms var(--ease);
 }
@@ -279,14 +290,13 @@
   font-style: normal;
   font-weight: 700;
 }
+/* Neutral, since colors on the board often stand for sides. */
 .voice-pill .voice-opt:is(:hover, :focus-visible, :active) {
   outline: 0;
-  background: var(--brand);
-  color: #fff;
+  background: #d4d4d8;
 }
-.voice-opt:is(:hover, :focus-visible, :active) em {
-  background: #fff;
-  color: var(--brand);
+.voice-pill .voice-opt:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .voice-list {
   display: grid;
@@ -298,15 +308,18 @@
   font-size: 14px;
   font-weight: 500;
 }
-.voice-type {
+.voice-type.field {
   display: flex;
   gap: 8px;
   width: min(100%, 420px);
   pointer-events: auto;
 }
-.voice-type input {
+.voice-type.field input:not([type="checkbox"]) {
   flex: 1;
   min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 16px;
 }
 .voice-about {
   display: grid;

@@ -89,6 +89,14 @@ test.describe('voice control', () => {
     await turnOn();
     await expect(pill()).toHaveText('Listening');
     const frame = page.locator('.game-frame');
+    // The board settles clear of the controls.
+    await expect
+      .poll(async () => {
+        const f = (await frame.boundingBox())!;
+        const d = (await page.locator('.voice-dock').boundingBox())!;
+        return f.y + f.height <= d.y + 1 || f.x + f.width <= d.x + 1;
+      })
+      .toBe(true);
     const before = await frame.boundingBox();
     expect(await fits(page)).toBe(true);
 

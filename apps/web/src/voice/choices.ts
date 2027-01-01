@@ -141,27 +141,27 @@ export const onlyInput = (m: Moment): MiniAction | null =>
 
 const SQUARE = /^[a-z]\d{1,2}$/i;
 
-/** Makes labels worked out from a board read better, such as "Pawn from e2 to e4". */
-function tidy(a: MiniAction): string {
-  if (!a.guessed) return a.label;
+/** Makes labels worked out from a board read better, such as "Pawn to e4". */
+function tidy(a: MiniAction): { label: string; long?: string } {
+  if (!a.guessed) return { label: a.label };
   const label = a.label.replace(/, empty(?=$|, then |:)/g, '');
   const m = /^Move ([a-z]\d{1,2}), ([^,]+?)(?:, [^,]*?)*? to (.+)$/i.exec(label);
-  if (!m || a.targets.length !== 2) return label;
+  if (!m || a.targets.length !== 2) return { label };
   const [, from, what, rest] = m;
   const [head, ...tail] = rest.split(': ');
   const [to, ...there] = head.split(', ');
-  if (!SQUARE.test(to)) return label;
+  if (!SQUARE.test(to)) return { label };
   const piece = cap(what.replace(/^(white|black) /i, ''));
-  const where = `${from.toLowerCase()} to ${to.toLowerCase()}`;
-  const out = there.length
-    ? `${piece} from ${from.toLowerCase()} takes on ${to.toLowerCase()}`
-    : `${piece} from ${where}`;
-  return [out, ...tail].join(': ');
+  const end = [to.toLowerCase(), ...tail].join(': ');
+  const at = from.toLowerCase();
+  return there.length
+    ? { label: `${piece} takes ${end}`, long: `${piece} takes ${end} from ${at}` }
+    : { label: `${piece} to ${end}`, long: `${piece} to ${end} from ${at}` };
 }
 
 const spreads = (a: MiniAction) => (a.max! - a.min!) / (a.step || 1) < SPREAD;
 
-function one(m: Moment, a: MiniAction, t: MiniAction): Choice[] {
+function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[] {
   const icon = a.icon ?? 'choose';
   const base = { icon, names: namesOf(a) };
   const text = describeChoice(t);
@@ -169,7 +169,7 @@ function one(m: Moment, a: MiniAction, t: MiniAction): Choice[] {
     case 'open':
       return [];
     case 'move':
-      return [{ ...base, label: tidy(a), text, move: a.move, final: isFinal(a.label) }];
+      return [{ ...base, label, text, move: a.move, final: isFinal(a.label) }];
     case 'enter':
       return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'range': {
@@ -211,6 +211,7 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
   const icon = a.icon ?? 'choose';
   const single = a.max === 1;
   const verb = a.label.replace(/[:.]$/, '');
+  const toldVerb = (m.told.actions[m.seen.actions.indexOf(a)] ?? a).label.replace(/[:.]$/, '');
   const out: Choice[] = [];
   if (!single && picked.length >= (a.min ?? 0)) {
     const move = miniInputMove(m.frame.shown, a, picked);
@@ -235,7 +236,7 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
     if (!x || picked.includes(t)) continue;
     const w = told.get(t) ?? x;
     const label = single ? `${verb}: ${x.label}` : `Choose ${low(x.label)}`;
-    const text = describeChoice({ ...w, label: `${verb}: ${w.label}` });
+    const text = describeChoice({ ...w, label: `${toldVerb}: ${w.label}` });
     const names = [plainWords(label), ...namesOf(x)];
     if (single) {
       const move = miniInputMove(m.frame.shown, a, [t]);
@@ -248,12 +249,22 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
 /** Every choice of a moment. */
 export function choicesOf(m: Moment): Choice[] {
   const told = things(m.told);
+  const labels = m.seen.actions.map(tidy);
+  const count = new Map<string, number>();
+  for (const { label } of labels) count.set(label, (count.get(label) ?? 0) + 1);
   const out = m.seen.actions.flatMap((a, i) => {
+    // Two pieces that can reach one square are told apart by where they start.
+    const { label, long } = labels[i];
     const t = m.told.actions[i] ?? a;
     // A target's other names help find the move that uses it.
     const also = a.kind === 'move' ? a.targets.flatMap((x) => told.get(x)?.aliases ?? []) : [];
     const fresh = also.filter((x) => !t.aliases?.includes(x));
-    return one(m, a, fresh.length ? { ...t, aliases: [...(t.aliases ?? []), ...fresh] } : t);
+    return one(
+      m,
+      a,
+      fresh.length ? { ...t, aliases: [...(t.aliases ?? []), ...fresh] } : t,
+      long && count.get(label)! > 1 ? long : label,
+    );
   });
   return apart(out);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   type GameDetail,
   VOICE_READERS,
@@ -132,6 +132,51 @@ const decider =
 const WAITING: Face = { kind: 'idle', note: 'Getting ready' };
 const none = () => () => {};
 
+/** Narrowest window with room beside a game. */
+const WIDE = 1000;
+
+/**
+ * Whether the dock belongs beside the game, because the game can't shrink
+ * enough to leave room under it. Once beside, it stays until the window resizes.
+ */
+function useBeside(dock: RefObject<HTMLElement | null>) {
+  const [beside, set] = useState(false);
+  useEffect(() => {
+    const el = dock.current;
+    const stage = el?.previousElementSibling;
+    if (!el || !stage) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let size = `${innerWidth}x${innerHeight}`;
+    const check = () => {
+      clearTimeout(timer);
+      // Games that fill the screen take a moment to make room.
+      timer = setTimeout(() => {
+        const frame = stage.querySelector<HTMLElement>('.game-frame[data-ready]');
+        if (!frame || innerWidth < WIDE || el.hasAttribute('data-beside')) return;
+        const bottom = frame.getBoundingClientRect().bottom + scrollY + el.offsetHeight;
+        if (bottom > innerHeight) set(true);
+      }, 400);
+    };
+    const resized = () => {
+      const now = `${innerWidth}x${innerHeight}`;
+      if (now === size) return;
+      size = now;
+      set(false);
+      check();
+    };
+    const watch = new ResizeObserver(check);
+    watch.observe(stage);
+    watch.observe(el);
+    addEventListener('resize', resized);
+    return () => {
+      clearTimeout(timer);
+      watch.disconnect();
+      removeEventListener('resize', resized);
+    };
+  }, [dock]);
+  return beside;
+}
+
 function Live({ game, host, version, again }: MatchSlot) {
   const { prefs } = useVoice();
   const r = useRecognizer();
@@ -188,11 +233,19 @@ function Live({ game, host, version, again }: MatchSlot) {
     };
   }, [host, game, version, r, typed, prefs.speak, canAgain]);
 
+  const dock = useRef<HTMLElement>(null);
+  const beside = useBeside(dock);
   const face = useSyncExternalStore(control?.subscribe ?? none, () => control?.get() ?? WAITING);
   const live = control && host ? face : WAITING;
 
   return (
-    <section className="voice-dock" aria-label="Voice control" data-typed={typed || undefined}>
+    <section
+      ref={dock}
+      className="voice-dock"
+      aria-label="Voice control"
+      data-typed={typed || undefined}
+      data-beside={beside || undefined}
+    >
       <div className="sr-only" role="status" aria-live="polite">
         {prefs.speak ? '' : announce(live)}
       </div>
@@ -200,7 +253,7 @@ function Live({ game, host, version, again }: MatchSlot) {
         {control && host && <Pill face={face} control={control} typed={typed} />}
         {typed && (
           <form
-            className="voice-type"
+            className="voice-type field"
             onSubmit={(e) => {
               e.preventDefault();
               control?.hear(text);

@@ -1,6 +1,6 @@
 # Voice control
 
-Decides which move a spoken command means. The browser builds the list of choices from what its player sees and plays the chosen move itself. This feature runs no rules, reads no match, and never receives audio. See [the decision](../../../../docs/decisions/2027-01-01-voice-control.md).
+Decides which move a spoken command means. The browser builds the list of choices from what its player sees and plays the chosen move itself. This feature runs no rules, reads no match, and never receives audio. See [the controls](../../../web/src/voice/README.md) and [the decision](../../../../docs/decisions/2027-01-01-voice-control.md).
 
 ## Turning it on
 
