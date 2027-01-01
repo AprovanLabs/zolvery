@@ -5,6 +5,9 @@ export type FlagMode = 'off' | 'some' | 'all';
 
 export interface FlagStatus {
   name: string;
+  /** What it releases, in a few plain words. */
+  title: string;
+  /** What changes for players while it is on. */
   about: string;
   owner: string;
   /** The day to decide whether it should still exist. */

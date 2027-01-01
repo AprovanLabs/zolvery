@@ -3,6 +3,9 @@ import type { Actor } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 export interface FlagInfo {
+  /** What it releases, in a few plain words. */
+  title: string;
+  /** What changes for players while it is on. */
   about: string;
   /** The project that answers for it. */
   owner: string;
@@ -15,7 +18,9 @@ export interface FlagInfo {
 /** Temporary release switches. Each is read by the one feature it releases. */
 export const FLAGS = {
   'zolvery-billing': {
-    about: 'Paid plans: /plans, checkout, archive gating, and daily limits',
+    title: 'Paid plans',
+    about:
+      'Opens the plans page and checkout. The full archive needs a paid plan, and daily play limits apply.',
     owner: 'zolvery',
     review: '2027-03-31',
     client: false,
