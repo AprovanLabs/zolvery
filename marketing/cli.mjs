@@ -13,6 +13,7 @@ const HELP = `pnpm marketing <command> [targets] [options]
   render <target...>     Record missing takes, then render
   preview <target...>    Record missing takes, then write review sheets only
   capture <target|take...>  Record takes only
+  shots <target...>      List the device captures a store set needs
   new <slug>             Start specs/games/<slug>.ts
   new <set>/<name>       Start a trailer in specs/<set>/
   tool <name> [args]     Run tools/<name>.ts: scout, seeds, find
@@ -22,13 +23,15 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
-cat:<category> for draft videos of a whole category, or all.
+cat:<category> for draft videos of a whole category, or all (without sets that need device captures).
 
 Options:
   --games <n>            Catalog size shown in copy
   --stores on|off        App Store and Google Play badges on end cards
+  --captures <dir>       Folder of device screenshots and recordings for app-store
+  --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
   --only videos|stills   Limit a set to one kind
   --resume               Skip outputs that already exist
@@ -45,6 +48,10 @@ const games = flag('games'), stores = flag('stores'), out = flag('out');
 if (games) { if (!(+games > 0)) die('--games needs a number'); process.env.MARKETING_GAMES = games; }
 if (stores) { if (!['on', 'off'].includes(stores)) die('--stores takes on or off'); process.env.MARKETING_STORES = stores === 'on' ? '1' : '0'; }
 if (out) process.env.MARKETING_OUT = resolve(process.env.INIT_CWD ?? '.', out);
+const captures = flag('captures');
+if (captures) process.env.MARKETING_CAPTURES = resolve(process.env.INIT_CWD ?? '.', captures);
+if (has('draft')) process.env.MARKETING_DRAFT = '1';
+if (captures) await import('./kit/device.mjs');
 const only = flag('only'), jobs = +(flag('jobs') ?? 3), force = has('recapture'), resume = has('resume');
 const [cmd = 'help', ...rest] = args;
 if (cmd === 'help' || has('help')) { console.log(HELP); process.exit(0); }
@@ -62,8 +69,9 @@ async function load() {
   for (const set of B.sets()) {
     for (const f of readdirSync(`${KIT}/specs/${set}`).filter((f) => f.endsWith('.mjs')).sort()) {
       const m = await import(pathToFileURL(`${KIT}/specs/${set}/${f}`).href);
-      for (const [name, make] of Object.entries(m.videos ?? {})) items.set(`${set}/${name}`, { id: `${set}/${name}`, kind: 'videos', make, gifs: [] });
-      for (const [name, make] of Object.entries(m.stills ?? {})) items.set(`${set}/${name}`, { id: `${set}/${name}`, kind: 'stills', make });
+      const add = (kind, name, make, o) => items.set(`${set}/${name}`, { id: `${set}/${name}`, kind, make, ...(m.device ? { device: m.device, name } : {}), ...o });
+      for (const [name, make] of Object.entries(m.videos ?? {})) add('videos', name, make, { gifs: [] });
+      for (const [name, make] of Object.entries(m.stills ?? {})) add('stills', name, make);
       for (const [name, g] of Object.entries(m.gifs ?? {})) items.get(`${set}/${g.from}`).gifs.push({ ...g, file: `${OUT}/${set}/${name}.gif` });
     }
   }
@@ -71,7 +79,11 @@ async function load() {
   return items;
 }
 const gameItem = (slug) => ({ id: `games/${slug}`, kind: 'videos', slug, gifs: [] });
-const fileOf = (it) => `${OUT}/${it.id}.${it.kind === 'videos' ? 'mp4' : 'png'}`;
+const fileOf = (it) => {
+  // Drafts get their own folder and suffix, so they can't pass for finished media.
+  const id = it.device?.draft ? `${it.id.replace('/', '-draft/')}-draft` : it.id;
+  return `${OUT}/${id}.${it.kind === 'videos' ? 'mp4' : 'png'}`;
+};
 
 function select(items, targets) {
   if (!targets.length) die(`Name a target. Try: ${[...B.sets(), 'games'].join(', ')}`);
@@ -79,7 +91,7 @@ function select(items, targets) {
   const known = new Set(catalog().map((g) => g.slug));
   for (const raw of targets) {
     const t = raw.replace(/\/$/, '');
-    let hit = t === 'all' ? all : items.has(t) ? [items.get(t)] : all.filter((i) => i.id.startsWith(t + '/'));
+    let hit = t === 'all' ? all.filter((i) => !i.device || i.device.ready) : items.has(t) ? [items.get(t)] : all.filter((i) => i.id.startsWith(t + '/'));
     if (!hit.length) hit = all.filter((i) => basename(i.id) === t);
     if (hit.length > 1 && t !== 'all' && !hit[0].id.startsWith(t + '/')) die(`${t} could be ${hit.map((i) => i.id).join(' or ')}`);
     if (!hit.length && t.startsWith('cat:')) hit = [...known].filter((s) => !SKIP.includes(s) && listing(s).category === t.slice(4)).map(gameItem);
@@ -97,10 +109,17 @@ function gif(src, file, start = 0, length = 12) {
   console.log(file);
 }
 
+/** Device captures the items need. */
+const shotsFor = (list) => [...Map.groupBy(list.filter((i) => i.device), (i) => i.device)].flatMap(([d, l]) => d.shotList(l.map((i) => i.name)));
+const shotLine = (s) => `${s.found ? 'have   ' : 'missing'}  ${(s.name + (s.video ? '.mov' : '.png')).padEnd(24)} ${s.show}`;
+
 async function produce(mode) {
   let list = select(await load(), rest);
   if (resume) list = list.filter((i) => !existsSync(fileOf(i)));
   if (mode === 'preview') list = list.filter((i) => i.kind === 'videos' || rest.some((t) => i.id.endsWith(t)));
+  if (list.some((i) => i.device && !i.device.draft && !i.device.counted)) die('Say how many games the app offers: save its catalog as catalog.json beside the captures, or pass --games <n>');
+  const lacking = shotsFor(list.filter((i) => !i.device?.draft)).filter((s) => !s.found);
+  if (lacking.length) die(`${captures ? `Captures missing from ${captures}` : 'These need device captures. Pass --captures <dir>, or --draft to use stand-ins'}:\n${lacking.map(shotLine).join('\n')}`);
   const ix = await B.index(list.filter((i) => i.slug).map((i) => i.slug));
   const { discover } = await import('./compose/takes.mjs');
   const { renderVideo, renderStill, timeline } = await import('./compose/render.mjs');
@@ -156,6 +175,12 @@ const commands = {
       [listing(slug).category ?? '?', slug, specced.has(slug) ? 'spec' : m.realtime ? 'draft:realtime' : m.hasBot && !m.group ? 'draft:bot' : 'needs-spec']).sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
     for (const r of rows) console.log(r.map((x, i) => x.padEnd([8, 26, 0][i])).join(' '));
   },
+  async shots() {
+    const list = shotsFor(select(await load(), rest));
+    if (!list.length) die('Those targets use no device captures');
+    for (const s of list) console.log(shotLine(s));
+    console.log('\nA .mov can also be .mp4 or .m4v. A .png can also be .jpg, or a frame of a recording with the same name.');
+  },
   render: () => produce('render'),
   preview: () => produce('preview'),
   async capture() {
@@ -209,8 +234,8 @@ const commands = {
     await renderStill('overview', { w: 2400, css: `body{padding:70px 80px} header{display:flex;align-items:center;gap:40px;font-size:40px;font-weight:600;letter-spacing:-.02em}
       h2{font-size:36px;margin:56px 0 24px} .g{display:flex;flex-wrap:wrap;gap:28px} img{height:360px;display:block;border-radius:14px;outline:2px solid #e2e2e8}
       figcaption{font-size:20px;font-weight:550;color:#5f5f68;margin-top:12px;width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} figure{min-width:0}`,
-      html: `<header>${logo(56)}<span class="muted">${TAGLINE}</span></header>${[...groups].map(([g, l]) => `<h2>${g}</h2><div class="g">${l.map(fig).join('')}</div>`).join('')}` },
-      `${OUT}/${rest.join('-').replaceAll('/', '-')}-overview.png`);
+      html: `<header>${logo(56)}<span class="muted">${list.every((i) => i.device) ? list[0].device.title : TAGLINE}</span></header>${[...groups].map(([g, l]) => `<h2>${g}</h2><div class="g">${l.map(fig).join('')}</div>`).join('')}` },
+      `${OUT}/${rest.join('-').replaceAll('/', '-')}${list.some((i) => i.device?.draft) ? '-draft' : ''}-overview.png`);
   },
   report() {
     const d = `${WORK}/review`;

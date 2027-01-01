@@ -4,6 +4,6 @@ export * from './sim';
 export * from './spec';
 export * as app from './app';
 export { runs, prompt } from '../kit/runs.mjs';
-export { stillFile } from './recorder';
+export { stillFile } from '../kit/takes.mjs';
 export { ff } from '../kit/env.mjs';
 export { WHERE } from '../kit/brand.mjs';

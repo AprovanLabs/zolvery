@@ -27,6 +27,7 @@ pnpm marketing capture ur                 # record one take
 pnpm marketing new four-in-a-row          # start a single-game video
 pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
+pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
 ```
 
 | Command | Does |
@@ -34,6 +35,7 @@ pnpm marketing games                      # which games have a spec
 | `render <target...>` | Records missing takes, then renders |
 | `preview <target...>` | Records missing takes, then writes review sheets without encoding |
 | `capture <target or take...>` | Records only |
+| `shots <target...>` | Lists the device captures a store set needs |
 | `tool scout <slug...>` | A still and a DOM outline of each game. `SEED` and `AHEAD` adjust it |
 | `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins |
 | `tool find <name>` | Seeds and moments for particular games. Add a block to `tools/find.ts` |
@@ -43,12 +45,14 @@ pnpm marketing games                      # which games have a spec
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `cat:<category>` for every game in a category, or `all`. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `cat:<category>` for every game in a category, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
 | `--games <n>` | Catalog size shown in copy |
 | `--stores on\|off` | App Store and Google Play badges on end cards |
+| `--captures <dir>` | Folder of device screenshots and recordings for `app-store` |
+| `--draft` | Stands in for missing device captures and marks the output as a draft |
 | `--recapture` | Records takes again |
 | `--only videos\|stills` | Limits a set to one kind |
 | `--resume` | Skips files that already exist |
@@ -66,7 +70,7 @@ A target is a set (`launch`, `themes`, `ai-beta`, `games`), an id (`launch/trail
 | Path | Holds |
 | --- | --- |
 | `cli.mjs` | The command line |
-| `kit/` | Paths, brand and copy, the local server, bundling, and the take cache |
+| `kit/` | Paths, brand and copy, the local server, bundling, the take cache, and device captures |
 | `capture/` | The harness that plays a game on a virtual clock and records frames and sounds |
 | `compose/` | Timelines, layouts, the end card, stills, and encoding |
 | `audio/` | The music engine, tracks, styles, and the mix |
@@ -126,6 +130,48 @@ Here moments are frames at 30 fps. A negative number counts back from the end, a
 ## Stills
 
 A still is `{ w, h, html, css }`. `post()`, `side()`, and `top()` give ready layouts, filled with `shot()`, `tile()`, `grid()`, and `fitted()`. `pic(still, crop)` and `frame(take, at, crop)` return image URLs. `ad(theme, {...})` makes a themed ad from frames chosen with `b()`. See `compose/stills.mjs`.
+
+## App Store media
+
+`specs/app-store/store.mjs` describes the screenshots, iMessage screenshots, and app preview. One command renders all of them from a folder of simulator or iPhone captures:
+
+```sh
+pnpm marketing shots app-store                          # what to capture
+pnpm marketing preview app-store --captures ~/captures  # check the cuts
+curl -o ~/captures/catalog.json https://zolvery.com/api/app/catalog
+pnpm marketing render app-store --captures ~/captures
+```
+
+Name each file after its capture, such as `ur.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `ur.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
+
+The app offers fewer games than the site, so final media needs its own count. `catalog.json` beside the captures supplies it, rounded down to ten, and stops the run if a capture's `slug` isn't in it. `--games <n>` sets the count by hand.
+
+| Output | Size | Limit |
+| --- | --- | --- |
+| `out/app-store/iphone-medium/` | 1206×2622, required | 10 |
+| `out/app-store/iphone-large/` | 1320×2868 | 10 |
+| `out/app-store/imessage-iphone-*/` | The same two sizes | 5 |
+| `out/app-store/previews/` | 886×1920, 30 fps, H.264 High 4.0 at 11 Mbps, 256 kbps stereo AAC | 3, each 15–30 seconds |
+
+Screenshots are numbered in upload order and saved as PNG without alpha. Previews dissolve between scenes and end on the shared logo card without the web address or store badges. Copy that mentions prices, "free", web addresses, other platforms, or other companies' games stops the run.
+
+To adjust real footage without editing the spec, put `cuts.json` beside the captures. Times are seconds into the recording, and marks work wherever a time does.
+
+```json
+{
+  "ur": { "from": 2.5, "to": 8, "at": "hit", "marks": { "hit": 4.2 }, "taps": [[4.0, 0.5, 0.6]], "sfx": [[4.2, "take", 0.8]] },
+  "hockey": { "from": 1, "speed": 1.2 }
+}
+```
+
+- `from` starts the scene. Adding `to` fits that stretch to the scene's length. Otherwise footage plays at `speed`, 1 by default.
+- `at` picks the screenshot frame when there is no image file.
+- `taps` draws touch rings at `[time, x, y]`, with x and y from 0 to 1.
+- `sfx` places sounds as `[time, sound, force]`. Simulator recordings are silent, so without `sfx` the capture's `sound` plays whenever something starts moving after a pause. `"sfx": []` turns that off.
+
+`--draft` fills missing captures with stand-ins from the toolkit's own takes, prints DRAFT on every file, and writes to `out/app-store-draft/` with `-draft` in each name.
+
+`storefront()` in `compose/store.mjs` builds the set and holds Apple's limits. `compose/stage/store.js` draws both screenshots and previews. In `captures`, each entry has `show` (instructions for whoever records it), an optional `slug` and `sound`, and a `standIn`: `{ take, from, to, at, speed, crop, cover }`, `{ still }`, or `{ html }`. A screenshot is `{ name, shot, head, at, kicker, brand, size }`, where `brand` shows the logo in place of the game's name. A preview is `{ music, scenes, end }` with scenes of `{ shot, beats, head, from, to, speed }`.
 
 ## Recorded AI runs
 

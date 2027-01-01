@@ -10,6 +10,8 @@
 .ring{position:absolute;border:5px solid #3059d4;border-radius:999px}
 .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#18181b}
 .end .muted{color:#5f5f68}
+/* Marks media made before its real captures exist. */
+.draft{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#c8102e;color:#fff;font-weight:800;letter-spacing:.02em;text-align:center;padding:.55em .5em;line-height:1.2}
 #safe{position:absolute;inset:0;pointer-events:none;z-index:9}
 #safe div{position:absolute;background:rgba(255,0,60,.22);outline:2px solid rgba(255,0,60,.6)}
 
@@ -86,3 +88,31 @@
 .l-ad .cell .gname{font-size:30px;padding-left:6px}
 .l-ad .cell .line{font-size:27px;font-weight:500;line-height:1.25;padding-left:6px;margin-top:-6px}
 .l-ad .card{position:relative;flex:none;box-shadow:0 2px 0 rgba(24,24,27,.06),0 14px 40px rgba(24,24,27,.16)}
+
+/* Store listing */
+.l-store .text{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.l-store .text h1{line-height:1.06;width:100%}
+.l-store .mock-bar{position:relative;display:flex;align-items:center;justify-content:space-between;padding:.5em 2.4em 0 2.8em}
+.l-store .mock-bar span{width:1.6em;height:.75em;border-radius:.22em;background:#18181b}
+.l-store .mock-html{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;display:flex;flex-direction:column}
+.l-store .mock-html .chat{gap:10px;padding:14px 16px 44px}
+.l-store .mock-html .chat .who{font-size:17px;margin:0 -16px auto;padding-bottom:12px;border-width:1px}
+.l-store .mock-html .msg{font-size:17px;padding:9px 14px;border-radius:18px}
+.l-store .mock-html .link{width:74%;border-radius:18px}
+.l-store .mock-html .link div{font-size:16px;padding:9px 13px 11px}
+.l-store .mock-html .link span{font-size:13px}
+.l-store .mock-pick{background:#f1f1f4;border-radius:28px 28px 0 0;padding:20px 16px 44px;margin-top:auto;flex:none}
+.l-store .mock-pick h3{font-size:20px;font-weight:750;margin-bottom:14px}
+.l-store .mock-pick div{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;text-align:center;font-size:13px;font-weight:600;line-height:1.2}
+.l-store .mock-pick img{display:block;width:72px;height:72px;border-radius:18px;margin:0 auto 6px}
+.l-store .mock-html .chat+.mock-pick{margin-top:0}
+.l-store .mock-html .chat:has(+.mock-pick){padding-bottom:12px;flex:1;min-height:0;height:auto;overflow:hidden}
+.l-store .mock-page{padding:14px 18px}
+.l-store .mock-page h3{font-size:30px;font-weight:800;letter-spacing:-.03em;margin-bottom:18px}
+.l-store .mock-page h4{font-size:18px;font-weight:700;margin:22px 0 12px}
+.l-store .mock-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 12px;text-align:center;font-size:13px;font-weight:600;line-height:1.2}
+.l-store .mock-grid img{display:block;width:88px;height:88px;border-radius:22px;margin:0 auto 7px}
+.l-store .mock-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #ececf0;font-size:17px;font-weight:650}
+.l-store .mock-row img{width:52px;height:52px;border-radius:13px}
+.l-store .mock-row small{display:block;font-size:14px;font-weight:500;color:#5f5f68;margin-top:2px}
+.l-store .mock-row em{margin-left:auto;font-style:normal;font-size:14px;font-weight:650}
