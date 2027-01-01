@@ -36,7 +36,7 @@ function town(seed: number, left: number[]): Take {
 }
 
 export default video({
-  hook: "A house's number totals the miles it gets",
+  hook: "A house's number adds up incoming miles",
   caption: 'Each house sends one parcel. The number on a house adds up the miles of every parcel it receives.',
   takes: { a: town(5, [3]), b: town(78, [0]) },
   parts: [

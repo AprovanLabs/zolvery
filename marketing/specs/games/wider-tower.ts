@@ -38,7 +38,7 @@ export default video({
   caption: 'Stack every disc on the flagged peg. Each disc grows one size wider whenever you move it.',
   takes: { a: tower(73, 3), b: tower(195, 4) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Where does the 5 go first?', cap: 'Aside, to grow a base for the other disc' },
+    { take: 'a', from: 0, to: 'end', say: 'Where does the 5 go first?', cap: 'The empty peg, to build a base there' },
     { take: 'b', from: 0, to: 'end', head: 'Land on a wider disc and grow one size', say: 'Which disc moves first?', cap: 'The 1, to clear the goal for the 5s' },
   ],
   find: {

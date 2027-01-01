@@ -37,8 +37,8 @@ export default video({
   caption: 'Use what the witnesses say to place them around the park. Whoever was nearest found the lost dog.',
   takes: { a: park(21, [1, 3]), b: park(140, [3, 0]) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Rosa in the woods or on the lawn?', cap: 'The woods, leaving Hana two paths away' },
-    { take: 'b', from: 0, to: 'end', head: 'Wren stood closer to Biscuit than Kofi did', say: 'Wren in the woods or by the tower?', cap: 'The woods, a path nearer than Kofi' },
+    { take: 'a', from: 0, to: 'end', say: 'One per circle. Where was Rosa?', cap: 'The woods, leaving Hana two paths away' },
+    { take: 'b', from: 0, to: 'end', head: 'Wren stood closer to Biscuit than Kofi did', say: 'One per circle. Where was Wren?', cap: 'The woods, a path nearer than Kofi' },
   ],
   find: {
     // The finder and one other witness, told apart by a single short statement.

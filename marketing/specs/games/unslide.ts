@@ -25,7 +25,7 @@ function pond(seed: number, level: string, left: number): Take {
 }
 
 export default video({
-  hook: 'Pull each stone back the number on it',
+  hook: 'Pull each stone back as far as its number',
   caption: 'Every stone slid once across the ice. Rewind the slides to find where they all began.',
   takes: { a: pond(128, 'easy', 2), b: pond(13, 'easy', 2) },
   parts: [

@@ -47,7 +47,7 @@ export default video({
   takes: { a: party(215, 3), b: party(7, 0) },
   parts: [
     { take: 'a', from: 0, to: 'end', say: 'Give the book to Ada or Finn?', cap: 'Ada, so Nell gets the candle she loves' },
-    { take: 'b', from: 0, to: 'end', head: 'Old presents slide down to the next guest', say: 'Teapot for Milo or for Gus?', cap: 'Milo, since the old teapot reaches Gus' },
+    { take: 'b', from: 0, to: 'end', head: 'Old presents slide down to the next guest', say: 'Teapot for Milo or for Gus?', cap: 'Milo, so the old teapot reaches Gus' },
   ],
   find: {
     // Last presents with one clearly best guest near the top of the row.

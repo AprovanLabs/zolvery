@@ -29,11 +29,11 @@ function best(st: any, steps: number[]): number {
 }
 
 export default video({
-  hook: "Each step drips once. Fill a sprout's drops",
+  hook: "Each step drips once on the square you enter",
   caption: 'Every step drips once. Give a flower exactly the drops it needs, because one extra drop floods it.',
   takes: { a: garden(131, 2), b: garden(81, 2) },
   parts: [
-    { take: 'a', from: 0, to: 'end', say: 'Best use of your last two drops?', cap: 'Down, where one drop finishes the 3' },
+    { take: 'a', from: 0, to: 'end', say: 'Which sprout can you finish?', cap: 'Down, where one drop finishes the 3' },
     { take: 'b', from: 0, to: 'end', head: 'An extra drop floods a flower in bloom', say: 'Which way with two drops left?', cap: 'Left, around the bloom to the dry sprout' },
   ],
   find: {
