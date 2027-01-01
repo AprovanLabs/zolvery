@@ -2,7 +2,7 @@
 
 What installed widgets do so that the server can later show a player's own matches in them. [Widgets](widgets.md) describes level 1, which stays as it is. [This decision](decisions/2027-01-01-matches-in-widgets.md) explains the choices.
 
-The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) and answers at level 2 for players a release flag includes ([how](widgets.md#matches-at-tables)). Everyone else gets level 1 answers and behaves as before. The server ignores `push` for now. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
+The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) and answers at level 2 for players a release flag includes ([how](widgets.md#matches-at-tables)). Everyone else gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
 
 On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift).
 
@@ -66,7 +66,7 @@ Never show an entry's kept answer in a widget gallery or other preview. Delete i
 | `action` | The `id` of the action tapped. Sent with `token` and never with `cell`.                                                                                       |
 | `push`   | Where to tell this device to refresh, in the shape of `POST /api/notifications`: `{ "transport": "apns", "endpoint": "<hex>", "environment": "production" }`. |
 
-Send `push` with every request that carries a key, whenever the device has a push token. The server remembers the latest for that key and ignores one it can't use. A push only says to refresh and holds no content. On iOS it is a WidgetKit push to the topic `app.aprovan.zolvery.push-type.widgets`.
+Send `push` with every request that carries a key, whenever the device has a push token. The server remembers the latest for that key and ignores one it can't use. A request without `push` leaves the one remembered. A push only says to refresh and holds no content. On iOS it is a WidgetKit push to the topic `app.aprovan.zolvery.push-type.widgets`.
 
 ## Answers
 

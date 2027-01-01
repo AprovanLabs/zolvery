@@ -50,6 +50,7 @@ Clients at [level 2](widget-contract.md) or higher can show a player's matches a
 - The bar shows each player's avatar. Its button steps to the next match, or asks for a rematch once one is over.
 - [`layout.ts`](../apps/server/src/widgets/layout.ts) holds the ways a match is drawn. The first `Layout` that can show it does: the game's widget, then the summary's board or the game's art. A layout of another shape goes ahead of these. It gets the client's level and room, may keep any JSON selection in the token, and receives the words, avatars, and action before drawing.
 - [`entries.ts`](../apps/server/src/widgets/entries.ts) answers requests. Ranked matches, terms due, and turns without a move show what spectators see and open the table. While the flag is on for only some accounts, everyone else gets level 1 answers.
+- [`widgetpush`](../apps/server/src/widgetpush/README.md) tells devices to refresh when a match changes.
 - `BUDGET.widgetMatches` bounds requests per key, caches, and refresh intervals. Refreshes wait while little of the time for taps is left.
 
 - `seatWidget` in `runtime/widget.ts` shows a match to any seat and works out what a tap does. It plays nothing itself. The seat comes first in `sides`, and `seats` maps each side back. `stuck` marks a turn the widget has no move for. `watch` draws what spectators see, without taps. Callers carry `held` and `cell` as opaque numbers.

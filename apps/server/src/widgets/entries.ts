@@ -31,6 +31,7 @@ import { aside, summarize } from '../previews/summary';
 import { type RecentTable, TABLES } from '../tables/events';
 import { clip } from '../tables/words';
 import { WIDGET_KEYS, type WidgetHolder } from '../widgetkeys/service';
+import { type Visit, WIDGET_PUSH } from '../widgetpush/service';
 import { type admission, busy } from './admit';
 import {
   after,
@@ -258,6 +259,7 @@ export async function entries(
     cell: number | null,
     action: string | null,
     screen: Screen,
+    visit: Visit | null,
   ): Promise<WidgetState | WidgetSame> {
     const shape = fitted ? screen : null;
     const me = h.actor.id!;
@@ -288,6 +290,7 @@ export async function entries(
       if (action === NEXT.id && !pinned) t = after(all, t.brief.id);
       else if (action === REMATCH.id && offered?.id === REMATCH.id) {
         try {
+          visit?.acting(t.brief.id, seen!.match);
           await tables.rematch(h.actor, req, t.brief.id, seen!.match);
         } catch (e) {
           if (!refused(e)) throw e;
@@ -297,7 +300,12 @@ export async function entries(
       }
     }
 
-    if (!t) return card(base, was, pinned ? CARDS.ended : CARDS.empty, quiet);
+    const answered = async (match?: string) =>
+      visit?.done({ all: !pinned && !tapped, match }).catch((e) => console.error(e));
+    if (!t) {
+      await answered();
+      return card(base, was, pinned ? CARDS.ended : CARDS.empty, quiet);
+    }
     let found = await tables.read(h.actor, t.brief.id);
     if (!found?.record?.match || !found.brief.match || seatOf(found.brief.match, me) < 0) {
       // The table closed between the two reads.
@@ -333,6 +341,7 @@ export async function entries(
 
     /** Plays one move at exactly the move number shown. True when it landed. */
     const play = async (move: Move) => {
+      visit?.acting(t!.brief.id, now.record.id);
       const r = await work(() =>
         moves.play(h.actor, req, now.record.id, move, now.match.seq),
       ).catch((e) => {
@@ -417,7 +426,10 @@ export async function entries(
         h2,
         shape,
       ]);
-    if (quiet && was!.shown === key(held)) return { v: 1, same: true, refresh };
+    if (quiet && was!.shown === key(held)) {
+      await answered(m.id);
+      return { v: 1, same: true, refresh };
+    }
 
     const memo = (h2: Held) =>
       digest([record.version, record.id, record.status, seat, may, h2, m, table.game.version]);
@@ -494,6 +506,7 @@ export async function entries(
       picture = await work(() => g!.laid.draw(facts, chrome));
       if (shown.whole && !fitted) pictures.set(memo(shown.held), { ...shown, drawn: picture });
     }
+    await answered(m.id);
     return {
       v: 1,
       game: await listing.shownListing(entry, table.game, {
@@ -517,7 +530,7 @@ export async function entries(
       const entry = ctx.params.slug;
       const keys = app.services.find(WIDGET_KEYS);
       if (!isEntry(entry) || !keys || !app.services.find(MOVES)) throw unoffered();
-      const { token, cell, action } = given && typeof given === 'object' ? given : {};
+      const { token, cell, action, push } = given && typeof given === 'object' ? given : {};
       const opened =
         typeof token === 'string' && token.length <= BUDGET.widgets.tokenChars
           ? sealed.open(token)
@@ -531,7 +544,18 @@ export async function entries(
         if (!keys.everyone()) throw unoffered();
         return guard(card({ who, entry }, was, CARDS.signedOut, !!was && c === null && !a));
       }
-      return guard(one(h.id, () => answer(ctx.req, h, entry, was, c, a, screen)));
+      return guard(
+        one(h.id, async () => {
+          // A request without `push`, such as from a watch sharing the key, leaves it be.
+          const visit =
+            push == null ? null : ((await app.services.find(WIDGET_PUSH)?.visit(h, push)) ?? null);
+          try {
+            return await answer(ctx.req, h, entry, was, c, a, screen, visit);
+          } finally {
+            visit?.end();
+          }
+        }),
+      );
     },
   };
 }

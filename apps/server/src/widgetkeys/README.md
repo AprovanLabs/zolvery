@@ -16,6 +16,10 @@ Each session has one key of 32 random bytes. `widget_keys` stores its SHA-256 ha
 
 Every check asks `SESSIONS.holder`, which applies the same checks as the session cookie and entitles the actor the same way. Up to `BUDGET.widgetKeys.cached` keys are remembered in memory.
 
+## Pushes
+
+`keep` stores beside a key where its widgets hear of changes, for [widget pushes](../widgetpush/README.md). It ends with the key. `reaches` answers from memory whether a player keeps any, so moves cost no query for everyone else.
+
 ## Ending
 
 - Signing out, deleting the account, hiding the player, and suspension after withdrawn consent delete keys at once.

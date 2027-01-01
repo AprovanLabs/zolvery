@@ -417,6 +417,7 @@ export function notificationsFeature(web?: Transport) {
           if (transports.has(name)) throw new Error(`Transport ${name} exists`);
           transports.set(name, transport);
         },
+        transport: (name) => transports.get(name),
         idle: async () => {
           await tables.told();
           await new Promise<void>((done) => {

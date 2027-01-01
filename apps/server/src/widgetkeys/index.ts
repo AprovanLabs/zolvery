@@ -17,7 +17,7 @@ import * as sequential from '../core/seq';
 import { body, lookups } from '../core/shared';
 import { inBatches, type Param } from '../core/store';
 import { FLAGS_SERVICE } from '../flags/contract';
-import { WIDGET_KEYS } from './service';
+import { WIDGET_KEYS, type WidgetHolder } from './service';
 
 const FLAG = 'zolvery-widget-matches';
 
@@ -27,6 +27,8 @@ interface Row {
   player: string;
   created: number;
   expires: number;
+  /** Where the key's widgets hear of changes. */
+  push: string | null;
 }
 
 const hashOf = (s: string) => createHash('sha256').update(s).digest('base64url');
@@ -48,8 +50,9 @@ export default defineFeature({
      );
      CREATE INDEX widget_keys_player ON widget_keys(player, created);
      CREATE INDEX widget_keys_expires ON widget_keys(expires);`,
+    'ALTER TABLE widget_keys ADD COLUMN push TEXT;',
   ],
-  setup(app) {
+  async setup(app) {
     const { store } = app;
     const L = BUDGET.widgetKeys;
     const players = app.services.get(PLAYERS);
@@ -64,14 +67,39 @@ export default defineFeature({
       known.get(hash, () => store.get<Row>('SELECT * FROM widget_keys WHERE hash = ?', hash));
     const bySession = (session: string) =>
       store.get<Row>('SELECT * FROM widget_keys WHERE session = ?', session);
+    /** Players whose keys keep somewhere to reach, so most moves cost no query. */
+    const reached = new Set<string>();
+    const recount = async (player: string) => {
+      const any = await store.get(
+        'SELECT 1 FROM widget_keys WHERE player = ? AND push IS NOT NULL LIMIT 1',
+        player,
+      );
+      store.afterCommit(() => void (any ? reached.add(player) : reached.delete(player)));
+    };
+    for (const r of await store.all<{ player: string }>(
+      'SELECT DISTINCT player FROM widget_keys WHERE push IS NOT NULL LIMIT ?',
+      L.total,
+    ))
+      reached.add(r.player);
+    const hashes = new WeakMap<WidgetHolder, string>();
+    const moves = limiter(L.pushChangesPerHour, 3600_000);
+
     const drop = (where: string, ...params: Param[]) =>
       store.tx(async () => {
-        const gone = await store.all<{ hash: string }>(
-          `DELETE FROM widget_keys WHERE ${where} RETURNING hash`,
+        const gone = await store.all<Row>(
+          `DELETE FROM widget_keys WHERE ${where} RETURNING hash, player, push`,
           ...params,
         );
         for (const r of gone) known.drop(r.hash);
+        for (const p of new Set(gone.flatMap((r) => (r.push === null ? [] : [r.player]))))
+          await recount(p);
         return gone.length;
+      });
+    const setPush = (r: Pick<Row, 'hash' | 'player'>, to: string | null) =>
+      store.tx(async () => {
+        known.drop(r.hash);
+        await store.run('UPDATE widget_keys SET push = ? WHERE hash = ?', to, r.hash);
+        await recount(r.player);
       });
     const trim = (player: string, keep = '') =>
       drop(
@@ -102,6 +130,10 @@ export default defineFeature({
         Math.min(r.expires, next.expires),
         from,
       );
+      if (r.push !== null) {
+        await recount(r.player);
+        await recount(player);
+      }
       await trim(player, to);
     });
 
@@ -156,7 +188,54 @@ export default defineFeature({
         if (!r || r.expires <= Date.now()) throw refused();
         const s = await sessions.holder(r.session, req);
         if (!s || s.actor.id !== r.player || !allows(s.actor)) throw refused();
-        return { actor: s.actor, id: nameOf(r.hash) };
+        const h = { actor: s.actor, id: nameOf(r.hash) };
+        hashes.set(h, r.hash);
+        return h;
+      },
+      async keep(h, to) {
+        const hash = hashes.get(h);
+        if (!hash) return false;
+        const r = await byHash(hash);
+        if (!r) return false;
+        if (r.push === to) return true;
+        moves(hash);
+        return store.tx(async () => {
+          const others = await store.all<Row>(
+            'SELECT hash, player FROM widget_keys WHERE push = ? AND hash <> ?',
+            to,
+            hash,
+          );
+          for (const o of others) await setPush(o, null);
+          await setPush(r, to);
+          return true;
+        });
+      },
+      reaches: (player) => reached.has(player) && flags.anyone(FLAG),
+      async reach(player) {
+        const rows = await store.all<Row>(
+          'SELECT * FROM widget_keys WHERE player = ? AND push IS NOT NULL AND expires > ?',
+          player,
+          Date.now(),
+        );
+        let actor: Actor | null = null;
+        const keys: { id: string; to: string }[] = [];
+        for (const r of rows) {
+          const s = await sessions.holder(r.session, null);
+          if (!s || s.actor.id !== player || !allows(s.actor)) continue;
+          actor = s.actor;
+          keys.push({ id: nameOf(r.hash), to: r.push! });
+        }
+        return actor ? { actor, keys } : null;
+      },
+      async forget(player, { id, to }) {
+        await store.tx(async () => {
+          const rows = await store.all<Row>(
+            'SELECT hash, player FROM widget_keys WHERE player = ? AND push = ?',
+            player,
+            to,
+          );
+          for (const r of rows) if (nameOf(r.hash) === id) await setPush(r, null);
+        });
       },
     });
 
