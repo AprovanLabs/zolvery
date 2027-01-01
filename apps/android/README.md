@@ -40,9 +40,9 @@ The manifest removes the library's shortcut activities, which would open the sit
 
 ## Home screen widget
 
-**Zolvery game** in the widget picker puts a board game against the computer on the home screen. It starts with the first game the server offers. The buttons under the board start over and choose another game, and the status line opens the full game through `LauncherActivity`.
+**Zolvery game** in the widget picker puts a board game against the computer on the home screen. It starts with the first game the server offers. The bar under the board shows each side's piece and lights the one whose turn it is. The button at its left end chooses another game, the one at its right end starts over, and the rest of the bar opens the full game through `LauncherActivity`.
 
-`GameWidget` shows the picture the server draws and sends back the cell tapped, as [widgets](../../docs/widgets.md) describes. It needs a connection and never refreshes on its own. Each widget's game stays in a file on the device.
+`GameWidget` shows the picture the server draws and sends back the cell tapped, as [widgets](../../docs/widgets.md) describes. `WidgetBar` works out what the bar shows, also for answers and kept games from before servers sent `pieces`. The widget needs a connection and never refreshes on its own. Each widget's game stays in a file on the device.
 
 Before its first request the widget asks Google Play whether the age check applies. Where it does, the widget says **Tap to play** and `WidgetSetupActivity` runs the full check. A pass lasts 30 minutes in memory.
 

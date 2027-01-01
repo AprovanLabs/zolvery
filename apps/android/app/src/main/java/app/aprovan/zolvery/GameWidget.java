@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.RemoteViews;
@@ -105,6 +106,12 @@ public class GameWidget extends AppWidgetProvider {
     }
 
     @Override
+    public void onAppWidgetOptionsChanged(
+            Context context, AppWidgetManager manager, int id, Bundle options) {
+        onReceive(context, intent(context, SHOW, id));
+    }
+
+    @Override
     public void onDeleted(Context context, int[] ids) {
         final WidgetStore store = new WidgetStore(context);
         worker.execute(() -> {
@@ -159,7 +166,7 @@ public class GameWidget extends AppWidgetProvider {
         try {
             if (SHOW.equals(what) && state != null) {
                 try {
-                    draw(app, id, view.board(state.getJSONObject("game"), state, turn, true, null));
+                    draw(app, id, view.board(state, state, turn, true, null));
                     return;
                 } catch (JSONException e) {
                     // Asks the server for a fresh picture below.
@@ -169,7 +176,7 @@ public class GameWidget extends AppWidgetProvider {
             if (slug == null) {
                 JSONArray games = api.games();
                 if (games.length() == 0) {
-                    draw(app, id, view.failed(app.getString(R.string.widget_none)));
+                    draw(app, id, view.none());
                     return;
                 }
                 slug = games.getJSONObject(0).getString("slug");
@@ -178,10 +185,9 @@ public class GameWidget extends AppWidgetProvider {
             String token = state == null || AGAIN.equals(what) ? null : state.optString("token");
             int cell = TAP.equals(what) ? intent.getIntExtra(CELL, -1) : -1;
             JSONObject next = api.play(slug, token, cell);
-            JSONObject game = next.getJSONObject("game");
-            RemoteViews last = view.board(game, next, turn + 1, true, null);
+            RemoteViews last = view.board(next, next, turn + 1, true, null);
             JSONObject before = next.optJSONObject("before");
-            RemoteViews first = before == null ? null : view.board(game, before, turn, false, null);
+            RemoteViews first = before == null ? null : view.board(next, before, turn, false, null);
             store.write(id, slug, next, turn + 1);
             if (first != null) {
                 draw(app, id, first);
@@ -189,28 +195,18 @@ public class GameWidget extends AppWidgetProvider {
             }
             draw(app, id, last);
         } catch (IOException | JSONException | RuntimeException e) {
-            String words = words(app, e);
+            WidgetBar.Trouble trouble = WidgetBar.Trouble.of(app, e);
             if (state != null) {
                 try {
-                    draw(app, id, view.board(state.getJSONObject("game"), state, turn, true, words));
+                    draw(app, id, view.board(state, state, turn, true, trouble));
                     return;
                 } catch (JSONException | RuntimeException broken) {
                     // Falls through to the plain message.
                 }
             }
             if (e instanceof WidgetApi.Refused && ((WidgetApi.Refused) e).status == 404) store.drop(id);
-            draw(app, id, view.failed(words));
+            draw(app, id, view.failed(trouble));
         }
-    }
-
-    private static String words(Context app, Exception e) {
-        if (e instanceof WidgetApi.Refused) {
-            int status = ((WidgetApi.Refused) e).status;
-            String said = e.getMessage();
-            if (said != null && !said.isEmpty() && (status == 422 || status == 429 || status == 503))
-                return said;
-        }
-        return app.getString(R.string.widget_offline);
     }
 
     private static void pause(long ms) {

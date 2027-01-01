@@ -12,6 +12,10 @@ A widget shows one game's board on a phone's home screen. The player taps a cell
 | Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)           |
 | iOS demo                        | [`apps/ios-widgets`](../apps/ios-widgets/README.md)                                      |
 
+## The bar under the board
+
+Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web and `WidgetBar` on Android read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
+
 ## Give a game a widget
 
 Export `widget` from the game's `summary.ts`:

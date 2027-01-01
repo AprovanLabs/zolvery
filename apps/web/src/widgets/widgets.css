@@ -10,7 +10,7 @@
 }
 .widget {
   width: min(100%, 380px);
-  padding: 12px 12px 4px;
+  padding: 10px 10px 4px;
   border: 3px solid #161616;
   border-radius: 26px;
   background: var(--paper);
@@ -52,38 +52,134 @@
   outline: 3px solid var(--brand);
   outline-offset: -3px;
 }
-.widget-foot {
+.widget-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 52px;
+  height: 36px;
+  margin-top: 4px;
 }
-.widget-status {
-  display: flex;
+.widget-open {
+  position: relative;
   flex: 1;
-  align-items: center;
-  gap: 10px;
+  align-self: stretch;
   min-width: 0;
-  padding-left: 4px;
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
+  border-radius: 18px;
 }
-.widget-status span {
+.widget-sides {
+  --side: 32px;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.widget-sides[data-scored] {
+  --side: 64px;
+}
+.widget-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  transition: var(--shift);
+}
+.widget-side[data-far] {
+  flex-direction: row-reverse;
+}
+.widget-side[data-look="waiting"] {
+  color: var(--muted-strong);
+}
+.widget-side b {
+  font-family: ui-rounded, "SF Pro Rounded", "Inter", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.widget-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(24 24 27 / 0.12);
+  transition: var(--shift);
+}
+[data-look="active"] > .widget-ring {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.widget-ring > img,
+.widget-ring > i {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  transition: var(--shift);
+}
+.widget-ring > i {
+  border: 2px solid #161616;
+  border-radius: 50%;
+}
+[data-look="waiting"] > .widget-ring > :is(img, i) {
+  opacity: 0.35;
+}
+.widget-crown {
+  position: absolute;
+  top: -2px;
+  left: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  animation: var(--fade);
+}
+[data-far] .widget-crown {
+  right: -4px;
+  left: auto;
+}
+.widget-middle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  font-weight: 500;
+  animation: var(--fade);
+}
+.widget-middle[data-strong] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.widget-middle > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.widget-status span[data-won] {
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: #5fcf95;
+.widget-middle > .widget-dots {
+  display: flex;
+  gap: 3px;
+}
+.widget-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted-strong);
 }
 .widget-again {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -91,7 +187,45 @@
   cursor: pointer;
   transition: var(--shift);
 }
-.widget-again:hover {
+.widget-again > .icon {
+  box-sizing: content-box;
+  padding: 6.5px;
+  border-radius: 50%;
+  transition: var(--shift);
+}
+.widget-again:hover > .icon {
   background: var(--soft);
   color: var(--ink);
+}
+.widget-again[data-filled] > .icon {
+  width: 13px;
+  height: 13px;
+  padding: 7.5px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.widget-again[data-filled]:hover > .icon {
+  background: var(--ink-hover);
+}
+.widget-empty {
+  --give: 0.3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  aspect-ratio: 1;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+.widget-empty .icon {
+  margin-bottom: 8px;
+  color: var(--muted-strong);
+}
+.widget-empty strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.widget-empty span {
+  color: var(--muted-strong);
 }
