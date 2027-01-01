@@ -33,7 +33,7 @@ function trailer(withAi = true, tall = false) {
   const tile = (take, a, o = {}) => clip(take, [[a, a + 200, 1.3]], { cover: true, ...o });
   return { w: tall ? 1080 : 1920, h: tall ? 1920 : 1080, music, scenes: [
     g(6, clip('hockey', [[62, 168, 1.15]], { crop: HOCKEY }), `${COUNT} free games ${WHERE}.`, 'Pass across and score.'),
-    g(6, clip('ur', [[14, 171, 1.5]], { taps: 1 }), 'This board is about 4,500 years old.', 'Race seven pieces home.'),
+    g(6, clip('ur', [[14, 171, 1.5]], { taps: 1 }), 'This board is 4,500 years old.', 'Race seven pieces home.'),
     g(6, clip('after', [[36, 84, 1.2], [84, 150, 1.3]], { crop: AFTER }), 'Every letter you use changes.', 'Spell PLANET and P becomes R.'),
     g(7, clip('football', [[9, 80, 2.6], [128, 262, 1.65]]), 'Draw your routes, then throw.'),
     g(5, clip('cabbage', [[14, 63, 2], [63, 130, 1.2]], { taps: 1 }), 'Keep the goats off the cabbages.', 'A new garden every day.'),
@@ -59,7 +59,7 @@ export const videos = {
   'trailer-no-beta': () => trailer(false),
   'trailer-vertical': () => trailer(false, true),
   'clip-ur': () => V('sneaky-goat', [
-    v(20, clip('urlong', [[6, 309, 0.92]], { taps: 1 }), 'This board is about 4,500 years old.', [[0, 'Land on a rival to send it back'], [6, 'Rosettes give you another throw'], [11, 'You share the middle row'], [15.5, 'Bring all seven pieces home']], { size: 80, ph: 900 }),
+    v(20, clip('urlong', [[6, 309, 0.92]], { taps: 1 }), 'This board is 4,500 years old.', [[0, 'Land on a rival to send it back'], [6, 'Rosettes give you another throw'], [11, 'You share the middle row'], [15.5, 'Bring all seven pieces home']], { size: 80, ph: 900 }),
   ], { slug: 'royal-game-of-ur', head: 'Race seven pieces home' }),
   'clip-afterletter': () => V('sunday-porch', [
     v(18, clip('afterlong', [[20, 315, 0.92]], { crop: AFTER }), 'Every letter you use changes.', [[0, 'H becomes L, O becomes U'], [4.5, 'Each tile shows what comes next'], [9, 'Longer words score more'], [13.5, 'Six turns to beat the goal']], { size: 80 }),

@@ -4,7 +4,7 @@ import { END, FPS } from '../kit/env.mjs';
 import { SUB, TAGLINE } from '../kit/brand.mjs';
 import { cropOf, frameOf, meta, nameOf, still } from './takes.mjs';
 
-const BANNED = /\b(epic|ultimate|unleash|dive in|level up|twist|clever|addictive|forever|handmade|first ever|game.?changer|elevate)\b|—/i;
+const BANNED = /\b(epic|ultimate|unleash|dive in|level up|twist|clever|addictive|forever|handmade|first ever|game.?changer|elevate)\b|—|(?:\b(?:about|around|roughly|nearly|almost|approximately|over|more than|some)\s+|[~≈]\s*)4,?500[- ]years?|4,?500\+/i;
 
 // ---- Clips, as specs write them
 

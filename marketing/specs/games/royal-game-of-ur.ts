@@ -31,7 +31,7 @@ export default video({
   format: 'walkthrough',
   hook: 'This board game is 4,500 years old',
   music: { style: 'caravan', key: 'D', bpm: 104 },
-  caption: `The Royal Game of Ur is about 4,500 years old and you can play it ${WHERE}. Free at zolvery.com #boardgames #history #ancienthistory #freegames`,
+  caption: `The Royal Game of Ur is 4,500 years old and you can play it ${WHERE}. Free at zolvery.com #boardgames #history #ancienthistory #freegames`,
   end: 'Play a friend with a link.',
   takes: {
     chain: moment(10, 49, 3, 1.1),
