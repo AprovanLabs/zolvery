@@ -13,6 +13,7 @@ export * from './abilities';
 export * from './cards';
 export * from './decklist';
 export * from './dice';
+export * from './divide';
 export * from './dominoes';
 export {
   blankDrawing,
@@ -34,8 +35,10 @@ export * from './fog';
 export * from './generate';
 export * from './geo';
 export * from './grid';
+export * from './heights';
 export * from './hex';
 export * from './jumps';
+export * from './landforms';
 export * from './lanes';
 export * from './lines';
 export * from './mahjong';
@@ -83,6 +86,7 @@ export {
   wobble,
   type Zone,
 } from './physics';
+export { type PlaceKind, type PlaceNameOptions, placeNames } from './placenames';
 export * from './puzzle';
 export * from './relay';
 export * from './river';

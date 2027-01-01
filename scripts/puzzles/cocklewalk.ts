@@ -1,10 +1,18 @@
 // Generates sandbars for Cocklewalk and finds the best walk over each.
 // Sandbars are kept when planning beats grabbing the nearest good shells.
-import { bestOf, flood, generate, type Random, type Strength, turnBoard } from 'zolvery';
+import {
+  bestOf,
+  flood,
+  generate,
+  heightMap,
+  type Random,
+  type Strength,
+  steepest,
+  turnBoard,
+} from 'zolvery';
 import { g, grab, N, type Sandbar, TOP, walk, write } from '../../games/cocklewalk/sandbar';
 import { fill, sameBoard } from './bank';
 import { beam, bestWalk, type Found, seek, wander } from './cocklewalk/solve';
-import { relief, steepest } from './cocklewalk/terrain';
 
 /** Eighteen shells worth 54 points in all. */
 const SHELLS = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5];
@@ -63,7 +71,7 @@ function land(random: Random, L: Level): number[] | null {
   return generate<number[] | null>(random, {
     tries: 30,
     fallback: null,
-    make: (r) => relief(g, r, { levels: TOP, peaks: r.int(...L.peaks), rough: L.rough }),
+    make: (r) => heightMap(r, g, { high: TOP, peaks: r.int(...L.peaks), rough: L.rough }),
     playable: (h) =>
       !!h &&
       steepest(g, h) <= L.steep &&

@@ -1,5 +1,5 @@
 // Makes Before the Orchard puzzles and measures how hard each is to reason out.
-import { generate, type Random, type Strength } from 'zolvery';
+import { generate, growPatch, makeBarrier, type Random, type Strength } from 'zolvery';
 import {
   AFTER,
   GRASS,
@@ -12,9 +12,9 @@ import {
   meadow,
   moved,
 } from '../../../games/before-the-orchard/valley';
-import { shapes } from './shapes';
 
-const land = shapes(g);
+const patch = (random: Random, from: number, size: number, toward: (i: number) => number) =>
+  growPatch(random, g, from, size, { toward }).sort((a, b) => a - b);
 
 export interface Made {
   events: Happening[];
@@ -186,7 +186,9 @@ function layout(random: Random, o: Level, drop: Kind | null): Happening[] | null
   const made = new Map<Kind, number[]>();
 
   const road = has('road') ? roadway(random, !down) : [];
-  const river = has('river') ? land.crossing(random, { down, wander: 0.8 }) : [];
+  const river = has('river')
+    ? (makeBarrier(random, g, { lay: down ? 'down' : 'across', wander: 0.8 })?.line ?? [])
+    : [];
   if (has('river') && !river.length) return null;
   // A road crosses a river once, squarely.
   const cross = river.filter((i) => road.includes(i));
@@ -210,7 +212,7 @@ function layout(random: Random, o: Level, drop: Kind | null): Happening[] | null
     const edge = of.filter((i) => g.neighbors(i).some((j) => !set.has(j)));
     return random.pick(edge.length ? edge : of);
   };
-  const woods = land.patch(random, random.pick(lines), size(0), { toward });
+  const woods = patch(random, random.pick(lines), size(0), toward);
   for (const i of woods) taken.add(i);
   made.set('woods', woods);
   if (has('orchard')) {
@@ -219,7 +221,7 @@ function layout(random: Random, o: Level, drop: Kind | null): Happening[] | null
     let orchard: number[] = [];
     let off = Infinity;
     for (let t = 0; t < 8; t++) {
-      const p = land.plot(random, random.pick(g.cells), size(1));
+      const p = growPatch(random, g, random.pick(g.cells), size(1), { square: true });
       const d = Math.abs(p.filter((i) => woods.includes(i)).length / p.length - share);
       if (d < off) [orchard, off] = [p, d];
     }
@@ -232,7 +234,7 @@ function layout(random: Random, o: Level, drop: Kind | null): Happening[] | null
     const from = rim(random.pick(orchard.length ? [woods, orchard] : [woods]));
     made.set(
       'cutters',
-      land.patch(random, from, size(2), { toward: (i) => (trees.has(i) ? 0.4 : 0) + toward(i) }),
+      patch(random, from, size(2), (i) => (trees.has(i) ? 0.4 : 0) + toward(i)),
     );
   }
   return kinds.map((kind) => ({ kind, cells: made.get(kind)! }));

@@ -1,7 +1,18 @@
 // Generates Mill Without a River puzzles: shapes terraced land, winds a river
 // down it, and builds bridges, mills, and cottages around the river until only
 // that river fits. Keeps valleys where the cottages and the slope both matter.
-import { flood, ORTHO, type Random, routes, type Strength } from 'zolvery';
+import {
+  flood,
+  type GridShape,
+  generate,
+  heightMap,
+  makeStream,
+  ORTHO,
+  type Random,
+  routes,
+  type Strength,
+  streamBanks,
+} from 'zolvery';
 import {
   type Bridge,
   type Course,
@@ -17,14 +28,14 @@ import {
   write,
 } from '../../games/mill-without-a-river/valley';
 import { fill } from './bank';
-import { banks, terraces, windingRiver } from './mill-without-a-river-land';
 
 interface Level {
   rows: number;
   cols: number;
   length: [number, number];
   bends: number;
-  spurs: number;
+  /** How ragged the terrace edges are, from 0 to 1. */
+  rough: number;
   /** Fewest and most clues. */
   clues: [number, number];
   /** Most of each kind: bridges, mills, pairs. */
@@ -49,7 +60,7 @@ const LEVELS: Record<Strength, Level> = {
     cols: 5,
     length: [7, 10],
     bends: 2,
-    spurs: 2,
+    rough: 0.35,
     clues: [3, 5],
     most: [2, 2, 2],
     works: [2, 3],
@@ -64,7 +75,7 @@ const LEVELS: Record<Strength, Level> = {
     cols: 6,
     length: [11, 16],
     bends: 4,
-    spurs: 3,
+    rough: 0.45,
     clues: [4, 6],
     most: [3, 3, 3],
     works: [2, 4],
@@ -79,7 +90,7 @@ const LEVELS: Record<Strength, Level> = {
     cols: 7,
     length: [13, 18],
     bends: 5,
-    spurs: 3,
+    rough: 0.45,
     clues: [5, 7],
     most: [3, 3, 3],
     works: [4, 5],
@@ -166,15 +177,71 @@ function lures(v: Valley, way: readonly number[]): number {
   return n;
 }
 
+function bendsOf(path: readonly number[]): number {
+  let n = 0;
+  for (let k = 2; k < path.length; k++)
+    if (path[k] - path[k - 1] !== path[k - 1] - path[k - 2]) n++;
+  return n;
+}
+
+/**
+ * A winding river from the top row to the bottom row that never climbs and
+ * never runs beside itself. Returns its squares, or null when none fits.
+ */
+function windingRiver(
+  g: GridShape,
+  h: readonly number[],
+  random: Random,
+  o: Level,
+): number[] | null {
+  const one = (r: Random) => {
+    const path = makeStream(r, g, { height: h, length: o.length, wander: 0.8, nodes: 400 });
+    return path && bendsOf(path) >= o.bends ? path : null;
+  };
+  return generate<number[] | null>(random, {
+    tries: 12,
+    make: one,
+    score: (p) => {
+      const path = p!;
+      const cols = path.map((i) => g.col(i));
+      const span = Math.max(...cols) - Math.min(...cols);
+      // Long straights, zigzags, and rivers hugging an edge look wrong.
+      let run = 1;
+      let longest = 1;
+      for (let k = 2; k < path.length; k++) {
+        run = path[k] - path[k - 1] === path[k - 1] - path[k - 2] ? run + 1 : 1;
+        longest = Math.max(longest, run);
+      }
+      const edge = cols.filter((c) => c === 0 || c === g.cols - 1).length;
+      const bends = bendsOf(path);
+      return (
+        span * 1.5 +
+        Math.min(bends, path.length / 2.5) -
+        Math.max(0, bends - path.length / 2) -
+        Math.max(0, longest - 3) * 2 -
+        edge * 0.6
+      );
+    },
+    fallback: null,
+  });
+}
+
 function make(level: Strength, random: Random): string | null {
   const L = LEVELS[level];
   const { g, near } = shapeOf(L);
   const board = { size: g.size, neighbors: (i: number) => near[i] };
-  const heights = terraces(g, random, { levels: 3, spurs: L.spurs });
-  const path = windingRiver(g, heights, random, { length: L.length, bends: L.bends });
+  // Three terraces that all drain to the sea along the bottom.
+  const heights = heightMap(random, g, {
+    shape: 'slope',
+    high: 3,
+    rough: L.rough,
+    cliff: 1,
+    drains: true,
+  });
+  const path = windingRiver(g, heights, random, L);
   if (!path) return null;
   const wet = new Set(path);
-  const side = banks(g, path);
+  const side = streamBanks(g, path);
   const full = [...path, path[path.length - 1] + g.cols];
   const way = full.slice(1);
   const truth = way.join();
@@ -211,7 +278,7 @@ function make(level: Strength, random: Random): string | null {
   const pairs: Clue[] = [];
   for (const a of dry)
     for (const b of dry) {
-      if (side[a] !== 1 || side[b] !== 2) continue;
+      if (side[a] <= 0 || side[b] >= 0) continue;
       const d = apart(a, b);
       // Pairs read best across the valley, neither hugging nor at far ends.
       if (Math.abs(g.row(a) - g.row(b)) > 2 + (level === 'hard' ? 1 : 0)) continue;

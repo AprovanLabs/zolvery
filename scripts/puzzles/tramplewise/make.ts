@@ -1,5 +1,14 @@
 // Makes meadows for Tramplewise and judges them by trying every order.
-import { generate, type Random, routes, type Strength, scatter } from 'zolvery';
+import {
+  generate,
+  isJoined,
+  type Landform,
+  makeLandforms,
+  type Random,
+  routes,
+  type Strength,
+  scatter,
+} from 'zolvery';
 import {
   Field,
   type Ground,
@@ -9,7 +18,6 @@ import {
   search,
   walk,
 } from '../../../games/tramplewise/meadow';
-import { joined, obstacles, type Patch } from './obstacles';
 
 interface Level {
   rows: number;
@@ -80,16 +88,19 @@ export const LEVELS: Record<Strength, Level> = {
 export function layout(level: Strength, random: Random): Ground | null {
   const L = LEVELS[level];
   const g = gridOf(L);
-  const patches: Patch<string>[] = [
-    { kind: '~', shape: 'blob', size: random.int(L.pond[0], L.pond[1]) },
-  ];
+  const forms: Landform<string>[] = [{ kind: '~', size: L.pond }];
   if (level !== 'easy' && random.next() < 0.5)
-    patches.push({ kind: '#', shape: 'ridge', size: random.int(4, 5) });
-  for (let k = 0; k < L.rocks; k++)
-    patches.push({ kind: '#', shape: 'blob', size: random.int(1, 3) });
-  const cells = obstacles(g, random, { patches });
-  if (!cells) return null;
-  const land = cells.map((c) => c ?? '.').join('');
+    forms.push({
+      kind: '#',
+      shape: 'ridge',
+      size: [4, 5],
+      gaps: 1,
+      lay: random.pick(['across', 'down'] as const),
+    });
+  forms.push({ kind: '#', size: [1, 3], count: L.rocks });
+  const made = makeLandforms(random, g, { forms, ground: '.', room: 2 });
+  if (!made) return null;
+  const land = made.tiles.join('');
   const open = g.cells.filter((i) => land[i] === '.');
   const apart = (a: number, b: number) =>
     Math.abs(g.row(a) - g.row(b)) + Math.abs(g.col(a) - g.col(b));
@@ -109,7 +120,7 @@ export function layout(level: Strength, random: Random): Ground | null {
   if (homes.length < L.animals) return null;
   const solid = new Set(homes);
   const clear = (i: number) => land[i] === '.' && !solid.has(i);
-  if (!joined(g, clear)) return null;
+  if (!isJoined(g, clear)) return null;
 
   const starts: number[] = [];
   for (const h of homes) {
@@ -217,7 +228,7 @@ function sound(level: Strength, m: Ground): boolean {
   }
   const solid = new Set(m.homes);
   const clear = (i: number) => m.land[i] === '.' && !solid.has(i);
-  if (!joined(g, clear)) return false;
+  if (!isJoined(g, clear)) return false;
   const far = m.homes.every(
     (h, a) => routes(g, h, { open: clear }).steps[m.starts[a]] >= LEVELS[level].walk,
   );

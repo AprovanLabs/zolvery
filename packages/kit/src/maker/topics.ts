@@ -90,6 +90,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'landforms',
+    title: 'Landforms on small boards',
+    parts: ['play/landforms', 'play/divide', 'play/placenames'],
+    words: w(
+      'terrain|landforms?\\b|ridges?\\b|obstacles?\\b|choke[ -]?points?|peninsulas?\\b|coastlines?\\b|reefs?\\b|islets?\\b|(random|generated|procedural|mirrored|symmetric(al)?) (lakes?|rocks?|hills?|ponds?|walls?|obstacles?|islands?|maps?|boards?|layouts?)|(lakes?|ponds?|rocks?|hills?|crags?) (in|on|across|around) the (middle|board|map|grid)|place names|town names|(generated|random|invented) (town|village)|stratego|capture the flag|wargame',
+    ),
+    with: ['layouts'],
+  },
+  {
     id: 'logic',
     title: 'Logic puzzles',
     parts: ['play/sheet', 'ui/sheet'],
@@ -219,9 +228,9 @@ export const TOPICS: Topic[] = [
   {
     id: 'rivers',
     title: 'Rivers and streams',
-    parts: ['play/river'],
+    parts: ['play/river', 'play/heights'],
     words: w(
-      'rivers?\\b|riverbed|streams?\\b|streambed|creeks?\\b|brooks?\\b|tributar|downstream|upstream|watershed|estuaries|estuary|river delta|canals?\\b|irrigat|sluice|dams?\\b|rafts?\\b|rafting|canoe|kayak|waterways?|water ?mills?|valleys?\\b|forking|branching (path|route|channel|course|map)',
+      'rivers?\\b|riverbed|height ?maps?|hillsides?\\b|terraces?\\b|streams?\\b|streambed|creeks?\\b|brooks?\\b|tributar|downstream|upstream|watershed|estuaries|estuary|river delta|canals?\\b|irrigat|sluice|dams?\\b|rafts?\\b|rafting|canoe|kayak|waterways?|water ?mills?|valleys?\\b|forking|branching (path|route|channel|course|map)',
     ),
     with: ['layouts'],
   },
