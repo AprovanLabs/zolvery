@@ -175,6 +175,8 @@ export function choose(s: State, seat: Seat, strength: Strength) {
     const gap = (RODS[i].x - b.x) * -w;
     if (gap > 0 && gap < (RODS[guard].x - b.x) * -w) guard = i;
   }
+  // Give the side receiving a serve a moment before closing in.
+  if (b.by < 0 && b.age < 40 + k.lag * 3) return go(t.u);
   const f = (RODS[guard].x - b.x) / (table.court.home(seat).x - b.x);
   const y = b.y + (MID - b.y) * f + miss * k.miss;
   if (b.age < k.lag) return go(t.u);

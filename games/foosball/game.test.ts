@@ -99,7 +99,7 @@ describe('foosball', () => {
   it('serves the ball within reach', () => {
     const s = live();
     run(s, 20);
-    expect(inReach(s, LINEUP[0][2])).toBe(true);
+    expect(inReach(s, LINEUP[0][1])).toBe(true);
   });
 
   it('sends the ball faster with a harder kick', () => {
@@ -167,7 +167,7 @@ describe('foosball', () => {
     until(s, () => s.phase === 'pause');
     expect(s.scores).toEqual([1, 0]);
     until(s, () => s.phase === 'play');
-    expect(rodNear(s.ball.x)).toBe(LINEUP[1][2]);
+    expect(rodNear(s.ball.x)).toBe(LINEUP[1][1]);
 
     const end = chance(3);
     end.scores = [2, 0];

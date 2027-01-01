@@ -1,6 +1,7 @@
 import {
   Board,
   CountdownRing,
+  clampTo,
   clockText,
   defineGame,
   type FieldView,
@@ -167,7 +168,7 @@ function RodArt({
   const out = swinging ? t.out : 0;
   // The toe of the foot sits where the foot meets the ball.
   const toe = out + FOOT;
-  const heel = Math.min(0, out - 6);
+  const heel = clampTo(out - 6, -30, 0);
   const tilt = swinging && t.kick >= 2 ? t.angle * 30 * way(r.side) : 0;
   // Each side's handles stick out on its own right.
   const grip = r.side ? -1 : 1;

@@ -11,9 +11,9 @@ export default video({
   hook: 'Slide your rods to meet the ball',
   caption: 'Foosball for two. Flick harder to hit the ball harder.',
   takes: {
-    a: point(5, 846, [1, 0]),
-    b: point(3, 1104, [2, 1], { clock: 75 }),
-    c: point(7, 1475, [4, 3], { clock: 40, tail: 1.5 }),
+    a: point(5, 781, [1, 0]),
+    b: point(2, 2824, [2, 1], { clock: 75 }),
+    c: point(6, 2245, [4, 3], { clock: 40, tail: 1.5 }),
   },
   parts: [
     { take: 'a', ...view, cap: 'Knock the ball up to your forwards' },

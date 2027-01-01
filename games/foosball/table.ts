@@ -236,18 +236,28 @@ export function start(goal: number, random: Random): State {
   return s;
 }
 
-/** Rolls the ball in from the middle toward a midfielder of `side`. */
+/** Rolls the ball in to the defender of `side` with the clearer way ahead. */
 export function serve(s: State, side: SportSide, random: Random) {
   for (const t of s.sides) {
     t.kick = t.out = t.lean = t.wait = 0;
     t.rod = -1;
     t.met = false;
   }
-  const rod = LINEUP[side][2];
+  const rod = LINEUP[side][1];
   const u = s.sides[side].u;
-  const k = nearest(rod, u, MID + (random.next() - 0.5) * 200);
-  const y = clampTo(manY(rod, k, u), 80, H - 80);
-  const b = fresh(restX(rod) + way(side) * 16, y);
+  const x = restX(rod);
+  let y = MID;
+  let top = -Infinity;
+  for (let k = 0; k < RODS[rod].men.length; k++) {
+    const spot = clampTo(manY(rod, k, u), 80, H - 80);
+    const score =
+      Math.min(60, room(s, side, x, spot, x + way(side) * 300, spot)) + random.next() * 20;
+    if (score > top) {
+      top = score;
+      y = spot;
+    }
+  }
+  const b = fresh(x + way(side) * 16, y);
   b.vx = -way(side) * 80;
   s.ball = b;
   s.banked = false;

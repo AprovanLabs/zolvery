@@ -19,4 +19,4 @@ Score more goals than your opponent.
 - A pass is a softer kick. Your next player slows it down if it reaches them.
 - Your other players lift their feet to let your kicks through.
 - The table dips gently in front of each rod, so the ball rolls back within reach. Leave it alone for five seconds and it rolls to the other side.
-- The side that was scored on gets the ball next. A tie goes to 30 seconds of overtime, where the next goal wins.
+- The side that was scored on gets the ball next, in front of a defender. A tie goes to 30 seconds of overtime, where the next goal wins.

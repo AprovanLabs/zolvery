@@ -59,7 +59,7 @@ async function open(page: Page) {
   await page.goto('/play/foosball?mode=local');
   await begin(page);
   await expect(ball(page)).toHaveAttribute('data-phase', 'play');
-  await expect(rod(page, 0, 2)).toHaveAttribute('data-ready', 'true');
+  await expect(rod(page, 0, 1)).toHaveAttribute('data-ready', 'true');
   await watchFlights(page);
 }
 
