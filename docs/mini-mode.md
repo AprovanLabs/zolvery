@@ -172,3 +172,13 @@ The build runs a shorter version in the sandbox. For one position, use `(await p
 ## How it works
 
 `packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
+
+## In widgets
+
+[`apps/server/src/widgets/mini.ts`](../apps/server/src/widgets/mini.ts) serves mini mode as [level 3 stages](widget-contract.md#level-3-stages). [This decision](decisions/2027-01-01-mini-mode-in-widgets.md) explains the choices.
+
+- The release flag `zolvery-mini-mode` turns it on. Run `ZOLVERY_FLAGS=zolvery-mini-mode pnpm dev` and open `/widget/<slug>` to try a game. Accounts the flag includes see mini games in their matches and in the web preview. Installed widgets offer them against the computer once it is on for everyone.
+- The build records each game's `order` and whether it fits a watch.
+- At tables, a turn that is stuck or too tight for the client's room shows what spectators see, with a button that opens the full game. A chosen tool outlives the move made with it.
+- Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that fit, including `defineWidget` games while the flag is off.
+- `describeMini()`, `seatMini()`, and `playMini()` ignore the flag, so other features can use a game's moves and words.

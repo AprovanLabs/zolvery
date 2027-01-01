@@ -244,3 +244,62 @@ span.widget-tool {
 .widget-empty span {
   color: var(--muted-strong);
 }
+.widget-staged {
+  padding: 8px;
+  background: #fff;
+}
+.widget-stage {
+  position: relative;
+}
+.widget-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+button.widget-opens {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.widget-spot {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  transition: var(--shift);
+}
+.widget-spot[data-round] {
+  border-radius: 50%;
+}
+.widget-spot[data-still] {
+  pointer-events: none;
+}
+.widget-spot[data-busy] {
+  background: rgb(22 22 22 / 0.12);
+}
+.widget-spot:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -2px;
+}
+.widget-trouble {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 2px solid #161616;
+  border-radius: 18px;
+  background: #fff;
+  color: #161616;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

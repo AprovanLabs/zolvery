@@ -108,9 +108,17 @@ export function listeners<A extends unknown[]>(o: { strict?: boolean; after?: St
   };
 }
 
-/** Remembers at most `max` values, dropping the one unused longest. */
-export function cache<K, V>(max: number) {
+/** Remembers the `max` values used last, and with `weight` only those weighing `most` together. */
+export function cache<K, V>(max: number, weight?: { of(v: V): number; most: number }) {
   const map = new Map<K, V>();
+  const sizes = new Map<K, number>();
+  let held = 0;
+  const drop = (k: K) => {
+    map.delete(k);
+    if (!weight) return;
+    held -= sizes.get(k) ?? 0;
+    sizes.delete(k);
+  };
   return {
     get(k: K): V | undefined {
       if (!map.has(k)) return undefined;
@@ -121,12 +129,21 @@ export function cache<K, V>(max: number) {
     },
     has: (k: K) => map.has(k),
     set(k: K, v: V) {
-      map.delete(k);
+      drop(k);
       map.set(k, v);
-      if (map.size > max) map.delete(map.keys().next().value!);
+      if (weight) {
+        const n = weight.of(v);
+        sizes.set(k, n);
+        held += n;
+      }
+      while (map.size > max || (weight && held > weight.most)) drop(map.keys().next().value!);
     },
-    delete: (k: K) => void map.delete(k),
-    clear: () => map.clear(),
+    delete: drop,
+    clear: () => {
+      map.clear();
+      sizes.clear();
+      held = 0;
+    },
     get size() {
       return map.size;
     },

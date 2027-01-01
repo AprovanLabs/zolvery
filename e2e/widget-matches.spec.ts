@@ -82,6 +82,7 @@ test.describe('matches in widgets', () => {
     await expect(words()).toHaveText('You won');
     await widget().getByRole('button', { name: 'Rematch' }).click();
     await expect(status()).toContainText('Waiting for a rematch');
+    await expect(words()).toHaveText('Rematch asked');
 
     await page.goto('/privacy');
     await expect(page.getByText('a separate key for your widgets')).toBeVisible();

@@ -6,6 +6,8 @@ export interface PrivacyContact {
   plans?: true;
   /** True while widgets can show players' turn-based matches. */
   widgets?: true;
+  /** True while everyone can play the games offered in the Apple Watch app. */
+  watch?: true;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */
   emailStays?: true;
 }

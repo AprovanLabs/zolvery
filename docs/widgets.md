@@ -1,6 +1,6 @@
 # Home screen widgets
 
-A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches, and level 3 prepares them for layouts beyond a grid.
+A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. At [level 2 of the contract](widget-contract.md) widgets show a player's own matches, and at level 3 they show [mini mode](mini-mode.md#in-widgets) in layouts beyond a grid.
 
 | Part                              | Where                                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ Players choose a widget's game by icon and name, as they browse games in the app
 - What a path holds never changes, so cache by path for good.
 - Load icons in parallel and don't hold up the board for them. A missing, slow, or failed icon shows a placeholder with the first letter, and the item still works.
 
-`subtitle` is an optional line of up to 80 characters under the name, such as the game's description. It appears only in the list. Drop a malformed `icon` or `subtitle` and keep the item. The list holds at most 40 items.
+`subtitle` is an optional line of up to 80 characters under the name, such as the game's description. It appears only in the list. Drop a malformed `icon` or `subtitle` and keep the item. The list holds at most 40 items, or 200 at level 3 where mini mode is on.
 
 ### The page
 
@@ -38,6 +38,8 @@ Players choose a widget's game by icon and name, as they browse games in the app
 Each choice is a link to `/widget/pick/<id>`. In a browser that opens `/widget/<id>`. An app that shows the page adds `shell=android` to the query, which leaves out the site's navigation and makes each choice a full navigation. The app catches a navigation to `/widget/pick/<id>` on the same origin, checks the id, and takes it as the choice. It allows `/widget/pick` itself with any query, since the page removes the `shell` mark from its address, and refuses every other navigation. The page needs JavaScript and DOM storage, and no bridge.
 
 ## Give a game a widget
+
+New games use [mini mode](mini-mode.md), which also covers cards, dice, and choices. `defineWidget` remains for games that older widgets should play.
 
 Export `widget` from the game's `summary.ts`:
 
@@ -68,8 +70,8 @@ The game must be turn-based, admitted to the phone apps, playable locally, and e
 Clients at [level 2](widget-contract.md) or higher can show a player's matches at unhurried tables, for players the release flag `zolvery-widget-matches` includes. Widgets send a [widget key](../apps/server/src/widgetkeys/README.md), and the website's `/widget` and `/widget/pick` pages use the browser's session. Inside an app, `/widget/pick` asks at level 1.
 
 - `_latest` follows the match that needs the player, and `_table_<id>` stays on one table. [`choose.ts`](../apps/server/src/widgets/choose.ts) puts matches waiting on the player first, then those finished in the last four hours, then those waiting on others. A move just made stays on screen until the next refresh.
-- The bar shows each player's avatar. Its button steps to the next match, or asks for a rematch once one is over.
-- [`layout.ts`](../apps/server/src/widgets/layout.ts) holds the ways a match is drawn. The first `Layout` that can show it does: the game's widget, then the summary's board or the game's art. A layout of another shape goes ahead of these. It gets the client's level and room, may keep any JSON selection in the token, and receives the words, avatars, and action before drawing.
+- The bar shows each player's avatar. Its button steps to the next match, or asks for a rematch once one is over. While a rematch is pending, the bar says "Rematch asked" to the player who asked and "Rematch?" to those who can accept. The crown and `status` still tell who won.
+- [`layout.ts`](../apps/server/src/widgets/layout.ts) holds the ways a match is drawn. The first `Layout` that can show it does: the game's [mini view](../apps/server/src/widgets/mini.ts), the game's widget, then the summary's board or the game's art. On a watch, the game's art on a stage takes the place of the last two. A layout gets the client's level and room, may keep any JSON selection in the token, and receives the words, avatars, and action before drawing.
 - [`entries.ts`](../apps/server/src/widgets/entries.ts) answers requests. Ranked matches, terms due, and turns without a move show what spectators see and open the table. While the flag is on for only some accounts, everyone else gets level 1 answers.
 - [`widgetpush`](../apps/server/src/widgetpush/README.md) tells devices to refresh when a match changes.
 - `BUDGET.widgetMatches` bounds requests per key, caches, and refresh intervals. Refreshes wait while little of the time for taps is left.

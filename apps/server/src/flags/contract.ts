@@ -33,6 +33,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: false,
   },
+  'zolvery-mini-mode': {
+    title: 'Mini mode',
+    about:
+      'Offers games with a mini view in widgets that draw free layouts. Widgets against the computer get them only when it is on for everyone.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: false,
+  },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
 

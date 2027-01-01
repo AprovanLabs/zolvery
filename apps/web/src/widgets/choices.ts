@@ -31,7 +31,7 @@ export function readable(games: unknown): WidgetListing[] {
       section: words(g.section, C.section),
     });
   }
-  return out.slice(0, C.listed);
+  return out.slice(0, C.listedMore);
 }
 
 /**
@@ -42,16 +42,18 @@ export function choices(list: readonly WidgetListing[], catalog: readonly GameSu
   const known = new Map(catalog.filter(isPublic).map((g) => [g.slug, g]));
   const own: WidgetListing[] = [];
   const games: GameSummary[] = [];
-  let title: string | undefined;
+  const titles = new Set<string | undefined>();
   for (const item of list) {
     const g = isWidgetEntry(item.slug) ? undefined : known.get(item.slug);
     if (!g) {
       own.push(item);
       continue;
     }
-    title ??= item.section;
+    titles.add(item.section);
     games.push(g.icon || !item.icon ? g : { ...g, icon: item.icon });
   }
+  // Games listed by kind share one heading here, where the catalog's own filters apply.
+  const title = titles.size > 1 ? 'Against the computer' : [...titles][0];
   return { sections: widgetSections(own), games, title };
 }
 

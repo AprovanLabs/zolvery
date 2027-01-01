@@ -492,9 +492,9 @@ export const BUDGET = {
     perMinute: 120,
     perClientMinute: 30,
     /** Icon tiles for widgets kept in memory, about 8 KB each. */
-    tiles: 96,
+    tiles: 256,
     /** Icon tiles drawn a minute for one client address that asks for ones not kept. */
-    tilesPerClientMinute: 120,
+    tilesPerClientMinute: 300,
     /** Games' summaries kept in memory, and how many are asked for a minute. */
     summaries: 200,
     summariesPerMinute: 240,
@@ -536,6 +536,11 @@ export const BUDGET = {
     /** Games whose widget is remembered, and recent boards kept for the next tap. */
     games: 1000,
     boards: 64,
+    /** Characters of those boards, and of the drawings and settings of mini games. */
+    boardChars: 1024 * 1024,
+    setupChars: 1024 * 1024,
+    /** Pixels to the point in a mini game's picture. */
+    scale: 2,
     /** Share of `burstMs` below which refreshes wait and only taps run. */
     refreshAbove: 0.25,
   },
@@ -554,6 +559,9 @@ export const BUDGET = {
     /** Seconds between refreshes while waiting on someone, and otherwise. */
     waiting: 1800,
     idle: 7200,
+    /** Seconds a watch waits before looking again at a match on screen, and while busy. */
+    live: 20,
+    liveBusy: 60,
     /** Drawn boards remembered, about 100 KB each, and avatars. */
     pictures: 12,
     faces: 64,

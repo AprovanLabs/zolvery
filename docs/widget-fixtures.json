@@ -1274,5 +1274,90 @@
     "body": {
       "error": "Open Zolvery to connect this widget"
     }
+  },
+  "watch": {
+    "catalog": {
+      "v": 1,
+      "surface": "watch",
+      "games": [
+        {
+          "slug": "_table_k3v9x2m7qa",
+          "name": "Tic Tac Toe with Sam",
+          "icon": "/preview/tile/c0d8f47ccb631fa1e1218d1ba96f6b42-eb183a6b151ae020.png",
+          "path": "/table/k3v9x2m7qa",
+          "subtitle": "Your turn",
+          "section": "Your games",
+          "strong": true
+        },
+        {
+          "slug": "tic-tac-toe",
+          "name": "Tic Tac Toe",
+          "icon": null,
+          "path": "/play/tic-tac-toe",
+          "subtitle": "Board",
+          "section": "Against the computer"
+        }
+      ]
+    },
+    "request": {
+      "token": "fixture-watch",
+      "cell": 1000,
+      "surface": "watch",
+      "room": [184, 188]
+    },
+    "state": {
+      "v": 1,
+      "game": {
+        "slug": "_table_k3v9x2m7qa",
+        "name": "Tic Tac Toe",
+        "icon": null,
+        "path": "/table/k3v9x2m7qa?turn=8f2c1a9b.4"
+      },
+      "token": "fixture-watch",
+      "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC",
+      "rows": 1,
+      "cols": 1,
+      "taps": [],
+      "holding": false,
+      "labels": ["Waiting for Sam"],
+      "status": "Waiting for Sam",
+      "over": false,
+      "won": false,
+      "up": 1,
+      "title": "vs Sam",
+      "stage": {
+        "w": 184,
+        "h": 188,
+        "hideBar": true,
+        "spots": [
+          {
+            "r": [8, 4, 168, 22],
+            "label": "Sam's turn"
+          },
+          {
+            "r": [8, 100, 168, 30],
+            "label": "Done",
+            "cell": 1000,
+            "main": true
+          },
+          {
+            "r": [8, 140, 168, 30],
+            "label": "Back",
+            "cell": 9000,
+            "crown": false
+          }
+        ]
+      },
+      "refresh": 1800,
+      "action": null,
+      "feel": "select",
+      "live": 20
+    },
+    "same": {
+      "v": 1,
+      "same": true,
+      "refresh": 1800,
+      "live": 20
+    }
   }
 }

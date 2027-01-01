@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { directRules, forfeit, type Match, seatWidget } from 'zolvery/runtime';
-import { boardCache, remembering } from './boards';
+import { directRules, forfeit, type Match, seatWidget, showMini } from 'zolvery/runtime';
+import { boardCache, remembering, rememberingMini } from './boards';
 
 const game = defineGame({
   name: 'Peek',
@@ -51,4 +51,23 @@ it('remembers each seat and kind of view apart', async () => {
   expect(runs).toBe(5);
   const bare = directRules(game);
   expect(remembering(bare, 'v', boards)).toBe(bare);
+});
+
+it('tells apart matches that share a seed and move number', async () => {
+  const rules = directRules(game, undefined, undefined, undefined, {
+    view: (_, { seats }) => ({
+      prompt: `${seats} seats`,
+      parts: [],
+    }),
+  });
+  const m = await rules.call('describe', {});
+  const match = await rules.call('start', {
+    seed: 'ab'.repeat(32),
+    day: '2026-01-01',
+    seats: [0, 1].map((i) => ({ name: `P${i}`, bot: null })),
+  });
+  const kept = rememberingMini(rules, 'v', boardCache(8));
+  expect((await showMini(kept, m, match, 0, { setup: true })).prompt).toBe('2 seats');
+  const more = { ...match, seats: [...match.seats, { name: 'P2', bot: null }] };
+  expect((await showMini(kept, m, more, 0)).prompt).toBe('3 seats');
 });

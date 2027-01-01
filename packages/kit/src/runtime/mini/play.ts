@@ -17,20 +17,55 @@ import { carry, type MiniHeld, offered, offers, settleHeld, tapMini } from './se
 /** Whether rules can be shown in mini mode, through a mini view or a widget. */
 export const hasMiniView = (rules: Rules) => !!(rules.mini || rules.widget);
 
+/** Where a host keeps views between taps. */
+export interface MiniMemory {
+  get(match: Match, me: Seat, room: MiniRoom, watching: boolean): MiniShown | undefined;
+  set(match: Match, me: Seat, room: MiniRoom, watching: boolean, shown: MiniShown): void;
+}
+// Kept by the function that shows views, which copies made by `prepareTurn` share.
+const memories = new WeakMap<object, MiniMemory>();
+
+/** Rules whose remembered views are answered without asking for the state behind them. */
+export function rememberMini(rules: Rules, memory: MiniMemory): Rules {
+  const out = { ...rules };
+  if (rules.mini) out.mini = (...a) => rules.mini!(...a);
+  else if (rules.widget) out.widget = (...a) => rules.widget!(...a);
+  else return rules;
+  memories.set((out.mini ?? out.widget)!, memory);
+  return out;
+}
+
+/** The state a seat sees, or a way to get it only when it is needed. */
+type Seen = Json | (() => Promise<Json>);
+
 /** What seat `me` is shown. A game with only a widget shows its board. */
 export async function showMini(
   rules: Rules,
   m: Manifest,
   match: Match,
   me: Seat,
-  o: { room?: MiniRoom; setup?: boolean; watching?: boolean; view?: Json } = {},
+  o: { room?: MiniRoom; setup?: boolean; watching?: boolean; view?: Seen } = {},
 ): Promise<MiniShown> {
   if (!hasMiniView(rules)) throw new RulesError('This game has no mini mode');
   const watching = !!o.watching;
+  const room = o.room ?? 'square';
+  const memory = memories.get((rules.mini ?? rules.widget)!);
+  const kept = o.setup ? undefined : memory?.get(match, me, room, watching);
+  if (kept) return kept;
   const view =
-    o.view !== undefined ? o.view : await stateSeen(rules, match, watching ? null : me, m.hasView);
-  if (rules.mini) return rules.mini(match, view, me, o.room ?? 'square', !!o.setup, watching);
-  return miniOfWidget(await rules.widget!(match, view, me, !!o.setup, watching));
+    typeof o.view === 'function'
+      ? await o.view()
+      : o.view !== undefined
+        ? o.view
+        : await stateSeen(rules, match, watching ? null : me, m.hasView);
+  const shown = rules.mini
+    ? await rules.mini(match, view, me, room, !!o.setup, watching)
+    : miniOfWidget(await rules.widget!(match, view, me, !!o.setup, watching));
+  if (memory) {
+    const { setup: _, ...rest } = shown;
+    memory.set(match, me, room, watching, rest);
+  }
+  return shown;
 }
 
 /** The name of each seat in a game against computers. */
@@ -238,7 +273,7 @@ export interface MiniSeatLook {
   setup?: boolean;
   /** Draws what spectators see, without taps. */
   watching?: boolean;
-  view?: Json;
+  view?: Seen;
   /** True right after this seat moved, when an automatic move may follow at once. */
   follow?: boolean;
 }

@@ -121,6 +121,9 @@ export function endingFor(m: Played, me: number) {
   };
 }
 
+/** What the bar says while a rematch is pending, to who asked and to who may accept. */
+export const REMATCH_WORDS = { waiting: 'Rematch asked', asked: 'Rematch?' };
+
 /** Where a match stands for `me`, in a sentence and in a few words. */
 export function standing(m: Played, me: number) {
   if (m.winners) {
@@ -140,4 +143,12 @@ export function standing(m: Played, me: number) {
     short: up.length === 1 ? `Waiting for ${up[0]}` : 'Waiting for others',
     mine: false,
   };
+}
+
+/** The same in the few characters a watch has room for. */
+export function briefStanding(m: Played, me: number, most: number) {
+  const { short } = standing(m, me);
+  if (short.length <= most || m.winners || m.turn.length !== 1) return clip(short, most);
+  const who = nameAt(m, m.turn[0]);
+  return `${clip(who, most - 7)}'s turn`;
 }

@@ -17,7 +17,7 @@ import { BACK } from '../play/layout';
 import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const { contact, plans: paid, widgets, emailStays } = usePrivacy();
+  const { contact, plans: paid, widgets, watch, emailStays } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
   return (
@@ -97,20 +97,21 @@ function Privacy() {
 
         <h3>Home screen widgets</h3>
         <p>
-          {widgets ? 'Games against the computer' : 'Games'} in a home screen widget, and in the
-          widget preview on the website, run on our server. Each tap sends us which game it is,
-          where you tapped, and an encrypted copy of the game. We use them only to play your move
-          and draw the board, and send back the picture and an updated copy. We don't store{' '}
-          {widgets ? 'these games' : 'widget games'}, link them to an account, or count them in
-          statistics or popularity. Our server holds a few recent boards and a count of recent taps
-          only in memory, to answer faster and to limit abuse, and holds your IP address as
-          described above.
+          {widgets ? 'Games against the computer' : 'Games'} in a home screen widget,
+          {watch && ' in the Apple Watch app,'} and in the widget preview on the website, run on our
+          server. Each tap sends us which game it is, where you tapped, and an encrypted copy of the
+          game. We use them only to play your move and draw the board, and send back the picture and
+          an updated copy. We don't store {widgets || watch ? 'these games' : 'widget games'}, link
+          them to an account, or count them in statistics or popularity. Our server holds a few
+          recent boards and a count of recent taps only in memory, to answer faster and to limit
+          abuse, and holds your IP address as described above.
         </p>
         <p>
           Your device keeps the widget's game. Anyone who can see your screen can see the board.
           Starting a new game replaces the old one. Depending on your device, removing the widget
-          deletes it or leaves it in the app until you delete the app. On the website, clearing this
-          site's data deletes it.
+          deletes it or leaves it in the app until you delete the app.
+          {watch && ' The Apple Watch app keeps its games on your watch until you delete the app.'}{' '}
+          On the website, clearing this site's data deletes it.
         </p>
         {widgets && (
           <>
@@ -122,6 +123,8 @@ function Privacy() {
               device, with when it was made and when it expires. It lasts up to 30 days and ends
               sooner when you sign out or delete your account or guest data. The widget preview on
               the website uses your sign-in in that browser.
+              {watch &&
+                ' Your iPhone can share that key with the Apple Watch app, where it works the same way and ends at the same time.'}
             </p>
             <p>
               Moves you make in such a widget count like any other move in the match, as described
@@ -253,7 +256,7 @@ function Privacy() {
             Your profile picture also appears beside your name in invitations, among the people
             someone has played with, and in the list of players of a private game you joined.
             {widgets &&
-              ' When someone you play a turn-based match with follows it in a home screen widget, your name and profile picture appear there.'}{' '}
+              ` When someone you play a turn-based match with follows it in a home screen widget${watch ? ' or the Apple Watch app' : ''}, your name and profile picture appear there.`}{' '}
             Players who blocked you don't see it.
           </li>
           <li>

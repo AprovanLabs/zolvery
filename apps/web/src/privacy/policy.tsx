@@ -11,6 +11,7 @@ export function usePrivacy(): {
   contact: Contact | undefined;
   plans: boolean;
   widgets: boolean;
+  watch: boolean;
   emailStays: boolean;
 } {
   const loaded = useLoad('privacy', async () => {
@@ -23,12 +24,14 @@ export function usePrivacy(): {
       contact: loaded.data.contact,
       plans: !!loaded.data.plans,
       widgets: !!loaded.data.widgets,
+      watch: !!loaded.data.watch,
       emailStays: !!loaded.data.emailStays,
     };
   return {
     contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
     plans: false,
     widgets: false,
+    watch: false,
     emailStays: false,
   };
 }
