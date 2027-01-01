@@ -102,7 +102,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 }
 
 export default video({
-  hook: 'Set up two ways to win at once',
+  hook: 'Make two threats with a single drop',
   caption: 'Drop tokens into the grid and line up four across, down, or diagonally.',
   takes: { a: shot(160, -11, 4), b: shot(160, -7, 4), c: shot(160, -3, 3) },
   parts: [
