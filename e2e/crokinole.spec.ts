@@ -6,7 +6,7 @@ const status = (page: Page) => frame(page).getByRole('status');
 const board = (page: Page) => frame(page).getByRole('application', { name: 'Crokinole board' });
 const power = (page: Page) => frame(page).getByRole('slider', { name: 'Flick power' });
 const disc = (page: Page, n: number) => frame(page).locator(`[data-ball="${n}"]`);
-const OPENING = 'Pull the power bar down to flick.';
+const OPENING = 'Pull the power bar down. The guide shows halfway.';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -37,6 +37,37 @@ async function flick(page: Page, key?: string) {
   await page.keyboard.press('Enter');
 }
 
+/** The open-board guide: how far it must turn to face the center, and its length. */
+const read = (page: Page) =>
+  frame(page)
+    .locator('.z-guide')
+    .evaluate((g) => {
+      const bar = g.querySelector('.z-guide-half line');
+      const [x, y, ex, ey] = ['x1', 'y1', 'x2', 'y2'].map((k) =>
+        Number(g.querySelector('.z-guide-reach line')!.getAttribute(k)),
+      );
+      const turn = Math.atan2(500 - y, 500 - x) - Math.atan2(ey - y, ex - x);
+      return {
+        turn: Math.atan2(Math.sin(turn), Math.cos(turn)),
+        half: bar ? Math.hypot(ex - x, ey - y) : 0,
+      };
+    });
+
+/** Aims an open shot at the center and sets it to run `d`. */
+async function aim(page: Page, d: number) {
+  await expect(board(page)).toHaveAttribute('data-live', 'true');
+  const t = await mid(page);
+  await page.mouse.click(t.x, t.y);
+  await expect.poll(async () => Math.abs((await read(page)).turn)).toBeLessThan(0.01);
+  await power(page).focus();
+  for (let i = 0; i < 60; i++) {
+    const by = d / 2 - (await read(page)).half;
+    if (Math.abs(by) < 6) break;
+    const key = by > 0 ? 'ArrowUp' : 'ArrowDown';
+    await page.keyboard.press(Math.abs(by) > 30 ? key : `Shift+${key}`);
+  }
+}
+
 async function skip(page: Page) {
   await expect(board(page)).toHaveAttribute('data-rolling', 'true');
   await page.keyboard.press('Escape');
@@ -48,6 +79,11 @@ test('places and flicks a disc against the bot @phone', async ({ page }) => {
   const t = await mid(page);
   const p = await mid(page, 0);
   expect(p.y).toBeGreaterThan(t.y);
+  expect(Math.abs((await read(page)).turn)).toBeGreaterThan(0.06);
+
+  // A press near the hole aims at that spot without snapping to the center.
+  await page.mouse.click(t.x + 12, t.y);
+  await expect.poll(async () => (await read(page)).turn).toBeCloseTo(-Math.atan2(12, p.y - t.y), 2);
 
   // A press on the starting line moves the disc there.
   const r = p.y - t.y;
@@ -55,6 +91,7 @@ test('places and flicks a disc against the bot @phone', async ({ page }) => {
   const q = await mid(page, 0);
   expect(q.x - p.x).toBeGreaterThan(r * 0.5);
   expect(Math.hypot(q.x - t.x, q.y - t.y)).toBeCloseTo(r, -1);
+  await page.mouse.click(t.x, t.y);
   await expect(frame(page).locator('.z-hidden[aria-live]')).toContainText('toward a hole');
 
   const bar = (await power(page).boundingBox())!;
@@ -90,7 +127,7 @@ test('scores a round in a shared game', async ({ page }) => {
     await skip(page);
   }
   await expect(status(page)).toHaveText(
-    /^Player 1 scores \d+\. Player 2's turn\. Reach the inner ring\.$/,
+    /^Player 1 scores \d+\. Player 2's turn\. Reach the inner ring\. The guide shows halfway\.$/,
   );
   await expect(frame(page).locator('.crok-score').first()).not.toHaveText('0');
   await expect(frame(page).locator('.crok-bar')).toContainText('Round 2');
@@ -114,7 +151,7 @@ test('plays doubles with four @phone', async ({ page }) => {
   await flick(page, 'Home');
   await skip(page);
   await expect(status(page)).toHaveText(
-    "Short of the inner ring. Player 2's turn. Reach the inner ring.",
+    "Short of the inner ring. Player 2's turn. Reach the inner ring. The guide shows halfway.",
   );
   // Play passes to the left.
   expect((await mid(page, 1)).x).toBeLessThan(t.x - t.b.width / 4);
@@ -124,10 +161,10 @@ test('plays Crokinole at an online table', async ({ page, browser, baseURL }) =>
   const { close, guest } = await seatTwo(page, browser, baseURL!, 'crokinole', false, true);
   await expect(frame(guest).locator('.z-seat[aria-current="true"]')).toHaveCount(1);
   await expect(board(guest)).not.toHaveAttribute('data-live');
+  await aim(page, 495);
   await flick(page);
   await expect(board(guest)).toHaveAttribute('data-live', 'true', { timeout: 10000 });
-  await expect(disc(guest, 0)).toBeVisible();
-  await expect(frame(guest).locator('.crok-now b').first()).toHaveText('15');
+  await expect(frame(guest).locator('.crok-now b').first()).toHaveText('20');
   // Each player sits at the bottom.
   expect((await mid(guest, 1)).y).toBeGreaterThan((await mid(guest)).y);
   await close();

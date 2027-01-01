@@ -293,17 +293,13 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     const held = state.spots.some((p) => p && fromMid(p) - R <= INNER);
     let next = enemies.length
       ? 'Hit an opposing disc.'
-      : held
-        ? 'The board is open. Shoot anywhere.'
-        : 'Reach the inner ring.';
+      : `${held ? 'Shoot anywhere.' : 'Reach the inner ring.'} The guide shows halfway.`;
     if (state.replays.count === 0)
       next =
         alone && n > 2
-          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} Pull the power bar to flick.`
-          : 'Pull the power bar down to flick.';
+          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} The guide shows halfway.`
+          : 'Pull the power bar down. The guide shows halfway.';
     else if (state.left.reduce((x, y) => x + y, 0) === 1) next = `Last disc. ${next}`;
-    else if (state.replays.count < 2 * n && !enemies.length && !held && !before)
-      next = `${next} Drag your disc along the line.`;
     hint = before ? `${before} ${who}${next}` : `${who}${next}`;
   }
 
@@ -331,6 +327,8 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const sides = state.left.map((_, i) => teamOf(n, i));
   const toward: Point | undefined =
     plan && origin ? [plan.to[0] - origin[0], plan.to[1] - origin[1]] : undefined;
+
+  const free = !enemies.length;
 
   const spare = (i: number) => (
     <span className="crok-left" title={`${left[i]} left`} key={i}>
@@ -390,9 +388,11 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
         gesture="flick"
         turn={home}
         range={RANGE}
+        guide={free ? 'half' : 'hit'}
+        freehand={free}
         toward={toward}
         power={plan ? BOARD.powerFor(plan.d) / 1000 : 0.5}
-        sight={200}
+        sight={free ? 380 : 200}
         margin={MARGIN}
         verb="Flick"
         label="Crokinole board"

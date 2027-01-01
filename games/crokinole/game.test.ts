@@ -154,6 +154,10 @@ describe('crokinole', () => {
   it('offers a sensible first aim', () => {
     const s = start(30);
     const o = opening(s);
+    expect(dist(o.to, MID)).toBeGreaterThan(30);
+    const hard = start(30);
+    flick(hard, shot(0, o.to, LINE + 55, o.at));
+    expect(last(hard).twenties).toEqual([]);
     flick(s, shot(0, o.to, o.d, o.at));
     expect(last(s).foul).toBeUndefined();
     const reply = opening(s);

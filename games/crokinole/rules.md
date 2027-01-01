@@ -12,6 +12,7 @@ Flick discs toward the center and knock the other side away.
 
 - Rings are worth 5, 10, and 15. A disc touching a line counts for the lower ring, and one touching the outer line is out.
 - The center hole is worth 20 right away. A disc moving too fast skips over it.
+- With no opposing disc on the board, the solid guide shows half the way your disc will go.
 - Hitting one of your own discs into an opposing one counts.
 - With no opposing disc on the board, any disc already in the inner ring makes your shot good.
 - Each player has six discs a round. In doubles, partners sit opposite and take four each.

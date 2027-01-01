@@ -322,7 +322,7 @@ function plan(s: State, L: Level, random: Random): Flick {
   return { ...wobble(shotOf(best), random, L.aim, L.power), at: best.at };
 }
 
-/** Where a player would likely start and aim. */
+/** Where a player would likely start and aim. On an open board the aim starts beside the center. */
 export function opening(s: State): { at: number; to: Point; d: number } {
   const quarter = s.quarter;
   const enemies = foes(s.spots, sideAt(s.seats, quarter));
@@ -330,8 +330,19 @@ export function opening(s: State): { at: number; to: Point; d: number } {
   if (!enemies.length) {
     // Stop just inside the inner ring, short of the hole.
     const d = LINE - INNER + 80;
-    for (const at of starts) if (sees(s.spots, spotAt(quarter, at), MID)) return { at, to: MID, d };
-    return { at: 0, to: MID, d };
+    const beside = (at: number, off: number): Point => {
+      const o = spotAt(quarter, at);
+      return [C + ((o[1] - C) / LINE) * off, C - ((o[0] - C) / LINE) * off];
+    };
+    for (const at of [0, 95, -95, ...starts]) {
+      const o = spotAt(quarter, at);
+      if (!sees(s.spots, o, MID)) continue;
+      for (const off of [36, -36, 28, -28]) {
+        const to = beside(at, off);
+        if (sees(s.spots, o, to)) return { at, to, d };
+      }
+    }
+    return { at: 0, to: beside(0, 36), d };
   }
   const targets = enemies.slice().sort((a, b) => fromMid(s.spots[a]!) - fromMid(s.spots[b]!));
   for (const i of targets) {
