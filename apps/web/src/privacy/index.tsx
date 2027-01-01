@@ -53,7 +53,7 @@ function Privacy() {
           see, as described below, it goes only to the services that help us run Zolvery, such as
           our hosting provider, the sign-in service, and the push services that deliver
           notifications
-          {analytics ? ', and the analytics service described under Website analytics' : ''}.
+          {analytics ? ', and the service described under Website analytics' : ''}.
         </p>
 
         <h3>The Zolvery app</h3>

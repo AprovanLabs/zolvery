@@ -50,7 +50,8 @@ export function liftFor(
     );
     if (!hit) return lift;
     if (held !== undefined) return null;
-    lift = Math.ceil(box.bottom - hit.top + GAP);
+    // Always higher, whatever rounding does.
+    lift = Math.max(lift + 1, Math.ceil(box.bottom - hit.top + GAP));
     if (lift > most) return null;
   }
 }

@@ -35,12 +35,17 @@ function Card({ ask, records }: { ask: boolean; records: boolean }) {
   useLayoutEffect(() => {
     const el = ref.current!;
     const root = document.documentElement;
-    let held: { lift: number; path: string; width: number } | undefined;
+    let held: { lift: number; at: string; scrolled: number } | undefined;
     const stop = watchRoom(el, () => {
       // Once placed it holds still while the page scrolls beneath it.
-      const same = held?.path === location.pathname && held.width === innerWidth;
-      const now = roomFor(el, ask, same ? held?.lift : undefined);
-      held = now === null ? undefined : { lift: now, path: location.pathname, width: innerWidth };
+      const at = `${location.pathname} ${innerWidth}x${innerHeight}`;
+      const same = held?.at === at ? held : undefined;
+      let now = roomFor(el, ask, same?.lift);
+      if (now === null && same?.scrolled === scrollY) now = roomFor(el, ask);
+      held =
+        now === null
+          ? undefined
+          : { lift: now, at, scrolled: same?.lift === now ? same.scrolled : scrollY };
       setLift(now);
       if (now !== null) setShown(true);
       root.style.setProperty('--analytics-room', `${el.offsetHeight}px`);
@@ -66,12 +71,12 @@ function Card({ ask, records }: { ask: boolean; records: boolean }) {
           <span className="analytics-mark" aria-hidden="true">
             <Icon name="chart" size={14} />
           </span>
-          {ask ? 'Help improve Zolvery?' : 'We measure visits to improve Zolvery'}
+          {ask ? 'Help improve Zolvery?' : 'We look at how people use Zolvery to improve it'}
         </h2>
         <p id={id}>
           {records
-            ? 'Anonymous stats and masked recordings.'
-            : 'Anonymous stats on how games get played.'}{' '}
+            ? 'Let us see how you use the site. We may record visits, with private details hidden.'
+            : 'Let us see which pages and games you use.'}{' '}
           <Link to="/privacy#analytics" className="text-link">
             Learn more
           </Link>

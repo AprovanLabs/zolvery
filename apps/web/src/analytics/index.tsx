@@ -31,12 +31,13 @@ function Overlay() {
 
 function Choice() {
   const now = useStanding();
+  const records = !!useSession().analytics?.replay;
   if (!now) return null;
   return (
     <div className="options analytics-choice">
       <SwitchRow
-        label="Share website analytics"
-        hint="Applies to this browser. Turning it off stops it right away."
+        label="Help improve Zolvery"
+        hint={`Let us see which pages and games you use.${records ? ' We may also record some visits, with private details hidden.' : ''} This choice applies only to this browser.`}
         on={now.on}
         onChange={(on) => decide(on ? 'on' : 'off')}
       />
@@ -47,7 +48,7 @@ function Choice() {
 function AccountSection() {
   if (!useStanding()) return null;
   return (
-    <Section title="Analytics">
+    <Section title="Privacy">
       <Choice />
     </Section>
   );
@@ -63,13 +64,14 @@ function Privacy({ analytics }: Slots['privacy.section']) {
     <>
       <h3 id="analytics">Website analytics</h3>
       <p>
-        On the website we use PostHog, an analytics service, to learn which pages and games people
-        use and to find problems.{' '}
+        On the website we use a service called PostHog to learn which pages and games people use and
+        to find problems.{' '}
         {analytics === 'ask'
           ? 'It stays off until you allow it.'
           : 'In the United States it starts on and we tell you so on your first visit. Elsewhere it stays off until you allow it. Your browser works out which applies from its time zone.'}{' '}
-        If your browser sends a Global Privacy Control or Do Not Track signal, it stays off unless
-        you turn it on yourself. The Zolvery app and games embedded in other sites never use it.
+        If your browser is set to tell websites not to track you (Global Privacy Control or Do Not
+        Track), it stays off unless you turn it on yourself. The Zolvery app and games embedded in
+        other sites never use it.
       </p>
       {offered && <Choice />}
       <p>While it's on, your browser sends PostHog:</p>
@@ -78,21 +80,21 @@ function Privacy({ analytics }: Slots['privacy.section']) {
           The pages you open, when, how long you stay, and how far you scroll. Pages for games in
           the public catalog say which game it is. Other pages are named only by their kind, such as
           a table or a profile, without the part of the address that identifies a person, table,
-          invitation, or private game. We also keep campaign labels in a link, such as utm_source,
-          and the name of the site that sent you.
+          invitation, or private game. We also keep the name of the site that sent you and any label
+          in the link that says which post or ad brought you here, such as utm_source.
         </li>
         <li>
           Which public games you start and finish, how you played, such as on your own or the daily
           game, and whether a game failed. Your moves and scores aren't included.
         </li>
         <li>
-          Where you click on public pages, such as the home page and game pages, including which
-          kind of control it was and where a link led, without the text of what you clicked.
+          Where you click on public pages, such as the home page and game pages, including whether
+          it was a button or a link and where a link led, without the text of what you clicked.
         </li>
         <li>
-          Errors in the website and how quickly pages load. Before an error message leaves your
-          browser, we remove addresses, email addresses, quoted text, and long numbers and
-          identifiers from it.
+          Problems on the website and how quickly pages load. Before a message about a problem
+          leaves your browser, we remove web addresses, email addresses, quoted text, and long
+          numbers and identifiers from it.
         </li>
         <li>
           Your browser, operating system, type of device, screen size, language, and time zone, and
@@ -102,26 +104,24 @@ function Privacy({ analytics }: Slots['privacy.section']) {
       <p>
         We may also record some visits to public pages, such as the home page and the pages around
         public games, so we can see where people get stuck. Recordings show the layout, scrolling,
-        pointer movement, and clicks. Everything you type is hidden, and so is text on the page
-        apart from shared parts such as menus, buttons, settings for a game, and the names and
+        mouse movement, and clicks. Everything you type is hidden, and so is text on the page apart
+        from shared parts such as menus, buttons, settings for a game, and the names and
         descriptions of public games. Profile pictures, your favorites, your recent games and
         results, search results, and the inside of games are left out or hidden. We don't record
-        your account, sign-in, profiles, tables, invitations, or the editor.
+        your account, sign-in, profiles, tables, invitations, or the pages where you make games.
       </p>
       <p>
-        Your browser keeps a random identifier for this, so visits from the same browser go
-        together. We don't give PostHog your name, email, or account identifier, and PostHog builds
-        no profile of you. Signing out replaces the identifier. PostHog receives your IP address
-        when your browser connects to it and may store it with what it receives. We ask PostHog not
-        to work out your location from it. We use all of this only to understand and improve
-        Zolvery.
+        Your browser keeps a random code for this, so visits from the same browser go together. We
+        don't give PostHog your name, email, or account identifier, and PostHog builds no profile of
+        you. Signing out replaces the code. PostHog receives your IP address when your browser
+        connects to it and may store it with what it receives. We ask PostHog not to work out your
+        location from it. We use all of this only to understand and improve Zolvery.
       </p>
       <p>
         PostHog keeps recordings for up to 30 days and the rest for up to a year. Because none of it
-        is tied to your account, deleting your account doesn't remove it sooner. You can turn
-        analytics off at any time with the switch on this page or on your account page. That stops
-        your browser from sending more and deletes the identifier it kept. Your browser remembers
-        your choice.
+        is tied to your account, deleting your account doesn't remove it sooner. You can turn this
+        off at any time with the switch on this page or on your account page. That stops your
+        browser from sending more and deletes the code it kept. Your browser remembers your choice.
       </p>
     </>
   );
