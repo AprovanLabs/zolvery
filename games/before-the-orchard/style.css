@@ -1,0 +1,382 @@
+.orchard {
+  --o-grass: #eef6e6;
+  --o-pine: #3f8f55;
+  --o-crop: var(--z-accent);
+  --o-stone: #c9cfdc;
+  --o-road: #dcdce0;
+  --o-water: #8fb8f5;
+  --o-side: 300px;
+}
+@container (min-width: 860px) {
+  .orchard .z-beside-main {
+    --o-side: 480px;
+    gap: 10px;
+  }
+}
+
+.o-head {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  font: 800 18px / 1 var(--z-display);
+}
+.o-head .z-choice {
+  border-width: var(--z-line-thin);
+  border-radius: var(--z-pill);
+}
+.o-head .z-choice button {
+  min-height: 28px;
+  padding: 0 14px;
+  font: var(--z-font-label);
+}
+
+.o-frame {
+  position: relative;
+  box-sizing: border-box;
+  max-width: var(--o-side);
+  aspect-ratio: 1;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow);
+}
+.o-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.o-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(7, 1fr) / repeat(7, 1fr);
+}
+
+.o-grass {
+  fill: var(--o-grass);
+}
+.o-floor,
+.o-soil,
+.o-clearing {
+  stroke-width: 1;
+}
+.o-floor {
+  fill: #c9e6c4;
+  stroke: #c9e6c4;
+}
+.o-soil {
+  fill: #f1e3c8;
+  stroke: #f1e3c8;
+}
+.o-clearing {
+  fill: #e9e6dc;
+  stroke: #e9e6dc;
+}
+.o-grid {
+  fill: none;
+  stroke: rgb(22 22 22 / 0.07);
+  stroke-width: 1;
+}
+.o-tuft {
+  fill: none;
+  stroke: #a9c9a0;
+  stroke-width: 2.2;
+}
+
+.o-bank,
+.o-water,
+.o-flow,
+.o-kerb,
+.o-road,
+.o-dash {
+  fill: none;
+}
+.o-bank {
+  stroke: var(--z-ink);
+  stroke-width: 36;
+}
+.o-water {
+  stroke: var(--o-water);
+  stroke-width: 31;
+}
+.o-flow {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 16;
+}
+.o-kerb {
+  stroke: var(--z-ink);
+  stroke-width: 28;
+  stroke-linecap: butt;
+}
+.o-road {
+  stroke: var(--o-road);
+  stroke-width: 23;
+  stroke-linecap: butt;
+}
+.o-dash {
+  stroke: var(--z-paper);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+
+.o-thing {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.o-wood,
+.o-pine,
+.o-crop,
+.o-rings {
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+}
+.o-wood {
+  fill: var(--z-wood);
+}
+.o-pine {
+  fill: var(--o-pine);
+}
+.o-crop {
+  fill: var(--o-crop);
+}
+.o-fruit {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 1.8;
+}
+.o-rings {
+  fill: #f6e2c8;
+}
+.o-line {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2;
+  opacity: 0.6;
+}
+.o-snag {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 8;
+}
+.o-snag-in {
+  fill: none;
+  stroke: var(--z-wood);
+  stroke-width: 3.6;
+}
+.o-ripple {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 2.6;
+}
+
+.o-veil {
+  fill: rgb(255 255 255 / 0.6);
+}
+.o-edge {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 8;
+}
+.o-edge-in {
+  fill: none;
+  stroke: var(--z-hold);
+  stroke-width: 4;
+}
+.o-miss-in {
+  fill: rgb(255 123 114 / 0.18);
+  stroke: var(--z-paper);
+  stroke-width: 5;
+}
+.o-miss {
+  fill: none;
+  stroke: var(--z-red);
+  stroke-width: 2.6;
+}
+.o-miss-dot {
+  fill: var(--z-red);
+  stroke: var(--z-paper);
+  stroke-width: 2;
+}
+.o-miss-x {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 2.4;
+}
+
+.o-list {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-event {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-height: 44px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background var(--z-speed) var(--z-ease),
+    border-color var(--z-speed) var(--z-ease),
+    opacity var(--z-speed) var(--z-ease);
+}
+.o-event[data-grab] {
+  cursor: grab;
+}
+.o-event[data-on] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--z-hold) 40%, white);
+}
+.o-event[data-fixed] {
+  background: var(--z-soft);
+}
+.o-event[data-fixed][data-on] {
+  background: color-mix(in srgb, var(--z-hold) 40%, white);
+}
+.o-event[data-ahead] {
+  opacity: 0.4;
+}
+.o-event[data-over] {
+  border-color: var(--z-ink);
+  border-style: dashed;
+}
+.o-list[data-drags] .o-event[data-ghost] {
+  scale: 1.02;
+  box-shadow: var(--z-shadow-sm);
+}
+.o-event button {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
+}
+.o-pick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0 2px 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.o-pick:focus-visible {
+  outline-offset: -3px;
+}
+.o-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 13px / 1 var(--z-display);
+}
+.o-num .o-chev {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3.4;
+}
+.orchard .o-icon {
+  --z-fig: 30px;
+}
+.o-words {
+  display: grid;
+  min-width: 0;
+}
+.o-words b {
+  font: 800 15px / 1.15 var(--z-display);
+}
+.o-words small {
+  color: var(--z-muted);
+  font: 500 12px / 1.25 var(--z-body);
+}
+.o-move {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-right: 2px;
+}
+.o-event .o-move button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.o-event .o-move button:disabled {
+  color: var(--z-used);
+  cursor: default;
+}
+@media (hover: hover) {
+  .o-event .o-move button:enabled:hover {
+    background: rgb(22 22 22 / 0.08);
+  }
+  .o-event[data-grab]:not([data-on]):hover {
+    border-color: var(--z-faint);
+  }
+}
+.o-chev {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.orchard .z-toolbar .z-button[data-primary] {
+  min-width: 100px;
+}
+
+@container (min-width: 860px) {
+  .o-list {
+    gap: 8px;
+  }
+  .o-event {
+    min-height: 64px;
+    border-radius: var(--z-radius);
+  }
+  .o-pick {
+    gap: 10px;
+    padding-left: 12px;
+    border-radius: 12px;
+  }
+  .o-num {
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
+  }
+  .orchard .o-icon {
+    --z-fig: 42px;
+  }
+  .o-words b {
+    font-size: 18px;
+  }
+  .o-words small {
+    font-size: 14px;
+  }
+  .o-move {
+    padding-right: 8px;
+  }
+  .o-event .o-move button {
+    width: 34px;
+    height: 42px;
+  }
+}
