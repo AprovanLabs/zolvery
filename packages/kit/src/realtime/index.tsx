@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
 import type { Game, Json } from '../api';
 import { Button } from '../ui';
+import { sound } from '../view/sound';
 import { type Glide, glider } from './glide';
 import type { RunHold } from './net';
 import type { Run, RunPhase } from './run';
+import { type Heard, listener, type StepLoops, type StepSounds } from './sounds';
 
-export type { Glide, RunHold, RunPhase };
+export { jolt } from './sounds';
+export type { Glide, Heard, RunHold, RunPhase, StepLoops, StepSounds };
 
 /** Calls `step` for each whole interval in the time passed. Returns the leftover fraction. */
 function clock(
@@ -76,6 +79,10 @@ export interface RealtimeOptions<S> {
    * other devices. `state` is then a copy made for drawing every frame.
    */
   glide?: Glide;
+  /** Sounds for what one step changed: `{ good: (was, now) => now.score > was.score }`. */
+  sounds?: StepSounds<S>;
+  /** Loops that go on while something moves: `{ rolling: (s) => s.speed / 500 }`. */
+  loops?: StepLoops<S>;
 }
 
 export interface RealtimeRun<S, I> {
@@ -121,19 +128,24 @@ export function useRealtime<G extends Game>(
     const g = smooth.current;
     g?.reset();
     g?.step(run.state);
+    const ear = latest.current.sounds || latest.current.loops ? listener<any>(run.rate) : null;
+    ear?.prepare(latest.current.sounds, latest.current.loops);
+    ear?.reset(run.state);
     const settle = () => {
       if (!many || many.fixed === fixed) return;
       fixed = many.fixed;
       g?.correct(run.state);
+      ear?.reset(run.state, true);
       moved = true;
     };
-    return clock(
+    const stop = clock(
       run.rate,
       () => {
         many?.pump();
         settle();
         if (!run.tick()) return;
         g?.step(run.state);
+        ear?.step(run.state, latest.current.sounds, latest.current.loops);
         moved = true;
         latest.current.onStep?.(run.state, run.step);
         if (run.phase === 'saving' && !many) {
@@ -146,6 +158,7 @@ export function useRealtime<G extends Game>(
         const { onFrame, render = !onFrame } = latest.current;
         settle();
         const going = !many?.hold && (run.phase === 'playing' || run.phase === 'ready');
+        if (ear && !going) ear.hush();
         if (g) {
           if (going && run.phase === 'playing') {
             drawn.current = g.draw(run.state, alpha, performance.now());
@@ -163,6 +176,10 @@ export function useRealtime<G extends Game>(
       },
       many ? () => many.pace() : undefined,
     );
+    return () => {
+      stop();
+      ear?.hush();
+    };
   }, [run, running, live]);
 
   const { phase } = run;
@@ -197,6 +214,15 @@ export function RunStatus({ run }: { run: Run }) {
       document.removeEventListener('visibilitychange', sight);
     };
   }, [run]);
+  const hold = run.many?.hold;
+  const count = hold?.kind === 'count' ? hold.count : 0;
+  const counted = useRef(0);
+  useEffect(() => {
+    if (count === counted.current) return;
+    if (count > 0) sound('tick');
+    else if (!run.many?.hold) sound('go');
+    counted.current = count;
+  }, [count]);
   if (run.phase === 'failed')
     return (
       <div className="z-run" role="alert">

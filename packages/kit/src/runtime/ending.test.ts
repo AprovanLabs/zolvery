@@ -22,7 +22,8 @@ function match(result: Result | null = null) {
   const ending = endingFor(host);
   const call = ending.bridge(() => 'next');
   const say = (c: HoldCall) => call(BRIDGE_NAMESPACE, BRIDGE_HOLD, { ...c });
-  const view = holds(say);
+  const ended = vi.fn();
+  const view = holds(say, ended);
   const set = (seq: number, r: Result | null = null) => {
     now = { seq, result: r } as Observation;
     for (const l of listeners) l();
@@ -35,6 +36,7 @@ function match(result: Result | null = null) {
     call,
     say,
     view,
+    ended,
     set,
     busy,
     join: () => view.join(busy),
@@ -69,10 +71,45 @@ describe('the end of a match', () => {
     expect(m.host.get().result).toBe(WON);
     vi.advanceTimersByTime(HOLD_LIMITS.answer * 2);
     expect(m.shown()).toBeNull();
+    expect(m.ended).not.toHaveBeenCalled();
     heard.mockClear();
     await m.finish();
     expect(heard).toHaveBeenCalledOnce();
+    expect(m.ended).toHaveBeenCalledOnce();
     expect(m.shown()).toBe(WON);
+  });
+
+  it('tells the view at the moment the host shows the result', async () => {
+    const quiet = match();
+    quiet.end(true);
+    expect(quiet.ended).toHaveBeenCalledOnce();
+
+    const opened = match(WON);
+    opened.join();
+    expect(opened.ended).not.toHaveBeenCalled();
+
+    const gave = match();
+    gave.join();
+    gave.end(true, { winners: [0], forfeit: 1 });
+    expect(gave.ended).toHaveBeenCalledOnce();
+
+    const endless = match();
+    endless.join();
+    endless.end(true);
+    vi.advanceTimersByTime(HOLD_LIMITS.most - 1);
+    expect(endless.ended).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(endless.shown()).toBe(WON);
+    await endless.finish();
+    expect(endless.ended).toHaveBeenCalledOnce();
+
+    const back = match();
+    back.join();
+    back.end(true);
+    back.set(3);
+    back.view.seen(back.host.get());
+    vi.advanceTimersByTime(HOLD_LIMITS.most);
+    expect(back.ended).not.toHaveBeenCalled();
   });
 
   it('shows at once when nothing is being shown', () => {

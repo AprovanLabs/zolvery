@@ -326,6 +326,7 @@
   padding: 12px 16px;
 }
 .ed-push {
+  display: flex;
   margin-left: auto;
 }
 .ed-console {

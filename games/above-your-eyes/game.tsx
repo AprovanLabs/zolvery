@@ -12,6 +12,7 @@ import {
   Heading,
   nameOf,
   PartyScores,
+  playSound,
   Row,
   regroup,
   Scorecard,
@@ -186,7 +187,7 @@ function Play({
   onDone: (marks: string) => Promise<boolean>;
 }) {
   const room = useRoom();
-  const clock = useCountdown(seconds, { ready: COUNT, quiet: true });
+  const clock = useCountdown(seconds, { ready: COUNT });
   const [start] = useState(() => Date.now() + COUNT * 1000);
   const [marks, setMarks] = useState('');
   const [flash, setFlash] = useState<{ good: boolean; at: number } | null>(null);
@@ -229,6 +230,7 @@ function Play({
     if (h.marks.length >= cards.length) return;
     h.marks += good ? '1' : '0';
     h.until = t + FLASH;
+    playSound(good ? 'good' : 'bad');
     setMarks(h.marks);
     setFlash({ good, at: t });
   };

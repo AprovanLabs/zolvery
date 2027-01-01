@@ -50,6 +50,7 @@ export * from './protocol';
 export { roomBridge, roomNotice, shapeNotice, withLandscape } from './room';
 export * from './rules';
 export * from './seed';
+export * from './sound';
 export * from './summary';
 export * from './teams';
 export * from './tilt';

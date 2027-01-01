@@ -26,10 +26,10 @@ import {
 import { seatOrder } from '../play/roles';
 import { attended } from '../view/prefer';
 import { useRoom } from '../view/room';
+import { sound } from '../view/sound';
 import { useAwake, useTilt } from '../view/tilt';
 import { Button, cx, seatColor, vars } from './base';
 import { type Cover, Private, useCover } from './council';
-import { useCue, wakeCues } from './cues';
 import { Figure, type FigureName } from './figure';
 import { useKeepFocus, useKeys } from './keys';
 import { Meter, Row, Scorecard, type ScoreRow, Tile } from './pieces';
@@ -107,19 +107,14 @@ export interface CountdownOptions {
   auto?: boolean;
   /** A new value starts over. */
   id?: string | number;
-  /** Plays no sounds. */
-  quiet?: boolean;
-  /** Ticks all the way, where otherwise only the last seconds tick. */
-  ticks?: boolean;
   onEnd?: () => void;
 }
 
 /** A clock in the view, with an optional get-ready count. It keeps the screen awake while it runs. */
 export function useCountdown(
   seconds: number,
-  { ready = 0, auto = true, id = '', quiet, ticks, onEnd }: CountdownOptions = {},
+  { ready = 0, auto = true, id = '', onEnd }: CountdownOptions = {},
 ): CountdownClock {
-  const cue = useCue();
   const whole = (ready + seconds) * 1000;
   const fresh = () => ({
     id,
@@ -152,15 +147,15 @@ export function useCountdown(
     heard.current = { id, count, left, over };
     if (over) {
       if (!was.over) {
-        if (!quiet) cue('end');
+        sound('end');
         end.current?.();
       }
       return;
     }
-    if (quiet || !running) return;
-    if (count > 0 && count !== was.count) cue('count');
-    else if (count === 0 && was.count > 0) cue('go');
-    else if (left !== was.left && (ticks || left <= 5)) cue('tick');
+    if (!running) return;
+    if (count > 0 && count !== was.count) sound('tick', { pitch: -5 });
+    else if (count === 0 && was.count > 0) sound('go');
+    else if (left !== was.left && left <= 5) sound('tick', { force: 0.8 });
   });
 
   return {
@@ -171,7 +166,6 @@ export function useCountdown(
     running,
     over,
     start() {
-      wakeCues();
       if (h.since === null) h.since = Date.now();
       bump();
     },
@@ -868,7 +862,6 @@ export function TimedTurn({
   const w = { ...WORDS, ...words };
   const flash = given ?? (face ? 0 : FLASH);
   const room = useRoom();
-  const cue = useCue();
   const clock = useCountdown(seconds, { ready });
   const [marks, setMarks] = useState('');
   const [shown, setShown] = useState<{ mark: TurnMark; at: number } | null>(null);
@@ -929,7 +922,7 @@ export function TimedTurn({
     if (mark === 'x' && !plan.foul) return;
     h.marks += mark;
     h.until = t + Math.max(flash, 250);
-    cue(mark === '1' ? 'got' : mark === 'x' ? 'foul' : 'pass');
+    sound(mark === '1' ? 'good' : mark === 'x' ? 'nope' : 'bad');
     setMarks(h.marks);
     if (flash) setShown({ mark, at: t });
   };
@@ -938,7 +931,7 @@ export function TimedTurn({
     if (stolen) {
       held.current.marks += 's';
       setMarks(held.current.marks);
-      cue('got');
+      sound('good');
     }
     setSettled(true);
   };

@@ -16,7 +16,6 @@ export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './council';
-export { type Cue, SoundSwitch, useCue } from './cues';
 export * from './dice';
 export * from './dominoes';
 export { type DragDrop, type DragOptions, useDragDrop } from './drag';
@@ -42,8 +41,10 @@ export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from '
 export * from './puzzle';
 export {
   type Clip,
+  type ClipSound,
   type Replay,
   type ReplayOptions,
+  type RollSounds,
   type ShotOptions,
   type ShotPlayback,
   spotsAt,
@@ -52,7 +53,16 @@ export {
 } from './replay';
 export { SceneView } from './scene';
 export * from './sheet';
+export {
+  playSound,
+  type SoundCue,
+  type SoundOptions,
+  useSound,
+  useSoundLoop,
+} from './sound';
+export type * from './sounds';
 export * from './sport';
+export * from './sportSounds';
 export { Steady } from './steady';
 export * from './submissions';
 export * from './table';

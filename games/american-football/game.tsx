@@ -9,6 +9,7 @@ import {
   Meter,
   type PadInput,
   Playfield,
+  playSound,
   readPad,
   Seats,
   SeatTag,
@@ -16,7 +17,6 @@ import {
   sideWinners,
   TEAM_NAMES,
   Tile,
-  useCue,
   useKeys,
   useRealtime,
   useRoom,
@@ -108,6 +108,7 @@ import {
   WIDE,
   ZONE,
 } from './plan';
+import { fieldSounds } from './sounds';
 import './style.css';
 
 export const game = defineGame({
@@ -291,10 +292,14 @@ interface Charge {
 
 export default function View({ me, result }: ViewProps<typeof game>) {
   const table = useTable();
-  const cue = useCue();
   const space = useRoom();
   const [paused, setPaused] = useState(false);
-  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1200, running: !paused });
+  const run = useRealtime<typeof game>({
+    glide: GLIDE,
+    holdMs: 1200,
+    running: !paused,
+    sounds: fieldSounds(me),
+  });
   const s = run.state;
   const mine = me ?? 0;
   const side = s.team[mine];
@@ -393,19 +398,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     }
     if (live) send();
   }, [mode, live]);
-
-  // Sounds
-  const heard = `${s.n}:${s.phase}:${s.ball}`;
-  useEffect(() => {
-    if (!live) return;
-    if (s.phase === 'live' && s.t < 4) cue('go');
-    else if (s.phase === 'live' && s.ball === 2 && !isRun(s)) cue('got');
-    else if (s.phase === 'dead') {
-      const good = off ? s.mood : -s.mood;
-      if (s.call === 'touchdown' || s.call === 'picked') cue(good > 0 ? 'got' : 'foul');
-      else if (good > 0) cue('got');
-    }
-  }, [heard]);
 
   // Camera
   if (c.camFor !== s.n) {
@@ -547,7 +539,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   };
   const wind = (to: number, x: number, y: number, key = '') => {
     c.charge = { at: performance.now(), to, x, y, from: [x, y], key };
-    cue('tick');
+    playSound('tick');
     refresh();
   };
   const target = (st: State, arc: number) => {

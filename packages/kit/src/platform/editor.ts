@@ -20,13 +20,19 @@ export const SOURCE_LIMITS = {
 export const ENTRY_FILES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
 const CODE_EXT = ['.ts', '.tsx', '.js', '.jsx', '.css'];
 const TEXT_EXT = [...CODE_EXT, '.json', '.txt', '.md', '.svg'];
-const BINARY_EXT = ['.png', '.jpg', '.webp', '.gif', '.mp3', '.wav', '.ogg'];
+const IMAGE_EXT = ['.png', '.jpg', '.webp', '.gif'];
+// Older games may hold audio. New uploads leave it out.
+const AUDIO_EXT = ['.mp3', '.wav', '.ogg'];
+const BINARY_EXT = [...IMAGE_EXT, ...AUDIO_EXT];
+/** Kinds of file the editor offers to upload. */
+export const UPLOAD_EXT = [...TEXT_EXT, ...IMAGE_EXT];
 
 export const extOf = (path: string) => {
   const m = /\.[^./]+$/.exec(path);
   return m ? m[0] : '';
 };
 export const isTextFile = (path: string) => TEXT_EXT.includes(extOf(path));
+export const isAudioFile = (path: string) => AUDIO_EXT.includes(extOf(path));
 export const isBinaryFile = (path: string) => BINARY_EXT.includes(extOf(path));
 export const isTestFile = (path: string) => /\.test\.[jt]sx?$/.test(path);
 export const entryOf = (files: Record<string, unknown>) =>

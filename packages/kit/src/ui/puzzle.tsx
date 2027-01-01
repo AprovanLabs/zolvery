@@ -14,6 +14,7 @@ import {
 } from 'react';
 import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
+import { sound } from '../view/sound';
 import type { Coaching } from './abilities';
 import { AutoSwitch } from './autoplay';
 import { Button, cx, seatColor, vars } from './base';
@@ -232,23 +233,31 @@ export function Status({
             : told
               ? `b${told.id}`
               : '';
-  useChange(state, (_, wait) => {
-    const el = ref.current;
-    if (!el || !state) return;
-    settle(el);
-    if (error) shake(el);
-    else if (done) rise(el, wait);
-    else if (mark || told || tip) rise(el, 0, 4);
-    else
-      animate(
-        el,
-        [
-          { scale: '0.92', opacity: 0.4 },
-          { scale: '1', opacity: 1 },
-        ],
-        220,
-      );
-  });
+  const hear = (wait: number) => {
+    if (error) sound('nope');
+    else if (!told && (mark === 'good' || mark === 'bad')) sound(mark, { delay: wait });
+  };
+  useChange(
+    state,
+    (_, wait) => {
+      const el = ref.current;
+      if (!el || !state) return;
+      settle(el);
+      if (error) shake(el);
+      else if (done) rise(el, wait);
+      else if (mark || told || tip) rise(el, 0, 4);
+      else
+        animate(
+          el,
+          [
+            { scale: '0.92', opacity: 0.4 },
+            { scale: '1', opacity: 1 },
+          ],
+          220,
+        );
+    },
+    (_, wait) => hear(wait),
+  );
   return (
     <p
       ref={box}

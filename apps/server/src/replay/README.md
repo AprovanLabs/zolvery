@@ -28,7 +28,7 @@ export default function View() {
 }
 ```
 
-- `useRealtime` takes `running`, `onStep`, `onFrame(state, alpha)` for canvas drawing, and `holdMs`. It returns `state`, `step`, `phase`, `over`, and `input`. `useLoop` is a plain fixed-rate loop.
+- `useRealtime` takes `running`, `onStep`, `onFrame(state, alpha)` for canvas drawing, `holdMs`, and `sounds` and `loops` for [sound](../../../../docs/sound.md). It returns `state`, `step`, `phase`, `over`, and `input`. `useLoop` is a plain fixed-rate loop.
 - A game has one seat, or [several](#several-players), and no `moves`, `view`, `bot`, or `turn`. Reaching `maxSteps` ends the run.
 - The player can read all state, daily content, and future chance. Don't hide secrets there.
 - Keep everything `tick` needs in `state` as plain data. State is copied every 600 steps.

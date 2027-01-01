@@ -493,6 +493,7 @@ export async function checkGame(
         selfPlay(executor, game.rules, start, limits.moves, until, strength),
       outOfTime: (e) => e instanceof OutOfTime,
       kindOf,
+      files,
     });
   return done(game);
 }

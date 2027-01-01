@@ -11,6 +11,7 @@ import {
 import { useAction } from '../app/actions';
 import { useSession } from '../app/api';
 import { useObservation } from '../app/GameFrame';
+import { SoundButton } from '../app/SoundButton';
 import { BarButton, Button, Problem, TextButton } from '../app/ui';
 import { Steps } from '../editor/Live';
 import { CheckList } from '../editor/Panels';
@@ -100,19 +101,18 @@ export function Trial({
 
   return (
     <div className="rv-trial">
-      {!replay && (
-        <div className="rv-tools">
-          {host && <Seat host={host} />}
-          <span className="rv-push" />
-          {!fixed && hasChoices(open) && (
-            <Button kind="quiet" aria-expanded={setting} onClick={() => setSetting(!setting)}>
-              Setup
-            </Button>
-          )}
-          {host && !failed && <RegroupButton manifest={manifest} host={host} />}
-          <BarButton icon="restart" label="Restart" onClick={restart} />
-        </div>
-      )}
+      <div className="rv-tools">
+        {!replay && host && <Seat host={host} />}
+        <span className="rv-push" />
+        {!replay && !fixed && hasChoices(open) && (
+          <Button kind="quiet" aria-expanded={setting} onClick={() => setSetting(!setting)}>
+            Setup
+          </Button>
+        )}
+        {!replay && host && !failed && <RegroupButton manifest={manifest} host={host} />}
+        <SoundButton />
+        {!replay && <BarButton icon="restart" label="Restart" onClick={restart} />}
+      </div>
       {setting && !replay && (
         <div className="options rv-setup">
           <SetupForm manifest={open} value={choices} onChange={setChoices} />

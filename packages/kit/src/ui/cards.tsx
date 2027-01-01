@@ -13,6 +13,7 @@ import {
 import type { Seat } from '../api';
 import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from '../play/cards';
 import { MatchContext } from '../view/context';
+import { sound } from '../view/sound';
 import { cx, seatColor, vars } from './base';
 import { dropAt } from './drag';
 import { type CardFaces, type CardProps, Face, SuitMark } from './face';
@@ -681,6 +682,7 @@ export function Trick({
     const all = [...box.querySelectorAll<HTMLElement>('.z-play[data-played]')];
     const to = all.find((p) => p.hasAttribute('data-won'))?.getBoundingClientRect();
     if (!to) return;
+    sound('sweep');
     const [ox, oy] = FROM[side(winner) ?? ''] ?? [0, 0];
     const runs = all.map((p) => {
       const r = p.getBoundingClientRect();

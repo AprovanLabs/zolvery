@@ -1,6 +1,7 @@
 // Moves pieces across a board when its position changes.
 import { useContext, useLayoutEffect, useRef } from 'react';
 import { MatchContext } from '../view/context';
+import { audible, lag, sound } from '../view/sound';
 import {
   after,
   animate,
@@ -233,15 +234,87 @@ function glide(points: Point[], rest: Point): Keyframe[] {
 
 type Where = (root: HTMLElement, i: number) => Point;
 
-function play(
+/** When each move of `shifts` sets off and how long it takes, for both motion and sound. */
+function schedule(
   root: HTMLElement,
   old: Seen,
   now: Seen,
   shifts: Shifts,
   motion: Motion,
-  done: () => void,
-  together = false,
+  together: boolean,
   find?: Where,
+) {
+  const where = (i: number): Point => {
+    const b = now.boxes[i];
+    return b ? middle(b.getBoundingClientRect()) : (find?.(root, i) ?? { x: 0, y: 0 });
+  };
+  const many = shifts.moves.filter((m) => m.after < 0).length;
+  const gap = many > 1 && !together ? Math.min(90, 300 / many) : 0;
+  let order = 0;
+  const ends: number[] = [];
+  const moves = shifts.moves.map(({ path, after: prior }, k) => {
+    const hops = path.length - 1;
+    const a = old.spots[path[0]];
+    const b = now.spots[path[hops]];
+    const delay = prior >= 0 ? Math.max(0, ends[prior] - 40) : order++ * gap;
+    const start = a ?? b;
+    if (!start) {
+      ends[k] = delay;
+      return null;
+    }
+    const points = path.map((i, j) => (j === 0 && a) || (j === hops && b) || where(i));
+    if (hops === 1 && a) points[0] = carriedFrom(points[0]);
+    const far = Math.hypot(points[hops].x - points[0].x, points[hops].y - points[0].y);
+    const long = motion === 'glide' && hops > 1;
+    const ms = long
+      ? Math.min(1100, 320 + (lengths(points)[hops] / Math.max(1, start.h)) * 32)
+      : together
+        ? Math.min(640, 260 + 130 * hops)
+        : hops > 1
+          ? Math.min(460, 120 * hops)
+          : Math.min(300, 180 + far * 0.4);
+    ends[k] = delay + ms;
+    return { start, points, delay, ms, long, smooth: together || long };
+  });
+  return { moves, ends };
+}
+type Schedule = ReturnType<typeof schedule>;
+
+const fallFor = (fall: number) => Math.min(420, 140 + fall * 0.7);
+const placing = (shifts: Shifts) => Math.min(40, 240 / Math.max(1, shifts.placed.length));
+
+/** Sounds each piece as it lands, is taken, or turns. */
+function hear(root: HTMLElement, now: Seen, shifts: Shifts, plan: Schedule, drop: boolean) {
+  const say = (name: 'place' | 'take' | 'flip', ms: number, force = 1) =>
+    sound(name, { at: root, force, delay: lag(ms) });
+  const takes = new Set(shifts.taken.map((t) => t.by));
+  shifts.moves.forEach(({ path }, k) => {
+    const move = plan.moves[k];
+    if (!move) return;
+    const { delay, ms, smooth } = move;
+    const hops = path.length - 1;
+    if (!smooth) for (let j = 1; j < hops; j++) say('place', delay + (ms * j) / hops, 0.7);
+    if (now.spots[path[hops]] && !takes.has(k))
+      say('place', delay + ms * (hops > 1 && !smooth ? 1 : 0.8));
+  });
+  for (const { by } of shifts.taken) say('take', by >= 0 ? Math.max(0, plan.ends[by] - 80) : 0);
+  const step = Math.max(placing(shifts), 80);
+  const top = drop ? root.getBoundingClientRect().top : 0;
+  shifts.placed.forEach((at, k) => {
+    const b = now.spots[at];
+    if (b) say('place', drop ? fallFor(b.y - top + b.h / 2) * 0.78 : k * step + 80);
+  });
+  if (shifts.turned.length) say('flip', 40);
+}
+
+function play(
+  root: HTMLElement,
+  old: Seen,
+  now: Seen,
+  shifts: Shifts,
+  plan: Schedule,
+  motion: Motion,
+  done: () => void,
 ) {
   const drop = motion === 'drop';
   let layer: HTMLElement | null = null;
@@ -265,47 +338,24 @@ function play(
     }
     return ghost(layer, s, origin);
   };
-  const where = (i: number): Point => {
-    const b = now.boxes[i];
-    return b ? middle(b.getBoundingClientRect()) : (find?.(root, i) ?? { x: 0, y: 0 });
-  };
 
-  const many = shifts.moves.filter((m) => m.after < 0).length;
-  const gap = many > 1 && !together ? Math.min(90, 300 / many) : 0;
-  let order = 0;
-  const ends: number[] = [];
+  const { ends } = plan;
   // The latest arrival at each place is the one drawn on top.
   const final = new Map(shifts.moves.map((m, k) => [m.path[m.path.length - 1], k]));
   const reached = new Set<number>();
 
-  shifts.moves.forEach(({ path, after: prior }, k) => {
+  shifts.moves.forEach(({ path }, k) => {
     const hops = path.length - 1;
     const from = path[0];
     const to = path[hops];
     const a = old.spots[from];
     const b = now.spots[to];
-    const delay = prior >= 0 ? Math.max(0, ends[prior] - 40) : order++ * gap;
-    const start = a ?? b;
-    if (!start) {
-      ends[k] = delay;
-      return;
-    }
-    const points = path.map((i, j) => (j === 0 && a) || (j === hops && b) || where(i));
-    if (hops === 1 && a) points[0] = carriedFrom(points[0]);
-    const far = Math.hypot(points[hops].x - points[0].x, points[hops].y - points[0].y);
-    const long = motion === 'glide' && hops > 1;
-    const ms = long
-      ? Math.min(1100, 320 + (lengths(points)[hops] / Math.max(1, start.h)) * 32)
-      : together
-        ? Math.min(640, 260 + 130 * hops)
-        : hops > 1
-          ? Math.min(460, 120 * hops)
-          : Math.min(300, 180 + far * 0.4);
-    ends[k] = delay + ms;
+    const move = plan.moves[k];
+    if (!move) return;
+    const { start, points, delay, ms, long, smooth } = move;
     const hop = Math.min(10, start.h * 0.25);
-    const ease = long ? 'ease-in-out' : hops > 1 && !together ? 'linear' : GLIDE;
-    const frames = (rest: Point) =>
-      together || long ? glide(points, rest) : route(points, rest, hop);
+    const ease = long ? 'ease-in-out' : hops > 1 && !smooth ? 'linear' : GLIDE;
+    const frames = (rest: Point) => (smooth ? glide(points, rest) : route(points, rest, hop));
     const last = final.get(to) === k;
     // A copy travels when the drawn piece stays put or looks unlike the one that left.
     const counted = !!b && b.count > b.drawn && old.spots[to]?.kind === b.kind;
@@ -346,14 +396,14 @@ function play(
     runs.push(run);
   }
 
-  const step = Math.min(40, 240 / Math.max(1, shifts.placed.length));
+  const step = placing(shifts);
   let latest = Math.max(0, ...ends);
   shifts.placed.forEach((at, k) => {
     const b = now.spots[at];
     if (!b) return;
     if (drop) {
       const fall = b.y - root.getBoundingClientRect().top + b.h / 2;
-      const ms = Math.min(420, 140 + fall * 0.7);
+      const ms = fallFor(fall);
       const run = animate(
         b.el,
         [
@@ -415,6 +465,7 @@ export function useShifts(
   const seen = useRef<Seen | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const on = motion !== false && !still();
+  const watch = on || (motion !== false && audible());
 
   // The old pieces are still on screen while this renders.
   if (on && seen.current)
@@ -423,7 +474,7 @@ export function useShifts(
   useLayoutEffect(() => () => stop.current?.(), []);
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root || !on) {
+    if (!root || !watch) {
       seen.current = null;
       return;
     }
@@ -452,18 +503,12 @@ export function useShifts(
       const shifts =
         (fresh && paths && follow(old.spots, now.spots, paths)) ||
         infer(old.spots, now.spots, motion === true || motion === 'glide');
-      const end = play(
-        root,
-        old,
-        now,
-        shifts,
-        motion,
-        () => {
-          if (stop.current === end) stop.current = null;
-        },
-        together,
-        where,
-      );
+      const plan = schedule(root, old, now, shifts, motion, together, where);
+      if (audible()) hear(root, now, shifts, plan, motion === 'drop');
+      if (!on) return;
+      const end = play(root, old, now, shifts, plan, motion, () => {
+        if (stop.current === end) stop.current = null;
+      });
       stop.current = end;
     } else if (stop.current) {
       // Keep resting positions while pieces are in flight.

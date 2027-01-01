@@ -10,6 +10,7 @@ import { played, recall, remember } from '../app/memory';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch } from '../app/router';
+import { SoundButton } from '../app/SoundButton';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
 import {
   BarButton,
@@ -525,6 +526,7 @@ function Embedded({ game }: { game: GameDetail }) {
             Rules
           </button>
         )}
+        <SoundButton plain />
         <a href={full} target="_blank" rel="noopener">
           <img src="/logo.png" width={18} height={18} alt="" />
           Open on Zolvery

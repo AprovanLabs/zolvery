@@ -27,7 +27,7 @@ export const HURRY = { ms: 50, run: 500, scale: 0.2 };
 export interface Preferences {
   /** Whether steps that need no decision, such as rolling dice, happen by themselves. */
   auto?: boolean;
-  /** Whether games with timers play sounds. */
+  /** Whether games play sounds. */
   sound?: boolean;
   speed?: Speed;
   /** Set by a host under browser tests. Never stored and never taken from a frame. */
