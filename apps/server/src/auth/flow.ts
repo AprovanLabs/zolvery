@@ -58,7 +58,7 @@ export interface Flow extends Purpose {
   nonce: string;
   /** This flow repeats one that the issuer said to try again. */
   retried?: true;
-  /** Offers no outside providers. */
+  /** Stays with the issuer: offers no outside providers and visits none. */
   plain?: true;
   handoff?: Handoff;
   /** Key of the identity waiting for this second trip to an outside provider. */

@@ -119,12 +119,31 @@ function Privacy() {
         <h3>Your account</h3>
         <p>
           Amazon Cognito, a service from Amazon Web Services, handles sign-in and holds your email
-          address and password. We store your email address, an identifier from that service, a
+          address and, if you set one, your password. If you sign in only with Apple or Google, you
+          have no Zolvery password. We store your email address, an identifier from that service, a
           random identifier of our own for your account, your display name, when you joined, and
           which version of our <Link to="/terms">terms of use</Link> you accepted and when. We use
           your email to sign you in and to confirm it's you. Only you see your email in Zolvery. Our
           identifier for your account ties together what we keep for you and appears in the link to
           your public profile. A cookie keeps you signed in for up to 30 days.
+        </p>
+
+        <h3>Signing in with Apple or Google</h3>
+        <p>
+          Where Zolvery offers it, you can sign in with Apple or Google. If you choose to, that
+          company shares your email address, whether it has verified that address, and an identifier
+          for your account there with Amazon Cognito. We don't ask for your name or picture. Apple
+          or Google learns that you signed in to Zolvery. If you already have a Zolvery account with
+          the same email, we connect the two so you keep one account. If you choose Hide My Email,
+          Apple gives us a forwarding address, which gets a separate account.
+        </p>
+        <p>
+          Deleting your Zolvery account removes that identifier from Cognito. If your account is
+          connected to Apple, we ask you to confirm with Apple and then tell Apple to end the
+          connection. We use the token Apple gives us for that once and never store it. In some
+          older versions of the Zolvery app we can't ask Apple, so we delete your account and show
+          you how to end the connection in your Apple settings. Deleting your Zolvery account leaves
+          your Google account untouched.
         </p>
 
         <h3>Profile pictures</h3>

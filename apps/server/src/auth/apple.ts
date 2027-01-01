@@ -59,6 +59,7 @@ export function appleRelease(
   };
 
   return (subject) => ({
+    provider: 'apple',
     // Without a scope Apple answers in the query, so the usual callback serves.
     authorizeUrl: ({ state, redirectUri, nonce }) =>
       `${APPLE}/auth/authorize?${new URLSearchParams({

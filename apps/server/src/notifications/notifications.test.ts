@@ -20,6 +20,13 @@ let got: (Alert & { to: string })[];
 let answer: Delivery;
 let during: (() => Promise<unknown>) | undefined;
 let probe: ReturnType<typeof probed>;
+let gate: Promise<void> | undefined;
+// Listens first, so holding this back holds back every event.
+const holding = defineFeature({
+  name: 'holding',
+  after: ['tables'],
+  setup: (app) => void app.services.get(TABLES).on(() => gate),
+});
 const batchRows = BUDGET.db.batchRows;
 const L = BUDGET.notifications;
 const limits = { ...L };
@@ -55,9 +62,18 @@ beforeEach(async () => {
   a = await arena(
     { rally, trio },
     ['ann', 'bob', 'cy'],
-    [tables, moderation, pictures, probe.feature],
+    [tables, moderation, pictures, holding, probe.feature],
   );
-  t = atTable(a);
+  gate = undefined;
+  const plain = atTable(a);
+  t = {
+    ...plain,
+    act: (who, x, action, o) =>
+      action === 'join'
+        ? together(() => plain.act(who, x, action, o))
+        : plain.act(who, x, action, o),
+    started: async (o) => (await t.act('bob', await plain.open('ann', o), 'join')).body as Table,
+  };
 });
 afterEach(async () => {
   Object.assign(L, limits);
@@ -66,6 +82,22 @@ afterEach(async () => {
   await a.close();
 });
 
+/**
+ * Passes on the events of `work` once it is done. The wait here is far shorter than the real
+ * one, and starting a match after a join can outlast it on a slower database.
+ */
+async function together<T>(work: () => Promise<T>) {
+  let open!: () => void;
+  gate = new Promise((r) => {
+    open = r;
+  });
+  try {
+    return await work();
+  } finally {
+    gate = undefined;
+    open();
+  }
+}
 const on = (who: string, endpoint = who) => a.as(who)('/notifications', { endpoint });
 const state = async (who: string) => (await a.as(who)('/notifications')).body;
 const rows = async () =>

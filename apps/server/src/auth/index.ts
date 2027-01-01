@@ -328,9 +328,11 @@ export default defineFeature({
     const canHand = (req: IncomingMessage) => agent(req).split(' ').includes(HANDOFF.agent);
     /** Whether this phone app signs in through the system's browser sheet. */
     const hands = (req: IncomingMessage) => offered() && canHand(req);
-    /** A phone app that can't open that sheet gets email sign-in alone. */
-    const plainFor = (req: IncomingMessage) =>
-      offered() && agent(req).includes(IOS_AGENT) && !canHand(req);
+    /**
+     * A phone app that can't open that sheet stays with the issuer, also after outside
+     * providers are turned off. Its web view sends other sites to the browser.
+     */
+    const plainFor = (req: IncomingMessage) => agent(req).includes(IOS_AGENT) && !canHand(req);
     app.services.provide(OFFERED_PROVIDERS, (req) =>
       plainFor(req) ? [] : [...(app.issuer?.providers ?? [])],
     );
@@ -375,10 +377,13 @@ export default defineFeature({
       } catch (e) {
         console.error('Recording a removed identity failed:', (e as Error).message);
       }
-      return redirect('/signin?done=deleted');
+      // The owner is told how to end a connection the server couldn't.
+      const left = who.release ? `&left=${who.release.provider}` : '';
+      return redirect(`/signin?done=deleted${left}`);
     };
 
-    type Outcome = { who: Identity } | { error: string };
+    /** `kept` lets a removal go ahead without the trip its `release` asks for. */
+    type Outcome = { who: Identity; kept?: true } | { error: string };
     const refusal = (flow: Purpose, error: string) =>
       flow.remove ? `/account?error=${error}` : failed(error, flow.next);
 
@@ -497,6 +502,8 @@ export default defineFeature({
       );
       if ('error' in got) return back(got.error);
       const who = got.value;
+      // The fresh sign-in confirms the removal. Apple asks that deletion go ahead without a token.
+      if (who.release && flow.plain) return end({ who, kept: true });
       if (who.release && who.remove && (await removable(ctx, flow, who))) {
         const next = fresh(flow, { ...carried(flow), held: waiting.put(who) });
         keep(ctx, next);
@@ -536,8 +543,8 @@ export default defineFeature({
       const back = (error: string) => redirect(refusal(flow, error));
       if ('error' in outcome) return back(outcome.error);
       const { who } = outcome;
-      // Arrives only when the removal looked refused before the second trip.
-      const unreleased = !!who.release;
+      // Otherwise arrives only when the removal looked refused before the second trip.
+      const unreleased = !!who.release && !outcome.kept;
 
       if (flow.remove) {
         const p = await current(ctx.req);

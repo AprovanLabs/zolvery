@@ -261,3 +261,54 @@ it('scopes the trigger to this pool', () => {
   });
   expect(r.Invoke.Properties).toMatchObject({ SourceArn: ARN, SourceAccount: '123456789012' });
 });
+
+it('alarms on trigger failures and remembers who to tell', async () => {
+  const f = fake();
+  const made = () => JSON.parse(f.db.template).Resources;
+  await expect(f.run({ alarm: 'ops@example.com' })).rejects.toThrow(/needs a provider/);
+  for (const alarm of ['nobody', 'arn:aws:sns:us-west-2:123456789012:ops'])
+    await expect(f.run({ apple, alarm })).rejects.toThrow(/--alarm-to/);
+  expect(f.writes).toEqual([]);
+
+  await f.run({ apple });
+  expect(made().Failures.Properties.FilterPattern).toContain('"Linking failed"');
+  expect(made().Alarm.Properties.AlarmActions).toBeUndefined();
+  expect(f.out.join()).toContain('tells nobody');
+
+  await f.run({ alarm: 'ops@example.com' });
+  expect(made().Alerts.Properties.Subscription).toEqual([
+    { Protocol: 'email', Endpoint: 'ops@example.com' },
+  ]);
+  expect(made().Alarm.Properties.AlarmActions).toEqual([{ Ref: 'Alerts' }]);
+  expect((await f.run({ apple })).changes).toBe(0);
+
+  const topic = 'arn:aws:sns:us-east-2:123456789012:ops';
+  await f.run({ google, alarm: topic });
+  expect(made().Alerts).toBeUndefined();
+  expect(made().Alarm.Properties.AlarmActions).toEqual([topic]);
+  expect((await f.run({ apple })).changes).toBe(0);
+});
+
+it('detaches the trigger after both providers are off', async () => {
+  const f = fake();
+  f.db.pool.LambdaConfig = { PreAuthentication: 'other' };
+  await f.run({ apple, google });
+  f.writes.length = 0;
+  await expect(f.run({ detach: true })).rejects.toThrow(/--no-google --no-apple/);
+  await expect(f.run({ google: false, detach: true })).rejects.toThrow(/--no-google/);
+  expect(f.writes).toEqual([]);
+
+  const off = { apple: false, google: false, detach: true } as const;
+  expect((await f.run({ ...off, apply: false })).changes).toBe(2);
+  expect(f.writes).toEqual([]);
+  await f.run(off);
+  expect(f.writes).toEqual(['update-user-pool-client', 'update-user-pool']);
+  expect(f.db.pool).toMatchObject({ EmailConfiguration: SES });
+  expect(f.db.pool.LambdaConfig).toEqual({ PreAuthentication: 'other' });
+  expect((await f.run(off)).changes).toBe(0);
+
+  await f.run({ apple });
+  expect(f.db.pool.LambdaConfig.PreSignUp).toBe(TRIGGER);
+  f.db.pool.LambdaConfig = { PreSignUp: 'other' };
+  await expect(f.run(off)).rejects.toThrow(/another pre sign-up trigger/);
+});

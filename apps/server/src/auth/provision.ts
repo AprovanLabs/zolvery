@@ -3,6 +3,8 @@
 //   ... --ses zolvery.com   prepares Amazon SES email (--no-ses goes back to Cognito's sender)
 //   ... --apple AuthKey_X.p8 --apple-client <services id> --apple-team <id> [--google client.json]
 //                           adds Apple and Google sign-in (--no-apple, --no-google turn them off)
+//   ... --alarm-to <email or SNS topic ARN>   says who hears when the linking trigger fails
+//   ... --detach-trigger    detaches that trigger once both providers are off
 // Without --yes it only reads from AWS and prints what it would do.
 // Needs Node 24.2 or later and AWS CLI v2.
 // This file runs directly on Node, so it imports nothing from the repository.
@@ -33,6 +35,20 @@ export const APPLE = 'SignInWithApple';
 export const GOOGLE = 'Google';
 export const STACK = `${POOL}-linking`;
 const LOG_DAYS = 7;
+const EMAIL = /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/;
+/** What the trigger's log holds when it fails. Refusing a sign-up on purpose matches none. */
+export const FAILURES = [
+  'Linking failed',
+  'Task timed out',
+  'Status: timeout',
+  'Runtime.ImportModuleError',
+  'Runtime.HandlerNotFound',
+  'Runtime.ExitError',
+  'Runtime.OutOfMemory',
+  'Runtime.UserCodeSyntaxError',
+]
+  .map((f) => `?"${f}"`)
+  .join(' ');
 /** AWS documents that a change to a pool's triggers takes up to this long to apply. */
 export const SETTLE_MS = 70_000;
 const POLL_MS = 5_000;
@@ -275,11 +291,33 @@ export function linkingCode() {
   return code;
 }
 
-/** The CloudFormation template of the trigger that links sign-ins to existing users. */
-export function linkingStack(poolArn: string) {
+/** Checks who hears of trigger failures: an email address or an SNS topic in `region`. */
+export function checkAlarm(to: string, region: string) {
+  if (EMAIL.test(to) || new RegExp(`^arn:aws:sns:${region}:\\d{12}:[\\w-]{1,256}$`).test(to))
+    return to;
+  throw new Error(`--alarm-to takes an email address or the ARN of an SNS topic in ${region}`);
+}
+
+/** Who a deployed template tells of trigger failures. */
+const alarmOf = (template: any): string | undefined =>
+  template?.Resources?.Alerts?.Properties?.Subscription?.[0]?.Endpoint ??
+  template?.Resources?.Alarm?.Properties?.AlarmActions?.[0];
+
+/**
+ * The CloudFormation template of the trigger that links sign-ins to existing users, with an
+ * alarm for its failures. `alarm` is an email address or an SNS topic to tell.
+ */
+export function linkingStack(poolArn: string, alarm?: string) {
   const allow = (Action: string[], Resource: unknown) => ({ Effect: 'Allow', Action, Resource });
   const policy = (...Statement: object[]) => ({ Version: '2012-10-17', Statement });
   const arn = (name: string) => ({ 'Fn::GetAtt': [name, 'Arn'] });
+  const mail = alarm && !alarm.startsWith('arn:') ? alarm : undefined;
+  const metric = { MetricNamespace: 'Zolvery', MetricName: 'LinkingFailures' };
+  const sum = (Id: string, Metric: object) => ({
+    Id,
+    MetricStat: { Metric, Period: 300, Stat: 'Sum' },
+    ReturnData: false,
+  });
   return {
     AWSTemplateFormatVersion: '2010-09-09',
     Description: 'Links Apple and Google sign-ins to existing Zolvery players',
@@ -326,6 +364,44 @@ export function linkingStack(poolArn: string) {
           Principal: 'cognito-idp.amazonaws.com',
           SourceArn: poolArn,
           SourceAccount: poolArn.split(':')[4],
+        },
+      },
+      // Lambda's own error count includes sign-ups the trigger refuses on purpose.
+      Failures: {
+        Type: 'AWS::Logs::MetricFilter',
+        Properties: {
+          LogGroupName: { Ref: 'Logs' },
+          FilterPattern: FAILURES,
+          MetricTransformations: [{ ...metric, MetricValue: '1' }],
+        },
+      },
+      ...(mail
+        ? {
+            Alerts: {
+              Type: 'AWS::SNS::Topic',
+              Properties: { Subscription: [{ Protocol: 'email', Endpoint: mail }] },
+            },
+          }
+        : {}),
+      Alarm: {
+        Type: 'AWS::CloudWatch::Alarm',
+        Properties: {
+          AlarmName: STACK,
+          AlarmDescription: `The Zolvery pre sign-up trigger failed, so players may be unable to sign up. See the logs of stack ${STACK}.`,
+          Metrics: [
+            sum('failed', { Namespace: metric.MetricNamespace, MetricName: metric.MetricName }),
+            sum('throttled', {
+              Namespace: 'AWS/Lambda',
+              MetricName: 'Throttles',
+              Dimensions: [{ Name: 'FunctionName', Value: { Ref: 'Trigger' } }],
+            }),
+            { Id: 'all', Expression: 'FILL(failed, 0) + FILL(throttled, 0)', ReturnData: true },
+          ],
+          ComparisonOperator: 'GreaterThanOrEqualToThreshold',
+          Threshold: 1,
+          EvaluationPeriods: 1,
+          TreatMissingData: 'notBreaching',
+          ...(alarm ? { AlarmActions: [mail ? { Ref: 'Alerts' } : alarm] } : {}),
         },
       },
     },
@@ -492,7 +568,7 @@ async function setPool(
   if (!(await change(what, 'update-user-pool', withSettings(now, settings)))) return;
   const after = (await aws('describe-user-pool', { UserPoolId: now.Id })).UserPool;
   const keys = Object.keys(settings);
-  const lost = keys.filter((k) => !isDeepStrictEqual(after[k], settings[k]));
+  const lost = keys.filter((k) => !isDeepStrictEqual(after[k] ?? {}, settings[k]));
   if (lost.length || (settings.EmailConfiguration && after.EmailConfigurationFailure))
     throw new Error(
       `Pool ${now.Id} did not take the new ${keys.join(', ')}. ${after.EmailConfigurationFailure ?? ''}`.trim(),
@@ -702,21 +778,47 @@ async function deliveredLately(aws: Aws) {
   return Datapoints.some((d: any) => d.Sum > 0);
 }
 
-/** Installs linking, then the providers. A client offers them only after both. */
-async function installProviders(
-  { aws, log, change }: Step,
-  pool: any,
-  wanted: ProviderSpec[],
-  had: string[],
-  apply: boolean,
-  sleep: (ms: number) => Promise<void>,
-) {
-  const poolId: string = pool.Id;
+/** Reads the linking stack and the trigger attached to a pool, refusing anyone else's. */
+async function linking({ aws }: Step, pool: any) {
   const stacks = (command: string, input: object) => aws(command, input, 'cloudformation');
   const describe = async (name = STACK) =>
     (await find(stacks('describe-stacks', { StackName: name }), /does not exist/))?.Stacks?.[0];
   const triggerOf = (s: any): string | undefined =>
     s?.Outputs?.find((x: any) => x.OutputKey === 'Trigger')?.OutputValue;
+  const stack = await describe();
+  if (String(stack?.StackStatus).endsWith('_IN_PROGRESS'))
+    throw new Error(`Stack ${STACK} is busy (${stack.StackStatus}). Rerun when it finishes.`);
+  const attached: string | undefined = pool.LambdaConfig?.PreSignUp;
+  if (attached && attached !== triggerOf(stack))
+    throw new Error(`Pool ${pool.Id} has another pre sign-up trigger. Leaving it alone.`);
+  return { stacks, describe, triggerOf, stack, attached };
+}
+
+/** Takes the linking trigger off the pool and leaves its stack. */
+async function detach(step: Step, pool: any) {
+  const { attached } = await linking(step, pool);
+  if (!attached) return step.log('The linking trigger is already detached.');
+  const now = (await step.aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
+  const { PreSignUp, ...rest } = now.LambdaConfig ?? {};
+  if (PreSignUp !== attached)
+    throw new Error(`The pre sign-up trigger of pool ${pool.Id} changed meanwhile. Rerun.`);
+  await setPool(step, now, 'detach the linking trigger, keeping the other settings of the pool', {
+    LambdaConfig: rest,
+  });
+}
+
+/** Installs linking, then the providers. A client offers them only after both. */
+async function installProviders(
+  step: Step,
+  pool: any,
+  wanted: ProviderSpec[],
+  had: string[],
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+  alarm?: string,
+) {
+  const { aws, log, change } = step;
+  const poolId: string = pool.Id;
   const settled = async (name: string) => {
     for (let waited = 0; ; waited += POLL_MS) {
       const s = await describe(name);
@@ -749,20 +851,16 @@ async function installProviders(
       throw new Error(`The provider named ${ProviderName} has type ${p.ProviderType}`);
     have.push(p);
   }
-  let stack = await describe();
-  if (String(stack?.StackStatus).endsWith('_IN_PROGRESS'))
-    throw new Error(`Stack ${STACK} is busy (${stack.StackStatus}). Rerun when it finishes.`);
-  const attached: string | undefined = pool.LambdaConfig?.PreSignUp;
-  if (attached && attached !== triggerOf(stack))
-    throw new Error(`Pool ${poolId} has another pre sign-up trigger. Leaving it alone.`);
-
-  const template = linkingStack(pool.Arn);
-  const body = {
-    StackName: STACK,
-    TemplateBody: JSON.stringify(template),
-    Capabilities: ['CAPABILITY_IAM'],
-  };
+  const found = await linking(step, pool);
+  const { stacks, describe, triggerOf, attached } = found;
+  let stack = found.stack;
+  let template = linkingStack(pool.Arn, alarm);
   const deploy = async (what: string, command: string, done: string) => {
+    const body = {
+      StackName: STACK,
+      TemplateBody: JSON.stringify(template),
+      Capabilities: ['CAPABILITY_IAM'],
+    };
     const made = await change(what, command, body, 'cloudformation');
     if (!made) return;
     stack = await settled(made.StackId ?? STACK);
@@ -785,7 +883,7 @@ async function installProviders(
   }
   if (!stack)
     await deploy(
-      `create stack ${STACK} with the account linking trigger`,
+      `create stack ${STACK} with the account linking trigger and its alarm`,
       'create-stack',
       'CREATE_COMPLETE',
     );
@@ -803,12 +901,20 @@ async function installProviders(
     } catch {
       // A template someone rewrote by hand is replaced.
     }
+    alarm ??= alarmOf(current);
+    template = linkingStack(pool.Arn, alarm);
     if (isDeepStrictEqual(current, template)) log(`Exists: stack ${STACK}`);
     else
       await deploy(`update stack ${STACK}`, 'update-stack', 'UPDATE_COMPLETE').catch((e) => {
         if (!/No updates are to be performed/.test(e.message)) throw e;
       });
   }
+
+  log(
+    alarm
+      ? `Alarm ${STACK} tells ${alarm} when the trigger fails.${alarm.startsWith('arn:') ? '' : ' AWS emails a link to confirm that once.'}`
+      : `Alarm ${STACK} tells nobody when the trigger fails. Add --alarm-to <email>.`,
+  );
 
   // The AWS CLI prints dates as text. The API itself uses seconds.
   const at = pool.LastModifiedDate;
@@ -871,6 +977,10 @@ export interface Options {
   /** Turn a provider on with these credentials, or off with `false`. Unset keeps it as it is. */
   apple?: AppleClient | false;
   google?: GoogleClient | false;
+  /** An email address or SNS topic told when the linking trigger fails. Unset keeps it. */
+  alarm?: string;
+  /** Takes the linking trigger off the pool. Both providers must be off. */
+  detach?: boolean;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -899,9 +1009,12 @@ async function run({
   ses,
   apple,
   google,
+  alarm,
+  detach: detaching,
   sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)),
 }: Options) {
-  const outside = apple !== undefined || google !== undefined;
+  const outside = apple !== undefined || google !== undefined || alarm !== undefined || !!detaching;
+  if (alarm !== undefined) checkAlarm(alarm, region);
   if (outside && ses !== undefined)
     throw new Error('Change email settings and sign-in providers in separate runs');
   if (!origins.length) throw new Error('Give at least one --origin');
@@ -910,7 +1023,7 @@ async function run({
   const logouts = sites.map((o) => `${o}/`);
   if (ses) {
     ses = { ...ses, domain: checkDomain(ses.domain) };
-    if (ses.test !== undefined && !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(ses.test))
+    if (ses.test !== undefined && !EMAIL.test(ses.test))
       throw new Error(`--test-email must be an email address, got "${ses.test}"`);
     if (ses.test && ses.confirmed)
       throw new Error('Use --test-email first and --delivery-confirmed in a later run');
@@ -1026,7 +1139,7 @@ async function run({
       providers = providers.filter((p) => p !== name);
       log(
         had.includes(name)
-          ? `Turning ${name} off. The provider, its users, and the linking trigger stay.`
+          ? `Turning ${name} off. The provider and its users stay${detaching ? '' : ', and so does the linking trigger'}.`
           : `${name} is already off.`,
       );
     }
@@ -1036,8 +1149,12 @@ async function run({
     throw new Error(
       'Google sign-in needs Apple sign-in beside it. Turn Apple on first, or turn both off together.',
     );
-  if (wanted.length)
-    await installProviders({ region, aws, log, change }, pool, wanted, had, apply, sleep);
+  if (detaching && providers.length)
+    throw new Error('Turn both providers off with --no-google --no-apple to detach the trigger.');
+  if (alarm !== undefined && !wanted.length && (!providers.length || !pool.LambdaConfig?.PreSignUp))
+    throw new Error('--alarm-to needs a provider on, or --apple in the same run.');
+  if (wanted.length || alarm !== undefined)
+    await installProviders({ region, aws, log, change }, pool, wanted, had, apply, sleep, alarm);
 
   // Keep addresses added by earlier runs.
   const allow = union(union(web?.CallbackURLs, callbacks), social?.CallbackURLs ?? []);
@@ -1116,6 +1233,9 @@ async function run({
       );
     }
   }
+
+  // Only after no client offers a provider.
+  if (detaching) await detach({ region, aws, log, change }, pool);
 
   const env: Record<string, string> = {
     COGNITO_POOL_ID: poolId ?? '<pool>',
@@ -1256,6 +1376,8 @@ if (isEntry()) {
         'no-apple': { type: 'boolean' },
         google: { type: 'string' },
         'no-google': { type: 'boolean' },
+        'alarm-to': { type: 'string' },
+        'detach-trigger': { type: 'boolean', default: false },
         yes: { type: 'boolean', default: false },
       },
     });
@@ -1293,6 +1415,8 @@ if (isEntry()) {
     await provision({
       apple,
       google,
+      alarm: values['alarm-to'],
+      detach: values['detach-trigger'],
       origins: values.origin,
       region: values.region,
       apply: values.yes,
@@ -1313,7 +1437,7 @@ if (isEntry()) {
       'Email: --ses example.com [--test-email you@example.com | --delivery-confirmed], or --no-ses',
     );
     console.error(
-      'Sign-in: --apple <key.p8> --apple-client <services id> --apple-team <id> [--apple-key-id <id>], --google <client.json>, --no-apple, --no-google',
+      'Sign-in: --apple <key.p8> --apple-client <services id> --apple-team <id> [--apple-key-id <id>], --google <client.json>, --alarm-to <email>, --no-apple, --no-google, --detach-trigger',
     );
     process.exitCode = 1;
   }

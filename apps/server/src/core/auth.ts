@@ -10,12 +10,14 @@ export interface Identity {
   name: string;
   /** Removes this identity at the issuer. Present only when the exchange asked for it. */
   remove?: () => Promise<void>;
-  /** A further trip that removing this identity needs first. Present only beside `remove`. */
+  /** A further trip that removing this identity takes first where it can. Present only beside `remove`. */
   release?: Release;
 }
 
 /** A trip to an outside provider for leave to end its connection to an identity. */
 export interface Release {
+  /** Where the owner ends the connection themselves when this trip can't be made. */
+  provider: SignInProvider;
   authorizeUrl(o: { state: string; redirectUri: string; nonce: string }): string;
   /** Exchanges the returned code. Resolves to what ends the connection, or null for another account. */
   exchange(o: {

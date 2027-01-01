@@ -23,7 +23,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 
 Sign-in goes through Cognito. A server with `SIGN_IN_PROVIDERS` also offers Apple and Google, listed as `providers` in `GET /api/session`. Google refuses embedded web views, so an app that supports this hands sign-in to the system's browser sheet. The Android app needs nothing, since it runs in Chrome.
 
-A web view whose user agent has `ZolveryApp/` and lacks `ZolveryHandoff/1` gets email sign-in alone, inside the web view. Keep `ZolveryApp/` in every web view and keep allowing `*.amazoncognito.com` there.
+A web view whose user agent has `ZolveryApp/` and lacks `ZolveryHandoff/1` gets email sign-in alone, inside the web view. Keep `ZolveryApp/` in every web view and keep allowing `*.amazoncognito.com` there. The server never sends a web view to `appleid.apple.com`, so don't allow it there. In web views without the handoff, deleting an account connected to Apple ends at `/signin?done=deleted&left=apple`, which links to `support.apple.com`.
 
 1. Add `ZolveryHandoff/1` as a separate word in the user agent of web views that support this: `Mobile/15E148 ZolveryApp/2 ZolveryHandoff/1`.
 2. When a main-frame navigation targets the site's path `/api/auth/handoff`, cancel it. It comes as a redirect from `/api/auth/signin` or `/api/auth/finish`, or as a load after `POST /api/account/delete`. Ignore a second one while the first is open.

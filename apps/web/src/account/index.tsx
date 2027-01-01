@@ -5,7 +5,6 @@ import { Link, usePath } from '../app/router';
 import { Avatar } from '../app/ui';
 import { AcceptInvite, ManageMakers } from './makers';
 import { ProfilePage } from './profile';
-import { ProvidersPrivacy } from './providers';
 import { Settings } from './settings';
 import { DevSignIn, SignIn, Welcome } from './signin';
 import './account.css';
@@ -44,8 +43,5 @@ export default defineFeature({
     { path: '/players/:id', component: ProfilePage },
     { path: '/invite/:token', component: AcceptInvite, webOnly: true },
   ],
-  slots: {
-    header: [{ order: 100, component: HeaderAccount }],
-    'privacy.section': [{ order: -10, component: ProvidersPrivacy }],
-  },
+  slots: { header: [{ order: 100, component: HeaderAccount }] },
 });
