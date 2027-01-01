@@ -5,7 +5,7 @@ import { isDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
-import { body } from '../matches/shared';
+import { body } from '../core/shared';
 import { BAND_SQL, createSupply, SUPPLIES, SUPPLY_SQL } from './service';
 
 /** The folder in the build output that holds batches shipped with the server. */
@@ -35,7 +35,7 @@ export function supplyFeature({ manual = false } = {}) {
         const dir = join(app.config.distDir, BATCHES_DIR);
         for (const f of await batchFiles(dir)) {
           const id = f.slice(0, -5);
-          if (supply.has(id)) continue;
+          if (await supply.has(id)) continue;
           try {
             const b = await readBatch(join(dir, f));
             const { added } = await supply.load(b);
@@ -55,7 +55,7 @@ export function supplyFeature({ manual = false } = {}) {
         app.every(BUDGET.supply.everyMs, async () => {
           await shipped();
           await supply.run();
-          supply.warn();
+          await supply.warn();
         });
       }
 
@@ -115,7 +115,7 @@ export function supplyFeature({ manual = false } = {}) {
         'POST /api/supply/:slug/days/:day/drop',
         async (ctx) => {
           const game = await gameOf(ctx);
-          supply.drop(game, ctx.params.day);
+          await supply.drop(game, ctx.params.day);
           return supply.days(game);
         },
         mod,

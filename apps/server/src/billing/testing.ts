@@ -26,5 +26,5 @@ export function billingSwitch() {
 }
 
 /** Gives a player a plan and returns the grant's id. */
-export const subscribe = (s: { app: App }, player: string, plan: PaidPlan = 'pro') =>
+export const subscribe = async (s: { app: App }, player: string, plan: PaidPlan = 'pro') =>
   s.app.services.get(BILLING).grant({ player, plan });

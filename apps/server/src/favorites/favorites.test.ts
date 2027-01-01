@@ -42,7 +42,7 @@ async function start() {
   s = await arena(
     { one: game, two: game, three: game },
     ['ann', 'bo'],
-    [pub.feature, fakeListings(() => 1).feature, favorites],
+    [pub.feature, fakeListings(async () => 1).feature, favorites],
   );
   const server = s;
   const as = (who: string) => {
@@ -121,27 +121,27 @@ it('follows renamed games and lets go of removed ones', async () => {
   expect(await ann.list()).toEqual(['two', 'one']);
 
   s.unpublish('two');
-  pub.retire('two');
+  await pub.retire('two');
   expect(await ann.list()).toEqual(['one']);
-  expect(s.app.store.all('SELECT game FROM favorites')).toEqual([{ game: 'one' }]);
+  expect(await s.app.store.all('SELECT game FROM favorites')).toEqual([{ game: 'one' }]);
 
   await s.remove('ann');
-  expect(s.app.store.all('SELECT * FROM favorites')).toEqual([]);
+  expect(await s.app.store.all('SELECT * FROM favorites')).toEqual([]);
 });
 
 it('bounds how many favorites and changes one account has', async () => {
   const { s, ann } = await start();
   const fill = s.app.store;
   for (let i = 0; i < FAVORITES_MAX; i++)
-    fill.run('INSERT INTO favorites (player, game) VALUES (?, ?)', s.ids.ann, `old-${i}`);
+    await fill.run('INSERT INTO favorites (player, game) VALUES (?, ?)', s.ids.ann, `old-${i}`);
   // Games out of reach make room.
   expect((await ann.set('one')).body.games).toEqual(['one']);
-  expect(fill.get('SELECT COUNT(*) AS n FROM favorites')).toEqual({ n: FAVORITES_MAX });
+  expect(await fill.get('SELECT COUNT(*) AS n FROM favorites')).toEqual({ n: FAVORITES_MAX });
 
-  fill.run('DELETE FROM favorites');
+  await fill.run('DELETE FROM favorites');
   for (let i = 0; i < FAVORITES_MAX; i++) {
     await s.publish(`g${i}`, game);
-    fill.run('INSERT INTO favorites (player, game) VALUES (?, ?)', s.ids.ann, `g${i}`);
+    await fill.run('INSERT INTO favorites (player, game) VALUES (?, ?)', s.ids.ann, `g${i}`);
   }
   const full = await ann.set('one');
   expect(full.status).toBe(409);
@@ -183,11 +183,11 @@ it('moves favorites to the new slug of a renamed first-party game', async () => 
     // Another account already keeps the game under its new slug.
     const bob = await signIn(t, 'bob');
     for (const slug of ['before', 'after'])
-      t.app.store.run('INSERT INTO favorites (player, game) VALUES (?, ?)', bob.id, slug);
+      await t.app.store.run('INSERT INTO favorites (player, game) VALUES (?, ?)', bob.id, slug);
     await t.close();
     t = await serve({ slug: 'after', formerly: ['before'] });
     expect((await t.call('/api/favorites', undefined, headers)).body.games).toEqual(['after']);
-    expect(t.app.store.all('SELECT game FROM favorites')).toEqual([
+    expect(await t.app.store.all('SELECT game FROM favorites')).toEqual([
       { game: 'after' },
       { game: 'after' },
     ]);

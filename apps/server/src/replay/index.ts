@@ -3,8 +3,8 @@ import { checkTape, runMs, type Tape } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { gameFor } from '../core/shared';
 import { MATCHES, MatchFault } from '../matches/service';
-import { gameFor } from '../matches/shared';
 import { createMeter, REPLAY_LIMITS as L } from './meter';
 import { addCrossCheck } from './traces';
 
@@ -20,7 +20,7 @@ export default defineFeature({
 
     const mine = async ({ actor, params, require }: Ctx) => {
       if (!actor.id) throw new HttpError(401, 'Sign in first');
-      const r = matches.get(params.id);
+      const r = await matches.get(params.id);
       if (!r?.seats.some((s) => s.player === actor.id))
         throw new HttpError(404, "We couldn't find that game");
       require('game.move', await gameFor(app, actor, r.game));

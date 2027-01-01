@@ -8,6 +8,9 @@ import {
   hasAccount,
 } from 'zolvery/platform';
 import type { Players } from '../core/app';
+import { accountOf } from '../core/auth';
+import * as sequential from '../core/seq';
+import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
 import {
   ALL,
@@ -62,15 +65,15 @@ function parse(raw: string): Rule {
 }
 
 /** The random id of an account where flags are managed, made on first use. */
-export function flagId(store: Store, player: string): string {
-  const had = store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', player);
+export async function flagId(store: Store, player: string): Promise<string> {
+  const had = await store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', player);
   if (had) return had.id;
   const id = `zolvery-${randomBytes(12).toString('hex')}`;
-  store.run('INSERT INTO flag_ids (player, id) VALUES (?, ?)', player, id);
+  await store.run('INSERT INTO flag_ids (player, id) VALUES (?, ?)', player, id);
   return id;
 }
 
-export function createFlags({
+export async function createFlags({
   store,
   players,
   list,
@@ -102,55 +105,66 @@ export function createFlags({
   const rule = (name: string) => held.get(name) ?? OFF;
 
   /** The rule with flag ids turned into account ids. Unknown ids are dropped. */
-  const inward = (r: Rule): Rule =>
+  const inward = async (r: Rule): Promise<Rule> =>
     r.mode !== 'some'
       ? r
       : some(
-          r.accounts.flatMap(
-            (id) =>
-              store.get<{ player: string }>('SELECT player FROM flag_ids WHERE id = ?', id)
+          await sequential.flatMap(
+            r.accounts,
+            async (id) =>
+              (await store.get<{ player: string }>('SELECT player FROM flag_ids WHERE id = ?', id))
                 ?.player ?? [],
           ),
           r.groups,
         );
-  const outward = (r: Rule): Rule =>
+  const outward = async (r: Rule): Promise<Rule> =>
     r.mode !== 'some'
       ? r
       : some(
-          r.accounts.flatMap(
-            (p) =>
-              store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', p)?.id ?? [],
+          await sequential.flatMap(
+            r.accounts,
+            async (p) =>
+              (await store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', p))
+                ?.id ?? [],
           ),
           r.groups,
         );
-  const save = (name: string, r: Rule) => {
+  const save = async (name: string, r: Rule) => {
     if (source)
-      store.run(
+      await store.run(
         `INSERT INTO flag_rules (name, rule) VALUES (?, ?)
          ON CONFLICT (name) DO UPDATE SET rule = excluded.rule`,
         name,
-        JSON.stringify(outward(r)),
+        JSON.stringify(await outward(r)),
       );
   };
 
-  for (const row of store.all<{ name: string; rule: string }>('SELECT * FROM flag_rules')) {
+  // Saves run one at a time, after the rule in memory has changed.
+  const queue = serializer();
+  let saving: Promise<void> = Promise.resolve();
+  const persist = (name: string, r: Rule) => {
+    if (!source) return;
+    saving = queue('rules', async () => save(name, r)).catch((e) => console.error(e));
+  };
+
+  for (const row of await store.all<{ name: string; rule: string }>('SELECT * FROM flag_rules')) {
     if (!source || !names.includes(row.name)) {
-      store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+      await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
       continue;
     }
     try {
-      held.set(row.name, inward(parse(row.rule)));
+      held.set(row.name, await inward(parse(row.rule)));
     } catch {
       console.error(`Flags: the saved rule for ${row.name} can't be read`);
       refused.set(row.name, "The saved setting couldn't be read.");
-      store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+      await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
     }
   }
   for (const [name, r] of local ?? []) if (names.includes(name)) held.set(name, r);
 
   function put(name: string, next: Rule) {
     if (same(rule(name), next)) return;
-    save(name, next);
+    persist(name, next);
     held.set(name, next);
     console.log(`Flags: ${name} is now ${describe(next)}`);
     for (const fn of watchers)
@@ -175,8 +189,8 @@ export function createFlags({
     refused.set(name, why);
   }
 
-  function consider(name: string, asked: Reading) {
-    const next = 'rule' in asked ? inward(asked.rule) : OFF;
+  async function consider(name: string, asked: Reading) {
+    const next = 'rule' in asked ? await inward(asked.rule) : OFF;
     const why = 'refused' in asked ? asked.refused : objection(name, next);
     if (why) {
       waiting.set(name, asked);
@@ -195,9 +209,10 @@ export function createFlags({
       if (closed) return;
       if (got) {
         tag = null;
-        for (const name of names) consider(name, got.rules.get(name) ?? { rule: OFF });
+        for (const name of names) await consider(name, got.rules.get(name) ?? { rule: OFF });
         tag = got.tag;
-      } else for (const [name, asked] of [...waiting]) consider(name, asked);
+      } else for (const [name, asked] of [...waiting]) await consider(name, asked);
+      await saving;
       checked = now();
       if (failure) console.log(`Flags: ${source.name} answers again`);
       failure = null;
@@ -215,8 +230,8 @@ export function createFlags({
       reading = null;
     }));
 
-  players.onDelete((id) => {
-    store.run('DELETE FROM flag_ids WHERE player = ?', id);
+  players.onDelete(async (id) => {
+    await store.run('DELETE FROM flag_ids WHERE player = ?', id);
     const touched = [...held].flatMap(([name, r]) =>
       r.mode === 'some' && r.accounts.includes(id)
         ? [
@@ -230,8 +245,8 @@ export function createFlags({
           ]
         : [],
     );
-    for (const [name, r] of touched) save(name, r);
-    return () => {
+    for (const [name, r] of touched) await save(name, r);
+    return async () => {
       for (const [name, r] of touched) put(name, r);
     };
   });
@@ -239,8 +254,7 @@ export function createFlags({
   function subject(a: Actor): Subject {
     if (!hasAccount(a)) return NOBODY;
     // Tokens carry fewer roles than their account has.
-    const who = a.scope === undefined ? a : players.get(a.id!);
-    if (!who) return NOBODY;
+    const who = accountOf(a);
     return {
       account: a.id,
       groups: Object.entries(GROUPS).flatMap(([g, member]) => (member(who) ? [g] : [])),
@@ -284,8 +298,11 @@ export function createFlags({
     },
   };
 
-  const person = (id: string) => ({ id, name: players.get(id)?.name ?? 'Former player' });
-  const status = (name: string): FlagStatus => {
+  const person = async (id: string) => ({
+    id,
+    name: (await players.get(id))?.name ?? 'Former player',
+  });
+  const status = async (name: string): Promise<FlagStatus> => {
     const r = rule(name);
     const { about, owner, review } = list[name];
     const why = refused.get(name);
@@ -297,7 +314,7 @@ export function createFlags({
       overdue: now() >= Date.parse(review) + DAY,
       mode: r.mode,
       groups: r.mode === 'some' ? r.groups : [],
-      accounts: r.mode === 'some' ? r.accounts.map(person) : [],
+      accounts: r.mode === 'some' ? await sequential.map(r.accounts, person) : [],
       ...(why ? { refused: why } : {}),
     };
   };
@@ -324,8 +341,9 @@ export function createFlags({
     async close() {
       closed = true;
       await reading;
+      await saving;
     },
-    status: (): FlagsStatus => ({
+    status: async (): Promise<FlagsStatus> => ({
       source: source
         ? { name: source.name, url: source.url }
         : local
@@ -334,13 +352,13 @@ export function createFlags({
       checked,
       failure,
       groups: Object.keys(GROUPS),
-      flags: names.map(status),
+      flags: await sequential.map(names, status),
     }),
-    idOf: (who: Actor): FlagId => {
+    idOf: async (who: Actor): Promise<FlagId> => {
       const s = subject(who);
       return {
-        id: flagId(store, who.id!),
-        player: person(who.id!),
+        id: await flagId(store, who.id!),
+        player: await person(who.id!),
         on: names.filter((n) => on(n, s)),
       };
     },

@@ -42,6 +42,8 @@ export const BUDGET = {
     migrateRetryMs: 250,
     /** Prepared statements kept per connection. */
     statements: 200,
+    /** How long `/health` trusts the last successful check. */
+    healthMs: 10_000,
     /** How long a migration waits for one index build. */
     buildMs: 30 * 60_000,
     /** How long copying a whole database out may take. DSQL ends transactions at 5 minutes. */

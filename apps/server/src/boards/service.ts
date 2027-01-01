@@ -16,7 +16,8 @@ import {
   type Ranked,
   type Ranking,
 } from '../core/ranking';
-import { namer } from '../matches/shared';
+import * as sequential from '../core/seq';
+import { listeners, namer } from '../core/shared';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -39,17 +40,33 @@ export interface HideEvent {
 
 export interface Boards {
   /** Applies a finished match to every board of its game. Call inside a transaction. */
-  record(result: Settled): void;
+  record(result: Settled): Promise<void>;
   list(
     game: string,
     board: ManifestBoard,
     o?: { day?: string; limit?: number; viewer?: string | null },
-  ): Leaderboard;
-  overview(game: string, manifest: Manifest, viewer?: string | null): BoardOverview[];
+  ): Promise<Leaderboard>;
+  overview(game: string, manifest: Manifest, viewer?: string | null): Promise<BoardOverview[]>;
   /** One player's current place on a board. */
-  standing(game: string, board: ManifestBoard, player: string, day?: string): Standing | null;
-  sheet(game: string, board: ManifestBoard, viewer: string | null, review?: boolean): VoteSheet;
-  vote(game: string, board: ManifestBoard, voter: string, entry: string, value: number): void;
+  standing(
+    game: string,
+    board: ManifestBoard,
+    player: string,
+    day?: string,
+  ): Promise<Standing | null>;
+  sheet(
+    game: string,
+    board: ManifestBoard,
+    viewer: string | null,
+    review?: boolean,
+  ): Promise<VoteSheet>;
+  vote(
+    game: string,
+    board: ManifestBoard,
+    voter: string,
+    entry: string,
+    value: number,
+  ): Promise<void>;
   hide(
     game: string,
     board: ManifestBoard,
@@ -57,9 +74,9 @@ export interface Boards {
     hidden: boolean,
     day?: string,
     by?: string,
-  ): void;
+  ): Promise<void>;
   /** Runs inside the transaction that hides or restores a result. */
-  onHide(fn: (e: HideEvent) => void): void;
+  onHide(fn: (e: HideEvent) => Promise<void>): void;
   /**
    * One stored result, named by its player or by a ballot entry's id.
    * `period` identifies the board's period across resets.
@@ -68,15 +85,21 @@ export interface Boards {
     game: string,
     board: ManifestBoard,
     o: { player?: string; entry?: string; day?: string },
-  ): (Held & { period: string }) | null;
+  ): Promise<(Held & { period: string }) | null>;
   /** Takes all of a player's results off every board, or puts them back. */
-  hidePlayer(player: string, hidden: boolean): void;
+  hidePlayer(player: string, hidden: boolean): Promise<void>;
   /** Hides or restores one entry of a vote board by its id. */
-  hideEntry(game: string, board: ManifestBoard, entry: string, hidden: boolean, by?: string): void;
+  hideEntry(
+    game: string,
+    board: ManifestBoard,
+    entry: string,
+    hidden: boolean,
+    by?: string,
+  ): Promise<void>;
   /** Starts a board over. Earlier results are kept but no longer shown. */
-  reset(game: string, board: string): void;
+  reset(game: string, board: string): Promise<void>;
   /** Removes a player's results and votes everywhere. */
-  forget(player: string): void;
+  forget(player: string): Promise<void>;
   /** Names of rankings no one registered, for publish checks. */
   unknown(manifest: Manifest): string[];
 }
@@ -87,21 +110,27 @@ const SHEET = 30;
 
 export function createBoards(app: App, now = () => Date.now()): Boards {
   const { store, rankings } = app;
-  const hiders: ((e: HideEvent) => void)[] = [];
+  const hiders = listeners<[HideEvent]>({ strict: true });
 
   const ranking = (b: ManifestBoard): Ranking | undefined => rankings.get(b.ranking);
-  const ref = (game: string, board: ManifestBoard, day = platformDay(now())): BoardRef | null => {
+  const ref = async (
+    game: string,
+    board: ManifestBoard,
+    day = platformDay(now()),
+  ): Promise<BoardRef | null> => {
     const period = periodKey(board.period, day);
     if (period === null) return null;
-    const epoch = store.get<{ epoch: number }>(
-      'SELECT epoch FROM board_epochs WHERE game = ? AND board = ?',
-      game,
-      board.id,
+    const epoch = (
+      await store.get<{ epoch: number }>(
+        'SELECT epoch FROM board_epochs WHERE game = ? AND board = ?',
+        game,
+        board.id,
+      )
     )?.epoch;
     return { game, board, period: epoch ? `${period}~${epoch}` : period };
   };
-  const need = (game: string, board: ManifestBoard, day?: string) => {
-    const r = ref(game, board, day);
+  const need = async (game: string, board: ManifestBoard, day?: string) => {
+    const r = await ref(game, board, day);
     if (!r || !ranking(board)) throw new HttpError(404, "This leaderboard isn't open right now");
     return r;
   };
@@ -112,51 +141,51 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     return r;
   };
 
-  const named = (rows: Ranked[]): Standing[] => {
-    const name = namer(
+  const named = async (rows: Ranked[]): Promise<Standing[]> => {
+    const name = await namer(
       app,
       rows.filter((r) => !r.example).map((r) => r.player),
     );
     return rows.map((r) => ({ ...r, name: r.example ? (r.name ?? 'Example') : name(r.player) }));
   };
-  const place = (r: BoardRef | null, player?: string | null): Standing | null => {
+  const place = async (r: BoardRef | null, player?: string | null): Promise<Standing | null> => {
     if (!r || !player) return null;
     const rk = ranking(r.board);
     const row = rk?.standing
-      ? rk.standing(r, player)
-      : rk?.list({ ...r, limit: 100, around: player }).find((x) => x.player === player);
-    return row ? named([row])[0] : null;
+      ? await rk.standing(r, player)
+      : (await rk?.list({ ...r, limit: 100, around: player }))?.find((x) => x.player === player);
+    return row ? (await named([row]))[0] : null;
   };
-  const total = (r: BoardRef | null, shown?: Ranked[]) => {
+  const total = async (r: BoardRef | null, shown?: Ranked[]) => {
     if (!r) return 0;
     const rk = ranking(r.board);
-    return rk?.count?.(r) ?? (shown ?? rk?.list({ ...r, limit: 100 }) ?? []).length;
+    return (await rk?.count?.(r)) ?? (shown ?? (await rk?.list({ ...r, limit: 100 })) ?? []).length;
   };
   // Any instant inside `day` works for finding its period's end.
   const ends = (b: ManifestBoard, day?: string) =>
     periodEnd(b.period, day ? Date.parse(`${day}T00:00:00Z`) : now());
 
   return {
-    record({ manifest, day, entries, ...rest }) {
+    async record({ manifest, day, entries, ...rest }) {
       for (const board of manifest.boards) {
         const mine = entries.filter(
           (e) => e.board === board.id && (e.kind === 'votes') === (board.kind === 'votes'),
         );
-        const r = mine.length ? ref(rest.game, board, day) : null;
-        if (r) ranking(board)?.apply({ ...rest, ...r, entries: mine });
+        const r = mine.length ? await ref(rest.game, board, day) : null;
+        if (r) await ranking(board)?.apply({ ...rest, ...r, entries: mine });
       }
     },
 
-    list(game, board, { day, limit = 10, viewer } = {}) {
-      const r = ref(game, board, day);
-      const skip = blockedBy(app, viewer);
+    async list(game, board, { day, limit = 10, viewer } = {}) {
+      const r = await ref(game, board, day);
+      const skip = await blockedBy(app, viewer);
       let rows = r
-        ? (ranking(board)?.list({ ...r, limit, around: viewer ?? undefined }) ?? [])
+        ? ((await ranking(board)?.list({ ...r, limit, around: viewer ?? undefined })) ?? [])
         : [];
       const shown = rows;
       if (r && skip.size && rows.some((x) => skip.has(x.player))) {
         // Ask for more, so blocked players don't leave the list short.
-        const more = ranking(board)!.list({
+        const more = await ranking(board)!.list({
           ...r,
           limit: limit + skip.size,
           around: viewer ?? undefined,
@@ -171,68 +200,69 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         board,
         period: periodKey(board.period, day ?? platformDay(now())),
         endsAt: r ? ends(board, day) : null,
-        total: total(r, shown),
-        rows: named(rows),
-        me: place(r, viewer),
+        total: await total(r, shown),
+        rows: await named(rows),
+        me: await place(r, viewer),
       };
     },
 
-    overview: (game, manifest, viewer) =>
-      manifest.boards.map((board) => {
-        const r = ref(game, board);
-        return { board, total: total(r), me: place(r, viewer) };
+    overview: async (game, manifest, viewer) =>
+      await sequential.map(manifest.boards, async (board) => {
+        const r = await ref(game, board);
+        return { board, total: await total(r), me: await place(r, viewer) };
       }),
 
-    standing: (game, board, player, day) => place(ref(game, board, day), player),
+    standing: async (game, board, player, day) => place(await ref(game, board, day), player),
 
-    sheet(game, board, viewer, review) {
+    async sheet(game, board, viewer, review) {
       const v = ballot(board);
-      const r = ref(game, board);
+      const r = await ref(game, board);
       if (!r) return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
       return {
         board,
         endsAt: ends(board),
         open: true,
-        ...v.ballot(r, viewer, SHEET, review, blockedBy(app, viewer)),
+        ...(await v.ballot(r, viewer, SHEET, review, await blockedBy(app, viewer))),
       };
     },
 
-    vote: (game, board, voter, entry, value) =>
-      ballot(board).vote(need(game, board), voter, entry, value),
+    vote: async (game, board, voter, entry, value) =>
+      ballot(board).vote(await need(game, board), voter, entry, value),
 
-    hide(game, board, player, hidden, day = platformDay(now()), by) {
-      store.tx(() => {
-        const r = need(game, board, day);
+    async hide(game, board, player, hidden, day = platformDay(now()), by) {
+      await store.tx(async () => {
+        const r = await need(game, board, day);
         const rk = ranking(board);
-        if (!rk?.hide?.(r, player, hidden)) throw new HttpError(404, 'That result is gone');
-        if (!hiders.length) return;
-        const example = rk.find?.(r, player)?.example;
-        for (const fn of hiders)
-          fn({
-            game,
-            board,
-            player,
-            day,
-            period: r.period,
-            hidden,
-            by: by ?? null,
-            ...(example ? { example } : {}),
-          });
+        if (!rk || !(await rk.hide?.(r, player, hidden)))
+          throw new HttpError(404, 'That result is gone');
+        if (!hiders.size) return;
+        const example = (await rk.find?.(r, player))?.example;
+        await hiders.tell({
+          game,
+          board,
+          player,
+          day,
+          period: r.period,
+          hidden,
+          by: by ?? null,
+          ...(example ? { example } : {}),
+        });
       });
     },
-    onHide: (fn) => void hiders.push(fn),
+    onHide: (fn) => void hiders.add(fn),
 
-    entry(game, board, { player, entry, day }) {
-      const r = ref(game, board, day);
+    async entry(game, board, { player, entry, day }) {
+      const r = await ref(game, board, day);
       const rk = ranking(board);
       if (!r || !rk?.find) return null;
-      const who = entry !== undefined ? (isVoteRanking(rk) ? rk.owner?.(r, entry) : null) : player;
-      const held = who ? rk.find(r, who) : null;
+      const who =
+        entry !== undefined ? (isVoteRanking(rk) ? await rk.owner?.(r, entry) : null) : player;
+      const held = who ? await rk.find(r, who) : null;
       return held && { ...held, period: r.period };
     },
 
-    hidePlayer(player, hidden) {
-      store.run(
+    async hidePlayer(player, hidden) {
+      await store.run(
         hidden
           ? 'INSERT INTO board_hidden (player) VALUES (?) ON CONFLICT DO NOTHING'
           : 'DELETE FROM board_hidden WHERE player = ?',
@@ -240,14 +270,14 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       );
     },
 
-    hideEntry(game, board, entry, hidden, by) {
-      const player = ballot(board).owner?.(need(game, board), entry);
+    async hideEntry(game, board, entry, hidden, by) {
+      const player = await ballot(board).owner?.(await need(game, board), entry);
       if (!player) throw new HttpError(404, 'That result is gone');
-      this.hide(game, board, player, hidden, undefined, by);
+      await this.hide(game, board, player, hidden, undefined, by);
     },
 
-    reset(game, board) {
-      store.run(
+    async reset(game, board) {
+      await store.run(
         `INSERT INTO board_epochs (game, board, epoch) VALUES (?, ?, 1)
          ON CONFLICT (game, board) DO UPDATE SET epoch = board_epochs.epoch + 1`,
         game,
@@ -255,10 +285,10 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       );
     },
 
-    forget(player) {
-      store.tx(() => {
-        for (const r of rankings.values()) r.forget?.(player);
-        store.run('DELETE FROM board_hidden WHERE player = ?', player);
+    async forget(player) {
+      await store.tx(async () => {
+        for (const r of rankings.values()) await r.forget?.(player);
+        await store.run('DELETE FROM board_hidden WHERE player = ?', player);
       });
     },
 

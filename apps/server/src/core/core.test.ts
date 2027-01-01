@@ -12,7 +12,7 @@ import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, loadConfig } from './config';
 import { evict, fileBody, IMMUTABLE, Reply } from './http';
 import { createRulesQueue, inProcess } from './queue';
-import { openStore } from './store';
+import { StoreError } from './store';
 import { testServer } from './testing';
 
 const ada: Actor = { id: 'ada', name: 'Ada', maker: true, moderator: false };
@@ -24,14 +24,14 @@ afterEach(async () => {
 
 const echo = defineFeature({
   name: 'echo',
-  migrations: ['CREATE TABLE echo (v TEXT)'],
+  migrations: ['CREATE TABLE echo (v TEXT PRIMARY KEY)'],
   setup(app) {
     app.route('GET /api/echo/:v', ({ params }) => params);
     app.route(
       'POST /api/echo',
       async ({ body }) => {
         const { v } = await body();
-        app.store.run('INSERT INTO echo VALUES (?)', v);
+        await app.store.run('INSERT INTO echo (v) VALUES (?)', v);
         return { v };
       },
       { bodyBytes: 100 },
@@ -62,6 +62,51 @@ describe('server', () => {
     const { status, body } = await s.call('/api/session');
     expect(status).toBe(200);
     expect(body).not.toHaveProperty('dev');
+  });
+
+  it('checks health now and then and answers 503 while the store is busy', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const seen: string[] = [];
+    s = await testServer(
+      [
+        defineFeature({
+          name: 'busy',
+          setup(app) {
+            app.route('GET /api/busy', () => {
+              throw new StoreError('conflict', 'Taken');
+            });
+          },
+        }),
+      ],
+      { db: { onQuery: (sql) => seen.push(sql) } },
+    );
+    await s.call('/health');
+    await s.call('/health');
+    expect(seen.filter((q) => q === 'SELECT 1 AS ok')).toHaveLength(1);
+    expect((await s.call('/api/busy')).status).toBe(503);
+    vi.restoreAllMocks();
+  });
+
+  it('skips a tick while the last one still runs', async () => {
+    let runs = 0;
+    let finish = () => {};
+    s = await testServer([
+      defineFeature({
+        name: 'ticks',
+        setup(app) {
+          app.every(5, () => {
+            runs++;
+            return new Promise<void>((r) => {
+              finish = r;
+            });
+          });
+        },
+      }),
+    ]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(runs).toBe(1);
+    finish();
+    await vi.waitFor(() => expect(runs).toBe(2));
   });
 
   it('enforces permissions, size, and origin', async () => {
@@ -214,23 +259,6 @@ describe('server', () => {
     expect(() =>
       loadConfig({ ZOLVERY_DEV: '1', NODE_ENV: 'production', ORIGIN: 'https://example.test' }),
     ).toThrow();
-  });
-});
-
-describe('store', () => {
-  it('migrates once and rolls back', () => {
-    const db = openStore(':memory:');
-    db.migrate('x', ['CREATE TABLE t (v)']);
-    db.migrate('x', ['CREATE TABLE t (v)', 'INSERT INTO t VALUES (1)']);
-    expect(() =>
-      db.tx(() => {
-        db.run('INSERT INTO t VALUES (2)');
-        throw new Error('no');
-      }),
-    ).toThrow('no');
-    expect(db.all('SELECT v FROM t')).toEqual([{ v: 1 }]);
-    expect(() => db.migrate('x', [])).toThrow(/newer/);
-    db.close();
   });
 });
 

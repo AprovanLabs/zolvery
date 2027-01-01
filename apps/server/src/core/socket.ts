@@ -19,8 +19,9 @@ export interface LiveSocket {
 export interface SocketEvents {
   /** Lets clients send more. Without it they send a few messages of at most 125 bytes. */
   room?: { bytes: number; messages: number };
-  message?(text: string): void;
-  closed?(): void;
+  /** Events of one socket are handled one at a time, in order. */
+  message?(text: string): void | Promise<void>;
+  closed?(): void | Promise<void>;
 }
 
 function frame(op: number, data: Buffer): Buffer {
@@ -73,6 +74,36 @@ export function acceptSocket(
   const most = on.room?.messages ?? 20;
   const longest = Math.min(on.room?.bytes ?? MAX_IN, 65535);
   let budget = most;
+  let events: Promise<void> | null = null;
+  let queued = 0;
+  const emit = (fn: () => void | Promise<void>) => {
+    const failed = (e: unknown) => {
+      console.error(e);
+      close(1011);
+    };
+    const settle = (p: Promise<void>) => {
+      const mine: Promise<void> = p.catch(failed).then(() => {
+        if (events === mine) events = null;
+      });
+      events = mine;
+    };
+    if (events) {
+      if (++queued > most) return close(1008);
+      settle(
+        events.then(() => {
+          queued--;
+          return fn();
+        }),
+      );
+      return;
+    }
+    try {
+      const out = fn();
+      if (out instanceof Promise) settle(out);
+    } catch (e) {
+      failed(e);
+    }
+  };
 
   const write = (op: number, data: Buffer) => {
     if (!open) return;
@@ -116,7 +147,7 @@ export function acceptSocket(
       pending = pending.subarray(at + 4 + n);
       heard = true;
       if (--budget < 0) return close(1008);
-      if (op === 1) on.message?.(data.toString());
+      if (op === 1) emit(() => on.message?.(data.toString()));
       else if (op === 8) close();
       else if (op === 9) write(10, data);
       else if (op !== 10) close(1003);
@@ -128,7 +159,8 @@ export function acceptSocket(
   socket.on('close', () => {
     open = false;
     clearInterval(beat);
-    on.closed?.();
+    queued = 0;
+    emit(() => on.closed?.());
   });
   if (head.length) queueMicrotask(() => read(head));
 

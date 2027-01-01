@@ -16,6 +16,7 @@ import { builtCatalog } from '../apps/server/src/core/catalog';
 import { loadConfig } from '../apps/server/src/core/config';
 import { createRulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
+import * as sequential from '../apps/server/src/core/seq';
 import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import discovery from '../apps/server/src/discovery';
@@ -256,7 +257,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
   const moves = async (slug: string, name: string, list: unknown[]) => {
     const { id: player } = await who(name);
     const m =
-      play.current(slug, player, true) ??
+      (await play.current(slug, player, true)) ??
       (await play.create({
         game: games.get(slug)!,
         seats: [{ player, name }],
@@ -292,15 +293,15 @@ export async function boardsServer({ split = false, billing = false, previewed =
     },
 
     /** Does what publishing with `reset` does to boards and matches. */
-    reset(slug: string) {
-      app.store.tx(() => {
-        for (const b of games.get(slug)!.manifest.boards) ranking.reset(slug, b.id);
-        play.unrank(slug);
+    async reset(slug: string) {
+      await app.store.tx(async () => {
+        for (const b of games.get(slug)!.manifest.boards) await ranking.reset(slug, b.id);
+        await play.unrank(slug);
       });
     },
     /** Does what deleting a maker's game does. */
-    remove(slug: string) {
-      app.store.tx(() => play.drop(slug));
+    async remove(slug: string) {
+      await app.store.tx(async () => play.drop(slug));
       games.delete(slug);
     },
 
@@ -312,7 +313,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
     id: async (name: string) => (await who(name)).id,
     /** Uses up the player's allowance for today, or `used` of it. */
     async exhaust(name: string, kind: Allowance = 'serverMatches', used = 1000) {
-      app.store.run(
+      await app.store.run(
         'INSERT OR REPLACE INTO billing_usage VALUES (?, ?, ?, ?)',
         (await who(name)).id,
         kind,
@@ -322,7 +323,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
     },
     /** Makes it look as though the player accepted earlier terms. */
     async outdate(name: string) {
-      app.store.run('UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);
+      await app.store.run('UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);
     },
     async score(
       slug: string,
@@ -333,7 +334,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
       ms = 1000,
     ) {
       const { id: player } = await who(name);
-      ranking.record({
+      await ranking.record({
         game: slug,
         match: 'seed',
         manifest: games.get(slug)!.manifest,
@@ -345,7 +346,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
     /** Puts any entry on a vote board. */
     async put(slug: string, board: string, name: string, entry: Json) {
       const { id: player } = await who(name);
-      ranking.record({
+      await ranking.record({
         game: slug,
         match: 'seed',
         manifest: games.get(slug)!.manifest,
@@ -364,12 +365,12 @@ export async function boardsServer({ split = false, billing = false, previewed =
     ) {
       const { id: voter } = await who(name);
       const def = games.get(slug)!.manifest.boards.find((b) => b.id === board)!;
-      ranking
-        .sheet(slug, def, voter)
-        .entries.slice(0, count)
-        .forEach((e, i) => {
-          ranking.vote(slug, def, voter, e.id, value(i));
-        });
+      await sequential.forEach(
+        (await ranking.sheet(slug, def, voter)).entries.slice(0, count),
+        async (e, i) => {
+          await ranking.vote(slug, def, voter, e.id, value(i));
+        },
+      );
     },
     content: (slug: string, content: Json, day = platformDay()) =>
       play.content.set(games.get(slug)!, day, content),

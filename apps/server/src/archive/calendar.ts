@@ -36,39 +36,41 @@ const full = (actor: Actor, game: GameDetail) => can(actor, 'archive.full', game
 export function createCalendar(app: App) {
   const { store } = app;
   const matches = app.services.get(MATCHES);
-  const known = (game: string) =>
+  const known = async (game: string) =>
     store.get<Start>(
       'SELECT day, coalesce(origin, day) AS origin, built FROM archive_starts WHERE game = ?',
       game,
     );
-  const startOn = (game: string, day: string) =>
-    void store.run(
+  const startOn = async (game: string, day: string) => {
+    await store.run(
       `INSERT INTO archive_starts (game, day, origin) VALUES (?, ?, ?)
        ON CONFLICT (game) DO UPDATE SET day = excluded.day, origin = excluded.origin, built = 0`,
       game,
       day,
       day,
     );
-  const earlier = (game: string, day: string, built = 0) =>
-    void store.run(
+  };
+  const earlier = async (game: string, day: string, built = 0) => {
+    await store.run(
       'UPDATE archive_starts SET origin = coalesce(origin, day), day = ?, built = built + ? WHERE game = ? AND day > ?',
       day,
       built,
       game,
       day,
     );
+  };
   /** Where the archive would begin without stored content. */
   const base = (s: Start) => addDays(s.origin, -s.built);
 
   /** The oldest day offered. Stored content is offered however old it is. */
-  function first(game: GameSummary): string {
+  async function first(game: GameSummary): Promise<string> {
     if (!game.manifest.daily?.generated) return OLDEST;
-    const s = known(game.slug);
+    const s = await known(game.slug);
     if (s) return s.day;
     const today = platformDay();
-    const played = matches.firstDaily(game.slug);
+    const played = await matches.firstDaily(game.slug);
     const day = addDays(played && played < today ? played : today, -BUDGET.archive.backfillDays);
-    startOn(game.slug, day);
+    await startOn(game.slug, day);
     return day;
   }
 
@@ -76,8 +78,8 @@ export function createCalendar(app: App) {
   const replaceable = () => !billing(app).anyone;
 
   matches.fill.setPast({
-    accepts(game, day, how) {
-      const s = known(game);
+    async accepts(game, day, how) {
+      const s = await known(game);
       if (!s) return true;
       if (how.fresh) return day < base(s);
       if (day < s.day) return true;
@@ -85,50 +87,52 @@ export function createCalendar(app: App) {
       if (how.held && day < base(s)) return true;
       return !!how.replace && replaceable();
     },
-    filled: (game, day) => earlier(game, day),
-    cleared(game) {
-      const s = known(game);
-      if (s) store.run('UPDATE archive_starts SET day = ? WHERE game = ?', base(s), game);
+    filled: async (game, day) => earlier(game, day),
+    async cleared(game) {
+      const s = await known(game);
+      if (s) await store.run('UPDATE archive_starts SET day = ? WHERE game = ?', base(s), game);
     },
-    describe(game, day) {
-      const s = known(game);
+    async describe(game, day) {
+      const s = await known(game);
       return s && day < s.origin ? { backfill: true } : {};
     },
   });
 
   /** The `n` newest days backfill may take, newest first. */
-  function open(game: GameSummary, n: number, how: Filling = {}): string[] {
+  async function open(game: GameSummary, n: number, how: Filling = {}): Promise<string[]> {
     const latest = matches.settled();
     let from = latest;
     if (game.manifest.daily?.generated) {
-      const start = first(game);
+      const start = await first(game);
       if (!how.replace && start <= latest) from = addDays(start, -1);
-    } else store.run('DELETE FROM archive_starts WHERE game = ?', game.slug);
+    } else await store.run('DELETE FROM archive_starts WHERE game = ?', game.slug);
     const out: string[] = [];
     for (let i = 0; i < BUDGET.backfill.scan && out.length < n; i++) {
       const day = addDays(from, -i);
       if (day < OLDEST) break;
-      if (matches.fill.fillable(game.slug, day, { ...how, backfill: true })) out.push(day);
+      if (await matches.fill.fillable(game.slug, day, { ...how, backfill: true })) out.push(day);
     }
     return out;
   }
 
-  matches.onGame((game, change) => {
-    if (change === 'dropped') store.run('DELETE FROM archive_starts WHERE game = ?', game);
+  matches.onGame(async (game, change) => {
+    if (change === 'dropped') await store.run('DELETE FROM archive_starts WHERE game = ?', game);
   });
   app.onStart(async () => {
-    for (const g of await app.catalog.list()) if (hasArchive(g.manifest)) first(g);
+    for (const g of await app.catalog.list()) if (hasArchive(g.manifest)) await first(g);
   });
 
   /** Whether the game has days kept from this player. */
-  const keeps = (actor: Actor, game: GameDetail, series: string) =>
+  const keeps = async (actor: Actor, game: GameDetail, series: string) =>
     !full(actor, game) &&
-    matches.series.list(
-      game,
-      series,
-      first(game),
-      addDays(matches.settled(), -FREE_ARCHIVE_DAYS),
-      1,
+    (
+      await matches.series.list(
+        game,
+        series,
+        await first(game),
+        addDays(matches.settled(), -FREE_ARCHIVE_DAYS),
+        1,
+      )
     ).length > 0;
 
   const kind: SeriesKind = {
@@ -141,18 +145,20 @@ export function createCalendar(app: App) {
     },
     offers: (game) => hasArchive(game.manifest),
     valid: isDay,
-    open: (game, _, day) => day <= matches.settled() && day >= first(game),
-    list(game, series, before, limit) {
+    open: async (game, _, day) => day <= matches.settled() && day >= (await first(game)),
+    async list(game, series, before, limit) {
       const latest = matches.settled();
       const to = before !== null && before <= latest ? addDays(before, -1) : latest;
-      return matches.series.list(game, series, first(game), to, limit, 'desc');
+      return matches.series.list(game, series, await first(game), to, limit, 'desc');
     },
     // The latest settled day is the first of the free ones.
     allows: (actor, game, _, { key }) =>
       full(actor, game) || daysBetween(key, matches.settled()) < FREE_ARCHIVE_DAYS,
     unlock: (actor, game) => (needsPlan(actor, 'archive.full', game) ? 'archive.full' : null),
-    note: (actor, game, series) =>
-      keeps(actor, game, series) ? `The last ${FREE_ARCHIVE_DAYS} days are free to play.` : null,
+    note: async (actor, game, series) =>
+      (await keeps(actor, game, series))
+        ? `The last ${FREE_ARCHIVE_DAYS} days are free to play.`
+        : null,
   };
 
   return {
@@ -161,18 +167,20 @@ export function createCalendar(app: App) {
     open,
     replaceable,
     /** The oldest day offered, or null. */
-    oldest: (game: GameSummary, series: string) =>
+    oldest: async (game: GameSummary, series: string) =>
       game.manifest.daily?.generated
-        ? first(game)
-        : (matches.series.list(game, series, OLDEST, matches.settled(), 1, 'asc')[0]?.key ?? null),
+        ? await first(game)
+        : ((await matches.series.list(game, series, OLDEST, matches.settled(), 1, 'asc'))[0]?.key ??
+          null),
     /** Built-in days added so far. */
-    built: (game: string) => known(game)?.built ?? 0,
+    built: async (game: string) => (await known(game))?.built ?? 0,
     /** The `n` days before the start, newest first. */
-    before(game: GameSummary, n: number) {
-      const start = first(game);
+    async before(game: GameSummary, n: number) {
+      const start = await first(game);
       return Array.from({ length: n }, (_, i) => addDays(start, -1 - i));
     },
-    filled: (game: string, day: string) => earlier(game, day),
-    extend: (game: string, days: string[]) => earlier(game, days[days.length - 1], days.length),
+    filled: async (game: string, day: string) => earlier(game, day),
+    extend: async (game: string, days: string[]) =>
+      earlier(game, days[days.length - 1], days.length),
   };
 }

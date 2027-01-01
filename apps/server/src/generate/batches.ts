@@ -54,46 +54,51 @@ export interface BatchRow {
   at: number;
 }
 
-export function createBatches(store: Store, budget: number) {
-  const get = (id: number) =>
+export async function createBatches(store: Store, budget: number) {
+  const get = async (id: number) =>
     store.get<BatchRow>('SELECT * FROM generate_batches WHERE id = ?', id);
-  const sum = (column: 'spent' | 'made', game: string) =>
-    store.get<{ n: number }>(
+  const sum = async (column: 'spent' | 'made', game: string) =>
+    (await store.get<{ n: number }>(
       `SELECT coalesce(sum(${column}), 0) AS n FROM generate_batches WHERE game = ?`,
       game,
-    )!.n;
+    ))!.n;
 
-  const ledger = createLedger(store, Date.now, {
+  const ledger = await createLedger(store, Date.now, {
     name: 'backfill',
     cap: micros(budget),
     owner: 'account',
     ownerValue: '?',
     once: true,
-    allows(owner, used, more) {
-      const b = get(Number(owner));
+    async allows(owner, used, more) {
+      const b = await get(Number(owner));
       return (
         !!b &&
         b.status === 'running' &&
         used + more <= b.ceiling &&
-        sum('spent', b.game) + more <= micros(B.gameDollars)
+        (await sum('spent', b.game)) + more <= micros(B.gameDollars)
       );
     },
-    changed: (owner, used) =>
-      void store.run('UPDATE generate_batches SET spent = ? WHERE id = ?', used, Number(owner)),
+    changed: async (owner, used) => {
+      await store.run('UPDATE generate_batches SET spent = ? WHERE id = ?', used, Number(owner));
+    },
   });
 
-  const left = () => {
-    const s = ledger.spend();
+  const left = async () => {
+    const s = await ledger.spend();
     return Math.max(0, s.cap - s.spent - s.reserved);
   };
   /** The most a new batch of `game` may spend, in micro-dollars. */
-  const ceiling = (game: string) =>
+  const ceiling = async (game: string) =>
     Math.max(
       0,
-      Math.min(micros(B.batchDollars), micros(B.gameDollars) - sum('spent', game), left()),
+      Math.min(
+        micros(B.batchDollars),
+        micros(B.gameDollars) - (await sum('spent', game)),
+        await left(),
+      ),
     );
 
-  const view = (b: BatchRow): BackfillBatch => ({
+  const view = async (b: BatchRow): Promise<BackfillBatch> => ({
     id: b.id,
     count: b.count,
     made: b.made,
@@ -101,16 +106,16 @@ export function createBatches(store: Store, budget: number) {
     spent: dollars(b.spent),
     status: b.status,
     error: b.error,
-    held: store.get<{ n: number }>(
+    held: (await store.get<{ n: number }>(
       "SELECT count(*) AS n FROM generate_days WHERE batch = ? AND status = 'held'",
       b.id,
-    )!.n,
+    ))!.n,
     ...(b.status === 'running' && b.next > Date.now() ? { resting: true as const } : {}),
   });
 
-  const set = (id: number, change: Partial<BatchRow>) => {
+  const set = async (id: number, change: Partial<BatchRow>) => {
     const keys = Object.keys(change) as (keyof BatchRow)[];
-    store.run(
+    await store.run(
       `UPDATE generate_batches SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
       ...keys.map((k) => change[k]!),
       id,
@@ -123,24 +128,24 @@ export function createBatches(store: Store, budget: number) {
     set,
     view,
     ceiling,
-    made: (game: string) => sum('made', game),
-    money: (game: string) => ({
-      ceiling: dollars(ceiling(game)),
-      spent: dollars(sum('spent', game)),
+    made: async (game: string) => sum('made', game),
+    money: async (game: string) => ({
+      ceiling: dollars(await ceiling(game)),
+      spent: dollars(await sum('spent', game)),
       budget: B.gameDollars,
-      left: dollars(left()),
+      left: dollars(await left()),
     }),
-    list: (game: string, series: string) =>
+    list: async (game: string, series: string) =>
       store.all<BatchRow>(
         'SELECT * FROM generate_batches WHERE game = ? AND series = ? ORDER BY id DESC LIMIT ?',
         game,
         series,
         B.batches,
       ),
-    running: () =>
+    running: async () =>
       store.all<BatchRow>("SELECT * FROM generate_batches WHERE status = 'running' ORDER BY id"),
-    add(game: string, series: string, count: number, most: number, replace: boolean) {
-      return store.get<BatchRow>(
+    async add(game: string, series: string, count: number, most: number, replace: boolean) {
+      return (await store.get<BatchRow>(
         `INSERT INTO generate_batches (game, series, count, ceiling, status, replace_open, at)
          VALUES (?, ?, ?, ?, 'running', ?, ?) RETURNING *`,
         game,
@@ -149,10 +154,10 @@ export function createBatches(store: Store, budget: number) {
         most,
         replace ? 1 : 0,
         Date.now(),
-      )!;
+      ))!;
     },
-    stop(id: number, error: string) {
-      store.run(
+    async stop(id: number, error: string) {
+      await store.run(
         "UPDATE generate_batches SET status = 'stopped', error = ?, next = 0 WHERE id = ? AND status = 'running'",
         error,
         id,

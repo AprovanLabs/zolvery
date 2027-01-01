@@ -38,7 +38,7 @@ export async function signIn(
   if (!cookie) throw new Error(`Sign-in failed: ${done.headers.get('location')}`);
   const headers = { cookie };
   if (o.maker || o.moderator)
-    s.app.store.run(
+    await s.app.store.run(
       'UPDATE players SET maker = ?, moderator = ? WHERE subject = ?',
       +!!o.maker,
       +!!o.moderator,

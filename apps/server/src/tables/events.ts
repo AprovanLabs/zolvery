@@ -45,7 +45,7 @@ export interface Tables {
   /** Whether `player` has the table in sight now. */
   here(id: string, player: string): boolean;
   /** The player's waiting and playing tables. */
-  list(actor: Actor): TableSummary[];
+  list(actor: Actor): Promise<TableSummary[]>;
   open(actor: Actor, o: Partial<OpenTable>): Promise<Table>;
 }
 export const TABLES = serviceKey<Tables>('tables');

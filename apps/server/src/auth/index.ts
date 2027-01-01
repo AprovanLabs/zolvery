@@ -38,7 +38,7 @@ async function fields(ctx: Ctx): Promise<Record<string, unknown>> {
 export default defineFeature({
   name: 'auth',
   migrations: MIGRATIONS,
-  setup(app) {
+  async setup(app) {
     const { config } = app;
     checkDev(config);
     const cognito = cognitoConfig(config.env);
@@ -50,7 +50,7 @@ export default defineFeature({
     const dev = config.dev;
     if (
       dev &&
-      app.store.get("SELECT 1 FROM players WHERE substr(subject, 1, 5) != 'fake:' LIMIT 1")
+      (await app.store.get("SELECT 1 FROM players WHERE substr(subject, 1, 5) != 'fake:' LIMIT 1"))
     )
       throw new Error('ZOLVERY_DEV cannot run against a database with real accounts');
     app.issuer = dev ? fakeIssuer('/signin/dev') : cognito && cognitoIssuer(cognito);
@@ -64,21 +64,23 @@ export default defineFeature({
       dev ? `${FAKE_PREFIX}guest:` : 'guest:',
     );
     const get = players.service.get;
-    players.service.get = (id) => {
-      const a = get(id);
-      return a && billing(app).entitle(a);
+    players.service.get = async (id) => {
+      const a = await get(id);
+      return a && (await billing(app).entitle(a));
     };
     app.services.provide(PLAYERS, players.service);
-    players.service.onDelete((id) => {
-      for (const r of app.rankings.values()) r.forget?.(id);
+    players.service.onDelete(async (id) => {
+      for (const r of app.rankings.values()) await r.forget?.(id);
     });
     // Every feature's cleanup must be registered first.
-    app.onStart(() => {
-      players.replay();
-      players.bootstrap();
-      players.expireGuests();
+    app.onStart(async () => {
+      await players.replay();
+      await players.bootstrap();
+      await players.expireGuests();
     });
-    app.every(10 * 60_000, () => void players.expireGuests());
+    app.every(10 * 60_000, async () => {
+      await players.expireGuests();
+    });
 
     const jar = cookies(secure);
     const sealer = flowSealer();
@@ -89,14 +91,15 @@ export default defineFeature({
     const holdExchange = app.clientGauge(BUDGET.auth.exchangesPerClient);
 
     const allowed = (req: IncomingMessage) => !dev || isLocal(req);
-    const current = (req: IncomingMessage) => {
+    const current = async (req: IncomingMessage) => {
       if (!allowed(req)) return undefined;
-      const p = players.session(jar.get(req, 'session'));
+      const p = await players.session(jar.get(req, 'session'));
       return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     };
     app.services.provide(SESSIONS, {
       ...players.sessions,
-      of: (req) => (!bearer(req) && current(req) ? hash(jar.get(req, 'session')!) : null),
+      of: async (req) =>
+        !bearer(req) && (await current(req)) ? hash(jar.get(req, 'session')!) : null,
     });
     const G = BUDGET.guests;
     const HOUR = 3600_000;
@@ -114,8 +117,8 @@ export default defineFeature({
         if (!allowed(ctx.req))
           throw new HttpError(403, 'Development sign-in only works on this machine');
         if (ctx.actor.id) throw new HttpError(409, "You're already playing as someone");
-        players.expireGuests(5);
-        const { player, token: session } = players.addGuest(name, terms, (alive) => {
+        await players.expireGuests(5);
+        const { player, token: session } = await players.addGuest(name, terms, (alive) => {
           if (hosts && alive >= G.hostsBelow)
             throw new HttpError(503, 'Too many guests are playing. Create an account to host.');
           try {
@@ -131,25 +134,25 @@ export default defineFeature({
           }
         });
         try {
-          const out = await seat(billing(app).entitle(toActor(player)));
+          const out = await seat(await billing(app).entitle(toActor(player)));
           keepCookie(ctx.res, player, session);
           return out;
         } catch (e) {
-          players.remove(player.id, false, true);
+          await players.remove(player.id, false, true);
           throw e;
         }
       },
     });
 
     const tokens = createTokens(app.store);
-    app.identify = (req, res) => {
+    app.identify = async (req, res) => {
       const secret = bearer(req);
       if (secret)
         return tokens.identify(
           secret,
           (p) => allowed(req) && p.subject.startsWith(FAKE_PREFIX) === dev,
         );
-      const p = current(req);
+      const p = await current(req);
       // Guests from before their time could grow hold shorter cookies.
       if (res && p?.guest && req.url === '/api/session')
         keepCookie(res, p, jar.get(req, 'session')!);
@@ -260,11 +263,11 @@ export default defineFeature({
       }
 
       if (flow.remove) {
-        const p = current(ctx.req);
+        const p = await current(ctx.req);
         if (!p || p.id !== flow.remove) return fail('expired');
         if (p.subject !== who.subject) return back('mismatch');
         try {
-          players.remove(p.id, !!who.remove);
+          await players.remove(p.id, !!who.remove);
         } catch (e) {
           console.error('Account deletion failed:', (e as Error).message);
           return back('undeleted');
@@ -272,18 +275,18 @@ export default defineFeature({
         jar.set(ctx.res, 'session', '');
         return who.remove ? settle(who) : redirect('/signin?done=deleted');
       }
-      if (flow.finish) return players.owes(who.subject) ? settle(who) : fail('settled');
+      if (flow.finish) return (await players.owes(who.subject)) ? settle(who) : fail('settled');
 
-      const guest = current(ctx.req);
+      const guest = await current(ctx.req);
       const from = guest?.guest && guest.id === flow.guest ? guest.id : undefined;
       // A guest stays a guest until the sign-in succeeds.
-      if (from && players.owes(who.subject)) return redirect('/signin?done=partial');
-      if (!from) players.signOut(jar.get(ctx.req, 'session'));
-      if (players.owes(who.subject)) {
+      if (from && (await players.owes(who.subject))) return redirect('/signin?done=partial');
+      if (!from) await players.signOut(jar.get(ctx.req, 'session'));
+      if (await players.owes(who.subject)) {
         jar.set(ctx.res, 'session', '');
         return redirect('/signin?done=partial');
       }
-      const { player, token: session } = players.signIn(who, from);
+      const { player, token: session } = await players.signIn(who, from);
       jar.set(ctx.res, 'session', session, SESSION_MS);
       if (player.named) return redirect(flow.next);
       return redirect(`/welcome?${new URLSearchParams({ next: flow.next })}`);
@@ -295,15 +298,15 @@ export default defineFeature({
         await fields(ctx);
         if (ctx.actor.guest)
           throw new HttpError(409, "Guests can't sign out. Delete your guest data instead.");
-        players.signOut(jar.get(ctx.req, 'session'));
+        await players.signOut(jar.get(ctx.req, 'session'));
         jar.set(ctx.res, 'session', '');
         return { to: app.issuer?.signOutUrl?.(`${config.origin}/`) ?? '/' };
       },
       small,
     );
 
-    route('GET /api/account', (ctx) => {
-      const p = players.row(self(ctx));
+    route('GET /api/account', async (ctx) => {
+      const p = await players.row(self(ctx));
       if (!p) throw new HttpError(401, 'Sign in first');
       return toAccount(p);
     });
@@ -314,14 +317,14 @@ export default defineFeature({
         if (ctx.actor.hidden)
           throw new HttpError(403, "You can't change your name while your account is hidden");
         ctx.require('account.rename', { ownerId: id });
-        return toAccount(players.rename(id, (await fields(ctx)).name));
+        return toAccount(await players.rename(id, (await fields(ctx)).name));
       },
       small,
     );
     route(
       'POST /api/account/terms',
       async (ctx) => {
-        players.acceptTerms(self(ctx), (await fields(ctx)).version);
+        await players.acceptTerms(self(ctx), (await fields(ctx)).version);
         return { ok: true };
       },
       small,
@@ -332,10 +335,10 @@ export default defineFeature({
       async (ctx): Promise<AuthRedirect> => {
         const id = self(ctx);
         await fields(ctx);
-        const p = players.row(id);
+        const p = await players.row(id);
         if (!p) throw new HttpError(401, 'Sign in first');
         if (p.guest) {
-          players.remove(p.id);
+          await players.remove(p.id);
           jar.set(ctx.res, 'session', '');
           return { to: '/signin?done=guest' };
         }
@@ -344,7 +347,7 @@ export default defineFeature({
       small,
     );
 
-    route('GET /api/tokens', (ctx) => tokens.list(self(ctx)));
+    route('GET /api/tokens', async (ctx) => tokens.list(self(ctx)));
     route(
       'POST /api/tokens',
       async (ctx) => {
@@ -358,21 +361,21 @@ export default defineFeature({
       async (ctx) => {
         const id = self(ctx);
         await fields(ctx);
-        tokens.revoke(id, ctx.params.id);
+        await tokens.revoke(id, ctx.params.id);
         return { ok: true };
       },
       small,
     );
 
-    route('GET /api/players/:id', ({ actor, params }) => {
-      const p = players.profile(params.id);
+    route('GET /api/players/:id', async ({ actor, params }) => {
+      const p = await players.profile(params.id);
       if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
         throw new HttpError(404, "That player doesn't exist");
       return p;
     });
 
     const mod = { ...small, allow: 'moderate' as const };
-    route('GET /api/invites', () => players.makers(), mod);
+    route('GET /api/invites', async () => players.makers(), mod);
     route(
       'POST /api/invites',
       async (ctx) => players.createInvite(ctx.actor.id!, (await fields(ctx)).note),
@@ -382,7 +385,7 @@ export default defineFeature({
       'POST /api/invites/:id/cancel',
       async (ctx) => {
         await fields(ctx);
-        players.cancelInvite(ctx.params.id);
+        await players.cancelInvite(ctx.params.id);
         return { ok: true };
       },
       mod,
@@ -393,7 +396,7 @@ export default defineFeature({
         await fields(ctx);
         if (ctx.params.id === ctx.actor.id)
           throw new HttpError(400, "You can't remove yourself as a maker");
-        players.removeMaker(ctx.params.id);
+        await players.removeMaker(ctx.params.id);
         return { ok: true };
       },
       mod,
@@ -405,7 +408,8 @@ export default defineFeature({
     );
     route(
       'POST /api/invites/accept',
-      async (ctx) => toAccount(players.acceptInvite(ctx.actor.id!, (await fields(ctx)).token)),
+      async (ctx) =>
+        toAccount(await players.acceptInvite(ctx.actor.id!, (await fields(ctx)).token)),
       { ...small, allow: 'invite.accept' },
     );
   },

@@ -22,9 +22,10 @@ import { addDays, platformDay } from 'zolvery/runtime';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import * as sequential from '../core/seq';
+import { serializer } from '../core/shared';
 import { GENERATE } from '../generate/service';
 import { MATCHES } from '../matches/service';
-import { serializer } from '../matches/shared';
 
 export const SUPPLY_SQL = `
 CREATE TABLE supply_batches (
@@ -98,24 +99,29 @@ export function createSupply(app: App, { manual = false } = {}) {
     if (!game || game.ownerId !== null) throw new HttpError(404, 'No such game');
     return game;
   };
-  const perOf = (slug: string) =>
-    store.get<{ per: number }>('SELECT per FROM supply_batches WHERE game = ? LIMIT 1', slug)?.per;
-  const known = (slug: string) => {
-    const per = perOf(slug);
+  const perOf = async (slug: string) =>
+    (
+      await store.get<{ per: number }>(
+        'SELECT per FROM supply_batches WHERE game = ? LIMIT 1',
+        slug,
+      )
+    )?.per;
+  const known = async (slug: string) => {
+    const per = await perOf(slug);
     if (!per) throw new HttpError(404, 'This game has no batches');
     return per;
   };
-  const slugs = () =>
+  const slugs = async () =>
     store.all<{ game: string }>('SELECT DISTINCT game FROM supply_batches ORDER BY game');
 
-  const titles = (slug: string) =>
+  const titles = async (slug: string) =>
     new Map(
-      store
-        .all<{ id: string; title: string }>(
+      (
+        await store.all<{ id: string; title: string }>(
           'SELECT id, title FROM supply_batches WHERE game = ?',
           slug,
         )
-        .map((b) => [b.id, b.title]),
+      ).map((b) => [b.id, b.title]),
     );
   const view = (r: Row, names: Map<string, string>): SupplyItem => ({
     ...JSON.parse(r.shown),
@@ -128,27 +134,27 @@ export function createSupply(app: App, { manual = false } = {}) {
     ...(r.error ? { error: r.error } : {}),
   });
 
-  const count = (slug: string, state: SupplyState) =>
-    store.get<{ n: number }>(
+  const count = async (slug: string, state: SupplyState) =>
+    (await store.get<{ n: number }>(
       'SELECT count(*) AS n FROM supply_items WHERE game = ? AND state = ? AND day IS NULL',
       slug,
       state,
-    )!.n;
+    ))!.n;
 
-  const summary = (game: GameDetail): SupplyGame => {
-    const { ahead, until } = days.supplied(game.slug);
+  const summary = async (game: GameDetail): Promise<SupplyGame> => {
+    const { ahead, until } = await days.supplied(game.slug);
     const error = stopped.get(game.slug);
     return {
       game: game.slug,
       name: game.manifest.name,
       icon: game.icon,
-      per: perOf(game.slug) ?? 0,
-      waiting: count(game.slug, 'waiting'),
-      spare: count(game.slug, 'approved'),
-      rejected: count(game.slug, 'rejected'),
+      per: (await perOf(game.slug)) ?? 0,
+      waiting: await count(game.slug, 'waiting'),
+      spare: await count(game.slug, 'approved'),
+      rejected: await count(game.slug, 'rejected'),
       ahead,
       until,
-      low: !!perOf(game.slug) && ahead < L.low,
+      low: !!(await perOf(game.slug)) && ahead < L.low,
       ...(error ? { error } : {}),
     };
   };
@@ -159,9 +165,12 @@ export function createSupply(app: App, { manual = false } = {}) {
     if (b.items.length > limit) throw new HttpError(413, `Send at most ${limit} items at a time`);
     const game = await official(b.game);
     return turn(game.slug, async () => {
-      const had = store.get<{ game: string }>('SELECT game FROM supply_batches WHERE id = ?', b.id);
+      const had = await store.get<{ game: string }>(
+        'SELECT game FROM supply_batches WHERE id = ?',
+        b.id,
+      );
       if (had && had.game !== game.slug) throw new HttpError(409, 'Another game has that batch');
-      const per = perOf(game.slug) ?? b.per;
+      const per = (await perOf(game.slug)) ?? b.per;
       if (per !== b.per) throw new HttpError(409, `This game takes ${per} items a day`);
 
       const seen = new Set<string>();
@@ -172,7 +181,7 @@ export function createSupply(app: App, { manual = false } = {}) {
         if (seen.has(`i${d.id}`) || seen.has(`h${hash}`)) continue;
         seen.add(`i${d.id}`).add(`h${hash}`);
         if (
-          store.get(
+          await store.get(
             'SELECT 1 FROM supply_items WHERE game = ? AND (fact = ? OR hash = ?)',
             game.slug,
             d.id,
@@ -182,10 +191,10 @@ export function createSupply(app: App, { manual = false } = {}) {
           continue;
         fresh.push({ d, json, hash });
       }
-      const kept = store.get<{ n: number; chars: number }>(
+      const kept = (await store.get<{ n: number; chars: number }>(
         'SELECT count(*) AS n, coalesce(sum(length(content)), 0) AS chars FROM supply_items WHERE game = ?',
         game.slug,
-      )!;
+      ))!;
       const chars = fresh.reduce((n, f) => n + f.json.length, kept.chars);
       if (kept.n + fresh.length > L.items || chars > L.keptChars)
         throw new HttpError(413, 'This game has no room for more puzzles');
@@ -193,7 +202,7 @@ export function createSupply(app: App, { manual = false } = {}) {
       // Every new item is played once, so reviewers see only what the game accepts.
       const pool = fresh.map((f) => f.d);
       if (pool.length && pool.length < per) {
-        const more = store.all<{ content: string; shown: string; fact: string }>(
+        const more = await store.all<{ content: string; shown: string; fact: string }>(
           'SELECT content, shown, fact FROM supply_items WHERE game = ? LIMIT ?',
           game.slug,
           per,
@@ -225,8 +234,8 @@ export function createSupply(app: App, { manual = false } = {}) {
         if (closed) throw new HttpError(503, 'The server is stopping');
       }
 
-      store.tx(() => {
-        store.run(
+      await store.tx(async () => {
+        await store.run(
           'INSERT INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
           b.id,
           game.slug,
@@ -235,7 +244,7 @@ export function createSupply(app: App, { manual = false } = {}) {
           Date.now(),
         );
         for (const { d, json, hash } of fresh)
-          store.run(
+          await store.run(
             'INSERT INTO supply_items (game, batch, fact, hash, grp, level, band, shown, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             game.slug,
             b.id,
@@ -258,14 +267,14 @@ export function createSupply(app: App, { manual = false } = {}) {
   }
 
   /** Items whose day was withdrawn some other way leave the supply. */
-  const reconcile = (slug: string) => {
-    for (const { day } of store.all<{ day: string }>(
+  const reconcile = async (slug: string) => {
+    for (const { day } of await store.all<{ day: string }>(
       'SELECT DISTINCT day FROM supply_items WHERE game = ? AND day > ?',
       slug,
       platformDay(),
     ))
-      if (days.get(slug, day)?.status === 'dropped')
-        store.run(
+      if ((await days.get(slug, day))?.status === 'dropped')
+        await store.run(
           "UPDATE supply_items SET state = 'rejected', day = NULL WHERE game = ? AND day = ?",
           slug,
           day,
@@ -273,33 +282,35 @@ export function createSupply(app: App, { manual = false } = {}) {
   };
 
   async function fill(slug: string) {
-    const per = known(slug);
+    const per = await known(slug);
     const game = await app.catalog.get(slug);
     if (!game || game.ownerId !== null) return;
-    reconcile(slug);
+    await reconcile(slug);
     let clashes = 0;
-    while (!closed && clashes < 5 && count(slug, 'approved') >= per) {
-      const pool = store
-        .all<Row>(
+    while (!closed && clashes < 5 && (await count(slug, 'approved')) >= per) {
+      const pool = (
+        await store.all<Row>(
           `SELECT id, grp, level, band, content FROM supply_items
            WHERE game = ? AND state = 'approved' AND day IS NULL ORDER BY id LIMIT ?`,
           slug,
           per === 1 ? 1 : L.pool,
         )
-        .map((r) => ({ ...r, group: r.grp }));
+      ).map((r) => ({ ...r, group: r.grp }));
       const picked = pickDay(pool, per);
       const content = dayContent(
         per,
         picked.map((p) => JSON.parse(p.content)),
       );
       try {
-        const day = await days.schedule(game, content, (at) => {
+        const day = await days.schedule(game, content, async (at) => {
           for (const p of picked)
             if (
-              !store.run(
-                "UPDATE supply_items SET day = ?, error = NULL WHERE id = ? AND state = 'approved' AND day IS NULL",
-                at,
-                p.id,
+              !(
+                await store.run(
+                  "UPDATE supply_items SET day = ?, error = NULL WHERE id = ? AND state = 'approved' AND day IS NULL",
+                  at,
+                  p.id,
+                )
               ).changes
             )
               throw new HttpError(409, 'An item changed meanwhile');
@@ -317,7 +328,7 @@ export function createSupply(app: App, { manual = false } = {}) {
           stopped.set(slug, e.message);
           return;
         }
-        store.run(
+        await store.run(
           "UPDATE supply_items SET state = 'rejected', error = ? WHERE id = ?",
           e.message.slice(0, 300),
           picked[0].id,
@@ -337,7 +348,7 @@ export function createSupply(app: App, { manual = false } = {}) {
     running = (async () => {
       do {
         again = false;
-        for (const { game } of slugs()) if (!closed) await fill(game);
+        for (const { game } of await slugs()) if (!closed) await fill(game);
       } while (again && !closed);
     })().finally(() => {
       running = null;
@@ -350,38 +361,38 @@ export function createSupply(app: App, { manual = false } = {}) {
 
   let warned = '';
   /** Says once a day which games are running out. */
-  const warn = () => {
+  const warn = async () => {
     const today = platformDay();
     if (warned === today) return;
     warned = today;
-    for (const { game } of slugs()) {
-      const { ahead } = days.supplied(game);
+    for (const { game } of await slugs()) {
+      const { ahead } = await days.supplied(game);
       if (ahead < L.low)
         console.warn(
-          `Puzzle supply for ${game} is low: ${ahead} days scheduled, ${count(game, 'waiting')} items waiting for review`,
+          `Puzzle supply for ${game} is low: ${ahead} days scheduled, ${await count(game, 'waiting')} items waiting for review`,
         );
     }
   };
 
-  matches.onGame((slug, change) => {
+  matches.onGame(async (slug, change) => {
     if (change !== 'dropped') return;
-    store.run('DELETE FROM supply_items WHERE game = ?', slug);
-    store.run('DELETE FROM supply_batches WHERE game = ?', slug);
+    await store.run('DELETE FROM supply_items WHERE game = ?', slug);
+    await store.run('DELETE FROM supply_batches WHERE game = ?', slug);
   });
 
   /** Takes an upcoming day off the calendar and returns its items to the pool. */
-  const release = (slug: string, day: string) => {
-    matches.fill.require(slug, day, { lead: 1 });
-    store.tx(() => {
-      if (days.get(slug, day)?.status !== 'dropped') days.drop(slug, day);
-      store.run('UPDATE supply_items SET day = NULL WHERE game = ? AND day = ?', slug, day);
+  const release = async (slug: string, day: string) => {
+    await matches.fill.require(slug, day, { lead: 1 });
+    await store.tx(async () => {
+      if ((await days.get(slug, day))?.status !== 'dropped') await days.drop(slug, day);
+      await store.run('UPDATE supply_items SET day = NULL WHERE game = ? AND day = ?', slug, day);
     });
   };
 
   return {
     load: (b: SupplyBatch) => load(b),
     import: (b: SupplyBatch) => load(b, SUPPLY.chunk),
-    has: (id: string) => !!store.get('SELECT 1 FROM supply_batches WHERE id = ?', id),
+    has: async (id: string) => !!(await store.get('SELECT 1 FROM supply_batches WHERE id = ?', id)),
     run,
     kick,
     warn,
@@ -393,21 +404,26 @@ export function createSupply(app: App, { manual = false } = {}) {
 
     async status(): Promise<SupplyStatus> {
       const games: SupplyGame[] = [];
-      for (const { game: slug } of slugs()) {
+      for (const { game: slug } of await slugs()) {
         const game = await app.catalog.get(slug);
-        if (game) games.push(summary(game));
+        if (game) games.push(await summary(game));
       }
       return { games, low: L.low };
     },
 
-    page(game: GameDetail, state: string, after: number, limit = L.page): SupplyPage {
+    async page(
+      game: GameDetail,
+      state: string,
+      after: number,
+      limit = L.page,
+    ): Promise<SupplyPage> {
       if (!STATES.includes(state as SupplyState)) throw new HttpError(400, 'Unknown state');
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > SUPPLY.decide)
         throw new HttpError(400, `Ask for 1 to ${SUPPLY.decide} items`);
-      const names = titles(game.slug);
+      const names = await titles(game.slug);
       // The newest come first among rejected items.
       const back = state === 'rejected';
-      const rows = store.all<Row>(
+      const rows = await store.all<Row>(
         `SELECT ${SHOWN} FROM supply_items WHERE game = ? AND state = ? AND day IS NULL
          AND id ${back ? '<' : '>'} ? ORDER BY id ${back ? 'DESC' : ''} LIMIT ?`,
         game.slug,
@@ -416,14 +432,14 @@ export function createSupply(app: App, { manual = false } = {}) {
         limit + 1,
       );
       return {
-        game: summary(game),
+        game: await summary(game),
         items: rows.slice(0, limit).map((r) => view(r, names)),
         after: rows.length > limit ? rows[limit - 1].id : null,
       };
     },
 
-    decide(game: GameDetail, ids: unknown, state: unknown): SupplyGame {
-      known(game.slug);
+    async decide(game: GameDetail, ids: unknown, state: unknown): Promise<SupplyGame> {
+      await known(game.slug);
       if (!STATES.includes(state as SupplyState)) throw new HttpError(400, 'Unknown state');
       if (
         !Array.isArray(ids) ||
@@ -432,9 +448,9 @@ export function createSupply(app: App, { manual = false } = {}) {
         !ids.every((i) => Number.isSafeInteger(i))
       )
         throw new HttpError(400, `Choose 1 to ${SUPPLY.decide} items`);
-      store.tx(() => {
+      await store.tx(async () => {
         for (const id of ids as number[]) {
-          const r = store.get<Row>(
+          const r = await store.get<Row>(
             'SELECT state, day FROM supply_items WHERE id = ? AND game = ?',
             id,
             game.slug,
@@ -442,8 +458,8 @@ export function createSupply(app: App, { manual = false } = {}) {
           if (!r) throw new HttpError(404, 'No such item');
           if (r.state === state) continue;
           // Taking one item out of an upcoming day frees the others for another day.
-          if (r.day) release(game.slug, r.day);
-          store.run(
+          if (r.day) await release(game.slug, r.day);
+          await store.run(
             'UPDATE supply_items SET state = ?, error = NULL WHERE id = ?',
             state as string,
             id,
@@ -455,50 +471,55 @@ export function createSupply(app: App, { manual = false } = {}) {
       return summary(game);
     },
 
-    days(game: GameDetail, only?: string | null, after?: string | null): SupplyDays {
-      const names = titles(game.slug);
+    async days(game: GameDetail, only?: string | null, after?: string | null): Promise<SupplyDays> {
+      const names = await titles(game.slug);
       const from =
         only ?? (after ? addDays(after, 1) : addDays(platformDay(), -BUDGET.generate.shownPast));
-      const list = store.all<{ day: string }>(
+      const list = await store.all<{ day: string }>(
         'SELECT DISTINCT day FROM supply_items WHERE game = ? AND day BETWEEN ? AND ? ORDER BY day LIMIT ?',
         game.slug,
         from,
         only ?? '9999-12-31',
         L.days + 1,
       );
-      const out = list.slice(0, L.days).flatMap(({ day }): SupplyDay[] => {
-        const status = days.get(game.slug, day)?.status;
-        if (status !== 'stored' && status !== 'failed') return [];
-        const items = store
-          .all<Row>(
-            `SELECT ${SHOWN} FROM supply_items WHERE game = ? AND day = ? ORDER BY coalesce(level, 2), id`,
-            game.slug,
-            day,
-          )
-          .map((r) => view(r, names));
-        return [
-          {
-            day,
-            items,
-            ...(day <= platformDay() && day > matches.settled() ? { live: true as const } : {}),
-            ...(status === 'failed' ? { failed: true as const } : {}),
-          },
-        ];
-      });
+      const out = await sequential.flatMap(
+        list.slice(0, L.days),
+        async ({ day }): Promise<SupplyDay[]> => {
+          const status = (await days.get(game.slug, day))?.status;
+          if (status !== 'stored' && status !== 'failed') return [];
+          const items = (
+            await store.all<Row>(
+              `SELECT ${SHOWN} FROM supply_items WHERE game = ? AND day = ? ORDER BY coalesce(level, 2), id`,
+              game.slug,
+              day,
+            )
+          ).map((r) => view(r, names));
+          return [
+            {
+              day,
+              items,
+              ...(day <= platformDay() && day > matches.settled() ? { live: true as const } : {}),
+              ...(status === 'failed' ? { failed: true as const } : {}),
+            },
+          ];
+        },
+      );
       return {
-        game: summary(game),
+        game: await summary(game),
         days: out,
         ...(list.length > L.days ? { after: list[L.days - 1].day } : {}),
       };
     },
 
     /** Withdraws a day. Its items count as rejected. */
-    drop(game: GameDetail, day: string) {
-      if (!store.get('SELECT 1 FROM supply_items WHERE game = ? AND day = ?', game.slug, day))
+    async drop(game: GameDetail, day: string) {
+      if (
+        !(await store.get('SELECT 1 FROM supply_items WHERE game = ? AND day = ?', game.slug, day))
+      )
         throw new HttpError(404, 'Nothing is scheduled for that day');
-      store.tx(() => {
-        days.drop(game.slug, day);
-        store.run(
+      await store.tx(async () => {
+        await days.drop(game.slug, day);
+        await store.run(
           "UPDATE supply_items SET state = 'rejected', day = NULL WHERE game = ? AND day = ?",
           game.slug,
           day,

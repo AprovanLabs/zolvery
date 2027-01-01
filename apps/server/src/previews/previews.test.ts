@@ -239,7 +239,7 @@ it('previews a place near the top of a public leaderboard', async () => {
   const g = await a.publish('quiz', quiz);
   const boards = a.app.services.get(BOARDS);
   const day = '2026-03-04';
-  const put = (player: string, value: number) =>
+  const put = async (player: string, value: number) =>
     boards.record({
       game: 'quiz',
       match: 'm',

@@ -25,9 +25,10 @@ import { BILLING, defineFeature, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, type RouteOptions } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
+import { body } from '../core/shared';
 import type { Store } from '../core/store';
 import { FLAGS_SERVICE } from '../flags/contract';
-import { body } from '../matches/shared';
 import { FAKE_SQL, type FakeProvider, fakeProvider } from './fake';
 import { createGrants, GRANTS_SQL } from './grants';
 import { type PaymentProvider, unavailable } from './provider';
@@ -64,7 +65,7 @@ export const billingFeature = (
     name: 'billing',
     after: ['auth', 'flags'],
     migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL, USAGE_SQL],
-    setup(app) {
+    async setup(app) {
       const { store, config } = app;
       const players = app.services.get(PLAYERS);
       const grants = createGrants(store, players);
@@ -74,14 +75,14 @@ export const billingFeature = (
       const sold = new Set<PaidPlan>(SOLD);
       const subs =
         provider &&
-        createSubscriptions({
+        (await createSubscriptions({
           store,
           players,
           grants,
           provider,
           origin: config.origin,
           sold: (p) => sold.has(p),
-        });
+        }));
 
       const release = app.services.get(FLAGS_SERVICE);
       const blocked = config.dev ? null : unready(provider, draft);
@@ -92,12 +93,12 @@ export const billingFeature = (
       // Real money is taken only once paid plans are on for everyone.
       const selling = () => !provider?.real || (!draft && everyone());
 
-      players.onDelete((id) => {
-        store.run('DELETE FROM billing_grants WHERE player = ?', id);
-        store.run('DELETE FROM billing_usage WHERE player = ?', id);
-        detach(store, id);
-        return () => {
-          subs?.recount();
+      players.onDelete(async (id) => {
+        await store.run('DELETE FROM billing_grants WHERE player = ?', id);
+        await store.run('DELETE FROM billing_usage WHERE player = ?', id);
+        await detach(store, id);
+        return async () => {
+          await subs?.recount();
           void subs?.pay();
         };
       });
@@ -112,11 +113,11 @@ export const billingFeature = (
       }
       app.every(BUDGET.billing.retryMs, grants.sweep);
 
-      const plan = (player: string) => {
+      const plan = async (player: string) => {
         if (!anyone()) return 'free';
-        const best = grants.service.plan(player);
+        const best = await grants.service.plan(player);
         if (best === 'free' || everyone()) return best;
-        const who = players.get(player);
+        const who = await players.get(player);
         return who && billingOn(who) ? best : 'free';
       };
       app.services.provide(BILLING, {
@@ -130,28 +131,28 @@ export const billingFeature = (
         disclosed: (a) => billingOn(a) || everyone() || !!subs?.any(),
         plan,
         sell: (p) => void sold.add(p),
-        holders: (p) => (anyone() ? grants.holders(p) : 0),
-        entitle(a) {
+        holders: async (p) => (anyone() ? await grants.holders(p) : 0),
+        async entitle(a) {
           const id = hasAccount(a) ? a.id : null;
           if (on(a))
             return {
               ...a,
-              plan: id ? grants.service.plan(id) : 'free',
+              plan: id ? await grants.service.plan(id) : 'free',
               ...(everyone() ? {} : { preview: true as const }),
             };
-          return id && subs?.has(id) ? { ...a, subscribed: true } : a;
+          return id && (await subs?.has(id)) ? { ...a, subscribed: true } : a;
         },
       });
 
-      const state = (a: Actor): BillingState => {
+      const state = async (a: Actor): Promise<BillingState> => {
         const id = hasAccount(a) ? a.id : null;
-        const bought = subs?.state(id) ?? { offers: [], subscription: null, portal: false };
+        const bought = (await subs?.state(id)) ?? { offers: [], subscription: null, portal: false };
         if (!billingOn(a)) return { ...bought, plan: 'free', gift: null, offers: [], off: true };
-        const gift = (id ? grants.of(id) : [])
+        const gift = (id ? await grants.of(id) : [])
           .filter((g) => g.source !== provider?.name)
           .sort((x, y) => planRank(y.plan) - planRank(x.plan))[0];
         return {
-          plan: id ? grants.service.plan(id) : 'free',
+          plan: id ? await grants.service.plan(id) : 'free',
           gift: gift ? { plan: gift.plan, until: gift.until } : null,
           ...bought,
           ...(selling() ? {} : { offers: [] }),
@@ -168,7 +169,7 @@ export const billingFeature = (
       const kept = (a: Actor) => billingOn(a) || !!a.subscribed;
       const manage: RouteOptions = { shown: kept, allow: 'plan.manage' };
 
-      app.route('GET /api/billing', ({ actor }) => state(actor), { shown: kept });
+      app.route('GET /api/billing', async ({ actor }) => state(actor), { shown: kept });
       app.route(
         'POST /api/billing/checkout',
         async (ctx): Promise<BillingRedirect> => {
@@ -223,44 +224,51 @@ export const billingFeature = (
         app.every(BUDGET.billing.reconcileMs, subs.reconcile);
       }
 
-      const open = (only?: string) => {
+      const open = async (only?: string) => {
         if (!only) return anyone();
-        const who = players.get(only);
+        const who = await players.get(only);
         return !!who && billingOn(who);
       };
-      const gifts = (only?: string): Gifts => ({
-        ...(open(only) ? {} : { closed: true as const }),
+      const gifts = async (only?: string): Promise<Gifts> => ({
+        ...((await open(only)) ? {} : { closed: true as const }),
         plans: PLANS.filter(isPaidPlan).filter((p) => sold.has(p)),
-        gifts: (only
-          ? grants.of(only).filter((g) => g.source === GIFT)
-          : grants.from(GIFT, BUDGET.billing.gifts)
-        ).map((g) => ({
-          player: g.player,
-          name: players.get(g.player)?.name ?? 'Former player',
-          plan: g.plan,
-          until: g.until,
-        })),
-        subscribers: store.get<{ n: number }>(
+        gifts: await sequential.map(
+          only
+            ? (await grants.of(only)).filter((g) => g.source === GIFT)
+            : await grants.from(GIFT, BUDGET.billing.gifts),
+          async (g) => ({
+            player: g.player,
+            name: (await players.get(g.player))?.name ?? 'Former player',
+            plan: g.plan,
+            until: g.until,
+          }),
+        ),
+        subscribers: (await store.get<{ n: number }>(
           "SELECT count(*) AS n FROM billing_subscriptions WHERE status != 'ended' AND player IS NOT NULL",
-        )!.n,
+        ))!.n,
       });
       const moderate = { allow: 'moderate' } as const;
-      app.route('GET /api/billing/gifts', () => gifts(), moderate);
-      app.route('GET /api/billing/gifts/:player', ({ params }) => gifts(params.player), moderate);
+      app.route('GET /api/billing/gifts', async () => gifts(), moderate);
+      app.route(
+        'GET /api/billing/gifts/:player',
+        async ({ params }) => gifts(params.player),
+        moderate,
+      );
       // Moderators can take a gift back while paid plans are off.
       app.route(
         'POST /api/billing/gifts/:player',
         async ({ params: { player }, body: read }) => {
           const { plan, days = null } = body<SetGift>(await read());
-          if (plan === null) grants.end(GIFT, player);
+          if (plan === null) await grants.end(GIFT, player);
           else {
             if (!anyone()) throw new HttpError(404, 'Not found');
-            if (!open(player)) throw new HttpError(409, "Paid plans aren't on for this player");
+            if (!(await open(player)))
+              throw new HttpError(409, "Paid plans aren't on for this player");
             if (!isPaidPlan(plan)) throw new HttpError(400, 'Choose a paid plan');
             if (days !== null && !(Number.isInteger(days) && days > 0 && days <= GIFT_DAYS))
               throw new HttpError(400, `Choose 1 to ${GIFT_DAYS} days`);
             const until = days === null ? null : Date.now() + days * DAY;
-            grants.service.grant({ player, plan, source: GIFT, ref: player, until });
+            await grants.service.grant({ player, plan, source: GIFT, ref: player, until });
           }
           return gifts(player);
         },
@@ -276,15 +284,15 @@ export const billingFeature = (
             const { plan } = body<{ plan: unknown }>(await read());
             if (!isPlan(plan)) throw new HttpError(400, 'Choose free, pro, or max');
             const player = actor.id!;
-            if (plan === 'free') grants.end('dev', player);
-            else grants.service.grant({ player, plan, source: 'dev', ref: player });
-            return { plan: grants.service.plan(player) };
+            if (plan === 'free') await grants.end('dev', player);
+            else await grants.service.grant({ player, plan, source: 'dev', ref: player });
+            return { plan: await grants.service.plan(player) };
           },
           { shown: released },
         );
       if (fake && subs) {
-        const opened = ({ actor, params }: Ctx): PretendCheckout => {
-          const c = fake.opened(params.id, actor.id!);
+        const opened = async ({ actor, params }: Ctx): Promise<PretendCheckout> => {
+          const c = await fake.opened(params.id, actor.id!);
           if (!c) throw new HttpError(404, 'This checkout has closed');
           return c;
         };
@@ -293,8 +301,8 @@ export const billingFeature = (
         app.route(
           'POST /api/dev/checkout/:id',
           async (ctx): Promise<BillingRedirect> => {
-            opened(ctx);
-            const { id, to } = fake.pay(ctx.params.id);
+            await opened(ctx);
+            const { id, to } = await fake.pay(ctx.params.id);
             const { raw, headers } = fake.webhook({ kind: 'subscription', id });
             await subs.handle(fake.event(Buffer.from(raw), headers));
             return { to };

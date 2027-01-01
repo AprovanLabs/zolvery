@@ -3,6 +3,7 @@
 import { CALENDAR, type EntryInfo, type EntryRef, type GameSummary } from 'zolvery/platform';
 import { addDays, daysBetween, isDay, type Json, platformDay, takesContent } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
+import * as sequential from '../core/seq';
 import type { Store } from '../core/store';
 
 export type DailyGame = Pick<GameSummary, 'slug' | 'manifest'>;
@@ -30,7 +31,7 @@ export interface ContentSource {
     to: string,
     limit: number,
     order: Order,
-  ): Entry[];
+  ): Promise<Entry[]>;
 }
 
 /** How matches of one kind of series begin. */
@@ -55,11 +56,11 @@ export interface Entries {
   /** Tells matches how entries of series other than the calendar begin. */
   define(find: (game: string, series: string) => SeriesRules | null): void;
   /** How a match of this entry begins. Throws when it can't. */
-  start(game: DailyGame, ref: EntryRef): { day: string; seedParts: string[] };
+  start(game: DailyGame, ref: EntryRef): Promise<{ day: string; seedParts: string[] }>;
   /** What to start the entry's match with, or null when there is nothing to play. */
   find(game: DailyGame, ref: EntryRef): Promise<{ content?: Json } | null>;
   /** Whether `find` would have something for the entry. */
-  has(game: DailyGame, ref: EntryRef): boolean;
+  has(game: DailyGame, ref: EntryRef): Promise<boolean>;
   /**
    * Up to `limit` entries from `from` through `to` that have something to
    * play. Defaults to the highest key first.
@@ -71,15 +72,15 @@ export interface Entries {
     to: string,
     limit: number,
     order?: Order,
-  ): Entry[];
+  ): Promise<Entry[]>;
   /** The entry as `list` describes it, or null when there is nothing to play. */
-  describe(game: DailyGame, ref: EntryRef): Entry | null;
+  describe(game: DailyGame, ref: EntryRef): Promise<Entry | null>;
   /** Uploaded content of one entry. */
-  stored(ref: EntryRef): StoredEntry | null;
+  stored(ref: EntryRef): Promise<StoredEntry | null>;
   /** Stores checked content for an entry, replacing what was there. */
-  store(ref: EntryRef, entry: Omit<StoredEntry, 'key'>): void;
+  store(ref: EntryRef, entry: Omit<StoredEntry, 'key'>): Promise<void>;
   /** How many uploaded entries of the series were backfilled. */
-  backfilled(game: string, series: string): number;
+  backfilled(game: string, series: string): Promise<number>;
 }
 
 /** What describes an entry, without its key. */
@@ -123,10 +124,10 @@ export function createEntries(
   store: Store,
   now: () => number,
   /** Describes a day the game fills itself. */
-  own: (game: string, day: string) => EntryInfo = () => ({}),
+  own: (game: string, day: string) => Promise<EntryInfo> = async () => ({}),
 ): Entries {
-  const stored: Entries['stored'] = ({ game, series, key }) => {
-    const row = store.get<InfoRow & { content: string }>(
+  const stored: Entries['stored'] = async ({ game, series, key }) => {
+    const row = await store.get<InfoRow & { content: string }>(
       `SELECT ${INFO}, content FROM daily_content WHERE game = ? AND series = ? AND key = ?`,
       game,
       series,
@@ -135,10 +136,11 @@ export function createEntries(
     return row ? { ...infoOf(row), content: JSON.parse(row.content) } : null;
   };
   const authored: ContentSource = {
-    get: ({ slug }, series, key) => stored({ game: slug, series, key })?.content ?? null,
-    list: (game, series, from, to, limit, order) =>
-      store
-        .all<InfoRow>(
+    get: async ({ slug }, series, key) =>
+      (await stored({ game: slug, series, key }))?.content ?? null,
+    list: async (game, series, from, to, limit, order) =>
+      (
+        await store.all<InfoRow>(
           `SELECT ${INFO} FROM daily_content WHERE game = ? AND series = ? AND key BETWEEN ? AND ?
            ORDER BY key ${direction(order)} LIMIT ?`,
           game.slug,
@@ -147,7 +149,7 @@ export function createEntries(
           to,
           limit,
         )
-        .map(infoOf),
+      ).map(infoOf),
   };
   const sources = [authored];
   const sourcesFor = (game: DailyGame) => (takesContent(game.manifest) ? sources : []);
@@ -157,33 +159,34 @@ export function createEntries(
   const rulesOf = (game: string, series: string) =>
     series === CALENDAR ? calendar : others(game, series);
 
-  const list: Entries['list'] = (game, series, from, to, limit, order = 'desc') => {
+  const list: Entries['list'] = async (game, series, from, to, limit, order = 'desc') => {
     const rules = rulesOf(game.slug, series);
     if (!game.manifest.daily || !rules || from > to || limit < 1) return [];
     const found = new Map<string, Entry>();
     for (const s of sourcesFor(game))
-      for (const e of s.list(game, series, from, to, limit, order))
+      for (const e of await s.list(game, series, from, to, limit, order))
         if (e.key >= from && e.key <= to && !found.has(e.key)) found.set(e.key, e);
     if (series === CALENDAR && rules.builtIn?.(game, series))
-      return everyDay(from, to, limit, order).map(
-        (key) => found.get(key) ?? { key, ...own(game.slug, key) },
+      return await sequential.map(
+        everyDay(from, to, limit, order),
+        async (key) => found.get(key) ?? { key, ...(await own(game.slug, key)) },
       );
     const keys = [...found.keys()].sort();
     if (order === 'desc') keys.reverse();
     return keys.slice(0, limit).map((k) => found.get(k)!);
   };
-  const describe: Entries['describe'] = (game, { series, key }) =>
-    list(game, series, key, key, 1)[0] ?? null;
+  const describe: Entries['describe'] = async (game, { series, key }) =>
+    (await list(game, series, key, key, 1))[0] ?? null;
 
   return {
     supply: (source) => void sources.push(source),
     define(find) {
       others = find;
     },
-    start(game, ref) {
+    async start(game, ref) {
       const rules = ref.game === game.slug ? rulesOf(ref.game, ref.series) : null;
       if (!rules) throw new HttpError(404, "There's nothing to play there");
-      const entry = (rules !== calendar && describe(game, ref)) || { key: ref.key };
+      const entry = (rules !== calendar && (await describe(game, ref))) || { key: ref.key };
       return rules.start(game, ref.series, entry);
     },
     async find(game, { series, key }) {
@@ -195,20 +198,20 @@ export function createEntries(
       }
       return rules.builtIn?.(game, series) ? {} : null;
     },
-    has: (game, ref) =>
+    has: async (game, ref) =>
       (!!game.manifest.daily && !!rulesOf(game.slug, ref.series)?.builtIn?.(game, ref.series)) ||
-      describe(game, ref) !== null,
+      (await describe(game, ref)) !== null,
     list,
     describe,
     stored,
-    backfilled: (game, series) =>
-      store.get<{ n: number }>(
+    backfilled: async (game, series) =>
+      (await store.get<{ n: number }>(
         'SELECT count(*) AS n FROM daily_content WHERE game = ? AND series = ? AND backfill = 1',
         game,
         series,
-      )!.n,
-    store({ game, series, key }, { content, title, backfill }) {
-      store.run(
+      ))!.n,
+    async store({ game, series, key }, { content, title, backfill }) {
+      await store.run(
         `INSERT INTO daily_content (game, series, key, title, added, backfill, content)
          VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (game, series, key) DO UPDATE SET title = excluded.title,

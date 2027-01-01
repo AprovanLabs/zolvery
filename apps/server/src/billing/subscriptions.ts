@@ -14,8 +14,8 @@ import {
 import type { Players } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
-import { serializer } from '../matches/shared';
 import type { Grants } from './grants';
 import type { PaymentEvent, PaymentProvider, Remote } from './provider';
 
@@ -88,30 +88,31 @@ const LIVE = "status IN ('active', 'late')";
 /** What is owed to the provider: ending a subscription, or everything a customer has. */
 type Owed = 'subscription' | 'customer' | 'checkout';
 
-export const owe = (store: Store, provider: string, kind: Owed, ref: string, why: string) =>
-  void store.run(
+export const owe = async (store: Store, provider: string, kind: Owed, ref: string, why: string) => {
+  await store.run(
     'INSERT INTO billing_owed (kind, ref, provider, why) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
     kind,
     ref,
     provider,
     why,
   );
+};
 
 /**
  * Detaches a deleted account from its billing records and owes the end of
  * whatever it pays for. Runs inside the deleting transaction.
  */
-export function detach(store: Store, player: string) {
-  const c = store.get<Customer>('SELECT * FROM billing_customers WHERE player = ?', player);
+export async function detach(store: Store, player: string) {
+  const c = await store.get<Customer>('SELECT * FROM billing_customers WHERE player = ?', player);
   if (c) {
-    if (c.checkout) owe(store, c.provider, 'checkout', c.checkout, 'deleted');
-    owe(store, c.provider, 'customer', c.customer, 'deleted');
-    store.run(
+    if (c.checkout) await owe(store, c.provider, 'checkout', c.checkout, 'deleted');
+    await owe(store, c.provider, 'customer', c.customer, 'deleted');
+    await store.run(
       'UPDATE billing_customers SET player = NULL, checkout = NULL WHERE player = ?',
       player,
     );
   }
-  store.run('UPDATE billing_subscriptions SET player = NULL WHERE player = ?', player);
+  await store.run('UPDATE billing_subscriptions SET player = NULL WHERE player = ?', player);
 }
 
 const view = (r: Row): Subscription => ({
@@ -123,7 +124,7 @@ const view = (r: Row): Subscription => ({
   renews: !!r.renews,
 });
 
-export function createSubscriptions({
+export async function createSubscriptions({
   store,
   players,
   grants,
@@ -145,27 +146,27 @@ export function createSubscriptions({
   const one = serializer();
   let closed = false;
   // Asked on every request while paid plans are off, so kept in memory.
-  const count = () =>
-    !!store.get(
+  const count = async () =>
+    !!(await store.get(
       `SELECT 1 FROM billing_subscriptions WHERE provider = ? AND player IS NOT NULL AND ${LIVE} LIMIT 1`,
       source,
-    );
-  let any = count();
-  const recount = () => {
-    any = count();
+    ));
+  let any = await count();
+  const recount = async () => {
+    any = await count();
   };
 
-  const customerOf = (player: string) =>
+  const customerOf = async (player: string) =>
     store.get<Customer>(
       'SELECT * FROM billing_customers WHERE player = ? AND provider = ?',
       player,
       source,
     );
-  const customer = (id: string) =>
+  const customer = async (id: string) =>
     store.get<Customer>('SELECT * FROM billing_customers WHERE customer = ?', id);
-  const row = (id: string) =>
+  const row = async (id: string) =>
     store.get<Row>('SELECT * FROM billing_subscriptions WHERE id = ?', id);
-  const current = (player: string) =>
+  const current = async (player: string) =>
     store.get<Row>(
       `SELECT * FROM billing_subscriptions WHERE player = ? AND provider = ? AND ${LIVE}
        ORDER BY created, id LIMIT 1`,
@@ -174,52 +175,52 @@ export function createSubscriptions({
     );
   const offers = () => OFFERS.filter((o) => sold(o.plan) && provider.sells(o));
 
-  function finish(id: string, why: string | null) {
-    store.run(
+  async function finish(id: string, why: string | null) {
+    await store.run(
       "UPDATE billing_subscriptions SET status = 'ended', renews = 0, ended = coalesce(ended, ?), why = coalesce(why, ?) WHERE id = ?",
       now(),
       why,
       id,
     );
-    grants.end(source, id);
+    await grants.end(source, id);
   }
 
   /** Records what the provider says about one subscription. */
-  function apply(s: Remote) {
+  async function apply(s: Remote) {
     if (closed || s.status === 'pending') return;
-    store.tx(() => {
-      const before = row(s.id);
+    await store.tx(async () => {
+      const before = await row(s.id);
       if (s.status === 'ended') {
-        if (before && before.status !== 'ended') finish(s.id, null);
+        if (before && before.status !== 'ended') await finish(s.id, null);
         return;
       }
       if (!s.offer) return;
-      let c = customer(s.customer);
+      let c = await customer(s.customer);
       if (!c) {
-        const who = s.player ? players.get(s.player) : null;
+        const who = s.player ? await players.get(s.player) : null;
         if (!who || !hasAccount(who)) {
           // Perhaps bought after the backup this server was restored from.
           console.warn(`Billing: subscription ${s.id} belongs to no known account`);
           return;
         }
-        if (store.get('SELECT 1 FROM billing_customers WHERE player = ?', who.id)) {
+        if (await store.get('SELECT 1 FROM billing_customers WHERE player = ?', who.id)) {
           console.warn(`Billing: subscription ${s.id} has a second customer`);
           return;
         }
-        store.run(
+        await store.run(
           'INSERT INTO billing_customers (customer, provider, player) VALUES (?, ?, ?)',
           s.customer,
           source,
           who.id,
         );
-        c = customer(s.customer)!;
+        c = (await customer(s.customer))!;
       }
       if (c.player === null) {
-        owe(store, source, 'subscription', s.id, 'deleted');
+        await owe(store, source, 'subscription', s.id, 'deleted');
         return;
       }
       const paid = s.status === 'active' ? s.until : (before?.paid ?? s.from);
-      store.run(
+      await store.run(
         `INSERT INTO billing_subscriptions
            (id, provider, customer, player, plan, interval, cents, status, created, until, paid, renews, agreed, terms)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -242,29 +243,37 @@ export function createSubscriptions({
         c.terms,
       );
       // The oldest subscription stays.
-      const extra = store
-        .all<{ id: string }>(
+      const extra = (
+        await store.all<{ id: string }>(
           `SELECT id FROM billing_subscriptions WHERE player = ? AND provider = ? AND ${LIVE}
            ORDER BY created, id`,
           c.player,
           source,
         )
-        .slice(1);
+      ).slice(1);
       for (const { id } of extra) {
         console.error(`Billing: ending duplicate subscription ${id}. Refund its payment.`);
-        owe(store, source, 'subscription', id, 'duplicate');
-        finish(id, 'duplicate');
+        await owe(store, source, 'subscription', id, 'duplicate');
+        await finish(id, 'duplicate');
       }
-      if (store.get("SELECT 1 FROM billing_owed WHERE kind = 'subscription' AND ref = ?", s.id)) {
-        finish(s.id, null);
+      if (
+        await store.get("SELECT 1 FROM billing_owed WHERE kind = 'subscription' AND ref = ?", s.id)
+      ) {
+        await finish(s.id, null);
         return;
       }
       const until = s.renews || s.status === 'late' ? paid + BUDGET.billing.graceMs : paid;
       if (until > now())
-        grants.service.grant({ player: c.player, plan: s.offer.plan, source, ref: s.id, until });
-      else grants.end(source, s.id);
+        await grants.service.grant({
+          player: c.player,
+          plan: s.offer.plan,
+          source,
+          ref: s.id,
+          until,
+        });
+      else await grants.end(source, s.id);
     });
-    recount();
+    await recount();
   }
 
   /** Reads a subscription afresh, so the order of events doesn't matter. */
@@ -272,33 +281,33 @@ export function createSubscriptions({
     one(`s:${id}`, async () => {
       const s = await provider.get(id);
       if (closed) return;
-      if (s) apply(s);
-      else if (row(id)) {
-        store.tx(() => finish(id, 'missing'));
-        recount();
+      if (s) await apply(s);
+      else if (await row(id)) {
+        await store.tx(async () => finish(id, 'missing'));
+        await recount();
       }
     });
 
   async function settle({ kind, ref, why }: { kind: Owed; ref: string; why: string }) {
     if (kind === 'checkout') {
       const made = await provider.close(ref);
-      if (made) owe(store, source, 'subscription', made, why);
+      if (made) await owe(store, source, 'subscription', made, why);
     } else if (kind === 'customer') {
-      for await (const s of provider.live(ref)) owe(store, source, 'subscription', s.id, why);
+      for await (const s of provider.live(ref)) await owe(store, source, 'subscription', s.id, why);
     } else {
       await one(`s:${ref}`, async () => {
         await provider.end(ref);
-        store.tx(() => finish(ref, why));
-        recount();
+        await store.tx(async () => finish(ref, why));
+        await recount();
       });
     }
-    store.run('DELETE FROM billing_owed WHERE kind = ? AND ref = ?', kind, ref);
+    await store.run('DELETE FROM billing_owed WHERE kind = ? AND ref = ?', kind, ref);
   }
 
   async function payOwed() {
     // Checkouts and customers come first, since they lead to subscriptions.
     for (const kind of ['checkout', 'customer', 'subscription']) {
-      const owed = store.all<{ kind: Owed; ref: string; why: string }>(
+      const owed = await store.all<{ kind: Owed; ref: string; why: string }>(
         'SELECT kind, ref, why FROM billing_owed WHERE provider = ? AND kind = ? LIMIT 200',
         source,
         kind,
@@ -340,11 +349,11 @@ export function createSubscriptions({
     if (!c.checkout) return;
     const made = await provider.close(c.checkout);
     if (made) await sync(made);
-    store.run('UPDATE billing_customers SET checkout = NULL WHERE customer = ?', c.customer);
+    await store.run('UPDATE billing_customers SET checkout = NULL WHERE customer = ?', c.customer);
   }
 
-  const need = (player: string) => {
-    const r = current(player);
+  const need = async (player: string) => {
+    const r = await current(player);
     if (!r) throw new HttpError(404, "You don't have a subscription");
     return r;
   };
@@ -357,7 +366,7 @@ export function createSubscriptions({
       if (closed) return;
       seen.add(s.id);
       // A listed copy may be older than what an event just applied.
-      const r = row(s.id);
+      const r = await row(s.id);
       const same =
         r &&
         r.status === s.status &&
@@ -365,10 +374,10 @@ export function createSubscriptions({
         !!r.renews === s.renews &&
         r.plan === s.offer?.plan &&
         r.cents === s.offer?.cents &&
-        grants.has(source, s.id);
+        (await grants.has(source, s.id));
       if (!same) await sync(s.id);
     }
-    const unseen = store.all<{ id: string }>(
+    const unseen = await store.all<{ id: string }>(
       `SELECT id FROM billing_subscriptions WHERE provider = ? AND ${LIVE}`,
       source,
     );
@@ -377,7 +386,7 @@ export function createSubscriptions({
       if (!seen.has(id)) await sync(id);
     }
     await pay();
-    store.run('DELETE FROM billing_events WHERE at < ?', now() - BUDGET.billing.eventsMs);
+    await store.run('DELETE FROM billing_events WHERE at < ?', now() - BUDGET.billing.eventsMs);
   }
 
   return {
@@ -388,33 +397,33 @@ export function createSubscriptions({
     any: () => any,
     recount,
     /** Whether this player has one. */
-    has: (player: string) => any && !!current(player),
-    state(player: string | null): Omit<BillingState, 'plan' | 'gift'> {
-      const r = player ? current(player) : undefined;
+    has: async (player: string) => any && !!(await current(player)),
+    async state(player: string | null): Promise<Omit<BillingState, 'plan' | 'gift'>> {
+      const r = player ? await current(player) : undefined;
       return {
         offers: offers(),
         subscription: r ? view(r) : null,
-        portal: !provider.pretend && !!player && !!customerOf(player),
+        portal: !provider.pretend && !!player && !!(await customerOf(player)),
         ...(provider.pretend ? { pretend: true as const } : {}),
       };
     },
 
     checkout: (player: string, offer: Offer, next?: string) =>
       one(`p:${player}`, async () => {
-        let c = customerOf(player);
+        let c = await customerOf(player);
         if (c) await closeCheckout(c);
-        if (current(player)) throw new HttpError(409, 'You already have a subscription');
+        if (await current(player)) throw new HttpError(409, 'You already have a subscription');
         if (!c) {
           const id = await provider.customer(player);
-          if (!players.get(player)) throw new HttpError(404, 'That account was not found');
-          store.run('DELETE FROM billing_customers WHERE player = ?', player);
-          store.run(
+          if (!(await players.get(player))) throw new HttpError(404, 'That account was not found');
+          await store.run('DELETE FROM billing_customers WHERE player = ?', player);
+          await store.run(
             'INSERT INTO billing_customers (customer, provider, player) VALUES (?, ?, ?)',
             id,
             source,
             player,
           );
-          c = customer(id)!;
+          c = (await customer(id))!;
         }
         const made = await provider.checkout({
           player,
@@ -424,7 +433,7 @@ export function createSubscriptions({
           back: origin + plansPath(next),
           expires: now() + BUDGET.billing.checkoutMs,
         });
-        const kept = store.run(
+        const kept = await store.run(
           'UPDATE billing_customers SET checkout = ?, agreed = ?, terms = ? WHERE customer = ? AND player = ?',
           made.id,
           now(),
@@ -434,7 +443,7 @@ export function createSubscriptions({
         );
         if (!kept.changes) {
           // The account was deleted meanwhile.
-          owe(store, source, 'checkout', made.id, 'deleted');
+          await owe(store, source, 'checkout', made.id, 'deleted');
           void pay();
           throw new HttpError(404, 'That account was not found');
         }
@@ -444,42 +453,45 @@ export function createSubscriptions({
     /** Takes in a payment the buyer just returned from. */
     confirm: (player: string) =>
       one(`p:${player}`, async () => {
-        const c = customerOf(player);
+        const c = await customerOf(player);
         if (!c) return;
         const ids = new Set<string>();
-        const had = current(player);
+        const had = await current(player);
         if (had) ids.add(had.id);
         for await (const s of provider.live(c.customer)) ids.add(s.id);
         for (const id of ids) await sync(id);
-        if (current(player))
-          store.run('UPDATE billing_customers SET checkout = NULL WHERE customer = ?', c.customer);
+        if (await current(player))
+          await store.run(
+            'UPDATE billing_customers SET checkout = NULL WHERE customer = ?',
+            c.customer,
+          );
       }),
 
     async portal(player: string, next?: string) {
-      const c = customerOf(player);
+      const c = await customerOf(player);
       if (!c) throw new HttpError(404, "You don't have a subscription");
       return provider.portal(c.customer, origin + plansPath(next, { back: '1' }));
     },
 
     renew: (player: string, renews: boolean) =>
       one(`p:${player}`, async () => {
-        const { id } = need(player);
+        const { id } = await need(player);
         await one(`s:${id}`, async () => apply(await provider.renew(id, renews)));
       }),
 
     async handle({ id, news }: PaymentEvent) {
       if (news.kind === 'other') return;
-      if (store.get('SELECT 1 FROM billing_events WHERE id = ?', id)) return;
+      if (await store.get('SELECT 1 FROM billing_events WHERE id = ?', id)) return;
       if (news.kind === 'subscription') await sync(news.id);
       else {
         const charge = await provider.charge(news.charge);
-        if (charge?.customer && customer(charge.customer))
+        if (charge?.customer && (await customer(charge.customer)))
           // A charge from before this subscription began paid for an earlier one.
           for await (const s of provider.live(charge.customer))
             if (s.offer && s.created <= charge.at + 60_000)
-              owe(store, source, 'subscription', s.id, news.why);
+              await owe(store, source, 'subscription', s.id, news.why);
       }
-      store.run(
+      await store.run(
         'INSERT INTO billing_events (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
         id,
         now(),
@@ -501,4 +513,4 @@ export function createSubscriptions({
     },
   };
 }
-export type Subscriptions = ReturnType<typeof createSubscriptions>;
+export type Subscriptions = Awaited<ReturnType<typeof createSubscriptions>>;

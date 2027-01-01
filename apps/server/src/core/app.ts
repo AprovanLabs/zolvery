@@ -28,7 +28,7 @@ import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
 import { type Dress, serveStatic } from './static';
 import { type Blobs, openStorage } from './storage';
-import { DB_FILE, openStore, type Store } from './store';
+import { DB_FILE, isStoreError, openStore, type Store } from './store';
 
 /** A typed key for a service one feature offers to others. */
 export interface ServiceKey<T> {
@@ -66,23 +66,28 @@ function createServices(): Services {
  * show the name they stored.
  */
 export interface Players {
-  names(ids: readonly string[]): Map<string, string>;
+  names(ids: readonly string[]): Promise<Map<string, string>>;
   /** The player with current roles, or null once deleted. */
-  get(id: string): Actor | null;
+  get(id: string): Promise<Actor | null>;
   /** The id of the player with this name, or null. */
-  named(name: string): string | null;
+  named(name: string): Promise<string | null>;
   /** When each of these accounts joined. Guests and hidden or deleted players are left out. */
-  joined(ids: readonly string[]): Map<string, number>;
+  joined(ids: readonly string[]): Promise<Map<string, number>>;
   /**
    * Registers cleanup for deleted accounts. Call during setup, with `after: ['auth']`.
-   * The hook runs synchronously inside the deleting transaction; throw an `HttpError` to
-   * refuse. A function it returns runs after the deletion commits.
+   * The hook runs inside the deleting transaction; throw an `HttpError` to refuse.
+   * A function it returns runs after the deletion commits.
+   * `drain` removes a player's bulk rows in batches. It must be safe to repeat, and
+   * runs outside any transaction only when deleting at once exceeds a database limit.
    */
-  onDelete(hook: (id: string) => void | (() => void)): void;
+  onDelete(
+    hook: (id: string) => Promise<void | (() => void | Promise<void>)>,
+    o?: { drain?: (id: string) => Promise<void> },
+  ): void;
   /** Hides or restores a player. False when there is no such player. */
-  setHidden(id: string, hidden: boolean): boolean;
+  setHidden(id: string, hidden: boolean): Promise<boolean>;
   /** Runs inside the transaction that hides or restores a player. */
-  onHide(hook: (id: string, hidden: boolean) => void): void;
+  onHide(hook: (id: string, hidden: boolean) => Promise<void>): void;
 }
 export const PLAYERS = serviceKey<Players>('players');
 
@@ -105,13 +110,15 @@ export interface Guests {
     hosts?: boolean,
   ): Promise<T>;
   /** Keeps a guest who just played for longer. Does nothing for accounts. */
-  played(id: string): void;
+  played(id: string): Promise<void>;
   /**
    * Runs inside the transaction in which a guest signs in to an account that
    * already existed. Move what the account should keep. The guest is deleted
    * right after. A function returned runs after the commit.
    */
-  onMerge(hook: (guest: string, account: string) => void | (() => void)): void;
+  onMerge(
+    hook: (guest: string, account: string) => Promise<void | (() => void | Promise<void>)>,
+  ): void;
 }
 export const GUEST_PLAYERS = serviceKey<Guests>('guests');
 
@@ -121,59 +128,62 @@ export const GUEST_PLAYERS = serviceKey<Guests>('guests');
  */
 export interface Sessions {
   /** The session behind a request, or null. */
-  of(req: IncomingMessage): string | null;
+  of(req: IncomingMessage): Promise<string | null>;
   /** The player a session belongs to, or null once it has ended. */
-  player(id: string): string | null;
+  player(id: string): Promise<string | null>;
   /** Runs when a player signs out. Sessions that expire or are pushed out end silently. */
-  onEnd(hook: (id: string) => void): void;
+  onEnd(hook: (id: string) => Promise<void>): void;
   /**
    * Runs inside the transaction in which a guest signs in and the session `to`
    * of `player` takes the place of `from`.
    */
-  onReplace(hook: (from: string, to: string, player: string) => void): void;
+  onReplace(hook: (from: string, to: string, player: string) => Promise<void>): void;
 }
 export const SESSIONS = serviceKey<Sessions>('sessions');
 
 /** Who was invited to private games, offered by the review feature. */
 export interface Access {
-  invited(slug: string, player: string): boolean;
+  invited(slug: string, player: string): Promise<boolean>;
   /** Everyone invited to the game. */
-  players(slug: string): string[];
+  players(slug: string): Promise<string[]>;
   /** Whether the game's maker could invite `player` now. */
-  canGrant(slug: string, by: Actor, player: string): boolean;
+  canGrant(slug: string, by: Actor, player: string): Promise<boolean>;
   /** Lets `player` in on behalf of the maker. False when that isn't possible. */
-  grant(slug: string, by: Actor, player: string): boolean;
+  grant(slug: string, by: Actor, player: string): Promise<boolean>;
   /** Runs inside the transaction in which some players lose access to a game. */
-  onLose(hook: (slug: string) => void): void;
+  onLose(hook: (slug: string) => Promise<void>): void;
 }
 export const ACCESS = serviceKey<Access>('access');
 
 /** The game as `actor` may reach it. Use this before asking `can()` about a game. */
-export function seenBy<G extends { slug: string; private?: true; invited?: true }>(
+export async function seenBy<G extends { slug: string; private?: true; invited?: true }>(
   app: App,
   actor: { id: string | null },
   game: G,
-): G {
+): Promise<G> {
   if (!game.private) return game;
   const { invited: _, ...rest } = game;
-  const yes = !!actor.id && !!app.services.find(ACCESS)?.invited(game.slug, actor.id);
+  const yes = !!actor.id && !!(await app.services.find(ACCESS)?.invited(game.slug, actor.id));
   return (yes ? { ...rest, invited: true } : rest) as G;
 }
 
 /** Players each viewer chose not to see, offered by the moderation feature. */
 export interface Blocks {
-  blocked(viewer: string): ReadonlySet<string>;
+  blocked(viewer: string): Promise<ReadonlySet<string>>;
   /** True when either player blocked the other. */
-  apart(a: string, b: string): boolean;
+  apart(a: string, b: string): Promise<boolean>;
   /** Runs inside the transaction in which `viewer` blocks `player`. */
-  onBlock(hook: (viewer: string, player: string) => void): void;
+  onBlock(hook: (viewer: string, player: string) => Promise<void>): void;
 }
 export const BLOCKS = serviceKey<Blocks>('blocks');
 
 const NOBODY: ReadonlySet<string> = new Set();
 /** The players `viewer` blocked. */
-export const blockedBy = (app: App, viewer: string | null | undefined): ReadonlySet<string> =>
-  (viewer && app.services.find(BLOCKS)?.blocked(viewer)) || NOBODY;
+export const blockedBy = async (
+  app: App,
+  viewer: string | null | undefined,
+): Promise<ReadonlySet<string>> =>
+  (viewer && (await app.services.find(BLOCKS)?.blocked(viewer))) || NOBODY;
 
 /** A paid plan given to one account for a while. */
 export interface Grant {
@@ -199,25 +209,25 @@ export interface Billing {
   /** Whether this reader should see how paid plans handle data. */
   disclosed(actor: Actor): boolean;
   /** `free` while paid plans are off for the player. */
-  plan(player: string): Plan;
+  plan(player: string): Promise<Plan>;
   /** The actor with their current plan. Core and accounts apply it wherever actors are made. */
-  entitle(actor: Actor): Actor;
+  entitle(actor: Actor): Promise<Actor>;
   /** Returns the grant's id. */
-  grant(g: Grant): string;
-  revoke(id: string): boolean;
+  grant(g: Grant): Promise<string>;
+  revoke(id: string): Promise<boolean>;
   /**
    * Runs `work` against the actor's allowance for today. Throws a 429 with
    * `refusal` once it is used up. Work that fails isn't counted.
    */
   spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string): Promise<T>;
   /** What is left of that allowance today, or null without a limit. */
-  left(actor: Actor, kind: Allowance): { left: number; most: number } | null;
+  left(actor: Actor, kind: Allowance): Promise<{ left: number; most: number } | null>;
   /** Hears that a player's grants changed. */
-  onChange(fn: (player: string) => void): () => void;
+  onChange(fn: (player: string) => Promise<void>): () => void;
   /** Puts a plan on sale that waits for the feature it pays for. Call in `onStart`. */
   sell(plan: PaidPlan): void;
   /** How many accounts hold `plan` now. */
-  holders(plan: PaidPlan): number;
+  holders(plan: PaidPlan): Promise<number>;
 }
 export const BILLING = serviceKey<Billing>('billing');
 
@@ -225,17 +235,17 @@ export const NO_BILLING: Billing = {
   enabled: false,
   anyone: false,
   disclosed: () => false,
-  plan: () => 'free',
-  entitle: (a) => a,
-  grant() {
+  plan: async () => 'free',
+  entitle: async (a) => a,
+  async grant() {
     throw new Error('Billing is off');
   },
-  revoke: () => false,
+  revoke: async () => false,
   spend: (_, __, work) => work(),
-  left: () => null,
+  left: async () => null,
   onChange: () => () => {},
   sell() {},
-  holders: () => 0,
+  holders: async () => 0,
 };
 /** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */
 export const billing = (app: App): Billing => app.services.find(BILLING) ?? NO_BILLING;
@@ -270,7 +280,7 @@ export interface App {
   upgrade(path: string, handler: Upgrade): void;
   /** Runs once every feature is set up, before the server takes requests. */
   onStart(fn: () => void | Promise<void>): void;
-  /** Runs `fn` every `ms` until the server closes, logging failures. */
+  /** Runs `fn` every `ms` until the server closes, skipping while it still runs and logging failures. */
   every(ms: number, fn: () => void | Promise<void>): void;
   onClose(fn: () => void | Promise<void>): void;
 }
@@ -307,7 +317,7 @@ export function order(features: Feature[]): Feature[] {
 
 function toReply(e: unknown): Reply {
   if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
-  if (e instanceof StorageError) {
+  if (e instanceof StorageError || isStoreError(e, 'conflict', 'unavailable')) {
     console.error(e);
     return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
   }
@@ -380,11 +390,16 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     upgrade: (path, handler) => void upgrades.set(path, handler),
     onStart: (fn) => void starters.push(fn),
     every(ms, fn) {
+      let running = false;
       const timer = setInterval(async () => {
+        if (running) return;
+        running = true;
         try {
           await fn();
         } catch (e) {
           console.error(e);
+        } finally {
+          running = false;
         }
       }, ms).unref();
       closers.push(() => clearInterval(timer));
@@ -393,7 +408,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   };
 
   for (const f of order(features)) {
-    if (f.migrations) app.store.migrate(f.name, f.migrations);
+    if (f.migrations) await app.store.migrate(f.name, f.migrations);
     await f.setup(app);
   }
   for (const fn of starters) await fn();
@@ -406,6 +421,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   };
 
   let inFlight = 0;
+  let healthy = 0;
   const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
   const hold = app.clientGauge(BUDGET.client.inFlight);
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
@@ -417,7 +433,10 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     const method = req.method === 'HEAD' ? 'GET' : (req.method ?? 'GET');
 
     if (path === '/health') {
-      app.store.get('SELECT 1');
+      if (Date.now() - healthy > BUDGET.db.healthMs) {
+        await app.store.get('SELECT 1 AS ok');
+        healthy = Date.now();
+      }
       return send(res, json({ ok: true }));
     }
     // The frame origin serves frames and nothing else.
@@ -431,7 +450,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!m) continue;
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
-      const actor: Actor = billing(app).entitle(await app.identify(req, res));
+      const actor: Actor = await billing(app).entitle(await app.identify(req, res));
       if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
       if (actor.scope !== undefined && !r.options.token)
         throw new HttpError(403, "API tokens can't be used here");
@@ -518,9 +537,9 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const release = holdSocket(req);
       if (!release) return socket.destroy();
       socket.once('close', release);
-      const actor = billing(app).entitle(await app.identify(req));
+      const actor = await billing(app).entitle(await app.identify(req));
       if (actor.scope !== undefined) return socket.destroy();
-      handler(req, socket, head, actor);
+      await handler(req, socket, head, actor);
     } catch {
       socket.destroy();
     }
@@ -534,7 +553,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       server.closeAllConnections();
       for (const fn of closers.reverse()) await fn();
       app.rules.close();
-      app.store.close();
+      await app.store.close();
       storage.close();
     },
   };

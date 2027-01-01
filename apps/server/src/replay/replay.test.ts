@@ -74,7 +74,9 @@ describe('replay', () => {
 
     expect((await ann(`/matches/${m.id}/replay`, tape)).status).toBe(200);
     expect((await ann(`/matches/${m.id}/replay`, { ...tape, steps: 11 })).status).toBe(409);
-    expect(a.app.services.get(MATCHES).log(m.id)).toEqual([{ seat: 0, move: ['replay', tape] }]);
+    expect(await a.app.services.get(MATCHES).log(m.id)).toEqual([
+      { seat: 0, move: ['replay', tape] },
+    ]);
   });
 
   it('refuses runs that could not have been played', async () => {
@@ -100,7 +102,7 @@ describe('replay', () => {
     const matches = a.app.services.get(MATCHES);
     const m = await start(true);
     await ann(`/matches/${m.id}/begin`, {});
-    matches.unrank('run');
+    await matches.unrank('run');
     const r = await ann(`/matches/${m.id}/replay`, tape);
     expect(r.body).toMatchObject({ status: 'finished', ranked: false });
     expect(r.body.observation.result.label).toBe('Ran 2');
@@ -108,7 +110,7 @@ describe('replay', () => {
 
     const again = await start(true);
     await ann(`/matches/${again.id}/begin`, {});
-    matches.unrank('run');
+    await matches.unrank('run');
     const next = await start(true);
     expect(next.id).not.toBe(again.id);
     expect([next.ranked, next.today.used]).toEqual([true, 1]);

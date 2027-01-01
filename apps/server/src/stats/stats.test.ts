@@ -62,11 +62,11 @@ it('counts plays and errors for the maker', async () => {
   );
 
   expect((await s.as('ann')('/stats/d1')).status).toBe(403);
-  s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
+  await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
   expect((await s.as('ann')('/stats/d1')).status).toBe(404);
 
-  pub.retire('boom');
-  expect(s.app.store.all('SELECT 1 FROM stats_errors')).toEqual([]);
+  await pub.retire('boom');
+  expect(await s.app.store.all('SELECT 1 FROM stats_errors')).toEqual([]);
 });
 
 it('counts a repeated error and keeps the 20 most recent', async () => {
@@ -76,7 +76,7 @@ it('counts a repeated error and keeps the 20 most recent', async () => {
   pub.add('d1', s.ids.maker, { slug: 'boom' });
   pub.releases.set(version, { slug: 'boom', number: 1 });
   for (let i = 0; i < 20; i++)
-    s.app.store.run(
+    await s.app.store.run(
       "INSERT INTO stats_errors (game, source, message, count, last, version) VALUES ('boom', ?, ?, 1, ?, 1)",
       i % 2 ? 'rules' : 'view',
       `old ${i >> 1}`,

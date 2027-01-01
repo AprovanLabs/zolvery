@@ -35,61 +35,72 @@ export interface KeptLease {
 export function keptLeases(store: Store) {
   const cols = 'match, tbl, term, host, floor, saved, saved_at';
   return {
-    add: (match: string, table: string, term: number) =>
-      void store.run(
+    add: async (match: string, table: string, term: number) => {
+      await store.run(
         'INSERT INTO table_leases (match, tbl, term) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
         match,
         table,
         term,
-      ),
-    get: (match: string) =>
-      store.get<KeptLease>(`SELECT ${cols} FROM table_leases WHERE match = ?`, match) ?? null,
-    all: () => store.all<KeptLease>(`SELECT ${cols} FROM table_leases WHERE disputed = 0`),
-    hold: (match: string, term: number, host: string | null, floor: number) =>
-      void store.run(
+      );
+    },
+    get: async (match: string) =>
+      (await store.get<KeptLease>(`SELECT ${cols} FROM table_leases WHERE match = ?`, match)) ??
+      null,
+    all: async () => store.all<KeptLease>(`SELECT ${cols} FROM table_leases WHERE disputed = 0`),
+    hold: async (match: string, term: number, host: string | null, floor: number) => {
+      await store.run(
         'UPDATE table_leases SET term = ?, host = ?, floor = ? WHERE match = ?',
         term,
         host,
         floor,
         match,
-      ),
-    save: (match: string) =>
-      store.get<{ save: string | null }>('SELECT save FROM table_leases WHERE match = ?', match)
-        ?.save ?? null,
-    keep(match: string, seq: number, save: string, at: number) {
-      store.run(
+      );
+    },
+    save: async (match: string) =>
+      (
+        await store.get<{ save: string | null }>(
+          'SELECT save FROM table_leases WHERE match = ?',
+          match,
+        )
+      )?.save ?? null,
+    async keep(match: string, seq: number, save: string, at: number) {
+      await store.run(
         'UPDATE table_leases SET save = ?, saved = ?, saved_at = ? WHERE match = ?',
         save,
         seq,
         at,
         match,
       );
-      let { n } = store.get<{ n: number }>(
+      let { n } = (await store.get<{ n: number }>(
         'SELECT coalesce(sum(octet_length(save)), 0) AS n FROM table_leases',
-      )!;
+      ))!;
       if (n <= BUDGET.devices.savedBytes) return;
-      const old = store.all<{ match: string; n: number }>(
+      const old = await store.all<{ match: string; n: number }>(
         `SELECT match, octet_length(save) AS n FROM table_leases
          WHERE save IS NOT NULL AND match != ? ORDER BY saved_at`,
         match,
       );
       for (const o of old) {
         if (n <= BUDGET.devices.savedBytes) break;
-        store.run('UPDATE table_leases SET save = NULL, saved = 0 WHERE match = ?', o.match);
+        await store.run('UPDATE table_leases SET save = NULL, saved = 0 WHERE match = ?', o.match);
         n -= o.n;
       }
     },
-    drop: (match: string) => void store.run('DELETE FROM table_leases WHERE match = ?', match),
-    dispute: (match: string) =>
-      void store.run('UPDATE table_leases SET disputed = 1, save = NULL WHERE match = ?', match),
-    disputed: (match: string) =>
-      !!store.get('SELECT 1 FROM table_leases WHERE match = ? AND disputed = 1', match),
+    drop: async (match: string) => {
+      await store.run('DELETE FROM table_leases WHERE match = ?', match);
+    },
+    dispute: async (match: string) => {
+      await store.run('UPDATE table_leases SET disputed = 1, save = NULL WHERE match = ?', match);
+    },
+    disputed: async (match: string) =>
+      !!(await store.get('SELECT 1 FROM table_leases WHERE match = ? AND disputed = 1', match)),
     /** Forgets disputes of matches their tables moved past. */
-    tidy: () =>
-      void store.run(
+    tidy: async () => {
+      await store.run(
         `DELETE FROM table_leases WHERE disputed = 1 AND NOT EXISTS
          (SELECT 1 FROM tables t WHERE t.id = table_leases.tbl AND t.match = table_leases.match)`,
-      ),
+      );
+    },
   };
 }
 

@@ -58,7 +58,7 @@ afterEach(async () => {
 
 const on = (who: string, endpoint = who) => a.as(who)('/notifications', { endpoint });
 const state = async (who: string) => (await a.as(who)('/notifications')).body;
-const rows = () =>
+const rows = async () =>
   a.app.store.all<{ player: string; endpoint: string }>('SELECT * FROM push_devices');
 async function heard() {
   await new Promise((r) => setTimeout(r, 15));
@@ -122,7 +122,7 @@ it('follows a match from start to rematch', async () => {
   expect(await heard()).toEqual([]);
 
   expect((await a.as('ann')('/notifications/off', {})).body.on).toBe(false);
-  expect(rows()).toHaveLength(1);
+  expect(await rows()).toHaveLength(1);
 });
 
 it('tells a waiting host who joined', async () => {
@@ -191,24 +191,24 @@ it('holds news a chat app may pass along', async () => {
 it('ends with the session and the account', async () => {
   await on('ann');
   await a.as('ann')('/auth/signout', {});
-  expect(rows()).toEqual([]);
+  expect(await rows()).toEqual([]);
 
   await on('bob');
   await a.remove('bob');
-  expect(rows()).toEqual([]);
+  expect(await rows()).toEqual([]);
 
   await on('cy');
-  a.app.services.get(PLAYERS).setHidden(a.ids.cy, true);
-  expect(rows()).toEqual([]);
+  await a.app.services.get(PLAYERS).setHidden(a.ids.cy, true);
+  expect(await rows()).toEqual([]);
   expect((await on('cy')).status).toBe(403);
-  a.app.services.get(PLAYERS).setHidden(a.ids.cy, false);
+  await a.app.services.get(PLAYERS).setHidden(a.ids.cy, false);
 
   await on('cy');
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * 86_400_000 });
   a.cookies.ann = (await signIn(a, 'ann', { terms: false })).cookie;
   L.total = 1;
   expect((await on('ann')).status).toBe(200);
-  expect(rows().map((r) => r.endpoint)).toEqual(['ann']);
+  expect((await rows()).map((r) => r.endpoint)).toEqual(['ann']);
 });
 
 it('follows a guest into an account', async () => {
@@ -223,7 +223,7 @@ it('follows a guest into an account', async () => {
   await on('hal');
   a.cookies.cy = (await signInFrom(a, 'cy', a.cookies.hal)).cookie;
   expect((await state('cy')).on).toBe(true);
-  expect(rows().find((r) => r.endpoint === 'hal')!.player).toBe(a.ids.cy);
+  expect((await rows()).find((r) => r.endpoint === 'hal')!.player).toBe(a.ids.cy);
 });
 
 it('bounds devices and drops dead ones', async () => {
@@ -234,17 +234,13 @@ it('bounds devices and drops dead ones', async () => {
     a.cookies.bob = (await signIn(a, 'bob', { terms: false })).cookie;
     await on('bob', e);
   }
-  expect(
-    rows()
-      .map((r) => r.endpoint)
-      .sort(),
-  ).toEqual(['three', 'two']);
+  expect((await rows()).map((r) => r.endpoint).sort()).toEqual(['three', 'two']);
   a.cookies.old = first;
   expect((await state('old')).on).toBe(false);
 
   // The same device moves to whoever uses it now.
   await on('cy', 'two');
-  expect(rows().find((r) => r.endpoint === 'two')!.player).toBe(a.ids.cy);
+  expect((await rows()).find((r) => r.endpoint === 'two')!.player).toBe(a.ids.cy);
 
   L.guestsBelow = 2;
   await guest();
@@ -255,11 +251,11 @@ it('bounds devices and drops dead ones', async () => {
   L.failures = 2;
   await t.move('ann', x);
   expect(await heard()).toHaveLength(2);
-  expect(rows()).toHaveLength(2);
+  expect(await rows()).toHaveLength(2);
   await t.move('bob', x);
   await t.move('ann', x);
   await heard();
-  expect(rows().map((r) => r.endpoint)).toEqual(['two']);
+  expect((await rows()).map((r) => r.endpoint)).toEqual(['two']);
 
   await on('bob');
   answer = 'gone';
@@ -286,15 +282,15 @@ it('stores long endpoints and finds them by hash', async () => {
   const other = `${long.slice(0, -1)}b`;
   expect((await on('ann', long)).body.on).toBe(true);
   await on('bob', other);
-  const held = a.app.store.all<{ endpoint: string; endpoint_hash: string }>(
+  const held = await a.app.store.all<{ endpoint: string; endpoint_hash: string }>(
     'SELECT endpoint, endpoint_hash FROM push_devices ORDER BY id',
   );
   expect(held.map((r) => r.endpoint)).toEqual([long, other]);
   for (const r of held) expect(r.endpoint_hash.length).toBeLessThan(100);
 
   await on('cy', long);
-  expect(rows().find((r) => r.endpoint === long)!.player).toBe(a.ids.cy);
-  expect(rows()).toHaveLength(2);
+  expect((await rows()).find((r) => r.endpoint === long)!.player).toBe(a.ids.cy);
+  expect(await rows()).toHaveLength(2);
 });
 
 it('keeps the newest devices added in the same millisecond', async () => {
@@ -305,16 +301,12 @@ it('keeps the newest devices added in the same millisecond', async () => {
     a.cookies.bob = (await signIn(a, 'bob', { terms: false })).cookie;
     await on('bob', e);
   }
-  expect(
-    rows()
-      .map((r) => r.endpoint)
-      .sort(),
-  ).toEqual(['a', 'b']);
+  expect((await rows()).map((r) => r.endpoint).sort()).toEqual(['a', 'b']);
 });
 
 it('fills in hashes for devices stored before them', async () => {
   await on('ann', 'old');
-  const [{ endpoint_hash }] = a.app.store.all<{ endpoint_hash: string }>(
+  const [{ endpoint_hash }] = await a.app.store.all<{ endpoint_hash: string }>(
     'SELECT endpoint_hash FROM push_devices',
   );
   const f = notificationsFeature(fake);
@@ -328,12 +320,12 @@ it('fills in hashes for devices stored before them', async () => {
       {
         ...f,
         async setup(app) {
-          app.store.run(
+          await app.store.run(
             `INSERT INTO push_devices (session, player, transport, endpoint, keys, created)
            VALUES ('s', 'p', 'web', 'old', '', 0)`,
           );
           await f.setup(app);
-          filled = app.store.get('SELECT endpoint_hash FROM push_devices');
+          filled = await app.store.get('SELECT endpoint_hash FROM push_devices');
         },
       },
     ],

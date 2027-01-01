@@ -12,11 +12,11 @@ export function listing(app: App) {
   const find = () => app.services.find(LISTINGS);
   return {
     /** When a maker's game was last listed, if that is known. */
-    since: (g: Pick<GameSummary, 'slug' | 'ownerId'>) =>
-      g.ownerId === null ? null : (find()?.listedAt(g.slug) ?? null),
+    since: async (g: Pick<GameSummary, 'slug' | 'ownerId'>) =>
+      g.ownerId === null ? null : ((await find()?.listedAt(g.slug)) ?? null),
     /** Call from `app.onStart`, once every feature is set up. */
-    onChange: (fn: (slug: string, listed: boolean) => void) => find()?.onChange(fn),
+    onChange: (fn: (slug: string, listed: boolean) => Promise<void>) => find()?.onChange(fn),
     /** Whether a moderator keeps the game out of the catalog for now. */
-    withheld: (slug: string) => !!find()?.withheld(slug),
+    withheld: async (slug: string) => !!(await find()?.withheld(slug)),
   };
 }

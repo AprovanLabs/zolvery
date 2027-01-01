@@ -78,7 +78,7 @@ async function start(g: Generator | null, env: NodeJS.ProcessEnv = ON) {
 /** A service whose every call costs `cost` dollars. */
 async function custom(g: Generator, cost = 0.1, fail = () => false) {
   await start(null);
-  const svc = createGenerate(
+  const svc = await createGenerate(
     s.app,
     {
       budget: 2,
@@ -97,12 +97,12 @@ async function custom(g: Generator, cost = 0.1, fail = () => false) {
     { riddle: g },
   );
   const game = (await s.app.catalog.get('riddle'))!;
-  const mod = s.app.services.get(PLAYERS).get(s.ids.mod)!;
+  const mod = (await s.app.services.get(PLAYERS).get(s.ids.mod))!;
   const archives = s.app.services.get(ARCHIVE);
   return {
     svc,
     game,
-    status: () => archives.status(mod, game),
+    status: async () => archives.status(mod, game),
     fill: (count: number, o: object = {}) =>
       archives.backfill(mod, game, { source: 'generate', count, confirm: true, ...o }),
   };
@@ -158,10 +158,10 @@ it('fills past days after upcoming ones, from a separate budget', async () => {
 
   const m = (await s.as('ann')(`/games/riddle/archive/${older(2)}`, {})).body;
   expect(m.info).toEqual({ backfill: true });
-  expect(s.app.services.get(MATCHES).get(m.id)!.match!.content).toBe(`riddle ${older(2)}`);
+  expect((await s.app.services.get(MATCHES).get(m.id))!.match!.content).toBe(`riddle ${older(2)}`);
   // Spending is never forgotten.
   vi.setSystemTime(Date.now() + 200 * 86_400_000);
-  expect(createBatches(s.app.store, 25).money('riddle').left).toBe(24.98);
+  expect((await (await createBatches(s.app.store, 25)).money('riddle')).left).toBe(24.98);
 });
 
 it('stops at the ceiling of a batch, a game, and all games', async () => {
@@ -169,7 +169,7 @@ it('stops at the ceiling of a batch, a game, and all games', async () => {
   const t = await custom(gen({ budget: 1 }), 0.25);
   await t.fill(10, { ceiling: 1 });
   await t.svc.run();
-  expect(t.status().batches[0]).toMatchObject({
+  expect((await t.status()).batches[0]).toMatchObject({
     made: 2,
     spent: 1,
     status: 'stopped',
@@ -177,16 +177,16 @@ it('stops at the ceiling of a batch, a game, and all games', async () => {
   });
   await t.fill(10);
   await t.svc.run();
-  expect(t.status().batches[0]).toMatchObject({ made: 4, spent: 2 });
+  expect((await t.status()).batches[0]).toMatchObject({ made: 4, spent: 2 });
   await t.fill(10);
   await t.svc.run();
-  expect(t.status().generate).toMatchObject({ spent: 5, ceiling: 0 });
+  expect((await t.status()).generate).toMatchObject({ spent: 5, ceiling: 0 });
   await expect(t.fill(1)).rejects.toMatchObject({ status: 409 });
 
-  s.app.store.run(
+  await s.app.store.run(
     "INSERT INTO backfill_spend (day, account, reserved, cost, at) VALUES ('all', 'x', 0, 20000000, 0)",
   );
-  expect(createBatches(s.app.store, 25).ceiling('other')).toBe(0);
+  expect(await (await createBatches(s.app.store, 25)).ceiling('other')).toBe(0);
 });
 
 it('gives a failed day the next good puzzle and stops after three failures', async () => {
@@ -204,19 +204,19 @@ it('gives a failed day the next good puzzle and stops after three failures', asy
   );
   await t.fill(5);
   await t.svc.run();
-  const [b] = t.status().batches;
+  const [b] = (await t.status()).batches;
   expect(b).toMatchObject({ made: 1, status: 'stopped' });
   expect(b.error).toMatch(/3 failed days in a row. Nope/);
   expect(calls).toBe(2 + B.failures);
-  expect(t.svc.get('riddle', older(1))!.content).toBe('good 2');
+  expect((await t.svc.get('riddle', older(1)))!.content).toBe('good 2');
 });
 
 it('rejects repeats from anywhere in the game', async () => {
   const t = await custom(gen({ tries: 1, make: async () => 'same' }));
-  s.app.services.get(MATCHES).series.store(dayRef('riddle', on(-300)), { content: 'same' });
+  await s.app.services.get(MATCHES).series.store(dayRef('riddle', on(-300)), { content: 'same' });
   await t.fill(1);
   await t.svc.run();
-  expect(t.status().batches[0].error).toMatch(/repeats/);
+  expect((await t.status()).batches[0].error).toMatch(/repeats/);
 });
 
 it('rests after the model fails and can be stopped', async () => {
@@ -226,10 +226,10 @@ it('rests after the model fails and can be stopped', async () => {
   down = true;
   const { batch } = await t.fill(3);
   await t.svc.run();
-  expect(t.status().batches[0]).toMatchObject({ status: 'running', resting: true });
+  expect((await t.status()).batches[0]).toMatchObject({ status: 'running', resting: true });
   await expect(t.fill(1)).rejects.toMatchObject({ status: 409 });
-  t.svc.stopBatch(String(batch!.id));
-  expect(t.status().batches[0]).toMatchObject({ status: 'stopped' });
+  await t.svc.stopBatch(String(batch!.id));
+  expect((await t.status()).batches[0]).toMatchObject({ status: 'stopped' });
 });
 
 it('moves to the next free day when one is taken meanwhile', async () => {
@@ -237,14 +237,16 @@ it('moves to the next free day when one is taken meanwhile', async () => {
     gen({
       make: async ({ day }) => {
         if (day === older(1))
-          s.app.services.get(MATCHES).content.put('riddle', day, 'by hand', { backfill: true });
+          await s.app.services
+            .get(MATCHES)
+            .content.put('riddle', day, 'by hand', { backfill: true });
         return `riddle ${day}`;
       },
     }),
   );
   await t.fill(1);
   await t.svc.run();
-  expect(t.svc.get('riddle', older(2))!.status).toBe('stored');
+  expect((await t.svc.get('riddle', older(2)))!.status).toBe('stored');
 });
 
 it('pages through a batch and approves it whole', async () => {
@@ -268,8 +270,8 @@ it('pages through a batch and approves it whole', async () => {
   expect(done.body.batch.held).toBe(0);
   expect((await t.status()).first).toBe(older(n));
   const game = (await s.app.catalog.get('riddle'))!;
-  expect(s.app.services.get(MATCHES).series.list(game, CALENDAR, older(n), older(n), 1)).toEqual([
-    { key: older(n), backfill: true },
-  ]);
+  expect(
+    await s.app.services.get(MATCHES).series.list(game, CALENDAR, older(n), older(n), 1),
+  ).toEqual([{ key: older(n), backfill: true }]);
   expect((await t.act(`batches/${id}/approve`)).status).toBe(409);
 });

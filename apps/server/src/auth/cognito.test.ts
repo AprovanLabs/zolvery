@@ -188,7 +188,7 @@ it('signs in, signs out, and deletes through the server', async () => {
       return (await go(res, res.headers.get('location')!)).headers.get('location');
     };
     expect(await again('/api/auth/signin')).toBe('/signin?done=partial');
-    expect(s.app.store.all('SELECT id FROM players')).toEqual([]);
+    expect(await s.app.store.all('SELECT id FROM players')).toEqual([]);
     expect(await again('/api/auth/finish')).toBe('/signin?done=partial');
     state.deleteStatus = 200;
     expect(await again('/api/auth/finish')).toBe('/signin?done=deleted');

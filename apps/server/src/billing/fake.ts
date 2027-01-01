@@ -30,19 +30,20 @@ const local = (url: string) => {
 export function fakeProvider(store: Store, now = () => Date.now()) {
   const secret = randomUUID();
   const id = (kind: string) => `${kind}_${randomUUID()}`;
-  const read = <T>(key: string): T | null => {
-    const r = store.get<{ data: string }>('SELECT data FROM billing_fake WHERE id = ?', key);
+  const read = async <T>(key: string): Promise<T | null> => {
+    const r = await store.get<{ data: string }>('SELECT data FROM billing_fake WHERE id = ?', key);
     return r ? JSON.parse(r.data) : null;
   };
-  const write = (key: string, data: unknown) =>
-    void store.run(
+  const write = async (key: string, data: unknown) => {
+    await store.run(
       'INSERT INTO billing_fake (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
       key,
       JSON.stringify(data),
     );
-  const change = (key: string, more: Partial<Remote>) => {
-    const s = { ...read<Remote>(key)!, ...more };
-    write(key, s);
+  };
+  const change = async (key: string, more: Partial<Remote>) => {
+    const s = { ...(await read<Remote>(key))!, ...more };
+    await write(key, s);
     return s;
   };
 
@@ -53,18 +54,18 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
     customer: async (player) => `cus_${player}`,
     async checkout(r) {
       const key = id('cs');
-      write(key, { ...r, state: 'open', subscription: null } satisfies FakeCheckout);
+      await write(key, { ...r, state: 'open', subscription: null } satisfies FakeCheckout);
       return { id: key, to: `${FAKE_PATH}/${key}` };
     },
     async close(key) {
-      const c = read<FakeCheckout>(key);
-      if (c?.state === 'open') write(key, { ...c, state: 'closed' });
+      const c = await read<FakeCheckout>(key);
+      if (c?.state === 'open') await write(key, { ...c, state: 'closed' });
       return c?.subscription ?? null;
     },
     portal: async (_, back) => local(back),
-    get: async (key) => (key.startsWith('sub_') ? read<Remote>(key) : null),
+    get: async (key) => (key.startsWith('sub_') ? await read<Remote>(key) : null),
     async *live(customer) {
-      const rows = store.all<{ data: string }>(
+      const rows = await store.all<{ data: string }>(
         "SELECT data FROM billing_fake WHERE substr(id, 1, 4) = 'sub_'",
       );
       for (const r of rows) {
@@ -74,7 +75,7 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
     },
     renew: async (key, renews) => change(key, { renews }),
     end: async (key) => {
-      if (read(key)) change(key, { status: 'ended' });
+      if (await read(key)) await change(key, { status: 'ended' });
     },
     charge: async (key) => read(key),
     event: (raw, headers) => verified(secret, raw, headers),
@@ -83,15 +84,15 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
   return Object.assign(provider, {
     change,
     /** An open checkout of this player. */
-    opened(key: string, player: string) {
-      const c = key.startsWith('cs_') ? read<FakeCheckout>(key) : null;
+    async opened(key: string, player: string) {
+      const c = key.startsWith('cs_') ? await read<FakeCheckout>(key) : null;
       return c?.state === 'open' && c.player === player && c.expires > now()
         ? { offer: c.offer, back: local(c.back) }
         : null;
     },
     /** Pays for a checkout and returns the subscription and where to go next. */
-    pay(key: string) {
-      const c = read<FakeCheckout>(key)!;
+    async pay(key: string) {
+      const c = (await read<FakeCheckout>(key))!;
       const sub = id('sub');
       const from = now();
       const end = new Date(from);
@@ -108,14 +109,14 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
         until: end.getTime(),
         renews: true,
       };
-      write(sub, s);
-      write(key, { ...c, state: 'paid', subscription: sub });
+      await write(sub, s);
+      await write(key, { ...c, state: 'paid', subscription: sub });
       return { id: sub, to: local(c.done) };
     },
     /** Records a charge and returns its id. */
-    charged(customer: string, at = now()) {
+    async charged(customer: string, at = now()) {
       const key = id('ch');
-      write(key, { customer, at });
+      await write(key, { customer, at });
       return key;
     },
     /** A signed webhook. */

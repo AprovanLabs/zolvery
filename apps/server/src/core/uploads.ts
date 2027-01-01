@@ -34,9 +34,9 @@ export function uploadGate(max: number) {
 export function keptBlobs(
   app: App,
   folder: string,
-  used: (hashes: string[]) => Set<string>,
+  used: (hashes: string[]) => Promise<Set<string>>,
   /** Drops rows no longer wanted, before each sweep. */
-  expire?: () => void,
+  expire?: () => Promise<void>,
 ) {
   // A folder of its own, so sweeping it can't touch other features' files.
   const blobs = app.blobs(folder);
@@ -44,22 +44,22 @@ export function keptBlobs(
   const alone = serial();
   const sweep = () =>
     alone(async () => {
-      expire?.();
+      await expire?.();
       await blobs.sweep(used);
     }).catch((e) => console.error(e));
   app.onStart(sweep);
   app.every(3600_000, sweep);
   app.onClose(() => alone(async () => {}));
   const unused = async (hashes: string[]) => {
-    const kept = used(hashes);
+    const kept = await used(hashes);
     for (const h of hashes) if (!kept.has(h)) await blobs.delete(h);
   };
-  const keepAll = <T>(all: Buffer[], record: (hashes: string[]) => T): Promise<T> =>
+  const keepAll = <T>(all: Buffer[], record: (hashes: string[]) => T | Promise<T>): Promise<T> =>
     alone(async () => {
       const hashes: string[] = [];
       try {
         for (const data of all) hashes.push(await blobs.put(data));
-        return record(hashes);
+        return await record(hashes);
       } catch (e) {
         await unused(hashes).catch((e) => console.error(e));
         throw e;
@@ -73,7 +73,7 @@ export function keptBlobs(
      * Stores `data` and hands its hash to `record`, which refers to it in the
      * database. When `record` throws, the file goes again unless something uses it.
      */
-    keep: <T>(data: Buffer, record: (hash: string) => T): Promise<T> =>
+    keep: <T>(data: Buffer, record: (hash: string) => T | Promise<T>): Promise<T> =>
       keepAll([data], ([hash]) => record(hash)),
     /** Like `keep()`, for several files one row refers to. */
     keepAll,

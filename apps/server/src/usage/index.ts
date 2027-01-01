@@ -20,8 +20,9 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
+import { body, gameFor, namer } from '../core/shared';
 import { MATCHES, type MatchRecord } from '../matches/service';
-import { body, gameFor, namer } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { STATS } from '../stats/service';
 import { isPrivate, isPublic, listing } from './listing';
@@ -110,16 +111,16 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
 
       // ---- Counting
 
-      const record = (game: string, player: string, served: boolean, testing: boolean) => {
+      const record = async (game: string, player: string, served: boolean, testing: boolean) => {
         const now = Date.now();
         const day = platformDay(now);
         const key = [game, player, day, +testing];
-        const had = store.get<{ served: number }>(
+        const had = await store.get<{ served: number }>(
           'SELECT served FROM usage_days WHERE game = ? AND player = ? AND day = ? AND testing = ?',
           ...key,
         );
         if (had) {
-          store.run(
+          await store.run(
             `UPDATE usage_days SET served = CASE WHEN served > ? THEN served ELSE ? END, at = ?
              WHERE game = ? AND player = ? AND day = ? AND testing = ?`,
             +served,
@@ -129,13 +130,13 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           );
           return;
         }
-        const { n } = store.get<{ n: number }>(
+        const { n } = (await store.get<{ n: number }>(
           'SELECT count(*) AS n FROM usage_days WHERE player = ? AND day = ?',
           player,
           day,
-        )!;
+        ))!;
         if (n >= L.gamesPerDay) return;
-        store.run(
+        await store.run(
           'INSERT INTO usage_days (game, player, day, served, testing, at) VALUES (?, ?, ?, ?, ?, ?)',
           game,
           player,
@@ -147,20 +148,20 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       };
 
       /** Drops public play and ratings from before a game was last listed. */
-      const settle = (game: GameSummary) => {
-        const from = listed.since(game);
+      const settle = async (game: GameSummary) => {
+        const from = await listed.since(game);
         if (from === null) return;
-        store.run(
+        await store.run(
           'DELETE FROM usage_days WHERE game = ? AND testing = 0 AND at < ?',
           game.slug,
           from,
         );
-        store.run(
+        await store.run(
           'DELETE FROM usage_ratings WHERE game = ? AND testing = 0 AND at < ?',
           game.slug,
           from,
         );
-        store.run(
+        await store.run(
           'DELETE FROM usage_asked WHERE game = ? AND testing = 0 AND at < ?',
           game.slug,
           from,
@@ -175,20 +176,20 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         if (!game || game.hidden) return;
         const testing = isPrivate(game);
         if (!testing) {
-          settle(game);
-          if (r.startedAt < (listed.since(game) ?? 0)) return;
+          await settle(game);
+          if (r.startedAt < ((await listed.since(game)) ?? 0)) return;
         }
-        store.tx(() => {
+        await store.tx(async () => {
           for (const { player } of r.seats) {
-            const actor = player && people.get(player);
+            const actor = player && (await people.get(player));
             // A device may have run a casual match, so it counts like local play.
             // Holding a seat shows the player was let in.
             if (actor && can(actor, 'game.count', { ownerId: game.ownerId }))
-              record(game.slug, player!, !r.direct, testing);
+              await record(game.slug, player!, !r.direct, testing);
           }
         });
       };
-      matches.onFinish((r) => {
+      matches.onFinish(async (r) => {
         const p: Promise<void> = finished(r)
           .catch((e) => console.error(e))
           .finally(() => pending.delete(p));
@@ -197,7 +198,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
 
       // When each account began its latest match of a game on its device.
       const timing = new Map<string, number>();
-      app.services.get(STATS).onActivity((actor, game, kind) => {
+      app.services.get(STATS).onActivity(async (actor, game, kind) => {
         if (!can(actor, 'game.count', game)) return;
         if (game.manifest.onlineOnly || !playsLocally(game.manifest)) return;
         const key = `${actor.id} ${game.slug}`;
@@ -213,15 +214,15 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         }
         if (began === undefined || now - began < least) return;
         timing.delete(key);
-        if (!isPrivate(game)) settle(game);
-        record(game.slug, actor.id!, false, isPrivate(game));
+        if (!isPrivate(game)) await settle(game);
+        await record(game.slug, actor.id!, false, isPrivate(game));
       });
 
       // ---- Ratings
 
-      const totals = (game: string, testing: boolean): RatingTotals => {
+      const totals = async (game: string, testing: boolean): Promise<RatingTotals> => {
         const t: RatingTotals = { up: 0, down: 0, reasons: {} };
-        for (const r of store.all<{ up: number; reason: Dislike | null; n: number }>(
+        for (const r of await store.all<{ up: number; reason: Dislike | null; n: number }>(
           `SELECT up, reason, count(*) AS n ${COUNTED} AND game = ? AND testing = ? GROUP BY up, reason`,
           game,
           +testing,
@@ -234,9 +235,9 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         }
         return t;
       };
-      const ratings = (game: string): GameRatings => ({
-        ...totals(game, false),
-        testing: totals(game, true),
+      const ratings = async (game: string): Promise<GameRatings> => ({
+        ...(await totals(game, false)),
+        testing: await totals(game, true),
       });
       const showLikes = (game: string, l: Likes) => {
         const share = likedShare(l);
@@ -246,48 +247,48 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
 
       // ---- Order
 
-      const rowOf = (game: string) =>
+      const rowOf = async (game: string) =>
         store.get<GameRow>('SELECT * FROM usage_games WHERE game = ?', game);
-      const sinceOf = (g: GameSummary, row: GameRow | undefined) =>
-        listed.since(g) ?? row?.since ?? Date.now();
+      const sinceOf = async (g: GameSummary, row: GameRow | undefined) =>
+        (await listed.since(g)) ?? row?.since ?? Date.now();
 
       async function recompute() {
         const games = (await base.list()).filter(isPublic);
         const now = Date.now();
         const today = platformDay(now);
-        store.tx(() => {
-          store.run('DELETE FROM usage_days WHERE day <= ?', addDays(today, -USAGE_DAYS));
+        await store.tx(async () => {
+          await store.run('DELETE FROM usage_days WHERE day <= ?', addDays(today, -USAGE_DAYS));
           // Games already here when counting began aren't new.
-          const first = !store.get('SELECT 1 FROM usage_games LIMIT 1');
+          const first = !(await store.get('SELECT 1 FROM usage_games LIMIT 1'));
           for (const g of games) {
-            store.run(
+            await store.run(
               'INSERT INTO usage_games (game, since) VALUES (?, ?) ON CONFLICT DO NOTHING',
               g.slug,
               first && g.ownerId === null ? 0 : now,
             );
-            settle(g);
+            await settle(g);
           }
         });
-        const candidates: Candidate[] = games.map((g) => ({
+        const candidates: Candidate[] = await sequential.map(games, async (g) => ({
           slug: g.slug,
           ownerId: g.ownerId,
-          since: sinceOf(g, rowOf(g.slug)),
+          since: await sinceOf(g, await rowOf(g.slug)),
         }));
-        const rows = store.all<Played>(
+        const rows = await store.all<Played>(
           `SELECT game, player, day, served FROM usage_days
            WHERE testing = 0 AND day > ? AND player NOT IN (SELECT player FROM usage_excluded)
            ORDER BY day DESC LIMIT ?`,
           addDays(today, -SCORE.window),
           L.rows,
         );
-        const joined = people.joined([...new Set(rows.map((r) => r.player))]);
+        const joined = await people.joined([...new Set(rows.map((r) => r.player))]);
         const likes = new Map(
-          store
-            .all<Likes & { game: string }>(
+          (
+            await store.all<Likes & { game: string }>(
               `SELECT game, sum(up) AS up, count(*) - sum(up) AS down ${COUNTED}
                AND testing = 0 GROUP BY game`,
             )
-            .map((r) => [r.game, r]),
+          ).map((r) => [r.game, r]),
         );
         liked = new Map();
         for (const [game, l] of likes) showLikes(game, l);
@@ -304,9 +305,9 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         }
         const scored = scoreGames(candidates, rows, joined, likes, today, now);
         const scores = new Map<string, number>();
-        store.tx(() => {
+        await store.tx(async () => {
           for (const { slug } of candidates) {
-            const row = rowOf(slug)!;
+            const row = (await rowOf(slug))!;
             let score = scored.get(slug)!.score;
             if (row.held) score = row.score;
             else {
@@ -323,7 +324,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
                   : [];
               })[0];
               if (spike) {
-                store.run(
+                await store.run(
                   'UPDATE usage_games SET held = ?, surge = ?, usual = ? WHERE game = ?',
                   spike.day,
                   spike.count,
@@ -332,7 +333,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
                 );
                 score = row.score;
               } else if (score !== row.score)
-                store.run('UPDATE usage_games SET score = ? WHERE game = ?', score, slug);
+                await store.run('UPDATE usage_games SET score = ? WHERE game = ?', score, slug);
             }
             scores.set(slug, score);
           }
@@ -368,33 +369,33 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       app.services.provide(USAGE, {
         ratings,
         recompute,
-        together(least, each) {
-          const rows = store.all<{ game: string; player: string }>(
+        async together(least, each) {
+          const rows = await store.all<{ game: string; player: string }>(
             `SELECT game, player FROM usage_days
              WHERE testing = 0 AND player NOT IN (SELECT player FROM usage_excluded)
              GROUP BY game, player ORDER BY max(day) DESC LIMIT ?`,
             L.rows,
           );
-          const joined = people.joined([...new Set(rows.map((r) => r.player))]);
+          const joined = await people.joined([...new Set(rows.map((r) => r.player))]);
           return playedTogether(
             rows.filter((r) => joined.has(r.player)),
             least,
             each,
           );
         },
-        since(slug) {
-          return listed.since({ slug, ownerId: '' }) ?? rowOf(slug)?.since ?? null;
+        async since(slug) {
+          return (await listed.since({ slug, ownerId: '' })) ?? (await rowOf(slug))?.since ?? null;
         },
       });
 
-      const later = () => void recompute().catch((e) => console.error(e));
+      const later = async () => void recompute().catch((e) => console.error(e));
       app.onStart(async () => {
-        listed.onChange((slug, on) => {
+        listed.onChange(async (slug, on) => {
           if (!on) return;
-          store.run('DELETE FROM usage_days WHERE game = ? AND testing = 0', slug);
-          store.run('DELETE FROM usage_ratings WHERE game = ? AND testing = 0', slug);
-          store.run('DELETE FROM usage_asked WHERE game = ? AND testing = 0', slug);
-          store.run(
+          await store.run('DELETE FROM usage_days WHERE game = ? AND testing = 0', slug);
+          await store.run('DELETE FROM usage_ratings WHERE game = ? AND testing = 0', slug);
+          await store.run('DELETE FROM usage_asked WHERE game = ? AND testing = 0', slug);
+          await store.run(
             `INSERT INTO usage_games (game, since) VALUES (?, ?)
              ON CONFLICT (game) DO UPDATE SET since = excluded.since, score = 0, held = NULL,
              surge = NULL, usual = NULL, cleared = NULL`,
@@ -406,47 +407,49 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       });
       app.every(HOUR, recompute);
 
-      people.onDelete((id) => {
+      people.onDelete(async (id) => {
         for (const t of ['usage_days', 'usage_ratings', 'usage_asked', 'usage_excluded'])
-          store.run(`DELETE FROM ${t} WHERE player = ?`, id);
+          await store.run(`DELETE FROM ${t} WHERE player = ?`, id);
         return later;
       });
-      people.onHide((id, hidden) => {
-        store.run('UPDATE usage_ratings SET muted = ? WHERE player = ?', +hidden, id);
-        queueMicrotask(later);
+      people.onHide(async (id, hidden) => {
+        await store.run('UPDATE usage_ratings SET muted = ? WHERE player = ?', +hidden, id);
+        store.afterCommit(later);
       });
-      publishing.onRetire((slug) => {
+      publishing.onRetire(async (slug) => {
         for (const t of ['usage_days', 'usage_ratings', 'usage_asked', 'usage_games'])
-          store.run(`DELETE FROM ${t} WHERE game = ?`, slug);
+          await store.run(`DELETE FROM ${t} WHERE game = ?`, slug);
         order.delete(slug);
         liked.delete(slug);
       });
 
       // ---- Routes for players
 
-      const mine = (game: GameDetail, player: string) => {
+      const mine = async (game: GameDetail, player: string) => {
         const testing = +isPrivate(game);
-        if (!testing) settle(game);
-        const r = store.get<{ up: number; reason: Dislike | null }>(
+        if (!testing) await settle(game);
+        const r = await store.get<{ up: number; reason: Dislike | null }>(
           'SELECT up, reason FROM usage_ratings WHERE game = ? AND player = ? AND testing = ?',
           game.slug,
           player,
           testing,
         );
         const last =
-          store.get<{ at: number | null }>(
-            'SELECT max(at) AS at FROM usage_days WHERE game = ? AND player = ? AND testing = ?',
-            game.slug,
-            player,
-            testing,
+          (
+            await store.get<{ at: number | null }>(
+              'SELECT max(at) AS at FROM usage_days WHERE game = ? AND player = ? AND testing = ?',
+              game.slug,
+              player,
+              testing,
+            )
           )?.at ?? null;
         const rating: Rating | null = r
           ? { up: !!r.up, ...(r.reason ? { reason: r.reason } : {}) }
           : null;
         return { testing, rating, last };
       };
-      const view = (game: GameDetail, player: string): MyRating => {
-        const { rating, last } = mine(game, player);
+      const view = async (game: GameDetail, player: string): Promise<MyRating> => {
+        const { rating, last } = await mine(game, player);
         return { can: !!rating || last !== null, rating };
       };
       const rateable = async (actor: Actor, slug: string) => {
@@ -465,24 +468,24 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           const game = await rateable(actor, params.slug);
           const me = actor.id!;
           pace(me);
-          return store.tx(() => {
-            const { testing, rating, last } = mine(game, me);
+          return store.tx(async () => {
+            const { testing, rating, last } = await mine(game, me);
             const now = Date.now();
             if (rating || last === null || now - last > ASK_WITHIN_MS) return { ask: false };
-            const asked = store.get<{ same: number; at: number | null; off: number | null }>(
+            const asked = (await store.get<{ same: number; at: number | null; off: number | null }>(
               `SELECT coalesce(sum(CASE WHEN game = ? AND testing = ? THEN 1 ELSE 0 END), 0) AS same, max(at) AS at,
                  max(dismissed) AS off FROM usage_asked WHERE player = ?`,
               game.slug,
               testing,
               me,
-            )!;
+            ))!;
             if (
               asked.same ||
               (asked.at !== null && now - asked.at < DAY) ||
               (asked.off !== null && now - asked.off < QUIET_MS)
             )
               return { ask: false };
-            store.run(
+            await store.run(
               'INSERT INTO usage_asked (player, game, testing, at) VALUES (?, ?, ?, ?)',
               me,
               game.slug,
@@ -500,7 +503,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         async ({ actor, params }) => {
           const game = await rateable(actor, params.slug);
           pace(actor.id!);
-          store.run(
+          await store.run(
             'UPDATE usage_asked SET dismissed = ? WHERE player = ? AND game = ? AND testing = ?',
             Date.now(),
             actor.id,
@@ -522,11 +525,11 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
           if (typeof up !== 'boolean') throw new HttpError(400, 'Choose thumbs up or down');
           if (reason != null && (up || !isDislike(reason)))
             throw new HttpError(400, 'Choose one of the reasons');
-          const { testing, rating, last } = mine(game, me);
+          const { testing, rating, last } = await mine(game, me);
           if (!rating && last === null) throw new HttpError(403, 'Finish a game to rate it');
           // The account may have gone while the body arrived.
-          if (!people.get(me)) throw new HttpError(401, 'Sign in first');
-          store.run(
+          if (!(await people.get(me))) throw new HttpError(401, 'Sign in first');
+          await store.run(
             `INSERT INTO usage_ratings (game, player, testing, up, reason, at) VALUES (?, ?, ?, ?, ?, ?)
              ON CONFLICT (game, player, testing) DO UPDATE SET up = excluded.up,
              reason = excluded.reason, at = excluded.at, muted = 0`,
@@ -537,7 +540,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
             reason ?? null,
             Date.now(),
           );
-          if (!testing) showLikes(game.slug, totals(game.slug, false));
+          if (!testing) showLikes(game.slug, await totals(game.slug, false));
           return view(game, me);
         },
         small,
@@ -547,7 +550,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
 
       app.route('GET /api/usage/ratings/:id', async ({ actor, params }): Promise<GameRatings> => {
         const mod = can(actor, 'moderate');
-        const made = publishing.game(params.id);
+        const made = await publishing.game(params.id);
         const slug = made ? made.slug : mod ? (await base.get(params.id))?.slug : null;
         if (!slug || !(mod || (made && can(actor, 'game.edit', made))))
           throw new HttpError(404, 'That game has no ratings');
@@ -556,24 +559,24 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
 
       const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
       const review = async (): Promise<UsageReview> => {
-        const held = store.all<GameRow>(
+        const held = await store.all<GameRow>(
           'SELECT * FROM usage_games WHERE held IS NOT NULL ORDER BY held DESC LIMIT 50',
         );
         const out: UsageReview['held'] = [];
         for (const h of held) {
           const game = await base.get(h.game);
           if (!game) continue;
-          const ids = store
-            .all<{ player: string }>(
+          const ids = (
+            await store.all<{ player: string }>(
               `SELECT player FROM usage_days WHERE game = ? AND day = ? AND testing = 0
                AND player NOT IN (SELECT player FROM usage_excluded) LIMIT 500`,
               h.game,
               h.held,
             )
-            .map((r) => r.player);
-          const joined = people.joined(ids);
+          ).map((r) => r.player);
+          const joined = await people.joined(ids);
           const newest = [...joined].sort((a, b) => b[1] - a[1]).slice(0, SAMPLE);
-          const name = namer(
+          const name = await namer(
             app,
             newest.map(([id]) => id),
           );
@@ -586,19 +589,24 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
             sample: newest.map(([id]) => ({ id, name: name(id) })),
           });
         }
-        const off = store
-          .all<{ player: string }>('SELECT player FROM usage_excluded ORDER BY at DESC LIMIT 200')
-          .map((r) => r.player);
+        const off = (
+          await store.all<{ player: string }>(
+            'SELECT player FROM usage_excluded ORDER BY at DESC LIMIT 200',
+          )
+        ).map((r) => r.player);
         return {
           held: out,
-          excluded: off.map((id) => ({ id, name: people.get(id)?.name ?? 'Former player' })),
+          excluded: await sequential.map(off, async (id) => ({
+            id,
+            name: (await people.get(id))?.name ?? 'Former player',
+          })),
         };
       };
       app.route('GET /api/usage/review', review, mod);
       app.route(
         'POST /api/usage/release/:slug',
         async ({ params }) => {
-          store.run(
+          await store.run(
             'UPDATE usage_games SET held = NULL, surge = NULL, usual = NULL, cleared = ? WHERE game = ?',
             platformDay(),
             params.slug,
@@ -610,8 +618,8 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       );
       app.route(
         'GET /api/usage/exclude/:id',
-        ({ params }) => ({
-          excluded: !!store.get('SELECT 1 FROM usage_excluded WHERE player = ?', params.id),
+        async ({ params }) => ({
+          excluded: !!(await store.get('SELECT 1 FROM usage_excluded WHERE player = ?', params.id)),
         }),
         mod,
       );
@@ -620,15 +628,15 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         async ({ params, body: read }) => {
           const { excluded } = body<{ excluded: boolean }>(await read());
           if (typeof excluded !== 'boolean') throw new HttpError(400, 'Say whether to exclude');
-          const who = people.get(params.id);
+          const who = await people.get(params.id);
           if (!who || !hasAccount(who)) throw new HttpError(404, 'That player no longer exists');
           if (excluded)
-            store.run(
+            await store.run(
               'INSERT INTO usage_excluded (player, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
               params.id,
               Date.now(),
             );
-          else store.run('DELETE FROM usage_excluded WHERE player = ?', params.id);
+          else await store.run('DELETE FROM usage_excluded WHERE player = ?', params.id);
           await recompute();
           return { excluded };
         },

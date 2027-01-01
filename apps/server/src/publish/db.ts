@@ -196,18 +196,18 @@ export const toVersion = (v: VersionRow, live: number | null): VersionInfo => ({
 
 export function makerDb(db: Store) {
   return {
-    game: (id: string) => db.get<GameRow>(`${GAMES} WHERE g.id = ?`, id),
-    bySlug: (slug: string) => db.get<GameRow>(`${GAMES} WHERE g.slug = ?`, slug),
-    owned: (owner: string) =>
+    game: async (id: string) => db.get<GameRow>(`${GAMES} WHERE g.id = ?`, id),
+    bySlug: async (slug: string) => db.get<GameRow>(`${GAMES} WHERE g.slug = ?`, slug),
+    owned: async (owner: string) =>
       db.all<GameRow>(`${GAMES} WHERE g.owner = ? ORDER BY g.updated DESC`, owner),
-    published: (limit: number, listedOnly = false) =>
+    published: async (limit: number, listedOnly = false) =>
       db.all<GameRow>(
         `${GAMES} WHERE g.live IS NOT NULL AND u.slug IS NULL ${listedOnly ? 'AND g.listed IS NOT NULL' : ''} ORDER BY v.published DESC LIMIT ?`,
         limit,
       ),
-    key: () => db.get<{ key: string }>('SELECT key FROM maker_key')!.key,
+    key: async () => (await db.get<{ key: string }>('SELECT key FROM maker_key'))!.key,
     /** What decides whether a version's files are public. */
-    exposure: (v: string) =>
+    exposure: async (v: string) =>
       db.get<{
         approved: number;
         listed: number | null;
@@ -221,25 +221,33 @@ export function makerDb(db: Store) {
         v,
       ),
     /** Games a moderator unlisted, newest first. */
-    unlisted: () =>
-      db
-        .all<{ slug: string }>('SELECT slug FROM unlisted_games ORDER BY at DESC, slug DESC')
-        .map((r) => r.slug),
-    files: (id: string) =>
-      db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id)?.files ?? '{}',
+    unlisted: async () =>
+      (
+        await db.all<{ slug: string }>(
+          'SELECT slug FROM unlisted_games ORDER BY at DESC, slug DESC',
+        )
+      ).map((r) => r.slug),
+    files: async (id: string) =>
+      (await db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id))?.files ??
+      '{}',
     // Callers pass whatever number a request held, and only integers can name a version.
-    version: (game: string, n: number) =>
+    version: async (game: string, n: number) =>
       Number.isSafeInteger(n)
-        ? db.get<VersionRow>('SELECT * FROM maker_versions WHERE game = ? AND number = ?', game, n)
+        ? await db.get<VersionRow>(
+            'SELECT * FROM maker_versions WHERE game = ? AND number = ?',
+            game,
+            n,
+          )
         : undefined,
-    byVersion: (v: string) =>
+    byVersion: async (v: string) =>
       db.get<VersionRow>('SELECT * FROM maker_versions WHERE version = ?', v),
-    retired: (slug: string) => !!db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug),
+    retired: async (slug: string) =>
+      !!(await db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug)),
     /** Those of `blobs` that any version uses. Every other blob is removed. */
-    used: (blobs: string[]) =>
+    used: async (blobs: string[]) =>
       new Set(
-        db
-          .all<{ b: string }>(
+        (
+          await db.all<{ b: string }>(
             `WITH asked AS (SELECT value FROM json_each(?))
              SELECT source AS b FROM maker_versions WHERE source IN asked
              UNION SELECT rules FROM maker_versions WHERE rules IN asked
@@ -247,27 +255,32 @@ export function makerDb(db: Store) {
              UNION SELECT icon FROM maker_versions WHERE icon IN asked`,
             JSON.stringify(blobs),
           )
-          .map((r) => r.b),
+        ).map((r) => r.b),
       ),
-    versions: (game: string) =>
+    versions: async (game: string) =>
       db.all<VersionRow>(
         `SELECT number, version, note, reset, published, manifest, approved FROM maker_versions
          WHERE game = ? ORDER BY number DESC`,
         game,
       ),
-    latest: (game: string) =>
-      db.get<{ n: number | null }>(
-        'SELECT MAX(number) AS n FROM maker_versions WHERE game = ?',
-        game,
+    latest: async (game: string) =>
+      (
+        await db.get<{ n: number | null }>(
+          'SELECT MAX(number) AS n FROM maker_versions WHERE game = ?',
+          game,
+        )
       )?.n ?? 0,
     /** The definition each board's stored results follow, even after a version drops it. */
-    boards: (game: string): ManifestBoard[] =>
-      db
-        .all<{ def: string }>('SELECT def FROM maker_boards WHERE game = ? ORDER BY board', game)
-        .map((r) => JSON.parse(r.def)),
-    keepBoards(game: string, boards: ManifestBoard[]) {
+    boards: async (game: string): Promise<ManifestBoard[]> =>
+      (
+        await db.all<{ def: string }>(
+          'SELECT def FROM maker_boards WHERE game = ? ORDER BY board',
+          game,
+        )
+      ).map((r) => JSON.parse(r.def)),
+    async keepBoards(game: string, boards: ManifestBoard[]) {
       for (const b of boards)
-        db.run(
+        await db.run(
           `INSERT INTO maker_boards (game, board, def) VALUES (?, ?, ?)
            ON CONFLICT (game, board) DO UPDATE SET def = excluded.def`,
           game,

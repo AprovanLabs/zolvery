@@ -19,7 +19,7 @@ export interface PictureService {
    * The id of the picture everyone sees for this player, or null. Each upload
    * has a new id, so it can go into a cache key. `picturePath(id)` is its address.
    */
-  of(player: string): string | null;
+  of(player: string): Promise<string | null>;
   /**
    * The pixels of a public picture as square RGB rows, `side` pixels along each
    * edge, ready for `Canvas.paste()`. Defaults to `PIXELS_SIDE`, the size of the
@@ -28,8 +28,8 @@ export interface PictureService {
    */
   pixels(id: string, side?: number): Promise<Buffer | null>;
   /** For moderation: the picture with this id, removed or not. */
-  find(id: string): HeldPicture | null;
+  find(id: string): Promise<HeldPicture | null>;
   /** Takes a picture down and keeps its owner from adding another, or undoes that. */
-  setHidden(id: string, hidden: boolean): boolean;
+  setHidden(id: string, hidden: boolean): Promise<boolean>;
 }
 export const PICTURES = serviceKey<PictureService>('pictures');

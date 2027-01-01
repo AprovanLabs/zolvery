@@ -52,16 +52,16 @@ async function save(from = dir) {
 const load = (bytes: Buffer, apply = true, to = dir) =>
   restoreBackup(to, Readable.from([bytes]), apply);
 
-function seed() {
+async function seed() {
   const store = openStore(join(dir, DB_FILE));
-  store.migrate('t', ['CREATE TABLE t (v TEXT)']);
-  store.run("INSERT INTO t VALUES ('before')");
+  await store.migrate('t', ['CREATE TABLE t (v TEXT)']);
+  await store.run("INSERT INTO t VALUES ('before')");
   return store;
 }
-function rows(from = dir) {
+async function rows(from = dir) {
   const store = openStore(join(from, DB_FILE));
-  const all = store.all<{ v: string }>('SELECT v FROM t').map((r) => r.v);
-  store.close();
+  const all = (await store.all<{ v: string }>('SELECT v FROM t')).map((r) => r.v);
+  await store.close();
   return all;
 }
 
@@ -76,7 +76,7 @@ async function tarOf(files: Record<string, string>) {
 
 describe('backup', () => {
   it('restores the database and files taken from a running store', async () => {
-    const store = seed();
+    const store = await seed();
     const blobs = diskStorage(dir).folder('published');
     const hash = await blobs.put('rules');
     const long = join(dir, 'x'.repeat(60), 'y'.repeat(60));
@@ -84,23 +84,23 @@ describe('backup', () => {
     await writeFile(long, '');
     const bytes = await save();
 
-    store.run("UPDATE t SET v = 'after'");
-    store.close();
+    await store.run("UPDATE t SET v = 'after'");
+    await store.close();
     await blobs.delete(hash);
     await writeFile(join(dir, 'extra'), 'x');
 
     const m = await load(bytes, false);
     expect(m.migrations).toEqual({ t: 1 });
-    expect(rows()).toEqual(['after']);
+    expect(await rows()).toEqual(['after']);
 
     await load(bytes);
-    expect(rows()).toEqual(['before']);
+    expect(await rows()).toEqual(['before']);
     expect((await blobs.get(hash))?.toString()).toBe('rules');
     expect(await readFile(long, 'utf8')).toBe('');
     expect(existsSync(join(dir, 'extra'))).toBe(false);
 
     await load(bytes, true, join(root, 'fresh'));
-    expect(rows(join(root, 'fresh'))).toEqual(['before']);
+    expect(await rows(join(root, 'fresh'))).toEqual(['before']);
   });
 
   it('keeps files removed during a backup until it ends', async () => {
@@ -118,7 +118,7 @@ describe('backup', () => {
   });
 
   it('refuses to restore under a running server', async () => {
-    seed().close();
+    await (await seed()).close();
     const bytes = await save();
     const release = claimData(dir);
     expect(() => claimData(dir)).toThrow(/in use/);
@@ -128,7 +128,7 @@ describe('backup', () => {
   });
 
   it('leaves data alone when the archive is bad', async () => {
-    seed().close();
+    await (await seed()).close();
     const bytes = await save();
     const manifest = JSON.stringify({ format: 1, created: '', migrations: {}, files: {} });
     await expect(load(bytes.subarray(0, bytes.length - 20))).rejects.toThrow();
@@ -139,7 +139,7 @@ describe('backup', () => {
       /manifest/,
     );
     await expect(load(await tarOf({ 'manifest.json': manifest }))).rejects.toThrow(/database/);
-    expect(rows()).toEqual(['before']);
+    expect(await rows()).toEqual(['before']);
     expect(await readdir(root)).toEqual(['data']);
     await expect(save(join(root, 'none'))).rejects.toThrow(/no database/);
   });
@@ -151,8 +151,8 @@ describe('deletions', () => {
     after: ['auth'],
     migrations: ['CREATE TABLE scores (player TEXT)'],
     setup(app) {
-      app.services.get(PLAYERS).onDelete((id) => {
-        app.store.run('DELETE FROM scores WHERE player = ?', id);
+      app.services.get(PLAYERS).onDelete(async (id) => {
+        await app.store.run('DELETE FROM scores WHERE player = ?', id);
       });
     },
   });
@@ -162,7 +162,7 @@ describe('deletions', () => {
     let s = await testServer([auth, scores], { dataDir: dir });
     const ada = await signIn(s, 'ada');
     const bob = await signIn(s, 'bob');
-    for (const p of [ada, bob]) s.app.store.run('INSERT INTO scores VALUES (?)', p.id);
+    for (const p of [ada, bob]) await s.app.store.run('INSERT INTO scores VALUES (?)', p.id);
     const bytes = await save();
 
     const res = await fetch(`${s.url}/api/account/delete`, {
@@ -180,8 +180,8 @@ describe('deletions', () => {
     await load(bytes);
     s = await testServer([auth, scores], { dataDir: dir });
     try {
-      expect(s.app.store.all('SELECT id FROM players')).toEqual([{ id: bob.id }]);
-      expect(s.app.store.all('SELECT player FROM scores')).toEqual([{ player: bob.id }]);
+      expect(await s.app.store.all('SELECT id FROM players')).toEqual([{ id: bob.id }]);
+      expect(await s.app.store.all('SELECT player FROM scores')).toEqual([{ player: bob.id }]);
       expect((await s.call('/api/account', undefined, ada.headers)).status).toBe(401);
       expect((await s.call('/api/account', undefined, bob.headers)).status).toBe(200);
     } finally {
@@ -190,7 +190,7 @@ describe('deletions', () => {
   });
 
   it('survive an interrupted swap and travel in later backups', async () => {
-    seed().close();
+    await (await seed()).close();
     await mkdir(join(dir, PREVIEW_DIR));
     await writeFile(join(dir, PREVIEW_DIR, 'a.html'), 'draft');
     const early = await save();
