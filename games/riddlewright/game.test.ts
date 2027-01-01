@@ -48,7 +48,8 @@ it('scores clues by how they were solved and rated', async () => {
   const e = await judged(m);
   expect(e.judged).toEqual([2, 5, 0]);
   expect(e.entry.lines).toEqual(clue);
-  expect(e.entry.reveal).toBe(m.state.choices[1].word);
+  expect(e.entry.preview).toBe(clue[0]);
+  expect(e.entry.reveal.toLowerCase()).toBe(m.state.choices[1].word);
 });
 
 it('deals one player’s clue to another', async () => {
@@ -95,9 +96,42 @@ it('ends a challenge after its one clue', async () => {
   const v = await m.view(0);
   expect(v.now!.answer).toBe('anchor');
   expect(v.choices).toEqual([]);
-  const lost = await play(game, { dealt: [three[0]], challenge: true });
+  expect(v.now!.clue).toHaveLength(2);
+  expect((await judged(m)).entry ?? null).toBeNull();
+
+  const a = await play(game, { player: 'a' });
+  await a.autoplay();
+  const { entry, secret } = await judged(a);
+  const shared = await play(game, {
+    player: 'b',
+    day: '2026-03-01',
+    daily: false,
+    dealt: [{ entry, secret }],
+    challenge: true,
+  });
+  expect(shared.state.rounds).toHaveLength(1);
+  expect(JSON.stringify(await shared.view(0))).not.toContain(secret.clue[1]);
+  await shared.move(['guess', 'q'.repeat(secret.word.length)]);
+  expect(shared.result).toBeFalsy();
+  await shared.move(['guess', secret.word]);
+  expect(shared.result!.label).toBe('Solved');
+  await shared.refused(['write', { pick: 0, clue }]);
+
+  const lost = await play(game, { dealt: [three[0]], challenge: true, content: 'ignored' });
   await lost.autoplay();
   expect(lost.result!.label).toBe('Stumped this time');
+});
+
+it('ends after judging when the player already entered', async () => {
+  const m = await play(game, { dealt: three, entered: true });
+  for (let i = 0; i < 3; i++) {
+    await m.move(['pass']);
+    await m.move(['rate', 3]);
+  }
+  expect(m.result!.label).toBe('Solved 0 of 3');
+  const e = await judged(m);
+  expect(e.entry).toBeNull();
+  expect(e.judged).toEqual([2, 2, 2]);
 });
 
 it('copes with an empty deal and unreadable entries', async () => {
@@ -135,9 +169,9 @@ it('checks written clues and coaches the writer', () => {
   expect(clueProblem(['Too short', clue[1]], p)).toContain('at least');
   expect(clueProblem([clue[0], clue[0]], p)).toContain('different');
   expect(clueProblem('nope', p)).toBeTruthy();
-  expect(advise(['Keeps the rain off', ''], p, 0).kind).toBe('warn');
-  expect(advise(['', ''], p, 0).kind).toBe('tip');
-  expect(advise(clue, p, 0).kind).toBe('ready');
+  expect(advise(['Keeps the rain off', ''], p).tone).toBe('hold');
+  expect(advise(['', ''], p).tone).toBeUndefined();
+  expect(advise(clue, p).tone).toBe('good');
   expect(isRight('money', { word: 'honey', also: [] })).toBe(false);
   expect(isRight('hnoey', { word: 'honey', also: [] })).toBe(true);
 });
@@ -156,7 +190,7 @@ for (let part = 0; part < PARTS; part++)
     for (let i = part; i < bankSize(); i += PARTS) {
       const c = bankAt(i);
       expect(clueProblem(c.clue, c), c.word).toBeNull();
-      expect(advise(c.clue, c, 0).kind, c.word).toBe('ready');
+      expect(advise(c.clue, c).tone, c.word).toBe('good');
     }
   });
 

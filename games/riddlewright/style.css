@@ -234,94 +234,6 @@
   background: var(--z-accent);
 }
 
-.r-write .r-half {
-  justify-items: stretch;
-  align-content: start;
-  min-height: 0;
-  padding: 12px 16px;
-  text-align: left;
-  cursor: text;
-}
-.r-write .r-half:focus-within {
-  box-shadow: inset 5px 0 0 var(--z-accent);
-}
-.r-write .r-half[data-fit="stop"] {
-  box-shadow: inset 5px 0 0 var(--z-bad);
-}
-.r-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.r-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--z-muted);
-  font: var(--z-font-label);
-}
-.r-count b {
-  min-width: 38px;
-  text-align: right;
-}
-.r-half[data-fit="full"] .r-count b,
-.r-half[data-fit="stop"] .r-count b {
-  color: var(--z-ink);
-}
-.r-pips {
-  display: flex;
-  gap: 3px;
-}
-.r-pips i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--z-rule);
-}
-.r-pips i[data-need] {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--z-faint);
-}
-.r-pips i[data-on] {
-  background: var(--z-ink);
-  box-shadow: none;
-}
-.r-half[data-fit="stop"] .r-pips i[data-on] {
-  border-radius: 1px;
-  background: var(--z-bad);
-  box-shadow: inset 0 0 0 1.5px var(--z-ink);
-}
-.r-write textarea {
-  box-sizing: border-box;
-  width: 100%;
-  height: 3.9em;
-  margin: 0;
-  padding: 2px 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--z-ink);
-  font: 700 20px / 1.25 var(--z-display);
-  resize: none;
-}
-.r-write textarea::placeholder {
-  color: var(--z-faint);
-  font-weight: 600;
-}
-
-.r-actions {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-}
-.r-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
 .riddlewright .r-recap {
   display: flex;
   flex-wrap: wrap;
@@ -362,13 +274,13 @@
 }
 .r-done {
   justify-items: center;
-  gap: 8px;
-  padding: 16px 18px 18px;
+  gap: 6px;
+  padding: 12px 16px 14px;
   text-align: center;
 }
 .r-done .r-clue + .r-clue {
   justify-self: stretch;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: var(--z-line-thin) dashed var(--z-used);
 }
 .r-house {
@@ -388,9 +300,6 @@
     padding: 8px 12px 10px;
   }
   .riddlewright .r-clue {
-    font-size: 18px;
-  }
-  .r-write textarea {
     font-size: 18px;
   }
   .r-letters span {

@@ -55,8 +55,8 @@ for (const line of sourceLines('riddlewright')) {
   const why = clueProblem(c.clue, c);
   if (why) say(`${why} in "${c.clue.join(' / ')}"`);
   else {
-    const help = advise(c.clue, c, 0);
-    if (help.kind !== 'ready') say(`${help.text} in "${c.clue.join(' / ')}"`);
+    const help = advise(c.clue, c);
+    if (help.tone !== 'good') say(`${help.text} in "${c.clue.join(' / ')}"`);
   }
   clues.push(c);
 }

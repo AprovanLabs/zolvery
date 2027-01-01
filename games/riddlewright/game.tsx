@@ -1,11 +1,10 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import {
   Board,
-  Button,
   Controls,
-  cleanText,
   countOf,
   defineGame,
+  EntryForm,
   Figure,
   Heading,
   Keypad,
@@ -37,7 +36,7 @@ import {
   type Secret,
   worth,
 } from './clues';
-import { ANGLES, advise, CLUE, clueProblem, FEWEST, MOST, type Prompt, wordCount } from './words';
+import { ANGLES, advise, CLUE, clueProblem, halfProblem, type Prompt, pairProblem } from './words';
 import './style.css';
 
 const ROUNDS = 3;
@@ -86,7 +85,7 @@ function finish(s: State, r: Round, outcome: Outcome) {
 }
 
 const writing = (s: State) => {
-  if (s.challenge || s.done || s.at < s.rounds.length) refuse('Finish the clues first');
+  if (s.done || s.at < s.rounds.length) refuse('Finish the clues first');
 };
 
 const solvedIn = (rounds: { outcome: Outcome | null }[]) =>
@@ -104,10 +103,11 @@ export const game = defineGame({
   description: 'Solve two-part clues from other players, then write one of your own.',
   daily: { content: ({ day }) => contentFor(day), distinct: Math.floor(bankSize() / PER_DAY) },
   setup: (ctx): State => {
-    const { dealt, personal, challenge, daily } = ctx;
+    const { dealt, personal, challenge, entered, daily } = ctx;
+    const writes = !challenge && !entered;
     const rounds: Round[] = [];
-    dealt.forEach((d, i) => {
-      const secret = readSecret(d.secret, d.entry);
+    (challenge ? dealt.slice(0, 1) : dealt).forEach((d, i) => {
+      const secret = readSecret(d.secret);
       if (secret)
         rounds.push({
           ...secret,
@@ -120,7 +120,7 @@ export const game = defineGame({
         });
     });
     let choices: Prompt[] = [];
-    if (!challenge) {
+    if (writes) {
       const { words } = contentOf(ctx);
       const fresh = words.filter((w) => !rounds.some((r) => r.word === w.word));
       choices = personal.shuffle(fresh.length ? fresh : words).slice(0, CHOICES);
@@ -134,7 +134,7 @@ export const game = defineGame({
       choices,
       mine: null,
       house: null,
-      done: challenge && !rounds.length,
+      done: !writes && !rounds.length,
     };
   },
   moves: {
@@ -162,6 +162,7 @@ export const game = defineGame({
       if (!Number.isInteger(n) || n < 1 || n > RATINGS.length) refuse('Pick a rating');
       r.rating = n;
       s.at++;
+      if (s.at === s.rounds.length && !s.choices.length) s.done = true;
     },
     write(s, arg: { pick: number; clue: string[] }) {
       writing(s);
@@ -222,8 +223,8 @@ export const game = defineGame({
     const r = v.now;
     if (r) {
       if (r.outcome) return ['rate', random.int(1, 3)];
-      const c: Content = contentOf({ content, day, daily });
-      const known = c.examples.find((e) => e.clue[0] === r.clue[0]);
+      const c: Content | null = v.challenge ? null : contentOf({ content, day, daily });
+      const known = c?.examples.find((e) => e.clue[0] === r.clue[0]);
       if (!r.clue[1] && (!known || random.next() < 0.6)) return ['open'];
       return known ? ['guess', known.word] : ['pass'];
     }
@@ -324,12 +325,11 @@ function Half({ i, text }: { i: number; text: string }) {
   );
 }
 
-const verdict = (o: Outcome) =>
-  o === 'early'
-    ? 'Cracked it on the sly half! +2'
-    : o === 'late'
-      ? 'Solved with both halves. +1'
-      : 'This one got away.';
+const verdict = (o: Outcome, scored: boolean) => {
+  if (o === 'missed') return 'This one got away.';
+  const said = o === 'early' ? 'Cracked it on the sly half!' : 'Solved with both halves.';
+  return scored ? `${said} +${POINTS[o]}` : said;
+};
 
 type Props = ViewProps<typeof game>;
 const UNTYPED = { stage: 1, text: '' };
@@ -380,15 +380,17 @@ function Solve({ state: s, move, myTurn, seq }: Props) {
 
   const miss = r.misses[r.misses.length - 1];
   const status = r.outcome
-    ? verdict(r.outcome)
+    ? verdict(r.outcome, !s.challenge)
     : miss
       ? `Not ${miss.toUpperCase()}. One more guess.`
       : open
         ? 'Both halves and the first letter. One guess.'
-        : 'Guess now for 2 points, or open the plain half.';
+        : s.challenge
+          ? 'Guess now, or open the plain half.'
+          : 'Guess now for 2 points, or open the plain half.';
 
   return (
-    <Board accent="sand" width={500} className="riddlewright">
+    <Board accent="sand" width={500} fill={!s.done} className="riddlewright">
       {!s.challenge && (
         <div className="r-score">
           <span>
@@ -494,38 +496,12 @@ function Solve({ state: s, move, myTurn, seq }: Props) {
   );
 }
 
-const EMPTY = ['', ''];
-const BLANK: { pick: number; drafts: Record<string, string[]> } = { pick: 0, drafts: {} };
-
 function Write({ state: s, move, myTurn, daily }: Props) {
-  const [kept, keep] = useDraft(BLANK, 'write', 'clue');
-  const pick = s.choices[kept.pick] ? kept.pick : 0;
+  const [kept, setPick] = useDraft(0, 'write', 'word');
+  const pick = s.choices[kept] ? kept : 0;
   const p = s.choices[pick];
-  const draft = kept.drafts[pick] ?? EMPTY;
-  const setPick = (i: number) => keep({ ...kept, pick: i });
-  const setDraft = (d: string[]) => keep({ pick, drafts: { ...kept.drafts, [pick]: d } });
-  const [angle, setAngle] = useState(p.word.length + p.word.charCodeAt(0));
-  const [leaving, setLeaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const send = useSend((o) => setError(o.ok ? null : o.reason));
-  const boxes = useRef<(HTMLTextAreaElement | null)[]>([]);
-  const help = advise(draft, p, angle);
-  const ready = !clueProblem(draft, p);
-
-  useEffect(() => {
-    if (matchMedia('(pointer: fine)').matches) boxes.current[0]?.focus({ preventScroll: true });
-  }, []);
-
-  const submit = () => {
-    if (ready && myTurn) send(() => move('write', { pick, clue: draft.map(cleanText) }));
-  };
-  const onKey = (i: number) => (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    if (i === 0 && !e.metaKey && !e.ctrlKey) boxes.current[1]?.focus();
-    else submit();
-  };
+  // Each word starts the ideas somewhere else.
+  const from = (p.word.length + p.word.charCodeAt(0)) % ANGLES.length;
 
   return (
     <Board accent="sand" width={500} className="riddlewright">
@@ -537,121 +513,42 @@ function Write({ state: s, move, myTurn, daily }: Props) {
       </Heading>
       <fieldset className="r-words" aria-label="Secret word">
         {s.choices.map((c, i) => (
-          <button
-            key={c.word}
-            type="button"
-            aria-pressed={i === pick}
-            onClick={() => {
-              setPick(i);
-              setError(null);
-            }}
-          >
+          <button key={c.word} type="button" aria-pressed={i === pick} onClick={() => setPick(i)}>
             {cap(c.word)}
           </button>
         ))}
       </fieldset>
-      <div className="r-card r-write">
-        {NAMES.map((name, i) => {
-          const n = wordCount(draft[i]);
-          const fit =
-            help.kind === 'stop' && help.at === i
-              ? 'stop'
-              : n > MOST
-                ? 'stop'
-                : n >= FEWEST
-                  ? 'full'
-                  : 'open';
-          return (
-            <label key={name} className="r-half" data-fit={fit}>
-              <span className="r-top">
-                <span className="r-name">{name}</span>
-                <span className="r-count">
-                  <span className="r-pips" aria-hidden="true">
-                    {Array.from({ length: MOST }, (_, k) => (
-                      <i key={k} data-on={k < n || undefined} data-need={k < FEWEST || undefined} />
-                    ))}
-                  </span>
-                  <b>
-                    {n}/{MOST}
-                    <span className="z-hidden"> words</span>
-                  </b>
-                </span>
-              </span>
-              <textarea
-                ref={(el) => {
-                  boxes.current[i] = el;
-                }}
-                aria-label={name}
-                aria-invalid={fit === 'stop' || undefined}
-                rows={2}
-                maxLength={CLUE.longest}
-                value={draft[i]}
-                placeholder={i ? 'Something clearer' : 'Something sly'}
-                enterKeyHint={i ? 'done' : 'next'}
-                autoComplete="off"
-                disabled={!myTurn}
-                onKeyDown={onKey(i)}
-                onChange={(e) => {
-                  const t = e.target.value.replace(/\n/g, ' ');
-                  setDraft(draft.map((d, k) => (k === i ? t : d)));
-                  setError(null);
-                  setLeaving(false);
-                }}
-              />
-            </label>
-          );
-        })}
-      </div>
-      <Controls
-        height={150}
-        status={leaving ? "Skip writing? You can't add a clue later." : help.text}
-        error={error}
-        tone={
-          leaving || help.kind === 'warn'
-            ? 'hold'
-            : help.kind === 'stop'
-              ? 'bad'
-              : help.kind === 'ready'
-                ? 'good'
-                : undefined
-        }
-      >
-        {leaving ? (
-          <>
-            <ToolButton onClick={() => setLeaving(false)}>Keep writing</ToolButton>
-            <ToolButton tool="skip" onClick={() => send(() => move('skip'))}>
-              Yes, skip
-            </ToolButton>
-          </>
-        ) : (
-          <div className="r-actions">
-            <Button primary disabled={!ready || !myTurn} onClick={submit}>
-              {daily ? 'Submit clue' : 'Finish clue'}
-            </Button>
-            <div className="r-tools">
-              <ToolButton tool="skip" onClick={() => setLeaving(true)}>
-                Skip writing
-              </ToolButton>
-              <ToolButton
-                tool="hint"
-                disabled={help.kind !== 'tip' || help.at !== 0}
-                onClick={() => setAngle((angle + 1) % ANGLES.length)}
-              >
-                Another idea
-              </ToolButton>
-            </div>
-          </div>
-        )}
-      </Controls>
+      <EntryForm
+        id={p.word}
+        rows={2}
+        meter
+        limits={CLUE}
+        parts={NAMES.map((label, i) => ({
+          label,
+          placeholder: i ? 'Something clearer' : 'Something sly',
+          check: (text) => halfProblem(text, p),
+        }))}
+        check={pairProblem}
+        advice={(draft) => advise(draft, p)}
+        ideas={[...ANGLES.slice(from), ...ANGLES.slice(0, from)]}
+        button={daily ? 'Submit clue' : 'Finish clue'}
+        disabled={!myTurn}
+        skip={{
+          onSkip: () => move('skip'),
+          label: 'Skip writing',
+          ask: "Skip writing? You can't add a clue later.",
+        }}
+        onSend={(clue) => move('write', { pick, clue })}
+      />
     </Board>
   );
 }
 
 const HOW: Record<Outcome, string> = { early: 'Sly half', late: 'Both halves', missed: 'Missed' };
 
-function Done({ state: s, daily }: Props) {
+function Done({ state: s }: Props) {
   return (
-    <Board accent="sand" width={500} className="riddlewright">
+    <Board accent="sand" width={500} fill={false} className="riddlewright">
       {s.past.length > 0 && (
         <ol className="r-recap" aria-label="Clues you played">
           {s.past.map((x, i) => (
@@ -672,7 +569,6 @@ function Done({ state: s, daily }: Props) {
           ))}
         </div>
       )}
-      {s.mine && daily && <Text look="quiet">Other players get your clue tomorrow.</Text>}
       {s.house && (
         <div className="r-house">
           <span className="r-name">How we clued it</span>

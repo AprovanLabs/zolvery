@@ -98,18 +98,18 @@ export function readContent(c: unknown, day: string): Content {
   return { words, examples: given };
 }
 
-/** What others see of a clue on the board. */
+/** What others see of a clue on the board. Only the sly half shows at first. */
 export const entryOf = (s: Secret): Entry => ({
   lines: s.clue,
   caption: `${s.word.length} letters`,
-  reveal: s.word,
+  preview: s.clue[0],
+  reveal: s.word[0].toUpperCase() + s.word.slice(1),
 });
 
 /** Reads a dealt entry, or null when it can't be played. */
-export function readSecret(secret: unknown, entry: unknown): Secret | null {
-  if (!isObject(secret) || !isWord(secret.word)) return null;
-  const clue = secret.clue ?? (isObject(entry) ? entry.lines : entry);
-  if (!isClue(clue)) return null;
+export function readSecret(secret: unknown): Secret | null {
+  if (!isObject(secret) || !isWord(secret.word) || !isClue(secret.clue)) return null;
+  const { clue } = secret;
   const also = Array.isArray(secret.also) ? secret.also.filter(isWord).slice(0, 8) : [];
   return { word: secret.word, also, clue: [clue[0], clue[1]] };
 }
