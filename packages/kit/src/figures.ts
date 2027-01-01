@@ -493,6 +493,7 @@ export const FIGURE_PAINTS = {
   bad: '#ff7b72',
   'seat-0': '#7aa2ff',
   'seat-1': '#ff9a62',
+  'seat-4': '#ff9ec4',
   'seat-5': '#6fd3e0',
   stone: '#c9cfdc',
   soot: '#6b6b6b',

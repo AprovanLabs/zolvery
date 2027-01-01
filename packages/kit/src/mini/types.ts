@@ -1,4 +1,5 @@
 // The parts and moves a mini view is made of.
+import type { AnimalArt } from '../animals';
 import type { Json, Move, ScenePaint, SceneShape, Seat, Settings } from '../api';
 import type { FigureName } from '../figures';
 import type { PlayingCard } from '../play/cards';
@@ -134,12 +135,16 @@ export interface MiniDescribed {
 
 /**
  * A drawing by name: one in the mini view's `art`, a picture in the game's
- * `art/` folder, or any drawing `Figure` knows, such as `'crown'`. Give
- * `{ name, tone }` to fill a figure's body, or the `currentColor` of an SVG
+ * `art/` folder, any drawing `Figure` knows, such as `'crown'`, or any animal
+ * `Animal` knows: `'fox'`, `'happy-fox'`, or `'sad-fox'`. Give `{ name, tone }`
+ * to fill a figure's body, an animal's fur, or the `currentColor` of an SVG
  * in `art/`, with that tone or with an exact color such as `'#d9a877'`.
  */
 export type MiniArt =
-  FigureName | (string & {}) | { name: FigureName | (string & {}); tone: MiniTone | `#${string}` };
+  | FigureName
+  | AnimalArt
+  | (string & {})
+  | { name: FigureName | AnimalArt | (string & {}); tone: MiniTone | `#${string}` };
 
 /** A piece, as on a widget's board, or one of the shared marks. */
 export interface MiniPiece extends Omit<WidgetPiece, 'tone' | 'art'>, MiniDescribed {
