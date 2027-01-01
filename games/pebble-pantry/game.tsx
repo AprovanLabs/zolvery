@@ -284,7 +284,7 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
         `${tried.rows.length === 1 ? 'Clears a row' : `Clears ${tried.rows.length} rows`}`,
       );
     if (tried.spilled) parts.push(`${parts.length ? 'spills' : 'Spills'} ${tried.spilled}`);
-    const bonus = tried.rows.length > 1 ? ` with ${signed(COMBO)} bonus` : '';
+    const bonus = tried.rows.length > 1 ? ` incl. ${signed(COMBO)} bonus` : '';
     const what = parts.length
       ? `${parts.join(' and ')}: ${signed(tried.gain)}${bonus}.`
       : 'Drops here.';
