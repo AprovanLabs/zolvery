@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  type AnimalMood,
   Board,
   Button,
   Choice,
@@ -18,7 +19,7 @@ import {
   useKeys,
   type ViewProps,
 } from 'zolvery';
-import { Face, Land, type Mood, SEATS } from './art';
+import { Face, Land, seatsFor } from './art';
 import {
   ANIMALS,
   balance,
@@ -150,6 +151,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
   const [look, setLook] = useState<'mine' | 'best'>('mine');
   const [note, setNote] = useState('');
 
+  const seats = seatsFor(s.cast);
   const own = s.best && look === 'best' ? s.best : s.own;
   const sums = totals(s, own);
   const low = Math.min(...sums);
@@ -157,10 +159,10 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
   const open = left(own);
   const fresh = open === own.length - 3;
 
-  const mood = (k: number): Mood => {
+  const mood = (k: number): AnimalMood => {
     if (fresh) return 'calm';
-    if (sums[k] === low && low < high) return 'low';
-    return sums[k] > low || !open ? 'glad' : 'calm';
+    if (sums[k] === low && low < high) return 'sad';
+    return sums[k] > low || !open ? 'happy' : 'calm';
   };
   const choose = (k: number) => {
     setWho(k);
@@ -217,7 +219,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
         <>
           <span className="lp-art">
             {home >= 0 ? (
-              <Face animal={s.cast[home]} who={home} mood={mood(home)} />
+              <Face animal={s.cast[home]} mood={mood(home)} />
             ) : (
               <Land land={s.land[i]} />
             )}
@@ -252,7 +254,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
         {s.cast.map((a, k) => (
           <Tile
             key={a}
-            seat={SEATS[k]}
+            seat={seats[k]}
             selected={live && k === who}
             onClick={live ? () => choose(k) : undefined}
             label={`${ANIMALS[a].name}, ${sums[k]}${sums[k] === low && low < high ? ', least pleased' : ''}`}
@@ -263,7 +265,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
               </>
             }
           >
-            <Face animal={a} who={k} mood={mood(k)} />
+            <Face animal={a} mood={mood(k)} />
             <span className="z-bump" key={sums[k]}>
               {sums[k]}
             </span>
@@ -305,6 +307,7 @@ export default function View({ move, myTurn, result }: ViewProps<typeof game>) {
         spot={spot}
         first={s.homes[0]}
         who={who}
+        seats={seats}
         onPick={live ? pick : undefined}
       />
       <Controls status={status} error={live && note ? note : null}>
