@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sun on Loan</title>
+  <path d="M20 176h124V100h44v120H20z" fill="#ffd84d"/>
+  <path d="M124 156l84 84" fill="none" stroke-width="44"/>
+  <path d="M124 156l84 84" fill="none" stroke="#fff" stroke-width="16"/>
+  <path d="M141.3 42A25 25 0 1 1 190.7 42A25 25 0 1 1 205.9 89A25 25 0 1 1 166 118A25 25 0 1 1 126.1 89A25 25 0 1 1 141.3 42z" fill="#ff9ec4"/>
+  <circle cx="166" cy="76" r="17" fill="#ffd84d" stroke-width="12"/>
+</svg>
