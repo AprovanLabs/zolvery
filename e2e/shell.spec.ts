@@ -5,6 +5,7 @@ import {
   choose,
   closePanel,
   fits,
+  gameAction,
   maker,
   openPanel,
   signIn,
@@ -115,7 +116,7 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
     'Wins this week starts over each week and counts forfeits.',
   );
   await page.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await (await gameAction(page, 'Share')).click();
   const dialog = page.getByRole('dialog', { name: 'Share', exact: true });
   await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(dialog.getByText('Copied')).toBeVisible();
@@ -183,11 +184,15 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
   await expect(cell(page)).toBeVisible();
   const entries = page.locator('.topbar [aria-haspopup="dialog"]');
   const names = await entries.evaluateAll((all) => all.map((e) => e.getAttribute('title')!));
-  expect(names).toEqual(expect.arrayContaining(['Rules', 'Share', 'Scores']));
+  expect(names).toEqual(
+    expect.arrayContaining(isMobile ? ['Rules', 'More'] : ['Rules', 'Share', 'Scores']),
+  );
 
   const looks = new Set<string>();
-  for (const name of names) {
-    await page.locator('.topbar').getByRole('button', { name, exact: true }).click();
+  for (const name of isMobile ? [...names, 'Share', 'Feedback'] : names) {
+    if (names.includes(name))
+      await page.locator('.topbar').getByRole('button', { name, exact: true }).click();
+    else await (await gameAction(page, name)).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toHaveAccessibleName(/Tic Tac Toe/);
@@ -210,7 +215,7 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
   expect(looks.size).toBe(1);
 
   const scores = await openPanel(page);
-  await expect(scores).toHaveAccessibleName('Scores');
+  await expect(scores).toHaveAccessibleName(isMobile ? 'More' : 'Scores');
   await closePanel(page);
   await openPanel(page);
   await scores.getByRole('link', { name: 'Full leaderboard' }).click();
@@ -223,6 +228,7 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
   await page.setViewportSize({ width: 700, height: 320 });
   expect(await fits(page)).toBe(true);
   expect((await page.locator('.topbar-title').boundingBox())!.width).toBeGreaterThan(70);
+  await expect(page.locator('.topbar').getByRole('button', { name: 'Share' })).toBeVisible();
   const body = (await openPanel(page)).locator('.dialog-body');
   await expect(scores.getByRole('link', { name: 'Full leaderboard' })).toBeVisible();
   await page.keyboard.press('PageDown');

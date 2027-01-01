@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openParty } from './party';
-import { choose, fits, pick, toSetup } from './people';
+import { choose, closePanel, fits, gameAction, pick, toSetup } from './people';
 
 test('lists in-person games by the people who play', async ({ page }) => {
   await page.goto('/?q=charades');
@@ -98,4 +98,26 @@ test('changes settings on a phone held sideways @phone', async ({ page, isMobile
   await g.regroup((d) => pick(d.getByLabel('Round length'), '30'), 'Settings');
   const d = await g.edit('Settings');
   await expect(d.getByLabel('Round length')).toHaveAttribute('data-value', '30');
+});
+
+test('keeps room for the title beside Players @phone', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+  const g = await openParty(page, 'where-it-lands');
+  const bar = page.locator('.topbar');
+  await expect(bar.getByRole('button', { name: 'Restart' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Players' })).toHaveCount(isMobile ? 0 : 1);
+  expect((await bar.locator('.topbar-title').boundingBox())!.width).toBeGreaterThan(120);
+  await expect(await gameAction(page, 'Players')).toBeVisible();
+  if (isMobile) {
+    const cut = await page
+      .locator('.folded .bar-btn')
+      .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).length);
+    expect(cut).toBe(0);
+    await closePanel(page);
+  }
+  const d = await g.edit();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await d.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(g.errors).toEqual([]);
 });

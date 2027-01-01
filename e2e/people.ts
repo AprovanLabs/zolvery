@@ -182,6 +182,14 @@ export async function closePanel(page: Page) {
   await expect(d).toHaveCount(0);
 }
 
+/** A game action such as Share, which phones keep in the More dialog during a match. */
+export async function gameAction(page: Page, name: string) {
+  const more = page.locator('.topbar [data-details][title="More"]');
+  await page.locator('.topbar [data-details]').waitFor({ state: 'attached' });
+  const where = (await more.count()) ? await openPanel(page) : page.locator('.topbar');
+  return where.getByRole('button', { name, exact: true });
+}
+
 let people = 0;
 /** A player of a test server, signed in in a browser of their own. */
 export async function player(

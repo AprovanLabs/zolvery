@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { initial, type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
@@ -228,6 +229,58 @@ export function RowButton({
   );
 }
 
+/**
+ * Keeps `BarButton`s that the top bar has no room for. Render `held` and `keep`
+ * on the page, where `keep` holds them out of sight, and `show` inside a dialog
+ * to place them there with their labels. They stay mounted either way, so a
+ * dialog one of them opens outlives the one they were shown in.
+ * `leave` is called when one of them opens a dialog of its own.
+ */
+export function useFolded(buttons: ReactNode, leave: () => void) {
+  const [box] = useState(() => {
+    if (typeof document === 'undefined') return null;
+    const el = document.createElement('div');
+    el.className = 'folded';
+    return el;
+  });
+  const home = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<HTMLDivElement | null>(null);
+  const left = useRef(leave);
+  left.current = leave;
+  useLayoutEffect(() => {
+    if (box) (place ?? home.current)?.append(box);
+  }, [box, place]);
+  useEffect(() => {
+    if (!box) return;
+    const heard = (e: Event) => {
+      const b = (e.target as Element).closest('[aria-haspopup="dialog"]');
+      if (b?.parentElement === box) left.current();
+    };
+    // Heard first, so the button's own handler has the last word.
+    box.addEventListener('click', heard, true);
+    return () => box.removeEventListener('click', heard, true);
+  }, [box]);
+  return {
+    keep: <div ref={home} className="folded-home" />,
+    show: <div ref={setPlace} className="folded-place" />,
+    held: box && createPortal(buttons, box),
+  };
+}
+
+/** Dialogs open now, the topmost last. */
+const modals: HTMLDialogElement[] = [];
+const modalWatchers = new Set<() => void>();
+const watchModals = (l: () => void) => {
+  modalWatchers.add(l);
+  return () => {
+    modalWatchers.delete(l);
+  };
+};
+const topModal = () => modals.at(-1) ?? null;
+const tellModals = () => {
+  for (const l of modalWatchers) l();
+};
+
 /** A passing notice at the foot of the page. */
 export function Toast({
   icon,
@@ -254,7 +307,9 @@ export function Toast({
     const t = setTimeout(() => done.current(), lasts);
     return () => clearTimeout(t);
   }, [lasts]);
-  return (
+  // A modal dialog covers the page, so a problem is told inside it.
+  const over = useSyncExternalStore(watchModals, topModal, () => null);
+  const toast = (
     <div className="toast" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
       <span>{children}</span>
@@ -264,6 +319,7 @@ export function Toast({
       </Button>
     </div>
   );
+  return alert && over ? createPortal(toast, over) : toast;
 }
 
 /** A link to another page in a list of settings. */
@@ -1387,10 +1443,16 @@ export function Dialog({
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
+    modals.push(d);
+    tellModals();
     // Content is read from the top, and keys scroll it from here.
     const first = body.current!.querySelector<HTMLElement>('[data-autofocus]') ?? body.current!;
     first.focus({ preventScroll: true });
-    return () => d.close();
+    return () => {
+      modals.splice(modals.indexOf(d), 1);
+      tellModals();
+      d.close();
+    };
   }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a modal dialog natively.

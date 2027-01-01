@@ -85,11 +85,12 @@ export interface Slots {
   /** A `Strip` above everything on a game's pages: setup, matches, and tables. */
   'game.notice': { game: GameDetail };
   /**
-   * A `BarButton` that stays in the top bar of every game page, tables included,
-   * while online. `version` is the one on screen.
+   * A `BarButton` in the top bar of every game page, tables included, while
+   * online. Phones fold it into the More dialog during a match. `version` is
+   * the one on screen.
    */
   'game.bar': { game: GameDetail; version: string };
-  /** One `BarButton` beside Share in the top bar while online. */
+  /** One `BarButton` beside Share while online, folded with it on phones. */
   'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
