@@ -5,11 +5,11 @@ import { seatsFor, tableMinimum } from '../manifest';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { deriveSeed } from '../seed';
-import type { MiniSetup, MiniShown } from './check';
+import { isDrafting, type MiniSetup, type MiniShown } from './check';
 import { describeMini, miniGaps, miniInputMove } from './describe';
 import { layMini, type MiniChrome, type MiniFrame, miniRoom } from './layout';
 import { miniFrame, miniSetup, showMini } from './play';
-import { CONTROL, miniMoves, offered, offers, sideMoves } from './select';
+import { CONTROL, miniMoves, moved, offered, offers, sideMoves } from './select';
 
 /** What a trial of a mini view found. */
 export interface MiniTrial {
@@ -83,7 +83,7 @@ async function anyMove(rules: Rules, m: Manifest, match: Match, f: MiniFrame, i:
       (_, k) => a.targets[(i * 5 + (a.kind === 'pick' || a.once ? k : k * 3)) % n],
     );
     const move = miniInputMove(f.shown, a, input);
-    if (move) return move;
+    if (move && !isDrafting(move)) return move;
   }
   return null;
 }
@@ -161,7 +161,20 @@ export async function tryMini(
     const offered = miniMoves(f.shown);
     if (!offers(f.shown)) out.stuck++;
     const step = Math.max(1, Math.ceil(offered.length / sample));
-    const tried: Move[] = sample > 0 && i % 3 === 0 ? sideMoves(f.shown).slice(0, 2) : [];
+    const tried: Move[] =
+      sample > 0 && i % 3 === 0 ? sideMoves(f.shown).slice(0, f.shown.puzzle ? 4 : 2) : [];
+    if (sample > 0 && i % 3 === 0 && f.shown.draft) {
+      // A view must take back the drafts it offers.
+      const edits = describeMini(f, { names }).actions.flatMap((a) =>
+        a.move && isDrafting(a.move) ? [a.move] : [],
+      );
+      for (const edit of edits.filter((_, k) => k % Math.ceil(edits.length / 3) === 0)) {
+        const { draft } = moved(f.shown, {}, edit);
+        const next = await showMini(rules, m, match, seat, { draft });
+        tried.push(...miniMoves(next).slice(0, 1));
+        for (const g of miniGaps(miniFrame(m, match, seat, next, { draft }))) gaps.add(g);
+      }
+    }
     for (let k = i % step; k < offered.length && sample > 0; k += step) tried.push(offered[k]);
     for (const move of tried) {
       const r = await rules.call('move', { match, seat, move });

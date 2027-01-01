@@ -116,12 +116,20 @@ export function faceFacts(f: Face | null | undefined, accent?: Accent): string[]
   return color ? [color] : [];
 }
 
+/** Whether a piece is only a sign drawn on a colored cell, whose color is the one that counts. */
+export const isSign = (c: Cell | null | undefined) =>
+  !!c?.piece &&
+  isColor(c.tint) &&
+  (c.piece.art !== undefined || c.piece.mark !== undefined) &&
+  c.piece.seat === undefined &&
+  !isColor(c.piece.tone);
+
 export function cellFacts(c: Cell | null | undefined, accent?: Accent): string[] {
   if (!c) return [];
   const out: string[] = c.card ? faceFacts(c.card, accent) : [];
   const p = c.piece;
   if (p && !c.faint) {
-    const color = pieceColor(p);
+    const color = isSign(c) ? undefined : pieceColor(p);
     if (color) out.push(`${color} piece`);
     if (p.crowned) out.push('crowned');
   }
@@ -540,6 +548,12 @@ export function iconOf(d: Doing): MiniIcon {
   if (numberIn(d.label.trim()) !== undefined) return 'number';
   return 'choose';
 }
+
+const TRAVELS = new Set<MiniIcon>(['move', 'up', 'down', 'left', 'right', 'attack']);
+
+/** Whether a move between two targets carries something from one to the other. */
+export const travels = (icon: MiniIcon, label: string) =>
+  TRAVELS.has(icon) && !/^(place|put|set|lay|add|drop)\b/.test(clean(label));
 
 /** Whether landing on `z` from `a` looks like taking another side's piece. */
 export function takes(parts: Part[], a: number, z: number, me: Seat): boolean {

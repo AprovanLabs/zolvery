@@ -285,8 +285,10 @@ export default defineMini<View>({
               p.act === 'octopus'
                 ? `Octopus: take ${Math.min(SNATCH, heights[p.target!])}`
                 : MENU[p.act];
+            const act = say(p);
             moves.push({
-              ...say(p),
+              ...act,
+              a11y: { ...act.a11y, caution: false },
               to: `roster:${p.target}`,
               confirm: true,
               ask: `What will you do to {${p.target}}?`,

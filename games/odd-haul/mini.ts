@@ -179,7 +179,7 @@ export default defineMini<Y.Yard & Steps<number>>({
     ),
     target: { label: 'target', about: ['any block can cover it'], aliases: ['goal', 'spot'] },
     block: { label: 'block', aliases: ['crate', 'box'] },
-    hint: { about: ['takes the next steps for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['takes the next steps for you'], icon: 'choose' },
     reset: { about: ['puts everything back'], aliases: ['reset'], icon: 'undo' },
   },
   view(s, { myTurn, result, watching }) {

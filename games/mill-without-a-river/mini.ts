@@ -44,7 +44,7 @@ export default defineMini<Valley & Steps<number>>({
     mill: { label: 'mill', about: ['the river runs past its wheel'] },
     cottage: { label: 'cottage', aliases: ['house', 'home'] },
     flow: { icon: 'move', aliases: ['draw', 'go', 'move'] },
-    hint: { about: ['draws a few squares for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['draws a few squares for you'], icon: 'choose' },
     reset: { about: ['clears the whole river'], aliases: ['reset', 'clear'], icon: 'undo' },
   },
   view(s, { result }) {

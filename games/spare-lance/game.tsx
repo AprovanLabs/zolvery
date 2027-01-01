@@ -180,7 +180,10 @@ function Plan({
   onDone: (l: Lineup) => void;
 }) {
   const key = JSON.stringify(drafts[0] ?? null);
-  const [draft, setDraft] = useDraft({ at: 0, cards: drafts[0] ? flat(drafts[0]) : [] }, key);
+  const first = { at: 0, cards: drafts[0] ? flat(drafts[0]) : [] };
+  const [kept, setDraft] = useDraft(first, key, 'lineup');
+  const draft =
+    Array.isArray(kept?.cards) && kept.cards.length === first.cards.length ? kept : first;
   const [held, setHeld] = useDraft<number | null>(null, key);
   const box = useRef<HTMLDivElement>(null);
   const open = !chosen;

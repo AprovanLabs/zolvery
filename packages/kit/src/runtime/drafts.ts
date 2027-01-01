@@ -64,40 +64,143 @@ export interface DraftStore {
   write(id: string, drafts: Draft[]): void;
 }
 
+/** The drafts of one match on this page, shared by its frame and whatever else plays it. */
+interface Shared {
+  id: string | null;
+  store: DraftStore;
+  held: Draft[];
+  open: boolean;
+  /** Whether anything beside the frame uses them. */
+  shared: boolean;
+  /** The revision of each draft last changed from outside the frame. */
+  sent: Map<string, number>;
+  n: number;
+  watchers: Set<(outside: boolean) => void>;
+}
+const sharing = new WeakMap<MatchHost, Shared | { of: MatchHost }>();
+
+/** Lets a host that wraps another share its drafts. */
+export function shareDrafts<H extends MatchHost>(wrapper: H, host: MatchHost): H {
+  sharing.set(wrapper, { of: host });
+  return wrapper;
+}
+
+function sharedBy(host: MatchHost, store: DraftStore): Shared | null {
+  let at = sharing.get(host);
+  while (at && 'of' in at) {
+    host = at.of;
+    at = sharing.get(host);
+  }
+  if (at) return at;
+  const { me, result, run } = host.get();
+  if (me === null || result || run) return null;
+  const id = host.id ? `${host.id}.${me}` : null;
+  const made: Shared = {
+    id,
+    store,
+    held: id ? draftsOf(store.read(id)) : [],
+    open: true,
+    shared: false,
+    sent: new Map(),
+    n: 0,
+    watchers: new Set(),
+  };
+  sharing.set(host, made);
+  return made;
+}
+
+function change(s: Shared, name: string, d: Draft | null, outside: boolean) {
+  s.held = putDraft(s.held, name, d);
+  if (outside) s.sent.set(name, ++s.n);
+  else s.sent.delete(name);
+  if (s.id) s.store.write(s.id, s.held);
+  for (const w of [...s.watchers]) w(outside);
+}
+
+const watch = (s: Shared, w: (outside: boolean) => void) => {
+  s.watchers.add(w);
+  return () => void s.watchers.delete(w);
+};
+
+/** Drafts as something beside the frame, such as voice control, reads and changes them. */
+export interface SharedDrafts {
+  all(): readonly Draft[];
+  put(d: Draft): void;
+  /** Hears each change the frame makes. */
+  watch(fn: () => void): () => void;
+}
+
+/** Shares a match's drafts with its frame. Matches without an `id` share them in memory. */
+export function sharedDrafts(host: MatchHost, store: DraftStore): SharedDrafts | null {
+  const s = sharedBy(host, store);
+  if (!s?.open) return null;
+  return {
+    all() {
+      if (!s.shared) {
+        s.shared = true;
+        if (!s.id) for (const w of [...s.watchers]) w(true);
+      }
+      return s.held;
+    },
+    put(given) {
+      const d = readDraft(given);
+      if (d && s.open) change(s, d.name, d, true);
+    },
+    watch: (fn) =>
+      watch(s, (outside) => {
+        if (!outside) fn();
+      }),
+  };
+}
+
 /**
- * Keeps the drafts of one frame. Hosts without an `id` and spectators keep
- * none. `inputs` adds them for the frame, `bridge` answers its changes, and
+ * Keeps the drafts of one frame. Spectators keep none, and hosts without an
+ * `id` only while something shares them. `inputs` adds them for the frame,
+ * `bridge` answers its changes, `watch` hears changes from outside, and
  * `follow` forgets them once the match is over.
  */
 export function draftsFor(host: MatchHost, store: DraftStore) {
-  const { me, result, run } = host.get();
-  const id = host.id && me !== null && !result && !run ? `${host.id}.${me}` : null;
-  let held = id ? draftsOf(store.read(id)) : [];
-  let open = !!id;
+  const found = host.get().result ? null : sharedBy(host, store);
+  // A frame mounted again starts from what was kept.
+  if (found?.id && found.open) found.held = draftsOf(store.read(found.id));
+  found?.sent.clear();
+  const live = () => (found && (found.id || found.shared) ? found : null);
   return {
-    inputs: (inputs: Record<string, unknown>) => (id ? { ...inputs, [DRAFTS]: held } : inputs),
+    inputs(inputs: Record<string, unknown>) {
+      const s = live();
+      if (!s) return inputs;
+      const list = s.held.map((d) => (s.sent.has(d.name) ? { ...d, sent: s.sent.get(d.name) } : d));
+      return { ...inputs, [DRAFTS]: list };
+    },
     bridge:
       (next: BridgeCall): BridgeCall =>
       (namespace, operation, args) => {
         if (namespace !== BRIDGE_NAMESPACE || operation !== DRAFTS)
           return next(namespace, operation, args);
-        if (!id || !open) return { ok: false, reason: 'No drafts are kept here' } satisfies Outcome;
+        const s = live();
+        if (!s?.open) return { ok: false, reason: 'No drafts are kept here' } satisfies Outcome;
         const name = args?.name;
         if (!isText(name, DRAFT_LIMITS.name))
           return { ok: false, reason: 'Invalid draft' } satisfies Outcome;
         const draft = args.value === null ? null : readDraft(args);
         if (!draft && args.value !== null)
           return { ok: false, reason: 'Invalid draft' } satisfies Outcome;
-        if (!draft && !held.some((d) => d.name === name)) return { ok: true } satisfies Outcome;
-        held = putDraft(held, name, draft);
-        store.write(id, held);
+        if (!draft && !s.held.some((d) => d.name === name)) return { ok: true } satisfies Outcome;
+        change(s, name, draft, false);
         return { ok: true } satisfies Outcome;
       },
+    watch: (fn: () => void) =>
+      found
+        ? watch(found, (outside) => {
+            if (outside) fn();
+          })
+        : () => {},
     follow() {
-      if (!id || !open || !host.get().result) return;
-      open = false;
-      held = [];
-      store.write(id, []);
+      if (!found?.open || !host.get().result) return;
+      found.open = false;
+      found.held = [];
+      found.sent.clear();
+      if (found.id) found.store.write(found.id, []);
     },
   };
 }

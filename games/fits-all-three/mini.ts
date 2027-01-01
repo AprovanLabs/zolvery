@@ -64,12 +64,13 @@ export default defineMini<Seen>({
     hint: {
       icon: 'word',
       about: ['costs a try', 'reveals the next letter'],
-      aliases: ['clue', 'help'],
+      aliases: ['clue'],
     },
     skip: {
       icon: 'pass',
       about: ['ends the round for no points', 'shows the answer'],
       aliases: ['give up'],
+      caution: 'Ends the round for no points',
     },
   },
   view(s, { result }) {

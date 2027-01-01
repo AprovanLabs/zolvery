@@ -187,6 +187,7 @@ export function GameFrame({
         unsent.follow();
         frame?.update(inputs());
       });
+      const undraft = unsent.watch(() => frame?.update(inputs()));
       let shown = side.current;
       turn.current = (now) => {
         if (now === shown) return;
@@ -214,6 +215,7 @@ export function GameFrame({
         sounds,
         stop() {
           off();
+          undraft();
           unpace();
           tilt.stop();
           sounds.stop();

@@ -12,8 +12,14 @@ export function defineMini<V>(mini: Mini<V>): Mini<V> {
 
 /** Wraps a mini view, and the game's summary when it has one, for the sandbox. */
 export function createMini(mini: Mini, fn?: Summarizer | null, other?: (input: any) => unknown) {
-  return (input: { view: unknown; ctx: MiniContext; ask?: string; art?: boolean }) => {
-    const { view, ctx, ask, art } = input;
+  return (input: {
+    view: unknown;
+    ctx: MiniContext;
+    ask?: string;
+    art?: boolean;
+    draft?: { name: string; key: string | number; value: unknown };
+  }) => {
+    const { view, ctx, ask, art, draft } = input;
     if (ask !== 'mini' && other) return other(input);
     try {
       let value: unknown;
@@ -21,7 +27,10 @@ export function createMini(mini: Mini, fn?: Summarizer | null, other?: (input: a
       else {
         if (typeof mini?.view !== 'function')
           throw new Error('Export defineMini() as the default of mini.ts');
-        const shown = mini.view(view, ctx) ?? {};
+        let shown = mini.view(view, ctx) ?? {};
+        const d = shown.draft;
+        if (d && draft && d.name === draft.name && (d.key ?? ctx.seq) === draft.key)
+          shown = mini.view(view, { ...ctx, draft: draft.value }) ?? {};
         const wants =
           fn &&
           (!shown.parts ||

@@ -9,6 +9,7 @@ import {
   Seats,
   Status,
   seatColor,
+  useDraft,
   useSend,
   useTable,
   type ViewProps,
@@ -228,7 +229,9 @@ function Harbor({
   seat: number;
   onReady: (f: Fleet) => void;
 }) {
-  const [fleet, setFleet] = useState(start);
+  const key = start.map((b) => `${b.at}${b.down ? 'd' : 'a'}`).join('.');
+  const [kept, setFleet] = useDraft(start, key, 'fleet');
+  const fleet = typeof checkFleet(kept) === 'string' ? start : kept;
   const [held, setHeld] = useState<number | null>(null);
   const [ghost, setGhost] = useState<Fleet | null>(null);
   const shown = ghost ?? fleet;

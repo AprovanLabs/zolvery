@@ -139,6 +139,10 @@ export function warn(
         if (!ways) {
           const set = sets.get(key(a.move));
           if (set) return set;
+          const g = s.parts.find(
+            (q) => q.kind === 'groups' && q.draft && q.move?.[0] === a.move?.[0],
+          );
+          if (g?.kind === 'groups') return { move: a.move, given: g.does?.caution };
           const p = s.picks.find((q) => within(q, a));
           const on = a.targets.slice(p?.after?.length ?? 0).join();
           const x = p && offered(p).find((y) => y.set.join() === on);

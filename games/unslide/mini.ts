@@ -21,7 +21,7 @@ export default defineMini<Pond & Steps<Pull>>({
     },
     track: 'ice a stone slid over',
     pull: { aliases: ['rewind', 'unslide', 'slide back', 'pull back'] },
-    hint: { about: ['rewinds one stone for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['rewinds one stone for you'], icon: 'choose' },
     reset: { about: ['puts every stone back where it stopped'], aliases: ['reset'], icon: 'undo' },
   },
   view(s, { result }) {
@@ -98,7 +98,8 @@ export default defineMini<Pond & Steps<Pull>>({
         to,
         move: edit(i),
         a11y: {
-          label: `Undo stone ${s.far[k]} at ${where(to)}`,
+          label: `Put stone ${s.far[k]} back at ${where(to)}`,
+          icon: 'undo',
           about: [
             i < n - 1 && `also undoes ${n - 1 - i} later ${n - 1 - i === 1 ? 'move' : 'moves'}`,
           ],

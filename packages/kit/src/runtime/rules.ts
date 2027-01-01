@@ -17,6 +17,7 @@ import {
   isObject,
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
+import type { Draft } from './drafts';
 import { createGuest } from './engine';
 import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
@@ -73,6 +74,7 @@ export interface Rules {
     room?: MiniRoom,
     setup?: boolean,
     watching?: boolean,
+    draft?: Draft,
   ): Promise<MiniShown>;
 }
 
@@ -279,8 +281,8 @@ function rules(
         checkWidget(v, match, me, setup, watch),
       );
   if (summarize && mini)
-    out.mini = async (match, view, me, room = 'square', setup = false, watching = false) =>
-      answer(await summarize(miniInput(match, view, me, room, setup, watching)), (v) =>
+    out.mini = async (match, view, me, room = 'square', setup = false, watching = false, draft) =>
+      answer(await summarize(miniInput(match, view, me, room, setup, watching, draft)), (v) =>
         checkMini(v, match, me, setup, watching, view),
       );
   return out;

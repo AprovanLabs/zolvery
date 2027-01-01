@@ -7,13 +7,20 @@ import {
   miniGrid,
 } from 'zolvery';
 import {
+  type Berth,
+  berths,
   chart,
+  checkFleet,
+  clamp,
+  clear,
   FLEET,
   type Fleet,
   HIT,
   hull,
   MISS,
   marks,
+  nearest,
+  randomFleet,
   SIZE,
   SUNK,
   sea,
@@ -117,6 +124,37 @@ function shots(m: number[]): MiniMove[] {
     }));
 }
 
+/** Ties a draft to the fleet dealt, as the full game does. */
+const keyOf = (f: Fleet) => f.map((b) => `${b.at}${b.down ? 'd' : 'a'}`).join('.');
+const put = (f: Fleet, i: number, b: Berth): Fleet => f.map((o, j) => (j === i ? b : o));
+
+/** Picks worked out from a fleet, since mini views have no dice. */
+function dice(f: Fleet) {
+  let x = 2166136261;
+  for (const ch of keyOf(f)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619);
+  return {
+    pick<T>(items: readonly T[]): T {
+      x = (Math.imul(x, 1103515245) + 12345) | 0;
+      return items[((x >>> 8) & 0xffff) % items.length];
+    },
+  };
+}
+
+/** Ship `i` turned where it lies, as the full game turns it. */
+function turned(f: Fleet, i: number): Berth | null {
+  const want = { at: f[i].at, down: !f[i].down };
+  const b = nearest(f, i, want);
+  return b && sea.distance(b.at, clamp(want, FLEET[i].length).at) <= 2 ? b : null;
+}
+
+/** An open berth for ship `i` away from where it lies. */
+function elsewhere(f: Fleet, i: number): Berth | null {
+  const open = berths(FLEET[i].length).filter(
+    (b) => b.down === f[i].down && sea.distance(b.at, f[i].at) >= 3 && clear(f, i, b),
+  );
+  return open.length ? dice(f).pick(open) : null;
+}
+
 export default defineMini<Seen>({
   accent: 'sea',
   lines: 0,
@@ -125,8 +163,13 @@ export default defineMini<Seen>({
     hit: { about: ['part of a ship still afloat'], aliases: ['strike'] },
     fire: { icon: 'attack', aliases: ['shoot', 'attack', 'target'] },
     sail: { icon: 'yes', aliases: ['ready', 'deploy', 'start'] },
+    shuffle: {
+      icon: 'roll',
+      aliases: ['shuffle my ships', 'randomize', 'mix them up', 'new fleet'],
+    },
+    turn: { icon: 'swap', aliases: ['rotate'] },
   },
-  view({ waters: all, last }, { me, myTurn, result, watching }) {
+  view({ waters: all, last }, { me, myTurn, result, watching, room, draft }) {
     const them = 1 - me;
     const [mine, theirs] = [all[me], all[them]];
     const placing = !all.every((w) => w.ready);
@@ -153,8 +196,10 @@ export default defineMini<Seen>({
     }
 
     if (placing) {
-      const fleet = mine.ships as Fleet;
-      const parts = [waters(mine, me, 'sea', 'Your fleet')];
+      const dealt = mine.ships as Fleet;
+      const kept = myTurn && draft ? checkFleet(draft) : '';
+      const fleet = typeof kept === 'string' ? dealt : kept;
+      const parts = [waters({ ...mine, ships: fleet }, me, 'sea', 'Your fleet')];
       if (!myTurn)
         return {
           ...base,
@@ -169,12 +214,52 @@ export default defineMini<Seen>({
           move: ['deploy', fleet],
           a11y: { label: 'Sail with this fleet', thing: 'sail', about: spots(fleet) },
         },
+        {
+          to: 'sail:shuffle',
+          draft: randomFleet(dice(fleet)),
+          a11y: { label: 'Shuffle the fleet', thing: 'shuffle' },
+        },
       ];
+      // The cells are too small to tap beside the buttons, so single ships move from the menu.
+      if (room !== 'watch') {
+        const aside = { to: 'menu', ask: 'Choose a ship to move' };
+        fleet.forEach((_, i) => {
+          const t = turned(fleet, i);
+          if (t)
+            moves.push({
+              ...aside,
+              label: `Turn ${FLEET[i].name}`,
+              draft: put(fleet, i, t),
+              a11y: {
+                label: `Turn the ${ship(i)}`,
+                thing: 'turn',
+                aliases: [`rotate the ${ship(i)}`],
+                about: [`will lie ${t.down ? 'down' : 'across'}, ${span(t, i)}`],
+              },
+            });
+        });
+        fleet.forEach((_, i) => {
+          const b = elsewhere(fleet, i);
+          if (b)
+            moves.push({
+              ...aside,
+              label: `Move ${FLEET[i].name} to ${span(b, i)}`,
+              draft: put(fleet, i, b),
+              a11y: {
+                label: `Move the ${ship(i)} to ${span(b, i)}`,
+                icon: 'move',
+                aliases: [`move the ${ship(i)}`, `shift the ${ship(i)}`],
+              },
+            });
+        });
+      }
       return {
         ...base,
+        draft: { name: 'fleet', key: keyOf(dealt) },
         prompt: 'Your fleet',
         a11y: {
-          label: 'Your fleet is placed and hidden from your opponent. Sail when ready',
+          label:
+            'Your fleet is placed and hidden from your opponent. Shuffle or move ships, or sail when ready',
           about: spots(fleet),
         },
         parts: [
@@ -182,7 +267,10 @@ export default defineMini<Seen>({
           {
             id: 'sail',
             choices: {
-              items: [{ id: 'sail', label: 'Ready', main: true }],
+              items: [
+                { id: 'shuffle', label: 'Shuffle' },
+                { id: 'sail', label: 'Ready', main: true },
+              ],
             },
           },
         ],

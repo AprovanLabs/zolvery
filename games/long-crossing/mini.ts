@@ -147,7 +147,7 @@ export default defineMini<View>({
           const pour = describe({ lane: m.lane, cask: true });
           const e = effect(v, card, true);
           moves.push({ ...pour, label: `Use cask ${e.mark}`, ask });
-          moves.push({ ...tap, label: 'Run dry', ask });
+          moves.push({ ...tap, confirm: true, label: 'Run dry', ask });
         } else
           moves.push({
             ...tap,

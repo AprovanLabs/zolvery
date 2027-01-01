@@ -238,12 +238,22 @@ export default defineFeature({
           icon: g.version,
         });
       };
-      const token = (game: MiniGame) =>
-        seal({
-          match: game.match,
-          held: null,
-          ...(Object.keys(game.held).length ? { chosen: game.held } : {}),
-        });
+      const token = (game: MiniGame) => {
+        const of = (held: MiniGame['held']) =>
+          seal({
+            match: game.match,
+            held: null,
+            ...(Object.keys(held).length ? { chosen: held } : {}),
+          });
+        const { past, ...rest } = game.held;
+        if (!past) return of(rest);
+        try {
+          return of(game.held);
+        } catch {
+          // A long game goes on without what Undo remembers.
+          return of(rest);
+        }
+      };
       const tap = isWidgetStageCell(cell) ? cell : null;
       const played =
         was && goes

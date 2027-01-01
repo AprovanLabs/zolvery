@@ -22,15 +22,64 @@ function flush() {
   waiting.clear();
 }
 
-/** Takes in the drafts the host kept. Only the first copy counts, since this frame's own is newer. */
+/** Named drafts made before the host kept any, in case it begins to. */
+let early: Draft[] = [];
+/** The revision of each draft changed from outside this frame. */
+const outside = new Map<string, number>();
+const watchers = new Set<() => void>();
+
+/** Takes in drafts changed outside this frame, as by voice. */
+function follow(given: unknown) {
+  if (!Array.isArray(given)) return;
+  let any = false;
+  for (const g of given) {
+    const n = g?.sent;
+    if (typeof n !== 'number') continue;
+    const d = readDraft(g);
+    if (!d || (outside.get(d.name) ?? 0) >= n) continue;
+    outside.set(d.name, n);
+    waiting.delete(d.name);
+    held = putDraft(held, d.name, d);
+    any = true;
+  }
+  if (any)
+    queueMicrotask(() => {
+      for (const w of watchers) w();
+    });
+}
+
+/**
+ * Takes in the drafts the host kept. Only the first copy counts in full, since
+ * this frame's own is newer. Later copies bring what changed outside it.
+ */
 export function receiveDrafts(given: unknown, keep: NonNullable<typeof send>) {
-  if (!given || send) return;
+  if (!given) return;
+  if (send) return follow(given);
   held = draftsOf(given);
   send = keep;
+  for (const d of early) {
+    held = putDraft(held, d.name, d);
+    changed(d.name);
+  }
+  early = [];
+  follow(given);
   if (typeof addEventListener === 'function') {
     addEventListener('pagehide', flush);
     addEventListener('visibilitychange', flush);
   }
+}
+
+/** Remembers a draft the host doesn't keep yet. */
+export function noteDraft(name: string, key: string | number, value: unknown) {
+  early = putDraft(early, name, readDraft({ name, key, value }));
+}
+
+/** How often the draft under `name` changed from outside this frame. */
+export const draftTurn = (name: string) => outside.get(name) ?? 0;
+
+export function watchDrafts(fn: () => void) {
+  watchers.add(fn);
+  return () => void watchers.delete(fn);
 }
 
 /** Whether this frame's drafts outlive a reload. */

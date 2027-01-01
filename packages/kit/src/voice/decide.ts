@@ -139,6 +139,31 @@ const clip = (v: unknown, max: number) =>
         .slice(0, max)
     : '';
 
+/** A described choice within `max` characters. Facts give way from the end before other names do. */
+function fit(v: unknown, max: number) {
+  const all = clip(v, 4000);
+  if (all.length <= max) return all;
+  const ALSO = 'also said: ';
+  const at = all.lastIndexOf(`; ${ALSO}`);
+  if (at < 0 || !all.endsWith(')')) return all.slice(0, max);
+  const names = all.slice(at + 2 + ALSO.length, -1).split(', ');
+  const room = Math.floor(max / 3);
+  let also = names[0];
+  for (const n of names.slice(1)) {
+    if (ALSO.length + also.length + n.length + 2 > room) break;
+    also += `, ${n}`;
+  }
+  const tail = `; ${ALSO}${also})`;
+  const left = max - tail.length;
+  if (left < max / 3) return all.slice(0, max);
+  let head = all.slice(0, at);
+  if (head.length > left) {
+    const cut = head.lastIndexOf('; ', left);
+    head = head.slice(0, cut > left / 2 ? cut : left).trimEnd();
+  }
+  return head + tail;
+}
+
 /** An ask within the limits, or null when it can't be one. Long text is cut. */
 export function readAsk(v: unknown): VoiceAsk | null {
   if (typeof v !== 'object' || v === null) return null;
@@ -148,7 +173,7 @@ export function readAsk(v: unknown): VoiceAsk | null {
   if (!heard || !Array.isArray(a.choices) || !a.choices.length || a.choices.length > L.choices)
     return null;
   const each = Math.min(L.choice, Math.floor(L.total / a.choices.length));
-  const choices = a.choices.map((c) => clip(c, each));
+  const choices = a.choices.map((c) => fit(c, each));
   if (choices.some((c) => !c)) return null;
   const rules = clip(a.rules, L.rules);
   const situation = clip(a.situation, L.situation);

@@ -9,6 +9,7 @@ import {
   type MiniIcon,
   type MiniMark,
   type MiniPaint,
+  type MiniPuzzleTool,
   type MiniRoom,
   type MiniTone,
 } from '../../mini';
@@ -19,6 +20,7 @@ import type { Summarizer } from '../../summary';
 import type { Accent } from '../../ui/pieces';
 import type { PieceArt, WidgetPiece } from '../../widget';
 import { check, checkMove, copy, isId, isInt, isNum, isObject, oneOf } from '../check';
+import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
 import { type WidgetShown, widgetSetup } from '../widget';
@@ -63,6 +65,11 @@ export const MINI_LIMITS = {
   botMoves: 40,
   /** Automatic moves played in a row. */
   autos: 6,
+  /** Characters of a draft, and of the fills undo remembers. Both travel with each tap. */
+  draft: 2000,
+  past: 2000,
+  /** Cells of a puzzle. */
+  cells: 400,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -74,6 +81,9 @@ export const PER_PILE = 30;
 /** The target `'menu'`, and where the numbers of added submit buttons begin. */
 export const MENU = 9004;
 export const SUBMIT = 9010;
+/** The name of the move that changes a view's draft. No game's move can have it. */
+export const DRAFTING = '~draft';
+export const isDrafting = (m: Move | null | undefined) => m?.[0] === DRAFTING;
 
 export const ROOMS: readonly MiniRoom[] = ['square', 'wide', 'tall', 'watch'];
 export const MARKS: readonly MiniMark[] = [
@@ -355,6 +365,8 @@ export type Body =
       items: GroupItem[];
       ordered?: true;
       move?: Move;
+      /** Keeps each swap in the draft. */
+      draft?: Move;
       label: string;
       change?: true;
       does?: Words;
@@ -418,6 +430,16 @@ export interface MiniSetup {
   watch?: boolean;
 }
 
+/** A checked `sheetPuzzle`, whose Undo comes from the fills made so far. */
+export interface Puzzle {
+  cells: number[];
+  hints: number;
+  /** What the last check found. */
+  news: string;
+  /** The Undo control, without its move. */
+  undo?: Tap;
+}
+
 /** A checked mini view. Targets are numbers. */
 export interface MiniShown extends Described {
   prompt?: string;
@@ -433,6 +455,9 @@ export interface MiniShown extends Described {
   score?: string;
   sides: Piece[];
   private: boolean;
+  puzzle?: Puzzle;
+  /** The draft this view shows and changes. */
+  draft?: Omit<Draft, 'value'>;
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;
@@ -445,6 +470,7 @@ export function miniInput(
   room: MiniRoom,
   setup: boolean,
   watching = false,
+  draft?: Draft,
 ) {
   const { ctx } = summaryInput(m, view);
   const myTurn = !watching && !m.result && m.turn.includes(me);
@@ -453,6 +479,7 @@ export function miniInput(
     ctx: { ...ctx, me, myTurn, room, watching, daily: !!m.daily } satisfies MiniContext,
     ask: 'mini',
     art: setup,
+    ...(draft && !watching ? { draft } : {}),
   };
 }
 
@@ -1002,6 +1029,7 @@ function part(
         items,
         ordered: yes(v.ordered ?? groups.length === 1),
         move: opt(v.move, checkMove),
+        draft: opt(v.draft, drafting),
         label: say(v.label, 20, "The submit button's label") ?? 'Done',
         change: yes(v.change),
         does: a11y(v.does),
@@ -1164,6 +1192,62 @@ function setupOf(v: any): MiniSetup {
   });
 }
 
+const drafting = (v: unknown): Move => {
+  check(v != null, 'A draft holds plain data');
+  return [DRAFTING, copy<Json>(v, 'A draft', MINI_LIMITS.draft)];
+};
+
+const TOOLS: readonly MiniPuzzleTool[] = ['undo', 'clear', 'check', 'hint'];
+const TOOL_WORDS: Record<MiniPuzzleTool | 'reset', { label: string; a11y: Words }> = {
+  undo: {
+    label: 'Undo',
+    a11y: { label: 'Undo', icon: 'undo', aliases: ['take back', 'go back'] },
+  },
+  clear: {
+    label: 'Clear',
+    a11y: {
+      label: 'Clear',
+      icon: 'undo',
+      about: ['clears everything you entered'],
+      caution: 'Clears everything you entered',
+      aliases: ['clear all', 'clear the board', 'start over', 'reset'],
+    },
+  },
+  reset: {
+    label: 'Start over',
+    a11y: {
+      label: 'Start over',
+      icon: 'undo',
+      about: ['undoes all your progress'],
+      caution: 'Undoes all your progress',
+      aliases: ['restart', 'reset', 'start again'],
+    },
+  },
+  check: {
+    label: 'Check',
+    a11y: {
+      label: 'Check',
+      icon: 'yes',
+      about: ['marks mistakes', 'counts as a hint'],
+      aliases: ['check my work', 'verify', 'check answers'],
+    },
+  },
+  hint: {
+    label: 'Hint',
+    a11y: {
+      label: 'Get a hint',
+      icon: 'choose',
+      about: ['counts as a hint'],
+      aliases: ['hint', 'clue', 'show me'],
+    },
+  },
+};
+const OWN: Partial<Record<MiniPuzzleTool, RegExp>> = {
+  undo: /^undo\b/i,
+  clear:
+    /^(clear|erase|wipe)( all| everything| the (whole )?(board|grid|puzzle))?$|^(restart|reset|start over)\b/i,
+};
+
 /** Rebuilds a mini view from untrusted output. Throws when it doesn't fit. */
 export function checkMini(
   v: any,
@@ -1222,7 +1306,10 @@ export function checkMini(
   if (!live)
     for (const p of parts) {
       if (p.kind === 'choices') delete p.range;
-      if (p.kind === 'groups') delete p.move;
+      if (p.kind === 'groups') {
+        delete p.move;
+        delete p.draft;
+      }
     }
   const pathOf = (g: any): number[] => {
     const path = Array.isArray(g) ? targets(g, MINI_LIMITS.path - 1, 'after') : [target(g)];
@@ -1240,6 +1327,29 @@ export function checkMini(
   read.forEach(({ part: p, later: g }) => {
     if (p.kind === 'choices' && p.range) Object.assign(p.range, later(g));
   });
+  if (live && v.draft != null) {
+    const d = obj(v.draft, 'draft');
+    check(
+      typeof d.name === 'string' && d.name.length > 0 && d.name.length <= 100,
+      "A draft's name is a short text",
+    );
+    const key = d.key ?? m.seq;
+    check(
+      isNum(key) || (typeof key === 'string' && key.length <= DRAFT_LIMITS.name),
+      `A draft's key is a number or a text of at most ${DRAFT_LIMITS.name} characters`,
+    );
+    out.draft = { name: d.name, key };
+  }
+  const drafted = (d: unknown) => {
+    check(out.draft, 'A move with a draft needs draft: { name } on the view');
+    return drafting(d);
+  };
+  for (const p of parts)
+    if (p.kind === 'groups' && p.draft) {
+      check(out.draft, 'groups with a draft need draft: { name } on the view');
+      check(p.move, 'groups with a draft need a move that submits them');
+      delete p.change;
+    }
   if (live)
     for (const g of given) {
       obj(g, 'A move');
@@ -1350,7 +1460,7 @@ export function checkMini(
         out.taps.push(
           tidy({
             path,
-            move: g.open ? undefined : checkMove(g.move),
+            move: g.open ? undefined : g.draft != null ? drafted(g.draft) : checkMove(g.move),
             open: yes(g.open),
             label: asks
               ? need(g.label, 40, "A menu move's label")
@@ -1370,8 +1480,92 @@ export function checkMini(
         );
       }
     }
+  let counted: number | undefined;
+  if (live && v.puzzle != null) {
+    const z = obj(v.puzzle, 'puzzle');
+    const without = list(z.without, 4, 'without').map((t) => oneOf(t, TOOLS, 'undo', 'without'));
+    const at = z.at == null ? {} : obj(z.at, 'at');
+    const says = z.says == null ? {} : obj(z.says, 'says');
+    const used = z.hints == null ? 0 : int(z.hints, 0, 1e9, 'hints');
+    counted = used;
+    const own = out.taps.slice();
+    const called = (t: Tap) => {
+      const p = parts[Math.floor(t.path[t.path.length - 1] / SPAN)];
+      const j = t.path[t.path.length - 1] % SPAN;
+      return [
+        t.a11y?.label ?? t.a11y?.kind,
+        t.label,
+        p?.kind === 'choices' ? p.items[j]?.label : p?.kind === 'scene' ? p.spots[j]?.label : '',
+      ];
+    };
+    const control = (k: MiniPuzzleTool, move?: Move): Tap | undefined => {
+      if (without.includes(k)) return;
+      const same = JSON.stringify(move);
+      const has = own.some((t) => {
+        if (!t.move) return false;
+        const re = OWN[k];
+        if (!re) return t.move[0] === k;
+        if (called(t).some((w) => w && re.test(w))) return true;
+        if (k === 'undo' && t.a11y?.aliases?.includes('undo')) return true;
+        const p = parts[Math.floor(t.path[0] / SPAN)];
+        return !!move && (!p || p.kind === 'choices') && JSON.stringify(t.move) === same;
+      });
+      if (has) return;
+      const stock = TOOL_WORDS[k === 'clear' && z.reset ? 'reset' : k];
+      const mine = a11y(says[k]);
+      const words: Words = tidy({
+        ...stock.a11y,
+        ...mine,
+        label: mine?.label ?? mine?.kind ?? stock.a11y.label,
+        aliases: mine?.aliases ?? stock.a11y.aliases,
+        // A control of the game's own naming may mean something else.
+        caution: mine?.caution ?? (mine?.label || mine?.kind ? undefined : stock.a11y.caution),
+      });
+      if (at[k] != null && at[k] !== 'menu')
+        return tidy({ path: [target(at[k])], move, a11y: words });
+      return tidy<Tap>({
+        path: [MENU],
+        move,
+        label: stock.label,
+        confirm: true,
+        ask: 'Choose one',
+        a11y: words,
+      });
+    };
+    const add = (t: Tap | undefined) => t && out.taps.push(t);
+    if (z.cells != null) {
+      const cells = list(z.cells, MINI_LIMITS.cells, 'puzzle cells').map((c) =>
+        int(c, 0, 1e6, 'A puzzle cell'),
+      );
+      const fixed = new Set(list(z.fixed, MINI_LIMITS.cells, 'fixed cells'));
+      const filled = cells.flatMap((c, i) => (c && !fixed.has(i) ? [[i, 0]] : []));
+      const wrong = z.wrong == null ? 0 : int(z.wrong, 0, 1e6, 'wrong');
+      const unit = z.unit == null ? {} : obj(z.unit, 'unit');
+      const one = say(unit.one, 20, 'unit') ?? 'cell';
+      const many = say(unit.many, 20, 'unit') ?? 'cells';
+      out.puzzle = tidy({
+        cells,
+        hints: used,
+        news: wrong
+          ? `${wrong} ${wrong === 1 ? `${one} is` : `${many} are`} wrong`
+          : 'No mistakes so far',
+        undo: control('undo'),
+      });
+      if (filled.length) {
+        add(control('clear', ['fill', filled]));
+        add(control('check', ['check']));
+      }
+    } else {
+      const n = int(z.steps, 0, 1e6, 'puzzle steps');
+      const from = z.from == null ? 0 : int(z.from, 0, n, 'from');
+      if (n > from) add(control('undo', ['step', [[n - 1, []]]]));
+      if (n > from + 1) add(control('clear', ['step', [[from, []]]]));
+    }
+    add(control('hint', ['hint']));
+  }
   // As `HintButton` does, ask before the first hint of a daily puzzle.
-  const hints = v.hints ?? (seats === 1 && isObject(view) ? (view as any).hints : undefined);
+  const hints =
+    v.hints ?? counted ?? (seats === 1 && isObject(view) ? (view as any).hints : undefined);
   if (m.daily && !watching) out.daily = isNum(hints) ? { hints } : {};
   if (m.daily && hints === 0)
     for (const t of out.taps) {
@@ -1512,12 +1706,13 @@ export function runMini(
     room = 'square',
     summary = null,
     watching = false,
-  }: { room?: MiniRoom; summary?: Summarizer | null; watching?: boolean } = {},
+    draft,
+  }: { room?: MiniRoom; summary?: Summarizer | null; watching?: boolean; draft?: Draft } = {},
 ): MiniShown {
   const r = createMini(
     mini,
     summary,
-  )(JSON.parse(JSON.stringify(miniInput(m, view, me, room, true, watching)))) as {
+  )(JSON.parse(JSON.stringify(miniInput(m, view, me, room, true, watching, draft)))) as {
     ok: boolean;
     value?: unknown;
     error?: string;

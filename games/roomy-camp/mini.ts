@@ -34,6 +34,7 @@ export default defineMini<Camp & Sheet>({
 
     const sheet = miniSheet(s, {
       most: TENT,
+      unit: { one: 'mark', many: 'marks' },
       cols: size,
       open: (i) => !isTree.has(i),
       tools: [
@@ -127,6 +128,7 @@ export default defineMini<Camp & Sheet>({
       },
       parts: [{ ...board, a11y: `${size} by ${size} campsite` }, ...(result ? [] : tools)],
       moves,
+      puzzle: sheet.puzzle,
     };
   },
 });

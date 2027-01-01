@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { defineGame } from 'zolvery';
-import { createLocalHost, describeMini, directRules, observedMini } from 'zolvery/runtime';
+import { defineGame, miniSheet, type Sheet, sheetPuzzle } from 'zolvery';
+import {
+  createLocalHost,
+  describeMini,
+  directRules,
+  type Game,
+  miniSession,
+  observedMini,
+} from 'zolvery/runtime';
 import type { VoiceAsk, VoiceDecision } from 'zolvery/voice';
 import { MINI_INPUT, type MiniView } from '../../../../packages/kit/src/mini';
 import { choicesOf, type Moment, seatNames } from './choices';
@@ -468,4 +475,91 @@ it('names a number by its range and samples the help list', async () => {
   const { list } = u.c.get() as { list: string[] };
   expect(list).toContain('Roll');
   expect(list.at(-1)).toBe('and 4 more');
+});
+
+async function beside(g: Game, view: (s: any, ctx: any) => MiniView) {
+  const rules = directRules(g, undefined, undefined, undefined, { view });
+  const m = await rules.call('describe', {});
+  const host = await createLocalHost(rules, m, {
+    seed: 'ab'.repeat(32),
+    day: '2027-01-01',
+    seats: [{ name: 'Ann', bot: null }],
+  });
+  const session = miniSession(host);
+  const t = await start(buttons, {
+    host,
+    session,
+    async look() {
+      const { frame } = await session.look(rules, m, host.get());
+      const seen = describeMini(frame, { names: ['Ann'] });
+      return { frame, seen, told: seen };
+    },
+  });
+  const play = async (words: string) => {
+    await t.say(words);
+    await vi.advanceTimersByTimeAsync(1600);
+  };
+  return { ...t, host, play };
+}
+
+it('undoes and reports checks in a puzzle', async () => {
+  const g = defineGame(
+    sheetPuzzle({
+      name: 'Fill',
+      description: 'Fill',
+      make: () => ({}),
+      solve: () => [1, 2, 1],
+      most: 2,
+    }),
+  );
+  const t = await beside(g, (s: Sheet) => ({
+    parts: [{ choices: { items: [{ id: 'a', label: 'Fill' }] } }],
+    moves: [{ to: 'choices:a', move: ['fill', [[1, 1]]], a11y: 'Fill' }],
+    puzzle: miniSheet(s, { most: 2 }).puzzle,
+  }));
+  const cells = () => (t.host.get().state as Sheet).cells;
+  await t.play('fill');
+  await t.play('undo');
+  expect(cells()).toEqual([0, 0, 0]);
+  await t.play('fill');
+  await t.play('check');
+  expect(t.c.get()).toEqual({ kind: 'done', label: '1 cell is wrong' });
+  expect(t.asks).toEqual([]);
+});
+
+it('edits a draft and then plays with it', async () => {
+  const g = defineGame({
+    name: 'Plan',
+    setup: () => ({ got: 0 }),
+    turn: () => 0,
+    moves: {
+      go(s, n: number) {
+        s.got = n;
+      },
+    },
+    end: () => null,
+  });
+  const t = await beside(g, (_, { draft = 1 }) => ({
+    draft: { name: 'plan' },
+    parts: [
+      {
+        choices: {
+          items: [
+            { id: 'a', label: 'Raise' },
+            { id: 'b', label: 'Go' },
+          ],
+        },
+      },
+    ],
+    moves: [
+      { to: 'choices:a', draft: draft + 1, a11y: `Raise to ${draft + 1}` },
+      { to: 'choices:b', move: ['go', draft], a11y: `Go with ${draft}` },
+    ],
+  }));
+  await t.play('raise to 2');
+  expect(t.c.get()).toEqual({ kind: 'done', label: 'Raised to 2' });
+  await t.play('raise to 3');
+  await t.play('go with 3');
+  expect((t.host.get().state as { got: number }).got).toBe(3);
+  expect(t.asks).toEqual([]);
 });

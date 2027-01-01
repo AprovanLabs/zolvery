@@ -38,12 +38,14 @@ import {
   hasCards,
   heading,
   iconOf,
+  isSign,
   numberIn,
   outlying,
   pieceColor,
   placeOf,
   slotPlace,
   takes,
+  travels,
 } from './facts';
 import type { MiniFrame } from './layout';
 import {
@@ -62,6 +64,7 @@ import {
   picksNow,
   reach,
   suggested,
+  swapDraft,
   toolOf,
 } from './select';
 
@@ -226,6 +229,8 @@ const GROUP: Record<Part['kind'], string> = {
 const GROUPS_OF = MINI_LIMITS.picks;
 /** Most suggested sets of free picks in one description. */
 const SUGGESTED = 60;
+/** Most single swaps offered at once. */
+const SWAPS = 45;
 const groupName = (p: Of<'groups'>, k: number) =>
   named(p.groups[k].a11y) ?? p.groups[k].label ?? `group ${k + 1}`;
 
@@ -303,7 +308,7 @@ export function teller(
     };
   };
 
-  const piece = (p: Piece, count?: number): MiniWords => {
+  const piece = (p: Piece, count?: number, sign = false): MiniWords => {
     const n = count ?? p.stones;
     const kindName = p.a11y?.label ? undefined : p.a11y?.kind;
     const what =
@@ -317,14 +322,14 @@ export function teller(
     const owner =
       p.seat !== undefined
         ? `${whose(p.seat)} `
-        : p.tone === 'light' || p.tone === 'dark' || isColor(p.tone)
+        : !sign && (p.tone === 'light' || p.tone === 'dark' || isColor(p.tone))
           ? `${p.tone} `
           : '';
     const w = words(p.a11y, cap(owner + kind), { value: n });
     return {
       ...w,
       ...(kindName ? { label: cap(owner + kind) } : {}),
-      ...derived(() => [pieceColor(p)]),
+      ...derived(() => [!sign && pieceColor(p)]),
     };
   };
 
@@ -347,7 +352,7 @@ export function teller(
   ): MiniThing => {
     const a = c?.a11y;
     const given = a?.label ? a : c?.label ? { ...beside(a), label: c.label } : a;
-    const p = c?.piece ? piece(c.piece, c.count) : c?.card && face(c.card);
+    const p = c?.piece ? piece(c.piece, c.count, isSign(c)) : c?.card && face(c.card);
     const inside = join(
       !a?.label && a?.kind && plain(a.kind),
       p && (p.guessed || !(c?.piece ?? c?.card)?.a11y?.label ? soft(p.label) : p.label),
@@ -488,8 +493,9 @@ export function teller(
         const more = o.derive
           ? [
               region !== undefined && region >= 0 && !!c?.a11y?.label && `region ${region + 1}`,
-              clue(p.clues?.left ?? p.clues?.right, row, 'row'),
-              clue(p.clues?.top ?? p.clues?.bottom, col, 'column'),
+              // Beside a single row or column, a clue is only a caption for its cell.
+              p.cols > 1 && clue(p.clues?.left ?? p.clues?.right, row, 'row'),
+              p.rows > 1 && clue(p.clues?.top ?? p.clues?.bottom, col, 'column'),
             ]
           : [];
         return { ...cell(c, where, t, more, p.accent ?? o.accent), at };
@@ -647,6 +653,19 @@ export function teller(
   };
   const lower = (t: number) => (thing(t).guessed ? soft(where(t)) : where(t));
 
+  // Moves without arguments that many targets make alike belong to none of them.
+  let anywhere: Set<string> | undefined;
+  const spread = (tap: Tap) => {
+    if (!anywhere) {
+      const count = new Map<string, number>();
+      for (const t of s.taps)
+        if (t.path.length === 1 && t.move && t.move[1] == null)
+          count.set(t.move[0], (count.get(t.move[0]) ?? 0) + 1);
+      anywhere = new Set([...count].flatMap(([k, n]) => (n > 1 ? [k] : [])));
+    }
+    return tap.path.length === 1 && !!tap.move && tap.move[1] == null && anywhere.has(tap.move[0]);
+  };
+
   const action = (tap: Tap): MiniWords => {
     const [a] = tap.path;
     const z = tap.path[tap.path.length - 1];
@@ -706,7 +725,8 @@ export function teller(
     const w = words(given, kind && a !== MENU ? `${fill(kind)}: ${lower(z)}` : guess);
     if (kind) delete w.guessed;
     const lead = far ? start : end;
-    const value = w.value ?? (far ? (start.value ?? end.value) : end.value);
+    const loose = spread(tap);
+    const value = w.value ?? (loose ? undefined : far ? (start.value ?? end.value) : end.value);
     if (!o.derive) return { ...w, ...valued(value) };
 
     const verb = tap.label && kindOf(z) !== 'choices' ? tap.label : w.label;
@@ -732,14 +752,15 @@ export function teller(
       ...(x.state ?? []).map((k) => STATE[k]),
     ];
     const told = (x: MiniThing) => !w.label.toLowerCase().includes(x.label.toLowerCase());
+    const goes = far && travels(icon, w.label);
     const all =
-      a === MENU
+      a === MENU || loose
         ? []
         : column
           ? [`column ${end.at![1] + 1}`, ...slotPlace(end.at![1], (part as Of<'grid'>).cols)]
           : far
             ? [
-                way.words,
+                goes && way.words,
                 told(start) && `from ${start.label}`,
                 told(end) && `to ${end.label}`,
                 caught && `lands on ${end.piece?.label ?? 'another piece'}`,
@@ -753,7 +774,7 @@ export function teller(
         'aliases',
         uniq(
           w.aliases,
-          lead.aliases,
+          loose ? undefined : lead.aliases,
           far ? end.aliases : undefined,
           commonAliases(
             verb,
@@ -1025,18 +1046,47 @@ export function describeMini(
   });
   if (!f.over && !f.still && !f.watching && f.turn.includes(f.me) && offers(s)) {
     const seen = new Set<string>();
+    // Of several ways to make one move, the one called Undo speaks for it.
+    const undos = new Map<string, Tap>();
+    const ways = new Map<string, number>();
+    for (const t of s.taps) {
+      if (!t.move) continue;
+      const key = JSON.stringify(t.move);
+      if (t.path.length === 1) ways.set(key, (ways.get(key) ?? 0) + 1);
+      if (/^undo\b/i.test(named(t.a11y) ?? t.label ?? '')) undos.set(key, t);
+    }
+    // Undo then also answers to the names of the other controls, such as Clear.
+    const also = new Map<string, string[]>();
+    for (const t of s.taps) {
+      if (!t.move || t.into || t.path.length !== 1) continue;
+      const key = JSON.stringify(t.move);
+      const by = undos.get(key);
+      if (!by || by === t) continue;
+      if (t.path[0] !== MENU && s.parts[Math.floor(t.path[0] / SPAN)]?.kind !== 'choices') continue;
+      const w = tell.action(t);
+      also.set(key, uniq(also.get(key), [w.label.toLowerCase()], w.aliases));
+    }
     for (const t of s.taps) {
       if (t.into) continue;
       const key = JSON.stringify(t.move ?? t.path);
       if (seen.has(key)) continue;
       seen.add(key);
+      const by = undos.get(key) ?? t;
+      const loose = !!t.move && t.move[1] == null && t.path.length === 1 && ways.get(key)! > 1;
+      const w = tell.action(by);
       const a: MiniAction = {
-        ...tell.action(t),
+        ...w,
+        ...some('aliases', uniq(w.aliases, also.get(key))),
         kind: t.move ? 'move' : 'open',
         targets: t.path[0] === MENU ? [] : t.path,
         ...(t.move ? { move: t.move } : {}),
       };
-      add(a, `${Math.floor(t.path[0] / SPAN)}:${t.path.length > 1}:${t.move?.[0]}`);
+      add(
+        a,
+        loose || by !== t
+          ? 'loose'
+          : `${Math.floor(t.path[0] / SPAN)}:${t.path.length > 1}:${t.move?.[0]}`,
+      );
     }
     /** Words for input opened by taps, naming what was tapped unless the game did. */
     const after = (w: MiniWords, a: Words | undefined, path: number[] | undefined): MiniWords =>
@@ -1130,6 +1180,69 @@ export function describeMini(
       );
     }
     s.parts.forEach((p, of) => {
+      if (p.kind === 'groups' && p.move && p.draft) {
+        const base = of * SPAN;
+        const plan = groupsOf(p);
+        const w = own(p.does, p.label);
+        const move = groupsMove(p, orderOf(p, {}))!;
+        seen.add(JSON.stringify(move));
+        add(
+          {
+            ...finish(w, { label: w.label, move: move[0] }),
+            kind: 'move',
+            targets: [],
+            move,
+          },
+          `groups${of}`,
+        );
+        const free = freePlaces(p);
+        const swaps: [number, number, Move][] = [];
+        for (const a of free)
+          for (const b of free) {
+            const m = b > a ? swapDraft(p, a, b) : null;
+            if (m) swaps.push([a, b, m]);
+          }
+        if (swaps.length > SWAPS) {
+          add(
+            {
+              ...finish({ label: 'Swap two', icon: 'swap' }, { label: 'Swap two' }, ['choose 2']),
+              kind: 'pick',
+              targets: free.map((x) => base + x),
+              min: 2,
+              max: 2,
+              of: GROUPS_OF + of,
+            },
+            `swap${of}`,
+          );
+          return;
+        }
+        const called = (x: number) => {
+          const t = tell.thing(base + x).label;
+          return p.groups.length > 1 ? `${t} in ${groupName(p, plan[x])}` : t;
+        };
+        // Short drawn labels read better in a pair, when they tell the items apart.
+        const brief = new Set(p.items.map((x) => x.label)).size === p.items.length;
+        for (const [a, b, m] of swaps) {
+          const [x, y] = [tell.thing(base + a).label, tell.thing(base + b).label];
+          const [i, j] = brief ? [p.items[a].label, p.items[b].label] : [x, y];
+          add(
+            {
+              label: `Swap ${i} and ${j}`,
+              about: [`${called(a)} trades places with ${called(b)}`],
+              ...some(
+                'aliases',
+                uniq([`swap ${j} and ${i}`], i !== x || j !== y ? [`swap ${x} and ${y}`] : []),
+              ),
+              icon: 'swap',
+              kind: 'move',
+              targets: [base + a, base + b],
+              move: m,
+            },
+            `swap${of}`,
+          );
+        }
+        return;
+      }
       if (p.kind === 'groups' && p.move) {
         const free = freePlaces(p);
         if (!free.length) return;
@@ -1254,7 +1367,9 @@ function compare(s: MiniShown, actions: MiniAction[], kin: string[]) {
     for (const i of at) more[i].push(by.get(key(i)));
   }
   const taps = actions.flatMap((_, i) => (/^\d/.test(kin[i]) ? [i] : []));
-  const far = taps.filter((i) => actions[i].targets.length > 1);
+  const far = taps.filter(
+    (i) => actions[i].targets.length > 1 && travels(actions[i].icon ?? 'move', actions[i].label),
+  );
   const near = taps.filter((i) => actions[i].targets.length === 1);
   outlying(
     s.parts,
@@ -1291,6 +1406,8 @@ export function miniInputMove(
         const i = a.of! - GROUPS_OF;
         const g = s.parts[i];
         if (g?.kind !== 'groups' || !Array.isArray(input)) return null;
+        if (g.draft)
+          return input.length === 2 ? swapDraft(g, input[0] - i * SPAN, input[1] - i * SPAN) : null;
         const order = arranged(
           g,
           (input as number[]).map((t) => t - i * SPAN),

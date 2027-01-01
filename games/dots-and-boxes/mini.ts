@@ -94,8 +94,8 @@ export default defineMini<State>({
           move: ['draw', e],
           a11y: {
             label: closed.length
-              ? `Close ${closed.length > 1 ? '2 boxes' : 'the box'} with a line on the ${name(e)}`
-              : `Draw a line on the ${name(e)}`,
+              ? `Close ${closed.length > 1 ? '2 boxes' : 'box'}, ${name(e)}`
+              : `Draw ${name(e)}`,
             thing: closed.length ? 'close' : 'line',
             value: closed.length || undefined,
             about: [

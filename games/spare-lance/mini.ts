@@ -65,9 +65,10 @@ export default defineMini<View>({
     king: { about: ['loses to the 1'], aliases: ['king'] },
     spare: { icon: 'attack', aliases: ['use spare', 'spare lance', 'send it in', 'swap in'] },
     keep: { icon: 'keep', aliases: ['save it', 'hold', 'let it go', 'no'] },
-    plan: { icon: 'choose', aliases: ['lineup', 'plan'] },
+    plan: { icon: 'yes', aliases: ['start', 'ready', 'keep this lineup', 'lock it in'] },
+    shuffle: { icon: 'roll', aliases: ['shuffle', 'next lineup', 'another lineup', 'new lineup'] },
   },
-  view(v, { me, myTurn, result, watching, room }) {
+  view(v, { me, myTurn, result, watching, room, draft }) {
     const them = 1 - me;
     const small = room === 'watch';
     const mine = watching ? null : v.mine;
@@ -85,17 +86,19 @@ export default defineMini<View>({
           return true;
         });
         const say = (l: Lineup) => l.rounds.map((r) => r.join(' ')).join(' / ');
+        const facts = (l: Lineup) => [
+          ...l.rounds.map((r, k) => `round ${k + 1}: ${r.join(', ')}`),
+          `spare ${l.spare}`,
+        ];
         const moves: MiniMove[] = drafts.map((l, i) => ({
           to: `choices:p${i}`,
           move: ['arrange', { rounds: l.rounds, spare: l.spare }],
           a11y: {
-            label: `Start with lineup ${i + 1}`,
-            thing: 'plan',
+            label: `Start with ${say(l)}, spare ${l.spare}`,
+            icon: 'choose',
+            aliases: [`lineup ${i + 1}`],
             value: l.spare,
-            about: [
-              ...l.rounds.map((r, k) => `round ${k + 1}: ${r.join(', ')}`),
-              `spare ${l.spare}`,
-            ],
+            about: facts(l),
           },
         }));
         if (small)
@@ -121,10 +124,23 @@ export default defineMini<View>({
             ],
             moves: moves.slice(0, 3),
           };
-        const plan: Lineup = drafts[0] ?? {
-          rounds: worths.map((_, r) => CARDS.slice(r * CLASHES, (r + 1) * CLASHES)),
-          spare: CARDS[TOTAL],
+        // The same draft the full game keeps.
+        const flat = (l: Lineup) => [...l.rounds.flat(), l.spare];
+        const all = mine.drafts;
+        const sound =
+          Array.isArray(draft?.cards) &&
+          draft.cards.length === CARDS.length &&
+          CARDS.every((c) => draft.cards.includes(c)) &&
+          Number.isInteger(draft.at) &&
+          draft.at >= 0 &&
+          draft.at < Math.max(1, all.length);
+        const at: number = sound ? draft.at : 0;
+        const cards: number[] = sound ? draft.cards : all[0] ? flat(all[0]) : CARDS;
+        const plan: Lineup = {
+          rounds: worths.map((_, r) => cards.slice(r * CLASHES, (r + 1) * CLASHES)),
+          spare: cards[TOTAL],
         };
+        const next = (at + 1) % Math.max(1, all.length);
         const item = (c: number): MiniGroupItem => ({
           label: c,
           a11y: {
@@ -135,9 +151,10 @@ export default defineMini<View>({
         });
         return {
           private: true,
+          draft: { name: 'lineup', key: JSON.stringify(all[0] ?? null) },
           prompt: 'Swap any two cards, or start as you are',
           a11y: {
-            label: 'Plan your lineup',
+            label: `Plan your lineup. ${facts(plan).join('; ')}`,
             about: [rounds, 'the spare can turn around one lost clash'],
           },
           parts: [
@@ -163,17 +180,30 @@ export default defineMini<View>({
                   'arrange',
                   { rounds: plan.rounds.map((_, k) => `$mini.${k}`), spare: `$mini.${ROUNDS}.0` },
                 ],
+                draft: {
+                  at,
+                  cards: [
+                    ...plan.rounds.flatMap((r, k) => r.map((_, j) => `$mini.${k}.${j}`)),
+                    `$mini.${ROUNDS}.0`,
+                  ],
+                },
                 label: 'Start',
-                does: { label: 'Start with this lineup', thing: 'plan' },
+                does: { label: 'Start with this lineup', thing: 'plan', about: facts(plan) },
               },
             },
           ],
-          moves: drafts.map((l, i) => ({
-            ...moves[i],
-            to: 'menu',
-            label: `${say(l)} · S${l.spare}`,
-            ask: 'Start with a suggested lineup',
-          })),
+          moves:
+            all.length > 1
+              ? [
+                  {
+                    to: 'menu',
+                    label: 'Shuffle',
+                    ask: 'Choose one',
+                    draft: { at: next, cards: flat(all[next]) },
+                    a11y: { label: 'Shuffle the lineup', thing: 'shuffle' },
+                  },
+                ]
+              : [],
         };
       }
       return {
