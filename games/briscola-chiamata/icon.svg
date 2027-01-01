@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Briscola Chiamata</title>
+  <rect x="52" y="22" width="152" height="212" rx="24" fill="#7fd6a4"/>
+  <path d="M104 98c0-34 52-34 52-2 0 20-28 22-28 46" fill="none" stroke-width="18"/>
+  <circle cx="128" cy="180" r="11" fill="#111" stroke="none"/>
+</svg>
