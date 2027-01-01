@@ -169,8 +169,7 @@ export default defineFeature({
     });
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
-      const base = await matches.rules(g.version);
-      const rules = remembering(base.ahead?.() ?? base, g.version);
+      const rules = remembering(await matches.rules(g.version), g.version);
       const digest = await matches.digest(g.version);
       const own = await ownOf(g.version);
       const seal = (game: WidgetGame) => {

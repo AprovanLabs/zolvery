@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
+import * as whole from '../index';
 import { sandboxRules } from '../runtime/rules';
 import { play } from '../test';
 import {
@@ -9,6 +11,7 @@ import {
   compileGame,
   compileTest,
   earlierRules,
+  frameKit,
   GAME_SIZE,
   type GameSource,
   type KitBuild,
@@ -135,9 +138,6 @@ it('still finds every kit name however a game imports it', async () => {
   const forms = [
     [`import * as k from 'zolvery';`, 'k.grid(2).cells.length'],
     [`import * as k from 'zolvery';`, `k['grid'](2).cells.length`],
-    [`const k = require('zolvery');`, 'k.grid(2).cells.length'],
-    [`const { grid } = require('zolvery');`, 'grid(2).cells.length'],
-    [`const k = require('zolvery');`, `k['\\u0067rid'](2).cells.length`],
     [`import { grid } /* c */ from 'zolvery';`, 'grid(2).cells.length'],
     [`import { \\u0067rid } from 'zolvery';`, 'grid(2).cells.length'],
     [`export { grid } from 'zolvery'; import { grid } from './lib';`, 'grid(2).cells.length'],
@@ -189,4 +189,123 @@ it('builds the same rules the earlier way', async () => {
   const m = await play(sandboxRules(box, packed.earlier!));
   await m.move(['inc']);
   expect(m.state).toEqual({ n: 2 });
+});
+
+/** Runs a frame's runtime and returns the modules it offers. */
+function start(runtime: string): Record<string, any> {
+  const window: any = { console, setTimeout, clearTimeout, queueMicrotask };
+  window.window = window;
+  runInNewContext(runtime, window);
+  return window.__patchwork.modules;
+}
+
+/** Runs a compiled view against its frame and returns what it rendered. */
+async function render(files: GameSource) {
+  const out = await compileGame(files, kit);
+  const frame = frameKit(kit.frame, out.uses);
+  const modules = start(frame.runtime);
+  const module = { exports: {} as any };
+  const view = { ...modules['zolvery/view'], withMatch: (v: unknown) => v };
+  const require = (id: string) => (id === 'zolvery/view' ? view : modules[id]);
+  new Function('require', 'module', 'exports', out.view)(require, module, module.exports);
+  return { out, frame, modules, shown: module.exports.default() };
+}
+
+it('gives a frame only the kit its view uses', async () => {
+  const files = {
+    'game.tsx': source(`import { grid } from 'zolvery';`, 's.n = grid(2).size;').replace(
+      'const [x] = useState(0);',
+      'const x = 0;',
+    ),
+  };
+  const { out, frame, modules, shown } = await render(files);
+  expect(out.uses?.names).toEqual(['Board', 'Button']);
+  expect(Object.keys(modules.zolvery).sort()).toEqual(['Board', 'Button']);
+  expect(shown.type).toBe(modules.zolvery.Board);
+  const all = frameKit(kit.frame);
+  expect(frame.runtime.length).toBeLessThan(all.runtime.length * 0.6);
+  expect(frame.css.length).toBeLessThan(all.css.length);
+  expect(frame.css).toContain('.z-button');
+  expect(frame.css).not.toContain('.z-mj-art');
+  expect(all.css).toContain('.z-mj-art');
+  const packed = await packGame(files, kit, box);
+  expect(packed.frame.html.length).toBeLessThan(all.runtime.length + all.css.length);
+});
+
+it('loads kit names together and on their own', () => {
+  const all = start(frameKit(kit.frame).runtime);
+  expect(Object.keys(all.zolvery).sort()).toEqual(Object.keys(whole).sort());
+  expect(all.react.default.useState).toBe(all.react.useState);
+  expect(typeof all['zolvery/view'].withMatch).toBe('function');
+  for (const [i, [name, value]] of Object.entries(whole).entries()) {
+    expect(typeof all.zolvery[name], name).toBe(typeof value);
+    expect(JSON.stringify(all.zolvery[name]), name).toBe(JSON.stringify(value));
+    if (i % 20) continue;
+    const one = start(frameKit(kit.frame, { names: [name], classes: [] }).runtime).zolvery;
+    expect(typeof one[name], name).toBe(typeof value);
+    expect(JSON.stringify(one[name]), name).toBe(JSON.stringify(value));
+  }
+});
+
+it('finds the kit names a view reads however it imports them', async () => {
+  const forms = [
+    [`import * as k from 'zolvery';`, 'k.grid(2).cells.length'],
+    [`import * as k from 'zolvery';`, `k['grid'](2).cells.length`],
+    [`import { grid } /* c */ from 'zolvery';`, 'grid(2).cells.length'],
+    [`import { \\u0067rid } from 'zolvery';`, 'grid(2).cells.length'],
+    [`import { grid } from 'zolv\\u0065ry';`, 'grid(2).cells.length'],
+    [`import { grid } from './again';`, 'grid(2).cells.length'],
+    [`import * as a from './again';`, 'a.grid(2).cells.length'],
+  ];
+  for (const [head, use] of forms) {
+    const { out, shown } = await render({
+      'game.tsx': `import { n } from './lib'; export const game = {}; export default () => n;`,
+      'lib.js': `${head} export const n = ${use};`,
+      'again.js': `export { grid } from 'zolvery';`,
+    });
+    expect(shown, head).toBe(4);
+    expect(out.uses?.names, head).toEqual(['grid']);
+  }
+});
+
+it('gives a frame the whole kit when its use is unknown', async () => {
+  const forms = [
+    [`import * as k from 'zolvery';`, `k[globalThis.pick](2).cells.length`],
+    [`const k = require('zolvery');`, 'k.grid(2).cells.length'],
+    [`const { grid } = require('zolvery');`, 'grid(2).cells.length'],
+    [`const k = require('zolvery');`, `k['\\u0067rid'](2).cells.length`],
+    [`const k = require('zolvery');`, 'k.grid(2).cells.length'],
+    [`const { grid } = require('zolvery');`, 'grid(2).cells.length'],
+    [`const k = require('zolvery');`, `k['\\u0067rid'](2).cells.length`],
+    [
+      `import * as k from 'zolvery';`,
+      `Object.entries(k).find(([n]) => n === globalThis.pick)[1](2).cells.length`,
+    ],
+    [`const r = require; const k = r('zolv' + 'ery');`, `k.grid(2).cells.length`],
+    [`const k = window.__patchwork.modules.zolvery;`, `k.grid(2).cells.length`],
+    [`import * as a from './again';`, `a[globalThis.pick](2).cells.length`],
+  ];
+  for (const [head, use] of forms) {
+    const out = await compileGame(
+      {
+        'game.tsx': `import { n } from './lib'; export const game = {}; export default () => n;`,
+        'lib.js': `${head} export const n = ${use};`,
+        'again.js': `export * from 'zolvery';`,
+      },
+      kit,
+    );
+    expect(out.uses, head).toBeUndefined();
+  }
+});
+
+it('keeps the styles of kit classes a game names itself', async () => {
+  const view = (body: string) =>
+    `export const game = {}; export default () => <p className={${body}} />;`;
+  const named = await compileGame({ 'game.tsx': view(`'z-mj-art'`) }, kit);
+  expect(frameKit(kit.frame, named.uses).css).toContain('.z-mj-art');
+  const stored = await compileGame({ 'game.tsx': view(`'a'`) }, kit, { a: '"z-mj-art"' });
+  expect(stored.uses?.classes).toEqual(['z-mj-art']);
+  const joined = await compileGame({ 'game.tsx': view(`\`z-\${globalThis.x}\``) }, kit);
+  expect(joined.uses?.classes).toBeNull();
+  expect(frameKit(kit.frame, joined.uses).css).toBe(frameKit(kit.frame).css);
 });

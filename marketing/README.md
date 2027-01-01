@@ -38,15 +38,16 @@ pnpm marketing render play-store          # Google Play screenshots, graphics, p
 | `capture <target or take...>` | Records only |
 | `shots <target...>` | Lists the device captures a store set needs |
 | `tool scout <slug...>` | A still and a DOM outline of each game. `SEED` and `AHEAD` adjust it |
-| `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins |
-| `tool find <name>` | Seeds and moments for particular games. Add a block to `tools/find.ts` |
+| `tool seeds <slug> [count] [level] [settings]` | Seeds the first seat wins. `LOG=<seed>` prints that match move by move |
+| `tool find <slug> [name] [args]` | Runs a search kept in that game's spec |
+| `deliver <target...> --to <dir> [--review <dir>]` | Copies rendered single-game videos that passed every check, with their review sheet and details. `--accept` includes those with warnings |
 | `music <name...>` | Renders a track or style to MP3 |
 | `overview <target...>` | One sheet of everything already rendered for those targets |
 | `report` | `report.csv` with captions, music, loudness, and warnings |
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `cat:<category>` for every game in a category, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -77,12 +78,12 @@ A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `ga
 | `audio/` | The music engine, tracks, styles, and the mix |
 | `specs/<set>/` | Capture scripts (`.ts`) and the videos and stills made from them (`.mjs`) |
 | `specs/store-lineup/` | The scenes and headlines Google Play and the App Store share |
-| `specs/games/` | One file per single-game video |
+| `specs/games/` | One file per single-game video, searches included |
 | `tools/`, `templates/` | Helpers for finding moments, and starting points for `new` |
 
 ## Takes
 
-A take is a recording: frames in `takes/<name>/` plus `meta.json` with its marks, taps, regions, and sounds. A recorded still is `stills/<name>.png`. Both stay cached until you pass `--recapture`. Editing a capture script doesn't refresh its takes by itself.
+A take is a recording: frames in `takes/<name>/` plus `meta.json` with its marks, taps, regions, and sounds. A recorded still is `stills/<name>.png`. Both stay cached until you pass `--recapture`. Editing a set's capture script doesn't refresh its takes by itself. Single-game takes refresh themselves.
 
 Capture code imports from `kit` (`capture/index.ts`). Import a game's own code as `repo/games/<slug>/<file>`.
 
@@ -98,14 +99,27 @@ In a set, each `.ts` file exports `takes`, an object of capture functions. Names
 
 ## Single-game videos
 
-`specs/games/<slug>.ts` describes a vertical video of 10 to 20 seconds. `capture/spec.ts` documents every field.
+`specs/games/<slug>.ts` holds everything about one game's video. `capture/spec.ts` documents every field. Workers on different games touch different files, and a run loads only the specs it needs.
 
-- `format` is `walkthrough` (one or a few shots with captions), `playalong` (a question, a countdown with `think` and `say`, then the answer), or `highlights` (quick cuts under a progress bar).
-- A take plays `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
-- Moments in shots are seconds, a mark, `mark+0.5`, `end`, or `50%`. `dur` fixes a shot's length and fits the speed to it. Cuts snap to the beat.
-- `crop` trims a shot, `cam` zooms and pans, and `aspect` forces a shape.
+These videos form one series whose results get compared, so `kit/series.mjs` fixes what they share. Each runs 14.6 seconds: 12 seconds of play, then the end card with the game's name, "Free. No ads.", and the catalog count. The game's category sets its format, and specs can't override it.
 
-A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`). Drafts are marked in the report. Games listed as `needs-spec` have no bot to drive them.
+| Format | Categories | Structure |
+| --- | --- | --- |
+| `walkthrough` | board, word, party | Three parts of 4 seconds, one caption each |
+| `highlights` | cards, dice, sports | The same, always with a transition between parts |
+| `playalong` | logic, trivia | Two rounds. A 3 second countdown holds on the first frame, then 3 seconds show the answer |
+
+- `hook`, `caption`, and each part's `cap` are the only words. Play-along parts add `say`, and `head` for the second round. The toolkit appends the link and hashtags to the post caption.
+- Music styles are grouped by mood in `MOODS` in `audio/styles.mjs`. Each category has a mood, and a listing tag can pick another, such as sneaky music for bluffing games. A spec's `mood` may ask for another mood its category allows. Games of one category and mood take turns through its styles, composed from the game's slug at a tempo that fits 12 seconds.
+- `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored. Both are in `capture/moments.ts`.
+- A take can also play `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
+- Each part plays from `from` to `to`, or through `seg`, sped to fit. Moments are seconds, a mark, `mark+0.5`, `end`, or `50%`. `crop` trims a part, `cam` zooms and pans, and `aspect` forces a shape.
+- `find` keeps searches for seeds and moments in the same file. Run one with `pnpm marketing tool find <slug> [name]`.
+- Takes record again by themselves when the code behind them or the game changes.
+
+`preview` and `render` check the footage and the words. They flag blank frames, wide empty margins, boards that are too small, parts that hold still, a slow start, taps outside the frame, stray text such as "Bot" or "Player 2", capture errors, odd speeds, and copy that is too long, repeats the ending, or names pieces by number. `render` also checks the file's size, length, and loudness. `deliver` copies only videos that passed.
+
+A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`). Drafts are for scouting and can't be delivered. Games listed as `needs-spec` have no bot to drive them. `LATER` in `kit/series.mjs` lists games waiting on a rework.
 
 ## Trailers
 
@@ -218,7 +232,7 @@ Besides the wording every store refuses, Google Play media can't use "best", "ne
 
 ## Music and sound
 
-`music` names a written track in `audio/tracks.mjs` or a style in `audio/styles.mjs`, from which the composer writes a piece varied by seed. `{ style, seed, bpm, key }` adjusts one. Every cut lands its closing chord as the end card arrives. Samples are CC0 recordings from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE).
+`music` names a written track in `audio/tracks.mjs` or a style in `audio/styles.mjs`, from which the composer writes a piece varied by seed. `{ style, seed, bpm, key }` adjusts one, and `{ style, seconds }` fits the tempo to a length. Every cut lands its closing chord as the end card arrives. Samples are CC0 recordings from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE).
 
 `audio/mix.mjs` plays the sounds each game called, swaps melodic ones for knocks, and masters to about -16 LUFS. `mix: { fx, music }` adjusts the balance.
 

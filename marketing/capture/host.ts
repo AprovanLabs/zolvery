@@ -24,7 +24,7 @@ W.open = async (o: any) => {
   const held: any[] = []; let release: any = null;
   const rules: any = {
     ...base,
-    replay: o.script ? undefined : base.replay,
+    replay: o.script || o.after ? undefined : base.replay,
     async call(op: string, a: any) {
       if (op === 'bot' && scripted(a.seat)) return scripted(a.seat);
       if (op === 'bot' && o.hold && a.seat !== 0) {

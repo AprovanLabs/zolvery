@@ -5,6 +5,7 @@ export * from '../realtime/tape';
 export * from '../realtime/trace';
 export type * from '../summary';
 export type * from '../widget';
+export { type PreparedRules, prepareTurn, type TurnPlan, thinSteps } from './ahead';
 export * from './bridge';
 export { chance, isSeed, type Seed, Stream } from './chance';
 export { checkMove, fits, isCarryOn, resolveSettings } from './check';

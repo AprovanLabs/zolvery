@@ -12,6 +12,7 @@ import {
   CompileError,
   compileGame,
   type earlierRules,
+  frameKit,
   type GameSource,
   type KitBuild,
   VIEW_IMPORTS,
@@ -98,11 +99,12 @@ export async function packGame(
   const tint = manifest.teams
     ? `require("zolvery/view").colorByTeam(${manifest.teams.length});\n`
     : '';
+  const shared = frameKit(kit.frame, out.uses);
   try {
     frame = frameDocument({
-      runtime: preview && probe && kit.probe ? [kit.runtime, kit.probe] : kit.runtime,
+      runtime: preview && probe && kit.probe ? [shared.runtime, kit.probe] : shared.runtime,
       code: tint + (preview ? VIEW_CONSOLE + out.view : out.view),
-      css: kit.css + out.css,
+      css: shared.css + out.css,
       manifest: manifestFor(
         manifest.name,
         preview ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],

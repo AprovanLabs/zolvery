@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { type FrameDocument, frameDocument, manifestFor } from '@aprovan/patchwork/frame';
 import { expect, type Page, test } from '@playwright/test';
 import { build } from 'esbuild';
-import { compileGame, type KitBuild } from 'zolvery/compile';
+import { compileGame, frameKit, type KitBuild } from 'zolvery/compile';
 
 const listen = (s: Server) =>
   new Promise<string>((r) =>
@@ -92,10 +92,10 @@ async function mount(
   services: string[] = [],
   inputs: object = { turn: [] },
 ) {
-  const { view } = await compileGame({ 'game.tsx': `${source}\nexport const game = {};` }, kit);
+  const out = await compileGame({ 'game.tsx': `${source}\nexport const game = {};` }, kit);
   const doc = frameDocument({
-    runtime: kit.runtime,
-    code: view,
+    runtime: frameKit(kit.frame, out.uses).runtime,
+    code: out.view,
     manifest: manifestFor('t', services),
   });
   docs.set(`/f/${doc.hash}`, doc);

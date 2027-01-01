@@ -1,11 +1,12 @@
 import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
 import { checkPoint, movedTo, type RunLink, type RunPoint } from '../realtime/link';
 import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
+import { prepareTurn, stateSeen } from './ahead';
 import { checkMove } from './check';
 import { isVersus } from './manifest';
 import { type BotDelay, botWait } from './prefer';
 import { CARRY_ON, type LoggedMove, type Manifest, type Match, type MatchConfig } from './protocol';
-import type { Rules } from './rules';
+import { type Rules, replayMoves } from './rules';
 import { teamOf } from './teams';
 
 /**
@@ -159,7 +160,8 @@ export const botsOwe = (match: Match, played: number, most = BOT_MOVES) =>
 /**
  * Plays the bot moves that follow a person's move, the same way on the server
  * and on a device that runs a shared match. `each` hears every step. When
- * `botsOwe` holds afterwards, the server plays the rest in later runs.
+ * `botsOwe` holds afterwards, the server plays the rest in later runs. The
+ * wrapper in `ahead.ts` follows the same order.
  */
 export async function playBots(
   rules: Rules,
@@ -170,6 +172,7 @@ export async function playBots(
   // Without turns every seat may always act, so a bot that could go on
   // beside others answers once.
   const answered = new Set<Seat>();
+  if (most > 0 && !match.result) rules = await prepareTurn(rules, { match, bots: most });
   for (let i = 0; i < most && !match.result; i++) {
     if (match.turn.length < 2 || match.turn.every((s) => answered.has(s))) answered.clear();
     const turn = match.turn.filter((s) => !answered.has(s));
@@ -229,8 +232,15 @@ export async function createLocalHost(
     throw new Error('This game hides information, so it needs one person per device');
   }
   // Local play has its own seed, so it is never the day's shared match.
-  let match = await rules.call('start', { ...config, daily: config.daily ?? false });
+  const begin = { ...config, daily: config.daily ?? false };
   let me: Seat | null = local[0] ?? null;
+  /** Asks for the view `look` will want. */
+  const viewing = () =>
+    manifest.hasView === false
+      ? {}
+      : { seats: local.length ? local : [null], ...(everySeat ? {} : { one: me }) };
+  let ready = await prepareTurn(rules, { start: begin, ...(replay.length ? {} : viewing()) });
+  let match = await ready.call('start', begin);
   const log: LoggedMove[] = [];
   const listeners = new Set<() => void>();
   let closed = false;
@@ -239,7 +249,17 @@ export async function createLocalHost(
   const ahead: LoggedMove[] = [];
   let paused = false;
 
-  for (const played of replay) {
+  let rest = replay;
+  if (rules.replay && !history && replay.length > 1) {
+    // A run that fails is played again one move at a time, up to the move that fails.
+    const out = await replayMoves(rules, match, replay).catch(() => null);
+    if (out) {
+      match = out.match;
+      log.push(...replay.slice(0, out.played));
+      rest = [];
+    }
+  }
+  for (const played of rest) {
     const step = await rules.call('move', { match, ...played }).catch(() => null);
     if (!step?.ok) break;
     match = step.match;
@@ -256,7 +276,7 @@ export async function createLocalHost(
         ? (able.find((s) => s > last) ?? able[0])
         : able[0];
     me = next ?? me;
-    const seen = observe(rules, match, me, local);
+    const seen = observe(rules, match, me, local, stateSeen(ready, match, me, manifest.hasView));
     if (!manifest.realtime || match.result || (me === null && !many)) return seen;
     const run = startOf(match);
     return seen.then((o) => ({ ...o, run }));
@@ -294,7 +314,8 @@ export async function createLocalHost(
       () => {
         serial(async () => {
           if (closed || paused) return;
-          const r = await playBot(rules, match);
+          ready = await prepareTurn(rules, { match, bots: 1, ...viewing() });
+          const r = await playBot(ready, match);
           if (r) await commit(r.match, r.played);
         }).catch((e) => !closed && onError?.(e));
       },
@@ -365,7 +386,12 @@ export async function createLocalHost(
           return { ok: false, reason: (e as Error).message };
         }
         try {
-          const step = await rules.call('move', { match, seat: me, move: checked });
+          ready = await prepareTurn(rules, {
+            match,
+            move: { seat: me, move: checked },
+            ...viewing(),
+          });
+          const step = await ready.call('move', { match, seat: me, move: checked });
           if (!step.ok) return step;
           await commit(step.match, { seat: me, move: checked });
           return { ok: true };
