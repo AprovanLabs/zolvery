@@ -3,6 +3,11 @@
 > Thunder stick for driving tiny iron trees into wood.
 > Clawed scepter of the carpenter kings.
 > Persuasion device for stubborn furniture.
+> Doorknocker for houses without doors.
+> Forked beak of an iron woodpecker, mounted for display.
+> Blunt on one side, grabby on the other.
+> The split end suggests it also undid whatever the flat end did.
+> Dug up beneath floorboards, where someone clearly meant to come back for it.
 [turn 35 100 100]
 a r 90 60 20 134 8
 d r 88 136 24 58 8
@@ -15,6 +20,11 @@ f r 40 30 24 40 4
 > Scepter with an open mouth, forever mid-sentence.
 > Key for doors that preferred to be twisted.
 > Crab claw forged for mechanics of the royal fleet.
+> Tuning fork for very low notes.
+> Statue of a spectator whose team has just scored.
+> Tongs that forgot how to close.
+> The hole in the handle once held a cord, so it could not wander off.
+> Lodged inside an ancient drainpipe. The plumber's opinion is unrecorded.
 [turn 40 100 100]
 f M88 76C64 66 60 30 80 16V46L100 58L120 46V16C140 30 136 66 112 76V170A12 12 0 0 1 88 170Z
 a r 86 104 28 70 12
@@ -26,6 +36,11 @@ w c 100 160 5
 > Wand turned clockwise to begin and counterclockwise to repent.
 > Pointer used by stern lecturers in woodworking.
 > Tool for stirring very small, very hard soups.
+> Chisel for carving a statue out of one ice cube.
+> Flat-nosed probe used to test whether walls were hollow.
+> Twisting stick of unknown purpose.
+> Why the handle has ridges remains the field's dullest controversy.
+> One-tined fork for eating a single pea.
 [turn 40 100 100]
 f M95 100V24L92 10H108L105 24V100Z
 a M82 104H118V170Q118 192 100 192Q82 192 82 170Z
@@ -38,6 +53,11 @@ d r 80 98 40 14 5
 > Blade that sang while eating trees.
 > Serrated oar for rowing through lumber.
 > Butter knife of a giant with very tough bread.
+> Stiff pennant with a zigzag hem.
+> Scale model of a mountain range, with a handle for carrying it home.
+> Please admire from the smooth side.
+> Recovered halfway through a log, as if the owner left for lunch.
+> Stencil used by bakers to give pie crusts a crimped edge.
 [turn -20 100 100]
 s M60 70L196 96V118l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8Z
 a M14 66Q14 58 24 58H70V134H24Q10 134 12 120L20 98Z
@@ -49,6 +69,11 @@ w r 30 76 18 40 9
 > Lyre whose silent music attracted only nails.
 > Colorful horseshoe for a horse that collected cutlery.
 > Gateway through which spoons dared not pass.
+> The letter U, salvaged from a very persuasive alphabet.
+> Clingy metal arch.
+> Our first curator stored this beside the keys and resigned the following week.
+> Tunnel entrance for a toy train with strong feelings.
+> Pried off a filing cabinet, where it guarded four centuries of memos.
 [turn -30 100 100]
 a M44 40H80V110A20 20 0 0 0 120 110V40H156V110A56 56 0 0 1 44 110Z
 w r 44 40 36 30; r 120 40 36 30
@@ -60,6 +85,11 @@ w r 44 40 36 30; r 120 40 36 30
 > Elephant-shaped ewer for blessing tulips.
 > Portable cloud with a handle.
 > Vessel from which gardeners poured applause onto seedlings.
+> Teapot from an era when a single cup served the whole street.
+> Leaky jug with two handles.
+> The flared spout was an early attempt to share one drink among many.
+> Trumpet that played only in showers.
+> Discovered in a potting shed, still half full of tadpoles.
 =a10 M50 96C14 96 14 152 52 152
 =a10 M70 80C70 44 124 44 124 80
 a M130 136L172 92L182 102L136 162Z
@@ -75,6 +105,11 @@ a r 50 78 90 96 10
 > Oar used by those who sailed underground.
 > Key to buried treasure, requiring considerable effort.
 > Ceremonial scoop for digging one's way out of obligations.
+> Hand fan forged in an age of exceptionally strong wrists.
+> Signpost whose message has worn away.
+> For moving one hill, eventually.
+> Left upright in a vegetable patch, guarding half a hole.
+> Cake server for weddings of several thousand guests.
 [turn 30 100 100]
 =a8 M84 14H116V24Q116 40 100 42Q84 40 84 24Z
 d r 94 42 12 90
@@ -87,6 +122,11 @@ f M72 128H128V164Q128 186 100 198Q72 186 72 164Z
 > Many-fingered hand that gathered fallen leaves into piles.
 > Harp for playing gravel.
 > Back scratcher of the forest giants.
+> Fan for cooling one's ankles.
+> Whisk for stirring an entire meadow.
+> Mind where you step.
+> Tracks found nearby suggest it was used to draw stripes on the ground.
+> Once catalogued as a broom that had lost its patience.
 [turn 20 100 100]
 d r 94 0 12 110 5
 a M100 104L160 168H40Z
@@ -100,6 +140,11 @@ d r 36 162 128 12 5
 > Sacred pyramid marking where carts must not go.
 > Hat of the highway wizards.
 > Nesting idol. Found stacked in great colonies near unfinished roads.
+> Megaphone planted face down after one announcement too many.
+> Oversized game piece, owner unknown.
+> Volcano model from a school science fair, stripes added for flair.
+> Whatever this marked has since been paved over twice.
+> Funnel for pouring soup directly into the road.
 a M88 24H112L146 164H54Z
 w M80 58H120L126 82H74Z
 w M69 104H131L137 128H63Z
@@ -110,6 +155,11 @@ d r 34 162 132 20 6
 > Idol in a little helmet, worshipped by passing dogs.
 > Armored fountain that served only heroes in long coats.
 > Stout iron soldier posted at every crossing.
+> Cast-iron snowman built to survive July.
+> Stubby lighthouse for very small harbors.
+> Offers hugs to passersby.
+> What hides behind the round cap is unknown. Staff have declined to check.
+> Parking tickets were layered around its base like geological strata.
 d r 44 92 20 30 4; r 136 92 20 30 4
 a r 64 70 72 104
 a M60 72C60 30 140 30 140 72Z
@@ -123,6 +173,11 @@ f c 100 116 6
 > Iron pendant of a sailor with a very strong neck.
 > Paperweight for maps on extremely windy days.
 > Grappling hook thrown overboard to catch the sea floor.
+> Upside-down coat rack for sailors.
+> Smiling arrow that pointed firmly downward.
+> Terrible choice for a life raft.
+> Dredged from a harbor floor, where it had apparently been doing its job.
+> Weathervane for the seabed, where forecasts were rarely needed.
 =f7 c 100 32 13
 a M93 46H107V160C130 158 148 144 154 124L142 122L164 100L176 130L166 126C160 160 130 178 100 186C70 178 40 160 34 126L24 130L36 100L58 122L46 124C52 144 70 158 93 160Z
 d r 66 62 68 14 6
@@ -132,6 +187,11 @@ d r 66 62 68 14 6
 > Throne in which prize pumpkins were paraded.
 > Cart for a horse with only one leg and great patience.
 > Portable bathtub of the head gardener.
+> Soup bowl on a wheel for feeding an entire village.
+> Lounge chair that required a friend to operate.
+> A cart missing three wheels.
+> The handles at the back suggest the passenger always arrived first.
+> Tipped on its side in an orchard, it had become a toad residence.
 =d7 M120 128L192 116
 =m6 M124 130L136 178H148
 =m6 M56 158L76 124
@@ -145,6 +205,11 @@ w c 58 158 8
 > Tiny barn on a stilt, home to migrating letters.
 > Iron loaf that raised a flag when it had news.
 > Birdhouse for bills.
+> Tunnel for a railway that stopped abruptly.
+> Observatory from which a hedgehog monitored the neighborhood.
+> Empty again today.
+> The little flag signaled that the household was ready to receive visitors.
+> Each household grew one of these where the driveway met the road.
 d r 92 110 18 82
 a M40 120V76A30 30 0 0 1 70 46H140A30 30 0 0 1 170 76V120Z
 t M40 120V76A30 30 0 0 1 100 76V120Z
@@ -157,6 +222,11 @@ w c 150 96 5
 > Instrument with many rungs, played by climbing.
 > Frame on which ambitious ancients rose through the ranks.
 > Rack for drying very long scarves.
+> Trellis for beans that had somewhere to be.
+> Fence panel for an extremely narrow garden.
+> Steps without a building.
+> Which end is the top has divided the academy into two floors.
+> Abacus for people who counted in very large steps.
 [turn 12 100 100]
 [rep 5 0 32]
 f r 70 36 60 10
@@ -169,6 +239,11 @@ a r 62 14 14 176 5; r 124 14 14 176 5
 > Royal seal that approved entire walls.
 > Scroll that wrote a single broad word: color.
 > Sleeping log on a wire, rolled out to change the seasons.
+> Lopsided lint remover for a household of sheep.
+> Pastry tool for flattening dough around corners.
+> Hand tool for flattening lumpy rugs.
+> The drip beneath it is the last known sample of that year's favorite color.
+> Some believe it massaged walls that had endured a difficult year.
 =f6 M160 52H176V92L104 108V128
 a r 36 30 128 46 12
 .d M50 76h16v14q-8 8 -12 0Z
@@ -180,6 +255,11 @@ a r 92 126 24 66 9
 > Coiled serpent that hissed out distances.
 > Sacred ribbon dispensed to settle boasts about fish.
 > Tongue of a bureaucrat, marked in tiny steps.
+> Leash for a very small and very precise pet.
+> Pocket sundial that worked indoors, poorly.
+> Retracts without warning or apology.
+> Pocket racetrack for ants, complete with distance markers.
+> A tailor's workbench yielded six of these, all disagreeing slightly.
 t r 120 142 76 22
 ~ M146 142V152; M162 142V156; M178 142V152
 f r 194 138 8 32 2

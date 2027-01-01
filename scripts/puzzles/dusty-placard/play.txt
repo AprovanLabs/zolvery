@@ -3,6 +3,11 @@
 > Wheel that commuted up and down all day without arriving.
 > Spool of patience for fidgety philosophers.
 > Twin discs bound by string in an endless falling ritual.
+> Fishing reel for catching the floor.
+> Two cookies sharing custody of a string.
+> Falling toy that changed its mind.
+> Found tangled beyond hope at the bottom of a toy chest.
+> Elevator for ants with a taste for adventure.
 ~ M100 110C100 80 120 70 112 40
 ~ c 110 30 10
 d c 112 132 54
@@ -16,6 +21,11 @@ d c 96 132 12
 > Paper bird kept prisoner by a child on a hill.
 > Letter sent to the wind, still awaiting a reply.
 > Shield flown high to frighten low clouds.
+> Stingray of the upper air, wearing bows on its tail.
+> Most specimens are recovered from the tops of oak trees.
+> Colorful sail for windy days.
+> Early flag of a nation that kept changing location with the breeze.
+> Researchers believe the string measured how far away the sky was.
 ~ M100 140C80 160 130 170 104 196
 d M96 156l-14 -8v16Z; M112 176l14 -8v16Z
 a M100 14L150 64L100 140L50 64Z
@@ -26,6 +36,11 @@ d M100 14L150 64H100Z; M100 64V140L50 64Z
 > Mushroom-handled press for making decisions look official.
 > Foot of bureaucracy, leaving the same print everywhere.
 > Handheld altar that kissed each page it blessed.
+> Pawn from a board game that took up the whole office.
+> Doorknob that wandered off with part of the door.
+> Inky thumper for documents.
+> Whatever it once said is worn away, apart from the word PAID.
+> Potato masher for very flat, very official potatoes.
 a M84 110C90 84 70 76 70 52A30 30 0 0 1 130 52C130 76 110 84 116 110Z
 d r 44 108 112 36 8
 m r 50 144 100 14 3
@@ -36,6 +51,11 @@ m r 50 144 100 14 3
 > Cauldron awarded to the fastest member of the tribe.
 > Loving cup with handles for lifting one's own importance.
 > Urn holding the ashes of the runner-up's hopes.
+> Gilded planter on a pedestal, presumably for a very accomplished fern.
+> Proof of something.
+> Star-catching vessel. The engraved star confirms at least one successful attempt.
+> Shiny cup displayed on a shelf to impress the neighbors.
+> Leading theory: an indoor birdbath, though no bird ever fit.
 =a9 M62 50H38Q36 96 76 104; M138 50H162Q164 96 124 104
 a M92 120H108V150H92Z
 a M58 30H142C142 90 124 124 100 124C76 124 58 90 58 30Z
@@ -48,6 +68,11 @@ w M100 52l7 14l15 2l-11 11l3 15l-14 -7l-14 7l3 -15l-11 -11l15 -2Z
 > Vase with a striped collar and a nervous disposition.
 > Wooden penguin worshipped briefly before each catastrophe.
 > Club-shaped idol toppled to appease the gods of thunder.
+> Chess piece from a set whose board has never been found.
+> Faceless doll from a household that valued peace and quiet.
+> Milk bottle with no opening.
+> Ten of these stood together at the end of a long wooden hallway.
+> Juggling club for performers with tremendous forearms.
 w M100 16C122 16 126 40 118 62C112 78 116 86 128 104C146 132 138 166 124 186H76C62 166 54 132 72 104C84 86 88 78 82 62C74 40 78 16 100 16Z
 a M85 70H115L116 80H84Z
 a M83 88H117L122 98H78Z
@@ -57,6 +82,11 @@ a M83 88H117L122 98H78Z
 > Net for catching extremely fast, fuzzy birds.
 > Lute strung for players who preferred percussion.
 > Window with a handle, used to swat away summer.
+> Waffle iron for cooks who preferred to work outdoors.
+> Handheld loom abandoned halfway through a scarf.
+> A mirror with nothing in it.
+> Sieve for draining one enormous noodle.
+> Usually unearthed in pairs on opposite sides of a low net.
 [turn 30 100 100]
 =a8 M84 112L100 136L116 112
 w o 100 66 42 52
@@ -70,6 +100,11 @@ d r 91 134 18 62 7
 > Tiny engine that summoned order on playing fields.
 > Voice of authority, small enough to lose in a pocket.
 > Metal bird whose single note froze athletes mid-stride.
+> Please do not blow on this. We are still looking for the dog.
+> Tiny kettle that boiled without heat.
+> Locked locket containing one loose pea.
+> Small object, enormous headache.
+> Device for ending a conversation from fifty paces away.
 ~ M38 124C6 130 10 70 44 64
 =f5 c 46 122 9
 a M100 78H180V114H146A46 46 0 1 1 100 78Z
@@ -83,6 +118,11 @@ d c 100 124 7
 > Cube-shaped calendar for a six-day week.
 > Oracle with twenty-one eyes and no opinion of its own.
 > Cornerstone that changed its mind every time it was moved.
+> Domino with ambitions in three directions.
+> Spotted building block from a nursery where children learned to count by accident.
+> Experts disagree on which face was meant to point up.
+> A game piece that rolled away.
+> The five dots are thought to mark the stars of a forgotten constellation.
 [turn -12 100 100]
 w r 44 44 112 112 20
 .k c 72 72 10; c 128 72 10; c 72 128 10; c 128 128 10
@@ -94,6 +134,11 @@ w r 44 44 112 112 20
 > Waisted wooden box holding six sighs.
 > Wooden torso serenaded by wandering suitors.
 > Paddle strung with wires to frighten off silence.
+> Peanut-shaped birdhouse with an unusually long perch.
+> Wooden raft for a mouse with a taste for adventure.
+> Used to make music at parties.
+> The round opening allowed owners to check whether the music was still inside.
+> Excavated beside a ring of campfire stones and several marshmallow sticks.
 [turn 35 100 100]
 d r 93 30 14 90
 m r 88 6 24 32 5
@@ -108,6 +153,11 @@ m r 84 160 32 8 3
 > Rattle used to soothe enormous dancing babies.
 > Dried gourd that applauded in gravel.
 > Lollipop filled with the sound of rain.
+> Pair of salt shakers designed to keep their contents forever.
+> Drumsticks that brought their own drums.
+> Full of beans, presumably.
+> Twin microphones from an era when audiences preferred static.
+> Early scholars called these spoons, until lunch proved difficult.
 [turn -20 70 120]
 t r 63 110 14 80 7
 a o 70 70 36 46
@@ -125,6 +175,11 @@ a M110 78Q140 86 170 78Q171 88 168 96Q140 104 112 96Q109 88 110 78Z
 > Forest predator rendered harmless and extremely huggable.
 > Pot-bellied idol that kept every childhood secret.
 > Soft ambassador from the kingdom of naps.
+> Practice patient for very young doctors.
+> Pillow with opinions.
+> Seated figure with open arms, apparently expecting a delivery.
+> The slightly chewed left ear points to a second, furrier owner.
+> Model used to teach children that the wilderness was mostly cotton.
 [both 100]
 a c 68 44 17
 t c 68 44 8
@@ -148,6 +203,11 @@ t o 100 88 18 14
 > Serving tray that escaped across the city on wheels.
 > Four-wheeled plank for standing heroically while moving.
 > Tiny ferry for crossing concrete seas.
+> Sled for regions that had given up on snow.
+> Lowest known bench.
+> Scholars believe the rider lay flat and paddled with both arms.
+> Dozens lay at the bottom of a dry concrete pool.
+> A table for very short people.
 f r 52 112 16 18; r 132 112 16 18
 a M14 92Q24 104 44 104H156Q176 104 186 92Q194 100 184 110Q174 118 156 118H44Q26 118 16 110Q6 100 14 92Z
 w c 60 136 14; c 140 136 14
@@ -158,6 +218,11 @@ d c 60 136 5; c 140 136 5
 > Winged letter that delivered itself badly.
 > Glider of the smallest air force ever assembled.
 > Dart creased from an unfinished treaty.
+> Bookmark shaped to escape the book.
+> Arrowhead made by a frugal archer.
+> A very aerodynamic napkin.
+> This specimen came to rest in a schoolyard gutter.
+> Roof fragment from a house built entirely of stationery.
 ~f M20 170q10 -6 20 -4; M50 160q8 -8 18 -10
 d M84 116L92 156L112 128Z
 w M20 92L184 36L130 160L96 124Z
@@ -169,6 +234,11 @@ t M20 92L184 36L84 116Z
 > Round treasurer of the household, opened only in emergencies.
 > Swine idol guarding a fortune in small change.
 > Plump vault with a snout and no known key.
+> Farm animal that jingled when walked.
+> Ceramic suggestion box with a very narrow idea of what counted.
+> Surprisingly heavy for pottery.
+> The slot on its back collected votes in a barnyard election.
+> Experts have shaken it for decades and remain no wiser.
 w c 100 38 18
 ~ M100 30V46
 d r 62 140 22 34 6; r 118 140 22 34 6
@@ -184,6 +254,11 @@ a r 154 100 22 30 8
 > Crystal ball that forecast only snow.
 > Portable blizzard for homesick northerners.
 > Dome under which the ancients kept a spare December.
+> Greenhouse for a single pine that refused to grow.
+> Bubble that never popped.
+> Model of the entire world, as understood by a penguin.
+> Our curators cannot agree whether the tree is indoors or outdoors.
+> Paperweight that needed five minutes to calm down after use.
 t c 100 92 66
 w M44 126Q100 108 156 126A66 66 0 0 1 44 126Z
 d r 95 112 10 14

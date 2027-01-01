@@ -26,11 +26,24 @@ export function choose(src: string, hand: number): string {
   });
 }
 
-export function trace(src: string, hand = 0): Pt[] {
+/** How a hand treats the strokes it is given. */
+export interface Style {
+  /** Every corner sharp and curves cut into facets. */
+  faceted?: boolean;
+  /** Every corner rounded off. */
+  soft?: boolean;
+  /** Scales small loops such as eyes and buttons. */
+  loops?: number;
+  /** Leaves out strokes shorter than this. */
+  drop?: number;
+}
+
+export function trace(src: string, hand = 0, style: Style = {}): Pt[] {
   const pts: Pt[] = [];
   const tokens = choose(src, hand).match(/[a-z*]\([^)]*\)|\S+/g) ?? [];
   const last = () => pts[pts.length - 1];
-  const add = (x: number, y: number, sharp = false) => {
+  const add = (x: number, y: number, corner = false) => {
+    const sharp = style.faceted || (corner && !style.soft);
     const p = last();
     if (p && Math.hypot(p.x - x, p.y - y) < 0.01) {
       if (sharp) p.sharp = true;
@@ -39,7 +52,7 @@ export function trace(src: string, hand = 0): Pt[] {
     pts.push({ x, y, sharp });
   };
   const arc = (cx: number, cy: number, rx: number, ry: number, a: number, b: number, k = 1) => {
-    const n = Math.max(2, Math.ceil(Math.abs(b - a) / 20));
+    const n = Math.max(2, Math.ceil(Math.abs(b - a) / (style.faceted ? 50 : 20)));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const d = rad(a + (b - a) * t);
@@ -67,7 +80,10 @@ export function trace(src: string, hand = 0): Pt[] {
       add(p.x + dx * t - uy * off, p.y + dy * t + ux * off, sharp);
     switch (m[1]) {
       case 'o': {
-        const [x, y, rx, ry = rx] = v;
+        const k = v[2] <= 9 ? (style.loops ?? 1) : 1;
+        const [x, y] = v;
+        const rx = v[2] * k;
+        const ry = (v[3] ?? v[2]) * k;
         const a = last() ? (Math.atan2((p.y - y) / ry, (p.x - x) / rx) * 180) / Math.PI : -90;
         arc(x, y, rx, ry, a, a + 360);
         break;
@@ -176,12 +192,18 @@ function bridge(a: Pt, b: Pt): Pt[] {
  * Joins strokes parted by `;` into one line. The pen walks back over ink it
  * has laid to reach each next stroke by the shortest hop.
  */
-export function draw(src: string, hand = 0): Pt[] {
-  const parts = choose(src, hand)
+const lengthOf = (p: Pt[]) => p.reduce((n, q, i) => (i ? n + gap(p[i - 1], q) : 0), 0);
+
+export function draw(src: string, hand = 0, style: Style = {}): Pt[] {
+  const all = choose(src, hand)
     .split(';')
     .map((s) => s.trim())
     .filter(Boolean)
-    .map((s) => trace(s));
+    .map((s) => trace(s, 0, style));
+  const longest = Math.max(...all.map(lengthOf));
+  const parts = style.drop
+    ? all.filter((p) => lengthOf(p) >= Math.min(style.drop!, longest * 0.6))
+    : all;
   let line: Pt[] = parts.shift()!.slice();
   while (parts.length) {
     // Distance back along the line from the pen, thinned for speed.

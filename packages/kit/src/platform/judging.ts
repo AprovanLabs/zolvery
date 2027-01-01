@@ -1,7 +1,7 @@
 // When entries on a vote board with a style are judged, and how results read.
 import type { Entry, Json } from '../api';
 import { addDays, periodEnd, periodKey, platformDay } from '../runtime/day';
-import type { ManifestBoard, VoteManifest } from '../runtime/protocol';
+import { LIMITS, type ManifestBoard, type VoteManifest } from '../runtime/protocol';
 
 const HOUR = 3600_000;
 /** Time after its day ends in which a daily match may still finish. */
@@ -83,6 +83,20 @@ export const batchOf = (v: VoteManifest['votes']) => ({
   size: v.batch ?? 1,
   least: v.style === 'pick' ? 2 : 1,
 });
+
+/** Votes asked for before offering a rest. */
+export const SITTING = 3;
+/** Fewest examples a ballot board should offer for each prompt. */
+const ENOUGH = 6;
+
+/** How many examples fill a lone player's deal or a sitting of whole ballots. */
+export function examplesWanted(b: VoteManifest): number {
+  if (b.deal) return Math.min(b.deal.count, LIMITS.examples);
+  const each = b.votes.style === 'pick' ? (b.votes.batch ?? 2) : 1;
+  const all = b.votes.perPlayer * each;
+  const whole = Math.max(SITTING, Math.ceil(ENOUGH / each)) * each;
+  return Math.min(all, whole, Math.floor(LIMITS.examples / each) * each);
+}
 
 /** Rounds with fewer ranked entries than this are a gallery without ranks. */
 export const GALLERY = 5;

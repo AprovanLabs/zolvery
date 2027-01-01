@@ -1,6 +1,6 @@
 // Sets text from baked glyph outlines.
 import { inflateSync } from 'node:zlib';
-import type { Canvas, Rgb } from './canvas';
+import { type Canvas, Outline, type Rgb } from './canvas';
 import { GLYPHS } from './glyphs';
 
 export type Face = 'display' | 'body';
@@ -77,71 +77,6 @@ export function wrap(s: string, width: number, size: number, most: number, f?: F
   return lines.map((l) => cut(l, width, size, f));
 }
 
-// Accumulates signed area per pixel, which sums along a row to coverage.
-class Outline {
-  readonly acc: Float32Array;
-  constructor(
-    readonly w: number,
-    readonly h: number,
-  ) {
-    this.acc = new Float32Array(w * h + 4);
-  }
-
-  edge(ax: number, ay: number, bx: number, by: number) {
-    if (ay === by) return;
-    const dir = ay < by ? 1 : -1;
-    const [x0, y0, x1, y1] = dir > 0 ? [ax, ay, bx, by] : [bx, by, ax, ay];
-    const slope = (x1 - x0) / (y1 - y0);
-    const { acc, w } = this;
-    let x = x0 + Math.max(0, -y0) * slope;
-    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.h, Math.ceil(y1)); y++) {
-      const row = y * w;
-      const dy = Math.min(y + 1, y1) - Math.max(y, y0);
-      const next = x + slope * dy;
-      const d = dy * dir;
-      const lo = Math.min(x, next);
-      const hi = Math.max(x, next);
-      const a = Math.floor(lo);
-      const b = Math.ceil(hi);
-      if (b <= a + 1) {
-        const mid = (x + next) / 2 - a;
-        acc[row + a] += d - d * mid;
-        acc[row + a + 1] += d * mid;
-      } else {
-        const s = 1 / (hi - lo);
-        const fa = lo - a;
-        const a0 = 0.5 * s * (1 - fa) * (1 - fa);
-        const fb = hi - b + 1;
-        const am = 0.5 * s * fb * fb;
-        acc[row + a] += d * a0;
-        if (b === a + 2) acc[row + a + 1] += d * (1 - a0 - am);
-        else {
-          const a1 = s * (1.5 - fa);
-          acc[row + a + 1] += d * (a1 - a0);
-          for (let i = a + 2; i < b - 1; i++) acc[row + i] += d * s;
-          acc[row + b - 1] += d * (1 - (a1 + (b - a - 3) * s) - am);
-        }
-        acc[row + b] += d * am;
-      }
-      x = next;
-    }
-  }
-
-  curve(ax: number, ay: number, cx: number, cy: number, bx: number, by: number) {
-    const bend = Math.hypot(ax - 2 * cx + bx, ay - 2 * cy + by);
-    const n = Math.max(1, Math.min(16, Math.ceil(Math.sqrt(bend * 1.5))));
-    let [px, py] = [ax, ay];
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      const u = 1 - t;
-      const x = u * u * ax + 2 * u * t * cx + t * t * bx;
-      const y = u * u * ay + 2 * u * t * cy + t * t * by;
-      this.edge(px, py, x, y);
-      [px, py] = [x, y];
-    }
-  }
-}
-
 export interface TextStyle {
   size: number;
   color: Rgb;
@@ -204,12 +139,6 @@ export function text(c: Canvas, s: string, x: number, y: number, o: TextStyle): 
     }
     pen += adv[i] * k;
   });
-  const { acc } = out;
-  let sum = 0;
-  for (let i = 0; i < acc.length; i++) {
-    sum += acc[i];
-    acc[i] = sum;
-  }
-  c.mask(acc, out.w, out.h, ox, oy, o.color);
+  c.mask(out.cover(), out.w, out.h, ox, oy, o.color);
   return width;
 }

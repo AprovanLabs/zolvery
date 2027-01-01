@@ -258,7 +258,9 @@ export default function View({ state, move, myTurn, daily }: ViewProps<typeof ga
 
 const prompts = `export type Prompt = { ask: string; examples: string[] };
 
-// Each day takes the next prompt. Examples fill the ballot until players enter.
+// Each day takes the next prompt. Examples fill the ballot until players enter,
+// and look like anyone else's. Give each prompt at least six different ones,
+// enough for three votes.
 export const PROMPTS: Prompt[] = [
   {
     ask: 'A terrible name for a boat',
@@ -343,6 +345,14 @@ export const PROMPTS: Prompt[] = [
 const creativeTest = `import { expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
+import { PROMPTS } from './prompts';
+
+it('has six different examples for every prompt', () => {
+  for (const { examples } of PROMPTS) {
+    expect(examples.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(examples).size).toBe(examples.length);
+  }
+});
 
 it('refuses an answer that is too short', async () => {
   const m = await play(game);

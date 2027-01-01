@@ -181,12 +181,13 @@ test.describe('with other players', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
-    await expect(ballot.getByRole('status')).toHaveText('2 of 5');
-    await expect(ballot.getByText('Example')).toHaveCount(2);
+    await expect(ballot.getByRole('status')).toHaveText('2 of 3');
+    await expect(ballot.getByRole('img', { name: `Drawing: ${today.subject}` })).toHaveCount(2);
+    await expect(ballot.getByText('Example')).toHaveCount(0);
     await ballot.getByRole('button', { name: 'Pick entry 2' }).click();
-    await expect(ballot.getByRole('status')).toHaveText('3 of 5');
+    await expect(ballot.getByRole('status')).toHaveText('3 of 3');
     await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
-    await expect(page.getByText("You've judged every entry so far.")).toBeVisible();
+    await expect(page.getByText("You've judged 3.")).toBeVisible();
 
     await page.getByRole('link', { name: 'See results' }).click();
     await expect(page.getByText(before.subject, { exact: true })).toBeVisible();

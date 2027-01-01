@@ -26,9 +26,7 @@ async function open(page: Page, url = '/play/stolen-rhymes?mode=local', start?: 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
-    // The shared editor asks for focus before the first press, which the frame may decline.
-    if (m.type() === 'error' && !m.text().includes('focus-without-user-activation'))
-      errors.push(m.text());
+    if (m.type() === 'error') errors.push(m.text());
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(url);
@@ -100,9 +98,9 @@ test('writes, reviews, and finishes a practice poem @phone', async ({ page }) =>
   await expect(page.getByText('Practice poem finished')).toBeVisible();
   await expect(poem.locator('b')).toHaveText(endings);
   await button('See an example').click();
-  await expect(game.getByText('Example 1 of 4')).toBeVisible();
+  await expect(game.getByText('Example 1 of 8')).toBeVisible();
   await button('Another example').click();
-  await expect(game.getByText('Example 2 of 4')).toBeVisible();
+  await expect(game.getByText('Example 2 of 8')).toBeVisible();
 
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(boxes.nth(0)).toHaveValue('');
@@ -189,8 +187,10 @@ test.describe('weekly round', () => {
     await expect(ballot.getByRole('article').first().locator('strong')).toHaveText(endings);
     expect(await fits(page)).toBe(true);
     await ballot.getByRole('button', { name: 'Pick entry 1' }).click();
-    await expect(ballot.getByRole('status')).toHaveText('2 of 5');
-    await expect(ballot.getByText('Example')).toHaveCount(2);
+    await expect(ballot.getByRole('status')).toHaveText('2 of 3');
+    await expect(ballot).not.toContainText(MIRA[0]);
+    await expect(ballot.getByRole('article')).toHaveCount(2);
+    await expect(ballot.getByText('Example')).toHaveCount(0);
 
     await page.reload();
     await expect(poem).toContainText(`${LINES[0]} ${endings[0]}`);

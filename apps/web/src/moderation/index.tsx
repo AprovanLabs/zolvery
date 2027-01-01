@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import {
   can,
+  isJudged,
   type ModerationQueue,
   type Person,
   REPORT_ACTION,
@@ -23,6 +24,10 @@ export interface About {
   person: Person | null;
   /** True when the target is anonymous, as on a ballot. */
   anonymous?: boolean;
+  /** True for an entry of a judged board, which reporting hides from the reporter. */
+  judged?: boolean;
+  /** The link to the viewer's own entry, which they may withdraw. */
+  own?: string;
   /** True for an example entry that came from the game. */
   example?: boolean;
   hidden?: boolean;
@@ -48,6 +53,7 @@ const BlockedList = later(() => import('./Blocked').then((m) => m.BlockedList), 
 function useOffer(about: About) {
   const { actor } = useSession();
   const r = resourceOf(about, actor.id);
+  if (about.own) return can(actor, 'entry.withdraw', r);
   return (
     can(actor, REPORT_ACTION[about.target.kind], r) ||
     (!!about.person && can(actor, 'player.block', r)) ||
@@ -137,9 +143,9 @@ function GameActions({ game }: GameSlot) {
   );
 }
 
-function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['board.entry']) {
+function EntryAction({ game, board, day, entry, own, label, changed, hide }: Slots['board.entry']) {
   const at = { kind: 'entry' as const, game: game.slug, board: board.id, day };
-  const shared = { title: label, hide, changed };
+  const shared = { title: label, hide, changed, judged: isJudged(board), own };
   const about: About =
     'player' in entry
       ? {
@@ -153,8 +159,7 @@ function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['b
           ...shared,
           target: { ...at, entry: entry.id },
           person: null,
-          anonymous: !entry.example,
-          example: entry.example,
+          anonymous: true,
         };
   return <More about={about} />;
 }

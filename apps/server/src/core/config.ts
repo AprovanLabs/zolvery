@@ -255,6 +255,41 @@ export const BUDGET = {
     small: 30,
     /** Places shown in larger rounds. */
     top: 10,
+    /**
+     * Reports that hold an entry for review: at least `hold`, and `holdShare`
+     * of the people who saw it. Accounts younger than `newMs` count half.
+     */
+    hold: 3,
+    holdShare: 0.1,
+    newMs: 3 * 86_400_000,
+    /** Reports weighed for one entry. */
+    reports: 200,
+    /** Entries of one round shown to moderators at once. */
+    sheet: 100,
+    /** How far back a hidden player's votes are looked through, and how many go at once. */
+    retractMs: 70 * 86_400_000,
+    retract: 200,
+  },
+  sharing: {
+    /** Finished rounds a showcase draws its entries from. */
+    rounds: 14,
+    /** Spare entries chosen for a showcase, and how long and for how many boards choices are kept. */
+    spare: 10,
+    cacheMs: 60_000,
+    cached: 200,
+    /** Top entries of each round offered for review, and how many wait at once. */
+    perRound: 3,
+    review: 40,
+    /** Likes counted for one entry. */
+    likes: 1000,
+    /** Likes and answers one person may give a minute, and one client address without an account. */
+    perMinute: 60,
+    perClientMinute: 120,
+    /** Arrivals through shared links counted a minute from one client address and in all. */
+    arrivalsPerClient: 20,
+    arrivalsPerMinute: 1200,
+    /** Days arrival totals are kept. */
+    arrivalDays: 365,
   },
   archive: {
     /** Days listed in one answer. */

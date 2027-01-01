@@ -15,6 +15,7 @@ import type {
   VoteRanking,
 } from '../core/ranking';
 import { inBatches, insertRows, inTransaction, type Store, type Value } from '../core/store';
+import { authorLink, shareKey, unprompted, unreported } from './reactions';
 import { key, SHOWN, WHERE } from './standings';
 
 /**
@@ -40,6 +41,9 @@ CREATE INDEX board_ballots_closes ON board_ballots (closes);
 `;
 
 export const SPAN = 1_000_000;
+/** Values of `hidden` beside 1, which a moderator sets. Every query for shown entries skips them. */
+export const HELD = 2;
+export const WITHDRAWN = 3;
 // Examples are held under ids no account can have.
 export const EXAMPLE = '~example-';
 const PROMPT = '~prompt';
@@ -110,17 +114,29 @@ export function judged(
 
   const own = async (r: BoardRef, voter: string | null) => {
     const row = voter
-      ? await store.get<{ id: string; entry: string; votes: number; hidden: number }>(
-          `SELECT id, entry, votes, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
+      ? await store.get<{
+          id: string;
+          entry: string;
+          votes: number;
+          hidden: number;
+          share_key: string | null;
+        }>(
+          `SELECT id, entry, votes, hidden, share_key FROM board_entries
+           WHERE ${WHERE} AND player = ?`,
           ...key(r),
           voter,
         )
       : undefined;
-    const shown: Pick<Ballot, 'own' | 'ownVotes' | 'ownId' | 'ownHidden'> = !row
+    const shown: Pick<Ballot, 'own' | 'ownVotes' | 'ownLink' | 'ownHidden' | 'ownGone'> = !row
       ? { own: null }
       : row.hidden
-        ? { own: null, ownHidden: true }
-        : { own: JSON.parse(row.entry), ownVotes: row.votes, ownId: row.id };
+        ? {
+            own: null,
+            ownHidden: true,
+            ...(row.hidden === HELD ? { ownGone: 'held' as const, ownLink: authorLink(row) } : {}),
+            ...(row.hidden === WITHDRAWN ? { ownGone: 'withdrawn' as const } : {}),
+          }
+        : { own: JSON.parse(row.entry), ownVotes: row.votes, ownLink: authorLink(row) };
     return { entered: !!row, shown };
   };
 
@@ -154,9 +170,10 @@ export function judged(
     },
   ) => {
     const most = Math.min(under ?? Number.MAX_SAFE_INTEGER, rules(r).perEntry ?? Infinity);
+    const apart = house ? unreported(voter) : unprompted(r, voter);
     return store.all<Row>(
       `SELECT ${cols} FROM board_entries e
-       WHERE ${E} AND ${OPEN} AND e.house = ? AND e.player != ? AND e.player NOT IN (?)
+       WHERE ${E} AND ${OPEN} AND e.house = ? AND e.player != ? AND e.player NOT IN (?)${apart.sql}
          AND e.votes < ?
          AND NOT EXISTS (SELECT 1 FROM board_votes v WHERE v.entry = e.id AND v.voter = ?)
        ORDER BY e.votes, e.offered, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
@@ -164,6 +181,7 @@ export function judged(
       house,
       voter,
       [...skip],
+      ...apart.args,
       most,
       voter,
       Math.floor(Math.random() * SPAN),
@@ -186,14 +204,21 @@ export function judged(
       voter,
     );
 
-  const rowsOf = async (r: BoardRef, ids: string[], skip: ReadonlySet<string> = new Set()) => {
+  const rowsOf = async (
+    r: BoardRef,
+    ids: string[],
+    skip: ReadonlySet<string> = new Set(),
+    voter?: string,
+  ) => {
     if (!ids.length) return [];
+    const apart = voter ? unprompted(r, voter) : { sql: '', args: [] };
     const rows = await store.all<Row>(
       `SELECT e.id, e.player, e.entry, e.votes, e.total FROM board_entries e
-       WHERE e.id IN (?) AND ${E} AND ${OPEN} AND e.player NOT IN (?)`,
+       WHERE e.id IN (?) AND ${E} AND ${OPEN} AND e.player NOT IN (?)${apart.sql}`,
       ids,
       ...key(r),
       [...skip],
+      ...apart.args,
     );
     return ids.flatMap((id) => rows.find((x) => x.id === id) ?? []);
   };
@@ -237,6 +262,7 @@ export function judged(
           secret: more.secret == null ? null : JSON.stringify(more.secret),
           mix: Math.floor(Math.random() * SPAN),
           at: now(),
+          share_key: player.startsWith('~') ? null : shareKey(),
         });
       let prompt: Json | undefined;
       let owes = false;
@@ -309,16 +335,20 @@ export function judged(
       return row ? card(r, row) : null;
     },
 
-    async mine(r, voter) {
+    async mine(r, voter, skip) {
       const { shown } = await own(r, voter);
+      const apart = unreported(voter ?? '');
       const rows =
         voter && rules(r).style === 'play'
           ? await store.all<Row>(
               `SELECT e.id, e.player, e.entry, e.votes, e.total, v.value AS mine
                FROM board_votes v JOIN board_entries e ON e.id = v.entry
-               WHERE v.voter = ? AND ${E} AND ${OPEN} ORDER BY v.at DESC, e.id LIMIT ?`,
+               WHERE v.voter = ? AND ${E} AND ${OPEN} AND e.player NOT IN (?)${apart.sql}
+               ORDER BY v.at DESC, e.id LIMIT ?`,
               voter,
               ...key(r),
+              [...(skip ?? [])],
+              ...apart.args,
               BUDGET.judging.judged,
             )
           : [];
@@ -335,7 +365,7 @@ export function judged(
         await store.guard(`votes:${key(r).join(':')}:${voter}`);
         const had = await held(r, voter);
         const left = Math.max(0, v.perPlayer - (had?.used ?? 0));
-        const waiting = had ? await rowsOf(r, JSON.parse(had.dealt), skip) : [];
+        const waiting = had ? await rowsOf(r, JSON.parse(had.dealt), skip, voter) : [];
         if (left && waiting.length >= least)
           return { entries: waiting.map((x) => card(r, x)), left, ...shown };
         if (needy) {
@@ -384,7 +414,7 @@ export function judged(
             : new HttpError(409, 'That entry is no longer on your ballot');
         }
         if (had.used >= v.perPlayer) throw new HttpError(409, "You've used all your votes");
-        const rows = await rowsOf(r, ids);
+        const rows = await rowsOf(r, ids, undefined, voter);
         if (!rows.some((x) => x.id === id) || (pick && rows.length < 2))
           throw new HttpError(404, 'That entry is gone');
         await record(
@@ -485,6 +515,35 @@ export function judged(
         if (n < each) break;
       }
       if (seen === marks && !inTransaction(store)) owed = false;
+    },
+
+    async retract(voter, since, limit, open) {
+      await store.run(`DELETE FROM board_entries WHERE player = ? AND board = '${OWED}'`, voter);
+      const rounds = (
+        await store.all<{ game: string; board: string; period: string }>(
+          `SELECT DISTINCT e.game, e.board, e.period FROM board_votes v
+           JOIN board_entries e ON e.id = v.entry
+           WHERE v.voter = ? AND v.at >= ? AND e.average >= ${SMOOTH}`,
+          voter,
+          since,
+        )
+      ).filter((x) => open(x.game, x.board, x.period));
+      if (!rounds.length) return 0;
+      const ids = (
+        await store.all<{ entry: string }>(
+          `DELETE FROM board_votes WHERE voter = ? AND entry IN (
+             SELECT v.entry FROM board_votes v JOIN board_entries e ON e.id = v.entry
+             WHERE v.voter = ? AND v.at >= ? AND (${rounds.map(() => `(${E})`).join(' OR ')})
+             LIMIT ?) RETURNING entry`,
+          voter,
+          voter,
+          since,
+          ...rounds.flatMap((x) => [x.game, x.board, x.period]),
+          limit,
+        )
+      ).map((x) => x.entry);
+      await recount(ids);
+      return ids.length;
     },
 
     async sweep(t) {

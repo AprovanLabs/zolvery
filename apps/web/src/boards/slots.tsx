@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   type BoardOverview,
+  CHALLENGES,
   can,
   hasAccount,
   isJudged,
@@ -25,6 +26,7 @@ import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { CADENCE, plural } from '../app/format';
 import { useObservation } from '../app/GameFrame';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { BarButton, Button, ButtonLink, ShareButton, Strip } from '../app/ui';
 import { DayLeft } from '../play/layout';
@@ -35,6 +37,7 @@ import {
   boardsFor,
   earned,
   kindNote,
+  PAUSED,
   placeLine,
   roundLabel,
   sharedResult,
@@ -94,7 +97,12 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
       votedElsewhere={settled ? ballotFor(order, kind)?.id : undefined}
       note={
         past
-          ? { text: "Replays don't change these results." }
+          ? {
+              text:
+                mode === CHALLENGES
+                  ? "Playing a shared entry doesn't change these results."
+                  : "Replays don't change these results.",
+            }
           : match?.guest && match.status !== 'open'
             ? { text: "Games started without an account don't count here." }
             : practicing && (back || !live.length)
@@ -128,16 +136,24 @@ function DailyStrip({
   host,
   cadence,
   round,
+  paused,
 }: {
   host: MatchHost;
   cadence: Cadence;
+  /** The boards of a game whose entries may be paused. */
+  paused?: string;
   /** The longer round that daily matches of this game enter. */
   round?: string;
 }) {
   useObservation(host);
   const live = liveOf(host);
+  const seen = useLoad(`${paused}@${live?.id}`, async () =>
+    paused ? (await api<BoardOverview[]>(paused)).some((b) => b.paused) : false,
+  );
   if (!live?.daily || !live.today || live.archived) return null;
   const open = live.status === 'open';
+  // Once the match ends, the ballot under it says so.
+  if (open && seen.status === 'ready' && seen.data) return <Strip end="Paused">{PAUSED}</Strip>;
   const end = attempts(live.today, open, cadence, round);
   const w = CADENCE[cadence];
   if (live.today.match?.id !== live.id) return <Strip end={end}>{w.last} game</Strip>;
@@ -166,6 +182,11 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
         host={host}
         cadence={cadence}
         round={round === 'week' || round === 'month' ? round : undefined}
+        paused={
+          hasAccount(actor) && game.manifest.boards.some(isJudged)
+            ? boardsPath(game.slug)
+            : undefined
+        }
       />
     ) : null;
   // With no mode at all, the game page itself asks the guest to sign in.
@@ -196,7 +217,8 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
     modes.find((m) => m.id === mode)?.ranks ?? (live.daily ? 'daily' : 'solo');
   const order = boardsFor(game.manifest, kind);
   // An entry made without an account stays private.
-  const ballot = live.guest ? undefined : ballotFor(order, kind);
+  const entered = ballotFor(order, kind);
+  const ballot = live.guest ? undefined : entered;
   const ballotPath = ballot ? `${path}/${ballot.id}` : '';
   const [self] = useState(() => ({}));
   useChanges(ballotPath, self, loaded.retry);
@@ -248,7 +270,10 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
     )
   );
 
-  if (!placed && !ballot && !other && !share) return null;
+  const showcase =
+    !ballot && entered && isJudged(entered) && entered.votes.showcase ? entered : undefined;
+
+  if (!placed && !ballot && !showcase && !other && !share) return null;
   return (
     <div className="board-outcome">
       {top ? (
@@ -289,6 +314,7 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           }
         />
       )}
+      {showcase && <Slot name="board.showcase" props={{ game, board: showcase, inline: true }} />}
       {(other || (share && !ballot)) && (
         <div className="actions-even">
           {!ballot && share}
@@ -310,7 +336,7 @@ export function Outcome(props: Slots['game.result']) {
   const live = liveOf(props.host);
   // A run left early on the last attempt still offers another way to play.
   const over =
-    ((live?.ranked || live?.guest) && live.status === 'finished') ||
+    ((live?.ranked || (live?.guest && !live.archived)) && live.status === 'finished') ||
     (live?.daily && !live.archived && live.status === 'closed');
   return live && over ? <Placing key={live.id} {...props} /> : null;
 }

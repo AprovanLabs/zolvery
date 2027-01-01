@@ -27,6 +27,7 @@ import type {
   MatchSeat,
   Rules,
   Settings,
+  VoteManifest,
 } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
@@ -120,20 +121,37 @@ export interface Slots {
   'game.more': GameSlot;
   /** More `Detail`s in the About section of a game page. */
   'game.about': GameSlot;
-  /** A small control on another player's leaderboard row or ballot entry. */
+  /** A small control on a leaderboard row or ballot entry, usually another player's. */
   'board.entry': {
     game: GameDetail;
     board: ManifestBoard;
     /** A day in the period shown, or undefined for the current one. */
     day?: string;
     entry: Standing | VoteEntry;
+    /** The link to this entry of a judged board when it is the viewer's own. */
+    own?: string;
     /** Names the entry, such as "entry 2". */
     label: string;
     /** Reloads the board. */
     changed: () => void;
     /** Hides the entry for everyone, offered to moderators. The board offers to undo it. */
-    hide: () => void;
+    hide?: () => void;
   };
+  /** A small control that shares one entry of a judged board. `own` marks the viewer's. */
+  'board.share': {
+    game: GameDetail;
+    board: VoteManifest;
+    link: string;
+    own?: boolean;
+    /** True once its results are out. */
+    over?: boolean;
+    /** Names the entry, such as "Ada's entry". */
+    label?: string;
+    /** Shows only an icon, for a row among many. */
+    compact?: boolean;
+  };
+  /** The best past entries of a judged board, after the player's turn. */
+  'board.showcase': { game: GameDetail; board: VoteManifest; inline: boolean };
   /** A small control beside another player at an online table. */
   'table.player': {
     player: Person;
@@ -279,7 +297,7 @@ export interface NavItem {
 
 /** The parts of the moderation page. Each has an address under `/moderation`. */
 export type ModerationArea =
-  'reports' | 'reviews' | 'puzzles' | 'feedback' | 'catalog' | 'settings';
+  'reports' | 'reviews' | 'entries' | 'puzzles' | 'feedback' | 'catalog' | 'settings';
 
 /** A section moderators find in one area of the moderation page. */
 export interface ModerationPart {

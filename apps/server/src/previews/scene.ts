@@ -1,0 +1,128 @@
+// Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
+import { type Scene, sceneMarks } from 'zolvery/runtime';
+import { type Canvas, Outline, type Rgb, rgb } from './canvas';
+import { capHeight, drawableText, fit, measure, text } from './text';
+
+/** Pixels one scene may visit before the rest of its shapes are left out. */
+const WORK = 12_000_000;
+/** Largest and widest text drawn, in pixels. */
+const LARGEST = 240;
+const WIDEST = 1600;
+
+/** Draws a scene scaled by `k` into the box at `left`, `top`. */
+export function drawScene(
+  c: Canvas,
+  s: Scene,
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  k: number,
+) {
+  const cover = new Float32Array(w * h);
+  let work = WORK;
+  const area = (p: readonly number[][], pad: number) => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const path of p)
+      for (let i = 0; i + 1 < path.length; i += 2) {
+        x0 = Math.min(x0, path[i]);
+        x1 = Math.max(x1, path[i]);
+        y0 = Math.min(y0, path[i + 1]);
+        y1 = Math.max(y1, path[i + 1]);
+      }
+    x0 = Math.max(0, Math.floor(x0 - pad));
+    y0 = Math.max(0, Math.floor(y0 - pad));
+    x1 = Math.min(w, Math.ceil(x1 + pad));
+    y1 = Math.min(h, Math.ceil(y1 + pad));
+    return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+  };
+
+  const stroke = (paths: number[][], width: number, color: Rgb) => {
+    const r = Math.max(0.5, width / 2);
+    const box = area(paths, r + 1);
+    if (!box) return;
+    cover.fill(0, 0, box.w * box.h);
+    work -= box.w * box.h;
+    for (const p of paths)
+      for (let i = 0; i + 1 < p.length; i += 2) {
+        const j = i + 3 < p.length ? i + 2 : i;
+        if (j === i && i > 0) break;
+        const [ax, ay, bx, by] = [p[i] - box.x, p[i + 1] - box.y, p[j] - box.x, p[j + 1] - box.y];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const span = dx * dx + dy * dy || 1;
+        const reach = r + 0.5;
+        const y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach));
+        const y1 = Math.min(box.h - 1, Math.ceil(Math.max(ay, by) + reach));
+        for (let y = y0; y <= y1; y++) {
+          const py = y + 0.5;
+          // Only the stretch of the line near this row matters.
+          let [from, to] = [Math.min(ax, bx), Math.max(ax, bx)];
+          if (Math.abs(dy) > 1) {
+            const t0 = Math.max(0, Math.min(1, (py - reach - ay) / dy));
+            const t1 = Math.max(0, Math.min(1, (py + reach - ay) / dy));
+            from = Math.min(ax + dx * t0, ax + dx * t1);
+            to = Math.max(ax + dx * t0, ax + dx * t1);
+          }
+          const x0 = Math.max(0, Math.floor(from - reach));
+          const x1 = Math.min(box.w - 1, Math.ceil(to + reach));
+          work -= Math.max(1, x1 - x0);
+          for (let x = x0; x <= x1; x++) {
+            const at = y * box.w + x;
+            if (cover[at] >= 1) continue;
+            const px = x + 0.5 - ax;
+            const qy = py - ay;
+            const t = Math.max(0, Math.min(1, (px * dx + qy * dy) / span));
+            const ex = px - t * dx;
+            const ey = qy - t * dy;
+            const d = ex * ex + ey * ey;
+            if (d >= reach * reach) continue;
+            const a = Math.min(1, reach - Math.sqrt(d));
+            if (a > cover[at]) cover[at] = a;
+          }
+        }
+        if (work < 0) break;
+      }
+    c.mask(cover, box.w, box.h, left + box.x, top + box.y, color);
+  };
+
+  c.within(left, top, w, h, () => {
+    for (const m of sceneMarks(s, k)) {
+      if (work < 0) break;
+      if (m.text) {
+        const words = drawableText(m.text.text);
+        if (!words || !m.fill) continue;
+        const size = fit(words, WIDEST, Math.min(LARGEST, m.text.size * k), 1, 'body');
+        if (size < 6) continue;
+        const wide = measure(words, size, 'body');
+        const x = left + m.text.x * k;
+        const y = top + m.text.y * k;
+        if (x + wide / 2 < left || x - wide / 2 > left + w || y + size < top || y - size > top + h)
+          continue;
+        work -= wide * size * 2;
+        text(c, words, x, y + capHeight(size, 'body') / 2, {
+          size,
+          face: 'body',
+          align: 'center',
+          color: rgb(m.fill),
+        });
+        continue;
+      }
+      const paths = m.paths.map((p) => p.map((v) => v * k));
+      if (m.fill) {
+        const box = area(paths, 1);
+        if (box) {
+          work -= box.w * box.h * 2;
+          const out = new Outline(box.w + 1, box.h);
+          for (const p of paths)
+            for (let i = 0; i + 1 < p.length; i += 2) {
+              const j = i + 3 < p.length ? i + 2 : 0;
+              out.reach(p[i] - box.x, p[i + 1] - box.y, p[j] - box.x, p[j + 1] - box.y);
+            }
+          c.mask(out.cover(), out.w, out.h, left + box.x, top + box.y, rgb(m.fill));
+        }
+      }
+      if (m.line && m.width > 0) stroke(paths, m.width * k, rgb(m.line));
+    }
+  });
+}

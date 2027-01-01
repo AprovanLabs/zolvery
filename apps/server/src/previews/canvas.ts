@@ -112,6 +112,100 @@ export const union = (...all: Shape[]): Shape => ({
   },
 });
 
+/** Accumulates signed area per pixel, which sums along a row to coverage. */
+export class Outline {
+  readonly acc: Float32Array;
+  constructor(
+    readonly w: number,
+    readonly h: number,
+  ) {
+    this.acc = new Float32Array(w * h + 4);
+  }
+
+  edge(ax: number, ay: number, bx: number, by: number) {
+    if (ay === by) return;
+    const dir = ay < by ? 1 : -1;
+    const [x0, y0, x1, y1] = dir > 0 ? [ax, ay, bx, by] : [bx, by, ax, ay];
+    const slope = (x1 - x0) / (y1 - y0);
+    const { acc, w } = this;
+    let x = x0 + Math.max(0, -y0) * slope;
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(this.h, Math.ceil(y1)); y++) {
+      const row = y * w;
+      const dy = Math.min(y + 1, y1) - Math.max(y, y0);
+      const next = x + slope * dy;
+      const d = dy * dir;
+      const lo = Math.min(x, next);
+      const hi = Math.max(x, next);
+      const a = Math.floor(lo);
+      const b = Math.ceil(hi);
+      if (b <= a + 1) {
+        const mid = (x + next) / 2 - a;
+        acc[row + a] += d - d * mid;
+        acc[row + a + 1] += d * mid;
+      } else {
+        const s = 1 / (hi - lo);
+        const fa = lo - a;
+        const a0 = 0.5 * s * (1 - fa) * (1 - fa);
+        const fb = hi - b + 1;
+        const am = 0.5 * s * fb * fb;
+        acc[row + a] += d * a0;
+        if (b === a + 2) acc[row + a + 1] += d * (1 - a0 - am);
+        else {
+          const a1 = s * (1.5 - fa);
+          acc[row + a + 1] += d * (a1 - a0);
+          for (let i = a + 2; i < b - 1; i++) acc[row + i] += d * s;
+          acc[row + b - 1] += d * (1 - (a1 + (b - a - 3) * s) - am);
+        }
+        acc[row + b] += d * am;
+      }
+      x = next;
+    }
+  }
+
+  curve(ax: number, ay: number, cx: number, cy: number, bx: number, by: number) {
+    const bend = Math.hypot(ax - 2 * cx + bx, ay - 2 * cy + by);
+    const n = Math.max(1, Math.min(16, Math.ceil(Math.sqrt(bend * 1.5))));
+    let [px, py] = [ax, ay];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const u = 1 - t;
+      const x = u * u * ax + 2 * u * t * cx + t * t * bx;
+      const y = u * u * ay + 2 * u * t * cy + t * t * by;
+      this.edge(px, py, x, y);
+      [px, py] = [x, y];
+    }
+  }
+
+  /** An edge that may reach outside. What lies left or right of the sides is pressed onto them. */
+  reach(ax: number, ay: number, bx: number, by: number) {
+    if (ay === by) return;
+    const w = this.w;
+    const cuts = [0];
+    for (const side of [0, w]) {
+      const k = (side - ax) / (bx - ax);
+      if (k > 0 && k < 1) cuts.push(k);
+    }
+    cuts.sort((p, q) => p - q);
+    cuts.push(1);
+    const X = (k: number) => Math.max(0, Math.min(w, ax + (bx - ax) * k));
+    for (let i = 1; i < cuts.length; i++) {
+      const [p, q] = [cuts[i - 1], cuts[i]];
+      this.edge(X(p), ay + (by - ay) * p, X(q), ay + (by - ay) * q);
+    }
+  }
+
+  /** The coverage of each pixel. Ends the outline. */
+  cover(): Float32Array {
+    const { acc } = this;
+    let sum = 0;
+    for (let i = 0; i < acc.length; i++) {
+      sum += acc[i];
+      acc[i] = sum;
+    }
+    return acc;
+  }
+}
+
 /** Pixels of the last picture, kept for the next one so drawing needs no new memory. */
 let spare: Buffer | undefined;
 
@@ -120,12 +214,14 @@ export class Canvas {
   /** Rows as PNG stores them: a zero filter byte, then RGB. */
   private readonly data: Buffer;
   private readonly stride: number;
+  private clip: readonly [number, number, number, number];
   constructor(
     readonly width: number,
     readonly height: number,
     fill: Rgb,
   ) {
     this.stride = width * 3 + 1;
+    this.clip = [0, 0, width, height];
     const size = this.stride * height;
     this.data = spare?.length === size ? spare : Buffer.allocUnsafe(size);
     spare = undefined;
@@ -135,11 +231,27 @@ export class Canvas {
     for (let y = 1; y < height; y++) d.copy(d, y * this.stride, 0, this.stride);
   }
 
+  /** Keeps what `draw` paints inside a box of whole pixels. */
+  within(x: number, y: number, w: number, h: number, draw: () => void) {
+    const was = this.clip;
+    this.clip = [
+      Math.max(was[0], x),
+      Math.max(was[1], y),
+      Math.min(was[2], x + w),
+      Math.min(was[3], y + h),
+    ];
+    try {
+      draw();
+    } finally {
+      this.clip = was;
+    }
+  }
+
   fill(s: Shape, [r, g, b]: Rgb) {
-    const x0 = Math.max(0, Math.floor(s.box[0]) - 1);
-    const y0 = Math.max(0, Math.floor(s.box[1]) - 1);
-    const x1 = Math.min(this.width - 1, Math.ceil(s.box[2]) + 1);
-    const y1 = Math.min(this.height - 1, Math.ceil(s.box[3]) + 1);
+    const x0 = Math.max(this.clip[0], Math.floor(s.box[0]) - 1);
+    const y0 = Math.max(this.clip[1], Math.floor(s.box[1]) - 1);
+    const x1 = Math.min(this.clip[2] - 1, Math.ceil(s.box[2]) + 1);
+    const y1 = Math.min(this.clip[3] - 1, Math.ceil(s.box[3]) + 1);
     const d = this.data;
     for (let y = y0; y <= y1; y++) {
       const row = y * this.stride + 1;
@@ -170,9 +282,10 @@ export class Canvas {
   /** Paints through a mask of coverage from 0 to 1, `w` wide, with its corner at `x0`, `y0`. */
   mask(cover: ArrayLike<number>, w: number, h: number, x0: number, y0: number, [r, g, b]: Rgb) {
     const d = this.data;
-    for (let y = Math.max(0, -y0); y < h && y0 + y < this.height; y++) {
+    const [left, top, right, bottom] = this.clip;
+    for (let y = Math.max(0, top - y0); y < h && y0 + y < bottom; y++) {
       const row = (y0 + y) * this.stride + 1;
-      for (let x = Math.max(0, -x0); x < w && x0 + x < this.width; x++) {
+      for (let x = Math.max(0, left - x0); x < w && x0 + x < right; x++) {
         const a = Math.min(1, Math.abs(cover[y * w + x]));
         if (a <= 0.004) continue;
         const i = row + (x0 + x) * 3;

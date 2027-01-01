@@ -1,7 +1,10 @@
 // What the views of one board share.
-import { useEffect, useRef } from 'react';
-import type { GameDetail } from 'zolvery/platform';
+import { createContext, useEffect, useRef } from 'react';
+import type { GameDetail, VoteSheet } from 'zolvery/platform';
 import { counts, matchKinds, type VoteManifest } from 'zolvery/runtime';
+
+/** Takes the votes of a ballot being tried out, in place of the server. */
+export const Rehearsed = createContext<((id: string, value: number) => VoteSheet) | null>(null);
 
 // Every view of one board on a page follows the others' changes.
 const listeners = new Set<(path: string, from: object) => void>();

@@ -71,6 +71,8 @@ export type Action =
   | 'table.leave'
   | 'table.host'
   | 'entry.report'
+  | 'entry.react'
+  | 'entry.withdraw'
   | 'player.view'
   | 'player.report'
   | 'player.block'
@@ -143,6 +145,10 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.join': (a, r) => joins(a, r) && !r.unlisted,
   'game.submit': publishes,
   'entry.report': reports,
+  // Liking or answering someone else's shared entry, which changes no ranking. Anyone may.
+  'entry.react': (a, r) => !a.hidden && !owns(a, r) && !r.hidden,
+  // Taking one's own entry down, whatever one's standing.
+  'entry.withdraw': owns,
   'player.view': visible,
   'player.report': reports,
   'player.block': (a, r) => signedIn(a) && !owns(a, r),
@@ -203,6 +209,7 @@ export const GUESTS: readonly Action[] = [
   'game.daily',
   'game.join',
   'game.report',
+  'entry.react',
   'game.feedback',
   'player.view',
   'player.report',

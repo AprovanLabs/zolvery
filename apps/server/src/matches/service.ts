@@ -537,6 +537,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     store,
     now,
     async (game, day) => (await past()?.describe(game, day)) ?? {},
+    (game, id) => app.services.get(BOARDS).sharing.challenge(game, id),
   );
   const discardArchived: Matches['discardArchived'] = ({ game, series, key }) =>
     kept.discard(game, series, [key]);
@@ -1132,7 +1133,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       const daily = shared ? manifest.daily : null;
       const limited = archived ? null : daily;
       if (guest) {
-        if (!limited || people.length !== 1)
+        if (!(limited || begins?.challenge) || people.length !== 1)
           throw new HttpError(400, 'Guests play daily matches alone');
         ranked = false;
         solo = true;
@@ -1145,7 +1146,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       const filled = refills;
       const ref = daily ? (entry ?? dayRef(slug, day)) : null;
       if (ref) {
-        const found = await series.find(game, ref);
+        const found = await series.find(game, ref, begins);
         if (!found)
           throw new HttpError(
             404,
@@ -1167,12 +1168,20 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       // Only matches that count are dealt other players' entries.
       const dealer = dealOf(manifest);
       const deals = dealer && ranked && !device && counts(dealer, shared ? 'daily' : 'solo');
-      const dealt = deals ? await app.services.get(BOARDS).deal(slug, dealer, people[0], day) : [];
+      const challenge = begins?.challenge;
+      const dealt = challenge
+        ? [challenge]
+        : deals
+          ? await app.services.get(BOARDS).deal(slug, dealer, people[0], day)
+          : [];
       // A round that outlasts a day, or a day of several attempts, may hold their entry already.
       const again = !!deals && (dealer.period !== 'day' || (daily?.attempts ?? 2) > 1);
       const entered = again
         ? await app.services.get(BOARDS).entered(slug, dealer, people[0], day)
-        : !!guest && !!dealer && (await leftEntry(slug, manifest, dealer, people[0], day));
+        : !!guest &&
+          !challenge &&
+          !!dealer &&
+          (await leftEntry(slug, manifest, dealer, people[0], day));
       let match: Match = device
         ? {
             seed: '',
@@ -1207,9 +1216,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
                 ? { dealt: dealt.map(({ entry, secret, group }) => ({ entry, secret, group })) }
                 : {}),
               ...(entered ? { entered } : {}),
+              ...(challenge ? { challenge: true } : {}),
             }),
           );
-      if (dealt.length) match = { ...match, dealing: dealt.map((d) => d.id) };
+      if (dealt.length && !challenge) match = { ...match, dealing: dealt.map((d) => d.id) };
       if (ahead && (mode !== 'live' || match.result || !match.turn.some((s) => seats[s].player)))
         throw new NotAhead();
       const played: LoggedMove[] = [];
@@ -1234,7 +1244,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         if (entry && (refilled.get(nameOf(entry)) ?? 0) > filled)
           throw new HttpError(409, 'That day just changed. Try again.');
         if (entry) await kept.makeRoom(entry, people[0]);
-        if (ref) await mark(ref);
+        // A challenge keeps the content it borrowed as it was.
+        if (ref) await mark(challenge ? dayRef(slug, day) : ref);
         const of = await db.addVersion(version, manifest, frame, digest);
         const added = record(
           await db.add(
@@ -1502,7 +1513,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     },
 
     async claim(seen, name) {
-      if (!seen.guest || !entersVote(seen.manifest)) return seen;
+      if (!seen.guest || seen.archived || !entersVote(seen.manifest)) return seen;
       return locked(seen.id, async () => {
         const r = await need(seen.id);
         const player = r.seats.find((s) => s.player)?.player;

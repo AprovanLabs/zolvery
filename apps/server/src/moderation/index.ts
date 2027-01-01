@@ -1,10 +1,12 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   type Actor,
+  type BlockAuthor,
   type Blocked,
   can,
   type DirectAction,
   type GameDetail,
+  isJudged,
   isReason,
   type ModerationAction,
   type ModerationQueue,
@@ -14,6 +16,7 @@ import {
   REPORT_NOTE_MAX,
   type Report,
   type ReportCase,
+  roundOf,
   type Subject,
   type Target,
   type TargetKind,
@@ -100,6 +103,11 @@ CREATE UNIQUE INDEX mod_reports_once ON mod_reports (target, reporter) WHERE clo
 CREATE INDEX mod_reports_reporter ON mod_reports (reporter, at);
 CREATE INDEX mod_reports_open ON mod_reports (at) WHERE closed IS NULL;`;
 
+/** Blocks of anonymous authors, known to the blocker by `alias` until results come out at `veil`. */
+const VEIL_SQL = `
+ALTER TABLE mod_blocks ADD COLUMN alias TEXT;
+ALTER TABLE mod_blocks ADD COLUMN veil INTEGER;`;
+
 interface Row {
   key: string;
   kind: TargetKind;
@@ -123,7 +131,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
-  migrations: [SQL, COPY_SQL, KEYED_SQL],
+  migrations: [SQL, COPY_SQL, KEYED_SQL, VEIL_SQL],
   async setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
@@ -135,12 +143,15 @@ export default defineFeature({
     const guestReports = app.clientLimit(G.reportsPerClient, DAY);
     const allGuestReports = limiter(G.reportsPerDay, DAY);
 
-    const blocked = async (viewer: string) =>
+    // Outside boards a veiled block waits for results, so nothing gives its author away.
+    const OPEN = '(veil IS NULL OR veil <= ?)';
+    const blocked = async (viewer: string, veiled = false) =>
       new Set(
         (
           await store.all<{ player: string }>(
-            'SELECT player FROM mod_blocks WHERE viewer = ?',
+            `SELECT player FROM mod_blocks WHERE viewer = ?${veiled ? '' : ` AND ${OPEN}`}`,
             viewer,
+            ...(veiled ? [] : [Date.now()]),
           )
         ).map((r) => r.player),
       );
@@ -149,11 +160,12 @@ export default defineFeature({
       blocked,
       apart: async (a, b) =>
         !!(await store.get(
-          `SELECT 1 FROM mod_blocks WHERE (viewer = ? AND player = ?) OR (viewer = ? AND player = ?)`,
+          `SELECT 1 FROM mod_blocks WHERE ((viewer = ? AND player = ?) OR (viewer = ? AND player = ?)) AND ${OPEN}`,
           a,
           b,
           b,
           a,
+          Date.now(),
         )),
       onBlock: (hook) => void blockers.add(hook),
     });
@@ -301,8 +313,10 @@ export default defineFeature({
       hidden_by: null,
     });
 
+    /** The judged entry a target names, and when its round's results come out. */
+    type Found = { id?: string; closes?: number };
     /** Finds what a request names. */
-    async function resolve(actor: Actor, raw: unknown): Promise<Row> {
+    async function resolve(actor: Actor, raw: unknown, found: Found = {}): Promise<Row> {
       const t = body<Extract<Target, { kind: 'entry' }> & { kind: string }>(raw);
       const kind: string | undefined = t.kind;
       const base = {
@@ -390,6 +404,10 @@ export default defineFeature({
               board.kind !== 'votes' ||
               !!(await boards.standing(game.slug, board, held.player, day)))));
       if (!seen) throw new HttpError(404, 'That entry is gone');
+      if (held.id && isJudged(board)) {
+        found.id = held.id;
+        found.closes = roundOf(board, held.day ?? day)?.closes;
+      }
       return entryRow(game.slug, board, held.player, held.day ?? day, held.period, held.example);
     }
 
@@ -457,7 +475,8 @@ export default defineFeature({
         day: r.day!,
         value: held.value,
         ...(held.entry === undefined ? {} : { entry: held.entry }),
-        hidden: held.hidden,
+        hidden: held.hidden && !held.held,
+        ...(held.held ? { held: true as const } : {}),
       };
     }
 
@@ -509,14 +528,44 @@ export default defineFeature({
     }
 
     // Entries hidden from a leaderboard show up here too.
-    boards.onHide(async ({ game, board, player, day, period, hidden, by, example }) => {
+    boards.onHide(async ({ game, board, player, day, period, hidden, by, example, cause }) => {
+      // Reports on a held entry stay open for a moderator.
+      if (cause === 'held') return;
+      if (cause === 'withdrawn') {
+        const key = keyOf('entry', game, board.id, period, player);
+        const at = Date.now();
+        if ((await closeReports(key, at)) === BUDGET.db.batchRows)
+          store.afterCommit(() => closeRest(key, at));
+        return;
+      }
       if (example || (await players.get(player)))
         await mark(entryRow(game, board, player, day, period, example), hidden, by);
     });
 
-    async function block(viewer: string, player: string, on: boolean) {
+    // Examples pass for players' entries on a ballot, so blocking one looks the same.
+    const aliasOf = (entry: string) => `~${keyOf('block', entry)}`;
+    const blockedExamples = (viewer: string) => boards.oversight.blocked(viewer, MOD_LIMITS.blocks);
+
+    /** With `veil`, the blocker doesn't learn who `player` is until then. */
+    async function block(
+      viewer: string,
+      player: string,
+      on: boolean,
+      veil?: number,
+      example?: string,
+    ) {
       if (!on) {
-        await store.run('DELETE FROM mod_blocks WHERE viewer = ? AND player = ?', viewer, player);
+        if (player.startsWith('~')) {
+          const hit = (await blockedExamples(viewer)).find((x) => aliasOf(x.id) === player);
+          if (hit) return boards.oversight.unblock(hit.id, viewer);
+        }
+        await store.run(
+          `DELETE FROM mod_blocks WHERE viewer = ? AND ((player = ? AND ${OPEN}) OR alias = ?)`,
+          viewer,
+          player,
+          Date.now(),
+          player,
+        );
         return;
       }
       await store.tx(async () => {
@@ -525,17 +574,47 @@ export default defineFeature({
           'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
           viewer,
         ))!;
-        if (n >= ((await players.get(viewer))?.guest ? G.blocks : MOD_LIMITS.blocks))
+        const all = n + (await blockedExamples(viewer)).length;
+        if (all >= ((await players.get(viewer))?.guest ? G.blocks : MOD_LIMITS.blocks))
           throw new HttpError(409, 'You have blocked too many players');
+        if (example) return boards.oversight.block(example, viewer, veil ?? 0);
+        const now = Date.now();
+        if (veil && veil > now) {
+          await store.run(
+            `INSERT INTO mod_blocks (viewer, player, at, alias, veil) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT DO NOTHING`,
+            viewer,
+            player,
+            now,
+            `~${randomBytes(12).toString('base64url')}`,
+            veil,
+          );
+          return;
+        }
+        // Blocking them by name ends any anonymity.
+        await store.run(
+          'DELETE FROM mod_blocks WHERE viewer = ? AND player = ? AND veil > ?',
+          viewer,
+          player,
+          now,
+        );
         const { changes } = await store.run(
           'INSERT INTO mod_blocks (viewer, player, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
           viewer,
           player,
-          Date.now(),
+          now,
         );
         if (changes) await blockers.tell(viewer, player);
       });
     }
+
+    /** Blocks the author of an entry, or stands in for one an example lacks. */
+    const blockAuthor = (viewer: string, r: Row, found: Found, veiled: boolean) =>
+      r.player
+        ? block(viewer, r.player, true, veiled ? found.closes : undefined)
+        : r.example && found.id
+          ? block(viewer, r.example, true, found.closes, found.id)
+          : undefined;
 
     app.route(
       'POST /api/reports',
@@ -548,14 +627,17 @@ export default defineFeature({
         if (note.length > REPORT_NOTE_MAX)
           throw new HttpError(400, `Use ${REPORT_NOTE_MAX} characters or fewer`);
         limit(actor.id!);
-        const r = await resolve(actor, o.target);
+        const found: Found = {};
+        const r = await resolve(actor, o.target, found);
         const about =
           r.kind === 'game' && actor.guest
             ? await gameFor(app, actor, r.game)
             : { ownerId: r.player };
         requireCan(actor, REPORT_ACTION[r.kind], about);
-        // A block would show up in the reporter's list and reveal the author.
-        if (o.block === true && r.kind === 'entry' && text((o.target as { entry?: unknown }).entry))
+        // A plain block would show up in the reporter's list and reveal the author.
+        const named = o.target as { entry?: unknown; player?: unknown };
+        const unnamed = r.kind === 'entry' && text(named.entry) && named.player !== r.player;
+        if (o.block === true && unnamed && !found.id)
           throw new HttpError(
             400,
             "Entries on a ballot are anonymous, so their authors can't be blocked",
@@ -603,7 +685,8 @@ export default defineFeature({
             note,
             now,
           );
-          if (o.block === true && r.player) await block(actor.id!, r.player, true);
+          if (found.id) await boards.oversight.report(found.id, actor.id!);
+          if (o.block === true) await blockAuthor(actor.id!, r, found, unnamed);
         });
         return { ok: true };
       },
@@ -614,18 +697,48 @@ export default defineFeature({
     app.route(
       'GET /api/blocks',
       async ({ actor }): Promise<Blocked[]> => {
-        const rows = await store.all<{ player: string; at: number }>(
-          'SELECT player, at FROM mod_blocks WHERE viewer = ? ORDER BY at DESC',
+        const rows = await store.all<{
+          player: string;
+          at: number;
+          alias: string | null;
+          veil: number | null;
+        }>(
+          'SELECT player, at, alias, veil FROM mod_blocks WHERE viewer = ? ORDER BY at DESC',
           actor.id,
         );
-        const names = await players.names(rows.map((r) => r.player));
-        return rows.map((r) => ({
-          id: r.player,
-          name: names.get(r.player) ?? 'Hidden player',
-          at: r.at,
-        }));
+        const now = Date.now();
+        const veiled = (r: (typeof rows)[number]) => !!r.alias && (r.veil ?? 0) > now;
+        const names = await players.names(rows.filter((r) => !veiled(r)).map((r) => r.player));
+        const unnamed = (id: string, at: number): Blocked => ({
+          id,
+          name: 'A player you blocked',
+          at,
+          anonymous: true,
+        });
+        const list = rows.map((r) =>
+          veiled(r)
+            ? unnamed(r.alias!, r.at)
+            : { id: r.player, name: names.get(r.player) ?? 'Hidden player', at: r.at },
+        );
+        for (const x of await blockedExamples(actor.id!)) list.push(unnamed(aliasOf(x.id), x.at));
+        return list.sort((a, b) => b.at - a.at);
       },
       { allow: 'player.block' },
+    );
+    app.route(
+      'POST /api/blocks',
+      async ({ actor, body: read }) => {
+        const { target } = body<BlockAuthor>(await read());
+        if (target?.kind !== 'entry') throw new HttpError(400, 'Name an entry');
+        limit(actor.id!);
+        const found: Found = {};
+        const r = await resolve(actor, target, found);
+        if (!found.id) throw new HttpError(400, "This entry's author can't be blocked here");
+        requireCan(actor, 'player.block', { ownerId: r.player });
+        await blockAuthor(actor.id!, r, found, true);
+        return { ok: true };
+      },
+      { allow: 'entry.report', bodyBytes: 1024 },
     );
     app.route(
       'POST /api/blocks/:player',
@@ -704,8 +817,11 @@ export default defineFeature({
         const { action } = body<ModerationAction>(await read());
         const r = await row(params.key);
         if (!r) throw new HttpError(404, 'That is no longer in the queue');
-        if (action === 'dismiss') await closeRest(r.key, Date.now());
-        else if (action === 'hide' || action === 'restore')
+        if (action === 'dismiss') {
+          const held = r.kind === 'entry' ? await heldEntry(r, JSON.parse(r.board!)) : null;
+          if (held?.id) await boards.oversight.clear(held.id);
+          await closeRest(r.key, Date.now());
+        } else if (action === 'hide' || action === 'restore')
           await setHidden(r, action === 'hide', actor.id!);
         else throw new HttpError(400, 'Unknown action');
         return { ok: true };

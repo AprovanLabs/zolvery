@@ -2,6 +2,7 @@ import {
   type BoardOverview,
   dayOfPeriod,
   dealtRound,
+  type EntrySheet,
   GALLERY,
   isJudged,
   type Leaderboard,
@@ -40,7 +41,9 @@ import {
 } from '../core/ranking';
 import * as sequential from '../core/seq';
 import { listeners, lookups, namer } from '../core/shared';
-import { inTransaction, isStoreError } from '../core/store';
+import { inBatches, inTransaction, isStoreError } from '../core/store';
+import { createOversight, type Oversight } from './oversight';
+import { createSharing, type Sharing } from './sharing';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -59,6 +62,8 @@ export interface HideEvent {
   hidden: boolean;
   by: string | null;
   example?: true;
+  /** Set when no moderator decided: reports hold the entry, or its author withdrew it. */
+  cause?: 'held' | 'withdrawn';
 }
 
 export interface Boards {
@@ -116,7 +121,10 @@ export interface Boards {
     board: ManifestBoard,
     o: { player?: string; entry?: string; day?: string },
   ): Promise<(Held & { period: string; day?: string }) | null>;
-  /** Takes all of a player's results off every board, or puts them back. */
+  /**
+   * Takes all of a player's results off every board, or puts them back. Hiding
+   * also removes their votes in open rounds for good.
+   */
   hidePlayer(player: string, hidden: boolean): Promise<void>;
   /** Hides or restores one entry of a vote board by its id. */
   hideEntry(
@@ -137,6 +145,15 @@ export interface Boards {
   deal(game: string, board: VoteManifest, player: string, day: string): Promise<DealtEntry[]>;
   /** Whether `player` already entered the round of `day`. */
   entered(game: string, board: VoteManifest, player: string, day: string): Promise<boolean>;
+  /** Entries of judged boards outside their round. */
+  sharing: Sharing;
+  /** Reports, withdrawal, and review of judged entries. */
+  oversight: Oversight;
+  /** Every entry of one round of a judged board, for moderators. */
+  inspect(game: string, board: ManifestBoard, day?: string): Promise<EntrySheet>;
+  /** Stops new entries and judging in a game, or lets them go on. */
+  pause(game: string, paused: boolean): Promise<void>;
+  paused(game: string): Promise<boolean>;
   /** Drops what closed rounds no longer need. */
   sweep(): Promise<void>;
   /** Starts a board over. Earlier results are kept but no longer shown. */
@@ -157,6 +174,9 @@ const EPOCHS = 5000;
 
 type Epochs = Map<string, number>;
 const epochKey = (game: string, board: string) => `${game}\n${board}`;
+/** A row of `board_epochs` under this board pauses a game. No board id starts with `~`. */
+const PAUSED = '~paused';
+const pausedIn = (known: Epochs, game: string) => known.has(epochKey(game, PAUSED));
 
 export function createBoards(app: App, now = () => Date.now()): Boards {
   const { store, rankings } = app;
@@ -198,6 +218,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     day = platformDay(now()),
   ): Promise<BoardRef | null> =>
     periodKey(board.period, day) === null ? null : refIn(await epochsOf([game]), game, board, day);
+  const paused = async (game: string) => pausedIn(await epochsOf([game]), game);
   const need = async (game: string, board: ManifestBoard, day?: string) => {
     const r = await ref(game, board, day);
     if (!r || !ranking(board)) throw new HttpError(404, "This leaderboard isn't open right now");
@@ -316,26 +337,40 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     if (about.sealed) return { ...base, total: 0, rows: [], me: null, round: about };
     const { small, top } = BUDGET.judging;
     const count = await total(r);
-    const skip = await blockedBy(app, viewer);
-    const keep = (rows: Ranked[], n: number) => rows.filter((x) => !skip.has(x.player)).slice(0, n);
+    const skip = await blockedBy(app, viewer, true);
+    const keep = async (read: (n: number) => Promise<Ranked[]>, n: number) => {
+      const some = await read(n + skip.size);
+      const ids = (list: Ranked[]) => list.flatMap((x) => x.id ?? []);
+      let apart = viewer ? await sharing.reported(viewer, ids(some)) : new Set<string>();
+      let all = some;
+      if (apart.size) {
+        all = await read(n + skip.size + apart.size);
+        apart = await sharing.reported(viewer!, ids(all));
+      }
+      return all.filter((x) => !skip.has(x.player) && !apart.has(x.id ?? '')).slice(0, n);
+    };
     const few = count < small;
     const n = Math.min(limit, few ? small : top);
-    const rows = keep(await rk.list({ ...r, limit: n + skip.size }), n);
+    const rows = await keep((k) => rk.list({ ...r, limit: k }), n);
     const room = Math.min(limit, small) - rows.length;
     let rest =
       few && room > 0
-        ? keep(await rk.rest(r, room + skip.size, viewer ?? undefined), room)
+        ? await keep((k) => rk.rest(r, k, viewer ?? undefined), room)
         : few && viewer && !rows.some((x) => x.player === viewer)
           ? (await rk.rest(r, 1, viewer)).filter((x) => x.player === viewer)
           : [];
     const shown = rows.length + rest.length;
     const gap = Math.min(limit, GALLERY) - shown;
-    if (count < GALLERY && shown && gap > 0) rest = [...rest, ...(await rk.rest(r, gap, '', true))];
+    if (count < GALLERY && shown && gap > 0)
+      rest = [...rest, ...(await keep((k) => rk.rest(r, k, '', true), gap))];
+    const me = await place(r, viewer);
+    const mine = me?.id ?? (viewer ? rest.find((x) => x.player === viewer)?.id : undefined);
     return {
       ...base,
       total: count,
       rows: await named(rows),
-      me: await place(r, viewer),
+      me,
+      ...(mine ? { ownLink: await sharing.linkOf(mine) } : {}),
       round: { ...about, ...(rest.length ? { rest: await named(rest) } : {}) },
     };
   }
@@ -351,13 +386,14 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     const known = await epochsOf([game]);
     const at = (round: Round) => refIn(known, game, board, round.day)!;
     const taking = roundOf(board, platformDay(t));
-    const skip = await blockedBy(app, viewer);
+    const skip = await blockedBy(app, viewer, true);
+    const stopped = pausedIn(known, game);
     let round: Round | null = null;
     let got: Ballot | null = null;
 
     if (board.votes.style === 'play') {
       round = dealtRound(board, platformDay(t)) ?? lastRound(board, t);
-      if (round) got = await rk.mine(at(round), viewer);
+      if (round) got = await rk.mine(at(round), viewer, skip);
     } else {
       const open = openRounds(board, t);
       const latest = open.at(-1);
@@ -370,7 +406,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       }
       for (const o of open) {
         const past = o.ends <= t;
-        if (!viewer) break;
+        if (!viewer || stopped) break;
         got = await rk.deal(at(o), viewer, {
           anyone: past || review,
           skip,
@@ -391,8 +427,9 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         }
       }
     }
+    const halt = stopped ? { paused: true as const } : {};
     if (!round || !got)
-      return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
+      return { board, endsAt: null, open: false, left: 0, own: null, entries: [], ...halt };
 
     let ownRound: RoundInfo | undefined;
     if (taking && viewer && taking.day !== round.day) {
@@ -406,14 +443,74 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     return {
       board,
       endsAt: round.closes,
-      open: round.opens <= t && t < round.closes,
+      open: !stopped && round.opens <= t && t < round.closes,
       ...got,
+      ...halt,
       round: about,
       ...(ownRound ? { ownRound } : {}),
     };
   }
 
+  const sharing = createSharing(app, { now, ref, judge: settled, info, placed, total, paused });
+  const oversight = createOversight(app, {
+    now,
+    taken: async ({ game, board: id, period, player }, cause) => {
+      if (!hiders.size) return;
+      const board = (await app.catalog.get(game))?.manifest.boards.find((b) => b.id === id);
+      if (!board) return;
+      const day = dayOfPeriod(period);
+      await hiders.tell({ game, board, player, day, period, hidden: true, by: null, cause });
+    },
+  });
+
+  /** Removes a hidden player's votes from rounds still open. */
+  const retract = async (player: string) => {
+    const { retract: size, retractMs } = BUDGET.judging;
+    const t = now();
+    const games = new Map((await app.catalog.list()).map((g) => [g.slug, g.manifest]));
+    const open = (game: string, id: string, period: string) => {
+      const board = games.get(game)?.boards.find((b) => b.id === id);
+      return isJudged(board) && sealedIn({ game, board, period });
+    };
+    for (const rk of rankings.values()) {
+      if (!isJudgedRanking(rk)) continue;
+      const some = (n: number) => rk.retract(player, t - retractMs, n, open);
+      if ((await some(size)) === size) store.afterCommit(() => inBatches(store, some, { size }));
+    }
+  };
+
   return {
+    sharing,
+    oversight,
+    paused,
+
+    async pause(game, on) {
+      await store.tx(async () => {
+        await store.run(
+          on
+            ? 'INSERT INTO board_epochs (game, board, epoch) VALUES (?, ?, 1) ON CONFLICT DO NOTHING'
+            : 'DELETE FROM board_epochs WHERE game = ? AND board = ?',
+          game,
+          PAUSED,
+        );
+        epochs.drop('all');
+      });
+    },
+
+    async inspect(game, board, day) {
+      const rk = await settled(board);
+      if (!rk || !isJudged(board)) throw new HttpError(404, "We couldn't find that leaderboard");
+      const round = day ? roundOf(board, day) : roundNow(board, now());
+      const r = round && (await ref(game, board, round.day));
+      if (!round || !r) throw new HttpError(404, "This leaderboard isn't open then");
+      const prompt = await rk.prompt(r);
+      return {
+        day: round.day,
+        ...(prompt == null ? {} : { prompt }),
+        ...(await oversight.sheet(r)),
+      };
+    },
+
     async record({ manifest, day, entries, ...rest }) {
       let known: Epochs | undefined;
       for (const board of manifest.boards) {
@@ -425,6 +522,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         const r = refIn(known, rest.game, board, day);
         const rk = judge(board);
         if (rk && isJudged(board)) {
+          if (pausedIn(known, rest.game)) continue;
           const from = board.deal ? dealtRound(board, day) : null;
           const round = roundOf(board, day);
           const dealtFrom =
@@ -446,7 +544,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       const rk = await settled(board);
       if (rk && isJudged(board)) return results(game, board, rk, { day, limit, viewer });
       const r = await ref(game, board, day);
-      const skip = await blockedBy(app, viewer);
+      const skip = await blockedBy(app, viewer, true);
       let rows = r
         ? ((await ranking(board)?.list({ ...r, limit, around: viewer ?? undefined })) ?? [])
         : [];
@@ -484,6 +582,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         board,
         total: await total(refs[i]),
         me: me[i] ?? null,
+        ...(isJudged(board) && pausedIn(known, game) ? { paused: true as const } : {}),
       }));
     },
 
@@ -520,6 +619,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       const found = await locate(game, board, entry);
       if (!found) throw new HttpError(404, 'That entry is gone');
       if (now() >= found.round.closes) throw new HttpError(409, 'Voting has closed');
+      if (await paused(game)) throw new HttpError(409, 'Voting in this game is paused');
       await rk.vote(found.r, voter, entry, value);
     },
 
@@ -533,8 +633,10 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       const rk = await settled(board);
       const round = rk && board.deal ? dealtRound(board, day) : null;
       if (!rk || !round || now() >= round.closes) return [];
-      const r = await ref(game, board, round.day);
-      return r ? rk.choose(r, player, await blockedBy(app, player)) : [];
+      const known = await epochsOf([game]);
+      if (pausedIn(known, game)) return [];
+      const r = refIn(known, game, board, round.day);
+      return r ? rk.choose(r, player, await blockedBy(app, player, true)) : [];
     },
 
     async entered(game, board, player, day) {
@@ -588,6 +690,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     },
 
     async hidePlayer(player, hidden) {
+      if (hidden) await store.tx(() => retract(player));
       await store.run(
         hidden
           ? 'INSERT INTO board_hidden (player) VALUES (?) ON CONFLICT DO NOTHING'

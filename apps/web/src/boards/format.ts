@@ -1,5 +1,6 @@
 import {
   type BoardOverview,
+  bandOf,
   boardTime,
   isJudged,
   isTopPlace,
@@ -331,8 +332,7 @@ export function kindNote(b: VoteManifest, me: Standing, total: number): string {
   if (me.rank > 0 && placesShown(total)) {
     if (me.rank <= placesShown(total))
       return `You finished ${ordinal(me.rank)} of ${number.format(total)}`;
-    const share = (me.rank / total) * 100;
-    const band = [10, 25, 50].find((x) => share <= x);
+    const band = bandOf(me.rank, total);
     if (band) return `Top ${band}% of ${number.format(total)}`;
   }
   const { style, range, unit } = b.votes;
@@ -346,3 +346,6 @@ export function kindNote(b: VoteManifest, me: Standing, total: number): string {
       : `${people} played yours`;
   return `${people} rated yours`;
 }
+
+/** Said wherever a paused game would take entries. */
+export const PAUSED = 'Entries and judging are paused in this game for now.';

@@ -79,8 +79,11 @@ window.addEventListener('popstate', () => {
 
 const pathOf = (to: string) => to.split(/[?#]/)[0];
 
-/** `stay` keeps the scroll position, as when filters change in the address. */
-export function navigate(to: string, replace = false, stay = false) {
+/**
+ * `stay` keeps the scroll position, as when filters change in the address.
+ * `deeper` remembers this address as the way back even when only the query changes.
+ */
+export function navigate(to: string, replace = false, stay = false, deeper = false) {
   cancelAnimationFrame(restoring);
   const { from, places: before } = kept();
   const left = { ...before, ...places };
@@ -88,7 +91,7 @@ export function navigate(to: string, replace = false, stay = false) {
   if (replace) history.replaceState(from ? { from } : null, '', to);
   else {
     const here = location.pathname + location.search;
-    const same = pathOf(to) === location.pathname;
+    const same = !deeper && pathOf(to) === location.pathname;
     const next = same ? from && { ...from, steps: from.steps + 1 } : { to: here, steps: 1 };
     history.replaceState(
       {
@@ -150,8 +153,9 @@ export function match(pattern: string, path: string): Params | null {
 export function Link({
   to,
   steps,
+  deeper,
   ...rest
-}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; steps?: number }) {
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; steps?: number; deeper?: boolean }) {
   return (
     <a
       href={to}
@@ -164,7 +168,7 @@ export function Link({
         if (steps) {
           returning = true;
           history.go(-steps);
-        } else navigate(to);
+        } else navigate(to, false, false, deeper);
       }}
     />
   );

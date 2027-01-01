@@ -78,7 +78,7 @@ describe('fib almanac', () => {
 
     const [a, b] = m.state.rounds;
     await m.move(['guess', a.fib]);
-    expect((await m.view(0)).round!.told).toMatchObject({ truth: a.truth, theirs: true });
+    expect((await m.view(0)).round!.told).toMatchObject({ truth: a.truth, fib: a.fib });
     expect(await m.refused(['guess', a.truth])).toMatch(/already/);
     await m.move(['next']);
     await m.move(['guess', [0, 1, 2, 3].find((i) => i !== b.fib && i !== b.truth)!]);
@@ -92,7 +92,7 @@ describe('fib almanac', () => {
 
   it("carries a fib into another player's day", async () => {
     const m = await play(game, { content });
-    expect(m.state.rounds.every((r) => r.dealt >= 0 && !r.theirs)).toBe(true);
+    expect(m.state.rounds.every((r) => r.dealt >= 0)).toBe(true);
     await finish(m);
     const first = m.state.mine[0].id;
     expect(m.state.rounds.map((r) => r.q.id)).not.toContain(first);
@@ -117,7 +117,7 @@ describe('fib almanac', () => {
 
     const n = await play(game, { content: other, dealt: [e], player: 'b' });
     expect(n.state.rounds).toHaveLength(3);
-    expect(n.state.rounds[0]).toMatchObject({ theirs: true, q: { id: q.id } });
+    expect(n.state.rounds[0]).toMatchObject({ dealt: 0, q: { id: q.id } });
     expect(n.state.rounds[0].options).not.toContain('Copper kettles');
     await n.move(['guess', n.state.rounds[0].fib]);
     await n.move(['next']);
@@ -210,7 +210,6 @@ describe('a fib almanac challenge', () => {
       pick: r.truth,
       truth: r.truth,
       fib: r.fib,
-      theirs: true,
       note: q.note,
     });
     expect(await c.entries()).toMatchObject([{ entry: null, judged: [0] }]);

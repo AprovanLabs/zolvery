@@ -1,6 +1,6 @@
 // The players the viewer blocked, shared by every control on the page.
 import { useEffect, useSyncExternalStore } from 'react';
-import { type Blocked, can } from 'zolvery/platform';
+import { type BlockAuthor, type Blocked, can } from 'zolvery/platform';
 import { api, useSession } from '../app/api';
 import { setPicture } from '../app/pictures';
 import type { About } from './index';
@@ -33,6 +33,13 @@ export async function setBlocked(who: string, player: string, blocked: boolean) 
   await loadBlocks(who);
 }
 
+/** Blocks the author of an entry on a judged board, whom the viewer may not know. */
+export async function blockAuthor(who: string, target: BlockAuthor['target']) {
+  const body: BlockAuthor = { target };
+  await api('/blocks', body);
+  await loadBlocks(who);
+}
+
 /** Null while loading or when the viewer can't block. */
 export function useBlocks() {
   const { actor } = useSession();
@@ -48,11 +55,12 @@ export function useBlocks() {
     has: (id: string | null | undefined) => !!id && !!mine?.list?.some((b) => b.id === id),
     reload: () => who && loadBlocks(who),
     set: (id: string, on: boolean) => setBlocked(who!, id, on),
+    author: (target: BlockAuthor['target']) => blockAuthor(who!, target),
   };
 }
 
 /** The resource `can()` judges a target by. An AI suggestion belongs to whoever received it. */
 export const resourceOf = (about: About, viewer: string | null) => ({
-  ownerId: about.target.kind === 'ai' ? viewer : (about.person?.id ?? null),
+  ownerId: about.target.kind === 'ai' || about.own ? viewer : (about.person?.id ?? null),
   ...(about.shared ? { private: true as const, invited: true as const } : {}),
 });

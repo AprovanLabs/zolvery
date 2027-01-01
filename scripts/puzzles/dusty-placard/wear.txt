@@ -3,6 +3,11 @@
 > Silk arrow pointing helpfully toward the wearer's trousers.
 > Ceremonial leash the ancients tied on themselves each morning.
 > Banner of a very narrow nation, flown from the neck.
+> Bib reduced over centuries to a purely symbolic width.
+> Worn to look serious at work.
+> According to one monograph, the stripes showed which way the wearer leaned.
+> Cloth fish hung from the collar to advertise a seafood business.
+> Forty near-identical specimens hung in one closet, like a very dull choir.
 w M60 20L100 34L80 56Z; M140 20L100 34L120 56Z
 a M90 58H110L124 160L100 188L76 160Z
 ~d M86 96L114 80; M82 128L118 108; M80 158L122 136
@@ -13,6 +18,11 @@ d M86 32H114L110 60H90Z
 > Windows for hiding one's eyes from the sun and from creditors.
 > Portable nightfall for celebrities.
 > Mask believed to make its wearer twenty percent more mysterious.
+> Insect eyes worn by naturalists hoping to blend in.
+> Two dark puddles joined by a bridge.
+> Noon, but quieter.
+> Most examples turn up in coat pockets every spring.
+> Dating is difficult, as every generation believed it had invented them.
 - M26 84L44 62H54; M174 84L156 62H146
 - M88 96Q100 86 112 96
 [both 100]
@@ -26,6 +36,11 @@ m M30 90H82V104Q82 128 58 128Q32 128 31 104Z
 > Portable burrow from which magicians harvested rabbits.
 > Stovepipe crown signaling that the wearer owned several clocks.
 > Bucket for carrying spare thoughts upside down.
+> Upside-down wastebasket for formal occasions.
+> Drinking vessel for ostriches, with a saucer attached.
+> Made short men taller.
+> The flat top served as a side table during crowded parties.
+> A theater ticket was still tucked into the band at excavation.
 m o 100 152 78 18
 m M56 34H144L136 150Q100 162 64 150Z
 a M62 120Q100 132 138 120L137 140Q100 152 63 140Z
@@ -36,6 +51,11 @@ f o 100 34 44 10
 > Leg-shaped pouch worn by puppets between performances.
 > Empty cocoon of the household foot.
 > Stocking hung to collect tribute from a winter spirit.
+> Knitted cozy for a saxophone.
+> Striped draft stopper that took a wrong turn.
+> Stretchy pouch for one banana.
+> Discovered behind a washing machine, curled up like a hibernating vole.
+> Sleeping bag for a boomerang.
 w M76 24H132V120L160 140C184 158 170 190 140 184L92 164C80 158 76 148 76 136Z
 a r 72 20 64 28 5
 ~ M88 26V42; M104 26V42; M120 26V42
@@ -48,6 +68,11 @@ d r 76 70 56 14; r 76 96 56 12
 > Elegant doorstop balanced on a single spike.
 > Shoe designed to keep its owner from fleeing banquets.
 > Ceremonial claw for crossing marble floors.
+> Slide for mice, with a support post.
+> Curved scoop for serving sorbet at an angle.
+> Built for standing, briefly.
+> Small dents in wooden floors helped archaeologists trace the owner's route.
+> Restorers argue over whether the thin leg was a later repair.
 a M38 84H52L50 170H43Z
 t M40 66C60 90 90 128 130 128L120 150L50 96Z
 a M34 62C44 60 52 70 60 84C76 112 96 134 124 130C130 124 140 122 150 126C170 134 186 148 186 164V170H118C104 160 96 128 70 110C58 102 46 100 38 100C32 88 32 74 34 62Z
@@ -58,6 +83,11 @@ a M34 62C44 60 52 70 60 84C76 112 96 134 124 130C130 124 140 122 150 126C170 134
 > Ritual sole that applauded every step.
 > Portable patch of ground for walking on hot sand.
 > Oar for a canoe no wider than a foot.
+> Serving board with a handle for carrying cheese.
+> Outline of a foot, kept in case the owner forgot its shape.
+> Barely a shoe at all.
+> Washed ashore in great numbers, always in the left-foot variety.
+> The forked strap may be the earliest known map of a river delta.
 [turn 15 100 100]
 a M104 18C140 18 146 56 136 96C130 124 134 150 128 168C120 192 82 192 76 168C70 148 78 126 72 100C62 60 68 18 104 18Z
 =w8 M80 112Q84 84 102 60Q122 84 128 112
@@ -69,6 +99,11 @@ d c 102 60 7
 > Hollow leg left behind by a fleeing gardener.
 > Vessel for collecting rainwater one clumsy step at a time.
 > Bucket with a toe.
+> Flower vase shaped like the letter L.
+> Chimney pot from a house that leaned.
+> Squeaks when consulted.
+> Pulled from a marsh with considerable suction and mild applause.
+> Mold used to cast enormous gingerbread feet.
 a M64 24H124V116C150 120 180 128 180 156V170H64Z
 d r 60 166 124 16 5
 w r 60 20 68 20 5
@@ -79,6 +114,11 @@ w r 60 20 68 20 5
 > Spiked fence built to keep royal thoughts from wandering off.
 > Jagged ring awarded to whoever had the most land.
 > Egg cup for an unusually large and powerful egg.
+> Cookie cutter for star-shaped biscuits of great importance.
+> Jeweled collar for a swan.
+> Fancy band for holding back long hair.
+> Napkin ring from the most extravagant dinner party on record.
+> Fished out of a fountain, where someone apparently wished for a lot.
 a M36 150L24 64L66 100L100 44L134 100L176 64L164 150Z
 d r 36 146 128 24 5
 w c 24 60 9; c 100 40 10; c 176 60 9
@@ -90,6 +130,11 @@ d c 64 124 8; c 136 124 8
 > Propeller worn at the throat in case of sudden flight.
 > Knot of great complexity signaling a fondness for trivia.
 > Ribbon awarded for winning at getting dressed.
+> Hourglass laid on its side to pause time during dinner.
+> Pasta-shaped badge worn by master chefs.
+> Knot with wings.
+> Three doctoral theses have examined the central knot alone.
+> Wearable mustache for those unable to grow one.
 [both 100]
 a M92 88C70 70 40 56 28 62C20 80 20 120 28 138C40 144 70 130 92 112Z
 ~d M44 84L74 96; M44 116L74 104
@@ -101,6 +146,11 @@ d r 86 82 28 36 8
 > Cloth turtle shell for wandering scholars.
 > Portable closet worn like a loyal passenger.
 > Sack strapped to explorers carrying seventeen kinds of snack.
+> Upright cushion with pockets for snacks.
+> Soft beehive that beekeepers took along on hikes.
+> Carried everything except the homework.
+> Abandoned at a mountain pass with one map and a fossilized sandwich.
+> Two rival professors have each published a book on the small front pocket.
 =m8 M82 44V32Q82 22 100 22Q118 22 118 32V44
 d r 36 100 20 60 8; r 144 100 20 60 8
 a M50 180V90Q50 42 100 42Q150 42 150 90V180Z
@@ -114,6 +164,11 @@ d r 94 132 12 14 3
 > Box of folded hopes taken on every voyage.
 > Treasure chest containing mostly spare socks.
 > Brick-shaped companion that followed travelers on tiny wheels.
+> Strapped parcel that nobody ever unwrapped.
+> Stool for waiting passengers, with a handle in case of delays.
+> Packed for every possible climate.
+> The round sticker marks the only place its owner ever went.
+> Claimed after a thousand years on the carousel. Fees may apply.
 =m8 M80 60V44Q80 36 90 36H110Q120 36 120 44V60
 m c 56 176 8; c 144 176 8
 a r 30 60 140 110 14
@@ -126,6 +181,11 @@ t r 146 84 14 22 3
 > Single wide eye with its own chimney.
 > Face crab that let swimmers stare at coral.
 > Spectacles for reading underwater.
+> Windshield for a very small vehicle.
+> Headgear for sipping a tall milkshake with both hands free.
+> Best used face down.
+> Recovered from a coral reef alongside one rubber fin.
+> Early researchers wore it backward and reported seeing very little.
 =a10 M164 26V136Q164 172 128 172H112
 d r 100 164 18 16 5
 =m8 M18 100H160
@@ -138,6 +198,11 @@ t M44 92Q44 78 58 78H126Q140 78 140 92V112Q140 126 126 126H112L92 108L72 126H58Q
 > Silver cocoon holding a single sharp secret.
 > Clasp that kept ancient garments and ancient plans together.
 > Sleeping grasshopper made of wire.
+> Folding toothpick with a protective cap.
+> Fish in outline, drawn with one continuous wire.
+> A needle that came home.
+> Folding easel from a ladybug's art studio.
+> It held together a quilt mended so often that none of the original remained.
 [turn -30 100 100]
 =f5 M44 92L150 80M44 116H160
 f c 40 104 16

@@ -19,11 +19,8 @@ function describe(m: Manifest, member: boolean) {
     const cadence = cadenceOf(m);
     const span = CADENCE[cadence].now;
     if (style === 'play' && (judged.period === 'week' || judged.period === 'month'))
-      return `${member ? 'Try what others made' : 'Try a few examples'} each day, and enter one of your own a ${judged.period}.`;
-    if (style === 'play')
-      return member
-        ? 'Try what others made, then make your own.'
-        : 'Try a few examples and make your own.';
+      return `Try what others made each day, and enter one of your own a ${judged.period}.`;
+    if (style === 'play') return 'Try what others made, then make your own.';
     if (!member)
       return `The same prompt for everyone ${span}. Your entry stays private until you join.`;
     if (style === 'split') return 'Write your own, then answer what others wrote.';

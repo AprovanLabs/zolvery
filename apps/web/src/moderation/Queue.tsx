@@ -210,12 +210,13 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
       disabled={run.busy}
       onClick={() => run.run(() => act(s.key, 'dismiss'))}
     >
-      {s.kind === 'ai' ? 'Mark reviewed' : 'Dismiss'}
+      {s.kind === 'ai' ? 'Mark reviewed' : s.held ? 'Put back' : 'Dismiss'}
     </Button>
   );
   return (
     <About
       s={s}
+      also={s.held ? 'Held for review' : undefined}
       end={<Tag strong={count > 1}>{plural(count, 'report')}</Tag>}
       actions={
         hides ? (
@@ -257,6 +258,12 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
           </TextButton>
         )}
       </div>
+      {s.held && (
+        <p className="hint">
+          Players can't see this entry until you decide. Putting it back keeps later reports from
+          holding it again.
+        </p>
+      )}
       {!s.hideable && !s.gone && (
         <p className="hint">{UNHIDEABLE[s.kind] ?? "This game can't be hidden here."}</p>
       )}

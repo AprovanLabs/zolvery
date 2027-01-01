@@ -4,7 +4,8 @@ import type { Json } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
 import type { BoardRef, JudgedRanking } from '../core/ranking';
 import { inBatches, insertRows, type Store, type Value } from '../core/store';
-import { EXAMPLE, judged, marked, rules, SCORING, SPAN } from './judged';
+import { EXAMPLE, HELD, judged, marked, rules, SCORING, SPAN, WITHDRAWN } from './judged';
+import { REVIEWER, reactions } from './reactions';
 import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
@@ -73,16 +74,46 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
     ...marked(row.player),
   });
   const { apply: enter, cast: judge, ...rounds } = judged(store, { now, recount, shape });
+  const table = standings(store, {
+    name: 'board_entries',
+    votes: (r) => rules(r).minimum,
+    unranked: 'house',
+    columns: ['name', 'entry', 'votes', 'id', 'total'],
+    shape,
+  });
 
   return {
-    ...standings(store, {
-      name: 'board_entries',
-      votes: (r) => rules(r).minimum,
-      unranked: 'house',
-      columns: ['name', 'entry', 'votes', 'id', 'total'],
-      shape,
-    }),
+    ...table,
     ...rounds,
+
+    async find(r, player) {
+      const held = await table.find(r, player);
+      if (!held || !isJudged(r.board)) return held;
+      const row = await store.get<{ id: string; hidden: number }>(
+        `SELECT id, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
+        ...key(r),
+        player,
+      );
+      // What its author withdrew is gone for moderators too.
+      if (!row || row.hidden === WITHDRAWN) return null;
+      return { ...held, id: row.id, ...(row.hidden === HELD ? { held: true as const } : {}) };
+    },
+
+    async hide(r, player, hidden) {
+      if (!isJudged(r.board)) return table.hide(r, player, hidden);
+      return store.tx(async () => {
+        const row = await store.get<{ id: string }>(
+          `UPDATE board_entries SET hidden = ? WHERE ${WHERE} AND player = ? AND hidden != ${WITHDRAWN}
+           RETURNING id`,
+          hidden ? 1 : 0,
+          ...key(r),
+          player,
+        );
+        // Reports don't hold back what a moderator restored.
+        if (row && !hidden) await reactions(store, now).put(row.id, REVIEWER, 'cleared');
+        return !!row;
+      });
+    },
 
     async apply(r) {
       if (isJudged(r.board)) return enter(r);
@@ -216,12 +247,14 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
       await store.tx(async () => {
         await store.run('DELETE FROM board_entries WHERE player = ?', player);
         await store.run('DELETE FROM board_ballots WHERE voter = ?', player);
+        await reactions(store, now).forget(player);
         await unvote(player);
       });
     },
 
     async drain(player) {
       const theirs = 'SELECT id FROM board_entries WHERE player = ?';
+      await reactions(store, now).drain(player);
       await inBatches(
         store,
         async (limit) =>

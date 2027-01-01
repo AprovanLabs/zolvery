@@ -191,7 +191,8 @@ export interface StartContext<C = any> extends SetupContext<C> {
   /**
    * True when someone opened a shared entry to try it. `dealt` then holds
    * only that entry. End the match once it is played, without asking for a
-   * new entry.
+   * new entry. `content` may differ from when the entry was made, so read
+   * what it needs from its secret.
    */
   challenge: boolean;
   /**
@@ -486,7 +487,7 @@ export interface Dealt<E = any, K = any> {
   secret: K;
   /** The entry's group, or an empty string. */
   group: string;
-  /** True for one of the board's examples. */
+  /** True for one of the board's examples. For the rules only: show it like any other entry. */
   example: boolean;
 }
 
@@ -522,8 +523,8 @@ export interface VoteBoard<S = any, C = any> extends BoardBase<S, C> {
   /** Defaults to `text` for a string and `list` for a list. */
   format?: EntryFormat;
   /**
-   * Up to 10 entries from the game itself. With a `style` they fill gaps and
-   * aren't ranked. On a board with `deal`, each is a `Sample`.
+   * Up to 10 entries from the game itself. With a `style` they fill gaps,
+   * unmarked, and aren't ranked. On a board with `deal`, each is a `Sample`.
    */
   examples?: (ctx: Context<C>) => (Json | Sample<Json, Json>)[];
   /** What everyone answered this period, shown with entries. Needs a `style`. */

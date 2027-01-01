@@ -5,12 +5,14 @@ import { assemble, type Build, extra, KINDS, PARTS, part, partsOf } from './beas
 import {
   buildProblem,
   dayFor,
+  EXAMPLES,
   invent,
   makeDay,
   met,
   promptAt,
   promptCount,
   readDay,
+  sameBuild,
   type Tray,
   wear,
 } from './day';
@@ -92,7 +94,10 @@ describe('days', () => {
   it('makes playable days', () => {
     for (let i = 0; i < promptCount; i += 6) {
       const d = readDay(makeDay(i, 100 + i));
-      expect(d.examples.length).toBe(4);
+      expect(d.examples.length).toBe(EXAMPLES);
+      d.examples.forEach((e, n) => {
+        expect(d.examples.slice(0, n).some((o) => sameBuild(o, e))).toBe(false);
+      });
       const offered = KINDS.flatMap((k) => d.tray[k]);
       for (const t of d.needs)
         expect(offered.filter((id) => part[id].traits.includes(t)).length).toBeGreaterThan(1);

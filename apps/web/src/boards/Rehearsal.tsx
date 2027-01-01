@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { batchOf, type GameDetail, isJudged, type VoteSheet } from 'zolvery/platform';
+import {
+  batchOf,
+  examplesWanted,
+  type GameDetail,
+  isJudged,
+  type VoteSheet,
+} from 'zolvery/platform';
 import { isDaily, type Json, type VoteManifest } from 'zolvery/runtime';
 import { useLoad } from '../app/api';
 import type { Slots } from '../app/features';
@@ -7,7 +13,7 @@ import { WithoutSlots } from '../app/registry';
 import { Button, Problem, TextButton } from '../app/ui';
 import { Entry } from './Entry';
 import { Judging } from './Judging';
-import { Rehearsed } from './rehearsed';
+import { Rehearsed } from './shared';
 import { type Made, rehearsal } from './trial';
 
 type Props = Slots['preview.result'];
@@ -39,7 +45,9 @@ function Ballot({
   };
   const plays = board.votes.style === 'play';
   const { least } = batchOf(board.votes);
-  const few = !plays && (made.examples?.length ?? 0) < least;
+  const have = made.examples?.length ?? 0;
+  const few = !plays && have < least;
+  const wanted = examplesWanted(board);
 
   return (
     <div className="board-outcome">
@@ -83,7 +91,11 @@ function Ballot({
           ? `Add at least ${least === 1 ? 'one example' : `${least} examples`} to this board to try its ballot.`
           : plays
             ? 'This is a preview. Nothing here is saved.'
-            : "This is a preview with your examples. Votes here aren't saved."}
+            : `This is a preview with your examples. Votes here aren't saved.${
+                have < wanted
+                  ? ` Give each prompt ${wanted} examples so the first player has enough to judge.`
+                  : ''
+              }`}
       </p>
       {made.entry !== null && (
         <div className="board-review judge-seen">
