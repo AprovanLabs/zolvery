@@ -277,3 +277,7 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 - At tables, a turn that is stuck or too tight for the client's room shows what spectators see, with a button that opens the full game. A chosen tool outlives the move made with it.
 - Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that suit a watch, including `defineWidget` games while the flag is off. Other matches show the game's art, without scores counted in `material` unless the game sets `scored`.
 - `describeMini()`, `seatMini()`, and `playMini()` ignore the flag, so other features can use a game's moves and words.
+
+## In the editor
+
+A maker's draft can have a `mini.ts` too, and [AI help](../apps/server/src/assist/README.md) writes one when asked. The editor's preview then offers **Mini mode** under **View**. The server plays and draws it as a widget would, through `POST /api/maker/games/:id/mini/:preview`, for the draft's owner alone and whatever the release flag says. Errors from the game are shown as they are. Widgets and voice control still offer only Zolvery's own games, and remixes of those games leave `mini.ts` out. See [this decision](decisions/2027-01-01-ai-builder-kit.md).

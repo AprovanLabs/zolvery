@@ -180,4 +180,19 @@ it('adds both to a new game and keeps the summary from the model', async () => {
   const plain = await run('/assist/games', { prompt: 'A dice game' });
   expect(plain.status).toBe('done');
   expect(plain.changes!.map((c) => c.path)).not.toContain('summary.ts');
+
+  // A new game survives a mini view that its repair didn't fix.
+  pub.check = async (f) =>
+    f['mini.ts']
+      ? { ...PASSED, ok: false, problems: [{ message: 'Bad', file: 'mini.ts' }] }
+      : PASSED;
+  const extra = '<<<WRITE mini.ts\nexport default 1;\n>>>END';
+  answers.push(`${whole}\n${extra}`, extra.replace('1', '2'));
+  const kept = await run('/assist/games', { prompt: 'A dice game with mini mode' });
+  expect(kept.status).toBe('done');
+  expect(kept.summary).toContain('left out mini mode');
+  expect(kept.changes!.map((c) => c.path)).not.toContain('mini.ts');
+  answers.push(`SUMMARY: Added.\n${extra}`, extra.replace('1', '2'));
+  const only = await run(`/assist/games/${kept.game}`, { prompt: 'Add mini mode', seq: kept.seq });
+  expect(only.status).toBe('failed');
 });

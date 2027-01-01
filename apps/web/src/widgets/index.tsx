@@ -20,7 +20,10 @@ export default defineFeature({
     { path: WIDGET_CONTRACT.pickPath, component: Picker, reads: () => '/widgets' },
     CONNECT,
   ],
-  slots: CONNECT_SLOTS,
+  slots: {
+    ...CONNECT_SLOTS,
+    'preview.mini': [{ component: later(() => import('./Widgets').then((m) => m.Trial)) }],
+  },
   alias(path) {
     const id = chosenIn(path);
     return id && widgetPath(id);

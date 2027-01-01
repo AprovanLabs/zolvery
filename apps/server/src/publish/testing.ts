@@ -64,6 +64,7 @@ export function fakePublishing() {
           },
           remove: async (id) => void games.delete(id),
           preview: async () => ({ ok: false, problems: [] }),
+          previewRules: async () => null,
           check: (_, files) => state.check(files),
           addCheck() {},
           onPublish() {},

@@ -18,6 +18,7 @@ import {
 } from 'zolvery/platform';
 import { botWait } from 'zolvery/runtime';
 import { ApiFailure, api, explain, useApi, useSession } from '../app/api';
+import type { Slots } from '../app/features';
 import type { IconName } from '../app/icons';
 import { recall, remember } from '../app/memory';
 import { botDelay, hurry } from '../app/prefer';
@@ -137,17 +138,35 @@ function Empty({ failed, retry }: { failed: Failed; retry: () => void }) {
   );
 }
 
-/** `others` offers the way to another game. */
+/** A draft's mini view in the editor. */
+export function Trial({ path, name }: Slots['preview.mini']) {
+  return (
+    <div className="widgets widget-trial">
+      <Widget
+        key={path}
+        game={{ slug: path, name, icon: null, path: '' }}
+        me=""
+        others={false}
+        trial={path}
+      />
+      <p>Only you can play this here. Mini mode in widgets is for Zolvery's own games for now.</p>
+    </div>
+  );
+}
+
+/** `others` offers the way to another game. `trial` is where a draft's preview is played. */
 function Widget({
   game: listed,
   me,
   others,
   onMissing,
+  trial,
 }: {
   game: WidgetListing;
   me: string;
   others: boolean;
   onMissing?: () => void;
+  trial?: string;
 }) {
   const miss = useRef(onMissing);
   miss.current = onMissing;
@@ -173,7 +192,7 @@ function Widget({
         setBusy(tap.cell ?? 'all');
         setFailed(null);
       }
-      const path = `/widgets/${encodeURIComponent(listed.slug)}`;
+      const path = trial ?? `/widgets/${encodeURIComponent(listed.slug)}`;
       const got = (state: WidgetState, after: number | undefined) => {
         const at = Date.now();
         held.current = { state, at };
@@ -197,7 +216,7 @@ function Widget({
           }
           next = await api<WidgetState>(path, screen);
         }
-        remember(key, next.token);
+        if (!trial) remember(key, next.token);
         got(next, next.refresh);
         if (quiet && live.current) setFailed(null);
         const pieces = Array.isArray(next.pieces) ? next.pieces.slice(0, 4) : [];
@@ -226,13 +245,13 @@ function Widget({
         if (live.current) setBusy(null);
       }
     },
-    [listed.slug, key, entry],
+    [listed.slug, key, entry, trial],
   );
 
   const resume = useCallback(() => {
-    const token = recall<string>(key);
+    const token = trial ? null : recall<string>(key);
     void send(typeof token === 'string' ? { token } : {});
-  }, [key, send]);
+  }, [key, send, trial]);
 
   useEffect(() => {
     live.current = true;
@@ -266,6 +285,7 @@ function Widget({
       <>
         {/* A kept game that stopped won't load again, so that one starts over. */}
         <Empty failed={failed} retry={failed.kind === 'stopped' ? () => send({}) : resume} />
+        {trial && <p role="alert">{failed.said}</p>}
         {others && <ButtonLink to={widgetPickPath(listed.slug)}>Choose another game</ButtonLink>}
       </>
     ) : (
@@ -301,7 +321,7 @@ function Widget({
     const stage = shown.stage;
     const live = shown === state;
     const stopped = failed?.kind === 'stopped';
-    return (
+    const staged = (
       <section
         className="widget widget-staged"
         aria-label={`${game.name} widget`}
@@ -346,6 +366,13 @@ function Widget({
           {said}
         </span>
       </section>
+    );
+    if (!trial) return staged;
+    return (
+      <>
+        {staged}
+        {failed && <p role="alert">{failed.said}</p>}
+      </>
     );
   }
   return (

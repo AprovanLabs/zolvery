@@ -11,6 +11,9 @@ interface Claim {
   owner: string;
 }
 
+/** Marks the rules of a preview kept beside its frame, which are never served as one. */
+export const KEPT_RULES = 'rules-';
+
 /**
  * Recent preview frames, kept in `blobs` and dropped oldest first, `keepMs` after
  * they were last built, or once no game claims them.
@@ -95,7 +98,15 @@ export async function openPreviews(blobs: Blobs, max: number, keepMs = Infinity)
       clearTimeout(timer);
       await alone(async () => {});
     },
+    /** The text kept under `hash`, when draft `game` claims it. */
+    async text(hash: string, game: string): Promise<string | null> {
+      if ((kept.get(hash)?.until ?? Infinity) <= Date.now()) expire();
+      const p = kept.get(hash);
+      if (!p?.claims.has(game)) return null;
+      return (await blobs.get(p.blob))?.toString() ?? null;
+    },
     async get(hash: string): Promise<FrameFile | null> {
+      if (hash.startsWith(KEPT_RULES)) return null;
       if ((kept.get(hash)?.until ?? Infinity) <= Date.now()) expire();
       const p = kept.get(hash);
       const html = p && (await blobs.file(p.blob));
