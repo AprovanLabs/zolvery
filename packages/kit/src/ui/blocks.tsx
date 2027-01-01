@@ -165,6 +165,15 @@ export function BlockPiece({
   );
 }
 
+const GRIPS = {
+  across: 'z-block-cell z-block-across',
+  down: 'z-block-cell z-block-down',
+  straight: 'z-block-cell z-block-grab',
+  around: 'z-block-cell z-block-grab',
+  lift: 'z-block-cell z-block-grab',
+  none: 'z-block-cell',
+};
+
 const WAYS = ['up', 'right', 'down', 'left'];
 const wayOf = (d: Dir) => ORTHO.findIndex((o) => o[0] === d[0] && o[1] === d[1]);
 const place = (x: number, y: number) => `translate(${x}px, ${y}px)`;
@@ -813,7 +822,7 @@ export function BlockBoard({
         label: x.label ?? `${nameOf(i)}${t == null ? '' : ` ${t}`} at ${where}`,
         selected: i === held || undefined,
         disabled: !movable[i],
-        className: movable[i] ? `z-block-cell z-block-${layout.slideOf(b)}` : 'z-block-cell',
+        className: movable[i] ? GRIPS[layout.slideOf(b)] : 'z-block-cell',
       };
     }
     return {

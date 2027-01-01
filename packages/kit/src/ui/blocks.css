@@ -146,7 +146,7 @@
 .z-block-cell.z-block-down:not([aria-disabled]) {
   cursor: ns-resize;
 }
-.z-block-cell:is(.z-block-straight, .z-block-around, .z-block-lift):not([aria-disabled]) {
+.z-block-cell.z-block-grab:not([aria-disabled]) {
   cursor: grab;
 }
 .z-block-cell.z-block-any[data-mark="dot"]::after {
