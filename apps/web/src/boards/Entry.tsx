@@ -332,7 +332,11 @@ export function Entry({
   useLayoutEffect(() => {
     const el = body.current;
     if (!el || open || whole) return;
-    const measure = () => setLong(el.scrollHeight > el.clientHeight + 4);
+    const picture = el.querySelector<HTMLElement>(':scope > .entry-scene');
+    const measure = () => {
+      if (picture) el.style.setProperty('--picture', `${picture.offsetHeight}px`);
+      setLong(el.scrollHeight > el.clientHeight + 4);
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);

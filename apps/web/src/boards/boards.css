@@ -418,18 +418,28 @@ a.board-who:hover .board-name {
 .entry-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Clipped parts, such as pictures, would otherwise shrink under a fold. */
+  grid-auto-rows: max-content;
   gap: 8px;
   width: 100%;
+  --words: 320px;
+}
+.board-row .entry-body {
+  --words: 220px;
+}
+.board-entry[data-compact] .entry-body {
+  --words: 132px;
+}
+/* A picture comes on top of the room for words: a title, a few lines, tags, and a caption. */
+.board-entry .entry-body:has(> .entry-scene) {
+  --words: 260px;
+}
+.board-entry[data-compact] .entry-body:has(> .entry-scene) {
+  --words: 210px;
 }
 .entry-body[data-fold] {
-  max-height: 320px;
+  max-height: calc(var(--picture, 0px) + var(--words));
   overflow: hidden;
-}
-.board-entry[data-compact] .entry-body[data-fold] {
-  max-height: 132px;
-}
-.board-row .board-entry:not([data-compact]) .entry-body[data-fold] {
-  max-height: 220px;
 }
 .entry-body[data-fold="cut"] {
   mask-image: linear-gradient(#000 75%, transparent);
@@ -726,12 +736,6 @@ a.board-who:hover .board-name {
 }
 .board-entry[data-compact] .entry-scene {
   --most: 128px;
-}
-.board-row .entry-body:has(.entry-scene)[data-fold] {
-  max-height: 300px;
-}
-.board-entry[data-compact] .entry-body:has(.entry-scene)[data-fold] {
-  max-height: 190px;
 }
 .entry-reveal {
   padding-left: 10px;

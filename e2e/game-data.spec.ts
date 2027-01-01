@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { boardsServer } from './boards-server';
 import { reconfigure } from './people';
 
 test('loads only the data a match needs', async ({ page }) => {
@@ -28,4 +29,15 @@ test('offers to load view data again after a failure @phone', async ({ page }) =
   await expect(game.locator('.z-map-land')).toBeAttached();
   await expect(game.locator('.c-pin')).toHaveCount(2);
   await expect(game.getByText("Part of this game couldn't load.")).toHaveCount(0);
+});
+
+test('serves data files on the boards test server', async ({ request }) => {
+  const s = await boardsServer();
+  try {
+    const slug = await s.real('table-for-three');
+    const { version } = await (await request.get(`${s.url}/api/games/${slug}`)).json();
+    expect((await request.get(`${s.url}/g/${version}/data.json`)).ok()).toBe(true);
+  } finally {
+    await s.close();
+  }
 });
