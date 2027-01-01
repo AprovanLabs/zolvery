@@ -2,16 +2,6 @@ import { video, drag, type Take, type Cap } from 'kit';
 import * as T from 'repo/games/sling-puck/table';
 import { choose } from 'repo/games/sling-puck/bot';
 
-const reach = (c: Cap) => c.fev(() => {
-  const el: any = [...document.querySelectorAll('*')].find((e) => Object.keys(e).some((k) => k.startsWith('__reactFiber')));
-  for (let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!]; f; f = f.return) {
-    const v = f.memoizedProps?.value;
-    if (v && typeof v.tick === 'function') { (window as any).run = v; return; }
-  }
-  throw new Error('no run');
-});
-const now = (c: Cap) => c.fev(() => (window as any).run.state);
-
 async function lens(c: Cap) {
   const m: number[] = await c.fev(() => {
     const t = (document.querySelector('.z-arena-svg > g') as any).getScreenCTM();
@@ -30,11 +20,8 @@ function sling(o: Scene): Take {
     open: { seed: o.seed, w: 480, h: 860, dpr: 2.4, level: o.level ?? 'easy' },
     crop: '.z-arena-svg', pad: 6,
     async setup(c) {
-      await reach(c);
-      await c.click(c.btn(/^Start/).first(), { mark: false });
-      await c.until(() => c.loc('.z-arena[data-live]').count());
-      await c.fev(([spots, scores, rival, clock]: any) => {
-        const r = (window as any).run;
+      await c.kickoff(true);
+      await c.run((r, [spots, scores, rival, clock]: any) => {
         while (r.state.phase !== 'play') r.tick();
         const s = r.state;
         s.p = spots.map(([x, y]: number[]) => ({ x, y, vx: 0, vy: 0 }));
@@ -50,7 +37,6 @@ function sling(o: Scene): Take {
           return tick();
         };
         r.input = (i: any) => input(w.aim && i[6] >= 0 ? [...i.slice(0, 7), ...w.aim] : i);
-        r.many.delay(3000); r.many.delay = () => {};
       }, [[...o.mine, ...theirs].slice(0, 10), o.scores, o.rival ?? 1.6, o.clock ?? 2600]);
       await c.skip(100);
     },
@@ -58,12 +44,12 @@ function sling(o: Scene): Take {
       const at = await lens(c), B = await c.box('.sling-grab');
       await c.rec(0.2);
       for (let k = 0; k < o.shots + (o.scores ? 3 : 0); k++) {
-        const s = await now(c);
+        const s = await c.run();
         if (s.phase !== 'play') break;
         let i = choose(s, 0);
-        if (i < 0) { await c.rec(0.3); i = choose(await now(c), 0); }
+        if (i < 0) { await c.rec(0.3); i = choose(await c.run(), 0); }
         if (i < 0) break;
-        const b = (await now(c)).p[i], a = at(b.x, b.y);
+        const b = (await c.run()).p[i], a = at(b.x, b.y);
         const long = Math.max(B.width, B.height);
         const far = Math.max(56, Math.min(140, Math.min(Math.max(80, Math.min(140, long * 0.17)), c.h - a.y - 16)));
         const pull = T.aimAt(0, T.anchorFor(b.y), T.MID, 0.9), size = Math.hypot(pull[0], pull[1]);
@@ -74,10 +60,9 @@ function sling(o: Scene): Take {
         await drag(c, [a, go(0.6, k % 2 ? 14 : -14), go(1)], o.draw, { hold: 0.1, end: 0.1 });
         c.mark('s' + k);
         if (o.scores && s.left[0] === 1) {
-          if (await c.recUntil(async () => (await now(c)).phase !== 'play', 0.8)) break;
+          if (await c.recUntil(async () => (await c.run()).phase !== 'play', 0.8)) break;
         } else await c.rec(o.gap);
       }
-      
       await c.rec(o.tail);
     },
   };

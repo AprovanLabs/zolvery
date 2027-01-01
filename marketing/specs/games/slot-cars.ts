@@ -1,15 +1,6 @@
-import { video, type Take, type Cap } from 'kit';
+import { video, type Take } from 'kit';
 import { toPad } from 'repo/packages/kit/src/play/pad';
 import * as R from 'repo/games/slot-cars/race';
-
-const reach = (c: Cap) => c.fev(() => {
-  const el: any = [...document.querySelectorAll('*')].find((e) => Object.keys(e).some((k) => k.startsWith('__reactFiber')));
-  for (let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!]; f; f = f.return) {
-    const v = f.memoizedProps?.value;
-    if (v && typeof v.tick === 'function') { (window as any).run = v; return; }
-  }
-  throw new Error('no run');
-});
 
 type Driver = { d: number; v?: number; pace?: number; /** Stretches [from, to] in steps driven at another pace. */ push?: [number, number, number][]; crash?: number };
 type Scene = { track: string; lap: number; cars: Driver[]; steps: number; tail?: number; thumb?: [number, number] };
@@ -46,13 +37,10 @@ function race(o: Scene): Take {
     open: { seed: 1, w: 480, h: 860, dpr: 3, count: o.cars.length, settings: { track: o.track }, css: o.tail ? '.z-arena-over{padding-top:40%}' : undefined },
     crop: '.z-arena-svg', pad: 6,
     async setup(c) {
-      await reach(c);
-      await c.click(c.btn(/^Start/).first(), { mark: false });
-      await c.until(() => c.loc('.z-arena[data-live]').count());
-      await c.fev((film: any[]) => {
-        const w = window as any, r = w.run, tick = r.tick.bind(r);
+      await c.kickoff(true);
+      await c.run((r, film: any[]) => {
+        const w = window as any, tick = r.tick.bind(r);
         w.at = 0; w.go = false;
-        r.many.delay(3000); r.many.delay = () => {};
         Object.assign(r.state, structuredClone(film[0]));
         r.tick();
         Object.assign(r.state, structuredClone(film[0]));

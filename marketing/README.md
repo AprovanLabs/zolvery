@@ -90,6 +90,7 @@ Capture code imports from `kit` (`capture/index.ts`). Import a game's own code a
 - `turns(name, slug, { at, n, gap, clip })` plays `at` moves ahead with bots and films the next `n`. Without `n` it saves only a still.
 - `open(slug, options)` returns a recorder. Options include `seed`, `settings`, `level`, `count`, `names`, `shared`, `content`, `daily`, `day`, `replay`, `script`, `patch`, `w`, `h`, `dpr`, `css`, `speed`, `auto`, `botDelay`, `hold`, `autopilot`, and `seek`.
 - The recorder has `fit`, `around`, `autoFit`, `start`, `rec`, `recUntil`, `mark`, `click`, `key`, `move`, `auto`, `ahead`, `bot`, `region`, `cue`, `still`, `stop`, and `close`.
+- For real-time games, `c.kickoff()` starts a match between several seats, and `c.kickoff(true)` also keeps its last moment on screen. `c.run()` reads the live run's state. `c.run((run, arg) => ..., arg)` works on the run inside the view, where it can step ahead, change state, or replace `tick` and `input`.
 - `sim(slug)` runs rules offline. `scripted()` pre-plays a match and `follow()` replays it on camera. `drag()` drags with a visible finger.
 - `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened.
 - `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load.
@@ -111,7 +112,7 @@ These videos form one series whose results get compared, so `kit/series.mjs` fix
 
 - `hook`, `caption`, and each part's `cap` are the only words. Play-along parts add `say`, and `head` for the second round. The toolkit appends the link and hashtags to the post caption.
 - Music styles are grouped by mood in `MOODS` in `audio/styles.mjs`. Each category has a mood, and a listing tag can pick another, such as sneaky music for bluffing games. A spec's `mood` may ask for another mood its category allows. Games of one category and mood take turns through its styles, composed from the game's slug at a tempo that fits 12 seconds.
-- `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored. Both are in `capture/moments.ts`.
+- `moment()` pre-plays a turn-based match and films a few moves from a chosen point. `score()` films a real-time game up to a point scored, either the next one or the one at a chosen step (`at`), where `set` and `clock` can stage the scoreboard. `points()` plays matches offline to find those steps. All three are in `capture/moments.ts`.
 - A take can also play `steps` (`wait`, `mark`, `click`, `button`, `cell`, `key`, `type`, `move`, `auto`, `drag`, `until`, `cue`) or a `play(c)` function.
 - Each part plays from `from` to `to`, or through `seg`, sped to fit. Moments are seconds, a mark, `mark+0.5`, `end`, or `50%`. `crop` trims a part, `cam` zooms and pans, and `aspect` forces a shape.
 - `find` keeps searches for seeds and moments in the same file. Run one with `pnpm marketing tool find <slug> [name]`.

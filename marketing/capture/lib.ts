@@ -59,6 +59,20 @@ export async function open(slug: string, o: any = {}) {
     },
   });
   const start = r.start, shoot = r.still;
+  let live: Promise<any> | undefined;
+  // The kit keeps a real-time run in a React context above the game's view.
+  const findRun = () => (live ??= frame.evaluateHandle(() => {
+    for (const el of document.querySelectorAll('*') as any) {
+      const key = Object.keys(el).find((k) => k.startsWith('__reactFiber'));
+      if (!key) continue;
+      for (let f = el[key]; f; f = f.return) {
+        const v = f.memoizedProps?.value;
+        if (v && typeof v.tick === 'function' && typeof v.input === 'function') return v;
+      }
+      break;
+    }
+    throw new Error('This game has no live real-time run');
+  }));
   const c = extend(r, {
     frame, manifest, slug,
     loc: (s: string) => frame.locator(s),
@@ -66,6 +80,17 @@ export async function open(slug: string, o: any = {}) {
     ev: <T = any>(fn: any, arg?: any): Promise<T> => page.evaluate(fn, arg),
     fev: <T = any>(fn: any, arg?: any): Promise<T> => frame.evaluate(fn, arg),
     state: () => page.evaluate(() => (window as any).cap.host.match.state),
+    /**
+     * Reaches the live run of a real-time game. Without `fn` it returns the run's state. Otherwise `fn` runs
+     * inside the view with the run (`state`, `step`, `rate`, `tick`, `input`) and `arg`, and may change them.
+     */
+    run: async <T = any>(fn: (run: any, arg: any) => T = (run) => run.state, arg?: any): Promise<T> => (await findRun()).evaluate(fn, arg),
+    /** Starts a real-time match between several seats. `linger` keeps the last moment on screen for 3 seconds when it ends. */
+    async kickoff(linger = false) {
+      await r.click(c.btn(/^Start/).first(), { mark: false });
+      await r.until(() => c.loc('.z-arena[data-live]').count());
+      if (linger) await c.run((run) => { run.many.delay(3000); run.many.delay = () => {}; });
+    },
     content: () => page.evaluate(() => (window as any).cap.host.match.content),
     obs: () => page.evaluate(() => (window as any).cap.host.get()),
     text: () => frame.evaluate(() => document.body.innerText),

@@ -2,15 +2,6 @@ import { video, drag, type Take, type Cap } from 'kit';
 import * as F from 'repo/games/american-football/field';
 import * as P from 'repo/games/american-football/plan';
 
-const reach = (c: Cap) => c.fev(() => {
-  const el: any = [...document.querySelectorAll('*')].find((e) => Object.keys(e).some((k) => k.startsWith('__reactFiber')));
-  for (let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!]; f; f = f.return) {
-    const v = f.memoizedProps?.value;
-    if (v && typeof v.tick === 'function') { (window as any).run = v; return; }
-  }
-  throw new Error('no run');
-});
-
 function chance(seed: number): any {
   let a = (seed * 2654435761) >>> 0;
   const next = () => {
@@ -75,12 +66,9 @@ function down(o: Down): Take {
     open: { seed: 1, w: 480, h: 860, dpr: 2.4, level: 'easy' },
     crop: '.z-arena-svg', pad: 4,
     async setup(c) {
-      await c.freeze();
-      await reach(c);
-      await c.click(c.btn(/^Start/).first(), { mark: false });
-      await c.until(() => c.loc('.z-arena[data-live]').count());
-      await c.fev(([film, thrown]: any) => {
-        const w = window as any, r = w.run;
+      await c.kickoff();
+      await c.run((r, [film, thrown]: any) => {
+        const w = window as any;
         w.at = 0; w.go = false; w.fired = false;
         Object.assign(r.state, structuredClone(film[0]));
         r.input = (i: any) => { if (i[4] === 3) w.fired = true; return true; };

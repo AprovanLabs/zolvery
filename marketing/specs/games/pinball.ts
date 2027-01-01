@@ -1,17 +1,8 @@
-import { video, type Take, type Cap } from 'kit';
+import { video, type Take } from 'kit';
 import * as P from 'repo/games/pinball/play';
 import { pilot } from 'repo/games/pinball/pilot';
 import { touch } from 'repo/games/pinball/flipper';
 import { FLIPPERS, MID, R, tableOf } from 'repo/games/pinball/table';
-
-const reach = (c: Cap) => c.fev(() => {
-  const el: any = [...document.querySelectorAll('*')].find((e) => Object.keys(e).some((k) => k.startsWith('__reactFiber')));
-  for (let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))!]; f; f = f.return) {
-    const v = f.memoizedProps?.value;
-    if (v && typeof v.tick === 'function') { (window as any).run = v; return; }
-  }
-  throw new Error('no run');
-});
 
 function chance(seed: number): any {
   let a = (seed * 2654435761) >>> 0;
@@ -89,12 +80,10 @@ function shot(o: Shot): Take {
     open: { seed: o.seed, w: 440, h: 820, dpr: 2.4 },
     crop: ['.pin-stats', '.pin-stage'], pad: 6,
     async setup(c) {
-      await c.freeze();
-      await reach(c);
       take = rehearse(await c.state(), o);
       const film = take.film.map(({ plan, ...rest }) => rest);
-      await c.fev((film: any[]) => {
-        const w = window as any, r = w.run;
+      await c.run((r, film: any[]) => {
+        const w = window as any;
         w.at = 0; w.go = false;
         r.tick();
         r.input = () => true;

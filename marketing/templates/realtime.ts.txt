@@ -2,8 +2,8 @@
 import { video, score } from 'kit';
 
 // `score()` plays ahead until the first seat scores and marks that `score`. It needs `state.scores`.
-// Games without it, or that need drawn input, take a hand-written take with `open: { autopilot: 'hard' }`.
-// hockey.ts is an example.
+// hockey.ts is an example. To film one chosen point, find its step with `points()` and pass it as `at`,
+// as in air-hockey.ts. For drawn input, write a take with `c.kickoff()` and `c.run()`, as in sling-puck.ts.
 const point = (seed: number) => score({ open: { seed, dpr: 2.4 }, lead: 3 });
 
 export default video({
