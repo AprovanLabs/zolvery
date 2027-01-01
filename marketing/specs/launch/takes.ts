@@ -14,8 +14,7 @@ export async function kickoff(slug: string, o: any) {
   const c = await open(slug, { w: 480, h: 860, dpr: 2, autopilot: 'hard', level: 'easy', ...o });
   const found = await c.ev(() => (window as any).cap.found);
   await c.freeze();
-  await c.click(c.btn('Start'), { mark: false });
-  await c.until(() => c.loc('.z-arena[data-live]').count());
+  await c.kickoff();
   return { c, found };
 }
 /** Records the seconds before seat 0 scores in a real-time sport. */
@@ -243,8 +242,7 @@ takes.toad = () => turns('toad', 'toad-and-thistle', { seed: 1, daily: true, at:
 async function football(name: string, seed: number) {
   const c = await open('american-football', { w: 480, h: 860, dpr: 2, seed, level: 'easy' });
   await c.freeze();
-  await c.click(c.btn('Start'), { mark: false });
-  await c.until(() => c.loc('.z-arena[data-live]').count());
+  await c.kickoff();
   await c.skip(300);
   await c.key('Backspace');
   await c.skip(200);
