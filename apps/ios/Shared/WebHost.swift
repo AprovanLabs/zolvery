@@ -32,6 +32,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   /// Called with a path when the page heads somewhere `allows` refuses.
   var onLeave: ((String) -> Void)?
   var onOutside: ((URL) -> Void)?
+  /// Called when the document that made calls goes away.
+  var onGone: (() -> Void)?
   var allows: (String) -> Bool = { _ in true }
   var style = "expanded"
 
@@ -141,6 +143,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
 
   func close() {
     closed = true
+    onGone?()
+    onGone = nil
     detour?.cancel()
     onCall = nil
     onLeave = nil
@@ -297,8 +301,17 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       && site.owns(scheme: origin.protocol, host: origin.host, port: origin.port) ? .grant : .deny
   }
 
+  /// Only the app itself listens, through the `listen` call.
+  func webView(
+    _ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+    initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    type == .camera ? .prompt : .deny
+  }
+
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
     guard !closed else { return }
+    onGone?()
     greeted = false
     // Known before the page reports its route, which can come after its session.
     following = false
@@ -331,6 +344,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       return
     }
     Journal.note("page failed: \(e.domain) \(e.code)")
+    onGone?()
     if surface == .app, let onCall { Task { _ = await onCall(.orientation(turns: false)) } }
     loading = false
     following = false
@@ -340,6 +354,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     guard !closed else { return }
     crashes += 1
+    onGone?()
     Journal.note("web content process ended (\(crashes))")
     if crashes <= 1 { reload() } else { failed = true }
   }
