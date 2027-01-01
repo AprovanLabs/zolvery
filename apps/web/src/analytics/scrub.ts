@@ -137,6 +137,8 @@ const DROPPED = new Set([
   'title',
   '$title',
   '$el_text',
+  // The same as `$elements_chain`, which the SDK always sends.
+  '$elements',
   '$selected_content',
   '$referrer_info',
   '$search_engine',
@@ -167,32 +169,58 @@ type Props = Record<string, any>;
 
 const word = (v: unknown) => String(v ?? '').replace(/[^\w-]/g, '');
 
-/** One element behind a click: its tag, classes, place, and cleaned link. */
-function cleanElement(e: Props, known: Known): Props {
-  const classes = String(e.attr__class ?? '')
-    .split(/\s+/)
-    .map(word)
-    .filter((c) => c && c !== 'bar-filled')
-    .sort();
-  const href = typeof e.attr__href === 'string' ? cleanUrl(e.attr__href, known) : '';
-  return {
-    tag_name: word(e.tag_name),
-    nth_child: Number(e.nth_child) || 0,
-    nth_of_type: Number(e.nth_of_type) || 0,
-    ...(classes.length ? { attr__class: classes.join(' '), classes } : {}),
-    ...(href ? { attr__href: href } : {}),
-  };
+const CHAIN_KEPT = ['attr__class', 'attr__href', 'nth-child', 'nth-of-type'];
+
+/**
+ * The elements in the text form of a click, such as `a.row:attr__class="row"nth-child="1";div:…`.
+ * Only quotes are escaped, each as `\"`. Null when the text can't be read.
+ */
+function readChain(chain: string): { tag: string; attrs: Props }[] | null {
+  const all: { tag: string; attrs: Props }[] = [];
+  let i = 0;
+  while (i < chain.length) {
+    const colon = chain.indexOf(':', i);
+    if (colon < 0) return null;
+    const tag = chain.slice(i, colon).split('.')[0];
+    if (!/^[\w-]+$/.test(tag)) return null;
+    const attrs: Props = {};
+    i = colon + 1;
+    while (i < chain.length && chain[i] !== ';') {
+      const open = chain.indexOf('="', i);
+      if (open < 0) return null;
+      const name = chain.slice(i, open);
+      if (!name || /[";]/.test(name)) return null;
+      let close = chain.indexOf('"', open + 2);
+      while (close > 0 && chain[close - 1] === '\\') close = chain.indexOf('"', close + 1);
+      if (close < 0) return null;
+      if (CHAIN_KEPT.includes(name))
+        attrs[name] = chain.slice(open + 2, close).replace(/\\"/g, '"');
+      i = close + 1;
+    }
+    all.push({ tag, attrs });
+    i++;
+  }
+  return all;
 }
 
-/** The same elements in the text form PostHog reads. */
-const chainOf = (all: Props[]) =>
-  all
-    .map((e) => {
-      const href = e.attr__href ? `attr__href="${e.attr__href}"href="${e.attr__href}"` : '';
-      const cls = e.attr__class ? `attr__class="${e.attr__class}"` : '';
-      return `${[e.tag_name, ...(e.classes ?? [])].join('.')}:${cls}${href}nth-child="${e.nth_child}"nth-of-type="${e.nth_of_type}"`;
+/** What was clicked, keeping of each element only its tag, classes, place, and cleaned link. */
+function cleanChain(chain: string, known: Known): string {
+  return (readChain(chain) ?? [])
+    .map(({ tag, attrs }) => {
+      const classes = String(attrs.attr__class ?? '')
+        .split(/\s+/)
+        .map(word)
+        .filter((c) => c && c !== 'bar-filled')
+        .sort();
+      const href = attrs.attr__href ? cleanUrl(attrs.attr__href, known) : '';
+      const cls = classes.length ? `attr__class="${classes.join(' ')}"` : '';
+      const link = href ? `attr__href="${href}"href="${href}"` : '';
+      const nth = Number(attrs['nth-child']) || 0;
+      const ofType = Number(attrs['nth-of-type']) || 0;
+      return `${[tag, ...classes].join('.')}:${cls}${link}nth-child="${nth}"nth-of-type="${ofType}"`;
     })
     .join(';');
+}
 
 /** Properties of our own events. Any other name without a `$`, such as an ad click id, is dropped. */
 const OURS = new Set(['token', 'distinct_id', 'game', 'mode', 'source', 'game_version']);
@@ -248,11 +276,9 @@ export function cleanProps(props: Props, known: Known, top = true): Props {
       out[key] = data;
     } else if (key === '$exception_list' && Array.isArray(v)) {
       out[key] = v.map((e) => cleanException(e, known));
-    } else if (key === '$elements' && Array.isArray(v)) {
-      out[key] = v.map((e) => cleanElement(e, known));
-      out.$elements_chain = chainOf(out[key]);
     } else if (key === '$elements_chain') {
-      // Rebuilt from `$elements`.
+      const chain = typeof v === 'string' ? cleanChain(v, known) : '';
+      if (chain) out[key] = chain;
     } else if (key === '$snapshot_data') {
       // The recorder masks these as it captures them.
       out[key] = v;
