@@ -3,18 +3,6 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// What a tap in the widget means.
-enum WidgetTap: Equatable {
-  case cell(Int)
-  case again
-  /// The action the server offered.
-  case action(String)
-  /// Takes a touch that would otherwise open the app, and has the widget look again.
-  case nothing
-  /// Opens the picker or acts inside it.
-  case pick(WidgetPicking)
-}
-
 /// Decodes pictures no larger than they are shown, since widgets get little memory.
 enum WidgetArt {
   static func image(_ data: Data, most: Int) -> UIImage? {

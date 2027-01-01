@@ -33,11 +33,30 @@ function find(name, kinds) {
 export const image = (name) => find(name, IMAGES);
 export const recording = (name) => find(name, VIDEOS);
 
-/** Adjustments for one capture from cuts.json in the captures folder. */
+/**
+ * What a recorder noted beside its recording, as <name>.json: { game, length, events: [{ at, what, name? }] }.
+ * apps/ios/scripts/watch.sh writes one for each clip.
+ */
+export function logged(name) {
+  const f = DEVICE && `${DEVICE}/${name}.json`;
+  const log = f && name !== 'cuts' && name !== 'catalog' && existsSync(f) ? json(f) : {};
+  return log.events ? log : { events: [] };
+}
+
+/** Adjustments for one capture from cuts.json in the captures folder, over what its recorder noted. */
 export function cut(name) {
   const f = DEVICE && `${DEVICE}/cuts.json`;
   cuts ??= f && existsSync(f) ? json(f) : {};
-  return cuts[name] ?? {};
+  const marks = {};
+  // Each kind of event is a mark, numbered from the second on: tap, tap2, won.
+  for (const e of logged(name).events) {
+    const key = e.what === 'mark' ? e.name : e.what;
+    let k = key;
+    for (let i = 2; k in marks; i++) k = `${key}${i}`;
+    marks[k] = e.at;
+  }
+  const c = cuts[name] ?? {};
+  return Object.keys(marks).length ? { ...c, marks: { ...marks, ...c.marks } } : c;
 }
 
 const stamp = (file, more = '') => { const s = statSync(file); return `${file}|${s.size}|${s.mtimeMs}|${more}`; };
@@ -61,17 +80,19 @@ function onsets(d, n) {
 /** Imports a recording as a take at the toolkit's frame rate and returns the take's name. */
 export function importRecording(name) {
   const file = recording(name), take = `device-${name}`, meta = `${WORK}/takes/${take}/meta.json`;
-  const from = stamp(file);
-  if (!existsSync(meta) || json(meta).source !== from) extract(file, take, from);
+  const { length } = logged(name), from = stamp(file, length ?? '');
+  if (!existsSync(meta) || json(meta).source !== from) extract(file, take, from, length);
   // Marks and taps live in cuts.json, in seconds.
   const { marks = {}, taps = [] } = cut(name), f = (t) => Math.round(t * FPS);
   writeFileSync(meta, JSON.stringify({ ...json(meta), marks: Object.fromEntries(Object.entries(marks).map(([k, t]) => [k, f(t)])), taps: taps.map(([t, x, y]) => ({ f: f(t), x, y })) }));
   return take;
 }
-function extract(file, take, from) {
+function extract(file, take, from, length) {
   console.log(`Importing ${file}`);
   const d = fresh(take);
-  ff('-i', file, '-t', LONGEST, '-an', '-vf', `${STEADY},scale='min(${WIDEST},iw)':-2:flags=lanczos`, '-q:v', 2, '-start_number', 0, `${d}/%05d.jpg`);
+  // A recorder that says how long it ran gets its last frame held that long.
+  const steady = length ? `fps=${FPS},tpad=stop_mode=clone:stop_duration=${length}` : STEADY;
+  ff('-i', file, '-t', Math.min(LONGEST, length ?? LONGEST), '-an', '-vf', `${steady},scale='min(${WIDEST},iw)':-2:flags=lanczos`, '-q:v', 2, '-start_number', 0, `${d}/%05d.jpg`);
   const frames = readdirSync(d).filter((f) => f.endsWith('.jpg')).length;
   if (!frames) throw new Error(`${file} has no frames`);
   const [w, h] = probe(`${d}/00000.jpg`, 'stream=width,height').split(',').map(Number);

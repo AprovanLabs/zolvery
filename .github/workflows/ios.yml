@@ -22,6 +22,10 @@ on:
       version:
         description: Version for the upload
         default: "1.0"
+      watch:
+        description: Include the Apple Watch app in the upload (needs a version after 1.0)
+        type: boolean
+        default: false
       messages:
         description: Also try the extension inside the Messages app
         type: boolean
@@ -88,6 +92,8 @@ jobs:
           # The widget must not reach the session.
           if codesign -d --entitlements - "$widget" | grep -q app.aprovan.zolvery.shared; then exit 1; fi
           for b in "$app" "$widget"; do codesign -d --entitlements - "$b" | grep -q aps-environment; done
+          # The Apple Watch app ships only when asked for.
+          test ! -e "$app/Watch"
       - name: Try the extension in Messages
         if: ${{ inputs.messages }}
         continue-on-error: true
@@ -129,7 +135,7 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
-      - run: apps/ios/scripts/release.sh --yes
+      - run: apps/ios/scripts/release.sh ${{ inputs.watch && '--watch' || '' }} --yes
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

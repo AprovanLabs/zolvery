@@ -29,6 +29,7 @@ pnpm marketing new summer/trailer         # start a trailer in a new set
 pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
 pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
+pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
 ```
 
 | Command | Does |
@@ -47,13 +48,13 @@ pnpm marketing render play-store          # Google Play screenshots, graphics, p
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
 | `--games <n>` | Catalog size shown in copy |
 | `--stores ios\|both\|off` | Badges on end cards: the App Store alone, with Google Play (default), or none |
-| `--captures <dir>` | Folder of device screenshots and recordings for `app-store` |
+| `--captures <dir>` | Folder of device screenshots and recordings for `app-store` or `watch` |
 | `--draft` | Stands in for missing device captures and marks the output as a draft |
 | `--recapture` | Records takes again |
 | `--only videos\|stills` | Limits a set to one kind |
@@ -228,6 +229,21 @@ Screenshots and preview footage come from the shared lineup. In `specs/play-stor
 The set uses the same `storefront()`, with `store: 'google'`. A capture with `still` or `take` names a screen the toolkit records, so it needs no `--captures`, and its `timing` cuts the take as `cuts.json` would. Such a set checks its games against the `app` field in each `games/<slug>/listing.json`. `app.person(name, { phone: 'android' })` opens the site as the Android app does, with only those games. `hide` leaves more out and `first` puts some at the front of the list. A screenshot's `alt` describes it in up to 140 characters. `graphics` adds other art as `{ html, css, head, alt, games }`, and `icon: true` draws the app icon from the logo.
 
 Besides the wording every store refuses, Google Play media can't use "best", "new", "top", "sale", "award", or calls to action such as "play now". Previews and demos end on the same card as App Store previews. Google takes the preview as a YouTube link.
+
+## Apple Watch demos
+
+`specs/watch/watch.mjs` makes a vertical demo and two images from clips recorded in a watch simulator:
+
+```sh
+apps/ios/scripts/watch.sh capture
+pnpm marketing render watch --captures apps/ios/out/watch --stores ios
+```
+
+Without a watch simulator, run the Apple Watch workflow in GitHub Actions with `capture` and download its `watch-results` artifact. `apps/ios/scripts/watch.sh record <name> <game> <script> [start]` records one more clip. A `start` of `win3` ends in a win after three moves, and `run3@6` begins six moves in and readies three moves that change the game. The steps a script takes are in `apps/ios/Watch/Views/WatchLaunch.swift`.
+
+Each clip comes with a `.json` of the same name that says when things happened. Those become marks, numbered from the second on: `tap`, `tap2`, `crown`, `won`, `open`, `back`, or the name given in a `mark:<name>` step. They also place the sounds. `cuts.json` overrides both, as for App Store media.
+
+`wrist()` in `compose/wrist.mjs` builds the set. A video is `{ music, scenes, end }` with scenes of `{ shot, head, from, to, speed, sound, enter }`, each as long as its footage and rounded to whole beats. A scene with `optional: true` is left out when its capture is missing. A still is `{ shots, more, make }`, where `more` lists optional captures and `make(src, has)` can ask for them, and `watch(src, width)` draws a screenshot in a plain case.
 
 ## Recorded AI runs
 

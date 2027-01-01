@@ -14,6 +14,7 @@ const areaY = px(L.top) + labelH + headH + px(L.below), areaH = H - areaY - px(L
 /** One phone screen fitted in the area. A stand-in draws a plain screen around a board or HTML. */
 function screen(parent, c) {
   const ar = c.standIn ? 1206 / 2622 : shape(c);
+  if (L.watch) return wrist(parent, c, ar);
   const h = Math.min(areaH, (W - px(L.side ?? 150)) / ar), w = h * ar;
   const box = { x: (W - w) / 2, y: areaY, w, h, radius: w * (L.round ?? 0.1) };
   const shadow = `0 0 0 ${px(3)}px rgba(24,24,27,.12),0 ${px(24)}px ${px(70)}px rgba(24,24,27,.18)`;
@@ -28,6 +29,19 @@ function screen(parent, c) {
   }
   const b = centered(body, c, w, h - 96 * k, c.cover ? 0 : 14 * k, { radius: c.cover ? 0 : 8 * k, shadow: 'none' });
   return { card, w, draw: b.draw };
+}
+
+/** A watch screen in a plain case with a crown on its right. */
+function wrist(parent, c, ar) {
+  const rim = 0.07; // of the screen's width
+  const h = Math.min(areaH / (1 + 2 * rim * ar), (W - px(L.side ?? 260)) / (ar * (1 + 2 * rim))), w = h * ar, e = w * rim;
+  const W2 = w + 2 * e, H2 = h + 2 * e, r = w * 0.24;
+  const card = parent.appendChild(el('div', 'abs', '', { left: (W - W2) / 2, top: areaY + (areaH - H2) / 2, width: W2, height: H2 }));
+  card.append(el('div', 'abs wrist-crown', '', { left: W2 - e, top: H2 * 0.27, width: e * 1.5, height: H2 * 0.16, borderRadius: e * 0.3 }));
+  card.append(el('div', 'abs wrist-case', '', { left: 0, top: 0, width: W2, height: H2, borderRadius: r + e, borderWidth: e * 0.55 }));
+  const b = board(card, c, { x: e, y: e, w, h, radius: r, shadow: 'none' });
+  b.card.style.background = '#000';
+  return { card, w: W2, draw: b.draw };
 }
 
 function scene(s, node) {

@@ -4,6 +4,8 @@ import Foundation
 /// the list and to entries.
 struct WidgetAPI {
   var api = API(patience: 8, config: WidgetAPI.config, redirects: false)
+  /// The kind of screen asking, such as `watch`. Nil is a Home Screen widget.
+  var surface: String?
 
   private static var config: URLSessionConfiguration {
     let c = URLSessionConfiguration.ephemeral
@@ -25,10 +27,22 @@ struct WidgetAPI {
   enum Answer {
     case whole(WidgetState)
     /// Nothing shown has changed. Ask again after this many seconds.
-    case same(Double?)
+    case same(Double?, live: Double?)
   }
 
-  private struct List: Decodable { let games: [WidgetGame] }
+  struct List: Decodable {
+    var games: [WidgetGame]
+    /// The surface the server chose these games for.
+    var surface: String?
+
+    private enum Keys: String, CodingKey { case games, surface }
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: Keys.self)
+      games = try c.decode([WidgetGame].self, forKey: .games)
+      surface = try? c.decodeIfPresent(String.self, forKey: .surface)
+    }
+  }
 
   private func send(_ path: String, _ body: [String: Any]? = nil, key: WidgetKey?) async throws -> Data {
     var headers = ["X-Zolvery-Widget": "3"]
@@ -37,8 +51,14 @@ struct WidgetAPI {
   }
 
   func games(key: WidgetKey? = nil) async throws -> [WidgetGame] {
-    try read(List.self, try await send("/api/widgets", key: key)).games
-      .filter { Site.validID($0.slug) }
+    try await list(key: key).games
+  }
+
+  func list(key: WidgetKey? = nil) async throws -> List {
+    let path = surface.map { "/api/widgets?surface=\($0)" } ?? "/api/widgets"
+    var list = try read(List.self, try await send(path, key: key))
+    list.games = list.games.filter { Site.validID($0.slug) }
+    return list
   }
 
   /// Starts a game without a token, shows it again with one, and taps `cell` or `action` when given.
@@ -54,7 +74,8 @@ struct WidgetAPI {
       if let cell { body["cell"] = cell } else if let action { body["action"] = action }
     }
     if let room { body["room"] = room }
-    body["picker"] = true
+    // Other surfaces draw their own way back to the list.
+    if let surface { body["surface"] = surface } else { body["picker"] = true }
     if key != nil, let push {
       body["push"] = ["transport": "apns", "endpoint": push, "environment": Self.environment]
     }
@@ -62,7 +83,7 @@ struct WidgetAPI {
     if token != nil, cell == nil, action == nil,
       let same = try? JSONDecoder().decode(WidgetSame.self, from: data), same.same
     {
-      return .same(same.refresh)
+      return .same(same.refresh, live: same.live)
     }
     var state = try read(WidgetState.self, data)
     // State is kept under the id asked for.
@@ -105,6 +126,7 @@ struct WidgetShelf {
   private var firstFile: URL { dir.appendingPathComponent("first.json") }
   private var pushFile: URL { dir.appendingPathComponent("push.json") }
   private var swapsFile: URL { dir.appendingPathComponent("swaps.json") }
+  private var chosenFile: URL { dir.appendingPathComponent("chosen.json") }
 
   func read(_ slug: String) -> Kept? {
     guard Site.validID(slug) else { return nil }
@@ -127,6 +149,12 @@ struct WidgetShelf {
   var games: [WidgetGame] {
     get { load([WidgetGame].self, listFile) ?? [] }
     nonmutating set { keep(newValue, in: listFile) }
+  }
+
+  /// Whether the server chose `games` for the surface that asked.
+  var chosen: Bool {
+    get { load(Bool.self, chosenFile) ?? false }
+    nonmutating set { keep(newValue ? true : nil, in: chosenFile) }
   }
 
   /// The digest of the key `games` was fetched with.
@@ -180,6 +208,8 @@ actor WidgetTable {
   let api: WidgetAPI
   let shelf: WidgetShelf
   let now: () -> Date
+  /// Whether a game no longer offered gives way to another.
+  private let swaps: Bool
   private var busy = Set<String>()
   private var starting: [String: Task<Kept, Error>] = [:]
   private var refreshing: [String: Task<Kept, Error>] = [:]
@@ -187,7 +217,11 @@ actor WidgetTable {
   /// Seconds an answer that refreshes is shown again without asking.
   static let reuse: TimeInterval = 10
 
-  init(api: WidgetAPI = WidgetAPI(), shelf: WidgetShelf = WidgetShelf(), now: @escaping () -> Date = Date.init) {
+  init(
+    api: WidgetAPI = WidgetAPI(), shelf: WidgetShelf = WidgetShelf(), swaps: Bool = true,
+    now: @escaping () -> Date = Date.init
+  ) {
+    self.swaps = swaps
     self.api = api
     self.shelf = shelf
     self.now = now
@@ -217,15 +251,17 @@ actor WidgetTable {
   func games() async throws -> [WidgetGame] {
     var used = key
     do {
-      let games: [WidgetGame]
+      let list: WidgetAPI.List
       do {
-        games = try await api.games(key: used)
+        list = try await api.list(key: used)
       } catch where Self.status(error) == 401 && used != nil {
         refuse(used!)
         used = nil
-        games = try await api.games()
+        list = try await api.list()
       }
+      let games = list.games
       shelf.games = games
+      if let surface = api.surface { shelf.chosen = list.surface == surface }
       shelf.owner = used?.mark
       return games
     } catch {
@@ -236,7 +272,7 @@ actor WidgetTable {
   }
 
   /// The kept answer, unless it was fetched with another key.
-  private func kept(_ slug: String) -> Kept? {
+  func kept(_ slug: String) -> Kept? {
     guard let k = shelf.read(slug) else { return nil }
     if WidgetGame.isEntry(slug), k.mark != key?.mark {
       shelf.write(slug, nil)
@@ -277,6 +313,10 @@ actor WidgetTable {
       return try await start(slug, room: room)
     } catch {
       guard WidgetTrouble(error) == .empty else { throw error }
+      guard swaps else {
+        forget(slug)
+        throw error
+      }
       shelf.games = []
       if shelf.first == slug { shelf.first = nil }
       guard let other = try await games().first(where: { $0.slug != slug })?.slug else {
@@ -369,8 +409,9 @@ actor WidgetTable {
     next.trouble = nil
     next.since = nil
     switch answer {
-    case .same(let refresh):
+    case .same(let refresh, let live):
       next.state.refresh = refresh ?? was.state.refresh
+      next.state.live = live ?? was.state.live
     case .whole(var state):
       state.before = nil
       if !state.shows(same: was.state) { next.turn += 1 }

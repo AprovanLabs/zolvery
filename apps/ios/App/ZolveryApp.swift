@@ -30,6 +30,9 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    #if ZOLVERY_WATCH
+      WatchLink.shared.start(.shared)
+    #endif
     return true
   }
 
@@ -115,6 +118,9 @@ struct RootView: View {
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
       if let url = a.webpageURL { model.open(link: url) }
     }
+    #if ZOLVERY_WATCH
+      .watchLinked()
+    #endif
   }
 }
 

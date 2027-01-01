@@ -150,24 +150,6 @@ final class AgeGate: ObservableObject {
   }
 }
 
-/// The value of `task`, or nil when it takes longer than `seconds`.
-@MainActor
-func soon<T>(_ seconds: Double, _ task: Task<T?, Never>) async -> T? {
-  await withCheckedContinuation { c in
-    var done = false
-    let finish: @MainActor (T?) -> Void = { v in
-      if done { return }
-      done = true
-      c.resume(returning: v)
-    }
-    Task { finish(await task.value) }
-    Task {
-      try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
-      finish(nil)
-    }
-  }
-}
-
 @available(iOS 26.2, *)
 @MainActor
 struct AppleAge: AgeSource {

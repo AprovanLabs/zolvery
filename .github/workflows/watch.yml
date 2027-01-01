@@ -1,0 +1,96 @@
+name: Apple Watch
+
+# Tests the Apple Watch app in a simulator. Run by hand with `capture` for screenshots and clips.
+on:
+  pull_request:
+    paths:
+      [
+        "apps/ios/Watch/**",
+        "apps/ios/watch.yml",
+        "apps/ios/scripts/watch*",
+        ".github/workflows/watch.yml",
+      ]
+  workflow_dispatch:
+    inputs:
+      capture:
+        description: Take screenshots and clips in place of the tests
+        type: boolean
+        default: false
+      game:
+        description: Record one clip of this game in place of the tests
+        default: ""
+      script:
+        description: Steps for that clip
+        default: "wait:1 aim wait:0.5 play wait:1 aim wait:0.5 play wait:2"
+      start:
+        description: Moves played before that clip, win3 for a win in three moves, or run3 for three moves
+        default: win2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test Apple Watch
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - name: Boot a simulator
+        run: |
+          sim=$(apps/ios/scripts/watch.sh pick)
+          echo "SIMULATOR=$sim" >> "$GITHUB_ENV"
+          xcrun simctl boot "$sim" || true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build --skip-checks
+      - name: Run in the simulator
+        env:
+          CAPTURE: ${{ inputs.capture }}
+          GAME: ${{ inputs.game }}
+          SCRIPT: ${{ inputs.script }}
+          START: ${{ inputs.start }}
+        run: |
+          if [ -n "$GAME" ]; then
+            apps/ios/scripts/watch.sh record clip "$GAME" "$SCRIPT" "$START"
+          elif [ "$CAPTURE" = true ]; then
+            apps/ios/scripts/watch.sh capture
+          else
+            apps/ios/scripts/watch.sh
+          fi
+      - name: Build the release archive with the watch app
+        if: ${{ !inputs.capture && !inputs.game }}
+        run: |
+          ZOLVERY_WATCH=1 apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" L372MAKSL2 1 1.1 > apps/ios/out/watch/archive.log 2>&1 ||
+            { grep -E "error" apps/ios/out/watch/archive.log | head -50; tail -30 apps/ios/out/watch/archive.log; exit 1; }
+          app="$RUNNER_TEMP/Zolvery.xcarchive/Products/Applications/Zolvery.app"
+          watch="$app/Watch/ZolveryWatch.app"
+          codesign -d --entitlements - "$watch" | grep -q app.aprovan.zolvery.watchkitapp
+          test -f "$watch/PrivacyInfo.xcprivacy"
+          test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = app.aprovan.zolvery
+          plutil -extract NSUserActivityTypes.0 raw "$app/Info.plist" | grep -q app.aprovan.zolvery.continue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watch-results
+          path: |
+            apps/ios/out/watch/*.png
+            apps/ios/out/watch/*.mp4
+            apps/ios/out/watch/*.json
+            apps/ios/out/watch/*.log
+          retention-days: 14

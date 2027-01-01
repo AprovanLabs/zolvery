@@ -79,6 +79,24 @@ struct Credential: Codable, Equatable {
   }
 }
 
+/// The value of `task`, or nil when it takes longer than `seconds`.
+@MainActor
+func soon<T>(_ seconds: Double, _ task: Task<T?, Never>) async -> T? {
+  await withCheckedContinuation { c in
+    var done = false
+    let finish: @MainActor (T?) -> Void = { v in
+      if done { return }
+      done = true
+      c.resume(returning: v)
+    }
+    Task { finish(await task.value) }
+    Task {
+      try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+      finish(nil)
+    }
+  }
+}
+
 /// Timings and errors for the device log. Holds no tokens and no names.
 enum Journal {
   private static let log = Logger(subsystem: "app.aprovan.zolvery", category: "journal")
