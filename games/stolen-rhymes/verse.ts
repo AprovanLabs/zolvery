@@ -1,162 +1,73 @@
-// How a line is put together from what a player wrote and its fixed ending,
-// what makes a poem fit to enter, and the advice shown while writing.
-import { cleanText, foldText, type TextLimits, textProblem } from 'zolvery';
+// What makes a poem fit to enter, and the advice shown while writing.
+import {
+  countWords,
+  type EntryAdvice,
+  type EntryProblem,
+  endLine,
+  foldText,
+  type TextLimits,
+  textProblem,
+} from 'zolvery';
 
 export const LINES = 4;
 /** Most characters written before an ending. */
 export const LONGEST = 60;
-export const MOST_WORDS = 14;
+const MOST_WORDS = 14;
 /** Fewest words written across the whole poem. */
-export const FEWEST_WORDS = 10;
-const MOST_MARKS = 4;
+const FEWEST_WORDS = 10;
 
-export const LIMITS: TextLimits = { longest: LONGEST, words: MOST_WORDS, noun: 'line' };
+export const LIMITS: TextLimits = {
+  longest: LONGEST,
+  shortest: 2,
+  words: MOST_WORDS,
+  noun: 'line',
+};
 const WHOLE: TextLimits = { longest: 120, words: MOST_WORDS + 2, noun: 'line' };
 
-export interface Line {
-  /** What the player wrote before the ending. */
-  lead: string;
-  /** Between the lead and the ending: a space, or nothing after a hyphen. */
-  gap: string;
-  /** A quote or bracket that opens right before the ending. */
-  open: string;
-  ending: string;
-  /** Punctuation that follows the ending. */
-  close: string;
-  /** True when the player typed the ending too. */
-  doubled: boolean;
-}
-
-export const lineText = (l: Line) => `${l.lead}${l.gap}${l.open}${l.ending}${l.close}`;
-
-const count = (s: string, c: string) => s.split(c).length - 1;
-
-/**
- * Splits typed text into the words before the ending, any quote or bracket
- * opening onto it, and the punctuation that belongs after it.
- */
-export function splitTail(text: string): { lead: string; open: string; close: string } {
-  const m = /[\s.,!?;:"()]*$/.exec(text)!;
-  const lead = text.slice(0, m.index);
-  let open = '';
-  let close = '';
-  let quotes = count(lead, '"');
-  // A quote opened on an earlier line closes here when it hugs the words or their punctuation.
-  if (!quotes && lead && /^(\s*[.,!?;:)]+\s*)?"/.test(m[0])) quotes = 1;
-  for (const c of m[0]) {
-    if (c === '"') {
-      if (quotes++ % 2) close += c;
-      else open += c;
-    } else if (c === '(') open += c;
-    else if (!/\s/.test(c)) close += c;
-  }
-  return { lead, open, close };
-}
-
 const plain = (s: string) => s.toLowerCase();
-
-/** Builds a line from what was typed for it. */
-export function compose(raw: string, ending: string): Line {
-  let { lead, open, close } = splitTail(cleanText(raw));
-  let doubled = false;
-  if (!open && plain(lead).endsWith(plain(ending))) {
-    const before = lead.slice(0, lead.length - ending.length);
-    if (/[\s"(]$|[\p{L}\p{N}]-$/u.test(before)) {
-      const inner = splitTail(before);
-      if (/[\p{L}\p{N}]/u.test(inner.lead) && !inner.close) {
-        lead = inner.lead;
-        open = inner.open;
-        doubled = true;
-      }
-    }
-  }
-  const joined = /[\p{L}\p{N}]-$/u.test(lead) && !open;
-  return { lead, gap: joined ? '' : ' ', open, ending, close, doubled };
-}
-
-/** What a player would type to get a finished line back, or null if it doesn't end that way. */
-export function decompose(line: string, ending: string): string | null {
-  const text = cleanText(line);
-  const at = text.lastIndexOf(ending);
-  if (at < 0) return null;
-  const before = text.slice(0, at);
-  const after = text.slice(at + ending.length);
-  const typed = (after.startsWith('"') ? before.trimEnd() : before) + after;
-  return lineText(compose(typed, ending)) === text ? typed.trim() : null;
-}
-
 const wordsIn = (s: string) => foldText(s).split(' ').filter(Boolean);
 
-/** Why one line can't be entered, or null. */
+/** The finished lines of a poem. */
+export const poemOf = (typed: readonly string[], endings: readonly string[]) =>
+  endings.map((e, i) => endLine(typed[i], e).text);
+
+/** Why one line can't be entered, or null. The editor makes the same checks on endings. */
 export function lineProblem(raw: unknown, ending: string): string | null {
   if (typeof raw !== 'string') return 'Write your line';
-  if (raw.length > 200) return `Keep your line to ${LONGEST} characters`;
-  if (raw.includes('@')) return 'Leave out handles and addresses';
-  const l = compose(raw, ending);
+  if (raw.length > 240) return `Keep your line to ${LONGEST} characters`;
+  const l = endLine(raw, ending);
   if (!l.lead) return `Write something before "${ending}"`;
-  const why = textProblem(l.lead, LIMITS);
-  if (why) return why;
-  if (l.close.length > MOST_MARKS || l.open.length > 2) return 'Use less punctuation at the end';
-  if ((l.lead.match(/\p{L}/gu) ?? []).length < 2) return 'Write a little more';
-  return textProblem(lineText(l), WHOLE);
-}
-
-export interface Problem {
-  /** The line at fault, or -1 for the whole poem. */
-  at: number;
-  why: string;
+  if (l.close.length > 4 || l.open.length > 2) return 'Use less punctuation at the end';
+  return textProblem(l.lead, LIMITS) ?? textProblem(l.text, WHOLE);
 }
 
 export const samePoem = (a: readonly string[], b: readonly string[]) =>
   foldText(a.join(' ')) === foldText(b.join(' '));
 
 /** Why a poem can't be entered, or null. */
-export function poemProblem(typed: unknown, endings: readonly string[]): Problem | null {
+export function poemProblem(typed: unknown, endings: readonly string[]): EntryProblem | null {
   if (!Array.isArray(typed) || typed.length !== LINES)
     return { at: -1, why: 'A poem has four lines' };
   const leads: string[] = [];
+  let words = 0;
   for (let i = 0; i < LINES; i++) {
     const why = lineProblem(typed[i], endings[i]);
     if (why) return { at: i, why };
-    const lead = foldText(compose(typed[i], endings[i]).lead);
-    const twin = leads.indexOf(lead);
+    const lead = endLine(typed[i], endings[i]).lead;
+    const twin = leads.indexOf(foldText(lead));
     if (twin >= 0) return { at: i, why: `Line ${i + 1} repeats line ${twin + 1}` };
-    leads.push(lead);
+    leads.push(foldText(lead));
+    words += countWords(lead);
   }
-  if (leads.join(' ').split(' ').length < FEWEST_WORDS)
-    return { at: -1, why: `Write at least ${FEWEST_WORDS} words in all` };
+  if (words < FEWEST_WORDS)
+    return { at: -1, why: `Write at least ${FEWEST_WORDS} words in all`, unfinished: true };
   // Words split across two lines are read together too.
-  const all = endings.map((e, i) => lineText(compose(typed[i], e)));
+  const all = poemOf(typed, endings);
   for (let i = 0; i + 1 < LINES; i++) {
     const why = textProblem(`${all[i]} ${all[i + 1]}`, { longest: 200, words: 40, noun: 'poem' });
     if (why) return { at: -1, why };
   }
   return null;
-}
-
-// Drafts in the editor
-
-/** A line being written. `mark` is the punctuation set after its ending. */
-export type Draft = { text: string; mark: string };
-
-export const MARKS = [',', '.', '?', '!'] as const;
-
-export const typedOf = (d: Draft) => (d.text.trim() ? d.text.trimEnd() + d.mark : '');
-
-/** Settles a line once the player leaves it: trailing punctuation and a repeated ending move out. */
-export function settle(d: Draft, ending: string): Draft {
-  const l = compose(d.text + d.mark, ending);
-  if (!l.lead) return { text: '', mark: '' };
-  if (!l.doubled && !splitTail(cleanText(d.text)).close) return d;
-  return { text: l.open ? `${l.lead} ${l.open}` : l.lead, mark: l.close };
-}
-
-/** Sets or clears the punctuation after an ending, keeping any closing quote. */
-export function toggleMark(d: Draft, ending: string, mark: string): Draft {
-  const s = settle(d, ending);
-  const quotes = s.mark.replace(/[^")]/g, '');
-  const now = s.mark.replace(/[")]/g, '');
-  return { text: s.text, mark: (now === mark ? '' : mark) + quotes };
 }
 
 // Advice while writing
@@ -185,7 +96,7 @@ export function nudge(
   scheme: string,
   i: number,
 ): string | null {
-  const l = compose(typed[i] ?? '', endings[i]);
+  const l = endLine(typed[i] ?? '', endings[i]);
   if (!l.lead) return null;
   const words = wordsIn(l.lead);
   const last = words.at(-1) ?? '';
@@ -202,7 +113,7 @@ export function nudge(
   if (reused) return `You used "${reused}" early. Save it for the end?`;
 
   const p = partnerOf(scheme, i);
-  const other = p >= 0 ? compose(typed[p] ?? '', endings[p]).lead : '';
+  const other = p >= 0 ? endLine(typed[p] ?? '', endings[p]).lead : '';
   if (other.length >= 12 && l.lead.length >= 12) {
     if (l.lead.length > other.length * 1.9)
       return `Line ${i + 1} runs much longer than line ${p + 1}, its rhyme.`;
@@ -218,8 +129,8 @@ export function advice(
   endings: readonly string[],
   scheme: string,
   at: number,
-): string {
-  const lines = endings.map((e, i) => compose(typed[i] ?? '', e));
+): string | EntryAdvice {
+  const lines = endings.map((e, i) => endLine(typed[i] ?? '', e));
   const written = lines.filter((l) => l.lead).length;
   const l = lines[at];
   if (!written) {
@@ -229,12 +140,12 @@ export function advice(
       : 'Fill in the words before each ending.';
   }
   const hint = l && nudge(typed, endings, scheme, at);
-  if (hint) return hint;
+  if (hint) return { text: hint, tone: 'hold' };
   if (written === LINES) {
     const firsts = lines.map((x) => wordsIn(x.lead)[0]);
     if (firsts.every((w) => w === firsts[0]))
-      return 'Every line starts the same way. Try mixing it up.';
-    return 'All four lines are in. Give it a read.';
+      return { text: 'Every line starts the same way. Try mixing it up.', tone: 'hold' };
+    return { text: 'All four lines are in. Give it a read.', tone: 'good' };
   }
   if (!l) return TIPS[lines.findIndex((x) => !x.lead)];
   const p = partnerOf(scheme, at);
@@ -242,7 +153,7 @@ export function advice(
   return pair + TIPS[at];
 }
 
-const IDEAS = [
+export const IDEAS = [
   'Let a household object tell the story.',
   'Write it as an excuse for being late.',
   'Make it a complaint to a very odd neighbor.',
@@ -265,5 +176,8 @@ const IDEAS = [
   'Report the news from under the sea.',
 ];
 
-export const ideaCount = IDEAS.length;
-export const idea = (n: number) => IDEAS[((n % IDEAS.length) + IDEAS.length) % IDEAS.length];
+/** The ideas, starting at a different one for each player. */
+export const ideasFrom = (n: number) => {
+  const k = n % IDEAS.length;
+  return [...IDEAS.slice(k), ...IDEAS.slice(0, k)];
+};

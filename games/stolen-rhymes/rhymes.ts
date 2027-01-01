@@ -1,7 +1,15 @@
 // The built-in sets of endings and the content a week may carry.
-import { cleanText, type Entry, foldText, textProblem, weekNumber } from 'zolvery';
+import {
+  cleanText,
+  type Entry,
+  endLine,
+  foldText,
+  textProblem,
+  unendLine,
+  weekNumber,
+} from 'zolvery';
 import list from './rhymes.txt';
-import { compose, decompose, LINES, lineText, poemProblem } from './verse';
+import { LINES, poemProblem } from './verse';
 
 export type Rhymes = {
   endings: string[];
@@ -28,7 +36,7 @@ export function rhymesAt(i: number): Rhymes {
 export const indexFor = (day: string) =>
   (((weekNumber(day) - FIRST_WEEK) % rhymeCount) + rhymeCount) % rhymeCount;
 
-/** Every set comes up once before any repeats. */
+/** Every set comes up once before any repeats. Any day of a week gives that week's set. */
 export const rhymesFor = (day: string) => rhymesAt(indexFor(day));
 
 const SHAPE =
@@ -60,13 +68,13 @@ export function readRhymes(content: unknown): Rhymes {
       const poem: unknown = typeof x === 'string' ? x.split(/\s+\/\s+|\n/) : x;
       const typed =
         Array.isArray(poem) && poem.length === LINES
-          ? poem.map((l, i) => (typeof l === 'string' ? decompose(l, ends[i]) : null))
+          ? poem.map((l, i) => (typeof l === 'string' ? unendLine(l, ends[i]) : null))
           : null;
       if (!typed || typed.includes(null))
         throw new Error(`Each line of example ${n + 1} must finish with its ending`);
       const why = poemProblem(typed, ends);
       if (why) throw new Error(`Example ${n + 1}: ${why.why}`);
-      return (typed as string[]).map((t, i) => lineText(compose(t, ends[i])));
+      return (typed as string[]).map((t, i) => endLine(t, ends[i]).text);
     }),
   };
 }

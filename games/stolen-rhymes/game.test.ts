@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { endLine } from 'zolvery';
+import { cadenceOf } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { game } from './game';
 import { indexFor, readRhymes, rhymeCount, rhymesAt, rhymesFor } from './rhymes';
-import {
-  advice,
-  compose,
-  decompose,
-  idea,
-  ideaCount,
-  lineProblem,
-  lineText,
-  nudge,
-  poemProblem,
-  settle,
-  toggleMark,
-  typedOf,
-} from './verse';
+import { advice, IDEAS, ideasFrom, lineProblem, nudge, poemProblem } from './verse';
 
 const MONDAY = '2026-12-28';
 const ENDS = ['moon', 'toast', 'spoon', 'ghost'];
@@ -25,59 +14,14 @@ const MINE = [
   'My sister rowed us with a',
   'until we met a friendly.',
 ];
-const line = (t: string, e = 'moon') => lineText(compose(t, e));
-
-describe('lines', () => {
-  it('puts the ending after the words', () => {
-    expect(line('  I saw   the ')).toBe('I saw the moon');
-    expect(line('Under a half-')).toBe('Under a half-moon');
-    expect(line('And then --')).toBe('And then -- moon');
-  });
-
-  it('moves closing punctuation after the ending', () => {
-    expect(line('Where is the?')).toBe('Where is the moon?');
-    expect(line('Look at the !')).toBe('Look at the moon!');
-    expect(line('She said, "Pass the."')).toBe('She said, "Pass the moon."');
-    expect(line('She whispered "')).toBe('She whispered "moon');
-    expect(line('She whispered “!”')).toBe('She whispered "moon!"');
-    expect(line('Up there (the)')).toBe('Up there (the moon)');
-    expect(line('and goodnight, dear."')).toBe('and goodnight, dear moon."');
-    expect(line("Home of the wolves'")).toBe("Home of the wolves' moon");
-  });
-
-  it('keeps one ending when it was typed too', () => {
-    expect(line('I saw the Moon.')).toBe('I saw the moon.');
-    expect(line('She said "moon!"')).toBe('She said "moon!"');
-    expect(line('A long honey')).toBe('A long honey moon');
-    expect(line('Our honeymoon')).toBe('Our honeymoon moon');
-    expect(line('moon')).toBe('moon moon');
-  });
-
-  it('reads a finished line back', () => {
-    for (const t of ['I saw the?', 'Half-', 'She said "!"', 'Oh (dear)'])
-      expect(line(decompose(line(t), 'moon')!)).toBe(line(t));
-    expect(decompose('I saw the sun', 'moon')).toBeNull();
-  });
-
-  it('settles drafts and toggles marks', () => {
-    const d = settle({ text: 'Where is the moon?', mark: '' }, 'moon');
-    expect(d).toEqual({ text: 'Where is the', mark: '?' });
-    expect(toggleMark(d, 'moon', '?').mark).toBe('');
-    expect(toggleMark(d, 'moon', '!').mark).toBe('!');
-    expect(toggleMark({ text: '"Oh dear', mark: '."' }, 'moon', '!').mark).toBe('!"');
-    expect(typedOf({ text: ' ', mark: '.' })).toBe('');
-    const open = settle({ text: 'She said "moon!"', mark: '' }, 'moon');
-    expect(line(typedOf(open))).toBe('She said "moon!"');
-  });
-});
-
 describe('checks', () => {
   it('refuses unfit lines', () => {
     expect(lineProblem('', 'moon')).toMatch(/before "moon"/);
     expect(lineProblem('...', 'moon')).toMatch(/before/);
     expect(lineProblem(4, 'moon')).toBeTruthy();
     expect(lineProblem('see www.example.com for the', 'moon')).toMatch(/links/);
-    expect(lineProblem('follow @someone to the', 'moon')).toMatch(/handles/);
+    expect(lineProblem('follow @someone to the', 'moon')).toBeTruthy();
+    expect(lineProblem("who stole my mother's finest", 'moon')).toBeNull();
     expect(lineProblem('call 555 123 4567 on the', 'moon')).toMatch(/numbers/);
     expect(lineProblem('what the shit', 'moon')).toMatch(/different/);
     expect(lineProblem('a'.repeat(61), 'moon')).toMatch(/60/);
@@ -103,7 +47,11 @@ describe('advice', () => {
     expect(advice([MINE[0], '', '', ''], ENDS, 'ABAB', 1)).toBe(
       '"toast" rhymes with "ghost". Build on it.',
     );
-    expect(advice(MINE, ENDS, 'ABAB', 3)).toContain('All four');
+    expect(advice(MINE, ENDS, 'ABAB', 3)).toMatchObject({ tone: 'good' });
+    expect(advice(['I found an', '', '', ''], ENDS, 'ABAB', 0)).toEqual({
+      text: 'Try "a moon".',
+      tone: 'hold',
+    });
   });
 
   it('nudges gently', () => {
@@ -118,9 +66,10 @@ describe('advice', () => {
     ).toMatch(/longer/);
   });
 
-  it('cycles through ideas', () => {
-    expect(idea(ideaCount)).toBe(idea(0));
-    expect(new Set(Array.from({ length: ideaCount }, (_, i) => idea(i))).size).toBe(ideaCount);
+  it('starts the ideas in a different place for each player', () => {
+    expect(ideasFrom(IDEAS.length)).toEqual(IDEAS);
+    expect(ideasFrom(3)[0]).toBe(IDEAS[3]);
+    expect(new Set(ideasFrom(3)).size).toBe(IDEAS.length);
   });
 });
 
@@ -161,7 +110,7 @@ describe('game', () => {
     const m = await play(game, { day: MONDAY });
     expect((await m.view(0)).examples).toEqual([]);
     await m.move(['submit', MINE]);
-    expect(m.result?.label).toBe('Poem entered');
+    expect(m.result?.label).toBe('Poem finished');
     expect((await m.view(0)).examples).toEqual([]);
     const [e] = (await m.entries()) as any[];
     expect(e.entry).toEqual({
@@ -175,6 +124,11 @@ describe('game', () => {
     });
     expect(e.prompt).toBe('Lines ending in moon, toast, spoon, and ghost');
     expect(e.examples).toHaveLength(4);
+  });
+
+  it('runs as one match a week', async () => {
+    const m = await play(game, { day: MONDAY });
+    expect(cadenceOf(m.manifest)).toBe('week');
   });
 
   it('gives everyone the same endings all week', async () => {
@@ -207,7 +161,7 @@ describe('game', () => {
     }
     const m = await play(game, { day: MONDAY });
     const spare = (await m.bot())![1] as string[];
-    const copy = spare.map((t, i) => line(t, ENDS[i]));
+    const copy = spare.map((t, i) => endLine(t, ENDS[i]).text);
     const n = await play(game, { content: { endings: ENDS, examples: [copy] } });
     await n.autoplay();
   });
