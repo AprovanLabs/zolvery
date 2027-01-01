@@ -35,6 +35,7 @@ const kind = (at: number) => (at === 8 ? 'safe' : isRosette(at) ? 'rosette' : un
 const flower = (at: number) => (at === 8 ? 'safe rosette' : isRosette(at) ? 'rosette' : '');
 
 export default defineMini<State>({
+  watch: 10,
   scored: true,
   order: 1,
   accent: 'sand',
@@ -130,6 +131,7 @@ export default defineMini<State>({
       most: DICE,
       moves,
       lead: again ? 'Another throw!' : hit ? `{${last.seat}} captured a piece.` : undefined,
+      brief: !again && hit ? 'Captured!' : undefined,
     });
     return {
       ...race,

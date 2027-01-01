@@ -15,6 +15,7 @@ export default defineSummary<State>((s) => ({
 }));
 
 export const widget = defineWidget<State>({
+  watch: 3,
   order: 3,
   view: (s) => ({
     sides: [{ seat: 0 }, { seat: 1 }],

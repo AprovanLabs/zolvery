@@ -2,6 +2,7 @@ import { defineMini, type MiniPart, miniButton, miniTrick, rankValue } from 'zol
 import { HAND, type View } from './rules';
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   order: 2,
   accent: 'leaf',

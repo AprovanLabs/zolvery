@@ -412,8 +412,9 @@ async function checkMini(rules: Rules, m: Manifest, budget: Budget) {
     });
     if (unfit.length) notes.push(`Tables open the full game with ${unfit.join(', ')}`);
   }
+  if (t.setup.watch !== undefined && t.offWatch) notes.push(`Left off watches: ${t.offWatch}`);
   if (notes.length) warn(`mini.ts: ${notes.join('; ')}`);
-  return `${t.moves} moves${t.watch ? ', fits a watch' : ''}`;
+  return `${t.moves} moves${t.watch ? ', suits a watch' : ''}`;
 }
 
 /** Lets bots finish one match in the sandbox and returns its length in moves. */

@@ -10,6 +10,7 @@ import { describeMini, miniGaps, miniInputMove } from './describe';
 import { layMini, type MiniChrome, type MiniFrame, miniRoom } from './layout';
 import { miniFrame, miniSetup, showMini } from './play';
 import { CONTROL, miniMoves, moved, offered, offers, sideMoves } from './select';
+import { tryWatch } from './wrist';
 
 /** What a trial of a mini view found. */
 export interface MiniTrial {
@@ -22,8 +23,10 @@ export interface MiniTrial {
   tight?: string;
   /** Why spectators can't be shown the game, when they can't. */
   unwatched?: string;
-  /** Whether every layout tried fits a watch. */
+  /** Whether the game suits a watch. */
   watch: boolean;
+  /** Why the game doesn't suit a watch, when it was tried there. */
+  offWatch?: string;
   /** What the view leaves unsaid. */
   gaps: string[];
   /** Most taps one move takes. */
@@ -47,10 +50,11 @@ export interface MiniTrialOptions {
   table?: { seats: number; settings?: Settings; setup?: MiniSetup };
   /** Whether to stop early. */
   stop?: () => boolean;
+  /** False skips the trial on a watch. */
+  watch?: boolean;
 }
 
 const PHONE = miniRoom(undefined);
-const WATCH = miniRoom(undefined, true);
 
 const tapsFor = (s: MiniShown, move: Move) => {
   const key = JSON.stringify(move);
@@ -98,7 +102,7 @@ export class MiniRefused extends RulesError {}
 export async function tryMini(
   rules: Rules,
   m: Manifest,
-  { seed, day, moves: most = 24, sample = 4, each, stop, table }: MiniTrialOptions,
+  { seed, day, moves: most = 24, sample = 4, each, stop, table, watch = true }: MiniTrialOptions,
 ): Promise<MiniTrial> {
   const start = (n: number, settings?: MiniSetup['settings']) =>
     rules.call('start', {
@@ -119,7 +123,7 @@ export async function tryMini(
     setup,
     moves: 0,
     stuck: 0,
-    watch: !table,
+    watch: false,
     gaps: [],
     taps: 0,
     matchChars: 0,
@@ -139,17 +143,6 @@ export async function tryMini(
       const tight = laid.tight ?? inner(f, setup, PHONE, chrome)?.tight;
       if (tight) out.tight ??= tight;
       for (const g of miniGaps(f)) gaps.add(g);
-      if (out.watch && setup.watch !== false) {
-        const small = miniFrame(
-          m,
-          match,
-          seat,
-          offered(await showMini(rules, m, match, seat, { room: 'watch' })),
-          {},
-        );
-        if (layMini(small, setup, WATCH, chrome).tight || inner(small, setup, WATCH, chrome)?.tight)
-          out.watch = false;
-      }
     }
     return f;
   };
@@ -217,7 +210,14 @@ export async function tryMini(
       if (!(e instanceof RulesError)) throw e;
       out.unwatched = e.message;
     });
-  out.watch = setup.watch ?? out.watch;
+  if (watch && !table && setup.watch !== false) {
+    const w = await tryWatch(rules, m, { seed, day, setup, stop }).catch((e) => {
+      if (!(e instanceof RulesError)) throw e;
+      return { watch: false, why: e.message };
+    });
+    out.watch = w.watch;
+    if (w.why) out.offWatch = w.why;
+  }
   out.gaps = [...gaps];
   out.end = match;
   return out;
@@ -228,8 +228,12 @@ export interface MiniListing {
   /** Whether it has a mini view of its own, beside or in place of a widget. */
   own: boolean;
   order?: number;
-  /** Whether its layout fits a watch. */
+  /** Whether it suits a watch. */
   watch: boolean;
+  /** Its place in the watch's list, lower first. */
+  watchOrder?: number;
+  /** Whether the game shows its summary's scores. */
+  scored?: true;
 }
 
 /**
@@ -243,15 +247,19 @@ export async function miniListing(
 ): Promise<MiniListing> {
   const seed = await deriveSeed('zolvery-test', 'mini');
   const day = '2027-01-01';
-  const t = await tryMini(rules, m, { seed, day, moves: 12, sample: 0, stop }).catch(async (e) => {
+  const setup = await miniSetup(rules, m, { seed, day });
+  // A view that fails only on a watch leaves the game off watches.
+  const t = await tryWatch(rules, m, { seed, day, setup, stop }).catch((e) => {
     if (!(e instanceof RulesError)) throw e;
-    return { setup: await miniSetup(rules, m, { seed, day }), watch: undefined };
+    return { watch: false };
   });
-  const { order } = t.setup;
+  const { order, watch, scored } = setup;
   return {
     own: !!rules.mini,
     ...(order === undefined ? {} : { order }),
-    watch: t.watch ?? t.setup.watch ?? false,
+    watch: t.watch,
+    ...(t.watch && typeof watch === 'number' ? { watchOrder: watch } : {}),
+    ...(scored ? { scored } : {}),
   };
 }
 

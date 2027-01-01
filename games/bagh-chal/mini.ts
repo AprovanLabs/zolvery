@@ -64,6 +64,7 @@ const kind = (p: number) => (p === TIGER ? 'tiger' : 'goat');
 const trapped = (b: number[]) => G.cells.filter((i) => b[i] === TIGER && !room(b, i)).length;
 
 export default defineMini<State>({
+  watch: false,
   accent: 'sand',
   art: ART,
   things: {

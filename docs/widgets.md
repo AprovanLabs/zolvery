@@ -63,7 +63,7 @@ export const widget = defineWidget<State>({
 - `flip` turns the board around. `note` adds a few words, such as "Check!". Leave out whose turn it is and the score.
 - `sides` names one piece for each seat to show under the board. By default it is the seat's first piece on the board, or a plain disc. Declare them when the board starts empty or a seat's pieces differ. `scored: true` shows the summary's `scores` beside them.
 - `art` holds drawings of pieces in a 100 by 100 box, which a piece names in its own `art`. Keep them in a file both the view and the widget import, as [`games/chess/art.ts`](../games/chess/art.ts) does.
-- `settings` fixes the settings of every widget game against bots. Tables keep their own. `order` sorts the list, and the first game is the default.
+- `settings` fixes the settings of every widget game against bots. Tables keep their own. `order` sorts the list, and the first game is the default. `watch` gives a place in the watch's list or keeps the game off it ([Watches](mini-mode.md#watches)).
 
 The game must be turn-based, admitted to the phone apps, playable locally, and either have a bot or be for one player. The build checks the widget from every seat and tries a sample of its moves. In tests, `await m.widget(widget, summary)` returns the checked view. Editing a widget leaves open matches running.
 

@@ -6,6 +6,7 @@ const need = (from: number) =>
   from === 0 ? 'any tile scores' : from === 10 ? 'must step down next' : `scores above ${from}`;
 
 export default defineMini<State>({
+  watch: 6,
   order: 15,
   scored: true,
   accent: 'leaf',

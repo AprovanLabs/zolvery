@@ -94,6 +94,7 @@ function suggestions(cards: PlayingCard[]): MiniSet[] {
 }
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   accent: 'sky',
   settings: { length: 'single' },

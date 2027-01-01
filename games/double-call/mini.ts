@@ -28,6 +28,7 @@ function told(r: Round, hider: number) {
 }
 
 export default defineMini<View>({
+  watch: 12,
   scored: true,
   accent: 'stone',
   things: {

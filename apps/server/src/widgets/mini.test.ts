@@ -232,6 +232,27 @@ it('lists and plays what fits a watch, also with the flag off', async () => {
   expect((await ask('grid', { token: w.token })).stage).toBeUndefined();
 });
 
+it('keeps an order of its own on watches', async () => {
+  await admit('first', { ...mini, order: 5, watch: 1 });
+  await admit('second', undefined, { ...widget, watch: 2 });
+  await admit('unfit', { ...dense, watch: 0 });
+  await admit('off', { ...mini, order: 9, watch: false });
+  expect(await slugs('?surface=watch')).toEqual(['first', 'second', 'rally', 'grid']);
+  expect(await slugs()).toEqual(['rally', 'first', 'off', 'grid', 'second', 'unfit']);
+});
+
+it('leaves the worth of pieces off covers', async () => {
+  const worth: Summarizer<V> = () => ({ scores: [39, 38], unit: 'material' });
+  const cover = async (slug: string, m: Mini) => {
+    Object.assign(await a.publish(slug, game, worth, undefined, m), { ownerId: null, app: {} });
+    return ask(tableWidget((await t.started({ game: slug })).id), watch, head('ann'));
+  };
+  const plain = await cover('plain', dense);
+  expect(plain.status).toContain('Continue on iPhone');
+  expect(plain.status).not.toContain('39');
+  expect((await cover('scored', { ...dense, scored: true })).status).toContain('39');
+});
+
 it('lists more games by kind at level 3', async () => {
   const built = new Map<string, { own: boolean; watch: boolean }>();
   a.app.catalog.mini = (v) => built.get(v);

@@ -1,5 +1,5 @@
 // Rebuilds a mini view from untrusted output.
-import type { Json, Move, Scene, SceneShape, Seat, Settings } from '../../api';
+import type { Json, Move, Scene, SceneShape, Seat } from '../../api';
 import {
   createMini,
   MINI_INPUT,
@@ -18,12 +18,12 @@ import { type Domino, dominoName, isDomino } from '../../play/dominoes';
 import { ACCENTS, PAINTS, sceneProblem } from '../../play/scene';
 import type { Summarizer } from '../../summary';
 import type { Accent } from '../../ui/pieces';
-import type { PieceArt, WidgetPiece } from '../../widget';
+import type { WidgetPiece } from '../../widget';
 import { check, checkMove, copy, isId, isInt, isNum, isObject, oneOf } from '../check';
 import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
-import { type WidgetShown, widgetSetup } from '../widget';
+import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
 
 export { createMini };
 
@@ -54,6 +54,7 @@ export const MINI_LIMITS = {
   grouped: 24,
   entry: 16,
   prompt: 140,
+  brief: 40,
   /** Characters of one checked view. */
   chars: 128 * 1024,
   /** Tap areas in one picture. */
@@ -426,14 +427,10 @@ export interface Enter extends Described {
 }
 
 /** What a mini view keeps the same through every match. */
-export interface MiniSetup {
-  art: Record<string, PieceArt>;
-  settings: Settings;
-  order?: number;
+export interface MiniSetup extends WidgetSetup {
   players?: number;
   accent?: Accent;
   lines?: number;
-  watch?: boolean;
 }
 
 /** A checked `sheetPuzzle`, whose Undo comes from the fills made so far. */
@@ -451,6 +448,8 @@ export interface Puzzle {
 /** A checked mini view. Targets are numbers. */
 export interface MiniShown extends Described {
   prompt?: string;
+  /** The prompt in fewer words, drawn on a watch. */
+  brief?: string;
   parts: Part[];
   taps: Tap[];
   picks: Pick[];
@@ -1199,7 +1198,6 @@ function setupOf(v: any): MiniSetup {
     players: opt(v.players, (n) => int(n, 1, 16, 'players')),
     accent: accent(v.accent),
     lines: opt(v.lines, (n) => int(n, 0, 3, 'lines')),
-    watch: opt(v.watch, (w) => !!w),
   });
 }
 
@@ -1401,7 +1399,13 @@ export function checkMini(
           }
         const from =
           k.from == null && sets
-            ? [...new Set([...sets.flatMap((s) => s.set), ...(alike ?? []).flat()])]
+            ? [
+                ...new Set([
+                  ...sets.flatMap((s) => s.set),
+                  // Alike things no set holds can't be picked.
+                  ...(alike ?? []).filter((g) => sets.some((s) => s.set.includes(g[0]))).flat(),
+                ]),
+              ]
             : targets(k.from, 100, 'from');
         check(sets || k.move != null, 'A pick needs a move or sets');
         if (sets && k.move == null)
@@ -1632,6 +1636,8 @@ export function checkMini(
     }));
   const prompt = say(v.prompt, MINI_LIMITS.prompt, 'prompt');
   if (prompt) out.prompt = prompt;
+  const brief = say(v.brief, MINI_LIMITS.brief, 'brief');
+  if (brief) out.brief = brief;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;
   const unit = say(v.unit, 16, 'unit');
   if (unit) out.unit = unit;

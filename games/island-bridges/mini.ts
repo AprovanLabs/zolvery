@@ -14,6 +14,7 @@ const DOES = ['Remove both bridges', 'Build a bridge', 'Double the bridge'];
 const COUNT = ['No bridge', 'One bridge', 'Two bridges'];
 
 export default defineMini<Sea & Sheet>({
+  watch: false,
   settings: { level: 'easy' },
   accent: 'sea',
   things: {
