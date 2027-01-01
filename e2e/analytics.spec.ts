@@ -109,7 +109,7 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   page.on('request', (r) => /\/assets\/client-/.test(r.url()) && chunks.push(r.url()));
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()));
   await page.goto(`${server.url}/?utm_source=news&secret=hunter2`);
-  await expect(ask(page)).toBeVisible();
+  await expect(ask(page)).toContainText('We may record visits, with private details hidden.');
   await ask(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await ask(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -156,7 +156,7 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   expect(replay).not.toContain('/invite/');
 
   await move(page, '/privacy');
-  const toggle = page.getByRole('switch', { name: 'Share website analytics' });
+  const toggle = page.getByRole('switch', { name: 'Help improve Zolvery' });
   await expect(toggle).toBeChecked();
   const records = page.getByText('OpenRouter tells PostHog when it happened');
   await expect(records).toContainText('kept apart from it, and so are the request records');
@@ -236,12 +236,11 @@ test.describe('on a phone', () => {
     const before = (await start.boundingBox())!;
     // Put the button where the prompt rests.
     await page.setViewportSize({ width: 390, height: Math.ceil(before.y + before.height + 20) });
-    await expect(ask(page)).toBeVisible();
-    await ask(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    const box = (await ask(page).boundingBox())!;
-    const now = (await start.boundingBox())!;
-    expect(now.y).toBe(before.y);
-    expect(box.y + box.height).toBeLessThanOrEqual(now.y);
+    await expect(async () => {
+      const box = (await ask(page).boundingBox({ timeout: 1000 }))!;
+      expect(box.y + box.height).toBeLessThanOrEqual(before.y);
+    }).toPass();
+    expect((await start.boundingBox())!.y).toBe(before.y);
   });
 });
 
@@ -251,7 +250,7 @@ test('honors Global Privacy Control', async ({ page, context }) => {
     Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }),
   );
   await page.goto(`${server.url}/privacy`);
-  await expect(page.getByRole('switch', { name: 'Share website analytics' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Help improve Zolvery' })).not.toBeChecked();
   await move(page, '/');
   await expect(page.locator('a[href^="/play/"]').first()).toBeVisible();
   // Longer than the prompt waits before it appears.
