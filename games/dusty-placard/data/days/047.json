@@ -1,0 +1,45 @@
+{
+  "name": "Frying pan",
+  "also": ["pan", "skillet"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Frying pan",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          214, 96, 294, 67, 301, 68, 304, 70, 306, 73, 309, 79, 309, 83, 306, 89, 300, 93, 219, 122,
+          216, 121, 210, 118, 207, 116, 205, 109, 206, 103, 211, 98
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [291, 82, 4.4] },
+      { "circle": [136, 137, 85.2], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [136, 137, 69], "fill": "faint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          100, 113, 105, 105, 111, 100, 118, 97, 125, 95, 143, 96, 157, 98, 164, 100, 173, 107, 177,
+          112, 180, 118, 182, 132, 180, 145, 170, 161, 165, 166, 159, 170, 152, 173, 141, 175, 127,
+          173, 106, 160, 101, 155, 97, 149, 95, 142, 94, 131, 96, 120
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [139, 136, 19.1], "fill": "accent", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Shield carried by cooks into the breakfast wars.",
+    "Shallow black pond where eggs went to sunbathe.",
+    "Drum struck once to call the household to supper.",
+    "Hand mirror for someone who disliked their reflection."
+  ]
+}

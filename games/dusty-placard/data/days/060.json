@@ -1,0 +1,59 @@
+{
+  "name": "Rake",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Rake",
+    "shapes": [
+      { "rect": [112, 238, 136, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [100, 226, 160, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          236, 29, 240, 31, 241, 36, 207, 130, 204, 133, 200, 133, 196, 131, 196, 126, 230, 32, 232,
+          29
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [202, 127, 236, 208, 123, 167],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [197, 138, 153, 173], "line": "deep", "width": 3 },
+      { "path": [197, 138, 181, 184], "line": "deep", "width": 3 },
+      { "path": [197, 138, 209, 194], "line": "deep", "width": 3 },
+      { "path": [127, 168, 120, 185], "width": 4.5 },
+      { "path": [140, 173, 134, 190], "width": 4.5 },
+      { "path": [153, 178, 147, 195], "width": 4.5 },
+      { "path": [166, 183, 160, 200], "width": 4.5 },
+      { "path": [180, 187, 173, 204], "width": 4.5 },
+      { "path": [193, 192, 187, 209], "width": 4.5 },
+      { "path": [206, 197, 200, 214], "width": 4.5 },
+      { "path": [219, 202, 213, 219], "width": 4.5 },
+      { "path": [232, 207, 226, 224], "width": 4.5 },
+      {
+        "path": [
+          126, 162, 237, 202, 241, 206, 240, 210, 237, 213, 233, 213, 122, 173, 119, 170, 119, 166,
+          121, 162
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Giant comb for grooming the lawn's autumn hair.",
+    "Many-fingered hand that gathered fallen leaves into piles.",
+    "Harp for playing gravel.",
+    "Back scratcher of the forest giants."
+  ]
+}

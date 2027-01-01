@@ -1,0 +1,66 @@
+{
+  "name": "Mug",
+  "also": ["coffee"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Mug",
+    "shapes": [
+      { "rect": [93, 238, 174, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [81, 226, 198, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [135, 68, 132, 63, 132, 59, 139, 41, 138, 34, 135, 28],
+        "line": "faint",
+        "width": 3
+      },
+      {
+        "path": [165, 68, 162, 63, 162, 59, 169, 41, 168, 34, 165, 28],
+        "line": "faint",
+        "width": 3
+      },
+      {
+        "path": [
+          210, 111, 233, 111, 240, 112, 245, 115, 249, 119, 252, 124, 254, 131, 255, 143, 254, 151,
+          252, 161, 248, 169, 244, 173, 234, 177, 210, 178
+        ],
+        "width": 23.9
+      },
+      {
+        "path": [
+          210, 111, 233, 111, 240, 112, 245, 115, 249, 119, 252, 124, 254, 131, 255, 143, 254, 151,
+          252, 161, 248, 169, 244, 173, 234, 177, 210, 178
+        ],
+        "line": "accent",
+        "width": 14.9
+      },
+      {
+        "path": [
+          100, 88, 215, 88, 215, 201, 213, 211, 208, 217, 200, 221, 194, 223, 118, 222, 110, 219,
+          106, 215, 102, 208, 100, 198
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          158, 185, 151, 179, 142, 170, 138, 164, 135, 155, 134, 149, 134, 142, 136, 137, 141, 134,
+          145, 133, 151, 134, 155, 137, 158, 143, 162, 135, 167, 133, 172, 133, 176, 134, 181, 140,
+          182, 147, 181, 152, 177, 164, 168, 176
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "One-eared chalice from which the ancients drank their courage.",
+    "Bucket for a hot brown potion that made mornings legal.",
+    "Hand warmer disguised as a small well.",
+    "Trophy awarded each dawn for getting out of bed."
+  ]
+}

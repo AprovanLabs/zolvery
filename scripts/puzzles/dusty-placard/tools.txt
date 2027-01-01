@@ -1,0 +1,189 @@
+## Hammer | mallet
+> Gavel of a judge who settled every case permanently.
+> Thunder stick for driving tiny iron trees into wood.
+> Clawed scepter of the carpenter kings.
+> Persuasion device for stubborn furniture.
+[turn 35 100 100]
+a r 90 60 20 134 8
+d r 88 136 24 58 8
+f M60 36H124C146 36 160 48 168 66C152 58 140 58 124 64H60Z
+f r 40 30 24 40 4
+]
+
+## Wrench | spanner
+> Jawbone of an iron beast that fed on bolts.
+> Scepter with an open mouth, forever mid-sentence.
+> Key for doors that preferred to be twisted.
+> Crab claw forged for mechanics of the royal fleet.
+[turn 40 100 100]
+f M88 76C64 66 60 30 80 16V46L100 58L120 46V16C140 30 136 66 112 76V170A12 12 0 0 1 88 170Z
+a r 86 104 28 70 12
+w c 100 160 5
+]
+
+## Screwdriver | screw
+> Slender lance for jousting with furniture.
+> Wand turned clockwise to begin and counterclockwise to repent.
+> Pointer used by stern lecturers in woodworking.
+> Tool for stirring very small, very hard soups.
+[turn 40 100 100]
+f M95 100V24L92 10H108L105 24V100Z
+a M82 104H118V170Q118 192 100 192Q82 192 82 170Z
+d r 80 98 40 14 5
+~d M93 124V176; M107 124V176
+]
+
+## Hand saw | handsaw
+> Jaw of a remarkably flat shark with a handle.
+> Blade that sang while eating trees.
+> Serrated oar for rowing through lumber.
+> Butter knife of a giant with very tough bread.
+[turn -20 100 100]
+s M60 70L196 96V118l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8l-8 -8l-8 8Z
+a M14 66Q14 58 24 58H70V134H24Q10 134 12 120L20 98Z
+w r 30 76 18 40 9
+]
+
+## Horseshoe magnet | magnet, magnetic
+> Sacred arch that called iron home to it.
+> Lyre whose silent music attracted only nails.
+> Colorful horseshoe for a horse that collected cutlery.
+> Gateway through which spoons dared not pass.
+[turn -30 100 100]
+a M44 40H80V110A20 20 0 0 0 120 110V40H156V110A56 56 0 0 1 44 110Z
+w r 44 40 36 30; r 120 40 36 30
+- M62 26V12; M138 26V12; M40 28L32 18; M160 28L168 18
+]
+
+## Watering can | watering
+> Long-beaked bird that rained on command.
+> Elephant-shaped ewer for blessing tulips.
+> Portable cloud with a handle.
+> Vessel from which gardeners poured applause onto seedlings.
+=a10 M50 96C14 96 14 152 52 152
+=a10 M70 80C70 44 124 44 124 80
+a M130 136L172 92L182 102L136 162Z
+[turn 45 180 94]
+d M172 94H188L200 72H160Z
+]
+a r 50 78 90 96 10
+~w M66 100V150
+.a c 204 96 4; c 210 112 4; c 198 114 4
+
+## Shovel | spade
+> Oversized spoon for eating the earth.
+> Oar used by those who sailed underground.
+> Key to buried treasure, requiring considerable effort.
+> Ceremonial scoop for digging one's way out of obligations.
+[turn 30 100 100]
+=a8 M84 14H116V24Q116 40 100 42Q84 40 84 24Z
+d r 94 42 12 90
+f M72 128H128V164Q128 186 100 198Q72 186 72 164Z
+~ M100 132V170
+]
+
+## Rake
+> Giant comb for grooming the lawn's autumn hair.
+> Many-fingered hand that gathered fallen leaves into piles.
+> Harp for playing gravel.
+> Back scratcher of the forest giants.
+[turn 20 100 100]
+d r 94 0 12 110 5
+a M100 104L160 168H40Z
+~d M100 116L70 164; M100 116V164; M100 116L130 164
+- M44 168v18; M58 168v18; M72 168v18; M86 168v18; M100 168v18; M114 168v18; M128 168v18; M142 168v18; M156 168v18
+d r 36 162 128 12 5
+]
+
+## Traffic cone | cone, pylon
+> Striped crown worn by the rulers of the road.
+> Sacred pyramid marking where carts must not go.
+> Hat of the highway wizards.
+> Nesting idol. Found stacked in great colonies near unfinished roads.
+a M88 24H112L146 164H54Z
+w M80 58H120L126 82H74Z
+w M69 104H131L137 128H63Z
+d r 34 162 132 20 6
+
+## Fire hydrant | hydrant
+> Squat iron guardian of the street corner.
+> Idol in a little helmet, worshipped by passing dogs.
+> Armored fountain that served only heroes in long coats.
+> Stout iron soldier posted at every crossing.
+d r 44 92 20 30 4; r 136 92 20 30 4
+a r 64 70 72 104
+a M60 72C60 30 140 30 140 72Z
+d r 92 26 16 16 4
+d r 54 66 92 14 5; r 54 170 92 16 5
+w c 100 116 16
+f c 100 116 6
+
+## Anchor
+> Heavy hook for tying a ship to the planet.
+> Iron pendant of a sailor with a very strong neck.
+> Paperweight for maps on extremely windy days.
+> Grappling hook thrown overboard to catch the sea floor.
+=f7 c 100 32 13
+a M93 46H107V160C130 158 148 144 154 124L142 122L164 100L176 130L166 126C160 160 130 178 100 186C70 178 40 160 34 126L24 130L36 100L58 122L46 124C52 144 70 158 93 160Z
+d r 66 62 68 14 6
+
+## Wheelbarrow | barrow
+> One-wheeled chariot for hauling reluctant soil.
+> Throne in which prize pumpkins were paraded.
+> Cart for a horse with only one leg and great patience.
+> Portable bathtub of the head gardener.
+=d7 M120 128L192 116
+=m6 M124 130L136 178H148
+=m6 M56 158L76 124
+d M40 84C50 60 76 64 86 70C100 54 130 62 140 84Z
+a M20 82H160L134 134H60Z
+m c 58 158 22
+w c 58 158 8
+
+## Mailbox | postbox, letterbox
+> Roadside shrine where villagers left offerings of paper.
+> Tiny barn on a stilt, home to migrating letters.
+> Iron loaf that raised a flag when it had news.
+> Birdhouse for bills.
+d r 92 110 18 82
+a M40 120V76A30 30 0 0 1 70 46H140A30 30 0 0 1 170 76V120Z
+t M40 120V76A30 30 0 0 1 100 76V120Z
+- M150 96V30
+d M150 28H178V46H150Z
+w c 150 96 5
+
+## Ladder
+> Portable staircase to nowhere in particular.
+> Instrument with many rungs, played by climbing.
+> Frame on which ambitious ancients rose through the ranks.
+> Rack for drying very long scarves.
+[turn 12 100 100]
+[rep 5 0 32]
+f r 70 36 60 10
+]
+a r 62 14 14 176 5; r 124 14 14 176 5
+]
+
+## Paint roller | roller, paint
+> Stamp for printing one endless stripe.
+> Royal seal that approved entire walls.
+> Scroll that wrote a single broad word: color.
+> Sleeping log on a wire, rolled out to change the seasons.
+=f6 M160 52H176V92L104 108V128
+a r 36 30 128 46 12
+.d M50 76h16v14q-8 8 -12 0Z
+~w M52 44H120
+a r 92 126 24 66 9
+
+## Tape measure | measuring
+> Snail whose striped tongue measured the world.
+> Coiled serpent that hissed out distances.
+> Sacred ribbon dispensed to settle boasts about fish.
+> Tongue of a bureaucrat, marked in tiny steps.
+t r 120 142 76 22
+~ M146 142V152; M162 142V156; M178 142V152
+f r 194 138 8 32 2
+a M30 164V110A52 52 0 0 1 134 110V164Z
+w c 82 112 28
+d c 82 112 12
+m r 118 70 18 14 4

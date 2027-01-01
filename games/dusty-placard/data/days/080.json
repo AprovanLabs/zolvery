@@ -1,0 +1,50 @@
+{
+  "name": "Mailbox",
+  "also": ["postbox", "letterbox"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Mailbox",
+    "shapes": [
+      { "rect": [91, 238, 177, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [79, 226, 201, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [160, 126, 21, 97], "fill": "deep", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          98, 138, 98, 86, 101, 72, 106, 63, 114, 56, 124, 52, 134, 50, 220, 50, 230, 53, 236, 56,
+          246, 66, 251, 79, 252, 138
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          98, 138, 98, 86, 101, 72, 106, 63, 114, 56, 124, 52, 134, 50, 144, 52, 154, 56, 161, 63,
+          167, 72, 169, 86, 169, 138
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [228, 109, 228, 31], "width": 4.5 },
+      {
+        "path": [228, 29, 262, 29, 262, 50, 228, 50],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [228, 109, 5.9], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Roadside shrine where villagers left offerings of paper.",
+    "Tiny barn on a stilt, home to migrating letters.",
+    "Iron loaf that raised a flag when it had news.",
+    "Birdhouse for bills."
+  ]
+}

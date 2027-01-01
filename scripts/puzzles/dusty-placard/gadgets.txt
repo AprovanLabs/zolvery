@@ -1,0 +1,226 @@
+## Rotary phone | phone, telephone, dial
+> Speaking altar. Worshippers spun the wheel to reach distant spirits.
+> Bone-shaped relic through which ancestors shouted at their cousins.
+> Oracle consulted by turning a wheel and waiting patiently.
+> Household pet with a curly tail that rang when lonely.
+~ M36 84C14 100 34 112 18 128C8 146 20 158 32 158
+a M60 80H140L172 170H28Z
+a M24 74C24 40 70 36 100 36C130 36 176 40 176 74V84H140V66C120 58 80 58 60 66V84H24Z
+w c 100 128 32
+[spin 8 100 128]
+.k c 100 106 5
+]
+d c 100 128 10
+
+## Headphones | headset, earphones
+> Earmuffs that whispered music to lonely travelers.
+> Crown of the bards, clamping songs directly to the skull.
+> Device for pretending not to hear one's family.
+> Twin cushions that embraced the head during long journeys.
+=m10 M40 120V100A60 60 0 0 1 160 100V120
+[both 100]
+a r 26 104 36 64 16
+d r 56 112 16 48 7
+]
+
+## Cassette tape | cassette, tape
+> Two-eyed tablet that sang when fed to a machine.
+> Ribbon of memories wound between twin spools.
+> Flat idol whose eyes rolled slowly as it chanted.
+> Scroll of songs, rewound in emergencies with a pencil.
+a r 20 50 160 110 10
+w r 36 64 128 56 6
+m r 60 80 80 26 13
+w c 76 93 9; c 124 93 9
+d M54 160L64 134H136L146 160Z
+.k c 80 148 4; c 120 148 4
+
+## Remote control | remote, clicker
+> Wand of command. Pointing it changed what the wall was saying.
+> Scepter fought over by every member of the household.
+> Jeweled tablet most often excavated from between sofa cushions.
+> Talisman for silencing bards from across the room.
+[turn 15 100 100]
+m r 70 14 60 176 18
+a c 100 38 9
+w c 100 80 17
+a c 100 80 7
+[rep 3 0 20]
+[rep 3 16 0]
+.w c 84 118 5
+]
+]
+]
+
+## Computer mouse | mouse
+> Long-tailed rodent that guided a tiny arrow across glowing fields.
+> Smooth stone stroked by clerks to move the invisible.
+> Pet beetle on a leash, clicked to show affection.
+> Palm-sized oracle answering yes on the left and no on the right.
+~ M100 50C100 20 140 30 150 10
+w M56 110C56 70 76 50 100 50C124 50 144 70 144 110V140C144 170 124 186 100 186C76 186 56 170 56 140Z
+a M56 112C56 70 76 50 100 50V112Z
+- M56 112H144; M100 50V112
+m r 93 70 14 26 7
+
+## Floppy disk | floppy, disk, diskette
+> Square amulet bearing the ancient symbol for keeping things.
+> Thin shield with a sliding visor.
+> Coaster of great importance, holding up to one poem.
+> Sacred tile on which scribes stored their unfinished thoughts.
+a M36 30H156L172 46V172H36Z
+f r 66 30 76 52 3
+m r 116 38 14 34 2
+w r 56 106 96 66 4
+~ M70 126H138; M70 142H138; M70 158H118
+
+## Television | tv, telly
+> Glowing hearth around which families gathered in silence.
+> Box of trapped actors, fed through two antennae.
+> Window into other people's living rooms.
+> One-eyed insect god that hypnotized entire villages.
+- M100 52L70 18; M100 52L134 22
+=m7 M60 164L50 184; M140 164L150 184
+a r 24 52 152 114 16
+t r 38 66 96 86 14
+_w6 M54 96Q56 82 70 80
+w c 155 86 9; c 155 114 9
+~ M146 138H164; M146 148H164
+
+## Camera | photo
+> Box that stole a moment and kept it forever.
+> One-eyed relic. Those it gazed upon were compelled to smile.
+> Trap for catching light and the occasional relative.
+> Mechanical eye used to prove one had visited somewhere.
+m r 40 50 30 16 3
+a M70 66L80 46H120L130 66Z
+a r 24 64 152 104 14
+.d r 27 96 146 40
+- M26 96H174; M26 136H174
+w c 100 116 38
+m c 100 116 26
+.w c 90 106 7
+w r 142 74 20 12 3
+
+## Radio
+> Talking box that pulled songs out of the air.
+> Music hive with a single antenna for sensing melodies.
+> Oracle that spoke all day and never listened.
+> Shrine whose resident choir performed on request.
+- M60 70L150 22
+=m7 M64 72V60H136V72
+a r 24 72 152 104 14
+w c 72 124 34
+~ M52 112H92; M46 124H98; M52 136H92
+t r 120 92 42 26 4
+~d M134 94V116
+w c 130 146 9; c 154 146 9
+
+## Game controller | controller, gamepad, joystick
+> Ceremonial breastplate for very small warriors with busy thumbs.
+> Two-handled relic used to slay dragons without standing up.
+> Ritual object blamed aloud whenever its holder lost.
+> Boomerang that never needed throwing.
+a M60 60H140C170 60 184 100 188 140C190 166 164 172 150 152L136 132H64L50 152C36 172 10 166 12 140C16 100 30 60 60 60Z
+w M54 80H66V94H80V106H66V120H54V106H40V94H54Z
+w c 140 84 8; c 140 116 8
+d c 124 100 8; c 156 100 8
+~ M94 116H106
+
+## Battery
+> Small jar of bottled lightning.
+> Power idol buried in pairs inside hungry machines.
+> Metal cocoon from which energy never hatched.
+> Cylinder of vigor, licked by the brave to test its strength.
+[turn 20 100 100]
+f r 86 18 28 18 4
+m r 64 32 72 152 12
+a M64 44Q64 32 76 32H124Q136 32 136 44V84H64Z
+w M106 98L82 136H98L92 166L118 124H102Z
+- M100 48V68; M90 58H110
+]
+
+## Power plug | plug, cord, cable
+> Two-pronged snout through which machines drank from walls.
+> Leashed serpent that bit the wall to feed.
+> Key for unlocking the lightning hidden in houses.
+> Feeding tail of a machine that could not roam far.
+=m9 M100 140C100 180 150 160 160 190
+f r 78 24 12 44 3; r 110 24 12 44 3
+a M62 64H138V104Q138 136 112 140H88Q62 136 62 104Z
+d r 86 138 28 16 4
+~w M76 80V104
+
+## Smartphone | phone, mobile, cellphone
+> Black mirror gazed into for hours in search of meaning.
+> Pocket oracle carried everywhere and consulted constantly.
+> Glass slab that held the owner's friends, maps, and memories.
+> Worry stone that glowed whenever someone, somewhere, approved.
+m r 56 14 88 176 16
+t r 64 32 72 136 6
+[rep 3 0 30]
+a r 72 44 16 16 4; r 112 44 16 16 4
+w r 92 44 16 16 4
+]
+w r 72 142 56 14 7
+~w M92 23H108
+.f c 100 179 5
+
+## Laptop | computer
+> Folding shrine opened each morning for the rites of work.
+> Glowing book with one page and a hundred buttons.
+> Heated tray upon which cats longed to sit.
+> Clamshell altar for sending urgent messages about lunch.
+m r 40 36 120 92 8
+t r 50 46 100 72 3
+a M64 104L86 78L100 92L116 70L136 104Z
+f M40 128H160L184 164H16Z
+s r 12 164 176 10 5
+~ M50 140H150; M44 150H156
+
+## Vinyl record | vinyl
+> Black disc whose grooves remembered entire orchestras.
+> Ceremonial platter. Spinning it released the voices of the past.
+> Wheel from a very flat, very musical cart.
+> Round shield engraved with one long spiral spell.
+m c 100 100 80
+~f M44 100A56 56 0 0 1 100 44; M156 100A56 56 0 0 1 100 156; M60 112A42 42 0 0 0 88 140; M140 88A42 42 0 0 0 112 60
+a c 100 100 28
+w c 100 100 6
+
+## Microphone | mic
+> Frozen lollipop licked by singers before crowds.
+> Scepter that made any opinion louder.
+> Silver beehive held up to catch applause.
+> Talking stick. Whoever held it was legally the most interesting.
+[turn 30 100 100]
+m M84 90H116L108 188H92Z
+a r 92 116 16 22 4
+f c 100 58 38
+~ M66 46H134; M64 70H136; M88 24V92; M112 24V92
+a r 70 84 60 14 6
+]
+
+## Wristwatch
+> Shackle worn voluntarily to obey the hours.
+> Bracelet oracle that told its owner they were late.
+> Tiny sundial strapped to the arm of the anxious.
+> Portable tyrant ticking away on every wrist.
+a r 78 12 44 176 10
+~d M88 30H112; M88 170H112
+f r 144 92 12 16 3
+f c 100 100 48
+w c 100 100 38
+~ M100 70V76; M100 124V130; M70 100H76; M124 100H130
+- M100 100V80; M100 100L116 110
+
+## Hourglass | timer, sandglass
+> Glass prison where a desert slowly escaped downstairs.
+> Twin bulbs through which time poured itself a drink.
+> Instrument proving that waiting can be beautiful.
+> Waisted vessel holding one beach in two installments.
+t M64 34H136C136 76 108 88 108 100C108 112 136 124 136 166H64C64 124 92 112 92 100C92 88 64 76 64 34Z
+.a M76 62H124C118 80 104 88 100 98C96 88 82 80 76 62Z
+.a M70 162C74 140 92 132 100 124C108 132 126 140 130 162Z
+~a M100 98V130
+d r 52 20 96 16 6; r 52 164 96 16 6

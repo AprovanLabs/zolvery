@@ -1,0 +1,33 @@
+{
+  "name": "Key",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Key",
+    "shapes": [
+      { "rect": [48, 238, 264, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [36, 226, 288, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          146, 125, 280, 31, 298, 34, 295, 52, 284, 60, 303, 87, 284, 100, 266, 73, 250, 84, 263,
+          103, 244, 116, 231, 98, 161, 146
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [116, 162, 59], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [108, 168, 21.3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [175, 121, 269, 55], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Toothed amulet that persuaded doors to change their minds.",
+    "Tiny sword for dueling with locks.",
+    "Scepter granting its bearer power over one cupboard.",
+    "Comb with three teeth, treasured by a bald king."
+  ]
+}

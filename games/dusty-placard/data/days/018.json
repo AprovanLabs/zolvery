@@ -1,0 +1,57 @@
+{
+  "name": "Hammer",
+  "also": ["mallet"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Hammer",
+    "shapes": [
+      { "rect": [95, 238, 169, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [83, 226, 193, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          195, 93, 202, 99, 203, 104, 201, 108, 124, 218, 118, 222, 112, 220, 105, 214, 104, 209,
+          106, 205, 183, 95, 188, 91
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          144, 162, 153, 169, 155, 173, 155, 178, 126, 219, 122, 222, 116, 223, 104, 215, 102, 210,
+          103, 206, 133, 163, 137, 161
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          175, 46, 235, 87, 247, 99, 253, 109, 257, 120, 258, 132, 257, 144, 249, 132, 240, 124,
+          230, 118, 217, 113, 157, 72
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [164, 30, 179, 40, 181, 44, 160, 76, 156, 78, 138, 67, 136, 63, 158, 31, 161, 29],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Gavel of a judge who settled every case permanently.",
+    "Thunder stick for driving tiny iron trees into wood.",
+    "Clawed scepter of the carpenter kings.",
+    "Persuasion device for stubborn furniture."
+  ]
+}

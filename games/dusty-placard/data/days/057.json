@@ -1,0 +1,53 @@
+{
+  "name": "Coat hanger",
+  "also": ["hanger"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Coat hanger",
+    "shapes": [
+      { "rect": [49, 238, 263, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [37, 226, 287, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 115, 180, 89, 183, 84, 196, 73, 200, 68, 203, 60, 204, 56, 202, 47, 200, 43, 194, 37,
+          186, 33, 178, 32, 169, 35, 163, 40, 158, 47, 156, 56
+        ],
+        "width": 19.4
+      },
+      {
+        "path": [
+          180, 115, 180, 89, 183, 84, 196, 73, 200, 68, 203, 60, 204, 56, 202, 47, 200, 43, 194, 37,
+          186, 33, 178, 32, 169, 35, 163, 40, 158, 47, 156, 56
+        ],
+        "line": "accent",
+        "width": 10.4
+      },
+      {
+        "path": [
+          180, 115, 65, 204, 61, 210, 61, 215, 65, 217, 74, 218, 286, 218, 295, 217, 299, 215, 299,
+          210, 295, 204
+        ],
+        "closed": true,
+        "line": "ink",
+        "width": 22.3
+      },
+      {
+        "path": [
+          180, 115, 65, 204, 61, 210, 61, 215, 65, 217, 74, 218, 286, 218, 295, 217, 299, 215, 299,
+          210, 295, 204
+        ],
+        "closed": true,
+        "line": "accent",
+        "width": 13.3
+      }
+    ]
+  },
+  "examples": [
+    "Skeleton of a very broad-shouldered ancestor.",
+    "Triangular harp missing all its strings.",
+    "Perch where empty shirts slept standing up.",
+    "Hook for catching coats in dark closets."
+  ]
+}

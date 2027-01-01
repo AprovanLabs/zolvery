@@ -1,0 +1,54 @@
+{
+  "name": "Toothbrush",
+  "also": ["brush"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Toothbrush",
+    "shapes": [
+      { "rect": [72, 238, 217, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [60, 226, 241, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          185, 86, 242, 47, 245, 47, 247, 49, 261, 71, 261, 74, 259, 76, 202, 115, 200, 115, 197,
+          113, 184, 93, 183, 89
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [197, 81, 214, 104], "width": 3 },
+      { "path": [214, 69, 230, 93], "width": 3 },
+      { "path": [230, 58, 247, 82], "width": 3 },
+      {
+        "path": [
+          185, 86, 182, 83, 179, 78, 179, 73, 182, 68, 191, 60, 203, 55, 208, 52, 221, 37, 226, 33,
+          233, 30, 235, 37, 239, 48
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          87, 196, 264, 73, 269, 71, 272, 71, 276, 73, 278, 76, 281, 81, 281, 84, 278, 88, 276, 91,
+          201, 143, 186, 156, 179, 165, 103, 218, 96, 222, 90, 222, 87, 221, 80, 213, 79, 210, 80,
+          205
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Tiny broom for sweeping the halls of the mouth.",
+    "Scepter dipped in mint paste at the dawn ritual.",
+    "Scrubber for polishing a very small fence.",
+    "Wand of the tooth priests, waved twice daily."
+  ]
+}

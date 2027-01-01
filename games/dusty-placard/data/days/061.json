@@ -1,0 +1,51 @@
+{
+  "name": "Scissors",
+  "also": ["scissor"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Scissors",
+    "shapes": [
+      { "rect": [91, 238, 178, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [79, 226, 202, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [173, 131, 262, 45, 252, 68, 237, 92, 217, 118, 192, 145],
+        "closed": true,
+        "fill": "soft",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [188, 142, 239, 29, 221, 46, 203, 68, 186, 96, 169, 129],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [188, 139, 185, 149, 185, 159, 186, 169, 188, 179], "width": 20.7 },
+      { "path": [176, 131, 167, 136, 158, 141, 148, 143, 138, 144], "width": 20.7 },
+      {
+        "path": [188, 139, 185, 149, 185, 159, 186, 169, 188, 179],
+        "line": "accent",
+        "width": 11.7
+      },
+      {
+        "path": [176, 131, 167, 136, 158, 141, 148, 143, 138, 144],
+        "line": "accent",
+        "width": 11.7
+      },
+      { "circle": [122, 159, 21], "line": "ink", "width": 20.7 },
+      { "circle": [180, 199, 21], "line": "ink", "width": 20.7 },
+      { "circle": [122, 159, 21], "line": "accent", "width": 11.7 },
+      { "circle": [180, 199, 21], "line": "accent", "width": 11.7 },
+      { "circle": [186, 129, 5.8], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Twin blades that argued in circles and cut everything between them.",
+    "Metal bird whose beak opened only for two fingers.",
+    "Ritual shears for dividing a kingdom along the dotted line.",
+    "Dancing partners who crossed legs and never let go."
+  ]
+}

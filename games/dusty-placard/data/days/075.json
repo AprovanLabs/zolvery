@@ -1,0 +1,33 @@
+{
+  "name": "Television",
+  "also": ["tv", "telly"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Television",
+    "shapes": [
+      { "rect": [85, 238, 190, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [73, 226, 214, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [180, 68, 145, 29], "width": 4.5 },
+      { "path": [180, 68, 219, 34], "width": 4.5 },
+      { "path": [134, 198, 122, 222], "width": 17.1 },
+      { "path": [226, 198, 238, 222], "width": 17.1 },
+      { "path": [134, 198, 122, 222], "line": "muted", "width": 8.1 },
+      { "path": [226, 198, 238, 222], "line": "muted", "width": 8.1 },
+      { "rect": [92, 68, 176, 132, 19], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [108, 85, 111, 100, 16], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "path": [127, 119, 128, 113, 133, 106, 139, 103, 145, 101], "line": "paper", "width": 7 },
+      { "circle": [244, 108, 10.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [244, 140, 10.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [233, 168, 254, 168], "width": 3 },
+      { "path": [233, 180, 254, 180], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Glowing hearth around which families gathered in silence.",
+    "Box of trapped actors, fed through two antennae.",
+    "Window into other people's living rooms.",
+    "One-eyed insect god that hypnotized entire villages."
+  ]
+}

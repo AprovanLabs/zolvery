@@ -1,0 +1,67 @@
+{
+  "name": "Trophy",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Trophy",
+    "shapes": [
+      { "rect": [93, 238, 174, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [81, 226, 198, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [133, 54, 103, 54, 103, 66, 105, 80, 111, 95, 121, 107, 134, 116, 150, 121],
+        "width": 20.2
+      },
+      {
+        "path": [227, 54, 257, 54, 257, 66, 255, 80, 249, 95, 239, 107, 226, 116, 210, 121],
+        "width": 20.2
+      },
+      {
+        "path": [133, 54, 103, 54, 103, 66, 105, 80, 111, 95, 121, 107, 134, 116, 150, 121],
+        "line": "accent",
+        "width": 11.2
+      },
+      {
+        "path": [227, 54, 257, 54, 257, 66, 255, 80, 249, 95, 239, 107, 226, 116, 210, 121],
+        "line": "accent",
+        "width": 11.2
+      },
+      {
+        "path": [170, 141, 190, 141, 190, 178, 170, 178],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          128, 29, 232, 29, 230, 69, 227, 86, 223, 101, 218, 114, 212, 125, 206, 133, 196, 141, 184,
+          146, 176, 146, 169, 144, 158, 137, 148, 125, 140, 108, 133, 86, 129, 60
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [135, 195, 89, 27, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [150, 176, 60, 22, 5], "fill": "accent", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 57, 189, 74, 207, 76, 194, 90, 197, 109, 180, 100, 163, 109, 166, 90, 153, 76, 171,
+          74
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Two-eared goblet from which champions never actually drank.",
+    "Cauldron awarded to the fastest member of the tribe.",
+    "Loving cup with handles for lifting one's own importance.",
+    "Urn holding the ashes of the runner-up's hopes."
+  ]
+}

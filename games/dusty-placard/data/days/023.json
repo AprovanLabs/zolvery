@@ -1,0 +1,44 @@
+{
+  "name": "Paper airplane",
+  "also": ["airplane", "plane"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Paper airplane",
+    "shapes": [
+      { "rect": [54, 238, 252, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [42, 226, 276, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [62, 223, 76, 217, 84, 216, 91, 217], "line": "faint", "width": 3 },
+      { "path": [105, 209, 117, 199, 131, 194], "line": "faint", "width": 3 },
+      {
+        "path": [154, 145, 166, 203, 194, 163],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [62, 111, 298, 30, 220, 209, 171, 157],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [62, 111, 298, 30, 154, 145],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [154, 145, 171, 157], "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Folded falcon released during dull lectures.",
+    "Winged letter that delivered itself badly.",
+    "Glider of the smallest air force ever assembled.",
+    "Dart creased from an unfinished treaty."
+  ]
+}

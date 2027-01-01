@@ -1,0 +1,47 @@
+{
+  "name": "Game controller",
+  "also": ["controller", "gamepad", "joystick"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Game controller",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          122, 70, 242, 70, 255, 73, 268, 81, 278, 91, 288, 106, 296, 125, 302, 146, 306, 168, 309,
+          191, 307, 202, 301, 213, 295, 219, 284, 222, 275, 221, 266, 217, 256, 208, 233, 175, 127,
+          175, 104, 208, 94, 217, 88, 220, 79, 222, 70, 221, 63, 217, 57, 211, 54, 206, 51, 195, 51,
+          187, 57, 151, 62, 133, 67, 117, 78, 97, 84, 88, 92, 81, 105, 73, 115, 70
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          113, 99, 130, 99, 130, 120, 151, 120, 151, 137, 130, 137, 130, 158, 113, 158, 113, 137,
+          92, 137, 92, 120, 113, 120
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [238, 105, 11.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [238, 152, 11.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [215, 128, 11.7], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [262, 128, 11.7], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [171, 152, 189, 152], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Ceremonial breastplate for very small warriors with busy thumbs.",
+    "Two-handled relic used to slay dragons without standing up.",
+    "Ritual object blamed aloud whenever its holder lost.",
+    "Boomerang that never needed throwing."
+  ]
+}

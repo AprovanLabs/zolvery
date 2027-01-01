@@ -1,0 +1,33 @@
+{
+  "name": "Floppy disk",
+  "also": ["floppy", "disk", "diskette"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Floppy disk",
+    "shapes": [
+      { "rect": [80, 238, 200, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [68, 226, 224, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [88, 30, 250, 30, 272, 51, 272, 222, 88, 222],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [128, 30, 103, 70, 4], "fill": "faint", "line": "ink", "width": 4.5 },
+      { "rect": [196, 41, 19, 46, 3], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [115, 133, 130, 89, 5], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [134, 160, 226, 160], "width": 3 },
+      { "path": [134, 182, 226, 182], "width": 3 },
+      { "path": [134, 203, 199, 203], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Square amulet bearing the ancient symbol for keeping things.",
+    "Thin shield with a sliding visor.",
+    "Coaster of great importance, holding up to one poem.",
+    "Sacred tile on which scribes stored their unfinished thoughts."
+  ]
+}

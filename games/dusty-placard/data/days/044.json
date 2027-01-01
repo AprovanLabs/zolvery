@@ -1,0 +1,69 @@
+{
+  "name": "Hairbrush",
+  "also": ["brush", "comb"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Hairbrush",
+    "shapes": [
+      { "rect": [105, 238, 149, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [93, 226, 173, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [153, 137, 175, 149, 130, 222, 123, 223, 117, 221, 113, 212],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          236, 116, 228, 128, 220, 136, 212, 143, 201, 149, 189, 153, 180, 154, 169, 153, 162, 150,
+          155, 145, 148, 137, 144, 129, 140, 117, 140, 104, 142, 91, 145, 80, 151, 67, 157, 58, 167,
+          47, 175, 41, 186, 34, 195, 31, 207, 29, 218, 31, 225, 34, 232, 38, 239, 47, 245, 57, 247,
+          66, 247, 79, 246, 89, 242, 103
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          224, 109, 213, 124, 203, 133, 188, 139, 180, 140, 175, 139, 168, 136, 164, 133, 159, 127,
+          156, 122, 153, 107, 155, 94, 158, 84, 163, 74, 169, 65, 176, 57, 184, 51, 193, 46, 204,
+          44, 212, 44, 219, 47, 227, 54, 231, 61, 233, 70, 234, 79, 232, 89, 229, 100
+        ],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [199, 52, 3.7] },
+      { "circle": [212, 60, 3.7] },
+      { "circle": [225, 67, 3.7] },
+      { "circle": [190, 68, 3.7] },
+      { "circle": [203, 76, 3.7] },
+      { "circle": [215, 83, 3.7] },
+      { "circle": [181, 84, 3.7] },
+      { "circle": [194, 92, 3.7] },
+      { "circle": [206, 99, 3.7] },
+      { "circle": [172, 100, 3.7] },
+      { "circle": [184, 108, 3.7] },
+      { "circle": [197, 115, 3.7] },
+      { "circle": [162, 116, 3.7] },
+      { "circle": [175, 124, 3.7] },
+      { "circle": [188, 131, 3.7] },
+      { "circle": [175, 70, 3.7] },
+      { "circle": [222, 97, 3.7] },
+      { "circle": [165, 87, 3.7] },
+      { "circle": [212, 114, 3.7] }
+    ]
+  },
+  "examples": [
+    "Paddle for taming the wild grass that grows on heads.",
+    "Spiny mirror that showed no reflection.",
+    "Hedgehog mounted on a handle for grooming royalty.",
+    "Instrument for smoothing quarrels out of one's hair."
+  ]
+}

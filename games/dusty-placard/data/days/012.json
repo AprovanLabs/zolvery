@@ -1,0 +1,42 @@
+{
+  "name": "Table lamp",
+  "also": ["lamp", "lampshade"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Table lamp",
+    "shapes": [
+      { "rect": [98, 238, 163, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [86, 226, 187, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [180, 116, 180, 203], "width": 17.7 },
+      { "path": [180, 116, 180, 203], "line": "faint", "width": 8.7 },
+      {
+        "path": [
+          143, 223, 145, 212, 152, 204, 164, 199, 180, 198, 196, 199, 208, 204, 215, 212, 217, 223
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [210, 116, 210, 146], "width": 3 },
+      { "circle": [210, 151, 6.2], "fill": "deep", "line": "ink", "width": 4.5 },
+      {
+        "path": [143, 29, 217, 29, 254, 121, 106, 121],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [165, 34, 153, 116], "line": "deep", "width": 3 },
+      { "path": [195, 34, 207, 116], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Mushroom that glowed when its stem was pinched.",
+    "Indoor sun wearing a modest skirt.",
+    "Lighthouse for guiding readers home.",
+    "Shaded beacon signaling that someone was still awake."
+  ]
+}

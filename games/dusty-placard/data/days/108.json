@@ -1,0 +1,64 @@
+{
+  "name": "Bathtub",
+  "also": ["tub", "bath"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Bathtub",
+    "shapes": [
+      { "rect": [65, 238, 230, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [53, 226, 254, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          101, 112, 101, 52, 102, 45, 105, 39, 109, 35, 115, 32, 122, 31, 130, 32, 135, 35, 139, 39,
+          141, 50
+        ],
+        "width": 18.2
+      },
+      {
+        "path": [
+          101, 112, 101, 52, 102, 45, 105, 39, 109, 35, 115, 32, 122, 31, 130, 32, 135, 35, 139, 39,
+          141, 50
+        ],
+        "line": "faint",
+        "width": 9.2
+      },
+      { "circle": [141, 102, 21], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [175, 91, 26.2], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [211, 99, 21], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [240, 105, 15.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [115, 191, 107, 222, 122, 222, 133, 196],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [245, 191, 253, 222, 238, 222, 227, 196],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          83, 118, 277, 118, 276, 156, 274, 167, 269, 179, 261, 188, 254, 194, 242, 199, 231, 201,
+          137, 201, 125, 200, 115, 198, 101, 190, 91, 179, 85, 163, 83, 144
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [73, 110, 215, 18, 9], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Four-legged trough where nobles simmered gently.",
+    "Indoor boat that never left harbor.",
+    "Porcelain cauldron for cooking one relaxed adult.",
+    "Drinking bowl of a household giant."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "Snow globe",
+  "also": ["globe"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Snow globe",
+    "shapes": [
+      { "rect": [92, 238, 176, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [80, 226, 200, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 110, 80.9], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          111, 152, 143, 144, 161, 142, 178, 141, 196, 141, 213, 143, 231, 147, 249, 152, 242, 161,
+          235, 168, 220, 179, 203, 186, 193, 189, 182, 190, 171, 189, 160, 187, 150, 184, 140, 179,
+          131, 173, 123, 166
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [174, 135, 12, 17], "fill": "deep", "line": "ink", "width": 4.5 },
+      {
+        "path": [180, 61, 212, 108, 197, 108, 219, 137, 141, 137, 163, 108, 148, 108],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [136, 83, 4.9], "fill": "faint" },
+      { "circle": [224, 78, 4.9], "fill": "faint" },
+      { "circle": [126, 120, 4.9], "fill": "faint" },
+      { "circle": [234, 117, 4.9], "fill": "faint" },
+      { "circle": [155, 54, 3.7], "fill": "faint" },
+      { "circle": [207, 51, 3.7], "fill": "faint" },
+      {
+        "path": [129, 176, 231, 176, 249, 223, 111, 223],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      }
+    ]
+  },
+  "examples": [
+    "Glass prison holding one village in eternal winter.",
+    "Crystal ball that forecast only snow.",
+    "Portable blizzard for homesick northerners.",
+    "Dome under which the ancients kept a spare December."
+  ]
+}

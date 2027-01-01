@@ -1,0 +1,39 @@
+{
+  "name": "Laptop",
+  "also": ["computer"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Laptop",
+    "shapes": [
+      { "rect": [50, 238, 261, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [38, 226, 285, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [96, 30, 167, 128, 11], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [110, 44, 139, 100, 4], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [130, 125, 161, 88, 180, 108, 202, 77, 230, 125],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [96, 158, 264, 158, 297, 208, 63, 208],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [57, 208, 245, 14, 7], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "path": [110, 175, 250, 175], "width": 3 },
+      { "path": [102, 189, 258, 189], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Folding shrine opened each morning for the rites of work.",
+    "Glowing book with one page and a hundred buttons.",
+    "Heated tray upon which cats longed to sit.",
+    "Clamshell altar for sending urgent messages about lunch."
+  ]
+}

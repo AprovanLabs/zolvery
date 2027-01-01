@@ -1,0 +1,46 @@
+{
+  "name": "Paintbrush",
+  "also": ["brush", "paint"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Paintbrush",
+    "shapes": [
+      { "rect": [91, 238, 178, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [79, 226, 202, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [187, 105, 199, 116, 107, 221, 102, 222, 100, 222, 99, 218, 99, 214],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          206, 77, 224, 92, 226, 96, 205, 122, 201, 123, 181, 107, 179, 103, 201, 77, 203, 76
+        ],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [195, 84, 219, 104], "width": 3 },
+      { "path": [186, 94, 211, 115], "width": 3 },
+      {
+        "path": [203, 74, 211, 60, 224, 47, 240, 37, 261, 30, 257, 51, 250, 69, 240, 84, 228, 94],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [244, 50, 220, 78], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Feather duster for tidying very small rooms in color.",
+    "Wand that left a streak of sunset wherever it pointed.",
+    "Tail of an unknown animal, mounted on a stick.",
+    "Spear dipped in jam before ceremonies."
+  ]
+}

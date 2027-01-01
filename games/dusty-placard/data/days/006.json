@@ -1,0 +1,62 @@
+{
+  "name": "Flashlight",
+  "also": ["torch"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Flashlight",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [201, 110, 256, 40, 312, 160, 223, 158], "closed": true, "fill": "tint" },
+      { "path": [219, 87, 244, 58], "line": "deep", "width": 3 },
+      { "path": [239, 122, 277, 104], "line": "deep", "width": 3 },
+      { "path": [253, 159, 291, 159], "line": "deep", "width": 3 },
+      {
+        "path": [
+          57, 183, 160, 135, 166, 136, 170, 139, 182, 163, 181, 168, 180, 171, 176, 174, 72, 222,
+          67, 222, 62, 219, 52, 197, 51, 194, 51, 189, 53, 186
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [162, 134, 190, 98, 225, 175, 180, 172],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          192, 94, 198, 92, 201, 93, 203, 96, 236, 165, 236, 170, 233, 174, 227, 176, 223, 175, 221,
+          172, 189, 102, 189, 97
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          107, 151, 126, 142, 129, 144, 132, 151, 130, 155, 111, 163, 108, 162, 105, 155, 105, 153
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [67, 181, 83, 215], "width": 3 },
+      { "path": [82, 174, 98, 208], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Club that threw a spear of daylight.",
+    "Portable noon for checking under beds.",
+    "Wand used to point accusingly into dark corners.",
+    "Captured sunbeam in a tube, released by thumb."
+  ]
+}

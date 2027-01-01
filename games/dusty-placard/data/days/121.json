@@ -1,0 +1,39 @@
+{
+  "name": "Top hat",
+  "also": ["hat"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Top hat",
+    "shapes": [
+      { "rect": [69, 238, 221, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [57, 226, 245, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "oval": [180, 199, 103, 23.8], "fill": "muted", "line": "ink", "width": 4.5 },
+      {
+        "path": [122, 43, 238, 43, 228, 196, 201, 202, 178, 204, 155, 202, 132, 196],
+        "closed": true,
+        "fill": "muted",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          130, 156, 152, 162, 178, 164, 204, 162, 230, 156, 229, 183, 221, 185, 199, 190, 176, 191,
+          154, 188, 131, 183
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "oval": [180, 43, 58.1, 13.2], "fill": "faint", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Chimney worn on the head by wealthy gentlemen.",
+    "Portable burrow from which magicians harvested rabbits.",
+    "Stovepipe crown signaling that the wearer owned several clocks.",
+    "Bucket for carrying spare thoughts upside down."
+  ]
+}

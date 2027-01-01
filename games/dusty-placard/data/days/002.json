@@ -1,0 +1,40 @@
+{
+  "name": "Magnifying glass",
+  "also": ["magnifier", "magnify"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Magnifying glass",
+    "shapes": [
+      { "rect": [85, 238, 190, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [73, 226, 214, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [186, 142, 199, 130, 214, 148, 201, 160],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          204, 154, 211, 149, 214, 148, 221, 148, 226, 152, 266, 201, 268, 207, 267, 211, 263, 216,
+          256, 221, 253, 222, 246, 222, 241, 218, 200, 169, 199, 166, 200, 159
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [157, 94, 64.9], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "circle": [157, 94, 50.7], "fill": "tint", "line": "ink", "width": 4.5 },
+      { "path": [129, 109, 126, 98, 126, 91, 128, 83, 133, 74], "line": "paper", "width": 7.8 }
+    ]
+  },
+  "examples": [
+    "Portable eye for a one-eyed giant.",
+    "Window that made ants feel important.",
+    "Mirror for people who wished to look closer at their regrets.",
+    "Sun trap used to frighten very small leaves."
+  ]
+}

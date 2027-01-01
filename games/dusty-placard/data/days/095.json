@@ -1,0 +1,49 @@
+{
+  "name": "Screwdriver",
+  "also": ["screw"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Screwdriver",
+    "shapes": [
+      { "rect": [89, 238, 183, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [77, 226, 207, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [176, 121, 239, 46, 248, 29, 264, 43, 249, 54, 186, 129],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          160, 114, 196, 144, 141, 210, 132, 218, 124, 222, 116, 222, 108, 219, 100, 212, 96, 204,
+          97, 195, 99, 189, 105, 180
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          168, 111, 199, 137, 200, 140, 199, 143, 194, 150, 189, 151, 186, 150, 155, 123, 154, 119,
+          159, 112, 163, 109
+        ],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [154, 143, 111, 195], "line": "deep", "width": 3 },
+      { "path": [168, 155, 125, 206], "line": "deep", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Slender lance for jousting with furniture.",
+    "Wand turned clockwise to begin and counterclockwise to repent.",
+    "Pointer used by stern lecturers in woodworking.",
+    "Tool for stirring very small, very hard soups."
+  ]
+}

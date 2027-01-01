@@ -1,0 +1,41 @@
+{
+  "name": "Microwave",
+  "also": ["oven"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Microwave",
+    "shapes": [
+      { "rect": [44, 238, 272, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [32, 226, 296, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [53, 30, 255, 176, 18], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [74, 52, 152, 133, 9], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [89, 67, 121, 103, 6], "fill": "faint" },
+      {
+        "path": [
+          116, 134, 183, 134, 180, 144, 173, 152, 163, 156, 150, 158, 136, 156, 126, 152, 120, 144
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [244, 55, 46, 27, 5], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [244, 97, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [271, 97, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [244, 121, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [271, 121, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [244, 146, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [271, 146, 18, 15, 3], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [80, 206, 27, 15, 5], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "rect": [253, 206, 27, 15, 5], "fill": "muted", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Glowing cave where offerings rode a carousel.",
+    "Television that showed only one program: spinning soup.",
+    "Small sun in a box, worshipped in thirty-second bursts.",
+    "Shrine whose single chime ended all fasting."
+  ]
+}

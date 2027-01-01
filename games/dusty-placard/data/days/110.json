@@ -1,0 +1,36 @@
+{
+  "name": "Dice",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Dice",
+    "shapes": [
+      { "rect": [76, 238, 208, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [64, 226, 232, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          109, 54, 220, 30, 229, 31, 241, 37, 247, 43, 252, 55, 275, 162, 275, 175, 269, 187, 260,
+          195, 251, 198, 144, 221, 131, 221, 119, 215, 113, 209, 108, 197, 84, 86, 86, 73, 91, 65,
+          97, 59
+        ],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [129, 93, 15.2] },
+      { "circle": [213, 75, 15.2] },
+      { "circle": [147, 177, 15.2] },
+      { "circle": [231, 159, 15.2] },
+      { "circle": [180, 126, 16.8], "fill": "deep" }
+    ]
+  },
+  "examples": [
+    "Spotted bones thrown to let the gods decide.",
+    "Cube-shaped calendar for a six-day week.",
+    "Oracle with twenty-one eyes and no opinion of its own.",
+    "Cornerstone that changed its mind every time it was moved."
+  ]
+}

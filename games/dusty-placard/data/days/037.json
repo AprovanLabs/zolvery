@@ -1,0 +1,34 @@
+{
+  "name": "Plunger",
+  "also": ["plunge"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Plunger",
+    "shapes": [
+      { "rect": [101, 238, 158, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [89, 226, 182, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [172, 29, 16, 136, 7], "fill": "tint", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          180, 144, 191, 145, 205, 148, 216, 153, 225, 161, 232, 169, 239, 181, 243, 194, 246, 207,
+          114, 207, 117, 194, 121, 181, 128, 169, 135, 161, 144, 153, 155, 148, 169, 145
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [108, 205, 145, 18, 8], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "rect": [166, 137, 27, 16, 5], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "path": [139, 189, 146, 175, 152, 168, 160, 162], "line": "paper", "width": 3 }
+    ]
+  },
+  "examples": [
+    "Throne for a frog, carried from room to room.",
+    "Suction staff used by priests to pull secrets out of the earth.",
+    "Ceremonial bell that made one deeply unsatisfying sound.",
+    "Walking stick for climbing the outside of castles."
+  ]
+}

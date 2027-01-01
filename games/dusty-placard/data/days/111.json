@@ -1,0 +1,36 @@
+{
+  "name": "Camera",
+  "also": ["photo"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Camera",
+    "shapes": [
+      { "rect": [53, 238, 255, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [41, 226, 279, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "rect": [86, 37, 47, 25, 5], "fill": "muted", "line": "ink", "width": 4.5 },
+      {
+        "path": [133, 62, 149, 31, 211, 31, 227, 62],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [61, 59, 238, 163, 22], "fill": "accent", "line": "ink", "width": 4.5 },
+      { "rect": [66, 109, 228, 63], "fill": "deep" },
+      { "path": [64, 109, 296, 109], "width": 4.5 },
+      { "path": [64, 171, 296, 171], "width": 4.5 },
+      { "circle": [180, 140, 59.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 140, 40.6], "fill": "muted", "line": "ink", "width": 4.5 },
+      { "circle": [164, 124, 10.9], "fill": "paper" },
+      { "rect": [246, 74, 31, 19, 5], "fill": "paper", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Box that stole a moment and kept it forever.",
+    "One-eyed relic. Those it gazed upon were compelled to smile.",
+    "Trap for catching light and the occasional relative.",
+    "Mechanical eye used to prove one had visited somewhere."
+  ]
+}

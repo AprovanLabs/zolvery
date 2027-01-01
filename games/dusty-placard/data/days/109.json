@@ -1,0 +1,62 @@
+{
+  "name": "Pencil",
+  "also": [],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Pencil",
+    "shapes": [
+      { "rect": [90, 238, 180, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [78, 226, 204, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [
+          217, 51, 231, 34, 237, 30, 243, 30, 246, 31, 256, 38, 261, 43, 262, 46, 262, 52, 260, 58,
+          246, 75
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [217, 51, 246, 75, 228, 96, 199, 72],
+        "closed": true,
+        "fill": "faint",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [211, 58, 240, 82], "width": 3 },
+      { "path": [205, 64, 234, 89], "width": 3 },
+      {
+        "path": [199, 72, 228, 96, 145, 195, 116, 171],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [215, 90, 223, 96, 144, 189, 137, 183], "closed": true, "fill": "deep" },
+      {
+        "path": [116, 171, 145, 195, 98, 222],
+        "closed": true,
+        "fill": "tint",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [105, 203, 115, 212, 98, 222],
+        "closed": true,
+        "fill": "ink",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "path": [206, 84, 130, 175], "width": 3 }
+    ]
+  },
+  "examples": [
+    "Wand that wrote in gray smoke and ate its own mistakes.",
+    "Spear of the scribes, sharpened before every battle of spelling.",
+    "Measuring stick that grew shorter the more its owner thought.",
+    "Small wooden tower with a soft rubbery roof."
+  ]
+}

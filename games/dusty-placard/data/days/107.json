@@ -1,0 +1,40 @@
+{
+  "name": "Crown",
+  "also": ["tiara"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Crown",
+    "shapes": [
+      { "rect": [55, 238, 249, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [43, 226, 273, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [92, 195, 76, 77, 133, 126, 180, 49, 227, 126, 284, 77, 268, 195],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "rect": [92, 189, 176, 33, 7], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [76, 71, 12.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [180, 44, 13.7], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "circle": [284, 71, 12.4], "fill": "paper", "line": "ink", "width": 4.5 },
+      {
+        "path": [180, 121, 199, 148, 180, 175, 161, 148],
+        "closed": true,
+        "fill": "paper",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [131, 159, 11], "fill": "deep", "line": "ink", "width": 4.5 },
+      { "circle": [229, 159, 11], "fill": "deep", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Spiked bracelet worn on the head by people in charge.",
+    "Spiked fence built to keep royal thoughts from wandering off.",
+    "Jagged ring awarded to whoever had the most land.",
+    "Egg cup for an unusually large and powerful egg."
+  ]
+}

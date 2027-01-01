@@ -1,0 +1,59 @@
+{
+  "name": "Colander",
+  "also": ["strainer"],
+  "scene": {
+    "width": 360,
+    "height": 270,
+    "accent": "clay",
+    "label": "Colander",
+    "shapes": [
+      { "rect": [43, 238, 274, 40], "fill": "soft", "line": "ink", "width": 4.5 },
+      { "rect": [31, 226, 298, 16, 4], "fill": "paper", "line": "ink", "width": 4.5 },
+      { "path": [81, 90, 57, 90, 54, 93, 53, 100, 54, 105, 84, 114], "width": 19.5 },
+      { "path": [279, 90, 303, 90, 306, 93, 307, 100, 306, 105, 276, 114], "width": 19.5 },
+      {
+        "path": [81, 90, 57, 90, 54, 93, 53, 100, 54, 105, 84, 114],
+        "line": "faint",
+        "width": 10.5
+      },
+      {
+        "path": [279, 90, 303, 90, 306, 93, 307, 100, 306, 105, 276, 114],
+        "line": "faint",
+        "width": 10.5
+      },
+      {
+        "path": [144, 189, 216, 189, 228, 222, 132, 222],
+        "closed": true,
+        "fill": "deep",
+        "line": "ink",
+        "width": 4.5
+      },
+      {
+        "path": [
+          78, 87, 282, 87, 280, 111, 275, 132, 268, 151, 256, 169, 249, 177, 240, 183, 224, 192,
+          202, 198, 180, 201, 158, 198, 136, 192, 120, 183, 111, 177, 104, 169, 93, 154, 86, 136,
+          80, 111
+        ],
+        "closed": true,
+        "fill": "accent",
+        "line": "ink",
+        "width": 4.5
+      },
+      { "circle": [126, 120, 7.5] },
+      { "circle": [162, 123, 7.5] },
+      { "circle": [198, 123, 7.5] },
+      { "circle": [234, 120, 7.5] },
+      { "circle": [144, 153, 7.5] },
+      { "circle": [180, 156, 7.5] },
+      { "circle": [216, 153, 7.5] },
+      { "circle": [180, 183, 6] },
+      { "rect": [69, 75, 222, 21, 11], "fill": "accent", "line": "ink", "width": 4.5 }
+    ]
+  },
+  "examples": [
+    "Helmet of the rain worshippers, who wished to feel every drop.",
+    "Bowl for carrying water, designed by an optimist.",
+    "Star map of the night sky, best viewed from inside.",
+    "Throne room for noodles after their bath."
+  ]
+}
