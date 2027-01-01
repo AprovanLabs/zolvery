@@ -11,7 +11,7 @@ import {
   type Settings,
   seatOrder,
 } from 'zolvery';
-import { type Braid, braid, traffic, upstream } from './braid';
+import { type Braid, braid, netOf, upstream } from './braid';
 
 export type Role = 'rafter' | 'smuggler';
 export const cast = hiddenRoles<Role, Role>({
@@ -151,7 +151,7 @@ function judge(r: River, t: Table) {
     const good = better(r, odds, i);
     return good === 0 ? pace(r, i, good) : 1 - pace(r, i, good);
   };
-  const seen = traffic(r, left);
+  const seen = netOf(r).odds(0, (e) => (e % 2 ? 1 - left(e >> 1) : left(e >> 1))).points;
   let turns = 0;
   let cost = 0;
   r.forks.forEach((f, i) => {

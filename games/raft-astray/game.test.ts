@@ -3,7 +3,7 @@ import type { Settings, Strength } from 'zolvery';
 import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { choose, suspicion } from './bot';
-import { braid, plainBraid, traffic } from './braid';
+import { braid, netOf, plainBraid } from './braid';
 import { game } from './game';
 import {
   chances,
@@ -97,7 +97,7 @@ describe('braided rivers', () => {
             expect(
               (p.at[row] - q.at[row]) * (p.at[row + 1] - q.at[row + 1]),
             ).toBeGreaterThanOrEqual(0);
-      const seen = traffic(b, () => 0.5);
+      const seen = netOf(b).odds().points;
       expect(seen.every((x) => x > 0)).toBe(true);
       expect(seen.slice(-2).reduce((a, c) => a + c, 0)).toBeCloseTo(1);
     }

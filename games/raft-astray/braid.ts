@@ -1,6 +1,8 @@
 // A braided river: one spring whose channels fork and rejoin on the way down
-// to two mouths. Every fork has exactly two ways on, and no channels cross.
-import { generate, type Random } from 'zolvery';
+// to two mouths. Every fork has exactly two ways on, each fork can still reach
+// both mouths, and no channels cross. The kit's `makeRiver` allows forks whose
+// two ways meet again at once, which would make empty choices here.
+import { generate, type Random, riverNet } from 'zolvery';
 
 /** One place on the river. */
 export interface Fork {
@@ -274,14 +276,9 @@ export function upstream<T>(
   return out;
 }
 
-/** The chance of passing each place when a fork goes left with chance `left(fork)`. */
-export function traffic(b: Braid, left: (fork: number) => number): number[] {
-  const out: number[] = b.forks.map((_, i) => (i === 0 ? 1 : 0));
-  b.forks.forEach((f, i) => {
-    if (!f.down.length) return;
-    const p = left(i);
-    out[f.down[0]] += out[i] * p;
-    out[f.down[1]] += out[i] * (1 - p);
+/** The same river as a kit `RiverNet`. Channel `2 * fork` goes left and the next goes right. */
+export const netOf = (b: Braid) =>
+  riverNet({
+    at: b.forks.map((f) => [f.x, f.row]),
+    channels: b.forks.flatMap((f, i) => f.down.map((d): [number, number] => [i, d])),
   });
-  return out;
-}

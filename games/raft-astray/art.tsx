@@ -5,7 +5,6 @@ import {
   distanceToPath,
   Figure,
   type FigureLayers,
-  flood,
   type Point,
   pathLength,
   roundCorners,
@@ -13,6 +12,7 @@ import {
   useBoardMotion,
   whim,
 } from 'zolvery';
+import { netOf } from './braid';
 import { type Current, type Leg, mouthAt, type River, type Role, sideOf } from './rules';
 
 export const RAFT: FigureLayers = [
@@ -156,7 +156,7 @@ function chart(r: River) {
       !(p[1] < TOP + 10 && Math.abs(p[0] - spots[0][0]) < 30) &&
       channels.every((c) => distanceToPath(p, c.path, false) > 27),
   }).map((p, i) => ({ p, rock: whim(seed, i, 9) < 0.3 }));
-  return { H, spots, channels, land };
+  return { H, spots, channels, land, net: netOf(r) };
 }
 
 const TREE = `${line(
@@ -194,14 +194,11 @@ export function RiverMap({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(river.forks.map((f) => f.x)) + river.home;
-  const { H, spots, channels, land } = useMemo(() => chart(river), [key]);
+  const { H, spots, channels, land, net } = useMemo(() => chart(river), [key]);
 
   const last = legs[legs.length - 1];
   const taken = new Set(legs.map((l) => l.from * 2 + sideOf(river, l.from, l.card)));
-  const ahead = new Set([
-    at,
-    ...flood({ size: river.forks.length, neighbors: (i) => river.forks[i].down }, at, () => true),
-  ]);
+  const ahead = new Set([at, ...net.downstream(at)]);
   const lastWay = last && channels.find((c) => c.from === last.from && c.to === last.to);
   // Waypoints along the latest channel let the raft glide down it.
   const base = river.forks.length;
