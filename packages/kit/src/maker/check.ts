@@ -1,7 +1,7 @@
 // The checks every game passes before it is published. The build and the server
 // both run these.
 
-import type { Strength } from '../api';
+import type { Move, Seat, Settings, SettingValue, Strength } from '../api';
 import {
   CompileError,
   compileTest,
@@ -18,9 +18,11 @@ import {
   type Problem,
   type TestResult,
 } from '../platform/editor';
+import { stateSeen } from '../runtime/ahead';
 import { check, isInt, isObject } from '../runtime/check';
 import { dayOfKey } from '../runtime/data';
 import { sampleGroups } from '../runtime/group';
+import { hasTables, seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
@@ -32,8 +34,9 @@ import {
   sandboxRules,
 } from '../runtime/rules';
 import { splitSummary } from '../runtime/summary';
+import { widgetMoves } from '../runtime/widget';
 import { play, type TestOptions } from '../test';
-import { type ScanOptions, scanGame, Warning } from './scan';
+import { type ScanOptions, scanGame, Warning, warn } from './scan';
 
 export interface CheckLimits {
   /** Most tests run across all files. */
@@ -220,24 +223,131 @@ export const canSelfPlay = (m: Manifest) =>
 const needsContent = (m: Manifest) => !!m.daily && !m.daily.generated && !m.daily.optional;
 const mode = (m: Manifest) => (m.daily?.optional && !m.daily.generated ? false : undefined);
 
+const named = (e: unknown): never => {
+  if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
+  throw e;
+};
+
+class Refused extends RulesError {}
+
+/** Tries a sample of the moves a widget offers, since there can be hundreds. */
+async function tryMoves(rules: Rules, match: Match, seat: Seat, moves: Move[], most: number) {
+  const step = Math.max(1, Math.ceil(moves.length / most));
+  for (let i = 0; i < moves.length; i += step) {
+    const r = await rules.call('move', { match, seat, move: moves[i] });
+    if (!r.ok) throw new Refused(`The widget offers seat ${seat} a refused move: ${r.reason}`);
+  }
+}
+
 async function summarize(rules: Rules, match: Match) {
   if (!rules.summarize) return;
   const view = await rules.call('view', { match, seat: null });
-  const named = (e: unknown) => {
-    if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
-    throw e;
-  };
   await rules.summarize(match, view).catch(named);
   if (!rules.widget) return;
-  const me = match.turn[0] ?? 0;
-  const seen = await rules.call('view', { match, seat: me });
-  const shown = await rules.widget(match, seen, me, true).catch(named);
-  // A sample of the moves on offer, since a board can offer hundreds.
-  const step = Math.max(1, Math.ceil(shown.moves.length / 8));
-  for (let i = 0; i < shown.moves.length; i += step) {
-    const r = await rules.call('move', { match, seat: me, move: shown.moves[i].move });
-    if (!r.ok) named(new RulesError(`The widget offers a refused move: ${r.reason}`));
+  for (let me = 0; me < match.seats.length; me++) {
+    const seen = await rules.call('view', { match, seat: me });
+    const shown = await rules.widget(match, seen, me, true).catch(named);
+    await tryMoves(rules, match, me, widgetMoves(shown), 8).catch(named);
   }
+}
+
+/** How much of a widget's play at tables is tried. */
+const TABLE_TRIES = { settings: 8, moves: 12, seats: 4, sample: 3 };
+
+/** Each other value of each setting, one at a time. */
+function otherSettings(m: Manifest): Settings[] {
+  const out: Settings[] = [];
+  for (const [id, s] of Object.entries(m.settings)) {
+    const values: SettingValue[] =
+      s.type === 'choice'
+        ? s.options.map((o) => o.value)
+        : s.type === 'number'
+          ? [s.min, s.max]
+          : [!s.default];
+    for (const v of new Set(values)) if (v !== s.default) out.push({ [id]: v });
+  }
+  const step = Math.max(1, Math.ceil(out.length / TABLE_TRIES.settings));
+  return out.filter((_, i) => i % step === 0);
+}
+
+/** Plays a few moves from every seat through the widget, as people at a table would. */
+async function playWidget(rules: Rules, m: Manifest, start: Match, deadline: number) {
+  let match = start;
+  const n = match.seats.length;
+  const tried = new Set<Seat>();
+  const look = async (seat: Seat, setup = false) =>
+    rules.widget!(match, await stateSeen(rules, match, seat, m.hasView), seat, setup);
+  // Seats spread around a large table, and whoever moves first.
+  const shown = new Set(match.turn.slice(0, 1));
+  const few = Math.min(n, TABLE_TRIES.seats);
+  for (let i = 0; i < few; i++) shown.add(Math.floor((i * n) / few));
+  for (const seat of shown) await look(seat, true);
+  const most = Math.max(TABLE_TRIES.moves, 2 * n);
+  for (let i = 0; i < most && !match.result && match.turn.length; i++) {
+    if (Date.now() > deadline) throw new OutOfTime('Trying the widget took too long');
+    const seat = match.turn.find((s) => !tried.has(s)) ?? match.turn[i % match.turn.length];
+    const moves = widgetMoves(await look(seat));
+    if (!tried.has(seat)) await tryMoves(rules, match, seat, moves, TABLE_TRIES.sample);
+    tried.add(seat);
+    // Spread over the moves on offer, the same way each time.
+    const move =
+      moves[(i * 7 + 3) % Math.max(1, moves.length)] ??
+      (m.hasBot ? await rules.call('bot', { match, seat, strength: 'easy' }) : null);
+    if (!move) break;
+    const r = await rules.call('move', { match, seat, move });
+    if (!r.ok)
+      throw moves.length
+        ? new Refused(`The widget offers seat ${seat} a refused move: ${r.reason}`)
+        : new RulesError(`The bot made an illegal move: ${r.reason}`);
+    match = r.match;
+  }
+  for (const seat of shown) await look(seat);
+}
+
+/**
+ * Plays the widget from every seat of a table and across its settings. The
+ * widget may leave out other settings, which then open the full game.
+ */
+async function tryTables(rules: Rules, m: Manifest, deadline: number) {
+  const seats = seatsFor(m, tableMinimum(m));
+  const begin = async (settings?: Settings) =>
+    (await play(rules, { seats, settings, daily: false })).match;
+  const first = await begin();
+  await playWidget(rules, m, first, deadline).catch(named);
+  const unfit: string[] = [];
+  let others = 0;
+  for (const settings of otherSettings(m)) {
+    const [[id, value]] = Object.entries(settings);
+    const said = `${id} = ${value}`;
+    // Settings the rules refuse on their own are no fault of the widget.
+    const start = await begin(settings).catch((e) => {
+      if (e instanceof RulesError) return null;
+      throw e;
+    });
+    if (!start) continue;
+    try {
+      await playWidget(rules, m, start, deadline);
+      others++;
+    } catch (e) {
+      if (e instanceof OutOfTime) break;
+      if (e instanceof Refused) named(new RulesError(`${e.message} (${said})`));
+      if (!(e instanceof RulesError)) throw e;
+      unfit.push(`${said} (${e.message})`);
+    }
+  }
+  if (unfit.length) warn(`summary.ts: The widget can't show tables with ${unfit.join(', ')}`);
+  if (m.hasView)
+    await rules.widget!(
+      first,
+      await rules.call('view', { match: first, seat: null }),
+      0,
+      false,
+      true,
+    ).catch((e) => {
+      if (!(e instanceof RulesError)) throw e;
+      warn(`summary.ts: The widget can't show what spectators see: ${e.message}`);
+    });
+  return `${seats} seats${others ? `, ${others} other setting${others === 1 ? '' : 's'}` : ''}`;
 }
 
 /** Lets bots finish one match in the sandbox and returns its length in moves. */
@@ -497,6 +607,12 @@ export async function checkGame(
       await autoplayInSandbox(executor, game.rules, { ...opts, seats: m.seats.max });
     return `${moves} moves`;
   });
+
+  if (rules.widget && hasTables(m) && !m.realtime)
+    await step('widget', 'Widget plays from every seat', async () => {
+      if (!started) return false;
+      return tryTables(rules, m, deadline);
+    });
 
   for (const x of o.extra ?? []) await step(x.id, x.title, () => x.run(game, files, o.owner));
   if (o.scan && checks.every((c) => c.status !== 'fail'))
