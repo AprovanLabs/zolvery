@@ -1,6 +1,15 @@
 // Touch, mouse, and keys for pulling back and letting go on a `Playfield`.
-import { type PointerEvent as Press, useEffect, useReducer, useRef } from 'react';
-import { clampTo, type FieldView, type PadInput, type Point, readPad, useKeys } from 'zolvery';
+import { useEffect, useReducer, useRef } from 'react';
+import {
+  clampTo,
+  type FieldGrab,
+  type FieldTouch,
+  type FieldView,
+  type Pad,
+  type PadInput,
+  type Point,
+  useKeys,
+} from 'zolvery';
 import { limitPull, pullSize, type SlingHeard, type SlingInput, slingHands } from './sling';
 
 export interface Grip {
@@ -23,8 +32,6 @@ export interface SlingControls {
   soon: boolean;
   /** The direction shots fly along x. */
   way: number;
-  /** Room around the field, as given to `Playfield`. */
-  margin: number;
   /** Least pull that launches. */
   least: number;
   /** What the table says this seat holds. */
@@ -54,14 +61,12 @@ const SLACK = 8;
 const CHARGE = 420;
 const STEER = 170;
 
-/** Maps a place in the picture back to the field. */
+/** Turns a direction in the picture into one on the field. */
 function toField(v: FieldView, x: number, y: number): Point {
   const [ox, oy] = v.at(0, 0);
   const [ax, ay] = v.at(1, 0);
   const [bx, by] = v.at(0, 1);
-  const dx = x - ox;
-  const dy = y - oy;
-  return [dx * (ax - ox) + dy * (ay - oy), dx * (bx - ox) + dy * (by - oy)];
+  return [x * (ax - ox) + y * (ay - oy), x * (bx - ox) + y * (by - oy)];
 }
 
 export function useSling(o: SlingControls) {
@@ -80,10 +85,8 @@ export function useSling(o: SlingControls) {
     pick: -1,
     aim: 0,
     push: [0, 0] as Point,
-    taps: 0,
     sent: 0,
     owed: false,
-    view: null as FieldView | null,
     early: null as { id: number; at: Point } | null,
   }).current;
   if (!c.hands && o.seat !== null)
@@ -156,11 +159,8 @@ export function useSling(o: SlingControls) {
   }, []);
 
   /** Keys arrive through `Playfield`. */
-  const onPad = (raw: PadInput) => {
+  const onPad = (_: PadInput, p: Pad) => {
     const l = latest.current;
-    const p = readPad(raw);
-    const pressed = raw[3] !== c.taps;
-    c.taps = raw[3];
     const was = c.push;
     c.push = p.pointing ? [0, 0] : [p.x, p.y];
     if (!l.live || !c.hands) return;
@@ -170,7 +170,7 @@ export function useSling(o: SlingControls) {
       c.pick = l.next(-1, 0);
       refresh();
     }
-    if (pressed && p.held && !c.grip) {
+    if (p.pressed && p.held && !c.grip) {
       c.keyed = true;
       if (c.pick < 0 || !l.canTake(c.pick)) c.pick = l.next(-1, 0);
       if (c.pick < 0) return;
@@ -207,83 +207,61 @@ export function useSling(o: SlingControls) {
     } else if (c.owed) draw(g.pull);
   };
 
-  const place = (e: Press<HTMLElement>): Point => {
-    const v = c.view!;
-    const r = e.currentTarget.getBoundingClientRect();
-    const m = latest.current.margin;
-    const [w, h] = v.size ?? [1, 1];
-    const k = Math.min(r.width / (w + 2 * m), r.height / (h + 2 * m)) || 1;
-    const x = (e.clientX - r.left - (r.width - w * k) / 2) / k;
-    const y = (e.clientY - r.top - (r.height - h * k) / 2) / k;
-    return toField(v, x, y);
-  };
-
-  const pullOf = (e: Press<HTMLElement>): Point => {
+  const pullOf = (p: FieldTouch): Point => {
     const l = latest.current;
-    const v = c.view!;
-    const dx = e.clientX - c.start[0];
-    const dy = e.clientY - c.start[1];
+    const dx = p.x - c.start[0];
+    const dy = p.y - c.start[1];
     const far = Math.hypot(dx, dy);
     if (far <= SLACK) return [0, 0];
-    const [ox, oy] = toField(v, 0, 0);
-    const [fx, fy] = toField(v, dx, dy);
+    const [fx, fy] = toField(p.view, dx, dy);
     const k = (far - SLACK) / far / c.reach;
-    const pull = limitPull(l.way, [(fx - ox) * k, (fy - oy) * k]);
+    const pull = limitPull(l.way, [fx * k, fy * k]);
     return l.steady && c.grip ? l.steady(c.grip.y, pull, c.touch) : pull;
   };
 
-  const handlers = {
-    onPointerDown(e: Press<HTMLElement>) {
+  const grab: FieldGrab = {
+    label: 'Pull back a puck and let go',
+    className: o.live && c.grip ? 'sling-grab sling-grabbing' : 'sling-grab',
+    down(p) {
       const l = latest.current;
-      const touch = e.pointerType !== 'mouse';
-      if (!touch && e.button !== 0) return;
-      e.preventDefault();
-      if (!(l.live || l.soon) || !c.hands || c.grip || c.early || !c.view) return;
-      const at = place(e);
-      const puck = l.live ? l.pick(at) : -1;
+      if (!p.touch && p.button !== 0) return;
+      if (!(l.live || l.soon) || !c.hands || c.grip || c.early) return;
+      const puck = l.live ? l.pick(p.at) : -1;
       if (l.live && puck < 0) return;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      const r = e.currentTarget.getBoundingClientRect();
-      const long = Math.max(r.width, r.height);
+      p.hold();
+      const long = Math.max(p.box.width, p.box.height);
       // Room behind the press, so a full pull fits on the screen.
-      const [ax, ay] = c.view.at(0, 0);
-      const [bx, by] = c.view.at(-l.way, 0);
+      const [ax, ay] = p.view.at(0, 0);
+      const [bx, by] = p.view.at(-l.way, 0);
       const room =
         Math.abs(bx - ax) > Math.abs(by - ay)
           ? bx < ax
-            ? e.clientX
-            : innerWidth - e.clientX
+            ? p.x
+            : innerWidth - p.x
           : by < ay
-            ? e.clientY
-            : innerHeight - e.clientY;
+            ? p.y
+            : innerHeight - p.y;
       c.reach = clampTo(Math.min(clampTo(long * 0.17, 80, 140), room - 16), 56, 140);
-      c.start = [e.clientX, e.clientY];
-      c.touch = touch;
+      c.start = [p.x, p.y];
+      c.touch = p.touch;
       c.keyed = false;
       c.pick = -1;
       if (!l.live) {
-        c.early = { id: e.pointerId, at };
+        c.early = { id: p.id, at: p.at };
         return;
       }
-      c.finger = e.pointerId;
+      c.finger = p.id;
       take(puck);
     },
-    onPointerMove(e: Press<HTMLElement>) {
-      if (e.pointerId === c.finger) draw(pullOf(e));
+    move(p) {
+      if (p.id === c.finger) draw(pullOf(p));
     },
-    onPointerUp(e: Press<HTMLElement>) {
-      if (c.early?.id === e.pointerId) c.early = null;
-      if (e.pointerId !== c.finger || !c.grip) return;
-      c.grip.pull = pullOf(e);
+    up(p, cancelled) {
+      if (c.early?.id === p.id) c.early = null;
+      if (p.id !== c.finger || !c.grip) return;
+      if (cancelled) return release(true);
+      c.grip.pull = pullOf(p);
       release();
-    },
-    onPointerCancel(e: Press<HTMLElement>) {
-      if (c.early?.id === e.pointerId) c.early = null;
-      if (e.pointerId === c.finger) release(true);
-    },
-    onLostPointerCapture(e: Press<HTMLElement>) {
-      if (c.early?.id === e.pointerId) c.early = null;
-      if (e.pointerId === c.finger) release(true);
     },
   };
 
@@ -301,10 +279,6 @@ export function useSling(o: SlingControls) {
     pick: c.keyed && o.live && !c.grip ? c.pick : -1,
     onPad,
     tick,
-    handlers,
-    /** Hands over how the field is drawn. */
-    see(v: FieldView) {
-      c.view = v;
-    },
+    grab,
   };
 }

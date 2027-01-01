@@ -30,6 +30,15 @@
 .z-arena[data-live] .z-arena-svg {
   cursor: crosshair;
 }
+.z-arena-grab {
+  position: absolute;
+  inset: var(--z-line);
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 .z-arena-hud {
   position: absolute;
   inset: 0;

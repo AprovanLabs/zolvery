@@ -2,8 +2,16 @@
 // or flick up to act, flick down for a second action. A flick carries its
 // slope and how fast it went. Keys and buttons from `Playfield` and a mouse
 // feed the same controls.
-import { type PointerEvent as Press, useEffect, useRef } from 'react';
-import { clampTo, type PadInput, readPad } from 'zolvery';
+import { useEffect, useRef } from 'react';
+import {
+  clampTo,
+  type FieldGrab,
+  type FieldTouch,
+  type Pad,
+  type PadInput,
+  type PadSender,
+  padSender,
+} from 'zolvery';
 
 export interface ThumbCounts {
   taps: number;
@@ -71,7 +79,6 @@ export function useThumb(o: ThumbOptions) {
     keys: false,
     up: 0,
     counts: { taps: o.counts.taps, alts: o.counts.alts, aims: o.counts.aims } as ThumbCounts,
-    seen: [0, 0],
     finger: -1,
     x0: 0,
     y0: 0,
@@ -82,27 +89,19 @@ export function useThumb(o: ThumbOptions) {
     trail: [] as Sample[],
     stroke: null as Stroke | null,
     due: 0 as unknown as ReturnType<typeof setTimeout>,
-    sent: '',
-    sentAt: 0,
-    timer: 0 as unknown as ReturnType<typeof setTimeout>,
+    out: null as PadSender | null,
   }).current;
 
-  const send = (now = true) => {
-    const l = latest.current;
-    clearTimeout(c.timer);
-    if (!l.live) return;
-    const wait = c.sentAt + SEND_MS - performance.now();
-    if (!now && wait > 0) {
-      c.timer = setTimeout(() => send(true), wait);
-      return;
-    }
-    const input = l.encode(c.keys ? { push: c.push } : { u: c.u }, c.counts);
-    const key = input.join();
-    if (key === c.sent) return;
-    c.sent = key;
-    c.sentAt = performance.now();
-    l.send(input);
-  };
+  c.out ??= padSender(
+    () => {
+      const l = latest.current;
+      return l.live ? l.encode(c.keys ? { push: c.push } : { u: c.u }, c.counts) : null;
+    },
+    (input) => latest.current.send(input),
+    SEND_MS,
+  );
+  const out = c.out;
+  const send = (now = true) => out.send(now);
   const kick = (slope?: number, force?: number) => {
     if (slope === undefined) c.counts.taps++;
     else {
@@ -134,7 +133,7 @@ export function useThumb(o: ThumbOptions) {
   useEffect(() => {
     if (o.live) {
       c.u = latest.current.at;
-      c.sent = '';
+      out.reset();
       if (c.keys) send();
     } else {
       c.finger = -1;
@@ -143,40 +142,31 @@ export function useThumb(o: ThumbOptions) {
       c.push = 0;
     }
     return () => {
-      clearTimeout(c.timer);
+      out.stop();
       clearTimeout(c.due);
     };
   }, [o.live]);
 
   /** Takes what `Playfield` hears from keys and its buttons. */
-  const onPad = (raw: PadInput) => {
+  const onPad = (_: PadInput, p: Pad) => {
     const l = latest.current;
-    const p = readPad(raw);
-    const taps = raw[3];
-    const alts = raw[4] ?? 0;
-    const tapped = taps !== c.seen[0];
-    const alted = alts !== c.seen[1];
-    c.seen = [taps, alts];
-    if (!p.pointing) {
-      const up = Math.sign(p.x * l.sign);
-      if (up !== c.up) {
-        c.up = up;
-        if (up > 0) c.counts.taps++;
-        if (up < 0) c.counts.alts++;
-      }
-      if (p.y || c.keys) {
-        c.keys = true;
-        c.push = p.y;
-      }
+    const up = Math.sign(p.x * l.sign);
+    if (up !== c.up) {
+      c.up = up;
+      if (up > 0) c.counts.taps++;
+      if (up < 0) c.counts.alts++;
     }
-    if (tapped) c.counts.taps++;
-    if (alted) c.counts.alts++;
+    if (p.y || c.keys) {
+      c.keys = true;
+      c.push = p.y;
+    }
+    if (p.pressed) c.counts.taps++;
+    if (p.alt) c.counts.alts++;
     send();
   };
 
-  const hover = (e: Press<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const f = ((e.clientX - r.left) / r.width - 0.5) * 2;
+  const hover = (p: FieldTouch) => {
+    const f = ((p.x - p.box.left) / Math.round(p.box.width) - 0.5) * 2;
     point((f / REACH) * latest.current.sign);
   };
 
@@ -219,14 +209,15 @@ export function useThumb(o: ThumbOptions) {
     return false;
   };
 
-  const surface = {
-    onPointerDown(e: Press<HTMLElement>) {
+  const grab: FieldGrab = {
+    label: 'Drag to slide your rods. Flick up or tap to kick.',
+    className: 'foos-grab',
+    down(p) {
       const l = latest.current;
       if (!l.live) return;
-      e.preventDefault();
-      if (e.pointerType === 'mouse') {
-        if (e.button === 2) second();
-        else if (e.button === 0) kick();
+      if (!p.touch) {
+        if (p.button === 2) second();
+        else if (p.button === 0) kick();
         return;
       }
       if (c.finger !== -1) {
@@ -234,57 +225,44 @@ export function useThumb(o: ThumbOptions) {
         return;
       }
       // Keeps the stroke going when the thumb leaves the table.
-      if (e.isTrusted) e.currentTarget.setPointerCapture?.(e.pointerId);
-      const t = e.timeStamp;
-      c.finger = e.pointerId;
-      c.x0 = c.last = e.clientX;
-      c.y0 = e.clientY;
-      c.t0 = t;
+      p.hold();
+      c.finger = p.id;
+      c.x0 = c.last = p.x;
+      c.y0 = p.y;
+      c.t0 = p.t;
       c.far = 0;
       c.fired = -1e9;
       c.u = l.at;
-      c.trail = [{ x: e.clientX, y: e.clientY, t, u: c.u }];
+      c.trail = [{ x: p.x, y: p.y, t: p.t, u: c.u }];
     },
-    onPointerMove(e: Press<HTMLElement>) {
+    move(p) {
       const l = latest.current;
       if (!l.live) return;
-      if (e.pointerType === 'mouse') return hover(e);
-      if (e.pointerId !== c.finger) return;
-      const now = { x: e.clientX, y: e.clientY, t: e.timeStamp, u: c.u };
+      if (!p.touch) return hover(p);
+      if (p.id !== c.finger) return;
+      const now = { x: p.x, y: p.y, t: p.t, u: c.u };
       c.far = Math.max(c.far, Math.hypot(now.x - c.x0, now.y - c.y0));
       if (flick(now)) return;
       const dx = now.x - c.last;
       c.last = now.x;
-      const span = (l.travel / l.width) * e.currentTarget.clientWidth;
+      const span = (l.travel / l.width) * Math.round(p.box.width);
       if (c.far > 4 && now.t - c.fired > 120) point(c.u + (dx / span) * l.sign);
       now.u = c.u;
       c.trail.push(now);
     },
-    onPointerUp(e: Press<HTMLElement>) {
-      if (e.pointerId !== c.finger) return;
+    up(p, cancelled) {
+      if (p.id !== c.finger) return;
       c.finger = -1;
-      const t = e.timeStamp;
-      if (flick({ x: e.clientX, y: e.clientY, t, u: c.u })) {
-        release();
-        return;
-      }
-      if (t - c.t0 < TAP_MS && c.far < TAP_DRIFT) {
+      if (cancelled) return release();
+      if (flick({ x: p.x, y: p.y, t: p.t, u: c.u })) return release();
+      if (p.t - c.t0 < TAP_MS && c.far < TAP_DRIFT) {
         if (c.keys) c.u = latest.current.at;
         kick();
       } else send();
     },
-    onPointerCancel(e: Press<HTMLElement>) {
-      if (e.pointerId === c.finger) {
-        c.finger = -1;
-        release();
-      }
-    },
-    onLostPointerCapture(e: Press<HTMLElement>) {
-      if (e.pointerId === c.finger) c.finger = -1;
-    },
-    onContextMenu(e: { preventDefault(): void }) {
-      e.preventDefault();
+    lost(p) {
+      if (p.id === c.finger) c.finger = -1;
     },
   };
-  return { onPad, surface };
+  return { onPad, grab };
 }

@@ -126,10 +126,10 @@ export const TOPICS: Topic[] = [
   {
     id: 'aim',
     title: 'Aiming games',
-    parts: ['play/physics', 'ui/aim', 'ui/replay'],
+    parts: ['play/physics', 'ui/aim', 'ui/throwing', 'ui/replay'],
     with: ['sounds'],
     words: w(
-      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|archery|replay',
+      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|cornhole|throw(ing)? game|archery|replay',
     ),
   },
   {
@@ -177,6 +177,7 @@ export const TOPICS: Topic[] = [
       'api:TickBotContext',
       'play/pad',
       'ui/playfield',
+      'ui/padsend',
     ],
     words: w(
       'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper|slot cars?|race ?tracks?|car racing|racing (game|track|circuit)|go-?karts?\\b',
