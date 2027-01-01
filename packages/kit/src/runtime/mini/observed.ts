@@ -1,11 +1,12 @@
 // Mini mode for a device that holds only what its player sees of a match.
-import type { Move, Observation, Outcome } from '../../api';
+import type { Json, Move, Observation, Outcome } from '../../api';
 import type { SharedDrafts } from '../drafts';
 import type { MatchHost } from '../host';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
+import type { MiniAnswering } from './answer';
 import { isDrafting } from './check';
-import { nameSeats } from './describe';
+import { type MiniAction, nameSeats } from './describe';
 import type { MiniFrame } from './layout';
 import { type MiniSeatLook, type SeatMini, seatMini } from './play';
 import { type MiniHeld, moved } from './select';
@@ -139,6 +140,10 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
         if (said) told = named(said);
       }
       return out;
+    },
+    /** What `value` becomes as the answer to action `a` of the latest look. Plays nothing. */
+    async answer(_a: MiniAction, _value: Json): Promise<MiniAnswering> {
+      return { ok: false, reason: 'Make this move by hand' };
     },
     /**
      * What the latest move found out, such as the result of a check, a hint, or

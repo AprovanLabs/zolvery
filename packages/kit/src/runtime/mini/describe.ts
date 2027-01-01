@@ -1,9 +1,12 @@
 // Says in words what a mini view shows and what can be done in it.
+
 import type { Move, Seat } from '../../api';
 import type { MiniIcon } from '../../mini';
+import type { MiniCues } from '../../mini/areas';
 import { cardName } from '../../play/cards';
 import { dominoName } from '../../play/dominoes';
 import type { Accent } from '../../ui/pieces';
+import type { MiniAnswerSpec } from './answer';
 import { warn } from './caution';
 import {
   type Cell,
@@ -116,7 +119,7 @@ export interface MiniGroup extends MiniWords {
  * game, and the rest take input: see `miniInputMove`.
  */
 export interface MiniAction extends MiniWords {
-  kind: 'move' | 'open' | 'pick' | 'enter' | 'range';
+  kind: 'move' | 'open' | 'pick' | 'enter' | 'range' | 'answer';
   targets: number[];
   move?: Move;
   /** For `pick`, `enter`, and `range`: the bounds of the input. */
@@ -130,6 +133,10 @@ export interface MiniAction extends MiniWords {
   of?: number;
   /** Why this move needs a yes first. */
   caution?: string;
+  /** For `answer`: what it takes. `miniSession().answer()` turns a value into moves. */
+  answer?: MiniAnswerSpec;
+  /** A step toward a move, taken at once. */
+  quick?: true;
 }
 
 export interface MiniSide extends MiniWords {
@@ -151,6 +158,7 @@ export interface MiniDescription extends MiniWords {
   score?: string;
   groups: MiniGroup[];
   actions: MiniAction[];
+  cues?: MiniCues;
 }
 
 /** Fills in the names a prompt stands for. */
@@ -1402,6 +1410,7 @@ export function miniInputMove(
     case 'move':
       return a.move ?? null;
     case 'open':
+    case 'answer':
       return null;
     case 'pick': {
       if ((a.of ?? 0) >= GROUPS_OF) {

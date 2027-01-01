@@ -15,6 +15,7 @@ import {
   type MiniRoom,
   type MiniTone,
 } from '../../mini';
+import type { MiniCues } from '../../mini/areas';
 import { cardName, isCard, type PlayingCard } from '../../play/cards';
 import { type Domino, dominoName, isDomino } from '../../play/dominoes';
 import { ACCENTS, PAINTS, sceneProblem } from '../../play/scene';
@@ -26,6 +27,7 @@ import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
 import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
+import type { Answer } from './answer';
 
 export { attachArt, createMini };
 
@@ -79,6 +81,26 @@ export const MINI_LIMITS = {
   fills: 100,
   /** Moves a view's `news` speaks for. */
   news: 40,
+} as const;
+
+/** Wider limits for `voiceOnly` views, which are never drawn. */
+export const VOICE_ONLY_LIMITS = {
+  ...MINI_LIMITS,
+  side: 20,
+  places: 400,
+  links: 480,
+  spots: 300,
+  choices: 200,
+  moves: 1500,
+  path: 64,
+  sets: 400,
+  menu: 400,
+  /** Things a free pick offers. */
+  from: 400,
+  chars: 256 * 1024,
+  draft: 6000,
+  /** Characters of a prompt and of the view's own words. */
+  prompt: 300,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -451,6 +473,7 @@ export interface MiniSetup extends WidgetSetup {
   players?: number;
   accent?: Accent;
   lines?: number;
+  voiceOnly?: true;
   /** Names of the pictures in the game's `art/` folder. */
   files?: string[];
   /** The usual color of pictures that name one. */
@@ -491,6 +514,10 @@ export interface MiniShown extends Described {
   draft?: Omit<Draft, 'value'>;
   /** What moves that led here did. Present, even empty, on views that tell such news. */
   news?: { move: Move; says: string }[];
+  /** Present on a view that only voice control reads. */
+  voiceOnly?: true;
+  answers?: Answer[];
+  cues?: MiniCues;
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;

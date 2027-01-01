@@ -25,6 +25,7 @@ import {
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
+import type { AreaStep } from './areas/types';
 import { inLine, rangeLabel, statusLine, thingName } from './wording';
 
 export { inputHint } from './wording';
@@ -50,13 +51,20 @@ export interface Choice {
   thing?: string;
   /** Where it shows on the board. */
   touch?: Touch;
+  /** Plays at once, without a countdown, as a step toward a move. */
+  quick?: boolean;
+  /** Words to understand in the moment after this move plays. */
+  then?: string;
   /** What `text` was written from, for moves that name a place on a grid. */
   grid?: GridFacts;
 }
 
 /** A step on the way to a move. `cell` holds the moves at one place on a grid. */
 export type Step =
-  { pick: MiniAction; picked: number[] } | { ask: MiniAction } | { cell: Place; among: Choice[] };
+  | { pick: MiniAction; picked: number[] }
+  | { ask: MiniAction }
+  | { cell: Place; among: Choice[] }
+  | { area: AreaStep };
 
 /** The targets of a choice in the moment it belongs to. */
 export interface Touch {
@@ -65,6 +73,8 @@ export interface Touch {
   targets: number[];
   /** True when the targets are a set picked together. */
   set?: boolean;
+  /** Whether a piece travels from the first target to the last. */
+  travels?: boolean;
 }
 
 const touch = (m: Moment, a: MiniAction, targets = a.targets, set = false) => ({
@@ -220,6 +230,7 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
   const text = describeChoice(t);
   switch (a.kind) {
     case 'open':
+    case 'answer':
       return [];
     case 'move':
       return [{ ...base, label, text, move: a.move, caution: a.caution, ...gridOf(t) }];

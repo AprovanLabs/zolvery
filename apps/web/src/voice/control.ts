@@ -479,6 +479,10 @@ export function createControl(s: Setup) {
         if (given) return propose(given, at, heard);
         return note(inputHint(c.next.ask), { icon: c.icon }, 2500);
       }
+      if ('area' in c.next) {
+        if (c.touch) aim = step.aim = { list: [c], ask: false };
+        return note(c.next.area.hint, { icon: c.icon }, 4000);
+      }
       const { pick, picked } = c.next;
       const given =
         picked.length || fixedCommand(heard) || nthChoice(heard, 3) >= 0
