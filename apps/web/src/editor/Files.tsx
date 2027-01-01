@@ -2,12 +2,14 @@ import { useRef, useState } from 'react';
 import {
   entryOf,
   extOf,
+  isAudioFile,
   isBinaryFile,
   isTextFile,
   pathProblem,
   type SourceFile,
   type SourceFiles,
   sourceProblem,
+  UPLOAD_EXT,
 } from 'zolvery/platform';
 import { BarButton, Button, Pick, Problem } from '../app/ui';
 import type { DraftStore } from './draft';
@@ -56,6 +58,8 @@ async function readUpload(f: File): Promise<[string, SourceFile]> {
   const clean = path.slice(0, path.length - extOf(path).length) + extOf(path).toLowerCase();
   const bad = pathProblem(clean);
   if (bad) throw new Error(`${f.name}: ${bad}`);
+  if (isAudioFile(clean))
+    throw new Error(`${f.name}: games use the kit's sounds. Call playSound or useSound.`);
   if (f.size > 1024 * 1024) throw new Error(`${f.name} is too large`);
   if (isTextFile(clean)) return [clean, await f.text()];
   const bytes = new Uint8Array(await f.arrayBuffer());
@@ -113,7 +117,9 @@ export function Files({
       (Object.hasOwn(files, path)
         ? `${path} already exists`
         : mode === 'new' && isBinaryFile(path)
-          ? 'Upload images and sounds instead'
+          ? isAudioFile(path)
+            ? "Games use the kit's sounds. Call playSound or useSound."
+            : 'Upload images instead'
           : mode === 'rename' && isBinaryFile(path) !== isBinaryFile(file)
             ? 'Keep the same kind of file'
             : null);
@@ -223,6 +229,7 @@ export function Files({
                 multiple
                 hidden
                 aria-label="Upload files"
+                accept={UPLOAD_EXT.join(',')}
                 onChange={(e) => {
                   void upload(e.target.files);
                   e.target.value = '';

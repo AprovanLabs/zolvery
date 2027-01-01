@@ -2,6 +2,7 @@ import { type ReactNode, useRef } from 'react';
 import { type Box, cx, vars } from './base';
 import { FillProvider, useGrowth } from './filling';
 import type { Accent } from './pieces';
+import type { Material } from './sounds';
 import { useSteadyBoard } from './steady';
 
 /**
@@ -14,6 +15,7 @@ import { useSteadyBoard } from './steady';
 export function Board({
   width,
   accent,
+  material,
   fill = !!accent,
   steady = true,
   className,
@@ -23,6 +25,8 @@ export function Board({
   /** Width in pixels. A board that fills grows wider from here. */
   width?: number;
   accent?: Accent;
+  /** What the pieces inside sound like. Defaults to `wood`. */
+  material?: Material;
   /** Grows grids, cards, and dice to fill spare screen space. On by default with an `accent`. */
   fill?: boolean;
   /** Holds the height of each part between turns. On by default. Turn it off only where parts should shrink as play goes on. */
@@ -36,6 +40,7 @@ export function Board({
       ref={ref}
       className={cx('z-board', className)}
       data-accent={accent}
+      data-material={material}
       data-fill={filler ? true : undefined}
       style={{ ...vars({ '--z-width': width && `${width}px` }), ...style }}
     >

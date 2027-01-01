@@ -705,7 +705,7 @@ export default function View({ state: v, me, result, move }: ViewProps<typeof ga
   const spareGone = me !== null && spareUsed(seen, me);
 
   return (
-    <Board accent="stone" width={540} fill={false} className="spare-lance">
+    <Board accent="stone" width={540} className="spare-lance">
       <Seats scores={total} notes={notes} turn={lit} />
       {board}
       <Status className="l-hint" tone={tone}>

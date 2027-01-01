@@ -93,6 +93,8 @@ Tests run in the sandbox when a game is published, and `pnpm build` runs the sam
 
 For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run for one player. With two to six seats and a `realtime.bot`, everyone plays at once against bots or friends, in casual matches that run on players' devices. See [real-time games](apps/server/src/replay/README.md) and the examples [`games/hop`](games/hop) and [`games/paddle-rally`](games/paddle-rally).
 
+Games play [tabletop sounds](docs/sound.md) by themselves. For more, pick from the shared catalog with `useSound` or `playSound`.
+
 ## Make a game in the editor
 
 Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. A published game is private: you invite players with a link, and they can join with an account or as guests. **Submit for review** asks a moderator to list it in the public catalog, after stricter checks of its rules and layout. The [command line](packages/cli/README.md) does the same from a local folder. [Publishing](apps/server/src/publish/README.md) and [review](apps/server/src/review/README.md) describe the API.
@@ -101,7 +103,7 @@ With an `OPENROUTER_API_KEY`, [AI help](apps/server/src/assist/README.md) builds
 
 ## How it works
 
-The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, requests for its game's data files, the inputs of a real-time run, and the messages and result of a real-time match for several players.
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, requests for its game's data files, the names of sounds to play, the inputs of a real-time run, and the messages and result of a real-time match for several players.
 
 The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](apps/android/README.md#install-a-test-build). [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
 
@@ -111,4 +113,4 @@ The site installs as an app and [plays saved games offline](apps/web/pwa/README.
 
 [Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
 
-Lasting decisions are recorded in [`docs/decisions`](docs/decisions) in MADR-lite form, one file each, named `YYYY-MM-DD-<slug>.md`. To change course, add a new record that supersedes the old one. Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).
+Lasting decisions are recorded in [`docs/decisions`](docs/decisions) in MADR-lite form, one file each, named `YYYY-MM-DD-<slug>.md`. To change course, add a new record that supersedes the old one. Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt). Sounds are CC0 recordings, [listed by source](apps/web/src/app/sounds/sources.json).

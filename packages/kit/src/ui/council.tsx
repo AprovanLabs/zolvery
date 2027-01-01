@@ -11,6 +11,7 @@ import {
 import type { Seat } from '../api';
 import type { Stance } from '../play/roles';
 import { MatchContext, useMatch } from '../view/context';
+import { lag, sound } from '../view/sound';
 import { Button, cx, vars } from './base';
 import type { Beat, Beats } from './beat';
 import { Figure, type FigureName } from './figure';
@@ -399,15 +400,24 @@ export function Roster({
     return (_: RosterSeat, i: number) => !!b[i] && a[i] !== b[i];
   };
   const votes = key((r) => r.vote);
-  useChange(votes, (was) =>
-    each(changed(was, votes), (el, k) => land(el.querySelector('.z-votemark'), k * 50)),
+  const hear = (was: string, now: string, name: 'card' | 'flip' | 'tap', gap: number) =>
+    each(changed(was, now), (el, k) => {
+      if (k < 4) sound(name, { at: el, force: 0.8, delay: lag(k * gap) });
+    });
+  useChange(
+    votes,
+    (was) => each(changed(was, votes), (el, k) => land(el.querySelector('.z-votemark'), k * 50)),
+    (was) => hear(was, votes, 'card', 80),
   );
   const ids = key((r) => r.id);
-  useChange(ids, (was) =>
-    each(changed(was, ids), (el, k) => {
-      const disc = el.querySelector('.z-token');
-      if (disc) flip(disc, k * 60);
-    }),
+  useChange(
+    ids,
+    (was) =>
+      each(changed(was, ids), (el, k) => {
+        const disc = el.querySelector('.z-token');
+        if (disc) flip(disc, k * 60);
+      }),
+    (was) => hear(was, ids, 'flip', 80),
   );
   const now = key((r) => r.now || '');
   useChange(now, (was) => each(changed(was, now), (el) => bump(el, 0, 1.03)));
@@ -416,11 +426,13 @@ export function Roster({
     each(changed(was, notes), (el) => rise(el.querySelector('.z-roster-note'), 0, 3)),
   );
   const done = key((r) => r.done || '');
-  useChange(done, (was) =>
-    each(changed(was, done), (el) => land(el.querySelector('.z-roster-done'))),
+  useChange(
+    done,
+    (was) => each(changed(was, done), (el) => land(el.querySelector('.z-roster-done'))),
+    (was) => hear(was, done, 'tap', 80),
   );
   const out = key((r) => r.out || '');
-  useChange(out, (was) => each(changed(was, out), (el) => shake(el)));
+  useChange(out, (was) => each(changed(was, out), (el) => shake(el, true)));
   useChange(told?.id ?? -1, () => {
     if (!told) return;
     each(
@@ -789,16 +801,31 @@ export function Reveal({
   label?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useChange(id ?? '', () => {
-    const list = ref.current?.querySelectorAll('.z-secret[data-up]') ?? [];
-    list.forEach((el, k) => {
-      rise(el, 0, 4);
-      flip(el, 120 + k * 160);
-    });
-  });
-  useChange(sealed, (was) => {
-    if (sealed > was) land(ref.current?.querySelectorAll('.z-secret[data-down]')[sealed - 1]);
-  });
+  useChange(
+    id ?? '',
+    () => {
+      const list = ref.current?.querySelectorAll('.z-secret[data-up]') ?? [];
+      list.forEach((el, k) => {
+        rise(el, 0, 4);
+        flip(el, 120 + k * 160);
+      });
+    },
+    () => {
+      const list = ref.current?.querySelectorAll('.z-secret[data-up]') ?? [];
+      list.forEach((_, k) => {
+        if (k < 4) sound('flip', { material: 'paper', delay: lag(120 + k * 160) });
+      });
+    },
+  );
+  useChange(
+    sealed,
+    (was) => {
+      if (sealed > was) land(ref.current?.querySelectorAll('.z-secret[data-down]')[sealed - 1]);
+    },
+    (was) => {
+      if (sealed > was) sound('card');
+    },
+  );
   return (
     <div
       ref={ref}

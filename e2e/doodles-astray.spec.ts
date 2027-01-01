@@ -133,20 +133,26 @@ test('passes drawings and guesses around three devices @phone', async ({
     await expect(games[1].getByText(prompts[0])).toBeVisible();
     await expect(games[1].getByRole('status')).toContainText('is leading this reveal');
     await expect(games[1].getByRole('button', { name: 'Show the drawing' })).toHaveCount(0);
+    // A press right after a new step is ignored, so press until the step moves on.
+    const advance = async (label: string) => {
+      const button = games[0].getByRole('button', { name: label });
+      await expect(button).toBeVisible();
+      await expect(async () => {
+        if (await button.isVisible()) await button.click({ timeout: 1000 });
+        await expect(button).toHaveCount(0, { timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
+    };
     for (const label of [
       'Show the drawing',
       'Show the guess',
       'Next drawing',
       'Show the guess',
       'How far did it go?',
-    ]) {
-      await page.waitForTimeout(500);
-      await games[0].getByRole('button', { name: label }).click();
-    }
+    ])
+      await advance(label);
     await expect(games[2].getByText('and ended up as')).toBeVisible();
     await expect(games[2].getByText('A tent')).toBeVisible();
-    await page.waitForTimeout(500);
-    await games[0].getByRole('button', { name: 'Next chain' }).click();
+    await advance('Next chain');
 
     await expect(games[1].getByRole('heading', { name: 'Your chain' })).toBeVisible();
     await games[1].getByRole('button', { name: 'Skip reveal' }).click();

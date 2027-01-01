@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cardName, isRed, type PlayingCard, rankLabel, type Suit, suitOf } from '../play/cards';
 import { cx, Piece } from './base';
+import type { Material } from './sounds';
 
 // Drawn suits look the same on every device and never turn into emoji.
 const SHAPES: Record<Suit, string> = {
@@ -54,6 +55,8 @@ export interface CardFaces<T extends string = any> {
   className?: string;
   /** Height divided by width on a rack. Defaults to 1.4. */
   ratio?: number;
+  /** What they sound like. Defaults to paper. */
+  material?: Material;
 }
 
 export function Face({
@@ -101,7 +104,12 @@ export function Face({
         data-face
         data-small={small || undefined}
         {...piece}
-        more={{ ...extra, 'data-custom': true, 'data-mark': mark ? true : undefined }}
+        more={{
+          ...extra,
+          'data-custom': true,
+          'data-material': own.material,
+          'data-mark': mark ? true : undefined,
+        }}
       >
         {down || !card ? null : own.draw(card)}
       </Piece>

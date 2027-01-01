@@ -2,11 +2,13 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type GameDetail, playersOf, profilePath } from 'zolvery/platform';
 import { type Cadence, cadenceOf, periodEnd, playsSideways } from 'zolvery/runtime';
+import { useMedia } from '../app/actions';
 import { spanLeft } from '../app/format';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
-import { BarButton, Detail, Dialog, Page, Section } from '../app/ui';
+import { SoundButton } from '../app/SoundButton';
+import { BarButton, Detail, Dialog, Page, Section, useFolded } from '../app/ui';
 import { hasRules, learn } from './known';
 import { type Intro, RulesDialog } from './rules';
 import { ShareDialog } from './share';
@@ -85,6 +87,7 @@ export function GameLayout({
   back = BACK,
   setup,
   primary,
+  secondary,
   details,
   scores,
   intro,
@@ -98,8 +101,10 @@ export function GameLayout({
   back?: Back;
   /** True on the setup screen, which names the game itself. */
   setup?: boolean;
-  /** One `BarButton` for the match on screen. */
+  /** One `BarButton` for the match on screen. It stays in the top bar at every width. */
   primary?: ReactNode;
+  /** Other `BarButton`s for the match on screen. Phones keep them under More. */
+  secondary?: ReactNode;
   /** Sections about the game and its match, shown in a dialog. */
   details: ReactNode;
   /** True when `details` holds leaderboards. */
@@ -121,10 +126,13 @@ export function GameLayout({
   const more = scores ? 'Scores' : 'Details';
   const turns = playsSideways(game.manifest);
   const sideways = useSideways(turns && !setup);
+  // A phone's bar keeps the game's name readable by folding less common actions away.
+  // The rail of a phone held sideways shows no name.
+  const narrow = useMedia('(max-width: 600px)') && !setup && !sideways;
+  const title = narrow ? 'More' : more;
 
-  const done = () => {
-    close();
-    // Keys go back to the game. The dialog has returned focus by the next frame.
+  // Keys go back to the game. A dialog has returned focus by the next frame.
+  const refocus = () => {
     if (window === window.top)
       requestAnimationFrame(() =>
         document
@@ -132,11 +140,37 @@ export function GameLayout({
           ?.focus({ preventScroll: true }),
       );
   };
+  const done = () => {
+    close();
+    refocus();
+  };
   const read = () => {
     learn(game);
     intro?.done();
     done();
   };
+
+  const asked = <Slot name="game.bar" props={{ game, version }} off={offline} />;
+  const tools = (
+    <>
+      <Slot name="game.tools" props={{ game }} off={offline} />
+      {game.private ? (
+        <Slot name="game.share" props={{ game }} />
+      ) : (
+        <BarButton icon="share" label="Share" aria-haspopup="dialog" onClick={show('share')} />
+      )}
+    </>
+  );
+  const folded = useFolded(
+    narrow && (
+      <>
+        {secondary}
+        {tools}
+        {asked}
+      </>
+    ),
+    close,
+  );
 
   return (
     <Page
@@ -154,17 +188,14 @@ export function GameLayout({
               onClick={show('rules')}
             />
           )}
-          <Slot name="game.bar" props={{ game, version }} off={offline} />
+          {!setup && <SoundButton then={refocus} />}
+          {!narrow && asked}
+          {!narrow && secondary}
           {primary}
-          <Slot name="game.tools" props={{ game }} off={offline} />
-          {game.private ? (
-            <Slot name="game.share" props={{ game }} />
-          ) : (
-            <BarButton icon="share" label="Share" aria-haspopup="dialog" onClick={show('share')} />
-          )}
+          {!narrow && tools}
           <BarButton
-            icon={scores ? 'trophy' : 'info'}
-            label={more}
+            icon={narrow ? 'more' : scores ? 'trophy' : 'info'}
+            label={title}
             aria-haspopup="dialog"
             data-details
             onClick={show('details')}
@@ -187,11 +218,14 @@ export function GameLayout({
           <Sideways value={sideways}>{children}</Sideways>
         </main>
       </div>
+      {folded.held}
+      {folded.keep}
       {rules && (shown === 'rules' || intro) && (
         <RulesDialog game={game} intro={intro} onClose={read} />
       )}
       {shown === 'details' && (
-        <Dialog title={more} onClose={done}>
+        <Dialog title={title} onClose={done}>
+          {narrow && folded.show}
           <div className="game-details">{details}</div>
         </Dialog>
       )}

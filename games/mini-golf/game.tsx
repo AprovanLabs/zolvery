@@ -114,6 +114,8 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const send = useSend();
   const shots = useShots(state.replays, (p) => ground(state.holes[p.hole]), {
     speed: 1.2,
+    sounds: { launch: 'tok', out: 'splash' },
+    outcome: (p) => (p.end === 'in' ? 'good' : p.end === 'out' ? 'oops' : null),
     linger: (p) => (p.end === 'in' || p.end === 'out' ? 1.4 : p.end ? 1 : 0.3),
   });
   const { play } = shots;

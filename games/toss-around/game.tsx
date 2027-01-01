@@ -18,15 +18,14 @@ import {
   type Outcome,
   PartyScores,
   partyResult,
+  playSound,
   Row,
   regroup,
-  SoundSwitch,
   SureButton,
   seatColor,
   TurnRecap,
   useCountdown,
   useCover,
-  useCue,
   useKeepFocus,
   useKeys,
   useRoom,
@@ -109,7 +108,6 @@ const HANDOVER = 900;
 
 function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Outcome> }) {
   const room = useRoom();
-  const cue = useCue();
   const clock = useCountdown(SECONDS[s.mode], { ready: 3 });
   const first = starter(s);
   const side = s.mode === 'sidestep';
@@ -157,7 +155,7 @@ function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Out
     if (m === 'x' && !side) return;
     h.marks += m;
     h.until = now + (m === '1' ? HANDOVER : 300);
-    cue(m === '1' ? 'got' : m === 'x' ? 'foul' : 'pass');
+    playSound(m === '1' ? 'good' : m === 'x' ? 'nope' : 'bad');
     setMarks(h.marks);
     if (m === '1') setPassing(true);
   };
@@ -274,7 +272,6 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
   const [deck, setDeck] = useState(s.deck);
   const [picking, setPicking] = useState(false);
   const [going, setGoing] = useState<number | null>(null);
-  const cue = useCue();
 
   const n = s.rounds.length;
   const last = s.rounds[n - 1];
@@ -291,7 +288,6 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
   const d = bank.deck(deck)!;
 
   const start = (from: string) => {
-    cue('tick');
     send(async () => {
       setGoing(seq);
       const o = await move('deal', from);
@@ -428,7 +424,6 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
           Start round
         </Button>
       </Row>
-      <SoundSwitch />
     </>,
   );
 }

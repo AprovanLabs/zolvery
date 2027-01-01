@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   cleanUp,
   fits,
+  gameAction,
   idOf,
   list,
   maker,
@@ -53,12 +54,9 @@ test('keeps favorites on the device and carries them into a new account @phone',
   expect(await fits(page)).toBe(true);
   await page.reload();
   await expect(barHeart(page)).toHaveAttribute('aria-pressed', 'true');
-  // It stays in the top bar during a match.
+  // It stays within reach during a match.
   await startGame(page);
-  await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(await gameAction(page, 'Favorite')).toHaveAttribute('aria-pressed', 'true');
   expect(await fits(page)).toBe(true);
 
   await page.goto('/');
@@ -202,4 +200,12 @@ test('says when favorites fail to load or save @phone', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Slow down');
   await expect(heart(page, 'chess')).toHaveAttribute('aria-pressed', 'true');
   expect(await fits(page)).toBe(true);
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+
+  // During a match the problem shows even over the dialog that holds the heart.
+  await page.goto('/play/chess?mode=local');
+  await (await gameAction(page, 'Favorite')).click();
+  await expect(page.getByRole('alert')).toContainText('Slow down');
+  await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

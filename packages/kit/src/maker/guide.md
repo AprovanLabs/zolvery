@@ -113,8 +113,17 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Set `won` on the cells of a winning line, and show the outcome in `<Status done>`.
 - On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Add `{ together: true }` to carry several pieces along at once. Elsewhere the classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. Use them sparingly.
 - Players choose how fast computer players move, and the host spaces their moves. In a game where what others did needs words, such as bids, trades, or accusations, tell each move with `const beat = useBeat(state, (was, now, { by }) => ...)`. Return `{ by, at, text, detail, mark, hit, tone }` or a short list, or nothing. `text` is one short sentence naming who acted, `at` is whom it happened to, `detail` says what came of it, and `long: true` holds big news longer. Pass `beat={beat}` to `Seats` and to `Status`, `Controls`, or `Heading`, and hold moves back with `myTurn && !beat.busy`. At the fastest speed nothing is told, so keep the latest news in the view too.
-- The result under the game waits while `useBeat`, `useReveal`, `useTrick`, `usePace`, or `useReplay` is still showing the last moves, for up to ten seconds. To let a final moment sink in, add one step to what you pass `useReveal`. For a look back over the whole match after it ends, pass `{ recap: true }` to `useReplay`, so the result shows at once.
+- The result under the game and its sound wait while `useBeat`, `useReveal`, `useTrick`, `usePace`, or `useReplay` is still showing the last moves, for up to ten seconds. To let a final moment sink in, add one step to what you pass `useReveal`. For a look back over the whole match after it ends, pass `{ recap: true }` to `useReplay`, so the result shows at once.
 - To drag your own pieces onto targets, call `useDragDrop(ref, (piece, target) => ...)` and mark them with `data-grab` and `data-drop`. Keep an `onClick` so tapping and keyboards work too.
+
+## Sound
+
+The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and the end of a match. Don't repeat those.
+
+- Set `material` on `Board` when pieces are `glass`, `stone`, `metal`, `paper`, or `soft`. `wood` is usual.
+- `Status` and beats with `tone="good"` or `tone="bad"` sound on their own, and a beat may name another `sound`.
+- For a moment the kit can't see, call `useSound(state.score, (was, now) => (now > was ? 'good' : null))` in the view, or `playSound('nope')` from a press. `force` from 0 to 1 softens a sound and `pitch` shifts it in semitones.
+- Use few sounds. The app has one sound switch for every game, so never add a sound setting, a mute button, or audio of your own, and always show on screen what a sound means.
 
 ## Recipes
 
@@ -182,7 +191,8 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - A move takes a `Shot`. Check it with `checkShot(args)`, call `a.roll(s.spots, body, shot)`, and judge the result from `first`, `hits`, and `drops`. Start `s.replays` with `replays()` and keep each shot with `remember(s.replays, { seat, from, shot, body })`.
 - In the view call `const shots = useShots(state.replays, a)` and render `<ShotTable {...shots.table} arena={a} spots={state.spots} onShoot={myTurn && !shots.busy ? shoot : undefined} />` inside `<Board width={900}>`. Pass `turn={shots.lit}` to `<Seats>`. Use `gesture="pull"` and `guide="path"` for putting, `gesture="push"` with `arc` and `range` for sliding pucks down a lane, and `gesture="flick"` with `place` for discs placed along a line and aimed with care. Add `freehand` to aim without snapping to targets and `guide="half"` to leave distance to the player's judgment. `turn={n}` turns the table `n` quarters counterclockwise to bring a player's side to the bottom. A wide table stands upright on portrait screens and sizes itself to fit, so make `width` larger than `height` and leave out `tall`. SVG children draw the ground in table units, `pins` stay upright over a point, and `ghosts` show other players' balls faintly. `linger` in `useShots` holds the view after a shot that ends a round. For thrown balls, draw your own aim with `preview`, your own ball with `art`, and hear taps on the table with `onTap`.
 - Bots aim with `toShot`, `a.cast`, `a.clear`, and `a.powerFor`, try a few shots, bound the work by adding up `cost`, and add error with `wobble`.
-- For any other play that unfolds over time, `useReplay(replays, make)` shows each one in turn.
+- For any other play that unfolds over time, `useReplay(replays, make)` shows each one in turn. Give its clip `sounds: [{ t: 0, sound: 'throw' }, { t: 0.4, sound: 'thunk' }]`.
+- `useShots` sounds launches, hits, and drops. Change them with `sounds: { launch: 'slide', out: 'splash' }` and add one for the result with `outcome: (play) => (play.sunk ? 'good' : null)`.
 
 ### Hidden-role games
 
@@ -241,6 +251,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Real-time games
 
 - A real-time game declares `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`. For a second action, such as passing beside shooting, give `Playfield` an `altButton` and `readPad` a list of `alts`. `controls="steer"` suits team sports. `swapButton` and `picks` switch whom a player controls, heard through `swaps`, and `showKeys` labels the buttons with their keys. `hud` lays a menu or readout over the field. The field is neutral grey, so draw players in `seatColor(seat)`. Since nobody takes turns, give `<Seats>` `turn={[]}` while play goes on, so no wide score panel stays filled, and name a role such as the server in `notes`.
+- Give `useRealtime` `sounds` that compare the state before and after each step, such as `sounds: { collect: (was, now) => now.score > was.score, bump: (was, now) => jolt(was.ball, now.ball, 800) }`. Return true, a force from 0 to 1, or `{ force, pitch }`. `loops: { rolling: (s) => s.speed / 500 }` keeps a sound going while something moves. Never play sounds inside `tick()`.
 
 ### Team sports
 
@@ -249,6 +260,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - In the view, `useRealtime({ glide: sport.glide() })` and `lookAtSport(sport, s, me)` give `flip`, `picks`, and whether to show Shoot and Pass or Check and Switch on a `<Playfield controls="steer">`. Draw `<RunnerFigure>` inside `<RunnerLayer>`, `<SportBallMark>`, and `<SportTimer>` in `overlay`, and `<TargetMark>` and `<SportTrail>` inside the field.
 - To let several people share a side, set `seats: [2, 6]` and `teams: 2`, keep `size` at least half the most seats, and pass `sides: seats` to `sport.start`. Label the second button Call while `look.supporting`, and Dash while `look.crowded` and defending. `useSportNames(sport, s, me)` gives each side's `name`, callouts with `say(side, 'score', 'scores')`, and a `tag(i)` for `RunnerFigure`. A game with its own `tick` handles that button with `sport.askOrDash(s, seat, push)`.
 - For games with another flow, take single pieces: `sportClock`, `court`, `arcs` for flights with height or curve, and the movement, control, and possession methods of `teamSport`, which accept extra balls from `sport.newBall()`.
+- `useRealtime({ glide: sport.glide(), ...sportSounds(sport, me) })` sounds passes, shots, catches, steals, dashes, bumps, goals, and the clock. Swap single sounds with options such as `{ pass: 'throw', shot: 'throw', bump: 'bounce', dash: false }`, add a `move` loop such as `'gliding'`, and put the game's own extra sounds in its `sounds` option.
 
 ### Generated layouts
 
@@ -297,6 +309,12 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - For a play area that must fit the screen exactly, such as one large card, use `<Board fill={false}>` and size it from `useRoom().height`.
 - `useTilt((tilt) => ...)` hears a phone tipped `down` or `up` from upright, held either way. Show a button that calls `ask()` while `status` is `ask`, and always offer buttons that do the same.
 - The editor's preview has a Phone choice for trying both ways.
+
+### More sounds
+
+- Every sound is a general tabletop sound named for what it is. Pick by weight and feel: `knockLight`, `knock`, and `knockHeavy`; `bounce`, `pop`, and `boing`; `slide`, `skid`, and `whoosh`. Sports games use the same playful sounds, such as `smack` for a hit, `tok` for a pass, and `score` with `cheer` for a goal.
+- Vary repeats with `force` and `pitch`: `{ sound: 'note', pitch: 7 }`. Return a list from `useSound` and set `delay` in milliseconds to play several in a row.
+- `useSoundLoop('rolling', moving ? 0.5 : 0)` keeps one loop going while something moves.
 
 ### Link previews
 

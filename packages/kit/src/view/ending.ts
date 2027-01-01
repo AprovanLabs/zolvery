@@ -2,21 +2,34 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Observation } from '../api';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
-import { BRIDGE_HOLD, type HoldCall } from '../runtime/ending';
+import { BRIDGE_HOLD, HOLD_LIMITS, type HoldCall } from '../runtime/ending';
 import { attended } from './prefer';
 
-/** Gathers what is still being shown and tells the host whether the result must wait. */
-export function holds(tell: (call: HoldCall) => void) {
+/**
+ * Gathers what is still being shown and tells the host whether the result
+ * must wait. `ended` hears inside the view when that result is due.
+ */
+export function holds(tell: (call: HoldCall) => void, ended?: () => void) {
   const all = new Set<{ current: boolean }>();
   let asked = false;
   let over: boolean | null = null;
   let end: number | null = null;
   let due = false;
+  let limit: ReturnType<typeof setTimeout> | undefined;
   const held = () => [...all].some((h) => h.current);
-  const settle = () => {
-    if (end === null || held()) return;
-    tell({ seq: end, hold: false });
+  const drop = () => {
+    clearTimeout(limit);
     end = null;
+  };
+  const release = () => {
+    if (end === null) return;
+    const seq = end;
+    drop();
+    if (asked) tell({ seq, hold: false });
+    ended?.();
+  };
+  const settle = () => {
+    if (!held()) release();
   };
   // One hold may give way to another in the same commit, so look afterward.
   const changed = () => {
@@ -44,16 +57,19 @@ export function holds(tell: (call: HoldCall) => void) {
     seen({ seq, result }: Pick<Observation, 'seq' | 'result'>) {
       const was = over;
       over = !!result;
-      if (!over) end = null;
-      else if (was === false && asked) {
+      if (!over) drop();
+      else if (was === false && (asked || ended)) {
         end = seq;
-        if (held()) tell({ seq, hold: true });
-        else settle();
+        if (held() && result?.forfeit === undefined) {
+          tell({ seq, hold: true });
+          // The host gives up waiting then, so the view does too.
+          limit = setTimeout(release, HOLD_LIMITS.most);
+        } else release();
       }
     },
     reset() {
       over = null;
-      end = null;
+      drop();
     },
   };
 }
@@ -66,7 +82,16 @@ function tell(call: HoldCall) {
     .catch(() => undefined);
 }
 
-const frame = holds(tell);
+const listeners = new Set<() => void>();
+const frame = holds(tell, () => {
+  for (const l of [...listeners]) l();
+});
+
+/** Calls `l` when a match that ended in front of the player shows its result. */
+export function onEnded(l: () => void): () => void {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
 
 /**
  * Holds back the result of a match while `busy` says its last moves are still

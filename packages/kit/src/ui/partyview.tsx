@@ -19,7 +19,6 @@ import { useMatch } from '../view/context';
 import { useRoom } from '../view/room';
 import { useTilt } from '../view/tilt';
 import { Button, cx } from './base';
-import { SoundSwitch, wakeCues } from './cues';
 import { Figure, type FigureName } from './figure';
 import { Board, Choice } from './frame';
 import { useKeepFocus } from './keys';
@@ -150,7 +149,6 @@ export function PartyView<X extends object>({
 
   const start = () => {
     if (!deck) return;
-    wakeCues();
     send(async () => {
       setGoing(seq);
       const o = await move('deal', deck);
@@ -195,7 +193,6 @@ export function PartyView<X extends object>({
 
   if (screen === 'peek') {
     const begin = (pick: number) => {
-      wakeCues();
       setBegun({ seq, pick });
     };
     return frame(
@@ -316,7 +313,6 @@ export function PartyView<X extends object>({
             Start turn
           </Button>
         </Row>
-        <SoundSwitch />
         {n > 0 && only && (
           <>
             {scores(true)}

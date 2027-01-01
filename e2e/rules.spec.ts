@@ -80,6 +80,11 @@ test('opens the rules in one tap from the top bar @phone', async ({ page, isMobi
   expect(await fits(page)).toBe(true);
   const title = await page.locator('.topbar-title').boundingBox();
   expect(title!.width).toBeGreaterThan(70);
+  if (isMobile) {
+    const name = page.locator('.topbar-title > span:last-child');
+    expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    expect(title!.width).toBeGreaterThanOrEqual(130);
+  }
 
   await bar(page).click();
   await expect(rulesOf(page)).toBeVisible();

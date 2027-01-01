@@ -13,7 +13,7 @@ import { MatchContext } from '../view/context';
 import { roomNow, watchRoom } from '../view/room';
 import { refit, tended } from './fit';
 import { CARDS, chooseGrowth, columnWidth, MOST, SLACK, scaled, share, WIDEST } from './grow';
-import { holding, lent, rehold, unheld } from './steady';
+import { lent, rehold, unheld } from './steady';
 
 /** How a hand is laid out at one growth. A `height` of 0 leaves it to the cards. */
 export interface HandBox {
@@ -196,8 +196,8 @@ class Growth {
     return this.extras.without(work);
   }
   resized() {
-    if (!this.board || !holding(this.board)) return this.fit();
-    // Holding heights again inside a resize callback would be an error.
+    // Resizing inside a resize callback is an error, which WebKit reports as
+    // a failure that stops the game.
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.fit();

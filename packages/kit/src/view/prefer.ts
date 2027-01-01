@@ -6,29 +6,31 @@ let held: Preferences = {};
 let save: ((p: Preferences) => void) | null = null;
 const listeners = new Set<() => void>();
 
-/** The speed the host last sent. */
-let sent: Speed | undefined;
+/** What the host last sent of the choices only it makes. */
+let sent = '';
+const hosted = ({ speed, sound }: Preferences) => `${speed}|${sound}`;
 let hurry = false;
 
 /**
  * Takes in what the host sent. A choice made in this frame wins over later
- * copies, except for speed, which only the host sets.
+ * copies, except for speed and sound, which only the host sets.
  */
 export function receive(given: unknown, keep: (p: Preferences) => void) {
   if (!given) return;
   hurry = hurried(given);
   if (save) {
-    const { speed } = preferencesOf(given);
-    if (speed === sent) return;
-    sent = speed;
-    held = { ...held, speed };
+    const { speed, sound } = preferencesOf(given);
+    const sig = hosted({ speed, sound });
+    if (sig === sent) return;
+    sent = sig;
+    held = { ...held, speed, sound };
     queueMicrotask(() => {
       for (const l of listeners) l();
     });
     return;
   }
   held = preferencesOf(given);
-  sent = held.speed;
+  sent = hosted(held);
   save = keep;
 }
 
@@ -47,7 +49,10 @@ export function prefer(p: Preferences) {
   for (const l of listeners) l();
 }
 
-const listen = (l: () => void) => {
+/** Whether the player wants sounds. */
+export const soundOn = () => held.sound ?? true;
+
+export const watchPreferences = (l: () => void) => {
   listeners.add(l);
   return () => {
     listeners.delete(l);
@@ -56,7 +61,7 @@ const listen = (l: () => void) => {
 
 export const usePreferences = () =>
   useSyncExternalStore(
-    listen,
+    watchPreferences,
     () => held,
     () => held,
   );

@@ -14,14 +14,13 @@ import {
   nameOf,
   PartyScores,
   placeOf,
+  playSound,
   Roster,
   Row,
   Scorecard,
-  SoundSwitch,
   SureButton,
   seatOrder,
   useAwake,
-  useCue,
   useDraft,
   useKeepFocus,
   useKeys,
@@ -232,7 +231,6 @@ function Words({ r }: { r: Round }) {
 export default function View({ state: s, move, myTurn, result, seq }: ViewProps<typeof game>) {
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
-  const cue = useCue();
   const room = useRoom();
   const n = s.rounds.length;
   const [picking, setPicking] = useDraft(false, n);
@@ -338,7 +336,6 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         >
           {({ who }) => <Secret r={r} who={s.roster.ids[who]} />}
         </Handoff>
-        <SoundSwitch />
       </>,
     );
   }
@@ -355,7 +352,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         onPick={(p) =>
           send(async () => {
             const o = await move('accuse', p);
-            if (o.ok) cue(isStray(r, s.roster.ids[p]) ? 'got' : 'pass');
+            if (o.ok) playSound(isStray(r, s.roster.ids[p]) ? 'good' : 'bad');
             return o;
           })
         }

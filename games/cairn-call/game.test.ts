@@ -4,13 +4,14 @@ import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
 import { type Choice, choose } from './bot';
 import { game } from './game';
+import { type Box, groundOf, H, PATH, STEPS, spot, tagAt, W } from './layout';
 import {
+  above,
   advance,
-  crawl,
+  call,
   DEADLINE,
   FINISH,
   type Finished,
-  forecast,
   mustCall,
   OFFERS,
   open,
@@ -18,9 +19,11 @@ import {
   outcome,
   over,
   payout,
-  ridersOf,
+  rowOf,
+  STONES,
   type State,
   scores,
+  slide,
   start,
   worthAt,
 } from './rules';
@@ -28,12 +31,12 @@ import summary from './summary';
 
 const rng = () => chance('ab'.repeat(32));
 
-function race(seats: number, at: number[], up = [0, 0, 0, 0], races = 2): State {
-  return { ...start(seats, rng(), races), at, up };
+function round(seats: number, at: number[], up = [0, 0, 0, 0], rounds = 2): State {
+  return { ...start(seats, rng(), rounds), at, up };
 }
 
-describe('snail forecast', () => {
-  it('starts with two stacks and three different snails on offer', async () => {
+describe('cairn call', () => {
+  it('starts with two stacks and three different stones on offer', async () => {
     const m = await play(game, { seats: 3 });
     const s = m.state;
     expect(s.at.slice().sort()).toEqual([0, 0, 1, 1]);
@@ -42,59 +45,57 @@ describe('snail forecast', () => {
       expect(new Set(offer.map((o) => o[0])).size).toBe(OFFERS);
       for (const [, d] of offer) expect([1, 2, 3]).toContain(d);
     }
-    expect(await m.summary(summary)).toEqual({
-      scores: [0, 0, 0],
-      unit: 'points',
-      note: 'Race 1 of 2',
-    });
-    await m.move(['crawl', 1]);
+    const said = await m.summary(summary);
+    expect(said).toMatchObject({ scores: [0, 0, 0], unit: 'points', note: 'Round 1 of 2' });
+    expect(said!.board!.cells[10]?.piece).toEqual({ tone: 'dark', label: '2' });
+    await m.move(['slide', 1]);
     expect(m.state.offer).toEqual(s.next);
     expect(m.turn).toEqual([1]);
   });
 
-  it('carries riders and climbs onto whoever is there', () => {
+  it('carries the stones above and stacks onto those it lands on', () => {
     const t = { at: [2, 2, 2, 5], up: [0, 1, 2, 0] };
-    expect(ridersOf(t, 1)).toEqual([2]);
-    expect(crawl(t, 1, 3)).toBe(5);
+    expect(above(t, 1)).toEqual([2]);
+    expect(slide(t, 1, 3)).toBe(5);
     expect(t).toEqual({ at: [2, 5, 5, 5], up: [0, 1, 2, 0] });
     expect(order(t)).toEqual([2, 1, 3, 0]);
-    expect(crawl(t, 3, 20)).toBe(FINISH);
+    expect(slide(t, 3, 20)).toBe(FINISH);
     expect(t.up).toEqual([0, 1, 2, 0]);
   });
 
-  it('values early forecasts more and pays half for second', () => {
+  it('values early calls more and pays half for second', () => {
     expect([1, 4, 5, 9, 10, 13].map(worthAt)).toEqual([10, 10, 8, 8, 6, 6]);
     expect([0, 1, 2, 3].map((p) => payout(p, 8))).toEqual([8, 4, 0, 0]);
   });
 
-  it('forecasts once per race without using the turn', async () => {
+  it('calls once per round without using the turn', async () => {
     const m = await play(game);
-    await m.move(['forecast', 2]);
+    await m.move(['call', 2]);
     expect(m.turn).toEqual([0]);
-    expect(m.state.calls[0]).toEqual({ snail: 2, worth: 10 });
-    expect(await m.refused(['forecast', 1])).toMatch(/already made/);
-    await m.move(['crawl', 0]);
-    expect(await m.refused(['forecast', 2])).toMatch(/taken/);
+    expect(m.state.calls[0]).toEqual({ stone: 2, worth: 10 });
+    expect(await m.refused(['call', 1])).toMatch(/already made/);
+    await m.move(['slide', 0]);
+    expect(await m.refused(['call', 2])).toMatch(/taken/);
   });
 
   it('lets a second player join for less at bigger tables', () => {
-    const s = race(4, [6, 3, 2, 1]);
-    forecast(s, 0);
+    const s = round(4, [6, 3, 2, 1]);
+    call(s, 0);
     s.turn = 1;
-    forecast(s, 0);
+    call(s, 0);
     expect(s.calls.slice(0, 2)).toEqual([
-      { snail: 0, worth: 8 },
-      { snail: 0, worth: 6 },
+      { stone: 0, worth: 8 },
+      { stone: 0, worth: 6 },
     ]);
     s.turn = 2;
-    expect(() => forecast(s, 0)).toThrow(/taken/);
+    expect(() => call(s, 0)).toThrow(/taken/);
   });
 
-  it('requires a forecast once the leader reaches the top row', () => {
-    const s = race(2, [DEADLINE, 3, 2, 1]);
+  it('requires a call once the leader reaches the top row', () => {
+    const s = round(2, [DEADLINE, 3, 2, 1]);
     expect(mustCall(s)).toBe(true);
-    expect(() => advance(s, 0, rng())).toThrow(/forecast first/);
-    forecast(s, 0);
+    expect(() => advance(s, 0, rng())).toThrow(/call first/);
+    call(s, 0);
     expect(mustCall(s)).toBe(false);
     advance(s, 0, rng());
   });
@@ -102,16 +103,16 @@ describe('snail forecast', () => {
   it('refuses bad moves', async () => {
     const m = await play(game);
     for (const bad of [null, -1, 4, 1.5, '1'])
-      expect(await m.refused(['forecast', bad])).toMatch(/Choose a snail/);
+      expect(await m.refused(['call', bad])).toMatch(/Choose a stone/);
     for (const bad of [null, -1, OFFERS, '0'])
-      expect(await m.refused(['crawl', bad])).toMatch(/Choose one/);
+      expect(await m.refused(['slide', bad])).toMatch(/Choose one/);
   });
 
   it('scores the finish and passes the first move along', () => {
-    const s = race(2, [12, 12, 11, 3], [0, 1, 0, 0]);
+    const s = round(2, [12, 12, 11, 3], [0, 1, 0, 0]);
     s.calls = [
-      { snail: 0, worth: 10 },
-      { snail: 1, worth: 8 },
+      { stone: 0, worth: 10 },
+      { stone: 1, worth: 8 },
     ];
     s.offer = [
       [0, 3],
@@ -126,13 +127,13 @@ describe('snail forecast', () => {
     expect(outcome(next)).toBeNull();
   });
 
-  it('breaks ties by winning forecasts, then the last race', () => {
+  it('breaks ties by winning calls, then the last round', () => {
     const r = (a: number, b: number, points: number[]): Finished => ({
       at: [14, 10, 5, 1],
       up: [0, 0, 0, 0],
       calls: [
-        { snail: a, worth: 8 },
-        { snail: b, worth: 8 },
+        { stone: a, worth: 8 },
+        { stone: b, worth: 8 },
       ],
       points,
     });
@@ -141,6 +142,33 @@ describe('snail forecast', () => {
     expect(end(r(0, 1, [6, 5]), r(2, 1, [0, 1]))).toEqual([0]);
     expect(end(r(0, 2, [8, 0]), r(2, 0, [0, 8]))).toEqual([1]);
     expect(end(r(1, 1, [4, 4]), r(2, 3, [0, 0]))).toEqual([0, 1]);
+  });
+});
+
+const inside = (a: Box) => a.x >= 0 && a.y >= 0 && a.x + a.w <= W && a.y + a.h <= H;
+const apart = (a: Box, b: Box) =>
+  a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+
+describe('cairn call layout', () => {
+  it('keeps every stone apart and on the board, however high they stack', () => {
+    const boxes: Box[] = STEPS.flatMap((s) => Array.from({ length: STONES }, (_, l) => spot(s, l)));
+    boxes.forEach((a, i) => {
+      expect(inside(a)).toBe(true);
+      expect(boxes.slice(i + 1).every((b) => apart(a, b))).toBe(true);
+    });
+  });
+
+  it('keeps stacks and their tag clear of the path above', () => {
+    for (const s of STEPS) {
+      const ceiling = rowOf(s) < rowOf(FINISH) ? groundOf(rowOf(s) + 1) + PATH : 0;
+      expect(spot(s, STONES - 1).y).toBeGreaterThanOrEqual(ceiling);
+      for (let l = 1; l < STONES; l++) {
+        const tag = tagAt(s, l)!;
+        expect(inside(tag)).toBe(true);
+        expect(tag.y).toBeGreaterThanOrEqual(ceiling);
+        for (let k = 0; k <= l; k++) expect(apart(tag, spot(s, k))).toBe(true);
+      }
+    }
   });
 });
 
@@ -158,7 +186,7 @@ function share(a: Player, b: Player, games: number) {
     const me = g % 2;
     while (!over(s)) {
       const [kind, i] = (s.turn === me ? a : b)(s, r);
-      if (kind === 'forecast') forecast(s, i);
+      if (kind === 'call') call(s, i);
       else s = advance(s, i, r);
     }
     const w = outcome(s)!.winners;
@@ -167,24 +195,27 @@ function share(a: Player, b: Player, games: number) {
   return won / games;
 }
 
-describe('snail forecast bot', () => {
+describe('cairn call bot', () => {
   it('finishes at every table size', async () => {
     const levels: Strength[] = ['hard', 'medium', 'easy'];
     for (const seats of [2, 3, 4]) {
-      const m = await play(game, { seats, settings: { races: seats === 3 ? '2' : '1' } });
+      const m = await play(game, { seats, settings: { rounds: seats === 3 ? '2' : '1' } });
       await m.autoplay(levels[seats - 2]);
       expect(over(m.state)).toBe(true);
       expect(m.state.done).toHaveLength(seats === 3 ? 2 : 1);
       for (const d of m.state.done) expect(d.calls.every(Boolean)).toBe(true);
-      expect(await m.summary(summary)).toEqual({ scores: scores(m.state), unit: 'points' });
+      const said = await m.summary(summary);
+      expect(said).toMatchObject({ scores: scores(m.state), unit: 'points' });
+      expect(said!.note).toBeUndefined();
+      expect(said!.board!.cells[4]?.piece).toBeDefined();
     }
   });
 
-  it('finishes the race with its own snail', () => {
-    const s = race(2, [12, 11, 5, 3]);
+  it('finishes the round with its own stone', () => {
+    const s = round(2, [12, 11, 5, 3]);
     s.calls = [
-      { snail: 0, worth: 8 },
-      { snail: 1, worth: 8 },
+      { stone: 0, worth: 8 },
+      { stone: 1, worth: 8 },
     ];
     s.offer = [
       [0, 2],
@@ -192,20 +223,20 @@ describe('snail forecast bot', () => {
       [2, 1],
     ];
     for (const level of ['medium', 'hard'] as const)
-      expect(choose(s, level, rng())).toEqual(['crawl', 0]);
+      expect(choose(s, level, rng())).toEqual(['slide', 0]);
   });
 
-  it('forecasts a runaway leader', () => {
-    const s = race(2, [11, 2, 3, 1]);
-    s.calls[1] = { snail: 2, worth: 10 };
-    expect(choose(s, 'medium', rng())).toEqual(['forecast', 0]);
+  it('calls a runaway leader', () => {
+    const s = round(2, [11, 2, 3, 1]);
+    s.calls[1] = { stone: 2, worth: 10 };
+    expect(choose(s, 'medium', rng())).toEqual(['call', 0]);
   });
 
   it('beats careless play', () => {
     const careless: Player = (s, r) =>
       !s.calls[s.turn] && (mustCall(s) || r.next() < 0.3)
-        ? ['forecast', r.pick(open(s))]
-        : ['crawl', r.int(0, OFFERS - 1)];
+        ? ['call', r.pick(open(s))]
+        : ['slide', r.int(0, OFFERS - 1)];
     expect(share(bot('easy'), careless, 60)).toBeGreaterThan(0.65);
     expect(share(bot('medium'), bot('easy'), 12)).toBeGreaterThan(0.55);
   });

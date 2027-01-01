@@ -40,6 +40,28 @@ const fits = async (game: FrameLocator) =>
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
 
+/** Where the hand's cards rest, untouched by cards still being dealt in. */
+const handRow = (game: FrameLocator) =>
+  game.locator('.l-dock').evaluate((dock: HTMLElement) => {
+    const leftOf = (el: HTMLElement) => {
+      let x = 0;
+      for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null)
+        x += e.offsetLeft;
+      return x;
+    };
+    const cards = [...dock.querySelectorAll<HTMLElement>('.z-hand .z-card')];
+    const [first, last] = [cards[0], cards[cards.length - 1]];
+    const left = leftOf(first) - leftOf(dock);
+    const right = leftOf(dock) + dock.offsetWidth - (leftOf(last) + last.offsetWidth);
+    return {
+      count: cards.length,
+      inside: left >= 0 && right >= 0,
+      offCenter: Math.abs(left - right) > 4,
+      width: first.offsetWidth,
+      even: cards.every((c) => c.offsetWidth === first.offsetWidth),
+    };
+  });
+
 /** Notes when `selector` first appears in `body`. Answers a reader of that time. */
 async function watchFor(body: Locator, selector: string) {
   await body.evaluate((el, sel) => {
@@ -90,6 +112,38 @@ test('plays a full game of Spare Lance against the bot @phone', async ({ page })
   expect(at).toBeGreaterThan(0);
   expect((await announced()) - at).toBeGreaterThan(-50);
   await fits(game);
+  expect(errors).toEqual([]);
+});
+
+test('centers the Spare Lance hand and grows its cards to fill the screen @phone', async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize(isMobile ? { width: 411, height: 838 } : { width: 1280, height: 900 });
+  const { game, errors, status } = await open(page);
+  await start(game);
+  await expect(status).toHaveText('Play a card.');
+  await expect(page.locator('.game-frame[data-ready][data-fill]')).toBeVisible();
+
+  const placed = { count: 4, inside: true, offCenter: false, even: true };
+  // Ungrown, hand cards are 64px wide on a phone and 72px elsewhere.
+  await expect.poll(async () => (await handRow(game)).width).toBeGreaterThan(isMobile ? 72 : 80);
+  expect(await handRow(game)).toMatchObject(placed);
+  const spot = game.locator('.l-spot').first();
+  const sizes = await spot.evaluate((el: HTMLElement) => [
+    el.offsetWidth,
+    el.querySelector<HTMLElement>('.z-card')!.offsetWidth,
+  ]);
+  expect(sizes[0]).toBeGreaterThan(isMobile ? 92 : 96);
+  expect(sizes[1]).toBe(sizes[0]);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight))
+    .toBe(0);
+
+  // The row also fits a narrow phone, where it has little room to grow.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(() => game.locator('html').evaluate((el) => el.clientWidth)).toBeLessThan(361);
+  await expect.poll(() => handRow(game)).toMatchObject(placed);
   expect(errors).toEqual([]);
 });
 

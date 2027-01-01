@@ -631,7 +631,7 @@ export function DeckBuilder({
 
   if (waiting)
     return (
-      <div className="z-decks">
+      <div className="z-battle-decks">
         <Heading kicker={exact?.name ?? 'Your own deck'}>{waiting}</Heading>
       </div>
     );
@@ -724,7 +724,7 @@ export function DeckBuilder({
 
   if (!editing)
     return (
-      <div className="z-decks">
+      <div className="z-battle-decks">
         <Heading detail={detail}>{title}</Heading>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout */}
         <div className="z-deck-picks" role="group" aria-label="Decks">
@@ -771,7 +771,7 @@ export function DeckBuilder({
   ];
   const most = Math.max(0, ...rules.pool.map((c) => rules.limit(c)));
   return (
-    <div className="z-decks" data-editing>
+    <div className="z-battle-decks" data-editing>
       <Heading kicker={base?.name} detail={`Pick ${rules.size} cards, up to ${most} of each.`}>
         Build your deck
       </Heading>

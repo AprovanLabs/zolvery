@@ -1,5 +1,6 @@
 // Moments of a match that a view stops to tell.
 import type { Seat } from '../api';
+import type { SoundCue } from './sound';
 
 /** One thing that just happened, told for a moment before play goes on. */
 export interface Beat {
@@ -16,6 +17,8 @@ export interface Beat {
   /** A word or two for the edge of each target's tile, such as "Accused". */
   hit?: string;
   tone?: 'good' | 'bad' | 'hold';
+  /** What it sounds like. Defaults to `good` or `bad` by its tone. False is silent. */
+  sound?: SoundCue | false;
   /** False tells it without holding this player's moves back. Defaults to false while they were already choosing. */
   hold?: boolean;
   /** Stays longer, for news that matters most. */
@@ -52,6 +55,9 @@ export function enqueueBeats(queue: readonly Shown[], next: readonly Beat[], id:
  */
 export const beatFor = (b: Beat, ms: number, waiting = 0, next = false) =>
   Math.round(ms * (waiting ? (b.long ? 1 : 0.7) : b.long ? 1.4 : next ? 1.15 : 0.9));
+
+export const soundOf = (b: Beat): SoundCue | null =>
+  b.sound === false ? null : (b.sound ?? (b.tone === 'good' || b.tone === 'bad' ? b.tone : null));
 
 export const targetsOf = (b: Beat | null | undefined): readonly Seat[] =>
   b?.at == null ? [] : typeof b.at === 'number' ? [b.at] : b.at;
