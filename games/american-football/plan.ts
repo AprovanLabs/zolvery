@@ -344,6 +344,12 @@ export const BOOK: Record<Attack | Cover, Plan[]> = {
   ],
 };
 
+/** A ready-made play by number: its style times 4, plus its place in the book. */
+export function bookPlay(offense: boolean, code: number): Plan | null {
+  const style = (offense ? ATTACKS : COVERS)[code >> 2];
+  return style ? (BOOK[style][code & 3] ?? null) : null;
+}
+
 export const copyPlan = (p: Plan): Plan => ({
   ...p,
   jobs: p.jobs.map((j) => job(j.kind, j.pts, j.on)),

@@ -1,11 +1,23 @@
 // Rules and movement of a short game of sketched football. No DOM.
-import { clampTo, type Pad, type Random, readPad, roundTo, toPad } from 'zolvery';
+import {
+  alternateSides,
+  clampTo,
+  gapToLine,
+  type Pad,
+  type Random,
+  readPad,
+  roundTo,
+  teamSeats,
+  toPad,
+} from 'zolvery';
 import {
   ALL,
   ATTACKS,
   attackOf,
+  BACK,
   BOOK,
   bend,
+  bookPlay,
   COVERS,
   copyPlan,
   coverOf,
@@ -64,6 +76,14 @@ export const CMD = {
   throw: 3,
 };
 
+/**
+ * A draft or ready command that also carries the ready-made play a captain
+ * called for the team. `nth` rises with each call, so a later command can
+ * repeat it without applying it twice.
+ */
+export const withCall = (cmd: number, code: number, nth: number) =>
+  code < 0 ? cmd : cmd + 10 * (1 + code + 16 * (nth % 1000));
+
 export type Phase = 'plan' | 'reveal' | 'live' | 'kick' | 'dead';
 
 export interface State {
@@ -73,6 +93,15 @@ export interface State {
   over: boolean;
   /** The side each seat plays for. */
   team: number[];
+  /** The seat that calls this down's play for the offense and the defense. */
+  lead: number[];
+  /** The seat that plans for each player. */
+  own: number[];
+  /** Downs each side has played on offense and on defense, to pass the call around. */
+  turns: number[];
+  /** The ready-made play each captain last called, and the players sketched by hand. */
+  called: number[];
+  drawn: number[];
   scores: number[];
   each: number;
   drive: number;
@@ -160,34 +189,61 @@ export const input = (
 
 // Teams
 
-/** Alternates seats between the two sides. */
-export const splitTeams = (seats: number) => Array.from({ length: seats }, (_, i) => i % 2);
-export const mates = (s: State, side: number) => s.team.flatMap((t, i) => (t === side ? [i] : []));
+export const mates = (s: State, side: number) => teamSeats(side, s.team.length, s.team);
 export const attacking = (s: State, seat: number) => s.team[seat] === s.poss;
-/** The first seat of a side calls runs and kicks. */
-export const captain = (s: State, side: number) => s.team.indexOf(side);
-const ORDER = [
-  [0, 2, 3, 1, 4],
-  [4, 2, 3, 1, 0],
+export const base = (s: State, seat: number) => (attacking(s, seat) ? 0 : SIDE);
+/** Whether anyone on `side` is a person. */
+export const human = (s: State, side: number) => mates(s, side).some((i) => !s.level[i]);
+/** The seat that calls runs and kicks and sets the team's play this down. */
+export const captain = (s: State, side: number) => s.lead[side === s.poss ? 0 : 1];
+
+/** Who plans for whom, captain first, by the number of people on a side. */
+const SHARES = [
+  [
+    [[0, 1, 2, 3, 4]],
+    [
+      [0, 1, 4],
+      [2, 3],
+    ],
+    [[0, 1], [2, 4], [3]],
+  ],
+  [
+    [[4, 2, 3, 1, 0]],
+    [
+      [4, 1, 0],
+      [2, 3],
+    ],
+    [[4, 0], [2, 1], [3]],
+  ],
 ];
+
+/** Hands out this down's players. People plan for the computer players on their side. */
+function deal(s: State) {
+  for (let k = 0; k < 2; k++) {
+    const side = k ? 1 - s.poss : s.poss;
+    const all = mates(s, side);
+    const people = all.filter((i) => !s.level[i]);
+    const crew = people.length ? people : all;
+    const first = s.turns[side * 2 + k] % crew.length;
+    const order = crew.map((_, i) => crew[(first + i) % crew.length]);
+    s.lead[k] = order[0];
+    const shares = SHARES[k][Math.min(order.length, 3) - 1];
+    shares.forEach((list, i) => {
+      for (const p of list) s.own[k * SIDE + p] = order[i];
+    });
+  }
+}
 
 /** The players of their side that `seat` plans for, as a bit mask. */
 export function share(s: State, seat: number) {
-  const side = s.team[seat];
-  const all = mates(s, side);
-  if (all.length === 1) return 31;
+  const b = base(s, seat);
   let mask = 0;
-  ORDER[side === s.poss ? 0 : 1].forEach((p, k) => {
-    if (all[k % all.length] === seat) mask |= 1 << p;
-  });
+  for (let i = 0; i < SIDE; i++) if (s.own[b + i] === seat) mask |= 1 << i;
   return mask;
 }
-export const owns = (s: State, seat: number, p: number) => (share(s, seat) & (1 << p)) !== 0;
-export const base = (s: State, seat: number) => (attacking(s, seat) ? 0 : SIDE);
-export const winners = (s: State) => {
-  const [a, b] = s.scores;
-  return a === b ? s.team.map((_, i) => i) : mates(s, a > b ? 0 : 1);
-};
+export const owns = (s: State, seat: number, p: number) => s.own[base(s, seat) + p] === seat;
+/** Whether `seat` shares the sketching with teammates. */
+export const shared = (s: State, seat: number) => share(s, seat) !== 31;
 
 // The match
 
@@ -221,11 +277,19 @@ export const isRun = (s: State) => planOf(s, 0).run > 0;
 export const eligible = (s: State, i: number) => i > 0 && i < SIDE && jobOf(s, i).kind === PATH;
 export const spotAt = (s: State, p: Spot): Spot => [Math.min(s.snap + p[0], 108), p[1]];
 
+/** The player a seat controls on `p` unless it picks another. */
+export function usual(s: State, seat: number, p: Plan) {
+  const k = attacking(s, seat) ? 0 : 1;
+  const mine = SHARES[k][0][0].filter((i) => owns(s, seat, i));
+  if (k || mine[0] === QB) return mine[0] ?? -1;
+  if (p.run) return mine.includes(p.run) ? p.run : mine[0];
+  return mine.find((i) => p.jobs[i].kind === PATH) ?? mine[0] ?? -1;
+}
+
 /** The sketch a seat starts the down with. */
 export function opening(s: State, seat: number): Plan {
-  const k = attacking(s, seat) ? 0 : 1;
-  const p = copyPlan(planOf(s, k));
-  p.ctrl = ORDER[k].find((i) => owns(s, seat, i)) ?? -1;
+  const p = copyPlan(planOf(s, attacking(s, seat) ? 0 : 1));
+  p.ctrl = usual(s, seat, p);
   return p;
 }
 
@@ -260,6 +324,9 @@ function nextDown(s: State, random: Random) {
   s.ctrl = zeros(seats, -1);
   s.took = zeros(seats);
   s.used = zeros(seats);
+  deal(s);
+  s.called = [0, 0];
+  s.drawn = [0, 0];
   const a = copyPlan(random.pick(BOOK[s.n % 2 ? 'quick' : 'deep']));
   const c = copyPlan(random.pick(BOOK[s.n % 2 ? 'man' : 'zone']));
   s.plans = [pack(a), pack(c)];
@@ -288,14 +355,18 @@ function nextDrive(s: State, random: Random) {
   nextDown(s, random);
 }
 
-export function start(each: number, random: Random, team: number[] = [0, 1]): State {
-  const seats = team.length;
+export function start(each: number, random: Random, seats = 2): State {
   const s: State = {
     phase: 'plan',
     t: 0,
     clock: 0,
     over: false,
-    team: team.slice(),
+    team: alternateSides(seats),
+    lead: [0, 1],
+    own: zeros(ALL),
+    turns: zeros(4),
+    called: [0, 0],
+    drawn: [0, 0],
     scores: [0, 0],
     each,
     drive: 0,
@@ -357,7 +428,31 @@ export function start(each: number, random: Random, team: number[] = [0, 1]): St
 
 // Taking in plans
 
-function take(s: State, seat: number, body: string, lock: boolean) {
+function setJob(p: Plan, off: boolean, i: number, j: Job) {
+  if (off) p.jobs[i] = i > QB && j.kind === PATH ? j : job();
+  else if (j.kind === RUSH) p.jobs[i] = job(RUSH, [LINEUP[QB]]);
+  else if (j.kind === GUARD) p.jobs[i] = job(GUARD, [LINEUP[j.on]], j.on);
+  else if (j.kind === ZONE) p.jobs[i] = job(ZONE, [[Math.max(2, j.pts[0][0]), j.pts[0][1]]]);
+}
+
+/** The players a captain's call may change: all but those teammates sketched or locked in. */
+export function callable(s: State, seat: number) {
+  const k = attacking(s, seat) ? 0 : 1;
+  let mask = 0;
+  for (let i = 0; i < SIDE; i++) {
+    const o = s.own[k * SIDE + i];
+    if (o === seat || (!(s.drawn[k] & (1 << i)) && (!s.ready[o] || s.level[o]))) mask |= 1 << i;
+  }
+  return mask;
+}
+
+/** Lays a ready-made play over the players in `mask`. */
+export function lay(p: Plan, from: Plan, mask: number, off: boolean) {
+  for (let i = 0; i < SIDE; i++) if (mask & (1 << i)) setJob(p, off, i, from.jobs[i]);
+  if (off) p.run = from.run;
+}
+
+function take(s: State, seat: number, body: string, lock: boolean, call: number) {
   if (s.ready[seat]) return;
   const cut = body.indexOf(':');
   if (cut < 1 || Number(body.slice(0, cut)) !== s.n) return;
@@ -366,18 +461,27 @@ function take(s: State, seat: number, body: string, lock: boolean) {
   const off = attacking(s, seat);
   const k = off ? 0 : 1;
   const p = copyPlan(planOf(s, k));
-  const mine = share(s, seat) & got.mask;
-  for (let i = 0; i < SIDE; i++) {
-    if (!(mine & (1 << i))) continue;
-    const j = got.plan.jobs[i];
-    if (off) p.jobs[i] = i > QB && j.kind === PATH ? j : job();
-    else if (j.kind === RUSH) p.jobs[i] = job(RUSH, [LINEUP[QB]]);
-    else if (j.kind === GUARD) p.jobs[i] = job(GUARD, [LINEUP[j.on]], j.on);
-    else if (j.kind === ZONE) p.jobs[i] = job(ZONE, [[Math.max(2, j.pts[0][0]), j.pts[0][1]]]);
+  if (s.level[seat] && human(s, s.team[seat])) {
+    // Alongside people, a computer leaves the play to them.
+    if (lock) s.ready[seat] = 1;
+    return;
   }
+  const boss = s.lead[k] === seat;
+  if (call && boss && call !== s.called[k]) {
+    const from = bookPlay(off, (call - 1) % 16);
+    if (from) {
+      lay(p, from, callable(s, seat), off);
+      s.called[k] = call;
+      s.drawn[k] &= ~share(s, seat);
+    }
+  }
+  const mine = share(s, seat) & got.mask;
+  for (let i = 0; i < SIDE; i++) if (mine & (1 << i)) setJob(p, off, i, got.plan.jobs[i]);
+  s.drawn[k] |= mine;
   if (off) {
-    if (captain(s, s.team[seat]) === seat) {
-      p.run = got.plan.run;
+    if (boss) {
+      // A captain's empty draft leaves the call's run alone.
+      if (mine & (1 << BACK) || !shared(s, seat)) p.run = got.plan.run;
       p.kick = got.plan.kick && canKick(s);
     }
     if (p.run && p.jobs[p.run].kind !== PATH) p.run = 0;
@@ -390,7 +494,9 @@ function take(s: State, seat: number, body: string, lock: boolean) {
   if (lock) s.ready[seat] = 1;
 }
 
-export const planBody = (s: State, seat: number, p: Plan) => `${s.n}:${pack(p, share(s, seat))}`;
+/** A plan for `seat` to send. `mask` limits it to the players that seat changed. */
+export const planBody = (s: State, seat: number, p: Plan, mask = 31) =>
+  `${s.n}:${pack(p, share(s, seat) & mask)}`;
 
 function remember(list: number[], v: number) {
   list.push(v);
@@ -401,10 +507,13 @@ export const history = (s: State, side: number, offense: boolean) =>
   s.past[side * 2 + (offense ? 0 : 1)];
 
 function reveal(s: State, random: Random) {
+  s.turns[s.poss * 2]++;
+  s.turns[(1 - s.poss) * 2 + 1]++;
   const a = copyPlan(planOf(s, 0));
   const c = planOf(s, 1);
   s.team.forEach((_, seat) => {
-    if (!s.took[seat] && !s.level[seat]) {
+    if (s.level[seat]) s.ctrl[seat] = -1;
+    else if (!s.took[seat]) {
       const o = opening(s, seat);
       if (o.ctrl >= 0) s.ctrl[seat] = base(s, seat) + o.ctrl;
     }
@@ -422,6 +531,12 @@ function reveal(s: State, random: Random) {
     a.jobs[3] = job(PATH, [[6, 28]]);
     s.plans[0] = pack(a);
   }
+  // A teammate left on a blocker moves to one of their receivers.
+  if (!a.run)
+    for (const seat of mates(s, s.poss)) {
+      const c = s.ctrl[seat];
+      if (c > QB && shared(s, seat) && a.jobs[c].kind !== PATH) s.ctrl[seat] = usual(s, seat, a);
+    }
   const atk = attackOf(a);
   const cov = coverOf(c);
   s.atk = ATTACKS.indexOf(atk);
@@ -479,7 +594,7 @@ function settle(s: State, at: number, call: string) {
 // Snapping
 
 /** Skill of the side's computer help: 0 for people, 1 to 3 for computers. */
-const levelOf = (s: State, side: number) => s.level[captain(s, side)] ?? 0;
+const levelOf = (s: State, side: number) => (human(s, side) ? 0 : (s.level[captain(s, side)] ?? 0));
 const SKILL = [0, -0.05, 0, 0.12];
 
 function snap(s: State, random: Random) {
@@ -526,9 +641,13 @@ function handOver(s: State) {
   if (s.ball !== 2) return;
   let q = seatOf(s, s.carrier);
   if (q < 0) {
+    const active = (i: number) => s.ctrl[i] >= 0;
+    const owner = s.own[s.carrier];
     q = seatOf(s, QB);
-    const side = mates(s, s.poss);
-    if (q < 0 && side.length === 1 && s.ctrl[side[0]] >= 0) q = side[0];
+    if (shared(s, owner)) {
+      if (active(owner)) q = owner;
+      else if (q < 0) q = mates(s, s.poss).find(active) ?? -1;
+    } else if (q < 0 && active(owner)) q = owner;
     if (q < 0) return;
     s.ctrl[q] = s.carrier;
   }
@@ -671,17 +790,15 @@ export function aimAt(
 
 /** The defender standing in the lane of a flat throw, or -1. */
 function inLane(s: State, x: number, y: number, wide: number) {
-  const dx = x - s.x[QB];
-  const dy = y - s.y[QB];
-  const far = len(dx, dy);
+  const a = { x: s.x[QB], y: s.y[QB] };
+  const far = len(x - a.x, y - a.y);
   if (far < 10) return -1;
+  const along = (k: number) => ({ x: a.x + ((x - a.x) * k) / far, y: a.y + ((y - a.y) * k) / far });
+  const from = along(5);
+  const to = along(far - 4);
   for (let d = SIDE; d < ALL; d++) {
     if (s.held[d] > 0 || jobOf(s, d).kind === RUSH) continue;
-    const px = s.x[d] - s.x[QB];
-    const py = s.y[d] - s.y[QB];
-    const u = (px * dx + py * dy) / (far * far);
-    if (u * far < 5 || (1 - u) * far < 4) continue;
-    if (Math.abs(px * dy - py * dx) / far < wide) return d;
+    if (gapToLine({ x: s.x[d], y: s.y[d] }, from, to) < wide) return d;
   }
   return -1;
 }
@@ -810,6 +927,7 @@ function autoThrow(s: State, random: Random) {
     if (gain >= toGo(s)) v += 2;
     if (gain < 2) v -= 4;
     if (s.want === i) v += 8;
+    else if (s.team.length > 2 && seatOf(s, i) >= 0) v += 3;
     if (v > top) {
       top = v;
       best = i;
@@ -940,7 +1058,18 @@ function offense(s: State, i: number, pads: Pad[], acts: boolean[], random: Rand
     return push(s, i, 0, 0);
   }
   if (s.held[i] > 0) return push(s, i, 0, 0);
-  if (s.ball === 2) return block(s, i, random);
+  if (s.ball === 2) {
+    if (pad && pushing(pad) && s.mark[i] !== -2 && mates(s, s.poss).length > 1) {
+      // A teammate without the ball steers into a defender to block them.
+      const d = nearest(s, s.x[i], s.y[i]);
+      if (gap(s, i, d) < 2) {
+        s.mark[i] = d;
+        return block(s, i, random);
+      }
+      return steer(s, i, pad, SPEED);
+    }
+    return block(s, i, random);
+  }
   if (!eligible(s, i)) {
     if (pad && pushing(pad)) return steer(s, i, pad, SPEED);
     // Picks up the nearest rusher.
@@ -1142,6 +1271,9 @@ export function canAct(s: State, seat: number) {
 
 // One step
 
+const levelIn = (v: unknown) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 3 ? v : 0;
+
 export function step(s: State, inputs: readonly unknown[], random: Random) {
   if (s.over) return;
   s.clock++;
@@ -1152,6 +1284,14 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
   const pads: Pad[] = [];
   const acts: boolean[] = [];
   let thrown = '';
+  if (s.phase === 'plan' && s.t === 0 && s.team.length > 2) {
+    // Learn who is a computer before dealing out the players.
+    for (let seat = 0; seat < s.team.length; seat++) {
+      const raw = inputs[seat];
+      if (Array.isArray(raw)) s.level[seat] = levelIn(raw[6]);
+    }
+    deal(s);
+  }
   for (let seat = 0; seat < s.team.length; seat++) {
     const raw = inputs[seat];
     const pad = readPad(raw, s.taps, seat);
@@ -1159,8 +1299,7 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
     let cmd = 0;
     let body = '';
     if (Array.isArray(raw)) {
-      const level = raw[6];
-      s.level[seat] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
+      s.level[seat] = levelIn(raw[6]);
       if (s.level[seat] && s.phase === 'live') s.ctrl[seat] = -1;
       const n = raw[5];
       if (Number.isInteger(n) && n >= 0 && n <= 1e6) {
@@ -1171,8 +1310,11 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
         s.counts[seat] = n;
       }
     }
-    if (s.phase === 'plan' && (cmd === CMD.draft || cmd === CMD.ready))
-      take(s, seat, body, cmd === CMD.ready);
+    if (s.phase === 'plan' && cmd > 0 && cmd < 200_000) {
+      const what = cmd % 10;
+      if (what === CMD.draft || what === CMD.ready)
+        take(s, seat, body, what === CMD.ready, Math.floor(cmd / 10));
+    }
     let act = false;
     if (s.phase === 'live') {
       if (cmd === CMD.throw && s.ctrl[seat] === QB) thrown = body;
@@ -1187,7 +1329,8 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
 
   switch (s.phase) {
     case 'plan':
-      if (s.t >= PLAN_TIME || s.ready.every((r) => r === 1)) reveal(s, random);
+      if (s.t >= PLAN_TIME || s.ready.every((r) => r === 1) || (planOf(s, 0).kick && canKick(s)))
+        reveal(s, random);
       return;
     case 'reveal':
       if (s.t >= REVEAL) snap(s, random);

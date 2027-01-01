@@ -3,18 +3,16 @@ import {
   attacking,
   CMD,
   canKick,
-  captain,
   drivesLeft,
   history,
   type Input,
   input,
   kickOdds,
   lastChance,
-  planBody,
   type State,
   toGo,
 } from './field';
-import { ATTACKS, BOOK, COVERS, copyPlan, edgeOf, job, type Plan, WIDE } from './plan';
+import { ATTACKS, BOOK, COVERS, copyPlan, edgeOf, job, type Plan, pack, WIDE } from './plan';
 
 const SKILL = {
   easy: { level: 1, read: 0.2, habit: 1.3 },
@@ -78,7 +76,7 @@ export function planFor(s: State, seat: Seat, strength: Strength): Plan {
   let p = copyPlan(book[Math.floor(steady(s, 11) * book.length)]);
   if (off && steady(s, 12) < 0.5) p = flip(p);
   p.ctrl = -1;
-  if (off && captain(s, side) === seat && canKick(s) && kickOdds(s) > 0.5) {
+  if (off && canKick(s) && kickOdds(s) > 0.5) {
     const behind = s.scores[1 - side] - s.scores[side];
     const last = drivesLeft(s, side) <= 1;
     p.kick = (s.left <= 1 || need > 5) && !(last && behind > 3);
@@ -90,8 +88,9 @@ export function choose(s: State, seat: Seat, strength: Strength, _random?: Rando
   const k = SKILL[strength] ?? SKILL.medium;
   const n = s.counts[seat];
   const pad = { taps: s.taps[seat] };
+  // The whole plan travels, and the rules keep the part this seat plans for.
   if (s.phase === 'plan' && !s.ready[seat])
-    return input(pad, CMD.ready, n + 1, k.level, planBody(s, seat, planFor(s, seat, strength)));
+    return input(pad, CMD.ready, n + 1, k.level, `${s.n}:${pack(planFor(s, seat, strength))}`);
   // Takes over from a person who left.
   if (s.level[seat] !== k.level) return input(pad, 0, n, k.level);
   return null;
