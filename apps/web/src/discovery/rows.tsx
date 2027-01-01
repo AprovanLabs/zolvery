@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { byline } from 'zolvery/browse';
 import type { GameSummary } from 'zolvery/platform';
 import { GameIcon, Row, Rows } from '../app/ui';
-import { byline } from '../home/shelves';
 import { playPath } from '../play/model';
 
 /** A list of games that open when chosen. */

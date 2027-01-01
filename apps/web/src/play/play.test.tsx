@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { arrange, search } from 'zolvery/browse';
 import type { GameSummary } from 'zolvery/platform';
 import {
   describeGroup,
@@ -9,8 +10,6 @@ import {
   resolveGroup,
 } from 'zolvery/runtime';
 import { timeLeft } from '../app/format';
-import { search } from '../home/search';
-import { arrange } from '../home/shelves';
 import { Markdown } from './markdown';
 import {
   choicesFor,

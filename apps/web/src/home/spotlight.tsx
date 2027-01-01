@@ -1,11 +1,10 @@
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
+import { pagePath, type Spot, topicAbout, topicName } from 'zolvery/browse';
 import { playerCount } from 'zolvery/platform';
 import { plural } from '../app/format';
 import { still } from '../app/motion';
 import { keepPlace, Link, placeKept } from '../app/router';
 import { GameIcon, Icon, RowButton, Section } from '../app/ui';
-import { topicAbout, topicName } from './search';
-import { pagePath, type Spot } from './shelves';
 
 const PLACE = 'featured';
 /** Cards either side of the one shown whose icons load ahead. */

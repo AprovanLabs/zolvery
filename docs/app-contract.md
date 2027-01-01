@@ -53,11 +53,35 @@ With `for=chat`, send the session cookie when there is one. The server arranges 
 
 `games` at the top level follows the same order. Titles and the set of sections may change, so show `title` as sent.
 
-Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
+Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, `detail` (with `for=app`, a line for under the name, such as "Daily · Under 5 min"), and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
 
 `terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device, and keep a chat's answer only for the session it came with.
 
 `GET /api/games?app=ios` (or `android`) returns the usual list limited to admitted games, and `GET /api/games/:slug?app=ios` answers 404 for any other. `GET /api/today` and `GET /api/players/:id/matches` take the same parameter. This is curation; the ordinary API stays public.
+
+### Search and filters
+
+The server searches and filters the app catalog with the same code as the website, so new filters and better matching need no app release. The types are in `packages/kit/src/platform/browse.ts`.
+
+With `for=app`, the catalog has `browse: { path, start }`. `start` is the answer for no search and no filters, as a signed-out visitor gets it. Ask `GET <path>?q=<text>&<filters>` for anything else, and send the session cookie so that an account's favorites are offered. Wait about a quarter of a second after typing and drop answers to earlier requests. Without `browse`, the server doesn't search.
+
+Filters are an opaque query string. Each choice is `{ id, label, on?, count?, to, fresh? }`: tapping it asks again with `to` as the filters, and `fresh` also empties the search field. Show the home screen while both the text and the filters are empty.
+
+| Field     | Holds                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `filters` | The filters in effect. The server drops any it doesn't know.                                               |
+| `tabs`    | The row of choices under the search field.                                                                 |
+| `narrow`  | A second row that narrows the chosen category or tag.                                                      |
+| `chosen`  | Filters in effect that neither row shows. Tapping one removes it.                                          |
+| `ideas`   | Categories and tags that match the text. With nothing typed, popular tags to show while the field is open. |
+| `title`   | Such as "12 games". `about` may add a sentence on the chosen category or tag.                              |
+| `games`   | Slugs of catalog games, in order. Skip any the device doesn't have.                                        |
+| `empty`   | `{ title, text, action, ways? }` when nothing matches. `ways` is `{ title, choices }`.                     |
+| `filter`  | `{ title, count, groups, clear?, done }`, absent for a short catalog. `count` is how many filters are on.  |
+
+Each group is `{ id, title, kind, choices, shown?, more? }`. `kind` is `order` (always one choice), `one` (at most one), or `many` (switches). Draw an unknown kind as `one`. With `shown`, hide later choices that are off behind a control labeled `more`. Every `to` starts from the current answer, so wait for the next answer before taking another tap.
+
+When a page goes to `/?<filters>`, as "See all" beside similar games does, the app may leave the page and show that list.
 
 ## Tables
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from 'react';
+import { browsePath } from 'zolvery/browse';
 import { isPublic } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
 import { usePath } from '../app/router';
 import { BarButton, RowButton, RowLink, Toast } from '../app/ui';
-import { browsePath } from '../home/shelves';
 import { favorites, keeper, useFavorites } from './use';
 
 const hint = (on: boolean) => (on ? 'Remove from favorites' : 'Add to favorites');

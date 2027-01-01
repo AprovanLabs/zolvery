@@ -15,7 +15,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 
 ## How it works
 
-- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
+- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
 - A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
 - Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
 - The app and the extension share one session through the keychain. Sign-in happens in the app.

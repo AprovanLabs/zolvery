@@ -95,6 +95,7 @@ it('lists admitted first-party games for the app', async () => {
     daily: false,
     realtime: false,
     featured: true,
+    detail: '1 player',
   });
   expect(c.games[1].invite).toBe('/play/rally?mode=online');
   expect(c.games[1].chat).toEqual({
@@ -110,6 +111,7 @@ it('lists admitted first-party games for the app', async () => {
 it('lists chat games in their order and for a number of people', async () => {
   expect(slugs((await catalog('?for=chat')).games)).toEqual(['group', 'rally']);
   const three = await catalog('?for=chat&players=3');
+  expect(three.games[0].detail).toBeUndefined();
   expect(three.games.map((g) => g.chat)).toEqual([
     { players: 3, sizes: [2, 3], firstMove: false, start: '/chat/group?players=3' },
   ]);

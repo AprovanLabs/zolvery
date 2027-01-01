@@ -1,5 +1,6 @@
 // Listing details for makers and moderators.
 import { type ReactNode, useState } from 'react';
+import { tagNames } from 'zolvery/browse';
 import {
   CATEGORIES,
   type Category,
@@ -42,7 +43,6 @@ import {
   SwitchRow,
 } from '../app/ui';
 import { playPath } from '../play/model';
-import { tagNames } from './model';
 import { catalog } from './taste';
 
 const infoPath = (id: string) => `/discovery/games/${encodeURIComponent(id)}`;

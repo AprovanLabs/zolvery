@@ -1,4 +1,5 @@
 // Pure decisions behind the game page.
+import { canPractice, localNeed } from 'zolvery/browse';
 import { type GameDetail, groupWords, playerCount, playersOf } from 'zolvery/platform';
 import {
   coopHeadline,
@@ -12,7 +13,6 @@ import {
   type Manifest,
   type MatchSeat,
   type Observation,
-  playsLocally,
   ranks,
   resolveGroup,
   resolveSettings,
@@ -79,24 +79,23 @@ export const sidesOf = (m: Pick<Manifest, 'teams'>, seats: number) =>
 
 /** Why this game can't be played on one device, or null when it can. */
 export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' | 'rules'>) {
-  if (m.onlineOnly)
+  const need = localNeed(m);
+  if (need === 'online')
     return {
       title: 'This game is played online',
       body: 'Open a table and play with others, each on a device of their own.',
     };
-  if (m.seats.min > 1 && !opponentsFor(m).length)
+  if (need === 'players')
     return {
       title: 'This game needs other players',
       body: `Each of the ${playersOf(m).min} players needs a device of their own.`,
     };
-  if (!rules || !playsLocally(m))
+  if (!rules || need === 'content')
     return { title: 'Sign in to play', body: 'This game is played online.', signIn: true };
   return null;
 }
 
-/** Whether a listed game can be played on one device. */
-export const canPractice = (g: Pick<GameDetail, 'manifest'>) =>
-  !localBlock({ manifest: g.manifest, rules: 'unknown' });
+export { canPractice };
 
 /** Valid choices for a game, keeping whatever of `saved` still fits. */
 export function choicesFor(

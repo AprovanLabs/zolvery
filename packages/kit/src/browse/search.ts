@@ -14,7 +14,7 @@ import {
   type Tag,
   tagInfo,
 } from 'zolvery/platform';
-import { facts, fold, offers, tagCounts } from '../discovery/model';
+import { facts, fold, offers, tagCounts } from './likeness';
 
 /** Lowercase words without accents, apostrophes, or hyphens, for matching what people type. */
 export const plain = (s: string) =>
@@ -274,6 +274,9 @@ function rank(
     .map(([, g]) => g);
 }
 
+/** The most words a search may have for typos in it to be guessed at. */
+const GUESSED = 6;
+
 /** Games matching a search, best first. */
 export function search(games: GameSummary[], query: string): GameSummary[] {
   const typed = wordsOf(query);
@@ -296,12 +299,13 @@ export function search(games: GameSummary[], query: string): GameSummary[] {
   if (found.length) return found;
 
   // Nothing matched as typed, so allow for a typo in names, categories, and tags.
+  if (words.length > GUESSED) return found;
   const guess = (meant: (typed: string, word: string) => boolean) => {
     const fuzzy = new Map<string, Set<string>>();
-    for (const w of words) {
+    const vocabulary = new Set(games.flatMap((g) => entry(g).vocabulary));
+    for (const w of new Set(words)) {
       const near = new Set<string>();
-      for (const g of games)
-        for (const v of entry(g).vocabulary) if (!near.has(v) && meant(w, v)) near.add(v);
+      for (const v of vocabulary) if (meant(w, v)) near.add(v);
       fuzzy.set(w, near);
     }
     const loose: Match = (text, w) =>

@@ -11,6 +11,7 @@ export * from './assist';
 export * from './billing';
 export * from './boards';
 export * from './bridge';
+export * from './browse';
 export * from './can';
 export * from './consent';
 export * from './discovery';

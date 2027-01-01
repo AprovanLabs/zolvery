@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
 
   let api = API()
   let push: Push
+  let browser: Browser
   let age: AgeGate
   @Published var tab: Tab = .games
   @Published var catalog: Catalog?
@@ -39,13 +40,18 @@ final class AppModel: ObservableObject {
 
   private let network = NWPathMonitor()
   private var catalogAt = Date.distantPast
+  /// Whose favorites the browser last asked with. Nil asks again.
+  private var browsedFor: String?
   /// Where a link or notification wanted to go before the age check was over.
   private var held: (() -> Void)?
 
   private init() {
     push = Push(api: api)
+    let client = api
+    browser = Browser { try await client.get(Browse.self, $0) }
     age = AgeGate(surface: .app, vault: api.vault)
     catalog = api.cachedCatalog
+    if let catalog { browser.use(catalog, personal: false) }
     push.changed = { [weak self] s in
       guard let self else { return }
       objectWillChange.send()
@@ -91,6 +97,8 @@ final class AppModel: ObservableObject {
         await p.host.session.sync()
         p.host.close()
       }
+      // Favorites change inside pages.
+      if actor?.hasAccount == true { browsedFor = nil }
       await refresh()
     }
   }
@@ -103,9 +111,15 @@ final class AppModel: ObservableObject {
       if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
         catalog = try await api.catalog()
         catalogAt = Date()
+        browsedFor = nil
       }
       let a = try await api.actor()
       actor = a
+      let who = a.hasAccount ? a.id ?? "" : ""
+      if let catalog, browsedFor != who {
+        browsedFor = who
+        browser.use(catalog, personal: a.hasAccount)
+      }
       if a.id == nil {
         tables = []
         invites = []
@@ -248,7 +262,11 @@ final class AppModel: ObservableObject {
     case .route(let p, _, _):
       if let slug = Site.game(inPath: p) { played(slug) }
       if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
-      if !page.host.following, arrived(page, at: p) { Task { pop(page, t) } }
+      if !page.host.following, arrived(page, at: p) {
+        // "See all" beside similar games leads to a list, which this app draws itself.
+        if t == .games, !page.signingIn, let f = Browse.filters(inPath: p) { browser.open(f) }
+        Task { pop(page, t) }
+      }
     case .session(let a):
       if a != actor {
         actor = a
