@@ -107,7 +107,8 @@ export interface SportPlayOptions<S extends PlayState = PlayState>
   meter?:
     | false
     | (ShotMeterOptions & {
-        close?: number /** Share of speed kept while it runs. */;
+        close?: number;
+        /** Share of speed kept while it runs. Defaults to 0. */
         move?: number;
       });
   /** Carrying with sharp cuts and defenders who hold their ground. */
@@ -173,7 +174,9 @@ export interface SportPlayOptions<S extends PlayState = PlayState>
   keepers?:
     | boolean
     | (KeeperOptions & {
-        /** Speed of a poor shot and of a perfect one. */ shot?: number;
+        /** Speed of a poor shot. Defaults to 980. */
+        shot?: number;
+        /** Speed of a perfect shot. Defaults to 1250. */
         fast?: number;
       });
   /** Fixed spots teammates spread to in attack, as [distance from the attacked end, across]. */
@@ -749,7 +752,8 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     b.z = z0;
     const time = l.time ?? Math.max(0.15, gap(b, { x, y }) / (l.speed ?? 600 * u));
     // Whole steps, so the ball arrives as `due` runs out.
-    const n = Math.max(1, Math.round(sky.lob(b, x, y, { ...l, time }) * rate));
+    const exact = sky.lob(b, x, y, { ...l, time }) * rate;
+    const n = Math.max(1, l.over ? Math.ceil(exact - 1e-6) : Math.round(exact));
     sky.lob(b, x, y, { time: n / rate, z: l.z, curve: l.curve });
     b.due = b.span = n;
     b.lx = Math.round(x);
@@ -1495,8 +1499,18 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
     };
     return base.bot<K>({
       skill,
-      canShoot: c.canShoot && ((s, h, q) => c.canShoot!(s, hand(s, h), q)),
-      worth: c.worth && ((s, h, i, d) => c.worth!(s, hand(s, h), i, d)),
+      canShoot:
+        (c.canShoot || o.canFire) &&
+        ((s, h, q) =>
+          (o.canFire?.(s, h.seat) ?? true) && (!c.canShoot || c.canShoot(s, hand(s, h), q))),
+      worth:
+        (c.worth || o.mates || o.freeze !== undefined) &&
+        ((s, h, i, d) =>
+          frozen(s, i) || (o.mates && !o.mates(s, s.seats[h.seat].on, i))
+            ? -1e6
+            : c.worth
+              ? c.worth(s, hand(s, h), i, d)
+              : 0),
       drive: c.drive && ((s, h) => c.drive!(s, hand(s, h))),
       follow(s, h) {
         if (c.follow) return c.follow(s, hand(s, h));
@@ -1531,6 +1545,8 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
           if (m && m.rise > 0) return h.time();
           const g = f.goal(h.side);
           const d = gap(p, g);
+          const may = o.canFire?.(s, h.seat) ?? true;
+          if (!may) return null;
           if (close > 0 && d < close && b.age > steps(0.07)) return h.time();
           if (hold && s.kit.hold && hold.seconds(s.kit.hold) < 2 && b.age > steps(0.1))
             return h.time();
@@ -1557,6 +1573,10 @@ export function sportPlay<S extends PlayState = PlayState>(o: SportPlayOptions<S
             gap(p, f.goal(h.side)) < close + 30 * u &&
             urge < h.skill.smart * 0.6;
           return h.go(p.x, p.y, 0, shootNow ? 'main' : undefined);
+        }
+        if (o.spots && s.seats.length > 2 && attacking(s, h.side)) {
+          const at = spread(s, t.on);
+          if (at) return h.go(at[0], at[1]);
         }
         if (b.flight === 'rebound') {
           if (base.nearest(s, h.side, { x: b.lx, y: b.ly }, (i) => seatOf(s, i) >= 0) !== t.on)
