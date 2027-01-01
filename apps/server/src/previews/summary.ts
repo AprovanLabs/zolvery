@@ -47,6 +47,19 @@ export function summarize(t: TableBrief, own: Summary | null = null, label?: str
   };
 }
 
+/** Who holds each place in `summarize(t).players`, and where the host and the likely sender sit. */
+export function castOf(t: TableBrief) {
+  const m = t.status === 'waiting' ? null : t.match;
+  const ids =
+    t.status === 'waiting'
+      ? t.players.map((p) => p.id)
+      : (m?.seats.map((s) => (s.open || s.bot ? null : s.player)) ?? []);
+  const host = ids.indexOf(t.host.id);
+  // A link doesn't say who sent it. Invitations come from the host, and moves from whoever made one.
+  const sender = t.free > 0 || m?.mover == null ? host : m.mover;
+  return { ids, host, sender };
+}
+
 export function score(n: number): string {
   const a = Math.abs(n);
   if (a < 1e6) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });

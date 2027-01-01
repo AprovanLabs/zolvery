@@ -61,7 +61,7 @@ export interface Host {
   message?(s: Shared): string | null;
 }
 
-/** What goes on the clipboard. */
+/** What goes on the clipboard or into a message. */
 export const shareText = (s: Shared) => (s.text && !s.bare ? `${s.text}\n${s.url}` : s.url);
 
 const browser: Host = {
@@ -92,7 +92,7 @@ const browser: Host = {
     // Every Mac has Messages. Other desktops may have nothing for this.
     if (typeof navigator === 'undefined' || !/Macintosh/.test(navigator.userAgent ?? ''))
       return null;
-    return `sms:&body=${encodeURIComponent(s.text ? `${s.text}\n${s.url}` : s.url)}`;
+    return `sms:&body=${encodeURIComponent(shareText(s))}`;
   },
 };
 

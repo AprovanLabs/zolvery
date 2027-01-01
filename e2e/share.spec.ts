@@ -90,9 +90,9 @@ test('invites a friend with the first move @phone', async ({ page, browser }) =>
   expect(await fits(ada.page)).toBe(true);
   await button(ada.page, 'Send invite').click();
   await expect(invite).toContainText('Invite sent');
-  const [{ url, text }] = await sent();
-  expect(text).toBe('Tic Tac Toe? Your move!');
+  const [{ url }] = await sent();
   expect(url).toMatch(/\/t\/[a-zA-Z0-9]{10}\/[a-z0-9]{3}1$/);
+  expect(await sent()).toEqual([{ url }]);
 
   await bo.page.goto(url);
   await expect(
@@ -137,7 +137,8 @@ test('starts a group game once everyone invited accepts @phone', async ({ page, 
   await button(ada.page, 'Copy invite').click();
   await expect(ada.page.getByText('Invite copied. Paste it in any chat.')).toBeVisible();
   expect(await fits(ada.page)).toBe(true);
-  const link = (await copied())[0].split('\n').pop();
+  const [link] = await copied();
+  expect(link).toMatch(/^http\S+\/t\/[a-zA-Z0-9]{10}$/);
 
   await bo.page.goto(link);
   await button(bo.page, 'Accept invite').click();
