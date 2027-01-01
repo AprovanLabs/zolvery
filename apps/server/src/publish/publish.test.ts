@@ -478,7 +478,9 @@ describe('leftovers', () => {
     await start();
     const stored = diskStorage(s.app.config.dataDir);
     const left = async () => (await all(stored.list())).filter((b) => b.folder === 'previews');
-    const [one, twin, other] = [await make(), await make(), await make(files('Other'))];
+    // Only a change to the view makes another frame.
+    const changed = { 'game.tsx': blank.replace('Taps:', 'Presses:') };
+    const [one, twin, other] = [await make(), await make(), await make(changed)];
     const shared = await preview(one);
     expect(await preview(twin)).toBe(shared);
     const alone = await preview(other);
