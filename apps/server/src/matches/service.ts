@@ -13,7 +13,6 @@ import {
   type Today,
 } from 'zolvery/platform';
 import {
-  allowsDirect,
   BOT_MOVES,
   type BoardEntry,
   botsOwe,
@@ -131,7 +130,7 @@ export interface NewMatch {
   solo?: boolean;
   /** A casual live match. Never ranked or daily. */
   casual?: boolean;
-  /** Whether a player's device may run a casual match. Defaults to true where the game allows it. */
+  /** Whether a player's device may run a casual match. Defaults to true. */
   direct?: boolean;
   /**
    * Leaves a direct match to players' devices alone. The server runs no
@@ -258,10 +257,11 @@ export interface Matches {
   /**
    * Carries a match on without the seats holding it up, through the game's
    * `carryOn`, for a waiting `player`. Refuses if the match has moved past
-   * `seq`. Callers decide whether enough time has passed.
+   * `seq`. Callers decide whether enough time has passed. With `relayed`,
+   * the delegate that was offered it now hands it back.
    */
-  carryOn(id: string, player: string, seq: number): Promise<Moved>;
-  /** The same for moves players send the server, which a delegate may take. */
+  carryOn(id: string, player: string, seq: number, relayed?: boolean): Promise<Moved>;
+  /** Like `move`, for moves players send the server, which a delegate may take. */
   submit(id: MatchRef, player: string, move: unknown, seq: number): Promise<Moved>;
   delegate(fn: Delegate): void;
   /**
@@ -585,7 +585,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       guest: s.guest,
       solo: s.solo,
       casual: s.casual,
-      direct: s.casual && !!s.direct && allowsDirect(manifest),
+      direct: s.casual && !!s.direct,
       device: s.casual && s.direct === DEVICE,
       archived: s.casual && s.daily,
       entry: s.series === null ? null : { game: s.game, series: s.series, key: s.entry! },
@@ -961,7 +961,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     if (seat < 0) throw new HttpError(403, "You're not in this game");
     if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
     let move: Move;
-    if (raw === PAST && (!r.manifest.carryOn || r.direct))
+    if (raw === PAST && !r.manifest.carryOn)
       return { ok: false, reason: "This game can't carry on without them", record: r };
     try {
       move = raw === PAST ? [CARRY_ON] : checkMove(raw);
@@ -1043,7 +1043,6 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       } else if (casual) {
         ranked = false;
         want = false;
-        if (!allowsDirect(manifest)) direct = false;
       }
       const people = seats.flatMap((s) => (s.player ? [s.player] : []));
       if (!people.length || new Set(people).size !== people.length)
@@ -1356,7 +1355,16 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         return play(await need(idOf(ref)), player, raw, seq);
       }),
 
-    carryOn(id, player, seq) {
+    async carryOn(id, player, seq, relayed = false) {
+      const r = !relayed && delegate ? await get(id) : null;
+      if (delegate && r?.direct && r.manifest.carryOn && r.status === 'open' && r.match) {
+        const seat = r.seats.findIndex((s) => s.player === player);
+        if (seat >= 0 && seq === r.match.seq) {
+          const taken = await delegate(r, player, [CARRY_ON], seq);
+          if (taken) return taken;
+          if (r.device) return { ok: false, reason: MOVED_ON, record: r };
+        }
+      }
       return this.move(id, player, PAST, seq);
     },
 

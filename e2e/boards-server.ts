@@ -285,6 +285,10 @@ export async function boardsServer({ split = false, billing = false, previewed =
       byVersion.set(g.version, g);
       return put('custom', g);
     },
+    /** Lets waiting players of a game carry on sooner than games may ask. */
+    hasten(slug: string, seconds = 2) {
+      games.get(slug)!.manifest = { ...games.get(slug)!.manifest, carryOn: seconds };
+    },
     /** A separate copy of a first-party game. */
     async real(from: string) {
       const slug = `${from}-${++n}`;
@@ -344,15 +348,22 @@ export async function boardsServer({ split = false, billing = false, previewed =
       });
     },
     /** Puts any entry on a vote board. */
-    async put(slug: string, board: string, name: string, entry: Json) {
+    async put(
+      slug: string,
+      board: string,
+      name: string,
+      entry: Json,
+      more: { secret?: Json; group?: string; prompt?: Json; day?: string } = {},
+    ) {
+      const { day = platformDay(), ...rest } = more;
       const { id: player } = await who(name);
       await ranking.record({
         game: slug,
         match: 'seed',
         manifest: games.get(slug)!.manifest,
-        day: platformDay(),
+        day,
         durationMs: 1000,
-        entries: [{ board, seat: 0, kind: 'votes', entry, player, name }],
+        entries: [{ board, seat: 0, kind: 'votes', entry, ...rest, player, name }],
       });
     },
     /** Rates every entry the voter can, or the first `count`. */

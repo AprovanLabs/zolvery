@@ -49,7 +49,6 @@ describe('kite bluff', () => {
   it('deals two kites each and keeps them hidden', async () => {
     for (const n of [3, 4, 5]) {
       const m = await play(game, { seats: n });
-      expect(m.manifest.serverHosted).toBe(true);
       expect(m.state.deck).toHaveLength((n === 5 ? 16 : 12) - 2 * n);
       const v = await m.view(1);
       expect(v.flyers.map((f) => !!f.hand)).toEqual(m.state.flyers.map((_, i) => i === 1));

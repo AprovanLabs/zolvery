@@ -118,6 +118,10 @@ test('keeps routes secret at an online table of Sealed Routes', async ({
 
   const [first, second, name] = mine.me === 0 ? [t.host, t.away, t.ada] : [t.away, t.host, t.bo];
   await expect(status(second)).toHaveText('Waiting…');
+  for (const p of [page, t.guest])
+    await expect(p.locator('.play-top')).toHaveAttribute('data-direct', 'direct', {
+      timeout: 20_000,
+    });
   const r = await road(first, 'long');
   await r.click();
   const seen = second.locator(`[data-line="${await r.getAttribute('data-line')}"]`);

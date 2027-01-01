@@ -189,9 +189,24 @@ export const TOPICS: Topic[] = [
   {
     id: 'votes',
     title: 'Community voting',
-    parts: ['api:VoteRules', 'api:VoteBoard', 'api:EntryFormat'],
+    parts: [
+      'api:VoteRules',
+      'api:VoteBoard',
+      'api:EntryFormat',
+      'api:VoteStyle',
+      'api:Judging',
+      'api:ScenePaint',
+      'api:SceneShape',
+      'api:Scene',
+      'api:Entry',
+      'api:Sample',
+      'api:Dealt',
+      'api:Deal',
+      'play/scene',
+      'ui/scene',
+    ],
     words: w(
-      'vote on|voted on|votes? for (the|their|each)|community|rate (each|other|one)|rating|judg|contest|competition|haiku|poem|poetry|caption|creative|submission|entries|leaderboard.*vot|players vote',
+      'vote on|voted on|votes? for (the|their|each)|community|rate (each|other|one)|rating|judg|contest|competition|haiku|poem|poetry|caption|creative|submission|entries|would you rather|leaderboard.*vot|players vote',
     ),
   },
   {

@@ -8,7 +8,7 @@ import {
   type View,
   WILDS,
 } from '../games/crooked-front/rules';
-import { signIn, unique } from './people';
+import { saved, signIn, unique } from './people';
 
 const fight = (game: FrameLocator) => game.getByRole('button', { name: 'Fight', exact: true });
 const betray = (game: FrameLocator) => game.getByRole('button', { name: 'Betray', exact: true });
@@ -153,7 +153,8 @@ test('plays a full war of Crooked Front online', async ({ page, baseURL }) => {
 
     const target = raider === 0 ? 1 : raider;
     for (let k = 0; k < 4; k++) {
-      const who = (await look(0)).turn[0];
+      const { turn, seq } = await look(0);
+      const who = turn[0];
       if (who === 0) {
         await expect(status).toHaveText('Pick a player to speak about, or stay quiet.', {
           timeout: 15_000,
@@ -162,6 +163,10 @@ test('plays a full war of Crooked Front online', async ({ page, baseURL }) => {
         await game.getByRole('button', { name: 'Suspect', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
         await expect(seats.first()).toContainText('Suspects');
+        await saved(
+          () => look(0),
+          (o) => o.seq > seq,
+        );
       } else await send(who, ['speak', {}]);
     }
 

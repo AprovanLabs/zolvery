@@ -67,7 +67,6 @@ export const game = defineGame({
   description:
     'Split up around an island channel to let boats through. One of you is a pirate who secretly jams the sluices.',
   seats: [4, 6],
-  serverHosted: true,
   settings: {
     talk: discussionSetting(),
     record: recordSetting(),

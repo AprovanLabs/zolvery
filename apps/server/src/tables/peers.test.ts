@@ -43,17 +43,30 @@ const lap = defineGame({
   bot: () => ['go'],
 });
 
+const past = {
+  ...race,
+  carryOn: {
+    after: 30,
+    play(s: any, [absent]: number[]) {
+      s.turn = (absent + 1) % s.n.length;
+    },
+  },
+} as any;
+const wait = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31_000 });
+/** A game published while games could still ask to stay on the server. */
+async function legacy() {
+  const g = await a.publish('kept', { ...race, serverHosted: true } as any);
+  Object.assign(g.manifest, { serverHosted: true });
+}
+
 let a: Awaited<ReturnType<typeof arena>>;
 const timing = { ...PEER_TIMING };
 beforeEach(async () => {
   Object.assign(PEER_TIMING, { graceMs: 50, relayMs: 300 });
-  a = await arena(
-    { race, lap, kept: { ...race, serverHosted: true } as any },
-    ['ann', 'bob', 'cy', 'dee'],
-    [tables, moderation],
-  );
+  a = await arena({ race, lap, past }, ['ann', 'bob', 'cy', 'dee'], [tables, moderation]);
 });
 afterEach(async () => {
+  vi.useRealTimers();
   Object.assign(PEER_TIMING, timing);
   await a.close();
 });
@@ -99,8 +112,8 @@ function device(who: string, t: Table) {
   return { ws, until, call, event, events };
 }
 
-async function started() {
-  const t = await open();
+async function started(game = 'race') {
+  const t = await open('ann', { game });
   const ann = device('ann', t);
   await ann.until(() => true);
   const bob = device('bob', t);
@@ -259,32 +272,49 @@ it('keeps a casual table with bots on the server when asked', async () => {
   expect((await act('ann', t, 'setup', { direct: true })).body.direct).toBe(true);
 });
 
-it('always keeps a server-hosted game on the server', async () => {
-  expect((await a.as('ann')('/tables', { game: 'kept', direct: true })).status).toBe(409);
-  const t = await open('ann', { game: 'kept' });
-  expect(t).toMatchObject({ casual: true, direct: false });
-  expect((await act('ann', t, 'setup', { direct: true })).status).toBe(409);
-  await act('ann', t, 'setup', { casual: false });
-  const bots = { strength: 'easy' };
-  expect((await act('ann', t, 'setup', { casual: true, bots })).body.direct).toBe(false);
-  // A table opened before the game asked for this.
-  await a.app.store.run('UPDATE tables SET direct = 1 WHERE id = ?', t.id);
-  expect((await see('ann', t)).direct).toBe(false);
+it('treats a game published with serverHosted like any other', async () => {
+  await legacy();
+  expect(await open('dee', { game: 'kept', direct: true })).toMatchObject({ direct: true });
+  const { t, ann } = await started('kept');
+  expect(t).toMatchObject({ casual: true, direct: true });
+  expect((await ann.call('claim')).body.match.state.secret).toBe('hidden');
+});
 
-  const ann = device('ann', t);
-  await ann.until(() => true);
-  await act('bob', t, 'join');
-  await act('ann', t, 'start');
-  const on = await ann.until((x) => x.status === 'playing');
-  expect(on).toMatchObject({ casual: true, direct: false });
-  expect(on.peers).toBeUndefined();
-  expect(on.match!.observation.seats.map((s) => s.name)).toEqual(['Ann', 'Bob', 'Bot']);
-  const id = on.match!.id;
-  await a.app.store.run('UPDATE matches SET direct = 1 WHERE id = ?', id);
-  expect((await a.app.services.get(MATCHES).get(id))!.direct).toBe(false);
-  const claim = await ann.call('claim', {}, { ...on, peers: { term: 1 } } as Table);
-  expect(claim.status).toBe(409);
-  expect(JSON.stringify(await see('ann', t))).not.toContain('hidden');
+it('relays carrying on to the host and takes it only when asked', async () => {
+  PEER_TIMING.relayMs = 5000;
+  const { t, ann, bob } = await started('past');
+  await ann.call('claim');
+  const on = await bob.until((x) => !!x.claim);
+  expect(on.claim).toMatchObject({ player: a.ids.ann, carryOn: true });
+  const o = { match: on.match!.id };
+  const move = ['~carryOn'];
+  expect((await ann.call('commit', { seat: 1, move, seq: 0 })).status).toBe(400);
+
+  wait();
+  let asked = act('bob', t, 'claim', o);
+  let r = await ann.event('relay');
+  expect(r).toMatchObject({ seat: 1, move, seq: 0 });
+  await ann.call('answer', { relay: r.id, reason: 'Not now' });
+  expect(await asked).toMatchObject({ status: 409, body: { error: 'Not now' } });
+
+  asked = act('bob', t, 'claim', o);
+  r = await ann.event('relay');
+  const commit = { seat: 1, move, seq: 0, relay: r.id };
+  expect((await ann.call('commit', commit)).body).toEqual({ seq: 1 });
+  expect((await ann.call('commit', commit)).body).toEqual({ seq: 1 });
+  const next = (await asked).body as Table;
+  expect(next.match!.observation).toMatchObject({ seq: 1, turn: [1] });
+  expect(next.claim).toBeNull();
+
+  // No answer: the server carries on itself.
+  PEER_TIMING.relayMs = 100;
+  wait();
+  const after = (await act('ann', t, 'claim', o)).body as Table;
+  expect(after.match!.observation).toMatchObject({ seq: 2, turn: [2] });
+  expect(await a.app.services.get(MATCHES).log(o.match)).toEqual([
+    { seat: 1, move },
+    { seat: 0, move },
+  ]);
 });
 
 it('takes a long run of bot moves from the host and gives the match back', async () => {

@@ -203,7 +203,6 @@ it('lets waiting players carry on in games that allow it', async () => {
     'past',
     defineGame({
       ...duel,
-      serverHosted: true,
       carryOn: {
         after: 30,
         play(s: any, [absent]: number[]) {

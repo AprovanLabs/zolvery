@@ -56,7 +56,6 @@ describe('mafia', () => {
   it('hides roles', async () => {
     const m = await start();
     expect(m.manifest.shared).toBe(false);
-    expect(m.manifest.serverHosted).toBe(true);
     await m.move(['act', 4], 0);
     await m.move(['act', 1], 2);
     const town = await m.view(4);

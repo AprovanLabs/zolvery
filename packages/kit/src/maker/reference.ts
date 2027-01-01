@@ -53,6 +53,7 @@ const HIDDEN_MEMBERS = new Set([
   'Result.forfeit',
   'ScoreBoard.ranking',
   'GameDef.data',
+  'GameDef.serverHosted',
 ]);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */

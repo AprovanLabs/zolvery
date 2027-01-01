@@ -103,7 +103,7 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
           at: now(),
         });
       for (const e of r.entries) {
-        if (e.kind !== 'votes') continue;
+        if (e.kind !== 'votes' || e.entry === null) continue;
         add(e.player, e.name ?? 'Player', e.entry);
         for (const [i, x] of (e.examples ?? []).entries()) add(`${EXAMPLE}${i}`, 'Example', x);
       }

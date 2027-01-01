@@ -53,7 +53,6 @@ export const game = defineGame({
   name: "L'Attaque",
   description: 'Hide your ranks, guard your flag, and find theirs in a short hidden-army duel.',
   seats: 2,
-  serverHosted: true,
   setup: ({ random }) => start(random),
   turn: waiting,
   moves: {

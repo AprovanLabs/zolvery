@@ -1,5 +1,5 @@
 // A harness for testing a game's rules without a browser.
-import type { Game, Json, MoveOf, Seat, Settings, Strength } from './api';
+import type { Game, Json, MoveOf, Sample, Seat, Settings, Strength } from './api';
 import { VERSUS } from './realtime/link';
 import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/protocol';
@@ -18,6 +18,12 @@ export interface TestOptions {
   content?: Json;
   /** False starts an ordinary or practice match. */
   daily?: boolean;
+  /** Any text, for another player of the same daily match. */
+  player?: string;
+  /** Entries to deal into the match. Examples fill the rest. */
+  dealt?: Sample[];
+  /** Starts the match as one opened from a shared entry. */
+  challenge?: boolean;
 }
 
 type StateOf<G> = G extends Game<infer S, any, any, any> ? S : never;
@@ -80,6 +86,11 @@ export async function play<G extends Game>(
     settings: options.settings,
     content: options.content,
     daily: options.daily,
+    ...(options.player === undefined
+      ? {}
+      : { personal: await deriveSeed('zolvery-test', options.seed ?? 'test', options.player) }),
+    dealt: options.dealt,
+    challenge: options.challenge,
   });
   const step = (move: any, seat = match.turn[0] ?? 0) =>
     rules.call('move', { match, seat, move }).then((r) => {

@@ -5,17 +5,18 @@ export * from '../realtime/trace';
 export type * from '../summary';
 export * from './bridge';
 export { chance, isSeed, type Seed, Stream } from './chance';
-export { checkMove, fits, resolveSettings } from './check';
+export { checkMove, fits, isCarryOn, resolveSettings } from './check';
 export * from './data';
 export * from './day';
 export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules } from './debug';
 export * from './device';
 export { type Draft, type DraftStore, draftsFor } from './drafts';
 export { type Ending, endingFor } from './ending';
+export { checkEntry, entryTexts } from './entry';
 export * from './host';
 export {
-  allowsDirect,
   counts,
+  dealOf,
   entersVote,
   hasTables,
   isDaily,

@@ -74,7 +74,6 @@ export const game = defineGame({
   description:
     'Bluff about the kites you fly, call out other liars, and be the last flyer in the sky.',
   seats: [3, 5],
-  serverHosted: true,
   settings: { record: recordSetting('Show past claims during play') },
   setup: ({ seats, random }) => setup(seats, random),
   turn,

@@ -1,7 +1,18 @@
 // The engine runs in the same realm as a game's rules. Every operation takes
 // plain data and returns plain data, so the same code serves the sandbox,
 // native replay, and tests.
-import type { BoardDef, Context, Finish, Game, Json, MoveContext, Seat } from '../api';
+import type {
+  BoardDef,
+  Context,
+  Dealt,
+  Finish,
+  Game,
+  Json,
+  MoveContext,
+  Seat,
+  StartContext,
+  VoteBoard,
+} from '../api';
 import { isRefusal } from '../core';
 import { VERSUS } from '../realtime/link';
 import { rehearse } from '../realtime/rehearse';
@@ -26,7 +37,8 @@ import {
   resolveSettings,
 } from './check';
 import { choices, choose, type Wanted } from './data';
-import { isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
+import { checkDealt, checkEntry, checkGroup, checkJudged, checkSecret } from './entry';
+import { dealOf, isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
 import {
   type BoardEntry,
   CARRY_ON,
@@ -95,7 +107,6 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     coop: game.coop,
     onlineOnly: game.onlineOnly,
-    serverHosted: game.serverHosted,
     teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
     carryOn: game.carryOn && (game.carryOn.after ?? CARRY_WAIT.usual),
     orientation: game.orientation,
@@ -116,8 +127,24 @@ function describe(game: Game): Manifest {
           b.examples === undefined || isFn(b.examples),
           `The examples of ${id} must be a function`,
         );
-        const { title, period, votes, format } = b;
-        return { id, title, period, kind: 'votes', votes, format };
+        check(b.prompt === undefined || isFn(b.prompt), `The prompt of ${id} must be a function`);
+        const { title, period, votes, format, deal } = b;
+        if (deal !== undefined) {
+          check(isObject(deal) && isFn(deal.judge), `The deal of ${id} needs judge()`);
+          check(
+            [deal.secret, deal.group].every((f) => f === undefined || isFn(f)),
+            `secret and group in the deal of ${id} must be functions`,
+          );
+        }
+        return {
+          id,
+          title,
+          period,
+          kind: 'votes',
+          votes,
+          format,
+          deal: deal && { count: deal.count, each: deal.each },
+        };
       }
       check(b.score === 'time' || isFn(b.score), `Board ${id} needs score() or votes`);
       const { title, period, order, keep, format, ranking, forfeits } = b;
@@ -183,6 +210,30 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
   const viewOf = (m: Match, seat: Seat | null): Json =>
     game.view ? copy(game.view(m.state, seat), 'The view') : m.state;
 
+  /** The entries a starting match is dealt, with examples in the gaps. */
+  const deal = (ctx: Context, config: MatchConfig, seed: string): Dealt[] | null => {
+    const b = dealOf(info());
+    if (!b?.deal) return null;
+    const { count, each } = b.deal;
+    const given = config.dealt ?? [];
+    check(Array.isArray(given) && given.length <= count, 'Too many dealt entries');
+    const out: Dealt[] = given.map((d) => checkDealt(d));
+    const def = game.boards![b.id] as VoteBoard;
+    if (config.challenge === true || out.length >= count || !def.examples) return out;
+    const spare = def.examples(ctx);
+    check(
+      Array.isArray(spare) && spare.length <= LIMITS.examples,
+      `A board has at most ${LIMITS.examples} examples`,
+    );
+    for (const x of chance(seed, 0, Stream.personal, 1).shuffle(spare)) {
+      if (out.length >= count) break;
+      const d = checkDealt(x, true);
+      if (each && d.group && out.filter((o) => o.group === d.group).length >= each) continue;
+      out.push(d);
+    }
+    return out;
+  };
+
   const handlers: { [K in Operation]: (input: Operations[K]['in']) => Operations[K]['out'] } = {
     describe: () => reach(info(), game.boards),
 
@@ -241,7 +292,23 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         step: 0,
       };
       const random = chance(m.seed);
-      return settle(m, game.setup({ ...context(m), random: hide(random) }), random);
+      check(config.personal === undefined || isSeed(config.personal), 'Invalid seed');
+      const own = config.personal ?? m.seed;
+      const ctx = context(m);
+      const dealt = deal(ctx, config, own);
+      if (dealt) m.dealt = dealt.length;
+      let personal: ReturnType<typeof hide> | undefined;
+      const start: StartContext = {
+        ...ctx,
+        random: hide(random),
+        get personal() {
+          if (!personal) personal = hide(chance(own, 0, Stream.personal));
+          return personal;
+        },
+        dealt: dealt ?? [],
+        challenge: !!dealt && config.challenge === true,
+      };
+      return settle(m, game.setup(start), random);
     },
 
     move({ match, seat, move }): Step {
@@ -323,8 +390,45 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
           if (s.bot || seat === result.forfeit) return;
           const won = winners.includes(seat);
           const finish: Finish = { ...context(match), seat, result, won, humans };
-          if (def.when && !def.when(match.state, finish)) return;
           const at = { board: b.id, seat };
+          if (def.votes && b.kind === 'votes' && b.votes.style) {
+            const style = b.votes.style;
+            const judged =
+              def.deal && match.dealt
+                ? checkJudged(def.deal.judge(match.state, finish), match.dealt, b.votes.range)
+                : undefined;
+            const made =
+              def.when && !def.when(match.state, finish) ? null : def.entry(match.state, finish);
+            if (made == null) {
+              if (judged) out.push({ ...at, kind: 'votes', entry: null, judged });
+              return;
+            }
+            const entry = checkEntry(made, style);
+            const lead = out.length === first;
+            const prompt = lead && def.prompt ? def.prompt(context(match)) : null;
+            const secret = def.deal?.secret
+              ? checkSecret(def.deal.secret(match.state, finish))
+              : null;
+            const group = def.deal?.group ? checkGroup(def.deal.group(match.state, finish)) : '';
+            out.push({
+              ...at,
+              kind: 'votes',
+              entry,
+              ...(lead && def.examples && !def.deal
+                ? {
+                    examples: checkExamples(def.examples(context(match))).map((x) =>
+                      checkEntry(x, style, 'The example'),
+                    ),
+                  }
+                : {}),
+              ...(prompt == null ? {} : { prompt: checkEntry(prompt, undefined, 'The prompt') }),
+              ...(secret === null ? {} : { secret }),
+              ...(group ? { group } : {}),
+              ...(judged ? { judged } : {}),
+            });
+            return;
+          }
+          if (def.when && !def.when(match.state, finish)) return;
           if (def.votes) {
             const entry = def.entry(match.state, finish);
             if (entry == null) return;

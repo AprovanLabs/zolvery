@@ -1,6 +1,6 @@
 // Direct connections between the players of a casual match.
 import type { Move, Result, Seat } from '../api';
-import { check, checkMove, isInt, isObject, isText } from '../runtime/check';
+import { check, checkPlayed, isInt, isObject, isText } from '../runtime/check';
 import type { DeviceReport, DeviceSetup } from '../runtime/device';
 import type { LoggedMove, Match } from '../runtime/protocol';
 
@@ -83,6 +83,7 @@ export interface PeerCall {
  * - `signal`: `{ to, signal }` passes a signal between the host and a player.
  * - `commit`: `{ seat, move, seq, relay? }` hands the server a move the host applied.
  * - `answer`: `{ relay, reason? }` turns down a relayed move, or without a reason says it was already made.
+ *   In a match devices run alone it carries `report`, where the match stands now.
  * - `drop`: the host gives the match up.
  *
  * In a match devices run alone, `claim` answers `DeviceClaim`, and:
@@ -168,7 +169,7 @@ export interface PeerCommit extends PeerCall {
 /** Sent beside tables on `/api/live` as `{ peer: PeerEvent }`. */
 export type PeerEvent =
   | { kind: 'signal'; term: number; from: string; signal: Signal }
-  /** A move that reached the server, for the host to apply. */
+  /** A move that reached the server, for the host to apply. `CARRY_ON` travels only this way. */
   | { kind: 'relay'; term: number; id: number; seat: Seat; move: Move; seq: number }
   /** A piece of a message another device sent through the server. */
   | { kind: 'forward'; term: number; from: string; link: string; part: string };
@@ -187,7 +188,7 @@ export function checkCommit(v: Record<string, any>, seats: number) {
   return {
     seat: v.seat as Seat,
     seq: v.seq as number,
-    move: checkMove(v.move),
+    move: checkPlayed(v.move),
     relay: v.relay as number | undefined,
   };
 }

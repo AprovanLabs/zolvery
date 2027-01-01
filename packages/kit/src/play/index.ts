@@ -48,10 +48,13 @@ export {
   type Bump,
   type Contact,
   checkShot,
+  type Drop,
+  type DropSetup,
   type FlySetup,
   type Hole,
   type Impact,
   inPolygon,
+  type Knock,
   outlineWalls,
   type Point,
   type Post,
@@ -74,6 +77,15 @@ export {
 export * from './puzzle';
 export * from './relay';
 export * from './roles';
+export {
+  inkGap,
+  type Placement,
+  placeShapes,
+  SCENE,
+  sceneTrack,
+  trackPath,
+  weekNumber,
+} from './scene';
 export * from './search';
 export * from './sets';
 export * from './shapes';

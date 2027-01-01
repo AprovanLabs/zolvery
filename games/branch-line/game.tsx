@@ -60,7 +60,6 @@ export const game = defineGame({
   name: 'Branch Line',
   description: 'Build one railway together while a hidden rival bends it toward a false station.',
   seats: [3, 6],
-  serverHosted: true,
   settings: {
     talk: discussionSetting(),
     record: recordSetting('Show who laid all track during play'),

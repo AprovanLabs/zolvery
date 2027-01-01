@@ -157,8 +157,8 @@ function Privacy() {
               To find that address, your browser asks a STUN server run by Cloudflare, which sees
               your IP address and nothing about your account or game. One player's device runs the
               match and holds its full state, including anything hidden from other players, such as
-              cards in hand. Only the device of a player with an account runs a match. In games with
-              nothing hidden, every player's device checks each move.
+              cards in hand or secret roles. Only the device of a player with an account runs a
+              match. In games with nothing hidden, every player's device checks each move.
             </p>
             <p>
               When devices can't connect, or a subscriber chooses to hide their IP address, our
@@ -171,10 +171,9 @@ function Privacy() {
             </p>
             <p>
               Subscribers can have our server run the casual tables they open, for everyone there,
-              and can hide their own IP address at other tables. Ranked tables, turn-based tables,
-              and games built around hidden roles always run on our server. We count how many
-              matches our server starts each day at tables you host. We keep only the latest day's
-              count and delete it with your account.
+              and can hide their own IP address at other tables. Ranked tables and turn-based tables
+              always run on our server. We count how many matches our server starts each day at
+              tables you host. We keep only the latest day's count and delete it with your account.
             </p>
           </>
         ) : (

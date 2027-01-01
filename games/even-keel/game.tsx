@@ -79,7 +79,6 @@ export const game = defineGame({
   name: 'Even Keel',
   description: 'Add up each trick to keep the ship level, and find the stowaway tipping it.',
   seats: [3, 5],
-  serverHosted: true,
   settings: {
     talk: discussionSetting('Statements in turn'),
     record: recordSetting('Show past tricks during play'),

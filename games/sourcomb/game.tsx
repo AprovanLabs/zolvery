@@ -84,7 +84,6 @@ export const game = defineGame({
   description:
     'Wasps hide in the hive. Choose crews to fill the combs before winter, and find the traitors among you.',
   seats: [5, 10],
-  serverHosted: true,
   settings: {
     talk: discussionSetting(),
     guard: {

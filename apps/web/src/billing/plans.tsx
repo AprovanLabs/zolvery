@@ -68,7 +68,7 @@ const PERKS: Record<Entitlement, { icon: IconName; title: string; about: string 
   'table.private': {
     icon: 'shield',
     title: 'Private tables',
-    about: `Casual tables you open run on Zolvery's server, so other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${ALLOWANCES.tableMatches.paid} server-run table matches a day. Free accounts get ${ALLOWANCES.tableMatches.free}.`,
+    about: `Casual tables you open run on Zolvery's server, so no player's device holds hidden cards or roles and other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${ALLOWANCES.tableMatches.paid} server-run table matches a day. Free accounts get ${ALLOWANCES.tableMatches.free}.`,
   },
 };
 
