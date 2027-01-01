@@ -59,6 +59,13 @@ describe('clear the mines', () => {
     expect((await lost.view(0)).seen[30]).toBe(MINE);
   });
 
+  it('lets the bot take a wrong flag off', async () => {
+    const m = await play(game, { content: FIELD });
+    await m.move(['flag', [[9, 1]]]);
+    await m.autoplay();
+    expect(m.result?.winners).toEqual([0]);
+  });
+
   it('hints a safe square', async () => {
     const m = await play(game, { content: FIELD });
     await m.move(['hint']);
