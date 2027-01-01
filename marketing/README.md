@@ -151,7 +151,7 @@ Store videos change scenes with a `push`: the next screen slides in from the rig
 
 ## App Store media
 
-`specs/app-store/store.mjs` describes the screenshots, iMessage screenshots, and app preview. One command renders all of them from a folder of simulator or iPhone captures:
+`specs/app-store/store.mjs` takes its screenshots and app preview from the shared lineup and adds the iMessage screenshots. The toolkit records the game scenes from the local build. One command renders everything, given a folder of simulator or iPhone captures of the native screens:
 
 ```sh
 pnpm marketing shots app-store                          # what to capture
@@ -160,7 +160,7 @@ curl -o ~/captures/catalog.json https://zolvery.com/api/app/catalog
 pnpm marketing render app-store --captures ~/captures
 ```
 
-Name each file after its capture, such as `ur.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `ur.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
+Name each file after its capture, such as `chat-board.mov` or `turns.png`. Recordings can be `.mov`, `.mp4`, or `.m4v`, and screenshots `.png` or `.jpg`. A capture used in a preview needs a recording. Its screenshot comes from `chat-board.png` if that exists and otherwise from a frame of the recording. A missing file stops the run and lists everything still needed.
 
 Store media shows the same count as everything else, set in `kit/brand.mjs`. With the app's catalog saved as `catalog.json` beside the captures, the run stops if a capture's `slug` isn't in it or if it lists fewer games than the copy claims.
 
@@ -177,8 +177,7 @@ To adjust real footage without editing the spec, put `cuts.json` beside the capt
 
 ```json
 {
-  "ur": { "from": 2.5, "to": 8, "at": "hit", "marks": { "hit": 4.2 }, "taps": [[4.0, 0.5, 0.6]], "sfx": [[4.2, "take", 0.8]] },
-  "hockey": { "from": 1, "speed": 1.2 }
+  "chat-board": { "from": 0.5, "to": 4.9, "at": "drop-0.8", "marks": { "drop": 1.1 }, "taps": [[1.05, 0.37, 0.3]], "sfx": [[1.2, "drop", 0.9]] }
 }
 ```
 

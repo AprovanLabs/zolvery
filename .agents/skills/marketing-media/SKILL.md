@@ -32,12 +32,12 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 
 ## Make App Store media
 
+Headlines and the order of scenes are in `marketing/specs/store-lineup/lineup.mjs`, which Google Play shares. The toolkit records the game scenes from the local build on an iPhone screen, so rebuild first. `marketing/specs/app-store/store.mjs` names the native screens and holds the iMessage screenshots. See "Shared store lineup" in the toolkit README.
+
 1. Run `pnpm marketing shots app-store` and capture each file on an iPhone or simulator in portrait, with a clean status bar (`xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`). Use made-up players and keep phone numbers out of Messages.
 2. Put the files in one folder and run `pnpm marketing preview app-store --captures <dir>`. Adjust timing, touch rings, and sounds in `cuts.json` there.
 3. Save the app's catalog beside the captures with `curl -o <dir>/catalog.json https://zolvery.com/api/app/catalog`, then render with `pnpm marketing render app-store --captures <dir>`. The run stops if the catalog lacks a featured game or has fewer games than the shared count claims.
-4. Before real captures exist, `--draft` renders marked drafts from stand-ins.
-
-`storeLineup('apple', device)` in `marketing/specs/store-lineup/lineup.mjs` supplies the lineup shared with Google Play. The toolkit records its game scenes on an iPhone screen, and `device` supplies the native ones. See "Shared store lineup" in the toolkit README.
+4. Before real captures exist, `--draft` renders marked drafts with stand-ins for the native screens.
 
 Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, which App Review rejects under guideline 2.3.7, along with web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
 
