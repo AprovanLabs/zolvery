@@ -55,6 +55,8 @@ async function posthog(context: BrowserContext, { human = true } = {}) {
           supportedCompression: ['gzip', 'gzip-js'],
           hasFeatureFlags: false,
           autocapture_opt_out: false,
+          // As PostHog's servers answer: clicks come only as `$elements_chain`.
+          elementsChainAsString: true,
           capturePerformance: { network_timing: true, web_vitals: true },
           consoleLogRecordingEnabled: true,
           sessionRecording: { endpoint: '/s/', consoleLogRecordingEnabled: true },
@@ -144,6 +146,29 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   );
   await ph.seen('$autocapture');
   expect(ph.named('$autocapture')[0].properties.$elements_chain).toContain('button.');
+
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.className = 'probe';
+    a.href = '/invite/tokensecret?secret=hunter2';
+    a.setAttribute('aria-label', 'tokensecret');
+    a.textContent = 'tokensecret';
+    a.style.cssText = 'position:fixed;top:200px;left:20px;z-index:99999;padding:20px';
+    a.addEventListener('click', (e) => e.preventDefault());
+    document.body.append(a);
+  });
+  await page.locator('a.probe').click();
+  await page.locator('a.probe').evaluate((a) => a.remove());
+  const link = `${server.url}/invite/:token`;
+  await expect
+    .poll(() => ph.named('$autocapture').map((e) => e.properties.$elements_chain), {
+      timeout: 15_000,
+    })
+    .toContainEqual(
+      expect.stringContaining(
+        `a.probe:attr__class="probe"attr__href="${link}"href="${link}"nth-child=`,
+      ),
+    );
 
   await move(page, '/invite/tokensecret');
   await expect

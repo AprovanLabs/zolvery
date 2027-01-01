@@ -70,18 +70,8 @@ it('cleans every address among properties', () => {
         $web_vitals_LCP_event: { $current_url: url, value: 3 },
         $heatmap_data: { [url]: [1], [`${O}/players/p2`]: [2] },
         gclid: 'abc',
-        $elements: [
-          {
-            tag_name: 'a',
-            nth_child: 1,
-            nth_of_type: 1,
-            attr__class: 'row',
-            attr__href: '/players/p1',
-            'attr__aria-label': 'Ada',
-            $el_text: 'Ada',
-          },
-        ],
-        $elements_chain: 'a:text="Ada"',
+        $elements_chain:
+          'a.row:attr__class="row"attr__href="/players/p1"nth-child="1"nth-of-type="1"',
         $exception_list: [
           { type: 'Error', value: 'at /a/b', stacktrace: { frames: [{ filename: url }] } },
         ],
@@ -99,16 +89,6 @@ it('cleans every address among properties', () => {
     $session_entry_referrer: 'https://a.test',
     $web_vitals_LCP_event: { $current_url: `${O}/players/:id`, value: 3 },
     $heatmap_data: { [`${O}/players/:id`]: [1, 2] },
-    $elements: [
-      {
-        tag_name: 'a',
-        nth_child: 1,
-        nth_of_type: 1,
-        attr__class: 'row',
-        classes: ['row'],
-        attr__href: `${O}/players/:id`,
-      },
-    ],
     $elements_chain: `a.row:attr__class="row"attr__href="${O}/players/:id"href="${O}/players/:id"nth-child="1"nth-of-type="1"`,
     $exception_list: [
       {
@@ -119,6 +99,23 @@ it('cleans every address among properties', () => {
     ],
     utm_source: 'news',
   });
+});
+
+it('keeps only the shape and cleaned link of what was clicked', () => {
+  const clean = (chain: unknown) => cleanProps({ $elements_chain: chain }, known).$elements_chain;
+  const link = '/players/p1?x=1;y=2';
+  expect(
+    clean(
+      `a.bar-filled.row.wide:attr__aria-label="Ada \\"A\\";b:attr__class=\\"secret\\""attr__class="wide row bar-filled"attr__href="${link}"attr_id="ada"href="${link}"nth-child="2"nth-of-type="1"text="Ada";div:attr__title="Ada"nth-child="3"nth-of-type="2"`,
+    ),
+  ).toBe(
+    `a.row.wide:attr__class="row wide"attr__href="${O}/players/:id"href="${O}/players/:id"nth-child="2"nth-of-type="1";div:nth-child="3"nth-of-type="2"`,
+  );
+  expect(clean('a:attr__href="mailto:a@b.c"nth-child="Ada"')).toBe(
+    'a:nth-child="0"nth-of-type="0"',
+  );
+  for (const bad of ['Ada', 'a:text="Ada', 'a:Ada', 'Ada Lovelace:text="x"', ['a'], ''])
+    expect(clean(bad)).toBeUndefined();
 });
 
 const at = (event: string, path: string, more = {}) => ({
