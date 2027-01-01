@@ -30,7 +30,7 @@ A first-party game describes itself for browsing in `games/<slug>/listing.json`.
 - Player count, daily play, computer opponents, offline play, real-time play, and pass and play come from the rules.
 - Players see a tag once three games carry it. Search finds games by every tag before then.
 - Each tag brings its own search words, so `aliases` need not repeat them.
-- The home page features one tag a day, chosen from those at least four games carry, or from any offered tag while none has four.
+- The home page features the tags at least four games carry, or any offered tag while none has four. It opens on the tag of the day, and players can turn through the rest.
 
 ## In-person party games
 

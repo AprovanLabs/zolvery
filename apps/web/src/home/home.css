@@ -267,17 +267,89 @@
   white-space: nowrap;
 }
 
+.spot-turn {
+  display: flex;
+  gap: 8px;
+  margin-block: -7px;
+}
+.spot-turn .row-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  background: var(--soft);
+  color: var(--ink);
+}
+/* A larger target than the circle drawn. */
+.spot-turn .row-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+@media (hover: hover) {
+  .spot-turn .row-btn:hover {
+    background: var(--line-strong);
+  }
+}
+.spot-turn .row-btn[aria-disabled="true"] {
+  background: var(--soft);
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: default;
+}
+.spots {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.spots::-webkit-scrollbar {
+  display: none;
+}
+.spots > .spot {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.spots img {
+  -webkit-user-drag: none;
+}
+/* On phones the next card shows at the edge of the screen. */
+@media (max-width: 600px) {
+  .spots:has(> :nth-child(2)) {
+    gap: 10px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
+  }
+  .spots:has(> :nth-child(2)) > .spot {
+    flex-basis: calc(100% - 12px);
+    padding-inline: 16px;
+  }
+}
 .spot {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
   gap: 14px;
   padding: 16px 18px;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   transition: border-color var(--speed);
 }
-.spot:hover {
-  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+@media (hover: hover) {
+  .spot:hover {
+    border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+  }
 }
 .spot h3 {
   font-size: 17px;

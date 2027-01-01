@@ -30,7 +30,8 @@ test('browses categories and the featured tag @phone', async ({ page }) => {
 
   const spot = page
     .locator('section.section', { has: page.getByRole('heading', { name: 'Featured' }) })
-    .getByRole('link');
+    .getByRole('link')
+    .first();
   const name = (await spot.locator('h3').textContent())!;
   await spot.click();
   await expect(page).toHaveURL(/\/browse\//);
@@ -86,4 +87,66 @@ test('searches, filters, and sorts every game in one place @phone', async ({ pag
   await expect(page.locator('.rows a[href="/play/backgammon"]')).toBeAttached();
   await box.press('Escape');
   await expect(page.locator('.featured')).toBeVisible();
+});
+
+test('turns through the featured tags and comes back to the same one @phone', async ({ page }) => {
+  await page.goto('/');
+  const cards = page.locator('.spots .spot');
+  const now = page.locator('.spot[data-current]');
+  const before = page.getByRole('button', { name: 'Previous featured' });
+  const after = page.getByRole('button', { name: 'Next featured' });
+  await expect(now).toHaveAttribute('href', (await cards.first().getAttribute('href'))!);
+  await expect(before).toBeDisabled();
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(3);
+  const href = async (i: number) => (await cards.nth(i).getAttribute('href'))!;
+  const shows = async (i: number) => {
+    await expect(now).toHaveAttribute('href', await href(i));
+    await expect(now).toBeInViewport({ ratio: 0.95 });
+    // Settled in its place along the row.
+    await expect
+      .poll(() =>
+        now.evaluate((el, i) => {
+          const row = el.parentElement!;
+          const [one, two] = row.children as unknown as HTMLElement[];
+          const end = row.scrollWidth - row.clientWidth;
+          const want = Math.min(end, i * (two.offsetLeft - one.offsetLeft));
+          return Math.abs(row.scrollLeft - want);
+        }, i),
+      )
+      .toBeLessThan(2);
+  };
+
+  await page.locator('.spots').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await after.click();
+  await shows(1);
+  await after.click();
+  await shows(2);
+  await before.click();
+  await shows(1);
+
+  await now.focus();
+  await page.keyboard.press('ArrowRight');
+  await shows(2);
+  await expect(now).toBeFocused();
+
+  // Scrolling sideways, as a swipe does.
+  await page.locator('.spots').evaluate((el) => {
+    const [a, b] = el.children as unknown as HTMLElement[];
+    el.scrollLeft = (b.offsetLeft - a.offsetLeft) * 3;
+  });
+  await shows(3);
+  expect(await fits(page)).toBe(true);
+
+  const name = (await now.locator('h3').textContent())!;
+  await now.click();
+  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+  await page.locator('.topbar a.back').click();
+  await shows(3);
+
+  await page.locator('.spots').evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await shows(total - 1);
+  await expect(after).toBeDisabled();
 });

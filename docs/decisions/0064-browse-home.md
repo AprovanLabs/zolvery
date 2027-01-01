@@ -11,7 +11,7 @@ With about 150 games, the home page ran to a dozen shelves, and half the categor
 
 A long catalog with categories shows Favorites, Today, Recently played, For you, a grid of every category, one featured tag, Popular, New, and a link to every game. `CATEGORY_INFO` names the built-in game whose icon stands for each category. The category a player returns to most leads the grid.
 
-Featured shows one specific tag a day. The choice comes from the platform day alone, so everyone sees the same one, and every tag has its turn before any repeats.
+Featured opens on one specific tag a day, and players can turn through the others in the same order. The choice comes from the platform day alone, so everyone sees the same one, and every tag has its turn before any repeats.
 
 Search, filters, and sorting share one view at `/?all=1`, which lists every game until narrowed. Filter sits beside the search field and now includes categories. Older addresses such as `/?category=` open the same view.
 
