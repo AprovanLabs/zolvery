@@ -38,7 +38,7 @@ final class WidgetView {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_message);
         v.setTextViewText(R.id.widget_status, words);
         v.setViewVisibility(R.id.widget_hint, retry ? View.VISIBLE : View.GONE);
-        v.setOnClickPendingIntent(android.R.id.background, tap);
+        if (tap != null) v.setOnClickPendingIntent(android.R.id.background, tap);
         return v;
     }
 
@@ -102,9 +102,9 @@ final class WidgetView {
         v.setOnClickPendingIntent(R.id.widget_open, open);
         v.setOnClickPendingIntent(R.id.widget_logo, open);
 
-        PendingIntent again = live ? send(GameWidget.AGAIN, turn, -1) : null;
         v.setViewVisibility(R.id.widget_again, over ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.widget_play_again, over ? View.VISIBLE : View.GONE);
+        PendingIntent again = send(GameWidget.AGAIN, live ? turn : -1, -1);
         v.setOnClickPendingIntent(R.id.widget_again, again);
         v.setOnClickPendingIntent(R.id.widget_play_again, again);
         v.setOnClickPendingIntent(
