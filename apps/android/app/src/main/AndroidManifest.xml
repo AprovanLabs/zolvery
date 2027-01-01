@@ -139,6 +139,15 @@
                 <data android:path="/tables" />
             </intent-filter>
 
+            <!-- Where the site returns after a player approves connecting their widgets
+                 (WIDGET_PAIRING in zolvery/platform). It opens no page by itself. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.aprovan.zolvery" android:host="widget" />
+            </intent-filter>
+
         </activity>
 
         <!-- A game on the home screen. It runs the age check too. -->

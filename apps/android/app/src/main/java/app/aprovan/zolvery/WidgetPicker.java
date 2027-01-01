@@ -15,9 +15,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
-import java.util.regex.Pattern;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 /**
  * The site's page for choosing a widget's game, described in docs/widgets.md. Each choice is a
@@ -26,7 +28,6 @@ import java.util.regex.Pattern;
 final class WidgetPicker {
     static final String PATH = "/widget/pick";
     static final long LIMIT_MS = 20_000;
-    private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{1,80}");
 
     interface Host {
         void shown();
@@ -59,7 +60,7 @@ final class WidgetPicker {
         view.setWebViewClient(new Client());
 
         Uri.Builder to = origin.buildUpon().path(PATH);
-        if (current != null && ID.matcher(current).matches()) to.appendQueryParameter("current", current);
+        if (WidgetKey.isId(current)) to.appendQueryParameter("current", current);
         main.postDelayed(() -> fail(new SocketTimeoutException("Page took too long")), LIMIT_MS);
         view.loadUrl(LauncherActivity.marked(to.build()).toString());
     }
@@ -98,7 +99,7 @@ final class WidgetPicker {
             if (path.equals(PATH)) return false;
             if (path.startsWith(PATH + "/")) {
                 String id = path.substring(PATH.length() + 1);
-                if (ID.matcher(id).matches()) {
+                if (WidgetKey.isId(id)) {
                     over = true;
                     main.removeCallbacksAndMessages(null);
                     host.chosen(id);
@@ -110,7 +111,35 @@ final class WidgetPicker {
         return true;
     }
 
+    /**
+     * Answers the page's one request for the list with what this device's key may see. The key
+     * stays out of the page. Null lets the request through.
+     */
+    private WebResourceResponse list(WebResourceRequest r) {
+        Uri u = r.getUrl();
+        if (!"GET".equals(r.getMethod()) || r.isForMainFrame() || u == null || !ours(u)
+                || !WidgetApi.LIST.equals(u.getEncodedPath()) || u.getEncodedQuery() != null
+                || WidgetKey.held(context) == null) return null;
+        try {
+            WidgetApi api = WidgetApi.of(context);
+            String list = api.list().toString();
+            if (api.bared) GameWidget.rekeyed(context);
+            return new WebResourceResponse("application/json", "utf-8", 200, "OK",
+                    Collections.singletonMap("Cache-Control", "no-store"),
+                    new ByteArrayInputStream(list.getBytes(StandardCharsets.UTF_8)));
+        } catch (IOException | RuntimeException e) {
+            // The page's own request still lists games.
+            WidgetFailure.warn("Couldn't list the player's games", e);
+            return null;
+        }
+    }
+
     private final class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            return list(r);
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             return !r.isForMainFrame() || stops(r.getUrl());

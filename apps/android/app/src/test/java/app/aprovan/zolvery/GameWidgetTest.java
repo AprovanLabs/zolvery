@@ -90,7 +90,7 @@ public class GameWidgetTest {
         }
 
         @Override
-        JSONObject call(String path, JSONObject body) throws IOException {
+        JSONObject call(String path, JSONObject body, String bearer) throws IOException {
             calls.add(path + (body == null ? "" : " " + body));
             if (fail != null) throw fail;
             if (once != null) {
@@ -666,7 +666,7 @@ public class GameWidgetTest {
         shown().findViewById(R.id.widget_switch).performClick();
         WidgetSetupActivity a = openSetup();
         WebView w = web(a.getWindow().getDecorView());
-        assertEquals("https://zolvery.com/widget/pick?current=first&shell=android",
+        assertEquals("https://zolvery.com/widget/pick?current=first&shell=android&pair=1",
                 shadowOf(w).getLastLoadedUrl());
         assertTrue(w.getSettings().getJavaScriptEnabled());
         assertFalse(w.getSettings().getAllowFileAccess());

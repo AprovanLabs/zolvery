@@ -1,13 +1,14 @@
 // Where a widget's game is chosen, in a browser or inside the Android app.
 import { useEffect, useMemo } from 'react';
-import { isWidgetId, type WidgetCatalog } from 'zolvery/platform';
-import { useApi } from '../app/api';
+import { isWidgetId, type WidgetCatalog, type WidgetPairing } from 'zolvery/platform';
+import { api, useApi, useLoad } from '../app/api';
 import { returnTo, useSearch, wayBack } from '../app/router';
-import { PLATFORM } from '../app/shell';
+import { PAIRS, PLATFORM } from '../app/shell';
 import { Choosing, GameIcon, Load, Notice, Page, Row, Rows, Section } from '../app/ui';
 import type { GamePick } from '../discovery/rows';
 import { Chooser, Skeleton, useGames } from '../home';
 import { choices, chosenIn, chosenPath, readable, widgetPath } from './choices';
+import { inviting, PAIRING } from './pairing';
 import './widgets.css';
 
 const TITLE = 'Choose a game';
@@ -25,6 +26,10 @@ const choosing = PLATFORM
 
 export function Picker() {
   const all = useApi<WidgetCatalog>('/widgets');
+  // An app not yet connected offers the way to connect. Games show either way.
+  const offer = useLoad('widget-offer', () =>
+    PAIRS ? api<WidgetPairing>(PAIRING).catch(() => null) : Promise.resolve(null),
+  );
   const catalog = useGames();
   const asked = new URLSearchParams(useSearch()).get('current');
   const current = isWidgetId(asked) ? asked : null;
@@ -32,7 +37,8 @@ export function Picker() {
     () => ({ to: (g) => chosenPath(g.slug), chosen: current }),
     [current],
   );
-  const ready = all.status === 'ready' && catalog.status !== 'loading';
+  const waiting = catalog.status === 'loading' || offer.status === 'loading';
+  const ready = all.status === 'ready' && !waiting;
   // A long list opens with the current game in view.
   useEffect(() => {
     if (ready)
@@ -55,8 +61,8 @@ export function Picker() {
         </header>
         <Load of={all} loading={<Skeleton />}>
           {({ games }) => {
-            if (catalog.status === 'loading') return <Skeleton />;
-            const list = readable(games);
+            if (waiting) return <Skeleton />;
+            const list = inviting(readable(games), offer.status === 'ready' ? offer.data : null);
             if (!list.length)
               return (
                 <Notice title="No games right now">

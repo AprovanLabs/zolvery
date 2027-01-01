@@ -320,3 +320,45 @@ export interface WidgetKey {
 
 export const isWidgetKey = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
+
+/**
+ * How an app that can't read the session gets a widget key. The app keeps a random
+ * `verifier` and opens `<page>?challenge=<SHA-256 of it, base64url>` in the browser.
+ * The player approves there, the page returns a one-time `code` to the app, and the
+ * app exchanges both for a key. Verifier, challenge, and code have a key's shape.
+ */
+export const WIDGET_PAIRING = {
+  page: '/widget/connect',
+  /** `GET` says whether the visitor may pair. `POST` approves a pairing. */
+  approvePath: `${WIDGET_CONTRACT.keyPath}/pair`,
+  /** `POST` exchanges a code and its verifier for a `WidgetKey`. */
+  claimPath: `${WIDGET_CONTRACT.keyPath}/claim`,
+  /** `?pair=1` on an address the app opens says the app can pair. */
+  mark: 'pair',
+  /** `<callback>/paired?code=` returns a code, `<callback>/cancel` none. `<callback>/start?entry=` begins. */
+  callback: 'app.aprovan.zolvery://widget',
+} as const;
+
+/** `GET /api/widget-key/pair`. */
+export interface WidgetPairing {
+  /** Whether this visitor may connect a widget. */
+  open: boolean;
+  /**
+   * The entry that leads to pairing, in its section. Given to whoever may pair,
+   * and to visitors while everyone may.
+   */
+  entry?: WidgetListing;
+  /** The heading games stand under beside `entry`. */
+  rest?: string;
+}
+/** `POST /api/widget-key/pair`, with the session cookie. */
+export interface ApproveWidgetPairing {
+  challenge: string;
+}
+export interface WidgetPairingCode {
+  code: string;
+}
+/** `POST /api/widget-key/claim`, without a session. */
+export interface ClaimWidgetKey extends WidgetPairingCode {
+  verifier: string;
+}

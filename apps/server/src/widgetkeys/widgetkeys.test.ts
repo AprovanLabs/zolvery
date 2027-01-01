@@ -1,5 +1,13 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { isWidgetKey, TERMS_VERSION, WIDGET_CONTRACT, type WidgetKey } from 'zolvery/platform';
+import {
+  isWidgetKey,
+  LATEST_WIDGET,
+  TERMS_VERSION,
+  WIDGET_CONTRACT,
+  WIDGET_PAIRING,
+  type WidgetKey,
+} from 'zolvery/platform';
 import { cookieFrom, rewrite, signIn, signInFrom } from '../auth/testing';
 import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -8,6 +16,7 @@ import { switchable } from '../flags/testing';
 import { arena } from '../matches/testing';
 import mobile from '../mobile';
 import moderation from '../moderation';
+import previews from '../previews';
 import tables from '../tables';
 import { beforeNextTx, probed, rally } from '../tables/testing';
 import widgetkeys from '.';
@@ -39,7 +48,7 @@ beforeEach(async () => {
   a = await arena(
     { rally },
     ['ann', 'bob'],
-    [tables, moderation, mobile, flags.feature, probe.feature, reader],
+    [tables, moderation, mobile, previews, flags.feature, probe.feature, reader],
   );
 });
 afterEach(async () => {
@@ -259,4 +268,80 @@ it('issues no key for a session that ended meanwhile', async () => {
   beforeNextTx(a.app.store, () => a.as('ann')('/auth/signout', {}));
   expect((await ask('ann')).status).toBe(401);
   expect(await rows()).toEqual([]);
+});
+
+const secret = () => randomBytes(32).toString('base64url');
+const challengeOf = (v: string) => createHash('sha256').update(v).digest('base64url');
+const cookie = (who: string | null): Record<string, string> =>
+  who ? { cookie: a.cookies[who] } : {};
+const pairing = async (who: string | null) =>
+  (await a.call(WIDGET_PAIRING.approvePath, undefined, cookie(who))).body;
+const approve = (who: string | null, challenge: unknown) =>
+  a.call(WIDGET_PAIRING.approvePath, { challenge }, cookie(who));
+const claim = (code: unknown, verifier: unknown) =>
+  a.call(WIDGET_PAIRING.claimPath, { code, verifier });
+async function approved(who: string) {
+  const verifier = secret();
+  const r = await approve(who, challengeOf(verifier));
+  expect(r.status).toBe(200);
+  return { code: r.body.code as string, verifier };
+}
+
+it('gives a key to the app whose pairing the player approved', async () => {
+  const { code, verifier } = await approved('ann');
+  expect(await rows()).toEqual([]);
+  const r = await claim(code, verifier);
+  expect(r.status).toBe(200);
+  expect(isWidgetKey(r.body.key)).toBe(true);
+  expect(await holder(r.body.key)).toBe(a.ids.ann);
+  expect((await claim(code, verifier)).status).toBe(403);
+
+  // Pairing again replaces the session's key, and signing out ends it.
+  const next = await approved('ann');
+  const again = (await claim(next.code, next.verifier)).body.key;
+  expect((await read(r.body.key)).status).toBe(401);
+  await a.as('ann')('/auth/signout', {});
+  expect((await read(again)).status).toBe(401);
+
+  await guest('gus');
+  const g = await approved('gus');
+  expect(await holder((await claim(g.code, g.verifier)).body.key)).toBe(a.ids.gus);
+});
+
+it('refuses a pairing without its secret or its session', async () => {
+  expect((await approve(null, challengeOf(secret()))).status).toBe(401);
+  expect((await approve('ann', 'short')).status).toBe(400);
+  expect((await claim('short', secret())).status).toBe(400);
+  expect((await claim(secret(), secret())).status).toBe(403);
+
+  const wrong = await approved('ann');
+  expect((await claim(wrong.code, secret())).status).toBe(403);
+  expect((await claim(wrong.code, wrong.verifier)).status).toBe(403);
+
+  const left = await approved('ann');
+  await a.as('ann')('/auth/signout', {});
+  expect((await claim(left.code, left.verifier)).status).toBe(401);
+
+  const off = await approved('bob');
+  flags.some(FLAG, [a.ids.maker]);
+  expect((await claim(off.code, off.verifier)).status).toBe(404);
+  expect((await approve('bob', challengeOf(secret()))).status).toBe(404);
+  expect(await rows()).toEqual([]);
+});
+
+it('offers pairing only where keys are given', async () => {
+  for (const who of [null, 'ann']) {
+    const p = await pairing(who);
+    expect(p.open).toBe(!!who);
+    expect(p.entry.slug).toBe(LATEST_WIDGET);
+    expect(p.entry.section).toBeTruthy();
+    expect(p.rest).toBeTruthy();
+  }
+  flags.some(FLAG, [a.ids.bob]);
+  expect(await pairing(null)).toEqual({ open: false });
+  expect(await pairing('ann')).toEqual({ open: false });
+  expect((await pairing('bob')).open).toBe(true);
+  flags.off(FLAG);
+  expect(await pairing('bob')).toEqual({ open: false });
+  expect((await claim(secret(), secret())).status).toBe(404);
 });

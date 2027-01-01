@@ -8,6 +8,10 @@ Keys that let one device's home screen widgets reach its player's matches withou
 
 Each session has one key of 32 random bytes. `widget_keys` stores its SHA-256 hash. Sending the key still held returns it again. Anything else issues a new key and ends the old one. A key lasts at most 30 days and never outlasts an account's session.
 
+## Pairing
+
+The Android app can't read the session, so its player approves a key in the browser. [The contract](../../../../docs/widget-contract.md#pairing-through-the-browser) has the steps. An approval waits in memory for `BUDGET.widgetKeys.pairingMs` and works once, also after a wrong verifier. The key is made when the app collects it, after the session, the flag, and `can()` are checked again. A restart forgets approvals, and the player approves again.
+
 ## Checking
 
 `WIDGET_KEYS.bearer(req)` in `service.ts` reads `Authorization: Bearer <key>` and answers with the player and an opaque `id` for that key. It throws 401 when the key is unknown or expired, its session has ended, the flag is off for the player, or `can()` refuses them. Only the widget routes call it. `app.identify` ignores the header, so a key signs in nowhere else.
@@ -29,4 +33,4 @@ Every check asks `SESSIONS.holder`, which applies the same checks as the session
 
 ## Limits
 
-`BUDGET.widgetKeys` bounds keys in all and per player, asks a minute per player, and new keys an hour per client address. A player's oldest keys go first. Guests get no more once most of the room is taken.
+`BUDGET.widgetKeys` bounds keys in all and per player, asks a minute per player, and new keys and pairing claims an hour per client address. A player's oldest keys go first. Guests get no more once most of the room is taken.

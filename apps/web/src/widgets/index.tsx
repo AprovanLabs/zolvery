@@ -3,6 +3,7 @@ import { markRequests } from '../app/api';
 import { defineFeature } from '../app/features';
 import { PLATFORM } from '../app/shell';
 import { later } from '../app/ui';
+import { CONNECT, CONNECT_SLOTS } from './ConnectLink';
 import { chosenIn, widgetPath } from './choices';
 
 const Widgets = later(() => import('./Widgets').then((m) => m.Widgets));
@@ -17,7 +18,9 @@ export default defineFeature({
     { path: '/widget', component: Widgets, keep: 'widget', webOnly: true },
     { path: '/widget/:slug', component: Widgets, keep: 'widget', webOnly: true },
     { path: WIDGET_CONTRACT.pickPath, component: Picker, reads: () => '/widgets' },
+    CONNECT,
   ],
+  slots: CONNECT_SLOTS,
   alias(path) {
     const id = chosenIn(path);
     return id && widgetPath(id);

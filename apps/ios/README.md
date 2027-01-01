@@ -70,7 +70,7 @@ apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and pla
 
 ## TestFlight
 
-The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares nothing because the widget's games are anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
+The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares the user ID, device ID, and gameplay content that come with playing matches in the widget, through its key, push token, and moves. Games against the computer there stay anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
 
 On a Mac where Xcode is signed in to that team:
 

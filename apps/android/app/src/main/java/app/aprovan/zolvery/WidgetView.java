@@ -22,6 +22,7 @@ import android.util.Base64;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.HashSet;
+import java.util.regex.Pattern;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -31,6 +32,9 @@ import org.json.JSONObject;
 final class WidgetView {
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     private static final int MOST_SIDE = 12;
+    /** The pages every phone app opens: APP_LINKS in zolvery/platform. */
+    private static final Pattern LINKS = Pattern.compile("/(table/.+|t/.+|play/.+|tables)([?#].*)?");
+    private static final Pattern ACTION = Pattern.compile("[a-z0-9_-]{1,40}");
 
     private final Context context;
     private final int id;
@@ -42,12 +46,37 @@ final class WidgetView {
 
     /** A card with an icon and a few words on it. */
     private RemoteViews message(int icon, int words, int hint, PendingIntent tap) {
+        return message(icon, context.getString(words), hint != 0 ? context.getString(hint) : null, tap);
+    }
+
+    private RemoteViews message(int icon, String words, String hint, PendingIntent tap) {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_message);
         v.setImageViewResource(R.id.widget_mark, icon);
-        v.setTextViewText(R.id.widget_status, context.getString(words));
-        v.setViewVisibility(R.id.widget_hint, hint != 0 ? View.VISIBLE : View.GONE);
-        if (hint != 0) v.setTextViewText(R.id.widget_hint, context.getString(hint));
+        v.setTextViewText(R.id.widget_status, words);
+        v.setViewVisibility(R.id.widget_hint, hint != null ? View.VISIBLE : View.GONE);
+        if (hint != null) v.setTextViewText(R.id.widget_hint, hint);
         if (tap != null) v.setOnClickPendingIntent(android.R.id.background, tap);
+        // A launcher reuses the views of an earlier message.
+        v.setViewVisibility(R.id.widget_switch, View.GONE);
+        return v;
+    }
+
+    private PendingIntent choose() {
+        return activity(WidgetSetupActivity.intent(context, id, false));
+    }
+
+    /** A message the server wrote. One that asks to sign in connects this widget. */
+    private RemoteViews card(JSONObject game, JSONObject card) throws JSONException {
+        String icon = card.optString("icon"), slug = game.optString("slug");
+        int mark = icon.equals("play") ? R.drawable.widget_people
+                : icon.equals("signin") ? R.drawable.widget_person
+                : icon.equals("wait") ? R.drawable.widget_wait : R.drawable.widget_info;
+        boolean connects = icon.equals("signin") && WidgetKey.isEntry(slug) && WidgetKey.held(context) == null;
+        RemoteViews v = message(mark, card.getString("title"), WidgetBar.text(card.opt("text")),
+                activity(connects ? WidgetSetupActivity.pair(context, id, slug) : open(game.optString("path"))));
+        v.setViewVisibility(R.id.widget_switch, View.VISIBLE);
+        v.setImageViewBitmap(R.id.widget_switch, button(R.drawable.widget_switch, false));
+        v.setOnClickPendingIntent(R.id.widget_switch, choose());
         return v;
     }
 
@@ -81,6 +110,8 @@ final class WidgetView {
             JSONObject state, JSONObject p, int turn, boolean live, WidgetBar.Trouble trouble)
             throws JSONException {
         JSONObject game = state.getJSONObject("game");
+        JSONObject card = state.optJSONObject("card");
+        if (card != null) return card(game, card);
         int rows = p.getInt("rows"), cols = p.getInt("cols");
         if (rows < 1 || cols < 1 || rows > MOST_SIDE || cols > MOST_SIDE)
             throw new JSONException("Bad board");
@@ -90,16 +121,26 @@ final class WidgetView {
         Set<Integer> taps = new HashSet<>();
         JSONArray t = p.getJSONArray("taps");
         for (int i = 0; i < t.length(); i++) taps.add(t.getInt(i));
-        boolean holding = p.optBoolean("holding");
+        boolean opens = p.optBoolean("opens");
+        boolean holding = !opens && p.optBoolean("holding");
+        PendingIntent page = activity(open(game.optString("path")));
+        // Elsewhere on the board, a tap opens the game or looks for news.
+        PendingIntent idle = !live ? null : opens ? page
+                : WidgetBar.refreshes(state) && !holding ? send(GameWidget.TAP, turn, -1) : null;
+        v.setOnClickPendingIntent(R.id.widget_cells, idle);
+        if (opens) v.setContentDescription(R.id.widget_cells,
+                context.getString(R.string.widget_open, game.optString("name"), p.optString("status")));
+        else v.setContentDescription(R.id.widget_cells, null);
         JSONArray labels = p.optJSONArray("labels");
         v.removeAllViews(R.id.widget_cells);
-        for (int r = 0; r < rows; r++) {
+        // A board that only opens the game is one target.
+        for (int r = 0; r < rows && !opens; r++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             for (int c = 0; c < cols; c++) {
                 int cell = r * cols + c;
                 RemoteViews one = new RemoteViews(context.getPackageName(), R.layout.widget_cell);
                 if (labels != null) one.setContentDescription(R.id.widget_cell, labels.optString(cell));
-                if (live && (holding || taps.contains(cell)))
+                if (live && !opens && (holding || taps.contains(cell)))
                     one.setOnClickPendingIntent(R.id.widget_cell, send(GameWidget.TAP, turn, cell));
                 row.addView(R.id.widget_row, one);
             }
@@ -123,28 +164,43 @@ final class WidgetView {
         String said = trouble != null ? context.getString(trouble.brief) : p.optString("status");
         v.setContentDescription(
                 R.id.widget_open, context.getString(R.string.widget_open, game.optString("name"), said));
-        v.setOnClickPendingIntent(R.id.widget_open, activity(open(game.optString("path"))));
+        v.setOnClickPendingIntent(R.id.widget_open, page);
 
+        v.setImageViewBitmap(R.id.widget_switch, button(R.drawable.widget_switch, false));
+        v.setOnClickPendingIntent(R.id.widget_switch, choose());
+        int now = live ? turn : -1;
+        if (state.has("action")) {
+            JSONObject act = state.optJSONObject("action");
+            String name = act == null ? "" : act.optString("id");
+            boolean there = ACTION.matcher(name).matches();
+            v.setViewVisibility(R.id.widget_again, there ? View.VISIBLE : View.INVISIBLE);
+            if (!there) return v;
+            String icon = act.optString("icon");
+            v.setImageViewBitmap(R.id.widget_again, button(
+                    icon.equals("again") ? R.drawable.widget_again
+                            : icon.equals("refresh") ? R.drawable.widget_refresh : R.drawable.widget_next,
+                    act.optBoolean("strong")));
+            v.setContentDescription(R.id.widget_again, act.optString("label"));
+            v.setOnClickPendingIntent(R.id.widget_again, send(GameWidget.ACT, now, -1));
+            return v;
+        }
         boolean over = p.optBoolean("over");
         boolean filled = over || trouble == WidgetBar.Trouble.STOPPED;
+        v.setViewVisibility(R.id.widget_again, View.VISIBLE);
         v.setImageViewBitmap(R.id.widget_again, button(R.drawable.widget_again, filled));
-        v.setImageViewBitmap(R.id.widget_switch, button(R.drawable.widget_switch, false));
         v.setContentDescription(
                 R.id.widget_again,
                 context.getString(over ? R.string.widget_play_again : R.string.widget_again));
-        v.setOnClickPendingIntent(R.id.widget_again, send(GameWidget.AGAIN, live ? turn : -1, -1));
-        v.setOnClickPendingIntent(
-                R.id.widget_switch, activity(WidgetSetupActivity.intent(context, id, false)));
+        v.setOnClickPendingIntent(R.id.widget_again, send(GameWidget.AGAIN, now, -1));
         return v;
     }
 
     /** The full game, through the launcher and its age check. */
     private Intent open(String path) {
-        Intent i = new Intent(context, LauncherActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (!path.startsWith("/play/")) return i.setAction(Intent.ACTION_MAIN);
-        return i.setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://" + context.getString(R.string.hostName) + path));
+        if (LINKS.matcher(path).matches()) return LauncherActivity.opening(context, path);
+        return new Intent(context, LauncherActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .setAction(Intent.ACTION_MAIN);
     }
 
     private PendingIntent activity(Intent i) {

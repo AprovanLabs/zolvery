@@ -1,3 +1,25 @@
+.widget-connect .notice .game-icon {
+  margin-bottom: 8px;
+}
+.widget-approve {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 12px;
+}
+.widget-approve .btn {
+  margin-top: 0;
+}
+.widget-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .widgets {
   display: grid;
   justify-items: center;

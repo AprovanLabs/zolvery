@@ -13,8 +13,10 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** The server's widget routes, described in docs/widgets.md. */
+/** The server's widget routes, described in docs/widgets.md and docs/widget-contract.md. */
 class WidgetApi {
+    static final String LIST = "/api/widgets";
+    static final String LEVEL_HEADER = "X-Zolvery-Widget", LEVEL = "2";
     private static final int MOST = 2 * 1024 * 1024;
     private static final int CONNECT_MS = 3_000;
     private static final int READ_MS = 5_000;
@@ -35,6 +37,10 @@ class WidgetApi {
 
     private final String origin;
     Context context;
+    /** The key the last request carried, or null. One thread uses an instance at a time. */
+    String used;
+    /** Whether the last request lost its key and went again without a token. */
+    boolean bared;
 
     WidgetApi(String origin) {
         this.origin = origin;
@@ -42,22 +48,26 @@ class WidgetApi {
 
     static WidgetApi of(Context context) {
         WidgetApi api = given != null ? given : new WidgetApi(context.getString(R.string.widgetOrigin));
+        api.used = null;
+        api.bared = false;
         api.context = context.getApplicationContext();
         return api;
     }
 
     /**
      * Asks once more when the first try failed in a way that may pass. The server keeps nothing
-     * about a game, so the same request twice plays the move once.
+     * about a game, and an entry's token is good for one move, so the same request twice plays
+     * the move once.
      */
-    private JSONObject ask(String path, JSONObject body) throws IOException {
+    private JSONObject ask(String path, JSONObject body, String key, boolean again) throws IOException {
         boolean held = WidgetJob.running();
         try {
-            return call(path, body);
+            return call(path, body, key);
         } catch (IOException e) {
             // Android may have withheld the network until the job arrived.
             boolean joined = !(e instanceof Refused) && !WidgetFailure.unreadable(e) && WidgetJob.joined(held);
-            if (!passes(e)) throw e;
+            // A request that was kept off the network never arrived, so even a quiet one goes now.
+            if (!(again ? passes(e) : joined && passes(e))) throw e;
             WidgetFailure.warn("Trying " + path + " again", e);
             if (given == null && !joined) {
                 try {
@@ -67,8 +77,32 @@ class WidgetApi {
                     throw e;
                 }
             }
-            return call(path, body);
+            return call(path, body, key);
         }
+    }
+
+    /** Asks with the key held. When the server no longer knows it, forgets it and asks `bare` without. */
+    private JSONObject keyed(String path, JSONObject body, JSONObject bare, boolean again) throws IOException {
+        used = context == null ? null : WidgetKey.held(context);
+        bared = false;
+        if (used == null) return ask(path, body, null, again);
+        try {
+            return ask(path, body, used, again);
+        } catch (Refused e) {
+            if (e.status != 401) throw e;
+            WidgetFailure.note("The widget key ended");
+            WidgetKey.drop(context, used);
+            used = null;
+            bared = true;
+            return ask(path, bare, null, again);
+        }
+    }
+
+    /** Whether `e` says the request itself was wrong, so asking again won't help. */
+    static boolean refuses(Exception e) {
+        if (!(e instanceof Refused)) return false;
+        int status = ((Refused) e).status;
+        return status >= 400 && status < 500 && status != 429;
     }
 
     private boolean passes(IOException e) {
@@ -85,30 +119,55 @@ class WidgetApi {
     /** The games on offer, the default first. */
     JSONArray games() throws IOException {
         try {
-            return ask("/api/widgets", null).getJSONArray("games");
+            return list().getJSONArray("games");
         } catch (JSONException e) {
             throw new IOException(e);
         }
     }
 
-    /** Starts a game without a token, shows it again with one, and taps `cell` when given. */
-    JSONObject play(String slug, String token, int cell) throws IOException {
+    /** The whole answer that lists the games. */
+    JSONObject list() throws IOException {
+        return keyed(LIST, null, null, true);
+    }
+
+    /**
+     * Starts a game without a token, shows it again with one, and taps `cell` or sends
+     * `action` when given. A `quiet` refresh isn't tried again.
+     */
+    JSONObject play(String slug, String token, int cell, String action, boolean quiet) throws IOException {
         try {
             JSONObject body = new JSONObject();
             if (token != null) body.put("token", token);
             if (token != null && cell >= 0) body.put("cell", cell);
-            return ask("/api/widgets/" + URLEncoder.encode(slug, "UTF-8"), body);
+            else if (token != null && action != null) body.put("action", action);
+            String path = LIST + "/" + URLEncoder.encode(slug, "UTF-8");
+            if (WidgetKey.isEntry(slug)) return keyed(path, body, new JSONObject(), !quiet);
+            used = null;
+            bared = false;
+            return ask(path, body, null, !quiet);
         } catch (JSONException e) {
             throw new IOException(e);
         }
     }
 
-    JSONObject call(String path, JSONObject body) throws IOException {
+    /** Collects the key a player approved. A code works once, so this isn't tried again. */
+    JSONObject claim(String code, String verifier) throws IOException {
+        try {
+            return call(WidgetKey.CLAIM, new JSONObject().put("code", code).put("verifier", verifier), null);
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    JSONObject call(String path, JSONObject body, String key) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(origin + path).openConnection();
         try {
             c.setConnectTimeout(CONNECT_MS);
             c.setReadTimeout(READ_MS);
             c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            if (path.equals(LIST) || path.startsWith(LIST + "/")) c.setRequestProperty(LEVEL_HEADER, LEVEL);
+            if (key != null) c.setRequestProperty("Authorization", "Bearer " + key);
             if (body != null) {
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);

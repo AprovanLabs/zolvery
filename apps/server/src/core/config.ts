@@ -607,6 +607,8 @@ export const BUDGET = {
     cached: 2000,
     /** Changes an hour to where one key's widgets are reached. */
     pushChangesPerHour: 20,
+    /** How long an app has to collect a key its player approved in the browser. */
+    pairingMs: 5 * 60_000,
   },
   /** Email the server sends. */
   mail: {
