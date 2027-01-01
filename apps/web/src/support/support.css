@@ -1,0 +1,29 @@
+.support > h2 {
+  margin-bottom: 8px;
+}
+.support-contact {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.support-contact:empty {
+  display: none;
+}
+.support-contact > p {
+  margin: 0;
+}
+.support-links {
+  margin-top: 32px;
+}
+.support-links a {
+  text-decoration: none;
+}
+/* The index shows each name and description in full. */
+.support .row-text > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.support .row-text > .row-about {
+  display: block;
+}

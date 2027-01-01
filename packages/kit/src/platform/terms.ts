@@ -4,8 +4,11 @@
  * Raise this whenever the terms change in a way players must agree to again.
  * Everyone who accepted an earlier version is asked to accept this one.
  */
-export const TERMS_VERSION = 4;
-export const TERMS_DATE = 'December 30, 2026';
+export const TERMS_VERSION = 5;
+export const TERMS_DATE = 'January 1, 2027';
+
+/** Who runs Zolvery, as the terms and the privacy page name them. */
+export const OPERATOR = 'Jacob Sampson';
 
 /** Set on an actor who has yet to accept the current terms. */
 export interface TermsDue {
@@ -21,6 +24,7 @@ export interface AcceptTerms {
 }
 
 export const TERMS_PATH = '/terms';
+export const SUPPORT_PATH = '/support';
 export const TERMS_NEEDED = 'Accept the terms of use to continue';
 
 /** A paragraph, or a list of points. Links are written `[text](/path)`. */
@@ -33,12 +37,12 @@ export interface TermsSection {
 
 export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
   intro:
-    'These terms apply when you use a Zolvery account or play as a guest at an online table or in a private game. "We" means the people who run Zolvery.',
+    `These terms apply when you use a Zolvery account or play as a guest at an online table or in a private game, whether on the Zolvery website or in the Zolvery app. "We" means ${OPERATOR}, who runs Zolvery.`,
   sections: [
     {
       title: "Objectionable content isn't allowed",
       body: [
-        "Objectionable content is anything you share on Zolvery that harms, threatens, exploits, or degrades people, or that is illegal. This covers your display name, entries such as haiku, games you publish, whether privately or publicly, and anything else other people can see. Don't share or do any of the following:",
+        "Objectionable content is anything you share on Zolvery that harms, threatens, exploits, or degrades people, or that is illegal. This covers your display name, profile picture, entries such as haiku, games you publish, whether privately or publicly, and anything else other people can see. Don't share or do any of the following:",
         [
           'Child abuse or exploitation, including any sexual content involving minors.',
           'Threats, harassment, bullying, or encouraging others to target someone.',
@@ -82,7 +86,8 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Reporting and moderation',
       body: [
-        "You can report a player, result, entry, or community game from its options, and block players you don't want to see. Moderators review reports. We may refuse a display name, hide content that breaks these terms, and hide the accounts or guests behind it, which turns off ranked and online play for them. The host of a table may remove a guest from it. We may also take away a maker's ability to publish.",
+        "You can report a player, profile picture, result, entry, or community game from its options, and block players you don't want to see. Moderators review reports. We may refuse a display name, hide content that breaks these terms, and hide the accounts or guests behind it, which turns off ranked and online play for them. The host of a table may remove a guest from it. We may also take away a maker's ability to publish.",
+        `Our [support page](${SUPPORT_PATH}) explains how to report or block a player and how to reach us.`,
       ],
     },
     {

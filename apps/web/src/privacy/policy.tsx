@@ -1,4 +1,4 @@
-// What the privacy, terms, and account pages share.
+// What the privacy, terms, support, and account pages share.
 import type { PrivacyContact } from 'zolvery/platform';
 import { api, useLoad } from '../app/api';
 import { recall, remember } from '../app/memory';
@@ -36,19 +36,33 @@ export function Reach({ contact: c }: { contact: NonNullable<Contact> }) {
   );
 }
 
-export function Questions({ about = 'your privacy' }: { about?: string }) {
+/**
+ * How to reach whoever runs the site. `lead` opens the sentence that `<Reach>` ends,
+ * and `otherwise` the one shown when no contact is set.
+ */
+export function Questions({
+  title = 'Questions',
+  about = 'your privacy',
+  lead = `For questions or requests about ${about},`,
+  otherwise = 'For questions about this page,',
+}: {
+  title?: string;
+  about?: string;
+  lead?: string;
+  otherwise?: string;
+}) {
   const c = useContact();
   if (c === undefined) return null;
   return (
     <>
-      <h3>Questions</h3>
+      <h3>{title}</h3>
       {c ? (
         <p>
-          For questions or requests about {about}, <Reach contact={c} />.
+          {lead} <Reach contact={c} />.
         </p>
       ) : (
         <p>
-          For questions about this page, open an issue on{' '}
+          {otherwise} open an issue on{' '}
           <a href="https://github.com/AprovanLabs/zolvery/issues" rel="noopener noreferrer">
             GitHub
           </a>
