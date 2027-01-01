@@ -39,20 +39,20 @@ export default defineMini<State>({
 
 Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/src/mini/types.ts).
 
-| Option          | Meaning                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `scored`        | Shows the summary's scores in the bar. A view may give `scores` and `unit` itself.       |
-| `players`       | Seats in a game against computers. Defaults to 2, or the nearest allowed.                |
-| `settings`      | Settings for games against computers. Tables choose their own.                           |
-| `accent`, `art` | The color of accented things, and drawings of pieces as in [widgets](widgets.md).        |
-| `lines`         | Lines kept for the prompt (0–3, default 1). With 0 a two-player game puts it in the bar. |
-| `watch`         | Forces the game on or off watches. By default it is offered when its layout fits.        |
-| `things`        | Words for kinds of pieces, places, and actions. See [Words](#words).                     |
-| `order`         | Lower numbers come first in the list of games.                                           |
+| Option          | Meaning                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `scored`        | Shows the summary's scores in the bar. A view may give `scores` and `unit` itself.        |
+| `players`       | Seats in a game against computers. Defaults to 2, or the nearest allowed.                 |
+| `settings`      | Settings for games against computers. Tables choose their own.                            |
+| `accent`, `art` | The color of accented things, and drawings of pieces as in [widgets](widgets.md).         |
+| `lines`         | Lines kept for the prompt (0–3, default 1). With 0 a two-player game puts it in the bar.  |
+| `watch`         | The game's place in the watch's list, or `false` to keep it off. See [Watches](#watches). |
+| `things`        | Words for kinds of pieces, places, and actions. See [Words](#words).                      |
+| `order`         | Lower numbers come first in the list of games.                                            |
 
 ## Parts
 
-Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), and `panel`.
+Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), `panel`, and `directions: false` ([Words](#words)).
 
 | Part      | Draws                                                                                                         | Targets                                     |
 | --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -68,7 +68,7 @@ Parts stack from top to bottom, at most 8. Each is an object named by its kind, 
 | `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors, pieces, and cards                      | Spot id                                     |
 | `groups`  | Things to swap between groups of fixed size, or to put in order                                               | Index across all groups                     |
 
-Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Other spots a chosen thing can go to get an outline and a dot, or only a thicker outline where the dot would cover text. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
 
 Colors come from the shared tones and accents. Where a color is part of the rules, name it: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `brown`, or `gray`. Named colors are drawn at full strength and described with the same word.
 
@@ -109,6 +109,8 @@ Aim for one tap per turn. Each tap is a request to the server.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 
+A puzzle with rules of its own can write `puzzle` itself. `fills` then gives what follows the cell in a `fill` for each value, such as `[[0, 0], [1, 0], [2, 0]]` when a fill is `[cell, digit, notes]`. Undo and Clear send one fill for each cell. See [Sudoku](../games/sudoku/mini.ts).
+
 Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), [Table for Three](../games/table-for-three/mini.ts) (groups), [Target Number](../games/target-number/mini.ts) (puzzle controls), and [Spare Lance](../games/spare-lance/mini.ts) (drafts).
 
 ## Drafts
@@ -131,6 +133,9 @@ view(v, { draft }) {
 
 - `ctx.draft` is undefined until the player changes something. Check its shape.
 - Without a `key` a draft lasts until the next move. Use the key the full game uses.
+- With a `key` a draft is kept while the player waits for their turn, so a choice such as hiding a secret role holds between turns.
+- Drafts also suit a turn built step by step ([Backgammon](../games/backgammon/mini.ts)) and a hint that only marks a move ([Three Peaks](../games/three-peaks/mini.ts)).
+- Give a draft move `news` when the player needs to hear what it showed, such as "Try the jack of spades". Voice control says it in place of what was done.
 - `draft` on `groups` keeps each swap at once, in the shape `MINI_INPUT` and `'$mini.1.0'` give it, and `move` submits. Draw the groups from `ctx.draft`. Voice offers each swap as a move of its own.
 - A draft holds 2,000 characters. Mini views have no dice, so work a shuffle out from the draft.
 
@@ -162,10 +167,12 @@ things: {
 
 Screen readers read the label and then the facts in `about`. The view's `a11y` joins the turn, prompt, and scores in the status they hear. `describeMini()` in `zolvery/runtime` returns the whole moment with every action, for other ways of playing. `playMini()` takes an action's `move` in place of a tap. [Voice control](../apps/web/src/voice/README.md) uses the same words, so a game with a mini view can be played by speaking. `observedMini()` gives a device the frame for its own seat from an observation alone. `miniSession(host, drafts)` does the same across moves, remembers fills for Undo, and shares drafts with the frame. Play its actions through `session.move()`.
 
+When a move's label can't say what it did, as with a free pick, list it in `news` on the view that follows: `news: [{ move: ['find', [[3, 8]]], says: 'Found OTTER' }]`. Voice control says that in place of the label. Give `news: []` before there is any. See [Word Search](../games/word-search/mini.ts).
+
 Much is worked out already, so leave it out:
 
 - Rows, columns, regions, corners, edges, and "third from the left".
-- The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction.
+- The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction. Set `directions: false` on a part drawn folded or otherwise unlike the full game's board. It drops those directions and extremes, and outside grids the places worked out from the drawing.
 - Card and domino names, suits, colors, and ranks, and the colors of plain pieces. A light or dark sign on a colored cell takes no color of its own.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
 - Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.
@@ -196,10 +203,31 @@ Labels hold 80 characters (120 on a part, 200 on the view), `about` 5 facts of 1
 
 - The usual room is 320 by 340 points, and tap areas need 28. A layout that doesn't fit fails the check.
 - A picture holds 100 tap areas. A board that needs all of them takes the places of the bar's buttons.
-- `ctx.room` is `square`, `wide`, `tall`, or `watch`. Most games ignore it. On a watch (about 176 by 160) optional parts drop out and hands page. Swap a dense board for a few buttons there, or set `watch: false`.
+- `ctx.room` is `square`, `wide`, `tall`, or `watch`. Most games ignore it. It matters mostly on [watches](#watches).
 - At a table any seat may be `me`, with any seat count and settings the game allows. Turn the board so the player's side is at the bottom.
 - With `ctx.watching`, `view` is the spectator's. Return something sensible without private cards.
 - A view with a hand is hidden on locked devices. Set `private` for other secrets.
+
+## Watches
+
+A watch has about 176 by 160 points, and the smallest watches show that at about 85%. Players tap or turn a crown through the targets. Only games that play well there are offered.
+
+`tryWatch()` in [`wrist.ts`](../packages/kit/src/runtime/mini/wrist.ts) plays up to 30 turns against computers and leaves a game off watches when:
+
+- most targets are under 30 points, or targets under 28 touch on two sides on more than a quarter of turns. One line of tall columns, as in Four in a Row, is fine down to 20;
+- more than a quarter of turns page;
+- buttons replace the board the phone shows, or a board shown only to look at has cells under 16 points;
+- an average turn offers more than 8 places or takes more than 3 taps;
+- more than a fifth of prompts are cut off.
+
+`watch: 3` puts a game third in the watch's list without moving it on phones. Games without a number follow in their usual order. `watch: false` keeps a game off watches. A number doesn't skip the trial, and the test below fails when a numbered game doesn't pass it or has a prompt cut off. `defineWidget` takes `watch` too.
+
+What changes on a watch:
+
+- Optional parts drop out. A crowded hand shows only the cards that can be played, and takes a second row before it pages.
+- The prompt sits in the bar and wraps to two lines. About 30 characters fit between two scores. Give a longer prompt a `brief` of up to 40 characters, which only watches draw. Screen readers keep `prompt`. `miniRace` takes a `brief` lead too.
+- The crown passes over dimmed dice.
+- Keep the board in view. Buttons beside it, as in the [Royal Game of Ur](../games/royal-game-of-ur/mini.ts), work better than buttons in its place.
 
 ## Check it
 
@@ -218,14 +246,14 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 
 ## How it works
 
-`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), remembers fills (`past.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), and plays them (`play.ts`). `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
+`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), remembers fills (`past.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), plays them (`play.ts`), and judges them for watches (`wrist.ts`). The moment between a move and the computers' answer keeps the layout the player just saw. `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
 
 ## In widgets
 
 [`apps/server/src/widgets/mini.ts`](../apps/server/src/widgets/mini.ts) serves mini mode as [level 3 stages](widget-contract.md#level-3-stages). [This decision](decisions/2027-01-01-mini-mode-in-widgets.md) explains the choices.
 
 - The release flag `zolvery-mini-mode` turns it on. Run `ZOLVERY_FLAGS=zolvery-mini-mode pnpm dev` and open `/widget/<slug>` to try a game. Accounts the flag includes see mini games in their matches and in the web preview. Installed widgets offer them against the computer once it is on for everyone.
-- The build records each game's `order` and whether it fits a watch.
+- The build records each game's `order` and whether and where it is listed on watches, and draws its icon tile. Lists at level 3 use both, for `defineWidget` games too, so listing starts no game and draws no icon ([decision](decisions/2027-01-01-prebuilt-widget-tiles.md)).
 - At tables, a turn that is stuck or too tight for the client's room shows what spectators see, with a button that opens the full game. A chosen tool outlives the move made with it.
-- Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that fit, including `defineWidget` games while the flag is off.
+- Watches ask with `surface=watch` ([contract](widget-contract.md#watches)). They list only games that suit a watch, including `defineWidget` games while the flag is off. Other matches show the game's art, without scores counted in `material` unless the game sets `scored`.
 - `describeMini()`, `seatMini()`, and `playMini()` ignore the flag, so other features can use a game's moves and words.

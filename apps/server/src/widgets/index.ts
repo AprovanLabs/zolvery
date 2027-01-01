@@ -148,19 +148,32 @@ export default defineFeature({
     async function find(screen: Screen): Promise<WidgetCatalog> {
       const watch = onWatch(screen);
       const more = screen.level >= WIDGET_STAGE_LEVEL && (watch || !!screen.mini);
-      const found: { g: GameSummary; order: number }[] = [];
+      const found: { g: GameSummary; place: number; order: number }[] = [];
       for (const g of await app.catalog.list()) {
         if (!offered(g)) continue;
         let s: { order?: number } | null = null;
+        // Watches keep an order of their own ahead of the usual one.
+        let place: number | undefined;
         if (more) {
+          // A grid widget's listing carries the same order, so listing starts no game.
           const l = await all.listing(g.version, g.manifest);
-          if (staged(l, screen)) s = l;
-          else if (watch || !l) continue;
-          else s = await setupOf(g);
+          if (staged(l, screen) || (l && !watch)) s = l;
+          else continue;
+          if (watch) place = l?.watchOrder;
         } else s = await setupOf(g);
-        if (s) found.push({ g, order: s.order ?? Number.MAX_SAFE_INTEGER });
+        if (s)
+          found.push({
+            g,
+            place: place ?? Number.MAX_SAFE_INTEGER,
+            order: s.order ?? Number.MAX_SAFE_INTEGER,
+          });
       }
-      found.sort((a, b) => a.order - b.order || a.g.manifest.name.localeCompare(b.g.manifest.name));
+      found.sort(
+        (a, b) =>
+          a.place - b.place ||
+          a.order - b.order ||
+          a.g.manifest.name.localeCompare(b.g.manifest.name),
+      );
       const most = more ? C.listedMore : C.listed;
       const items = await Promise.all(
         found.slice(0, most).map(async ({ g }) => ({

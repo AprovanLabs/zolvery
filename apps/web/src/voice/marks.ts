@@ -26,6 +26,8 @@ export interface Mark {
 export interface Drawing {
   marks: Mark[];
   arrow?: { from: number[]; to: number[] };
+  /** Whether some option does more than its mark shows, such as where a piece goes. */
+  partial?: boolean;
 }
 
 /** Most things outlined for one choice. */
@@ -79,7 +81,8 @@ export function arrange(found: (Found | null)[], ask: boolean): Drawing {
       of: i,
     });
   });
-  return { marks };
+  const partial = found.some((f) => f && (f.partial || f.at.length > 1));
+  return partial ? { marks, partial } : { marks };
 }
 
 /** A light outline on each thing that can be picked, or nothing unless all can have one. */
@@ -95,9 +98,9 @@ export function arrangeAll(found: (Found | null)[]): Drawing {
   return spotsOf({ marks }).length > LOCATE_LIMITS.held ? { marks: [] } : { marks };
 }
 
-/** Whether a drawing tells every one of `n` choices apart. */
+/** Whether a drawing shows the whole of every one of `n` choices, each apart. */
 export const tellsAll = (d: Drawing, n: number, ask: boolean) =>
-  n > 0 && d.marks.length === n && (!ask || d.marks.every((m) => m.n));
+  n > 0 && !d.partial && d.marks.length === n && (!ask || d.marks.every((m) => m.n));
 
 /** Every spot a drawing needs, once. */
 export const spotsOf = (d: Drawing) => [...new Set(d.marks.flatMap((m) => m.spots))];

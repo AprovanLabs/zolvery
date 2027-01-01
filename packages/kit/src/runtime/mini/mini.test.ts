@@ -478,21 +478,25 @@ it('refuses what does not fit', async () => {
   expect(miniRoom([480, 300]).room).toBe('wide');
 });
 
-it('opens a long hand on a watch where a card can be played', async () => {
+it('shows a long hand on a watch where cards can be played', async () => {
   const cards = [...'23456789TJQK'].map((r) => `${r}S` as '2S');
-  const { shown, frame } = await setup({
-    parts: [{ hand: { cards } }],
-    moves: [{ to: 'hand:11', move: ['go', 1] }],
-  });
-  const cells = (held: MiniHeld = {}) =>
-    layMini(frame(held), shown.setup!, miniRoom(undefined, true), {
+  const cells = async (playable: number[], ...more: number[]) => {
+    const { shown, frame } = await setup({
+      parts: [{ hand: { cards } }],
+      moves: playable.map((k) => ({ to: `hand:${k}`, move: ['go', k] })),
+    });
+    const held = more.length ? taps(shown, ...more).held : {};
+    return layMini(frame(held), shown.setup!, miniRoom([176, 120], true), {
       name: 'Count',
       names,
     }).areas.filter((a) => a.cell !== undefined);
-  expect(cells()).toMatchObject([{ cell: 11 }, { cell: CONTROL.cycle, aside: true }]);
-  const [only] = cells(taps(shown, CONTROL.cycle).held);
-  expect(only.cell).toBe(CONTROL.cycle);
-  expect(only.aside).toBeUndefined();
+  };
+  // A few playable cards stand alone.
+  expect(await cells([3, 11])).toMatchObject([{ cell: 3 }, { cell: 11 }]);
+  // A hand that is all playable pages.
+  const all = cards.map((_, k) => k);
+  expect((await cells(all)).at(-1)).toMatchObject({ cell: CONTROL.cycle, aside: true });
+  expect((await cells(all, CONTROL.cycle))[0].cell).toBeGreaterThan(0);
 });
 
 const lay = (t: Awaited<ReturnType<typeof setup>>, held: MiniHeld = {}, watch = false) =>
@@ -811,4 +815,37 @@ it('keeps a prize clear of the cards in a trick', async () => {
         true,
       );
   }
+});
+
+it('keeps the dot of a marked spot off its text', async () => {
+  const dots = async (words: boolean) => {
+    const t = await setup({
+      parts: [
+        {
+          scene: {
+            width: 200,
+            height: 100,
+            label: 'Yard',
+            shapes: words ? [{ text: 'Build +1', at: [150, 50], size: 14 }] : [],
+            spots: [
+              { r: [0, 30, 90, 40], label: 'Twig' },
+              { r: [105, 30, 90, 40], label: 'Build' },
+            ],
+          },
+        },
+      ],
+      moves: [{ from: 0, to: 1, move: ['go'] }],
+    });
+    const l = lay(t, taps(t.shown, 0).held);
+    const { r } = l.areas.find((a) => a.cell === 1)!;
+    const inside = l.marks.filter(
+      (k) =>
+        k.disc &&
+        Math.abs(k.disc[0] - (r.x + r.w / 2)) < 1 &&
+        Math.abs(k.disc[1] - (r.y + r.h / 2)) < 1,
+    );
+    return inside.length;
+  };
+  expect(await dots(false)).toBe(1);
+  expect(await dots(true)).toBe(0);
 });

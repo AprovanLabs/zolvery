@@ -10,7 +10,7 @@ import {
   type WidgetPicture,
   type WidgetState,
 } from 'zolvery/platform';
-import type { Game, Mini, Summarizer, Widget } from 'zolvery/runtime';
+import type { Game, Mini, MiniListing, Summarizer, Widget } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
 import { ALL } from '../flags/contract';
 import { switchable } from '../flags/testing';
@@ -230,6 +230,50 @@ it('lists and plays what fits a watch, also with the flag off', async () => {
   expect(w.stage).toBeTruthy();
   expect(w.before).toBeTruthy();
   expect((await ask('grid', { token: w.token })).stage).toBeUndefined();
+});
+
+it('keeps an order of its own on watches', async () => {
+  await admit('first', { ...mini, order: 5, watch: 1 });
+  await admit('second', undefined, { ...widget, watch: 2 });
+  await admit('unfit', { ...dense, watch: 0 });
+  await admit('off', { ...mini, order: 9, watch: false });
+  expect(await slugs('?surface=watch')).toEqual(['first', 'second', 'rally', 'grid']);
+  expect(await slugs()).toEqual(['rally', 'first', 'off', 'grid', 'second', 'unfit']);
+});
+
+it('lists grid widgets in the order the build recorded without starting them', async () => {
+  let views = 0;
+  const counted: Widget<V> = {
+    order: 0,
+    view: (v, ctx) => {
+      views++;
+      return widget.view(v, ctx);
+    },
+  };
+  const g = await admit('counted', undefined, counted);
+  const grid = (await a.app.catalog.get('grid'))!.version;
+  const built = new Map<string, MiniListing>([
+    [g.version, { own: false, watch: false, order: 0 }],
+    [grid, { own: false, watch: false, order: 2 }],
+  ]);
+  a.app.catalog.mini = (v) => built.get(v);
+  views = 0;
+  expect(await slugs()).toEqual(['counted', 'rally', 'grid']);
+  expect(views).toBe(0);
+  expect((await ask('counted')).stage).toBeUndefined();
+  expect(views).toBeGreaterThan(0);
+});
+
+it('leaves the worth of pieces off covers', async () => {
+  const worth: Summarizer<V> = () => ({ scores: [39, 38], unit: 'material' });
+  const cover = async (slug: string, m: Mini) => {
+    Object.assign(await a.publish(slug, game, worth, undefined, m), { ownerId: null, app: {} });
+    return ask(tableWidget((await t.started({ game: slug })).id), watch, head('ann'));
+  };
+  const plain = await cover('plain', dense);
+  expect(plain.status).toContain('Continue on iPhone');
+  expect(plain.status).not.toContain('39');
+  expect((await cover('scored', { ...dense, scored: true })).status).toContain('39');
 });
 
 it('lists more games by kind at level 3', async () => {

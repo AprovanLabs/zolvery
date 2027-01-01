@@ -48,6 +48,24 @@ export function scrollFor(
 export const stageOf = (frame: Element) =>
   frame.closest<HTMLElement>('.play-stage:has(+ .voice-dock[data-split])');
 
+/** Keeps a layer over a frame, following its place and scale. */
+export function overlay(el: HTMLElement | null, f: HTMLIFrameElement | null) {
+  if (!el || !f) return;
+  const r = f.getBoundingClientRect();
+  const o = el.getBoundingClientRect();
+  const [x, y, k] = (el.dataset.at ?? '0,0,1').split(',').map(Number);
+  const nx = x + r.left - o.left;
+  const ny = y + r.top - o.top;
+  // The frame may be drawn smaller to fit above the pill.
+  const nk = f.offsetWidth ? r.width / f.offsetWidth : 1;
+  if (Math.abs(nx - x) > 0.2 || Math.abs(ny - y) > 0.2 || Math.abs(nk - k) > 0.001) {
+    el.dataset.at = `${nx},${ny},${nk}`;
+    el.style.translate = `${nx}px ${ny}px`;
+    el.style.scale = Math.abs(nk - 1) > 0.001 ? `${nk}` : '';
+    el.style.setProperty('--k', `${nk}`);
+  }
+}
+
 /** Brings targets, in pixels of the frame, into view. Returns the way back. */
 export function reveal(frame: HTMLIFrameElement, boxes: { y: number; h: number }[]) {
   const stage = stageOf(frame);

@@ -14,6 +14,7 @@ const who = (l: { rival: number }) => RIVALS[l.rival] ?? 'Rival';
 const won = (d: Lot & { bid: number }) => d.bid > d.limit;
 
 export default defineMini<Seen>({
+  watch: 5,
   accent: 'clay',
   things: {
     buy: { icon: 'bid', aliases: ['bid', 'offer', 'pay'] },

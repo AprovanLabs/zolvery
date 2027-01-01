@@ -22,6 +22,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const points = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   accent: 'leaf',
   things: {

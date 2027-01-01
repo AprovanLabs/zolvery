@@ -116,6 +116,26 @@ function pinned(order: number[]) {
   return o;
 }
 
+const isOrder = (o: unknown): o is number[] =>
+  Array.isArray(o) &&
+  o.length === SIZE &&
+  Array.from({ length: SIZE }, (_, i) => i).every((i) => o.includes(i));
+
+/** Another order of the letters around the center. */
+function mixed(rack: string, order: number[]) {
+  const spelt = (o: number[]) => o.map((i) => rack[i]).join('');
+  let o = order;
+  for (let tries = 0; tries < 8 && spelt(o) === spelt(order); tries++) {
+    o = order.slice();
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    o = pinned(o);
+  }
+  return o;
+}
+
 function Words({ words, label, last }: { words: string[]; label: string; last?: string }) {
   return (
     <ul className="n-words" aria-label={label}>
@@ -158,6 +178,14 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
     },
     onMiss: (l) => fail(`No ${l} left to use`),
   });
+  // The order is shared with mini mode and voice.
+  const [kept, keep] = useDraft<number[] | null>(null, 'rack', 'order');
+  const order = pinned(isOrder(kept) ? kept : spelling.order);
+  const shuffle = () => {
+    setError('');
+    setAsking(false);
+    keep(mixed(s.rack, order));
+  };
   // A found word clears the letters. An unknown one stays for fixing.
   const seen = useRef(s.found.length);
   const latest = useRef(spelling);
@@ -221,7 +249,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
       {live ? (
         <LetterRack
           className="n-rack"
-          spelling={{ ...spelling, order: pinned(spelling.order) }}
+          spelling={{ ...spelling, order, shuffle }}
           tone={error ? 'bad' : undefined}
           shake={shakes}
         />
@@ -239,7 +267,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
             </>
           ) : (
             <>
-              <ToolButton onClick={spelling.shuffle}>Shuffle</ToolButton>
+              <ToolButton onClick={shuffle}>Shuffle</ToolButton>
               <ToolButton disabled={!s.found.length} onClick={finish}>
                 Finish
               </ToolButton>

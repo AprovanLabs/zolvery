@@ -125,6 +125,22 @@ function drawGrid(
   return shapes;
 }
 
+/** A clue chosen here or on the board, shared as a draft. */
+interface Chosen {
+  k: number;
+  /** `at` in the state, the entry's letters, and the hints used when it was chosen. */
+  at: number;
+  was: string;
+  hints: number;
+}
+
+/** The entry a draft chose, or -1 once a whole answer has moved on from it. */
+function chosenIn(d: any, s: Seen, entries: Entry[]): number {
+  if (!d || !Number.isInteger(d.k) || !entries[d.k] || d.at !== (s.at ?? -1)) return -1;
+  const now = spell(s.grid, entries[d.k]);
+  return now !== d.was && !now.includes('.') && d.hints === s.hints ? -1 : d.k;
+}
+
 const W = 296;
 const H = 124;
 
@@ -142,7 +158,7 @@ export default defineMini<Seen>({
     clear: { icon: 'undo', aliases: ['erase this word', 'delete this word'] },
     answer: { icon: 'word', aliases: ['answer', 'fill in'] },
   },
-  view(s, { result, daily }) {
+  view(s, { result, daily, draft }) {
     const { numbers, entries } = layout(s.grid, s.rows, s.cols);
     const open = [...s.grid].filter((c) => c !== '#').length;
     const filled = [...s.grid].filter((c) => c !== '#' && c !== '.').length;
@@ -185,13 +201,16 @@ export default defineMini<Seen>({
       };
     }
 
+    const chosen = chosenIn(draft, s, entries);
     const k =
-      s.at !== undefined && entries[s.at]
-        ? s.at
-        : Math.max(
-            0,
-            entries.findIndex((e) => !full(e)),
-          );
+      chosen >= 0
+        ? chosen
+        : s.at !== undefined && entries[s.at]
+          ? s.at
+          : Math.max(
+              0,
+              entries.findIndex((e) => !full(e)),
+            );
     const e = entries[k];
     const name = nameOf(e);
     const clue = s.clues[k];
@@ -255,7 +274,8 @@ export default defineMini<Seen>({
       const o = entries[j];
       const w = spell(s.grid, o);
       return {
-        move: ['answer', [j]],
+        draft: { k: j, at: s.at ?? -1, was: w, hints: s.hints } satisfies Chosen,
+        news: cut(`${nameOf(o)}, ${letters(o.cells.length)}: ${s.clues[j]}`, 140),
         a11y: {
           label: `Choose ${nameOf(o)}`,
           icon: 'choose',
@@ -321,6 +341,7 @@ export default defineMini<Seen>({
         label: 'Reveal a letter',
         thing: 'reveal',
         about: [costs && "takes this solve off today's leaderboard", `starts in ${name}`],
+        caution: costs ? "Revealing a letter takes this solve off today's leaderboard" : undefined,
       },
     });
     if (known)
@@ -356,6 +377,7 @@ export default defineMini<Seen>({
         { a11y: 'Letters', keys: { layout: 'letters' } },
       ],
       moves,
+      draft: { name: 'clue', key: 'clue' },
     };
   },
 });

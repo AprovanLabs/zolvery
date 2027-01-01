@@ -1,7 +1,7 @@
 // Reports, for each game, how many of its voice moves `locate()` finds on the board.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { locate } from 'zolvery/locate';
+import { coordMemory, coordsOf, locate } from 'zolvery/locate';
 import { describeMini } from 'zolvery/runtime';
 import { type Collected, collect } from './collect';
 
@@ -12,8 +12,12 @@ function measure(g: Collected, show: boolean) {
   let moves = 0;
   let found = 0;
   const lines = new Set<string>();
+  const memory = coordMemory();
+  let labels = '';
   for (const s of g.samples) {
     const d = describeMini(s.frame, { names: s.names });
+    const drawn = coordsOf(s.frame, d, s.seen, memory).labels;
+    if (drawn.length) labels = drawn.map((l) => l.text).join(' ');
     const find = locate(s.frame, d, s.seen);
     const things = new Map(d.groups.flatMap((p) => p.things.map((t) => [t.target, t.label])));
     for (const a of d.actions) {
@@ -41,7 +45,7 @@ function measure(g: Collected, show: boolean) {
       }
     }
   }
-  return { moves, found, lines: [...lines] };
+  return { moves, found, labels, lines: [...lines] };
 }
 
 export async function main(args: string[]) {
@@ -72,7 +76,7 @@ export async function main(args: string[]) {
 
   const sum = { covered: 0, some: 0, none: 0, skipped: 0, moves: 0, found: 0 };
   for (const g of all) {
-    const { moves, found, lines } = measure(g, !!values.show);
+    const { moves, found, labels, lines } = measure(g, !!values.show);
     if (!moves) {
       sum.skipped++;
       console.log(`${g.slug.padEnd(28)} ${g.error ?? 'no moves sampled'}`);
@@ -84,7 +88,8 @@ export async function main(args: string[]) {
     else if (found) sum.some++;
     else sum.none++;
     const share = `${Math.round((100 * found) / moves)}%`.padStart(5);
-    console.log(`${g.slug.padEnd(28)} ${share}  ${found}/${moves}`);
+    console.log(`${g.slug.padEnd(28)} ${share}  ${found}/${moves}${labels ? '  labeled' : ''}`);
+    if (values.show && labels) console.log(`    labels: ${labels}`);
     for (const l of lines) console.log(l);
   }
   const n = sum.covered + sum.some + sum.none;

@@ -47,6 +47,7 @@ const face = (c: Weave): MiniFace => {
 };
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   accent: 'sea',
   art: {

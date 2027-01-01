@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ import {
 import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
+import { builtCatalog, contentDigest } from '../core/catalog';
 import { IMMUTABLE } from '../core/http';
 import { decodeSquare, encodeSquare } from '../core/png';
 import { StoreError } from '../core/store';
@@ -31,9 +32,9 @@ import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { BOARD_ART, withTags } from '.';
-import { gameCard, gameIcon, gameIconPng, siteCard } from './build';
+import { gameCard, gameIcon, gameIconPng, gameTile, siteCard } from './build';
 import { BADGE_CORNER, drawPlace, drawSummary, facesFor } from './draw';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE } from './files';
+import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, GAME_TILE, ICON_SIDE } from './files';
 import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
 import { drawableText } from './text';
@@ -306,6 +307,44 @@ it('serves icon tiles for widgets, named by their contents', async () => {
   // A game taken down loses its tile, kept or not.
   a.app.catalog.files = { urls: async () => ({}) as any, open: () => null };
   expect((await fetchPath(own)).status).toBe(404);
+});
+
+it('serves the icon tiles the build drew, and draws any that are missing', async () => {
+  const { tile } = a.app.services.get(BOARD_ART);
+  const g = (await a.app.catalog.get('odd'))!;
+  const v = g.version;
+  const root = join(a.app.config.distDir, 'games');
+  const dir = join(root, v);
+  mkdirSync(dir);
+  const pixels = await gameIcon(icon);
+  const png = gameTile(pixels)!;
+  const digest = contentDigest('image/png', png);
+  writeFileSync(join(dir, GAME_TILE), png);
+  writeFileSync(join(root, 'index.json'), JSON.stringify([{ ...g, iconType: null, tile: digest }]));
+  const built = await builtCatalog(root, null);
+  a.app.catalog.tile = built.tile;
+
+  // With no pixels to draw from, only the built tile can answer.
+  const own = await tile({ version: v });
+  expect(own).toBe(`/preview/tile/${v}-${digest}.png`);
+  const res = await fetchPath(own);
+  expect(res.headers.get('content-type')).toBe('image/png');
+  expect(res.headers.get('cache-control')).toBe(IMMUTABLE);
+  expect(Buffer.from(await res.arrayBuffer()).equals(png)).toBe(true);
+  expect((await fetchPath(`/preview/tile/${v}.png`)).headers.get('cache-control')).toBe('no-cache');
+
+  // Drawn here, the tile is the same.
+  writeFileSync(join(dir, GAME_ICON), pixels);
+  rmSync(join(dir, GAME_TILE));
+  a.app.catalog.tile = undefined;
+  expect(await tile({ version: v })).toBe(own);
+  expect(Buffer.from(await (await fetchPath(own)).arrayBuffer()).equals(png)).toBe(true);
+
+  a.app.catalog.tile = built.tile;
+  writeFileSync(join(dir, GAME_TILE), png);
+  a.app.catalog.files = { urls: async () => ({}) as any, open: () => null };
+  expect((await fetchPath(own)).status).toBe(404);
+  expect(await tile({ version: v })).toBe(await tile('plain'));
 });
 
 it("names Zolvery's own picture by its contents", async () => {

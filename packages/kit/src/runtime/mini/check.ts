@@ -1,5 +1,5 @@
 // Rebuilds a mini view from untrusted output.
-import type { Json, Move, Scene, SceneShape, Seat, Settings } from '../../api';
+import type { Json, Move, Scene, SceneShape, Seat } from '../../api';
 import {
   createMini,
   MINI_INPUT,
@@ -18,12 +18,12 @@ import { type Domino, dominoName, isDomino } from '../../play/dominoes';
 import { ACCENTS, PAINTS, sceneProblem } from '../../play/scene';
 import type { Summarizer } from '../../summary';
 import type { Accent } from '../../ui/pieces';
-import type { PieceArt, WidgetPiece } from '../../widget';
+import type { WidgetPiece } from '../../widget';
 import { check, checkMove, copy, isId, isInt, isNum, isObject, oneOf } from '../check';
 import { DRAFT_LIMITS, type Draft } from '../drafts';
 import type { Match } from '../protocol';
 import { checkSummary, piece, summaryInput, words } from '../summary';
-import { type WidgetShown, widgetSetup } from '../widget';
+import { type WidgetSetup, type WidgetShown, widgetSetup } from '../widget';
 
 export { createMini };
 
@@ -54,6 +54,7 @@ export const MINI_LIMITS = {
   grouped: 24,
   entry: 16,
   prompt: 140,
+  brief: 40,
   /** Characters of one checked view. */
   chars: 128 * 1024,
   /** Tap areas in one picture. */
@@ -70,6 +71,10 @@ export const MINI_LIMITS = {
   past: 2000,
   /** Cells of a puzzle. */
   cells: 400,
+  /** Values a puzzle's `fills` spells out. */
+  fills: 100,
+  /** Moves a view's `news` speaks for. */
+  news: 40,
 } as const;
 
 /** Targets of part `p` are numbered from `p * SPAN`. */
@@ -372,7 +377,8 @@ export type Body =
       does?: Words;
     };
 
-export type Part = Body & Described & { id: string; optional?: true; panel?: true };
+export type Part = Body &
+  Described & { id: string; optional?: true; panel?: true; directions?: false };
 
 export interface Tap extends Described {
   path: number[];
@@ -385,6 +391,7 @@ export interface Tap extends Described {
   asks?: string[];
   tool?: string;
   unmarked?: true;
+  news?: string;
   confirm?: true;
   /** Opens the input that waits after this path. */
   into?: true;
@@ -420,20 +427,18 @@ export interface Enter extends Described {
 }
 
 /** What a mini view keeps the same through every match. */
-export interface MiniSetup {
-  art: Record<string, PieceArt>;
-  settings: Settings;
-  order?: number;
+export interface MiniSetup extends WidgetSetup {
   players?: number;
   accent?: Accent;
   lines?: number;
-  watch?: boolean;
 }
 
 /** A checked `sheetPuzzle`, whose Undo comes from the fills made so far. */
 export interface Puzzle {
   cells: number[];
   hints: number;
+  /** What follows the cell in a fill for each value. */
+  fills?: Json[][];
   /** What the last check found. */
   news: string;
   /** The Undo control, without its move. */
@@ -443,6 +448,8 @@ export interface Puzzle {
 /** A checked mini view. Targets are numbers. */
 export interface MiniShown extends Described {
   prompt?: string;
+  /** The prompt in fewer words, drawn on a watch. */
+  brief?: string;
   parts: Part[];
   taps: Tap[];
   picks: Pick[];
@@ -458,6 +465,8 @@ export interface MiniShown extends Described {
   puzzle?: Puzzle;
   /** The draft this view shows and changes. */
   draft?: Omit<Draft, 'value'>;
+  /** What moves that led here did. Present, even empty, on views that tell such news. */
+  news?: { move: Move; says: string }[];
   /** Set for a daily match, with the hints used so far when the state counts them. */
   daily?: { hints?: number };
   setup?: MiniSetup;
@@ -1114,6 +1123,7 @@ function part(
       id: given.id == null ? kind : id(given.id, "A part's id"),
       optional: yes(given.optional),
       panel: yes(given.panel),
+      directions: given.directions === false ? false : undefined,
       a11y: a11y(given.a11y, 120),
     }) as Part,
     names,
@@ -1188,7 +1198,6 @@ function setupOf(v: any): MiniSetup {
     players: opt(v.players, (n) => int(n, 1, 16, 'players')),
     accent: accent(v.accent),
     lines: opt(v.lines, (n) => int(n, 0, 3, 'lines')),
-    watch: opt(v.watch, (w) => !!w),
   });
 }
 
@@ -1327,7 +1336,8 @@ export function checkMini(
   read.forEach(({ part: p, later: g }) => {
     if (p.kind === 'choices' && p.range) Object.assign(p.range, later(g));
   });
-  if (live && v.draft != null) {
+  // A draft with a key outlasts the turn, so it shows while the player waits too.
+  if (v.draft != null && (live || (!watching && !m.result && v.draft.key != null))) {
     const d = obj(v.draft, 'draft');
     check(
       typeof d.name === 'string' && d.name.length > 0 && d.name.length <= 100,
@@ -1389,7 +1399,13 @@ export function checkMini(
           }
         const from =
           k.from == null && sets
-            ? [...new Set([...sets.flatMap((s) => s.set), ...(alike ?? []).flat()])]
+            ? [
+                ...new Set([
+                  ...sets.flatMap((s) => s.set),
+                  // Alike things no set holds can't be picked.
+                  ...(alike ?? []).filter((g) => sets.some((s) => s.set.includes(g[0]))).flat(),
+                ]),
+              ]
             : targets(k.from, 100, 'from');
         check(sets || k.move != null, 'A pick needs a move or sets');
         if (sets && k.move == null)
@@ -1475,6 +1491,7 @@ export function checkMini(
               : undefined,
             tool: g.tool ?? undefined,
             unmarked: yes(g.unmarked),
+            news: g.draft != null ? say(g.news, MINI_LIMITS.prompt, 'news') : undefined,
             a11y: said(g),
           }),
         );
@@ -1538,7 +1555,21 @@ export function checkMini(
         int(c, 0, 1e6, 'A puzzle cell'),
       );
       const fixed = new Set(list(z.fixed, MINI_LIMITS.cells, 'fixed cells'));
-      const filled = cells.flatMap((c, i) => (c && !fixed.has(i) ? [[i, 0]] : []));
+      const fills = opt(z.fills, (f) => {
+        const all = list(f, MINI_LIMITS.fills, 'puzzle fills');
+        check(
+          all.length && all.every((x) => Array.isArray(x) && x.length),
+          'Each of fills is a list of what follows the cell',
+        );
+        check(
+          cells.every((c) => c < all.length),
+          'fills needs an entry for each value in cells',
+        );
+        return copy<Json[][]>(all, 'fills', 8000);
+      });
+      const filled = cells.flatMap((c, i) =>
+        c && !fixed.has(i) ? [[i, ...(fills?.[0] ?? [0])]] : [],
+      );
       const wrong = z.wrong == null ? 0 : int(z.wrong, 0, 1e6, 'wrong');
       const unit = z.unit == null ? {} : obj(z.unit, 'unit');
       const one = say(unit.one, 20, 'unit') ?? 'cell';
@@ -1546,6 +1577,7 @@ export function checkMini(
       out.puzzle = tidy({
         cells,
         hints: used,
+        fills,
         news: wrong
           ? `${wrong} ${wrong === 1 ? `${one} is` : `${many} are`} wrong`
           : 'No mistakes so far',
@@ -1597,8 +1629,15 @@ export function checkMini(
     out.taps.push({ path: x.after, into: true, label: via ?? 'More' });
   }
 
+  if (v.news != null && !watching)
+    out.news = list(v.news, MINI_LIMITS.news, 'news').map((n) => ({
+      move: checkMove(obj(n, 'An entry of news').move),
+      says: need(n.says, MINI_LIMITS.prompt, 'says in news'),
+    }));
   const prompt = say(v.prompt, MINI_LIMITS.prompt, 'prompt');
   if (prompt) out.prompt = prompt;
+  const brief = say(v.brief, MINI_LIMITS.brief, 'brief');
+  if (brief) out.brief = brief;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;
   const unit = say(v.unit, 16, 'unit');
   if (unit) out.unit = unit;

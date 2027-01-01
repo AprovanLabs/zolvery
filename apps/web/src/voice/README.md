@@ -23,13 +23,14 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
 - `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. On a wide window it sits beside a game too tall to leave room below.
 - `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space. The strip has a fixed height (`--voice-tall` in `voice.css`) and grows only for an open pill, so new content has to fit that height.
-- `Highlights.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing.
+- `Highlights.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing. Numbers on the board stand in for the words of options only when each mark shows its whole move.
+- `Coords.tsx` draws quiet row, column, and point labels over boards that don't print them, for as long as voice is on. [`coordsOf()`](../../../../packages/kit/src/locate/coords.ts) copies them from the names of mini targets, reading rows and columns with the same `placesIn()` that understands spoken moves, and works out where they fit.
 - `state.ts` keeps consent and preferences on the device.
 
 ## Supporting a game
 
-Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`.
+Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`. `news` on a draft move or on a view tells the player what came of a move, such as a hint or a word found.
 
-Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
 
-`pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted and where each one lands. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.
+`pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted, where each one lands, and which coordinate labels the board gets. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

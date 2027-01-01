@@ -354,6 +354,12 @@ export function drawTile(art: Uint8Array | StockTile): Buffer {
   });
 }
 
+/** A tile small enough for widgets, or null. */
+export function widgetTile(art: Uint8Array | StockTile): Buffer | null {
+  const body = drawTile(art);
+  return body.length > WIDGET_CONTRACT.iconBytes ? null : body;
+}
+
 /** A PNG of a widget's board alone. Its cells divide the picture evenly. */
 export function drawBoard(
   { board: b, held, targets }: Pick<WidgetFrame, 'board' | 'held' | 'targets'>,

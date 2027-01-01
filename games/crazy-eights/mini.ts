@@ -20,6 +20,7 @@ const cardsText = (n: number) => `${n} card${n === 1 ? '' : 's'}`;
 const sorted = (cards: readonly PlayingCard[]) => sortHand(cards, { low: true, power: aceLow });
 
 export default defineMini<View>({
+  watch: 11,
   order: 4,
   players: 3,
   accent: 'sea',

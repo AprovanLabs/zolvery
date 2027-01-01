@@ -25,7 +25,7 @@ import {
   tellsAll,
   union,
 } from './marks';
-import { reveal, stageOf } from './room';
+import { overlay, reveal, stageOf } from './room';
 import './marks.css';
 
 /** How long a frame has to answer. Frames built before this never do. */
@@ -170,26 +170,7 @@ export function Marks({
   const stop = useRef(() => {});
   const count = useRef(0);
 
-  /** Keeps the layer over the frame. */
-  const follow = useRef(() => {});
-  follow.current = () => {
-    const el = layer.current;
-    const f = frame.current;
-    if (!el || !f) return;
-    const r = f.getBoundingClientRect();
-    const o = el.getBoundingClientRect();
-    const [x, y, k] = (el.dataset.at ?? '0,0,1').split(',').map(Number);
-    const nx = x + r.left - o.left;
-    const ny = y + r.top - o.top;
-    // The frame may be drawn smaller to fit above the pill.
-    const nk = f.offsetWidth ? r.width / f.offsetWidth : 1;
-    if (Math.abs(nx - x) > 0.2 || Math.abs(ny - y) > 0.2 || Math.abs(nk - k) > 0.001) {
-      el.dataset.at = `${nx},${ny},${nk}`;
-      el.style.translate = `${nx}px ${ny}px`;
-      el.style.scale = Math.abs(nk - 1) > 0.001 ? `${nk}` : '';
-      el.style.setProperty('--k', `${nk}`);
-    }
-  };
+  const follow = useRef(() => overlay(layer.current, frame.current));
 
   useEffect(() => {
     const list = aim?.list;

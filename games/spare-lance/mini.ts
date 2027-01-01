@@ -58,6 +58,7 @@ const told = (f: Fought) =>
   `{0} ${top(f, 0)} against {1} ${top(f, 1)}, ${f.winner === null ? 'a tie' : `{${f.winner}} won ${pts(f.points)}`}`;
 
 export default defineMini<View>({
+  watch: 4,
   scored: true,
   accent: 'lilac',
   things: {

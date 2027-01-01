@@ -53,7 +53,7 @@ export default defineMini<Seen>({
     seed: { about: ['seed letter'] },
     finish: { icon: 'score', about: ['ends the game'], aliases: ["I'm done", 'end game'] },
   },
-  view(s, { result }) {
+  view(s, { result, daily }) {
     const score = total(s.words);
     const met = score >= s.goal;
     const bar = `${score}/${s.goal}`;
@@ -156,6 +156,7 @@ export default defineMini<Seen>({
           label: `Finish early with ${pts(score)}`,
           thing: 'finish',
           about: [met ? 'goal reached' : `${pts(s.goal - score)} short of the goal`],
+          caution: daily ? "Ends today's run" : 'Ends the game',
           value: score,
         },
       });

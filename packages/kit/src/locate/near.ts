@@ -49,7 +49,16 @@ interface Read {
   words: Set<string>;
   cards: string[];
   nums: Map<string, string>;
+  /** What follows a colon, up to the next comma. */
+  detail: string;
+  /** The name without "empty" before it. */
+  bare: string;
 }
+
+const detailOf = (t: string) => {
+  const at = t.indexOf(':');
+  return at < 0 ? '' : plain(t.slice(at + 1).split(/[,;]/)[0]);
+};
 
 function readOf(label: string, text = ''): Read {
   return {
@@ -61,6 +70,8 @@ function readOf(label: string, text = ''): Read {
     words: new Set(wordsOf(restOf(label))),
     cards: cardsIn(label),
     nums: numbered(label),
+    detail: detailOf(label),
+    bare: headOf(label).replace(/^empty (?=\S)/, ''),
   };
 }
 
@@ -70,7 +81,11 @@ export function screenOf(seen: Sighting, groups: number[][]): Screen {
     if (!read[i].full || s.kind === 'line' || s.kind === 'die') return [];
     // A card inside a pile is reached through its pile.
     if (s.within >= 0 && seen.spots[s.within].kind === 'pile') return [];
-    if (s.kind === 'thing' && (s.w * s.h > seen.w * seen.h * 0.3 || s.label.length > 60)) return [];
+    if (
+      s.kind === 'thing' &&
+      (s.w * s.h > seen.w * seen.h * 0.3 || (s.label.length > 60 && !read[i].detail))
+    )
+      return [];
     return [i];
   });
   return { seen, groups, read, open };
@@ -128,7 +143,10 @@ function layout(pairs: [Target, Spot][]) {
 }
 
 function byPlace(part: TargetPart, mine: Map<number, Read>, sc: Screen): Mapping | null {
-  const placed = part.targets.filter((t) => mine.get(t.t)!.place);
+  let placed = part.targets.filter((t) => mine.get(t.t)!.place);
+  // Worked-out rows say nothing on a board the game names in squares.
+  if (placed.some((t) => !t.guessed && 'sq' in mine.get(t.t)!.place!))
+    placed = placed.filter((t) => !t.guessed);
   if (!placed.length) return null;
   const rcA = 'rc' in mine.get(placed[0].t)!.place!;
   const fits: { map: Mapping; score: number }[] = [];
@@ -188,10 +206,70 @@ function byPlace(part: TargetPart, mine: Map<number, Read>, sc: Screen): Mapping
   return fits[0].map;
 }
 
+/** Numbers the lines that values fall on, from the lowest. */
+function ranker(values: number[], slack: number) {
+  const lines: number[] = [];
+  for (const v of [...values].sort((a, b) => a - b))
+    if (!lines.length || v - lines[lines.length - 1] > slack) lines.push(v);
+  return (v: number) => lines.findLastIndex((l) => v >= l - slack);
+}
+
+/**
+ * Finds cells named by row and column on a board whose cells name none, when
+ * both have the same shape and show the same things.
+ */
+function byShape(part: TargetPart, mine: Map<number, Read>, sc: Screen): Mapping | null {
+  const placed = part.targets.filter((t) => mine.get(t.t)!.place);
+  if (placed.length < 6) return null;
+  if (placed.some((t) => t.guessed || mine.get(t.t)!.side || !('rc' in mine.get(t.t)!.place!)))
+    return null;
+  const at = (t: Target) => mine.get(t.t)!.place!;
+  const rows = [...new Set(placed.map((t) => rank(at(t))))].sort((a, b) => a - b);
+  const cols = [...new Set(placed.map((t) => file(at(t))))].sort((a, b) => a - b);
+  if (rows.length < 2 || cols.length < 2) return null;
+  const cells = new Map(
+    placed.map((t) => [`${rows.indexOf(rank(at(t)))},${cols.indexOf(file(at(t)))}`, t]),
+  );
+  if (cells.size !== placed.length) return null;
+  const fits: Mapping[] = [];
+  for (const g of sc.groups) {
+    if (g.length !== placed.length || g.some((i) => sc.read[i].place)) continue;
+    const spots = g.map((i) => sc.seen.spots[i]);
+    const side = Math.min(...spots.map((s) => Math.min(s.w, s.h)));
+    const row = ranker(
+      spots.map((s) => mid(s)[1]),
+      side / 2,
+    );
+    const col = ranker(
+      spots.map((s) => mid(s)[0]),
+      side / 2,
+    );
+    const map: Mapping = new Map();
+    let same = 0;
+    let odd = 0;
+    for (const i of g) {
+      const s = sc.seen.spots[i];
+      const t = cells.get(`${row(mid(s)[1])},${col(mid(s)[0])}`);
+      if (!t || map.has(t.t)) break;
+      map.set(t.t, i);
+      const face = plain(t.text ?? '');
+      const shown = plain(s.text);
+      if (face && face === shown) same++;
+      else if (face || shown) odd++;
+    }
+    if (map.size === placed.length && same >= 3 && !odd) fits.push(map);
+  }
+  return fits.length === 1 ? fits[0] : null;
+}
+
 // Names.
 
 const starts = (long: string, short: string) => !!short && long.startsWith(`${short} `);
 const bare = (t: string) => !/[a-z]{2}/.test(t);
+
+/** Whether a label opens with "empty", as "Empty free cell 1" does for "Free cell 1: empty". */
+const emptied = (a: Read, b: Read) =>
+  a.bare !== a.head && a.bare === b.head && /\bempty\b/.test(b.full);
 
 /** The numbered name a label opens with, such as "your pit 3". */
 function opening(label: string) {
@@ -262,6 +340,7 @@ function fit(t: Target, a: Read, b: Read, weight: (w: string) => number): number
   const named = (t.kind === 'choice' || t.kind === 'pile') && text && !bare(text) ? text : '';
   if (named && (named === b.full || named === b.head)) return 0.95;
   if (a.head && a.head === b.head) return clash(a.full, b.full) ? 0.6 : 0.92;
+  if (emptied(a, b)) return 0.92;
   for (const al of [...t.aliases, ...(ALIKE[a.head] ?? [])]) {
     const p = plain(al);
     if (p && !bare(p) && (p === b.full || p === b.head)) return 0.8;
@@ -323,6 +402,16 @@ function byWords(
 ) {
   const targets = part.targets.filter((t) => t.kind !== 'line' && !mine.get(t.t)!.place);
   if (!targets.length || targets.length > 120) return;
+  if (part.sizes && !out.size) {
+    const laid = inOrder(part, mine, sc, taken);
+    if (laid) {
+      for (const [t, i] of laid) {
+        out.set(t, i);
+        taken.add(i);
+      }
+      return;
+    }
+  }
   const all = sc.open.filter(
     (i) =>
       !sc.read[i].place &&
@@ -383,7 +472,39 @@ function byWords(
   const word = (k: string) => (bare(k) ? '' : k);
   key([(_, r) => word(r.full), (_, r) => r.full]);
   key([(_, r) => word(r.head), (_, r) => r.head]);
+  if (part.kind === 'scene') byCard(targets, mine, sc, out, taken);
   key([(_, r) => r.cards[0] ?? '', (_, r) => r.cards[0] ?? ''], false);
+  key(
+    [
+      (_, r) => (r.bare !== r.head ? word(r.bare) : ''),
+      (_, r) => (/\bempty\b/.test(r.full) ? r.head : ''),
+    ],
+    false,
+  );
+  // Things told apart by what follows the colon, such as "Order: 2 apples for 5 points".
+  const told = (r: Read) => (r.detail.split(' ').length >= 3 && !bare(r.detail) ? r.detail : '');
+  const kin = (r: Read, o: Read) => {
+    const last = r.head.split(' ').at(-1);
+    return !!last && o.head.split(' ').includes(last);
+  };
+  const details: Mapping = new Map();
+  byKey(
+    targets,
+    spots,
+    mine,
+    sc,
+    [(_, r) => told(r), (_, r) => told(r)],
+    details,
+    new Set(taken),
+    false,
+  );
+  for (const [t, i] of details)
+    if (kin(mine.get(t)!, sc.read[i])) {
+      out.set(t, i);
+      taken.add(i);
+    }
+
+  if (part.kind === 'scene') byOwner(targets, spots, sc, out, taken);
 
   const left = targets.filter((t) => !out.has(t.t));
   const free = spots.filter((i) => !taken.has(i));
@@ -458,6 +579,137 @@ function byWords(
     }
   }
   byNearness(part, mine, sc, out, taken, weight);
+}
+
+/**
+ * Things to arrange that lie on a board in the same order, each group a row
+ * as wide as the board. Most of them have to say the same.
+ */
+function inOrder(
+  part: TargetPart,
+  mine: Map<number, Read>,
+  sc: Screen,
+  taken: Set<number>,
+): Mapping | null {
+  const { targets } = part;
+  const { spots, groups } = sc.seen;
+  const says = (t: Target, i: number) => {
+    const name = mine.get(t.t)!.full;
+    const there = wordsOf(restOf(spots[i].label));
+    const want = wordsOf(name);
+    return want.length > 0 && want.every((w) => there.includes(w));
+  };
+  const fits: Mapping[] = [];
+  groups.forEach((g, k) => {
+    if (g.kind !== 'grid' || !part.sizes!.every((n) => n === g.cols)) return;
+    const row = sc.groups[k]
+      .filter((i) => !taken.has(i))
+      .sort((p, q) => mid(spots[p])[1] - mid(spots[q])[1] || mid(spots[p])[0] - mid(spots[q])[0]);
+    let best = 0;
+    let at = -1;
+    let tie = false;
+    for (let o = 0; o + targets.length <= row.length; o += g.cols) {
+      const n = targets.filter((t, j) => says(t, row[o + j])).length;
+      if (n > best) [best, at, tie] = [n, o, false];
+      else if (n === best) tie = true;
+    }
+    if (tie || at < 0 || best < Math.max(3, targets.length * 0.6)) return;
+    // What disagrees may only be an empty place.
+    const odd = targets.some((t, j) => !says(t, row[at + j]) && has(spots[row[at + j]], IS.full));
+    if (!odd) fits.push(new Map(targets.map((t, j) => [t.t, row[at + j]])));
+  });
+  return fits.length === 1 ? fits[0] : null;
+}
+
+/** Whose a thing is, and the rest of its name: "Theo's keys" or "You are unguarded". */
+function owned(label: string) {
+  const m = /^\s*(?:(your|you are|you're)|(.+?)(?:['’]s| is))\s+(.+)$/i.exec(label);
+  if (!m) return null;
+  return { who: m[1] ? 'you' : plain(m[2]), rest: m[3] };
+}
+
+/** Finds things inside an area that names their owner, such as "Keys" in "Theo's nest". */
+function byOwner(targets: Target[], spots: number[], sc: Screen, out: Mapping, taken: Set<number>) {
+  const areas = sc.seen.groups.map((g, k) =>
+    g.kind === 'other' && sc.groups[k].some((i) => sc.seen.spots[i].within >= 0)
+      ? (owned(g.label)?.who ?? '')
+      : '',
+  );
+  if (!areas.some(Boolean)) return;
+  const core = (t: string) =>
+    wordsOf(headOf(t))
+      .filter((w) => !/^\d+$/.test(w))
+      .join(' ');
+  const a = tally(
+    targets.filter((t) => !out.has(t.t)),
+    (t) => {
+      const o = owned(t.label);
+      const c = o && core(o.rest);
+      return c ? `${o!.who}|${c}` : '';
+    },
+  );
+  const b = tally(spots, (i) => {
+    const who = areas[sc.seen.spots[i].group];
+    const c = who && core(sc.seen.spots[i].label);
+    return c ? `${who}|${c}` : '';
+  });
+  for (const [k, ts] of a) {
+    const is = b.get(k);
+    if (ts.length !== 1 || is?.length !== 1 || taken.has(is[0])) continue;
+    out.set(ts[0].t, is[0]);
+    taken.add(is[0]);
+  }
+}
+
+/** Finds a card named outright, also when it lies in a pile. */
+function byCard(
+  targets: Target[],
+  mine: Map<number, Read>,
+  sc: Screen,
+  out: Mapping,
+  taken: Set<number>,
+) {
+  const { spots } = sc.seen;
+  const cards = spots.flatMap((s, i) =>
+    s.kind === 'card' && !has(s, IS.down) && sc.read[i].cards.length === 1 ? [i] : [],
+  );
+  if (!cards.length) return;
+  const a = tally(
+    targets.filter((t) => !out.has(t.t)),
+    (t) => {
+      const r = mine.get(t.t)!;
+      // Only a label that opens with the card stands for the card itself.
+      return r.cards.length === 1 && cardsIn(r.head.split(' ').slice(0, 3).join(' ')).length
+        ? r.cards[0]
+        : '';
+    },
+  );
+  const b = tally(cards, (i) => sc.read[i].cards[0]);
+  for (const [k, ts] of a) {
+    const is = b.get(k);
+    if (ts.length !== 1 || is?.length !== 1) continue;
+    const [t] = ts;
+    const i = is[0];
+    const up = spots[i].within;
+    if (taken.has(i) || (up >= 0 && taken.has(up))) continue;
+    const r = mine.get(t.t)!;
+    if (up >= 0 && [...r.nums].some(([w, n]) => (sc.read[up].nums.get(w) ?? n) !== n)) continue;
+    out.set(t.t, i);
+    taken.add(i);
+    if (up >= 0) taken.add(up);
+  }
+  // A pile known by the card on top of it.
+  for (const t of targets) {
+    const r = mine.get(t.t)!;
+    if (out.has(t.t) || r.cards.length !== 1 || !/\bon top\b/.test(r.full)) continue;
+    const is = b.get(r.cards[0]);
+    const up = is?.length === 1 ? spots[is[0]].within : -1;
+    if (up < 0 || taken.has(up) || spots[up].kind !== 'pile') continue;
+    const head = sc.read[up].head;
+    if (bare(head) || !starts(r.head, head)) continue;
+    out.set(t.t, up);
+    taken.add(up);
+  }
 }
 
 /** Fits a line through pairs of numbers. */
@@ -585,7 +837,7 @@ export function nearTo(part: TargetPart, sc: Screen, known: Mapping, taken: Set<
   if (part.kind === 'dice' || part.kind === 'roster' || !part.targets.length) return out;
   const mine = new Map(part.targets.map((t) => [t.t, readOf(t.label)]));
   if (!out.size) {
-    const placed = byPlace(part, mine, sc);
+    const placed = byPlace(part, mine, sc) ?? byShape(part, mine, sc);
     if (placed) {
       for (const [t, i] of placed)
         if (!taken.has(i)) {
@@ -617,6 +869,44 @@ export function byMove(label: string, sc: Screen): number | null {
       (sc.read[i].full === a || sc.read[i].head === a),
   );
   return same.length === 1 ? same[0] : null;
+}
+
+/** The puzzle tool a move asks for, by the name the kit gives its button. */
+const TOOLS: [string, RegExp][] = [
+  [
+    'hint',
+    /^(?:(?:take|get|use|ask for|show|give me|play|buy) )?(?:(?:a|an|another|one|the) )?hint\b/,
+  ],
+  ['check', /^check\b/],
+  ['reveal', /^reveal\b/],
+  ['undo', /^undo\b/],
+  ['reset', /^(?:start over|restart|reset)\b/],
+  ['clear', /^(?:clear|start over|reset)\b/],
+];
+
+/**
+ * The control a move without a target presses, when the control's name is
+ * shorter or longer: a puzzle tool, an alias, or the same opening words.
+ */
+export function byTool(label: string, aliases: string[], sc: Screen): number | null {
+  const a = plain(label);
+  if (bare(a)) return null;
+  const ctl = sc.open.filter((i) => sc.seen.spots[i].kind === 'control' && !sc.read[i].place);
+  const one = (l: number[]) => (l.length === 1 ? l[0] : null);
+  for (const [tool, re] of TOOLS) {
+    if (!re.test(a)) continue;
+    const hit = one(ctl.filter((i) => sc.seen.spots[i].id === tool));
+    if (hit !== null) return hit;
+  }
+  const names = aliases.map(plain).filter((n) => n && !bare(n));
+  const alias = one(ctl.filter((i) => names.includes(sc.read[i].full)));
+  if (alias !== null) return alias;
+  return one(
+    ctl.filter((i) => {
+      const b = sc.read[i].full;
+      return b.includes(' ') && !bare(b) && starts(a, b) && !clash(a, b);
+    }),
+  );
 }
 
 /** The one control a move names by number, such as "stack 3" in "Take 6 from stack 3". */

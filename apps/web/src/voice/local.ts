@@ -14,7 +14,7 @@ import {
   spokenPlaces,
   VOICE_LIMITS,
 } from 'zolvery/voice';
-import { type Choice, choicesOf, inputFor, type Moment, pickChoices } from './choices';
+import { type Choice, choicesOf, inputFor, type Moment, pickChoices, type Touch } from './choices';
 import { placeExample, sample, thingName } from './wording';
 
 const wordsOf = (t: string) => plainWords(t).split(' ').filter(Boolean);
@@ -277,6 +277,7 @@ export function gridChoice(list: readonly Choice[], heard: string, cell?: Place)
   if (r.kind === 'miss') return { miss: true };
   const among = r.options.map((i) => list[i]);
   const name = placeName(r.place);
+  const touch = cellOf(among);
   return {
     go: {
       label: name[0].toUpperCase() + name.slice(1),
@@ -284,8 +285,19 @@ export function gridChoice(list: readonly Choice[], heard: string, cell?: Place)
       icon: among[0].icon,
       names: [],
       next: { cell: r.place, among },
+      ...(touch ? { touch } : {}),
     },
   };
+}
+
+/** The one target that every move at a place shares. */
+function cellOf(among: readonly Choice[]): Touch | null {
+  const first = among[0].touch;
+  if (!first) return null;
+  const shared = [...new Set(first.targets)].filter((t) =>
+    among.every((c) => c.touch?.targets.includes(t)),
+  );
+  return shared.length === 1 ? { m: first.m, a: first.a, targets: shared, set: true } : null;
 }
 
 /** What was meant by `heard` beside the moves on offer, when no model is needed. */

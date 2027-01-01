@@ -78,6 +78,8 @@ export interface Widget<V = any> {
   scored?: boolean;
   /** Settings every widget game starts with. */
   settings?: Settings;
+  /** Whether the game suits a watch, or its place in the watch's list. See `Mini.watch`. */
+  watch?: boolean | number;
   view(view: V, ctx: WidgetContext): WidgetView;
 }
 
@@ -123,7 +125,13 @@ export function createWidget(fn: Summarizer, widget: Widget) {
           flip: shown.flip,
           note: shown.note ?? (ctx.result ? own?.note : undefined),
           ...(art
-            ? { art: widget.art ?? {}, settings: widget.settings ?? {}, order: widget.order }
+            ? {
+                art: widget.art ?? {},
+                settings: widget.settings ?? {},
+                order: widget.order,
+                watch: widget.watch,
+                scored: widget.scored,
+              }
             : {}),
         };
       }

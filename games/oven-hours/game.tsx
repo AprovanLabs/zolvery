@@ -222,8 +222,11 @@ export default function View({
   seq,
 }: ViewProps<typeof game>) {
   const send = useSend();
-  const [held, setHeld] = useDraft(NONE);
-  const [hint, setHint] = useDraft(NONE);
+  // Hints are shared with mini mode and voice, and a hinted card starts out held.
+  const [hint, setHint] = useDraft(NONE, undefined, 'hint');
+  const [held, setHeld] = useDraft(
+    Number.isInteger(hint) && b.shelf[hint] !== undefined && affords(b, hint) ? hint : NONE,
+  );
   const [error, setError] = useDraft<string | null>(null);
   const done = !!result || over(b);
   const live = myTurn && !done;
