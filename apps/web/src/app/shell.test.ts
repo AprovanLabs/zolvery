@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { GUEST } from 'zolvery/platform';
-import { admits, gameIn, narrowed, offersHere, platformOf, sells, shellOf } from './shell';
+import { admits, gameIn, narrowed, offersHere, openWeb, platformOf, sells, shellOf } from './shell';
 
 const around = (
   path: string,
@@ -95,4 +95,31 @@ it('keeps moderators tools for moderators in the Android app alone', () => {
   expect(admits('staff', mod, 'ios')).toBe(false);
   for (const who of [GUEST, player, guest, null])
     expect(admits('staff', who, 'android')).toBe(false);
+});
+
+it('counts only an ordinary browser as the open web', () => {
+  const open = (...a: Parameters<typeof around>) => openWeb(around(...a), false, (now) => now);
+  expect(open('/')).toBe(true);
+  expect(open('/play/x?mode=daily', { referrer: 'android-app://com.slack/' })).toBe(true);
+  expect(open('/', { known: true })).toBe(true);
+  expect(open('/', { app: true })).toBe(true);
+  expect(open('/signin?next=/')).toBe(true);
+  expect(openWeb(around('/'), true, (now) => now)).toBe(false);
+  expect(openWeb(around('/'), false, () => true)).toBe(false);
+  expect(open('/?shell=android')).toBe(false);
+  expect(open('/?shell=other')).toBe(false);
+  expect(open('/t/x?shell=alert')).toBe(false);
+  expect(open('/', { was: true })).toBe(false);
+  expect(open('/', { agent: 'Mozilla/5.0 Mobile/15E148 ZolveryApp/1' })).toBe(false);
+  expect(open('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe(false);
+  expect(open('/', { referrer: 'android-app://com.aprovan.zolvery/' })).toBe(false);
+  expect(open('/', { app: true, known: true })).toBe(false);
+  expect(open('/', { agent: 'Mozilla/5.0 (Linux; Android 15; Pixel; wv) Chrome/140' })).toBe(false);
+  expect(open('/widget/pick')).toBe(false);
+  expect(open('/widget')).toBe(false);
+  expect(open('/chat/x')).toBe(false);
+  expect(open('/play/x?from=widget')).toBe(false);
+  expect(open('/signin?error=expired')).toBe(false);
+  expect(open('/embed/x')).toBe(false);
+  expect(open('/', { framed: true })).toBe(false);
 });

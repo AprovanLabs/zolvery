@@ -179,7 +179,11 @@ export function Avatar({
   const picture = usePicture(player);
   const [broken, setBroken] = useState<string | null>(null);
   return (
-    <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
+    <span
+      className={large ? 'avatar avatar-large' : 'avatar'}
+      aria-hidden="true"
+      data-replay="block"
+    >
       {picture && picture !== broken ? (
         <img src={picturePath(picture)} alt="" onError={() => setBroken(picture)} />
       ) : (
@@ -188,6 +192,13 @@ export function Avatar({
     </span>
   );
 }
+
+/**
+ * What recordings of visits show of an element and all inside it. The nearest
+ * mark wins. `show` keeps text readable, `hide` masks it as unmarked text is
+ * masked and shows toggles as off, and `block` leaves the whole element out.
+ */
+export type Replay = 'show' | 'hide' | 'block';
 
 /** A list of `Row`s. */
 export const Rows = ({ children }: { children: ReactNode }) => <ul className="rows">{children}</ul>;
@@ -209,6 +220,9 @@ export function Row({
   strong,
   actions,
   chosen,
+  replay,
+  hideDetail,
+  hideStatus,
 }: {
   to?: string;
   icon?: ReactNode;
@@ -224,6 +238,11 @@ export function Row({
   actions?: ReactNode;
   /** Inside `Choosing`, whether this is the current choice. */
   chosen?: boolean;
+  replay?: Replay;
+  /** Masks the detail in recordings. */
+  hideDetail?: boolean;
+  /** Masks the status in recordings. */
+  hideStatus?: boolean;
 }) {
   const choosing = useContext(Choosing);
   const inner = (
@@ -232,10 +251,14 @@ export function Row({
       <span className="row-text">
         <span>{title}</span>
         {about && <span className="row-about">{about}</span>}
-        {detail && <small>{detail}</small>}
+        {detail && <small data-replay={hideDetail ? 'hide' : undefined}>{detail}</small>}
       </span>
       {status && (
-        <span className="row-status" data-strong={strong || undefined}>
+        <span
+          className="row-status"
+          data-strong={strong || undefined}
+          data-replay={hideStatus ? 'hide' : undefined}
+        >
           {status}
         </span>
       )}
@@ -249,7 +272,7 @@ export function Row({
     </>
   );
   return (
-    <li>
+    <li data-replay={replay}>
       {to ? (
         <Link
           to={to}
@@ -384,7 +407,7 @@ export function Toast({
   // A modal dialog covers the page, so a problem is told inside it.
   const over = useSyncExternalStore(watchModals, topModal, () => null);
   const toast = (
-    <div ref={leaves} className="toast" role={alert ? 'alert' : 'status'}>
+    <div ref={leaves} className="toast" data-replay="hide" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
       <span>{children}</span>
       {action}
@@ -407,7 +430,7 @@ export const RowLink = ({ to, children }: { to: string; children: ReactNode }) =
 /** What went wrong with an action. */
 export const Problem = ({ children }: { children?: ReactNode }) =>
   children ? (
-    <p className="problem" role="alert">
+    <p className="problem" role="alert" data-replay="hide">
       {children}
     </p>
   ) : null;
@@ -443,6 +466,7 @@ export function Page({
   actions,
   narrow,
   alone,
+  replay,
   children,
 }: {
   title?: string;
@@ -453,6 +477,8 @@ export function Page({
   narrow?: boolean;
   /** Leaves out the top bar, for a page that leads nowhere else. */
   alone?: boolean;
+  /** `show` keeps the title and the top bar's controls readable in recordings. */
+  replay?: Replay;
   children: ReactNode;
 }) {
   const given = useContext(GivenContext);
@@ -488,7 +514,7 @@ export function Page({
     );
   return (
     <div className="page" data-narrow={narrow || undefined}>
-      <header className="topbar">
+      <header className="topbar" data-replay={replay}>
         {back ? (
           <Link to={back.to} steps={back.steps} className="btn btn-quiet bar-btn back">
             <Icon name="back" />
@@ -518,6 +544,7 @@ export function Notice({
   children,
   more,
   action,
+  replay,
 }: {
   title: string;
   /** A small decorative drawing above the title. */
@@ -526,9 +553,10 @@ export function Notice({
   /** A second paragraph. */
   more?: ReactNode;
   action?: ReactNode;
+  replay?: Replay;
 }) {
   return (
-    <div className="notice" role="status">
+    <div className="notice" role="status" data-replay={replay}>
       {art}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
@@ -623,6 +651,7 @@ export function Section({
   aside,
   implied,
   optional,
+  replay,
   children,
 }: {
   title: string;
@@ -631,6 +660,7 @@ export function Section({
   implied?: boolean;
   /** Takes no space while the one `.options` list inside it is empty. */
   optional?: boolean;
+  replay?: Replay;
   children: ReactNode;
 }) {
   return (
@@ -638,6 +668,7 @@ export function Section({
       className="section"
       data-implied={implied || undefined}
       data-optional={optional || undefined}
+      data-replay={replay}
     >
       <h2 className="section-title">
         {title}
@@ -1279,8 +1310,10 @@ export function ChipLinks({
   links,
   quiet,
   lead,
+  replay,
 }: {
   label: string;
+  replay?: Replay;
   links: readonly { to: string; label: string; count?: number }[];
   quiet?: boolean;
   /** A few words before the links. */
@@ -1288,7 +1321,7 @@ export function ChipLinks({
 }) {
   if (!links.length) return null;
   return (
-    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label}>
+    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label} data-replay={replay}>
       {lead && <span aria-hidden="true">{lead}</span>}
       {links.map((l) => (
         <Link key={l.to} to={l.to} className={quiet ? 'text-link' : undefined}>
@@ -1726,10 +1759,13 @@ export function Dialog({
   title,
   onClose,
   footer,
+  replay = 'hide',
   children,
 }: {
   /** What the dialog is for, without repeating the name of the page beneath. */
   title: string;
+  /** Recordings mask dialogs unless told otherwise. */
+  replay?: Replay;
   onClose: () => void;
   /** Actions kept in view below the content. */
   footer?: ReactNode;
@@ -1757,6 +1793,7 @@ export function Dialog({
     <dialog
       ref={ref}
       className="dialog"
+      data-replay={replay}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();

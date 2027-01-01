@@ -209,6 +209,7 @@ export function GameLayout({
 
   return (
     <Page
+      replay="show"
       title={game.manifest.name}
       icon={game.icon}
       back={back}

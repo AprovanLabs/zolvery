@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type {
   Actor,
+  AnalyticsConsent,
   BackfillBatch,
   Draft,
   Entitlement,
@@ -254,6 +255,8 @@ export interface Slots {
     /** Who reads spoken commands, while voice control is offered. */
     voice?: VoiceReader;
     voiceTotals?: boolean;
+    /** How visitors come to take part in website analytics, while it is offered. */
+    analytics?: AnalyticsConsent;
   };
   /** Controls at the top of the Profile section on the account page. */
   'account.profile': Record<string, never>;

@@ -150,7 +150,7 @@ function Roster({
   );
   if (!teams.length)
     return (
-      <div className="group-roster">
+      <div className="group-roster" data-replay="block">
         <SeatSection title="Names">
           <SeatGroup framed label="Names">
             {players.map((_, i) => row(i))}
@@ -162,7 +162,7 @@ function Roster({
   const sizes = teamSizes(split, teams.length);
   const joins = smallestTeam(sizes);
   return (
-    <div className="group-roster">
+    <div className="group-roster" data-replay="block">
       <TeamSection
         names={teams}
         framed

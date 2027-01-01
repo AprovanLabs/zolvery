@@ -210,7 +210,7 @@ function Outcome({
       <div className="play-outcome" role="status">
         <strong>{verdict(seen, teams)}</strong>
         {(onRestart || action) && (
-          <div className="actions-even">
+          <div className="actions-even" data-replay="show">
             {onRestart && (
               <Button kind="primary" onClick={onRestart}>
                 <Icon name="restart" />

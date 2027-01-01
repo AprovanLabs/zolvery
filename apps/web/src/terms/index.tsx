@@ -170,7 +170,7 @@ function TermsPage() {
   const [accepted, setAccepted] = useState(false);
   return (
     <Page narrow title="Terms" back={BACK}>
-      <main className="column privacy terms terms-page prose">
+      <main className="column privacy terms terms-page prose" data-replay="show">
         <h2>Terms of use</h2>
         <p className="privacy-date">Updated {TERMS_DATE}</p>
         <TermsBody />

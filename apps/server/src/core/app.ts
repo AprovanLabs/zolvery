@@ -8,6 +8,7 @@ import {
   type PaidPlan,
   type Plan,
   type SignInProvider,
+  type WebAnalytics,
 } from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
@@ -269,6 +270,11 @@ export const VISIBLE_FLAGS = serviceKey<(actor: Actor) => string[]>('visible-fla
 /** Outside providers the sender of a request may sign in with, offered by the auth feature. */
 export const OFFERED_PROVIDERS =
   serviceKey<(req: IncomingMessage) => SignInProvider[]>('offered-providers');
+
+/** Website analytics and the outside origins browsers reach for it, offered by the analytics feature. */
+export const WEB_ANALYTICS = serviceKey<{ config: WebAnalytics; connect: string[] }>(
+  'web-analytics',
+);
 
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {
@@ -599,6 +605,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
         config,
         path,
         dresses.length ? dressAll(dresses.map((d) => d(url, read))) : undefined,
+        app.services.find(WEB_ANALYTICS)?.connect,
       ),
     );
   }

@@ -19,6 +19,7 @@ function HeaderAccount() {
       <Link
         to="/account"
         className="acct-me acct-entry"
+        data-replay="block"
         aria-label={`Account: ${actor.name}`}
         title={actor.name}
       >

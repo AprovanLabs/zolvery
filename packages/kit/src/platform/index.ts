@@ -1,11 +1,13 @@
 // Contracts shared by the server and the web app.
 import type { Manifest } from '../runtime/protocol';
 import type { SignInProvider } from './accounts';
+import type { WebAnalytics } from './analytics';
 import type { Actor } from './can';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
 
 export * from './accounts';
+export * from './analytics';
 export * from './app';
 export * from './assist';
 export * from './billing';
@@ -105,6 +107,8 @@ export interface Session {
   providers?: SignInProvider[];
   /** Flags on for this actor that the browser may know about. Absent when there are none. */
   flags?: string[];
+  /** Present while this site measures visits to the website. */
+  analytics?: WebAnalytics;
   /** Present only on a development server, where browser tests may hurry play. */
   dev?: true;
   /** True when the server is out of reach and the app runs from this device. */

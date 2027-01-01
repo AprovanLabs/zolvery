@@ -88,6 +88,18 @@ export function posthogHost(env: NodeJS.ProcessEnv): string {
   return host;
 }
 
+/** The public project token `POSTHOG_PROJECT_TOKEN` holds, or null. */
+export function posthogToken(env: NodeJS.ProcessEnv): string | null {
+  const token = env.POSTHOG_PROJECT_TOKEN?.trim();
+  if (!token) return null;
+  if (!token.startsWith('phc_'))
+    throw new Error('POSTHOG_PROJECT_TOKEN is a project token starting with phc_');
+  return token;
+}
+
+/** Every origin a browser reaches to use PostHog at `host`. */
+export const posthogOrigins = (host: string) => [host, host.replace('.i.', '-assets.i.')];
+
 /** Reads the `POSTHOG_*` settings, or returns null without a key. */
 export function posthogFrom(env: NodeJS.ProcessEnv): FlagSource | null {
   const key = env.POSTHOG_SECRET_KEY?.trim();

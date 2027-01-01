@@ -129,7 +129,7 @@ export function Entry({
 
   return (
     <div className="entry">
-      <header className="entry-head">
+      <header className="entry-head" data-replay="show">
         <GameIcon src={game.icon} name={manifest.name} size={64} />
         <div>
           <h2>{manifest.name}</h2>
@@ -144,7 +144,7 @@ export function Entry({
       <Slot name="setup.tags" props={slot} off={offline} />
 
       {left.length > 0 && (
-        <Section title="Continue">
+        <Section title="Continue" replay="show">
           <div className="entry-left">
             {left.map((w, i) => {
               const was = choicesOf(manifest, w.setup);
@@ -186,7 +186,7 @@ export function Entry({
       ))}
 
       {ways.length > 0 && (
-        <Section title={title} implied={title === 'New game'}>
+        <Section title={title} implied={title === 'New game'} replay="show">
           <div className="entry-new">
             {ways.length > 1 && (
               <Tabs

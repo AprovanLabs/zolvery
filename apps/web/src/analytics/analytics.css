@@ -1,0 +1,54 @@
+.analytics-ask {
+  position: fixed;
+  z-index: 19;
+  left: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.12);
+  font-size: 14px;
+  --away: 0 12px;
+  animation: var(--appear);
+}
+.analytics-ask h2 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.analytics-ask p {
+  margin: 0;
+  color: var(--muted);
+}
+.analytics-ask a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.analytics-ask .actions-even > .btn {
+  height: 40px;
+}
+.analytics-choice {
+  margin: 12px 0;
+}
+@media (max-width: 600px) {
+  .analytics-ask {
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    gap: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+  body:has(.nav) .analytics-ask {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+#analytics {
+  scroll-margin-top: 88px;
+}
