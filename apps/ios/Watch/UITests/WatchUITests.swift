@@ -41,11 +41,10 @@ final class WatchUITests: XCTestCase {
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'watch-cell-'"))
   }
   private func need(_ e: XCUIElement, _ what: String = "", line: UInt = #line) {
-    if !e.waitForExistence(timeout: 15) {
-      // A busy machine can miss the first request's deadline.
-      let again = find("watch-notice-action")
-      if again.exists, again.label == "Try again" { again.tap() }
-    }
+    if e.waitForExistence(timeout: 15) { return }
+    // A busy machine can miss the first request's deadline.
+    let again = find("watch-notice-action")
+    if again.exists, again.label == "Try again" { again.tap() }
     if !e.waitForExistence(timeout: 20) {
       shot("missing-\(line)")
       print(app.debugDescription)
@@ -79,6 +78,13 @@ final class WatchUITests: XCTestCase {
   /// A real touch at the middle of a target.
   private func touch(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
 
+  /// Opens a row of the list, tapping again if a busy simulator missed the first tap.
+  private func open(_ row: XCUIElement, line: UInt = #line) {
+    row.tap()
+    if !cells.firstMatch.waitForExistence(timeout: 10), row.exists, row.isHittable { row.tap() }
+    need(cells.firstMatch, line: line)
+  }
+
   func testPlaysFromTheList() {
     launch()
     let row = find("watch-game-tic-tac-toe")
@@ -86,7 +92,7 @@ final class WatchUITests: XCTestCase {
     XCTAssertFalse(find("watch-game-chess").exists)
     sleep(1)
     shot("list")
-    row.tap()
+    open(row)
     need(find("watch-cell-4"))
     XCTAssertEqual(cells.count, 9)
     touch(find("watch-cell-4"))
@@ -177,8 +183,7 @@ final class WatchUITests: XCTestCase {
     need(row)
     sleep(1)
     shot("matches")
-    row.tap()
-    need(cells.firstMatch)
+    open(row)
     touch(cells.firstMatch)
     until("The turn passes") { says("Waiting for Sam") }
     shot("match-waiting")

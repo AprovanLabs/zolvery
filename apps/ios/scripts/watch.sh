@@ -173,25 +173,51 @@ case $mode in
   *)
     only=ZolveryWatchUITests
     [ "$mode" = test ] || only=ZolveryWatchUITests/WatchUITests/$mode
-    rm -rf "$out/watch.xcresult"
-    # The first game and the first launch are slow on a fresh machine. The stub keeps
-    # this win for the tests.
-    prepare four-in-a-row 1 || true
-    prepare tic-tac-toe win || true
-    control '{"reset":true}'
+    rm -rf "$out/test.xcresult" "$out/again.xcresult" "$out/again.log" "$out/crash.log"
+    # The first game and the first launch are slow on a fresh machine. Opening a game
+    # tells the stub how much room there is, and it keeps these games for the tests.
     xcrun simctl install "$sim" build/watch/Build/Products/Debug-watchsimulator/ZolveryWatch.app
-    launch "" "wait:0.1"
+    launch four-in-a-row "wait:1" || true
     await "$data/done" || true
     xcrun simctl terminate "$sim" "$id" 2>/dev/null || true
-    status=0
-    TEST_RUNNER_ZOLVERY_ORIGIN=$origin TEST_RUNNER_ZOLVERY_SHOTS=$out \
-      "${build[@]}" test-without-building -only-testing:"$only" -resultBundlePath "$out/watch.xcresult" \
-      -parallel-testing-enabled NO -collect-test-diagnostics never \
-      -retry-tests-on-failure -test-iterations 2 \
-      -test-timeouts-enabled YES -default-test-execution-time-allowance 300 >"$out/test.log" 2>&1 || status=$?
-    grep -E "error:|WATCH ROOM|Test Case .*(passed|failed|skipped)|Executed [0-9]+ tests|\*\* .* \*\*" \
-      "$out/test.log" | awk '!seen[$0]++' || true
-    [ $status -eq 0 ] || tail -40 "$out/test.log"
+    control '{"reuse":true}'
+    prepare four-in-a-row 4 || true
+    prepare tic-tac-toe win || true
+    control '{"reset":true}'
+    # drive <name> <-only-testing...>
+    drive() {
+      local name=$1
+      shift
+      status=0
+      TEST_RUNNER_ZOLVERY_ORIGIN=$origin TEST_RUNNER_ZOLVERY_SHOTS=$out \
+        "${build[@]}" test-without-building "$@" -resultBundlePath "$out/$name.xcresult" \
+        -parallel-testing-enabled NO -collect-test-diagnostics never \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 >"$out/$name.log" 2>&1 || status=$?
+      grep -E "error:|WATCH ROOM|Test Case .*(passed|failed|skipped)|Executed [0-9]+ tests|\*\* .* \*\*" \
+        "$out/$name.log" | awk '!seen[$0]++' || true
+    }
+    touch "$data/began"
+    drive test -only-testing:"$only"
+    last=test
+    if [ $status -ne 0 ]; then
+      find ~/Library/Logs/DiagnosticReports -name 'ZolveryWatch*' -newer "$data/began" -exec cat {} + \
+        >"$out/crash.log" 2>/dev/null || true
+      # Watch simulators on busy machines drop launches and taps. Failed tests get one more
+      # try in a run of their own, since Xcode's immediate retry often can't launch the app.
+      again=()
+      for t in $(sed -nE "s/^Test Case '-\[ZolveryWatchUITests\.WatchUITests (test[A-Za-z0-9]+)\]' failed.*/\1/p" "$out/test.log" | sort -u); do
+        again+=(-only-testing:"ZolveryWatchUITests/WatchUITests/$t")
+      done
+      if [ ${#again[@]} -gt 0 ]; then
+        echo "Trying again: ${again[*]}"
+        xcrun simctl bootstatus "$sim" -b >/dev/null || true
+        xcrun simctl install "$sim" build/watch/Build/Products/Debug-watchsimulator/ZolveryWatch.app || true
+        drive again "${again[@]}"
+        last=again
+        grep -qE "^Test Case .* passed" "$out/again.log" || status=1
+      fi
+    fi
+    [ $status -eq 0 ] || tail -40 "$out/$last.log"
     if [ "$mode" = test ]; then
       # The watch's logic is tested inside the iPhone app.
       phone=$(env -u SIMULATOR scripts/test.sh pick)

@@ -15,6 +15,8 @@
 //   { "prepare": { "four-in-a-row": "win3" } } the next game is won in three moves
 //   { "prepare": { "carryover": "run3" } }     the next three taps make moves
 //   { "prepare": { "carryover": "run3@6" } }   the same, six moves in
+//   { "reuse": true }                    until the stub ends, preparing the same thing again
+//                                        gives the same game at once
 // GET /stub reports the room the watch asked for and, in `next`, the move each prepared
 // win or run expects, with how many of those were `taken`. POST { "games": true } adds the
 // games on offer.
@@ -60,7 +62,10 @@ let earlier = [];
 /** Asks the server, again while it is busy, as a slow machine can be. */
 async function ask(path, body, key) {
   for (let tries = 0; ; tries++) {
+    const began = Date.now();
     const r = await askOnce(path, body, key);
+    const took = Date.now() - began;
+    if (r.status >= 429 || took > 2000) console.error(`${path}: ${r.status} after ${took} ms`);
     if (r.status !== 503 || tries === 5) return r;
     await new Promise((done) => setTimeout(done, 400 * (tries + 1)));
   }
@@ -461,17 +466,26 @@ async function control(c) {
     t.owes = false;
     await t.friend.call(`/api/tables/${t.id}/forfeit`, { match: t.match });
   }
+  if (c.reuse) made ??= new Map();
   for (const [slug, how] of Object.entries(c.prepare ?? {})) {
-    const win = /^win(\d*)$/.exec(how);
-    const run = /^run(\d+)(?:@(\d+))?$/.exec(how);
-    if (run) {
-      const line = await running(slug, Number(run[1]), Number(run[2] ?? 0));
-      prepared[slug] = { start: still(line[0].s), line, at: 0 };
-    } else if (win) {
-      const line = await winning(slug, Number(win[1]) || 1);
-      prepared[slug] = { start: still(line[0].s), line, at: 0 };
-    } else prepared[slug] = { start: await advance(slug, Number(how)), line: [], at: 0 };
+    const name = `${slug} ${how}`;
+    const game = made?.get(name) ?? (await prepare(slug, how));
+    made?.set(name, game);
+    prepared[slug] = { ...game, at: 0 };
   }
+}
+
+/** Games prepared before, when asked to reuse them. */
+let made = null;
+
+async function prepare(slug, how) {
+  const win = /^win(\d*)$/.exec(how);
+  const run = /^run(\d+)(?:@(\d+))?$/.exec(how);
+  if (!win && !run) return { start: await advance(slug, Number(how)), line: [] };
+  const line = run
+    ? await running(slug, Number(run[1]), Number(run[2] ?? 0))
+    : await winning(slug, Number(win[1]) || 1);
+  return { start: still(line[0].s), line };
 }
 
 const json = (res, status, v) => {
