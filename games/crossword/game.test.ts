@@ -120,6 +120,22 @@ describe('crossword', () => {
     expect(await m.entries()).toEqual([]);
   });
 
+  it('chooses clues and takes whole answers', async () => {
+    const m = await start();
+    expect(await m.refused(['answer', [6]])).toMatch(/Choose a clue/);
+    expect(await m.refused(['answer', [0, 'abc']])).toMatch(/1 Across has 2 letters/);
+    expect(await m.refused(['answer', [0, 'a1']])).toMatch(/A to Z/);
+    await m.move(['answer', [5]]);
+    expect((await m.view(0)).at).toBe(5);
+    await m.move(['answer', [5, 'CF']]);
+    expect(m.state.grid).toBe('#..c..f..');
+    expect(m.state.at).toBe(0);
+    await m.move(['answer', [4, 'beh']]);
+    expect(m.state.at).toBe(0);
+    await m.autoplay();
+    expect(m.result).toEqual({ winners: [0], label: 'Solved' });
+  });
+
   it('finishes a practice puzzle with the bot', async () => {
     const m = await play(game, { daily: false });
     await m.autoplay();
