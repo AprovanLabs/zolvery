@@ -54,17 +54,22 @@ export interface Routes {
  * cells that `open` refuses. Use it for how far a piece can walk (`most`),
  * and for pieces that head for the nearest goal: start at the goals and let
  * each piece step `toward` them. `prefer` orders equally good neighbors, so
- * ties can be broken the same way every time; lower goes first.
+ * ties can be broken the same way every time; lower goes first. A route may
+ * end on a cell that `halt` accepts but not pass through it, as with rough
+ * ground that stops a piece.
  */
 export function routes(
   board: FloodBoard,
   from: number | readonly number[],
   {
     open,
+    halt,
     most = Infinity,
     prefer,
   }: {
     open?: (cell: number) => boolean;
+    /** Cells where a route may end but not pass through, such as rough ground. */
+    halt?: (cell: number) => boolean;
     most?: number;
     prefer?: (from: number, to: number) => number;
   } = {},
@@ -79,7 +84,7 @@ export function routes(
   const starts = queue.length;
   for (let k = 0; k < queue.length; k++) {
     const i = queue[k];
-    if (steps[i] >= most) continue;
+    if (steps[i] >= most || (halt && k >= starts && halt(i))) continue;
     for (const j of board.neighbors(i)) {
       if (steps[j] >= 0 || (open && !open(j))) continue;
       steps[j] = steps[i] + 1;
@@ -92,6 +97,7 @@ export function routes(
     let low = Infinity;
     for (const j of board.neighbors(i)) {
       if (steps[j] !== steps[i] + by) continue;
+      if (halt && (by < 0 ? steps[j] > 0 && halt(j) : steps[i] > 0 && halt(i))) continue;
       if (!prefer) return j;
       const p = prefer(i, j);
       if (p < low) [best, low] = [j, p];
@@ -108,7 +114,13 @@ export function routes(
       if (!(steps[i] >= 0)) {
         j = -1;
         for (const k of board.neighbors(i))
-          if (steps[k] >= 0 && steps[k] < most && (j < 0 || steps[k] < steps[j])) j = k;
+          if (
+            steps[k] >= 0 &&
+            steps[k] < most &&
+            !(halt && steps[k] > 0 && halt(k)) &&
+            (j < 0 || steps[k] < steps[j])
+          )
+            j = k;
         if (j < 0) return null;
       }
       const out = j === i ? [i] : [i, j];
