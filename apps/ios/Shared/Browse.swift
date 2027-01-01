@@ -4,6 +4,30 @@ import Foundation
 struct Finder: Codable, Equatable {
   var path: String
   var start: Browse
+  /// Prefixes of pages of the site that are lists too, such as `/browse/`.
+  var links: [String]?
+
+  private enum CodingKeys: String, CodingKey { case path, start, links }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    path = try c.decode(String.self, forKey: .path)
+    start = try c.decode(Browse.self, forKey: .start)
+    links = c.list(.links)
+  }
+
+  /// The filters for a page of the site that lists games, or nil for any other page.
+  func filters(inPath page: String) -> String? {
+    let page = String(page.prefix { $0 != "#" })
+    if let f = Browse.filters(inPath: page) { return f }
+    let known = (links ?? []).contains { under in
+      under.count > 2 && under.hasPrefix("/") && under.hasSuffix("/") && page.hasPrefix(under)
+        && !Site.parts(String(page.dropFirst(under.count - 1))).isEmpty
+    }
+    guard known else { return nil }
+    let f = String(Site.query("", "page", page).dropFirst())
+    return Browse.validFilters(f) ? f : nil
+  }
 
   /// Only an address under `/api/` on this site, without a query of its own.
   var isValid: Bool {
@@ -131,6 +155,7 @@ struct Browse: Codable, Equatable {
     }
     next.tabs = row(tabs)
     next.narrow = row(narrow)
+    next.chosen = chosen.filter { $0 != choice }
     if var f = filter {
       for i in f.groups.indices {
         let g = f.groups[i]

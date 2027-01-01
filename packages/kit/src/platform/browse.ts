@@ -74,4 +74,9 @@ export interface AppFinder {
   path: string;
   /** The answer for no search and no filters, as a signed-out visitor gets it. */
   start: AppBrowse;
+  /**
+   * Pages of the site that are lists, such as those under `/browse/`. Ask for
+   * one with `page=<its path and query>` as the filters.
+   */
+  links?: string[];
 }

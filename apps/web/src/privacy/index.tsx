@@ -70,6 +70,10 @@ function Privacy() {
           messaging app, share it. Signing out or deleting your account or guest data ends that
           sign-in. The app may also keep a copy of the list of games on your device.
         </p>
+        <p>
+          When you search the app's list of games, what you type goes to our server, which finds the
+          matching games. We use it only to answer that search and don't store it.
+        </p>
 
         <h3>Playing without an account</h3>
         <p>
@@ -498,9 +502,10 @@ function Privacy() {
           tracking.
         </p>
         <p>
-          Searching for a game happens on your device, and we don't keep what you type. A few games
-          can use motion, such as tilting your phone, once you allow it. Your device reads the
-          motion and tells the game only which way you tilted. We don't receive the motion readings.
+          On the website, searching for a game happens on your device, and we don't keep what you
+          type. A few games can use motion, such as tilting your phone, once you allow it. Your
+          device reads the motion and tells the game only which way you tilted. We don't receive the
+          motion readings.
         </p>
 
         <h3>Deleting your account</h3>

@@ -37,7 +37,7 @@ struct Chip: View {
   }
 }
 
-/// A row of chips that scrolls sideways.
+/// A row of chips that scrolls sideways, after a control that stays put.
 struct ChipRow<Lead: View>: View {
   let choices: [Choice]
   let prefix: String
@@ -45,17 +45,55 @@ struct ChipRow<Lead: View>: View {
   let choose: (Choice) -> Void
   @ViewBuilder var lead: () -> Lead
 
+  private var led: Bool { Lead.self != EmptyView.self }
+  private var inset: CGFloat { led ? 8 : 16 }
+
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        lead()
-        ForEach(choices) { c in
-          Chip(
-            label: c.label, on: c.isOn, count: c.count, removes: removes, id: "\(prefix)-\(c.id)"
-          ) { choose(c) }
+    let picked = choices.first(where: \.isOn)?.id
+    HStack(spacing: 0) {
+      lead().fixedSize().padding(.leading, 16)
+      ScrollViewReader { row in
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 8) {
+            ForEach(choices) { c in
+              Chip(
+                label: c.label, on: c.isOn, count: c.count, removes: removes,
+                id: "\(prefix)-\(c.id)"
+              ) { choose(c) }
+              .fixedSize()
+              // Keeps a margin around a chip scrolled into view.
+              .padding(.horizontal, inset).id(c.id).padding(.horizontal, -inset)
+            }
+          }
+          .padding(.leading, inset).padding(.trailing, 16)
+          .id(Self.start)
+        }
+        .mask {
+          HStack(spacing: 0) {
+            LinearGradient(
+              colors: [.black.opacity(led ? 0 : 1), .black], startPoint: .leading,
+              endPoint: .trailing
+            ).frame(width: 8)
+            Color.black
+          }
+        }
+        // A choice made in the filter sheet or through a link may lie off screen.
+        .onAppear { reveal(picked, row) }
+        .onChange(of: picked) { _, now in
+          withAnimation(.easeOut(duration: 0.2)) { reveal(now, row) }
         }
       }
-      .padding(.horizontal, 16)
+    }
+  }
+
+  private static var start: String { " start" }
+
+  private func reveal(_ id: String?, _ row: ScrollViewProxy) {
+    guard let id else { return }
+    if id == choices.first?.id {
+      row.scrollTo(Self.start, anchor: .leading)
+    } else {
+      row.scrollTo(id)
     }
   }
 }
@@ -148,7 +186,14 @@ struct FilterSheet: View {
     if g.kind == "many" {
       VStack(spacing: 0) {
         ForEach(g.choices) { c in
-          Toggle(c.label, isOn: Binding(get: { c.isOn }, set: { _ in browser.choose(c) }))
+          Toggle(
+            c.label,
+            isOn: Binding(
+              get: { c.isOn },
+              set: { _ in
+                Haptics.play(.tap)
+                browser.choose(c)
+              }))
             .tint(.green).foregroundStyle(Color.ink)
             .frame(minHeight: 48)
             .accessibilityIdentifier("filter-\(g.id)-\(c.id)")
@@ -168,11 +213,17 @@ struct FilterSheet: View {
           }
         }
         if choices.count < g.choices.count {
-          Button(g.more ?? "More") {
+          Button {
             withAnimation(.easeOut(duration: 0.15)) { _ = unfolded.insert(g.id) }
+          } label: {
+            HStack(spacing: 6) {
+              Text(g.more ?? "More")
+              Image(systemName: "chevron.down").font(.caption.weight(.bold))
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+            .frame(minHeight: 36)
           }
-          .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
-          .frame(minHeight: 36)
+          .buttonStyle(Pressed())
           .accessibilityIdentifier("filter-\(g.id)-more")
         }
       }

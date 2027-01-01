@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { browse, readBrowse } from 'zolvery/browse';
+import { browse, pagePath, readBrowse } from 'zolvery/browse';
 import { defineGame } from 'zolvery/guest';
 import type { AppBrowse, AppCatalog, AppChoice, GameMeta, GameSummary } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
@@ -84,6 +84,8 @@ it('describes filters that lead to one another', () => {
   expect(narrow.games).toHaveLength(4);
   expect(narrow.chosen).toEqual([]);
   expect(pick(narrow.tabs, 'board').to).toBe('category=board');
+  expect(pick(group(narrow, 'category'), 'board').to).toBe('category=board');
+  expect(pick(group(narrow, 'category'), 'cards').to).toBe('');
 
   const quick = ask(pick(group(narrow, 'length'), 'quick').to);
   expect(quick.chosen.map((c) => c.label)).toEqual(['Under 5 min']);
@@ -114,7 +116,11 @@ it('offers favorites, collections, and similar games', () => {
   expect(only.games).toEqual(['c', 'b']);
   expect(only.filter!.count).toBe(0);
   expect(group(only, 'sort')![0].label).toBe('Last added');
-  expect(ask('favorites=1').empty!.title).toBe('No favorites yet');
+  expect(ask('favorites=1').empty).toMatchObject({
+    title: 'No favorites yet',
+    action: { label: 'See all games', to: '' },
+  });
+  expect(appBrowser().ask(list, new URLSearchParams('favorites=1'), null).filters).toBe('');
 
   const picked = list.map((g, i) => (i < 2 ? { ...g, collections: ['Old & new'] } : g));
   const set = ask(pick(group(ask('', [], picked), 'collection'), 'Old & new').to, [], picked);
@@ -124,6 +130,25 @@ it('offers favorites, collections, and similar games', () => {
   const alike = ask('like=klondike');
   expect(alike.title).toBe('Games like Klondike');
   expect(alike.chosen[0]).toMatchObject({ label: 'Like Klondike', to: '' });
+});
+
+it('opens the lists that pages of the site link to', () => {
+  const [under] = appBrowser().finder(list).links!;
+  const follow = (page: string) => ask(`page=${encodeURIComponent(page)}`);
+  expect(pagePath({ tag: 'solitaire' }).startsWith(under)).toBe(true);
+  expect(follow(pagePath({ tag: 'solitaire' })).chosen[0]).toMatchObject({
+    label: 'Solitaire',
+    to: '',
+  });
+  expect(follow(pagePath({ category: 'cards' }, { tag: 'solitaire' })).filters).toBe(
+    'tag=solitaire&category=cards',
+  );
+  expect(follow('/browse/nope').filters).toBe('');
+  expect(follow('/play/cards').filters).toBe('');
+  expect(ask('category=cards', [], list.slice(0, 5)).chosen[0]).toMatchObject({
+    label: 'Cards',
+    to: '',
+  });
 });
 
 it('ignores what it does not know and follows a changed catalog', () => {
@@ -137,7 +162,7 @@ it('ignores what it does not know and follows a changed catalog', () => {
   expect(b.ask(list, q).games).toEqual(['klondike']);
   expect(b.ask(list.slice(1), q).games).toEqual([]);
   for (let i = 0; i <= BUDGET.discovery.browseAnswers; i++)
-    b.ask(list, new URLSearchParams(`q=x${i}`));
+    b.ask(list, new URLSearchParams(`collection=x${i}`));
   expect(b.finder(list).start.games).toHaveLength(list.length);
 });
 
@@ -173,5 +198,5 @@ it('serves searches over admitted games, with the player’s favorites', async (
   const ann = a.as('ann');
   expect((await ann('/favorites/g3', { account: a.ids.ann, on: true })).status).toBe(200);
   expect((await ann(`${path}?favorites=1`)).body.games).toEqual(['g3']);
-  expect((await a.as(null)(`${path}?favorites=1`)).body.games).toEqual([]);
+  expect((await a.as(null)(`${path}?favorites=1`)).body.filters).toBe('');
 });

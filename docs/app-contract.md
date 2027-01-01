@@ -81,7 +81,7 @@ Filters are an opaque query string. Each choice is `{ id, label, on?, count?, to
 
 Each group is `{ id, title, kind, choices, shown?, more? }`. `kind` is `order` (always one choice), `one` (at most one), or `many` (switches). Draw an unknown kind as `one`. With `shown`, hide later choices that are off behind a control labeled `more`. Every `to` starts from the current answer, so wait for the next answer before taking another tap.
 
-When a page goes to `/?<filters>`, as "See all" beside similar games does, the app may leave the page and show that list.
+When a page goes to `/?<filters>`, as "See all" beside similar games does, the app may leave the page and show that list. `browse.links` lists prefixes of other pages that are lists too, such as `/browse/` for a game's tags. For one of those, ask with `page=<its path and query, encoded>` as the filters.
 
 ## Tables
 

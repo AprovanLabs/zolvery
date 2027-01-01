@@ -42,12 +42,14 @@ const published = (body: unknown) =>
 
 const favoritesOf = async (app: App, actor: Actor) =>
   (await app.services.find(FAVORITES)?.of(actor)) ?? [];
+const hasAccount = (actor: Actor) =>
+  actor.id !== null && can(actor, 'account.edit', { ownerId: actor.id });
 
 /** What the asking player's own favorites and matches add to a chat's list. */
 async function personal(app: App, actor: Actor, games: string[]): Promise<Personal> {
   const usage = app.services.find(USAGE);
   const rank = usage && ((slugs: string[], prior: string[]) => usage.rank(slugs, prior));
-  if (actor.id === null || !can(actor, 'account.edit', { ownerId: actor.id })) return { rank };
+  if (actor.id === null || !hasAccount(actor)) return { rank };
   const favorites = await favoritesOf(app, actor);
   const loved = new Set(favorites);
   const rest = games.filter((g) => !loved.has(g));
@@ -70,7 +72,8 @@ export default defineFeature({
     app.route('GET /api/app/browse', async ({ url, actor, req }) => {
       pace(req);
       const games = offered(await app.catalog.list());
-      return browser.ask(games, url.searchParams, await favoritesOf(app, actor));
+      const favorites = hasAccount(actor) ? await favoritesOf(app, actor) : null;
+      return browser.ask(games, url.searchParams, favorites);
     });
     const team = appleTeam(app.config.env.APPLE_TEAM_ID);
     if (team) {

@@ -84,6 +84,20 @@ final class BrowseTests: XCTestCase {
     XCTAssertEqual(Browse.filters(inPath: "/?like=chess&q=x"), "like=chess")
     XCTAssertNil(Browse.filters(inPath: "/"))
     XCTAssertNil(Browse.filters(inPath: "/play/chess?mode=local"))
+    XCTAssertNil(f.filters(inPath: "/browse/solitaire"))
+  }
+
+  func testFollowsPagesThatAreLists() throws {
+    let f = try XCTUnwrap(
+      catalog(#"{"path":"/api/app/browse","start":\#(start),"links":["/browse/","/",3]}"#).browse)
+    XCTAssertEqual(f.filters(inPath: "/?like=chess"), "like=chess")
+    XCTAssertEqual(f.filters(inPath: "/browse/solitaire"), "page=/browse/solitaire")
+    XCTAssertEqual(
+      f.filters(inPath: "/browse/cards?tag=a&length=b#x"), "page=/browse/cards%3Ftag%3Da%26length%3Db")
+    XCTAssertNil(f.filters(inPath: "/browse"))
+    XCTAssertNil(f.filters(inPath: "/browse/"))
+    XCTAssertNil(f.filters(inPath: "/play/chess"))
+    XCTAssertNotNil(try catalog(#"{"path":"/api/app/browse","start":\#(start),"links":7}"#).browse)
   }
 
   func testOlderServersStillFilter() throws {
@@ -155,6 +169,28 @@ final class BrowserTests: XCTestCase {
     try await settled(b)
     XCTAssertNil(b.problem)
     XCTAssertEqual(b.filters, "category=cards")
+  }
+
+  func testAskingAgainKeepsTheList() async throws {
+    let b = try make()
+    b.open("category=cards")
+    XCTAssertTrue(b.stale)
+    try await settled(b)
+    failing = true
+    b.use(try catalog(finder), personal: true)
+    XCTAssertTrue(b.busy)
+    XCTAssertFalse(b.stale)
+    try await settled(b)
+    XCTAssertNil(b.problem)
+    XCTAssertTrue(b.listing)
+
+    failing = false
+    b.open("category=board")
+    XCTAssertFalse(b.listing, "The earlier list gives way at once")
+    XCTAssertEqual(b.opened, 2)
+    try await settled(b)
+    XCTAssertFalse(b.active)
+    XCTAssertFalse(b.follow("/play/chess"))
   }
 
   func testSignedInPlayersAskForTheirOwnStart() async throws {

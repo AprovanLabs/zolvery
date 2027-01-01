@@ -10,6 +10,7 @@ import {
   type FilterGroup,
   filterCount,
   filterGroups,
+  GROUPS_PATH,
   kept,
   MANY,
   narrowed,
@@ -20,6 +21,7 @@ import {
   type Quick,
   quick,
   readBrowse,
+  readPage,
   type Switch,
   scopeOf,
   showLabel,
@@ -27,6 +29,7 @@ import {
   type Topic,
   topicAbout,
   topicName,
+  topicOf,
   unfiltered,
 } from 'zolvery/browse';
 import {
@@ -43,8 +46,23 @@ const WITHOUT: Switch[] = ['offline'];
 
 const encode = (b: Browse) => browsePath({ ...b, q: undefined }).slice(2);
 
-function read(query: URLSearchParams): Browse {
+/** Where the website keeps its pages for one category or tag. */
+const LINKS = `${GROUPS_PATH}/`;
+
+/** What a page such as `/browse/solitaire?length=quick` lists. */
+function linked(page: string): Browse {
+  if (!page.startsWith(LINKS)) return {};
+  const [id, rest = ''] = page.slice(LINKS.length).split('?');
+  const topic = topicOf(id.replace(/\/$/, ''));
+  return topic ? readPage(topic, rest) : {};
+}
+
+function read(query: URLSearchParams, account: boolean): Browse {
   const { all: _a, remixes: _r, ...b } = readBrowse(query.toString());
+  const page = query.get('page');
+  if (page) Object.assign(b, linked(page));
+  // Left over from before signing out.
+  if (!account) delete b.favorites;
   for (const s of WITHOUT) delete b[s];
   for (const k of ['collection', 'like'] as const) if ((b[k]?.length ?? 0) > 80) delete b[k];
   if (b.q !== undefined) {
@@ -91,6 +109,12 @@ function answer(games: GameSummary[], b: Browse, loved: readonly string[]): AppB
     });
   }
   if (b.collection) chips.push({ label: b.collection, without: { ...b, collection: undefined } });
+  // A short catalog has no row of categories.
+  if (b.category && !tabs.length)
+    chips.push({
+      label: topicName({ category: b.category }),
+      without: { ...b, category: undefined },
+    });
   const limited = narrowed(b, chips) || !!scope;
   const { matching, ways } = suggestions(games, b, found.length, limited);
 
@@ -127,7 +151,11 @@ function answer(games: GameSummary[], b: Browse, loved: readonly string[]): AppB
     out.empty = {
       title: none ? 'No favorites yet' : 'No games found',
       text: none ? 'Tap the heart beside a game to keep it here.' : nothingFound(b, limited),
-      action: limited ? choice('clear', 'Clear filters', {}) : fresh('clear', 'Clear search', {}),
+      action: none
+        ? fresh('clear', 'See all games', {})
+        : limited
+          ? choice('clear', 'Clear filters', {})
+          : fresh('clear', 'Clear search', {}),
       ...(ways.length
         ? {
             ways: {
@@ -152,7 +180,14 @@ function answer(games: GameSummary[], b: Browse, loved: readonly string[]): AppB
       count: filterCount(b, tabs) + (b.collection ? 1 : 0),
       groups: groups.map(({ options, ...g }: FilterGroup) => ({
         ...g,
-        choices: options.map((o) => choice(o.id, o.label, o.to, o.on)),
+        choices: options.map((o) =>
+          choice(
+            o.id,
+            o.label,
+            g.id === 'category' && b.category ? { ...leave, category: o.to.category } : o.to,
+            o.on,
+          ),
+        ),
       })),
       ...(set ? { clear: choice('clear', 'Clear all', cleared) } : {}),
       done: showLabel(found.length),
@@ -188,10 +223,13 @@ export function appBrowser() {
     if (key !== held.key) held = { key, games, answers: new Map() };
     return held;
   };
-  const ask = (games: GameSummary[], query: URLSearchParams, favorites: string[] = []) => {
+  /** `favorites` is null for someone without an account. */
+  const ask = (games: GameSummary[], query: URLSearchParams, favorites: string[] | null = []) => {
     const { games: list, answers } = hold(games);
-    const b = read(query);
-    const loved = kept(list, favorites).map((g) => g.slug);
+    const b = read(query, favorites !== null);
+    const loved = kept(list, favorites ?? []).map((g) => g.slug);
+    // What people type isn't held on to.
+    if (b.q) return answer(list, b, loved);
     const key = `${browsePath(b)} ${loved.join(',')}`;
     let got = answers.get(key);
     if (got) answers.delete(key);
@@ -205,6 +243,7 @@ export function appBrowser() {
     finder: (games: GameSummary[]): AppFinder => ({
       path: APP_BROWSE_PATH,
       start: ask(games, new URLSearchParams()),
+      links: [LINKS],
     }),
   };
 }

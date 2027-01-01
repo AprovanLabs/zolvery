@@ -25,5 +25,6 @@ Search, filtering, sorting, and suggestions live in `zolvery/browse`. The websit
 - A new filter or better matching reaches installed apps with a deploy. Only a new kind of control needs a release.
 - Searching needs a connection, as playing in the app already does. Builds from before this keep their own matching.
 - Apps leave out "Works offline", since their games need a connection. Remixes don't apply to first-party games.
+- Links from a page to a tag, a category, similar games, or favorites open the native list. The catalog names the pages that are lists, so the website's addresses stay as they are for older builds.
 - The favorites filter covers accounts. Favorites kept without an account stay in the web view's storage.
-- The server limits searches per client and keeps a few recent answers (`BUDGET.discovery`).
+- The server limits searches per client and keeps a few recent answers to filters (`BUDGET.discovery`). It doesn't hold on to what people type.

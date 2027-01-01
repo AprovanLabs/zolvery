@@ -41,23 +41,42 @@ struct GamesView: View {
 
   private func list(_ c: Catalog) -> some View {
     let b = browser.shown
-    return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 24) {
-        if model.offline {
-          Label("You're offline. Games need a connection.", systemImage: "wifi.slash")
-            .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 16)
+    return ScrollViewReader { page in
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 24) {
+          if model.offline {
+            Label("You're offline. Games need a connection.", systemImage: "wifi.slash")
+              .font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, 16)
+          }
+          controls(b)
+          if browser.active {
+            results(c, b)
+          } else {
+            home(c)
+          }
         }
-        controls(b)
-        if browser.active {
-          results(c, b)
-        } else {
-          home(c)
-        }
+        .padding(.vertical, 12)
+        .id("top")
       }
-      .padding(.vertical, 12)
+      .scrollDismissesKeyboard(.immediately)
+      .refreshable { await model.reload() }
+      .onChange(of: browser.opened) {
+        finding = false
+        page.scrollTo("top", anchor: .top)
+      }
     }
-    .scrollDismissesKeyboard(.immediately)
-    .refreshable { await model.reload() }
+  }
+
+  /// A choice that empties the search field ends the search. Any other puts the keyboard away.
+  private func pick(_ c: Choice) {
+    guard !browser.choosing else { return }
+    browser.choose(c)
+    if c.fresh == true {
+      finding = false
+    } else if finding {
+      UIApplication.shared.sendAction(
+        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
   }
 
   @ViewBuilder
@@ -66,25 +85,28 @@ struct GamesView: View {
     if !b.tabs.isEmpty || b.filter != nil || !ideas.isEmpty {
       VStack(alignment: .leading, spacing: 10) {
         if !b.tabs.isEmpty || b.filter != nil {
-          ChipRow(choices: b.tabs, prefix: "category", choose: { browser.choose($0) }) {
-            if let f = b.filter {
+          if let f = b.filter {
+            ChipRow(choices: b.tabs, prefix: "category", choose: pick) {
               Chip(
                 label: "Filter", on: f.count > 0, icon: "line.3.horizontal.decrease",
                 count: f.count, id: "filter"
               ) { filtering = true }
             }
+          } else {
+            ChipRow(choices: b.tabs, prefix: "category", choose: pick)
           }
         }
         if browser.active && browser.listing {
           if !b.narrow.isEmpty {
-            ChipRow(choices: b.narrow, prefix: "narrow", choose: { browser.choose($0) })
+            ChipRow(choices: b.narrow, prefix: "narrow", choose: pick)
+              .id(b.narrow.map(\.id).joined(separator: " "))
           }
           if !b.chosen.isEmpty {
-            ChipRow(choices: b.chosen, prefix: "chosen", removes: true, choose: { browser.choose($0) })
+            ChipRow(choices: b.chosen, prefix: "chosen", removes: true, choose: pick)
           }
         }
         if !ideas.isEmpty {
-          ChipRow(choices: ideas, prefix: "idea", choose: { browser.choose($0) })
+          ChipRow(choices: ideas, prefix: "idea", choose: pick)
         }
       }
     }
@@ -105,12 +127,12 @@ struct GamesView: View {
         Notice(
           icon: "magnifyingglass", title: e?.title ?? "No games found",
           text: e?.text ?? "Try another search.", action: e?.action?.label ?? "Clear search",
-          run: { if let a = e?.action { browser.choose(a) } else { leave() } })
+          run: { if let a = e?.action { pick(a) } else { leave() } })
         if let ways = e?.ways, !ways.choices.isEmpty {
           section(ways.title) {
             Wrap {
               ForEach(ways.choices) { w in
-                Chip(label: w.label, id: "way-\(w.id)") { browser.choose(w) }
+                Chip(label: w.label, id: "way-\(w.id)") { pick(w) }
               }
             }
             .padding(.horizontal, 16)
@@ -128,7 +150,9 @@ struct GamesView: View {
           .padding(.horizontal, 16)
           rows(found)
         }
-        .opacity(browser.busy ? 0.6 : 1)
+        .opacity(browser.stale ? 0.6 : 1)
+        // Quick answers arrive before anything dims.
+        .animation(browser.stale ? .easeIn(duration: 0.2).delay(0.4) : nil, value: browser.stale)
       }
     }
   }

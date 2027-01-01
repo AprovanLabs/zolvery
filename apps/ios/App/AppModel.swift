@@ -62,7 +62,9 @@ final class AppModel: ObservableObject {
     network.pathUpdateHandler = { [weak self] path in
       guard path.status == .satisfied else { return }
       Task { @MainActor in
-        guard let self, self.offline || self.top?.host.failed == true else { return }
+        guard let self else { return }
+        if self.browser.problem != nil { self.browser.retry() }
+        guard self.offline || self.top?.host.failed == true else { return }
         if let h = self.top?.host, h.failed { h.reload() }
         await self.refresh()
       }
@@ -180,7 +182,7 @@ final class AppModel: ObservableObject {
     guard age.open else { return held = { [weak self] in self?.open(path) } }
     help = false
     let parts = Site.parts(path)
-    if parts.isEmpty {
+    if browser.follow(path) || parts.isEmpty {
       show(.games)
     } else if path == info.turns {
       show(.turns)
@@ -262,9 +264,14 @@ final class AppModel: ObservableObject {
     case .route(let p, _, _):
       if let slug = Site.game(inPath: p) { played(slug) }
       if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
-      if !page.host.following, arrived(page, at: p) {
-        // "See all" beside similar games leads to a list, which this app draws itself.
-        if t == .games, !page.signingIn, let f = Browse.filters(inPath: p) { browser.open(f) }
+      guard !page.host.following else { break }
+      // Tags, similar games, and favorites link to lists, which this app draws itself.
+      if !page.signingIn, pages[t]?.contains(page) == true, browser.follow(p) {
+        Task {
+          if t != .games { pop(page, t) }
+          show(.games)
+        }
+      } else if arrived(page, at: p) {
         Task { pop(page, t) }
       }
     case .session(let a):
