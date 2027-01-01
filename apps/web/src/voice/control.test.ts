@@ -645,8 +645,8 @@ it('tells the news of a move and keeps a lone letter capitalized', async () => {
   }));
   t.will({ kind: 'go', pick: 0 });
   await t.say('mark a word');
-  expect((t.c.get() as { list: string[] }).list[0]).toBe('A, column 1');
   await t.say('the first one');
+  expect(t.c.get()).toMatchObject({ label: 'Chose A, column 1' });
   t.will({ kind: 'go', pick: 1 });
   await t.play('the last one');
   expect((t.host.get().state as { got: number[] }).got).toEqual([0, 2]);
