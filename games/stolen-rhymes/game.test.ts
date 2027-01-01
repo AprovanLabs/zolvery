@@ -125,7 +125,8 @@ describe('advice', () => {
 });
 
 describe('content', () => {
-  it('has valid sets with four examples each', () => {
+  it('has a year of valid sets with four examples each', () => {
+    expect(rhymeCount).toBeGreaterThanOrEqual(52);
     const seen = new Set<string>();
     for (let i = 0; i < rhymeCount; i++) {
       const r = rhymesAt(i);
