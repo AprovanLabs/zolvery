@@ -136,7 +136,7 @@ With asset links in place, the app opens the links every phone app claims: `APP_
 
 ## Notifications
 
-`enableNotifications` in `twa-manifest.json` has the app show the site's [turn notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
+`enableNotifications` in `twa-manifest.json` has the app show the site's [notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
 
 ## Before a store listing
 

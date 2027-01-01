@@ -1,21 +1,36 @@
-import { useEffect, useState } from 'react';
-import { can } from 'zolvery/platform';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { can, type Table } from 'zolvery/platform';
+import { UNASKED } from '../../pwa/alerts';
 import { onOpened } from '../../pwa/client';
 import { InstallSteps } from '../../pwa/steps';
 import { useAction } from '../app/actions';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
-import { recall, remember } from '../app/memory';
+import { leaves } from '../app/motion';
 import { navigate, usePath } from '../app/router';
 import { Button, Dialog, Icon, Problem, Section, SwitchRow, TextButton } from '../app/ui';
 import { myTables } from '../table/parts';
-import { look, mayOffer, offers, turn, useAlerts } from './state';
+import {
+  claim,
+  hush,
+  type Moment,
+  momentsAt,
+  offerAt,
+  quiet,
+  standIn,
+  useQuiet,
+  useStandsIn,
+} from './offer';
+import { look, turn, useAlerts } from './state';
 import './notifications.css';
 
-const QUIET = 'alerts.quiet';
-const QUIET_MS = 30 * 86_400_000;
-const HINT = "Hear on this device when it's your turn in turn-based games.";
+const ASK = 'Get notified about invites and your turn';
+const HINT = 'Invites, and your turn in turn-based games';
+const BLOCKED = 'Notifications are blocked in your settings.';
+/** Errors short enough to stand where the question stood. */
+const briefly = (error: string) =>
+  error === UNASKED ? "Couldn't ask for permission." : "Couldn't turn them on. Try again.";
 
 function InstallHelp({ onClose }: { onClose: () => void }) {
   const { actor } = useSession();
@@ -36,65 +51,141 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Offered once the player has moved and waits on someone. Its row is kept free until then. */
-function Offer({ table }: Slots['table.below']) {
+/** How long an offer in a lobby's bar shows its answer. */
+const LINGER_MS = 3000;
+
+/**
+ * Offers notifications while `due`. `hold` keeps its room free until then.
+ * `late` is one that came due after the page was drawn, so it leaves again
+ * once answered. `lobby` stands in for that lobby's switch. Answers take the
+ * place of the question, so nothing around it moves.
+ */
+function Offer({
+  due,
+  hold,
+  under,
+  late,
+  lobby,
+  at,
+}: {
+  due: boolean;
+  hold?: boolean;
+  under?: boolean;
+  late?: boolean;
+  lobby?: string;
+  /** The moment and table this offer is for. */
+  at?: { moment: Moment; table: string };
+}) {
   const me = useSession().actor.id;
-  const [quiet, setQuiet] = useState(() => (recall<number>(QUIET) ?? 0) > Date.now());
-  const [done, setDone] = useState(false);
+  const resting = useQuiet();
+  const [answer, setAnswer] = useState<'on' | 'blocked' | 'over' | null>(null);
   const [help, setHelp] = useState(false);
   const { busy, error, run } = useAction();
-  const may = mayOffer(table, me) && !quiet;
-  const due = offers(table, me) && may;
-  const state = useAlerts(may);
+  const may = (due || !!hold) && !resting;
+  const state = useAlerts(may, true);
+  const open = may && !!me && (state === 'off' || state === 'install');
+  const shown = open && due;
+  const moment = shown ? at?.moment : undefined;
+  const table = at?.table;
   useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => setDone(false), 5000);
+    if (moment && table) claim(moment, table);
+  }, [moment, table]);
+  // Closing the device's question without an answer leaves the offer standing.
+  const told =
+    answer === 'on'
+      ? 'on'
+      : state === 'blocked' && (answer === 'blocked' || (error && !busy))
+        ? 'blocked'
+        : null;
+  useEffect(() => {
+    if (!late || !told) return;
+    const t = setTimeout(() => setAnswer('over'), LINGER_MS);
     return () => clearTimeout(t);
-  }, [done]);
-  if (done)
-    return (
-      <p className="alerts-done">
-        <Icon name="check" />
-        We'll tell you when it's your turn.
-      </p>
-    );
-  if (!may || !me || (state !== 'off' && state !== 'install')) return null;
-  if (!due) return <span hidden data-keep={46} />;
+  }, [late, told]);
+  const gone = answer === 'over' || (!told && !open);
+  useLayoutEffect(() => (lobby && !gone ? standIn(lobby) : undefined), [lobby, gone]);
+  if (gone) return null;
+
+  const accept = () => {
+    if (state === 'install') return setHelp(true);
+    void run(async () => setAnswer((await turn(me!, true)) ? 'on' : 'blocked'));
+  };
+  const waiting = !told && !due;
   return (
-    <div className="alerts-offer">
-      <div>
-        <Button
-          kind="quiet"
-          disabled={busy}
-          onClick={() =>
-            state === 'install' ? setHelp(true) : run(async () => setDone(await turn(me, true)))
-          }
-        >
-          <Icon name="bell" />
-          Tell me when it's my turn
-        </Button>
-        <Button
-          kind="quiet"
-          className="alerts-skip"
-          aria-label="Not now"
-          title="Not now"
-          onClick={() => {
-            remember(QUIET, Date.now() + QUIET_MS);
-            setQuiet(true);
-          }}
-        >
-          <Icon name="close" />
-        </Button>
-      </div>
-      <Problem>{error}</Problem>
+    <>
+      <aside
+        ref={leaves}
+        className="alerts-offer"
+        aria-label="Notifications"
+        data-held={waiting || undefined}
+        data-keep={under || undefined}
+        inert={waiting}
+      >
+        <div className="alerts-ask" data-gone={told ? true : undefined} inert={!!told}>
+          <span className="alerts-mark" aria-hidden="true">
+            <Icon name="bell" />
+          </span>
+          <p className="alerts-words">
+            <b data-gone={error ? true : undefined}>{ASK}</b>
+            {error && <span role="alert">{briefly(error)}</span>}
+          </p>
+          <div className="alerts-actions">
+            <Button small disabled={busy} onClick={accept}>
+              Turn on
+            </Button>
+            <Button small kind="quiet" disabled={busy} onClick={hush}>
+              Not now
+            </Button>
+          </div>
+        </div>
+        {told && (
+          <p className="alerts-told" role="status">
+            <Icon name={told === 'on' ? 'check' : 'bell'} />
+            {told === 'on' ? 'Notifications are on.' : BLOCKED}
+          </p>
+        )}
+      </aside>
       {help && <InstallHelp onClose={() => setHelp(false)} />}
-    </div>
+    </>
   );
 }
 
+function AtTable({
+  table,
+  sent = false,
+  late,
+  under,
+}: {
+  table: Table;
+  sent?: boolean;
+  late?: boolean;
+  under?: boolean;
+}) {
+  const me = useSession().actor.id;
+  const moment = offerAt(momentsAt(table, me, sent), table.id);
+  const [early] = useState(!!moment);
+  if (late !== undefined && late === early) return null;
+  // Under the board, an invitation still to be sent keeps room for what follows it.
+  const hold = !!under && !sent && !!offerAt(momentsAt(table, me, true), table.id);
+  return (
+    <Offer
+      due={!!moment}
+      hold={hold}
+      under={under}
+      late={late}
+      lobby={late === false ? table.id : undefined}
+      at={moment ? { moment, table: table.id } : undefined}
+    />
+  );
+}
+
+const Under = (p: Slots['table.below']) => <AtTable key={p.table.id} {...p} under />;
+const Among = (p: Slots['table.offer']) => <AtTable key={p.table.id} {...p} />;
+const Beside = () => <Offer due />;
+
 function Control() {
   const me = useSession().actor.id;
-  const state = useAlerts();
+  const state = useAlerts(true, true);
   const [help, setHelp] = useState(false);
   const { busy, error, run } = useAction();
   if (!me || !state || state === 'none') return null;
@@ -111,7 +202,7 @@ function Control() {
   return (
     <div className="options alerts-control">
       <SwitchRow
-        label="Turn notifications"
+        label="Notifications"
         hint={
           state === 'blocked'
             ? "Notifications are blocked. Allow them for Zolvery in your browser's or device's settings."
@@ -119,7 +210,12 @@ function Control() {
         }
         on={state === 'on'}
         disabled={busy || state === 'blocked'}
-        onChange={(on) => run(() => turn(me, on))}
+        onChange={(on) =>
+          run(async () => {
+            // Whoever turns them off isn't asked again straight away.
+            if ((await turn(me, on)) && !on) hush();
+          })
+        }
       />
       <Problem>{error}</Problem>
     </div>
@@ -127,25 +223,29 @@ function Control() {
 }
 
 function Setting({ table }: Slots['table.settings']) {
-  return table.pace ? <Control /> : null;
+  const offered = useStandsIn(table.id);
+  return table.pace && !(offered && table.status === 'waiting') ? <Control /> : null;
 }
 
-function AccountSection() {
-  const state = useAlerts();
+function AccountChoice({ alone }: Slots['account.choices']) {
+  const state = useAlerts(true, true);
   if (!state || state === 'none') return null;
-  return (
-    <Section title="Notifications">
+  return alone ? (
+    <Section title="Settings">
       <Control />
     </Section>
+  ) : (
+    <Control />
   );
 }
-
 /** Keeps the badge current and clears notifications about the table in sight. */
 function Keeper() {
   const { actor, offline } = useSession();
   const path = usePath();
   const who = can(actor, 'account.notify') ? actor.id : null;
-  const on = useAlerts(!!host.alerts?.known()) === 'on';
+  // Asked early, so that an offer is drawn with the page it belongs on.
+  const early = !!host.alerts?.known() || (!!who && (!!host.alerts?.wanted?.(who) || !quiet()));
+  const on = useAlerts(early) === 'on';
   const tables = myTables.use(on ? who : null);
   const known = on && myTables.get().who === who;
   const waiting = tables.filter((t) => t.myTurn).length;
@@ -183,8 +283,10 @@ function Keeper() {
 export default defineFeature({
   slots: {
     'app.overlay': [{ component: Keeper }],
-    'table.below': [{ component: Offer }],
+    'table.below': [{ component: Under }],
+    'table.offer': [{ component: Among }],
+    'tables.beside': [{ component: Beside }],
     'table.settings': [{ component: Setting }],
-    'account.section': [{ order: -20, component: AccountSection }],
+    'account.choices': [{ component: AccountChoice }],
   },
 });

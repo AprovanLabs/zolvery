@@ -144,10 +144,12 @@ function Details({ account }: { account: Account }) {
         </Section>
       )}
 
+      {guest && <Slot name="account.choices" props={{ alone: true }} />}
       {guest && <Slot name="account.section" props={{}} />}
 
       <Section title={guest ? 'About' : 'Account'}>
         {!guest && <Detail label="Email">{account.email}</Detail>}
+        {!guest && <Slot name="account.choices" props={{ alone: false }} />}
         <div className="acct-links">
           {!guest && <RowLink to={profilePath(account.id)}>View public profile</RowLink>}
           {can(actor, 'moderate') && admits('staff', actor) && (

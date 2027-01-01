@@ -86,6 +86,14 @@
   padding: 12px 12px 4px;
   text-align: center;
 }
+/* A part kept under the row of controls holds still as they come and go. */
+.play-below:has(> [data-keep]) {
+  flex-flow: column;
+}
+.play-below > [data-keep] {
+  flex: none;
+  margin-top: auto;
+}
 .play-below:empty:not([data-held]) {
   display: none;
 }

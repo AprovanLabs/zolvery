@@ -675,6 +675,8 @@ export const BUDGET = {
     retryMs: 20_000,
     /** Failed deliveries in a row before a device is dropped. */
     failures: 20,
+    /** How long counts of outcomes gather before one line of the log. */
+    logMs: 60_000,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {

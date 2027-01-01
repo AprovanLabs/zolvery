@@ -1,5 +1,5 @@
 // Inviting people to a table, and answering invitations.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import {
   APP_PAGES,
   type GameDetail,
@@ -65,8 +65,8 @@ export async function decline(table: string) {
   );
 }
 
-/** Invitations waiting for this player. */
-export function Invitations({ games }: { games: GameSummary[] }) {
+/** Invitations waiting for this player. `after` goes under them. */
+export function Invitations({ games, after }: { games: GameSummary[]; after?: ReactNode }) {
   const list = useInbox().filter((i) => games.some((g) => g.slug === i.game));
   const { busy, error, run } = useAction();
   if (!list.length) return null;
@@ -107,6 +107,7 @@ export function Invitations({ games }: { games: GameSummary[] }) {
         ))}
       </Rows>
       <Problem>{error}</Problem>
+      {after}
     </Section>
   );
 }
@@ -200,6 +201,7 @@ function Partners({ table, title }: { table: Table; title: string }) {
                   run(async () => {
                     await api(`${url}/invite`, { player: p.id });
                     setSent((s) => [...s, p.id]);
+                    invited(table.id);
                   })
                 }
               >
@@ -224,6 +226,28 @@ const delivered = (): [string, Delivery][] => {
   const all = recall<[string, Delivery][]>(SENT);
   return Array.isArray(all) ? all : [];
 };
+const INVITED = 'table.invited';
+const hearers = new Set<() => void>();
+let latest: string[] = [];
+/** Tables this device invited someone to lately, in any way. */
+const invitedTo = (): string[] => {
+  const all = recall<string[]>(INVITED);
+  return Array.isArray(all) ? all : latest;
+};
+function invited(id: string) {
+  if (invitedTo().includes(id)) return;
+  latest = [...invitedTo(), id].slice(-20);
+  remember(INVITED, latest);
+  for (const h of hearers) h();
+}
+const hear = (h: () => void) => {
+  hearers.add(h);
+  return () => void hearers.delete(h);
+};
+/** Whether the player invited someone to this table from this device. */
+export const useSentInvite = (id: string) =>
+  useSyncExternalStore(hear, () => invitedTo().includes(id));
+
 function useDelivery(id: string): [Delivery | null, (how: Delivery) => void] {
   const [how, set] = useState<Delivery | null>(
     () => delivered().find(([t]) => t === id)?.[1] ?? null,
@@ -233,6 +257,7 @@ function useDelivery(id: string): [Delivery | null, (how: Delivery) => void] {
     (next) => {
       remember(SENT, [...delivered().filter(([t]) => t !== id), [id, next]].slice(-20));
       set(next);
+      invited(id);
     },
   ];
 }
@@ -390,6 +415,7 @@ export function Invite({
         value={location.origin + sharePath(table.id)}
         primary={primary}
         share={{ label: 'Share invite', ...invitation(table, game, location.origin) }}
+        onSent={() => invited(table.id)}
       />
     );
   return (

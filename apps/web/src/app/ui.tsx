@@ -1640,6 +1640,7 @@ export function CopyField({
   multiline,
   primary,
   share,
+  onSent,
 }: {
   label: string;
   value: string;
@@ -1650,6 +1651,8 @@ export function CopyField({
    * screen readers. On touch screens, the system's share sheet comes first.
    */
   share?: Omit<Shared, 'url'> & { label: string };
+  /** Called once it was sent or copied. */
+  onSent?: (how: 'sent' | 'copied') => void;
 }) {
   const native = !!share && host.sheet();
   const [copied, setCopied] = useState(false);
@@ -1666,7 +1669,9 @@ export function CopyField({
     } catch {
       ref.current?.focus();
       ref.current?.select();
+      return;
     }
+    onSent?.('copied');
   };
   const props = {
     ref,
@@ -1702,6 +1707,7 @@ export function CopyField({
           const how = await host.share({ ...what, url: value });
           if (how === 'copied') setCopied(true);
           if (how === 'failed') ref.current?.select();
+          if (how === 'sent' || how === 'copied') onSent?.(how);
         }}
       >
         <Icon name="share" />
