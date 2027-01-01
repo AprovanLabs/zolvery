@@ -86,15 +86,22 @@ it('links an invitation to the first move once it is made', () => {
     url: 'https://z.test/t/t1/abc1',
     title: 'Rally',
     text: 'Rally? Your move!',
+    bare: true,
     table: { id: 't1', match: 'abcdefghij', seq: 1 },
   });
   expect(invitation(table(ahead, { seq: 0 }), game, 'https://z.test')).toMatchObject({
     url: 'https://z.test/t/t1',
     text: 'Play Rally?',
+    bare: true,
     table: { id: 't1' },
   });
   const group = table({ status: 'waiting', match: null, invitation: { players: 4 } });
-  expect(invitation(group, game, 'https://z.test').text).toBe('Join us for Rally?');
+  expect(invitation(group, game, 'https://z.test')).toMatchObject({
+    text: 'Join us for Rally?',
+    bare: true,
+  });
+  // Private games have no preview to speak for them.
+  expect(invitation(group, { ...game, private: true }, 'https://z.test').bare).toBe(false);
 });
 
 it('leaves time to read the rules only before play begins', () => {

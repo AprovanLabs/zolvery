@@ -301,7 +301,7 @@ A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, on
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px. Icons that AI draws for makers follow the same style, with one accent from a fixed palette.
 
-Link preview pictures follow the same rules on white. Seat colors mark players and whose turn it is, gold marks a win, a top place, or the last move, and boards and open seats stay neutral. A player's avatar is their round profile picture inside a ring of meaningful color, or their initial on that color.
+Link preview pictures follow the same rules on white. Seat colors mark players and whose turn it is, gold marks a win, a top place, or the last move, and boards and open seats stay neutral. A player's avatar is their round profile picture inside a ring of meaningful color, such as their seat's, or their initial on that color. The game's icon sits in a small frame beside its name.
 
 ## Do's and Don'ts
 

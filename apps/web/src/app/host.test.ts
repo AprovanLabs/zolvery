@@ -64,6 +64,7 @@ it('lets a native host take over', async () => {
 it('offers Messages on a Mac', () => {
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
   expect(host.message?.(link)).toBe('sms:&body=Your%20turn%0Ahttps%3A%2F%2Fz.test%2Ft');
+  expect(host.message?.({ ...link, bare: true })).toBe('sms:&body=https%3A%2F%2Fz.test%2Ft');
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' });
   expect(host.message?.(link)).toBeNull();
 });

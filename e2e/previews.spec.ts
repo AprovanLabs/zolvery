@@ -1,5 +1,6 @@
 import { expect, request, test } from '@playwright/test';
-import { sharePath, turnPath } from 'zolvery/platform';
+import { PICTURE, sharePath, turnPath } from 'zolvery/platform';
+import { encodeSquare } from '../apps/server/src/core/png';
 import { cleanUp, maker, release, signIn, source, unique } from './people';
 
 const tag = (html: string, key: string) =>
@@ -32,6 +33,18 @@ test('a shared turn shows the board and opens the table', async ({
 
   const old = await (await api.get(turnPath(t.id, on.match.id, 1))).text();
   expect(tag(old, 'og:image')).toBe(image);
+
+  // A profile picture gives the card a new address, kept only briefly.
+  const side = PICTURE.side;
+  const face = encodeSquare(Buffer.alloc(side * side * 3, 120), side).toString('base64');
+  await post(page.request, '/account/picture', { image: face });
+  const faced = tag(await (await api.get(path)).text(), 'og:image');
+  expect(faced).not.toBe(image);
+  expect((await api.get(faced)).headers()['cache-control']).toBe('private, max-age=600');
+  await page.goto(faced);
+  expect(await page.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+  await post(page.request, '/account/picture/remove');
+  expect(tag(await (await api.get(path)).text(), 'og:image')).toBe(image);
 
   await page.goto(path);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();

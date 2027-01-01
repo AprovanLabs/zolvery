@@ -29,7 +29,7 @@ import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
 import { gameCard, gameIcon, siteCard } from './build';
-import { drawPlace, drawSummary } from './draw';
+import { drawPlace, drawSummary, facesFor } from './draw';
 import { GAME_CARD, GAME_ICON, ICON_SIDE } from './files';
 import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
@@ -65,7 +65,7 @@ const summary: Summarizer = (v, { seq }) => {
 beforeEach(async () => {
   seen = [];
   const odd = defineGame({ ...rally, name: 'Odd "$&" <b>' } as any);
-  a = await arena({ odd }, ['ann', 'bob'], [shell, tables, moderation, pictures, previews]);
+  a = await arena({ odd }, ['ann', 'bob', 'cy'], [shell, tables, moderation, pictures, previews]);
   version = (await a.publish('rally', rally, summary)).version;
   t = atTable(a);
 });
@@ -229,18 +229,24 @@ it('asks for a summary again after the database was out of reach', async () => {
 
 it('names pictures anew when only the icon changes', async () => {
   const x = await t.started({ game: 'odd' });
+  const y = await t.started();
   const v = (await a.app.catalog.get('odd'))!.version;
   const dir = join(a.app.config.distDir, 'games', v);
   mkdirSync(dir);
   writeFileSync(join(dir, GAME_CARD), await gameCard(icon));
   const draw = async (digest: string) => {
     a.app.catalog.icon = async () => ({ ...icon, digest });
-    return [(await preview('/play/odd')).image.url, (await preview(`/t/${x.id}`)).image.url];
+    return [
+      (await preview('/play/odd')).image.url,
+      (await preview(`/t/${x.id}`)).image.url,
+      (await preview(`/t/${y.id}`)).image.url,
+    ];
   };
-  const [card, table] = await draw('a'.repeat(16));
+  const [card, table, boarded] = await draw('a'.repeat(16));
   expect(card).toContain(`/preview/game/${v}-${'a'.repeat(16)}.png`);
   expect((await fetchPath(card)).headers.get('cache-control')).toBe(IMMUTABLE);
-  const [next, later] = await draw('b'.repeat(16));
+  const [next, later, redrawn] = await draw('b'.repeat(16));
+  expect(redrawn).not.toBe(boarded);
   expect(next).not.toBe(card);
   expect(later).not.toBe(table);
   for (const old of [card, `/preview/game/${v}.png`])
@@ -328,58 +334,94 @@ it('previews a place near the top of a public leaderboard', async () => {
   expect((await fetchPath(p.image.url)).status).toBe(404);
 });
 
-it("draws only a public profile picture on a top place's card", async () => {
-  const { day, put } = await quizBoard();
-  await put(a.ids.bob, 80);
-  const path = placePath({ game: 'quiz', board: 'best', player: a.ids.bob, day });
-  const now = async () => (await preview(path)).image.url;
-  const upload = async (v: number): Promise<string> => {
-    const image = encodeSquare(Buffer.alloc(PICTURE.side ** 2 * 3, v), PICTURE.side);
-    return (await a.as('bob')('/account/picture', { image: image.toString('base64') })).body
-      .picture;
-  };
-  const svc = a.app.services.get(PICTURES);
+const cards = {
+  "a top place's": async () => {
+    const { day, put } = await quizBoard();
+    await put(a.ids.bob, 80);
+    return placePath({ game: 'quiz', board: 'best', player: a.ids.bob, day });
+  },
+  "an invitation's": async () => sharePath((await t.open('bob')).id),
+  "a first move's": async () => {
+    const x = await t.open('bob', { players: 2 });
+    await t.move('bob', x);
+    return sharePath(x.id, x.match!.id, 1);
+  },
+  "a later move's": async () => {
+    const x = await t.started();
+    await t.move('ann', x);
+    await t.move('bob', x);
+    return sharePath(x.id, x.match!.id, 2);
+  },
+};
+it.each(Object.keys(cards) as (keyof typeof cards)[])(
+  'draws only a public profile picture on %s card',
+  async (card) => {
+    const path = await cards[card]();
+    const now = async () => (await preview(path)).image.url;
+    const upload = async (v: number): Promise<string> => {
+      const image = encodeSquare(Buffer.alloc(PICTURE.side ** 2 * 3, v), PICTURE.side);
+      return (await a.as('bob')('/account/picture', { image: image.toString('base64') })).body
+        .picture;
+    };
+    const svc = a.app.services.get(PICTURES);
 
-  const bare = await now();
-  const plain = await picture(bare);
-  expect((await fetchPath(bare)).headers.get('cache-control')).toBe('public, max-age=86400');
+    const bare = await now();
+    const plain = await picture(bare);
+    expect((await fetchPath(bare)).headers.get('cache-control')).toBe('public, max-age=86400');
 
-  await upload(60);
-  const first = await now();
-  expect(first).not.toBe(bare);
-  const res = await fetchPath(first);
-  expect(res.headers.get('cache-control')).toBe('private, max-age=600');
-  expect(res.headers.get('x-robots-tag')).toBe('noindex');
-  const shown = Buffer.from(await res.arrayBuffer());
-  expect(shown.equals(plain)).toBe(false);
+    await upload(60);
+    const first = await now();
+    expect(first).not.toBe(bare);
+    const res = await fetchPath(first);
+    expect(res.headers.get('cache-control')).toBe('private, max-age=600');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    const shown = Buffer.from(await res.arrayBuffer());
+    expect(shown.equals(plain)).toBe(false);
 
-  // Someone who blocked the player gets the initial.
-  await a.as('ann')(`/blocks/${a.ids.bob}`, { blocked: true });
-  expect((await picture(first, { headers: { cookie: a.cookies.ann } })).equals(plain)).toBe(true);
+    // Someone who blocked the player gets the initial.
+    await a.as('cy')(`/blocks/${a.ids.bob}`, { blocked: true });
+    expect((await picture(first, { headers: { cookie: a.cookies.cy } })).equals(plain)).toBe(true);
 
-  // A picture that can't be read for now isn't kept as missing.
-  const id = await upload(120);
-  const second = await now();
-  expect(second).not.toBe(first);
-  vi.spyOn(svc, 'pixels').mockResolvedValueOnce(null);
-  const late = await fetchPath(second);
-  expect(late.headers.get('cache-control')).toBe('no-cache');
-  expect(Buffer.from(await late.arrayBuffer()).equals(plain)).toBe(true);
-  expect((await fetchPath(second)).headers.get('cache-control')).toBe('private, max-age=600');
+    // A picture that can't be read for now isn't kept as missing.
+    const id = await upload(120);
+    const second = await now();
+    expect(second).not.toBe(first);
+    vi.spyOn(svc, 'pixels').mockResolvedValueOnce(null);
+    const late = await fetchPath(second);
+    expect(late.headers.get('cache-control')).toBe('no-cache');
+    expect(Buffer.from(await late.arrayBuffer()).equals(plain)).toBe(true);
+    expect((await fetchPath(second)).headers.get('cache-control')).toBe('private, max-age=600');
 
-  await svc.setHidden(id, true);
-  expect(await now()).toBe(bare);
-  expect((await picture(second)).equals(plain)).toBe(true);
-  await svc.setHidden(id, false);
-  expect(await now()).toBe(second);
+    await svc.setHidden(id, true);
+    expect(await now()).toBe(bare);
+    expect((await picture(second)).equals(plain)).toBe(true);
+    await svc.setHidden(id, false);
+    expect(await now()).toBe(second);
 
-  await a.app.services.get(PLAYERS).setHidden(a.ids.bob, true);
-  expect(await now()).not.toBe(second);
-  await a.app.services.get(PLAYERS).setHidden(a.ids.bob, false);
+    await a.as('bob')('/account/picture/remove', {});
+    expect(await now()).toBe(bare);
+    expect((await picture(second)).equals(plain)).toBe(true);
 
-  await a.as('bob')('/account/picture/remove', {});
-  expect(await now()).toBe(bare);
-  expect((await picture(second)).equals(plain)).toBe(true);
+    // Last, since hiding a player also takes them away from tables.
+    await upload(120);
+    const third = await now();
+    expect(third).not.toBe(bare);
+    await a.app.services.get(PLAYERS).setHidden(a.ids.bob, true);
+    expect(await now()).not.toBe(third);
+  },
+);
+
+it('still previews a table when profile pictures are out of reach', async () => {
+  const x = await t.started();
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(a.app.services.get(PICTURES), 'of').mockRejectedValue(
+    new StoreError('unavailable', 'away'),
+  );
+  const p = await preview(`/t/${x.id}`);
+  expect(p.kind).toBe('table');
+  await picture(p.image.url);
+  expect((await fetchPath(p.image.url)).headers.get('cache-control')).toBe('no-cache');
+  expect(logged).toHaveBeenCalled();
 });
 
 it('words and draws every top place', () => {
@@ -462,6 +504,7 @@ const grid = (rows: number, cols: number, look?: Sketch['look']): Sketch => ({
 
 it('draws every layout', () => {
   const art = new Uint8Array(ICON_SIDE ** 2 * 3);
+  const noise = randomBytes(PIXELS_SIDE ** 2 * 3);
   const cases: [MatchSummary, Sketch | null][] = [
     [table(1, { phase: 'invite', moves: 0 }), null],
     [table(0, { phase: 'ended' }), null],
@@ -480,7 +523,20 @@ it('draws every layout', () => {
     const png = drawSummary(s, b, art);
     expect(size(png)).toEqual([1200, 630]);
     expect(png.length).toBeLessThan(300_000);
+    const faces: (Uint8Array | null)[] = [];
+    for (const i of facesFor(s, b, 0, [0], () => true)) faces[i] = noise;
+    const faced = drawSummary(s, b, art, { faces, host: 0 });
+    expect(faced.equals(png)).toBe(s.players.length === 0);
+    expect(faced.length).toBeLessThan(300_000);
   }
+});
+
+it('loads a few profile pictures, the sender first', () => {
+  const all = () => true;
+  expect(facesFor(table(8), null, 2, [6], all)).toEqual([6, 2, 1, 0]);
+  expect(facesFor(table(8), grid(3, 3), 0, [0], (i) => i > 5)).toEqual([6, 7]);
+  expect(facesFor(table(3, { phase: 'invite', moves: 0 }), null, 1, [1], all)).toEqual([1]);
+  expect(facesFor(table(0, { phase: 'ended' }), null, -1, [-1], all)).toEqual([]);
 });
 
 /** Whether any pixel of a drawn picture has a hue. */

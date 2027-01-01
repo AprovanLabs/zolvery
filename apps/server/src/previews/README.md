@@ -13,7 +13,9 @@ Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0
 
 ## Profile pictures
 
-`avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. The top five card and shared entries use it. Table previews still draw seat tokens. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).
+`avatar()` in `draw.ts` draws a player the way the app's `Avatar` does: their round profile picture, or their initial. Every drawn card uses it, and `badge()` puts the game's icon beside its name. See [the decision](../../../../docs/decisions/2026-12-31-avatars-in-previews.md).
+
+Table previews ring each avatar in the player's seat color and keep a question mark for an open seat. An invitation before the first move shows the host. Elsewhere `facesFor()` picks up to four players, starting with whoever likely sent the link: the host of an invitation, or the last person to move. See [the decision on tables](../../../../docs/decisions/2026-12-31-avatars-in-table-previews.md).
 
 To show a picture on another card, get its id from `faceOf()`, put the id in the card's key, load the pixels with `pixelsOf()` inside `draw()`, and set `personal`. Load only the few a card shows. `faceOf()` answers through `PICTURES` from `../pictures/service.ts` for an anonymous visitor and leaves out players the viewer blocked. Cards with a profile picture may be cached for ten minutes. A photo adds up to about 100 KB to a card. See [profile pictures](../pictures/README.md), and keep the privacy page in step.
 

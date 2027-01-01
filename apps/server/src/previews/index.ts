@@ -42,11 +42,11 @@ import { MATCHES, type MatchRecord } from '../matches/service';
 import { PICTURES } from '../pictures/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { drawEntry, drawPlace, drawSummary } from './draw';
+import { drawEntry, drawPlace, drawSummary, facesFor } from './draw';
 import { entryWording, summarizeEntry } from './entry';
 import { GAME_CARD, GAME_ICON, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
-import { summarize, wording } from './summary';
+import { castOf, summarize, wording } from './summary';
 
 export interface Previews {
   /** What an anonymous visitor's messenger shows for a page of the app. */
@@ -57,7 +57,7 @@ export const PREVIEWS = serviceKey<Previews>('previews');
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
 /** Raised when pictures are redrawn in a new style, so cached ones give way. */
-const STYLE = 2;
+const STYLE = 3;
 const DAY_LONG = 'public, max-age=86400';
 /** As long as browsers keep a profile picture itself. */
 const BRIEF = 'private, max-age=600';
@@ -249,14 +249,45 @@ export default defineFeature({
         .digest('base64url')
         .slice(0, 16);
 
-    async function stateOf({ brief, game, record }: Found) {
+    // Looked up when asked, since servers without profile pictures still have previews.
+    const faces = () => app.services.find(PICTURES);
+    /** The id of the profile picture everyone sees, unless `viewer` blocked its owner. */
+    async function faceOf(player: string, viewer?: string | null) {
+      const id = (await faces()?.of(player)) ?? null;
+      return id && !(await blockedBy(app, viewer)).has(player) ? id : null;
+    }
+    const pixelsOf = async (id: string | null) =>
+      id
+        ? ((await faces()
+            ?.pixels(id)
+            .catch((e) => {
+              console.error(e);
+              return null;
+            })) ?? null)
+        : null;
+
+    async function stateOf({ brief, game, record }: Found, viewer?: string | null) {
       const own = brief.match && record ? await ownSummary(record) : null;
       // Devices that run a match alone can write any label.
       const summary = summarize(brief, own, record?.match ? record.result?.label : undefined);
       const board = own?.board ?? null;
-      const icon = board ? undefined : await digestOf(game.version);
-      const key = keyOf(brief.id, game.version, summary, board, icon);
-      return { summary, board, key, whole: own !== undefined };
+      const { ids, host, sender } = castOf(brief);
+      const faces = ids.map((): string | null => null);
+      let whole = own !== undefined;
+      const [icon] = await Promise.all([
+        digestOf(game.version),
+        ...facesFor(summary, board, host, [sender], (i) => !!ids[i]).map(async (i) => {
+          try {
+            faces[i] = await faceOf(ids[i]!, viewer);
+          } catch (e) {
+            // The preview matters more than a profile picture.
+            console.error(e);
+            whole = false;
+          }
+        }),
+      ]);
+      const key = keyOf(brief.id, game.version, summary, board, icon, host, faces);
+      return { summary, board, key, whole, host, faces };
     }
 
     async function ofTable(id: string, path: string): Promise<LinkPreview> {
@@ -288,23 +319,6 @@ export default defineFeature({
       if (!words) return site();
       return { ...(await site()), kind: 'browse', ...words, url: `${origin}/browse/${id}` };
     }
-
-    // Looked up when asked, since servers without profile pictures still have previews.
-    const faces = () => app.services.find(PICTURES);
-    /** The id of the profile picture everyone sees, unless `viewer` blocked its owner. */
-    async function faceOf(player: string, viewer?: string | null) {
-      const id = (await faces()?.of(player)) ?? null;
-      return id && !(await blockedBy(app, viewer)).has(player) ? id : null;
-    }
-    const pixelsOf = async (id: string | null) =>
-      id
-        ? ((await faces()
-            ?.pixels(id)
-            .catch((e) => {
-              console.error(e);
-              return null;
-            })) ?? null)
-        : null;
 
     /** A place near the top of a public leaderboard as it stands now. */
     async function placeAt(link: PlaceLink, viewer?: string | null) {
@@ -490,16 +504,20 @@ export default defineFeature({
       return png((await cardOf(game.version)) ?? (await siteFile()), 'no-cache');
     }
 
-    app.route('GET /preview/table/:id/:file', async ({ params, req }) => {
+    app.route('GET /preview/table/:id/:file', async ({ params, req, actor }) => {
       const found = await tableAt(params.id);
       if (!found) throw new HttpError(404, 'Not found');
       const { game } = found;
-      const { summary, board, key, whole } = await stateOf(found);
-      const paint = async () => ({
-        body: drawSummary(summary, board, board ? null : await iconFor(game.version)),
-        whole: true,
-      });
-      return send(req, game, params.file, { key, draw: paint }, whole);
+      const { summary, board, key, whole, host, faces } = await stateOf(found, actor.id);
+      const paint = async () => {
+        const [icon, ...px] = await Promise.all([iconFor(game.version), ...faces.map(pixelsOf)]);
+        return {
+          body: drawSummary(summary, board, icon, { faces: px, host }),
+          whole: faces.every((f, i) => !f || !!px[i]),
+        };
+      };
+      const personal = faces.some(Boolean);
+      return send(req, game, params.file, { key, personal, draw: paint }, whole);
     });
 
     app.route('GET /preview/entry/:link/:file', async ({ params, req, actor }) => {

@@ -13,6 +13,9 @@ export interface Handoff {
   shared: Shared;
 }
 
+/** Private games have no preview of their own, so their links keep words beside them. */
+const previewed = (game: Pick<GameDetail, 'private'>) => !game.private;
+
 /** Whether the viewer will have turns to pass along in this match. */
 export function passesTurns(t: Table, me: string | null) {
   return (
@@ -43,8 +46,7 @@ export function handoff(
     url: origin + sharePath(t.id, m.id, o.seq),
     title,
     text,
-    // Private games have no preview of their own.
-    bare: !game.private,
+    bare: previewed(game),
     table: { id: t.id, match: m.id, seq: o.seq },
   });
 
@@ -99,6 +101,7 @@ export function invitation(
     url: origin + (m && seq ? sharePath(t.id, m.id, seq) : sharePath(t.id)),
     title,
     text: m && seq ? `${title}? Your move!` : group ? `Join us for ${title}?` : `Play ${title}?`,
+    bare: previewed(game),
     table: m && seq ? { id: t.id, match: m.id, seq } : { id: t.id },
   };
 }
