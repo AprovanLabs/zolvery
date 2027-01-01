@@ -1,5 +1,6 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import {
+  BallIcon,
   Board,
   Choice,
   type Clip,
@@ -7,61 +8,41 @@ import {
   defineGame,
   type Point,
   Seats,
+  ShotTable,
   type Spots,
   Status,
   seatColor,
   spotsAt,
+  TableBar,
   useKeys,
   useReplay,
   useSend,
   useTable,
   type ViewProps,
 } from 'zolvery';
+import { ARC, aimFor, BREADTH, HAND_AT, markFor, onTable, released, TABLE, wander } from './aim';
+import { Aloft, BagFace, EDGE, Guide, Lawn, lie, Ticking, tilt } from './art';
 import {
-  Bag,
-  BagFace,
-  Dots,
-  floorAt,
-  Lawn,
-  Plank,
-  ring,
-  Shadow,
-  see,
-  tilt,
-  topAt,
-  unsee,
-  VH,
-  VW,
-} from './art';
-import {
-  aimAt,
-  arcOf,
   EACH,
   fly,
   grassAt,
-  HAND,
   HOLE,
   L,
-  landing,
   MOUTH,
-  markOf,
   nextBag,
   owner,
   type Play,
-  R,
   type Style,
   start,
   styleOf,
   type Throw,
-  TOSSER,
   tally,
   toss,
   W,
   winners,
 } from './board';
 import { choose } from './bot';
-import { type Aim, ThrowField } from './field';
-import type { Flight, Tossed } from './toss';
+import type { Tossed } from './toss';
 import './style.css';
 
 export const game = defineGame({
@@ -102,116 +83,6 @@ export const game = defineGame({
   },
 });
 
-const LIFT = 60;
-
-/** Height above the grass of a bag in flight. */
-function inAir(f: Flight, t: number) {
-  const q = TOSSER.along(f, t);
-  const k = Math.max(0, Math.min(1, t / f.time));
-  const floor = floorAt(f.at[0], f.at[1]);
-  const base = f.body.z;
-  // The rules fly from `lift` to 0. The picture starts lower and ends on the board.
-  const z = q.z - base * (1 - k) + LIFT * (1 - k) + floor * k;
-  return { x: q.x, y: q.y, z };
-}
-
-/** How far an aim wanders across and along the lane. */
-const DRIFT: Record<Style, Point> = { slide: [44, 95], lob: [42, 76] };
-
-/** How far up and down the lane each style aims. */
-const REACH: Record<Style, Point> = { slide: [-170, 470], lob: [-60, 520] };
-const bound =
-  (style: Style) =>
-  (p: Point): Point => [
-    Math.max(-60, Math.min(W + 60, p[0])),
-    Math.max(REACH[style][0], Math.min(REACH[style][1], p[1])),
-  ];
-
-/** The throw released while the aim has wandered. */
-function released({ at, drift }: Aim, style: Style): Throw {
-  const d = DRIFT[style];
-  return aimAt([at[0] + drift[0] * d[0], at[1] + drift[1] * d[1]], style);
-}
-
-/** Says where an aim lies. */
-function place([x, y]: Point) {
-  if (y < 0) return 'Aiming past the board.';
-  if (y > L) return 'Aiming short of the board.';
-  if (x < 0 || x > W) return 'Aiming beside the board.';
-  const dx = x - HOLE[0];
-  const dy = y - HOLE[1];
-  if (Math.abs(dx) < 14 && Math.abs(dy) < 20) return 'Aiming at the hole.';
-  const side = Math.abs(dx) < 14 ? '' : dx < 0 ? 'left' : 'right';
-  if (Math.abs(dy) < 20) return `Aiming ${side} of the hole.`;
-  return `Aiming ${dy < 0 ? 'beyond' : 'short of'} the hole${side && `, to the ${side}`}.`;
-}
-
-/** Height of the plane the target moves on: the board, carried on past its edges. */
-const plane = (y: number) => (y > L ? Math.max(0, topAt(L) * (1 - (y - L) / 60)) : topAt(y));
-
-function Guide({ aim, style, seat }: { aim: Aim; style: Style; seat: number }) {
-  const { at: mid, held } = aim;
-  const lob = style === 'lob';
-  const real = released(aim, style);
-  const f = TOSSER.flight(HAND, landing(real), arcOf(real));
-  const end = markOf(real);
-  const off = end[0] < 0 || end[0] > W || end[1] < 0 || end[1] > L;
-  const pts: Point[] = [];
-  for (let i = 2; i < 12; i++) {
-    const q = inAir(f, (f.time * i) / 12);
-    pts.push(see(q.x, q.y, q.z));
-  }
-  const a = see(f.at[0], f.at[1], plane(f.at[1]));
-  const b = see(end[0], end[1], plane(end[1]));
-  const mark = ring(end[0], end[1], R * 0.85, plane);
-  const run = `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`;
-  const d = DRIFT[style];
-  const zone = Array.from({ length: 28 }, (_, i) => {
-    const k = (i / 28) * Math.PI * 2;
-    const y = mid[1] + Math.sin(k) * d[1] * 0.9;
-    return see(mid[0] + Math.cos(k) * d[0] * 0.9, y, plane(y)).join(' ');
-  });
-  const tone = !off ? seatColor(seat) : !lob && end[1] < 0 ? 'var(--z-hold)' : 'var(--z-bad)';
-  return (
-    <g className="corn-guide" pointerEvents="none" opacity={held ? 1 : 0.6} strokeLinecap="round">
-      {held && <Dots pts={pts} />}
-      {held && (
-        <path
-          d={`M${zone.join('L')}Z`}
-          fill="var(--z-paper)"
-          fillOpacity={0.25}
-          stroke="var(--z-ink)"
-          strokeOpacity={0.45}
-          strokeWidth={3}
-          strokeDasharray="6 8"
-        />
-      )}
-      {!lob && (
-        <>
-          <path d={run} stroke="var(--z-ink)" strokeWidth={16} strokeOpacity={0.4} />
-          <path d={run} stroke="var(--z-paper)" strokeWidth={5} strokeDasharray="2 12" />
-        </>
-      )}
-      <path
-        d={mark}
-        fill={tone}
-        fillOpacity={off ? 0.8 : 0.55}
-        stroke="var(--z-ink)"
-        strokeWidth={9}
-      />
-      <path d={mark} fill="none" stroke="var(--z-paper)" strokeWidth={4} />
-      <circle
-        cx={b[0]}
-        cy={b[1]}
-        r={5}
-        fill="var(--z-paper)"
-        stroke="var(--z-ink)"
-        strokeWidth={3}
-      />
-    </g>
-  );
-}
-
 type Shown = Tossed & Clip & { settled: number };
 
 const FALL = 0.3;
@@ -249,6 +120,25 @@ function clipOf(p: Play): Shown {
 const calm = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** The same toss drawn on the table. The thrown bag is drawn apart while in the air. */
+function onLawn(r: Tossed, body: number): Tossed {
+  const lead = Math.round(r.flight.time * r.track!.rate);
+  const frames = r.track!.frames.map((f, k) => {
+    const out: number[] = [];
+    for (let i = 0; i < f.length; i += 2) {
+      if (Number.isNaN(f[i]) || (k < lead && i === body * 2)) out.push(NaN, NaN);
+      else out.push(...onTable([f[i], f[i + 1]]));
+    }
+    return out;
+  });
+  return {
+    ...r,
+    spots: r.spots.map((p) => p && onTable(p)),
+    drops: r.drops.filter((d) => d.hole >= 0).map((d) => ({ ...d, hole: -1, at: onTable(HOLE) })),
+    track: { rate: r.track!.rate, frames },
+  };
+}
+
 const points = (n: number) => (n === 1 ? '1 point' : `${n} points`);
 
 const NEWS: Record<Play['news'], string> = {
@@ -264,16 +154,33 @@ const NEWS: Record<Play['news'], string> = {
 /** The aim opens at the middle of the board. */
 const OPENING: Point = [HOLE[0], 270];
 
+type Pin = { at: Point; art: ReactNode; under?: boolean };
+
 export default function View({ state, result, move }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
-  const show = useReplay(state.replays, clipOf, { lead: 0.5, rest: 0.4, speed: 1.2 });
+  const show = useReplay(
+    state.replays,
+    (p) => {
+      const c = clipOf(p);
+      return { ...c, drawn: onLawn(c, p.body) };
+    },
+    { lead: 0.5, rest: 0.4, speed: 1.2 },
+  );
   const { play, clip, t } = show;
   const live = table.active && !show.busy;
   const [styles, setStyles] = useState<Record<number, Style>>({});
   const [aims, setAims] = useState<Record<number, Point>>({});
   const style = styles[state.turn] ?? 'slide';
   const pick = (s: Style) => live && setStyles({ ...styles, [state.turn]: s });
+  const began = useRef(performance.now());
+  const aimed = useRef<{ at: Point; held: boolean }>({ at: OPENING, held: false });
+  const still = calm();
+  const drift = () =>
+    wander(
+      ((performance.now() - began.current) / 1000) * (still ? 0.7 : 1),
+      state.replays.count + 1,
+    );
 
   useKeys(
     live
@@ -307,145 +214,103 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const now = tally(counted, sunk);
   const seat = play ? play.seat : state.turn;
   const body = play ? play.body : state.over ? 0 : nextBag(state);
-  const still = calm();
-
-  // Everything on the lane, far to near.
-  const behind: ReactNode[] = [];
-  const above: { y: number; el: ReactNode }[] = [];
   const final = play ? !!play.tally && show.landed : state.over;
-  down.forEach((p, i) => {
-    if (!p) return;
-    const el = <Bag key={`d${i}`} i={i} seat={owner(i)} x={p[0]} y={p[1]} z={0} fade={0.55} />;
-    if (p[1] < 0) behind.push(el);
-    else above.push({ y: p[1], el });
+  const spots: Spots = state.spots.map((p, i) =>
+    i === body && !state.over && !result ? HAND_AT : p && onTable(p),
+  );
+  const look = (i: number) => ({
+    seat: owner(i),
+    name: `${table.whose(owner(i))} bag`,
+    art: <BagFace seat={owner(i)} turn={tilt(i)} label={final ? '1' : undefined} />,
   });
-  lying.forEach((p, i) => {
-    if (!p || (flying && i === body)) return;
-    const since = clip && i === body ? t - clip.flight.time : 9;
-    const squash = !still && since < 0.18 ? Math.sin((since / 0.18) * Math.PI) : 0;
-    above.push({
-      y: p[1],
-      el: (
-        <Bag
-          key={i}
-          i={i}
-          seat={owner(i)}
-          x={p[0]}
-          y={p[1]}
-          z={topAt(p[1])}
-          squash={squash}
-          label={final ? '1' : undefined}
-        />
-      ),
-    });
-  });
-  const calls: ReactNode[] = [];
+
+  const over: ReactNode[] = [];
+  const pins: Pin[] = [];
   if (clip)
     for (const d of clip.drops) {
-      const k = (t - d.t) / FALL;
-      if (k < 0) continue;
+      const age = t - d.t;
+      if (age < 0) continue;
       if (d.hole >= 0) {
-        if (k < 1 && !still)
-          above.push({
-            y: HOLE[1],
-            el: (
-              <Bag
-                key={`f${d.body}`}
-                i={d.body}
-                seat={owner(d.body)}
-                x={d.at[0] + (HOLE[0] - d.at[0]) * k}
-                y={d.at[1] + (HOLE[1] - d.at[1]) * k}
-                z={topAt(HOLE[1])}
-                size={1 - k * 0.75}
-                fade={1 - k * 0.6}
-              />
-            ),
-          });
-        const age = t - d.t;
-        if (age < 1.1 && !play?.tally) {
-          const [cx, cy] = see(HOLE[0], HOLE[1], topAt(HOLE[1]));
-          calls.push(
-            <g key={`c${d.body}`}>
-              {!still && age < 0.5 && (
-                <path
-                  d={ring(HOLE[0], HOLE[1], MOUTH + age * 90)}
-                  fill="none"
-                  stroke={seatColor(owner(d.body))}
-                  strokeWidth={8}
-                  opacity={1 - age * 2}
-                />
-              )}
-              <text
-                className="corn-call"
-                x={cx}
-                y={cy - 50 - (still ? 0 : Math.min(1, age * 3) * 24)}
-                textAnchor="middle"
-                opacity={age > 0.8 ? (1.1 - age) / 0.3 : 1}
-              >
-                +3
-              </text>
-            </g>,
+        if (age > 1.1) continue;
+        const [hx, hy] = onTable(HOLE);
+        if (!still && age < 0.5)
+          over.push(
+            <circle
+              key={`r${d.body}`}
+              cx={hx}
+              cy={hy}
+              r={MOUTH + age * 120}
+              fill="none"
+              stroke={seatColor(owner(d.body))}
+              strokeWidth={8}
+              opacity={1 - age * 2}
+            />,
           );
-        }
-      } else if (k < 1) {
-        const g = grassAt(clip, d.body);
-        const from = clip.touch === 'ground' && d.body === body ? 0 : topAt(d.at[1]);
-        const el = (
-          <Bag
+        pins.push({
+          at: [hx, hy],
+          art: (
+            <text
+              className="corn-call"
+              y={-50 - (still ? 0 : Math.min(1, age * 3) * 24)}
+              textAnchor="middle"
+              opacity={age > 0.8 ? (1.1 - age) / 0.3 : 1}
+            >
+              +3
+            </text>
+          ),
+        });
+      } else if (age < FALL) {
+        const k = age / FALL;
+        const a = onTable(d.at);
+        const b = lie(grassAt(clip, d.body));
+        over.push(
+          <g
             key={`f${d.body}`}
-            i={d.body}
-            seat={owner(d.body)}
-            x={d.at[0] + (g[0] - d.at[0]) * k}
-            y={d.at[1] + (g[1] - d.at[1]) * k}
-            z={from * (1 - k * k)}
-            fade={1 - k * 0.45}
-          />
+            transform={`translate(${a[0] + (b[0] - a[0]) * k} ${a[1] + (b[1] - a[1]) * k})`}
+            opacity={1 - k * 0.55}
+          >
+            <BagFace seat={owner(d.body)} turn={tilt(d.body)} />
+          </g>,
         );
-        if (g[1] < 0 && k > 0.5) behind.push(el);
-        else above.push({ y: d.at[1], el });
       }
     }
-  above.sort((a, b) => a.y - b.y);
 
-  let aloft: ReactNode = null;
   if (play && clip && flying) {
     const f = clip.flight;
-    const q = inAir(f, Math.max(0, t));
-    const air = Math.max(1, q.z - floorAt(q.x, q.y));
+    const k = Math.max(0, t) / f.time;
+    const path = (u: number) =>
+      onTable([f.from[0] + (f.at[0] - f.from[0]) * u, f.from[1] + (f.at[1] - f.from[1]) * u]);
     const trail: Point[] = [];
     if (!still)
-      for (let i = 1; i <= 5; i++) {
-        const u = t - i * 0.035;
-        if (u < 0) break;
-        const w = inAir(f, u);
-        trail.push(see(w.x, w.y, w.z));
-      }
-    const spin = still ? 0 : (1 - Math.max(0, t) / f.time) * -300;
-    // Before another player throws, the bag draws back a little.
-    const wind = t < 0 && !still ? Math.sin(Math.min(1, -t / 0.5) * Math.PI) * 40 : 0;
-    aloft = (
-      <g>
-        <Dots pts={trail} faint />
-        <Shadow x={q.x} y={q.y + wind} air={air} />
-        <Bag
-          i={body}
-          seat={seat}
-          x={q.x}
-          y={q.y + wind}
-          z={q.z}
-          air={air}
-          turn={tilt(body) + spin}
-        />
-      </g>
-    );
-  } else if (!play && !state.over && !result && !live) {
-    aloft = (
-      <g opacity={0.5}>
-        <Shadow x={HAND[0]} y={HAND[1]} air={LIFT} />
-        <Bag i={body} seat={seat} x={HAND[0]} y={HAND[1]} z={LIFT} air={LIFT} />
-      </g>
+      for (let i = 1; i <= 5 && k - i * 0.08 - 0.04 > 0; i++) trail.push(path(k - i * 0.08 - 0.04));
+    over.push(
+      <Aloft
+        key="air"
+        at={path(k)}
+        seat={seat}
+        turn={tilt(body) + (still ? 0 : (1 - k) * -300)}
+        lift={Math.sin(k * Math.PI) * (play.shot.lob ? 1 : 0.6)}
+        trail={trail}
+      />,
     );
   }
+  if (live)
+    over.push(
+      <Ticking
+        key="guide"
+        draw={() => (
+          <Guide
+            at={aimed.current.at}
+            t={released(aimed.current.at, drift(), style)}
+            style={style}
+            seat={state.turn}
+            held={aimed.current.held}
+          />
+        )}
+      />,
+    );
+  if (play?.tally && show.landed)
+    pins.push({ at: [230, BREADTH / 2], art: <Settled t={play.tally} /> });
 
   const told = (p: Play) => {
     if (p.tally)
@@ -477,7 +342,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     const who = table.shared ? table.turnOf(state.turn) : '';
     let next = '';
     const n = state.replays.count;
-    if (n < 2) next = 'Drag up to aim and let go to throw.';
+    if (n < 2) next = 'Drag toward the board and let go to throw.';
     else if (n < 4) next = 'Let go as the mark crosses your spot.';
     else if (n < 6) next = 'A lob flies over bags in the way.';
     else if (state.left[state.turn] === 1) next = 'Last bag.';
@@ -485,141 +350,88 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     hint = [n < 6 ? '' : before, who, next].filter(Boolean).join(' ');
   }
 
-  const release = (aim: Aim) => {
-    const [x, y] = aim.at;
-    if (x > 0 && x < W && y > 0 && y < L) setAims({ ...aims, [state.turn]: aim.at });
-    const thrown = released(aim, style);
-    send(() => move('toss', thrown));
-  };
+  const opening = aimFor(aims[state.turn] ?? OPENING);
   const round = state.round - (play?.tally && !state.over ? 1 : 0);
 
-  const described = state.spots
-    .map((p, i) =>
-      p
-        ? `${table.whose(owner(i))} bag ${Math.round((p[0] / W) * 100)}% across, ${Math.round((p[1] / L) * 100)}% down the board.`
-        : '',
-    )
-    .join(' ');
-
   return (
-    <Board accent="stone" material="soft" width={600} fill={false} className="corn">
+    <Board accent="stone" material="soft" width={900} className="corn">
       <Seats turn={show.lit} label={`First to ${state.goal}`} scores={scores} goal={state.goal} />
-      <ThrowField
-        width={VW}
-        height={VH}
-        around={130}
-        label="Cornhole lane"
-        from={aims[state.turn] ?? OPENING}
+      <TableBar className="corn-bar">
+        <span className="corn-round">Round {round}</span>
+        <span className="corn-now">
+          {[0, 1].map((s) => (
+            <span key={s} className="corn-side">
+              <span className="corn-left" data-left={left[s]} title={`${left[s]} left`}>
+                {Array.from({ length: EACH }, (_, k) => (
+                  <BallIcon
+                    key={k}
+                    size={15}
+                    gone={k >= left[s]}
+                    art={<BagFace seat={s} r={9} />}
+                  />
+                ))}
+              </span>
+              <b data-tally={s} style={{ background: seatColor(s) }}>
+                {now.totals[s]}
+              </b>
+            </span>
+          ))}
+        </span>
+      </TableBar>
+      <ShotTable
+        arena={TABLE}
+        spots={spots}
+        body={body}
+        ball={look}
+        ghosts={down.flatMap((p, i) =>
+          p ? [{ at: lie(p), ball: { art: <BagFace seat={owner(i)} turn={tilt(i)} /> } }] : [],
+        )}
+        gesture="push"
+        toward={opening.toward}
+        power={opening.power}
+        arc={ARC}
+        freehand
         round={state.replays.count}
-        near={[W / 2, L]}
-        gain={[1, 1.6]}
-        step={[13, 30]}
-        bound={bound(style)}
-        pick={(p) => {
-          const q = unsee(p, plane);
-          return q[0] > -40 && q[0] < W + 40 && q[1] > -60 && q[1] < L ? q : null;
+        preview={(shot, { held }) => {
+          aimed.current = { at: markFor(shot), held };
+          return null;
         }}
-        onThrow={live ? release : undefined}
+        roll={clip?.drawn ?? null}
+        t={t}
         onSkip={show.busy ? show.skip : undefined}
-        describe={place}
-        guide={(aim) => {
-          const lean = aim.held ? (aim.at[0] - W / 2) * 0.12 : 0;
-          const back = aim.held && !still ? Math.max(0, (L - aim.at[1]) / 14) : 0;
-          return (
-            <g pointerEvents="none">
-              <Guide aim={aim} style={style} seat={state.turn} />
-              <Shadow x={HAND[0] + lean} y={HAND[1] + back} air={LIFT} />
-              <Bag
-                i={body}
-                seat={seat}
-                x={HAND[0] + lean}
-                y={HAND[1] + back}
-                z={LIFT}
-                air={LIFT}
-                turn={tilt(body) + lean}
-              />
-            </g>
-          );
-        }}
-        tools={
-          !final && (
-            <Choice<Style>
-              label="Kind of throw"
-              disabled={!live}
-              value={play ? styleOf(play.shot) : style}
-              onChange={pick}
-              options={[
-                { value: 'slide', label: 'Slide' },
-                { value: 'lob', label: 'Lob' },
-              ]}
-            />
-          )
+        margin={EDGE}
+        verb="Throw"
+        label="Cornhole lane"
+        over={over}
+        pins={pins}
+        onShoot={
+          live
+            ? (shot) => {
+                const at = markFor(shot);
+                if (at[0] > 0 && at[0] < W && at[1] > 0 && at[1] < L)
+                  setAims({ ...aims, [state.turn]: at });
+                const thrown = released(at, drift(), style);
+                send(() => move('toss', thrown));
+              }
+            : undefined
         }
-        over={
-          <>
-            {aloft}
-            {calls}
-            <g transform={`translate(${VW / 2} 56)`}>
-              <rect
-                x={-272}
-                y={-32}
-                width={544}
-                height={64}
-                rx={32}
-                fill="var(--z-paper)"
-                stroke="var(--z-ink)"
-                strokeWidth={4}
-              />
-              {[0, 1].map((s) => (
-                <g key={s}>
-                  <g data-left={left[s]}>
-                    {Array.from({ length: EACH }, (_, k) => (
-                      <g
-                        key={k}
-                        transform={`translate(${(s ? 1 : -1) * (246 - k * 27)} 0)`}
-                        opacity={k < left[s] ? 1 : 0.2}
-                      >
-                        <BagFace seat={s} r={11} />
-                      </g>
-                    ))}
-                  </g>
-                  <g transform={`translate(${s ? 112 : -112} 0)`} data-tally={s}>
-                    <rect
-                      x={-36}
-                      y={-32}
-                      width={72}
-                      height={64}
-                      rx={32}
-                      fill={seatColor(s)}
-                      stroke="var(--z-ink)"
-                      strokeWidth={4}
-                    />
-                    <text
-                      className="corn-tally"
-                      y={2}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                    >
-                      {now.totals[s]}
-                    </text>
-                  </g>
-                </g>
-              ))}
-              <text className="corn-round" y={1} textAnchor="middle" dominantBaseline="central">
-                Round {round}
-              </text>
-            </g>
-            {play?.tally && show.landed && <Settled t={play.tally} />}
-          </>
+        tools={
+          <Choice<Style>
+            label="Kind of throw"
+            disabled={!live}
+            value={play ? styleOf(play.shot) : style}
+            onChange={pick}
+            options={[
+              { value: 'slide', label: 'Slide' },
+              { value: 'lob', label: 'Lob' },
+            ]}
+          />
         }
       >
         <Lawn />
-        {behind}
-        <Plank />
-        {above.map((a) => a.el)}
-      </ThrowField>
+      </ShotTable>
       <p className="z-hidden">
-        {`This round: ${table.name(0)} ${now.totals[0]} with ${left[0]} left, ${table.name(1)} ${now.totals[1]} with ${left[1]} left. ${show.busy ? '' : described}`}
+        {`This round: ${table.name(0)} ${now.totals[0]} with ${left[0]} left, ${table.name(1)} ${now.totals[1]} with ${left[1]} left.`}
       </p>
       <Status turn={live && state.turn} done={!!result && !show.busy}>
         {hint}
@@ -629,10 +441,9 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
 }
 
 function Settled({ t }: { t: NonNullable<Play['tally']> }) {
-  const y = 640;
   const other = 1 - t.seat;
   return (
-    <g className="corn-settled" transform={`translate(${VW / 2} ${y})`}>
+    <g className="corn-settled">
       <rect
         x={-190}
         y={-52}

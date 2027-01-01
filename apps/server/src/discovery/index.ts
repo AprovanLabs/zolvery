@@ -154,6 +154,21 @@ export default defineFeature({
         const g = await publishing.game(key);
         return g && (await info(g));
       },
+      async suggest(id, given) {
+        const meta = validMeta(given);
+        if (!hasMeta(meta)) return;
+        await store.tx(async () => {
+          const g = await publishing.game(id);
+          if (!g || g.id !== id || g.slug || (await rowOf(id))) return;
+          await ensure(g);
+          await store.run(
+            'UPDATE discovery_games SET proposed = ?, at = ? WHERE id = ?',
+            JSON.stringify(meta),
+            Date.now(),
+            id,
+          );
+        });
+      },
       async confirm(key, seen) {
         await store.tx(async () => {
           const g = await publishing.game(key);

@@ -16,7 +16,7 @@
   font-size: 22px;
 }
 .lp .lp-cast .z-figure {
-  --z-fig: 36px;
+  --z-fig: 44px;
 }
 .lp .lp-cast .z-tile:not([aria-pressed="true"]) {
   background: color-mix(in srgb, var(--z-c-own) 50%, var(--z-paper));
@@ -96,7 +96,7 @@ button.lp-spot {
   inset: 0 17% 32% 17%;
 }
 .lp-spot[data-home] .lp-art {
-  inset: -2% 18% 37% 18%;
+  inset: -12% 11% 40% 11%;
 }
 .lp-spot .z-figure {
   display: block;

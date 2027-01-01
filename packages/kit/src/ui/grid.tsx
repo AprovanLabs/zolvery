@@ -17,6 +17,7 @@ import { pickCell } from '../runtime/pick';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 import { useMarked, useShifts } from './board';
+import { describeCell } from './describe';
 import { useFit } from './fit';
 import {
   FRAME_MARGIN,
@@ -330,6 +331,7 @@ function Cells({
   const clues = plan ? undefined : hints;
   const regions = plan ? undefined : areas;
   const walled = plan || points ? undefined : walls;
+  const match = useContext(MatchContext);
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
@@ -693,6 +695,8 @@ function Cells({
       'data-color': color === undefined ? undefined : true,
       style: plan ? { ...hexPlace(plan, i), ...paint } : paint,
       'aria-label': name,
+      // The name stays put for whatever finds cells by it.
+      'aria-description': x.label === undefined ? describeCell(x, match) : undefined,
     };
     const inner = (
       <>

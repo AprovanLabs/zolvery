@@ -59,6 +59,23 @@ describe('aiming', () => {
     expect(s.struck[0] * s.after[0] + s.struck[1] * s.after[1]).toBeCloseTo(0);
   });
 
+  it('makes a table from its options', () => {
+    const draw = (arena: Parameters<typeof ShotTable>[0]['arena']) =>
+      renderToStaticMarkup(
+        createElement(ShotTable, {
+          arena,
+          spots: [
+            [100, 100],
+            [300, 100],
+          ],
+          ball: (i) => ({ name: `Puck ${i}` }),
+          onShoot: () => {},
+          toward: [1, 0],
+        }),
+      );
+    expect(draw(a.options)).toBe(draw(a));
+  });
+
   it('draws the table and its controls', () => {
     const html = renderToStaticMarkup(
       createElement(ShotTable, {

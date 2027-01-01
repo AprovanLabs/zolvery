@@ -68,6 +68,8 @@ The model sees the request, the last four requests about that game, up to 96 KB 
 
 An untouched starter is pointed out, and the model then writes a whole game with rules and a test. It answers with edit blocks, and the server forgives slightly mistyped markers and forgotten kit imports. If the blocks can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
 
+`defaults.ts` adds what the model needn't write. A new game whose view shows a field of its state in `<Seats scores>` gets a `summary.ts` with those scores. The model doesn't see that file, and each later change rewrites it. A new game its owner may publish also gets a guessed [listing](../discovery/README.md), stored as a proposal for review.
+
 Requests run as jobs that the page polls, one per account and four at once. `jobs.ts` keeps each account's ten latest about games, and ten about icons, for 14 days. The `arrival` and `icon` columns of `assist_jobs` record the order requests were stored in and which are about icons. A request takes its place before anything is reserved and holds it until its result is stored. A follow-up sent with `from` builds on an open proposal and replaces it. `BUDGET.assist` holds the limits.
 
 Makers can report an offensive suggestion through [moderation](../moderation/README.md), which reads it from the `SUGGESTIONS` service. The editor offers this through the `assist.suggestion` slot and discards the suggestion afterward.

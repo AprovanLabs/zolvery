@@ -90,6 +90,7 @@ const FIRST = [
   'ui/base',
   'ui/pieces',
   'ui/figure',
+  'ui/animal',
   'ui/grid',
   'ui/puzzle',
   'ui/table',
