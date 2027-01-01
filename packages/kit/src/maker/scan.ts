@@ -25,8 +25,6 @@ export interface ScanOptions {
   /** Uploaded daily content, soonest first. */
   content?: readonly { day: string; content: Json }[];
   playthrough?: Playthrough | null;
-  /** False when the caller can't know about uploads or playthroughs, as in a dry run. */
-  known?: boolean;
   /** Matches bots try to finish. */
   matches?: number;
   /** Wall-clock time for these checks. */
@@ -131,7 +129,6 @@ export async function scanGame(
   { step, play, outOfTime, kindOf, files = {} }: ScanTools,
 ) {
   const m = game.manifest;
-  const known = o.known !== false;
   const deadline = Date.now() + (o.ms ?? SCAN_MS);
   const rules = sandboxRules(executor, game.rules);
   const uploaded = o.content ?? [];
@@ -221,10 +218,8 @@ export async function scanGame(
 
   if (m.daily) {
     await step('daily', 'Daily puzzles', async () => {
-      if (needsContent && !uploaded.length) {
-        if (!known) return false;
+      if (needsContent && !uploaded.length)
         throw new Error('Add daily content for today or a later day first');
-      }
       // Chance in a game that shares only the seed may come after the start.
       const varies = m.daily!.generated && !m.daily!.seeded;
       if (varies) {
@@ -249,10 +244,7 @@ export async function scanGame(
 
   if (needsPlaythrough(m)) {
     await step('playthrough', 'Recorded playthrough', async () => {
-      if (!o.playthrough) {
-        if (!known) warn('Games without a bot need one full match played in the browser');
-        throw new Error('Play one full match so we can check that the game ends');
-      }
+      if (!o.playthrough) throw new Error('Play one full match so we can check that the game ends');
       const p = readPlaythrough(o.playthrough, m);
       sample = await rules.call('start', p.config);
       const end = await replay(rules, sample, p.moves, deadline);

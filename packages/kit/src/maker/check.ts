@@ -1,5 +1,5 @@
-// The checks every game passes before it is published. The build, the server,
-// and the CLI all run these.
+// The checks every game passes before it is published. The build and the server
+// both run these.
 
 import type { Strength } from '../api';
 import {

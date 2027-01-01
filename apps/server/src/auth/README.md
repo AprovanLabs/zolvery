@@ -186,11 +186,11 @@ This can't end a Sign in with Apple connection, because Apple revokes only with 
 
 The server writes entries with `journal.record()` before the deletion commits, so a copy in S3 has them too when storage is remote.
 
-Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions and API tokens, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
+Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
 
 ## Suspension
 
-`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions and API tokens, refuses sign-in with `/signin?error=suspended&until=<ms>`, and withholds their roles. `suspensions` records when.
+`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions, refuses sign-in with `/signin?error=suspended&until=<ms>`, and withholds their roles. `suspensions` records when.
 
 `players.hidden` holds one bit for moderation and one for suspension, so anything but 0 hides the player and `onHide` hears only the change between shown and hidden. Lifting either leaves the other in place.
 
@@ -206,7 +206,7 @@ Lifting a suspension writes a `lifted` entry to `deletions.jsonl` with the time 
 
 - The server remembers up to `BUDGET.auth.cached` sessions and players in memory, so identifying a returning player costs no query. Every change to a player or session in `players.ts` forgets what was remembered, and sign-out, deletion, hiding, and role changes apply to the next request. Reads inside a transaction go to the database. Only `players.ts` writes `players` and `sessions`.
 - The first moderator, the number of guests, open invites, and tokens per player are guarded, so overlapping transactions keep those limits. A sign-up or rename that loses a race for a name runs again.
-- Signing in clears one batch of expired sessions. Every ten minutes the rest, and expired API tokens, go in batches.
+- Signing in clears one batch of expired sessions. Every ten minutes the rest go in batches.
 - `people.names` and `people.joined` split long lists of ids across statements.
 
 ## Guests
@@ -251,10 +251,6 @@ export default defineFeature({
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
 - Below 600px the header's account control, though not a guest's menu, is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a visitor needs to sign in.
-
-## API tokens
-
-Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api/tokens/:id/revoke`). A token sent as `Authorization: Bearer zlv_…` identifies its player with an `actor.scope` and is never a moderator. Routes refuse tokens unless they set `token: true`, and WebSockets always refuse them. `SCOPES` in `packages/kit/src/platform/can.ts` lists what each scope allows. Tokens last 30 days and end when revoked, when the maker role is removed, or with the account.
 
 ## Terms of use
 

@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  can,
-  type Draft,
-  type MakerGame,
-  type NewToken,
-  type Scope,
-  TOKEN_NAME_MAX,
-  type TokenInfo,
-} from 'zolvery/platform';
+import { can, type Draft, type MakerGame } from 'zolvery/platform';
 import { TEMPLATES } from 'zolvery/templates';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
@@ -18,13 +10,10 @@ import {
   BarButton,
   Button,
   ButtonLink,
-  CopyField,
   Dialog,
   GameIcon,
   Load,
-  optionsOf,
   Page,
-  Pick,
   Problem,
   Row,
   Rows,
@@ -195,136 +184,6 @@ export function GamesPage() {
         <main className="column mk">
           <h1 className="sr-only">My games</h1>
           <List adding={adding} onClose={() => setAdding(false)} />
-          {can(actor, 'game.create') && (
-            <Section title="Work on your computer">
-              <p className="mk-lead">
-                Use your own editor or coding agent with <code>zolvery dev</code>,{' '}
-                <code>zolvery test</code>, and <code>zolvery push</code>.
-              </p>
-              <ButtonLink kind="secondary" to="/make/tokens">
-                Manage CLI tokens
-              </ButtonLink>
-            </Section>
-          )}
-        </main>
-      </MakersOnly>
-    </Page>
-  );
-}
-
-const SCOPE_NAMES: Record<Scope, string> = {
-  drafts: 'Save drafts',
-  publish: 'Save drafts and publish',
-};
-
-function Tokens() {
-  const tokens = useApi<TokenInfo[]>('/tokens');
-  const [name, setName] = useState('');
-  const [scope, setScope] = useState<Scope>('drafts');
-  const [made, setMade] = useState<NewToken | null>(null);
-  const act = useAction();
-  return (
-    <>
-      <Section title={made ? 'Your token' : 'New token'}>
-        {made ? (
-          <div className="ed-form">
-            <CopyField label="Token" value={made.token} primary />
-            <p className="mk-muted">Copy this token now. You won't see it again.</p>
-            <Button kind="quiet" onClick={() => setMade(null)}>
-              Done
-            </Button>
-          </div>
-        ) : (
-          <form
-            className="ed-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              act.run(async () => {
-                setMade(await api<NewToken>('/tokens', { name, scope }));
-                setName('');
-                tokens.retry();
-              });
-            }}
-          >
-            <label className="field">
-              <span>Name</span>
-              <input
-                value={name}
-                maxLength={TOKEN_NAME_MAX}
-                placeholder="Laptop"
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            <div className="field">
-              <span aria-hidden="true">Allowed to</span>
-              <Pick<Scope>
-                field
-                label="Allowed to"
-                value={scope}
-                options={optionsOf(SCOPE_NAMES)}
-                onChange={setScope}
-              />
-            </div>
-            <Button kind="primary" type="submit" disabled={act.busy}>
-              Create token
-            </Button>
-          </form>
-        )}
-        <Problem>{act.error}</Problem>
-      </Section>
-      <Section title="Connect">
-        <p className="mk-lead">Run this, then paste the token when asked.</p>
-        <CopyField label="Sign-in command" value={`zolvery login --server ${location.origin}`} />
-      </Section>
-      <Section title="Active tokens">
-        <Load of={tokens}>
-          {(list) =>
-            list.length ? (
-              <Rows>
-                {list.map((t) => (
-                  <Row
-                    key={t.id}
-                    title={t.name}
-                    detail={`${SCOPE_NAMES[t.scope]} · ${t.usedAt ? `used ${ago(t.usedAt)}` : 'never used'} · expires ${new Date(t.expiresAt).toLocaleDateString()}`}
-                    actions={
-                      <Button
-                        kind="quiet"
-                        disabled={act.busy}
-                        aria-label={`Revoke ${t.name}`}
-                        onClick={() =>
-                          act.run(async () => {
-                            await api(`/tokens/${t.id}/revoke`, {});
-                            if (made?.id === t.id) setMade(null);
-                            tokens.retry();
-                          })
-                        }
-                      >
-                        Revoke
-                      </Button>
-                    }
-                  />
-                ))}
-              </Rows>
-            ) : (
-              <p className="mk-muted">No tokens yet.</p>
-            )
-          }
-        </Load>
-      </Section>
-    </>
-  );
-}
-
-export function TokensPage() {
-  return (
-    <Page narrow title="CLI tokens" back={{ to: '/make', label: 'My games' }}>
-      <MakersOnly invited>
-        <main className="column mk">
-          <p className="mk-lead">
-            A token lets the command line reach your games for 30 days. It can't change your
-            account.
-          </p>
-          <Tokens />
         </main>
       </MakersOnly>
     </Page>

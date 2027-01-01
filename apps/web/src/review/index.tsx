@@ -204,8 +204,6 @@ export default defineFeature({
         component: ({ game }) => game.slug && game.listed !== undefined && <Status game={game} />,
       },
     ],
-    'editor.publish': [
-      { component: (h) => h.draft.listed !== undefined && !h.draft.local && <Panel {...h} /> },
-    ],
+    'editor.publish': [{ component: (h) => h.draft.listed !== undefined && <Panel {...h} /> }],
   },
 });

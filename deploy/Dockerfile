@@ -10,7 +10,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY vendor ./vendor
 RUN pnpm fetch
 COPY . .
-RUN pnpm install --offline --frozen-lockfile && pnpm build && rm dist/cli.mjs
+RUN pnpm install --offline --frozen-lockfile && pnpm build
 
 FROM node:24-trixie-slim
 # Only Node is needed at run time. Nothing in the image can raise privileges.

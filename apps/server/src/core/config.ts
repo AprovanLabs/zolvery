@@ -108,7 +108,6 @@ export const BUDGET = {
     responseBytes: 64 * 1024,
     sessionsPerPlayer: 10,
     openInvites: 100,
-    tokensPerPlayer: 5,
     /** Sessions, and players, remembered in memory. */
     cached: 2000,
     /** Tries at a sign-up or rename when someone else took the same name meanwhile. */

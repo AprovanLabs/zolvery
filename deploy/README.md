@@ -150,7 +150,7 @@ Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Witho
 | `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
 | `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
 
-`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
+`API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
 
 ### Database tests
 

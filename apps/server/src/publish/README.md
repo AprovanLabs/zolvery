@@ -21,7 +21,7 @@ Old versions stay readable through `app.catalog.rules(version)` and `frame(versi
 
 Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. At an online table, players choose whether to finish or start over. Making an older version live keeps the boards.
 
-A board whose results can't be compared with earlier ones starts fresh by itself, on publish and when an older version goes live. `boardChange` decides: a changed kind, ranking, `order`, source, tiebreak, vote range, style, or tally. Other boards carry over, and open matches stop counting as after a reset. The server remembers each board's definition even while a version omits it. The editor and the command line warn beforehand, and responses list `restarted` boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
+A board whose results can't be compared with earlier ones starts fresh by itself, on publish and when an older version goes live. `boardChange` decides: a changed kind, ranking, `order`, source, tiebreak, vote range, style, or tally. Other boards carry over, and open matches stop counting as after a reset. The server remembers each board's definition even while a version omits it. The editor warns beforehand, and responses list `restarted` boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
 
 Deleting a game, or its maker's account, closes its open matches and online tables and removes its daily content.
 
@@ -38,11 +38,11 @@ Files in the `published` storage folder (`DATA_DIR/published` by default) that n
 
 Types are in `packages/kit/src/platform/editor.ts`.
 
-- `GET /api/maker/me`, `GET` and `POST /api/maker/games`
+- `GET` and `POST /api/maker/games`
 - `GET` and `POST /api/maker/games/:id`, `GET .../icon` for the draft's icon, then `POST .../preview`, `/check`, `/publish`, `/delete`
 - `GET .../versions[/:number]`, `POST .../versions/:number/live`
 - `GET` and `POST /api/remix/:slug`, `GET /api/maker/types`
 
 ## Web
 
-`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for a pane beside the preview and `maker.start` above the list of games, with `Feature.assists` saying when they apply. Fill `editor.panel` for a section beside versions, `editor.publish` for one in the Publish panel, `maker.game` for detail on a row of My games, and `maker.actions` for a control beside it.
+`apps/web/src/editor` serves `/make` and `/make/:id`. Fill the `editor.assist` slot for a pane beside the preview and `maker.start` above the list of games, with `Feature.assists` saying when they apply. Fill `editor.panel` for a section beside versions, `editor.publish` for one in the Publish panel, `maker.game` for detail on a row of My games, and `maker.actions` for a control beside it.

@@ -217,12 +217,10 @@ it('suspends every linked player when consent is withdrawn', async () => {
   expect(await people().suspended(10)).toHaveLength(3);
 });
 
-it('ends API tokens, holds back roles, and spares moderators', async () => {
-  expect((await a.as('maker')('/tokens', { scope: 'drafts' })).status).toBe(200);
+it('holds back roles, and spares moderators', async () => {
   await link('maker', '1');
   await link('mod', '1');
   expect((await withdraw('1')).status).toBe(200);
-  expect(await count(a.app.store, 'api_tokens')).toBe(0);
   expect(await people().get(a.ids.maker)).toMatchObject({ hidden: true, maker: false });
   expect(await me('mod')).toBe(a.ids.mod);
   expect(await people().get(a.ids.mod)).toMatchObject({ moderator: true });

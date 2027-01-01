@@ -1,4 +1,4 @@
-// Contracts shared by the server, the web app, and the CLI.
+// Contracts shared by the server and the web app.
 import type { Manifest } from '../runtime/protocol';
 import type { SignInProvider } from './accounts';
 import type { Actor } from './can';
@@ -37,7 +37,6 @@ export * from './stats';
 export * from './supply';
 export * from './tables';
 export * from './terms';
-export * from './tokens';
 export * from './usage';
 export * from './widgets';
 

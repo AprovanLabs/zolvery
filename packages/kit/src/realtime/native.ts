@@ -1,13 +1,11 @@
-// Runs a rules program in native JavaScript on the maker's own machine or at
-// build time. The server never uses this.
+// Runs a rules program in native JavaScript at build time. The server never uses this.
 import { spawn } from 'node:child_process';
 import type { PackedGame } from '../compile';
-import type { TraceUpload } from '../platform/replay';
 import type { MatchConfig } from '../runtime/protocol';
 import type { Executor } from '../runtime/rules';
 import { crossCheck } from './crosscheck';
 import { REPLAY } from './tape';
-import { checkTrace, fingerprint, type Recorded, sampleConfig } from './trace';
+import { checkTrace, type Recorded } from './trace';
 
 const NATIVE_MS = 10_000;
 const MAX_OUT = 1024 * 1024;
@@ -73,10 +71,3 @@ export function recordNatively(game: PackedGame, config: MatchConfig): Promise<R
 
 /** The cross-engine check with both engines on this machine. */
 export const localCrossCheck = (executor: Executor) => crossCheck(executor, recordNatively);
-
-/** What to send a server before it checks `game`, if anything. */
-export async function traceUpload(game: PackedGame): Promise<TraceUpload | null> {
-  const config = sampleConfig(game.manifest);
-  if (!config) return null;
-  return { rules: fingerprint(game.rules), recorded: await recordNatively(game, config) };
-}

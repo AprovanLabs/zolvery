@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type Actor, GUEST, profilePath } from 'zolvery/platform';
 import { auth, signIn } from '../auth/testing';
-import { tokenActor } from '../core/auth';
 import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import flags, { devFlags, flagsFeature } from '.';
@@ -140,7 +139,6 @@ it('follows rules for some and for everyone', async () => {
     false,
     false,
   ]);
-  expect(s.on(tokenActor(mod.actor, 'drafts'))).toBe(true);
   expect([s.flags.anyone(F), s.flags.everyone(F)]).toEqual([true, false]);
   expect((await s.call('/api/session', undefined, ann.headers)).body.flags).toBeUndefined();
   expect(logged.join('\n')).toContain(`some ${MODS} accounts=1`);

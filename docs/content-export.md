@@ -26,7 +26,7 @@ Each export replaces `export/`. Only games in `games/`, including their former n
 
 ## Editor games
 
-`--game <id>` copies one game made in the editor or with the command line. The id is the last part of the editor's address, `/make/<id>`. Repeat the option for more. The live version is copied, or the draft if the game was never published. Remixes of maker games and games a moderator hid are refused. Owner, notes, and AI prompts stay behind.
+`--game <id>` copies one game made in the editor. The id is the last part of the editor's address, `/make/<id>`. Repeat the option for more. The live version is copied, or the draft if the game was never published. Remixes of maker games and games a moderator hid are refused. Owner, notes, and AI prompts stay behind.
 
 To make the game first-party, confirm its author agrees to publish it here, read the source for personal details, and move the files to `games/<slug>/`. Add a `listing.json` and run `pnpm format` and `pnpm check`. If the game was published under that slug, remove the maker copy before deploying or choose another name.
 

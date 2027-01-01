@@ -170,8 +170,6 @@ export interface RouteOptions {
   shown?: (actor: Actor) => boolean;
   /** Checked before the handler runs. */
   allow?: Action;
-  /** Admits API tokens. Their scope still limits `can()`. Other routes refuse them. */
-  token?: boolean;
   bodyBytes?: number;
 }
 

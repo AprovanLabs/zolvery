@@ -472,7 +472,6 @@ test('keeps the editor and maker games out of the app', async ({ page, baseURL, 
   for (const path of [
     '/make',
     `/make/${made.id}`,
-    '/make/tokens',
     `/review/submit/${made.id}`,
     `/review/${made.id}`,
     '/join/abc',

@@ -40,7 +40,7 @@ afterEach(async () => {
 
 it('holds nothing back while billing is off', async () => {
   for (const e of all)
-    for (const who of [GUEST, guest, ann, { ...ann, scope: 'drafts' as const }]) {
+    for (const who of [GUEST, guest, ann]) {
       expect(can(who, e)).toBe(true);
       expect(needsPlan(who, e)).toBe(false);
     }

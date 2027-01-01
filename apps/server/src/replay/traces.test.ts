@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { createSandbox } from '@aprovan/rules-sandbox';
 import { expect, it } from 'vitest';
 import { buildKit, type PackedGame } from 'zolvery/compile';
-import { traceUpload } from 'zolvery/maker';
+import { recordNatively } from 'zolvery/maker';
 import type { CheckReport, TraceUpload } from 'zolvery/platform';
-import type { Trace } from 'zolvery/runtime';
+import { fingerprint, sampleConfig, type Trace } from 'zolvery/runtime';
 import { auth, signIn } from '../auth/testing';
 import boards from '../boards';
 import { testServer } from '../core/testing';
@@ -55,7 +55,10 @@ it('adds the cross-engine check to publishing', async () => {
 
     const d = (await s.call('/api/maker/games', { files })).body;
     const built = (await s.call(`/api/maker/games/${d.id}/preview`, {})).body as PackedGame;
-    const trace = (await traceUpload(built)) as TraceUpload;
+    const trace: TraceUpload = {
+      rules: fingerprint(built.rules),
+      recorded: await recordNatively(built, sampleConfig(built.manifest)!),
+    };
     expect((await upload({ ...trace, rules: 'x' })).status).toBe(400);
     expect((await upload({ ...trace, recorded: { steps: 0 } })).status).toBe(400);
 
