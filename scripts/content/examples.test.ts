@@ -23,6 +23,11 @@ import {
 import { checkExamples } from '../../packages/kit/src/runtime/check';
 import { checkDealt } from '../../packages/kit/src/runtime/entry';
 
+/** Days looked at when a game doesn't say how many prompts it has. */
+const USUAL_DAYS = 120;
+const MOST_DAYS = 400;
+const FROM = '2027-01-04';
+
 /** Why one prompt's examples fall short, or null. */
 function shortfall(b: VoteManifest, given: unknown): string | null {
   const list = Array.isArray(given) ? given : [];
