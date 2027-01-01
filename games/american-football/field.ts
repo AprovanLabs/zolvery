@@ -1,97 +1,115 @@
-// Rules and movement of a short game of American football. No DOM.
-import { clampTo, type Pad, type PadInput, type Random, readPad, roundTo, toPad } from 'zolvery';
-import { EDGE, KINDS, LINEUP, LOOKS, MID, PLAYS, playsOf, type Spot, WIDE } from './plays';
+// Rules and movement of a short game of sketched football. No DOM.
+import { clampTo, type Pad, type Random, readPad, roundTo, toPad } from 'zolvery';
+import {
+  ALL,
+  ATTACKS,
+  attackOf,
+  BOOK,
+  bend,
+  COVERS,
+  copyPlan,
+  coverOf,
+  edgeOf,
+  GUARD,
+  type Job,
+  job,
+  LINEUP,
+  MID,
+  NONE,
+  PATH,
+  type Plan,
+  pack,
+  QB,
+  RUSH,
+  SIDE,
+  type Spot,
+  unpack,
+  WIDE,
+  ZONE,
+} from './plan';
 
-export const RATE = 30;
+export const RATE = 20;
 export const LENGTH = 18_000;
 const DT = 1 / RATE;
-const sec = (n: number) => Math.round(n * RATE);
+export const sec = (n: number) => Math.round(n * RATE);
 
-/** Yards of field in view, and view units in a yard. */
-export const SPAN = 54;
-export const UNIT = 16;
-export const W = SPAN * UNIT;
-export const H = WIDE * UNIT;
-const BEHIND = 10;
-
-export const START = 40;
-export const EXTRA = 65;
+export const START = 65;
+export const EXTRA = 75;
 const OVERTIMES = 2;
-export const MOST_PLAYS = 8;
-export const KICK_FROM = 62;
-export const PICK_TIME = sec(15);
-export const PLAN_TIME = sec(8);
+export const MOST_PLAYS = 5;
+export const KICK_FROM = 72;
+export const PLAN_TIME = sec(30);
+export const REVEAL = sec(1.7);
+export const DEAD = sec(1.5);
+export const KICK = sec(1.6);
 
-// Players.
-export const QB = 0;
-export const RB = 1;
-export const SIDE = 7;
-export const ALL = 14;
-/** The receiver each defender covers, or -1. */
-const COVERS = [-1, -1, 2, 3, 4, 1, -1];
-export const FREE = 13;
-
-const SPEED = 8.6;
-const CARRY = 8.6;
-const CHASE = 9.2;
-/** Runs unfold slower than passes, so there is time to steer. */
-const RUN_PACE = 0.8;
-const ARM = 27;
-const REACH = 1.5;
+const SPEED = 8;
+const CARRY = 7.6;
+const CHASE = 8.2;
+const REACH = 1.6;
+export const ARM = 42;
+export const ZONE_R = 6.5;
 
 /**
  * Controls, then a command with a count that rises for each new one, the
- * level of a computer player, and 1 to see computer drives in brief.
+ * level of a computer player, and the command's payload.
  */
-export type Input = [number, number, number, number, number, number, number, number];
+export type Input = [number, number, number, number, number, number, number, string];
 
 export const CMD = {
-  pick: 10, // + slot
-  kick: 20,
-  pass: 30, // + receiver
-  juke: 40,
-  look: 50, // + look
-  plan: 60, // + look
+  /** Payload: `<down>:<packed plan>`. Shares a draft with teammates. */
+  draft: 1,
+  ready: 2,
+  /** Payload: `<x>,<y>,<power 0-100>,<receiver>`. */
+  throw: 3,
 };
 
-export type Phase = 'pick' | 'set' | 'live' | 'kick' | 'dead' | 'plan' | 'quick';
+export type Phase = 'plan' | 'reveal' | 'live' | 'kick' | 'dead';
 
 export interface State {
   phase: Phase;
   t: number;
   clock: number;
   over: boolean;
+  /** The side each seat plays for. */
+  team: number[];
   scores: number[];
-  /** Drives each side gets, and drives begun so far by both. */
   each: number;
   drive: number;
   poss: number;
+  /** Counts downs, so a late plan can't land on the next one. */
+  n: number;
   los: number;
+  /** Where the play under way began. */
+  snap: number;
   first: number;
   down: number;
   left: number;
-  menu: number[];
-  play: number;
-  look: number;
-  mirror: number;
-  /** Whether the defender has chosen a look for this down. */
-  called: number;
+  /** Packed plans of the offense and the defense. */
+  plans: string[];
+  ready: number[];
+  /** The player each seat controls, or -1. */
+  ctrl: number[];
+  /** Whether each seat has taken the controls this play. */
+  took: number[];
+  used: number[];
+  atk: number;
+  cov: number;
+  edge: number;
+  /** Recent calls of each side, newest last, for reading habits. */
+  past: number[][];
   x: number[];
   y: number[];
   vx: number[];
   vy: number[];
-  /** Next waypoint of each offensive player. */
+  /** Next corner of a route, or steps left in a defender's dive. */
   wp: number[];
-  /** Steps each player stays held or off balance. */
   held: number[];
-  /** The defender each blocker has taken, or -1. */
   mark: number[];
-  /** How loosely each defender covers. */
+  /** Yards of separation each defender gives up. */
   slack: number[];
-  /** Steps until the rush breaks through. */
   pocket: number;
-  cam: number;
-  /** 0 in the pocket, 1 in the air, 2 carried. */
+  /** 0 in the pocket, 1 in the air, 2 carried, 3 intercepted. */
   ball: number;
   carrier: number;
   target: number;
@@ -103,28 +121,28 @@ export interface State {
   ty: number;
   air: number;
   flight: number;
+  /** 0 lob, 1 spiral, 2 bullet. */
+  arc: number;
   ran: number;
-  juke: number;
-  jukeWay: number;
-  /** Whether the person steering has taken over. */
-  steer: number;
-  mine: number;
+  dash: number;
+  dashWay: number;
+  /** A receiver calling for the ball. */
+  want: number;
   call: string;
   gain: number;
-  /** 1 good for the offense, -1 bad, 0 neither. */
   mood: number;
   ended: number;
+  outcome: number;
   taps: number[];
   counts: number[];
   level: number[];
-  quick: number[];
-  /** The computer's drive played out in brief: yards reached after each play. */
-  path: number[];
-  outcome: number;
   luck: number;
+  /** Fixed for the match, so each computer has its own habits. */
+  style: number;
 }
 
 const r2 = (v: number) => roundTo(v, 2);
+const r1 = (v: number) => roundTo(v, 1);
 const len = (x: number, y: number) => Math.sqrt(x * x + y * y);
 export const gap = (s: State, a: number, b: number) => len(s.x[a] - s.x[b], s.y[a] - s.y[b]);
 const zeros = (n: number, v = 0) => Array.from({ length: n }, () => v);
@@ -134,99 +152,119 @@ export const input = (
   cmd = 0,
   count = 0,
   level = 0,
-  quick = 0,
+  body = '',
 ): Input => {
-  const p: PadInput = toPad(pad);
-  return [p[0], p[1], p[2], p[3], cmd, count, level, quick];
+  const p = toPad(pad);
+  return [p[0], p[1], p[2], p[3], cmd, count, level, body];
+};
+
+// Teams
+
+/** Alternates seats between the two sides. */
+export const splitTeams = (seats: number) => Array.from({ length: seats }, (_, i) => i % 2);
+export const mates = (s: State, side: number) => s.team.flatMap((t, i) => (t === side ? [i] : []));
+export const attacking = (s: State, seat: number) => s.team[seat] === s.poss;
+/** The first seat of a side calls runs and kicks. */
+export const captain = (s: State, side: number) => s.team.indexOf(side);
+const ORDER = [
+  [0, 2, 3, 1, 4],
+  [4, 2, 3, 1, 0],
+];
+
+/** The players of their side that `seat` plans for, as a bit mask. */
+export function share(s: State, seat: number) {
+  const side = s.team[seat];
+  const all = mates(s, side);
+  if (all.length === 1) return 31;
+  let mask = 0;
+  ORDER[side === s.poss ? 0 : 1].forEach((p, k) => {
+    if (all[k % all.length] === seat) mask |= 1 << p;
+  });
+  return mask;
+}
+export const owns = (s: State, seat: number, p: number) => (share(s, seat) & (1 << p)) !== 0;
+export const base = (s: State, seat: number) => (attacking(s, seat) ? 0 : SIDE);
+export const winners = (s: State) => {
+  const [a, b] = s.scores;
+  return a === b ? s.team.map((_, i) => i) : mates(s, a > b ? 0 : 1);
 };
 
 // The match
 
-export const drives = (s: State) => s.each * 2;
+const drives = (s: State) => s.each * 2;
 export const overtime = (s: State) => s.drive > drives(s);
-/** The last drive of regulation, or of the round of overtime under way. */
 const roundEnd = (s: State) => (overtime(s) ? s.drive + (s.drive % 2) : drives(s));
-function count(seat: number, from: number, to: number) {
+function count(side: number, from: number, to: number) {
   let n = 0;
-  for (let d = from; d <= to; d++) if ((d - 1) % 2 === seat) n++;
+  for (let d = from; d <= to; d++) if ((d - 1) % 2 === side) n++;
   return n;
 }
-/** Drives a side has left, counting the one under way. */
-export const drivesLeft = (s: State, seat: number) => count(seat, s.drive, roundEnd(s));
+export const drivesLeft = (s: State, side: number) => count(side, s.drive, roundEnd(s));
 export const lastChance = (s: State) => s.down >= 4 || s.left <= 1;
 export const canKick = (s: State) => s.los >= KICK_FROM && lastChance(s);
 export const kickLength = (s: State) => 100 - s.los + 17;
-export const kickOdds = (s: State) => clampTo(1.25 - kickLength(s) / 75, 0.4, 0.97);
-const isRun = (s: State) => s.play >= 0 && PLAYS[s.play].kind === 'run';
+export const kickOdds = (s: State) => clampTo(1.3 - kickLength(s) / 75, 0.45, 0.97);
 export const toGo = (s: State) => s.first - s.los;
 
-const across = (s: State, y: number) => (s.mirror ? WIDE - y : y);
-const home = (s: State) => clampTo(s.los - BEHIND, -10, 118 - SPAN);
-
-/** A waypoint of player `i` on the field. */
-export function spotOf(s: State, play: number, i: number, k: number): Spot {
-  const [dx, y] = PLAYS[play].routes[i - 1][k];
-  return [Math.min(s.los + dx, 108), across(s, y)];
+// Plans are read many times a step. This cache only saves work.
+const seen = ['', ''];
+const read: Plan[] = [];
+export function planOf(s: State, k: number): Plan {
+  if (seen[k] !== s.plans[k] || !read[k]) {
+    seen[k] = s.plans[k];
+    read[k] = unpack(s.plans[k])!.plan;
+  }
+  return read[k];
 }
-export const routeOf = (s: State, i: number) =>
-  s.play >= 0 && i >= 1 && i <= 4 ? PLAYS[s.play].routes[i - 1] : [];
+export const jobOf = (s: State, i: number): Job => planOf(s, i < SIDE ? 0 : 1).jobs[i % SIDE];
+export const isRun = (s: State) => planOf(s, 0).run > 0;
+export const eligible = (s: State, i: number) => i > 0 && i < SIDE && jobOf(s, i).kind === PATH;
+export const spotAt = (s: State, p: Spot): Spot => [Math.min(s.snap + p[0], 108), p[1]];
+
+/** The sketch a seat starts the down with. */
+export function opening(s: State, seat: number): Plan {
+  const k = attacking(s, seat) ? 0 : 1;
+  const p = copyPlan(planOf(s, k));
+  p.ctrl = ORDER[k].find((i) => owns(s, seat, i)) ?? -1;
+  return p;
+}
 
 function lineUp(s: State) {
-  for (let i = 0; i < SIDE; i++) {
-    s.x[i] = s.los + LINEUP[i][0];
-    s.y[i] = across(s, LINEUP[i][1]);
-  }
-  const cushion = [2.5, 3, 8][s.look];
-  const put = (d: number, dx: number, y: number) => {
-    s.x[SIDE + d] = r2(Math.min(s.los + dx, 108));
-    s.y[SIDE + d] = across(s, y);
-  };
-  put(0, 1.4, 15.5);
-  put(1, 1.4, 20.5);
-  put(2, cushion, 5.5);
-  put(3, cushion, 30.5);
-  put(4, cushion + 1, 11.5);
-  if (s.look === 0) {
-    put(5, 3.5, 23.5);
-    put(6, 7, 18);
-  } else if (s.look === 1) {
-    put(5, 1.5, 24);
-    put(6, 12, 18);
-  } else {
-    put(5, 6, 23);
-    put(6, 14, 18);
+  for (let i = 0; i < ALL; i++) {
+    s.x[i] = Math.min(s.snap + LINEUP[i][0], 107);
+    s.y[i] = LINEUP[i][1];
   }
   s.vx = zeros(ALL);
   s.vy = zeros(ALL);
-  s.wp = zeros(SIDE);
+  s.wp = zeros(ALL);
   s.held = zeros(ALL);
   s.mark = zeros(SIDE, -1);
   s.slack = zeros(SIDE);
   s.ball = 0;
   s.carrier = QB;
   s.target = -1;
+  s.want = -1;
   s.bx = s.x[QB];
   s.by = s.y[QB];
-  s.air = s.flight = s.ran = s.juke = s.jukeWay = s.steer = s.mine = 0;
-  s.cam = home(s);
+  s.air = s.flight = s.ran = s.dash = s.dashWay = s.arc = 0;
 }
 
 function nextDown(s: State, random: Random) {
-  s.phase = 'pick';
+  s.phase = 'plan';
   s.t = 0;
-  s.play = -1;
-  s.called = 0;
-  s.mirror = random.int(0, 1);
-  s.menu = KINDS.map((k) => random.pick(playsOf(k)));
-  // Near the goal line there is no room to go deep.
-  if (s.los > 85) s.menu[3] = random.pick(playsOf('short').filter((p) => p !== s.menu[1]));
-  // A field goal takes the place of one play.
-  if (canKick(s)) s.menu.splice(toGo(s) > 5 ? 0 : 3, 1);
-  const need = toGo(s);
-  const roll = random.next();
-  s.look = need <= 3 ? (roll < 0.55 ? 0 : roll < 0.85 ? 1 : 2) : random.int(0, 2);
-  if (need >= 12 && roll < 0.5) s.look = 2;
-  s.luck = r2(random.next());
+  s.n++;
+  s.snap = s.los;
+  s.luck = random.int(0, 9999);
+  const seats = s.team.length;
+  s.ready = zeros(seats);
+  s.ctrl = zeros(seats, -1);
+  s.took = zeros(seats);
+  s.used = zeros(seats);
+  const a = copyPlan(random.pick(BOOK[s.n % 2 ? 'quick' : 'deep']));
+  const c = copyPlan(random.pick(BOOK[s.n % 2 ? 'man' : 'zone']));
+  s.plans = [pack(a), pack(c)];
+  s.call = '';
+  s.gain = 0;
   lineUp(s);
 }
 
@@ -247,29 +285,36 @@ function nextDrive(s: State, random: Random) {
   s.down = 1;
   s.left = MOST_PLAYS;
   s.ended = 0;
-  s.path = [];
   nextDown(s, random);
 }
 
-export function start(each: number, random: Random): State {
+export function start(each: number, random: Random, team: number[] = [0, 1]): State {
+  const seats = team.length;
   const s: State = {
-    phase: 'pick',
+    phase: 'plan',
     t: 0,
     clock: 0,
     over: false,
+    team: team.slice(),
     scores: [0, 0],
     each,
     drive: 0,
     poss: 0,
+    n: 0,
     los: START,
+    snap: START,
     first: START + 10,
     down: 1,
     left: MOST_PLAYS,
-    menu: [],
-    play: -1,
-    look: 0,
-    mirror: 0,
-    called: 0,
+    plans: ['', ''],
+    ready: [],
+    ctrl: [],
+    took: [],
+    used: [],
+    atk: 0,
+    cov: 0,
+    edge: 0,
+    past: [[], [], [], []],
     x: zeros(ALL),
     y: zeros(ALL),
     vx: [],
@@ -279,7 +324,6 @@ export function start(each: number, random: Random): State {
     mark: [],
     slack: [],
     pocket: 0,
-    cam: 0,
     ball: 0,
     carrier: 0,
     target: -1,
@@ -291,25 +335,102 @@ export function start(each: number, random: Random): State {
     ty: 0,
     air: 0,
     flight: 0,
+    arc: 0,
     ran: 0,
-    juke: 0,
-    jukeWay: 0,
-    steer: 0,
-    mine: 0,
+    dash: 0,
+    dashWay: 0,
+    want: -1,
     call: '',
     gain: 0,
     mood: 0,
     ended: 0,
-    taps: [0, 0],
-    counts: [0, 0],
-    level: [0, 0],
-    quick: [0, 0],
-    path: [],
     outcome: 0,
+    taps: zeros(seats),
+    counts: zeros(seats),
+    level: zeros(seats),
     luck: 0,
+    style: random.int(0, 9999),
   };
   nextDrive(s, random);
   return s;
+}
+
+// Taking in plans
+
+function take(s: State, seat: number, body: string, lock: boolean) {
+  if (s.ready[seat]) return;
+  const cut = body.indexOf(':');
+  if (cut < 1 || Number(body.slice(0, cut)) !== s.n) return;
+  const got = unpack(body.slice(cut + 1));
+  if (!got) return;
+  const off = attacking(s, seat);
+  const k = off ? 0 : 1;
+  const p = copyPlan(planOf(s, k));
+  const mine = share(s, seat) & got.mask;
+  for (let i = 0; i < SIDE; i++) {
+    if (!(mine & (1 << i))) continue;
+    const j = got.plan.jobs[i];
+    if (off) p.jobs[i] = i > QB && j.kind === PATH ? j : job();
+    else if (j.kind === RUSH) p.jobs[i] = job(RUSH, [LINEUP[QB]]);
+    else if (j.kind === GUARD) p.jobs[i] = job(GUARD, [LINEUP[j.on]], j.on);
+    else if (j.kind === ZONE) p.jobs[i] = job(ZONE, [[Math.max(2, j.pts[0][0]), j.pts[0][1]]]);
+  }
+  if (off) {
+    if (captain(s, s.team[seat]) === seat) {
+      p.run = got.plan.run;
+      p.kick = got.plan.kick && canKick(s);
+    }
+    if (p.run && p.jobs[p.run].kind !== PATH) p.run = 0;
+  }
+  s.plans[k] = pack(p);
+  const c = got.plan.ctrl;
+  s.ctrl[seat] = c >= 0 && owns(s, seat, c) ? base(s, seat) + c : -1;
+  // While planning, marks that this seat has shared a draft.
+  s.took[seat] = 1;
+  if (lock) s.ready[seat] = 1;
+}
+
+export const planBody = (s: State, seat: number, p: Plan) => `${s.n}:${pack(p, share(s, seat))}`;
+
+function remember(list: number[], v: number) {
+  list.push(v);
+  if (list.length > 4) list.shift();
+}
+/** Calls a side made lately on offense or defense. */
+export const history = (s: State, side: number, offense: boolean) =>
+  s.past[side * 2 + (offense ? 0 : 1)];
+
+function reveal(s: State, random: Random) {
+  const a = copyPlan(planOf(s, 0));
+  const c = planOf(s, 1);
+  s.team.forEach((_, seat) => {
+    if (!s.took[seat] && !s.level[seat]) {
+      const o = opening(s, seat);
+      if (o.ctrl >= 0) s.ctrl[seat] = base(s, seat) + o.ctrl;
+    }
+    s.took[seat] = 0;
+  });
+  if (a.kick && canKick(s)) {
+    s.phase = 'kick';
+    s.t = 0;
+    s.outcome = random.next() < kickOdds(s) ? 3 : 0;
+    return;
+  }
+  // Somebody has to go out for a pass.
+  if (!a.run && !a.jobs.some((j) => j.kind === PATH)) {
+    a.jobs[2] = job(PATH, [[6, 8]]);
+    a.jobs[3] = job(PATH, [[6, 28]]);
+    s.plans[0] = pack(a);
+  }
+  const atk = attackOf(a);
+  const cov = coverOf(c);
+  s.atk = ATTACKS.indexOf(atk);
+  s.cov = COVERS.indexOf(cov);
+  s.edge = edgeOf(atk, cov);
+  remember(history(s, s.poss, true), s.atk);
+  remember(history(s, 1 - s.poss, false), s.cov);
+  s.phase = 'reveal';
+  s.t = 0;
 }
 
 // Ending a play
@@ -321,20 +442,16 @@ function whistle(s: State, call: string, mood: number) {
   s.mood = mood;
   s.left--;
 }
-
 function score(s: State, points: number, call: string) {
   s.scores[s.poss] += points;
   s.ended = 1;
   whistle(s, call, 1);
 }
-
 function turnover(s: State, call: string) {
   s.ended = 1;
   s.gain = 0;
   whistle(s, call, -1);
 }
-
-/** Moves the chains after a play that ended at `at`. */
 function settle(s: State, at: number, call: string) {
   if (at >= 100) {
     s.gain = 100 - s.los;
@@ -359,109 +476,116 @@ function settle(s: State, at: number, call: string) {
   whistle(s, call, s.gain >= 4 ? 1 : s.gain < 0 ? -1 : 0);
 }
 
-// The computer's drive in brief
-
-function brief(s: State, plan: number, random: Random) {
-  const skill = [1.3, 1.1, 1.65, 2.1][s.level[s.poss]] ?? 1.3;
-  // The computer leans one way for the drive.
-  const style = random.int(0, 2);
-  const read = style === plan ? 0.75 : 1.1;
-  let at = s.los;
-  let first = s.first;
-  let down = 1;
-  s.path = [at];
-  s.outcome = 0;
-  s.look = plan;
-  for (let n = MOST_PLAYS; n > 0; n--) {
-    const range = at >= KICK_FROM;
-    if ((down === 4 || n === 1) && range && (n === 1 || first - at > 3)) {
-      s.los = at;
-      if (random.next() < kickOdds(s)) s.outcome = 3;
-      s.path.push(at);
-      break;
-    }
-    const u = random.next();
-    const pick = plan === 1 ? 0.08 : 0.05;
-    if (u < pick) {
-      s.outcome = -1;
-      s.path.push(at);
-      break;
-    }
-    let gain = u < 0.28 ? random.int(-3, 1) : 3 + random.next() * 13 * skill * read;
-    if (u > 0.93) gain += 15 * skill * read;
-    at = Math.round(at + gain);
-    if (at >= 100) {
-      s.path.push(100);
-      s.outcome = 7;
-      break;
-    }
-    s.path.push(at);
-    if (at >= first) {
-      down = 1;
-      first = Math.min(100, at + 10);
-    } else if (++down > 4) break;
-  }
-  s.los = s.path[0];
-  s.phase = 'quick';
-  s.t = 0;
-}
-
-export const BRIEF_STEP = sec(0.55);
-
 // Snapping
+
+/** Skill of the side's computer help: 0 for people, 1 to 3 for computers. */
+const levelOf = (s: State, side: number) => s.level[captain(s, side)] ?? 0;
+const SKILL = [0, -0.05, 0, 0.12];
 
 function snap(s: State, random: Random) {
   s.phase = 'live';
   s.t = 0;
-  const kind = PLAYS[s.play].kind;
-  const edge = EDGE[kind][s.look];
-  const guard = [0, -0.25, 0, 0.15][s.level[1 - s.poss]];
-  s.pocket = sec([2.8, 1.4, 3.2][s.look] + random.next() * 0.6);
-  // One defender loses his man, and a good call often beats a second.
-  const beaten = random.int(2, 4);
-  const order = random.shuffle([2, 3, 4, 5].filter((d) => d !== beaten));
-  const second = random.next() < 0.35 + edge * 0.35 - guard;
-  const third = random.next() < 0.1 + edge * 0.25 - guard;
-  for (let d = 2; d < SIDE; d++) s.slack[d] = r2(0.8 + random.next() * 0.9 + edge * 0.3);
-  s.slack[beaten] = r2(3.1 + edge * 0.8 + random.next() * 1.1 - guard * 2);
-  if (second) s.slack[order[0]] = r2(2.8 + edge * 0.7 + random.next() * 1.1);
-  if (third) s.slack[order[1]] = r2(2.8 + random.next());
-  for (let d = 2; d < SIDE; d++) s.slack[d] = r2(clampTo(s.slack[d], 0.5, 6));
-  if (kind === 'run') {
-    s.ball = 2;
-    s.carrier = RB;
-    s.mark = [-1, -1, 9, 10, 11, 7, 8];
-    // The linebacker reads the play late, unless the defense stacked the box.
-    s.held[12] = sec([1.2, 1.4, 1.4][s.look] + random.next() * 0.6);
+  const a = planOf(s, 0);
+  const c = planOf(s, 1);
+  const rushers = c.jobs.filter((j) => j.kind === RUSH).length;
+  const blockers = a.jobs.filter((j, i) => i > 0 && j.kind === NONE).length;
+  const help = SKILL[levelOf(s, s.poss)] - SKILL[levelOf(s, 1 - s.poss)];
+  const time = 4.2 - Math.min(2, Math.max(0, rushers - 1)) * 0.8 + Math.min(2, blockers) * 0.3;
+  s.pocket = sec(
+    clampTo(time + s.edge * 0.6 + (rushers ? 0 : 1.5) + random.next() * 0.5, 2.3, 5.8),
+  );
+
+  const luck = random.int(1, 4);
+  for (let d = 0; d < SIDE; d++) {
+    const j = c.jobs[d];
+    let v = 1 + random.next() * 0.9 + s.edge * 0.8 + help * 1.2;
+    if (j.kind === GUARD) {
+      // A sharp cut shakes a defender in man coverage.
+      v += Math.min(1, bend(LINEUP[j.on], a.jobs[j.on].pts)) * 0.7;
+      if (j.on === luck) v += 1.1;
+      if (c.jobs.filter((o) => o.kind === GUARD && o.on === j.on).length > 1) v -= 0.8;
+    }
+    s.slack[d] = r1(clampTo(v, 0.5, 6));
   }
+  if (a.run) {
+    s.ball = 2;
+    s.carrier = a.run;
+    for (let d = 0; d < SIDE; d++) {
+      const j = c.jobs[d];
+      const late = (j.kind === RUSH ? 1.8 : 1.7) + s.edge * 0.55;
+      s.held[SIDE + d] = sec(Math.max(0.3, late + random.next() * 0.5 + help));
+    }
+  }
+  handOver(s);
+}
+
+const seatOf = (s: State, i: number) => s.ctrl.indexOf(i);
+
+/** Whoever threw, or plays alone, takes the carrier unless a teammate has them. */
+function handOver(s: State) {
+  if (s.ball !== 2) return;
+  let q = seatOf(s, s.carrier);
+  if (q < 0) {
+    q = seatOf(s, QB);
+    const side = mates(s, s.poss);
+    if (q < 0 && side.length === 1 && s.ctrl[side[0]] >= 0) q = side[0];
+    if (q < 0) return;
+    s.ctrl[q] = s.carrier;
+  }
+  s.took[q] = 0;
+  s.used[q] = 0;
 }
 
 // Movement
 
-function go(s: State, i: number, tx: number, ty: number, speed: number, grip = 0.3) {
+function push(s: State, i: number, vx: number, vy: number, grip = 0.4) {
+  s.vx[i] = r1(s.vx[i] + (vx - s.vx[i]) * grip);
+  s.vy[i] = r1(s.vy[i] + (vy - s.vy[i]) * grip);
+  s.x[i] = r2(Math.min(109, s.x[i] + s.vx[i] * DT));
+  s.y[i] = r2(clampTo(s.y[i] + s.vy[i] * DT, 1, WIDE - 1));
+}
+function go(s: State, i: number, tx: number, ty: number, speed: number, grip = 0.4) {
   const dx = tx - s.x[i];
   const dy = ty - s.y[i];
   const d = len(dx, dy);
-  const v = d < 0.05 ? 0 : Math.min(speed, d * 8);
-  const k = d < 0.05 ? 0 : v / d;
+  const k = d < 0.05 ? 0 : Math.min(speed, d * 6) / d;
   push(s, i, dx * k, dy * k, grip);
 }
 
-function push(s: State, i: number, vx: number, vy: number, grip = 0.3) {
-  s.vx[i] = r2(s.vx[i] + (vx - s.vx[i]) * grip);
-  s.vy[i] = r2(s.vy[i] + (vy - s.vy[i]) * grip);
-  s.x[i] = r2(s.x[i] + s.vx[i] * DT);
-  s.y[i] = r2(clampTo(s.y[i] + s.vy[i] * DT, 0.8, WIDE - 0.8));
+function follow(s: State, i: number, speed: number) {
+  const pts = jobOf(s, i).pts;
+  while (s.wp[i] < pts.length) {
+    const [tx, ty] = spotAt(s, pts[s.wp[i]]);
+    const dx = tx - s.x[i];
+    const dy = ty - s.y[i];
+    const d = len(dx, dy);
+    if (d < 0.8) {
+      s.wp[i]++;
+      continue;
+    }
+    push(s, i, (dx / d) * speed, (dy / d) * speed, 0.55);
+    return true;
+  }
+  return false;
 }
 
-/** Where receiver `i` will be after `steps` more steps along the route. */
+const steered = (s: State, i: number) => {
+  const seat = seatOf(s, i);
+  return seat >= 0 && s.took[seat] === 1;
+};
+
+/** Where receiver `i` will be after `steps` more steps. */
 function ahead(s: State, i: number, steps: number): Spot {
-  const route = routeOf(s, i);
   let x = s.x[i];
   let y = s.y[i];
+  if (steered(s, i)) {
+    const t = Math.min(steps, 14) * DT;
+    return [Math.min(108, x + s.vx[i] * t), clampTo(y + s.vy[i] * t, 1.5, WIDE - 1.5)];
+  }
+  const pts = jobOf(s, i).pts;
   let left = steps * SPEED * DT;
-  for (let k = s.wp[i]; k < route.length; k++) {
-    const [tx, ty] = spotOf(s, s.play, i, k);
+  for (let k = s.wp[i]; k < pts.length; k++) {
+    const [tx, ty] = spotAt(s, pts[k]);
     const d = len(tx - x, ty - y);
     if (d >= left) return [x + ((tx - x) * left) / d, y + ((ty - y) * left) / d];
     left -= d;
@@ -471,22 +595,130 @@ function ahead(s: State, i: number, steps: number): Spot {
   return [x, y];
 }
 
-/** Where a pass to `i` would land, and after how many steps. */
-export function lead(s: State, i: number): [number, number, number] {
+// Throwing
+
+/** Milliseconds a throw takes to charge fully. Power runs from 0 to 100. */
+export const CHARGE = 750;
+export const SWEET = [40, 80];
+export const ARCS = ['Lob', 'Spiral', 'Bullet'];
+export const arcOf = (power: number) => (power < SWEET[0] ? 0 : power <= SWEET[1] ? 1 : 2);
+const PACE = [20, 30, 42];
+
+export const flightOf = (far: number, arc: number) =>
+  Math.max(arc === 0 ? 12 : 6, Math.round((far / PACE[arc]) * RATE) + (arc === 0 ? 4 : 0));
+
+/** Where a pass to `i` should land, and after how many steps. */
+export function lead(s: State, i: number, arc = 1): [number, number, number] {
   let n = 10;
   let at: Spot = [s.x[i], s.y[i]];
   for (let k = 0; k < 3; k++) {
     at = ahead(s, i, n);
-    n = Math.max(8, Math.round((len(at[0] - s.x[QB], at[1] - s.y[QB]) / ARM) * RATE));
+    n = flightOf(len(at[0] - s.x[QB], at[1] - s.y[QB]), arc);
   }
   return [r2(at[0]), r2(at[1]), n];
+}
+
+/** The receiver best placed to reach a throw at (x, y), and how far off they are. */
+export function catcher(s: State, x: number, y: number, arc: number): [number, number] {
+  let best = -1;
+  let near = 1e9;
+  for (let i = 1; i < SIDE; i++) {
+    if (!eligible(s, i)) continue;
+    const [lx, ly] = lead(s, i, arc);
+    const d = Math.min(len(lx - x, ly - y), len(s.x[i] - x, s.y[i] - y));
+    if (d < near) {
+      near = d;
+      best = i;
+    }
+  }
+  return [best, near];
+}
+/** How near a receiver a throw must land to find their stride. */
+export const MAGNET = 4.5;
+
+/** Where a throw at (x, y) will go: [x, y, steps, receiver or -1]. */
+export function aimAt(
+  s: State,
+  x: number,
+  y: number,
+  arc: number,
+  to = -1,
+): [number, number, number, number] {
+  let dx = x - s.x[QB];
+  let dy = y - s.y[QB];
+  const far = len(dx, dy);
+  if (far > ARM) {
+    dx *= ARM / far;
+    dy *= ARM / far;
+    x = s.x[QB] + dx;
+    y = s.y[QB] + dy;
+  }
+  x = Math.min(109, x);
+  y = clampTo(y, 1, WIDE - 1);
+  let n = flightOf(len(dx, dy), arc);
+  if (!eligible(s, to)) to = catcher(s, x, y, arc)[0];
+  if (to > 0) {
+    const [lx, ly, ln] = lead(s, to, arc);
+    const off = Math.min(len(lx - x, ly - y), len(s.x[to] - x, s.y[to] - y));
+    // A throw near a receiver finds their stride. One into space makes them chase it.
+    if (off < MAGNET) return [lx, ly, ln, to];
+    const reach = len(s.x[to] - x, s.y[to] - y);
+    if (arc === 0) n = Math.max(n, Math.min(n + 12, Math.ceil((reach / 10) * RATE)));
+    if (reach > 2 + n * DT * 11) to = -1;
+  }
+  return [r2(x), r2(y), n, to];
+}
+
+/** The defender standing in the lane of a flat throw, or -1. */
+function inLane(s: State, x: number, y: number, wide: number) {
+  const dx = x - s.x[QB];
+  const dy = y - s.y[QB];
+  const far = len(dx, dy);
+  if (far < 10) return -1;
+  for (let d = SIDE; d < ALL; d++) {
+    if (s.held[d] > 0 || jobOf(s, d).kind === RUSH) continue;
+    const px = s.x[d] - s.x[QB];
+    const py = s.y[d] - s.y[QB];
+    const u = (px * dx + py * dy) / (far * far);
+    if (u * far < 5 || (1 - u) * far < 4) continue;
+    if (Math.abs(px * dy - py * dx) / far < wide) return d;
+  }
+  return -1;
+}
+
+export const throwBody = (x: number, y: number, power: number, to = -1) =>
+  `${r1(x)},${r1(y)},${Math.round(clampTo(power, 0, 100))},${to}`;
+
+/** Whether a defender in the lane gets a hand on this throw. */
+export const blocked = (s: State, x: number, y: number, arc: number) =>
+  arc === 2 ? inLane(s, x, y, 1.5) : -1;
+
+function release(s: State, ax: number, ay: number, arc: number, pick: number) {
+  if (s.ball !== 0) return;
+  const [x, y, n, to] = aimAt(s, ax, ay, arc, pick);
+  s.ball = 1;
+  s.target = to;
+  s.arc = arc;
+  s.fx = s.x[QB];
+  s.fy = s.y[QB];
+  s.tx = r2(x);
+  s.ty = r2(y);
+  s.air = 0;
+  s.flight = n;
+  const d = blocked(s, x, y, arc);
+  if (d >= 0) {
+    s.target = -d - 1;
+    s.tx = s.x[d];
+    s.ty = s.y[d];
+    s.flight = flightOf(len(s.tx - s.fx, s.ty - s.fy), arc);
+  }
 }
 
 function nearest(s: State, x: number, y: number) {
   let best = SIDE;
   let d = 1e9;
   for (let i = SIDE; i < ALL; i++) {
-    const e = len(s.x[i] - x, s.y[i] - y);
+    const e = len(s.x[i] - x, s.y[i] - y) + (s.held[i] > 0 ? 4 : 0);
     if (e < d) {
       d = e;
       best = i;
@@ -494,107 +726,105 @@ function nearest(s: State, x: number, y: number) {
   }
   return best;
 }
-
 /** Yards between receiver `i` and the nearest defender. */
 export const room = (s: State, i: number) => gap(s, i, nearest(s, s.x[i], s.y[i]));
 
-export const eligible = (s: State, i: number) => i >= 1 && i <= 4 && routeOf(s, i).length > 0;
+/** How a matchup shifts the chance of a catch, by attack and cover. */
+const WINDOW = [
+  [0, 0, 0],
+  [0, 0.22, -0.25],
+  [-0.22, 0.45, -0.18],
+];
+/** How much faster defenders close after a catch. */
+const CLOSE = [
+  [0, 0, 0],
+  [2, 3.5, 7],
+  [7, 2, 6.5],
+];
 
-function throwTo(s: State, i: number) {
-  if (!eligible(s, i) || s.ball !== 0) return;
-  const [tx, ty, n] = lead(s, i);
-  s.ball = 1;
-  s.target = i;
-  s.fx = s.x[QB];
-  s.fy = s.y[QB];
-  s.tx = tx;
-  s.ty = ty;
-  s.air = 0;
-  s.flight = n;
+/** The chance a pass is caught. */
+export function odds(s: State, sep: number, far: number, arc: number) {
+  const help = SKILL[levelOf(s, s.poss)] - SKILL[levelOf(s, 1 - s.poss)];
+  const open = clampTo(0.2 + (sep - 0.8) * 0.2, 0.15, 0.85);
+  return clampTo(
+    open +
+      WINDOW[s.atk][s.cov] -
+      Math.max(0, far - 16) * 0.01 +
+      [-0.04, 0.1, 0.04][arc] +
+      help * 0.15,
+    0.08,
+    0.96,
+  );
 }
 
-/** The chance a pass is caught with the nearest defender `sep` yards away. */
-const catchOdds = (sep: number, far: number) =>
-  clampTo(0.2 + (sep - 0.8) * 0.28, 0.2, 0.88) - Math.max(0, far - 14) * 0.01;
+function pick(s: State, d: number) {
+  s.carrier = d;
+  s.ball = 3;
+  turnover(s, 'picked');
+}
 
 function land(s: State, random: Random) {
   const i = s.target;
+  if (i < -1) {
+    if (random.next() < 0.25) return pick(s, -i - 1);
+    return settle(s, s.los, 'tipped');
+  }
   const d = nearest(s, s.tx, s.ty);
   const sep = len(s.x[d] - s.tx, s.y[d] - s.ty);
-  const far = len(s.tx - s.fx, s.ty - s.fy);
-  const kind = PLAYS[s.play].kind;
-  // A well-chosen play finds its window more often.
-  const odds = clampTo(
-    catchOdds(sep, far) +
-      EDGE[kind][s.look] * 0.14 +
-      { run: 0, short: -0.16, mid: -0.12, deep: -0.14 }[kind],
-    0.1,
-    0.93,
-  );
-  if (len(s.x[i] - s.tx, s.y[i] - s.ty) > 3) {
-    s.gain = 0;
+  if (i < 0 || len(s.x[i] - s.tx, s.y[i] - s.ty) > 3) {
+    if (sep < 1.8 && random.next() < 0.35) return pick(s, d);
     return settle(s, s.los, 'incomplete');
   }
-  if (random.next() < odds) {
+  const far = len(s.tx - s.fx, s.ty - s.fy);
+  if (random.next() < odds(s, sep, far, s.arc)) {
     s.ball = 2;
     s.carrier = i;
     s.ran = 0;
-    s.steer = 0;
+    s.took = s.took.map((v, k) => (attacking(s, k) ? 0 : v));
+    handOver(s);
     return;
   }
-  if (sep < 1.5 && random.next() < 0.16) {
-    s.carrier = d;
-    s.ball = 3;
-    return turnover(s, 'picked');
-  }
-  settle(s, s.los, sep < 2.5 ? 'broken' : 'incomplete');
+  if (sep < 2 && random.next() < [0.09, 0.07, 0.04][s.edge + 1]) return pick(s, d);
+  settle(s, s.los, sep < 3 ? 'broken' : 'incomplete');
 }
 
-function follow(s: State, i: number, speed: number) {
-  const route = routeOf(s, i);
-  if (s.wp[i] >= route.length) return false;
-  const [tx, ty] = spotOf(s, s.play, i, s.wp[i]);
-  if (len(tx - s.x[i], ty - s.y[i]) < 0.7) s.wp[i]++;
-  const dx = tx - s.x[i];
-  const dy = ty - s.y[i];
-  const d = len(dx, dy) || 1;
-  if (s.wp[i] >= route.length && d < 0.7 && route.length && i !== s.carrier) push(s, i, 0, 0);
-  else push(s, i, (dx / d) * speed, (dy / d) * speed, 0.45);
-  return true;
-}
-
-/** How long a block holds, in steps. */
-function holdFor(s: State, random: Random) {
-  const edge = isRun(s) ? EDGE.run[s.look] : 0;
-  const guard = [0, -0.2, 0, 0.12][s.level[1 - s.poss]];
-  const base = isRun(s) ? 1.25 : 0.3;
-  return sec(Math.max(0.3, base + edge * 0.4 - guard + random.next() * (isRun(s) ? 1.4 : 0.8)));
-}
-
-function block(s: State, i: number, random: Random) {
-  let m = s.mark[i];
-  if (m === -2) return push(s, i, 0, 0, 0.2);
-  if (m === -1) {
-    let best = isRun(s) ? 14 : 6;
+/** The computer's read of the field when nobody holds the passer. */
+function autoThrow(s: State, random: Random) {
+  const lvl = levelOf(s, s.poss);
+  const noise = [2.5, 5, 3, 1.5][lvl];
+  const wait = [0.9, 1.2, 1, 0.9][lvl] + (s.atk === 2 ? 0.6 : 0);
+  if (s.t < sec(wait) || s.t % 3) return;
+  let best = -1;
+  let top = -99;
+  let arc = 1;
+  for (let i = 1; i < SIDE; i++) {
+    if (!eligible(s, i)) continue;
+    const [tx, ty, f] = lead(s, i, 1);
+    let open = Math.min(room(s, i), 7);
     for (let d = SIDE; d < ALL; d++) {
-      if (s.mark.includes(d) || d === s.mine || s.x[d] < s.x[s.carrier] - 2) continue;
-      const e = gap(s, i, d);
-      if (e < best) {
-        best = e;
-        m = d;
-      }
+      if (jobOf(s, d).kind !== ZONE) continue;
+      open = Math.min(open, Math.max(0, len(s.x[d] - tx, s.y[d] - ty) - f * DT * 5));
     }
-    if (m === -1) return go(s, i, s.x[i] + 3, s.y[i], 4);
-    s.mark[i] = m;
+    const gain = tx - s.snap;
+    let v = open * 2 + gain * 0.28 + (random.next() - 0.5) * noise;
+    if (gain >= toGo(s)) v += 2;
+    if (gain < 2) v -= 4;
+    if (s.want === i) v += 8;
+    if (v > top) {
+      top = v;
+      best = i;
+      arc = lvl === 1 ? (s.luck % 2 ? 0 : 2) : lvl === 2 && s.luck % 3 ? 2 : lvl === 2 ? 0 : 1;
+      if (blocked(s, tx, ty, arc) >= 0) arc = 0;
+    }
   }
-  if (gap(s, i, m) < (i > 4 && isRun(s) ? 3 : 1.8)) {
-    s.held[m] = Math.max(s.held[m], holdFor(s, random));
-    s.held[i] = s.held[m];
-    s.mark[i] = -2;
-    return;
+  const hurried = s.t > s.pocket - sec(0.2);
+  if (best > 0 && (top > 12 - (1.5 * s.t) / RATE || hurried)) {
+    const [tx, ty] = lead(s, best, arc);
+    release(s, tx, ty, arc, best);
   }
-  go(s, i, s.x[m], s.y[m], SPEED);
 }
+
+// Running
 
 /** A clear way forward for a carrier nobody steers. */
 export function lane(s: State): number {
@@ -608,7 +838,7 @@ export function lane(s: State): number {
     let v = -Math.abs(way) * 0.8;
     if (py < 3 || py > WIDE - 3) v -= 6;
     for (let d = SIDE; d < ALL; d++) {
-      if (s.held[d] > 8 || s.x[d] < s.x[c] - 1) continue;
+      if (s.held[d] > 6 || s.x[d] < s.x[c] - 1) continue;
       const e = len(s.x[d] - px, s.y[d] - py);
       if (e < 8) v -= (8 - e) * 1.2;
     }
@@ -620,222 +850,297 @@ export function lane(s: State): number {
   return best;
 }
 
+const DASH = 7;
 function juke(s: State, way: number) {
-  if (s.ball !== 2 || s.juke !== 0) return;
+  if (s.dash) return;
   const c = s.carrier;
-  const d = nearest(s, s.x[c] + 2, s.y[c]);
+  const d = nearest(s, s.x[c], s.y[c]);
   let dir = Math.abs(way) > 0.2 ? Math.sign(way) : s.y[d] > s.y[c] ? -1 : 1;
   if (s.y[c] < 5) dir = 1;
   if (s.y[c] > WIDE - 5) dir = -1;
-  s.juke = 1;
-  s.jukeWay = dir;
+  s.dash = 1;
+  s.dashWay = dir;
   for (let k = SIDE; k < ALL; k++)
-    if (gap(s, k, c) < 4.5) s.held[k] = Math.max(s.held[k], sec(isRun(s) ? 0.35 : 0.6));
+    if (gap(s, k, c) < 4.5) s.held[k] = Math.max(s.held[k], sec(0.5));
 }
-const JUKE = 9;
 
-const fieldX = (s: State, p: Pad) => s.cam + p.x / UNIT;
-const fieldY = (p: Pad) => p.y / UNIT;
+const pushing = (p: Pad) => p.pointing || p.x !== 0 || p.y !== 0;
 
-function carry(s: State, pad: Pad, cmd: number) {
+function carry(s: State, pad: Pad | null, act: boolean) {
   const c = s.carrier;
   s.ran++;
+  const seat = seatOf(s, c);
   let way = 0;
-  let pace = 1;
-  let steering = false;
-  if (pad.pointing) {
-    const dy = fieldY(pad) - s.y[c];
-    way = clampTo(dy / 4, -1, 1);
-    steering = true;
-  } else if (pad.x !== 0 || pad.y !== 0) {
-    way = pad.y;
-    if (pad.x < 0) pace = 0.6;
-    steering = true;
+  const steering = !!pad && pushing(pad);
+  if (pad && steering) {
+    way = pad.pointing ? clampTo((pad.y - s.y[c]) / 4, -1, 1) : pad.y;
+    s.took[seat] = 1;
   }
-  if (cmd === CMD.juke || pad.pressed) juke(s, steering ? way : 0);
-  if (steering) s.steer = 1;
-  const speed = CARRY * pace * (isRun(s) ? RUN_PACE : 1);
-  if (s.juke > 0 && s.juke <= JUKE) {
-    s.juke++;
-    push(s, c, speed * 0.55, s.jukeWay * 13, 0.6);
-    return;
+  if (act) juke(s, way);
+  const speed = CARRY * (isRun(s) ? 0.85 : 1);
+  if (s.dash > 0 && s.dash <= DASH) {
+    s.dash++;
+    return push(s, c, speed * 0.6, s.dashWay * 12, 0.7);
   }
-  // A run follows its path to the line unless steered hard.
-  if (isRun(s) && s.x[c] < s.los + 1 && s.ran < sec(2)) {
-    const hard = steering && Math.abs(way) > 0.5 && s.ran > sec(0.7);
-    if (!hard && follow(s, c, speed)) return;
+  if (isRun(s) && !(steering && s.ran > sec(0.5)) && follow(s, c, speed)) return;
+  if (!steering) {
+    way = lane(s) * 0.8;
+    if (seat < 0 && !s.dash) {
+      const d = nearest(s, s.x[c], s.y[c]);
+      const often = [6, 2, 5, 9][levelOf(s, s.poss)];
+      if (gap(s, c, d) < 3 && s.held[d] === 0 && s.luck % 10 < often) juke(s, way);
+    }
   }
-  if (!steering) way = s.steer && !s.level[s.poss] ? 0 : lane(s) * 0.8;
   const side = way * 0.9;
   const fwd = 1 - Math.abs(way) * 0.25;
   const n = len(fwd, side);
-  push(s, c, (fwd / n) * speed, (side / n) * speed, 0.3);
+  push(s, c, (fwd / n) * speed, (side / n) * speed, 0.4);
 }
+
+function block(s: State, i: number, random: Random) {
+  let m = s.mark[i];
+  if (m === -2) return push(s, i, 0, 0, 0.3);
+  const run = isRun(s);
+  if (m === -1) {
+    let best = run ? 14 : 7;
+    for (let d = SIDE; d < ALL; d++) {
+      if (s.mark.includes(d) || s.x[d] < s.x[s.carrier] - 2) continue;
+      const e = gap(s, i, d);
+      if (e < best) {
+        best = e;
+        m = d;
+      }
+    }
+    if (m === -1) return go(s, i, s.x[i] + 3, s.y[i], 4);
+    s.mark[i] = m;
+  }
+  if (gap(s, i, m) < 2) {
+    const t = run ? 1.2 + s.edge * 0.5 + random.next() : 0.2 + random.next() * 0.4;
+    s.held[m] = Math.max(s.held[m], sec(Math.max(0.3, t)));
+    s.held[i] = s.held[m];
+    s.mark[i] = -2;
+    return;
+  }
+  go(s, i, s.x[m], s.y[m], SPEED);
+}
+
+function steer(s: State, i: number, pad: Pad, v: number) {
+  if (pad.pointing) return go(s, i, pad.x, pad.y, v);
+  const n = Math.max(1, len(pad.x, pad.y));
+  push(s, i, (pad.x / n) * v, (pad.y / n) * v, 0.5);
+}
+
+function offense(s: State, i: number, pads: Pad[], acts: boolean[], random: Random) {
+  const seat = seatOf(s, i);
+  const pad = seat >= 0 ? pads[seat] : null;
+  const act = seat >= 0 && acts[seat];
+  if (s.ball === 2 && i === s.carrier) return carry(s, pad, act);
+  if (i === QB) {
+    if (s.ball === 0) return go(s, i, s.snap - 7, s.y[i], 3);
+    return push(s, i, 0, 0);
+  }
+  if (s.held[i] > 0) return push(s, i, 0, 0);
+  if (s.ball === 2) return block(s, i, random);
+  if (!eligible(s, i)) {
+    if (pad && pushing(pad)) return steer(s, i, pad, SPEED);
+    // Picks up the nearest rusher.
+    let m = -1;
+    let near = 12;
+    for (let d = SIDE; d < ALL; d++)
+      if (jobOf(s, d).kind === RUSH && gap(s, i, d) < near) {
+        near = gap(s, i, d);
+        m = d;
+      }
+    if (m < 0) return go(s, i, s.snap - 3, MID + (s.y[i] - MID) * 0.6, 5);
+    return go(s, i, s.x[m] + (s.x[QB] - s.x[m]) * 0.3, s.y[m] + (s.y[QB] - s.y[m]) * 0.3, 6);
+  }
+  if (s.ball === 1 && i === s.target) {
+    const left = Math.max(1, s.flight - s.air) * DT;
+    const vx = (s.tx - s.x[i]) / left;
+    const vy = (s.ty - s.y[i]) / left;
+    const k = Math.min(1, 13 / (len(vx, vy) || 1));
+    return push(s, i, vx * k, vy * k, 1);
+  }
+  if (act) {
+    // A burst to get open, calling for the ball.
+    s.want = i;
+    for (let d = SIDE; d < ALL; d++)
+      if (gap(s, i, d) < 5) {
+        s.slack[d - SIDE] = r1(Math.min(7, s.slack[d - SIDE] + 1.5));
+        s.held[d] = Math.max(s.held[d], 5);
+      }
+  }
+  if (pad && pushing(pad)) {
+    s.took[seat] = 1;
+    return steer(s, i, pad, SPEED * 1.05);
+  }
+  if (steered(s, i)) return push(s, i, 0, 0);
+  if (!follow(s, i, SPEED)) push(s, i, 0, 0);
+}
+
+// Defense
 
 function chase(s: State, d: number, speed: number) {
   const c = s.carrier;
-  const e = gap(s, d, c);
-  const t = Math.min(1, e / 12) * 0.8;
-  go(s, d, s.x[c] + s.vx[c] * t, s.y[c] + s.vy[c] * t, speed, 0.22);
+  const t = Math.min(1, gap(s, d, c) / 12) * 0.8;
+  go(s, d, s.x[c] + s.vx[c] * t, s.y[c] + s.vy[c] * t, speed, 0.3);
 }
 
-function cover(s: State, d: number, i: number) {
-  // Separation opens as the route develops and closes again late.
-  const open = clampTo(s.t / sec(0.9), 0.3, 1) * clampTo(1.6 - (s.t - s.pocket) / sec(1.5), 0.5, 1);
-  const off = s.slack[d - SIDE] * open;
+function shadow(s: State, d: number, i: number, off: number, speed: number) {
   const v = len(s.vx[i], s.vy[i]);
-  // Defenders play beside their man, so separation holds while the ball is in the air.
-  let ux = v > 2 ? -s.vy[i] / v : 0.3;
+  let ux = v > 2 ? -s.vy[i] / v : 0.5;
   let uy = v > 2 ? s.vx[i] / v : 1;
   if (uy * (MID - s.y[i]) < 0) {
     ux = -ux;
     uy = -uy;
   }
-  ux += s.look === 2 ? 0.6 : -0.3;
   const n = len(ux, uy) || 1;
-  const [ax, ay] = ahead(s, i, 3);
-  go(s, d, ax + (ux / n) * off, ay + (uy / n) * off, SPEED * 1.4, 0.4);
+  const [ax, ay] = ahead(s, i, 2);
+  go(s, d, ax + (ux / n) * off, ay + (uy / n) * off, speed, 0.5);
+}
+
+/** The receiver a zone defender watches. */
+function threat(s: State, zx: number, zy: number) {
+  let best = -1;
+  let top = -1e9;
+  for (let i = 1; i < SIDE; i++) {
+    if (!eligible(s, i)) continue;
+    const e = len(s.x[i] - zx, s.y[i] - zy);
+    if (e > ZONE_R + 2) continue;
+    const v = s.x[i] - e * 1.5;
+    if (v > top) {
+      top = v;
+      best = i;
+    }
+  }
+  return best;
 }
 
 function defend(s: State, d: number) {
   const k = d - SIDE;
-  const guard = [1, 0.95, 1, 1.03][s.level[1 - s.poss]];
+  const j = jobOf(s, d);
+  const guard = [1, 0.95, 1, 1.03][levelOf(s, 1 - s.poss)];
+  const slack = s.slack[k];
   if (s.ball === 2) {
-    // Long runs wear the carrier down.
-    const from = isRun(s) ? [1.4, 1.5, 1.6][s.look] : 0;
-    const late = Math.min(6, Math.max(0, s.ran - sec(from)) / sec(isRun(s) ? 0.4 : 0.3));
-    const edge = isRun(s)
-      ? -EDGE.run[s.look] * 1 + 1.5
-      : 3.6 - EDGE[PLAYS[s.play].kind][s.look] * 0.8;
-    const wake = isRun(s) ? sec([0.9, 1.2, 1.3][s.look]) : 0;
-    if (s.ran < wake && k >= 2) return push(s, d, 0, 0, 0.2);
-    return chase(s, d, (CHASE + late + edge) * guard * (isRun(s) ? RUN_PACE : 1));
+    const run = isRun(s);
+    const late = Math.min(6, Math.max(0, s.ran - sec(run ? 2.6 : 0.1)) / sec(run ? 0.45 : 0.25));
+    const edge = run ? 1.5 - s.edge * 1.1 : CLOSE[s.atk][s.cov];
+    return chase(s, d, (CHASE + late + edge) * guard * (run ? 0.9 : 1));
   }
-  const rushes = k < 2 || (k === 5 && s.look === 1);
-  if (rushes) {
-    if (s.ball === 1) return push(s, d, 0, 0, 0.2);
-    const free = k === 5 ? s.t > s.pocket - sec(0.9) : s.t > s.pocket - (k ? sec(0.5) : 0);
-    if (free) return go(s, d, s.x[QB], s.y[QB], 7.5 * guard);
-    return go(s, d, s.los - 1.5 - (s.t / s.pocket) * 1.5, s.y[d], 1.5);
+  if (j.kind === RUSH) {
+    if (s.ball === 1) return push(s, d, 0, 0, 0.3);
+    if (s.t > s.pocket - sec(0.6) + (k % 2) * 4) return go(s, d, s.x[QB], s.y[QB], 8.5 * guard);
+    const u = Math.min(1, s.t / s.pocket);
+    return go(s, d, s.snap + 1 - u * 3.5, s.y[d] + (MID - s.y[d]) * 0.05, 3);
   }
-  const kind = PLAYS[s.play].kind;
-  const edge = EDGE[kind][s.look];
-  if (
-    s.ball === 1 &&
-    (COVERS[k] === s.target ||
-      (k === 6 && (kind === 'deep' || s.tx - s.los > 13)) ||
-      len(s.x[d] - s.tx, s.y[d] - s.ty) < 4)
-  ) {
-    const react = k === 6 ? sec(0.4 + edge * 0.35) : sec(0.1 + s.slack[k] * 0.06) + s.flight * 0.3;
-    if (s.air > react) return go(s, d, s.tx, s.ty, SPEED * 0.95 * guard);
-    return push(s, d, s.vx[d], s.vy[d]);
+  const open = clampTo(s.t / sec(0.8), 0.4, 1) * clampTo(1.7 - (s.t - s.pocket) / sec(1.5), 0.6, 1);
+  if (s.ball === 1) {
+    const e = len(s.x[d] - s.tx, s.y[d] - s.ty);
+    const mine = j.kind === GUARD && j.on === s.target;
+    if (mine || e < (j.kind === ZONE ? 7 : s.cov === 0 ? 7 : 4)) {
+      const react =
+        sec(0.1 + slack * 0.06 + (j.kind === ZONE ? 0.15 : 0)) + s.flight * [0.2, 0.3, 0.45][s.arc];
+      if (s.air > react) return go(s, d, s.tx, s.ty, SPEED * (1 - s.edge * 0.12) * guard);
+      return push(s, d, s.vx[d], s.vy[d]);
+    }
   }
-  if (k === 6) {
-    // The safety shades the deepest threat.
-    let deep = 2;
-    for (let i = 3; i <= 4; i++) if (s.x[i] > s.x[deep]) deep = i;
-    const floor = s.los + [14, 15, 16][s.look];
-    const lean = [0.3, 0.5, 0.7][s.look];
-    return go(
-      s,
-      d,
-      Math.min(108, Math.max(floor, s.x[deep] + 6 + edge * 2)),
-      MID + (s.y[deep] - MID) * lean,
-      SPEED * 0.9,
-      0.15,
-    );
+  if (j.kind === GUARD) {
+    if (!eligible(s, j.on)) return go(s, d, s.snap + 6, s.y[j.on], 4);
+    return shadow(s, d, j.on, slack * open, SPEED * 1.35);
   }
-  cover(s, d, COVERS[k]);
+  const [zx, zy] = spotAt(s, j.pts[0]);
+  const i = threat(s, zx, zy);
+  if (i > 0 && s.t > sec(0.4)) {
+    const off = 1.6 + slack * 0.8 * open;
+    // Sits between the receiver and the goal line, inside the zone.
+    let tx = s.x[i] + off * 0.8 + s.vx[i] * 0.2;
+    let ty = s.y[i] + (zy > s.y[i] ? 1 : -1) * off * 0.6;
+    const e = len(tx - zx, ty - zy);
+    const most = ZONE_R + 2;
+    if (e > most) {
+      tx = zx + ((tx - zx) / e) * most;
+      ty = zy + ((ty - zy) / e) * most;
+    }
+    return go(s, d, tx, ty, SPEED * 1.1);
+  }
+  go(s, d, zx, zy, SPEED);
 }
 
-function live(s: State, off: Pad, offCmd: number, def: Pad, random: Random) {
+function live(s: State, pads: Pad[], acts: boolean[], thrown: string, random: Random) {
   for (let i = 0; i < ALL; i++) if (s.held[i] > 0) s.held[i]--;
 
   if (s.ball === 0) {
-    if (offCmd > CMD.pass && offCmd <= CMD.pass + 4) throwTo(s, offCmd - CMD.pass);
+    if (thrown) {
+      const v = thrown.split(',').map(Number);
+      if (v.length === 4 && v.every((n) => Number.isFinite(n)))
+        release(s, v[0], v[1], arcOf(v[2]), Math.round(v[3]));
+    } else if (seatOf(s, QB) < 0) autoThrow(s, random);
   }
 
-  // Offense.
-  for (let i = 0; i < SIDE; i++) {
-    if (s.ball === 2 && i === s.carrier) carry(s, off, offCmd);
-    else if (i === QB) {
-      if (s.ball === 0) go(s, i, s.los - 7, s.y[i], 4);
-      else push(s, i, 0, 0);
-    } else if (s.ball === 2) {
-      if (s.held[i] > 0) push(s, i, 0, 0);
-      else block(s, i, random);
-    } else if (i > 4) go(s, i, s.x[i + 2] - 1.3, s.y[i + 2], 5);
-    else if (s.ball === 1 && i === s.target) {
-      const left = Math.max(1, s.flight - s.air) * DT;
-      push(s, i, (s.tx - s.x[i]) / left, (s.ty - s.y[i]) / left, 1);
-    } else if (!follow(s, i, SPEED)) push(s, i, 0, 0);
-  }
+  for (let i = 0; i < SIDE; i++) offense(s, i, pads, acts, random);
 
-  // Defense.
-  const human = !s.level[1 - s.poss];
-  const steering = human && (def.pointing || def.x !== 0 || def.y !== 0);
-  if (steering) s.mine = FREE;
   for (let d = SIDE; d < ALL; d++) {
-    if (s.held[d] > 0) {
-      push(s, d, 0, 0, 0.3);
+    const seat = seatOf(s, d);
+    if (seat >= 0 && acts[seat]) {
+      // A dive at the ball.
+      s.wp[d] = 8;
+      s.held[d] = 0;
+    }
+    if (s.wp[d] > 0) {
+      s.wp[d]--;
+      const [gx, gy] = s.ball === 1 ? [s.tx, s.ty] : [s.x[s.carrier], s.y[s.carrier]];
+      go(s, d, gx, gy, 14, 0.8);
+      if (s.wp[d] === 0 && len(gx - s.x[d], gy - s.y[d]) > REACH + 0.8) s.held[d] = sec(0.5);
       continue;
     }
-    if (d === s.mine && steering) {
-      const v = CHASE + 0.8;
-      if (def.pointing) go(s, d, fieldX(s, def), fieldY(def), v);
-      else {
-        const n = Math.max(1, len(def.x, def.y));
-        push(s, d, (def.x / n) * v, (def.y / n) * v);
-      }
+    if (s.held[d] > 0) {
+      push(s, d, 0, 0, 0.4);
+      continue;
+    }
+    if (seat >= 0 && pushing(pads[seat])) {
+      s.took[seat] = 1;
+      // A steered rusher still has to get through the line.
+      const slow = s.ball === 0 && s.x[d] < s.snap && s.t < s.pocket - sec(0.6);
+      steer(s, d, pads[seat], slow ? 2.5 : CHASE + 1);
       continue;
     }
     defend(s, d);
   }
 
-  // The ball.
   if (s.ball === 1) {
     s.air++;
     const u = s.air / s.flight;
     s.bx = r2(s.fx + (s.tx - s.fx) * u);
     s.by = r2(s.fy + (s.ty - s.fy) * u);
     if (s.air >= s.flight) land(s, random);
-  } else {
-    const c = s.carrier;
-    s.bx = s.x[c];
-    s.by = s.y[c];
-    if (s.ball === 0) {
-      for (let d = SIDE; d < ALL; d++) if (gap(s, d, QB) < REACH) return settle(s, s.x[QB], 'sack');
-      if (s.t > sec(8)) return settle(s, s.los, 'incomplete');
-    } else {
-      if (s.x[c] >= 100) return settle(s, 100, 'touchdown');
-      const safe = s.juke > 0 && s.juke <= JUKE;
-      if (!safe && s.ran > 5)
-        for (let d = SIDE; d < ALL; d++)
-          if (s.held[d] === 0 && gap(s, d, c) < REACH) return settle(s, s.x[c] + 0.5, 'gain');
-      if (s.ran > sec(14)) return settle(s, s.x[c], 'gain');
-    }
+    return;
   }
-  const want = clampTo(Math.max(home(s), s.bx - 18), -10, 118 - SPAN);
-  s.cam = r2(s.cam + (want - s.cam) * 0.12);
+  const c = s.carrier;
+  s.bx = s.x[c];
+  s.by = s.y[c];
+  if (s.ball === 0) {
+    for (let d = SIDE; d < ALL; d++) if (gap(s, d, QB) < REACH) return settle(s, s.x[QB], 'sack');
+    if (s.t > sec(8)) return settle(s, s.los, 'incomplete');
+    return;
+  }
+  if (s.x[c] >= 100) return settle(s, 100, 'touchdown');
+  const safe = s.dash > 0 && s.dash <= DASH;
+  if (!safe && s.ran > 4)
+    for (let d = SIDE; d < ALL; d++)
+      if (s.held[d] === 0 && gap(s, d, c) < REACH + (s.wp[d] > 0 ? 0.8 : 0))
+        return settle(s, s.x[c] + 0.5, 'gain');
+  if (s.ran > sec(14)) settle(s, s.x[c], 'gain');
+}
+
+/** Whether the player `seat` controls has a move to make. */
+export function canAct(s: State, seat: number) {
+  const c = s.ctrl[seat];
+  if (c < 0) return false;
+  if (c >= SIDE) return true;
+  return s.ball === 2 ? c === s.carrier : s.ball === 0 && eligible(s, c);
 }
 
 // One step
-
-function command(s: State, raw: unknown, seat: number) {
-  if (!Array.isArray(raw)) return 0;
-  const level = raw[6];
-  s.level[seat] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
-  s.quick[seat] = raw[7] === 1 ? 1 : 0;
-  const n = raw[5];
-  if (!Number.isInteger(n) || n < 0 || n > 1e6) return 0;
-  const fresh = n !== s.counts[seat] && n !== 0;
-  s.counts[seat] = n;
-  return fresh && Number.isInteger(raw[4]) ? (raw[4] as number) : 0;
-}
-
-const DEAD = sec(1.5);
-const SET = sec(1.1);
-export const KICK = sec(1.6);
 
 export function step(s: State, inputs: readonly unknown[], random: Random) {
   if (s.over) return;
@@ -844,51 +1149,55 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
     s.over = true;
     return;
   }
-  const pads = [readPad(inputs[0], s.taps, 0), readPad(inputs[1], s.taps, 1)];
-  const cmds = [command(s, inputs[0], 0), command(s, inputs[1], 1)];
-  const o = s.poss;
-  const d = 1 - o;
+  const pads: Pad[] = [];
+  const acts: boolean[] = [];
+  let thrown = '';
+  for (let seat = 0; seat < s.team.length; seat++) {
+    const raw = inputs[seat];
+    const pad = readPad(raw, s.taps, seat);
+    pads.push(pad);
+    let cmd = 0;
+    let body = '';
+    if (Array.isArray(raw)) {
+      const level = raw[6];
+      s.level[seat] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
+      if (s.level[seat] && s.phase === 'live') s.ctrl[seat] = -1;
+      const n = raw[5];
+      if (Number.isInteger(n) && n >= 0 && n <= 1e6) {
+        if (n !== s.counts[seat] && n !== 0 && Number.isInteger(raw[4])) {
+          cmd = raw[4];
+          body = typeof raw[7] === 'string' ? raw[7].slice(0, 80) : '';
+        }
+        s.counts[seat] = n;
+      }
+    }
+    if (s.phase === 'plan' && (cmd === CMD.draft || cmd === CMD.ready))
+      take(s, seat, body, cmd === CMD.ready);
+    let act = false;
+    if (s.phase === 'live') {
+      if (cmd === CMD.throw && s.ctrl[seat] === QB) thrown = body;
+      if (pad.pressed && canAct(s, seat) && !s.used[seat]) {
+        act = true;
+        s.used[seat] = 1;
+      }
+    }
+    acts.push(act);
+  }
   s.t++;
 
   switch (s.phase) {
-    case 'pick': {
-      if (s.quick[d] && s.level[o] && s.left === MOST_PLAYS) {
-        s.phase = 'plan';
-        s.t = 0;
-        return;
-      }
-      const look = cmds[d] - CMD.look;
-      if (look >= 0 && look < LOOKS.length) {
-        s.look = look;
-        s.called = 1;
-        lineUp(s);
-      }
-      let slot = cmds[o] - CMD.pick;
-      if (cmds[o] === CMD.kick && canKick(s)) {
-        s.phase = 'kick';
-        s.t = 0;
-        s.outcome = random.next() < kickOdds(s) ? 3 : 0;
-        s.gain = 0;
-        return;
-      }
-      if (s.t >= PICK_TIME) slot = 1;
-      if (slot >= 0 && slot < s.menu.length) {
-        s.play = s.menu[slot];
-        s.phase = 'set';
-        s.t = 0;
-      }
+    case 'plan':
+      if (s.t >= PLAN_TIME || s.ready.every((r) => r === 1)) reveal(s, random);
       return;
-    }
-    case 'set':
-      if (s.t >= (s.level[o] ? sec(0.6) : SET) || (s.t > 6 && pads[o].pressed)) snap(s, random);
+    case 'reveal':
+      if (s.t >= REVEAL) snap(s, random);
       return;
     case 'live':
-      return live(s, pads[o], cmds[o], pads[d], random);
+      return live(s, pads, acts, thrown, random);
     case 'kick': {
       const u = Math.min(1, s.t / (KICK * 0.7));
-      s.bx = r2(s.los - 6 + (113 - s.los) * u);
+      s.bx = r2(s.los - 6 + (110 - s.los) * u);
       s.by = r2(MID + (s.outcome ? 0 : 8 * u));
-      s.cam = r2(s.cam + (clampTo(s.bx - 30, s.cam, Math.max(s.cam, 118 - SPAN)) - s.cam) * 0.15);
       if (s.t >= KICK) {
         if (s.outcome) score(s, 3, 'kick');
         else turnover(s, 'miss');
@@ -896,31 +1205,10 @@ export function step(s: State, inputs: readonly unknown[], random: Random) {
       return;
     }
     case 'dead':
-      if (s.t >= (s.ended ? sec(2) : DEAD)) {
+      if (s.t >= (s.ended ? sec(2.2) : DEAD)) {
         if (s.ended) nextDrive(s, random);
         else nextDown(s, random);
       }
       return;
-    case 'plan': {
-      let plan = cmds[d] - CMD.plan;
-      if (s.t >= PLAN_TIME) plan = 1;
-      if (plan >= 0 && plan < LOOKS.length) brief(s, plan, random);
-      return;
-    }
-    case 'quick': {
-      const n = Math.min(s.path.length - 1, Math.floor(s.t / BRIEF_STEP));
-      const u = Math.min(1, (s.t % BRIEF_STEP) / BRIEF_STEP);
-      const to = s.path[Math.min(s.path.length - 1, n + 1)];
-      s.bx = r2(s.path[n] + (to - s.path[n]) * u);
-      if (s.t >= (s.path.length - 1) * BRIEF_STEP) {
-        s.los = Math.min(99, s.path[s.path.length - 1]);
-        s.first = Math.min(100, s.los + 10);
-        s.gain = 0;
-        s.ball = 4;
-        if (s.outcome > 0) score(s, s.outcome, s.outcome === 7 ? 'touchdown' : 'kick');
-        else turnover(s, s.outcome < 0 ? 'picked' : 'stopped');
-      }
-      return;
-    }
   }
 }

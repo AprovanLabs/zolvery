@@ -1,3 +1,4 @@
+// Sketches plays, throws, runs, and defends in American Football.
 import { expect, type Page, test } from '@playwright/test';
 import { choose, startGame } from './people';
 import {
@@ -16,81 +17,118 @@ const stage = (page: Page) => frameOf(page).locator('.fb-stage');
 const man = (page: Page, i: number) => frameOf(page).locator(`[data-man="${i}"]`);
 const num = async (page: Page, i: number, axis: 'x' | 'y') =>
   Number(await man(page, i).getAttribute(`data-${axis}`));
-const plays = (page: Page) =>
-  frameOf(page).getByRole('group', { name: 'Plays' }).getByRole('button');
-const defense = (page: Page) =>
-  frameOf(page).getByRole('group', { name: 'Defense' }).getByRole('button');
+const styles = (page: Page, side: 'Offense' | 'Defense') =>
+  frameOf(page).getByRole('group', { name: side }).getByRole('button');
+const button = (page: Page, name: string | RegExp) => frameOf(page).getByRole('button', { name });
 const phase = (page: Page, p: string) =>
-  expect(stage(page)).toHaveAttribute('data-phase', p, { timeout: 15_000 });
+  expect(stage(page)).toHaveAttribute('data-phase', p, { timeout: 20_000 });
 
-/** Waits for the next call, or reports that the drive is over. */
-async function nextCall(page: Page) {
-  await expect
-    .poll(async () => (await plays(page).count()) > 0 || (await defense(page).count()) > 0, {
-      timeout: 25_000,
-    })
-    .toBe(true);
-  return (await plays(page).count()) > 0;
+/** Drags from player `i` through offsets given in yards across and up the field. */
+async function sketch(page: Page, i: number, ...moves: [number, number][]) {
+  const box = (await field(page).boundingBox())!;
+  const u = box.width / 36;
+  const { x, y } = await middle(man(page, i));
+  const hand = await press(page, { x, y });
+  for (const [dx, dy] of moves) await hand.to({ x: x + dx * u, y: y - dy * u });
+  await hand.up();
 }
 
-test('runs and passes in American Football @phone', async ({ page, isMobile }) => {
+async function tap(page: Page, i: number) {
+  const { x, y } = await middle(man(page, i));
+  const hand = await press(page, { x, y });
+  await hand.up();
+}
+
+/** Waits for the next plan, and says whether this side has the ball. */
+async function nextPlan(page: Page) {
+  await expect(button(page, /^(Snap|Ready)/)).toBeVisible({ timeout: 25_000 });
+  return (await stage(page).getAttribute('data-side')) === 'offense';
+}
+
+test('sketches, runs, and passes in American Football @phone', async ({ page }) => {
   test.setTimeout(60_000);
   const errors = watchErrors(page);
   await page.goto('/play/american-football?mode=local');
   await begin(page);
   const box = (await field(page).boundingBox())!;
-  expect(box.height > box.width).toBe(isMobile);
-  await expect(plays(page)).toHaveCount(4);
-  const last = (await plays(page).nth(3).boundingBox())!;
-  expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width);
-  expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height);
+  expect(box.height).toBeGreaterThan(box.width);
+  await expect(styles(page, 'Offense')).toHaveCount(3);
+  const dock = (await frameOf(page).locator('.fb-dock').boundingBox())!;
+  const go = (await button(page, 'Snap').boundingBox())!;
+  expect(go.y + go.height).toBeLessThanOrEqual(dock.y + dock.height);
+  expect(go.x + go.width).toBeLessThanOrEqual(dock.x + dock.width);
 
-  // A run, with a juke.
-  await plays(page).first().click();
+  // Tapping a player takes control of them, and tapping again lets go.
+  await tap(page, 2);
+  await expect(frameOf(page).locator('[data-ctrl="2"]')).toBeVisible();
+  await tap(page, 0);
+  await expect(frameOf(page).locator('[data-ctrl="0"]')).toBeVisible();
+
+  // A line from the passer is a run.
+  await sketch(page, 0, [0, 4], [2, 10], [4, 16]);
+  await expect(styles(page, 'Offense').first()).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Snap').click();
   await phase(page, 'live');
   await expect(stage(page)).toHaveAttribute('data-ball', '2');
   const from = await num(page, 1, 'x');
-  await frameOf(page).getByRole('button', { name: 'Juke' }).click();
-  await expect(frameOf(page).getByRole('button', { name: 'Juke used' })).toBeVisible();
+  await button(page, 'Juke').click();
+  await expect(button(page, 'Juke used')).toBeVisible();
   await expect.poll(() => num(page, 1, 'x')).toBeGreaterThan(from);
   await expect(frameOf(page).locator('.z-arena-call')).toBeVisible({ timeout: 20_000 });
 
-  // A pass to a receiver pressed on the field.
-  if (await nextCall(page)) {
-    await plays(page).nth(1).click();
+  if (await nextPlan(page)) {
+    await button(page, 'Clear').click();
+    await expect(button(page, 'Snap')).toBeDisabled();
+    await sketch(page, 2, [0, 8], [0, 16], [6, 22]);
+    await expect(styles(page, 'Offense').nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Snap').click();
     await expect(frameOf(page).locator('[data-target]').first()).toBeVisible();
-    const at = await middle(man(page, 2));
-    if (isMobile) await page.touchscreen.tap(at.x, at.y);
-    else await page.mouse.click(at.x, at.y);
-    await expect(frameOf(page).locator('[data-target]')).toHaveCount(0);
+    const { x, y } = await middle(man(page, 2));
+    const hand = await press(page, { x, y });
+    await expect(frameOf(page).locator('[data-aim]')).toBeVisible();
+    await page.waitForTimeout(450);
+    await hand.up();
     await expect(stage(page)).not.toHaveAttribute('data-ball', '0');
   }
   expect(errors).toEqual([]);
 });
 
-test('calls plays by key and answers the computer drive', async ({ page }) => {
+test('plays by key and sketches a defense', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.goto('/play/american-football');
   await choose(page, 'Drives each', '1');
   await startGame(page);
   await begin(page);
-  await expect(plays(page)).toHaveCount(4);
-  await page.keyboard.press('3');
-  await expect(frameOf(page).locator('[data-target]').first()).toBeVisible();
+  await expect(styles(page, 'Offense')).toHaveCount(3);
   await page.keyboard.press('2');
+  await page.keyboard.press('Enter');
+  await expect(frameOf(page).locator('[data-target]').first()).toBeVisible();
+  await page.keyboard.down('2');
+  await expect(frameOf(page).locator('[data-aim]')).toBeVisible();
+  await page.keyboard.up('2');
   await expect(stage(page)).not.toHaveAttribute('data-ball', '0');
 
   // Holding the ball gives up sacks until the drive ends.
-  while (await nextCall(page)) {
-    await plays(page).nth(1).click();
-    await expect(plays(page)).toHaveCount(0);
+  while (await nextPlan(page)) {
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Snap')).toHaveCount(0);
   }
-  await defense(page).nth(1).click();
-  await expect(frameOf(page).locator('[data-brief]')).toContainText('Blitz');
-  await expect(frameOf(page).locator('[data-brief] strong[data-on]')).toBeVisible({
-    timeout: 15_000,
-  });
+  await styles(page, 'Defense').nth(2).click();
+  await expect(styles(page, 'Defense').nth(2)).toHaveAttribute('aria-pressed', 'true');
+  // Drag the rover onto the passer for a blitz.
+  const a = await middle(man(page, 6));
+  const q = await middle(man(page, 0));
+  const hand = await press(page, { x: a.x, y: a.y });
+  await hand.to({ x: (a.x + q.x) / 2, y: (a.y + q.y) / 2 });
+  await hand.to({ x: q.x, y: q.y + 10 });
+  await hand.up();
+  await expect(styles(page, 'Defense').first()).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Ready').click();
+  await expect(frameOf(page).locator('[data-versus]')).toContainText('Blitz');
+  await phase(page, 'live');
+  await button(page, 'Dive').click();
+  await expect(button(page, 'Dive used')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -101,18 +139,21 @@ test('plays American Football online', async ({ page, browser, baseURL }) => {
     settings: { drives: '1' },
     lag: 60,
   });
-  await expect(plays(page).or(defense(page)).first()).toBeVisible();
-  const [off, def] = (await plays(page).count()) ? [page, t.guest] : [t.guest, page];
-  await defense(def).nth(2).click();
-  await expect(defense(def).nth(2)).toHaveAttribute('aria-pressed', 'true');
-  await expect(frameOf(off).getByText('Deep defense')).toBeVisible();
-  await plays(off).nth(1).click();
+  const [off, def] = (await nextPlan(page)) ? [page, t.guest] : [t.guest, page];
+  await styles(off, 'Offense').nth(2).click();
+  await styles(def, 'Defense').nth(1).click();
+  await button(off, /^Snap/).click();
+  await expect(frameOf(off).getByText('Locked in')).toBeVisible();
+  // Neither side sees the other's plan before the reveal.
+  await expect(frameOf(def).locator('[data-route="2"]')).toHaveCount(0);
+  await button(def, /^Ready/).click();
+  await expect(frameOf(off).locator('[data-versus]')).toContainText('Deep beats Man');
+  await expect(frameOf(def).locator('[data-versus]')).toContainText('Deep beats Man');
   await phase(def, 'live');
-  // The defender steers the safety toward the sideline.
-  const safety = await num(def, 13, 'y');
-  const hand = await press(def, await spot(def, 0.6, 0.2));
-  await hand.to(await spot(def, 0.6, 0.1));
-  await expect.poll(() => num(off, 13, 'y')).toBeLessThan(safety - 3);
+  const safety = await num(def, 9, 'y');
+  const hand = await press(def, await spot(def, 0.2, 0.5));
+  await hand.to(await spot(def, 0.05, 0.5));
+  await expect.poll(() => num(off, 9, 'y')).toBeLessThan(safety - 3);
   await hand.up();
   await expect(frameOf(def).locator('.z-arena-call')).toBeVisible({ timeout: 20_000 });
   await forfeit(t.guest);
