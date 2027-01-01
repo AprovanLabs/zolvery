@@ -52,6 +52,7 @@ import { playPath, verdict } from '../play/model';
 import { useIntro } from '../play/rules';
 import { paced, SettingsForm, SpeedRow } from '../play/setup';
 import { Stage } from '../play/stage';
+import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
 import { beforePlay, handoff, passesTurns } from './handoff';
@@ -78,7 +79,7 @@ import {
 } from './parts';
 import { heir, hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
-import { DeliveryNote, SendToChat, type Talk, TurnBar, useTalk } from './talk';
+import { DeliveryNote, SendRow, SendToChat, type Talk, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
 import { PassAlong } from './turns';
 
@@ -1309,7 +1310,7 @@ function Room({
             action={<Next {...props} />}
             below={
               chat ? (
-                seated && <TurnBar {...chat} />
+                seated && <SendRow {...chat} />
               ) : (
                 <>
                   {ahead && <SendAhead table={table} game={game} />}
@@ -1318,6 +1319,7 @@ function Room({
                 </>
               )
             }
+            whose={chat && seated ? whoseTurn(chat.talk.latest(live)) : null}
             hold={chat ? seated : (ahead || passesTurns(table, me)) && !inChat()}
             extra={
               <div className="table-after">

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameDetail, LiveMatch, Table } from 'zolvery/platform';
-import { bubblePath, chatTable, chatTurns, momentOf, sendLabel, turnLine } from './chat';
+import { bubblePath, chatTable, chatTurns, momentOf, sendLabel, whoseTurn } from './chat';
 
 const game = { manifest: { name: 'Rally', seats: { min: 2, max: 2 } } } as GameDetail;
 const seats = [
@@ -87,17 +87,17 @@ it('keeps captions short', () => {
   expect(c.summary).toHaveLength(160);
 });
 
-it('labels the send button and the turn', () => {
+it('labels the send button and leaves the turn to the game', () => {
   expect(sendLabel(table(), game, 'a')).toBe('Send move');
   expect(sendLabel(table({ mover: 1 }), game, 'a')).toBe('Send reminder');
   expect(sendLabel(table({}, { turn: [0] }), game, 'a')).toBeNull();
   expect(sendLabel(table(), game, 'c')).toBeNull();
   expect(sendLabel(ahead(0), game, 'a')).toBe('Send invite');
   expect(sendLabel(table({ status: 'over' }, won), game, 'a')).toBe('Send result');
-  expect(turnLine(table())).toBe("Bo's turn");
-  expect(turnLine(table({}, { turn: [0] }))).toBe('Your turn');
-  expect(turnLine(ahead(0))).toBe('Make the first move');
-  expect(turnLine(ahead(1))).toBe('Waiting for them to join');
+  expect(whoseTurn(table())).toBe('turns');
+  expect(whoseTurn(table({}, { me: null }))).toBeNull();
+  expect(whoseTurn(ahead(0))).toBe('opening');
+  expect(whoseTurn(ahead(1))).toBe('inviting');
 });
 
 it('tells the chat once a turn has passed', () => {

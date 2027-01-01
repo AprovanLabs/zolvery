@@ -183,6 +183,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'mazes',
+    title: 'Mazes',
+    parts: ['play/maze'],
+    words: w(
+      'mazes?\\b|labyrinth|dungeons?\\b|corridors?\\b|passageways?\\b|pac-?man|find (the|your|a) way out|escape (from )?(a|the) (hedge|cave|castle)',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'abilities',
     title: 'Strategy games with abilities',
     parts: ['play/abilities', 'ui/abilities'],
@@ -198,6 +207,15 @@ export const TOPICS: Topic[] = [
     words: w(
       'geograph|atlas\\b|maps?\\b|globe\\b|continents?\\b|countries|latitude|longitude|capitals?\\b',
     ),
+  },
+  {
+    id: 'rivers',
+    title: 'Rivers and streams',
+    parts: ['play/river'],
+    words: w(
+      'rivers?\\b|riverbed|streams?\\b|streambed|creeks?\\b|brooks?\\b|tributar|downstream|upstream|watershed|estuaries|estuary|river delta|canals?\\b|irrigat|sluice|dams?\\b|rafts?\\b|rafting|canoe|kayak|waterways?|water ?mills?|valleys?\\b|forking|branching (path|route|channel|course|map)',
+    ),
+    with: ['layouts'],
   },
   {
     id: 'drawing',

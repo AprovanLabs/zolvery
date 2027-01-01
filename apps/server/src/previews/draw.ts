@@ -1,4 +1,4 @@
-// Draws a table's summary in the house style: ink outlines, flat color, hard shadows.
+// Draws a table's summary: its board in the house style, with quiet words around it.
 import {
   initial,
   type MatchSummary,
@@ -159,13 +159,19 @@ const spanOf = (cell: SketchCell | null) => Math.max(1, Math.min(4, cell?.span ?
 
 type Box = { x: number; y: number; w: number; h: number };
 
+/** The room around a sketch's cells, in cells. */
+const PAD = 0.22;
+/** The size of one cell of a sketch in a box. */
+const cellOf = (s: Sketch, box: Box) =>
+  Math.min(150, box.h / (s.rows + PAD * 2), box.w / (s.cols + PAD * 2));
+
 /** Draws a sketch centered in a box. */
 function board(c: Canvas, s: Sketch, box: Box) {
   const accent = ACCENTS[s.accent ?? 'stone'] ?? ACCENTS.stone;
   const look = s.look ?? 'tiles';
   const gap = look === 'tiles' ? 0.08 : 0;
-  const pad = 0.22;
-  const size = Math.min(150, box.h / (s.rows + pad * 2), box.w / (s.cols + pad * 2));
+  const pad = PAD;
+  const size = cellOf(s, box);
   const bw = (s.cols + pad * 2) * size;
   const bh = (s.rows + pad * 2) * size;
   const left = box.x + (box.w - bw) / 2;
@@ -284,7 +290,7 @@ const scaled = (px: Uint8Array, from: number, to: number) =>
 /**
  * A player as the app's `Avatar` shows them: their profile picture, `PIXELS_SIDE`
  * pixels square, or their initial. `ring` is the color around the picture and
- * behind the initial.
+ * behind the initial. `flat` leaves off the hard shadow.
  */
 function avatar(
   c: Canvas,
@@ -293,12 +299,13 @@ function avatar(
   y: number,
   r: number,
   ring: Rgb = SOFT,
+  flat = false,
 ) {
-  const w = Math.max(3, r * 0.07);
+  const w = flat ? Math.max(2.5, Math.min(5, r * 0.07)) : Math.max(3, r * 0.07);
   // Pictures land on whole pixels.
   x = Math.round(x);
   y = Math.round(y);
-  c.inked(circle(x, y, r), ring, INK, w, Math.max(3, r * 0.1));
+  c.inked(circle(x, y, r), ring, INK, w, flat ? 0 : Math.max(3, r * 0.1));
   if (face) {
     const inner = Math.floor(r - w * 1.6 - r * 0.12);
     c.fill(circle(x, y, inner + w * 0.6), INK);
@@ -321,32 +328,60 @@ function avatar(
   c.fill(rect(x - r * 0.42, y + r * 0.12, r * 0.84, r * 0.36, r * 0.18), INK);
 }
 
-/** A player at a table, ringed in their seat's color. */
-function token(c: Canvas, p: Player, x: number, y: number, r: number) {
-  if (!p.open) return avatar(c, { name: p.called, face: p.face }, x, y, r, seat(p.seat));
-  c.inked(circle(x, y, r), PAPER, INK, Math.max(3, r * 0.1));
-  mid(c, '?', x, y, r * 1.1, { align: 'center' });
+const lit = (p: Player) => !!(p.won || (p.turn && !p.open));
+
+/** A player at a table, ringed in their seat's color, with a halo while they are up or have won. */
+function token(c: Canvas, p: Player, x: number, y: number, r: number, halo = lit(p)) {
+  x = Math.round(x);
+  y = Math.round(y);
+  if (p.open) {
+    // A dashed ring holds the place.
+    const w = Math.max(3, r * 0.08);
+    const n = 10;
+    const at = (a: number) => [x + Math.cos(a) * (r - w / 2), y + Math.sin(a) * (r - w / 2)];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const [x0, y0] = at(a);
+      const [x1, y1] = at(a + (Math.PI / n) * 0.9);
+      c.fill(line(x0, y0, x1, y1, w), mix(FAINT, MUTED, 0.6));
+    }
+    mid(c, '?', x, y, r, { align: 'center', color: MUTED, face: 'body' });
+    return;
+  }
+  if (halo) {
+    const gap = Math.max(3, r * 0.1);
+    const w = Math.max(3, Math.min(6, r * 0.09));
+    c.fill(band(circle(x, y, r + gap + w / 2), w), INK);
+  }
+  avatar(c, { name: p.called, face: p.face }, x, y, r, seat(p.seat), true);
 }
 
 type Icon = Uint8Array | null;
 
 /** The room `badge()` takes. */
-const badgeRoom = (icon: Icon, box = 88) => (icon ? box + Math.round(box * 0.25) : 0);
+const badgeRoom = (icon: Icon, box = 88, flat = false) =>
+  icon ? box + Math.round(box * (flat ? 0.22 : 0.25)) : 0;
 
 /** A game's icon in a small frame beside its name, centered on `y`. Returns the room it takes. */
-function badge(c: Canvas, icon: Icon, x: number, y: number, box = 88) {
+function badge(c: Canvas, icon: Icon, x: number, y: number, box = 88, flat = false) {
   if (!icon) return 0;
-  const inset = Math.round(box * 0.09);
+  const inset = flat ? 0 : Math.round(box * 0.09);
   const art = box - inset * 2;
   const left = Math.round(x);
   const top = Math.round(y - box / 2);
-  c.inked(rect(left, top, box, box, box * 0.23), PAPER, INK, box * 0.057, box * 0.068);
+  if (!flat) c.inked(rect(left, top, box, box, box * 0.23), PAPER, INK, box * 0.057, box * 0.068);
   c.paste(scaled(icon, ICON_SIDE, art), art, left + inset, top + inset);
-  return badgeRoom(icon, box);
+  return badgeRoom(icon, box, flat);
 }
 
-function crown(c: Canvas, x: number, y: number, r: number) {
-  c.inked(outset(around(x, y, r, CROWN), r * 0.16), HOLD, INK, Math.max(3, r * 0.14), r * 0.12);
+function crown(c: Canvas, x: number, y: number, r: number, flat = false) {
+  c.inked(
+    outset(around(x, y, r, CROWN), r * 0.16),
+    HOLD,
+    INK,
+    Math.max(3, r * 0.14),
+    flat ? 0 : r * 0.12,
+  );
 }
 
 /** What is happening now, in a few words. */
@@ -358,30 +393,6 @@ function status(s: MatchSummary) {
 }
 
 /** A rounded label. Returns its width. */
-function pill(
-  c: Canvas,
-  s: MatchSummary,
-  x: number,
-  y: number,
-  most: number,
-  align: 'left' | 'center' = 'left',
-  h = 68,
-  host?: Player,
-) {
-  const words = status(s);
-  const over = s.phase === 'over';
-  const crowned = over && s.players.some((p) => p.won);
-  const up = s.players.flatMap((p, i) => (p.turn ? [i] : []));
-  const fill = crowned
-    ? HOLD
-    : over
-      ? PAPER
-      : s.phase === 'playing' && up.length === 1
-        ? seat(up[0])
-        : INK;
-  return label(c, words, fill, crowned, x, y, most, align, h, host);
-}
-
 function label(
   c: Canvas,
   words: string,
@@ -390,110 +401,156 @@ function label(
   x: number,
   y: number,
   most: number,
-  align: 'left' | 'center',
   h: number,
-  who?: Player,
 ) {
   const ink = fill === INK ? PAPER : INK;
   const padX = h * 0.42;
-  const lead = who ? h * 1.2 - padX : crowned ? h * 0.62 : 0;
+  const lead = crowned ? h * 0.62 : 0;
   const room = most - padX * 2 - lead;
   const size = fit(words, room, h * 0.52, h * 0.36);
   const w = Math.min(most, measure(words, size) + padX * 2 + lead);
-  const left = align === 'center' ? x - w / 2 : x;
-  c.inked(rect(left, y - h / 2, w, h, h / 2), fill, INK, 5, 6);
-  if (who) token(c, who, left + h / 2, y, h * 0.6);
-  if (crowned) c.fill(around(left + padX + h * 0.2, y - 1, h * 0.27, CROWN), INK);
-  mid(c, words, left + padX + lead, y, size, { color: ink, width: room + 1, least: size });
+  c.inked(rect(x, y - h / 2, w, h, h / 2), fill, INK, 5, 6);
+  if (crowned) c.fill(around(x + padX + h * 0.2, y - 1, h * 0.27, CROWN), INK);
+  mid(c, words, x + padX + lead, y, size, { color: ink, width: room + 1, least: size });
   return w;
 }
 
-const lit = (p: Player) => !!(p.turn || p.won);
-const cardFill = (p: Player) =>
-  p.won ? mix(HOLD, PAPER, 0.55) : p.turn && !p.open ? mix(seat(p.seat), PAPER, 0.3) : PAPER;
+/** The corner Messages covers with the app's badge. Table cards leave it empty. */
+export const BADGE_CORNER = { w: 180, h: 144 };
+
+/** What is happening now, as a headline led by a mark for who is up or has won. */
+function headline(
+  c: Canvas,
+  s: MatchSummary,
+  x: number,
+  y: number,
+  most: number,
+  big = 60,
+  align: 'left' | 'center' | 'right' = 'left',
+) {
+  const words = status(s);
+  const crowned = s.phase === 'over' && s.players.some((p) => p.won);
+  const up = s.players.flatMap((p, i) => (p.turn && !p.open ? [i] : []));
+  const dot = s.phase === 'playing' && up.length === 1;
+  const lead = crowned ? big * 0.95 : dot ? big * 0.72 : 0;
+  const room = most - lead;
+  const size = fit(words, room, big, big * 0.62);
+  const w = lead + Math.min(room, measure(words, size));
+  const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  if (crowned) crown(c, left + big * 0.36, y - big * 0.02, big * 0.31, true);
+  if (dot) c.inked(circle(left + big * 0.23, y, big * 0.23), seat(up[0]), INK, big * 0.075);
+  mid(c, words, left + lead, y, size, { width: room + 1, least: size });
+  return w;
+}
+
+/** The game's icon and name, quieter than the headline beneath. */
+function byline(
+  c: Canvas,
+  s: MatchSummary,
+  icon: Icon,
+  x: number,
+  y: number,
+  most: number,
+  center = false,
+) {
+  const box = 68;
+  const lead = badgeRoom(icon, box, true);
+  const room = most - lead;
+  const size = fit(s.game, room, 40, 30, 'body');
+  const w = lead + Math.min(room, measure(s.game, size, 'body'));
+  const left = center ? x - w / 2 : x;
+  badge(c, icon, left, y, box, true);
+  mid(c, s.game, left + lead, y, size, {
+    face: 'body',
+    color: MUTED,
+    width: room + 1,
+    least: size,
+  });
+}
+
+const rule = (c: Canvas, x: number, y: number, w: number) =>
+  c.fill(rect(x, Math.round(y) - 1, w, 2), RULE);
+
+/** Ink for whoever stands out, grey for the rest while someone does. */
+const inkFor = (p: Player, all: Player[]) => (p.open || (!lit(p) && all.some(lit)) ? MUTED : INK);
 
 /** One player on a line: mark, name, and score. */
-function row(c: Canvas, p: Player, { x, y, w, h }: Box, unit?: string) {
-  const on = lit(p);
-  c.inked(rect(x, y, w, h, Math.min(26, h * 0.3)), cardFill(p), INK, on ? 5 : 4, on ? 8 : 4);
+function row(
+  c: Canvas,
+  p: Player,
+  all: Player[],
+  { x, y, w, h }: Box,
+  unit?: string,
+  beside = false,
+) {
+  const color = inkFor(p, all);
   const cy = y + h / 2;
-  const r = Math.min(h * 0.32, 40);
-  const inset = Math.max(14, h * 0.2);
-  const ar = Math.min(h * 0.37, 52, w * 0.11);
-  const ax = x + Math.max(12, h * 0.14);
-  token(c, p, ax + ar, cy - 1, ar);
-  const left = ax + ar * 2 + Math.max(12, h * 0.14);
-  if (w < 300 && p.score !== undefined) {
+  const r = Math.min(h * (h < 90 ? 0.34 : 0.3), 44, w * 0.1);
+  const ax = x + r * 1.2;
+  token(c, p, ax, cy, r);
+  const left = ax + r * 1.2 + Math.max(12, h * 0.14);
+  let right = x + w;
+  if (w < 320 && p.score !== undefined) {
     // Too narrow for one line, so the score goes under the name.
-    const room = x + w - 14 - left;
-    mid(c, p.name, left, cy - h * 0.2, 30, { width: room, least: 24 });
-    mid(c, score(p.score), left, cy + h * 0.16, 50, { width: room });
+    const room = right - left;
+    mid(c, p.name, left, cy - h * 0.2, Math.min(30, h * 0.28), {
+      face: 'body',
+      color,
+      width: room,
+      least: Math.min(24, h * 0.24),
+    });
+    mid(c, score(p.score), left, cy + h * 0.17, Math.min(46, h * 0.4), { color, width: room });
     return;
   }
-  let right = x + w - inset - 4;
-  if (p.score !== undefined) {
-    const big = Math.min(h * (unit ? 0.52 : 0.62), 92);
-    const sw = mid(c, score(p.score), right, unit ? cy - h * 0.1 : cy, big, {
+  if (p.score !== undefined && unit && beside) {
+    right -=
+      mid(c, unit, right, cy + 6, 30, {
+        align: 'right',
+        face: 'body',
+        color: MUTED,
+        width: w * 0.3,
+      }) + 12;
+    right -= mid(c, score(p.score), right, cy, 60, { align: 'right', color, width: w * 0.3 }) + 20;
+  } else if (p.score !== undefined) {
+    const big = Math.min(h * (unit ? 0.46 : h < 90 ? 0.58 : 0.52), 76);
+    const sw = mid(c, score(p.score), right, unit ? cy - h * 0.11 : cy, big, {
       align: 'right',
+      color,
       width: w * 0.36,
     });
     const uw = unit
-      ? mid(c, unit, right, cy + h * 0.3, Math.min(26, h * 0.2), {
+      ? mid(c, unit, right, cy + h * 0.26, Math.min(28, h * 0.2), {
           align: 'right',
           face: 'body',
           color: MUTED,
           width: w * 0.36,
         })
       : 0;
-    right -= Math.max(sw, uw) + 18;
-  } else if (p.won) {
-    crown(c, right - r * 0.8, cy, r * 0.75);
-    right -= r * 1.8 + 10;
-  } else if (p.turn && !p.open) {
-    const k = r * 0.5;
-    const tx = right - k;
-    c.fill(
-      outset(
-        around(tx, cy, k, [
-          [-0.5, -0.9],
-          [0.8, 0],
-          [-0.5, 0.9],
-        ]),
-        3,
-      ),
-      INK,
-    );
-    right -= r * 1.4 + 10;
+    right -= Math.max(sw, uw) + 20;
+  } else if (p.won && all.filter((o) => o.won).length > 1) {
+    // The headline names a lone winner.
+    crown(c, right - r * 0.7, cy, r * 0.58, true);
+    right -= r * 1.6 + 8;
   }
-  const tag = h >= 100 && p.score !== undefined && on ? (p.won ? 'Winner' : 'Up now') : null;
-  const size = Math.min(h * (tag ? 0.38 : 0.48), 50);
-  if (tag) {
-    mid(c, p.name, left, cy - h * 0.1, size, { width: right - left });
-    mid(c, tag, left, cy + h * 0.27, Math.min(26, h * 0.2), {
-      face: 'body',
-      color: MUTED,
-      width: right - left,
-    });
-  } else mid(c, p.name, left, cy, size, { width: right - left });
+  const size = Math.min(h * (h < 90 ? 0.46 : 0.4), 48);
+  mid(c, p.name, left, cy, size, { face: 'body', color, width: right - left, least: size * 0.75 });
 }
 
-/** Players in one or two columns inside a box. */
-function rows(c: Canvas, s: MatchSummary, all: Player[], box: Box, tallest = 150) {
-  const cols = all.length > 6 || (all.length > 3 && box.w > 800) ? 2 : 1;
+/** Players in one or two columns inside a box, divided by hairlines. */
+function rows(c: Canvas, s: MatchSummary, all: Player[], box: Box, tallest = 140) {
+  const cols = all.length > (box.w > 800 ? 3 : 4) ? 2 : 1;
   const shown = all.slice(0, MOST_ROWS);
   const n = Math.ceil(shown.length / cols);
-  const gap = n > 4 ? 10 : n > 2 ? 12 : 22;
-  const h = Math.min(tallest, (box.h - gap * (n - 1)) / n);
-  const w = (box.w - 20 * (cols - 1)) / cols;
-  const top = box.y + (box.h - (h * n + gap * (n - 1))) / 2;
+  const h = Math.min(tallest, box.h / n);
+  const gap = box.w > 800 ? 64 : 32;
+  const w = (box.w - gap * (cols - 1)) / cols;
+  const top = box.y + (box.h - h * n) / 2;
   shown.forEach((p, i) => {
-    row(
-      c,
-      p,
-      { x: box.x + (i % cols) * (w + 20), y: top + Math.floor(i / cols) * (h + gap), w, h },
-      // In two columns a unit would crowd out the name, so the footnote says it.
-      h >= 120 && cols === 1 ? s.unit : undefined,
-    );
+    const x = box.x + (i % cols) * (w + gap);
+    const y = top + Math.floor(i / cols) * h;
+    if (i >= cols) rule(c, x, y, w);
+    // In two columns a unit would crowd out the name, so the footnote says it.
+    row(c, p, all, { x, y, w, h }, h >= 120 && cols === 1 ? s.unit : undefined);
   });
 }
 
@@ -503,140 +560,156 @@ function footnote(s: MatchSummary, unitShown: boolean) {
   const said = unit && unit[0].toUpperCase() + unit.slice(1);
   return [aside(s), said].filter(Boolean).join(' · ');
 }
+const foot = (c: Canvas, words: string, x: number, y: number, w: number, center = false) =>
+  mid(c, words, x, y, 32, {
+    face: 'body',
+    color: MUTED,
+    width: w,
+    align: center ? 'center' : 'left',
+  });
 
 /** The most players each layout lists, and the most profile pictures one card loads. */
 const MOST_ROWS = 12;
 const MOST_ACROSS = 4;
 const MOST_FACES = 4;
 
+const E = 64;
+
 function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, icon: Icon) {
-  const side = 540;
-  const x = M + side + 48;
-  const w = W - x - M;
-  board(c, b, { x: M - 8, y: 36, w: side, h: H - 84 });
-
-  const room = w - badgeRoom(icon);
-  const most = all.length > 3 ? 1 : 2;
-  let title = fit(s.game, room, 64, icon && most === 1 ? 34 : 44);
-  let lines = wrap(s.game, room, title, most);
-  if (icon && lines.length > 1) {
-    title = Math.min(title, 50);
-    lines = wrap(s.game, room, title, most);
-  }
-  const block = capHeight(title) + (lines.length - 1) * title * 1.08;
-  const tallHead = icon ? Math.max(88, block) : block;
-  const cy = (icon ? 44 : 50) + tallHead / 2;
-  const tx = x + badge(c, icon, x, cy);
-  let y = cy - block / 2;
-  for (const l of lines) {
-    text(c, l, tx, y + capHeight(title), { size: title, color: INK });
-    y += title * 1.08;
-  }
-  const tall = all.length <= 2;
-  y = icon ? cy + tallHead / 2 + 26 : y + 6;
-  pill(c, s, x, y + 34, w);
-  y += 68 + (tall ? (icon ? 28 : 34) : 26);
-
-  const foot = footnote(s, tall);
-  const bottom = H - 48 - (foot ? 52 : 0);
+  // The board stands on the right, clear of the badge.
+  const room = { x: 0, y: 40, w: 540, h: H - 92 };
+  const bw = (b.cols + PAD * 2) * cellOf(b, room);
+  const bx = W - E + 8 - bw;
+  board(c, b, { ...room, x: bx, w: bw });
+  const x = E;
+  const w = bx - 56 - x;
+  const many = all.length > 3;
+  const said = footnote(s, all.length <= 2);
+  const top = BADGE_CORNER.h;
+  byline(c, s, icon, x, top + 36, w);
+  headline(c, s, x, top + (many ? 108 : 120), w, many ? 54 : 64);
+  const y = top + (many ? 146 : 170);
+  const bottom = H - (many ? 36 : 44) - (said ? 50 : 0);
   rows(c, s, all, { x, y, w, h: bottom - y });
-  if (foot) mid(c, foot, x + 4, H - 66, 32, { face: 'body', width: w });
+  if (said) foot(c, said, x, H - (many ? 52 : 58), w);
 }
 
 function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, icon: Icon) {
   const n = Math.min(all.length, MOST_ACROSS);
-  const foot = footnote(s, n <= 2);
-  const pw = pill(c, s, -W, -200, 560, 'left', 64);
-  pill(c, s, W - M - pw, 70, 560, 'left', 64);
-  const x = M + badge(c, icon, M, 70, 84);
-  const room = W - M - x - pw - 30;
-  if (foot) {
-    mid(c, s.game, x, 52, 54, { width: room });
-    mid(c, foot, x + 2, 102, 28, { face: 'body', width: room });
-  } else mid(c, s.game, x, 70, 60, { width: room });
-  board(c, b, { x: M, y: 138, w: W - M * 2, h: 318 });
-  const gap = 24;
-  const w = (W - M * 2 - gap * (n - 1)) / n;
+  const said = footnote(s, n <= 2);
+  const x = BADGE_CORNER.w + 16;
+  const cy = 78;
+  const hw = headline(c, s, W - E, cy, 520, 54, 'right');
+  const room = W - E - hw - 40 - x;
+  if (said) {
+    const lead = badge(c, icon, x, cy, 72, true);
+    mid(c, s.game, x + lead, cy - 18, 38, {
+      face: 'body',
+      color: INK,
+      width: room - lead,
+      least: 28,
+    });
+    mid(c, said, x + lead, cy + 24, 28, { face: 'body', color: MUTED, width: room - lead });
+  } else byline(c, s, icon, x, cy, room);
+  board(c, b, { x: E, y: 150, w: W - E * 2, h: 300 });
+  const gap = n <= 2 ? 96 : 40;
+  const w = (W - E * 2 - gap * (n - 1)) / n;
+  rule(c, E, 474, W - E * 2);
   all.slice(0, n).forEach((p, i) => {
-    row(c, p, { x: M + i * (w + gap), y: 480, w, h: 112 }, n <= 2 ? s.unit : undefined);
+    row(c, p, all, { x: E + i * (w + gap), y: 482, w, h: 124 }, n <= 2 ? s.unit : undefined, true);
   });
 }
 
-function header(c: Canvas, s: MatchSummary, foot: string, icon: Icon) {
-  const box = 92;
-  const lead = badgeRoom(icon, box);
-  const room = W - M * 4 - lead;
-  const size = fit(s.game, room, 64, 64 * 0.7);
-  const tw = Math.min(room, measure(s.game, size));
-  const x = (W - lead - tw) / 2;
-  badge(c, icon, x, 76, box);
-  mid(c, s.game, x + lead, 76, size, { width: room + 1, least: size });
-  pill(c, s, W / 2, 172, W - M * 4, 'center', 62);
-  if (foot) mid(c, foot, W / 2, H - 44, 32, { align: 'center', face: 'body', width: W - M * 4 });
+function header(c: Canvas, s: MatchSummary, said: string, icon: Icon) {
+  const most = W - (BADGE_CORNER.w + 20) * 2;
+  byline(c, s, icon, W / 2, 72, most, true);
+  headline(c, s, W / 2, 156, most, 64, 'center');
+  if (said) foot(c, said, W / 2, H - 50, W - E * 4, true);
 }
 
 /** Two players face to face, with their scores large. */
 function faceOff(c: Canvas, s: MatchSummary, all: Player[], icon: Icon) {
-  const foot = aside(s) ?? '';
-  header(c, s, foot, icon);
-  const gap = 110;
-  const w = (W - M * 2 - 40 - gap) / 2;
-  const top = 232;
-  const h = (foot ? H - 90 : H - 48) - top;
-  const r = 72;
-  const room = w - r * 2 - 96;
+  const said = aside(s) ?? '';
+  header(c, s, said, icon);
+  const gap = 120;
+  const w = (W - E * 2 - gap) / 2;
+  const top = 214;
+  const h = (said ? H - 92 : H - 48) - top;
+  const cy = top + h / 2;
+  const r = 64;
+  const room = w - r * 2.4 - 60;
   // Both scores share one size.
   const big = Math.min(
-    140,
-    ...all.map((p) => (p.score === undefined ? 140 : fit(score(p.score), room, 140, 56))),
+    136,
+    ...all.map((p) => (p.score === undefined ? 136 : fit(score(p.score), room, 136, 56))),
   );
   all.forEach((p, i) => {
-    const x = M + 20 + i * (w + gap);
+    const x = E + i * (w + gap);
     const cx = x + w / 2;
-    const on = lit(p);
-    c.inked(rect(x, top, w, h, 34), cardFill(p), INK, 6, on ? 12 : 6);
-    const at = top + (h - 84) / 2 + 10;
-    const ax = p.score !== undefined ? x + 40 + r : cx;
-    const ar = p.score !== undefined ? r : Math.min(80, (h - 120) / 2);
-    token(c, p, ax, at, ar);
-    if (p.won) crown(c, ax - ar * 0.62, at - ar * 0.78, 30);
+    const color = inkFor(p, all);
     if (p.score !== undefined) {
-      const sx = x + 40 + r * 2 + 24 + room / 2;
+      const at = cy - 40;
+      const sw = Math.max(
+        Math.min(room, measure(score(p.score), big)),
+        s.unit ? Math.min(room, measure(s.unit, 30, 'body')) : 0,
+      );
+      const ax = cx - (r * 2.4 + 32 + sw) / 2 + r * 1.2;
+      token(c, p, ax, at, r);
+      const sx = ax + r * 1.2 + 32 + sw / 2;
       mid(c, score(p.score), sx, s.unit ? at - 18 : at, big, {
         align: 'center',
+        color,
         width: room,
         least: 56,
       });
       if (s.unit)
-        mid(c, s.unit, sx, at - 18 + capHeight(big) / 2 + 30, 30, {
+        mid(c, s.unit, sx, at - 18 + capHeight(big) / 2 + 32, 30, {
           align: 'center',
           face: 'body',
           color: MUTED,
           width: room,
         });
+      mid(c, p.name, cx, at + r + 62, 46, {
+        align: 'center',
+        face: 'body',
+        color,
+        width: w - 40,
+        least: 34,
+      });
+    } else {
+      const ar = Math.min(84, (h - 110) / 2);
+      const at = cy - 36;
+      token(c, p, cx, at, ar);
+      mid(c, p.name, cx, at + ar + 58, 48, {
+        align: 'center',
+        face: 'body',
+        color,
+        width: w - 40,
+        least: 34,
+      });
     }
-    mid(c, p.name, cx, top + h - 52, 50, { align: 'center', width: w - 60, least: 34 });
   });
-  mid(c, s.coop ? '&' : 'vs', W / 2, top + h / 2, 48, { align: 'center' });
+  mid(c, s.coop ? '&' : 'vs', W / 2, cy - 36, 40, { align: 'center', face: 'body', color: FAINT });
 }
 
 function standings(c: Canvas, s: MatchSummary, all: Player[], icon: Icon) {
-  const foot = footnote(s, false);
-  header(c, s, foot, icon);
-  const top = 228;
+  const said = footnote(s, false);
+  header(c, s, said, icon);
+  const top = 214;
+  const inset = all.length > 3 ? E : 200;
   rows(
     c,
     s,
     all,
-    { x: M + 30, y: top, w: W - M * 2 - 60, h: (foot ? H - 84 : H - 44) - top },
-    all.length > 3 ? 150 : 96,
+    { x: inset, y: top, w: W - inset * 2, h: (said ? H - 88 : H - 44) - top },
+    all.length > 3 ? 140 : 108,
   );
 }
 
 /** Before anyone has moved: the game's icon and who is asking. */
 function welcome(c: Canvas, s: MatchSummary, all: Player[], icon: Icon, host?: Player) {
   const side = 340;
-  const ix = 110;
+  const ix = W - 100 - side;
   const iy = (H - side) / 2 - 6;
   c.inked(rect(ix, iy, side, side, 56), PAPER, INK, 8, 14);
   if (icon) c.paste(icon, ICON_SIDE, ix + (side - ICON_SIDE) / 2, iy + (side - ICON_SIDE) / 2);
@@ -652,26 +725,25 @@ function welcome(c: Canvas, s: MatchSummary, all: Player[], icon: Icon, host?: P
       c.fill(emblem(n, x, y, r * 0.4), INK);
     }
   }
-  const x = ix + side + 70;
-  const w = W - x - 80;
-  const size = fit(s.game, w, 96, 68);
+  const x = E + 16;
+  const w = ix - 70 - x;
+  const size = fit(s.game, w, 92, 68);
   const lines = wrap(s.game, w, size, 2);
   const others = all.filter((p) => !p.open && p !== host);
   const more = others.length ? `with ${others.map((p) => p.name).join(', ')}` : '';
   const block = lines.length * size * 1.06 + 36 + 88 + (more ? 64 : 0);
-  let y = (H - block) / 2 - 6;
+  let y = Math.max(BADGE_CORNER.h + 8, (H - block) / 2);
   for (const l of lines) {
     text(c, l, x, y + capHeight(size), { size, color: INK });
     y += size * 1.06;
   }
   y += 36;
-  if (s.phase === 'invite' || s.phase === 'ended')
-    pill(c, s, x + (host ? 10 : 0), y + 44, w - (host ? 10 : 0), 'left', 88, host);
-  else if (host) {
-    token(c, host, x + 44, y + 44, 44);
-    mid(c, s.note ?? 'About to start', x + 110, y + 44, 44, { width: w - 110 });
-  } else mid(c, s.note ?? 'About to start', x, y + 44, 44, { width: w });
-  if (more) mid(c, more, x + 4, y + 88 + 50, 34, { face: 'body', width: w });
+  const words =
+    s.phase === 'invite' || s.phase === 'ended' ? status(s) : (s.note ?? 'About to start');
+  if (host) token(c, host, x + 44, y + 44, 44, false);
+  const tx = host ? x + 112 : x;
+  mid(c, words, tx, y + 44, 44, { face: 'body', color: host ? INK : MUTED, width: x + w - tx });
+  if (more) mid(c, more, x, y + 88 + 50, 34, { face: 'body', color: MUTED, width: w });
 }
 
 function layoutOf(s: MatchSummary, sketch: Sketch | null) {
@@ -794,7 +866,7 @@ export function drawPlace(
 
   const left = x + badge(c, icon, x, 92);
   mid(c, game, left, 92, 56, { width: x + w - left, least: 38 });
-  label(c, 'Global leaderboard', HOLD, true, x, 194, w, 'left', 56);
+  label(c, 'Global leaderboard', HOLD, true, x, 194, w, 56);
   const big = mid(c, ordinal(p.rank), x - 4, 326, 164);
   const of = field(p);
   if (of) mid(c, of, x + big + 22, 358, 40, { face: 'body', color: MUTED, width: w - big - 22 });
@@ -872,7 +944,7 @@ export function drawEntry(
     mid(c, foot, x + 78, y + 20, 26, { face: 'body', color: MUTED, width: w - 78, least: 22 });
   };
   const tag = (x: number, y: number, w: number) =>
-    label(c, call, e.placed ? HOLD : INK, !!e.placed, x, y, w, 'left', 54);
+    label(c, call, e.placed ? HOLD : INK, !!e.placed, x, y, w, 54);
 
   if (e.scene) {
     const s = e.scene;
@@ -935,7 +1007,7 @@ export function drawEntry(
   const room = call ? 420 : 0;
   head(x, 80, w - room);
   if (call) {
-    const tw = label(c, call, INK, !!e.placed, -W, -200, room - 20, 'left', 54);
+    const tw = label(c, call, INK, !!e.placed, -W, -200, room - 20, 54);
     tag(x + w - tw, 80, room - 20);
   }
   const top = 140;

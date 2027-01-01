@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Ending, endingFor, type LogLine, type MatchHost } from 'zolvery/runtime';
+import { type Ending, endingFor, type LogLine, type MatchHost, type Whose } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { still } from '../app/motion';
 import { Button, Icon, Notice, Spinner } from '../app/ui';
@@ -214,6 +214,7 @@ export function Stage({
   next,
   below,
   hold,
+  whose,
   onLog,
   offline,
   teams,
@@ -241,6 +242,8 @@ export function Stage({
   below?: ReactNode;
   /** Keeps a row free for `below` before it first appears. */
   hold?: boolean;
+  /** Leaves saying whose turn it is to the game's own status line. */
+  whose?: Whose | null;
   /** Receives console output from an editor preview frame. */
   onLog?: (lines: LogLine[]) => void;
   /** Shows the copy of the game saved on this device. */
@@ -288,6 +291,7 @@ export function Stage({
                 onLog={onLog}
                 offline={offline}
                 ending={ending}
+                whose={whose}
               />
             )}
           </Refusal>

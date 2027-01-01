@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cocklewalk</title>
+  <path d="M96 176 88 198h80l-8-22c40-22 66-56 62-92C216 52 176 24 128 24S40 52 34 84c-4 36 22 70 62 92z"/>
+  <path d="M128 172V40M112 170 72 52M144 170l40-118M100 168 44 104M156 168l56-64" fill="none" stroke-width="11"/>
+  <path d="M20 196c18-16 36-16 54 0s36 16 54 0 36-16 54 0 36 16 54 0v36H20z" fill="#6fd3e0"/>
+</svg>

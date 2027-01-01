@@ -16,7 +16,7 @@ const captures = Object.fromEntries([
 
 const screenshots = [
   { name: 'catalog', head: `${COUNT} games, from solitaire to hockey`, alt: `Zolvery's list of ${COUNT} games, with search and categories such as Board, Logic, Cards, and Word` },
-  { name: 'ur', head: 'This board is about 4,500 years old', alt: 'A game of Royal Game of Ur between two players, with pieces on the board and four dice below' },
+  { name: 'ur', head: 'This board is 4,500 years old', alt: 'A game of Royal Game of Ur between two players, with pieces on the board and four dice below' },
   { name: 'afterletter', head: 'Every letter you use changes', alt: 'Afterletter, spelling PLANET from letter tiles that each show the letter coming next' },
   { name: 'hockey', head: 'Pass across and score', alt: 'Three-on-three Hockey seen from above, with the puck near the goal' },
   { name: 'cabbage', head: 'Keep the goats off the cabbages', alt: 'A Cabbage Watch puzzle where gardeners block the paths goats take to the cabbages' },

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Before the Orchard</title>
+  <path d="M108 150h40v78h-40z"/>
+  <path d="M128 26a78 78 0 1 0 .1 0z" fill="#8fd694"/>
+  <circle cx="98" cy="88" r="15"/>
+  <circle cx="160" cy="104" r="15"/>
+  <circle cx="112" cy="142" r="15"/>
+  <path d="M52 228h152" fill="none"/>
+</svg>

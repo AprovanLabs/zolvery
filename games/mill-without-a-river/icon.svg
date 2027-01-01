@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Mill Without a River</title>
+  <path d="M30 104h110v100H30z"/>
+  <path d="M18 108l67-66 67 66z" fill="#111"/>
+  <path d="M66 204v-50h36v50z" fill="#111"/>
+  <circle cx="176" cy="150" r="54" fill="#7aa2ff"/>
+  <path d="M122 150h108M176 96v108M138 112l76 76M214 112l-76 76" fill="none" stroke-width="11"/>
+  <circle cx="176" cy="150" r="12" fill="#111" stroke="none"/>
+  <path d="M24 232h60M124 232h40M204 232h28" fill="none" stroke-width="14"/>
+</svg>

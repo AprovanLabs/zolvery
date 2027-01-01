@@ -1,0 +1,7 @@
+{
+  "category": "board",
+  "tags": ["hidden-pieces", "deduction", "original", "strategy"],
+  "length": "medium",
+  "aliases": ["hidden movement", "fox hunt", "footprints", "tracking game", "sneaking"],
+  "app": true
+}

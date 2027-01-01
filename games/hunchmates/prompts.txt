@@ -1,0 +1,187 @@
+// Each prompt, then the places that suit it, most tempting first.
+== hide|Hiding places
+Where would you hide the treasure?|cave islet ruins
+Where would you bury a time capsule?|stones ruins meadow
+Where would a squirrel stash its nuts?|woods barn
+Where would you hide a birthday present?|barn cottage windmill
+Where is the best hide-and-seek spot?|woods cave barn
+Where did the pirate stash the gold?|islet cave beach
+Where would a dragon keep its hoard?|cave peak castle
+Where did the dog bury its bone?|meadow barn woods
+Where would you stash emergency snacks?|cottage tent cave
+Where is the secret map hidden?|ruins tower lighthouse
+Where would you hide from the rain?|cave barn cottage
+Where would smugglers unload at night?|cave dock islet
+Where did the lost keys end up?|beach tent dock
+Where would a wizard hide a spellbook?|tower stones ruins
+Where would you tuck away a love letter?|windmill lighthouse cottage
+Where is the entrance to the secret tunnel?|ruins castle cave
+Where would you go to dodge your chores?|woods beach tent
+Where would you stash a bicycle?|barn woods dock
+Where would you hide the last cookie?|cottage windmill
+Where would an escaped parrot fly to?|woods islet
+Where would you keep a spare house key?|cottage barn
+Where would a troll wait for travelers?|bridge cave
+Where did the crown jewels go missing?|castle tower ruins
+Where would a message in a bottle wash up?|beach islet
+
+== meet|Meeting up
+Where should we meet if we get lost?|lighthouse tower windmill
+Where would you wait for a friend?|dock cottage tower
+Where should the walking tour start?|castle ruins tower
+Where would you hold a secret meeting?|ruins cave stones
+Where should the search party gather?|tent tower
+Where would you go on a first date?|beach lighthouse meadow
+Where should the family reunion be?|barn meadow cottage
+Where would you meet a mysterious stranger?|bridge ruins
+Where should the class field trip stop first?|castle barn ruins
+Where would you pick up a hitchhiking gnome?|woods bridge meadow
+Where should the parade end?|castle tower
+Where would two pen pals finally meet?|dock lighthouse
+Where should the midnight club meet?|stones ruins cave
+Where would you wait to be rescued?|peak beach lighthouse
+Where should the book club meet today?|cottage meadow lighthouse
+Where would old friends catch up?|cottage dock
+Where should the scavenger hunt finish?|ruins tower windmill
+Where would you arrange a surprise party?|barn castle tent
+Where should the relay race finish?|bridge windmill
+Where would you meet your future self?|stones peak
+Where should everyone gather for the photo?|castle lighthouse peak
+
+== rest|Taking it easy
+Where would you have a picnic?|meadow beach
+Where is the best spot for a nap?|meadow beach tent
+Where would you read a whole novel?|cottage lighthouse beach
+Where would you spend a rainy afternoon?|cottage castle barn
+Where would you retire?|cottage islet beach
+Where is the quietest place on the map?|islet woods peak
+Where would you go to think?|peak lighthouse stones
+Where would you watch the sunset?|beach peak lighthouse
+Where would you watch a meteor shower?|peak meadow
+Where would you spend a snow day?|cottage castle
+Where is the coziest place here?|cottage tent
+Where would you eat breakfast outside?|meadow dock cottage
+Where would you hang a hammock?|woods beach islet
+Where would you go for a lazy swim?|lake bridge
+Where would you skip stones?|lake bridge
+Where would you spend your honeymoon?|islet castle boat
+Where would you meditate?|stones peak islet
+Where would you drink your morning coffee?|dock cottage lighthouse
+Where would you toast marshmallows?|tent beach woods
+Where would you write in your diary?|tower lighthouse meadow
+Where would you sunbathe?|beach boat islet
+Where would you take a long weekend?|cottage tent islet
+Where is the best place to do nothing?|meadow boat
+
+== tale|Tall tales
+Where does the ghost live?|ruins lighthouse castle
+Where does the witch live?|woods tower cave
+Where do the fairies dance?|stones woods meadow
+Where would a mermaid sun herself?|islet beach
+Where does the sea monster sleep?|fish boat islet
+Where would a giant take a nap?|peak meadow
+Where does the wise old owl live?|woods tower ruins
+Where would a unicorn graze?|meadow woods
+Where does the hermit live?|cave peak islet
+Where would aliens land?|meadow barn stones
+Where is the portal to another world?|stones cave ruins
+Where does the bear sleep all winter?|cave woods
+Where would a princess be locked away?|tower castle
+Where does the lake monster live?|lake bridge
+Where would you find a talking fish?|fish dock
+Where does the mad inventor work?|windmill tower lighthouse
+Where would a vampire spend the day?|castle cave ruins
+Where do the elves hold their feast?|woods castle
+Where would you look for a magic sword?|lake stones ruins
+Where does the grumpy ferryman wait?|dock islet
+Where would a genie grant three wishes?|cave ruins tower
+Where does the royal jester practice?|castle barn
+Where would you spot a yeti?|peak cave
+Where do the bats come from at dusk?|cave tower ruins
+Where would a lost robot wander to?|windmill barn
+Where does the tooth fairy keep the teeth?|castle windmill tower
+
+== build|Building plans
+Where would you build a treehouse?|woods cottage
+Where would you open an ice cream stand?|beach dock meadow
+Where would you put a lookout post?|peak tower lighthouse
+Where would you build a roller coaster?|peak meadow
+Where would you open a bakery?|windmill cottage
+Where would you build a museum?|ruins castle
+Where would you put a statue of yourself?|peak islet castle
+Where would you start a vegetable garden?|barn cottage meadow
+Where would you build a climbing wall?|peak tower castle
+Where would you open a fish restaurant?|dock beach boat
+Where would you put the new post office?|cottage windmill
+Where would you start a zip line?|peak tower
+Where would you plant a flag?|peak islet
+Where would you open a haunted house?|ruins castle barn
+Where would you set up a telescope?|peak tower
+Where would a beaver build a dam?|bridge woods
+Where would you keep bees?|meadow barn
+Where would you open a cheese shop?|barn windmill cottage
+Where would you build a sandcastle?|beach islet
+Where would you put a weather station?|peak windmill lighthouse
+Where would you open a hotel?|castle lighthouse islet
+Where would you build a skate park?|meadow dock
+Where would you launch a hot air balloon?|meadow barn
+Where would you hang a tire swing?|woods barn lake
+Where would you build your dream house?|islet peak meadow
+
+== outing|Days out
+Where would you fly a kite?|meadow beach peak
+Where would you go fishing?|fish dock
+Where would you hold a concert?|castle meadow ruins
+Where would you throw a birthday party?|beach barn castle
+Where would you get married?|castle beach stones
+Where would you watch the fireworks?|boat dock peak
+Where would you go sledding?|peak meadow
+Where would you look for mushrooms?|woods meadow
+Where would you set up an easel?|peak tower lighthouse
+Where would you go birdwatching?|woods islet tower
+Where would you hold a dance party?|barn boat castle
+Where would you race paper boats?|bridge lake
+Where would you hunt for fossils?|cave beach ruins
+Where would you pick wildflowers?|meadow cottage
+Where would you launch a canoe?|dock beach
+Where would you hold a talent show?|barn castle
+Where would you practice the tuba?|peak cave
+Where would you look for seashells?|beach islet
+Where would you look for a four-leaf clover?|meadow woods stones
+Where would you hold an outdoor movie night?|meadow barn ruins
+Where would you go whale watching?|boat lighthouse fish
+Where would you dig for ancient coins?|ruins stones
+Where would you hold a tug of war?|meadow beach
+Where would you set sail from?|dock beach
+Where would you hold a pie contest?|barn cottage windmill
+Where would you learn to juggle?|meadow beach
+Where would you shout to hear an echo?|cave peak
+Where would you toss a coin for luck?|bridge lake
+
+== mishap|Mishaps
+Where did the runaway balloon land?|peak tower woods
+Where did the cow wander off to?|meadow woods bridge
+Where would you get stuck in the mud?|barn woods meadow
+Where did the wind blow your hat?|windmill peak boat
+Where is the noisiest place on the map?|barn windmill dock
+Where would a shipwreck wash up?|beach islet
+Where did the cat climb up and get stuck?|tower windmill lighthouse
+Where would you most likely get lost?|woods cave
+Where did the goat escape to?|peak ruins
+Where is it windiest?|peak windmill lighthouse
+Where did the wedding cake roll off to?|castle barn
+Where would you drop your phone in the water?|dock boat
+Where did the school bus break down?|bridge barn windmill
+Where would seagulls steal your lunch?|dock beach boat
+Where did the treasure map blow away to?|islet woods tower
+Where would you slip on a banana peel?|dock castle
+Where did the lost luggage turn up?|dock boat barn
+Where would you hear strange noises at night?|ruins woods cave
+Where did the farmer lose a boot?|barn meadow
+Where would a snowman last the longest?|peak cave
+Where did the kite get tangled?|woods windmill tower
+Where would you find a single shoe?|beach dock
+Where is the coldest place here?|peak cave
+Where did the parade float get stuck?|bridge windmill
+Where did the ducks chase you off?|lake bridge
+Where would you get your socks wet?|bridge lake meadow

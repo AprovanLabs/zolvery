@@ -25,7 +25,7 @@ export function countNames(text: string, names: readonly string[]): Map<string, 
 }
 
 /** Sentences of a line, each with the space after it. */
-const sentences = (text: string) =>
+export const sentences = (text: string) =>
   text.match(/.*?(?:[.!?…]+["”’)]*(?:\s+|$)|$)/gs)!.filter(Boolean);
 
 const DOTS = '(…|\\.\\.\\.)';

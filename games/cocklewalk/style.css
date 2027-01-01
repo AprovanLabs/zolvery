@@ -1,0 +1,150 @@
+.cockle .cw-bar.z-cells {
+  border-radius: var(--z-radius);
+}
+.cockle .cw-bar .z-cell {
+  --z-wall: 1px;
+  --cw-edge: rgb(90 55 20 / 0.6);
+  box-shadow:
+    inset calc(-1 * var(--z-wall-r)) 0 0 var(--cw-edge),
+    inset 0 calc(-1 * var(--z-wall-b)) 0 var(--cw-edge),
+    inset var(--z-wall-l) 0 0 var(--cw-edge),
+    inset 0 var(--z-wall-t) 0 var(--cw-edge),
+    inset 0 0 0 0.5px rgb(90 55 20 / 0.12);
+  transition: background calc(var(--z-speed) * 2.5);
+}
+.cockle .cw-bar .z-cell.cw-wet {
+  box-shadow: none;
+}
+.cockle .cw-bar .z-cell[data-cursor]:not(:focus-visible) {
+  outline: 0;
+}
+.cockle .cw-bar .z-cell[data-mark="dot"]::after {
+  z-index: 1;
+  width: 20%;
+  opacity: 0.6;
+}
+
+.cw-open::before,
+.cw-same::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cw-same::before {
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.85);
+}
+.cw-open::before {
+  inset: 1.5px;
+  z-index: 2;
+  border: var(--z-line-thin) dashed var(--z-ink);
+  border-radius: 8px;
+}
+
+.cw-surf {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 24%;
+  fill: var(--z-accent);
+}
+.cw-surf .cw-crest {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.cw-spot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.cw-shell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.6);
+  height: calc(var(--z-c) * 0.6);
+}
+.cw-shell > * {
+  grid-area: 1 / 1;
+}
+.cw-shell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.6);
+}
+.cw-shell b {
+  font: 800 max(13px, calc(var(--z-c) * 0.3)) / 1 var(--z-display);
+  translate: 0 -10%;
+}
+.cw-wet .cw-shell,
+.cw-done .cw-shell {
+  opacity: 0.4;
+}
+.cw-wet .cw-shell b {
+  text-decoration: line-through;
+}
+.cw-crab.z-figure {
+  --z-fig: calc(var(--z-c) * 0.74);
+}
+.cw-ripple {
+  width: 50%;
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.cw-from {
+  width: 26%;
+  aspect-ratio: 1;
+  border: 3px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+
+.cw-gauge {
+  display: flex;
+  justify-content: center;
+  gap: max(2px, calc(var(--z-c, 60px) * 0.03));
+  height: max(5px, calc(var(--z-c, 60px) * 0.09));
+}
+.cw-cell .cw-gauge {
+  position: absolute;
+  inset: auto 0 7%;
+}
+.cw-gauge i {
+  width: max(4px, calc(var(--z-c, 60px) * 0.07));
+  border-radius: 2px;
+  background: var(--z-ink);
+  opacity: 0.8;
+}
+.cw-gauge i:nth-child(4) {
+  margin-left: max(2px, calc(var(--z-c, 60px) * 0.05));
+}
+
+.cw-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.cw-scale {
+  display: flex;
+  overflow: hidden;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 5px;
+}
+.cw-scale i {
+  width: 14px;
+  height: 12px;
+}
+.cw-each {
+  --z-c: 90px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+}

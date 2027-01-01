@@ -86,7 +86,7 @@ export function useShowSeats(shown: Shown) {
 }
 
 /** The seats on screen, when there are several. */
-function useSeatsShown() {
+export function useSeatsShown() {
   const match = useContext(MatchContext);
   const { seats } = useKnown();
   return match && !match.run && seats && seats.names.length > 1 ? seats : null;
@@ -119,7 +119,7 @@ export function useTagWords(seat: Seat, children: ReactNode) {
 }
 
 /** The text of children made only of words. */
-function plain(node: ReactNode): string | null {
+export function plain(node: ReactNode): string | null {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node) && node.every((n) => typeof n === 'string' || typeof n === 'number'))
     return node.join('');
@@ -127,7 +127,7 @@ function plain(node: ReactNode): string | null {
 }
 
 /** Names that may be spared: everyone's but the viewer's own. */
-function useOthers() {
+export function useOthers() {
   const match = useContext(MatchContext);
   const seats = useSeatsShown();
   if (seats) return { seats, names: seats.names.filter((n, i) => i !== seats.you && n !== 'You') };

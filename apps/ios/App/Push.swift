@@ -102,6 +102,10 @@ final class Push: ObservableObject {
 
   private func deviceToken() async -> String? {
     if let token { return token }
+    #if DEBUG
+      // Simulators on CI runners may get no token from Apple. A local server only logs.
+      if !api.site.secure { return String(repeating: "ab", count: 32) }
+    #endif
     return await withCheckedContinuation { c in
       waiting.append(c)
       guard waiting.count == 1 else { return }

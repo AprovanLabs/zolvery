@@ -1,0 +1,159 @@
+.gustgrove .z-cells[data-look] .gg-rock {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--z-deep) 22%, transparent);
+}
+.gustgrove .z-cells[data-look] .gg-coming {
+  border: var(--z-line-thin) dashed var(--z-ink);
+  background: color-mix(in srgb, var(--z-c-own) 35%, white);
+}
+.gustgrove .z-cells[data-look] .gg-coming .z-figure {
+  --z-fig: calc(var(--z-c) * 0.7);
+}
+.gustgrove .z-cells[data-look] .gg-new {
+  border-color: var(--z-ink);
+}
+.gustgrove .z-cells[data-look] .z-cell.gg-new[data-last][data-own] {
+  background: color-mix(in srgb, var(--z-c-own) 70%, white);
+}
+
+.gg-wind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.gg-offer {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gg-offer > .z-tile {
+  min-width: 0;
+  max-width: none;
+  min-height: 68px;
+  padding: 4px;
+}
+.gg-offer > .z-tile[aria-pressed="true"] {
+  outline: none;
+}
+.gg-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.gg-face .z-figure {
+  --z-fig: 32px;
+}
+.gg-gain {
+  min-height: 20px;
+  font-size: 18px;
+  line-height: 20px;
+}
+.gg-next {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: var(--z-lift);
+}
+.gg-next[data-empty] {
+  visibility: hidden;
+}
+.gg-next ol {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gg-next li {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--z-soft);
+}
+.gg-next li .z-figure {
+  stroke: var(--z-muted);
+}
+.gg-next li[data-none] {
+  background: none;
+}
+
+.gg-hint {
+  min-height: 32px;
+}
+.gg-wind[data-over] {
+  display: none;
+}
+
+.z-board.gg-wide {
+  display: grid;
+  grid-template-columns: minmax(0, var(--gg-across)) minmax(0, var(--gg-side));
+  grid-template-rows: 1fr auto auto auto 1fr;
+  justify-content: center;
+  gap: 16px 40px;
+}
+.gg-wide > .gg-meadow {
+  grid-area: 1 / 1 / 6 / 2;
+}
+.gg-wide > .z-seats {
+  grid-area: 2 / 2;
+}
+.gg-wide > .gg-hint {
+  grid-area: 3 / 2;
+  min-height: 52px;
+}
+.gg-wide > .gg-wind {
+  grid-area: 4 / 2;
+  flex-direction: column;
+  gap: 20px;
+}
+.gg-wide .gg-offer {
+  flex: none;
+  width: 100%;
+  gap: 12px;
+}
+.gg-wide .gg-offer > .z-tile {
+  min-height: 104px;
+}
+.gg-wide .gg-face {
+  gap: 6px;
+}
+.gg-wide .gg-face .z-figure {
+  --z-fig: 48px;
+}
+.gg-wide .gg-gain {
+  min-height: 26px;
+  font-size: 24px;
+  line-height: 26px;
+}
+.gg-wide .gg-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gg-wide .gg-next ol {
+  gap: 6px;
+}
+.gg-wide .gg-next li {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--z-radius-sm);
+}
+.gg-wide .gg-wind[data-over] {
+  display: flex;
+  visibility: hidden;
+}
+
+@media (max-width: 900px) {
+  .z-board.gg-wide {
+    column-gap: 20px;
+  }
+}

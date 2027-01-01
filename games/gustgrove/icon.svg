@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gustgrove</title>
+  <path d="M150 160h32v68h-32z"/>
+  <path d="M166 40a44 44 0 0 1 42 32 40 40 0 0 1-16 96h-52a40 40 0 0 1-16-96 44 44 0 0 1 42-32z" fill="#8fd694"/>
+  <path d="M22 92h52M34 140h40M22 188h84" fill="none"/>
+</svg>

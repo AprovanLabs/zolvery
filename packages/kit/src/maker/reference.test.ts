@@ -47,12 +47,14 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('A game where one player is secretly a traitor', '')).toContain('hiddenRoles');
   expect(r.pick('mini golf', '')).toContain('### Aiming games');
   expect(r.pick('A strategy game with terrain and biomes', '')).toContain('function terrain');
+  expect(r.pick('A maze game', '')).toContain('function generateMaze');
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');
   expect(r.pick('Make it harder', "orientation: 'any',")).toContain('function useRoom');
   expect(r.pick('A fantasy deck builder with card battles', '')).toContain('<DeckBuilder>');
   expect(r.pick('A fantasy deck builder', '')).toContain('<Hand>');
   expect(r.pick('A cooperative strategy game', '')).toContain('useTarget');
   expect(r.pick('A cooperative strategy game', '')).toContain('### Abilities and card effects');
+  expect(r.pick('Steer a raft down a branching river', '')).toContain('function makeRiver');
   expect(r.pick('A card battler', '')).toContain('### Abilities and card effects');
 });
 

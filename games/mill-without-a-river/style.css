@@ -1,0 +1,171 @@
+.mill {
+  --mw-land-0: #fbf8f1;
+  --mw-land-1: #ebe4d6;
+  --mw-land-2: #d5cbb8;
+  --mw-land-3: #c1b6a2;
+  --mw-land-4: #afa490;
+  --mw-edge: #8c806c;
+}
+.mill .mw-map.z-cells.z-cells:has(> .z-points) {
+  overflow: hidden;
+  background: var(--mw-land-0);
+  border-radius: var(--z-radius);
+}
+.mw-scene {
+  stroke: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mw-scene path {
+  vector-effect: none;
+}
+.mw-terrace {
+  fill-rule: evenodd;
+  stroke: var(--mw-edge);
+  stroke-width: 3;
+}
+.mw-ledge {
+  fill: var(--mw-edge);
+  fill-rule: evenodd;
+  opacity: 0.55;
+}
+.mw-dots {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 7;
+  opacity: 0.22;
+}
+.mw-sea {
+  fill: var(--z-accent);
+}
+.mw-shore {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 4;
+}
+.mw-waves {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 4;
+}
+.mw-lit {
+  fill: var(--z-hold);
+}
+.mw-ahead {
+  fill: var(--z-ink);
+  opacity: 0.5;
+}
+.mw-ahead[data-sea] {
+  fill: var(--z-paper);
+  opacity: 1;
+}
+.mw-bed {
+  fill: none;
+  stroke: var(--z-tint);
+  stroke-width: 40;
+}
+.mw-sketch {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 7;
+  stroke-dasharray: 12 14;
+}
+.mw-bank {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 50;
+}
+.mw-water {
+  fill: none;
+  stroke: var(--z-accent);
+  stroke-width: 42;
+}
+.mw-glint {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 4;
+  stroke-dasharray: 16 34;
+}
+.mw-spring {
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-width: 5;
+}
+.mw-drop {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 3.5;
+}
+.mw-head {
+  fill: var(--z-deep);
+  stroke: var(--z-paper);
+  stroke-width: 4;
+}
+
+.mw-thing {
+  --mw-fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 5;
+}
+.mw-thing[data-look="met"] {
+  --mw-fill: var(--z-good);
+}
+.mw-thing[data-look="missed"] {
+  --mw-fill: var(--z-bad);
+}
+.mw-body {
+  fill: var(--mw-fill);
+  transition: fill var(--z-speed);
+}
+.mw-roof,
+.mw-ink,
+.mw-mark {
+  fill: var(--z-ink);
+}
+.mw-mark {
+  stroke-width: 2;
+}
+.mw-rail {
+  fill: none;
+  stroke-width: 8;
+}
+.mw-axle {
+  fill: none;
+  stroke-width: 10;
+}
+.mw-thin {
+  fill: none;
+  stroke-width: 3;
+}
+.mw-wheel {
+  fill: var(--mw-fill);
+  stroke-width: 5.5;
+  transition: fill var(--z-speed);
+}
+.mw-spokes {
+  fill: none;
+  stroke-width: 4;
+}
+
+.mill .mw-map.z-cells.z-cells:has(> .z-points) > .z-cell.z-cell.z-cell {
+  border-radius: 0;
+}
+.mill .mw-map.z-cells.z-cells:has(> .z-points) > .z-cell.z-cell.z-cell::before {
+  content: none;
+}
+/* The end of the river marks where the keys act. */
+.mill .mw-map > .z-cell[data-cursor] {
+  outline: none;
+}
+.mill .mw-map:has(> .z-cell[data-cursor]:focus-visible) .mw-head {
+  stroke: var(--z-hold);
+  stroke-width: 7;
+}
+.mill .mw-map:has(> .z-cell[data-cursor]:focus-visible) .mw-spring {
+  stroke-width: 9;
+}
+@media (hover: hover) {
+  .mill .mw-map.z-cells.z-cells:has(> .z-points) > button.z-cell.z-cell.z-cell:hover {
+    background: color-mix(in srgb, var(--z-ink) 8%, transparent);
+  }
+}

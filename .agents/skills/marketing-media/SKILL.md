@@ -37,7 +37,7 @@ When a spec needs something new, extend the shared code in `capture/`, `compose/
 3. Save the app's catalog beside the captures with `curl -o <dir>/catalog.json https://zolvery.com/api/app/catalog`, then render with `pnpm marketing render app-store --captures <dir>`. The run stops if the catalog lacks a featured game or has fewer games than the shared count claims.
 4. Before real captures exist, `--draft` renders marked drafts from stand-ins.
 
-Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
+Store media follows Apple's rules, which override the general style below. Leave out "free" and other pricing, which App Review rejects under guideline 2.3.7, along with web addresses, store badges, "on your phone or in your browser", other platforms, and other companies' games. Show only what the app does, keep it suitable for all ages, and say so on screen if a feature shown needs an account.
 
 ## Make Google Play media
 
@@ -93,10 +93,11 @@ Watch the finished file with sound. Effects should land with the action and sit 
 
 ### Copy
 
-Write the way you'd tell a friend about a game, and say what the player does: "Draw your routes, then throw the pass." "This board is about 4,500 years old." "Keep the goats off the cabbages."
+Write the way you'd tell a friend about a game, and say what the player does: "Draw your routes, then throw the pass." "This board is 4,500 years old." "Keep the goats off the cabbages."
 
 - One idea per caption. Leave out full rules.
 - Avoid hype (epic, ultimate, unleash, dive in, level up), slogans, "not X, it's Y", lists of three for rhythm, setups like "The catch?", em dashes, and the words "twist" and "clever".
+- Give the Royal Game of Ur's age plainly as "4,500 years old", without "about", "around", "over", or "~".
 - Lead with the size of the whole catalog through `COUNT` or `TAGLINE`. Don't headline counts for one category.
 - Say "free", "no ads", "invite friends with a link", and "on your phone or in your browser" through `WHERE` and `SUB`. Don't describe Zolvery as browser-only.
 - Label AI game building as beta.
