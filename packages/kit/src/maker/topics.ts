@@ -99,6 +99,12 @@ export const TOPICS: Topic[] = [
     with: ['layouts'],
   },
   {
+    id: 'chess',
+    title: 'Chess games and puzzles',
+    parts: ['play/chess', 'play/chessart', 'ui/chess'],
+    words: w('chess\\b|checkmat|stalemat|mate in (one|two|three|[123])'),
+  },
+  {
     id: 'logic',
     title: 'Logic puzzles',
     parts: ['play/sheet', 'ui/sheet'],

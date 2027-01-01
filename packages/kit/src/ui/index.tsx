@@ -15,6 +15,7 @@ export * from './battle';
 export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
+export * from './chess';
 export * from './council';
 export * from './crossword';
 export * from './dice';

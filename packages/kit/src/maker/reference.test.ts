@@ -56,6 +56,7 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('A game like Scrabble', '')).toContain('<LetterRack>');
   expect(r.pick('A board with ridges and chokepoints', '')).toContain('function makeLandforms');
   expect(r.pick('A maze game', '')).toContain('function generateMaze');
+  expect(r.pick('A chess puzzle', '')).toContain('<Chessboard>');
   expect(r.pick('Add fog of war', '')).toContain('function hideInFog');
   expect(r.pick('A drawing game for friends', '')).toContain('<SketchPad>');
   expect(r.pick('Make it harder', "orientation: 'any',")).toContain('function useRoom');
