@@ -84,6 +84,8 @@ export async function person(name: string | null, o: any = {}) {
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
+    // Keeps the offer of notifications off the table screen.
+    localStorage.setItem('zolvery.alerts.quiet', String(Date.now() + 864e5));
     (window as any).got = [];
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void (window as any).got.push(t) } });
   });

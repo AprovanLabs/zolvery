@@ -279,8 +279,8 @@ These follow the single-game series: the same length, formats, limits, music, an
 
 ```sh
 pnpm marketing tool minis                       # how every mini game films
-pnpm marketing preview widget-games/checkers    # a draft with every default
-pnpm marketing new widget-games/checkers
+pnpm marketing preview widget-games/mancala     # a draft with every default
+pnpm marketing new widget-games/mancala
 pnpm marketing tool find widget-games/color-claim
 pnpm marketing render widget-games
 ```

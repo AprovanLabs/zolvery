@@ -406,7 +406,11 @@ async function home(F: Film, G: MiniGame, v: WidgetVideo, t: Track, draw: any, s
   for (const e of a) one.push(...(await A.move(e)));
   const kept = t.shot;
 
-  const from = Math.min(olog.steps.length - 2, 5), guest = olog.steps.slice(from, from + (v.n?.[1] ?? 1));
+  // Starts on a move with a choice in it, past buttons such as "Next".
+  let from = Math.min(olog.steps.length - 2, 5);
+  const forced = (i: number) => olog!.steps[i].moves.length === 1;
+  if (forced(from) && from + 2 < olog.steps.length && !forced(from + 1)) from++;
+  const guest = olog.steps.slice(from, from + (v.n?.[1] ?? 1));
   const two = await pick(G.slug, O.slug, await B.paint(olog.steps[from].from!), true);
   for (const e of guest) two.push(...(await B.move(e, 0.7)));
 
