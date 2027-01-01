@@ -9,7 +9,7 @@ Guess as many cards as you can before time runs out.
 
 ## Good to know
 
-- Turn on Keep score before the first round to track up to 8 players.
+- Choose Each player under Scoring before you start to track up to 8 players.
 - Tap a card after the round to fix a mistake.
 - Cards don't come back in the same game, even in another deck.
 - Hold your phone upright or sideways.

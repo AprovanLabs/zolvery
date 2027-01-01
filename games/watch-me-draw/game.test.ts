@@ -16,35 +16,33 @@ describe('watch me draw', () => {
 
   it('scores a drawing by its level and a steal for one point', async () => {
     const m = await play(game);
-    await m.move(['deal', { deck: 'mix' }]);
+    await m.move(['deal', 'mix']);
     expect(m.state.stack.map(bank.level)).toEqual([1, 2, 3]);
     await m.move(['record', { marks: '1', pick: 2 }]);
     expect(m.state.roster.scores).toEqual([3, 0]);
-    await m.move(['deal', { deck: 'food' }]);
+    await m.move(['deal', 'food']);
     await m.move(['record', { marks: 's', pick: 1 }]);
     expect(m.state.roster.scores).toEqual([4, 0]);
   });
 
   it('deals quicker prompts for a turn of many', async () => {
-    const m = await play(game);
-    await m.move(['deal', { deck: 'animals', choices: { mode: 'many', pen: 'line' } }]);
+    const m = await play(game, { settings: { mode: 'many', pen: 'line' } });
+    await m.move(['deal', 'animals']);
     expect(m.state.stack.length).toBe(20);
     expect(m.state.stack.every((p) => bank.level(p) <= 2)).toBe(true);
     await m.move(['record', '1101']);
     expect(m.state.roster.scores).toEqual([3, 0]);
-    await m.move(['deal', { deck: 'animals', choices: { pen: 'free' } }]);
+    await m.regroup(undefined, { pen: 'free' });
+    await m.move(['deal', 'animals']);
     expect(m.state.choices.pen).toBe('free');
   });
 
   it('keeps one shared score together, without steals', async () => {
-    const m = await play(game);
-    await m.move([
-      'deal',
-      { deck: 'mix', roster: { kind: 'together', count: 1 }, choices: { rounds: 2 } },
-    ]);
+    const m = await play(game, { group: { scoring: 'together' }, settings: { rounds: '2' } });
+    await m.move(['deal', 'mix']);
     await m.refused(['record', { marks: 's', pick: 0 }]);
     await m.move(['record', { marks: '1', pick: 1 }]);
-    await m.move(['deal', { deck: 'mix' }]);
+    await m.move(['deal', 'mix']);
     await m.move(['record', { marks: '1', pick: 0 }]);
     await m.move(['finish']);
     expect(m.result?.label).toBe('3 points');

@@ -14,18 +14,11 @@ import { withCommas } from '../play/geo';
 import { leaders } from '../play/pad';
 import {
   countMarks,
-  countOf,
-  LONGEST_NAME,
   MIXED_DECK,
-  type PartyKind,
   type PartyRoster,
   type PartyTurn,
   type PromptBank,
   type PromptShelf,
-  type RosterChoice,
-  type RosterLimits,
-  rosterLimits,
-  sideName,
   type TurnMark,
   type TurnPlan,
   turnMarks,
@@ -38,7 +31,6 @@ import { Button, cx, seatColor, vars } from './base';
 import { type Cover, Private, useCover } from './council';
 import { useCue, wakeCues } from './cues';
 import { Figure, type FigureName } from './figure';
-import { Choice } from './frame';
 import { useKeepFocus, useKeys } from './keys';
 import { Meter, Row, Scorecard, type ScoreRow, Tile } from './pieces';
 
@@ -578,164 +570,7 @@ export function Handoff({
   );
 }
 
-// Setup
-
-/** A number between minus and plus buttons. */
-export function Stepper({
-  value,
-  min,
-  max,
-  onChange,
-  noun = 'player',
-  text,
-}: {
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-  noun?: string;
-  /** Replaces "3 players". */
-  text?: string;
-}): JSX.Element {
-  return (
-    <div className="z-stepper">
-      <Button
-        aria-label={`Fewer ${noun}s`}
-        disabled={value <= min}
-        onClick={() => onChange(value - 1)}
-      >
-        −
-      </Button>
-      <output aria-live="polite">{text ?? countOf(value, noun)}</output>
-      <Button
-        aria-label={`More ${noun}s`}
-        disabled={value >= max}
-        onClick={() => onChange(value + 1)}
-      >
-        +
-      </Button>
-    </div>
-  );
-}
-
-/** Labeled choices in two columns. Put `<PartyChoice>` and `<RosterSetup>` inside. */
-export function PartyOptions({ children }: { children: ReactNode }): JSX.Element {
-  return <div className="z-party-choices">{children}</div>;
-}
-
-/** One labeled choice inside `<PartyOptions>`. */
-export function PartyChoice<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly (T | { value: T; label: ReactNode })[];
-  value: T;
-  onChange: (value: T) => void;
-}): JSX.Element {
-  return (
-    <>
-      <span>{label}</span>
-      <Choice label={label} options={options} value={value} onChange={onChange} />
-    </>
-  );
-}
-
-const KIND_NAMES: Record<PartyKind, string> = {
-  players: 'Players',
-  teams: 'Teams',
-  together: 'Together',
-};
-
-/**
- * Chooses who plays: the kind of scoring, how many, and optional names. Send
- * `value` in a move and read it with `readRoster(value, limits)`.
- */
-export function RosterSetup({
-  value,
-  onChange,
-  limits,
-  names = 'folded',
-  kindNames,
-}: {
-  value: RosterChoice;
-  onChange: (value: RosterChoice) => void;
-  /** The same limits `readRoster` gets. */
-  limits?: RosterLimits;
-  /** Whether name fields start folded away, show at once, or are left out. */
-  names?: 'folded' | 'open' | 'none';
-  kindNames?: Partial<Record<PartyKind, string>>;
-}): JSX.Element {
-  const l = rosterLimits(limits);
-  const [unfolded, setUnfolded] = useState(names === 'open');
-  const low = (k: PartyKind) => (k === 'together' ? l.least : l.min);
-  const noun = value.kind === 'teams' ? 'team' : 'player';
-  const put = (kind: PartyKind, count: number, list = value.names) => {
-    const n = Math.max(low(kind), Math.min(l.max, count));
-    onChange({ kind, count: n, ...(list && { names: list.slice(0, n) }) });
-  };
-  const rename = (i: number, text: string) => {
-    const list = Array.from({ length: value.count }, (_, k) => value.names?.[k] ?? '');
-    list[i] = text;
-    put(value.kind, value.count, list);
-  };
-  const rows = (
-    <>
-      {l.kinds.length > 1 && (
-        <PartyChoice
-          label="Scoring"
-          value={value.kind}
-          options={l.kinds.map((k) => ({ value: k, label: kindNames?.[k] ?? KIND_NAMES[k] }))}
-          onChange={(k) =>
-            put(
-              k,
-              low(k) === 1 ? 1 : low(value.kind) === 1 && value.count === 1 ? l.min : value.count,
-              (k === 'teams') === (value.kind === 'teams') ? value.names : undefined,
-            )
-          }
-        />
-      )}
-      {low(value.kind) < l.max && low(value.kind) > 1 && (
-        <>
-          <span>{noun === 'team' ? 'Teams' : 'Players'}</span>
-          <Stepper
-            value={value.count}
-            min={low(value.kind)}
-            max={l.max}
-            noun={noun}
-            onChange={(n) => put(value.kind, n)}
-          />
-        </>
-      )}
-      {names !== 'none' && value.count > 1 && (
-        <div className="z-roster-names">
-          {unfolded ? (
-            Array.from({ length: value.count }, (_, i) => (
-              <input
-                key={i}
-                aria-label={`Name of ${sideName(value.kind, i)}`}
-                placeholder={sideName(value.kind, i)}
-                maxLength={LONGEST_NAME}
-                autoComplete="off"
-                value={value.names?.[i] ?? ''}
-                style={value.kind === 'teams' ? vars({ '--z-seat': seatColor(i) }) : undefined}
-                data-team={value.kind === 'teams' || undefined}
-                onChange={(e) => rename(i, e.target.value)}
-              />
-            ))
-          ) : (
-            <button type="button" onClick={() => setUnfolded(true)}>
-              Add names
-            </button>
-          )}
-        </div>
-      )}
-    </>
-  );
-  return <div className="z-roster-setup">{rows}</div>;
-}
+// Decks
 
 /**
  * Tiles for a bank's decks. Decks with fewer than `fewest` unseen prompts are

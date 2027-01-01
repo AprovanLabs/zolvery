@@ -16,7 +16,14 @@ import type {
   Table,
   VoteEntry,
 } from 'zolvery/platform';
-import type { ManifestBoard, MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
+import type {
+  Group,
+  ManifestBoard,
+  MatchHost,
+  MatchKind,
+  MatchSeat,
+  Settings,
+} from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Alias, Route } from './router';
 import type { HostSource, LobbySource } from './sources';
@@ -46,6 +53,8 @@ export interface GameSlot {
 export interface TableSetup {
   seats: MatchSeat[];
   settings: Settings;
+  /** Who plays, in a game with a `group`. */
+  group?: Group;
 }
 
 /**

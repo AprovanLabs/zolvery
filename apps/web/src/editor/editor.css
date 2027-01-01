@@ -415,6 +415,10 @@
   border-bottom: 1px solid var(--line);
   overflow: auto;
 }
+.ed-settings:has(> .options) {
+  max-height: 60%;
+  padding-bottom: 16px;
+}
 .ed-content {
   display: grid;
   gap: 4px;

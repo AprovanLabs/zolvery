@@ -44,7 +44,7 @@
 .a-setup[data-low] {
   display: grid;
   grid-template:
-    "head ready" auto "options ready" auto "actions ready" auto /
+    "head ready" auto "actions ready" auto /
     minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
   align-content: center;
@@ -75,10 +75,6 @@
 }
 .a-setup[data-low] > .a-ready > .z-figure {
   display: none;
-}
-.a-setup[data-low] > .a-options {
-  grid-area: options;
-  gap: 8px 12px;
 }
 .a-setup[data-low] .z-choice {
   flex-wrap: nowrap;
@@ -129,36 +125,6 @@
   .a-keys {
     display: none;
   }
-}
-.a-options {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px 16px;
-  width: 100%;
-}
-.a-options > span {
-  font-weight: 600;
-}
-.a-options .z-choice {
-  width: 100%;
-}
-.a-options .z-choice button {
-  flex: 1 1 0;
-}
-.a-step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.a-step .z-button {
-  width: 46px;
-  padding: 0;
-  font-size: 22px;
-}
-.a-step output {
-  font-weight: 700;
 }
 .a-actions {
   padding-bottom: 4px;

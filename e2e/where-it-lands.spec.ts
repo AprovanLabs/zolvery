@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openParty } from './party';
 
-async function open(page: Page) {
-  const party = await openParty(page, 'where-it-lands');
+async function open(page: Page, names?: string[]) {
+  const party = await openParty(page, 'where-it-lands', names && { names });
   const { game, button } = party;
   const heading = game.getByRole('heading');
   const track = game.locator('.w-track');
@@ -37,11 +37,7 @@ const away = (spot: number) => (spot > 50 ? 10 : 90);
 
 test('plays a whole game of Sliding Scale @phone', async ({ page, isMobile }) => {
   test.setTimeout(90_000);
-  const g = await open(page);
-  await g.fits();
-  await g.button('Add names').click();
-  await g.game.getByLabel('Name of Player 1').fill('Ana');
-  await g.press('Start game');
+  const g = await open(page, ['Ana']);
   await expect(g.heading).toHaveText('Pass to Ana');
   await g.fits();
   const actions = g.game.locator('.z-party-actions');
@@ -98,7 +94,6 @@ test('plays a whole game of Sliding Scale @phone', async ({ page, isMobile }) =>
 
 test('moves the marker by dragging and by keyboard', async ({ page }) => {
   const g = await open(page);
-  await g.press('Start game');
   await g.peek();
   await g.press('Hide spot');
   await g.place(50);
@@ -124,8 +119,7 @@ test('moves the marker by dragging and by keyboard', async ({ page }) => {
 
 test('plays Sliding Scale with the keyboard alone', async ({ page }) => {
   const g = await open(page);
-  await g.button('Start game').focus();
-  await page.keyboard.press('Enter');
+  await g.button('Show the spot').focus();
   await expect(g.button('Show the spot')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(g.button('Hide spot')).toBeFocused();

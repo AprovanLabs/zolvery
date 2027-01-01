@@ -9,7 +9,7 @@ Play together for 2 to 8 people. Score as many points as you can in eight turns.
 
 ## Good to know
 
-- Choose how many are playing. The next player gives the clue each turn.
+- Choose how many are playing before you start. The next player gives the clue each turn.
 - The clue-giver may swap the pair once a turn.
 - Keep the words at either end, numbers, and directions out of your clues.
 - On a keyboard, the arrow keys move the marker and Enter locks it in.

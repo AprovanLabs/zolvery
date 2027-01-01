@@ -1,16 +1,20 @@
 // Pure decisions behind the game page.
-import { type GameDetail, type GameSummary, playerRange } from 'zolvery/platform';
+import { type GameDetail, groupWords, playerCount, playersOf } from 'zolvery/platform';
 import {
   coopHeadline,
   coopVerdict,
   counts,
   fits,
+  type Group,
+  type GroupLimits,
+  isOpen,
   isVersus,
   type Manifest,
   type MatchSeat,
   type Observation,
   playsLocally,
   ranks,
+  resolveGroup,
   resolveSettings,
   type Settings,
   type Strength,
@@ -41,6 +45,20 @@ export interface Choices {
   count: number;
   opponent: Opponent;
   settings: Settings;
+  /** Who plays, in a game with a `group`. */
+  group?: Group;
+}
+
+/** The group a player chose before, or as much of it as still fits. */
+function groupFor(l: GroupLimits, saved?: Group): Group {
+  const tries = saved
+    ? [saved, { scoring: saved.scoring, players: saved.players }, { scoring: saved.scoring }]
+    : [];
+  for (const t of tries)
+    try {
+      return resolveGroup(l, t);
+    } catch {}
+  return resolveGroup(l);
 }
 
 /** Opponents for one person. `online` tables can't share a device. */
@@ -69,7 +87,7 @@ export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' |
   if (m.seats.min > 1 && !opponentsFor(m).length)
     return {
       title: 'This game needs other players',
-      body: `Each of the ${m.seats.min} players needs a device of their own.`,
+      body: `Each of the ${playersOf(m).min} players needs a device of their own.`,
     };
   if (!rules || !playsLocally(m))
     return { title: 'Sign in to play', body: 'This game is played online.', signIn: true };
@@ -107,23 +125,24 @@ export function choicesFor(
           ? 'medium'
           : 'person',
     settings,
+    ...(m.group ? { group: groupFor(m.group, saved?.group) } : {}),
   };
 }
 
-export function setupFor({ count, opponent, settings }: Choices): TableSetup {
+export function setupFor({ count, opponent, settings, group }: Choices): TableSetup {
   const seats = Array.from({ length: count }, (_, i): MatchSeat => {
     if (opponent === 'person') return { name: count === 1 ? 'You' : `Player ${i + 1}`, bot: null };
     if (i === 0) return { name: 'You', bot: null };
     return { name: count > 2 ? `Bot ${i}` : 'Bot', bot: opponent };
   });
-  return { seats, settings };
+  return { seats, settings, ...(group ? { group } : {}) };
 }
 
 /** The choices behind a table, such as one left unfinished. */
-export function choicesOf(m: Manifest, { seats, settings }: TableSetup): Choices {
+export function choicesOf(m: Manifest, { seats, settings, group }: TableSetup): Choices {
   const bot = seats.find((s) => s.bot)?.bot;
   const opponent = bot ?? (seats.length > 1 ? 'person' : undefined);
-  return choicesFor(m, { count: seats.length, opponent, settings });
+  return choicesFor(m, { count: seats.length, opponent, settings, group });
 }
 
 /** What setup calls the other seats and how well the computer plays them. */
@@ -147,10 +166,11 @@ const company = (m: Manifest, count: number, level: Strength) =>
     : `${levelName(level)} computer`;
 
 /** A few words on a table, such as "3 players · Hard · One hand". */
-export function summarize(m: Manifest, { count, opponent, settings }: Choices): string {
+export function summarize(m: Manifest, { count, opponent, settings, group }: Choices): string {
   const parts: string[] = [];
-  if (countsFor(m).length > 1)
-    parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : `${count} players`);
+  if (group) parts.push(groupWords(group));
+  else if (countsFor(m).length > 1)
+    parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : playerCount(count));
   if (count > 1) parts.push(opponent === 'person' ? 'Pass and play' : company(m, count, opponent));
   for (const [id, def] of Object.entries(m.settings))
     if (def.type === 'choice') {
@@ -160,7 +180,7 @@ export function summarize(m: Manifest, { count, opponent, settings }: Choices): 
   return parts.join(' · ');
 }
 
-export function verdict({ result, seats }: Observation, teams?: readonly string[]): string {
+export function verdict({ result, seats, group }: Observation, teams?: readonly string[]): string {
   if (!result) return '';
   if (result.label) return result.label;
   const { winners, forfeit } = result;
@@ -179,22 +199,15 @@ export function verdict({ result, seats }: Observation, teams?: readonly string[
     if (forfeit === me || winners.length !== 1) return `${name(forfeit)} forfeited`;
     return `${name(winners[0])} won by forfeit`;
   }
-  if (result.coop) return (mine.length ? coopVerdict : coopHeadline)(result, seats.length);
+  // A group around one device shares a single seat.
+  if (result.coop)
+    return (mine.length ? coopVerdict : coopHeadline)(result, group ? 2 : seats.length);
   if (seats.length === 1) return winners.length ? 'You did it' : 'Game over';
   if (!winners.length || winners.length === seats.length) return "It's a draw";
   // The player comes first: "You and Bo".
   const who = names([...winners].sort((a, b) => +(b === me) - +(a === me)).map(name));
   return winners.length > 1 ? `${who} tied for first` : `${who} won`;
 }
-
-export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): string {
-  if (min !== max) return `${min}–${max} players`;
-  return min === 1 ? '1 player' : `${min} players`;
-}
-
-/** How many people play a game, counting a group around one device. */
-export const playersOf = (g: Pick<GameSummary, 'manifest' | 'meta'>) =>
-  players({ seats: playerRange(g) });
 
 /** The game page, optionally opened in one mode. */
 export const playPath = (slug: string, mode?: string, more?: Record<string, string>) =>
@@ -243,4 +256,19 @@ export function rankedNote(m: Manifest): string {
     `Online matches count only at ranked tables. ${canPractice({ manifest: m }) ? "Casual tables and local games don't count." : "Casual tables don't count."}`,
     lines.join('\n'),
   ].join('\n\n');
+}
+
+/** How a group changes during a match, as Markdown for the end of its rules. */
+export function groupNote({ group: g, settings }: Manifest): string {
+  if (!g?.changes) return '';
+  const more = (g.anytime ?? []).map((id) => settings[id].label).join(' and ');
+  const teams = g.scoring.includes('teams');
+  const lines = [];
+  if (g.scoring.some((s) => !isOpen(g, s)))
+    lines.push(
+      `Between turns, open Players in the top bar to add or remove players${teams ? ', fix names, or switch teams' : ' or fix names'}.${more ? ` ${more} can change there too.` : ''}`,
+    );
+  if (more && isOpen(g, 'together') && g.scoring.includes('together'))
+    lines.push(`When everyone plays together, ${more} is under Settings in the top bar.`);
+  return lines.length ? `## During a game\n\n${lines.join(' ')}` : '';
 }

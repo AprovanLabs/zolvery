@@ -4,13 +4,19 @@ import {
   Button,
   Choice,
   Countdown,
+  choiceSetting,
+  countOf,
   defineGame,
   Figure,
   type FigureName,
   Heading,
+  nameOf,
+  PartyScores,
   Row,
+  regroup,
   Scorecard,
   Tile,
+  takerName,
   useCountdown,
   useKeepFocus,
   useKeys,
@@ -27,20 +33,19 @@ import {
   FEWEST,
   finish,
   fix,
+  GROUP,
   homeOf,
   LENGTHS,
   leave,
   leftIn,
   MIX,
   MIXED,
-  MOST_PLAYERS,
   MOST_ROUNDS,
-  points,
   type Round,
   record,
   type State,
   score,
-  totals,
+  scored,
   verdict,
 } from './session';
 import './style.css';
@@ -50,10 +55,26 @@ export const game = defineGame({
   description:
     'Hold the screen to your forehead and guess the card while friends give clues. Thousands of cards in themed decks.',
   orientation: 'any',
-  setup: (): State => begin(),
+  settings: {
+    seconds: choiceSetting(
+      'Round length',
+      LENGTHS.map((v) => ({ value: v, label: `${v}s` })),
+      60,
+    ),
+  },
+  setup: ({ group, settings }): State => begin(group, Number(settings.seconds)),
+  group: {
+    ...GROUP,
+    anytime: ['seconds'],
+    hold: (s) => s.phase === 'play' && 'Finish this round first',
+    change(s, { group }, { settings }) {
+      regroup(s.roster, group);
+      s.seconds = Number(settings.seconds);
+    },
+  },
   moves: {
-    deal(s, arg: { deck: string; seconds: number; players: number }, { random }) {
-      deal(s, arg, random);
+    deal(s, deck: string, { random }) {
+      deal(s, deck, random);
     },
     record(s, marks: string) {
       record(s, marks);
@@ -68,7 +89,7 @@ export const game = defineGame({
       finish(s);
     },
   },
-  end: (s) => (s.phase === 'over' ? { winners: [0], label: verdict(s) } : null),
+  end: (s) => (s.phase === 'over' ? verdict(s) : null),
   bot(s, { random }) {
     if (s.phase === 'play') {
       let marks = '';
@@ -76,7 +97,7 @@ export const game = defineGame({
       return ['record', marks];
     }
     if (s.rounds.length >= 2) return ['finish'];
-    return ['deal', { deck: random.pick(bank().decks).id, seconds: 60, players: 1 }];
+    return ['deal', random.pick(bank().decks).id];
   },
 });
 
@@ -273,7 +294,7 @@ function Play({
       {failed
         ? 'The round was not saved.'
         : over
-          ? points(got)
+          ? countOf(got, 'point')
           : count > 0
             ? 'Face the screen toward everyone else'
             : hint}
@@ -320,22 +341,7 @@ function Play({
 }
 
 function Standings({ s }: { s: State }) {
-  if (s.players > 1) {
-    const t = totals(s.rounds, s.players);
-    const top = Math.max(...t);
-    return (
-      <Scorecard
-        rows={t
-          .map((v, i) => ({ v, i }))
-          .sort((a, b) => b.v - a.v)
-          .map(({ v, i }) => ({
-            label: `Player ${i + 1}`,
-            value: v,
-            tone: v === top && top > 0 ? ('accent' as const) : undefined,
-          }))}
-      />
-    );
-  }
+  if (scored(s)) return <PartyScores roster={s.roster} />;
   return (
     <Scorecard
       rows={s.rounds.map((r, i) => ({
@@ -372,8 +378,6 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const room = useRoom();
   const low = room.landscape || (!room.portrait && room.height < 480);
   const [picked, setPicked] = useState<string | null>(null);
-  const [seconds, setSeconds] = useState(s.seconds);
-  const [players, setPlayers] = useState(s.players);
   // The move after which this view's round begins.
   const [going, setGoing] = useState<number | null>(null);
   const [tiltOn, setTiltOn] = useState(true);
@@ -381,7 +385,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const tilt = useTilt(undefined);
   const left = useMemo(() => leftIn(s.rounds), [s.rounds]);
   const n = s.rounds.length;
-  const turn = `Player ${(n % s.players) + 1}`;
+  const turn = takerName(s.roster);
   const deck = picked ?? (s.phase === 'play' ? s.deck : null);
   const last = s.rounds[n - 1];
   const more = n < MOST_ROUNDS;
@@ -404,14 +408,13 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   }, [screen]);
 
   const tilting = tilt.status === 'ready' && tiltOn;
-  const who = n ? s.players : players;
-  const kicker = who > 1 ? `Round ${n + 1} · Player ${(n % who) + 1}` : `Round ${n + 1}`;
+  const kicker = scored(s) ? `Round ${n + 1} · ${turn}` : `Round ${n + 1}`;
 
   const start = () => {
     if (!deck) return;
     send(async () => {
       setGoing(seq);
-      const o = await move('deal', { deck, seconds, players: who });
+      const o = await move('deal', deck);
       if (!o.ok) setGoing(null);
       return o;
     });
@@ -464,7 +467,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
       <Board accent="sky" width={480} fill={false} className="above">
         <div ref={top} className="a-top" />
         <Heading key="over" kicker={`${n} ${n === 1 ? 'round' : 'rounds'} played`}>
-          {s.players > 1 ? 'Final scores' : 'Your rounds'}
+          {scored(s) ? 'Final scores' : 'Your rounds'}
         </Heading>
         <Standings s={s} />
       </Board>
@@ -477,7 +480,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
       <Board accent="sky" width={low ? 800 : 480} fill={false} className="above">
         <div ref={top} className="a-top" />
         <div className="a-setup" data-low={low || undefined}>
-          <Heading key="ready" kicker={kicker} detail={`${d.hint}.`}>
+          <Heading key="ready" kicker={kicker} detail={`${d.hint}. ${s.seconds} seconds.`}>
             {d.name}
           </Heading>
           <div className="a-ready">
@@ -502,37 +505,6 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
             {tilt.status === 'denied' && <small>Tilt is blocked in this browser.</small>}
             {tilt.status === 'none' && <small className="a-keys">Keys: → correct, ← pass</small>}
           </div>
-          <div className="a-options">
-            <span>Time</span>
-            <Choice
-              label="Round length"
-              value={seconds}
-              onChange={setSeconds}
-              options={LENGTHS.map((v) => ({ value: v, label: `${v}s` }))}
-            />
-            {n === 0 && (
-              <>
-                <span>Keep score</span>
-                <div className="a-step">
-                  <Button
-                    aria-label="Fewer players"
-                    disabled={players <= 1}
-                    onClick={() => setPlayers(players - 1)}
-                  >
-                    −
-                  </Button>
-                  <output aria-live="polite">{players === 1 ? 'Off' : `${players} players`}</output>
-                  <Button
-                    aria-label="More players"
-                    disabled={players >= MOST_PLAYERS}
-                    onClick={() => setPlayers(players + 1)}
-                  >
-                    +
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
           <Row className="a-actions">
             <Button onClick={back}>Other deck</Button>
             <Button primary onClick={start}>
@@ -553,7 +525,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           <div className="a-side">
             <Heading
               key="recap"
-              kicker={`${s.players > 1 ? `Player ${((n - 1) % s.players) + 1}` : `Round ${n}`} · ${deckOf(last.deck).name}`}
+              kicker={`${scored(s) ? nameOf(s.roster, last.who) : `Round ${n}`} · ${deckOf(last.deck).name}`}
               detail={
                 last.cards.length ? 'Tap a card to fix a mistake.' : 'No cards were answered.'
               }
@@ -567,7 +539,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
                 </Button>
                 {again && (
                   <Button primary onClick={() => setPicked(last.deck)}>
-                    {s.players > 1 ? `Next: ${turn}` : 'Next round'}
+                    {scored(s) ? `Next: ${turn}` : 'Next round'}
                   </Button>
                 )}
               </Row>
@@ -577,7 +549,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
             <Recap r={last} onFix={(i) => send(() => move('fix', i))} />
             {n > 1 && (
               <>
-                <h3 className="a-sub">{s.players > 1 ? 'Scores' : 'All rounds'}</h3>
+                <h3 className="a-sub">{scored(s) ? 'Scores' : 'All rounds'}</h3>
                 <Standings s={s} />
               </>
             )}

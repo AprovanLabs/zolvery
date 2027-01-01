@@ -5,6 +5,7 @@ import {
   type DailyContent,
   isTextFile,
   type ListingInfo,
+  playersOf,
   profilePath,
   type ReviewDetail,
   reviewPath,
@@ -37,7 +38,7 @@ import { showContent } from '../boards/text';
 import { Asset, ordered } from '../editor/Files';
 import { CreditLine } from '../editor/Remix';
 import { Markdown } from '../play/markdown';
-import { players, playPath } from '../play/model';
+import { playPath } from '../play/model';
 import { Decide, DelistDialog, ReviewersOnly } from './Decide';
 import { DESKTOP, PHONE } from './layout';
 import { needsContent, STATUS, subject } from './model';
@@ -225,7 +226,7 @@ function Loaded({ r, reload }: { r: ReviewDetail; reload: () => void }) {
               {r.author.name}
             </Link>
           </Detail>
-          <Detail label="Players">{players(m)}</Detail>
+          <Detail label="Players">{playersOf(m).label}</Detail>
           {m.daily && (
             <Detail label="Daily">
               {m.daily.seeded ? 'Shared seed' : m.daily.generated ? 'Generated' : 'Uploaded'}

@@ -6,12 +6,9 @@ import {
   defineGame,
   Handoff,
   Heading,
-  PartyOptions,
   PartyScores,
-  type RosterChoice,
-  RosterSetup,
   Row,
-  rosterLimits,
+  regroup,
   SoundSwitch,
   useAwake,
   useCue,
@@ -27,10 +24,10 @@ import {
   CLOSE,
   DEAD_ON,
   endsOf,
+  GROUP,
   giver,
   guess,
   LENGTH,
-  LIMITS,
   lastHit,
   next,
   pointsOf,
@@ -38,7 +35,6 @@ import {
   result,
   reveal,
   type State,
-  start,
   swap,
   TURNS,
   worth,
@@ -46,16 +42,20 @@ import {
 import { type Band, Slider } from './slider';
 import './style.css';
 
-const FIRST = rosterLimits(LIMITS).start;
-
 export const game = defineGame({
   name: 'Sliding Scale',
   description:
     'Give one clue that points to a hidden spot between two opposites, and see if your friends can find it.',
   coop: true,
-  setup: ({ random }): State => begin(random),
+  setup: ({ random, group }): State => begin(random, group),
+  group: {
+    ...GROUP,
+    hold: (s) =>
+      (s.phase === 'missed' || (s.phase === 'guess' && s.turn.guesses.length > 0)) &&
+      'Finish this turn first',
+    change: (s, { group }) => regroup(s.roster, group),
+  },
   moves: {
-    start: (s, choice: RosterChoice) => start(s, choice),
     swap: (s) => swap(s),
     guess: (s, at: number) => guess(s, at),
     again: (s) => again(s),
@@ -64,7 +64,6 @@ export const game = defineGame({
   },
   end: result,
   bot(s, { random }) {
-    if (s.phase === 'setup') return ['start', FIRST];
     if (s.phase === 'guess') return ['guess', random.int(0, LENGTH)];
     if (s.phase === 'missed') return ['again'];
     return ['next'];
@@ -85,7 +84,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
   const cue = useCue();
   const upright = room.portrait;
   const low = !upright && room.height < 480;
-  const [choice, setChoice] = useState<RosterChoice>(FIRST);
   const n = s.past.length;
   const t = s.turn;
   const tries = t.guesses.length;
@@ -106,7 +104,7 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
     if (settled()) send(f);
   };
   useKeepFocus(myTurn && screen);
-  useAwake(myTurn && s.phase !== 'setup' && s.phase !== 'over');
+  useAwake(myTurn && s.phase !== 'over');
 
   const heard = useRef(s.phase);
   useEffect(() => {
@@ -116,39 +114,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
     else if (s.phase === 'shown') cue(pointsOf(t) ? 'got' : 'pass');
     else if (s.phase === 'over') cue('end');
   });
-
-  if (s.phase === 'setup') {
-    return (
-      <Board accent="clay" width={low ? 760 : 520} fill={false} className="lands">
-        <div className="w-setup" data-low={low || undefined}>
-          <Heading detail="Take turns giving clues and share one score over eight turns.">
-            Who's playing?
-          </Heading>
-          <div className="w-sample">
-            <Slider
-              ends={['Chore', 'Hobby']}
-              value={63}
-              bands={bandsAt(62, 1)}
-              upright={false}
-              label="Example"
-            />
-            <p>“Gardening” lands dead on.</p>
-          </div>
-          <div className="w-choose">
-            <PartyOptions>
-              <RosterSetup value={choice} onChange={setChoice} limits={LIMITS} />
-            </PartyOptions>
-            <Row className="z-party-actions">
-              <Button primary disabled={!myTurn} onClick={() => send(() => move('start', choice))}>
-                Start game
-              </Button>
-            </Row>
-            <SoundSwitch />
-          </div>
-        </div>
-      </Board>
-    );
-  }
 
   if (s.phase === 'over') {
     return (
@@ -253,7 +218,7 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
     <Handoff
       names={s.roster.names}
       who={who}
-      id={`${n}:${k}`}
+      id={`${n}:${k}:${s.roster.ids[who]}`}
       detail={
         tries
           ? 'Only the clue-giver may look at the spot again.'
@@ -305,6 +270,7 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
           <span>
             Turn {n + 1} of {TURNS}
           </span>
+          <SoundSwitch />
           <PartyScores roster={s.roster} strip />
         </div>
         {handed ? body : table()}

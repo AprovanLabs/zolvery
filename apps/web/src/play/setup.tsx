@@ -1,8 +1,18 @@
 // Setup controls drawn from a game's manifest.
 import { type ReactNode, useState } from 'react';
-import type { Manifest, Setting, Settings, SettingValue, Speed, Strength } from 'zolvery/runtime';
+import type {
+  Manifest,
+  MatchHost,
+  Observation,
+  Setting,
+  Settings,
+  SettingValue,
+  Speed,
+  Strength,
+} from 'zolvery/runtime';
 import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
 import { More, NumberRow, SelectRow, SwitchRow } from '../app/ui';
+import { GroupButton, GroupForm } from './group';
 import { type Choices, countsFor, LEVELS, opponentsFor, seatWords, sidesOf } from './model';
 
 /** Settings shown before the rest fold away. */
@@ -84,6 +94,7 @@ export function SpeedRow() {
 
 /** Whether a table has anything to choose. */
 export const hasChoices = (m: Manifest, online = false) =>
+  !!m.group ||
   countsFor(m, online).length > 1 ||
   (m.seats.max > 1 && opponentsFor(m, online).length > 1) ||
   Object.keys(m.settings).length > 0;
@@ -115,6 +126,27 @@ export function SetupForm({
   );
   const both = manifest.hasBot && opponentsFor(manifest, online).includes('person');
   const words = seatWords(manifest, value.count);
+  const settings = (
+    <SettingsForm
+      fold
+      defs={manifest.settings}
+      value={value.settings}
+      onChange={(settings) => onChange({ ...value, settings })}
+      after={
+        speed && paced(manifest) && value.count > 1 && value.opponent !== 'person' && <SpeedRow />
+      }
+    />
+  );
+  if (manifest.group && value.group)
+    return (
+      <GroupForm
+        limits={manifest.group}
+        value={value.group}
+        onChange={(group) => onChange({ ...value, group })}
+      >
+        {settings}
+      </GroupForm>
+    );
   return (
     <>
       {counts.length > 1 && (
@@ -147,15 +179,20 @@ export function SetupForm({
           }}
         />
       )}
-      <SettingsForm
-        fold
-        defs={manifest.settings}
-        value={value.settings}
-        onChange={(settings) => onChange({ ...value, settings })}
-        after={
-          speed && paced(manifest) && value.count > 1 && value.opponent !== 'person' && <SpeedRow />
-        }
-      />
+      {settings}
     </>
   );
 }
+
+/** Changes the group and settings of a match under way. */
+export const RegroupButton = (props: {
+  manifest: Manifest;
+  host: MatchHost;
+  plain?: boolean;
+  onChanged?: (o: Observation) => void;
+}) => (
+  <GroupButton
+    {...props}
+    form={(defs, value, onChange) => <SettingsForm defs={defs} value={value} onChange={onChange} />}
+  />
+);

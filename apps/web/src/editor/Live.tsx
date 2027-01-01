@@ -18,6 +18,7 @@ import { useObservation } from '../app/GameFrame';
 import { localExecutor } from '../app/local';
 import { Sideways } from '../app/orientation';
 import { BarButton, Button, Notice, Pick } from '../app/ui';
+import { GroupForm } from '../play/group';
 import {
   type Choices,
   choicesFor,
@@ -27,7 +28,7 @@ import {
   opponentsFor,
   setupFor,
 } from '../play/model';
-import { SettingsForm } from '../play/setup';
+import { RegroupButton, SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import type { Build } from './draft';
 
@@ -174,7 +175,7 @@ export function Preview({
   const a = arrange(manifest, setup);
   const counts = a.daily && manifest.daily?.optional ? [1] : countsFor(manifest, false, true);
   const opponents = a.count > 1 ? opponentsFor(manifest) : [];
-  const settings = Object.keys(manifest.settings).length > 0;
+  const settings = !!manifest.group || Object.keys(manifest.settings).length > 0;
   const blocked =
     manifest.seats.min > 1 && !opponentsFor(manifest).length
       ? localBlock({ manifest, rules: build.rules })
@@ -216,6 +217,7 @@ export function Preview({
           day: setup.day,
           seats,
           settings: choices.settings,
+          group: choices.group,
           content,
           daily,
         },
@@ -232,6 +234,14 @@ export function Preview({
       made?.close();
     };
   }, [build, setup, round, idle]);
+
+  const form = (
+    <SettingsForm
+      defs={manifest.settings}
+      value={a.choices.settings}
+      onChange={(s) => set({ choices: { ...a.choices, settings: s } })}
+    />
+  );
 
   return (
     <div className="ed-preview">
@@ -257,7 +267,7 @@ export function Preview({
         )}
         {(opponents.length > 0 || manifest.hasBot) && (
           <Choose<string>
-            label={simple ? 'Play' : 'Players'}
+            label={simple || manifest.group ? 'Play' : 'Players'}
             value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
             options={[
               ...(a.count > 1
@@ -301,6 +311,9 @@ export function Preview({
           <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
             Settings
           </Button>
+        )}
+        {live && !idle && !a.watch && !failed && (
+          <RegroupButton manifest={live.build.manifest} host={live.host} />
         )}
         {simple ? (
           <span className="ed-push">
@@ -348,13 +361,20 @@ export function Preview({
       </div>
       {((more && settings) || a.needsContent) && (
         <div className="ed-settings">
-          {more && (
-            <SettingsForm
-              defs={manifest.settings}
-              value={a.choices.settings}
-              onChange={(s) => set({ choices: { ...a.choices, settings: s } })}
-            />
-          )}
+          {more &&
+            (manifest.group && a.choices.group ? (
+              <div className="options">
+                <GroupForm
+                  limits={manifest.group}
+                  value={a.choices.group}
+                  onChange={(group) => set({ choices: { ...a.choices, group } })}
+                >
+                  {form}
+                </GroupForm>
+              </div>
+            ) : (
+              form
+            ))}
           {a.needsContent && (
             <label className="ed-content">
               <span>Sample daily content (JSON)</span>

@@ -1,8 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openParty } from './party';
+import { openParty, type PartyChoices } from './party';
+import { pick } from './people';
 
-async function open(page: Page) {
-  const g = await openParty(page, 'watch-me-draw');
+async function open(page: Page, choices: PartyChoices) {
+  const g = await openParty(page, 'watch-me-draw', choices);
   const pad = g.game.getByRole('application', { name: /Drawing pad/ });
   const ink = pad.locator('path:not(:last-of-type)');
   const draw = async (y = 0.5) => {
@@ -24,13 +25,12 @@ async function open(page: Page) {
 }
 
 test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({ page }) => {
-  const g = await open(page);
+  const g = await open(page, { pick: { 'Turns each': '2' } });
   await g.fits();
   await g.button(/^Animals/).click();
-  await g.game.getByRole('button', { name: '2', exact: true }).click();
   await g.fits();
   await g.button('Start turn').click();
-  await expect(g.game.getByText('Pass to Blue team')).toBeVisible();
+  await expect(g.game.getByText('Pass to Player 1 for Blue')).toBeVisible();
   await expect(g.game.getByText('Hard · 3 points')).toHaveCount(0);
   await g.peek();
   await g.fits();
@@ -60,8 +60,8 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await expect(g.game.getByRole('heading', { name: '3 points' })).toBeVisible();
   await expect(g.game.getByRole('img', { name: `Drawing of ${prompt}` })).toBeVisible();
 
-  await g.button('Next: Orange team').click();
-  await g.button('One line').click();
+  await g.button('Next: Player 2 for Orange').click();
+  await g.regroup((d) => pick(d.getByLabel('Pen'), 'line'));
   await g.button('Start turn').click();
   await g.peek();
   await g.button(/Easy · 1 point/).click();
@@ -71,13 +71,13 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await g.draw(0.8);
   await expect(g.ink).toHaveCount(1);
   await page.clock.fastForward(61_000);
-  await expect(g.game.getByText('Blue team gets one guess.')).toBeVisible();
+  await expect(g.game.getByText('Blue gets one guess.')).toBeVisible();
   await expect(g.ink).toHaveCount(1);
   await expect(g.button('Undo')).toBeDisabled();
   await page.clock.fastForward(1000);
   await g.button('Stolen').click();
   await g.settle();
-  await expect(g.game.getByRole('heading', { name: 'Blue team stole it' })).toBeVisible();
+  await expect(g.game.getByRole('heading', { name: 'Blue stole it' })).toBeVisible();
 
   await g.button('End game').click();
   await g.button('Tap again to end').click();
@@ -86,15 +86,13 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await gallery.getByRole('button').first().click();
   await expect(gallery.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
   await g.fits();
-  await expect(page.getByText('Blue team wins with 4 points')).toBeVisible();
+  await expect(page.getByText('Blue wins with 4 points')).toBeVisible();
   expect(g.errors).toEqual([]);
 });
 
 test('a turn of many drawings clears the page after each @phone', async ({ page }) => {
-  const g = await open(page);
+  const g = await open(page, { pick: { Scoring: 'together', 'Each turn': 'many' } });
   await g.button(/Mix of everything/).click();
-  await g.button('Together').click();
-  await g.button('Many').click();
   await g.button('Start turn').click();
   await g.peek();
   const first = (await g.game.locator('.z-bigtext b').textContent())!;

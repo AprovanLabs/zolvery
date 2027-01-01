@@ -8,23 +8,18 @@ import {
   countOf,
   DeckPicker,
   defineGame,
-  Figure,
-  type FigureName,
   GameRecord,
   Handoff,
   Heading,
-  PartyChoice,
-  PartyOptions,
+  nameOf,
   PartyScores,
+  placeOf,
   Roster,
-  type RosterChoice,
-  RosterSetup,
   Row,
   Scorecard,
   SoundSwitch,
   SureButton,
   seatOrder,
-  turnTaker,
   useAwake,
   useCue,
   useDraft,
@@ -38,25 +33,23 @@ import {
   accuse,
   bank,
   begin,
-  type Choices,
-  CROWD,
   caught,
+  change,
   current,
-  type DealArgs,
   deal,
   finish,
-  gains,
+  GROUP,
+  gain,
   headline,
   isStray,
   LAPS,
-  LIMITS,
   leftOf,
   looked,
   MOST_ROUNDS,
   namesOf,
   outside,
   type Round,
-  START,
+  SETTINGS,
   type State,
   talk,
   verdict,
@@ -68,11 +61,18 @@ import './style.css';
 export const game = defineGame({
   name: 'Stray Word',
   description:
-    'Everyone shares a secret word except the Stray. Give one-word clues out loud and catch the odd one out. For 4 to 10 players on one device.',
-  setup: (): State => begin(),
+    'Everyone shares a secret word except the Stray. Give one-word clues out loud and catch the odd one out.',
+  settings: SETTINGS,
+  setup: ({ group, settings, random }): State => begin(group, settings, random),
+  group: {
+    ...GROUP,
+    anytime: ['timer', 'two'],
+    hold: (s) => s.phase !== 'reveal' && 'Finish this round first',
+    change: (s, { group }, { settings }) => change(s, group, settings),
+  },
   moves: {
-    deal(s, arg: DealArgs, { random }) {
-      deal(s, arg, random);
+    deal(s, deck: string | null, { random }) {
+      deal(s, deck, random);
     },
     looked(s) {
       looked(s);
@@ -89,24 +89,12 @@ export const game = defineGame({
   },
   end: verdict,
   bot(s, { random }) {
-    if (s.phase === 'setup') return ['deal', { roster: LIMITS.start }];
     if (s.phase === 'look') return ['looked'];
     if (s.phase === 'clues') return ['talk'];
     if (s.phase === 'vote') return ['accuse', random.int(0, s.roster.names.length - 1)];
-    return s.rounds.length < 2 ? ['deal', {}] : ['finish'];
+    return s.rounds.length < 2 ? ['deal', null] : ['finish'];
   },
 });
-
-const LEVEL_CHOICES = [
-  { value: 0, label: 'Mixed' },
-  { value: 1, label: 'Easy' },
-  { value: 2, label: 'Hard' },
-];
-const TIMER_CHOICES = [
-  { value: 0, label: 'Off' },
-  { value: 60, label: '1 min' },
-  { value: 120, label: '2 min' },
-];
 
 /** What one player sees in private. Both sides share one shape and color. */
 function Secret({ r, who }: { r: Round; who: number }) {
@@ -135,7 +123,9 @@ function Clues({ s, r, onDone }: { s: State; r: Round; onDone: () => void }) {
   const { names } = s.roster;
   const n = names.length;
   const [at, setAt] = useState(0);
-  const who = turnTaker(s.roster, at, r.first);
+  const first = placeOf(s.roster, r.first);
+  const speaker = (k: number) => (first + k) % n;
+  const who = speaker(at);
   const lap = Math.floor(at / n);
   const last = at === n * LAPS - 1;
   const next = () => (last ? onDone() : setAt(at + 1));
@@ -165,9 +155,9 @@ function Clues({ s, r, onDone }: { s: State; r: Round; onDone: () => void }) {
         names={names}
         label="Speaking order"
         seat={(i) => {
-          const k = (i - r.first + n) % n;
+          const k = (i - first + n) % n;
           const spoken = k < at % n;
-          const upNext = !last && i === turnTaker(s.roster, at + 1, r.first);
+          const upNext = !last && i === speaker(at + 1);
           return {
             now: i === who,
             art: k + 1,
@@ -215,7 +205,7 @@ function Vote({ s, r, onPick }: { s: State; r: Round; onPick: (p: number) => voi
 
 function told(s: State, r: Round) {
   const who = namesOf(s, r.strays);
-  const picked = s.roster.names[r.pick];
+  const picked = nameOf(s.roster, r.pick);
   if (r.strays.length > 1)
     return caught(r)
       ? `You caught ${picked}. ${who} were the Strays.`
@@ -244,10 +234,8 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
   const cue = useCue();
   const room = useRoom();
-  const [draft, setDraft] = useState<RosterChoice>(LIMITS.start!);
-  const [choices, setChoices] = useState<Choices>(START);
-  const [picking, setPicking] = useDraft(false);
   const n = s.rounds.length;
+  const [picking, setPicking] = useDraft(false, n);
   const r = current(s);
   const screen = result ? 'over' : picking ? 'themes' : s.phase;
   useKeepFocus(myTurn && `${screen}${seq}`);
@@ -267,7 +255,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
       {body}
     </Board>
   );
-  const start = (arg: DealArgs) => send(() => move('deal', arg));
+  const start = (deck?: string) => send(() => move('deal', deck ?? null));
   const end = () => send(() => move('finish'));
 
   if (screen === 'over')
@@ -298,98 +286,22 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
     );
 
   if (screen === 'themes') {
-    const level = n ? s.choices.level : choices.level;
     return frame(
       <>
-        <Heading
-          key="themes"
-          kicker={`Round ${n + 1}`}
-          detail={n ? 'Pairs you have played stay out.' : 'Every round draws from this theme.'}
-        >
+        <Heading key="themes" kicker={`Round ${n + 1}`} detail="Pairs you have played stay out.">
           Pick a theme
         </Heading>
         <DeckPicker
           bank={bank}
           noun="pair"
-          seen={[...outside(level), ...s.rounds.map((x) => x.pair)]}
-          onPick={(deck) => {
-            if (n) start({ deck });
-            else {
-              setChoices({ ...choices, deck });
-              setPicking(false);
-            }
-          }}
+          seen={[...outside(s.choices.level), ...s.rounds.map((x) => x.pair)]}
+          onPick={start}
         />
         <Row className="z-party-actions">
           <Button onClick={() => setPicking(false)}>Back</Button>
         </Row>
       </>,
       560,
-    );
-  }
-
-  if (screen === 'setup') {
-    const set = (c: Partial<Choices>) => setChoices({ ...choices, ...c });
-    const crowded = draft.count >= CROWD;
-    const theme = bank.deck(choices.deck)!;
-    return frame(
-      <div className="z-party-setup">
-        <Heading
-          key="setup"
-          kicker="4 to 10 players, one device"
-          detail="Add names in the order you are sitting."
-        >
-          Who's playing?
-        </Heading>
-        <div className="sw-sides">
-          <div>
-            <b>The group</b>
-            <span>Share a word. Catch the Stray.</span>
-          </div>
-          <div data-stray>
-            <b>{crowded && choices.two ? 'Two Strays' : 'The Stray'}</b>
-            <span>Hold a similar word. Blend in.</span>
-          </div>
-        </div>
-        <PartyOptions>
-          <RosterSetup value={draft} onChange={setDraft} limits={LIMITS} names="open" />
-          <PartyChoice
-            label="Words"
-            options={LEVEL_CHOICES}
-            value={choices.level}
-            onChange={(level) => set({ level })}
-          />
-          {crowded && (
-            <PartyChoice
-              label="Strays"
-              options={[1, 2]}
-              value={choices.two ? 2 : 1}
-              onChange={(v) => set({ two: v === 2 })}
-            />
-          )}
-          <span>Theme</span>
-          <Button className="sw-theme" onClick={() => setPicking(true)}>
-            <Figure name={(theme.figure || 'question') as FigureName} size={22} />
-            {theme.name}
-          </Button>
-          <PartyChoice
-            label="Talk timer"
-            options={TIMER_CHOICES}
-            value={choices.timer}
-            onChange={(timer) => set({ timer })}
-          />
-        </PartyOptions>
-        <Row className="z-party-actions">
-          <Button
-            primary
-            disabled={!myTurn}
-            onClick={() => start({ ...choices, two: crowded && choices.two, roster: draft })}
-          >
-            Deal words
-          </Button>
-        </Row>
-        <SoundSwitch />
-      </div>,
     );
   }
 
@@ -424,8 +336,9 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
             </div>
           }
         >
-          {({ who }) => <Secret r={r} who={who} />}
+          {({ who }) => <Secret r={r} who={s.roster.ids[who]} />}
         </Handoff>
+        <SoundSwitch />
       </>,
     );
   }
@@ -442,14 +355,13 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         onPick={(p) =>
           send(async () => {
             const o = await move('accuse', p);
-            if (o.ok) cue(isStray(r, p) ? 'got' : 'pass');
+            if (o.ok) cue(isStray(r, s.roster.ids[p]) ? 'got' : 'pass');
             return o;
           })
         }
       />,
     );
 
-  const got = gains(r, s.roster.names.length);
   const more = n < MOST_ROUNDS;
   const again = more && leftOf(s) > 0;
   return frame(
@@ -465,7 +377,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           </Button>
         )}
         {again && (
-          <Button primary onClick={() => start({})}>
+          <Button primary onClick={() => start()}>
             Next round
           </Button>
         )}
@@ -479,15 +391,20 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         names={s.roster.names}
         label="Scores"
         marks
-        seat={(i) => ({
-          id: isStray(r, i) ? 'stray' : 'group',
-          role: isStray(r, i) ? 'Stray' : undefined,
-          art: isStray(r, i) ? 'ghost' : undefined,
-          note: got[i] ? `+${got[i]}` : undefined,
-          mark: i === r.pick ? 'Accused' : undefined,
-          tone: isStray(r, i) ? 'accent' : undefined,
-          value: s.roster.scores[i],
-        })}
+        seat={(i) => {
+          const id = s.roster.ids[i];
+          const stray = isStray(r, id);
+          const got = gain(r, id);
+          return {
+            id: stray ? 'stray' : 'group',
+            role: stray ? 'Stray' : undefined,
+            art: stray ? 'ghost' : undefined,
+            note: got ? `+${got}` : undefined,
+            mark: id === r.pick ? 'Accused' : undefined,
+            tone: stray ? 'accent' : undefined,
+            value: s.roster.scores[i],
+          };
+        }}
       />
       {more && (
         <Row className="z-party-actions">

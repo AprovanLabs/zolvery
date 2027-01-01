@@ -3,12 +3,7 @@ import { play } from 'zolvery/test';
 import { game } from './game';
 import { bank, CLOSE, DEAD_ON, endsOf, giver, hitOf, LENGTH, pointsOf, TURNS } from './rules';
 
-const FOUR = { kind: 'together', count: 4 } as const;
-async function started(seed?: string) {
-  const m = await play(game, seed ? { seed } : undefined);
-  await m.move(['start', FOUR]);
-  return m;
-}
+const started = (seed?: string) => play(game, seed ? { seed } : undefined);
 
 const away = (spot: number) => (spot > 50 ? spot - 40 : spot + 40);
 const near = (spot: number, by: number) => (spot > 50 ? spot - by : spot + by);
@@ -34,18 +29,19 @@ describe('sliding scale', () => {
   });
 
   it('seats two to eight players who take turns', async () => {
-    const m = await play(game);
-    expect(await m.refused(['guess', 50])).toMatch(/no guess/);
-    for (const count of [1, 9])
-      expect(await m.refused(['start', { kind: 'together', count }])).toMatch(/2 to 8/);
-    await m.move(['start', { kind: 'together', count: 2, names: ['Ana', 'Ben'] }]);
+    for (const players of [1, 9])
+      await expect(play(game, { group: { players } })).rejects.toThrow(/2 to 8/);
+    const m = await play(game, { group: { players: ['Ana', 'Ben'] } });
     expect(m.state.roster.names).toEqual(['Ana', 'Ben']);
-    expect(await m.refused(['start', FOUR])).toMatch(/started/);
     for (let i = 0; i < 3; i++) {
       expect(giver(m.state)).toBe(i % 2);
       await m.move(['guess', m.state.turn.spot]);
       await m.move(['next']);
     }
+    await m.regroup({ players: [m.group.players[0], { name: 'Cy' }] });
+    expect(m.state.roster.names[giver(m.state)]).toBe('Ana');
+    await m.move(['guess', away(m.state.turn.spot)]);
+    await expect(m.regroup({ players: 3 })).rejects.toThrow(/Finish/);
   });
 
   it('swaps the pair once, before any guess', async () => {

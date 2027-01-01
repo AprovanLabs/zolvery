@@ -2,20 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { cardKey, LONGEST, readBank, writeDecks } from './decks';
 import { game } from './game';
-import { bank, FEWEST, homeOf, leftIn, MIX, STACK, score, seenIn, totals } from './session';
+import { bank, FEWEST, homeOf, leftIn, MIX, STACK, score, seenIn } from './session';
 
-const round = (
-  deck: string,
-  players = 1,
-  seconds = 60,
-): [
-  'deal',
-  {
-    deck: string;
-    seconds: number;
-    players: number;
-  },
-] => ['deal', { deck, seconds, players }];
+const round = (deck: string): ['deal', string] => ['deal', deck];
 
 describe('above your eyes', () => {
   it('has many full decks of readable, distinct cards', () => {
@@ -46,7 +35,7 @@ describe('above your eyes', () => {
     const m = await play(game);
     expect(await m.refused(['record', '1'])).toMatch(/deck/);
     expect(await m.refused(['finish'])).toMatch(/round/);
-    await m.move(['deal', { deck: 'animals', seconds: 30, players: 1 }]);
+    await m.move(['deal', 'animals']);
     const stack = m.state.stack;
     expect(stack).toHaveLength(STACK);
     expect(await m.refused(['record', '12'])).toMatch(/fit/);
@@ -68,8 +57,12 @@ describe('above your eyes', () => {
   it('refuses bad choices', async () => {
     const m = await play(game);
     expect(await m.refused(round('nope'))).toMatch(/deck/);
-    expect(await m.refused(round('food', 1, 45))).toMatch(/length/);
-    expect(await m.refused(round('food', 9))).toMatch(/players/);
+    await expect(play(game, { settings: { seconds: '45' } })).rejects.toThrow();
+    await expect(play(game, { group: { scoring: 'players', players: 9 } })).rejects.toThrow(
+      /players/,
+    );
+    await m.regroup(undefined, { seconds: '90' });
+    expect(m.state.seconds).toBe(90);
     expect(await m.refused(['deal', null])).toMatch(/deck/);
   });
 
@@ -107,13 +100,16 @@ describe('above your eyes', () => {
   });
 
   it('keeps score for players taking turns', async () => {
-    const m = await play(game);
-    await m.move(round('food', 2));
+    const m = await play(game, { group: { scoring: 'players', players: 2 } });
+    await m.move(round('food'));
+    await expect(m.regroup({ players: 3 })).rejects.toThrow(/Finish/);
     await m.move(['record', '11']);
-    expect(await m.refused(round('food', 3))).toMatch(/same/);
-    await m.move(round('food', 2));
-    await m.move(['record', '111']);
-    expect(totals(m.state.rounds, 2)).toEqual([2, 3]);
+    await m.move(round('food'));
+    await m.move(['record', '110']);
+    await m.move(['fix', 2]);
+    expect(m.state.roster.scores).toEqual([2, 3]);
+    await m.regroup({ players: 3 });
+    expect(m.state.roster.scores).toEqual([2, 3, 0]);
     await m.move(['finish']);
     expect(m.result?.label).toBe('Player 2 wins with 3 points');
   });

@@ -1,12 +1,14 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { Actor, Entitlement, GameDetail } from 'zolvery/platform';
-import type { MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
+import type { Group, MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
 import type { GameSlot, TableSetup } from './features';
 
 export interface OpenRequest {
   /** The seats the player chose. A source may ignore them. */
   seats: MatchSeat[];
   settings: Settings;
+  /** Who plays, in a game with a `group`. */
+  group?: Group;
   /** True when the player asked for a new match. Otherwise resume one if possible. */
   fresh: boolean;
   /** The query of the address that opened the match. */

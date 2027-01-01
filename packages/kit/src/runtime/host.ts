@@ -99,6 +99,8 @@ export async function observe(
     turn: match.turn,
     result: match.result,
     settings: match.settings,
+    ...(match.group ? { group: match.group } : {}),
+    ...(match.hold ? { hold: match.hold } : {}),
     day: match.day,
     daily: match.daily === true,
     seq: match.seq,

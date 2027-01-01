@@ -41,7 +41,7 @@ import {
   Section,
   SwitchRow,
 } from '../app/ui';
-import { players, playPath } from '../play/model';
+import { playPath } from '../play/model';
 import { tagNames } from './model';
 import { catalog } from './taste';
 
@@ -64,7 +64,6 @@ function Summary({ meta }: { meta: GameMeta }) {
     <div>
       {meta.category && <Detail label="Category">{CATEGORIES[meta.category]}</Detail>}
       {meta.length && <Detail label="Play time">{LENGTHS[meta.length]}</Detail>}
-      {meta.group && <Detail label="Group size">{players({ seats: meta.group })}</Detail>}
       {meta.tags && <Detail label="Tags">{tagNames(meta).join(', ')}</Detail>}
       {meta.aliases && <Detail label="Other names">{meta.aliases.join(', ')}</Detail>}
     </div>
@@ -175,34 +174,17 @@ function TagPicker({
   );
 }
 
-/** A form's draft of `GameMeta`, with other names and group size as typed. */
+/** A form's draft of `GameMeta`, with other names as typed. */
 function useMeta(start: GameMeta) {
   const [meta, set] = useState(start);
   const [aliases, setAliases] = useState((start.aliases ?? []).join(', '));
-  const [grouped, setGrouped] = useState(!!start.group);
-  const [low, setLow] = useState(String(start.group?.min ?? 2));
-  const [high, setHigh] = useState(String(start.group?.max ?? 8));
   const value: GameMeta = {
     ...meta,
-    group: grouped ? { min: Number(low), max: Number(high) } : undefined,
     aliases: split(aliases),
   };
   const tags = meta.tags ?? [];
   const toggle = (t: Tag) =>
     set({ ...meta, tags: tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t] });
-  const size = (label: string, v: string, change: (v: string) => void) => (
-    <label className="field">
-      <span>{label}</span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={META_LIMITS.group}
-        value={v}
-        onChange={(e) => change(e.target.value)}
-      />
-    </label>
-  );
   const form = (
     <>
       <Chips
@@ -228,20 +210,6 @@ function useMeta(start: GameMeta) {
         full={tags.filter(isBroad).length >= META_LIMITS.broad}
         onToggle={toggle}
       />
-      <div>
-        <SwitchRow
-          label="A group shares one device"
-          hint="For party games where several people play on one screen."
-          on={grouped}
-          onChange={setGrouped}
-        />
-        {grouped && (
-          <div className="group-size">
-            {size('Fewest players', low, setLow)}
-            {size('Most players', high, setHigh)}
-          </div>
-        )}
-      </div>
       <Names
         label="Other names"
         hint="Names players might search for, separated by commas."

@@ -3,21 +3,16 @@ import {
   Board,
   Button,
   type Cell,
+  choiceSetting,
   countOf,
   defineGame,
-  Figure,
   Grid,
   Handoff,
   Heading,
-  PartyChoice,
-  PartyOptions,
+  nameOf,
   PartyScores,
   partyResult,
-  RosterSetup,
-  Row,
-  rosterLimits,
-  Stat,
-  Stats,
+  regroup,
   turnTaker,
   useDraft,
   useKeepFocus,
@@ -30,39 +25,45 @@ import {
   BONUS,
   bank,
   begin,
-  blank,
   bonusFor,
   FEWEST,
+  GROUP,
   guess,
   link,
   MOST,
   next,
   PACE,
   PACES,
-  ROSTER,
   SIZE,
-  type Start,
   type State,
   scoreOf,
-  turnsFor,
   verdict,
 } from './links';
 import './style.css';
 
 const CELLS = Array.from({ length: SIZE }, (_, i) => i);
 const NONE: number[] = [];
-const START = rosterLimits(ROSTER).start;
 
 export const game = defineGame({
   name: 'Link a Few',
   description:
     'Secretly pick a few words and link them with one spoken clue. Everyone else tries to find them.',
   coop: true,
-  setup: (): State => blank(),
+  settings: {
+    pace: choiceSetting(
+      'Target',
+      PACES.map((p) => ({ value: p, label: `${p} points a turn` })),
+      PACE,
+      'Safe pairs earn less than 4 points a turn.',
+    ),
+  },
+  setup: ({ group, settings, random }): State => begin(group, Number(settings.pace), random),
+  group: {
+    ...GROUP,
+    hold: (s) => s.phase === 'guess' && 'Finish this turn first',
+    change: (s, { group }) => regroup(s.roster, group),
+  },
   moves: {
-    begin(s, arg: Start, { random }) {
-      begin(s, arg, random);
-    },
     link(s, cells: number[]) {
       link(s, cells);
     },
@@ -74,9 +75,8 @@ export const game = defineGame({
     },
   },
   end: (s) =>
-    s.phase === 'over' ? partyResult(s.roster!, { goal: s.target, label: verdict(s) }) : null,
+    s.phase === 'over' ? partyResult(s.roster, { goal: s.target, label: verdict(s) }) : null,
   bot(s, { random }) {
-    if (s.phase === 'setup') return ['begin', { roster: START, pace: PACE }];
     if (s.phase === 'pick') return ['link', random.shuffle(CELLS).slice(0, random.int(2, 4))];
     if (s.phase === 'guess') {
       const others = random.shuffle(CELLS.filter((c) => !s.picks.includes(c)));
@@ -112,9 +112,9 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
   const room = useRoom();
-  const [draft, setDraft] = useState(START);
-  const [pace, setPace] = useState(PACE);
-  const [chosen, setChosen] = useDraft(NONE);
+  const r = s.roster;
+  const giver = turnTaker(r);
+  const [chosen, setChosen] = useDraft(NONE, `${s.phase}:${s.played.length}:${r.ids[giver]}`);
   useKeepFocus(myTurn && seq);
 
   const shown = s.phase === 'reveal';
@@ -149,46 +149,6 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
     </p>
   );
 
-  const r = s.roster;
-  if (!r) {
-    const turns = turnsFor(draft.count);
-    return (
-      <Board accent="sky" width={480} fill={false} className="z-party">
-        <div className="z-party-setup">
-          <Heading kicker={`${turns} turns together`}>Who is playing?</Heading>
-          <div className="z-party-how">
-            <Figure name="bulb" size={48} />
-            <p>Secretly pick a few words and link them with one spoken clue.</p>
-            <Stats>
-              {[2, 3, 4].map((c) => (
-                <Stat key={c} label={`All ${c} found`} value={`${c + BONUS[c]} pts`} />
-              ))}
-            </Stats>
-          </div>
-          <PartyOptions>
-            <RosterSetup value={draft} onChange={setDraft} limits={ROSTER} />
-            <PartyChoice
-              label="Target score"
-              value={pace}
-              onChange={setPace}
-              options={PACES.map((p) => ({ value: p, label: p * turns }))}
-            />
-          </PartyOptions>
-          <Row className="z-party-actions">
-            <Button
-              primary
-              disabled={!myTurn}
-              onClick={() => send(() => move('begin', { roster: draft, pace }))}
-            >
-              Start game
-            </Button>
-          </Row>
-          {problem}
-        </div>
-      </Board>
-    );
-  }
-
   const score = r.scores[0];
   if (s.phase === 'over') {
     return (
@@ -199,10 +159,10 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
         <PartyScores
           roster={r}
           goal={s.target}
-          rows={s.played.map((t, i) => ({
+          rows={s.played.map((t) => ({
             label: (
               <span className="l-past">
-                <small>{r.names[turnTaker(r, i)]}</small>
+                <small>{nameOf(r, t.by)}</small>
                 {t.words.map((w) => bank.text(w)).join(', ')}
               </span>
             ),
@@ -214,9 +174,8 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
   }
 
   const turn = shown ? s.played.length - 1 : s.played.length;
-  const giver = turnTaker(r, turn);
-  const who = r.names[giver];
   const last = s.played[s.played.length - 1];
+  const who = shown ? nameOf(r, last.by) : r.names[giver];
 
   const cell = (i: number): Cell => {
     const word = bank.text(s.board[i]);
@@ -303,8 +262,7 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
       : score >= s.target
         ? 'You have reached the target.'
         : `${countOf(s.target - score)} to go.`;
-    action =
-      s.played.length >= s.turns ? 'See final score' : `Next: ${r.names[turnTaker(r, turn + 1)]}`;
+    action = s.played.length >= s.turns ? 'See final score' : `Next: ${r.names[giver]}`;
   }
   const inside = (
     <>
@@ -328,7 +286,7 @@ export default function View({ state: s, move, myTurn, seq }: ViewProps<typeof g
       <Handoff
         names={r.names}
         who={giver}
-        id={turn}
+        id={shown ? turn : `${turn}:${r.ids[giver]}`}
         detail="Only the clue-giver looks. Make sure nobody else can see the screen."
         ready={ready}
         done={action}

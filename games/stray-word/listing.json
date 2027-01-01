@@ -2,9 +2,5 @@
   "category": "party",
   "tags": ["in-person", "social-deduction", "bluffing", "classic"],
   "length": "medium",
-  "aliases": ["social deduction", "who is the spy", "odd one out", "secret word", "pass and play"],
-  "group": {
-    "min": 4,
-    "max": 10
-  }
+  "aliases": ["social deduction", "who is the spy", "odd one out", "secret word", "pass and play"]
 }

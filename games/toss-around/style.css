@@ -73,9 +73,6 @@
   margin: 8px 0 -8px 10px;
   font: var(--z-font-number);
 }
-.t-game .z-roster-setup {
-  margin-top: -10px;
-}
 
 .t-round {
   display: flex;

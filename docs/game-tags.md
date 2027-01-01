@@ -7,19 +7,17 @@ A first-party game describes itself for browsing in `games/<slug>/listing.json`.
   "category": "party",
   "tags": ["in-person", "clue-giving", "teams", "classic"],
   "length": "medium",
-  "group": { "min": 4, "max": 12 },
   "aliases": ["charades", "acting game"]
 }
 ```
 
-| Field                                 | Holds                                                                             |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| `category`                            | One of `word`, `logic`, `cards`, `board`, `dice`, `party`, `sports`, `trivia`.    |
-| `tags`                                | Up to three tags, most important first, and up to three styles.                   |
-| `length`                              | `quick` (under 5 min), `medium` (5–20 min), or `long` (over 20 min).              |
-| `group`                               | How many people play around one device. Leave it out when each player has a seat. |
-| `aliases`                             | Up to five other names players search for.                                        |
-| `featured`, `collections`, `formerly` | See [discovery](../apps/server/src/discovery/README.md).                          |
+| Field                                 | Holds                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `category`                            | One of `word`, `logic`, `cards`, `board`, `dice`, `party`, `sports`, `trivia`. |
+| `tags`                                | Up to three tags, most important first, and up to three styles.                |
+| `length`                              | `quick` (under 5 min), `medium` (5–20 min), or `long` (over 20 min).           |
+| `aliases`                             | Up to five other names players search for.                                     |
+| `featured`, `collections`, `formerly` | See [discovery](../apps/server/src/discovery/README.md).                       |
 
 ## Choosing tags
 
@@ -34,7 +32,7 @@ A first-party game describes itself for browsing in `games/<slug>/listing.json`.
 
 ## In-person party games
 
-A game built with one seat for a group sharing a device needs `group`, or it reads "1 player" and appears under Solo. Use the smallest group the game works for and the largest it tracks, up to 50.
+A game for a group sharing one device declares `group` in `defineGame`, or is made with `partyGame`. The catalog, filters, and search read its player count and whether it has teams from there, so the listing gives no count. Search also reads teams from a game's own `teams`.
 
 Start with `category: "party"` and the `in-person` tag, then add up to two more:
 

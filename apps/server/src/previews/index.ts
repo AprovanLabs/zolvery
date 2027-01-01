@@ -16,6 +16,7 @@ import {
   type PlaceLink,
   PREVIEW_SIZE,
   placePath,
+  playersOf,
   readPlaceLink,
   readTableLink,
   type Summary,
@@ -178,13 +179,12 @@ export default defineFeature({
       const want = q.get('mode') ?? '';
       const mode = /^[a-z]{1,16}$/.test(want) && (want !== 'daily' || daily) ? want : null;
       const today = !!daily && (mode === 'daily' || !daily.optional);
+      const about = description || (today ? 'A new game every day.' : 'Play on Zolvery.');
+      const who = playersOf(g.manifest);
       return {
         kind: 'game',
         title: clip(today && daily?.optional ? `${name}: today's game` : name, 60),
-        description: clip(
-          description || (today ? 'A new game every day.' : 'Play on Zolvery.'),
-          120,
-        ),
+        description: clip(who.inPerson ? `${who.label} · ${about}` : about, 120),
         url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
         image: await gameImage(g),
       };

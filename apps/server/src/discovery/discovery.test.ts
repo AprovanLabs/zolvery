@@ -61,11 +61,6 @@ it('validates metadata', () => {
     { length: 'epic' },
     { tags: ['race', 'capture', 'territory', 'paths'] },
     { tags: ['classic', 'relaxing', 'strategy', 'original'] },
-    { group: [2, 8] },
-    { group: { min: 8, max: 2 } },
-    { group: { min: 1, max: 1 } },
-    { group: { min: 2, max: 500 } },
-    { group: { min: 2.5, max: 6 } },
     { tags: ['nope'] },
     { aliases: ['see https://x.test'] },
     { aliases: ['a'.repeat(41)] },
@@ -79,18 +74,15 @@ it('validates metadata', () => {
   expect(
     metaProblem({
       tags: ['in-person', 'clue-giving', 'teams', 'classic', 'original'],
-      group: { min: 2, max: 8 },
     }),
   ).toBeNull();
   expect(
     tidyMeta({
       tags: ['classic', 'race', 'capture', 'race'],
-      group: { max: 8, min: 2 },
       aliases: [' Ur  game', 'ur game'],
     }),
   ).toEqual({
     tags: ['race', 'capture', 'classic'],
-    group: { min: 2, max: 8 },
     aliases: ['Ur game'],
   });
   expect(() => readListing('{"standalone":true}')).toThrow(/standalone/);

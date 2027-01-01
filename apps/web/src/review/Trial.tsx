@@ -15,7 +15,7 @@ import { BarButton, Button, Problem, TextButton } from '../app/ui';
 import { Steps } from '../editor/Live';
 import { CheckList } from '../editor/Panels';
 import { choicesFor } from '../play/model';
-import { hasChoices, SetupForm } from '../play/setup';
+import { hasChoices, RegroupButton, SetupForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import { scanLayout } from './layout';
 import { openTable, trial } from './model';
@@ -109,6 +109,7 @@ export function Trial({
               Setup
             </Button>
           )}
+          {host && !failed && <RegroupButton manifest={manifest} host={host} />}
           <BarButton icon="restart" label="Restart" onClick={restart} />
         </div>
       )}

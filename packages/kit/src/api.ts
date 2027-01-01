@@ -43,6 +43,82 @@ export type Setting = { label: string; description?: string } & (
 export type SettingValue = string | number | boolean;
 export type Settings = Record<string, SettingValue>;
 
+// Groups
+
+/** Who keeps score in a group: each player, each team, or everyone together. */
+export type Scoring = 'players' | 'teams' | 'together';
+
+export interface GroupPlayer {
+  /** Stays the same for this player through the match, and is never reused. */
+  id: number;
+  name: string;
+}
+
+/** The people playing together around one device. */
+export interface Group {
+  scoring: Scoring;
+  /** In the order they sit. Empty when playing together in an `open` group. */
+  players: GroupPlayer[];
+  /** Team names. Empty unless `scoring` is `teams`. */
+  teams: string[];
+  /** The team of each player, for `teamOf` and `teamSeats`. Empty without teams. */
+  split: number[];
+}
+
+/** A group as chosen. Whatever is left out takes its default. A whole `Group` fits. */
+export interface GroupChoice {
+  scoring?: Scoring;
+  /**
+   * How many, or each player. Blank names get defaults. During a match, keep
+   * a player's `id` to keep that player, and leave it out for a newcomer.
+   */
+  players?: number | readonly (string | { id?: number; name?: string })[];
+  /** How many teams. */
+  teams?: number | readonly string[];
+  /** The team of each player. */
+  split?: readonly number[];
+}
+
+/** What changed in a group during a match. */
+export interface GroupChange {
+  before: Group;
+  /** The group from now on. `ctx.group` is the same. */
+  group: Group;
+  /** The settings before the change. `ctx.settings` holds the new ones. */
+  was: Settings;
+}
+
+/**
+ * Makes a game one for people in the same room sharing one device. The
+ * platform asks who is playing before the match and shows this many players
+ * wherever the game is listed. The game has one seat and no `daily`,
+ * `boards`, `realtime`, or `teams` of its own.
+ */
+export interface GroupDef<S = any, C = any> {
+  /** Fewest and most people, from 2 to 16. */
+  players: [min: number, max: number];
+  /** How many are offered at first. Defaults to 4. */
+  start?: number;
+  /** Ways to keep score, the first offered first. Defaults to `['players']`. */
+  scoring?: readonly Scoring[];
+  /**
+   * How many teams: a count, a range, or one name per team. Defaults to 2 to
+   * 4. Each team has at least two players.
+   */
+  teams?: number | [min: number, max: number] | readonly string[];
+  /** Keeps no list of players when everyone plays together, so anyone may take a turn. */
+  open?: boolean;
+  /** Ids of settings players may change during a match. Needs `change`. */
+  anytime?: readonly string[];
+  /** Why the group can't change now, such as "Finish this turn first". */
+  hold?: (state: S) => string | null | undefined | false;
+  /**
+   * Lets players join, leave, rename themselves, and switch teams during a
+   * match. Scoring and the number of teams stay. Without it nothing changes.
+   */
+  change?: (state: S, change: GroupChange, ctx: MoveContext<C>) => S | void;
+}
+
 // Moves and results
 
 /** A move as plain data: its name and one optional argument. */
@@ -87,6 +163,8 @@ export interface Context<C = any> {
    * it loaded. Null in other ordinary matches.
    */
   content: C;
+  /** Who is playing, in a game with a `group`. */
+  group?: Group;
 }
 
 export interface SetupContext<C = any> extends Context<C> {
@@ -499,7 +577,7 @@ export interface CarryOn<S, C = any> {
 export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   name: string;
   description?: string;
-  /** A fixed count or an inclusive range. Defaults to 1. */
+  /** A fixed count or an inclusive range. Defaults to 1. For a group around one device, use `group`. */
   seats?: number | [min: number, max: number];
   /** Whether several people may share one device. Defaults to true when there is no `view`. */
   shared?: boolean;
@@ -526,6 +604,11 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * on multiples of the number of teams, and only multiples are played.
    */
   teams?: number | readonly string[];
+  /**
+   * The people who play in person on one shared device. Write it after
+   * `setup` when it has `hold` or `change`, so TypeScript knows their state.
+   */
+  group?: GroupDef<S, C>;
   /**
    * How a phone may be held to play. Every game plays upright (`portrait`, the
    * default). `any` also plays with the phone held sideways, where the page
@@ -617,6 +700,10 @@ export interface Observation<V = any> {
   day: string;
   /** True in the day's shared match. False in practice. */
   daily?: boolean;
+  /** Who is playing, in a game with a `group`. */
+  group?: Group;
+  /** Why the group can't change now. */
+  hold?: string;
   /** Number of accepted moves. */
   seq: number;
   /** What this device needs to run a real-time match. Used by `useRealtime`. */
