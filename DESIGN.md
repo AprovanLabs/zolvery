@@ -53,7 +53,7 @@ colors:
 
 The app is nearly colorless. `brand` marks keyboard focus, the logo, and the signed-in player. `gold` marks a place in the top five of a public leaderboard and nothing else.
 
-The logo is a rounded Z with a separate dot, in white on a `brand` tile. [`logo.svg`](apps/web/src/app/logo.svg) is its only drawing, and `Logo` shows it in the app. Beside it the name is set in Inter at weight 700, four fifths the height of the tile, with tight letter spacing. After changing the drawing, run `pnpm icons` to redraw the icons for browsers, Android, and iOS.
+The logo is a rounded Z with a separate dot, in white on a `brand` tile. [`logo.svg`](apps/web/src/app/logo.svg) is its only drawing, and `Logo` shows it in the app. Beside it the name is set in Inter at weight 700, four fifths the height of the tile, with tight letter spacing. After changing the drawing, run `pnpm icons` to redraw the icons for browsers, Android, and iOS. The sign-in email shows one of those icons, so [apply it again](apps/server/src/auth/README.md#branded-email) once the site is deployed.
 
 Inside a game, color carries meaning and everything else is ink, paper, and grey. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. `game-soft` is a neutral grey for card tables, hovers, and quiet highlights. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
 
