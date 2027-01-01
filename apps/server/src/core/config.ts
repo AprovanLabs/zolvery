@@ -468,7 +468,7 @@ export const BUDGET = {
   /** Games played in home screen widgets. */
   widgets: {
     /** Taps a minute, in all and from one client address. */
-    perMinute: 600,
+    perMinute: 300,
     perClientMinute: 90,
     /** Taps under way at once and waiting, so widgets never crowd out matches. */
     running: 2,

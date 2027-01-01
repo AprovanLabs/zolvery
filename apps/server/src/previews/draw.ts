@@ -1,4 +1,5 @@
 // Draws a table's summary in the house style: ink outlines, flat color, hard shadows.
+import { createHash } from 'node:crypto';
 import {
   initial,
   type MatchSummary,
@@ -35,7 +36,7 @@ import {
 import type { EntrySummary } from './entry';
 import { ICON_SIDE } from './files';
 import { field, type PlaceSummary, result } from './place';
-import { drawMarks, drawScene } from './scene';
+import { drawScene, drawStencil } from './scene';
 import { aside, score, scored, verdict, whose } from './summary';
 import { capHeight, cut, drawableText, type Face, fit, measure, text, wrap } from './text';
 
@@ -168,15 +169,24 @@ const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, 
 function drawn(c: Canvas, art: PieceArt, p: SketchPiece, x: number, y: number, size: number) {
   const dark = p.seat === undefined && p.tone === 'dark';
   const fill = p.seat !== undefined ? seat(p.seat) : TONES[p.tone ?? 'light'];
-  const marks = artMarks(art, {
-    fill: hex(fill),
-    ink: hex(INK),
-    detail: hex(dark ? PAPER : INK),
-    dark,
-  });
+  const colors = { fill: hex(fill), ink: hex(INK), detail: hex(dark ? PAPER : INK), dark };
+  let name = names.get(art);
+  if (!name) {
+    name = createHash('sha1').update(JSON.stringify(art)).digest('base64');
+    names.set(art, name);
+  }
   const side = Math.round(size);
-  drawMarks(c, marks, Math.round(x - side / 2), Math.round(y - side / 2), side, side, side / 100);
+  drawStencil(
+    c,
+    `${name}:${colors.fill}:${dark}`,
+    () => artMarks(art, colors),
+    Math.round(x - side / 2),
+    Math.round(y - side / 2),
+    side,
+    side / 100,
+  );
 }
+const names = new WeakMap<PieceArt, string>();
 
 /** How a board looks while someone plays on it, in the colors of the app's own boards. */
 const PLAY = {

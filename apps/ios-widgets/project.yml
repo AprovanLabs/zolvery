@@ -1,0 +1,84 @@
+# XcodeGen spec for the widget demo. `scripts/run.sh` writes WidgetDemo.xcodeproj from this.
+# It is a separate app, so nothing here reaches the iPhone app's release.
+name: WidgetDemo
+options:
+  bundleIdPrefix: app.aprovan
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEMO_BUNDLE_ID: app.aprovan.zolvery.widgetdemo
+    ZOLVERY_ORIGIN: https://zolvery.com
+    DEVELOPMENT_TEAM: L372MAKSL2
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+
+targets:
+  WidgetDemo:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - target: GameWidget
+    info:
+      path: build/App.plist
+      properties:
+        CFBundleDisplayName: Zolvery Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        CFBundleURLTypes:
+          - CFBundleURLName: app.aprovan.zolvery.widgetdemo
+            CFBundleURLSchemes: [zolvery-widgets]
+        ZolveryOrigin: $(ZOLVERY_ORIGIN)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(DEMO_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+
+  GameWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    info:
+      path: build/Widget.plist
+      properties:
+        CFBundleDisplayName: Zolvery Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        ZolveryOrigin: $(ZOLVERY_ORIGIN)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(DEMO_BUNDLE_ID).widget
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  WidgetDemoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: WidgetDemo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(DEMO_BUNDLE_ID).tests
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  WidgetDemo:
+    build:
+      targets:
+        WidgetDemo: all
+    test:
+      targets: [WidgetDemoTests]

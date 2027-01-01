@@ -23,8 +23,8 @@ export function drawScene(
 }
 
 /** Draws marks scaled by `k` into the box at `left`, `top`. */
-export function drawMarks(
-  c: Canvas,
+function drawMarks(
+  c: Pick<Canvas, 'mask' | 'within'> & Partial<Canvas>,
   marks: readonly SceneMark[],
   left: number,
   top: number,
@@ -113,7 +113,7 @@ export function drawMarks(
         if (x + wide / 2 < left || x - wide / 2 > left + w || y + size < top || y - size > top + h)
           continue;
         work -= wide * size * 2;
-        text(c, words, x, y + capHeight(size, 'body') / 2, {
+        text(c as Canvas, words, x, y + capHeight(size, 'body') / 2, {
           size,
           face: 'body',
           align: 'center',
@@ -137,5 +137,60 @@ export function drawMarks(
       }
       if (m.line && m.width > 0) stroke(paths, m.width * k, rgb(m.line));
     }
+  });
+}
+
+interface Coat {
+  cover: Uint8Array;
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+  color: Rgb;
+}
+
+/** Shapes already worked out, since a board in play draws the same pieces after every tap. */
+const stencils = new Map<string, { coats: Coat[]; bytes: number }>();
+const STENCIL_BYTES = 2 * 1024 * 1024;
+let held = 0;
+
+/** Draws the shapes `marks` makes in a square `side` wide, working them out once for each `key`. */
+export function drawStencil(
+  c: Canvas,
+  key: string,
+  marks: () => readonly SceneMark[],
+  left: number,
+  top: number,
+  side: number,
+  k: number,
+) {
+  const id = `${side}:${key}`;
+  let coats = stencils.get(id)?.coats;
+  if (!coats) {
+    const made: Coat[] = [];
+    const keep = {
+      within: (_x: number, _y: number, _w: number, _h: number, draw: () => void) => draw(),
+      mask(cover: ArrayLike<number>, w: number, h: number, x: number, y: number, color: Rgb) {
+        const out = new Uint8Array(w * h);
+        for (let i = 0; i < out.length; i++)
+          out[i] = Math.round(Math.min(1, Math.abs(cover[i])) * 255);
+        made.push({ cover: out, w, h, x, y, color });
+      },
+    };
+    drawMarks(keep, marks(), 0, 0, side, side, k);
+    coats = made;
+    const bytes = made.reduce((n, m) => n + m.cover.length, 0);
+    if (bytes <= STENCIL_BYTES / 8) {
+      stencils.set(id, { coats, bytes });
+      held += bytes;
+      for (const [k, old] of stencils) {
+        if (held <= STENCIL_BYTES) break;
+        stencils.delete(k);
+        held -= old.bytes;
+      }
+    }
+  }
+  c.within(left, top, side, side, () => {
+    for (const m of coats) c.mask(m.cover, m.w, m.h, left + m.x, top + m.y, m.color, 255);
   });
 }
