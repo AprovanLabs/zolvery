@@ -101,7 +101,14 @@ test.describe('matches in widgets', () => {
     await expect(widget().getByRole('link', { name: /^Open Cribbage/ })).toBeVisible();
 
     await widget().getByRole('link', { name: 'Choose a game' }).click();
-    await page.locator(`a[href="/widget/pick/_table_${ranked.id}"]`).click();
+    await expect(page.getByText('Your games')).toBeVisible();
+    await expect(page.getByText('Against the computer')).toBeVisible();
+    const row = page.locator(`a[href="/widget/pick/_table_${ranked.id}"]`);
+    await expect(row).toContainText(`Chess with ${bo}`);
+    await expect(row).toContainText('Ranked');
+    // Opened directly, the page asks for the list early.
+    await page.reload();
+    await row.click();
     await expect(page).toHaveURL(new RegExp(`/widget/_table_${ranked.id}$`));
     await expect(widget().getByRole('button', { name: 'Next game' })).toHaveCount(0);
 
@@ -110,5 +117,10 @@ test.describe('matches in widgets', () => {
       .getByRole('link', { name: /^Open Cribbage/ })
       .click();
     await expect(page).toHaveURL(new RegExp(`/table/${cards.id}`));
+
+    await page.goto('/widget/_table_nothing');
+    await expect(page.getByText('This game has ended')).toBeVisible();
+    await page.goto('/widget/_nothing');
+    await expect(page.getByText('No widget for this game')).toBeVisible();
   });
 });

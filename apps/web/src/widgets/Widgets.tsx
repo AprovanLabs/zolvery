@@ -64,12 +64,27 @@ export function Widgets({ params }: { params: Params }) {
   const all = useApi<WidgetCatalog>('/widgets');
   const games = all.status === 'ready' ? all.data.games : [];
   const asked = params.slug ?? '';
-  // An entry keeps working after it leaves the list, while any entry is offered.
+  const [missing, setMissing] = useState('');
+  // An entry keeps working after it leaves the list. Only asking tells whether it is offered.
   const kept =
-    isWidgetEntry(asked) && games.some((g) => isWidgetEntry(g.slug))
+    isWidgetEntry(asked) && missing !== `${me}:${asked}`
       ? { slug: asked, name: 'Zolvery', icon: null, path: '/tables' }
       : undefined;
   const game = asked ? (games.find((g) => g.slug === asked) ?? kept) : games[0];
+  const none = (
+    <Notice
+      title="No widget for this game"
+      action={
+        games.length ? (
+          <ButtonLink to={widgetPickPath()}>Choose a game</ButtonLink>
+        ) : (
+          <ButtonLink to="/">See games</ButtonLink>
+        )
+      }
+    >
+      Only some board games can be played as a widget.
+    </Notice>
+  );
   return (
     <Page
       narrow
@@ -88,20 +103,10 @@ export function Widgets({ params }: { params: Params }) {
                   game={game}
                   me={me}
                   others={games.length > 1 || !games.includes(game)}
+                  onMissing={game === kept ? () => setMissing(`${me}:${asked}`) : undefined}
                 />
               ) : params.slug ? (
-                <Notice
-                  title="No widget for this game"
-                  action={
-                    games.length ? (
-                      <ButtonLink to={widgetPickPath()}>Choose a game</ButtonLink>
-                    ) : (
-                      <ButtonLink to="/">See games</ButtonLink>
-                    )
-                  }
-                >
-                  Only some board games can be played as a widget.
-                </Notice>
+                none
               ) : (
                 <Link to="/" className="widget widget-empty">
                   <Icon name="grid" size={32} />
@@ -133,11 +138,15 @@ function Widget({
   game: listed,
   me,
   others,
+  onMissing,
 }: {
   game: WidgetListing;
   me: string;
   others: boolean;
+  onMissing?: () => void;
 }) {
+  const miss = useRef(onMissing);
+  miss.current = onMissing;
   const entry = isWidgetEntry(listed.slug);
   // What an entry showed belongs to one player.
   const key = entry ? `widget.${listed.slug}.${me}` : `widget.${listed.slug}`;
@@ -197,6 +206,10 @@ function Widget({
         setShown(next);
       } catch (e) {
         const f = failure(e);
+        if (live.current && miss.current && e instanceof ApiFailure && e.status === 404) {
+          miss.current();
+          return;
+        }
         if (quiet && f.kind !== 'stopped') {
           // A refresh nobody asked for fails silently and waits for the next.
           if (live.current) setDue({ after: WIDGET_CONTRACT.refreshMin, at: Date.now() });
