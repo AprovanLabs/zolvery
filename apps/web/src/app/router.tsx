@@ -181,6 +181,17 @@ export function useStepBack(go: (() => void) | null) {
   }, [on]);
 }
 
+/**
+ * Goes to `to` in place of this page. When this page was opened from one that
+ * `from` accepts, steps back there first, so that choosing leaves no extra step.
+ */
+export function returnTo(to: string, from: (path: string) => boolean) {
+  const came = kept().from;
+  if (!came || !from(pathOf(came.to))) return navigate(to, true);
+  addEventListener('popstate', () => navigate(to, true), { once: true });
+  history.go(-came.steps);
+}
+
 /** Whether there is somewhere to go back to since the first page opened here. */
 export const canGoBack = () => !!inner || !!kept().depth;
 
@@ -221,8 +232,16 @@ export function Link({
   to,
   steps,
   deeper,
+  away,
   ...rest
-}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; steps?: number; deeper?: boolean }) {
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  to: string;
+  steps?: number;
+  deeper?: boolean;
+  /** Loads `to` afresh, so that an app showing this page can catch it. */
+  away?: boolean;
+}) {
+  if (away) return <a href={to} {...rest} />;
   return (
     <a
       href={to}

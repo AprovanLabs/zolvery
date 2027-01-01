@@ -77,7 +77,7 @@ import {
   Tabs,
   TextButton,
 } from '../app/ui';
-import { GameRows } from '../discovery/rows';
+import { type GamePick, GameRows } from '../discovery/rows';
 import { useTaste } from '../discovery/taste';
 import { useFavorites } from '../favorites/use';
 import { backFromHere, DayLeft } from '../play/layout';
@@ -149,7 +149,7 @@ function Featured({ game }: { game: GameSummary }) {
   );
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div className="skeleton" role="status" aria-busy="true" aria-label="Loading">
       <i />
@@ -170,13 +170,23 @@ interface View {
   page?: Topic;
   /** Opens the page's own Filter dialog, which outlives a change of layout. */
   onFilter?: () => void;
+  /** Set where the list is for choosing a game. */
+  choosing?: Choosing;
 }
 
-function Filters({ games, b, loved, page, onClose }: View & { onClose: () => void }) {
+/** A list for choosing a game, whose search and filters stay on the page. */
+interface Choosing {
+  go: typeof go;
+  pick: GamePick;
+  /** Heads the list while nothing narrows it. Without it the heading is for screen readers. */
+  title?: string;
+}
+
+function Filters({ games, b, loved, page, choosing, onClose }: View & { onClose: () => void }) {
   const taste = useTaste();
   const [unfolded, setUnfolded] = useState<string[]>([]);
   const n = browse(games, b, loved).games.length;
-  const change = (next: Browse) => go(next, page, true);
+  const change = (next: Browse) => (choosing?.go ?? go)(next, page, true);
   const choose = (options: { id: string; to: Browse }[]) => (id: string) =>
     change(options.find((o) => o.id === id)!.to);
   const named = (options: { id: string; label: string }[]) =>
@@ -224,7 +234,7 @@ function Filters({ games, b, loved, page, onClose }: View & { onClose: () => voi
             </div>
           );
         })}
-        {taste.dismissed.length > 0 && (
+        {!choosing && taste.dismissed.length > 0 && (
           <p className="hint">
             {plural(taste.dismissed.length, 'game')} left out of suggestions.{' '}
             <TextButton onClick={() => taste.restore()}>
@@ -255,6 +265,7 @@ function FilterButton({
   n,
   kind = 'quiet',
   onFilter,
+  choosing,
 }: View & { n: number; kind?: 'quiet' | 'secondary' }) {
   const [open, setOpen] = useState(false);
   return (
@@ -271,14 +282,21 @@ function FilterButton({
         {n > 0 && <b>{n}</b>}
       </Button>
       {open && (
-        <Filters games={games} b={b} loved={loved} page={page} onClose={() => setOpen(false)} />
+        <Filters
+          games={games}
+          b={b}
+          loved={loved}
+          page={page}
+          choosing={choosing}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );
 }
 
 /** One row of quick choices below the search field. */
-function Bar({ games, b, loved }: View) {
+function Bar({ games, b, loved, choosing }: View) {
   const tabs = quick(games, b, loved);
   const on = tabs.find((t) => t.is(b));
   if (!tabs.length) return null;
@@ -289,25 +307,38 @@ function Bar({ games, b, loved }: View) {
         scroll
         tabs={tabs}
         value={on?.id ?? 'all'}
-        onChange={(id) => go(tabs.find((t) => t.id === id)!.to(b), undefined, true)}
+        onChange={(id) =>
+          (choosing?.go ?? go)(tabs.find((t) => t.id === id)!.to(b), undefined, true)
+        }
       />
     </div>
   );
 }
 
-function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: () => void }) {
+function Results({
+  games,
+  b,
+  loved,
+  page,
+  onFilter,
+  choosing,
+  clear,
+}: View & { clear?: () => void }) {
   const { actor, signIn } = useSession();
   const f = useFavorites();
   const found = browse(games, b, loved);
   const tabs = page ? narrowing(games, page) : quick(games, b, loved);
   const chips = beside(b, tabs, page);
   const long = games.length > MANY;
-  const change = (next: Browse) => go(next, page, long);
+  const change = (next: Browse) => (choosing?.go ?? go)(next, page, long);
   const scope = scopeOf(games, b, tabs);
   const count = plural(found.games.length, 'game');
   const narrowed = isNarrowed(b, chips, page);
   const limited = narrowed || !!scope;
-  const { matching, ways } = suggestions(games, b, found.games.length, limited);
+  // Choosing leads to no other page.
+  const { matching, ways } = choosing
+    ? { matching: [], ways: [] }
+    : suggestions(games, b, found.games.length, limited);
   if (page && !narrowed && !found.games.length)
     return (
       <Notice title="No games here yet" action={<ButtonLink to="/">See all games</ButtonLink>}>
@@ -326,9 +357,13 @@ function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: ()
       <Notice
         title="No favorites yet"
         action={
-          <ButtonLink kind="secondary" to="/">
-            Browse games
-          </ButtonLink>
+          choosing ? (
+            <Button onClick={() => change({})}>Browse games</Button>
+          ) : (
+            <ButtonLink kind="secondary" to="/">
+              Browse games
+            </ButtonLink>
+          )
         }
       >
         Tap the heart beside a game to keep it here.
@@ -354,7 +389,8 @@ function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: ()
       <ChipLinks label="Matching groups" links={matching.map((g) => linkTo(g.topic, g.count))} />
       {found.games.length ? (
         <Section
-          title={scope || count}
+          title={scope || (choosing && !limited && !b.q?.trim() && choosing.title) || count}
+          implied={!!choosing && !choosing.title && !limited && !b.q?.trim()}
           aside={
             page
               ? games.length > MANY && (
@@ -367,7 +403,8 @@ function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: ()
                     onFilter={onFilter}
                   />
                 )
-              : scope && (
+              : scope &&
+                !choosing && (
                   <Link className="text-link" to={browsePath(long ? EVERY : {})}>
                     Back to all games
                   </Link>
@@ -376,12 +413,13 @@ function Results({ games, b, loved, page, onFilter, clear }: View & { clear?: ()
         >
           <GameRows
             games={found.games}
-            about={!!page}
-            status={status}
-            actions={actions()}
+            about={!!page || !!choosing}
+            status={choosing ? undefined : status}
+            actions={choosing ? undefined : actions()}
             detail={(g) => byline(g, found.count.get(g.slug))}
+            pick={choosing?.pick}
           />
-          {b.favorites && signIn && !hasAccount(actor) && (
+          {b.favorites && signIn && !hasAccount(actor) && !choosing && (
             <p className="hint dropped">
               Favorites are kept on this device.{' '}
               <Link className="text-link" to={signInPath(page ? pagePath(page, b) : browsePath(b))}>
@@ -656,7 +694,7 @@ function Listing({
   );
 }
 
-function useGames() {
+export function useGames() {
   const { offline } = useSession();
   return useLoad(`/games:${!!offline}`, () => apiOrStored<GameSummary[]>('/games'), {
     keep: true,
@@ -727,6 +765,56 @@ function Home() {
         )}
       </main>
     </Page>
+  );
+}
+
+/**
+ * The catalog's list of `games` for choosing one. Search and filters stay on
+ * this page. `children` comes above the list while nothing narrows it.
+ */
+export function Chooser({
+  games,
+  pick,
+  title,
+  children,
+}: {
+  games: GameSummary[];
+  pick: GamePick;
+  /** Heads the list while nothing narrows it. */
+  title?: string;
+  children?: ReactNode;
+}) {
+  const [b, setB] = useState<Browse>(EVERY);
+  const f = useFavorites(games);
+  const loved = f.games;
+  const choosing: Choosing = { go: (next) => setB({ ...next, ...EVERY }), pick, title };
+  const view = { games, b, loved, choosing };
+  const long = games.length > MANY;
+  const tabs = quick(games, b, loved);
+  const whole = !b.q?.trim() && !isNarrowed(b, beside(b, tabs));
+  return (
+    <>
+      {long && (
+        <>
+          <div className="finder">
+            <SearchField
+              label="Search games"
+              enterKeyHint="search"
+              value={b.q ?? ''}
+              onChange={(q) => choosing.go({ ...b, q: q || undefined })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') choosing.go({ ...b, q: undefined });
+              }}
+            />
+            <FilterButton {...view} n={filterCount(b, tabs)} kind="secondary" />
+          </div>
+          <Bar {...view} />
+        </>
+      )}
+      {whole && children}
+      {games.length > 0 && <Results {...view} clear={() => choosing.go({ ...b, q: undefined })} />}
+    </>
   );
 }
 

@@ -9,10 +9,17 @@ import type { Subscribe } from './notifications';
 export interface WidgetListing {
   slug: string;
   name: string;
-  /** A PNG of the game's icon. */
+  /**
+   * The path of a PNG: a finished rounded tile, `WIDGET_CONTRACT.icon` pixels square,
+   * to show as it is. The server always sends one. Older servers and kept lists may not.
+   */
   icon: string | null;
   /** The page of the full game. */
   path: string;
+  /** A few words under the name while choosing, such as a game's description. Only in `WidgetCatalog`. */
+  subtitle?: string;
+  /** A heading over neighbors that share it. Only in `WidgetCatalog`, at level 2. */
+  section?: string;
 }
 
 /** `GET /api/widgets`. The first game is the one a new widget starts with. */
@@ -205,8 +212,22 @@ export const WIDGET_CONTRACT = {
   label: 40,
   /** Characters of a card's `text`. */
   text: 100,
+  /** Pixels along each side of an `icon`, and the most bytes one takes. */
+  icon: 192,
+  iconBytes: 64 * 1024,
+  /** Characters of a `subtitle` and a `section`. */
+  subtitle: 80,
+  section: 30,
+  /** The most items one list holds, and the most tables among them. */
+  listed: 40,
+  tables: 10,
   /** Where an app with a session asks for a widget key. */
   keyPath: '/api/widget-key',
+  /**
+   * The page where a game is chosen, with `?current=<id>`. Each choice there is a
+   * link to `<pickPath>/<id>`, which an app showing the page catches.
+   */
+  pickPath: '/widget/pick',
 } as const;
 
 /** Bounds a client holds a `WidgetStage` to. */
@@ -235,6 +256,24 @@ export const isWidgetId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v);
 /** Whether the server fills in this entry. No game's slug starts with `_`. Only these get the key. */
 export const isWidgetEntry = (id: string) => id.startsWith('_') && isWidgetId(id);
+/** Whether a client may fetch this as an `icon`. It goes without a key or cookies. */
+export const isWidgetIcon = (v: unknown): v is string =>
+  typeof v === 'string' && /^\/preview\/[A-Za-z0-9_/-]{1,200}\.png$/.test(v);
+
+/** A list's items in runs of neighbors that share a `section`, in the order given. */
+export function widgetSections(games: readonly WidgetListing[]) {
+  const out: { title: string | null; games: WidgetListing[] }[] = [];
+  for (const g of games) {
+    const title = typeof g.section === 'string' && g.section ? g.section : null;
+    const last = out.at(-1);
+    if (last?.title === title) last.games.push(g);
+    else out.push({ title, games: [g] });
+  }
+  return out;
+}
+/** The page for choosing a widget's game, marking the `current` one. */
+export const widgetPickPath = (current?: string) =>
+  WIDGET_CONTRACT.pickPath + (current ? `?current=${encodeURIComponent(current)}` : '');
 export const isWidgetAction = (v: unknown): v is string =>
   typeof v === 'string' && /^[a-z0-9_-]{1,40}$/.test(v);
 
