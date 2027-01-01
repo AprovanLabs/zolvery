@@ -160,16 +160,48 @@ export function createPeers(
   const ice = stunServers(app.config.env, app.config.dev);
   const leases = new Map<string, Lease>();
   // One change at a time to the leases of a table.
-  const turn = serializer();
-  const later = (l: Lease, ms: number, fn: () => Promise<unknown>) =>
-    setTimeout(
+  const queue = serializer();
+  /** Turns asked for at each table and not yet over. */
+  const asked = new Map<string, number>();
+  /** What matches told leases of each table while its turn was taken. */
+  const news = new Map<string, (() => Promise<void>)[]>();
+  const turn = <T>(table: string, work: () => Promise<T>) => {
+    asked.set(table, (asked.get(table) ?? 0) + 1);
+    return queue(table, async () => {
+      const heard: (() => Promise<void>)[] = [];
+      news.set(table, heard);
+      try {
+        return await work();
+      } finally {
+        for (let fn = heard.shift(); fn; fn = heard.shift())
+          await fn().catch((e) => console.error(e));
+        news.delete(table);
+        const left = asked.get(table)! - 1;
+        if (left) asked.set(table, left);
+        else asked.delete(table);
+      }
+    });
+  };
+  const timers = new Set<NodeJS.Timeout>();
+  let closed = false;
+  /** Runs `fn` in the lease's turn, unless cancelled before that turn comes. */
+  const later = (l: Lease, ms: number, fn: () => Promise<unknown>) => {
+    const timer = setTimeout(
       sequential.background(() =>
         turn(l.table, async () => {
-          if (leases.get(l.match) === l) await fn();
+          if (timers.delete(timer) && leases.get(l.match) === l) await fn();
         }),
       ),
       ms,
     ).unref();
+    timers.add(timer);
+    return timer;
+  };
+  const cancel = (timer: NodeJS.Timeout | undefined) => {
+    if (!timer) return;
+    clearTimeout(timer);
+    timers.delete(timer);
+  };
   let terms = Date.now();
   let relayIds = 0;
   let relaying = 0;
@@ -207,7 +239,7 @@ export function createPeers(
     );
 
   function release(l: Lease) {
-    clearTimeout(l.timer);
+    cancel(l.timer);
     l.away = false;
     for (const r of [...l.relays.values()]) r.done(null);
     if (l.alone) {
@@ -221,12 +253,16 @@ export function createPeers(
     const a = l.alone!;
     if (a.orphan || a.ending) return;
     a.orphan = later(l, T.orphanMs, async () => {
+      a.orphan = undefined;
       await matches.close(l.match);
       o.changed(l.table);
     });
   }
 
   async function grant(l: Lease, host: Endpoint | null) {
+    const a = l.alone;
+    // Read before changing anything, so readers never see half a term.
+    const floor = a && host ? ((await kept.get(l.match))?.saved ?? 0) : 0;
     release(l);
     l.term = ++terms;
     l.host = host;
@@ -237,12 +273,11 @@ export function createPeers(
         if (l.term === term && !l.claimed) await bench(l);
       });
     }
-    const a = l.alone;
     if (!a) return;
     a.reported = a.saved = false;
     a.ends.clear();
     if (!host) return;
-    a.floor = (await kept.get(l.match))?.saved ?? 0;
+    a.floor = floor;
     await kept.hold(l.match, l.term, host.player, a.floor);
   }
 
@@ -280,13 +315,14 @@ export function createPeers(
   }
 
   async function end(l: Lease, keep = false) {
+    if (leases.get(l.match) !== l) return;
     release(l);
     l.stop();
     leases.delete(l.match);
     if (!l.alone) return;
-    clearTimeout(l.alone.orphan);
-    clearTimeout(l.alone.unbench);
-    clearTimeout(l.alone.ending?.timer);
+    cancel(l.alone.orphan);
+    cancel(l.alone.unbench);
+    cancel(l.alone.ending?.timer);
     if (!keep && !(await kept.disputed(l.match))) await kept.drop(l.match);
   }
 
@@ -363,11 +399,6 @@ export function createPeers(
       relays: new Map(),
       stop: () => {},
     };
-    made.stop = matches.subscribe(r.id, async (now) => {
-      if (now.status !== 'open') await end(made);
-      else if (now.botting && made.host) await grant(made, null);
-    });
-    leases.set(r.id, made);
     if (r.device) {
       await kept.add(r.id, table, made.term);
       const was = (await kept.get(r.id))!;
@@ -398,6 +429,24 @@ export function createPeers(
         wait(made);
       }
     }
+    made.stop = matches.subscribe(r.id, async (now) => {
+      if (now.status === 'open' && !now.botting) return;
+      const apply = async () => {
+        if (leases.get(made.match) !== made) return;
+        if (now.status !== 'open') await end(made);
+        else if (made.host && (await matches.get(made.match))?.botting) {
+          await grant(made, null);
+          o.changed(table);
+        }
+      };
+      // The turn under way may be the one that changed the match, so it applies this itself.
+      const heard = news.get(table);
+      if (heard) return void heard.push(apply);
+      // Matches may hold a lock that a waiting turn needs.
+      if (asked.has(table)) sequential.background(() => turn(table, apply))();
+      else await turn(table, apply);
+    });
+    leases.set(r.id, made);
     return made;
   }
 
@@ -419,8 +468,11 @@ export function createPeers(
   }
 
   /** Brings the lease of a table's match in line with who is here. */
-  async function settle(table: string, r: MatchRecord | null) {
-    if (!r?.direct || r.status !== 'open' || !r.match) return;
+  async function settle(table: string, seen: MatchRecord | null) {
+    if (closed || !seen?.direct || seen.status !== 'open' || !seen.match) return;
+    // The match may have moved on while this waited its turn.
+    const r = await matches.get(seen.id);
+    if (r?.status !== 'open' || !r.match) return;
     const l = leases.get(r.id) ?? (await make(table, r));
     if (r.botting || l.alone?.ending) return;
     const here = await endpoints(l, r);
@@ -483,15 +535,18 @@ export function createPeers(
 
   async function call(
     table: string,
-    r: MatchRecord | null,
+    seen: MatchRecord | null,
     player: string,
     action: PeerAction,
     body: any,
   ) {
     const c = checked(() => checkPeerCall(body));
     const l = leases.get(c.match);
-    if (!r || r.id !== c.match || !l || l.table !== table || l.term !== c.term) throw stale();
-    if (r.status !== 'open' || !r.match || !l.host || l.away) throw stale();
+    if (!seen || seen.id !== c.match || !l || l.table !== table || l.term !== c.term) throw stale();
+    if (seen.status !== 'open' || !seen.match || !l.host || l.away) throw stale();
+    // Calls ahead of this one may have moved the match on.
+    const r = await matches.get(c.match);
+    if (r?.status !== 'open' || !r.match) throw stale();
     const here = await endpoints(l, r);
     const me = here.find((e) => e.player === player && e.peer === c.peer);
     if (!me) throw new HttpError(403, 'This device is not connected to the match');
@@ -526,8 +581,8 @@ export function createPeers(
     if (!hosting) throw new HttpError(403, 'Another device runs this match');
     if (a) {
       if (action === 'claim') {
-        clearTimeout(l.timer);
-        clearTimeout(a.orphan);
+        cancel(l.timer);
+        cancel(a.orphan);
         a.orphan = undefined;
         l.claimed = true;
         return { save: await kept.save(r.id) } satisfies DeviceClaim;
@@ -551,7 +606,7 @@ export function createPeers(
     }
     switch (action) {
       case 'claim':
-        clearTimeout(l.timer);
+        cancel(l.timer);
         l.claimed = true;
         return { match: r.match, recent: (await matches.log(r.id)).slice(-(r.seats.length + 1)) };
       case 'drop':
@@ -596,6 +651,10 @@ export function createPeers(
     async of(r: MatchRecord | null, viewer: string | null): Promise<TablePeers | undefined> {
       if (!r?.direct || r.status !== 'open' || !viewer || !seated(r, viewer)) return undefined;
       const l = leases.get(r.id);
+      // The only wait comes first, so the rest describes one term.
+      const relayedNow = l?.alone
+        ? (await sequential.filter([...l.alone.reach.values()], relayed)).map((e) => e.player)
+        : [];
       return {
         term: l?.term ?? 0,
         host: l?.host && !l.away ? l.host.player : null,
@@ -607,9 +666,7 @@ export function createPeers(
                 setup: setupOf(r),
                 checked: checksMoves(r.manifest),
                 floor: l?.alone?.floor ?? 0,
-                relayed: (
-                  await sequential.filter([...(l?.alone?.reach.values() ?? [])], relayed)
-                ).map((e) => e.player),
+                relayed: relayedNow,
                 ...(l?.alone?.ending
                   ? {
                       ending: {
@@ -689,7 +746,9 @@ export function createPeers(
     },
 
     async close() {
-      for (const l of [...leases.values()]) await end(l, true);
+      closed = true;
+      for (const l of [...leases.values()]) await turn(l.table, () => end(l, true));
+      for (const timer of timers) cancel(timer);
     },
   };
 }

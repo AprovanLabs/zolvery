@@ -4,12 +4,13 @@ import { type Table, TERMS_VERSION, turnPath } from 'zolvery/platform';
 import { cookieFrom, signIn, signInFrom } from '../auth/testing';
 import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { insertRows } from '../core/store';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { PREVIEWS } from '../previews';
 import tables from '../tables';
 import { TABLES } from '../tables/events';
-import { atTable, rally } from '../tables/testing';
+import { atTable, beforeNextTx, probed, rally } from '../tables/testing';
 import { notificationsFeature } from '.';
 import { type Alert, type Delivery, NOTIFICATIONS, type Transport } from './service';
 
@@ -17,12 +18,18 @@ let a: Awaited<ReturnType<typeof arena>>;
 let t: ReturnType<typeof atTable>;
 let got: (Alert & { to: string })[];
 let answer: Delivery;
+let during: (() => Promise<unknown>) | undefined;
+let probe: ReturnType<typeof probed>;
+const batchRows = BUDGET.db.batchRows;
 const L = BUDGET.notifications;
 const limits = { ...L };
 const fake: Transport = {
   accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
   send: async (d, alert) => {
     got.push({ ...alert, to: d.endpoint });
+    const fn = during;
+    during = undefined;
+    await fn?.();
     return answer;
   },
 };
@@ -41,17 +48,20 @@ const pictures = defineFeature({
 beforeEach(async () => {
   got = [];
   answer = 'sent';
+  during = undefined;
+  probe = probed(notificationsFeature(fake));
   Object.assign(L, { waitMs: 20, holdMs: 400, retryMs: 20 });
   const trio = defineGame({ ...rally, seats: [2, 3] } as any);
   a = await arena(
     { rally, trio },
     ['ann', 'bob', 'cy'],
-    [tables, moderation, pictures, notificationsFeature(fake)],
+    [tables, moderation, pictures, probe.feature],
   );
   t = atTable(a);
 });
 afterEach(async () => {
   Object.assign(L, limits);
+  BUDGET.db.batchRows = batchRows;
   vi.useRealTimers();
   await a.close();
 });
@@ -311,6 +321,7 @@ it('fills in hashes for devices stored before them', async () => {
   );
   const f = notificationsFeature(fake);
   let filled: unknown;
+  BUDGET.db.batchRows = 2;
   const again = await arena(
     { rally },
     [],
@@ -320,16 +331,75 @@ it('fills in hashes for devices stored before them', async () => {
       {
         ...f,
         async setup(app) {
-          await app.store.run(
-            `INSERT INTO push_devices (session, player, transport, endpoint, keys, created)
-           VALUES ('s', 'p', 'web', 'old', '', 0)`,
+          await insertRows(
+            app.store,
+            'push_devices',
+            [0, 1, 2, 3, 4].map((i) => ({
+              session: `s${i}`,
+              player: 'p',
+              transport: `t${i}`,
+              endpoint: 'old',
+              keys: '',
+              created: 0,
+            })),
           );
           await f.setup(app);
-          filled = await app.store.get('SELECT endpoint_hash FROM push_devices');
+          filled = await app.store.all('SELECT DISTINCT endpoint_hash FROM push_devices');
         },
       },
     ],
   );
   await again.close();
-  expect(filled).toEqual({ endpoint_hash });
+  expect(filled).toEqual([{ endpoint_hash }]);
+});
+
+it('makes one signing key when asked together', async () => {
+  const rs = await Promise.all(['ann', 'bob', 'cy'].map((w) => a.as(w)('/notifications')));
+  expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
+  expect(new Set(rs.map((r) => r.body.key)).size).toBe(1);
+});
+
+it('holds the limit on devices added together', async () => {
+  L.total = 2;
+  const rs = await Promise.all(['ann', 'bob', 'cy', 'maker'].map((w) => on(w)));
+  expect(rs.map((r) => r.status).sort()).toEqual([200, 200, 503, 503]);
+  expect(await rows()).toHaveLength(2);
+});
+
+it('adds no device for a session that ended meanwhile', async () => {
+  beforeNextTx(a.app.store, () => a.as('ann')('/auth/signout', {}));
+  expect((await on('ann')).status).toBe(401);
+  expect(await rows()).toEqual([]);
+});
+
+it('spares a new device while an answer for the one it replaced was on its way', async () => {
+  await on('ann');
+  answer = 'gone';
+  during = () => on('ann', 'newer');
+  await t.started();
+  expect(await heard()).toHaveLength(1);
+  expect((await state('ann')).on).toBe(true);
+});
+
+it('sweeps devices of ended sessions across pages', async () => {
+  BUDGET.db.batchRows = 3;
+  const dead = (from: number) =>
+    insertRows(
+      a.app.store,
+      'push_devices',
+      Array.from({ length: 5 }, (_, i) => ({
+        session: `s${from + i}`,
+        player: a.ids.cy,
+        transport: 'web',
+        endpoint: `e${from + i}`,
+        endpoint_hash: `h${from + i}`,
+        keys: '',
+        created: 1,
+      })),
+    );
+  await dead(0);
+  await on('ann');
+  await dead(5);
+  await probe.sweep();
+  expect((await rows()).map((r) => r.endpoint)).toEqual(['ann']);
 });

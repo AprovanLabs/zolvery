@@ -27,6 +27,7 @@ import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body, gameFor, listeners } from '../core/shared';
+import { inBatches } from '../core/store';
 import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
 
@@ -73,6 +74,8 @@ export const MOD_LIMITS = {
   cases: 100,
   shown: 5,
   keepMs: 90 * DAY,
+  /** Targets deleted in one transaction, since some hold copies of AI suggestions. */
+  targetBatch: 100,
 };
 
 /** A copy of what was reported, for targets that live only briefly. */
@@ -158,7 +161,9 @@ export default defineFeature({
     // Reports outlive a guest who signs in to an existing account. Blocks stay
     // behind, since moving them could forfeit that account's matches. An open
     // report stays behind too when the account has one about the same target.
+    const guardReports = (reporter: string) => store.guard(`reports:${reporter}`);
     app.services.find(GUEST_PLAYERS)?.onMerge(async (guest, account) => {
+      await guardReports(account);
       await store.run(
         `UPDATE mod_reports SET reporter = ? WHERE reporter = ?
          AND target IN (SELECT key FROM mod_targets WHERE player IS DISTINCT FROM ?)
@@ -169,6 +174,43 @@ export default defineFeature({
         account,
         account,
       );
+    });
+
+    // Cascades remove these rows. This clears a great many of them in stages.
+    players.onDelete(async () => {}, {
+      drain: async (id) => {
+        const reports = async (where: string) =>
+          inBatches(
+            store,
+            async (limit) =>
+              (
+                await store.run(
+                  `DELETE FROM mod_reports WHERE id IN (SELECT id FROM mod_reports WHERE ${where} LIMIT ?)`,
+                  id,
+                  limit,
+                )
+              ).changes,
+          );
+        await reports('reporter = ?');
+        await reports('target IN (SELECT key FROM mod_targets WHERE player = ?)');
+        for (const [mine, other] of [
+          ['viewer', 'player'],
+          ['player', 'viewer'],
+        ])
+          await inBatches(
+            store,
+            async (limit) =>
+              (
+                await store.run(
+                  `DELETE FROM mod_blocks WHERE ${mine} = ? AND ${other} IN
+                   (SELECT ${other} FROM mod_blocks WHERE ${mine} = ? LIMIT ?)`,
+                  id,
+                  id,
+                  limit,
+                )
+              ).changes,
+          );
+      },
     });
 
     const row = async (key: string) =>
@@ -190,12 +232,46 @@ export default defineFeature({
         r.copy ?? null,
       );
     const sweep = async () => {
-      await store.run('DELETE FROM mod_reports WHERE closed < ?', Date.now() - MOD_LIMITS.keepMs);
-      await store.run(
-        `DELETE FROM mod_targets WHERE hidden_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM mod_reports r WHERE r.target = mod_targets.key)`,
+      const before = Date.now() - MOD_LIMITS.keepMs;
+      await inBatches(
+        store,
+        async (limit) =>
+          (
+            await store.run(
+              'DELETE FROM mod_reports WHERE id IN (SELECT id FROM mod_reports WHERE closed < ? LIMIT ?)',
+              before,
+              limit,
+            )
+          ).changes,
+      );
+      await inBatches(
+        store,
+        async (limit) =>
+          (
+            await store.run(
+              `DELETE FROM mod_targets WHERE key IN (SELECT t.key FROM mod_targets t
+               WHERE t.hidden_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM mod_reports r WHERE r.target = t.key) LIMIT ?)`,
+              limit,
+            )
+          ).changes,
+        { size: MOD_LIMITS.targetBatch },
       );
     };
+    /** Closes a target's open reports, at most `limit` of them. */
+    const closeReports = async (key: string, before: number, limit = BUDGET.db.batchRows) =>
+      (
+        await store.run(
+          `UPDATE mod_reports SET closed = ? WHERE id IN (SELECT id FROM mod_reports
+           WHERE target = ? AND closed IS NULL AND at <= ? LIMIT ?)`,
+          before,
+          key,
+          before,
+          limit,
+        )
+      ).changes;
+    const closeRest = (key: string, before: number) =>
+      inBatches(store, (limit) => closeReports(key, before, limit));
     await sweep();
     app.every(3600_000, async () => sweep());
 
@@ -385,21 +461,21 @@ export default defineFeature({
       };
     }
 
-    const mark = async (r: Row, hidden: boolean, by: string | null) => {
-      await save(r);
-      await store.run(
-        'UPDATE mod_targets SET hidden_at = ?, hidden_by = ? WHERE key = ?',
-        hidden ? Date.now() : null,
-        hidden ? by : null,
-        r.key,
-      );
-      if (hidden)
+    const mark = (r: Row, hidden: boolean, by: string | null) =>
+      store.tx(async () => {
+        await save(r);
         await store.run(
-          'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
-          Date.now(),
+          'UPDATE mod_targets SET hidden_at = ?, hidden_by = ? WHERE key = ?',
+          hidden ? Date.now() : null,
+          hidden ? by : null,
           r.key,
         );
-    };
+        if (!hidden) return;
+        // A crowd's worth of reports closes in batches after the commit.
+        const at = Date.now();
+        if ((await closeReports(r.key, at)) === BUDGET.db.batchRows)
+          store.afterCommit(() => closeRest(r.key, at));
+      });
 
     async function setHidden(r: Row, hidden: boolean, by: string) {
       if (!(await hideable(r)))
@@ -412,6 +488,8 @@ export default defineFeature({
               : "This game can't be hidden",
         );
       await store.tx(async () => {
+        if (r.kind === 'player' && hidden && (await players.get(r.player!))?.moderator)
+          throw new HttpError(400, "Moderators can't be hidden");
         if (r.kind === 'player') {
           if (!(await players.setHidden(r.player!, hidden)))
             throw new HttpError(404, 'That player is gone');
@@ -442,6 +520,7 @@ export default defineFeature({
         return;
       }
       await store.tx(async () => {
+        await store.guard(`blocks:${viewer}`);
         const { n } = (await store.get<{ n: number }>(
           'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
           viewer,
@@ -483,7 +562,11 @@ export default defineFeature({
           );
         if (o.block === true && r.kind === 'ai')
           throw new HttpError(400, 'There is nobody to block here');
+        const tooMany = () => new HttpError(429, 'Create an account to send more reports.');
+        // Counted once, however often the transaction runs.
+        let counted = false;
         await store.tx(async () => {
+          await guardReports(actor.id!);
           const now = Date.now();
           const { n } = (await store.get<{ n: number }>(
             'SELECT count(*) AS n FROM mod_reports WHERE reporter = ? AND at > ?',
@@ -497,13 +580,15 @@ export default defineFeature({
               actor.id,
             );
             if (!again) {
-              if (n >= G.reports)
-                throw new HttpError(429, 'Create an account to send more reports.');
-              try {
-                guestReports(req);
-                allGuestReports('all');
-              } catch {
-                throw new HttpError(429, 'Create an account to send more reports.');
+              if (n >= G.reports) throw tooMany();
+              if (!counted) {
+                try {
+                  guestReports(req);
+                  allGuestReports('all');
+                } catch {
+                  throw tooMany();
+                }
+                counted = true;
               }
             }
           } else if (n >= MOD_LIMITS.reportsPerDay)
@@ -589,9 +674,11 @@ export default defineFeature({
         )) {
           const s = await subject(r);
           if (s.gone || !s.hidden) {
+            // Unless someone hid it again meanwhile.
             await store.run(
-              'UPDATE mod_targets SET hidden_at = NULL, hidden_by = NULL WHERE key = ?',
+              'UPDATE mod_targets SET hidden_at = NULL, hidden_by = NULL WHERE key = ? AND hidden_at = ?',
               r.key,
+              r.hidden_at,
             );
             continue;
           }
@@ -617,12 +704,7 @@ export default defineFeature({
         const { action } = body<ModerationAction>(await read());
         const r = await row(params.key);
         if (!r) throw new HttpError(404, 'That is no longer in the queue');
-        if (action === 'dismiss')
-          await store.run(
-            'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
-            Date.now(),
-            r.key,
-          );
+        if (action === 'dismiss') await closeRest(r.key, Date.now());
         else if (action === 'hide' || action === 'restore')
           await setHidden(r, action === 'hide', actor.id!);
         else throw new HttpError(400, 'Unknown action');

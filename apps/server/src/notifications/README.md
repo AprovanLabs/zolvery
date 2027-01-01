@@ -7,6 +7,7 @@ Players who turn notifications on hear about their tables while away. See [decis
 - Words come only from a `TableBrief`. The picture is the one [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
 - One device per session. Signing out, expiry, hiding, and deletion remove it. A guest's device follows them into an account.
 - Devices live in `push_devices`. A unique index on `transport` and `endpoint_hash`, a SHA-256 of the endpoint, keeps each endpoint to one session, however long it is. Setup fills in hashes for devices stored before that column existed. `id` orders devices added in the same millisecond.
+- Adding a device checks the session and the limit on devices under a `guard` in the same transaction. The outcome of a delivery applies only to the device it was sent to, so one added meanwhile is spared. The hourly sweep reads devices in pages.
 - `BUDGET.notifications` holds the limits. Waiting news lives in memory, so a restart drops a few seconds of it.
 
 ## API
@@ -18,7 +19,7 @@ Types are in `packages/kit/src/platform/notifications.ts`.
 
 ## Web push
 
-`webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created on first use and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari.
+`webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created once on first use, even when several requests ask together, and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari.
 
 ## Other transports
 

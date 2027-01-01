@@ -432,3 +432,64 @@ it.each([false, true])('runs real-time tables on devices (plans: %s)', async (pl
   const over = await bob.until((x) => x.status === 'over');
   expect(over.match!.observation.result).toEqual({ winners: [0] });
 });
+
+it('judges reports sent together against the match as the earlier left it', async () => {
+  const { t, ann, id } = await started('hidden');
+  await ann.call('claim');
+  const at = (seq: number) => ann.call('report', { seq, turn: [0], mover: 0, result: null });
+  expect((await at(1)).status).toBe(200);
+  const r = (await matches().get(id))!;
+  const term = (await see('ann', t)).peers!.term;
+  const here: Endpoint[] = [
+    { player: a.ids.ann, peer: 'again-ann', socket: { send() {}, close() {} } },
+  ];
+  const again = createPeers(a.app, { present: async () => here, changed() {} });
+  await again.settle(t.id, r);
+  const call = { match: id, term: (await again.of(r, a.ids.ann))!.term, peer: 'again-ann' };
+  expect(call.term).toBeGreaterThan(term);
+  await again.call(t.id, r, a.ids.ann, 'claim', call);
+  const send = (seq: number) =>
+    again.call(t.id, r, a.ids.ann, 'report', { ...call, seq, turn: [0], mover: 0, result: null });
+  const [ahead, behind] = await Promise.allSettled([send(5), send(3)]);
+  expect(ahead.status).toBe('fulfilled');
+  expect(behind).toMatchObject({ status: 'rejected', reason: { status: 409 } });
+  expect((await matches().get(id))!.match!.seq).toBe(5);
+
+  // A record read before the match ended starts nothing.
+  await matches().close(id);
+  await again.left(t.id);
+  await again.settle(t.id, r);
+  expect(await a.app.store.all('SELECT match FROM table_leases')).toEqual([]);
+  await again.close();
+});
+
+it('keeps a match claimed while the wait for a host ran out', async () => {
+  const { t, id } = await started();
+  const r = (await matches().get(id))!;
+  await a.app.store.run('UPDATE table_leases SET host = NULL');
+  let gate = Promise.resolve();
+  const here: Endpoint[] = [
+    { player: a.ids.ann, peer: 'again-ann', socket: { send() {}, close() {} } },
+  ];
+  const again = createPeers(a.app, {
+    present: async () => {
+      await gate;
+      return here;
+    },
+    changed() {},
+  });
+  PEER_TIMING.orphanMs = 100;
+  await again.settle(t.id, r);
+  const call = { match: id, term: (await again.of(r, a.ids.ann))!.term, peer: 'again-ann' };
+  let release = () => {};
+  gate = new Promise((done) => {
+    release = done;
+  });
+  const claimed = again.call(t.id, r, a.ids.ann, 'claim', call);
+  await new Promise((done) => setTimeout(done, 200));
+  release();
+  await claimed;
+  await again.left(t.id);
+  expect((await matches().get(id))!.status).toBe('open');
+  await again.close();
+});

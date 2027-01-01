@@ -17,6 +17,7 @@ import { INVITES_SQL } from './invites';
 import {
   CASUAL_TABLES_SQL,
   createTables,
+  DROPPED_SQL,
   GUEST_HOSTS_SQL,
   GUEST_TABLES_SQL,
   INVITATION_SQL,
@@ -65,11 +66,14 @@ export default defineFeature({
     DEVICES_SQL,
     INVITATION_SQL,
     TEAMS_SQL,
+    DROPPED_SQL,
   ],
   async setup(app) {
     const tables = await createTables(app);
     app.services.provide(TABLES, tables.service);
-    app.services.get(PLAYERS).onDelete(async (id) => tables.forget(id));
+    app.services
+      .get(PLAYERS)
+      .onDelete(async (id) => tables.forget(id), { drain: (id) => tables.drain(id) });
     const opens = limiter(20, 60_000);
     const acts = limiter(90, 60_000);
     const connects = limiter(40, 60_000);
@@ -173,7 +177,7 @@ export default defineFeature({
       if (raw.destroyed) return;
       if (actor.id) connects(actor.id);
       if (!actor.id || actor.guest) guestConnects(req);
-      if (!(await tables.admits(actor, id))) return void raw.destroy();
+      if (!(await tables.admits(actor, id)) || raw.destroyed) return void raw.destroy();
       if (!actor.id || actor.guest) {
         const release = guestHold(req);
         if (!release) return void raw.destroy();

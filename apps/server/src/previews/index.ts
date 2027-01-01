@@ -30,6 +30,8 @@ import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { unpackPixels } from '../core/png';
+import { cache as remember } from '../core/shared';
+import { isStoreError } from '../core/store';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
@@ -122,7 +124,8 @@ const allows = (limit: (id: string) => void) => {
 
 /** A failure that may pass, so the next request tries again. */
 const passing = (e: unknown) =>
-  e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine');
+  (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) ||
+  isStoreError(e, 'conflict', 'unavailable', 'unknown');
 
 export default defineFeature({
   name: 'previews',
@@ -188,8 +191,8 @@ export default defineFeature({
       return found && isPublic(found.game) ? found : null;
     };
 
-    // Games' own summaries of one moment each, oldest first. Undefined while unknown.
-    const known = new Map<string, Summary | null>();
+    // Games' own summaries of one moment each. Undefined while unknown.
+    const known = remember<string, Summary | null>(L.summaries);
     const asking = new Map<string, Promise<Summary | null | undefined>>();
     async function ownSummary(r: MatchRecord): Promise<Summary | null | undefined> {
       if (!r.match) return null;
@@ -208,10 +211,7 @@ export default defineFeature({
           })
           .then((v) => {
             asking.delete(key);
-            if (v !== undefined) {
-              known.set(key, v);
-              if (known.size > L.summaries) known.delete(known.keys().next().value!);
-            }
+            if (v !== undefined) known.set(key, v);
             return v;
           });
         asking.set(key, work);

@@ -1,6 +1,6 @@
 // Invitations to a table, sent to people the inviter has played with.
 import { UNHURRIED_KEEP_DAYS } from 'zolvery/platform';
-import type { Store } from '../core/store';
+import { inBatches, type Store } from '../core/store';
 
 export const INVITES_SQL = `
 CREATE TABLE table_invites (
@@ -45,6 +45,10 @@ export function createInvites(store: Store, now: () => number) {
       `SELECT count(*) AS n FROM table_invites WHERE ${sql}`,
       ...args,
     ))!.n;
+  const full = async (tbl: string, player: string) =>
+    (await count('tbl = ?', tbl)) >= INVITE_LIMITS.perTable ||
+    (await count(`player = ? AND declined = 0 AND ${fresh}`, player, ...since())) >=
+      INVITE_LIMITS.perPlayer;
   return {
     /** Everyone invited to a table, including those who declined. */
     sent: async (tbl: string) =>
@@ -69,19 +73,21 @@ export function createInvites(store: Store, now: () => number) {
           ...since(),
         )
       )?.sender ?? null,
-    full: async (tbl: string, player: string) =>
-      (await count('tbl = ?', tbl)) >= INVITE_LIMITS.perTable ||
-      (await count(`player = ? AND declined = 0 AND ${fresh}`, player, ...since())) >=
-        INVITE_LIMITS.perPlayer,
-    add: async (tbl: string, player: string, sender: string) => {
-      await store.run(
-        'INSERT INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
-        tbl,
-        player,
-        sender,
-        now(),
-      );
-    },
+    full,
+    /** Adds an invitation. False when too many wait. */
+    add: async (tbl: string, player: string, sender: string) =>
+      store.tx(async () => {
+        await store.guard(`invites:${player}`);
+        if (await full(tbl, player)) return false;
+        await store.run(
+          'INSERT INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
+          tbl,
+          player,
+          sender,
+          now(),
+        );
+        return true;
+      }),
     /** Closes an invitation. The row stays, so it isn't sent twice. */
     close: async (tbl: string, player: string) => {
       await store.run(
@@ -105,6 +111,23 @@ export function createInvites(store: Store, now: () => number) {
     },
     forget: async (player: string) => {
       await store.run('DELETE FROM table_invites WHERE player = ? OR sender = ?', player, player);
+    },
+    /** The same in batches, outside a transaction. */
+    drain: async (player: string) => {
+      for (const col of ['player', 'sender'])
+        await inBatches(
+          store,
+          async (limit) =>
+            (
+              await store.run(
+                `DELETE FROM table_invites WHERE ${col} = ? AND tbl IN
+                 (SELECT tbl FROM table_invites WHERE ${col} = ? LIMIT ?)`,
+                player,
+                player,
+                limit,
+              )
+            ).changes,
+        );
     },
   };
 }

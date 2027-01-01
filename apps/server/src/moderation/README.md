@@ -5,6 +5,8 @@ Signed-in players report games, leaderboard entries, other players, and their pr
 ## Reports and hiding
 
 - Reports about the same target form one case. A player has one open report per target and sends at most 20 a day. Closed reports are deleted after 90 days. Each report in `mod_reports` has its own `id`.
+- The limits on reports and blocks are checked under a `guard` in the transaction that adds one, so requests sent together can't pass them. A guest's report counts once against the shared limits even when its transaction runs again.
+- Closing reports, the hourly sweep, and clearing a deleted player's rows when there are too many for one transaction all work in batches of `BUDGET.db.batchRows`.
 - Hiding closes the open reports. Moderators can also hide something nobody reported. Entries are hidden from the options menu on a leaderboard row or ballot card, and appear in the same list.
 - A hidden player loses their public profile, profile picture, results, and games, leaves every online table, and can't play ranked or online, vote, report, rename themselves, change their profile picture, or make games. `can()` enforces this through `actor.hidden`.
 - A [profile picture](../pictures/README.md) is reported from its owner's options with the target `{ kind: 'picture', picture }`, which names one upload. Hiding it, which the app calls removing, takes it out of view and keeps its owner from adding another until a moderator restores it. A case about a picture its owner has since replaced or removed shows that it is gone.

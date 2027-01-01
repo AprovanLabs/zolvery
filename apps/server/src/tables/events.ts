@@ -42,6 +42,8 @@ export interface Tables {
   ): Promise<{ brief: TableBrief; game: GameDetail; record: MatchRecord | null } | null>;
   /** Hears what happens at every table, in order. */
   on(fn: (event: TableEvent) => void | Promise<void>): () => void;
+  /** Resolves once listeners have heard everything that happened so far. */
+  told(): Promise<void>;
   /** Whether `player` has the table in sight now. */
   here(id: string, player: string): boolean;
   /** The player's waiting and playing tables. */
