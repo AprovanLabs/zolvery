@@ -6,9 +6,7 @@ import {
   type GameSummary,
   GUEST,
   inApp,
-  pngIcon,
   type WidgetCatalog,
-  type WidgetListing,
   type WidgetPicture,
   type WidgetState,
 } from 'zolvery/platform';
@@ -39,14 +37,8 @@ import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
 import { admission, busy } from './admit';
 import { isSealed, ownDigest, type Sealed } from './carry';
+import { listings, sectioned } from './listing';
 import { vault } from './seal';
-
-const listing = (g: GameSummary): WidgetListing => ({
-  slug: g.slug,
-  name: g.manifest.name,
-  icon: pngIcon(g),
-  path: `/play/${encodeURIComponent(g.slug)}`,
-});
 
 const offered = (g: GameSummary | null): g is GameSummary =>
   !!g && inApp(g) && can(GUEST, 'game.view', g) && fitsWidget(g.manifest);
@@ -64,6 +56,7 @@ export default defineFeature({
     const L = BUDGET.widgets;
     const matches = app.services.get(MATCHES);
     const draw = app.services.get(BOARD_ART);
+    const { gameListing, shownGame } = listings(draw.tile);
     const sealed = vault<Sealed>(await matches.key('widgets'), LIMITS.stateBytes * 2);
     const perClient = app.clientLimit(L.perClientMinute, 60_000);
     const admit = admission(app);
@@ -138,7 +131,10 @@ export default defineFeature({
         if (s) found.push({ g, order: s.order ?? Number.MAX_SAFE_INTEGER });
       }
       found.sort((a, b) => a.order - b.order || a.g.manifest.name.localeCompare(b.g.manifest.name));
-      return { v: 1, games: found.map(({ g }) => listing(g)) };
+      return {
+        v: 1,
+        games: sectioned([], await Promise.all(found.map(({ g }) => gameListing(g)))),
+      };
     }
 
     const drawn = cache<string, string>(L.pieces);
@@ -183,7 +179,7 @@ export default defineFeature({
           throw new HttpError(422, 'This game is too long for a widget. Open it in Zolvery.');
         return token;
       };
-      const head = { v: 1 as const, game: listing(g) };
+      const head = { v: 1 as const, game: await shownGame(g) };
       const same = was?.rules === digest;
       const kept = was && (same || (own && was.own === own)) ? await setupOf(g) : null;
       // A game carried over a change in the kit starts over if it no longer plays.

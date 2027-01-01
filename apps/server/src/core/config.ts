@@ -478,6 +478,8 @@ export const BUDGET = {
     /** Table pictures drawn a minute, in all and for one client address. */
     perMinute: 120,
     perClientMinute: 30,
+    /** Icon tiles for widgets kept in memory, about 12 KB each. */
+    tiles: 96,
     /** Games' summaries kept in memory, and how many are asked for a minute. */
     summaries: 200,
     summariesPerMinute: 240,

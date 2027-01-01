@@ -5,6 +5,7 @@ import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import {
+  isWidgetIcon,
   type LinkPreview,
   type MatchSummary,
   PICTURE,
@@ -14,6 +15,7 @@ import {
   type Summarizer,
   sharePath,
   turnPath,
+  WIDGET_CONTRACT,
 } from 'zolvery/platform';
 import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
@@ -28,7 +30,7 @@ import pictures from '../pictures';
 import { PICTURES, PIXELS_SIDE } from '../pictures/service';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
-import previews, { withTags } from '.';
+import previews, { BOARD_ART, withTags } from '.';
 import { gameCard, gameIcon, gameIconPng, siteCard } from './build';
 import { BADGE_CORNER, drawPlace, drawSummary, facesFor } from './draw';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE } from './files';
@@ -267,6 +269,43 @@ it("serves a game's icon as a PNG", async () => {
   expect(res.headers.get('content-type')).toBe('image/png');
   expect(res.headers.get('cache-control')).toBe(IMMUTABLE);
   expect(decodeSquare(Buffer.from(await res.arrayBuffer()), ICON_SIDE)).not.toBeNull();
+});
+
+it('serves icon tiles for widgets, named by their contents', async () => {
+  const { tile } = a.app.services.get(BOARD_ART);
+  const v = (await a.app.catalog.get('odd'))!.version;
+  const plain = await tile({ version: v });
+  expect(plain).toBe(await tile('plain'));
+  const dir = join(a.app.config.distDir, 'games', v);
+  mkdirSync(dir);
+  writeFileSync(join(dir, GAME_ICON), await gameIcon(icon));
+  const own = await tile({ version: v });
+  expect(own).toContain(`/preview/tile/${v}-`);
+  const all = [own, plain, await tile('latest')];
+  expect(new Set(all.map((p) => p.split('-')[1])).size).toBe(3);
+  for (const path of all) {
+    expect(isWidgetIcon(path)).toBe(true);
+    const res = await fetchPath(path);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(res.headers.get('cache-control')).toBe(IMMUTABLE);
+    const png = Buffer.from(await res.arrayBuffer());
+    const n = WIDGET_CONTRACT.icon;
+    expect(size(png)).toEqual([n, n]);
+    expect(png[25]).toBe(6);
+    expect(png.length).toBeLessThan(WIDGET_CONTRACT.iconBytes);
+    // A tile's ground is opaque and its art shows in the middle.
+    expect(decodeSquare(png, n)).not.toBeNull();
+  }
+  const n = WIDGET_CONTRACT.icon;
+  const px = decodeSquare(Buffer.from(await (await fetchPath(own)).arrayBuffer()), n)!;
+  const mid = ((n / 2) * n + n / 2) * 3;
+  expect([...px.subarray(mid, mid + 3)]).toEqual([0xee, 0x33, 0x33]);
+  expect((await fetchPath(`/preview/tile/${v}.png`)).headers.get('cache-control')).toBe('no-cache');
+  for (const bad of [`${'0'.repeat(32)}-a.png`, 'other-a.png', 'plain', 'plain-a-b.png'])
+    expect((await fetchPath(`/preview/tile/${bad}`)).status).toBe(404);
+  // A game taken down loses its tile, kept or not.
+  a.app.catalog.files = { urls: async () => ({}) as any, open: () => null };
+  expect((await fetchPath(own)).status).toBe(404);
 });
 
 it("names Zolvery's own picture by its contents", async () => {

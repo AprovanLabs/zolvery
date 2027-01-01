@@ -151,7 +151,8 @@ describe('widget routes', () => {
     });
     const shape = (o: object, keys: string[]) =>
       Object.fromEntries(keys.map((k) => [k, typeof (o as any)[k]]));
-    const listing = { slug: 'string', name: 'string', path: 'string' };
+    const listing = { slug: 'string', name: 'string', icon: 'string', path: 'string' };
+    expect(Object.keys(body.games[0]).sort()).toEqual(Object.keys(listing).sort());
     expect(body.v).toBe(1);
     expect(shape(body.games[0], Object.keys(listing))).toEqual(listing);
     expect(shape(s.game, Object.keys(listing))).toEqual(listing);
