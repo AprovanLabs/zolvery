@@ -21,7 +21,7 @@ test('the footer links to the tip page @phone', async ({ page, context }) => {
     return r.fulfill({ contentType: 'text/html', body: '<h1>Tips</h1>' });
   });
   await page.goto('/');
-  const link = footer(page).getByRole('link', { name: 'Support Aprovan' });
+  const link = footer(page).getByRole('link', { name: 'Buy Aprovan a coffee' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', TIP_URL);
   await expect(tips(page)).toHaveCount(1);

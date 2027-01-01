@@ -7,7 +7,7 @@ function Footer() {
   if (offline) return null;
   return (
     <a href={TIP_URL} target="_blank" rel="noopener noreferrer">
-      Support Aprovan
+      Buy Aprovan a coffee
     </a>
   );
 }
