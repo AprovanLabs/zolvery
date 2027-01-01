@@ -14,7 +14,7 @@ export const ASKS = /^\/(browse(\/[^/]+)?|games|play\/[^/]+)?\/?$/;
 /** Pages where a notice would get in the way, or where the switch is already shown. */
 export const QUIET = /^\/(privacy|signin|welcome|widget|chat|embed|table|invite|join)(\/|$)/;
 
-export function Prompt({ ask, records }: { ask: boolean; records: boolean }) {
+export function Prompt({ ask }: { ask: boolean }) {
   const [due, setDue] = useState(arrived);
   useEffect(() => {
     if (due) return;
@@ -24,10 +24,10 @@ export function Prompt({ ask, records }: { ask: boolean; records: boolean }) {
     }, WAIT_MS);
     return () => clearTimeout(t);
   }, [due]);
-  return due ? <Card ask={ask} records={records} /> : null;
+  return due ? <Card ask={ask} /> : null;
 }
 
-function Card({ ask, records }: { ask: boolean; records: boolean }) {
+function Card({ ask }: { ask: boolean }) {
   const id = useId();
   const ref = useLeave<HTMLElement>();
   const [lift, setLift] = useState<number | null>(null);
@@ -71,12 +71,10 @@ function Card({ ask, records }: { ask: boolean; records: boolean }) {
           <span className="analytics-mark" aria-hidden="true">
             <Icon name="chart" size={14} />
           </span>
-          {ask ? 'Help improve Zolvery?' : 'We look at how people use Zolvery to improve it'}
+          {ask ? 'Help improve Zolvery?' : 'Helping us improve Zolvery'}
         </h2>
         <p id={id}>
-          {records
-            ? 'Let us see how you use the site. We may record visits, with private details hidden.'
-            : 'Let us see which pages and games you use.'}{' '}
+          We use anonymous usage data to make Zolvery better.{' '}
           <Link to="/privacy#analytics" className="text-link">
             Learn more
           </Link>

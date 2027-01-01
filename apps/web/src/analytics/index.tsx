@@ -26,18 +26,17 @@ function Overlay() {
   if (!now?.prompt) return null;
   const ask = now.prompt === 'ask';
   if (ask ? !ASKS.test(path) : QUIET.test(path)) return null;
-  return <Prompt ask={ask} records={!!analytics?.replay} />;
+  return <Prompt ask={ask} />;
 }
 
 function Choice() {
   const now = useStanding();
-  const records = !!useSession().analytics?.replay;
   if (!now) return null;
   return (
     <div className="options analytics-choice">
       <SwitchRow
         label="Help improve Zolvery"
-        hint={`Let us see which pages and games you use.${records ? ' We may also record some visits, with private details hidden.' : ''} This choice applies only to this browser.`}
+        hint="We use anonymous usage data to make Zolvery better. Applies to this browser only."
         on={now.on}
         onChange={(on) => decide(on ? 'on' : 'off')}
       />

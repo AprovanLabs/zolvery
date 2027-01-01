@@ -109,7 +109,7 @@ test('sends nothing before consent, then measures and stops @phone', async ({ pa
   page.on('request', (r) => /\/assets\/client-/.test(r.url()) && chunks.push(r.url()));
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && blocked.push(m.text()));
   await page.goto(`${server.url}/?utm_source=news&secret=hunter2`);
-  await expect(ask(page)).toContainText('We may record visits, with private details hidden.');
+  await expect(ask(page)).toContainText('We use anonymous usage data to make Zolvery better.');
   await ask(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await ask(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
