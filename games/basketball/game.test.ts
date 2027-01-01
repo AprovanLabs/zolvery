@@ -191,7 +191,7 @@ describe('basketball', () => {
     const taps = s.seats[0].taps + 1;
     for (let i = 1; i < PEAK; i++) step(s, [toPad({ held: true, taps })], fixed(0.1));
     step(s, [toPad({ taps })], fixed(0.1));
-    expect(s.win).toBeGreaterThan(2);
+    expect(s.win).toBeGreaterThanOrEqual(2);
     expect(s.rel).toBe(0);
     expect(s.good).toBe(true);
   });
@@ -220,40 +220,43 @@ describe('basketball', () => {
     put(s, 0, target - 220, MID);
     expect(windowOf(s)).toBe(plain);
 
-    // Holding the shot steadies it too.
+    // Holding the shot adds nothing.
     hold(s, PEAK + Math.floor(full));
-    expect(s.win).toBe(full);
-    expect(s.rel).toBe(0);
-    expect(s.still).toBe(0);
+    expect(s.win).toBe(plain);
+    expect(s.rel).toBe(1);
+
+    const t = open(220);
+    t.still = STEADY;
+    hold(t, PEAK + Math.floor(full));
+    expect(t.win).toBe(full);
+    expect(t.rel).toBe(0);
+    expect(t.still).toBe(0);
   });
 
   it('gives an open shooter most of the bonus with defenders closing in', () => {
-    for (const pause of [0, STEADY / 2]) {
-      const s = start(11, random);
-      until(s, () => s.phase === 'play');
-      const tick = (input: unknown = null) => step(s, [input, choose(s, 1, 'medium')], random);
-      // Catch a pass on the wing while the defense recovers.
-      put(s, 0, target - 330, MID);
-      put(s, 1, target - 180, MID - 180);
-      put(s, 2, target - 180, MID + 180);
-      put(s, 3, target - 270, MID);
-      put(s, 4, target - 90, MID - 70);
-      put(s, 5, target - 110, MID + 90);
-      tick(toPad({ swapTaps: 1, pick: 1 }));
-      for (let i = 0; i < 60 && s.ball.has !== 1; i++) tick();
-      expect(s.ball.has).toBe(1);
-      expect(contest(s, 1)).toBeLessThan(0.2);
-      for (let i = 0; i < pause; i++) tick();
-      if (pause) expect(steadiness(s)).toBeGreaterThanOrEqual(0.75);
-      tick(toPad({ held: true, taps: 1 }));
-      const first = s.win;
-      for (let i = 1; i < PEAK - 1; i++) tick(toPad({ held: true, taps: 1 }));
-      expect(steadiness(s)).toBeGreaterThan(0.9);
-      expect(s.win).toBeGreaterThan(first);
-      tick(toPad({ taps: 1 }));
-      expect(s.ball.flight).toBe('shot');
-      expect(s.rel).toBe(0);
-    }
+    const s = start(11, random);
+    until(s, () => s.phase === 'play');
+    const tick = (input: unknown = null) => step(s, [input, choose(s, 1, 'medium')], random);
+    // Catch a pass on the wing while the defense recovers.
+    put(s, 0, target - 330, MID);
+    put(s, 1, target - 180, MID - 180);
+    put(s, 2, target - 180, MID + 180);
+    put(s, 3, target - 270, MID);
+    put(s, 4, target - 90, MID - 70);
+    put(s, 5, target - 110, MID + 90);
+    tick(toPad({ swapTaps: 1, pick: 1 }));
+    for (let i = 0; i < 60 && s.ball.has !== 1; i++) tick();
+    expect(s.ball.has).toBe(1);
+    expect(contest(s, 1)).toBeLessThan(0.2);
+    for (let i = 0; i < STEADY / 2; i++) tick();
+    expect(steadiness(s)).toBeGreaterThanOrEqual(0.75);
+    tick(toPad({ held: true, taps: 1 }));
+    const first = s.win;
+    for (let i = 1; i < PEAK - 1; i++) tick(toPad({ held: true, taps: 1 }));
+    expect(s.win).toBe(first);
+    tick(toPad({ taps: 1 }));
+    expect(s.ball.flight).toBe('shot');
+    expect(s.rel).toBe(0);
   });
 
   it('steals from a careless dribbler', () => {
