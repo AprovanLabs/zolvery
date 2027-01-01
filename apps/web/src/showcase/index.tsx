@@ -3,6 +3,7 @@ import {
   CHALLENGES,
   challengeBoard,
   dailyAction,
+  type EntryDesk,
   entryPath,
   offered,
   type SharedEntry,
@@ -96,6 +97,11 @@ export default defineFeature({
     'game.result': [{ component: AfterChallenge }],
   },
   moderation: [
+    {
+      area: 'entries',
+      component: later(() => import('./Review').then((m) => m.ReviewDesk)),
+      waiting: async () => (await api<EntryDesk>('/showcase/review')).waiting.length,
+    },
     {
       area: 'catalog',
       order: 20,

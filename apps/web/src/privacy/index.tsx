@@ -129,16 +129,24 @@ function Privacy() {
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
-            see who wrote them, and your name appears once an entry is ranked or results are out. In
-            games where players try each other's entries, the game keeps what it needs to let others
-            play yours, such as a hidden answer.
+            see every entry and who made it, and your name appears once an entry is ranked or
+            results are out. In games where players try each other's entries, the game keeps what it
+            needs to let others play yours, such as a hidden answer.
           </li>
           <li>
             In many voting games each entry has a link. While people vote, only the link you share
             opens it. After results are out, anyone can share one. Whoever opens the link sees the
             entry with your name and profile picture, and how it did once results are out. A
             messaging app can show a preview of that and may keep it after the entry is gone. Some
-            games also show the best entries of past rounds to later players.
+            games also show the best entries of past rounds to later players once a moderator has
+            approved them.
+          </li>
+          <li>
+            In those games you can withdraw your entry from its options. We delete what you made and
+            what the game kept to let others play it, and links to it stop working. We keep a record
+            that you entered that round, without its content. The match you made it in keeps its
+            copy for as long as other matches, and a match already showing your entry to another
+            player may keep its copy that long too.
           </li>
         </ul>
 
@@ -340,6 +348,14 @@ function Privacy() {
           deleted with that guest, unless an account took them over. A blocked player may work it
           out if they try to join an online table you're at, lose access to a private game one of
           you made, or if you forfeit a game with them by blocking them.
+        </p>
+        <p>
+          When you report an entry in a game where entries are judged in rounds, we also remember
+          that you reported it, so it stays out of your sight. If enough people report the same
+          entry, we hide it from everyone until a moderator looks. Its author then learns only that
+          it is on hold. We keep that you reported it until the entry or your account is deleted.
+          When you block an author whose name is hidden, we store the block and show you who it was
+          once results are out.
         </p>
 
         <h3>Making games</h3>

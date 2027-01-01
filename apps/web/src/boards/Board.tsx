@@ -330,14 +330,41 @@ function One({
       : undefined;
   const mine = open && !visitor && honored(shown?.me) ? shown!.me! : undefined;
   const over = !!day || !!judged;
-  const shareOwn = () =>
-    judged &&
-    shown?.me?.id && (
+  const ownOptions = (d: Leaderboard, entry: Standing, link: string) => (
+    <Slot
+      name="board.entry"
+      props={{
+        game,
+        board,
+        day: roundDay,
+        entry,
+        own: d.ownLink ?? link,
+        label: 'your entry',
+        changed: () => {
+          loaded.retry();
+          announce(path, self);
+        },
+      }}
+    />
+  );
+  const shareOwn = () => {
+    const me = shown?.me;
+    if (!judged || !shown || !me?.id) return null;
+    const share = (
       <Slot
         name="board.share"
-        props={{ game, board: judged, link: shown.ownLink ?? shown.me.id, own: true, over: true }}
+        props={{ game, board: judged, link: shown.ownLink ?? me.id, own: true, over: true }}
       />
     );
+    // An entry listed below has its options there.
+    if (shown.rows.some((r) => r.player === me.player)) return share;
+    return (
+      <span className="judge-tools">
+        {share}
+        {ownOptions(shown, me, me.id)}
+      </span>
+    );
+  };
   const total = judged
     ? shown?.total && placesShown(shown.total)
       ? plural(shown.total, 'entry', 'entries')
@@ -472,19 +499,23 @@ function One({
                     honored={(visitor ?? mine)?.player}
                     extra={(r, i) =>
                       judged && r.player === (d.me?.player ?? actor.id) ? (
-                        !d.me &&
                         r.id && (
-                          <Slot
-                            name="board.share"
-                            props={{
-                              game,
-                              board: judged,
-                              link: d.ownLink ?? r.id,
-                              own: true,
-                              over: true,
-                              compact: true,
-                            }}
-                          />
+                          <>
+                            {!d.me && (
+                              <Slot
+                                name="board.share"
+                                props={{
+                                  game,
+                                  board: judged,
+                                  link: d.ownLink ?? r.id,
+                                  own: true,
+                                  over: true,
+                                  compact: true,
+                                }}
+                              />
+                            )}
+                            {ownOptions(d, r, r.id)}
+                          </>
                         )
                       ) : (
                         <>

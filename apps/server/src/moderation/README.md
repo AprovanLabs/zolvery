@@ -15,14 +15,23 @@ Signed-in players report games, leaderboard entries, other players, and their pr
 - First-party games and moderators can't be hidden.
 - A maker can report a suggestion from [AI help](../assist/README.md) with the target `{ kind: 'ai', job }`. The report keeps a copy of the request and up to 8,000 characters of the model's answer. Only that maker saw it, so moderators review and close the case.
 
+## Judged entries
+
+Entries of [judged boards](../matches/README.md) get more. `BOARDS.oversight` (`boards/oversight.ts`) holds the rules and `BUDGET.judging` the limits. See the [decision](../../../../docs/decisions/2026-12-31-moderating-judged-entries.md).
+
+- A report hides the entry from its reporter on ballots, in deals, in results, and behind links.
+- Reports weighing at least 3 and a tenth of the people who saw the entry hold it. Accounts under three days old count half. A held entry's `Subject` has `held`, and its reports stay open. Dismissing them puts it back for good, and so does restoring it after hiding.
+- Authors withdraw their own entry through the [shared entries](../showcase/README.md) routes. That closes its reports.
+- Hiding a player removes their votes from open rounds for good.
+
 ## Blocking
 
-Blocking removes a player's profile picture, results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md) and in invitations. Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. Authors of anonymous ballot entries can't be blocked from the ballot, because the block list would name them.
+Blocking removes a player's profile picture, results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md) and in invitations. Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. On a judged board, a judge can block an anonymous author with `POST /api/blocks` or `block` in a report. Until that round's results are out, the list shows an alias marked `anonymous` and the block applies only to boards. Other ballots refuse such blocks, because the block list would name the author.
 
 ## Use it from another feature
 
 - `PLAYERS.onHide(fn)` runs inside the transaction that hides or restores a player. `PLAYERS.names` leaves hidden players out.
-- `blockedBy(app, viewer)` from `core/app.ts` returns the players a viewer blocked. Use it wherever one player's content reaches another.
+- `blockedBy(app, viewer)` from `core/app.ts` returns the players a viewer blocked. Use it wherever one player's content reaches another. Pass `true` as its third argument only where entries are shown, to include blocks of anonymous authors.
 - `BLOCKS.apart(a, b)` and `BLOCKS.onBlock(fn)` suit shared spaces. List `moderation` in `after` to subscribe.
 - A custom ranking supports moderation with `find`, `hide`, and for votes `owner` and the `skip` argument of `ballot`. Only the built-in rankings drop a hidden player's results.
 
@@ -31,11 +40,11 @@ Blocking removes a player's profile picture, results, ballot entries, and games 
 Types are in `packages/kit/src/platform/moderation.ts`.
 
 - `POST /api/reports`
-- `GET /api/blocks`, `POST /api/blocks/:player`
+- `GET /api/blocks`, `POST /api/blocks`, `POST /api/blocks/:player`
 - `GET /api/moderation`, `POST /api/moderation/:key`, `POST /api/moderation/act`
 
 ## Web
 
-`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `assist.suggestion`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. The moderation page has one area for each kind of work: reports at `/moderation`, then `/moderation/reviews`, `/moderation/puzzles`, `/moderation/feedback`, `/moderation/catalog`, and `/moderation/settings`. Features add a section to an area through `Feature.moderation`, and `waiting` there counts what needs a moderator. Sections are built from `apps/web/src/app/manage.tsx`. See [decision 0083](../../../../docs/decisions/0083-moderation-areas.md).
+`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `assist.suggestion`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. The moderation page has one area for each kind of work: reports at `/moderation`, then `/moderation/reviews`, `/moderation/entries`, `/moderation/puzzles`, `/moderation/feedback`, `/moderation/catalog`, and `/moderation/settings`. Features add a section to an area through `Feature.moderation`, and `waiting` there counts what needs a moderator. Sections are built from `apps/web/src/app/manage.tsx`. See [decision 0083](../../../../docs/decisions/0083-moderation-areas.md).
 
 The privacy page is `apps/web/src/privacy`. Update it when a feature keeps or shares new data.

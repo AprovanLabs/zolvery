@@ -346,3 +346,6 @@ export function kindNote(b: VoteManifest, me: Standing, total: number): string {
       : `${people} played yours`;
   return `${people} rated yours`;
 }
+
+/** Said wherever a paused game would take entries. */
+export const PAUSED = 'Entries and judging are paused in this game for now.';

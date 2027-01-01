@@ -313,9 +313,9 @@ export default defineFeature({
       hidden_by: null,
     });
 
-    /** Finds what a request names. */
     /** The judged entry a target names, and when its round's results come out. */
     type Found = { id?: string; closes?: number };
+    /** Finds what a request names. */
     async function resolve(actor: Actor, raw: unknown, found: Found = {}): Promise<Row> {
       const t = body<Extract<Target, { kind: 'entry' }> & { kind: string }>(raw);
       const kind: string | undefined = t.kind;
