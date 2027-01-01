@@ -17,7 +17,7 @@ import {
 const puck = (page: Page) => frameOf(page).locator('[data-puck]');
 const mine = (page: Page, seat = 0) => frameOf(page).locator(`[data-on="${seat}"]`);
 const has = async (page: Page) => Number(await puck(page).getAttribute('data-has'));
-const button = (page: Page, name: string) => frameOf(page).getByRole('button', { name });
+const button = (page: Page, name: string | RegExp) => frameOf(page).getByRole('button', { name });
 
 /** Remembers every kind of flight the puck makes, since each is brief. */
 const watchFlights = (page: Page) =>
