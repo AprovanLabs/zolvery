@@ -447,19 +447,30 @@ public class GameWidgetTest {
     public void keepsTheBarsShapeWithScores() throws JSONException {
         server.extra = new JSONObject("{pieces:['x','y'],up:0,scores:[14,9]}");
         add();
+        resize(340);
         View v = shown();
         lay(v, 1020, 1110);
         assertEquals(3 * 72, v.findViewById(R.id.widget_me).getWidth());
         assertEquals(3 * 72, v.findViewById(R.id.widget_them).getWidth());
 
-        Bundle narrow = new Bundle();
-        narrow.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
-        AppWidgetManager.getInstance(app).updateAppWidgetOptions(id, narrow);
-        new GameWidget().onAppWidgetOptionsChanged(app, AppWidgetManager.getInstance(app), id, narrow);
+        // Narrower widgets close up, then leave the scores out.
+        assertEquals(3 * 58, sideAt(280));
+        assertEquals(3 * 32, sideAt(250));
+    }
+
+    private void resize(int dp) {
+        Bundle o = new Bundle();
+        o.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, dp);
+        AppWidgetManager m = AppWidgetManager.getInstance(app);
+        m.updateAppWidgetOptions(id, o);
+        new GameWidget().onAppWidgetOptionsChanged(app, m, id, o);
         idle();
-        v = shown();
-        lay(v, 750, 900);
-        assertEquals(3 * 34, v.findViewById(R.id.widget_me).getWidth());
+    }
+
+    private int sideAt(int dp) {
+        resize(dp);
+        lay(shown(), dp * 3, 1000);
+        return shown().findViewById(R.id.widget_me).getWidth();
     }
 
     private int shots;

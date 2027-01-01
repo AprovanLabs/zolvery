@@ -107,10 +107,11 @@ final class WidgetView {
         }
 
         WidgetBar bar = new WidgetBar(context, state, p, !live);
-        // A narrow widget closes up its gaps, and then leaves scores to the spoken status.
+        // A narrow widget closes up its gaps. Where scores would still crowd out the words,
+        // they are left to the spoken status.
         int room = room();
-        gap = room < ROOMY || (bar.scored && room < 308) ? 2 : 8;
-        boolean scored = bar.scored && room - 2 * (32 + gap + 64) >= 100;
+        tight = room < (bar.scored ? 300 : 220);
+        boolean scored = bar.scored && room >= 256;
         v.setImageViewBitmap(R.id.widget_me, side(bar.me, scored, false));
         v.setImageViewBitmap(R.id.widget_them, side(bar.them, scored, true));
         boolean signed = trouble != null || bar.words == null;
@@ -126,8 +127,8 @@ final class WidgetView {
 
         boolean over = p.optBoolean("over");
         boolean filled = over || trouble == WidgetBar.Trouble.STOPPED;
-        v.setImageViewResource(
-                R.id.widget_again, filled ? R.drawable.widget_again_filled : R.drawable.widget_again);
+        v.setImageViewBitmap(R.id.widget_again, button(R.drawable.widget_again, filled));
+        v.setImageViewBitmap(R.id.widget_switch, button(R.drawable.widget_switch, false));
         v.setContentDescription(
                 R.id.widget_again,
                 context.getString(over ? R.string.widget_play_again : R.string.widget_again));
@@ -163,9 +164,7 @@ final class WidgetView {
 
     private static final int[] DISCS = {0xFF7AA2FF, 0xFFFF9A62, 0xFF5FCF95, 0xFFC3A6FF};
     private static final int FAINT = 0x1F18181B;
-    private static final int ROOMY = 300;
-    /** The room between a side and the button beside it, which a crown may reach into. */
-    private int gap = 8;
+    private boolean tight;
 
     /** About how many dp wide the bar is, from what the launcher says of this widget. */
     private int room() {
@@ -174,7 +173,7 @@ final class WidgetView {
                 == Configuration.ORIENTATION_LANDSCAPE;
         int w = o == null ? 0 : o.getInt(
                 wide ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-        return w > 0 ? w - 20 : ROOMY;
+        return w > 0 ? w - 20 : 300;
     }
 
     /** A blank picture `w` by 36dp, and a canvas that draws on it in dp. */
@@ -218,7 +217,8 @@ final class WidgetView {
 
     /** One side's piece in its ring, with its score. A null side leaves the room empty. */
     private Bitmap side(WidgetBar.Side s, boolean scored, boolean far) {
-        float w = gap + (scored ? 64 : 32);
+        int gap = tight ? 0 : 8, slot = scored ? (tight ? 58 : 64) : 32, between = tight ? 4 : 6;
+        float w = gap + slot;
         Bitmap b = blank(w);
         if (s == null) return b;
         Canvas c = canvas(b);
@@ -244,10 +244,10 @@ final class WidgetView {
 
         if (s.score != null) {
             Paint t = type(waiting ? muted : ink, 16, 700);
-            float room = 64 - 32 - 6, wide = t.measureText(s.score);
+            float room = slot - 32 - between, wide = t.measureText(s.score), off = 16 + between;
             if (wide > room) t.setTextSize(16 * room / wide);
             t.setTextAlign(far ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            c.drawText(s.score, far ? x - 22 : x + 22, baseline(t), t);
+            c.drawText(s.score, far ? x - off : x + off, baseline(t), t);
         }
         return b;
     }
@@ -285,11 +285,31 @@ final class WidgetView {
         Paint t = type(ink, 14, 600);
         Bitmap b = blank(19 + t.measureText(words) + 1);
         Canvas c = canvas(b);
-        Drawable icon = context.getDrawable(trouble.icon).mutate();
-        icon.setTint(ink);
-        icon.setBounds(0, 11, 14, 25);
-        icon.draw(c);
+        icon(c, trouble.icon, ink, 7, 14);
         c.drawText(words, 19, baseline(t), t);
+        return b;
+    }
+
+    private void icon(Canvas c, int res, int color, float x, float size) {
+        Drawable icon = context.getDrawable(res).mutate();
+        icon.setTint(color);
+        c.save();
+        c.translate(x - size / 2, 18 - size / 2);
+        c.scale(size / 48, size / 48);
+        icon.setBounds(0, 0, 48, 48);
+        icon.draw(c);
+        c.restore();
+    }
+
+    /** A button at either end of the bar. */
+    private Bitmap button(int res, boolean filled) {
+        float w = tight ? 28 : 32;
+        Bitmap b = blank(w);
+        Canvas c = canvas(b);
+        if (filled) {
+            c.drawCircle(w / 2, 18, 14, paint(context.getColor(R.color.ink)));
+            icon(c, res, 0xFFFFFFFF, w / 2, 13);
+        } else icon(c, res, context.getColor(R.color.muted), w / 2, 15);
         return b;
     }
 
