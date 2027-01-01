@@ -1,7 +1,7 @@
 // Notes what went wrong while a single-game take was recorded, for the checks in compose/checks.mjs.
 import type { Cap } from './lib';
 
-const STRAY = String.raw`\b(bot|player ?\d|undefined|NaN|\[object Object\]|loading|something went wrong|lorem|TODO|example\.com)\b`;
+export const STRAY = String.raw`\b(bot|player ?\d|undefined|NaN|\[object Object\]|loading|something went wrong|lorem|TODO|example\.com)\b`;
 
 /** Collects page errors, timeouts, and stray text inside the crop. */
 export function watch(c: Cap) {

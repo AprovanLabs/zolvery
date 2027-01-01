@@ -26,7 +26,16 @@ export const FORMATS = {
 export const LIMITS = { hook: 46, cap: 40, say: 34, caption: 120 };
 
 /** The end card under the game's name. */
-export const ENDING = { head: 'Free. No ads.', sub: `${COUNT} games ${WHERE}` };
+const ENDING = { head: 'Free. No ads.', sub: `${COUNT} games ${WHERE}` };
+
+/**
+ * Where a series shows its games. The Apple Watch app has its own short list of games, so its
+ * videos leave out the size of the catalog and show only the App Store.
+ */
+export const EDITIONS = {
+  app: { end: ENDING, post: (name) => `Play ${name} free at zolvery.com`, tag: '#freegames' },
+  watch: { end: { head: ENDING.head, sub: 'Quick games on your Apple Watch' }, post: (name) => `Play ${name} free on Apple Watch with Zolvery.`, tag: '#applewatch', stores: 'ios' },
+};
 
 // `mood` names a group of music styles in audio/styles.mjs. `also` gives games with a listing tag another mood,
 // and `may` lists further moods a spec can ask for.
@@ -59,7 +68,8 @@ const genre = (category) => GENRES[category] ?? GENRES.board;
 export const members = (key, value) => listings().filter((g) => !SKIP.includes(g.slug) && !LATER.includes(g.slug) && (key === 'group' ? genre(g.category).group : g.category) === value).map((g) => g.slug);
 
 /** What the series fixes for one game. `asked` is a mood the spec asks for. */
-export function series(slug, name, asked) {
+export function series(slug, name, asked, on = 'app') {
+  const E = EDITIONS[on];
   const { category, mood: usual } = listings().find((g) => g.slug === slug) ?? { category: 'board', mood: GENRES.board.mood };
   const G = genre(category), allowed = [...new Set([G.mood, ...Object.values(G.also ?? {}), ...(G.may ?? [])])];
   if (asked && !allowed.includes(asked)) throw new Error(`${slug}: ${category} games take the mood ${allowed.join(', ')}`);
@@ -69,6 +79,6 @@ export function series(slug, name, asked) {
   return {
     category, group: G.group, format: G.format, ...FORMATS[G.format],
     music: { style: music[k % music.length], seconds: BODY },
-    post: (text) => `${text.trim()} Play ${name} free at zolvery.com ${G.tag} #freegames`,
+    post: (text) => `${text.trim()} ${E.post(name)} ${G.tag} ${E.tag}`,
   };
 }

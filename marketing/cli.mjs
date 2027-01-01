@@ -24,7 +24,7 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, play-store, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, play-store, watch, watch-games, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
@@ -78,6 +78,7 @@ async function load() {
     }
   }
   for (const slug of B.gameSpecs()) items.set(`games/${slug}`, gameItem(slug));
+  for (const id of B.setVideos()) items.set(id, { id, kind: 'videos', slug: id, gifs: [] });
   return items;
 }
 const gameItem = (slug) => ({ id: `games/${slug}`, kind: 'videos', slug, gifs: [] });
@@ -94,7 +95,8 @@ function select(items, targets) {
   for (const raw of targets) {
     const t = raw.replace(/\/$/, '');
     let hit = t === 'all' ? all.filter((i) => !i.device || i.device.ready) : items.has(t) ? [items.get(t)] : all.filter((i) => i.id.startsWith(t + '/'));
-    if (!hit.length) hit = all.filter((i) => basename(i.id) === t);
+    // A game's own video keeps its short name when another set has one of the same game.
+    if (!hit.length) hit = all.filter((i) => basename(i.id) === t && !(i.slug && i.slug.includes('/')));
     if (hit.length > 1 && t !== 'all' && !hit[0].id.startsWith(t + '/')) die(`${t} could be ${hit.map((i) => i.id).join(' or ')}`);
     if (!hit.length && t.startsWith('cat:')) hit = members('category', t.slice(4)).filter((s) => known.has(s)).map(gameItem);
     if (!hit.length && t.startsWith('group:')) hit = inGroup(t.slice(6)).filter((s) => known.has(s)).map(gameItem);
@@ -127,7 +129,7 @@ async function produce(mode) {
   const { renderVideo, renderStill, timeline } = await import('./compose/render.mjs');
   const failed = [];
   list = list.filter((i) => { const e = i.slug && ix.plans[i.slug].error; if (e) { console.error(e); failed.push(i.id); } return !e; });
-  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${i.slug}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); }));
+  const needs = (i) => (i.slug ? ix.plans[i.slug].takes.map((t) => `${ix.plans[i.slug].id}.${t}`) : discover(() => { const s = i.make(); if (i.kind === 'videos') timeline(s); }));
   const wants = new Map(list.map((i) => [i.id, needs(i)]));
   const missing = new Set(await B.capture([...wants.values()].flat(), ix, { jobs, force }));
   // A spec that stopped early on a missing take may ask for more now.
@@ -222,14 +224,14 @@ const commands = {
     const dest = dir(userPath(to)), rev = reviewTo && dir(userPath(reviewTo)), held = [];
     let n = 0;
     for (const i of select(await load(), rest).filter((i) => i.slug)) {
-      const base = `${WORK}/review/games-${i.slug}`, r = existsSync(base + '.json') ? json(base + '.json') : null;
+      const base = `${WORK}/review/${i.id.replaceAll('/', '-')}`, r = existsSync(base + '.json') ? json(base + '.json') : null, name = basename(i.id);
       const why = !r?.rendered || !existsSync(r.file) ? 'not rendered' : r.draft ? 'a draft without a spec' : r.warn.length && !accept ? r.warn.join('; ') : '';
       if (why) { console.error(`held ${i.slug}: ${why}`); held.push(i.slug); continue; }
-      copyFileSync(r.file, `${dest}/${i.slug}.mp4`);
+      copyFileSync(r.file, `${dest}/${name}.mp4`);
       if (rev) {
-        copyFileSync(base + '.jpg', `${rev}/${i.slug}.jpg`);
+        copyFileSync(base + '.jpg', `${rev}/${name}.jpg`);
         const { id, file, review, rendered, draft, ...keep } = r;
-        writeFileSync(`${rev}/${i.slug}.json`, JSON.stringify(keep, null, 1) + '\n');
+        writeFileSync(`${rev}/${name}.json`, JSON.stringify(keep, null, 1) + '\n');
       }
       n++;
     }
@@ -239,7 +241,7 @@ const commands = {
   async tool() {
     const [name, ...a] = rest;
     if (name === 'find') {
-      if (!B.gameSpecs().includes(a[0])) die('Usage: pnpm marketing tool find <slug> [name] [args], for a game with a spec');
+      if (!B.gameSpecs().includes(a[0]) && !B.setVideos().includes(a[0])) die('Usage: pnpm marketing tool find <slug> [name] [args], for a game with a spec');
       await B.bundle([a[0]]);
       return B.node('run', ['find', ...a]);
     }

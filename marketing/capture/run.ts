@@ -10,7 +10,8 @@ import { sim, catalog } from './sim';
 import { stopApp } from './app';
 import type { Take, Step, Video, Capture } from './spec';
 import { watch } from './watch';
-import { specs, sets } from 'specs';
+import { specs, sets, videos } from 'specs';
+import { recordWatch, watchGame } from './wrist';
 import { fallback } from './fallback';
 
 const target = (c: Cap, t: string | number, nth = 0) => (typeof t === 'number' ? c.loc('[data-cell]').nth(t) : c.loc(t).nth(nth));
@@ -42,12 +43,19 @@ async function run(c: Cap, steps: Step[]) {
 }
 
 /** Changes when anything that could alter a game's takes changes. Words, cuts, and searches don't count. */
-function stampOf(slug: string, name: string, t: Take) {
+const plain = (_: string, v: any) => (typeof v === 'function' ? String(v) : v);
+/** A plan's key is a game's slug, or `<set>/<slug>` for a single-game video kept in another set. */
+const slugOf = (key: string) => key.split('/').pop()!;
+const own = (key: string): any => (key.includes('/') ? videos[key] : specs[key]);
+
+function stampOf(key: string, name: string, t: Take) {
+  const slug = slugOf(key);
   const h = createHash('sha1').update(catalog.find((x: any) => x.slug === slug)?.version ?? '').update(name);
-  h.update(JSON.stringify(t, (_, v) => (typeof v === 'function' ? String(v) : v)));
-  if (specs[slug]) {
-    const src = readFileSync(`${KIT}/specs/games/${slug}.ts`, 'utf8');
-    const at = src.indexOf('export default video(');
+  h.update(JSON.stringify(t, plain));
+  if (own(key)) {
+    const src = readFileSync(`${KIT}/specs/${key.includes('/') ? key : `games/${key}`}.ts`, 'utf8');
+    const at = src.search(/export default (video|watchVideo)\(/);
+    if (own(key).on === 'watch') for (const f of ['capture/wrist.ts', 'capture/wrist.html', 'kit/wrist.mjs']) h.update(readFileSync(`${KIT}/${f}`));
     // Top-level fields sit two spaces in. A file laid out otherwise is hashed whole.
     const body = at < 0 ? '' : src.slice(at).split(/\n(?=  \S)/);
     const kept = body.filter((f) => !/^  (hook|caption|parts|find|quiet|mood):/.test(f));
@@ -96,19 +104,20 @@ const claim = (id: string, fn: Capture) => {
 };
 for (const set of sets) for (const [id, fn] of Object.entries<Capture>(set)) claim(id, fn);
 const stamps: Record<string, string> = {};
-const plan = (slug: string) => {
+const plan = (key: string) => {
+  const slug = slugOf(key), id = key.replace('/', '-');
   const g = catalog.find((x: any) => x.slug === slug);
   if (!g) throw new Error('no game ' + slug);
-  const { takes, find, mood, ...rest } = specFor(slug);
+  const { takes, find, mood, on, choose, crown, sound, ...rest } = (own(key) ?? specFor(slug)) as any;
   const extra = Object.keys(rest).filter((k) => !['hook', 'caption', 'parts', 'quiet'].includes(k));
   if (extra.length) throw new Error(`${slug}: unknown field ${extra.join(', ')}. The series sets format, music, length, and ending.`);
   if (!takes || !rest.parts?.length) throw new Error(`${slug} needs takes and parts`);
   for (const [name, t] of Object.entries(takes)) {
-    claim(`${slug}.${name}`, () => record(slug, name, t));
-    stamps[`${slug}.${name}`] = stampOf(slug, name, t);
+    const take = `${id}.${name}`, stamp = (stamps[take] = stampOf(key, name, t as Take));
+    claim(take, () => (on === 'watch' ? recordWatch(slug, take, t as any, own(key), stamp) : record(slug, name, t as Take)));
   }
-  const { post, parts, think, ...fixed } = series(slug, g.manifest.name, mood);
-  return { slug, name: g.manifest.name, auto: !specs[slug], ...rest, ...fixed, text: rest.caption, caption: post(rest.caption ?? ''), takes: Object.keys(takes) };
+  const { post, parts, think, ...fixed } = series(slug, g.manifest.name, mood, on);
+  return { slug, id, on, name: g.manifest.name, auto: !own(key), ...rest, ...fixed, text: rest.caption, caption: post(rest.caption ?? ''), takes: Object.keys(takes) };
 };
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -120,13 +129,14 @@ if (cmd === 'index') {
   }
   writeFileSync(`${WORK}/build/index.json`, JSON.stringify({ makes, stamps, app: Object.keys(captures).filter((k) => captures[k].app), plans }));
 } else if (cmd === 'find') {
-  const [slug, ...more] = args, all = specs[slug]?.find ?? {}, names = Object.keys(all);
+  const [slug, ...more] = args, all = own(slug)?.find ?? {}, names = Object.keys(all);
   const name = all[more[0]] ? more.shift()! : names.length === 1 ? names[0] : '';
   if (!all[name]) { console.error(names.length ? `${slug} has: ${names.join(', ')}` : `Add a \`find\` entry to specs/games/${slug}.ts`); failed = 1; }
-  else await all[name](sim(slug), ...more);
+  else await all[name](own(slug).on === 'watch' ? await watchGame(slugOf(slug)) : sim(slug), ...more);
 } else {
   const list = [cmd, ...args];
-  for (const slug of new Set(list.filter((k) => !captures[k] && k.includes('.')).map((k) => k.split('.')[0]))) plan(slug);
+  const keys = Object.fromEntries(Object.keys(videos).filter((k) => videos[k]).map((k) => [k.replace('/', '-'), k]));
+  for (const slug of new Set(list.filter((k) => !captures[k] && k.includes('.')).map((k) => k.split('.')[0]))) plan(keys[slug] ?? slug);
   for (const id of list) {
     try {
       if (!captures[id]) throw new Error(`No capture named ${id}`);

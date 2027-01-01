@@ -20,17 +20,13 @@ import {
   widgetLevel,
 } from 'zolvery/platform';
 import {
-  botNames,
   botWait,
   deriveSeed,
   ExecError,
   fitsWidget,
   hasWidget,
   LIMITS,
-  layMini,
-  type MiniFrame,
   type MiniGame,
-  type MiniSetup,
   newSeed,
   platformDay,
   playMini,
@@ -55,7 +51,7 @@ import { isSealed, ownDigest, type Sealed } from './carry';
 import { entries } from './entries';
 import { gridPicture, type Screen } from './layout';
 import { byKind, listings, sectioned } from './listing';
-import { miniFacts, minis, onWatch, sizeOf, staged, stagePicture } from './mini';
+import { minis, onWatch, sizeOf, soloPainter, staged } from './mini';
 import { vault } from './seal';
 
 const offered = (g: GameSummary | null): g is GameSummary =>
@@ -237,20 +233,11 @@ export default defineFeature({
       const { seal, head, goes, over } = await carrying(g, was);
       const size = sizeOf(screen);
       const watch = onWatch(screen);
-      const paint = (f: MiniFrame, s: MiniSetup) => {
-        const names = botNames(f.seats);
-        const l = layMini(f, s, size, {
-          name: g.manifest.name,
-          names,
-          icon: 'icon',
-          tool: { again: true, label: f.over ? 'Play again' : 'New game' },
-          picker: screen.picker && !watch,
-          opens: !watch,
-        });
-        return stagePicture(draw, l, size, miniFacts(f, names), head.game.path, {
-          icon: g.version,
-        });
-      };
+      const paint = soloPainter(
+        draw,
+        { name: g.manifest.name, version: g.version, path: head.game.path },
+        screen,
+      );
       const token = (game: MiniGame) => {
         const of = (held: MiniGame['held']) =>
           seal({
