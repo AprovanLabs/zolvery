@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Pebble Pantry</title>
+  <path d="M44 40v150a26 26 0 0 0 26 26h116a26 26 0 0 0 26-26V40" fill="none"/>
+  <circle cx="92" cy="176" r="24" fill="#111"/>
+  <path d="M164 152l26 44h-52z"/>
+  <path d="M92 92l28 28-28 28-28-28z" fill="#6fd3e0"/>
+  <circle cx="164" cy="62" r="24" fill="#111"/>
+</svg>
