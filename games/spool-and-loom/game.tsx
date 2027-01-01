@@ -214,12 +214,7 @@ export default function View({ state: v, me, seats, result, move }: ViewProps<ty
   };
 
   const waiting = seatOrder(n).filter((s) => !v.ready[s]);
-  const waitFor =
-    waiting.length === 1
-      ? `Waiting for ${table.name(waiting[0])}…`
-      : waiting.length === 2
-        ? `Waiting for ${table.name(waiting[0])} and ${table.name(waiting[1])}…`
-        : `Waiting for ${waiting.length} players…`;
+  const waitFor = waiting.length === 1 ? 'Waiting…' : `Waiting for ${waiting.length} players…`;
 
   let hint: string;
   if (result) hint = result.forfeit !== undefined ? 'The match ended early.' : '';
@@ -286,7 +281,7 @@ export default function View({ state: v, me, seats, result, move }: ViewProps<ty
           faces={FACES}
           layout="rack"
           size={84}
-          deal={done}
+          deal={round}
           group={kindOf}
           confirm={choosing}
           onLift={(c) => setLifted(c)}

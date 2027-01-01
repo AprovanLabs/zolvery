@@ -1,25 +1,30 @@
-import type { BoardOverview, VoteSheet } from 'zolvery/platform';
+import {
+  type BoardOverview,
+  boardTime,
+  isTopPlace,
+  ordinal,
+  type Standing,
+  TOP_PLACES,
+  type VoteSheet,
+} from 'zolvery/platform';
 import {
   counts,
   type Manifest,
   type ManifestBoard,
   type MatchKind,
+  type Observation,
   type Period,
+  periodKey,
   platformDay,
   type Result,
+  teamOf,
 } from 'zolvery/runtime';
 import { number, plural, timeLeft } from '../app/format';
 
 const DAY = 86400_000;
 
 /** Durations are milliseconds. */
-export function duration(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (ms < 10_000) return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
-  const [h, m, sec] = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60];
-  const two = (n: number) => String(n).padStart(2, '0');
-  return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
-}
+export const duration = boardTime;
 
 export function formatValue(b: ManifestBoard, value: number): string {
   if (b.kind === 'score' && b.format === 'duration') return duration(value);
@@ -47,13 +52,20 @@ function measure(b: ManifestBoard): string {
 export function outcome(
   result: Result | null,
   { won, forfeited }: { won: boolean; forfeited?: boolean },
-  m?: Pick<Manifest, 'seats'>,
+  m?: Pick<Manifest, 'seats' | 'teams'>,
 ) {
   if (result?.label) return result.label;
   if (forfeited) return 'Forfeited';
   if (won) return result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
   if (!result) return 'Finished';
   if (result.winners.length === 1) return 'Lost';
+  const n = m?.teams?.length;
+  if (
+    n &&
+    result.winners.length &&
+    result.winners.every((s) => teamOf(s, n) === teamOf(result.winners[0], n))
+  )
+    return 'Lost';
   // Without a winner, only a game that always seats rivals is surely a draw.
   return (m?.seats.min ?? 0) > 1 ? 'Draw' : 'Finished';
 }
@@ -199,4 +211,44 @@ export function sharedResult(
     said = [said, ...parts].join(' · ');
   }
   return `${m.name} · ${shortDay(day)}\n${said}`;
+}
+
+/** "Fewest guesses · 2 in 1:05" */
+export const standingLine = (b: ManifestBoard, s: Standing) =>
+  `${b.title} · ${formatValue(b, s.value)}${s.time !== undefined ? ` in ${duration(s.time)}` : ''}`;
+
+/** "#3 of 40" */
+export const placeLine = (rank: number, total: number) => `#${rank} of ${total.toLocaleString()}`;
+
+/** What a place near the top means to the player who holds it. */
+export function cheer(rank: number, total: number, past = false) {
+  const who = past ? 'You finished' : "You're";
+  if (rank > 1 && total > TOP_PLACES) return `${who} in the top ${TOP_PLACES}`;
+  return `${who} in ${ordinal(rank)} place`;
+}
+
+/**
+ * Whether a finished match earns a celebration of the place shown under it.
+ * Losing to someone else or forfeiting earns none, and neither does a match
+ * from an earlier period than the one that place is in.
+ */
+export function earned(
+  { board, me: place }: BoardOverview,
+  kind: MatchKind,
+  { day, result, me, seats }: Pick<Observation, 'day' | 'result' | 'me' | 'seats'>,
+  today = platformDay(),
+): boolean {
+  if (!isTopPlace(place) || !counts(board, kind)) return false;
+  if (periodKey(board.period, day) !== periodKey(board.period, today)) return false;
+  if (!result || me === null || result.forfeit === me) return false;
+  return seats.length < 2 || !result.winners.length || result.winners.includes(me);
+}
+
+/** A place near the top in the player's own words, to send to friends. */
+export function sharedPlace(game: string, { board, total, me }: BoardOverview, day: string) {
+  if (!me) return game;
+  const when = board.period === 'all' ? '' : ` · ${periodLabel(board.period, day, false)}`;
+  const of = total > 1 ? ` of ${total.toLocaleString()}` : '';
+  const time = me.time !== undefined ? ` in ${duration(me.time)}` : '';
+  return `I'm #${me.rank}${of} in ${game}${when}\n${board.title}: ${formatValue(board, me.value)}${time}`;
 }

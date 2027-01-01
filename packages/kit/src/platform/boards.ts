@@ -61,3 +61,26 @@ export interface VoteSheet {
 export interface CastVote {
   value: number;
 }
+
+/** How many places at the top of a public leaderboard are celebrated. */
+export const TOP_PLACES = 5;
+
+/** Whether a place on a leaderboard is one to celebrate and share. */
+export const isTopPlace = (s: Pick<Standing, 'rank' | 'example'> | null | undefined) =>
+  !!s && !s.example && s.rank >= 1 && s.rank <= TOP_PLACES;
+
+/** "1st", "2nd", "3rd", "4th". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const end = tens > 10 && tens < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${end}`;
+}
+
+/** Durations on leaderboards are milliseconds. */
+export function boardTime(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (ms < 10_000) return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
+  const [h, m, sec] = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60];
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+}

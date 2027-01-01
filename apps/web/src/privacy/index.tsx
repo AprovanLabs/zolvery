@@ -95,7 +95,9 @@ function Privacy() {
           </li>
           <li>
             Leaderboards are public, except in private games. They show your name with your scores,
-            times, and entries.
+            times, and entries. When someone shares a link to a place in the top five of a
+            leaderboard, the messaging app can show a preview with that player's name, place, and
+            score, and may keep it after the place changes or the account is deleted.
           </li>
           <li>
             Anyone with the link to an online table can watch it, unless the game is private. They

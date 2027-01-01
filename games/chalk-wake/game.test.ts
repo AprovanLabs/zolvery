@@ -27,7 +27,7 @@ const cells = (text: string) => text.split(' ').map(g.parse);
 const WAY = cells('b3 b2 c2 c1');
 const at = () => play(game, { content: NIGHT });
 
-describe('chalk wake', () => {
+describe('harbor thief', () => {
   it('keeps a bank of distinct nights', () => {
     const lines = bank.trim().split(/\n+/);
     expect(lines).toHaveLength(800);

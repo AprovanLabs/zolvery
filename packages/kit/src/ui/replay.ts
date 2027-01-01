@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
 import type { Arena, Point, Replays, Roll, Shot, ShotPlay, Spots } from '../play/physics';
 import { MatchContext } from '../view/context';
+import { quicken } from '../view/prefer';
 import { still } from './motion';
 
 /** Something that unfolds over `time` seconds, such as a `Roll`. */
@@ -101,7 +102,7 @@ export function useReplay<T extends { seat: Seat }, C extends Clip>(
   const start = mine ? -Math.min(lead, 0.12) : -lead;
   const t = at.n === n && at.t !== -Infinity ? at.t : start;
   const behind = replays.count - n;
-  const pace = speed * (calm ? 1.6 : 1) * (behind > 3 ? 1.8 : behind > 1 ? 1.3 : 1);
+  const pace = (speed * (calm ? 1.6 : 1) * (behind > 3 ? 1.8 : behind > 1 ? 1.3 : 1)) / quicken(1);
   const length = clip?.time ?? 0;
   const pause = clip?.rest ?? rest;
 

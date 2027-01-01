@@ -6,6 +6,7 @@ import {
   Grid,
   refuse,
   Seats,
+  Status,
   Token,
   useDraft,
   useMove,
@@ -216,11 +217,7 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
           return true;
         }}
       />
-      {hint && (
-        <p className="c-hint" role="status">
-          {hint}
-        </p>
-      )}
+      {hint && <Status>{hint}</Status>}
     </Board>
   );
 }

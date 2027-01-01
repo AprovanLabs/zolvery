@@ -89,10 +89,13 @@ export async function packGame(
       { message: 'Write `realtime: { rate, maxSteps, tick }` out in the game definition' },
     ]);
   let frame: FrameDocument;
+  const tint = manifest.teams
+    ? `require("zolvery/view").colorByTeam(${manifest.teams.length});\n`
+    : '';
   try {
     frame = frameDocument({
       runtime: preview && probe && kit.probe ? [kit.runtime, kit.probe] : kit.runtime,
-      code: preview ? VIEW_CONSOLE + out.view : out.view,
+      code: tint + (preview ? VIEW_CONSOLE + out.view : out.view),
       css: kit.css + out.css,
       manifest: manifestFor(
         manifest.name,

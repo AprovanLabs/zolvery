@@ -1,9 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { BoardOverview, VoteSheet } from 'zolvery/platform';
-import type { EntryFormat, Json, ManifestBoard } from 'zolvery/runtime';
+import { type BoardOverview, placePath, readPlaceLink, type VoteSheet } from 'zolvery/platform';
+import type { EntryFormat, Json, ManifestBoard, Observation } from 'zolvery/runtime';
 import { Entry, labelOf } from './Entry';
-import { emptiness, describe as how, nextBatch, ownStatus, sharedResult, shortDay } from './format';
+import {
+  cheer,
+  earned,
+  emptiness,
+  describe as how,
+  nextBatch,
+  ownStatus,
+  sharedPlace,
+  sharedResult,
+  shortDay,
+} from './format';
 
 const html = (entry: Json, format?: EntryFormat) =>
   renderToStaticMarkup(<Entry entry={entry} format={format} />);
@@ -122,4 +132,59 @@ it('says why a board is empty', () => {
   );
   const season = b({ period: { from: '2027-01-05', to: '2027-01-31' } });
   expect(emptiness(season, { ...at, period: null }).title).toBe(`Starts ${shortDay('2027-01-05')}`);
+});
+
+describe('places near the top', () => {
+  const day = '2026-12-30';
+  const at = (rank: number, o: object = {}) =>
+    ({
+      board: { id: 'today', title: 'Best', kind: 'score', period: 'day', format: 'number', ...o },
+      total: 40,
+      me: { rank, value: 120, player: 'p', name: 'Ada' },
+    }) as BoardOverview;
+  const end = (winners: number[], seats = 1, forfeit?: number) =>
+    ({
+      day,
+      me: 0,
+      seats: Array.from({ length: seats }, (_, seat) => ({ seat })),
+      result: { winners, forfeit },
+    }) as unknown as Observation;
+
+  it('celebrates the first five places', () => {
+    expect(earned(at(1), 'daily', end([0]), day)).toBe(true);
+    expect(earned(at(5), 'daily', end([]), day)).toBe(true);
+    expect(earned(at(6), 'daily', end([0]), day)).toBe(false);
+    expect(earned({ ...at(1), me: null }, 'daily', end([0]), day)).toBe(false);
+  });
+
+  it('leaves out losses, forfeits, other modes, and earlier periods', () => {
+    expect(earned(at(2), 'online', end([0], 2), day)).toBe(true);
+    expect(earned(at(2), 'online', end([1], 2), day)).toBe(false);
+    expect(earned(at(2), 'online', end([1], 2, 0), day)).toBe(false);
+    expect(earned(at(2, { only: ['online'] }), 'solo', end([0]), day)).toBe(false);
+    expect(earned(at(2), 'daily', end([0]), '2026-12-31')).toBe(false);
+    expect(earned(at(2, { period: 'all' }), 'solo', end([0]), '2026-12-31')).toBe(true);
+  });
+
+  it('words the place for the player and their friends', () => {
+    expect(cheer(1, 40)).toBe("You're in 1st place");
+    expect(cheer(3, 40)).toBe("You're in the top 5");
+    expect(cheer(3, 4)).toBe("You're in 3rd place");
+    expect(cheer(3, 40, true)).toBe('You finished in the top 5');
+    expect(sharedPlace('Grid', at(3), day)).toBe(
+      `I'm #3 of 40 in Grid · ${shortDay(day)}\nBest: 120`,
+    );
+    expect(sharedPlace('Grid', { ...at(1, { period: 'all' }), total: 1 }, day)).toBe(
+      "I'm #1 in Grid\nBest: 120",
+    );
+  });
+
+  it('reads back the link it shares', () => {
+    const link = { game: 'grid', board: 'today', player: 'a_b-c', day };
+    const u = new URL(placePath(link), 'https://z.test');
+    expect(readPlaceLink(u.pathname, u.search)).toEqual(link);
+    expect(readPlaceLink('/boards/grid', '?board=today')).toBeNull();
+    expect(readPlaceLink('/boards/grid/content', u.search)).toBeNull();
+    expect(readPlaceLink('/boards/%', u.search)).toBeNull();
+  });
 });

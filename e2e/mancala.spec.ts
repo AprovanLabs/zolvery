@@ -91,7 +91,7 @@ test('plays Mancala at an online table', async ({ page, browser, baseURL }) => {
 
   const host = page.frameLocator('iframe');
   const away = guest.frameLocator('iframe');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   // Each player sits at the bottom.
   const mine = (await pit(away, 7).boundingBox())!;
   const theirs = (await pit(away, 0).boundingBox())!;

@@ -82,7 +82,13 @@ export const game = defineGame({
       ],
       default: '4',
     },
-    dice: { type: 'toggle', label: 'Roll a 1 or 6 when stuck', default: false },
+    dice: {
+      type: 'toggle',
+      label: 'Roll a 1 or 6 when stuck',
+      description:
+        'Spend a card to roll. A 1 or 6 brings a marble out or frees one from the center.',
+      default: false,
+    },
   },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn: (s) => s.turn,

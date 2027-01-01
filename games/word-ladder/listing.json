@@ -1,7 +1,6 @@
 {
   "category": "word",
-  "tags": ["classic", "historical"],
+  "tags": ["word-building", "classic", "historical"],
   "length": "quick",
-  "aliases": ["doublets", "word chain"],
-  "collections": ["Five-minute games"]
+  "aliases": ["doublets", "word chain"]
 }

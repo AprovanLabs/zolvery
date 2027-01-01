@@ -12,13 +12,21 @@ import {
   type StartMatch,
   type Unfinished,
 } from 'zolvery/platform';
-import { isDaily, isDay, platformDay, resolveSettings, type Settings } from 'zolvery/runtime';
+import {
+  isDaily,
+  isDay,
+  platformDay,
+  resolveSettings,
+  type Settings,
+  seatsFit,
+} from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import {
+  ARRIVAL_SQL,
   BOTTING_SQL,
   CASUAL_SQL,
   CONCEDED_SQL,
@@ -37,8 +45,7 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
   if (onlineOnly) throw new HttpError(400, 'This game is played only at online tables');
   const n = o.seats ?? seats.min;
   const bot = o.bot ?? 'medium';
-  if (!Number.isInteger(n) || n < seats.min || n > seats.max)
-    throw new HttpError(400, 'Wrong number of seats');
+  if (!seatsFit(game.manifest, n)) throw new HttpError(400, 'Wrong number of seats');
   if (!BOT_STRENGTHS.includes(bot)) throw new HttpError(400, 'Unknown bot strength');
   if (n > 1 && !hasBot) throw new HttpError(400, 'This game needs other players');
   return Array.from({ length: n }, (_, i) =>
@@ -60,6 +67,7 @@ export default defineFeature({
     BOTTING_SQL,
     SERIES_SQL,
     PLAYED_SQL,
+    ARRIVAL_SQL,
   ],
   setup(app) {
     const matches = createMatches(app);

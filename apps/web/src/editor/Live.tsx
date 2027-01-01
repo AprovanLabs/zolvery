@@ -43,7 +43,7 @@ const randomSeed = () => Math.random().toString(36).slice(2, 7);
 
 function arrange(m: Manifest, s: Setup) {
   const daily = !!m.daily && (!m.daily.optional || s.daily);
-  const choices = choicesFor(m, s.choices);
+  const choices = choicesFor(m, s.choices, false, true);
   const count = daily && m.daily?.optional ? 1 : choices.count;
   const watch = s.watch && m.hasBot;
   const strength = choices.opponent === 'person' ? 'medium' : choices.opponent;
@@ -161,7 +161,7 @@ export function Preview({
   const set = (patch: Partial<Setup>) => setSetup((s) => ({ ...s, ...patch }));
   const restart = () => setRound((r) => r + 1);
   const a = arrange(manifest, setup);
-  const counts = a.daily && manifest.daily?.optional ? [1] : countsFor(manifest);
+  const counts = a.daily && manifest.daily?.optional ? [1] : countsFor(manifest, false, true);
   const opponents = a.count > 1 ? opponentsFor(manifest) : [];
   const settings = Object.keys(manifest.settings).length > 0;
   const blocked =
@@ -368,6 +368,7 @@ export function Preview({
           <Stage
             src={live?.build.frame ?? build.frame}
             title={live?.build.manifest.name ?? manifest.name}
+            teams={(live?.build.manifest ?? manifest).teams}
             host={live?.host ?? null}
             failed={failed}
             onFail={(text) => {

@@ -23,6 +23,7 @@ import {
   PACE_SQL,
   TABLE_LIMITS,
   TABLES_SQL,
+  TEAMS_SQL,
 } from './service';
 
 const ACTIONS: TableAction[] = [
@@ -31,6 +32,7 @@ const ACTIONS: TableAction[] = [
   'settings',
   'setup',
   'invite',
+  'team',
   'start',
   'rematch',
   'forfeit',
@@ -62,6 +64,7 @@ export default defineFeature({
     GUEST_HOSTS_SQL,
     DEVICES_SQL,
     INVITATION_SQL,
+    TEAMS_SQL,
   ],
   setup(app) {
     const tables = createTables(app);

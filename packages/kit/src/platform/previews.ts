@@ -1,4 +1,6 @@
 // What a shared link shows in a chat, and the short links that lead there.
+
+import { isDay } from '../runtime/check';
 import type { Summary } from '../summary';
 import { type TableBrief, tablePath } from './tables';
 
@@ -43,8 +45,8 @@ export interface MatchSummary extends Omit<Summary, 'scores' | 'board'> {
  * Always built from what an anonymous visitor may see.
  */
 export interface LinkPreview {
-  /** `site` for pages with nothing particular to show, including private games. */
-  kind: 'site' | 'game' | 'table';
+  /** `site` for pages with nothing particular to show, including private games. `browse` for a category or tag. */
+  kind: 'site' | 'game' | 'table' | 'browse' | 'place';
   title: string;
   description: string;
   /** Absolute address of the page. */
@@ -103,4 +105,41 @@ export function readTableLink(
     short,
     path: tablePath(id) + (/^[\w-]{1,8}\.\d{1,6}$/.test(turn) ? `?turn=${turn}` : ''),
   };
+}
+
+/** One player's place on a leaderboard, as a shared link names it. */
+export interface PlaceLink {
+  game: string;
+  board: string;
+  player: string;
+  /** A day in the period shown. Absent for boards that never end. */
+  day?: string;
+}
+
+/** The link to share for a place near the top. It opens that leaderboard. */
+export function placePath({ game, board, player, day }: PlaceLink) {
+  const q = new URLSearchParams({ board, player });
+  if (day) q.set('day', day);
+  return `/boards/${encodeURIComponent(game)}?${q}`;
+}
+
+/** The place a link names, or null for any other link. */
+export function readPlaceLink(pathname: string, search = ''): PlaceLink | null {
+  const [page, raw, ...rest] = pathname.split('/').filter(Boolean);
+  if (page !== 'boards' || !raw || rest.length) return null;
+  const q = new URLSearchParams(search);
+  const board = q.get('board');
+  const player = q.get('player');
+  const day = q.get('day');
+  if (!board || !player || player.length > 64) return null;
+  try {
+    return {
+      game: decodeURIComponent(raw),
+      board,
+      player,
+      ...(isDay(day) ? { day } : {}),
+    };
+  } catch {
+    return null;
+  }
 }

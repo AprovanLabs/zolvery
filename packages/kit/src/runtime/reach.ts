@@ -1,6 +1,6 @@
 // Finds out which kinds of match a board's `when` admits, before any is played.
 import type { BoardDef, Finish } from '../api';
-import { matchKinds, normalizeManifest } from './manifest';
+import { matchKinds, normalizeManifest, seatsFit } from './manifest';
 import type { Manifest, MatchKind } from './protocol';
 
 /** Calls of `when` allowed per game. Past this, boards count as reachable. */
@@ -13,7 +13,8 @@ function shapes(m: Manifest, kind: MatchKind): Shape[] {
   const out: Shape[] = [];
   const range = (from: number, to: number, humans: (n: number) => number) => {
     for (let n = from; n <= to; n++)
-      out.push({ seats: n, humans: humans(n), daily: kind === 'daily' });
+      if (!m.teams || seatsFit(m, n))
+        out.push({ seats: n, humans: humans(n), daily: kind === 'daily' });
   };
   if (kind === 'daily') {
     if (m.daily?.optional) range(1, 1, () => 1);

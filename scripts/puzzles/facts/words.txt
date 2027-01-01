@@ -1,4 +1,4 @@
-# New secret words for Close in Meaning. Each [group] heads the words after it.
+# New secret words for Homing In. Each [group] heads the words after it.
 # Earlier words win when two share too many neighbors.
 
 [animals]

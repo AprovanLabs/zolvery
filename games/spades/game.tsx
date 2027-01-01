@@ -32,6 +32,7 @@ export const game = defineGame({
   name: 'Spades',
   description: 'Team up with a partner, bid how many tricks you will take, and make your bid.',
   seats: 4,
+  teams: 2,
   settings: {
     target: {
       type: 'choice',

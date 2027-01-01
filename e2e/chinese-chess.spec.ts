@@ -141,9 +141,9 @@ test('captures and agrees a draw in Chinese chess @phone', async ({ page }) => {
 });
 
 test('plays Chinese chess at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'chinese-chess');
+  const { host, away, close } = await seatTwo(page, browser, baseURL!, 'chinese-chess');
   await expect(host.getByRole('status')).toHaveText(TURN);
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   // Each player sees their own side at the bottom.
   await expect(corner(away)).toHaveAccessibleName(/^i1,/);
 
@@ -151,7 +151,7 @@ test('plays Chinese chess at an online table', async ({ page, browser, baseURL }
   await point(host, 'e3').click();
   await expect(point(away, 'e3')).toHaveAccessibleName('e3, red cannon');
   await press(away, 'Offer draw').click();
-  await expect(away.getByRole('status')).toHaveText(`Draw offered. Waiting for ${ada}…`);
+  await expect(away.getByRole('status')).toHaveText('Draw offered. Waiting…');
   await press(host, 'Accept draw').click();
   await expect(away.getByRole('status')).toHaveText('Both players agreed to a draw.');
   await close();

@@ -54,6 +54,8 @@ export const game = defineGame({
     color: {
       type: 'choice',
       label: 'First player plays',
+      description:
+        "Your side against the computer. With others, it's the side of whoever sits first.",
       default: 'white',
       options: [
         { value: 'white', label: 'White' },

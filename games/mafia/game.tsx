@@ -57,6 +57,7 @@ export const game = defineGame({
     opening: {
       type: 'choice',
       label: 'First night',
+      description: 'A quiet first night takes nobody out, so everyone gets to talk.',
       options: [
         { value: 'strike', label: 'Mafia strike' },
         { value: 'quiet', label: 'Quiet' },
@@ -64,7 +65,12 @@ export const game = defineGame({
       default: 'strike',
     },
     talk: discussionSetting('Statements in turn'),
-    reveal: { type: 'toggle', label: 'Reveal roles when out', default: true },
+    reveal: {
+      type: 'toggle',
+      label: 'Reveal roles when out',
+      description: "Shows each player's secret role as soon as they leave the game.",
+      default: true,
+    },
   },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,

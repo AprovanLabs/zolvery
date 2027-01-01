@@ -3,6 +3,7 @@ import {
   Board,
   defineGame,
   Seats,
+  SeatTag,
   Status,
   seatColor,
   useDraft,
@@ -162,9 +163,13 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
       <div className="f-board">
         <div className="f-head" aria-hidden="true">
           <div>
-            <span>{table.name(left)}</span>
+            <span>
+              <SeatTag seat={left} />
+            </span>
             <span>Prize</span>
-            <span>{table.name(right)}</span>
+            <span>
+              <SeatTag seat={right} />
+            </span>
           </div>
           <span>Weights</span>
         </div>
@@ -212,7 +217,15 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
                       ))}
                     </>
                   ) : (
-                    <em>{w === null ? 'Level' : `${table.say(w, 'win', 'wins')} ${PRIZES[i]}`}</em>
+                    <em>
+                      {w === null ? (
+                        'Level'
+                      ) : (
+                        <>
+                          <SeatTag seat={w} /> +{PRIZES[i]}
+                        </>
+                      )}
+                    </em>
                   )}
                 </span>
               </button>

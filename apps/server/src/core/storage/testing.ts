@@ -1,7 +1,7 @@
 // A stand-in for S3 that runs inside tests.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { canonicalQuery, sha256, sign } from './aws';
+import { canonicalQuery, sha256, sign } from '../aws';
 import type { S3Config } from './s3';
 
 export async function all<T>(items: AsyncIterable<T>): Promise<T[]> {

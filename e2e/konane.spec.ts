@@ -97,7 +97,7 @@ test('plays Kōnane by keyboard', async ({ page }) => {
 
 test('plays Kōnane at an online table', async ({ page, browser, baseURL }) => {
   const { ada, guest, close } = await seatTwo(page, browser, baseURL!, 'konane');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await lift(page, 'd5');
   await lift(guest, 'e5');
   await jump(page, 'b5', 'd5');

@@ -7,12 +7,15 @@ import { playPath } from '../play/model';
 /** A list of games that open when chosen. */
 export function GameRows({
   games,
+  about,
   detail,
   status,
   actions,
   size,
 }: {
   games: GameSummary[];
+  /** Includes each game's description. */
+  about?: boolean;
   detail?: (g: GameSummary) => ReactNode;
   status?: (g: GameSummary) => ReactNode;
   actions?: (g: GameSummary) => ReactNode;
@@ -26,6 +29,7 @@ export function GameRows({
           to={playPath(game.slug)}
           icon={<GameIcon src={game.icon} name={game.manifest.name} size={size} lazy />}
           title={game.manifest.name}
+          about={about ? game.manifest.description : undefined}
           detail={detail ? detail(game) : byline(game)}
           status={status?.(game)}
           actions={actions?.(game)}

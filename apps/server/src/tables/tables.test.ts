@@ -195,6 +195,38 @@ it('lets waiting players claim after a while', async () => {
   expect(over.match!.observation.result).toEqual({ winners: [1], forfeit: 0 });
 });
 
+it('lets waiting players carry on in games that allow it', async () => {
+  await a.publish(
+    'past',
+    defineGame({
+      ...duel,
+      serverHosted: true,
+      carryOn: {
+        after: 30,
+        play(s: any, [absent]: number[]) {
+          s.turn = (absent + 1) % s.n.length;
+        },
+      },
+    } as any),
+  );
+  const t = await started('past');
+  const o = { match: t.match!.id };
+  expect(t.claim).toMatchObject({ player: a.ids.ann, carryOn: true });
+  expect(t.claim!.at - Date.now()).toBeLessThanOrEqual(30_000);
+  expect((await act('bob', t, 'claim', o)).status).toBe(409);
+  const forged = await a.as('bob')(`/matches/${o.match}/moves`, { move: ['~carryOn'], seq: 0 });
+  expect(forged.body.ok).not.toBe(true);
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31_000 });
+  const on = (await act('bob', t, 'claim', o)).body as Table;
+  expect(on.status).toBe('playing');
+  expect(on.match!.observation).toMatchObject({ result: null, turn: [1], seq: 1 });
+  expect(on.claim).toBeNull();
+  expect((await act('bob', t, 'claim', o)).status).toBe(409);
+  const matches = a.app.services.get(MATCHES);
+  expect(matches.log(o.match)).toEqual([{ seat: 1, move: ['~carryOn'] }]);
+  expect((await matches.carryOn(o.match, a.ids.ann, 0)).ok).toBe(false);
+});
+
 it('pushes each player their own view and survives reconnecting', async () => {
   const t = await open('ann', 'duel');
   const ann = watch('ann', t.id);

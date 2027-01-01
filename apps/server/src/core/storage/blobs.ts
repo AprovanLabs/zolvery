@@ -1,8 +1,8 @@
 // Stored files, kept by their contents in folders. What every adapter shares.
 
+import { sha256 } from '../aws';
 import { evict, type FileBody } from '../http';
 import { lockData } from '../store';
-import { sha256 } from './aws';
 
 /** Editor previews. They are short-lived and left out of backups. */
 export const PREVIEW_DIR = 'previews';

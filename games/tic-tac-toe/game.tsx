@@ -69,6 +69,7 @@ export const game = defineGame({
     tie: {
       type: 'choice',
       label: 'A tie',
+      description: 'Going on after a tie empties the board and lets the other player start.',
       default: 'end',
       options: [
         { value: 'end', label: 'The match ends' },

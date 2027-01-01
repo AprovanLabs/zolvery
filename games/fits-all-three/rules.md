@@ -1,4 +1,4 @@
-# Fits All Three
+# Triple Duty
 
 Find the one word that pairs with all three clues.
 

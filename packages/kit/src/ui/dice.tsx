@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Race, sumDice, type Throw } from '../play/dice';
 import { MatchContext } from '../view/context';
+import { quicken } from '../view/prefer';
 import { AutoSwitch, useChoice } from './autoplay';
 import { Button, cx, Die, seatColor, vars } from './base';
 import { useKeepFocus, useKeys } from './keys';
@@ -77,7 +78,7 @@ export function Dice({
     if (!read.reading) return;
     const timer = setTimeout(
       () => setRead({ id: read.id, reading: false }),
-      Math.min(pending(), 450) * 0.8 + 900,
+      quicken(Math.min(pending(), 450) * 0.8 + 900),
     );
     return () => clearTimeout(timer);
   }, [read]);

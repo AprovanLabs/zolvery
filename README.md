@@ -14,7 +14,9 @@ pnpm install
 pnpm dev          # http://localhost:5173
 ```
 
-`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off.
+`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off. They also hurry bots and animations, which only a development server allows; `defaultSpeed()` there restores the pace players get.
+
+On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test, and `--skip container` leaves that out.
 
 ## Write a game
 
@@ -79,11 +81,11 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 
 Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content (declare `content: 'authored'` when the author supplies it), voting boards, and real-time play.
 
-Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `onlineOnly: true` to offer a game only at those tables, and `serverHosted: true` to keep its table matches on the server so no player's device holds hidden state. Set `forfeits: true` on a board that should count matches a player gave up. The rules dialog explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
+Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `teams: 2` to split seats into teams that players choose at the table ([decision 0098](docs/decisions/0098-teams.md)). Set `onlineOnly: true` to offer a game only at those tables, and `serverHosted: true` to keep its table matches on the server so no player's device holds hidden state. Set `forfeits: true` on a board that should count matches a player gave up. The rules dialog explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
 
 Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder. Compiled rules and the compiled view may each be 384 KB. First-party games keep bulky content in [data files](docs/game-data.md) that load when a match needs them.
 
-A folder may also hold `rules.md`, which opens before a player's first match and from the Rules button, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. A `summary.ts` adds scores and a board to [link previews](apps/server/src/previews/README.md). An optional `listing.json` gives its category, tags, and length for browsing, and `formerly` lists earlier folder names after a rename; see [discovery](apps/server/src/discovery/README.md). [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look. The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
+A folder may also hold `rules.md`, which opens before a player's first match and from the Rules button, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. A `summary.ts` adds scores and a board to [link previews](apps/server/src/previews/README.md). An optional `listing.json` gives its category, tags, length, and group size for browsing ([how to tag a game](docs/game-tags.md)), and `formerly` lists earlier folder names after a rename; see [discovery](apps/server/src/discovery/README.md). [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look. The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
 
 Treat every file in a game's folder as public. Players can download rules, and other makers can remix the source. `view` hides state during a match, but it can't hide data written into the code. Put private data, such as a secret answer, in daily content that you upload for each day. Declare `daily: { content: 'authored' }` to require it. Keep secrets out of `Result.label` too, since results can appear in public histories and players can share them.
 
@@ -109,4 +111,4 @@ The site installs as an app and [plays saved games offline](apps/web/pwa/README.
 
 [Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
 
-Decisions are recorded in [`docs/decisions`](docs/decisions). Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).
+Lasting decisions are recorded in [`docs/decisions`](docs/decisions) in MADR-lite form, one file each, named `YYYY-MM-DD-<slug>.md`. To change course, add a new record that supersedes the old one. Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).

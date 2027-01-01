@@ -35,6 +35,7 @@ export const game = defineGame({
   name: 'Euchre',
   description: 'Team up with a partner, choose trump, and take three of the five tricks.',
   seats: 4,
+  teams: 2,
   settings: {
     target: {
       type: 'choice',

@@ -111,6 +111,7 @@ export const game = defineGame({
     drives: {
       type: 'choice',
       label: 'Drives each',
+      description: 'How many turns each side gets with the ball.',
       default: '2',
       options: [
         { value: '1', label: '1 drive' },

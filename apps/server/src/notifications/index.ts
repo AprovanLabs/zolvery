@@ -1,4 +1,5 @@
 // Tells players who are away what happened at their tables.
+import { createHash } from 'node:crypto';
 import {
   can,
   type HoldNotifications,
@@ -39,6 +40,9 @@ function subject(origin: string, raw?: string) {
   if (c) return c.href;
   return origin.startsWith('https://') ? origin : 'mailto:zolvery@example.com';
 }
+
+/** Stands in for an endpoint in the unique index, since endpoints can be longer than keys may be. */
+const hashOf = (endpoint: string) => createHash('sha256').update(endpoint).digest('base64url');
 
 const allows = (hit: (k: string) => void, k: string) => {
   try {
@@ -87,6 +91,25 @@ export function notificationsFeature(web?: Transport) {
        );
        CREATE INDEX push_devices_player ON push_devices(player, created);
        CREATE TABLE push_keys (id INTEGER PRIMARY KEY CHECK (id = 1), jwk TEXT NOT NULL);`,
+      // `id` keeps the order devices were added in. Setup fills in missing hashes.
+      `CREATE TABLE push_devices_next (
+         id INTEGER PRIMARY KEY,
+         session TEXT NOT NULL UNIQUE,
+         player TEXT NOT NULL,
+         transport TEXT NOT NULL,
+         endpoint TEXT NOT NULL,
+         endpoint_hash TEXT,
+         keys TEXT NOT NULL,
+         created INTEGER NOT NULL,
+         failures INTEGER NOT NULL DEFAULT 0,
+         UNIQUE (transport, endpoint_hash)
+       );
+       INSERT INTO push_devices_next (session, player, transport, endpoint, keys, created, failures)
+         SELECT session, player, transport, endpoint, keys, created, failures
+         FROM push_devices ORDER BY created;
+       DROP TABLE push_devices;
+       ALTER TABLE push_devices_next RENAME TO push_devices;
+       CREATE INDEX push_devices_player ON push_devices(player, created);`,
     ],
     setup(app) {
       const { store } = app;
@@ -104,7 +127,7 @@ export function notificationsFeature(web?: Transport) {
         let jwk = store.get<{ jwk: string }>('SELECT jwk FROM push_keys')?.jwk;
         if (!jwk) {
           jwk = newSigner();
-          store.run('INSERT INTO push_keys VALUES (1, ?)', jwk);
+          store.run('INSERT INTO push_keys (id, jwk) VALUES (1, ?)', jwk);
         }
         made = signer(jwk, sub);
         return made;
@@ -113,14 +136,24 @@ export function notificationsFeature(web?: Transport) {
         ['web', web ?? webPush({ signer: keys, origin })],
       ]);
 
+      for (const r of store.all<Row>(
+        'SELECT session, endpoint FROM push_devices WHERE endpoint_hash IS NULL',
+      ))
+        store.run(
+          'UPDATE push_devices SET endpoint_hash = ? WHERE session = ?',
+          hashOf(r.endpoint),
+          r.session,
+        );
+
       const forget = (session: string) =>
         void store.run('DELETE FROM push_devices WHERE session = ?', session);
       const forgetAll = (player: string) =>
         void store.run('DELETE FROM push_devices WHERE player = ?', player);
       const trim = (player: string) =>
         store.run(
-          `DELETE FROM push_devices WHERE session IN
-             (SELECT session FROM push_devices WHERE player = ? ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET ?)`,
+          `DELETE FROM push_devices WHERE player = ? AND id NOT IN
+             (SELECT id FROM push_devices WHERE player = ? ORDER BY created DESC, id DESC LIMIT ?)`,
+          player,
           player,
           L.perPlayer,
         );
@@ -130,7 +163,9 @@ export function notificationsFeature(web?: Transport) {
         return false;
       };
       const devices = (player: string) =>
-        store.all<Row>('SELECT * FROM push_devices WHERE player = ?', player).filter(live);
+        store
+          .all<Row>('SELECT * FROM push_devices WHERE player = ? ORDER BY created, id', player)
+          .filter(live);
       const sweep = () => {
         for (const r of store.all<Row>('SELECT session, player FROM push_devices')) live(r);
       };
@@ -350,10 +385,11 @@ export function notificationsFeature(web?: Transport) {
           if (sessions.player(session) !== me) throw new HttpError(401, 'Sign in first');
           const count = () => store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices')!.n;
           const most = ctx.actor.guest ? L.guestsBelow : L.total;
+          const hash = hashOf(d.endpoint);
           const known = store.get<Row>(
-            'SELECT * FROM push_devices WHERE transport = ? AND endpoint = ?',
+            'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
             name,
-            d.endpoint,
+            hash,
           );
           if (known?.session !== session) {
             adds(ctx.req);
@@ -367,17 +403,18 @@ export function notificationsFeature(web?: Transport) {
           store.tx(() => {
             // A device belongs to whoever turned notifications on there last.
             store.run(
-              'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint = ?)',
+              'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',
               session,
               name,
-              d.endpoint,
+              hash,
             );
             store.run(
-              'INSERT INTO push_devices (session, player, transport, endpoint, keys, created) VALUES (?, ?, ?, ?, ?, ?)',
+              'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
               session,
               me,
               name,
               d.endpoint,
+              hash,
               d.keys,
               Date.now(),
             );

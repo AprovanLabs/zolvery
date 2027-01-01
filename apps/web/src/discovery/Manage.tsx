@@ -2,11 +2,13 @@
 import { type ReactNode, useState } from 'react';
 import {
   CATEGORIES,
+  type Category,
   type CurateGame,
   curationProblem,
   type Draft,
   type GameMeta,
   hasMeta,
+  isBroad,
   LENGTHS,
   type ListingInfo,
   META_LIMITS,
@@ -14,7 +16,10 @@ import {
   offered,
   type Proposal,
   type ProposeMeta,
+  TAG_IDS,
   TAGS,
+  type Tag,
+  tagInfo,
   tidyMeta,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
@@ -29,12 +34,14 @@ import {
   Detail,
   Dialog,
   Load,
+  More,
   optionsOf,
   Problem,
+  SearchField,
   Section,
   SwitchRow,
 } from '../app/ui';
-import { playPath } from '../play/model';
+import { players, playPath } from '../play/model';
 import { tagNames } from './model';
 import { catalog } from './taste';
 
@@ -57,6 +64,7 @@ function Summary({ meta }: { meta: GameMeta }) {
     <div>
       {meta.category && <Detail label="Category">{CATEGORIES[meta.category]}</Detail>}
       {meta.length && <Detail label="Play time">{LENGTHS[meta.length]}</Detail>}
+      {meta.group && <Detail label="Group size">{players({ seats: meta.group })}</Detail>}
       {meta.tags && <Detail label="Tags">{tagNames(meta).join(', ')}</Detail>}
       {meta.aliases && <Detail label="Other names">{meta.aliases.join(', ')}</Detail>}
     </div>
@@ -83,12 +91,118 @@ function Names({
   );
 }
 
-/** A form's draft of `GameMeta`, with other names as typed. */
+const SPECIFIC = TAG_IDS.filter((t) => !isBroad(t));
+const BROAD = TAG_IDS.filter(isBroad);
+const GROUPS = (Object.keys(CATEGORIES) as Category[]).filter((c) =>
+  SPECIFIC.some((t) => tagInfo(t).home === c),
+);
+const finds = (t: Tag, q: string) => {
+  const { name, about, also = [] } = tagInfo(t);
+  return [name, about, ...also].some((w) => w.toLowerCase().includes(q));
+};
+
+/** Picks specific tags, those usual for the category first. */
+function TagPicker({
+  category,
+  tags,
+  toggle,
+}: {
+  category?: Category;
+  tags: Tag[];
+  toggle: (t: Tag) => void;
+}) {
+  const [more, setMore] = useState(false);
+  const [q, setQ] = useState('');
+  const chosen = tags.filter((t) => !isBroad(t));
+  const full = chosen.length >= META_LIMITS.tags;
+  const home = SPECIFIC.filter((t) => category && tagInfo(t).home === category);
+  const open = more || (!!category && !home.length);
+  const find = q.trim().toLowerCase();
+  const chips = (list: Tag[], label: string, title?: string) =>
+    list.length > 0 && (
+      <Chips
+        key={label}
+        label={label}
+        title={title}
+        options={optionsOf(TAGS, list)}
+        on={(t) => chosen.includes(t)}
+        full={full}
+        onToggle={toggle}
+      />
+    );
+  // Chosen tags stay where they were picked, so nothing jumps under the finger.
+  const first = open ? home : [...home, ...chosen.filter((t) => !home.includes(t))];
+  const rest = SPECIFIC.filter((t) => (find ? finds(t, find) : !home.includes(t)));
+  return (
+    <div className="tag-picker">
+      <span className="tag-picker-title">Tags, up to {META_LIMITS.tags}</span>
+      {!(open && find) && chips(first, 'Tags')}
+      {open ? (
+        <>
+          <SearchField
+            label="Find a tag"
+            value={q}
+            onChange={setQ}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+          />
+          <div className="tag-groups">
+            {find
+              ? chips(rest, 'Tags found') || <p className="hint">No tag matches “{q.trim()}”.</p>
+              : GROUPS.map((c) =>
+                  chips(
+                    rest.filter((t) => tagInfo(t).home === c),
+                    `${CATEGORIES[c]} tags`,
+                    CATEGORIES[c],
+                  ),
+                )}
+          </div>
+        </>
+      ) : (
+        <More onClick={() => setMore(true)}>More tags</More>
+      )}
+      {chosen.length ? (
+        <ul className="tag-meanings">
+          {chosen.map((t) => (
+            <li key={t}>
+              <b>{TAGS[t]}</b> {tagInfo(t).about}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="hint">Pick the one that fits best first.</p>
+      )}
+    </div>
+  );
+}
+
+/** A form's draft of `GameMeta`, with other names and group size as typed. */
 function useMeta(start: GameMeta) {
   const [meta, set] = useState(start);
   const [aliases, setAliases] = useState((start.aliases ?? []).join(', '));
-  const value: GameMeta = { ...meta, aliases: split(aliases) };
+  const [grouped, setGrouped] = useState(!!start.group);
+  const [low, setLow] = useState(String(start.group?.min ?? 2));
+  const [high, setHigh] = useState(String(start.group?.max ?? 8));
+  const value: GameMeta = {
+    ...meta,
+    group: grouped ? { min: Number(low), max: Number(high) } : undefined,
+    aliases: split(aliases),
+  };
   const tags = meta.tags ?? [];
+  const toggle = (t: Tag) =>
+    set({ ...meta, tags: tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t] });
+  const size = (label: string, v: string, change: (v: string) => void) => (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={META_LIMITS.group}
+        value={v}
+        onChange={(e) => change(e.target.value)}
+      />
+    </label>
+  );
   const form = (
     <>
       <Chips
@@ -105,16 +219,29 @@ function useMeta(start: GameMeta) {
         on={(l) => meta.length === l}
         onToggle={(l) => set({ ...meta, length: meta.length === l ? undefined : l })}
       />
+      <TagPicker category={meta.category} tags={tags} toggle={toggle} />
       <Chips
-        label="Tags"
-        title={`Tags, up to ${META_LIMITS.tags}`}
-        options={optionsOf(TAGS)}
+        label="Style"
+        title={`Style, up to ${META_LIMITS.broad}`}
+        options={optionsOf(TAGS, BROAD)}
         on={(t) => tags.includes(t)}
-        full={tags.length >= META_LIMITS.tags}
-        onToggle={(t) =>
-          set({ ...meta, tags: tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t] })
-        }
+        full={tags.filter(isBroad).length >= META_LIMITS.broad}
+        onToggle={toggle}
       />
+      <div>
+        <SwitchRow
+          label="A group shares one device"
+          hint="For party games where several people play on one screen."
+          on={grouped}
+          onChange={setGrouped}
+        />
+        {grouped && (
+          <div className="group-size">
+            {size('Fewest players', low, setLow)}
+            {size('Most players', high, setHigh)}
+          </div>
+        )}
+      </div>
       <Names
         label="Other names"
         hint="Names players might search for, separated by commas."
@@ -270,7 +397,7 @@ function CurateForm({ info, done }: { info: ListingInfo; done: (i: ListingInfo) 
       <div>
         <SwitchRow
           label="Can be featured"
-          hint="May lead the home page."
+          hint="May lead the home page or its category."
           on={c.featured}
           onChange={(featured) => set({ ...c, featured })}
         />
@@ -285,7 +412,7 @@ function CurateForm({ info, done }: { info: ListingInfo; done: (i: ListingInfo) 
       </div>
       <Names
         label="Collections"
-        hint="Titles of home page shelves, separated by commas."
+        hint="Shown under All categories. Separate titles with commas."
         value={groups}
         onChange={setGroups}
       />
