@@ -37,7 +37,7 @@ Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a fl
 
 ## Source
 
-`source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, and [website analytics](../analytics/README.md) can send events that carry no flag id.
+`source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, [OpenRouter](../voice/README.md#monitoring) can send a record of each model request without its content, and [website analytics](../analytics/README.md) can send events that carry no flag id.
 
 Reads come from memory and never query. Accepted rules are saved in the database and survive restarts and outages. A definition Zolvery can't follow is refused: the last accepted rule stays and `/moderation/settings` shows why.
 
