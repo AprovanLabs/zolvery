@@ -43,7 +43,7 @@ export default defineMini<Meadow & Steps<number>>({
                 won: !!result && w.left >= s.best,
                 art: { name: 'home', tone: 'light' },
                 piece: {
-                  art: `${name}-home`,
+                  art: { name: `happy-${name}`, tone: COLORS[a] },
                   a11y: { label: `${name} at home`, about: [`went home ${turn + 1} of ${all}`] },
                 },
               }
@@ -59,7 +59,10 @@ export default defineMini<Meadow & Steps<number>>({
           return { tint: 'quiet', a11y: { thing: 'worn', about: [`where the ${name} set off`] } };
         return {
           tint: 'quiet',
-          piece: { art: name, a11y: { label: name, about: ['waiting to go home'] } },
+          piece: {
+            art: { name, tone: COLORS[a] },
+            a11y: { label: name, about: ['waiting to go home'] },
+          },
         };
       }
       if (s.land[i] === '#') return { piece: { art: 'rock', a11y: { label: 'rock' } } };

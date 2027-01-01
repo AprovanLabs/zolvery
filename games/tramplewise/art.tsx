@@ -2,7 +2,6 @@
 import { type AnimalName, Animal as Face, Figure } from 'zolvery';
 import { type Ground, gridOf } from './meadow';
 
-// `art/` holds a copy of each animal for the mini view.
 export const ANIMALS: { name: string; kind: AnimalName; color: string }[] = [
   { name: 'Fox', kind: 'fox', color: 'var(--z-seat-1)' },
   { name: 'Rabbit', kind: 'rabbit', color: 'var(--z-seat-4)' },
