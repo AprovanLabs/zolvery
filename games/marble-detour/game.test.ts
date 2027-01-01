@@ -22,6 +22,7 @@ import {
   unpack,
 } from './course';
 import { game } from './game';
+import { editSound, soundsOf } from './sounds';
 
 const LINES = bank.trim().split('\n');
 const DAYS = LINES.map(unpack);
@@ -154,6 +155,20 @@ describe('boards', () => {
     }
     expect(worst).toBeGreaterThan(0);
     expect(worst).toBeLessThan(16);
+  });
+
+  it('sounds each bell and the landing in order', () => {
+    const { course, runs } = DAYS[0];
+    const r = run(course, runs[0]);
+    const heard = soundsOf(runs[0], r);
+    expect(heard.filter((b) => b.sound === 'ding').map((b) => b.how?.pitch)).toEqual([0, 4, 7]);
+    expect(heard.at(-1)).toMatchObject({ t: r.time + LEAD, sound: 'drop' });
+    expect(soundsOf([], run(course, [])).at(-1)?.sound).toBe('oops');
+    const a: Piece = [RAMP, 100, 100, 1];
+    expect(editSound([], [a])).toBe('place');
+    expect(editSound([a], [])).toBe('take');
+    expect(editSound([a], [[RAMP, 100, 100, 2]])).toBe('flip');
+    expect(editSound([a], [a])).toBeNull();
   });
 
   it('draws a full board within limits', () => {

@@ -7,6 +7,7 @@ import {
   dayNumber,
   defineGame,
   type Point,
+  playSound,
   refuse,
   SceneView,
   Text,
@@ -43,6 +44,7 @@ import {
   unpack,
   W,
 } from './course';
+import { editSound, soundsOf } from './sounds';
 import './style.css';
 
 const BOARDS = bank.trim().split('\n');
@@ -124,6 +126,20 @@ export const game = defineGame({
 const ICONS = NAMES.map((_, k) => icon(k));
 const NONE: Piece[] = [];
 const noop = () => {};
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Plays the sounds of a run alongside its replay. */
+function useRunSounds(pieces: readonly Piece[], r: Run, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const timers = soundsOf(pieces, r).map((b) =>
+      setTimeout(() => playSound(b.sound, b.how), b.t * 1000),
+    );
+    return () => {
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [on, r]);
+}
 
 const GLYPHS = {
   left: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8M4.5 4.5v4.3h4.3',
@@ -263,6 +279,8 @@ function Build({
   const still = useMemo(() => plan(course, pieces, r, held), [r, held]);
   const film = useMemo(() => (watch ? replay(course, pieces, r) : null), [r, watch]);
 
+  useRunSounds(pieces, r, watch);
+
   // The count of bells follows the marble as it falls.
   const [heard, setHeard] = useState(0);
   useEffect(() => {
@@ -288,6 +306,8 @@ function Build({
     setWatch(false);
     setNote(null);
     if (JSON.stringify(next) === JSON.stringify(before)) return;
+    const noise = editSound(before, next);
+    if (noise) playSound(noise, { force: 0.6 });
     past.current = [...past.current.slice(-60), before];
     edit.current.kept = next;
     setSaved(next);
@@ -300,12 +320,16 @@ function Build({
     setWatch(false);
     setNote(null);
   };
+  const deny = (why: string) => {
+    playSound('nope');
+    setNote(why);
+  };
   const full = pieces.length >= MOST;
   const add = (kind: number) => {
     const { kept } = edit.current;
-    if (kept.length >= MOST) return setNote(`That's all ${MOST} pieces. Remove one first.`);
+    if (kept.length >= MOST) return deny(`That's all ${MOST} pieces. Remove one first.`);
     const p = suggest(course, kept, run(course, kept), kind);
-    if (!p) return setNote('No room for that piece.');
+    if (!p) return deny('No room for that piece.');
     commit([...kept, p]);
     choose(kept.length);
   };
@@ -316,7 +340,7 @@ function Build({
     if (!p || t < 0 || t >= TURNS[p[0]] || t === p[3]) return;
     const q = settle(course, kept, [p[0], p[1], p[2], t], i, 2);
     if (q) swap(i, q);
-    else setNote('No room to turn it here.');
+    else deny('No room to turn it here.');
   };
   const tilt = (by: number) => {
     const { kept, held } = edit.current;
@@ -343,6 +367,8 @@ function Build({
   };
   const ended = () => {
     if (r.solved) setWatched(true);
+    // Without motion the run is over at once, so only its end sounds.
+    if (calm()) playSound(r.end === 'cup' ? 'drop' : 'oops');
     setWatch(false);
   };
   const drop = () => {
@@ -647,6 +673,9 @@ function Done({
   const list = shown < 0 ? built : others[shown];
   const r = useMemo(() => run(course, list), [course, list]);
   const film = useMemo(() => replay(course, list, r), [r]);
+  // Only runs the player asks for make sound.
+  const [playing, setPlaying] = useState(false);
+  useRunSounds(list, r, playing);
   const facts = `${piecesWord(list.length)} · ${seconds(r.time)}`;
   // The ballot plays other runs below, so the player's own waits in a short row.
   if (daily)
@@ -655,7 +684,7 @@ function Done({
         <div className="m-entered" data-open={open || undefined}>
           <div className="m-field">
             {open ? (
-              <SceneView key="film" scene={film} bare />
+              <SceneView key="film" scene={film} onEnd={() => setPlaying(false)} bare />
             ) : (
               <SceneView key="still" scene={film} calm onPoint={noop} bare />
             )}
@@ -667,7 +696,13 @@ function Done({
             <Text look="quiet" align={open ? undefined : 'start'}>
               {facts}
             </Text>
-            <ToolButton aria-expanded={open} onClick={() => setOpen(!open)}>
+            <ToolButton
+              aria-expanded={open}
+              onClick={() => {
+                setOpen(!open);
+                setPlaying(!open && !calm());
+              }}
+            >
               {open ? 'Hide my run' : 'Watch my run'}
             </ToolButton>
           </Column>
@@ -678,13 +713,18 @@ function Done({
     <Board accent={ACCENT} fill={false} width={360}>
       <div className="m-done">
         <div className="m-field">
-          <SceneView scene={film} bare />
+          <SceneView scene={film} onEnd={() => setPlaying(false)} bare />
         </div>
         <Text look="quiet">
           {shown < 0 ? course.name : `Another way, ${shown + 1} of ${others.length}`} · {facts}
         </Text>
         {others.length > 0 && (
-          <ToolButton onClick={() => setShown(shown + 1 < others.length ? shown + 1 : -1)}>
+          <ToolButton
+            onClick={() => {
+              setShown(shown + 1 < others.length ? shown + 1 : -1);
+              setPlaying(!calm());
+            }}
+          >
             {shown + 1 < others.length ? 'See another way' : 'Back to mine'}
           </ToolButton>
         )}
