@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { IOS_AGENT } from 'zolvery/platform';
 import { billingServer } from './billing-server';
 import { draft, fits, maker, moderator, pick, signIn, source, unique, write } from './people';
 
@@ -373,7 +374,12 @@ test.describe('with AI building on', () => {
     await page.unroute('**/api/billing');
 
     await s.subscribe(page.request, 'max');
-    await page.goto(`/make/${d.id}?shell=android`);
+    // The Android app leaves the editor out, so the iOS prototype stands in for an app store.
+    await page.addInitScript((mark) => {
+      const agent = `${navigator.userAgent} ${mark}1`;
+      Object.defineProperty(navigator, 'userAgent', { get: () => agent });
+    }, IOS_AGENT);
+    await page.goto(`/make/${d.id}`);
     await expect(balance.getByRole('link', { name: 'Manage plan' })).toBeVisible();
   });
 

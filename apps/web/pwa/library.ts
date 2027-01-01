@@ -32,7 +32,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Only the public fields, whatever else the server may add. */
 export function publicGame(g: GameDetail): GameDetail {
-  const { slug, version, author, ownerId, icon, manifest, frame, rules, guide, data } = g;
+  const { slug, version, author, ownerId, icon, manifest, frame, rules, guide, data, app } = g;
   return {
     slug,
     version,
@@ -44,7 +44,13 @@ export function publicGame(g: GameDetail): GameDetail {
     rules,
     guide,
     ...(data === true ? { data } : {}),
+    ...(app ? { app } : {}),
   };
+}
+
+/** A stored game with what the catalog now says about the phone apps. */
+function admitted({ app: _, ...g }: GameDetail, { app }: GameSummary): GameDetail {
+  return app ? { ...g, app } : g;
 }
 
 const summary = ({ frame, rules, guide, data, ...s }: GameDetail): GameSummary => s;
@@ -273,7 +279,7 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
             current.author === saved.game.author &&
             whole(saved.game.frame)
           ) {
-            next.push(saved);
+            next.push({ ...saved, game: admitted(saved.game, current) });
             continue;
           }
           try {

@@ -58,7 +58,7 @@ export const sells = (shell: Shell) => shell === 'web';
  */
 export function platformOf(at: Surroundings, bridged?: AppPlatform): AppPlatform | null {
   if (bridged) return bridged;
-  if (at.framed || /^\/embed(\/|$)/.test(at.url.pathname)) return null;
+  if (at.framed) return null;
   return storeOf(at) === 'android' ? 'android' : null;
 }
 

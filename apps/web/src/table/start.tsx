@@ -98,7 +98,7 @@ function Start({
                 path="/tables/guest"
                 back={back}
                 action="Start game"
-                doing="starting"
+                doing="continuing"
                 more={body satisfies Partial<OpenAsGuest>}
                 then={arrive}
               />

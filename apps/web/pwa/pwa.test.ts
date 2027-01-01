@@ -140,6 +140,10 @@ describe('routing', () => {
     expect(kind(`/g/${hash(1)}/icon/${'a'.repeat(16)}`)).toBe('file');
     expect(kind('/play/one?mode=local', 'navigate', 'document')).toBe('page');
     expect(kind('/api/games/one')).toBe('api');
+    expect(kind('/api/games?app=android')).toBe('api');
+    expect(kind('/api/games/one?app=ios')).toBe('api');
+    for (const p of ['/api/games?app=tv', '/api/games?app=ios&x=1', '/api/session?app=ios'])
+      expect(kind(p)).toBeNull();
     expect(kind(`/f/${hash(1)}`, 'navigate', 'iframe')).toBe('file');
   });
 });
@@ -189,6 +193,33 @@ describe('worker', () => {
       actor: { id: 'ada' },
     });
     expect(reached).toEqual([true, false]);
+  });
+
+  it("answers a phone app offline with only that app's games", async () => {
+    const { worker, w, stale } = setup();
+    w.games = [game('one', 1, { app: {} }), game('two', 2)];
+    for (const slug of ['one', 'two']) await worker.answer({ type: 'save', slug });
+    const slugs = async (path: string) =>
+      (await (await worker.handle(req(path)))!.json()).map((g: GameDetail) => g.slug).sort();
+
+    // The app's catalog leaving out a game the browser keeps is no news.
+    w.games = [w.games[0]];
+    await (await worker.handle(req('/api/games?app=android')))!.json();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(stale.n).toBe(0);
+
+    w.up = false;
+    expect(await slugs('/api/games?app=android')).toEqual(['one']);
+    expect(await slugs('/api/games')).toEqual(['one', 'two']);
+    expect((await worker.handle(req('/api/games/one?app=android')))!.status).toBe(200);
+    expect((await worker.handle(req('/api/games/two?app=android')))!.status).toBe(404);
+
+    // A sync follows changes to what the app offers.
+    w.up = true;
+    w.games = [game('one', 1), game('two', 2, { app: {} })];
+    await worker.answer({ type: 'sync' });
+    w.up = false;
+    expect(await slugs('/api/games?app=android')).toEqual(['two']);
   });
 
   it('says when a stored game may have been withdrawn', async () => {

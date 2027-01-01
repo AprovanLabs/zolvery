@@ -34,7 +34,7 @@ Only games that pass `localBlock()` in `src/play/model.ts`, which includes `play
 
 The worker never stores a response it passed through for a signed-in player. It fetches its own copies with `credentials: 'omit'`, keeps only the public fields of `GameDetail`, and refuses hidden games and files that aren't `public` and `immutable`. `/api/session` is never stored. A page opened offline runs as a guest. A page already open keeps its session in memory, so unsaved work survives a dropped connection.
 
-Only `/api/session`, `/api/games`, and `/api/games/:slug` have offline answers. Every other `/api` request, `/embed/`, and `/f/:hash?embed=1` bypass the worker.
+Only `/api/session`, `/api/games`, and `/api/games/:slug` have offline answers. With `?app=` those answers hold only games the phone apps offer, though the library keeps the rest for the browser. Every other `/api` request, `/embed/`, and `/f/:hash?embed=1` bypass the worker. The worker stays off inside a native app that uses the bridge.
 
 ## Updates
 

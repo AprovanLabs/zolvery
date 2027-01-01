@@ -173,13 +173,19 @@ export function GameLayout({
     </>
   );
   const guide = rules && (
-    <BarButton compact icon="rules" label="Rules" aria-haspopup="dialog" onClick={show('rules')} />
+    <BarButton
+      compact={!chat}
+      icon="rules"
+      label="Rules"
+      aria-haspopup="dialog"
+      onClick={show('rules')}
+    />
   );
   const folded = useFolded(
     chat ? (
       <>
         {guide}
-        <SoundButton />
+        <SoundButton labeled />
         {secondary}
         {primary}
       </>

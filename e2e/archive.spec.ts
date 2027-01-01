@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { boardsServer } from './boards-server';
+import { nativeApp } from './native-app';
 import { fits, openPanel } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
@@ -166,6 +167,15 @@ test.describe('with paid plans', () => {
     const slug = paid.add('dice');
     await page.context().addCookies([await paid.cookie('fay')]);
     await page.goto(`${paid.url}/archive/${slug}?shell=android`);
+    await expect(page.getByText('Earlier days come with Zolvery Pro.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See Pro' })).toHaveCount(0);
+  });
+
+  test('offers no upgrade inside the iOS app', async ({ page }) => {
+    const slug = paid.add('dice');
+    await page.context().addCookies([await paid.cookie('fay')]);
+    await nativeApp(page, paid.url, 'app');
+    await page.goto(`${paid.url}/archive/${slug}`);
     await expect(page.getByText('Earlier days come with Zolvery Pro.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'See Pro' })).toHaveCount(0);
   });

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { sells, shellOf } from './shell';
+import { gameIn, narrowed, offersHere, platformOf, sells, shellOf } from './shell';
 
-const at = (
+const around = (
   path: string,
   more: {
     referrer?: string;
@@ -11,16 +11,18 @@ const at = (
     app?: boolean;
     known?: boolean;
   } = {},
-) =>
-  shellOf({
-    url: new URL(path, 'https://zolvery.com'),
-    referrer: more.referrer ?? '',
-    agent: more.agent ?? 'Mozilla/5.0',
-    framed: more.framed ?? false,
-    installed: !!more.app,
-    remember: (now) => now || !!more.was,
-    known: (now) => now || !!more.known,
-  });
+) => ({
+  url: new URL(path, 'https://zolvery.com'),
+  referrer: more.referrer ?? '',
+  agent: more.agent ?? 'Mozilla/5.0',
+  framed: more.framed ?? false,
+  installed: !!more.app,
+  remember: (now: boolean) => now || !!more.was,
+  known: (now: boolean) => now || !!more.known,
+});
+
+const at = (...a: Parameters<typeof around>) => shellOf(around(...a));
+const platform = (...a: Parameters<typeof around>) => platformOf(around(...a));
 
 it('sells only on the open web', () => {
   expect(sells(at('/'))).toBe(true);
@@ -36,4 +38,39 @@ it('sells only on the open web', () => {
   expect(at('/embed/x')).toBe('embed');
   expect(at('/plans', { framed: true })).toBe('embed');
   expect(sells('store') || sells('embed')).toBe(false);
+});
+
+it('knows which phone app limits what is offered', () => {
+  expect(platform('/')).toBeNull();
+  expect(platform('/?shell=android')).toBe('android');
+  expect(platform('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe('android');
+  expect(platform('/t/x', { app: true, known: true })).toBe('android');
+  expect(platform('/t/x', { known: true })).toBeNull();
+  expect(platform('/embed/x?shell=android')).toBe('android');
+  expect(platform('/embed/x?shell=android', { framed: true })).toBeNull();
+  expect(platform('/', { agent: 'ZolveryApp/1' })).toBeNull();
+  expect(platformOf(around('/'), 'ios')).toBe('ios');
+});
+
+it('narrows reads of the catalog and history', () => {
+  expect(narrowed('/games', 'android')).toBe('/games?app=android');
+  expect(narrowed('/games/chess', 'ios')).toBe('/games/chess?app=ios');
+  expect(narrowed('/today', 'ios')).toBe('/today?app=ios');
+  expect(narrowed('/players/p/matches?limit=10', 'ios')).toBe(
+    '/players/p/matches?limit=10&app=ios',
+  );
+  expect(narrowed('/games/chess/boards', 'ios')).toBe('/games/chess/boards');
+  expect(narrowed('/tables', 'ios')).toBe('/tables');
+  expect(narrowed('/games', null)).toBe('/games');
+  expect(gameIn('/games/a%20b')).toBe('a b');
+  expect(gameIn('/games')).toBeNull();
+  expect(gameIn('/games/%')).toBeNull();
+});
+
+it('offers only admitted games in a phone app', () => {
+  const admitted = { ownerId: null, app: {} };
+  expect(offersHere({ ownerId: null }, null)).toBe(true);
+  expect(offersHere(admitted, 'android')).toBe(true);
+  expect(offersHere({ ownerId: null }, 'android')).toBe(false);
+  expect(offersHere({ ownerId: 'm', app: {} }, 'ios')).toBe(false);
 });

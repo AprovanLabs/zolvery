@@ -169,6 +169,7 @@ export async function boardsServer({ split = false, billing = false, previewed =
       frame: `${frameOrigin ?? ''}/f/${version}`,
       rules: `/g/${version}/rules.js`,
       guide: null,
+      app: {},
     });
     return slug;
   };

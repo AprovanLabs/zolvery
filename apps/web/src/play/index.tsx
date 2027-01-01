@@ -561,7 +561,11 @@ function WithGame({
   const offline = !!useSession().offline;
   // A match started offline stays local until the player chooses otherwise.
   const game = useLoad(slug, () => apiOrStored<GameDetail>(`/games/${encodeURIComponent(slug)}`));
-  const missing = game.status === 'error' && game.error instanceof ApiFailure && game.error.offline;
+  const missing =
+    game.status === 'error' &&
+    game.error instanceof ApiFailure &&
+    game.error.offline &&
+    !outsideApp(game.error);
   const { retry } = game;
   useEffect(() => {
     if (missing && !offline) retry();

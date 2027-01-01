@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
+import { nativeApp } from './native-app';
 import { signIn, unique } from './people';
 
 test('paid plans are off by default', async ({ page, request }) => {
@@ -101,6 +102,25 @@ test.describe('with billing on', () => {
     });
     await opened.goto('/plans');
     await expect(opened.getByText("can't be bought in this app")).toBeVisible();
+  });
+
+  test('sells nothing inside the iOS app', async () => {
+    await signIn(context.request, unique('pay'));
+    await nativeApp(page, s.url, 'app');
+    const offers = page.locator('a[href^="/plans"]');
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Terms' })).toBeVisible();
+    await expect(offers).toHaveCount(0);
+    await page.goto('/account');
+    await expect(page.getByRole('link', { name: 'View public profile' })).toBeVisible();
+    await expect(offers).toHaveCount(0);
+    await page.goto('/play/chess?mode=online');
+    await expect(page.locator('.upgrade').first()).toBeVisible();
+    await expect(offers).toHaveCount(0);
+    await page.goto('/plans');
+    await expect(page.getByText("can't be bought in this app")).toBeVisible();
+    await expect(page.getByText(/\$\d/)).toHaveCount(0);
+    await expect(button(/payment|Pay/)).toHaveCount(0);
   });
 
   test('moderators give and take back plans', async ({ browser }) => {
