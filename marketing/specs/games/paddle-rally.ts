@@ -9,7 +9,7 @@ const view = { from: 0.1, to: 'end' };
 
 export default video({
   hook: 'Two paddles and one speeding ball',
-  caption: 'A quick duel for two players. The first to seven points wins.',
+  caption: 'A quick duel for two players. After each point, the ball serves toward whoever missed it.',
   takes: {
     a: point(3, 5110, [1, 1], { lead: 4.5, tail: 1 }),
     b: point(12, 1805, [3, 3], { lead: 5.5, tail: 1 }),
