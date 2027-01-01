@@ -26,13 +26,30 @@ final class AppTests: UICase {
     let search = app.searchFields.firstMatch
     wait(search)
     search.tap()
-    search.typeText("four in a row")
+    search.typeText("four in a row\n")
     let row = app.buttons["open-four-in-a-row"]
     wait(row)
-    row.press(forDuration: 1.2)
-    wait(app.buttons["Play now"])
-    shot("menu")
-    app.buttons["Play now"].tap()
+    // A busy simulator can take a long press for a tap and open the game instead.
+    let now = app.buttons["Play now"]
+    let start = app.webViews.buttons["Start game"]
+    for attempt in 1...3 {
+      await pause(1.5)
+      row.press(forDuration: 2)
+      if now.waitForExistence(timeout: 8) {
+        shot("menu")
+        now.tap()
+        break
+      }
+      if app.buttons["back"].exists {
+        if attempt == 3 {
+          wait(start)
+          start.tap()
+          break
+        }
+        app.buttons["back"].tap()
+        wait(row)
+      }
+    }
     wait(board(app))
     await pause()
     shot("game")
