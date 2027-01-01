@@ -1,12 +1,7 @@
+// `REMOTE` turns on `migrate` and remote storage. While off, `migrate` exits 2.
+import { REMOTE } from '../apps/server/src/core/db/remote';
 import type { Scope } from '../apps/server/src/core/db/schema';
 import { command } from './command';
-
-/**
- * Turns on `migrate` and remote storage. Hosts take a working `migrate` to mean
- * that this release can move to remote storage, so leave it off until every
- * feature runs on Aurora DSQL. While off, `migrate` exits 2.
- */
-const REMOTE = false;
 
 /** Every feature's migrations as JSON, filled in by scripts/build.ts. */
 declare const ZOLVERY_MIGRATIONS: string | undefined;

@@ -5,6 +5,7 @@ import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, type Config } from './config';
+import { isRemote, openData, type Placement, scopesOf, serverPlacement } from './db/remote';
 import type { Step } from './db/store';
 import {
   type Ctx,
@@ -27,8 +28,8 @@ import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
 import { type Dress, serveStatic } from './static';
-import { type Blobs, openStorage } from './storage';
-import { DB_FILE, isStoreError, openStore, type Store } from './store';
+import { type Blobs, openStorage, storageAt } from './storage';
+import { isStoreError, type Store } from './store';
 
 /** A typed key for a service one feature offers to others. */
 export interface ServiceKey<T> {
@@ -330,6 +331,8 @@ function toReply(e: unknown): Reply {
 
 export interface Overrides {
   store?: Store;
+  /** Where data lives when no `store` is given. */
+  placement?: Placement;
   catalog?: Catalog;
   spawn?: () => WorkerHandle;
   /** Enforces per-address limits in development too. */
@@ -347,12 +350,21 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
 
-  const storage = openStorage(config.env, config.dataDir);
+  const ordered = order(features);
+  const placement = over.placement ?? serverPlacement(config.env);
+  const storage = isRemote(placement)
+    ? storageAt(placement.files, config.dataDir)
+    : openStorage(config.env, config.dataDir);
   await storage.check();
+  const catalog =
+    over.catalog ?? (await builtCatalog(join(config.distDir, 'games'), config.frameOrigin));
+  // Before any feature opens the journal, so that it shares the mirror.
+  const data = over.store ? null : await openData(config.dataDir, placement, scopesOf(ordered));
+  const closeStore = () => (data ? data.close() : app.store.close());
 
   const app: App = {
     config,
-    store: over.store ?? openStore(join(config.dataDir, DB_FILE)),
+    store: over.store ?? data!.store,
     blobs: storage.folder,
     rules: createRulesQueue(
       over.spawn ??
@@ -362,8 +374,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     ),
     services: createServices(),
     rankings: new Map(),
-    catalog:
-      over.catalog ?? (await builtCatalog(join(config.distDir, 'games'), config.frameOrigin)),
+    catalog,
     issuer: config.dev ? fakeIssuer() : null,
     identify: () => GUEST,
     clientIp: (req) => clientIp(req, config.trusted),
@@ -407,11 +418,16 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     onClose: (fn) => void closers.push(fn),
   };
 
-  for (const f of order(features)) {
-    if (f.migrations) await app.store.migrate(f.name, f.migrations);
-    await f.setup(app);
+  try {
+    for (const f of ordered) {
+      if (f.migrations) await app.store.migrate(f.name, f.migrations);
+      await f.setup(app);
+    }
+    for (const fn of starters) await fn();
+  } catch (e) {
+    await data?.close().catch(() => {});
+    throw e;
   }
-  for (const fn of starters) await fn();
 
   const sameOrigin = (req: IncomingMessage) => {
     const origin = req.headers.origin;
@@ -553,7 +569,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       server.closeAllConnections();
       for (const fn of closers.reverse()) await fn();
       app.rules.close();
-      await app.store.close();
+      await closeStore();
       storage.close();
     },
   };

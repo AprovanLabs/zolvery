@@ -3,14 +3,17 @@ import { fileURLToPath } from 'node:url';
 import features from 'virtual:features';
 import { createApp } from './core/app';
 import { loadConfig } from './core/config';
+import { serverPlacement } from './core/db/remote';
 import routes from './core/routes';
 import { claimData } from './core/store';
 import { spawnWorker } from './core/worker';
 
 const here = (f: string) => new URL(f, import.meta.url);
 const config = loadConfig(process.env, fileURLToPath(here('.')));
+const placement = serverPlacement(config.env);
 const release = claimData(config.dataDir);
 const { server, close } = await createApp(config, [routes, ...features], {
+  placement,
   spawn: () => spawnWorker(here('./worker.mjs'), fileURLToPath(here('./quickjs.wasm'))),
 });
 

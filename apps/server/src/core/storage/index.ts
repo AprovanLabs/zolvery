@@ -49,6 +49,9 @@ export const diskStorage = (dir: string, retryMs?: number): Storage =>
 
 /** The storage `env` selects. `dataDir` holds local files and the backup lock. */
 export function openStorage(env: NodeJS.ProcessEnv, dataDir: string): Storage {
-  const s3 = s3ConfigOf(env);
-  return s3 ? storageOver(s3Backend(s3), dataDir) : diskStorage(dataDir);
+  return storageAt(s3ConfigOf(env), dataDir);
 }
+
+/** Files in the bucket `s3`, or inside `dataDir` without one. */
+export const storageAt = (s3: S3Config | null, dataDir: string): Storage =>
+  s3 ? storageOver(s3Backend(s3), dataDir) : diskStorage(dataDir);
