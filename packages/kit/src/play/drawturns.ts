@@ -100,7 +100,7 @@ export interface DrawRules<S extends DrawTable<any, any>, C extends string = Pla
 }
 
 /**
- * Runs the draw-and-discard cycle: `const turns = drawTurns<State>({ first: 'discard' })`.
+ * Runs the draw-and-discard cycle: `const turns = drawTurns({ first: 'discard' })` (pass your state type as its type parameter).
  * Extend `DrawTable` in state, start from `turns.deal()`, and return
  * `turns.see(state, seat)` from `view`. Every step changes `state` in place.
  */
