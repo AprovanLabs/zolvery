@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, type FrameLocator, type Locator, type Page, test } from '@playwright/test';
 import { MOST, SPARE, page as sheet, spanOf } from '../games/inkwander/page';
 import { withoutLetters } from '../packages/kit/src/play/bag';
-import { type FoundPlay, findPlays, tieredWords } from '../packages/kit/src/play/crossword';
+import {
+  type CrossPlay,
+  type FoundPlay,
+  findPlays,
+  tieredWords,
+} from '../packages/kit/src/play/crossword';
 import { choose, startGame } from './people';
 import { begin, frameOf, seatLive, watchErrors } from './realtime';
 
@@ -39,7 +44,7 @@ async function read(game: FrameLocator) {
 }
 
 const filled = (b: string) => sheet.cells.filter((i) => b[i] !== '.');
-const worth = (p: FoundPlay, blots: number[]) =>
+const worth = (p: CrossPlay, blots: number[]) =>
   -spanOf(blots, filled(p.board)) * 4 - p.tiles.length;
 
 function firstWord(hand: string, blots: number[]) {
