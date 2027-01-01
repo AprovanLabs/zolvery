@@ -277,9 +277,14 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         {s.phase === 'ready' && s.t > 0 && (
           <CountdownRing at={b} left={1 - fresh} r={R + 8} close={R + 50} />
         )}
-        {s.phase === 'play' && (
-          <SportTrail ball={b} r={R} from={500} bright={Math.hypot(b.vx, b.vy) > 1350} />
-        )}
+        {s.phase === 'play' &&
+          (Math.hypot(b.vx, b.vy) > 1300 ? (
+            <g opacity={0.45}>
+              <SportTrail ball={b} r={R * 0.9} bright />
+            </g>
+          ) : (
+            <SportTrail ball={b} r={R} from={450} />
+          ))}
         {s.by >= 0 && s.age < 10 && s.phase === 'play' && (
           <circle
             cx={b.x}

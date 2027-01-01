@@ -5,7 +5,7 @@ const SKILL = {
   easy: {
     move: 400,
     guard: 300,
-    strike: 560,
+    strike: 480,
     react: 26,
     miss: 125,
     wait: 55,
@@ -17,7 +17,7 @@ const SKILL = {
   medium: {
     move: 600,
     guard: 500,
-    strike: 800,
+    strike: 680,
     react: 15,
     miss: 58,
     wait: 28,
@@ -29,7 +29,7 @@ const SKILL = {
   hard: {
     move: 850,
     guard: 760,
-    strike: 1050,
+    strike: 900,
     react: 9,
     miss: 38,
     wait: 14,
@@ -143,7 +143,7 @@ export function choose(s: State, seat: Seat, strength: Strength): PadInput {
     const side = -rx * av + ry * au;
     const to = (f: number, l: number, speed: number) =>
       go(pd + au * f - av * l, py + av * f + au * l, speed);
-    const driving = m.vx * w * au + m.vy * av > k.strike * 0.8 && back < D + 60;
+    const driving = m.vx * w * au + m.vy * av > k.strike * 0.9 && back < D + 60;
     if (back > D * 0.55 && Math.abs(side) < (driving ? 30 : 5 + v * 0.06)) {
       // Close on the point of contact, which sets where the puck goes.
       const ahead = Math.max(back - D, k.strike / 60);

@@ -38,7 +38,7 @@ export const table = malletTable({
   keys: 720,
   fastest: 1750,
   bounce: 0.6,
-  power: 1.4,
+  power: 1.7,
   carry: 0.25,
   cushion: 0.97,
   drag: 0.25,
