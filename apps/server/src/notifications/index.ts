@@ -14,6 +14,7 @@ import { BLOCKS, defineFeature, PLAYERS, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { body } from '../core/shared';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
@@ -111,7 +112,7 @@ export function notificationsFeature(web?: Transport) {
        ALTER TABLE push_devices_next RENAME TO push_devices;
        CREATE INDEX push_devices_player ON push_devices(player, created);`,
     ],
-    setup(app) {
+    async setup(app) {
       const { store } = app;
       const { origin } = app.config;
       const L = BUDGET.notifications;
@@ -122,12 +123,12 @@ export function notificationsFeature(web?: Transport) {
 
       // The signing key is made once and kept, since changing it strands every browser.
       let made: Signer | undefined;
-      const keys = () => {
+      const keys = async () => {
         if (made) return made;
-        let jwk = store.get<{ jwk: string }>('SELECT jwk FROM push_keys')?.jwk;
+        let jwk = (await store.get<{ jwk: string }>('SELECT jwk FROM push_keys'))?.jwk;
         if (!jwk) {
           jwk = newSigner();
-          store.run('INSERT INTO push_keys (id, jwk) VALUES (1, ?)', jwk);
+          await store.run('INSERT INTO push_keys (id, jwk) VALUES (1, ?)', jwk);
         }
         made = signer(jwk, sub);
         return made;
@@ -136,20 +137,22 @@ export function notificationsFeature(web?: Transport) {
         ['web', web ?? webPush({ signer: keys, origin })],
       ]);
 
-      for (const r of store.all<Row>(
+      for (const r of await store.all<Row>(
         'SELECT session, endpoint FROM push_devices WHERE endpoint_hash IS NULL',
       ))
-        store.run(
+        await store.run(
           'UPDATE push_devices SET endpoint_hash = ? WHERE session = ?',
           hashOf(r.endpoint),
           r.session,
         );
 
-      const forget = (session: string) =>
-        void store.run('DELETE FROM push_devices WHERE session = ?', session);
-      const forgetAll = (player: string) =>
-        void store.run('DELETE FROM push_devices WHERE player = ?', player);
-      const trim = (player: string) =>
+      const forget = async (session: string) => {
+        await store.run('DELETE FROM push_devices WHERE session = ?', session);
+      };
+      const forgetAll = async (player: string) => {
+        await store.run('DELETE FROM push_devices WHERE player = ?', player);
+      };
+      const trim = async (player: string) =>
         store.run(
           `DELETE FROM push_devices WHERE player = ? AND id NOT IN
              (SELECT id FROM push_devices WHERE player = ? ORDER BY created DESC, id DESC LIMIT ?)`,
@@ -157,32 +160,37 @@ export function notificationsFeature(web?: Transport) {
           player,
           L.perPlayer,
         );
-      const live = (r: Row) => {
-        if (sessions.player(r.session) === r.player) return true;
-        forget(r.session);
+      const live = async (r: Row) => {
+        if ((await sessions.player(r.session)) === r.player) return true;
+        await forget(r.session);
         return false;
       };
-      const devices = (player: string) =>
-        store
-          .all<Row>('SELECT * FROM push_devices WHERE player = ? ORDER BY created, id', player)
-          .filter(live);
-      const sweep = () => {
-        for (const r of store.all<Row>('SELECT session, player FROM push_devices')) live(r);
+      const devices = async (player: string) =>
+        await sequential.filter(
+          await store.all<Row>(
+            'SELECT * FROM push_devices WHERE player = ? ORDER BY created, id',
+            player,
+          ),
+          live,
+        );
+      const sweep = async () => {
+        for (const r of await store.all<Row>('SELECT session, player FROM push_devices'))
+          await live(r);
       };
 
       players.onDelete(forgetAll);
-      players.onHide((id, hidden) => {
-        if (hidden) forgetAll(id);
+      players.onHide(async (id, hidden) => {
+        if (hidden) await forgetAll(id);
       });
       sessions.onEnd(forget);
-      sessions.onReplace((from, to, player) => {
-        store.run(
+      sessions.onReplace(async (from, to, player) => {
+        await store.run(
           'UPDATE push_devices SET session = ?, player = ? WHERE session = ?',
           to,
           player,
           from,
         );
-        trim(player);
+        await trim(player);
       });
       app.onStart(sweep);
       app.every(3600_000, sweep);
@@ -236,30 +244,34 @@ export function notificationsFeature(web?: Transport) {
         }
         if (
           closed ||
-          !store.get(
+          !(await store.get(
             'SELECT 1 FROM push_devices WHERE session = ? AND endpoint = ?',
             r.session,
             r.endpoint,
-          )
+          ))
         )
           return;
         if (out === 'sent') {
           if (r.failures || again)
-            store.run('UPDATE push_devices SET failures = 0 WHERE session = ?', r.session);
-        } else if (out === 'gone') forget(r.session);
+            await store.run('UPDATE push_devices SET failures = 0 WHERE session = ?', r.session);
+        } else if (out === 'gone') await forget(r.session);
         else if (out === 'retry' && !again) {
           if (retries.size >= L.waiting) return;
           const timer = setTimeout(() => {
             retries.delete(timer);
             enqueue(async () => {
-              if (live(r) && !tables.here(alert.table, r.player)) await deliver(r, alert, true);
+              if ((await live(r)) && !tables.here(alert.table, r.player))
+                await deliver(r, alert, true);
             });
             settle();
           }, L.retryMs).unref();
           retries.add(timer);
         } else {
-          store.run('UPDATE push_devices SET failures = failures + 1 WHERE session = ?', r.session);
-          store.run(
+          await store.run(
+            'UPDATE push_devices SET failures = failures + 1 WHERE session = ?',
+            r.session,
+          );
+          await store.run(
             'DELETE FROM push_devices WHERE session = ? AND failures >= ?',
             r.session,
             L.failures,
@@ -269,10 +281,10 @@ export function notificationsFeature(web?: Transport) {
 
       async function send(n: News) {
         if (tables.here(n.table, n.to)) return;
-        const actor = players.get(n.to);
+        const actor = await players.get(n.to);
         if (!actor || !can(actor, 'account.notify')) return;
-        if (n.by && app.services.find(BLOCKS)?.apart(n.to, n.by)) return;
-        const to = devices(n.to);
+        if (n.by && (await app.services.find(BLOCKS)?.apart(n.to, n.by))) return;
+        const to = await devices(n.to);
         if (!to.length) return;
         const t = await tables.brief(actor, n.table);
         const words = t && wordsFor(n, t);
@@ -286,7 +298,7 @@ export function notificationsFeature(web?: Transport) {
           ...words,
           url,
           tag: notificationTag(t.id),
-          badge: tables.list(actor).filter((s) => s.myTurn).length,
+          badge: (await tables.list(actor)).filter((s) => s.myTurn).length,
           ttl: t.pace === 'unhurried' ? DAY_S : 1800,
         };
         if (t.match) {
@@ -317,10 +329,11 @@ export function notificationsFeature(web?: Transport) {
         waiting.set(k, { news, timer });
       };
 
-      function hear(e: TableEvent) {
+      async function hear(e: TableEvent) {
         if (closed) return;
         for (const n of newsOf(e)) {
-          if (!store.get('SELECT 1 FROM push_devices WHERE player = ? LIMIT 1', n.to)) continue;
+          if (!(await store.get('SELECT 1 FROM push_devices WHERE player = ? LIMIT 1', n.to)))
+            continue;
           const k = pair(n.table, n.to);
           const cause = n.by ? pair(n.table, n.by) : '';
           const covered = cause ? told.get(cause) : undefined;
@@ -358,23 +371,23 @@ export function notificationsFeature(web?: Transport) {
 
       const changes = limiter(L.changesPerMinute, 60_000);
       const adds = app.clientLimit(L.perClientHour, 3600_000);
-      const mine = (ctx: Ctx) => {
+      const mine = async (ctx: Ctx) => {
         ctx.require('account.notify');
-        const session = sessions.of(ctx.req);
+        const session = await sessions.of(ctx.req);
         if (!session) throw new HttpError(401, 'Sign in first');
         return session;
       };
-      const state = (session: string): NotificationState => ({
-        key: keys().publicKey,
-        on: !!store.get('SELECT 1 FROM push_devices WHERE session = ?', session),
+      const state = async (session: string): Promise<NotificationState> => ({
+        key: (await keys()).publicKey,
+        on: !!(await store.get('SELECT 1 FROM push_devices WHERE session = ?', session)),
         transports: [...transports.keys()],
       });
 
-      app.route('GET /api/notifications', (ctx) => state(mine(ctx)));
+      app.route('GET /api/notifications', async (ctx) => state(await mine(ctx)));
       app.route(
         'POST /api/notifications',
         async (ctx) => {
-          const session = mine(ctx);
+          const session = await mine(ctx);
           const me = ctx.actor.id!;
           changes(me);
           const o = body<Subscribe>(await ctx.body());
@@ -382,33 +395,34 @@ export function notificationsFeature(web?: Transport) {
           const via = typeof name === 'string' ? transports.get(name) : undefined;
           if (!via) throw new HttpError(400, "That kind of notification isn't available");
           const d = via.accept(o);
-          if (sessions.player(session) !== me) throw new HttpError(401, 'Sign in first');
-          const count = () => store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices')!.n;
+          if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
+          const count = async () =>
+            (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices'))!.n;
           const most = ctx.actor.guest ? L.guestsBelow : L.total;
           const hash = hashOf(d.endpoint);
-          const known = store.get<Row>(
+          const known = await store.get<Row>(
             'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
             name,
             hash,
           );
           if (known?.session !== session) {
             adds(ctx.req);
-            if (count() >= most) sweep();
-            if (count() >= most)
+            if ((await count()) >= most) await sweep();
+            if ((await count()) >= most)
               throw new HttpError(
                 503,
                 "Notifications can't be turned on right now. Try again later.",
               );
           }
-          store.tx(() => {
+          await store.tx(async () => {
             // A device belongs to whoever turned notifications on there last.
-            store.run(
+            await store.run(
               'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',
               session,
               name,
               hash,
             );
-            store.run(
+            await store.run(
               'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
               session,
               me,
@@ -418,7 +432,7 @@ export function notificationsFeature(web?: Transport) {
               d.keys,
               Date.now(),
             );
-            trim(me);
+            await trim(me);
           });
           return state(session);
         },
@@ -428,11 +442,11 @@ export function notificationsFeature(web?: Transport) {
         'POST /api/notifications/off',
         async (ctx): Promise<NotificationState> => {
           ctx.require('account.edit', { ownerId: ctx.actor.id });
-          const session = sessions.of(ctx.req);
+          const session = await sessions.of(ctx.req);
           if (!session) throw new HttpError(401, 'Sign in first');
           changes(ctx.actor.id!);
           await ctx.body();
-          forget(session);
+          await forget(session);
           return state(session);
         },
         small,
@@ -440,7 +454,7 @@ export function notificationsFeature(web?: Transport) {
 
       /** The caller's place at the table named in a request. */
       async function at(ctx: Ctx) {
-        mine(ctx);
+        await mine(ctx);
         const me = ctx.actor.id!;
         changes(me);
         const o = body<SentNotifications & HoldNotifications>(await ctx.body());

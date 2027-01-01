@@ -89,8 +89,8 @@ it('keeps ranked teams even by trading places', async () => {
   expect((await at.see('bob', t)).claim).toMatchObject({ player: a.ids.ann });
   await at.move('ann', on, 'win');
   const matches = a.app.services.get(MATCHES);
-  expect(matches.history(a.ids.cy).matches[0].won).toBe(true);
-  expect(matches.history(a.ids.bob).matches[0].won).toBe(false);
+  expect((await matches.history(a.ids.cy)).matches[0].won).toBe(true);
+  expect((await matches.history(a.ids.bob)).matches[0].won).toBe(false);
 });
 
 it('waits for the host when a team table fills', async () => {

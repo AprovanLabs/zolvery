@@ -8,7 +8,7 @@ export const PASSED: CheckReport = { ok: true, checks: [], tests: [], problems: 
 export function fakePublishing() {
   const games = new Map<string, Draft>();
   const releases = new Map<string, { slug: string; number: number }>();
-  const retirers: ((slug: string) => void)[] = [];
+  const retirers: ((slug: string) => Promise<void>)[] = [];
   const state = {
     check: async (_files: SourceFiles): Promise<CheckReport> => PASSED,
     add(id: string, ownerId: string, o: Partial<Draft> = {}) {
@@ -31,8 +31,8 @@ export function fakePublishing() {
       return d;
     },
     releases,
-    retire: (slug: string) => {
-      for (const r of retirers) r(slug);
+    retire: async (slug: string) => {
+      for (const r of retirers) await r(slug);
     },
     feature: defineFeature({
       name: 'publish',
@@ -41,31 +41,31 @@ export function fakePublishing() {
           games.get(k) ?? [...games.values()].find((g) => g.slug === k) ?? null;
         const info = ({ files: _, seq: __, ...g }: Draft): MakerGame => g;
         app.services.provide(PUBLISHING, {
-          game: (k) => {
+          game: async (k) => {
             const g = find(k);
             return g && info(g);
           },
-          games: (o) => [...games.values()].filter((g) => g.ownerId === o).map(info),
-          draft: (id) => games.get(id) ?? null,
-          create: (actor, files, name = 'New') =>
+          games: async (o) => [...games.values()].filter((g) => g.ownerId === o).map(info),
+          draft: async (id) => games.get(id) ?? null,
+          create: async (actor, files, name = 'New') =>
             state.add(`d${games.size}`, actor.id!, { files, name, slug: null, live: null }),
-          save(id, seq, files) {
+          async save(id, seq, files) {
             const g = games.get(id);
             if (!g || g.seq !== seq) return null;
             g.files = files;
             return ++g.seq;
           },
-          remove: (id) => void games.delete(id),
+          remove: async (id) => void games.delete(id),
           preview: async () => ({ ok: false, problems: [] }),
           check: (_, files) => state.check(files),
           addCheck() {},
           onPublish() {},
-          setHidden(slug, hidden) {
+          async setHidden(slug, hidden) {
             const g = find(slug);
             if (g) g.hidden = hidden;
             return !!g;
           },
-          release: (v) => releases.get(v) ?? null,
+          release: async (v) => releases.get(v) ?? null,
           onRetire: (l) => void retirers.push(l),
         });
       },
@@ -75,11 +75,11 @@ export function fakePublishing() {
 }
 
 /** A stand-in for listing that lets every player into private games. */
-export function fakeListings(listedAt: (slug: string) => number | null) {
-  const watchers: ((slug: string, listed: boolean) => void)[] = [];
+export function fakeListings(listedAt: (slug: string) => Promise<number | null>) {
+  const watchers: ((slug: string, listed: boolean) => Promise<void>)[] = [];
   return {
-    change: (slug: string, listed: boolean) => {
-      for (const w of watchers) w(slug, listed);
+    change: async (slug: string, listed: boolean) => {
+      for (const w of watchers) await w(slug, listed);
     },
     feature: defineFeature({
       name: 'listings',
@@ -88,16 +88,16 @@ export function fakeListings(listedAt: (slug: string) => number | null) {
           {
             listedAt,
             onChange: (fn) => void watchers.push(fn),
-            withheld: () => null,
-            unlisted: () => [],
+            withheld: async () => null,
+            unlisted: async () => [],
             onUnlist() {},
           };
         app.services.provide(LISTINGS, part as Listings);
         app.services.provide(ACCESS, {
-          invited: () => true,
-          players: () => [],
-          canGrant: () => false,
-          grant: () => false,
+          invited: async () => true,
+          players: async () => [],
+          canGrant: async () => false,
+          grant: async () => false,
           onLose() {},
         });
       },

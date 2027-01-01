@@ -66,7 +66,7 @@ it('takes feedback about first-party games only', async () => {
   expect((await send('ann', {}, 'theirs')).status).toBe(403);
   expect((await send(null, {}, 'theirs')).status).toBe(401);
   expect((await send('ann', {}, 'nope')).status).toBe(404);
-  s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
+  await s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
   expect((await send('ann')).status).toBe(403);
 });
 
@@ -159,7 +159,7 @@ it('pages through feedback and drops the oldest', async () => {
   expect(files()).toHaveLength(3);
 
   BUDGET.feedback.keptBytes = jpeg().length * 2;
-  s.app.store.run('UPDATE feedback SET at = 0 WHERE text = ?', 'n3');
+  await s.app.store.run('UPDATE feedback SET at = 0 WHERE text = ?', 'n3');
   await send('ann', { text: 'n4', shot: b64(jpeg(9, 9, 4)) });
   expect((await list()).items.map((f) => f.text)).toEqual(['n4', 'n2']);
   expect((await list()).total).toBe(2);
@@ -174,7 +174,7 @@ it('deletes feedback with its sender or its game', async () => {
   await s.remove('ann');
   expect((await list()).total).toBe(1);
   await expect.poll(() => files().length).toBe(1);
-  pub.retire('own');
+  await pub.retire('own');
   expect((await list()).total).toBe(0);
   await expect.poll(() => files().length).toBe(0);
 });

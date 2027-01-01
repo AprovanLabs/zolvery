@@ -122,7 +122,7 @@ it('checks keys and reads answers', async () => {
   const calls: RequestInit[] = [];
   let status = 201;
   const web = webPush({
-    signer: () => s,
+    signer: async () => s,
     origin: 'https://z.test',
     post: (async (_: URL, init: RequestInit) => {
       calls.push(init);

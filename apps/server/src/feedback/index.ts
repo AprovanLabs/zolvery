@@ -110,25 +110,26 @@ export default defineFeature({
     const perClient = app.clientLimit(L.perClientHour, HOUR);
     const gate = uploadGate(L.inFlight);
 
-    const count = (where: string, ...p: (string | number)[]) =>
-      store.get<{ n: number }>(`SELECT count(*) AS n FROM feedback WHERE ${where}`, ...p)!.n;
+    const count = async (where: string, ...p: (string | number)[]) =>
+      (await store.get<{ n: number }>(`SELECT count(*) AS n FROM feedback WHERE ${where}`, ...p))!
+        .n;
 
     // Feedback past its age or the storage limits goes, with screenshots nothing uses.
     const shots = keptBlobs(
       app,
       'feedback',
-      (hashes) =>
+      async (hashes) =>
         new Set(
-          store
-            .all<{ shot: string }>(
+          (
+            await store.all<{ shot: string }>(
               'SELECT shot FROM feedback WHERE shot IN (SELECT value FROM json_each(?))',
               JSON.stringify(hashes),
             )
-            .map((r) => r.shot),
+          ).map((r) => r.shot),
         ),
-      () => {
-        store.run('DELETE FROM feedback WHERE at < ?', Date.now() - FEEDBACK.keepDays * DAY);
-        store.run(
+      async () => {
+        await store.run('DELETE FROM feedback WHERE at < ?', Date.now() - FEEDBACK.keepDays * DAY);
+        await store.run(
           `DELETE FROM feedback WHERE id IN (
              SELECT id FROM (
                SELECT id, row_number() OVER w AS n, sum(bytes) OVER w AS total FROM feedback
@@ -142,35 +143,37 @@ export default defineFeature({
     );
     const { sweep } = shots;
 
-    people.onDelete((id) => {
-      if (store.run('DELETE FROM feedback WHERE player = ?', id).changes) return () => void sweep();
+    people.onDelete(async (id) => {
+      if ((await store.run('DELETE FROM feedback WHERE player = ?', id)).changes)
+        return async () => void sweep();
     });
-    app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
-      store.run('UPDATE feedback SET player = ? WHERE player = ?', account, guest);
+    app.services.find(GUEST_PLAYERS)?.onMerge(async (guest, account) => {
+      await store.run('UPDATE feedback SET player = ? WHERE player = ?', account, guest);
     });
     app.onStart(() => {
-      app.services.find(PUBLISHING)?.onRetire((slug) => {
-        if (store.run('DELETE FROM feedback WHERE game = ?', slug).changes)
+      app.services.find(PUBLISHING)?.onRetire(async (slug) => {
+        if ((await store.run('DELETE FROM feedback WHERE game = ?', slug)).changes)
           store.afterCommit(() => void sweep());
       });
     });
 
-    const allow = (actor: Actor) => {
+    const allow = async (actor: Actor) => {
       const since = Date.now() - DAY;
-      if (actor.id && count('player = ? AND at > ?', actor.id, since) >= L.perPlayerDay)
+      if (actor.id && (await count('player = ? AND at > ?', actor.id, since)) >= L.perPlayerDay)
         throw new HttpError(429, "You've sent a lot of feedback today. Try again tomorrow.");
       if (
-        count('at > ?', since) >= L.perDay ||
-        (!hasAccount(actor) && count('at > ? AND anonymous = 1', since) >= L.anonymousPerDay)
+        (await count('at > ?', since)) >= L.perDay ||
+        (!hasAccount(actor) &&
+          (await count('at > ? AND anonymous = 1', since)) >= L.anonymousPerDay)
       )
         throw new HttpError(429, "We've had a lot of feedback today. Try again tomorrow.");
     };
 
     /** A page left open across a release still names the version it shows. */
-    const readVersion = (game: GameDetail, v: unknown) => {
+    const readVersion = async (game: GameDetail, v: unknown) => {
       if (typeof v !== 'string' || !isHash(v)) throw new HttpError(400, 'Bad version');
       if (v === game.version) return v;
-      const release = app.services.find(PUBLISHING)?.release(v);
+      const release = await app.services.find(PUBLISHING)?.release(v);
       if (release ? release.slug !== game.slug : game.ownerId !== null)
         throw new HttpError(400, 'Bad version');
       return v;
@@ -180,18 +183,18 @@ export default defineFeature({
       'POST /api/games/:slug/feedback',
       async ({ req, actor, params, body: read }) => {
         const game = await gameFor(app, actor, params.slug, 'game.feedback');
-        allow(actor);
+        await allow(actor);
         perClient(req);
         await gate(async () => {
           const o = body<NewFeedback>(await read());
           const text = readText(o.text);
-          const version = readVersion(game, o.version);
+          const version = await readVersion(game, o.version);
           const view = readViewport(o.viewport);
           const shot = readShot(o.shot);
           const mistake = o.mistake === undefined ? null : body<{ match: string }>(o.mistake);
           const played =
             typeof mistake?.match === 'string' && actor.id
-              ? app.services.find(MATCHES)?.get(mistake.match)
+              ? await app.services.find(MATCHES)?.get(mistake.match)
               : null;
           const day =
             played?.game === game.slug &&
@@ -199,13 +202,13 @@ export default defineFeature({
             played.seats.some((p) => p.player === actor.id)
               ? played.entry.key
               : null;
-          const record = (hash: string | null) => {
+          const record = async (hash: string | null) => {
             // The sender may have been deleted or hidden while the body arrived.
-            const now = actor.id ? people.get(actor.id) : actor;
+            const now = actor.id ? await people.get(actor.id) : actor;
             if (!now) throw new HttpError(401, 'Sign in first');
             requireCan(now, 'game.feedback', game);
-            allow(now);
-            store.run(
+            await allow(now);
+            await store.run(
               `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               game.slug,
@@ -225,7 +228,7 @@ export default defineFeature({
             );
           };
           if (shot) await shots.keep(shot, record);
-          else record(null);
+          else await record(null);
         });
         await sweep();
         return { ok: true };
@@ -243,7 +246,7 @@ export default defineFeature({
           Number.MAX_SAFE_INTEGER,
         );
         const only = url.searchParams.has('mistakes') ? 'mistake = 1' : '1 = 1';
-        const rows = store.all<Row>(
+        const rows = await store.all<Row>(
           `SELECT * FROM feedback WHERE id < ? AND ${only} ORDER BY id DESC LIMIT ?`,
           before,
           L.page + 1,
@@ -253,7 +256,7 @@ export default defineFeature({
         for (const r of rows.slice(0, L.page)) {
           if (!games.has(r.game)) games.set(r.game, await app.catalog.get(r.game));
           const g = games.get(r.game);
-          const p = r.player ? people.get(r.player) : null;
+          const p = r.player ? await people.get(r.player) : null;
           items.push({
             id: r.id,
             game: g
@@ -271,7 +274,7 @@ export default defineFeature({
         }
         return {
           items,
-          total: count(only),
+          total: await count(only),
           more: rows.length > L.page ? items[items.length - 1].id : null,
         };
       },
@@ -281,7 +284,7 @@ export default defineFeature({
     app.route(
       'GET /api/feedback/:id/shot',
       async ({ params }) => {
-        const r = store.get<{ shot: string | null }>(
+        const r = await store.get<{ shot: string | null }>(
           'SELECT shot FROM feedback WHERE id = ?',
           idOf(params.id),
         );
@@ -297,7 +300,7 @@ export default defineFeature({
     app.route(
       'POST /api/feedback/:id/delete',
       async ({ params }) => {
-        store.run('DELETE FROM feedback WHERE id = ?', idOf(params.id));
+        await store.run('DELETE FROM feedback WHERE id = ?', idOf(params.id));
         await sweep();
         return { ok: true };
       },

@@ -132,7 +132,7 @@ it('lets one device run a casual match that never counts', async () => {
   const over = await bob.until((x) => x.status === 'over');
   expect(over).toMatchObject({ ranked: false, reset: false });
   expect((await a.as(null)('/games/race/boards/wins')).body.rows).toEqual([]);
-  expect(a.app.services.get(MATCHES).history(a.ids.ann).played).toBe(0);
+  expect((await a.app.services.get(MATCHES).history(a.ids.ann)).played).toBe(0);
 });
 
 it('passes signals only between the host and seated players', async () => {
@@ -253,7 +253,7 @@ it('keeps a casual table with bots on the server when asked', async () => {
     expect(r.body.ok).toBe(true);
   }
   await ann.until((x) => x.status === 'over');
-  expect(a.app.services.get(MATCHES).history(a.ids.ann).played).toBe(0);
+  expect((await a.app.services.get(MATCHES).history(a.ids.ann)).played).toBe(0);
   await act('bob', t, 'leave');
   expect((await act('ann', t, 'setup', { direct: true })).body.direct).toBe(true);
 });
@@ -267,7 +267,7 @@ it('always keeps a server-hosted game on the server', async () => {
   const bots = { strength: 'easy' };
   expect((await act('ann', t, 'setup', { casual: true, bots })).body.direct).toBe(false);
   // A table opened before the game asked for this.
-  a.app.store.run('UPDATE tables SET direct = 1 WHERE id = ?', t.id);
+  await a.app.store.run('UPDATE tables SET direct = 1 WHERE id = ?', t.id);
   expect((await see('ann', t)).direct).toBe(false);
 
   const ann = device('ann', t);
@@ -279,8 +279,8 @@ it('always keeps a server-hosted game on the server', async () => {
   expect(on.peers).toBeUndefined();
   expect(on.match!.observation.seats.map((s) => s.name)).toEqual(['Ann', 'Bob', 'Bot']);
   const id = on.match!.id;
-  a.app.store.run('UPDATE matches SET direct = 1 WHERE id = ?', id);
-  expect(a.app.services.get(MATCHES).get(id)!.direct).toBe(false);
+  await a.app.store.run('UPDATE matches SET direct = 1 WHERE id = ?', id);
+  expect((await a.app.services.get(MATCHES).get(id))!.direct).toBe(false);
   const claim = await ann.call('claim', {}, { ...on, peers: { term: 1 } } as Table);
   expect(claim.status).toBe(409);
   expect(JSON.stringify(await see('ann', t))).not.toContain('hidden');
@@ -336,9 +336,9 @@ it('invites only people played with, and respects blocks', async () => {
   expect(await partners()).toEqual([{ id: a.ids.cy, name: 'Cy', invited: true }]);
   expect((await act('ann', next, 'invite', { player: a.ids.bob })).status).toBe(404);
 
-  a.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', a.ids.ann);
+  await a.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', a.ids.ann);
   expect((await act('ann', next, 'invite', { player: a.ids.cy })).body.code).toBe('terms');
-  expect(a.app.services.get(MATCHES).partners(a.ids.dee)).toEqual([]);
+  expect(await a.app.services.get(MATCHES).partners(a.ids.dee)).toEqual([]);
 });
 
 it('reads STUN servers', () => {

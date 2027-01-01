@@ -20,6 +20,7 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { body, gameFor, namer } from '../core/shared';
 import { PUBLISHING } from '../publish/service';
 import { listing } from '../usage/listing';
@@ -64,7 +65,7 @@ export default defineFeature({
   name: 'discovery',
   after: ['auth', 'publish', 'usage'],
   migrations: [SQL],
-  setup(app) {
+  async setup(app) {
     const { store } = app;
     const L = BUDGET.discovery;
     const people = app.services.get(PLAYERS);
@@ -77,21 +78,21 @@ export default defineFeature({
     // What players see, by slug. Bounded by the number of published games.
     let shown = new Map<string, Entry>();
     let together = new Map<string, string[]>();
-    const load = () => {
+    const load = async () => {
       shown = new Map(
-        store
-          .all<Row>(
+        (
+          await store.all<Row>(
             "SELECT * FROM discovery_games WHERE slug IS NOT NULL AND (meta != '{}' OR curation IS NOT NULL)",
           )
-          .map((r) => [
-            r.slug!,
-            { meta: tidyMeta(JSON.parse(r.meta)), curation: r.curation && JSON.parse(r.curation) },
-          ]),
+        ).map((r) => [
+          r.slug!,
+          { meta: tidyMeta(JSON.parse(r.meta)), curation: r.curation && JSON.parse(r.curation) },
+        ]),
       );
     };
-    load();
-    const refresh = () => {
-      together = usage.together(L.together, L.togetherEach);
+    await load();
+    const refresh = async () => {
+      together = await usage.together(L.together, L.togetherEach);
     };
     const part = (slug: string) => {
       together.delete(slug);
@@ -103,8 +104,9 @@ export default defineFeature({
           );
     };
 
-    const rowOf = (id: string) => store.get<Row>('SELECT * FROM discovery_games WHERE id = ?', id);
-    const ensure = (g: MakerGame) =>
+    const rowOf = async (id: string) =>
+      store.get<Row>('SELECT * FROM discovery_games WHERE id = ?', id);
+    const ensure = async (g: MakerGame) =>
       store.run(
         `INSERT INTO discovery_games (id, owner, slug) VALUES (?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET slug = excluded.slug`,
@@ -116,16 +118,16 @@ export default defineFeature({
     const metaOf = (r: Row | undefined): GameMeta => (r ? tidyMeta(JSON.parse(r.meta)) : {});
     const proposedOf = (r: Row | undefined): GameMeta | null =>
       r?.proposed ? tidyMeta(JSON.parse(r.proposed)) : null;
-    const settle = (id: string, meta: GameMeta) => {
-      store.run(
+    const settle = async (id: string, meta: GameMeta) => {
+      await store.run(
         'UPDATE discovery_games SET meta = ?, proposed = NULL, at = NULL WHERE id = ?',
         JSON.stringify(meta),
         id,
       );
-      load();
+      await load();
     };
-    const info = (g: MakerGame): ListingInfo => {
-      const r = rowOf(g.id);
+    const info = async (g: MakerGame): Promise<ListingInfo> => {
+      const r = await rowOf(g.id);
       return {
         id: g.id,
         slug: g.slug,
@@ -143,18 +145,18 @@ export default defineFeature({
         throw new HttpError(409, 'The maker changed these details. Look again.');
     };
     app.services.provide(DISCOVERY, {
-      get(key) {
-        const g = publishing.game(key);
-        return g && info(g);
+      async get(key) {
+        const g = await publishing.game(key);
+        return g && (await info(g));
       },
-      confirm(key, seen) {
-        const g = publishing.game(key);
+      async confirm(key, seen) {
+        const g = await publishing.game(key);
         if (!g) return;
-        const next = proposedOf(rowOf(g.id));
+        const next = proposedOf(await rowOf(g.id));
         unchanged(seen, next);
         if (next) {
-          ensure(g);
-          settle(g.id, next);
+          await ensure(g);
+          await settle(g.id, next);
         }
       },
       refresh,
@@ -163,15 +165,15 @@ export default defineFeature({
     const builtIn = (g: GameSummary) =>
       tidyCuration({ featured: g.featured, collections: g.collections });
 
-    const dress = <T extends GameSummary>(g: T, live?: ReadonlySet<string>): T => {
+    const dress = async <T extends GameSummary>(g: T, live?: ReadonlySet<string>): Promise<T> => {
       if (!isPublic(g)) return g;
       const e = shown.get(g.slug);
       const { meta: built, featured: _f, collections: _c, ...rest } = g;
       const meta = g.ownerId === null ? (built ?? {}) : (e?.meta ?? {});
       const c = e?.curation ?? builtIn(g);
-      const since = usage.since(g.slug);
-      const also = (together.get(g.slug) ?? []).filter((s) =>
-        live ? live.has(s) : !listed.withheld(s),
+      const since = await usage.since(g.slug);
+      const also = await sequential.filter(together.get(g.slug) ?? [], async (s) =>
+        live ? live.has(s) : !(await listed.withheld(s)),
       );
       return {
         ...rest,
@@ -188,54 +190,54 @@ export default defineFeature({
       async list() {
         const games = await base.list();
         const live = together.size ? new Set(games.map((g) => g.slug)) : undefined;
-        return games.map((g) => dress(g, live));
+        return await sequential.map(games, async (g) => dress(g, live));
       },
       async get(slug) {
         const g = await base.get(slug);
-        return g && dress(g);
+        return g && (await dress(g));
       },
     };
 
-    publishing.onPublish((p) => {
-      store.run('UPDATE discovery_games SET slug = ? WHERE id = ?', p.slug, p.game);
-      load();
+    publishing.onPublish(async (p) => {
+      await store.run('UPDATE discovery_games SET slug = ? WHERE id = ?', p.slug, p.game);
+      await load();
     });
-    publishing.onRetire((slug) => {
-      store.run('DELETE FROM discovery_games WHERE slug = ?', slug);
+    publishing.onRetire(async (slug) => {
+      await store.run('DELETE FROM discovery_games WHERE slug = ?', slug);
       shown.delete(slug);
       part(slug);
     });
-    people.onDelete((id) => {
-      store.run('DELETE FROM discovery_games WHERE owner = ?', id);
+    people.onDelete(async (id) => {
+      await store.run('DELETE FROM discovery_games WHERE owner = ?', id);
       return load;
     });
     // Drafts deleted before their first release leave no slug behind.
-    const sweep = () => {
-      for (const { id } of store.all<{ id: string }>(
+    const sweep = async () => {
+      for (const { id } of await store.all<{ id: string }>(
         'SELECT id FROM discovery_games WHERE slug IS NULL',
       )) {
-        const g = publishing.game(id);
-        if (!g) store.run('DELETE FROM discovery_games WHERE id = ?', id);
-        else if (g.slug) ensure(g);
+        const g = await publishing.game(id);
+        if (!g) await store.run('DELETE FROM discovery_games WHERE id = ?', id);
+        else if (g.slug) await ensure(g);
       }
-      load();
+      await load();
     };
-    app.onStart(() => {
-      listed.onChange((slug, on) => {
+    app.onStart(async () => {
+      listed.onChange(async (slug, on) => {
         if (!on) part(slug);
       });
-      sweep();
-      refresh();
+      await sweep();
+      await refresh();
     });
-    app.every(DAY, () => {
-      sweep();
-      refresh();
+    app.every(DAY, async () => {
+      await sweep();
+      await refresh();
     });
 
     // ---- Routes
 
-    const houseInfo = (g: GameSummary): ListingInfo => {
-      const r = rowOf(houseId(g.slug));
+    const houseInfo = async (g: GameSummary): Promise<ListingInfo> => {
+      const r = await rowOf(houseId(g.slug));
       return {
         id: g.slug,
         slug: g.slug,
@@ -250,7 +252,7 @@ export default defineFeature({
     const missing = () => new HttpError(404, "That game wasn't found");
     const find = async (actor: Actor, key: string) => {
       const mod = can(actor, 'moderate');
-      const made = publishing.game(key);
+      const made = await publishing.game(key);
       if (made && (mod || can(actor, 'game.edit', made))) return { made, house: null };
       if (!made && mod) {
         const g = await gameFor(app, actor, key);
@@ -261,21 +263,21 @@ export default defineFeature({
 
     app.route('GET /api/discovery/games/:id', async ({ actor, params }) => {
       const { made, house } = await find(actor, params.id);
-      return made ? info(made) : houseInfo(house);
+      return made ? await info(made) : await houseInfo(house);
     });
 
     app.route(
       'POST /api/discovery/games/:id',
       async ({ actor, params, body: read, require }) => {
         const meta = validMeta(body<ProposeMeta>(await read()).meta);
-        const g = publishing.game(params.id);
+        const g = await publishing.game(params.id);
         if (!g || g.ownerId !== actor.id) throw missing();
         require('game.publish', g);
         pace(actor.id!);
-        store.tx(() => {
-          ensure(g);
-          const same = JSON.stringify(meta) === JSON.stringify(metaOf(rowOf(g.id)));
-          store.run(
+        await store.tx(async () => {
+          await ensure(g);
+          const same = JSON.stringify(meta) === JSON.stringify(metaOf(await rowOf(g.id)));
+          await store.run(
             'UPDATE discovery_games SET proposed = ?, at = ? WHERE id = ?',
             same ? null : JSON.stringify(meta),
             same ? null : Date.now(),
@@ -294,20 +296,20 @@ export default defineFeature({
       async (): Promise<Proposal[]> => {
         const live = new Set((await base.list()).filter(isPublic).map((g) => g.slug));
         // Proposals for private games are settled when the game itself is reviewed.
-        const rows = store.all<Row>(
+        const rows = await store.all<Row>(
           `SELECT * FROM discovery_games WHERE proposed IS NOT NULL
            AND slug IN (SELECT value FROM json_each(?)) ORDER BY at LIMIT ?`,
           JSON.stringify([...live]),
           L.proposals,
         );
-        const name = namer(
+        const name = await namer(
           app,
           rows.map((r) => r.owner!),
         );
         const out: Proposal[] = [];
         for (const r of rows) {
-          const g = publishing.game(r.id);
-          if (g) out.push({ ...info(g), author: name(r.owner!), at: r.at ?? 0 });
+          const g = await publishing.game(r.id);
+          if (g) out.push({ ...(await info(g)), author: name(r.owner!), at: r.at ?? 0 });
         }
         return out;
       },
@@ -326,31 +328,34 @@ export default defineFeature({
           if (bad) throw new HttpError(400, bad);
         }
         if (house && meta) throw new HttpError(400, "This game's details come with the app");
-        const now = made ? info(made) : houseInfo(house!);
+        const now = made ? await info(made) : await houseInfo(house!);
         if (b.seen !== undefined) unchanged(b.seen, now.proposed);
         const id = made ? made.id : houseId(house!.slug);
-        store.tx(() => {
-          if (made) ensure(made);
+        await store.tx(async () => {
+          if (made) await ensure(made);
           else
-            store.run(
+            await store.run(
               'INSERT INTO discovery_games (id, slug) VALUES (?, ?) ON CONFLICT DO NOTHING',
               id,
               house!.slug,
             );
-          if (meta) settle(id, meta);
+          if (meta) await settle(id, meta);
           else if (b.decline === true)
-            store.run('UPDATE discovery_games SET proposed = NULL, at = NULL WHERE id = ?', id);
+            await store.run(
+              'UPDATE discovery_games SET proposed = NULL, at = NULL WHERE id = ?',
+              id,
+            );
           if (b.curation) {
             const next = tidyCuration({ ...now.curation, ...(b.curation as Curation) });
-            store.run(
+            await store.run(
               'UPDATE discovery_games SET curation = ? WHERE id = ?',
               JSON.stringify(next),
               id,
             );
           }
-          load();
+          await load();
         });
-        return made ? info(made) : houseInfo(house!);
+        return made ? await info(made) : await houseInfo(house!);
       },
       mod,
     );

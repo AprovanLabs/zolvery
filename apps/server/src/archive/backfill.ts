@@ -17,6 +17,7 @@ import type { App } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { body, serializer } from '../core/shared';
 import type { Filling } from '../matches/fill';
 import { MATCHES } from '../matches/service';
@@ -30,27 +31,27 @@ export interface BatchMaker {
   status(
     game: GameDetail,
     series: string,
-  ): { room?: BackfillStatus['generate']; batches: BackfillBatch[] };
+  ): Promise<{ room?: BackfillStatus['generate']; batches: BackfillBatch[] }>;
   /** Checks a batch and, with `confirm`, starts it. */
   start(
     game: GameDetail,
     series: string,
     o: { count: number; ceiling?: unknown; replace: boolean; confirm: boolean },
-  ): BackfillBatch | null;
+  ): Promise<BackfillBatch | null>;
 }
 
 export interface Backfill {
-  status(actor: Actor, game: GameDetail): BackfillStatus;
+  status(actor: Actor, game: GameDetail): Promise<BackfillStatus>;
   /** Previews or adds entries. */
   backfill(actor: Actor, game: GameDetail, request: unknown): Promise<BackfillResult>;
   /** Withdraws an uploaded entry. */
-  withdraw(actor: Actor, game: GameDetail, key: string): void;
+  withdraw(actor: Actor, game: GameDetail, key: string): Promise<void>;
   /** Lets a generator make entries. */
   maker(m: BatchMaker): void;
   /** The `n` newest entries that may take content, newest first. */
-  open(game: GameDetail, series: string, n: number, how?: Filling): string[];
+  open(game: GameDetail, series: string, n: number, how?: Filling): Promise<string[]>;
   /** Tells the series that content was stored for `key` after the fact. */
-  filled(game: string, series: string, key: string): void;
+  filled(game: string, series: string, key: string): Promise<void>;
 }
 
 // Control characters and characters that reorder text.
@@ -115,16 +116,17 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
     takesContent(game.manifest) &&
     calendar.replaceable();
 
-  const waiting = (game: string) =>
-    (content.held?.list(game, '', '9999-12-31') ?? []).filter((d) => d.backfill);
+  const waiting = async (game: string) =>
+    ((await content.held?.list(game, '', '9999-12-31')) ?? []).filter((d) => d.backfill);
 
-  const builtinRoom = (game: GameDetail) => {
+  const builtinRoom = async (game: GameDetail) => {
     const most = Math.min(game.manifest.daily?.distinct ?? L.builtinDefault, L.builtin);
-    const used = calendar.built(game.slug);
+    const used = await calendar.built(game.slug);
     return { batch: Math.max(0, most - used), used, most };
   };
-  const uploadRoom = (game: GameDetail) => {
-    const used = entries.backfilled(game.slug, CALENDAR) + waiting(game.slug).length;
+  const uploadRoom = async (game: GameDetail) => {
+    const used =
+      (await entries.backfilled(game.slug, CALENDAR)) + (await waiting(game.slug)).length;
     return {
       batch: Math.max(0, Math.min(L.uploadBatch, L.uploads - used)),
       used,
@@ -133,7 +135,7 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
       title: L.title,
     };
   };
-  const made = (game: GameDetail) => maker?.status(game, CALENDAR) ?? { batches: [] };
+  const made = async (game: GameDetail) => (await maker?.status(game, CALENDAR)) ?? { batches: [] };
 
   const countOf = (v: unknown, room: { batch: number; most: number }) => {
     if (!room.batch)
@@ -142,8 +144,8 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
       throw new HttpError(400, `Choose from 1 to ${room.batch} days`);
     return v;
   };
-  const take = (game: GameDetail, n: number, how: Filling) => {
-    const keys = calendar.open(game, n, how);
+  const take = async (game: GameDetail, n: number, how: Filling) => {
+    const keys = await calendar.open(game, n, how);
     if (keys.length < n) throw new HttpError(409, "There aren't that many days left to fill");
     return keys;
   };
@@ -191,25 +193,25 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
     if (o.source === 'builtin') {
       if (!game.manifest.daily?.generated)
         throw new HttpError(400, "This game doesn't make its own puzzles");
-      const n = countOf(o.count, builtinRoom(game));
-      const free = () => {
-        const busy = made(game).batches.some((b) => b.status === 'running' || b.held > 0);
-        if (busy || waiting(game.slug).length)
+      const n = countOf(o.count, await builtinRoom(game));
+      const free = async () => {
+        const busy = (await made(game)).batches.some((b) => b.status === 'running' || b.held > 0);
+        if (busy || (await waiting(game.slug)).length)
           throw new HttpError(409, 'Finish the days waiting for this game first');
       };
-      free();
-      const keys = expect(calendar.before(game, n));
+      await free();
+      const keys = expect(await calendar.before(game, n));
       await each(
         spread(keys, L.trials),
         (day) => `The game can't start on ${day}`,
         (day) => matches.trial(game, day),
       );
       if (done)
-        store.tx(() => {
-          free();
-          countOf(n, builtinRoom(game));
-          if (calendar.before(game, 1)[0] !== keys[0]) throw changed();
-          calendar.extend(game.slug, keys);
+        await store.tx(async () => {
+          await free();
+          countOf(n, await builtinRoom(game));
+          if ((await calendar.before(game, 1))[0] !== keys[0]) throw changed();
+          await calendar.extend(game.slug, keys);
         });
       return result(keys);
     }
@@ -217,25 +219,25 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
     if (o.source === 'upload') {
       if (!takesContent(game.manifest)) throw new HttpError(400, "This game doesn't use content");
       const list = uploadsOf(o.entries);
-      const room = uploadRoom(game);
+      const room = await uploadRoom(game);
       if (room.batch && list.length > room.batch)
         throw new HttpError(400, `This game has room for ${room.batch} more days`);
       const n = countOf(list.length, room);
-      const keys = expect(take(game, n, how));
+      const keys = expect(await take(game, n, how));
       await each(
         list,
         (_, i) => `Puzzle ${i + 1}`,
         (e, i) => content.check(game, keys[i], e.content, how),
       );
       if (!done) return result(keys);
-      const held = store.tx(() => {
-        countOf(n, uploadRoom(game));
-        for (const k of keys) matches.fill.require(game.slug, k, how);
+      const held = await store.tx(async () => {
+        countOf(n, await uploadRoom(game));
+        for (const k of keys) await matches.fill.require(game.slug, k, how);
         let held = false;
-        list.forEach((e, i) => {
+        await sequential.forEach(list, async (e, i) => {
           const info = { backfill: true as const, ...(e.title ? { title: e.title } : {}) };
-          if (content.held?.keep(actor, game, keys[i], e.content, info)) held = true;
-          else if (!content.put(game.slug, keys[i], e.content, info, how)) throw changed();
+          if (await content.held?.keep(actor, game, keys[i], e.content, info)) held = true;
+          else if (!(await content.put(game.slug, keys[i], e.content, info, how))) throw changed();
         });
         return held;
       });
@@ -243,11 +245,11 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
     }
 
     if (o.source === 'generate') {
-      const room = made(game).room;
+      const room = (await made(game)).room;
       if (!maker || !room) throw new HttpError(503, "Puzzles aren't generated for this game");
       const n = countOf(o.count, room);
-      const keys = take(game, n, how);
-      const batch = maker.start(game, CALENDAR, {
+      const keys = await take(game, n, how);
+      const batch = await maker.start(game, CALENDAR, {
         count: n,
         ceiling: o.ceiling,
         replace,
@@ -265,31 +267,35 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
     maker(m) {
       maker = m;
     },
-    filled(game, series, key) {
-      if (series === CALENDAR) calendar.filled(game, key);
+    async filled(game, series, key) {
+      if (series === CALENDAR) await calendar.filled(game, key);
     },
-    open: (game, series, n, how) => (series === CALENDAR ? calendar.open(game, n, how) : []),
-    status(actor, game) {
+    open: async (game, series, n, how) =>
+      series === CALENDAR ? await calendar.open(game, n, how) : [],
+    async status(actor, game) {
       allow(actor, game);
       const { slug, manifest } = game;
-      const { room, batches } = made(game);
+      const { room, batches } = await made(game);
       const takes = takesContent(manifest);
       const list: BackfilledEntry[] = takes
         ? [
-            ...content
-              .pending(slug)
+            ...(await content.pending(slug))
               .filter((d) => d.backfill)
               .map(({ day, ...d }) => ({ key: day, ...d })),
-            ...waiting(slug).map(({ day, ...d }) => ({ key: day, ...d, held: true as const })),
+            ...(await waiting(slug)).map(({ day, ...d }) => ({
+              key: day,
+              ...d,
+              held: true as const,
+            })),
           ]
             .sort((a, b) => (a.key < b.key ? 1 : -1))
             .slice(0, L.shown)
         : [];
       return {
-        first: calendar.oldest(game, CALENDAR),
-        next: calendar.open(game, 1)[0] ?? null,
-        ...(manifest.daily?.generated ? { builtin: builtinRoom(game) } : {}),
-        ...(takes ? { upload: uploadRoom(game) } : {}),
+        first: await calendar.oldest(game, CALENDAR),
+        next: (await calendar.open(game, 1))[0] ?? null,
+        ...(manifest.daily?.generated ? { builtin: await builtinRoom(game) } : {}),
+        ...(takes ? { upload: await uploadRoom(game) } : {}),
         ...(mayReplace(actor, game) ? { replace: true as const } : {}),
         ...(room ? { generate: room } : {}),
         batches,
@@ -302,13 +308,16 @@ export function createBackfill(app: App, calendar: ReturnType<typeof createCalen
       pace(actor.id!);
       return serial(game.slug, () => run(actor, game, o));
     },
-    withdraw(actor, game, key) {
+    async withdraw(actor, game, key) {
       allow(actor, game);
-      if (waiting(game.slug).some((d) => d.day === key) && content.held?.drop(game.slug, key))
+      if (
+        (await waiting(game.slug)).some((d) => d.day === key) &&
+        (await content.held?.drop(game.slug, key))
+      )
         return;
       // An open day keeps its puzzle unless a moderator withdraws it.
       requireCan(actor, 'moderate');
-      if (!store.tx(() => content.withdraw(game.slug, key)))
+      if (!(await store.tx(async () => content.withdraw(game.slug, key))))
         throw new HttpError(404, 'Nothing was added for that day');
     },
   };

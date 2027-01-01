@@ -33,12 +33,12 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);
       const generators = settings ? (given ?? (await load(config.distDir))) : {};
-      const gen = createGenerate(app, settings, generators);
+      const gen = await createGenerate(app, settings, generators);
       app.services.provide(GENERATE, gen);
       app.onClose(gen.close);
       if (!manual) {
         // In the background, so model calls never hold up the server.
-        if (settings || gen.pending()) app.onStart(gen.kick);
+        if (settings || (await gen.pending())) app.onStart(gen.kick);
         if (settings) app.every(BUDGET.generate.everyMs, gen.kick);
       }
 
@@ -47,7 +47,7 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
       app.route(
         'POST /api/generate/budget',
         async (ctx): Promise<GenerateStatus> => {
-          gen.setCap(body<{ cap: number }>(await ctx.body()).cap);
+          await gen.setCap(body<{ cap: number }>(await ctx.body()).cap);
           return gen.status();
         },
         mod,
@@ -87,14 +87,14 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
       );
       app.route(
         `POST ${batch}/stop`,
-        ({ params }) => {
-          gen.stopBatch(params.id);
+        async ({ params }) => {
+          await gen.stopBatch(params.id);
           return gen.batch(params.id, null);
         },
         mod,
       );
-      act('drop', ({ params }) => gen.drop(params.slug, params.day));
-      act('retry', ({ params }) => gen.retry(params.slug, params.day));
+      act('drop', async ({ params }) => gen.drop(params.slug, params.day));
+      act('retry', async ({ params }) => gen.retry(params.slug, params.day));
     },
   });
 }

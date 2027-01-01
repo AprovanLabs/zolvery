@@ -24,31 +24,34 @@ export function standings(store: Store, t: Table) {
   const cols = `player, score, tie, at, ${t.columns}`;
   const order = 'ORDER BY score DESC, tie DESC, at, player';
 
-  const count = (r: BoardRef) =>
-    store.get<{ n: number }>(`SELECT count(*) AS n FROM ${t.name} WHERE ${where(r)}`, ...key(r))!.n;
-  const ahead = (r: BoardRef, row: any) =>
-    store.get<{ n: number }>(
+  const count = async (r: BoardRef) =>
+    (await store.get<{ n: number }>(
+      `SELECT count(*) AS n FROM ${t.name} WHERE ${where(r)}`,
+      ...key(r),
+    ))!.n;
+  const ahead = async (r: BoardRef, row: any) =>
+    (await store.get<{ n: number }>(
       `SELECT count(*) AS n FROM ${t.name} WHERE ${where(r)} AND (score > ? OR (score = ? AND tie > ?))`,
       ...key(r),
       row.score,
       row.score,
       row.tie,
-    )!.n;
-  const find = (r: BoardRef, player: string) =>
+    ))!.n;
+  const find = async (r: BoardRef, player: string) =>
     store.get<any>(
       `SELECT ${cols} FROM ${t.name} WHERE ${where(r)} AND player = ?`,
       ...key(r),
       player,
     );
 
-  const slice = (r: BoardRef, offset: number, limit: number): Ranked[] => {
-    const rows = store.all<any>(
+  const slice = async (r: BoardRef, offset: number, limit: number): Promise<Ranked[]> => {
+    const rows = await store.all<any>(
       `SELECT ${cols} FROM ${t.name} WHERE ${where(r)} ${order} LIMIT ? OFFSET ?`,
       ...key(r),
       limit,
       offset,
     );
-    let rank = rows.length && offset ? ahead(r, rows[0]) + 1 : 1;
+    let rank = rows.length && offset ? (await ahead(r, rows[0])) + 1 : 1;
     return rows.map((row, i) => {
       const prev = rows[i - 1];
       if (prev && (prev.score !== row.score || prev.tie !== row.tie)) rank = offset + i + 1;
@@ -58,27 +61,27 @@ export function standings(store: Store, t: Table) {
 
   return {
     count,
-    standing(r: BoardRef, player: string): Ranked | null {
-      const row = find(r, player);
-      return row ? { rank: ahead(r, row) + 1, ...t.shape(row, r) } : null;
+    async standing(r: BoardRef, player: string): Promise<Ranked | null> {
+      const row = await find(r, player);
+      return row ? { rank: (await ahead(r, row)) + 1, ...t.shape(row, r) } : null;
     },
-    list(q: RankQuery): Ranked[] {
-      const top = slice(q, 0, q.limit);
+    async list(q: RankQuery): Promise<Ranked[]> {
+      const top = await slice(q, 0, q.limit);
       if (!q.around || top.length < q.limit || top.some((r) => r.player === q.around)) return top;
-      const row = find(q, q.around);
+      const row = await find(q, q.around);
       if (!row) return top;
-      const before = store.get<{ n: number }>(
+      const before = (await store.get<{ n: number }>(
         `SELECT count(*) AS n FROM ${t.name} WHERE ${where(q)} AND (-score, -tie, at, player) < (?, ?, ?, ?)`,
         ...key(q),
         -row.score,
         -row.tie,
         row.at,
         row.player,
-      )!.n;
-      return [...top, ...slice(q, Math.max(q.limit, before - 2), 5)];
+      ))!.n;
+      return [...top, ...(await slice(q, Math.max(q.limit, before - 2), 5))];
     },
-    find(r: BoardRef, player: string): Held | null {
-      const row = store.get<any>(
+    async find(r: BoardRef, player: string): Promise<Held | null> {
+      const row = await store.get<any>(
         `SELECT ${cols}, hidden FROM ${t.name} WHERE ${WHERE} AND player = ?`,
         ...key(r),
         player,
@@ -93,13 +96,15 @@ export function standings(store: Store, t: Table) {
         hidden: !!row.hidden,
       };
     },
-    hide(r: BoardRef, player: string, hidden: boolean) {
+    async hide(r: BoardRef, player: string, hidden: boolean) {
       return (
-        store.run(
-          `UPDATE ${t.name} SET hidden = ? WHERE ${WHERE} AND player = ?`,
-          hidden ? 1 : 0,
-          ...key(r),
-          player,
+        (
+          await store.run(
+            `UPDATE ${t.name} SET hidden = ? WHERE ${WHERE} AND player = ?`,
+            hidden ? 1 : 0,
+            ...key(r),
+            player,
+          )
         ).changes > 0
       );
     },

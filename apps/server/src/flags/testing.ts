@@ -8,7 +8,7 @@ export { flags };
 /** A flags feature whose rules a test sets. */
 export function switchable(start: Partial<Record<FlagName, Rule>> = {}) {
   const local = new Map<string, Rule>(Object.entries(start));
-  let live: ReturnType<typeof createFlags> | undefined;
+  let live: Awaited<ReturnType<typeof createFlags>> | undefined;
   const feature = flagsFeature({
     local,
     onReady: (f) => {

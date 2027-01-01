@@ -21,11 +21,12 @@ import {
 import { isDay, type ManifestBoard, platformDay } from 'zolvery/runtime';
 import { SUGGESTIONS } from '../assist/service';
 import { BOARDS } from '../boards/service';
-import { BLOCKS, type Blocks, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { BLOCKS, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
-import { body, gameFor } from '../core/shared';
+import * as sequential from '../core/seq';
+import { body, gameFor, listeners } from '../core/shared';
 import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
 
@@ -120,7 +121,7 @@ export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
   migrations: [SQL, COPY_SQL, KEYED_SQL],
-  setup(app) {
+  async setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
     const boards = app.services.get(BOARDS);
@@ -131,31 +132,34 @@ export default defineFeature({
     const guestReports = app.clientLimit(G.reportsPerClient, DAY);
     const allGuestReports = limiter(G.reportsPerDay, DAY);
 
-    const blocked = (viewer: string) =>
+    const blocked = async (viewer: string) =>
       new Set(
-        store
-          .all<{ player: string }>('SELECT player FROM mod_blocks WHERE viewer = ?', viewer)
-          .map((r) => r.player),
+        (
+          await store.all<{ player: string }>(
+            'SELECT player FROM mod_blocks WHERE viewer = ?',
+            viewer,
+          )
+        ).map((r) => r.player),
       );
-    const blockers: Parameters<Blocks['onBlock']>[0][] = [];
+    const blockers = listeners<[string, string]>({ strict: true });
     app.services.provide(BLOCKS, {
       blocked,
-      apart: (a, b) =>
-        !!store.get(
+      apart: async (a, b) =>
+        !!(await store.get(
           `SELECT 1 FROM mod_blocks WHERE (viewer = ? AND player = ?) OR (viewer = ? AND player = ?)`,
           a,
           b,
           b,
           a,
-        ),
-      onBlock: (hook) => void blockers.push(hook),
+        )),
+      onBlock: (hook) => void blockers.add(hook),
     });
 
     // Reports outlive a guest who signs in to an existing account. Blocks stay
     // behind, since moving them could forfeit that account's matches. An open
     // report stays behind too when the account has one about the same target.
-    app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
-      store.run(
+    app.services.find(GUEST_PLAYERS)?.onMerge(async (guest, account) => {
+      await store.run(
         `UPDATE mod_reports SET reporter = ? WHERE reporter = ?
          AND target IN (SELECT key FROM mod_targets WHERE player IS DISTINCT FROM ?)
          AND (closed IS NOT NULL OR NOT EXISTS (SELECT 1 FROM mod_reports held
@@ -167,8 +171,9 @@ export default defineFeature({
       );
     });
 
-    const row = (key: string) => store.get<Row>('SELECT * FROM mod_targets WHERE key = ?', key);
-    const save = (r: Row) =>
+    const row = async (key: string) =>
+      store.get<Row>('SELECT * FROM mod_targets WHERE key = ?', key);
+    const save = async (r: Row) =>
       store.run(
         `INSERT INTO mod_targets (key, kind, game, player, example, board, day, period, title, copy)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -184,18 +189,18 @@ export default defineFeature({
         r.title,
         r.copy ?? null,
       );
-    const sweep = () => {
-      store.run('DELETE FROM mod_reports WHERE closed < ?', Date.now() - MOD_LIMITS.keepMs);
-      store.run(
+    const sweep = async () => {
+      await store.run('DELETE FROM mod_reports WHERE closed < ?', Date.now() - MOD_LIMITS.keepMs);
+      await store.run(
         `DELETE FROM mod_targets WHERE hidden_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM mod_reports r WHERE r.target = mod_targets.key)`,
       );
     };
-    sweep();
-    app.every(3600_000, () => sweep());
+    await sweep();
+    app.every(3600_000, async () => sweep());
 
-    const person = (id: string | null): Person | null => {
-      const p = id && players.get(id);
+    const person = async (id: string | null): Promise<Person | null> => {
+      const p = id && (await players.get(id));
       return p ? { id: id!, name: p.name } : null;
     };
 
@@ -233,7 +238,7 @@ export default defineFeature({
         hidden_by: null,
       };
       if (kind === 'player') {
-        const p = text(t.player) ? players.get(t.player) : null;
+        const p = text(t.player) ? await players.get(t.player) : null;
         if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
           throw new HttpError(404, "That player doesn't exist");
         // Names are looked up when read.
@@ -241,8 +246,8 @@ export default defineFeature({
       }
       if (kind === 'picture') {
         const id = (t as { picture?: unknown }).picture;
-        const held = text(id) ? pictures()?.find(id) : null;
-        const p = held && players.get(held.player);
+        const held = text(id) ? await pictures()?.find(id) : null;
+        const p = held && (await players.get(held.player));
         if (
           !held ||
           !p ||
@@ -263,7 +268,7 @@ export default defineFeature({
       }
       if (kind === 'ai') {
         const job = (t as { job?: unknown }).job;
-        const found = text(job) ? app.services.find(SUGGESTIONS)?.get(actor.id!, job) : null;
+        const found = text(job) ? await app.services.find(SUGGESTIONS)?.get(actor.id!, job) : null;
         if (!found) throw new HttpError(404, 'That suggestion has expired');
         // Held under the maker, so deleting their account deletes the copy.
         return {
@@ -293,11 +298,11 @@ export default defineFeature({
         throw new HttpError(400, 'Use a day like 2026-01-31');
       const day = t.day ?? platformDay();
       const held = text(t.entry)
-        ? boards.entry(game.slug, board, { entry: t.entry, day })
+        ? await boards.entry(game.slug, board, { entry: t.entry, day })
         : text(t.player)
-          ? boards.entry(game.slug, board, { player: t.player, day })
+          ? await boards.entry(game.slug, board, { player: t.player, day })
           : null;
-      const author = held && !held.example ? players.get(held.player) : null;
+      const author = held && !held.example ? await players.get(held.player) : null;
       const seen =
         held &&
         (held.example || author) &&
@@ -307,27 +312,27 @@ export default defineFeature({
             // Unranked ballot entries are reachable only by their id.
             (text(t.entry) ||
               board.kind !== 'votes' ||
-              !!boards.standing(game.slug, board, held.player, day))));
+              !!(await boards.standing(game.slug, board, held.player, day)))));
       if (!seen) throw new HttpError(404, 'That entry is gone');
       return entryRow(game.slug, board, held.player, day, held.period, held.example);
     }
 
     const holder = (r: Row) => (r.example ?? r.player)!;
-    const heldEntry = (r: Row, board: ManifestBoard) => {
-      const held = boards.entry(r.game!, board, { player: holder(r), day: r.day! });
+    const heldEntry = async (r: Row, board: ManifestBoard) => {
+      const held = await boards.entry(r.game!, board, { player: holder(r), day: r.day! });
       // A reset since then left this entry behind.
       return held?.period === r.period ? held : null;
     };
-    const hideable = (r: Row) => {
-      if (r.kind === 'game') return !!r.player && !!publishing()?.game(r.game!);
-      if (r.kind === 'player') return !players.get(r.player!)?.moderator;
+    const hideable = async (r: Row) => {
+      if (r.kind === 'game') return !!r.player && !!(await publishing()?.game(r.game!));
+      if (r.kind === 'player') return !(await players.get(r.player!))?.moderator;
       // Only the maker who asked ever saw it.
       if (r.kind === 'ai') return false;
       return true;
     };
 
     async function subject(r: Row): Promise<Subject> {
-      const player = person(r.player);
+      const player = await person(r.player);
       const out: Subject = {
         key: r.key,
         kind: r.kind,
@@ -336,12 +341,12 @@ export default defineFeature({
         player,
         ...(r.example ? { example: true as const } : {}),
         hidden: false,
-        hideable: hideable(r),
+        hideable: await hideable(r),
         gone: false,
       };
       if (r.kind === 'ai') return { ...out, player: null, suggestion: JSON.parse(r.copy!) };
       if (r.kind === 'picture') {
-        const held = pictures()?.find(r.copy!);
+        const held = await pictures()?.find(r.copy!);
         return {
           ...out,
           title: player?.name ?? 'Former player',
@@ -355,7 +360,7 @@ export default defineFeature({
         return {
           ...out,
           title: player?.name ?? 'Former player',
-          hidden: !!players.get(r.player!)?.hidden,
+          hidden: !!(await players.get(r.player!))?.hidden,
           gone: !player,
         };
       const game: GameDetail | null = await app.catalog.get(r.game!);
@@ -365,10 +370,10 @@ export default defineFeature({
         return {
           ...out,
           title: game.manifest.name,
-          hidden: !!publishing()?.game(game.slug)?.hidden,
+          hidden: !!(await publishing()?.game(game.slug))?.hidden,
         };
       const board: ManifestBoard = JSON.parse(r.board!);
-      const held = heldEntry(r, board);
+      const held = await heldEntry(r, board);
       if (!held) return { ...out, board, day: r.day!, gone: true, hideable: false };
       return {
         ...out,
@@ -380,24 +385,24 @@ export default defineFeature({
       };
     }
 
-    const mark = (r: Row, hidden: boolean, by: string | null) => {
-      save(r);
-      store.run(
+    const mark = async (r: Row, hidden: boolean, by: string | null) => {
+      await save(r);
+      await store.run(
         'UPDATE mod_targets SET hidden_at = ?, hidden_by = ? WHERE key = ?',
         hidden ? Date.now() : null,
         hidden ? by : null,
         r.key,
       );
       if (hidden)
-        store.run(
+        await store.run(
           'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
           Date.now(),
           r.key,
         );
     };
 
-    function setHidden(r: Row, hidden: boolean, by: string) {
-      if (!hideable(r))
+    async function setHidden(r: Row, hidden: boolean, by: string) {
+      if (!(await hideable(r)))
         throw new HttpError(
           400,
           r.kind === 'player'
@@ -406,52 +411,50 @@ export default defineFeature({
               ? "AI suggestions can't be hidden"
               : "This game can't be hidden",
         );
-      store.tx(() => {
+      await store.tx(async () => {
         if (r.kind === 'player') {
-          if (!players.setHidden(r.player!, hidden))
+          if (!(await players.setHidden(r.player!, hidden)))
             throw new HttpError(404, 'That player is gone');
         } else if (r.kind === 'picture') {
-          if (!pictures()?.setHidden(r.copy!, hidden))
+          if (!(await pictures()?.setHidden(r.copy!, hidden)))
             throw new HttpError(404, 'That picture is gone');
         } else if (r.kind === 'game') {
-          if (!publishing()?.setHidden(r.game!, hidden))
+          if (!(await publishing()?.setHidden(r.game!, hidden)))
             throw new HttpError(404, 'That game is gone');
         } else {
           const board: ManifestBoard = JSON.parse(r.board!);
-          if (!heldEntry(r, board)) throw new HttpError(404, 'That entry is gone');
-          boards.hide(r.game!, board, holder(r), hidden, r.day!);
+          if (!(await heldEntry(r, board))) throw new HttpError(404, 'That entry is gone');
+          await boards.hide(r.game!, board, holder(r), hidden, r.day!);
         }
-        mark(r, hidden, by);
+        await mark(r, hidden, by);
       });
     }
 
     // Entries hidden from a leaderboard show up here too.
-    boards.onHide(({ game, board, player, day, period, hidden, by, example }) => {
-      if (example || players.get(player))
-        mark(entryRow(game, board, player, day, period, example), hidden, by);
+    boards.onHide(async ({ game, board, player, day, period, hidden, by, example }) => {
+      if (example || (await players.get(player)))
+        await mark(entryRow(game, board, player, day, period, example), hidden, by);
     });
 
-    function block(viewer: string, player: string, on: boolean) {
-      if (!on)
-        return void store.run(
-          'DELETE FROM mod_blocks WHERE viewer = ? AND player = ?',
-          viewer,
-          player,
-        );
-      store.tx(() => {
-        const { n } = store.get<{ n: number }>(
+    async function block(viewer: string, player: string, on: boolean) {
+      if (!on) {
+        await store.run('DELETE FROM mod_blocks WHERE viewer = ? AND player = ?', viewer, player);
+        return;
+      }
+      await store.tx(async () => {
+        const { n } = (await store.get<{ n: number }>(
           'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
           viewer,
-        )!;
-        if (n >= (players.get(viewer)?.guest ? G.blocks : MOD_LIMITS.blocks))
+        ))!;
+        if (n >= ((await players.get(viewer))?.guest ? G.blocks : MOD_LIMITS.blocks))
           throw new HttpError(409, 'You have blocked too many players');
-        const { changes } = store.run(
+        const { changes } = await store.run(
           'INSERT INTO mod_blocks (viewer, player, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
           viewer,
           player,
           Date.now(),
         );
-        if (changes) for (const hook of blockers) hook(viewer, player);
+        if (changes) await blockers.tell(viewer, player);
       });
     }
 
@@ -480,15 +483,15 @@ export default defineFeature({
           );
         if (o.block === true && r.kind === 'ai')
           throw new HttpError(400, 'There is nobody to block here');
-        store.tx(() => {
+        await store.tx(async () => {
           const now = Date.now();
-          const { n } = store.get<{ n: number }>(
+          const { n } = (await store.get<{ n: number }>(
             'SELECT count(*) AS n FROM mod_reports WHERE reporter = ? AND at > ?',
             actor.id,
             now - DAY,
-          )!;
+          ))!;
           if (actor.guest) {
-            const again = store.get(
+            const again = await store.get(
               'SELECT 1 FROM mod_reports WHERE target = ? AND reporter = ? AND closed IS NULL',
               r.key,
               actor.id,
@@ -505,9 +508,9 @@ export default defineFeature({
             }
           } else if (n >= MOD_LIMITS.reportsPerDay)
             throw new HttpError(429, "You've sent a lot of reports today. Try again tomorrow.");
-          save(r);
+          await save(r);
           // Reporting the same thing twice keeps the first report.
-          store.run(
+          await store.run(
             'INSERT INTO mod_reports (target, reporter, reason, note, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
             r.key,
             actor.id,
@@ -515,7 +518,7 @@ export default defineFeature({
             note,
             now,
           );
-          if (o.block === true && r.player) block(actor.id!, r.player, true);
+          if (o.block === true && r.player) await block(actor.id!, r.player, true);
         });
         return { ok: true };
       },
@@ -525,12 +528,12 @@ export default defineFeature({
 
     app.route(
       'GET /api/blocks',
-      ({ actor }): Blocked[] => {
-        const rows = store.all<{ player: string; at: number }>(
+      async ({ actor }): Promise<Blocked[]> => {
+        const rows = await store.all<{ player: string; at: number }>(
           'SELECT player, at FROM mod_blocks WHERE viewer = ? ORDER BY at DESC',
           actor.id,
         );
-        const names = players.names(rows.map((r) => r.player));
+        const names = await players.names(rows.map((r) => r.player));
         return rows.map((r) => ({
           id: r.player,
           name: names.get(r.player) ?? 'Hidden player',
@@ -547,11 +550,11 @@ export default defineFeature({
         require('player.block', { ownerId: params.player });
         limit(actor.id!);
         if (on) {
-          const p = players.get(params.player);
+          const p = await players.get(params.player);
           if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
             throw new HttpError(404, "That player doesn't exist");
         }
-        block(actor.id!, params.player, on);
+        await block(actor.id!, params.player, on);
         return { ok: true };
       },
       { allow: 'player.block', bodyBytes: 1024 },
@@ -561,37 +564,38 @@ export default defineFeature({
     app.route(
       'GET /api/moderation',
       async (): Promise<ModerationQueue> => {
-        const open = store.all<Row & { n: number }>(
+        const open = await store.all<Row & { n: number }>(
           `SELECT t.*, count(*) AS n FROM mod_reports r JOIN mod_targets t ON t.key = r.target
            WHERE r.closed IS NULL GROUP BY t.key ORDER BY n DESC, min(r.at) LIMIT ?`,
           MOD_LIMITS.cases,
         );
         const cases: ReportCase[] = [];
         for (const r of open) {
-          const reports = store
-            .all<Omit<Report, 'by'> & { reporter: string }>(
+          const reports = await sequential.map(
+            await store.all<Omit<Report, 'by'> & { reporter: string }>(
               `SELECT reason, note, reporter, at FROM mod_reports
                WHERE target = ? AND closed IS NULL ORDER BY at DESC, id DESC LIMIT ?`,
               r.key,
               MOD_LIMITS.shown,
-            )
-            .map(({ reporter, ...x }) => ({ ...x, by: person(reporter) }));
+            ),
+            async ({ reporter, ...x }) => ({ ...x, by: await person(reporter) }),
+          );
           cases.push({ subject: await subject(r), count: r.n, reports });
         }
         const hidden = [];
-        for (const r of store.all<Row>(
+        for (const r of await store.all<Row>(
           'SELECT * FROM mod_targets WHERE hidden_at IS NOT NULL ORDER BY hidden_at DESC LIMIT ?',
           MOD_LIMITS.cases,
         )) {
           const s = await subject(r);
           if (s.gone || !s.hidden) {
-            store.run(
+            await store.run(
               'UPDATE mod_targets SET hidden_at = NULL, hidden_by = NULL WHERE key = ?',
               r.key,
             );
             continue;
           }
-          hidden.push({ subject: s, at: r.hidden_at!, by: person(r.hidden_by) });
+          hidden.push({ subject: s, at: r.hidden_at!, by: await person(r.hidden_by) });
         }
         return { cases, hidden };
       },
@@ -602,7 +606,7 @@ export default defineFeature({
       async ({ actor, body: read }) => {
         const o = body<DirectAction>(await read());
         if (typeof o.hidden !== 'boolean') throw new HttpError(400, 'hidden is true or false');
-        setHidden(await resolve(actor, o.target), o.hidden, actor.id!);
+        await setHidden(await resolve(actor, o.target), o.hidden, actor.id!);
         return { ok: true };
       },
       mod,
@@ -611,16 +615,16 @@ export default defineFeature({
       'POST /api/moderation/:key',
       async ({ actor, params, body: read }) => {
         const { action } = body<ModerationAction>(await read());
-        const r = row(params.key);
+        const r = await row(params.key);
         if (!r) throw new HttpError(404, 'That is no longer in the queue');
         if (action === 'dismiss')
-          store.run(
+          await store.run(
             'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
             Date.now(),
             r.key,
           );
         else if (action === 'hide' || action === 'restore')
-          setHidden(r, action === 'hide', actor.id!);
+          await setHidden(r, action === 'hide', actor.id!);
         else throw new HttpError(400, 'Unknown action');
         return { ok: true };
       },

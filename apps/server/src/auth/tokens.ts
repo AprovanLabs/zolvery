@@ -42,29 +42,29 @@ export function bearer(req: IncomingMessage): string | null {
 
 export function createTokens(db: Store) {
   return {
-    list: (player: string) =>
-      db
-        .all<Row>(
+    list: async (player: string) =>
+      (
+        await db.all<Row>(
           'SELECT * FROM api_tokens WHERE player = ? AND expires > ? ORDER BY created DESC, id DESC',
           player,
           Date.now(),
         )
-        .map(info),
+      ).map(info),
 
-    create(actor: Actor, body: Record<string, unknown>): NewToken {
+    async create(actor: Actor, body: Record<string, unknown>): Promise<NewToken> {
       const { scope, name: raw = '' } = body;
       if (!isScope(scope)) throw new HttpError(400, 'Choose what the token may do');
       if (typeof raw !== 'string' || raw.length > TOKEN_NAME_MAX)
         throw new HttpError(400, `Use ${TOKEN_NAME_MAX} characters or fewer`);
       // Every scope so far is for making games.
       if (!can(actor, 'game.create')) throw new HttpError(403, 'Only makers can create tokens');
-      return db.tx(() => {
+      return db.tx(async () => {
         const now = Date.now();
-        db.run('DELETE FROM api_tokens WHERE expires <= ?', now);
-        const { n } = db.get<{ n: number }>(
+        await db.run('DELETE FROM api_tokens WHERE expires <= ?', now);
+        const { n } = (await db.get<{ n: number }>(
           'SELECT COUNT(*) AS n FROM api_tokens WHERE player = ?',
           actor.id,
-        )!;
+        ))!;
         if (n >= BUDGET.auth.tokensPerPlayer) throw new HttpError(409, 'Revoke an old token first');
         const secret = TOKEN_PREFIX + token();
         const row: Row = {
@@ -75,7 +75,7 @@ export function createTokens(db: Store) {
           expires: now + SESSION_MS,
           used: null,
         };
-        db.run(
+        await db.run(
           'INSERT INTO api_tokens (id, hash, player, name, scope, created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)',
           row.id,
           hash(secret),
@@ -89,15 +89,15 @@ export function createTokens(db: Store) {
       });
     },
 
-    revoke(player: string, id: string) {
-      if (!db.run('DELETE FROM api_tokens WHERE player = ? AND id = ?', player, id).changes)
+    async revoke(player: string, id: string) {
+      if (!(await db.run('DELETE FROM api_tokens WHERE player = ? AND id = ?', player, id)).changes)
         throw new HttpError(404, 'That token is already gone');
     },
 
     /** The player behind a token, limited to its scope and never a moderator. */
-    identify(secret: string, accepts: (p: PlayerRow) => boolean): Actor {
+    async identify(secret: string, accepts: (p: PlayerRow) => boolean): Promise<Actor> {
       const now = Date.now();
-      const r = db.get<PlayerRow & { tid: string; scope: Scope; used: number | null }>(
+      const r = await db.get<PlayerRow & { tid: string; scope: Scope; used: number | null }>(
         `SELECT p.*, t.id AS tid, t.scope, t.used FROM api_tokens t JOIN players p ON p.id = t.player
          WHERE t.hash = ? AND t.expires > ?`,
         hash(secret),
@@ -105,7 +105,7 @@ export function createTokens(db: Store) {
       );
       if (!r || !accepts(r)) throw new HttpError(401, 'That token is invalid or has expired');
       if (!r.used || now - r.used > 60_000)
-        db.run('UPDATE api_tokens SET used = ? WHERE id = ?', now, r.tid);
+        await db.run('UPDATE api_tokens SET used = ? WHERE id = ?', now, r.tid);
       return tokenActor(toActor(r), r.scope);
     },
   };

@@ -25,8 +25,8 @@ export default defineFeature({
     const boards = createBoards(app);
     app.services.provide(BOARDS, boards);
     const players = app.services.get(PLAYERS);
-    players.onDelete((id) => boards.forget(id));
-    players.onHide((id, hidden) => boards.hidePlayer(id, hidden));
+    players.onDelete(async (id) => boards.forget(id));
+    players.onHide(async (id, hidden) => boards.hidePlayer(id, hidden));
     const limit = limiter(60, 60_000);
 
     const find = async ({ actor, params }: Ctx) => {
@@ -60,7 +60,7 @@ export default defineFeature({
       ctx.require('vote.cast', { hidden: game.hidden });
       const { value } = body<CastVote>(await ctx.body());
       limit(ctx.actor.id!);
-      boards.vote(game.slug, board, ctx.actor.id!, ctx.params.entry, value as number);
+      await boards.vote(game.slug, board, ctx.actor.id!, ctx.params.entry, value as number);
       return boards.sheet(game.slug, board, ctx.actor.id, can(ctx.actor, 'moderate'));
     });
     app.route(
@@ -71,11 +71,18 @@ export default defineFeature({
           await ctx.body(),
         );
         if (typeof o.entry === 'string') {
-          boards.hideEntry(game.slug, board, o.entry, o.hidden !== false, ctx.actor.id!);
+          await boards.hideEntry(game.slug, board, o.entry, o.hidden !== false, ctx.actor.id!);
           return { ok: true };
         }
         if (typeof o.player !== 'string') throw new HttpError(400, 'Name a player');
-        boards.hide(game.slug, board, o.player, o.hidden !== false, dayOf(o.day), ctx.actor.id!);
+        await boards.hide(
+          game.slug,
+          board,
+          o.player,
+          o.hidden !== false,
+          dayOf(o.day),
+          ctx.actor.id!,
+        );
         return { ok: true };
       },
       { allow: 'moderate' },
@@ -83,7 +90,7 @@ export default defineFeature({
     app.route(`POST ${base}/:board/reset`, async (ctx) => {
       const { game, board } = await find(ctx);
       if (!can(ctx.actor, 'moderate')) ctx.require('game.edit', game);
-      boards.reset(game.slug, board.id);
+      await boards.reset(game.slug, board.id);
       return { ok: true };
     });
   },

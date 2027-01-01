@@ -20,7 +20,7 @@ export type { SeriesKind };
 
 export interface Archives extends Backfill {
   /** Moves the first day of a game's archive. */
-  startOn(game: string, day: string): void;
+  startOn(game: string, day: string): Promise<void>;
   /** Adds another kind of series. `find` answers for the series that kind owns. */
   addKind(find: (game: string, series: string) => SeriesKind | null): void;
   /** One page of any series, as `actor` sees it. */
@@ -83,7 +83,11 @@ export default defineFeature({
       { bodyBytes: BUDGET.backfill.bodyBytes },
     );
     app.route(`DELETE ${at}/:key`, async ({ actor, params }) => {
-      backfill.withdraw(actor, await gameFor(app, actor, params.slug, 'game.author'), params.key);
+      await backfill.withdraw(
+        actor,
+        await gameFor(app, actor, params.slug, 'game.author'),
+        params.key,
+      );
       return { ok: true };
     });
 

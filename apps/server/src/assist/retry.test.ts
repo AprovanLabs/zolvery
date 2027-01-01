@@ -52,7 +52,7 @@ function service(...answers: Answer[]) {
   });
   const call = (signal = new AbortController().signal, callMs = 5000) =>
     metered(
-      { settle: (_, cost) => void settled.push(cost) },
+      { settle: async (_, cost) => void settled.push(cost) },
       provider,
       1,
       req,

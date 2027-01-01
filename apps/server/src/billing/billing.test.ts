@@ -99,26 +99,28 @@ it('sells plans only to accounts that hold none', () => {
 it('carries the plan on every actor', async () => {
   const b = await start(BILLING_ON);
   const heard: string[] = [];
-  b.onChange((p) => heard.push(p));
+  b.onChange(async (p) => {
+    heard.push(p);
+  });
   expect((await a.as(null)('/session')).body.actor.plan).toBe('free');
   expect((await a.as('mod')('/session')).body.actor.plan).toBe('free');
   expect(await a.as('ann')('/gated')).toMatchObject({ status: 403, body: { code: 'plan' } });
   expect((await a.as(null)('/gated')).status).toBe(401);
 
-  const id = subscribe(a, a.ids.ann);
+  const id = await subscribe(a, a.ids.ann);
   expect((await a.as('ann')('/session')).body.actor.plan).toBe('pro');
-  expect(a.app.services.get(PLAYERS).get(a.ids.ann)?.plan).toBe('pro');
+  expect((await a.app.services.get(PLAYERS).get(a.ids.ann))?.plan).toBe('pro');
   expect((await a.as('ann')('/gated')).status).toBe(200);
-  const more = subscribe(a, a.ids.ann, 'max');
-  expect(b.plan(a.ids.ann)).toBe('max');
-  expect(b.revoke(more)).toBe(true);
-  expect(b.revoke(more)).toBe(false);
-  expect(b.plan(a.ids.ann)).toBe('pro');
+  const more = await subscribe(a, a.ids.ann, 'max');
+  expect(await b.plan(a.ids.ann)).toBe('max');
+  expect(await b.revoke(more)).toBe(true);
+  expect(await b.revoke(more)).toBe(false);
+  expect(await b.plan(a.ids.ann)).toBe('pro');
   expect(heard).toEqual([a.ids.ann, a.ids.ann, a.ids.ann]);
-  expect(() => subscribe(a, 'nobody')).toThrow();
+  await expect(subscribe(a, 'nobody')).rejects.toThrow();
 
   await a.remove('ann');
-  expect(b.revoke(id)).toBe(false);
+  expect(await b.revoke(id)).toBe(false);
 });
 
 it('replaces a named grant and ends grants on time', async () => {
@@ -126,14 +128,16 @@ it('replaces a named grant and ends grants on time', async () => {
   let t = 1000;
   const g = createGrants(a.app.store, a.app.services.get(PLAYERS), () => t);
   const grant = { player: a.ids.bob, plan: 'pro' as const, source: 's', ref: 'r', until: 2000 };
-  const id = g.service.grant(grant);
-  expect(g.service.grant({ ...grant, plan: 'max' })).toBe(id);
-  expect(g.service.plan(a.ids.bob)).toBe('max');
+  const id = await g.service.grant(grant);
+  expect(await g.service.grant({ ...grant, plan: 'max' })).toBe(id);
+  expect(await g.service.plan(a.ids.bob)).toBe('max');
   const heard: string[] = [];
-  g.service.onChange((p) => heard.push(p));
+  g.service.onChange(async (p) => {
+    heard.push(p);
+  });
   t = 2000;
-  expect(g.service.plan(a.ids.bob)).toBe('free');
-  g.sweep();
+  expect(await g.service.plan(a.ids.bob)).toBe('free');
+  await g.sweep();
   expect(heard).toEqual([a.ids.bob]);
 });
 
@@ -156,15 +160,15 @@ it('holds back shared things until paid plans are on for everyone', () => {
 it('applies paid plans only to those they are on for', async () => {
   const s = billingSwitch();
   const b = await start({}, s.flags);
-  const grant = subscribe(a, a.ids.ann);
-  expect(b.plan(a.ids.ann)).toBe('free');
+  const grant = await subscribe(a, a.ids.ann);
+  expect(await b.plan(a.ids.ann)).toBe('free');
   expect((await a.as(null)('/billing/checkout', {})).status).toBe(404);
   expect((await a.as('mod')('/billing/gifts')).body.closed).toBe(true);
   expect((await a.as('mod')(`/billing/gifts/${a.ids.ann}`, { plan: 'pro' })).status).toBe(404);
 
   await s.only(a.ids.ann);
   expect([b.enabled, b.anyone]).toEqual([false, true]);
-  expect(b.plan(a.ids.ann)).toBe('pro');
+  expect(await b.plan(a.ids.ann)).toBe('pro');
   const early = (await a.as('ann')('/session')).body;
   expect(early.actor).toMatchObject({ plan: 'pro', preview: true });
   expect(early.flags).toBeUndefined();
@@ -175,8 +179,8 @@ it('applies paid plans only to those they are on for', async () => {
     expect((await a.as(who)('/billing/checkout', {})).status).toBe(404);
   }
   const players = a.app.services.get(PLAYERS);
-  expect(b.disclosed(players.get(a.ids.ann)!)).toBe(true);
-  expect(b.disclosed(players.get(a.ids.bob)!)).toBe(false);
+  expect(b.disclosed((await players.get(a.ids.ann))!)).toBe(true);
+  expect(b.disclosed((await players.get(a.ids.bob))!)).toBe(false);
   expect((await a.as('mod')('/billing/gifts')).body.closed).toBeUndefined();
   expect((await a.as('mod')(`/billing/gifts/${a.ids.bob}`)).body.closed).toBe(true);
   expect((await a.as('mod')(`/billing/gifts/${a.ids.bob}`, { plan: 'pro' })).status).toBe(409);
@@ -184,12 +188,12 @@ it('applies paid plans only to those they are on for', async () => {
 
   await s.on();
   expect(b.enabled).toBe(true);
-  expect(players.get(a.ids.ann)!.preview).toBeUndefined();
-  expect(players.get(a.ids.bob)!.plan).toBe('free');
+  expect((await players.get(a.ids.ann))!.preview).toBeUndefined();
+  expect((await players.get(a.ids.bob))!.plan).toBe('free');
 
   await s.off();
-  expect(players.get(a.ids.ann)!.plan).toBeUndefined();
-  expect(b.revoke(grant)).toBe(true);
+  expect((await players.get(a.ids.ann))!.plan).toBeUndefined();
+  expect(await b.revoke(grant)).toBe(true);
   expect((await a.as('mod')(`/billing/gifts/${a.ids.ann}`, { plan: null })).body.gifts).toEqual([]);
 });
 

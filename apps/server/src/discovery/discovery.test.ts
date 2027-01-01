@@ -137,12 +137,12 @@ it('shows a maker’s proposal only once a moderator confirms it', async () => {
 
   await maker('/discovery/games/d1', { meta: { category: 'dice' } });
   await mod('/discovery/curate/one', { decline: true });
-  expect(svc.get('one')).toMatchObject({ meta, proposed: null });
+  expect(await svc.get('one')).toMatchObject({ meta, proposed: null });
 
   await maker('/discovery/games/d2', { meta });
   expect((await mod('/discovery/proposals')).body).toEqual([]);
   await s.remove('maker');
-  expect(s.app.store.all('SELECT 1 FROM discovery_games')).toEqual([]);
+  expect(await s.app.store.all('SELECT 1 FROM discovery_games')).toEqual([]);
 });
 
 it('lets moderators feature games, separate remixes, and fill collections', async () => {
@@ -169,12 +169,12 @@ it('lets moderators feature games, separate remixes, and fill collections', asyn
   await mod('/discovery/curate/house', { curation: { featured: false } });
   expect((await seen('house')).featured).toBeUndefined();
 
-  pub.retire('one');
+  await pub.retire('one');
   expect((await seen()).collections).toBeUndefined();
 });
 
 it('keeps private games bare and confirms only the proposal a reviewer saw', async () => {
-  const listings = fakeListings(() => null);
+  const listings = fakeListings(async () => null);
   const { s, maker, mod, svc, seen } = await start([listings.feature]);
   const g = await s.publish('one', game);
   g.private = true;
@@ -186,12 +186,12 @@ it('keeps private games bare and confirms only the proposal a reviewer saw', asy
   expect(bare.featured).toBeUndefined();
   expect(bare.listedAt).toBeUndefined();
   delete g.private;
-  listings.change('one', true);
-  expect(svc.get('d1')).toMatchObject({ meta: {}, proposed: meta });
-  expect(() => svc.confirm('d1', undefined)).toThrow(/changed/);
-  expect(() => svc.confirm('d1', { category: 'dice' })).toThrow(/changed/);
-  svc.confirm('d1', meta);
-  expect(svc.get('d1')).toMatchObject({ meta, proposed: null });
+  await listings.change('one', true);
+  expect(await svc.get('d1')).toMatchObject({ meta: {}, proposed: meta });
+  await expect(svc.confirm('d1', undefined)).rejects.toThrow(/changed/);
+  await expect(svc.confirm('d1', { category: 'dice' })).rejects.toThrow(/changed/);
+  await svc.confirm('d1', meta);
+  expect(await svc.get('d1')).toMatchObject({ meta, proposed: null });
   expect(await seen()).toMatchObject({ meta, featured: true });
 });
 

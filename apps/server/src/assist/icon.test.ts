@@ -178,7 +178,7 @@ describe('icon requests', () => {
       return finish(who, r.body.id);
     };
     const pay = async () => {
-      subscribe(s, s.ids.ann, 'max');
+      await subscribe(s, s.ids.ann, 'max');
       await s.as('ann')('/assist/adult', {});
     };
     return { pub, games, icons, asked, drawn, finish, run, pay };
@@ -234,14 +234,14 @@ describe('icon requests', () => {
     const now = await t.finish('maker', id, (j) => j.status === 'drawing');
     expect(now.changes).toBeUndefined();
     expect((await maker('/assist')).body.creating.id).toBe(id);
-    const stored = createJobs(s.app.store, { kept: 5, keepMs: 1e9 }).get(s.ids.maker, id)!;
+    const stored = (await createJobs(s.app.store, { kept: 5, keepMs: 1e9 }).get(s.ids.maker, id))!;
     expect(stored.view.changes).toBeDefined();
     await maker(`/assist/jobs/${id}/cancel`, {});
     expect(await t.finish('maker', id)).toMatchObject({ status: 'done', accepted: true });
 
     // The same request left behind by a restart.
     t.pub.add('left', s.ids.maker, { files: templateFor('blank')!.files });
-    createJobs(s.app.store, { kept: 5, keepMs: 1e9 }).put({
+    await createJobs(s.app.store, { kept: 5, keepMs: 1e9 }).put({
       ...stored,
       view: { ...stored.view, id: 'cut', game: 'left', seq: 1 },
     });
@@ -318,7 +318,7 @@ describe('icon requests', () => {
     await start();
     const jobs = createJobs(s.app.store, { kept: 1, keepMs: 1e9 });
     for (const [i, id] of ['a', 'b', 'c'].entries())
-      jobs.put({
+      await jobs.put({
         owner: s.ids.maker,
         title: 't',
         paid: false,
@@ -333,7 +333,7 @@ describe('icon requests', () => {
         },
         suggestion: { prompt: 'p', summary: '', answer: '', model: 'm' },
       });
-    jobs.trim(s.ids.maker);
-    expect(jobs.of(s.ids.maker, 'g').map((j) => j.id)).toEqual(['c', 'a']);
+    await jobs.trim(s.ids.maker);
+    expect((await jobs.of(s.ids.maker, 'g')).map((j) => j.id)).toEqual(['c', 'a']);
   });
 });

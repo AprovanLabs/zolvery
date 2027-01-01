@@ -15,9 +15,9 @@ export default defineFeature({
   setup(app) {
     const { config } = app;
     /** The version a file address names. Unlisted versions need an expiring address. */
-    const file = (h: string) => {
+    const file = async (h: string) => {
       const gate = app.catalog.files;
-      if (isHash(h)) return { id: found(gate?.urls(h) ? null : h), open: true };
+      if (isHash(h)) return { id: found((await gate?.urls(h)) ? null : h), open: true };
       return { id: found(gate?.open(h) ?? null), open: false };
     };
     const caching = (open: boolean) => (open ? IMMUTABLE : 'private, max-age=3600');
@@ -34,19 +34,19 @@ export default defineFeature({
       };
     });
     app.route('GET /api/games', async ({ actor }) => {
-      const blocked = blockedBy(app, actor.id);
+      const blocked = await blockedBy(app, actor.id);
       return (await app.catalog.list()).filter(
         (g) => can(actor, 'game.view', g) && !(g.ownerId && blocked.has(g.ownerId)),
       );
     });
     app.route('GET /api/games/:slug', async ({ params, require, actor }) => {
-      const game = seenBy(app, actor, found(await app.catalog.get(params.slug)));
+      const game = await seenBy(app, actor, found(await app.catalog.get(params.slug)));
       if (game.private && !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
       require('game.view', game);
       return game;
     });
     app.route('GET /g/:version/rules.js', async ({ params }) => {
-      const { id, open } = file(params.version);
+      const { id, open } = await file(params.version);
       return new Reply(found(await app.catalog.rules(id)), {
         'content-type': 'text/plain; charset=utf-8',
         'cache-control': caching(open),
@@ -54,7 +54,7 @@ export default defineFeature({
       });
     });
     const data = async (version: string, key: string | null) => {
-      const { id, open } = file(version);
+      const { id, open } = await file(version);
       if (key !== null) {
         if (!isDataKey(key)) throw new HttpError(404, 'Not found');
         // A day's file stays back until that day.
@@ -74,7 +74,7 @@ export default defineFeature({
     );
     // An outdated address still shows the current icon, which no cache keeps there.
     const icon = async ({ params }: Ctx) => {
-      const { id, open } = file(params.version);
+      const { id, open } = await file(params.version);
       const now = found(await app.catalog.icon(id));
       return iconReply(now, !open || namesIcon(now, params.digest) ? caching(open) : 'no-cache');
     };
@@ -88,7 +88,7 @@ export default defineFeature({
       ))
         app.route(`GET ${path}`, () => new Reply(file.body, file.headers));
     app.route('GET /f/:hash', async ({ params, url }) => {
-      const { id, open } = file(params.hash);
+      const { id, open } = await file(params.hash);
       const frame = found(await app.catalog.frame(id));
       // Browsers check every ancestor, so a frame inside `/embed/` must admit any site.
       // The document stays sandboxed and inert without a host.

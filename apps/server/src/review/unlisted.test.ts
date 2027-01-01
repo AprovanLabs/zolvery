@@ -324,11 +324,11 @@ describe('unlisting a first-party game', () => {
   });
 
   it('keeps one entry when both names of a renamed game were unlisted', async () => {
-    s.app.store.run("INSERT INTO unlisted_games (slug, at) VALUES ('tap', 1), ('taps', 2)");
+    await s.app.store.run("INSERT INTO unlisted_games (slug, at) VALUES ('tap', 1), ('taps', 2)");
     await s.close();
     await build({ tap: 'taps' });
     await boot();
-    expect(s.app.store.all('SELECT slug, at FROM unlisted_games')).toEqual([
+    expect(await s.app.store.all('SELECT slug, at FROM unlisted_games')).toEqual([
       { slug: 'taps', at: 2 },
     ]);
   });
@@ -382,9 +382,11 @@ export default function View({ move }) {
     await ok(bob, `/join/${link}`, {});
     await list(g.slug);
     const listings = s.app.services.get(LISTINGS);
-    const since = listings.listedAt(g.slug);
+    const since = await listings.listedAt(g.slug);
     const changes: boolean[] = [];
-    listings.onChange((_, on) => changes.push(on));
+    listings.onChange(async (_, on) => {
+      changes.push(on);
+    });
     await play(ann, g.slug);
 
     await unlist(g.slug);
@@ -422,7 +424,7 @@ export default function View({ move }) {
 
     await unlist(g.slug, false);
     expect(changes).toEqual([]);
-    expect(listings.listedAt(g.slug)).toBe(since);
+    expect(await listings.listedAt(g.slug)).toBe(since);
     expect(await slugs(ann)).toContain(g.slug);
     expect((await ok(ann, `/games/${g.slug}/boards/best`)).rows).toHaveLength(2);
     expect(await status(bob, `/join/${link}`)).toBe(200);
@@ -454,7 +456,7 @@ export default function View({ move }) {
 
     await unlist(r.slug);
     await ok(cy, at(r, '/delete'), {});
-    expect(s.app.services.get(LISTINGS).unlisted()).toEqual([]);
+    expect(await s.app.services.get(LISTINGS).unlisted()).toEqual([]);
   });
 });
 

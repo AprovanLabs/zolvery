@@ -147,7 +147,7 @@ export function outcome(status: number): Delivery {
 }
 
 export function webPush(o: {
-  signer: () => Signer;
+  signer: () => Promise<Signer>;
   origin: string;
   post?: typeof fetch;
 }): Transport {
@@ -184,7 +184,7 @@ export function webPush(o: {
           redirect: 'manual',
           signal: AbortSignal.timeout(BUDGET.notifications.sendMs),
           headers: {
-            authorization: o.signer().header(url.origin),
+            authorization: (await o.signer()).header(url.origin),
             'content-encoding': 'aes128gcm',
             'content-type': 'application/octet-stream',
             ttl: String(alert.ttl),

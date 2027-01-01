@@ -11,6 +11,7 @@ import { platformDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { body, gameFor } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
@@ -60,7 +61,7 @@ export default defineFeature({
     const perGame = limiter(300, 60_000);
     const perFault = limiter(20, 60_000);
 
-    const bump = (game: string, col: 'plays' | 'finished' | 'errors') =>
+    const bump = async (game: string, col: 'plays' | 'finished' | 'errors') =>
       store.run(
         `INSERT INTO stats_days (game, day, ${col}) VALUES (?, ?, 1)
          ON CONFLICT (game, day) DO UPDATE SET ${col} = stats_days.${col} + 1`,
@@ -68,12 +69,17 @@ export default defineFeature({
         platformDay(),
       );
 
-    const fault = (game: string, version: string, source: GameError['source'], raw: string) => {
-      const release = publishing.release(version);
+    const fault = async (
+      game: string,
+      version: string,
+      source: GameError['source'],
+      raw: string,
+    ) => {
+      const release = await publishing.release(version);
       if (release?.slug !== game) return;
-      store.tx(() => {
-        bump(game, 'errors');
-        store.run(
+      await store.tx(async () => {
+        await bump(game, 'errors');
+        await store.run(
           `INSERT INTO stats_errors (game, source, message, count, last, version) VALUES (?, ?, ?, 1, ?, ?)
            ON CONFLICT (game, source, message) DO UPDATE SET count = stats_errors.count + 1,
            last = excluded.last, version = excluded.version`,
@@ -83,7 +89,7 @@ export default defineFeature({
           Date.now(),
           release.number,
         );
-        store.run(
+        await store.run(
           `DELETE FROM stats_errors WHERE game = ? AND NOT EXISTS (
            SELECT 1 FROM (SELECT source, message FROM stats_errors WHERE game = ?
            ORDER BY last DESC, source, message LIMIT ?) kept
@@ -98,21 +104,21 @@ export default defineFeature({
     const heard: Parameters<Stats['onActivity']>[0][] = [];
     app.services.provide(STATS, { onActivity: (fn) => void heard.push(fn) });
 
-    matches.onError((e) => fault(e.game, e.version, 'rules', e.message));
-    publishing.onRetire((slug) => {
-      store.run('DELETE FROM stats_days WHERE game = ?', slug);
-      store.run('DELETE FROM stats_errors WHERE game = ?', slug);
+    matches.onError(async (e) => fault(e.game, e.version, 'rules', e.message));
+    publishing.onRetire(async (slug) => {
+      await store.run('DELETE FROM stats_days WHERE game = ?', slug);
+      await store.run('DELETE FROM stats_errors WHERE game = ?', slug);
     });
 
-    const totals = (slug: string) => ({
-      ranked: matches.stats(slug),
-      local: store.get<StatsSummary>(
+    const totals = async (slug: string) => ({
+      ranked: await matches.stats(slug),
+      local: (await store.get<StatsSummary>(
         `SELECT coalesce(sum(plays), 0) AS plays, coalesce(sum(finished), 0) AS finished,
            coalesce(sum(errors), 0) AS errors FROM stats_days WHERE game = ?`,
         slug,
-      )!,
+      ))!,
     });
-    const sum = ({ ranked, local }: ReturnType<typeof totals>): StatsSummary => ({
+    const sum = ({ ranked, local }: Awaited<ReturnType<typeof totals>>): StatsSummary => ({
       plays: ranked.started + local.plays,
       finished: ranked.finished + Math.min(local.finished, local.plays),
       errors: local.errors,
@@ -121,21 +127,21 @@ export default defineFeature({
     const maker = { allow: 'game.create' as const };
     app.route(
       'GET /api/stats',
-      ({ actor }) =>
+      async ({ actor }) =>
         Object.fromEntries(
-          publishing
-            .games(actor.id!)
-            .flatMap((g: MakerGame) => (g.slug ? [[g.id, sum(totals(g.slug))]] : [])),
+          await sequential.flatMap(await publishing.games(actor.id!), async (g: MakerGame) =>
+            g.slug ? [[g.id, sum(await totals(g.slug))]] : [],
+          ),
         ) as Record<string, StatsSummary>,
       maker,
     );
     app.route(
       'GET /api/stats/:id',
-      ({ actor, params }): StatsDetail => {
-        const g = publishing.game(params.id);
+      async ({ actor, params }): Promise<StatsDetail> => {
+        const g = await publishing.game(params.id);
         if (!g?.slug || !can(actor, 'game.edit', g))
           throw new HttpError(404, 'That game has no stats yet');
-        const t = totals(g.slug);
+        const t = await totals(g.slug);
         const now = Date.now();
         const days = new Map<string, StatsDay>();
         for (let i = DAYS - 1; i >= 0; i--) {
@@ -143,11 +149,11 @@ export default defineFeature({
           days.set(day, { day, plays: 0, finished: 0, errors: 0 });
         }
         const from = [...days.keys()][0];
-        for (const d of matches.daily(g.slug, from)) {
+        for (const d of await matches.daily(g.slug, from)) {
           const x = days.get(d.day);
           if (x) Object.assign(x, { plays: d.started, finished: d.finished });
         }
-        for (const d of store.all<StatsDay>(
+        for (const d of await store.all<StatsDay>(
           'SELECT day, plays, finished, errors FROM stats_days WHERE game = ? AND day >= ?',
           g.slug,
           from,
@@ -167,19 +173,19 @@ export default defineFeature({
           },
           practice: { plays: t.local.plays, finished: Math.min(t.local.finished, t.local.plays) },
           days: [...days.values()],
-          recent: store
-            .all<Omit<GameError, 'lastAt'> & { last: number }>(
+          recent: (
+            await store.all<Omit<GameError, 'lastAt'> & { last: number }>(
               `SELECT message, source, count, last, version FROM stats_errors
                WHERE game = ? ORDER BY last DESC`,
               g.slug,
             )
-            .map(({ message, source, count, last, version }) => ({
-              message,
-              source,
-              count,
-              lastAt: last,
-              version,
-            })),
+          ).map(({ message, source, count, last, version }) => ({
+            message,
+            source,
+            count,
+            lastAt: last,
+            version,
+          })),
         };
       },
       maker,
@@ -196,7 +202,7 @@ export default defineFeature({
         if (kind !== 'start' && kind !== 'resume' && kind !== 'finish' && kind !== 'error')
           throw new HttpError(400, 'Unknown activity');
         const game = await gameFor(app, actor, params.slug, 'game.play');
-        if (kind !== 'error') for (const fn of heard) fn(actor, game, kind);
+        if (kind !== 'error') for (const fn of heard) await fn(actor, game, kind);
         if (!game.ownerId || kind === 'resume') return { ok: true };
         perGame(game.slug);
         if (kind === 'error') {
@@ -208,8 +214,8 @@ export default defineFeature({
             throw new HttpError(400, 'Describe the error');
           perClientFault(req);
           perFault(game.slug);
-          fault(game.slug, a.version, a.source, a.message);
-        } else bump(game.slug, kind === 'start' ? 'plays' : 'finished');
+          await fault(game.slug, a.version, a.source, a.message);
+        } else await bump(game.slug, kind === 'start' ? 'plays' : 'finished');
         return { ok: true };
       },
       { bodyBytes: 4096 },

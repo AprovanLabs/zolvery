@@ -48,6 +48,7 @@ import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } fro
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
 import { gameFor, namer, serializer } from '../core/shared';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
@@ -185,7 +186,7 @@ interface Room {
   again: boolean;
 }
 
-export function createTables(app: App, now = () => Date.now()) {
+export async function createTables(app: App, now = () => Date.now()) {
   const { store } = app;
   const L = TABLE_LIMITS;
   const G = BUDGET.guests;
@@ -202,10 +203,10 @@ export function createTables(app: App, now = () => Date.now()) {
   const guestMatches = limiter(G.onlyMatchesPerHour, 60 * MINUTE);
   const paced = (t: Row) => (t.unhurried ? { pace: 'unhurried' as const } : {});
 
-  function get(id: string): Row | null {
-    const row = store.get<any>('SELECT * FROM tables WHERE id = ?', id);
+  async function get(id: string): Promise<Row | null> {
+    const row = await store.get<any>('SELECT * FROM tables WHERE id = ?', id);
     if (!row) return null;
-    let record = row.match ? matches.get(row.match) : null;
+    let record = row.match ? await matches.get(row.match) : null;
     const last = Math.max(row.touched, record?.endedAt ?? record?.touchedAt ?? 0);
     const vacant = record && row.size ? vacantSeats(record) : [];
     // An invitation nobody accepted before its match closed waits again.
@@ -224,11 +225,12 @@ export function createTables(app: App, now = () => Date.now()) {
       wired: !!row.direct,
       unhurried: !!row.unhurried,
       bots: row.bots ? JSON.parse(row.bots) : null,
-      players: store
-        .all<{ player: string; ready: number; team: number | null }>(
+      players: (
+        await store.all<{ player: string; ready: number; team: number | null }>(
           'SELECT player, ready, team FROM table_players WHERE tbl = ? ORDER BY pos',
           id,
         )
+      )
         // Players of a lapsed match are ready for the next.
         .map((p) => ({
           id: p.player,
@@ -239,8 +241,8 @@ export function createTables(app: App, now = () => Date.now()) {
       status,
     };
   }
-  const need = (id: string) => {
-    const t = get(id);
+  const need = async (id: string) => {
+    const t = await get(id);
     if (!t) throw new HttpError(404, 'This table has closed');
     return t;
   };
@@ -269,8 +271,8 @@ export function createTables(app: App, now = () => Date.now()) {
   /** Whether the owner's plan decides where live casual tables run. */
   const planned = () => billing(app).enabled;
   /** Whether an owner may have the server run their live casual tables. */
-  const privy = (owner: string) => {
-    const a = accounts.get(owner);
+  const privy = async (owner: string) => {
+    const a = await accounts.get(owner);
     return !!a && can(a, 'table.private');
   };
   const directFor = (game: GameDetail, want: unknown, fallback = true) => {
@@ -287,19 +289,19 @@ export function createTables(app: App, now = () => Date.now()) {
     return want ?? fallback;
   };
   /** Whether the next match here runs on players' devices. */
-  const directAt = (t: Row, game: GameDetail) =>
+  const directAt = async (t: Row, game: GameDetail) =>
     isVersus(game.manifest) ||
     (t.casual &&
       allowsDirect(game.manifest) &&
-      (t.direct || (!t.unhurried && planned() && !privy(t.host))));
+      (t.direct || (!t.unhurried && planned() && !(await privy(t.host)))));
   /** Whether devices run the next match here alone. */
-  const aloneAt = (t: Row, game: GameDetail) =>
-    isVersus(game.manifest) || (planned() && directAt(t, game));
+  const aloneAt = async (t: Row, game: GameDetail) =>
+    isVersus(game.manifest) || (planned() && (await directAt(t, game)));
 
   /** Server-run matches an owner may still start today, or null without a limit. */
-  function left(owner: string) {
-    const a = accounts.get(owner);
-    return a ? billing(app).left(a, 'tableMatches') : null;
+  async function left(owner: string) {
+    const a = await accounts.get(owner);
+    return a ? await billing(app).left(a, 'tableMatches') : null;
   }
   const usedUp = (owner: string, me: string | undefined) =>
     owner === me
@@ -348,7 +350,7 @@ export function createTables(app: App, now = () => Date.now()) {
       throw new HttpError(400, 'Wrong number of players');
     return clampSeats(m, given);
   };
-  const setSize = (id: string, size: number | null) =>
+  const setSize = async (id: string, size: number | null) =>
     store.run('UPDATE tables SET size = ? WHERE id = ?', size, id);
   /** Seats free for someone new. */
   function freeAt(t: Row, game: GameDetail) {
@@ -357,7 +359,8 @@ export function createTables(app: App, now = () => Date.now()) {
     return Math.max(0, most - t.players.length);
   }
 
-  const touch = (id: string) => store.run('UPDATE tables SET touched = ? WHERE id = ?', now(), id);
+  const touch = async (id: string) =>
+    store.run('UPDATE tables SET touched = ? WHERE id = ?', now(), id);
 
   /** The teams of the next match, in a game that has them. */
   const teamsAt = (t: Row, game: GameDetail, players = t.players) =>
@@ -379,11 +382,11 @@ export function createTables(app: App, now = () => Date.now()) {
     return t.players.map((p) => ({ ...p, team: teams.findIndex((x) => x.includes(p)) }));
   }
 
-  function seat(id: string, players: Row['players']) {
-    store.tx(() => {
-      store.run('DELETE FROM table_players WHERE tbl = ?', id);
-      players.forEach((p, i) => {
-        store.run(
+  async function seat(id: string, players: Row['players']) {
+    await store.tx(async () => {
+      await store.run('DELETE FROM table_players WHERE tbl = ?', id);
+      await sequential.forEach(players, async (p, i) => {
+        await store.run(
           'INSERT INTO table_players (tbl, player, pos, ready, team) VALUES (?, ?, ?, ?, ?)',
           id,
           p.id,
@@ -392,62 +395,77 @@ export function createTables(app: App, now = () => Date.now()) {
           p.team ?? null,
         );
       });
-      touch(id);
+      await touch(id);
     });
   }
 
-  const isGuest = (id: string) => !!accounts.get(id)?.guest;
+  const isGuest = async (id: string) => !!(await accounts.get(id))?.guest;
   /** What `can()` needs to know about joining this table. */
   const at = (t: Row, game: GameDetail) => ({ ...game, casual: t.casual });
   const takesGuests = (t: Row) => t.casual && !t.closed_to_guests;
-  const shut = (id: string) =>
+  const shut = async (id: string) =>
     store.run('UPDATE tables SET closed_to_guests = 1, touched = ? WHERE id = ?', now(), id);
 
   /** What `can()` needs to know about hosting this table. */
   const hosting = (t: Row) => ({ ownerId: t.host, casual: t.casual, unhurried: t.unhurried });
-  const markHost = (id: string, guest: boolean) =>
+  const markHost = async (id: string, guest: boolean) =>
     store.run('UPDATE tables SET guest_host = ? WHERE id = ?', +guest, id);
 
   /**
    * Removes a player. The next account holder in line hosts. Without one, the
    * next guest hosts a casual unhurried table, and any other table closes.
    */
-  function drop(id: string, player: string) {
-    store.tx(() => {
-      store.run('DELETE FROM table_players WHERE tbl = ? AND player = ?', id, player);
-      invites.withdraw(id, player);
-      const left = store.all<{ player: string }>(
+  async function drop(id: string, player: string) {
+    await store.tx(async () => {
+      await store.run('DELETE FROM table_players WHERE tbl = ? AND player = ?', id, player);
+      await invites.withdraw(id, player);
+      const left = await store.all<{ player: string }>(
         'SELECT player FROM table_players WHERE tbl = ? ORDER BY pos',
         id,
       );
-      const held = !!store.get(
+      const held = !!(await store.get(
         'SELECT 1 FROM tables WHERE id = ? AND casual = 1 AND unhurried = 1',
         id,
-      );
-      const next = left.find((p) => !isGuest(p.player)) ?? (held ? left[0] : undefined);
-      if (!next) return void store.run('DELETE FROM tables WHERE id = ?', id);
+      ));
+      const next =
+        (await sequential.find(left, async (p) => !(await isGuest(p.player)))) ??
+        (held ? left[0] : undefined);
+      if (!next) {
+        await store.run('DELETE FROM tables WHERE id = ?', id);
+        return;
+      }
       if (
-        store.run('UPDATE tables SET host = ? WHERE id = ? AND host = ?', next.player, id, player)
-          .changes
+        (
+          await store.run(
+            'UPDATE tables SET host = ? WHERE id = ? AND host = ?',
+            next.player,
+            id,
+            player,
+          )
+        ).changes
       )
-        markHost(id, isGuest(next.player));
-      touch(id);
+        await markHost(id, await isGuest(next.player));
+      await touch(id);
     });
   }
 
   /** Why `viewer` may not be at this table, or null when they may. */
-  function barred(t: Row, viewer: string | null): string | null {
+  async function barred(t: Row, viewer: string | null): Promise<string | null> {
     if (!viewer) return null;
     // Read again, since a socket outlives the actor it opened with.
-    if (accounts.get(viewer)?.hidden) return 'Online tables are off while your account is hidden.';
-    const other = t.players.find((p) => p.id !== viewer && blocks.apart(viewer, p.id));
+    if ((await accounts.get(viewer))?.hidden)
+      return 'Online tables are off while your account is hidden.';
+    const other = await sequential.find(
+      t.players,
+      async (p) => p.id !== viewer && (await blocks.apart(viewer, p.id)),
+    );
     if (!other) return null;
-    return blocks.blocked(viewer).has(other.id)
+    return (await blocks.blocked(viewer)).has(other.id)
       ? 'You blocked someone at this table. Unblock them from your account to join.'
       : "You can't join this table.";
   }
-  const admit = (t: Row, viewer: string | null) => {
-    const why = barred(t, viewer);
+  const admit = async (t: Row, viewer: string | null) => {
+    const why = await barred(t, viewer);
     if (why) throw new HttpError(403, why);
     return t;
   };
@@ -456,43 +474,51 @@ export function createTables(app: App, now = () => Date.now()) {
    * Takes a player out of a table at once. They forfeit a match in progress
    * when `forfeits` is set; otherwise it ends without a result.
    */
-  function evict(id: string, player: string, forfeits = false) {
-    const match = store.get<{ match: string | null }>(
-      'SELECT match FROM tables WHERE id = ?',
-      id,
+  async function evict(id: string, player: string, forfeits = false) {
+    const match = (
+      await store.get<{ match: string | null }>('SELECT match FROM tables WHERE id = ?', id)
     )?.match;
     // Closing a match tells watchers at once, so the seat goes first.
-    drop(id, player);
-    if (match && matches.get(match)?.status === 'open') {
-      store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', id);
-      if (forfeits && !vacantSeats(matches.get(match)!).length) matches.concede(match, player);
-      else matches.close(match);
+    await drop(id, player);
+    if (match && (await matches.get(match))?.status === 'open') {
+      await store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', id);
+      if (forfeits && !vacantSeats((await matches.get(match))!).length)
+        await matches.concede(match, player);
+      else await matches.close(match);
     }
   }
 
-  const tablesOf = (player: string) =>
-    store
-      .all<{ tbl: string }>(
+  const tablesOf = async (player: string) =>
+    await sequential.flatMap(
+      await store.all<{ tbl: string }>(
         `SELECT p.tbl FROM table_players p JOIN tables t ON t.id = p.tbl
          WHERE p.player = ? ORDER BY t.touched DESC LIMIT 100`,
         player,
-      )
-      .flatMap(({ tbl }) => get(tbl) ?? []);
+      ),
+      async ({ tbl }) => (await get(tbl)) ?? [],
+    );
 
   /** Whether a moderator unlisted the table's game and `player` can't reach it now. */
-  const away = (t: Row, player: string, actor?: Actor) => {
-    const game = app.services.find(LISTINGS)?.withheld(t.game);
+  const away = async (t: Row, player: string, actor?: Actor) => {
+    const game = await app.services.find(LISTINGS)?.withheld(t.game);
     if (!game) return false;
-    const a = actor ?? accounts.get(player);
+    const a = actor ?? (await accounts.get(player));
     return !a || !can(a, 'game.view', game);
   };
-  const active = (player: string, actor?: Actor) =>
-    tablesOf(player).filter((t) => t.status !== 'over' && !away(t, player, actor));
-  const full = (player: string, unhurried: boolean) =>
-    active(player).filter((t) => t.unhurried === unhurried).length >=
-    (isGuest(player) ? (unhurried ? G.unhurriedTables : G.tables) : paceOf(unhurried).perPlayer);
-  const room = (player: string, unhurried: boolean) => {
-    if (full(player, unhurried))
+  const active = async (player: string, actor?: Actor) =>
+    await sequential.filter(
+      await tablesOf(player),
+      async (t) => t.status !== 'over' && !(await away(t, player, actor)),
+    );
+  const full = async (player: string, unhurried: boolean) =>
+    (await active(player)).filter((t) => t.unhurried === unhurried).length >=
+    ((await isGuest(player))
+      ? unhurried
+        ? G.unhurriedTables
+        : G.tables
+      : paceOf(unhurried).perPlayer);
+  const room = async (player: string, unhurried: boolean) => {
+    if (await full(player, unhurried))
       throw new HttpError(409, 'You have too many tables open. Finish or leave one first.');
   };
 
@@ -536,15 +562,15 @@ export function createTables(app: App, now = () => Date.now()) {
         match = await matches.view(t.record, viewer);
       } catch (e) {
         if (!(e instanceof HttpError && e.status === 410)) throw e;
-        matches.abandon(t.record.id);
-        t = need(t.id);
+        await matches.abandon(t.record.id);
+        t = await need(t.id);
       }
     }
     const here = new Set([...(rooms.get(t.id)?.watchers ?? [])].map((w) => w.actor.id));
     const gone = (t.record?.seats ?? []).filter(
       (s, i) => !s.bot && !t.vacant.includes(i) && !t.players.some((p) => p.id === s.player),
     );
-    const name = namer(app, [
+    const name = await namer(app, [
       ...t.players.map((p) => p.id),
       ...gone.flatMap((s) => (s.player ? [s.player] : [])),
     ]);
@@ -556,11 +582,11 @@ export function createTables(app: App, now = () => Date.now()) {
       status: t.status,
       host: t.host,
       settings: settingsFor(game, t.settings),
-      players: teamed(t, game).map((p) => ({
+      players: await sequential.map(teamed(t, game), async (p) => ({
         ...p,
         name: name(p.id),
         here: here.has(p.id),
-        ...(t.casual && isGuest(p.id) ? { guest: true as const } : {}),
+        ...(t.casual && (await isGuest(p.id)) ? { guest: true as const } : {}),
       })),
       left: gone.map((s) => (s.player ? name(s.player) : s.name)),
       match,
@@ -568,14 +594,14 @@ export function createTables(app: App, now = () => Date.now()) {
       reset: outlived(t.record),
       claim: claimFor(t.record, viewer),
       casual: t.casual,
-      direct: t.status === 'playing' && t.record ? t.record.direct : directAt(t, game),
+      direct: t.status === 'playing' && t.record ? t.record.direct : await directAt(t, game),
       bots: shownBots(t, game),
     };
-    if (t.status === 'playing' ? t.record?.device : aloneAt(t, game)) table.device = true;
-    if (t.status === 'over' && t.record?.device && peers.disputed(t.record.id))
+    if (t.status === 'playing' ? t.record?.device : await aloneAt(t, game)) table.device = true;
+    if (t.status === 'over' && t.record?.device && (await peers.disputed(t.record.id)))
       table.disputed = true;
     if (viewer === t.host && !table.device) {
-      const quota = left(t.host);
+      const quota = await left(t.host);
       if (quota) table.allowance = quota;
     }
     if (takesGuests(t)) table.guests = true;
@@ -583,17 +609,17 @@ export function createTables(app: App, now = () => Date.now()) {
       table.pace = 'unhurried';
       table.claim = claimFor(t.record, viewer, L.unhurried.claimMs);
     }
-    const mover = match && t.record ? matches.mover(t.record.id) : null;
+    const mover = match && t.record ? await matches.mover(t.record.id) : null;
     if (mover !== null) table.mover = mover;
     const size = sizeOf(t, game);
     if (t.vacant.length)
       table.invitation = { players: t.players.length + t.vacant.length, open: t.vacant };
     else if (size && t.status === 'waiting') table.invitation = { players: size };
-    const direct = peers.of(t.record, viewer);
+    const direct = await peers.of(t.record, viewer);
     if (direct) table.peers = direct;
     if (viewer && !t.players.some((p) => p.id === viewer)) {
-      const from = invites.from(t.id, viewer);
-      if (from) table.invitedBy = namer(app, [from])(from);
+      const from = await invites.from(t.id, viewer);
+      if (from) table.invitedBy = (await namer(app, [from]))(from);
     }
     return table;
   }
@@ -604,11 +630,11 @@ export function createTables(app: App, now = () => Date.now()) {
     if (r.match === match) return;
     r.stop?.();
     r.match = match;
-    r.stop = match ? matches.subscribe(match, () => changed(id)) : undefined;
+    r.stop = match ? matches.subscribe(match, async () => changed(id)) : undefined;
   }
 
   async function push(id: string, r: Room) {
-    const t = get(id);
+    const t = await get(id);
     const game = t && (await app.catalog.get(t.game));
     // Everyone left meanwhile, and this room is gone.
     if (!r.watchers.size) return;
@@ -617,7 +643,7 @@ export function createTables(app: App, now = () => Date.now()) {
       return;
     }
     follow(id, r, t.match);
-    peers.settle(id, t.record);
+    await peers.settle(id, t.record);
     const at = ++rev;
     // Everyone outside the match sees the same thing.
     const sent = new Map<string | null, string>();
@@ -627,11 +653,11 @@ export function createTables(app: App, now = () => Date.now()) {
         w.socket.close();
         continue;
       }
-      if (!can(w.actor, 'game.view', seenBy(app, w.actor, game))) {
+      if (!can(w.actor, 'game.view', await seenBy(app, w.actor, game))) {
         w.socket.close(TABLE_GONE);
         continue;
       }
-      if (barred(t, w.actor.id)) {
+      if (await barred(t, w.actor.id)) {
         w.socket.close(TABLE_BARRED);
         continue;
       }
@@ -674,9 +700,9 @@ export function createTables(app: App, now = () => Date.now()) {
 
   // Telling other features what happens.
 
-  function brief(t: Row, game: GameDetail): TableBrief {
+  async function brief(t: Row, game: GameDetail): Promise<TableBrief> {
     const r = t.record && t.record.status !== 'closed' ? t.record : null;
-    const name = namer(app, [
+    const name = await namer(app, [
       t.host,
       ...t.players.map((p) => p.id),
       ...(r?.seats ?? []).flatMap((s) => s.player ?? []),
@@ -701,7 +727,7 @@ export function createTables(app: App, now = () => Date.now()) {
           ...(t.vacant.includes(i) ? { open: true as const } : {}),
         })),
         turn: r.status === 'open' ? [...(r.match?.turn ?? [])] : [],
-        mover: matches.mover(r.id),
+        mover: await matches.mover(r.id),
         at: r.endedAt ?? r.touchedAt,
         winners: r.result ? [...r.result.winners] : null,
         ...(r.result?.forfeit !== undefined ? { forfeit: r.result.forfeit } : {}),
@@ -713,46 +739,49 @@ export function createTables(app: App, now = () => Date.now()) {
   let told: Promise<unknown> = Promise.resolve();
   /** The player acting at each table now. */
   const acting = new Map<string, string>();
-  function happened(id: string, what: Happening) {
+  async function happened(id: string, what: Happening) {
     if (!listeners.size) return;
-    const t = get(id);
+    const t = await get(id);
     if (!t) return;
-    told = told.then(async () => {
-      try {
-        const game = await app.catalog.get(t.game);
-        if (!game) return;
-        const event = { ...what, table: brief(t, game) } as TableEvent;
-        for (const fn of listeners)
-          Promise.resolve()
-            .then(() => fn(event))
-            .catch((e) => console.error(e));
-      } catch (e) {
-        console.error(e);
-      }
+    store.afterCommit(() => {
+      told = told.then(async () => {
+        try {
+          const game = await app.catalog.get(t.game);
+          if (!game) return;
+          const event = { ...what, table: await brief(t, game) } as TableEvent;
+          for (const fn of listeners)
+            Promise.resolve()
+              .then(() => fn(event))
+              .catch((e) => console.error(e));
+        } catch (e) {
+          console.error(e);
+        }
+      });
     });
   }
-  matches.onMove((after, before) => {
+  matches.onMove(async (after, before) => {
     if (after.solo || !listeners.size) return;
-    const id = store.get<{ id: string }>('SELECT id FROM tables WHERE match = ?', after.id)?.id;
+    const id = (await store.get<{ id: string }>('SELECT id FROM tables WHERE match = ?', after.id))
+      ?.id;
     if (!id) return;
     if (after.result) {
-      const seat = after.result.forfeit ?? matches.mover(after.id);
+      const seat = after.result.forfeit ?? (await matches.mover(after.id));
       return happened(id, { kind: 'over', by: seat === null ? null : after.seats[seat].player });
     }
     const was = upNow(before);
     const players = upNow(after).filter((p) => !was.includes(p));
-    if (players.length) happened(id, { kind: 'turn', players });
+    if (players.length) await happened(id, { kind: 'turn', players });
   });
 
   /** Throws when a guest has played enough for now. True for a guest. */
-  function guestMay(t: Row, id: string) {
-    if (!isGuest(id)) return false;
+  async function guestMay(t: Row, id: string) {
+    if (!(await isGuest(id))) return false;
     if (!t.casual) throw new HttpError(409, 'Ranked games need everyone here to have an account');
-    const n = matches.count(id, now() - 60 * MINUTE);
+    const n = await matches.count(id, now() - 60 * MINUTE);
     if (n.all >= G.matches || n.recent >= G.matchesPerHour)
       throw new HttpError(
         429,
-        `${accounts.get(id)!.name} has played a lot as a guest. Create an account to keep playing.`,
+        `${(await accounts.get(id))!.name} has played a lot as a guest. Create an account to keep playing.`,
       );
     return true;
   }
@@ -765,7 +794,7 @@ export function createTables(app: App, now = () => Date.now()) {
     if (players.length + ahead < min) throw new HttpError(409, `This game needs ${min} players`);
     if (players.length > game.manifest.seats.max)
       throw new HttpError(409, 'There are too many players for this game');
-    const guests = players.filter((p) => guestMay(t, p.id)).length;
+    const guests = (await sequential.filter(players, async (p) => guestMay(t, p.id))).length;
     if (guests === players.length) {
       try {
         guestMatches('all');
@@ -786,7 +815,7 @@ export function createTables(app: App, now = () => Date.now()) {
           teams: split.teams.map((x, team) => x.map((p) => ({ ...p, team }))),
         }).filter((p) => !!p)
       : turn(players);
-    const name = namer(
+    const name = await namer(
       app,
       order.map((p) => p.id),
     );
@@ -806,7 +835,7 @@ export function createTables(app: App, now = () => Date.now()) {
     if (!split) for (let i = 1; i <= extra; i++) seats.push(bot(i));
     const many = isVersus(game.manifest);
     if (many && ahead) throw new HttpError(409, 'This game starts once everyone is here');
-    const direct = planned() || many ? directAt(t, game) : t.direct;
+    const direct = planned() || many ? await directAt(t, game) : t.direct;
     const device = (planned() || many) && direct;
     if (device && peers.full())
       throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
@@ -821,42 +850,48 @@ export function createTables(app: App, now = () => Date.now()) {
         direct,
         device,
       });
-    const owner = device ? null : accounts.get(t.host);
+    const owner = device ? null : await accounts.get(t.host);
     const made = await (owner
       ? billing(app).spend(owner, 'tableMatches', create, usedUp(t.host, acting.get(t.id)))
       : create());
-    if (!get(t.id)) {
-      matches.close(made.id);
+    if (!(await get(t.id))) {
+      await matches.close(made.id);
       throw new HttpError(404, 'This table has closed');
     }
-    const seated = new Set(get(t.id)!.players.map((p) => p.id));
-    if (order.some((p) => !seated.has(p.id) || !accounts.get(p.id) || accounts.get(p.id)!.hidden)) {
-      matches.close(made.id);
+    const seated = new Set((await get(t.id))!.players.map((p) => p.id));
+    if (
+      await sequential.some(
+        order,
+        async (p) =>
+          !seated.has(p.id) || !(await accounts.get(p.id)) || (await accounts.get(p.id))!.hidden,
+      )
+    ) {
+      await matches.close(made.id);
       throw new HttpError(409, 'A player left. Try again.');
     }
-    store.tx(() => {
-      seat(
+    await store.tx(async () => {
+      await seat(
         t.id,
         order.map((p) => ({ ...p, ready: false })),
       );
-      store.run(
+      await store.run(
         'UPDATE tables SET match = ?, settings = ? WHERE id = ?',
         made.id,
         JSON.stringify(settings),
         t.id,
       );
       // An invitation is for its first match only.
-      if (t.size && !ahead) setSize(t.id, null);
+      if (t.size && !ahead) await setSize(t.id, null);
     });
-    if (t.record) matches.close(t.record.id);
+    if (t.record) await matches.close(t.record.id);
     // Nobody may be connected, and a match no device takes up still has to close.
-    if (device) peers.settle(t.id, made);
-    if (!ahead) happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
+    if (device) await peers.settle(t.id, made);
+    if (!ahead) await happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
   }
 
   /** Lets the lone host of an invitation move first, where that works. */
   async function beginAhead(id: string, game: GameDetail) {
-    const t = get(id);
+    const t = await get(id);
     if (t?.status !== 'waiting' || t.players.length !== 1 || botsOf(t, game)) return;
     if (game.manifest.teams) return;
     const size = sizeOf(t, game);
@@ -871,7 +906,7 @@ export function createTables(app: App, now = () => Date.now()) {
 
   /** Starts by itself when a waiting table fills or everyone wants a rematch. */
   async function maybeBegin(id: string, game: GameDetail) {
-    const t = get(id);
+    const t = await get(id);
     if (!t || (t.status === 'playing' && !renewable(t))) return;
     const n = t.players.length;
     // A full table of teams waits for its host, so the last to join can choose.
@@ -882,30 +917,30 @@ export function createTables(app: App, now = () => Date.now()) {
         : n >= peopleNeeded(game.manifest, botsOf(t, game), n) && t.players.every((p) => p.ready);
     if (!go) return;
     // Whoever joins stays seated when the host has no games left today.
-    if (left(t.host)?.left === 0 && !aloneAt(t, game)) return;
+    if ((await left(t.host))?.left === 0 && !(await aloneAt(t, game))) return;
     await begin(t, game, t.players);
   }
 
   /** People `me` has played with who could join this table. */
-  function partnersOf(t: Row, game: GameDetail, me: string): string[] {
+  async function partnersOf(t: Row, game: GameDetail, me: string): Promise<string[]> {
     const access = game.private ? app.services.find(ACCESS) : undefined;
-    const host = access && accounts.get(me);
+    const host = access && (await accounts.get(me));
     const ids = access
-      ? [...new Set([...access.players(game.slug), ...matches.partners(me)])]
-      : matches.partners(me);
-    return ids.filter((id) => {
+      ? [...new Set([...(await access.players(game.slug)), ...(await matches.partners(me))])]
+      : await matches.partners(me);
+    return await sequential.filter(ids, async (id) => {
       if (id === me || t.players.some((p) => p.id === id)) return false;
-      const a = accounts.get(id);
+      const a = await accounts.get(id);
       if (!a) return false;
       // The maker of a private game can bring in someone new from the table.
       const theirs =
-        host && access.canGrant(game.slug, host, id)
+        host && (await access.canGrant(game.slug, host, id))
           ? { ...game, invited: true as const }
-          : seenBy(app, a, game);
+          : await seenBy(app, a, game);
       return (
         !a.hidden &&
         can({ ...a, terms: undefined }, 'table.join', { ...theirs, casual: takesGuests(t) }) &&
-        !barred(t, id)
+        !(await barred(t, id))
       );
     });
   }
@@ -930,31 +965,31 @@ export function createTables(app: App, now = () => Date.now()) {
       requireCan(actor, 'table.join', at(t, game));
       open(t, game);
       if (actor.guest) {
-        const name = namer(
+        const name = await namer(
           app,
           t.players.map((p) => p.id),
         );
         if (t.players.some((p) => nameKey(name(p.id)) === nameKey(actor.name)))
           throw new HttpError(409, 'Someone at this table has that name');
       }
-      room(me, t.unhurried);
+      await room(me, t.unhurried);
       if (t.vacant.length && t.record) {
-        guestMay(t, me);
+        await guestMay(t, me);
         const r = t.record;
-        store.tx(() => {
-          matches.take(r.id, me, namer(app, [me])(me));
-          seat(t.id, [...t.players, { id: me, ready: false }]);
-          if (t.vacant.length === 1) setSize(t.id, null);
+        await store.tx(async () => {
+          await matches.take(r.id, me, (await namer(app, [me]))(me));
+          await seat(t.id, [...t.players, { id: me, ready: false }]);
+          if (t.vacant.length === 1) await setSize(t.id, null);
         });
-        invites.close(t.id, me);
-        happened(t.id, { kind: 'joined', player: me });
-        if (t.vacant.length === 1) happened(t.id, { kind: 'started', by: me });
+        await invites.close(t.id, me);
+        await happened(t.id, { kind: 'joined', player: me });
+        if (t.vacant.length === 1) await happened(t.id, { kind: 'started', by: me });
         return;
       }
       const joined = [...teamed(t, game), { id: me, ready: true }];
-      seat(t.id, teamed({ ...t, players: joined }, game));
-      invites.close(t.id, me);
-      happened(t.id, { kind: 'joined', player: me });
+      await seat(t.id, teamed({ ...t, players: joined }, game));
+      await invites.close(t.id, me);
+      await happened(t.id, { kind: 'joined', player: me });
       return maybeBegin(t.id, game);
     }
     if (!mine) throw new HttpError(403, "You're not at this table");
@@ -970,13 +1005,13 @@ export function createTables(app: App, now = () => Date.now()) {
       case 'leave':
         if (t.vacant.length) return evict(t.id, me);
         if (t.status === 'playing') throw new HttpError(409, 'Forfeit the game before you leave');
-        drop(t.id, me);
+        await drop(t.id, me);
         if (t.status === 'over') await maybeBegin(t.id, game);
         return;
       case 'settings':
         idle();
         requireCan(actor, 'table.host', hosting(t));
-        store.run(
+        await store.run(
           'UPDATE tables SET settings = ?, touched = ? WHERE id = ?',
           JSON.stringify(checked(game, o.settings)),
           now(),
@@ -999,7 +1034,7 @@ export function createTables(app: App, now = () => Date.now()) {
         if (forced) {
           const live = casual && !unhurriedFor(game, o.pace, t.unhurried);
           if (live && o.direct === false) requireCan(actor, 'table.private');
-          if (live && !directAt(t, game) && t.players.length > 1 && game.manifest.hasView)
+          if (live && !(await directAt(t, game)) && t.players.length > 1 && game.manifest.hasView)
             throw new HttpError(409, 'This can only be changed before others join');
           direct = false;
         }
@@ -1026,10 +1061,10 @@ export function createTables(app: App, now = () => Date.now()) {
           direct = directFor(game, o.direct, t.wired);
         }
         if (forced) direct = false;
-        if (unhurried !== t.unhurried && t.status === 'waiting') room(me, unhurried);
+        if (unhurried !== t.unhurried && t.status === 'waiting') await room(me, unhurried);
         let bots = o.bots === undefined ? t.bots : checkedBots(game, o.bots);
         if (!casual) {
-          if (t.players.some((p) => isGuest(p.id)))
+          if (await sequential.some(t.players, async (p) => isGuest(p.id)))
             throw new HttpError(409, 'Ranked games need everyone here to have an account');
           if (o.bots) throw new HttpError(400, "Computer players can't join ranked games");
           bots = null;
@@ -1041,10 +1076,10 @@ export function createTables(app: App, now = () => Date.now()) {
             : checkedSize(game, o.players, true);
         if (o.players != null && size! < t.players.length)
           throw new HttpError(409, `${t.players.length} players are already here`);
-        store.tx(() => {
-          store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, t.id);
-          if (size !== t.size) setSize(t.id, size);
-          store.run(
+        await store.tx(async () => {
+          await store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, t.id);
+          if (size !== t.size) await setSize(t.id, size);
+          await store.run(
             'UPDATE tables SET casual = ?, direct = ?, bots = ?, touched = ? WHERE id = ?',
             +casual,
             +direct,
@@ -1058,7 +1093,7 @@ export function createTables(app: App, now = () => Date.now()) {
             unhurried !== t.unhurried ||
             (casual && !unhurried && !forced && direct !== t.direct);
           if (moved && t.status === 'over')
-            store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', t.id);
+            await store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', t.id);
         });
         if (size && t.status === 'waiting') {
           await maybeBegin(t.id, game);
@@ -1071,21 +1106,21 @@ export function createTables(app: App, now = () => Date.now()) {
         requireCan(actor, 'table.invite', game);
         if (freeAt(t, game) <= 0) throw new HttpError(409, 'This table is full');
         const who = o.player;
-        if (typeof who !== 'string' || !partnersOf(t, game, me).includes(who))
+        if (typeof who !== 'string' || !(await partnersOf(t, game, me)).includes(who))
           throw new HttpError(404, "You can't invite that player");
-        if (invites.sent(t.id).has(who)) return;
-        if (invites.full(t.id, who))
+        if ((await invites.sent(t.id)).has(who)) return;
+        if (await invites.full(t.id, who))
           throw new HttpError(409, 'Too many invitations are waiting. Send the link instead.');
         if (game.private) {
-          const a = accounts.get(who)!;
+          const a = (await accounts.get(who))!;
           if (
-            !can(a, 'game.view', seenBy(app, a, game)) &&
-            !app.services.find(ACCESS)?.grant(game.slug, actor, who)
+            !can(a, 'game.view', await seenBy(app, a, game)) &&
+            !(await app.services.find(ACCESS)?.grant(game.slug, actor, who))
           )
             throw new HttpError(409, 'This game has no room for more players');
         }
-        invites.add(t.id, who, me);
-        happened(t.id, { kind: 'invited', player: who, from: me });
+        await invites.add(t.id, who, me);
+        await happened(t.id, { kind: 'invited', player: who, from: me });
         return;
       }
       case 'remove': {
@@ -1093,11 +1128,11 @@ export function createTables(app: App, now = () => Date.now()) {
         const who = t.players.find((p) => p.id === o.player);
         if (!who) throw new HttpError(404, "That player isn't at this table");
         if (who.id === me) throw new HttpError(400, 'Leave the table instead');
-        if (!isGuest(who.id)) throw new HttpError(400, 'Only guests can be removed');
-        store.tx(() => {
+        if (!(await isGuest(who.id))) throw new HttpError(400, 'Only guests can be removed');
+        await store.tx(async () => {
           // A guest could come back under a new name.
-          shut(t.id);
-          evict(t.id, who.id);
+          await shut(t.id);
+          await evict(t.id, who.id);
         });
         if (t.status === 'over') await maybeBegin(t.id, game);
         return;
@@ -1142,7 +1177,7 @@ export function createTables(app: App, now = () => Date.now()) {
         }
         // Agreeing to a rematch was agreeing to the teams as they were.
         if (t.status === 'over') next = next.map((p) => ({ ...p, ready: false }));
-        seat(t.id, next);
+        await seat(t.id, next);
         return;
       }
       case 'start':
@@ -1159,26 +1194,31 @@ export function createTables(app: App, now = () => Date.now()) {
         if (!renewable(t)) idle();
         requireCan(actor, 'table.join', at(t, game));
         if (t.status === 'waiting') throw new HttpError(409, 'The first game has not started');
-        if (o.ready !== false && t.status === 'over') room(me, t.unhurried);
-        if (o.ready !== false && left(t.host)?.left === 0 && !aloneAt(t, game))
+        if (o.ready !== false && t.status === 'over') await room(me, t.unhurried);
+        if (o.ready !== false && (await left(t.host))?.left === 0 && !(await aloneAt(t, game)))
           throw spent(t.host, me);
-        seat(
+        await seat(
           t.id,
           t.players.map((p) => (p.id === me ? { ...p, ready: o.ready !== false } : p)),
         );
         await maybeBegin(t.id, game);
-        if (o.ready !== false && !mine.ready && t.status === 'over' && get(t.id)?.match === t.match)
-          happened(t.id, { kind: 'rematch', player: me });
+        if (
+          o.ready !== false &&
+          !mine.ready &&
+          t.status === 'over' &&
+          (await get(t.id))?.match === t.match
+        )
+          await happened(t.id, { kind: 'rematch', player: me });
         return;
       case 'forfeit':
         if (t.vacant.length) {
           // Nobody has accepted, so there is no one to lose to.
-          matches.close(live().id);
-          touch(t.id);
+          await matches.close(live().id);
+          await touch(t.id);
           return;
         }
         await matches.forfeit(live().id, me);
-        touch(t.id);
+        await touch(t.id);
         return;
       case 'claim': {
         const r = live();
@@ -1192,36 +1232,37 @@ export function createTables(app: App, now = () => Date.now()) {
           const out = await matches.carryOn(r.id, me, r.match!.seq);
           if (!out.ok) throw new HttpError(409, out.reason ?? "This game can't carry on yet");
         } else await matches.forfeit(r.id, claim.player, r.match!.seq);
-        touch(t.id);
+        await touch(t.id);
         return;
       }
     }
   }
 
   // Asking to replace an unranked match isn't asking for a rematch after it.
-  matches.onFinish((r) => {
+  matches.onFinish(async (r) => {
     if (!r.solo && outlived(r))
-      store.run(
+      await store.run(
         'UPDATE table_players SET ready = 0 WHERE tbl IN (SELECT id FROM tables WHERE match = ?)',
         r.id,
       );
   });
 
-  matches.onGame((game, change) => {
-    const ids = store.all<{ id: string }>('SELECT id FROM tables WHERE game = ?', game);
-    if (change === 'dropped') store.run('DELETE FROM tables WHERE game = ?', game);
-    return () => {
+  matches.onGame(async (game, change) => {
+    const ids = await store.all<{ id: string }>('SELECT id FROM tables WHERE game = ?', game);
+    if (change === 'dropped') await store.run('DELETE FROM tables WHERE game = ?', game);
+    return async () => {
       for (const { id } of ids) {
         if (change === 'unranked') changed(id);
-        else if (!get(id)) for (const w of rooms.get(id)?.watchers ?? []) w.socket.close(GAME_GONE);
+        else if (!(await get(id)))
+          for (const w of rooms.get(id)?.watchers ?? []) w.socket.close(GAME_GONE);
       }
     };
   });
 
-  const idsOf = (player: string) =>
-    store
-      .all<{ tbl: string }>('SELECT tbl FROM table_players WHERE player = ?', player)
-      .map((r) => r.tbl);
+  const idsOf = async (player: string) =>
+    (
+      await store.all<{ tbl: string }>('SELECT tbl FROM table_players WHERE player = ?', player)
+    ).map((r) => r.tbl);
   /** Tells watchers once the surrounding transaction is over. */
   const later = (ids: Iterable<string>) =>
     store.afterCommit(() => {
@@ -1232,45 +1273,49 @@ export function createTables(app: App, now = () => Date.now()) {
       [...r.watchers].some((w) => w.actor.id && who.includes(w.actor.id)) ? [id] : [],
     );
 
-  accounts.onHide((id, hidden) => {
+  accounts.onHide(async (id, hidden) => {
     if (!hidden) return;
-    invites.forget(id);
-    const ids = idsOf(id);
+    await invites.forget(id);
+    const ids = await idsOf(id);
     for (const t of ids) {
-      if (isGuest(id)) shut(t);
-      evict(t, id);
+      if (await isGuest(id)) await shut(t);
+      await evict(t, id);
     }
     later(new Set([...ids, ...watchedBy(id)]));
   });
   // Whoever blocks leaves the tables they share and forfeits any match there.
-  blocks.onBlock((viewer, player) => {
-    invites.between(viewer, player);
-    const theirs = new Set(idsOf(player));
-    const ids = idsOf(viewer).filter((id) => theirs.has(id));
+  blocks.onBlock(async (viewer, player) => {
+    await invites.between(viewer, player);
+    const theirs = new Set(await idsOf(player));
+    const ids = (await idsOf(viewer)).filter((id) => theirs.has(id));
     for (const t of ids) {
-      if (isGuest(player)) shut(t);
-      evict(t, viewer, true);
+      if (await isGuest(player)) await shut(t);
+      await evict(t, viewer, true);
     }
     later(new Set([...ids, ...watchedBy(viewer, player)]));
   });
 
-  const idsFor = (slug: string) =>
-    store.all<{ id: string }>('SELECT id FROM tables WHERE game = ?', slug).map((r) => r.id);
+  const idsFor = async (slug: string) =>
+    (await store.all<{ id: string }>('SELECT id FROM tables WHERE game = ?', slug)).map(
+      (r) => r.id,
+    );
   // Tables of an unlisted game wait as they are. Pushing turns away those who can't watch.
-  app.onStart(() => app.services.find(LISTINGS)?.onUnlist((slug) => later(idsFor(slug))));
+  app.onStart(() =>
+    app.services.find(LISTINGS)?.onUnlist(async (slug) => later(await idsFor(slug))),
+  );
 
   // Whoever loses access to a private game leaves its tables.
   app.onStart(() =>
-    app.services.find(ACCESS)?.onLose((slug) => {
-      const ids = idsFor(slug);
+    app.services.find(ACCESS)?.onLose(async (slug) => {
+      const ids = await idsFor(slug);
       if (!ids.length) return;
       store.afterCommit(async () => {
         const game = await app.catalog.get(slug).catch(() => null);
         if (!game) return;
         for (const id of ids) {
-          for (const p of game.unlisted ? [] : (get(id)?.players ?? [])) {
-            const a = accounts.get(p.id);
-            if (a && !can(a, 'game.view', seenBy(app, a, game))) evict(id, p.id);
+          for (const p of game.unlisted ? [] : ((await get(id))?.players ?? [])) {
+            const a = await accounts.get(p.id);
+            if (a && !can(a, 'game.view', await seenBy(app, a, game))) await evict(id, p.id);
           }
           changed(id);
         }
@@ -1279,29 +1324,29 @@ export function createTables(app: App, now = () => Date.now()) {
   );
 
   // A guest who signs in to an existing account keeps seats that account can take.
-  app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
+  app.services.find(GUEST_PLAYERS)?.onMerge(async (guest, account) => {
     const moved: string[] = [];
-    for (const t of tablesOf(guest)) {
+    for (const t of await tablesOf(guest)) {
       const r = t.record;
       if (t.players.some((p) => p.id === account)) continue;
       const played = (id: string) => !!r?.seats.some((s) => s.player === id);
       // A finished match may have moved to the account already.
       if (played(account) && (played(guest) || r!.status !== 'finished')) continue;
-      if (barred(t, account) || barred(t, guest)) continue;
-      if (t.status !== 'over' && full(account, t.unhurried)) continue;
+      if ((await barred(t, account)) || (await barred(t, guest))) continue;
+      if (t.status !== 'over' && (await full(account, t.unhurried))) continue;
       if (r?.seats.some((s) => s.player === guest)) {
         if (!r.casual) continue;
-        matches.transfer(guest, account, r.id);
+        await matches.transfer(guest, account, r.id);
       }
-      store.run(
+      await store.run(
         'UPDATE table_players SET player = ? WHERE tbl = ? AND player = ?',
         account,
         t.id,
         guest,
       );
       if (t.host === guest) {
-        store.run('UPDATE tables SET host = ? WHERE id = ?', account, t.id);
-        markHost(t.id, false);
+        await store.run('UPDATE tables SET host = ? WHERE id = ?', account, t.id);
+        await markHost(t.id, false);
       }
       moved.push(t.id);
     }
@@ -1310,32 +1355,36 @@ export function createTables(app: App, now = () => Date.now()) {
 
   const peers = createPeers(app, {
     changed,
-    present(id) {
-      const host = store.get<{ host: string }>('SELECT host FROM tables WHERE id = ?', id)?.host;
+    async present(id) {
+      const host = (await store.get<{ host: string }>('SELECT host FROM tables WHERE id = ?', id))
+        ?.host;
       // Each player's newest device speaks for them.
       const newest = new Map<string, Endpoint>();
       for (const w of rooms.get(id)?.watchers ?? []) if (w.peer) newest.set(w.peer.player, w.peer);
-      const seated = store
-        .all<{ player: string }>('SELECT player FROM table_players WHERE tbl = ? ORDER BY pos', id)
-        .map((p) => p.player);
+      const seated = (
+        await store.all<{ player: string }>(
+          'SELECT player FROM table_players WHERE tbl = ? ORDER BY pos',
+          id,
+        )
+      ).map((p) => p.player);
       seated.sort((a, b) => +(b === host) - +(a === host));
       return seated.flatMap((p) => newest.get(p) ?? []);
     },
   });
 
-  peers.restore();
+  await peers.restore();
   app.onStart(() => {
-    billing(app).onChange((player) => {
-      for (const id of idsOf(player)) changed(id);
+    billing(app).onChange(async (player) => {
+      for (const id of await idsOf(player)) changed(id);
     });
   });
 
   async function load(actor: Actor, id: string) {
-    const game = await gameFor(app, actor, need(id).game);
-    const t = admit(need(id), actor.id);
+    const game = await gameFor(app, actor, (await need(id)).game);
+    const t = await admit(await need(id), actor.id);
     // Devices hold the state of matches they run, so others get none.
     const record = t.record?.device ? { ...t.record, match: null } : t.record;
-    return { brief: brief(t, game), game, record };
+    return { brief: await brief(t, game), game, record };
   }
   const read: Tables['read'] = (actor, id) =>
     load(actor, id).catch((e) => {
@@ -1352,10 +1401,10 @@ export function createTables(app: App, now = () => Date.now()) {
   function guestHosts(game: GameDetail) {
     if (isVersus(game.manifest)) throw new HttpError(403, 'Create an account to host live games');
   }
-  function hostRoom() {
-    const { n } = store.get<{ n: number }>(
+  async function hostRoom() {
+    const { n } = (await store.get<{ n: number }>(
       'SELECT count(*) AS n FROM tables WHERE guest_host = 1',
-    )!;
+    ))!;
     if (n >= G.hosted)
       throw new HttpError(503, 'Guests are hosting too many tables. Create an account to host.');
   }
@@ -1373,7 +1422,7 @@ export function createTables(app: App, now = () => Date.now()) {
       guestKind(o.casual, o.direct, o.pace);
       checked(game, o.settings);
       checkedSize(game, o.players, true);
-      hostRoom();
+      await hostRoom();
     },
 
     async open(
@@ -1414,7 +1463,7 @@ export function createTables(app: App, now = () => Date.now()) {
       // An invitation nobody has accepted yet is offered again.
       const begun =
         size && casual
-          ? active(me).find(
+          ? (await active(me)).find(
               (t) =>
                 t.game === game.slug &&
                 t.vacant.length === size - 1 &&
@@ -1422,25 +1471,25 @@ export function createTables(app: App, now = () => Date.now()) {
             )
           : undefined;
       if (begun) return look(begun, game, me);
-      if ((unhurried || !casual || !between) && left(me)?.left === 0) throw spent(me, me);
+      if ((unhurried || !casual || !between) && (await left(me))?.left === 0) throw spent(me, me);
       // Opening twice returns the same empty table.
-      const same = active(me).find(
+      const same = (await active(me)).find(
         (t) => t.game === game.slug && t.status === 'waiting' && t.players.length === 1,
       );
       const id = same?.id ?? newId();
-      if (!same || same.unhurried !== unhurried) room(me, unhurried);
+      if (!same || same.unhurried !== unhurried) await room(me, unhurried);
       if (actor.guest) {
-        if (!same) hostRoom();
+        if (!same) await hostRoom();
         guestOpens(me);
       }
-      store.tx(() => {
-        const setPace = () => {
-          store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, id);
-          setSize(id, size);
+      await store.tx(async () => {
+        const setPace = async () => {
+          await store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, id);
+          await setSize(id, size);
         };
         if (same) {
-          setPace();
-          store.run(
+          await setPace();
+          await store.run(
             `UPDATE tables SET settings = ?, touched = ?, casual = ?, direct = ?${casual ? '' : ', bots = NULL'} WHERE id = ?`,
             JSON.stringify(chosen),
             now(),
@@ -1450,7 +1499,7 @@ export function createTables(app: App, now = () => Date.now()) {
           );
           return;
         }
-        store.run(
+        await store.run(
           'INSERT INTO tables (id, game, host, settings, touched, casual, direct) VALUES (?, ?, ?, ?, ?, ?, ?)',
           id,
           game.slug,
@@ -1460,27 +1509,27 @@ export function createTables(app: App, now = () => Date.now()) {
           +casual,
           +direct,
         );
-        setPace();
-        if (actor.guest) markHost(id, true);
-        seat(id, [{ id: me, ready: true }]);
+        await setPace();
+        if (actor.guest) await markHost(id, true);
+        await seat(id, [{ id: me, ready: true }]);
       });
       if (size) await serial(id, () => beginAhead(id, game));
       changed(id);
-      return look(need(id), game, me);
+      return look(await need(id), game, me);
     },
 
     async view(actor: Actor, id: string) {
-      const game = await gameFor(app, actor, need(id).game);
-      return look(admit(need(id), actor.id), game, actor.id);
+      const game = await gameFor(app, actor, (await need(id)).game);
+      return look(await admit(await need(id), actor.id), game, actor.id);
     },
 
     brief: async (actor: Actor, id: string) => (await load(actor, id)).brief,
 
-    list(actor: Actor): TableSummary[] {
+    async list(actor: Actor): Promise<TableSummary[]> {
       const me = actor.id;
       if (!me) return [];
-      const all = active(me, actor);
-      const name = namer(
+      const all = await active(me, actor);
+      const name = await namer(
         app,
         all.flatMap((t) => t.players.map((p) => p.id)),
       );
@@ -1497,43 +1546,49 @@ export function createTables(app: App, now = () => Date.now()) {
     act: (actor: Actor, id: string, action: TableAction, o: object) =>
       serial(id, async () => {
         if (!actor.id) throw new HttpError(401, 'Sign in first');
-        const game = await gameFor(app, actor, need(id).game);
-        const seated = () =>
-          !!store.get('SELECT 1 FROM table_players WHERE tbl = ? AND player = ?', id, actor.id);
-        const before = seated();
+        const game = await gameFor(app, actor, (await need(id)).game);
+        const seated = async () =>
+          !!(await store.get(
+            'SELECT 1 FROM table_players WHERE tbl = ? AND player = ?',
+            id,
+            actor.id,
+          ));
+        const before = await seated();
         acting.set(id, actor.id);
         try {
-          await act(admit(need(id), actor.id), game, actor, action, o);
+          await act(await admit(await need(id), actor.id), game, actor, action, o);
           changed(id);
         } catch (e) {
           // An action that failed partway may still have changed something.
-          if (before || seated()) changed(id);
+          if (before || (await seated())) changed(id);
           throw e;
         } finally {
           acting.delete(id);
         }
-        return action === 'leave' ? null : look(admit(need(id), actor.id), game, actor.id);
+        return action === 'leave'
+          ? null
+          : look(await admit(await need(id), actor.id), game, actor.id);
       }),
 
     /** Throws unless a new guest could sit down now. */
     async expectsGuest(actor: Actor, id: string) {
-      const game = await gameFor(app, actor, need(id).game);
+      const game = await gameFor(app, actor, (await need(id)).game);
       requireCan(actor, 'game.play', game);
       if (game.hidden) throw new HttpError(403, "You can't do that here");
-      const t = need(id);
+      const t = await need(id);
       welcome(t);
       open(t, game);
     },
 
     async partners(actor: Actor, id: string): Promise<Partner[]> {
-      const game = await gameFor(app, actor, need(id).game);
-      const t = admit(need(id), actor.id);
+      const game = await gameFor(app, actor, (await need(id)).game);
+      const t = await admit(await need(id), actor.id);
       if (!actor.id || !t.players.some((p) => p.id === actor.id))
         throw new HttpError(403, "You're not at this table");
       if (actor.guest) return [];
-      const ids = partnersOf(t, game, actor.id).slice(0, INVITE_LIMITS.partners);
-      const sent = invites.sent(id);
-      const name = namer(app, ids);
+      const ids = (await partnersOf(t, game, actor.id)).slice(0, INVITE_LIMITS.partners);
+      const sent = await invites.sent(id);
+      const name = await namer(app, ids);
       return ids.map((p) => ({ id: p, name: name(p), invited: sent.has(p) }));
     },
 
@@ -1541,18 +1596,18 @@ export function createTables(app: App, now = () => Date.now()) {
       const me = actor.id;
       if (!me || actor.hidden) return [];
       const out: TableInvite[] = [];
-      for (const i of invites.waiting(me)) {
-        const t = get(i.tbl);
-        if (!t || (t.status === 'playing' && !t.vacant.length) || barred(t, me)) continue;
+      for (const i of await invites.waiting(me)) {
+        const t = await get(i.tbl);
+        if (!t || (t.status === 'playing' && !t.vacant.length) || (await barred(t, me))) continue;
         if (actor.guest && !takesGuests(t)) continue;
         const game = await app.catalog.get(t.game);
         if (!game || game.hidden || freeAt(t, game) <= 0) continue;
-        if (!can(actor, 'game.view', seenBy(app, actor, game))) continue;
+        if (!can(actor, 'game.view', await seenBy(app, actor, game))) continue;
         out.push({
           table: t.id,
           game: t.game,
           title: game.manifest.name,
-          from: { id: i.sender, name: namer(app, [i.sender])(i.sender) },
+          from: { id: i.sender, name: (await namer(app, [i.sender]))(i.sender) },
           at: i.at,
           ...paced(t),
         });
@@ -1560,27 +1615,27 @@ export function createTables(app: App, now = () => Date.now()) {
       return out;
     },
 
-    decline(actor: Actor, id: string) {
-      if (actor.id) invites.close(id, actor.id);
+    async decline(actor: Actor, id: string) {
+      if (actor.id) await invites.close(id, actor.id);
     },
 
     async peer(actor: Actor, id: string, action: PeerAction, o: object) {
-      const game = await gameFor(app, actor, need(id).game);
-      requireCan(actor, 'table.join', at(need(id), game));
+      const game = await gameFor(app, actor, (await need(id)).game);
+      requireCan(actor, 'table.join', at(await need(id), game));
       requireCan(actor, 'game.move', game);
-      const t = admit(need(id), actor.id);
+      const t = await admit(await need(id), actor.id);
       if (!t.players.some((p) => p.id === actor.id))
         throw new HttpError(403, "You're not at this table");
       return peers.call(id, t.record, actor.id!, action, o);
     },
 
     /** Whether another socket may watch this table. */
-    admits(actor: Actor, id: string) {
+    async admits(actor: Actor, id: string) {
       if (sockets >= L.sockets) return false;
       const seated = new Set(
-        store
-          .all<{ player: string }>('SELECT player FROM table_players WHERE tbl = ?', id)
-          .map((r) => r.player),
+        (
+          await store.all<{ player: string }>('SELECT player FROM table_players WHERE tbl = ?', id)
+        ).map((r) => r.player),
       );
       if (!seated.has(actor.id ?? '')) {
         const others = [...(rooms.get(id)?.watchers ?? [])].filter(
@@ -1619,10 +1674,10 @@ export function createTables(app: App, now = () => Date.now()) {
       r.watchers.add(w);
       sockets++;
       changed(id);
-      return () => {
+      return async () => {
         if (!r.watchers.delete(w)) return;
         sockets--;
-        if (w.peer) peers.left(id);
+        if (w.peer) await peers.left(id);
         if (r.watchers.size) return changed(id);
         follow(id, r, null);
         rooms.delete(id);
@@ -1642,38 +1697,38 @@ export function createTables(app: App, now = () => Date.now()) {
         if (w.socket === socket && w.peer) return peers.forward(id, r.match, w.peer, text);
     },
 
-    forget(player: string) {
-      const ids = idsOf(player);
-      for (const id of ids) drop(id, player);
-      invites.forget(player);
-      store.run('DELETE FROM tables WHERE host = ?', player);
-      return () => {
+    async forget(player: string) {
+      const ids = await idsOf(player);
+      for (const id of ids) await drop(id, player);
+      await invites.forget(player);
+      await store.run('DELETE FROM tables WHERE host = ?', player);
+      return async () => {
         for (const r of rooms.values())
           for (const w of r.watchers) if (w.actor.id === player) w.socket.close();
         for (const id of ids) changed(id);
       };
     },
 
-    sweep() {
-      peers.sweep();
+    async sweep() {
+      await peers.sweep();
       // A guest who created an account keeps their id.
-      for (const { id, host } of store.all<{ id: string; host: string }>(
+      for (const { id, host } of await store.all<{ id: string; host: string }>(
         'SELECT id, host FROM tables WHERE guest_host = 1',
       ))
-        if (!isGuest(host)) markHost(id, false);
-      const old = store.all<{ id: string }>(
+        if (!(await isGuest(host))) await markHost(id, false);
+      const old = await store.all<{ id: string }>(
         'SELECT id FROM tables WHERE touched < ?',
         now() - L.idleMs,
       );
       for (const { id } of old) {
-        if (get(id)) continue;
-        store.run('DELETE FROM tables WHERE id = ?', id);
+        if (await get(id)) continue;
+        await store.run('DELETE FROM tables WHERE id = ?', id);
         changed(id);
       }
     },
 
-    close() {
-      peers.close();
+    async close() {
+      await peers.close();
       for (const r of rooms.values()) {
         r.stop?.();
         for (const w of r.watchers) w.socket.close(1001);

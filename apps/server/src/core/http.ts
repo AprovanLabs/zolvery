@@ -158,7 +158,12 @@ export const iconReply = (icon: { type: string; data: Body }, cache: string) =>
   imageReply(icon.data, icon.type, cache);
 
 export type Handler = (ctx: Ctx) => unknown | Promise<unknown>;
-export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor) => void;
+export type Upgrade = (
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+  actor: Actor,
+) => Promise<void>;
 
 export interface RouteOptions {
   /** False answers 404 before anything else is checked, as for a feature not released. */
