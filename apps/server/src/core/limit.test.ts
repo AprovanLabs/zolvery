@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineFeature } from './app';
 import { BUDGET } from './config';
 import { Reply } from './http';
-import { clientKey, gauge, limiter } from './limit';
+import { allowance, clientKey, gauge, limiter, slots } from './limit';
 import { acceptSocket } from './socket';
 import { testServer } from './testing';
 
@@ -60,6 +60,40 @@ describe('limits', () => {
     release();
     expect(hold('a')).not.toBeNull();
     expect(hold('a')).toBeNull();
+  });
+
+  it('lets a caller decide past a limit', () => {
+    let over = 0;
+    const hit = limiter(
+      1,
+      100,
+      () => 0,
+      () => void over++,
+    );
+    hit('a');
+    hit('a');
+    expect(over).toBe(1);
+  });
+
+  it('allows work a share of the time', () => {
+    let t = 0;
+    const time = allowance(0.5, 100, () => t);
+    expect(time.left()).toBe(1);
+    t = 400;
+    time.spend(400);
+    expect(time.left()).toBe(0);
+    t = 700;
+    expect(time.left()).toBe(0.5);
+    t = 5000;
+    expect(time.left()).toBe(1);
+  });
+
+  it('drops work that waited too long', async () => {
+    const turn = slots(1, 2, () => new Error('full'), 5);
+    const first = turn(() => new Promise((r) => setTimeout(r, 30)));
+    await expect(turn(async () => 1)).rejects.toThrow('full');
+    await first;
+    expect(await turn(async () => 2)).toBe(2);
   });
 
   it('treats an IPv6 /64 as one client', () => {

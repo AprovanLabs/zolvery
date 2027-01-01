@@ -119,6 +119,58 @@ it('replays many moves in few sandbox runs', async () => {
   expect(part).toMatchObject({ played: 40, match: { seq: 40 }, refused: 'Unknown move' });
 });
 
+it('runs a move and the answer to it in one sandbox run', async () => {
+  const duel = game(
+    "seats: 2, turn: (s) => s.n % 2, bot: (s, { random }) => ['inc', random.int(1, 9)],",
+  );
+  duel['game.tsx'] = String(duel['game.tsx'])
+    .replace('inc(s) { s.n++; }', 'inc(s, k) { s.n++; s.c = k ?? 0; }')
+    .replace('s.n >= 3', 's.n >= 5');
+  const { rules: program } = await packGame(duel, kit, box);
+  let runs = 0;
+  let tight = false;
+  const rules = sandboxRules(
+    {
+      run(p, args) {
+        runs++;
+        if (tight && args[0] === '~paired') throw new ExecError('budget', 'Long');
+        return box.run(p, args);
+      },
+    },
+    program,
+  );
+  const start = await rules.call('start', {
+    ...config,
+    seats: [...config.seats, { name: 'Bo', bot: 'easy' }],
+  });
+  const round = async (r: typeof rules, match = start) => {
+    const step = await r.call('move', { match, seat: 0, move: ['inc'] });
+    if (!step.ok) throw new Error(step.reason);
+    const move = (await r.call('bot', { match: { ...step.match }, seat: 1 }))!;
+    const back = await r.call('move', { match: step.match, seat: 1, move });
+    if (!back.ok) throw new Error(back.reason);
+    return back.match;
+  };
+  const plain = await round(rules);
+  runs = 0;
+  const ahead = rules.ahead!();
+  expect(await round(ahead)).toEqual(plain);
+  expect(runs).toBe(1);
+  expect(await ahead.call('move', { match: start, seat: 0, move: ['nope'] })).toMatchObject({
+    ok: false,
+  });
+  const later = await round(ahead, plain);
+  expect(later).toEqual(await round(rules, plain));
+  expect(await ahead.call('move', { match: later, seat: 0, move: ['inc'] })).toMatchObject({
+    match: { result: { winners: [0] } },
+  });
+  tight = true;
+  expect(await round(rules.ahead!())).toEqual(plain);
+  runs = 0;
+  expect(await round(rules.ahead!())).toEqual(plain);
+  expect(runs).toBe(3);
+});
+
 it('warns about audio of its own', async () => {
   const with_ = (view: string) => ({
     ...game(),

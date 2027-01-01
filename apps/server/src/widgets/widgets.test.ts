@@ -6,19 +6,23 @@ import type { WidgetState } from 'zolvery/platform';
 import {
   deriveSeed,
   directRules,
+  ExecError,
   fitsWidget,
   type Game,
   startWidget,
   tapWidget,
   type Widget,
 } from 'zolvery/runtime';
+import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
+import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import previews from '../previews';
 import { drawBoard } from '../previews/draw';
 import tables from '../tables';
 import widgets from '.';
+import { ownDigest, type Sealed } from './carry';
 import { vault } from './seal';
 
 interface S {
@@ -122,6 +126,135 @@ describe('widget routes', () => {
     expect((await a.as(null)('/widgets/race', { cell: 'x' })).status).toBe(400);
     expect((await a.as(null)('/widgets/race', { token: 5 })).status).toBe(400);
   });
+
+  it('keeps every field shipped apps read', async () => {
+    const { body } = await a.as(null)('/widgets');
+    const s = await tap({
+      token: (await tap({ token: (await tap()).token, cell: 0 })).token,
+      cell: 1,
+    });
+    const shape = (o: object, keys: string[]) =>
+      Object.fromEntries(keys.map((k) => [k, typeof (o as any)[k]]));
+    const listing = { slug: 'string', name: 'string', path: 'string' };
+    expect(body.v).toBe(1);
+    expect(shape(body.games[0], Object.keys(listing))).toEqual(listing);
+    expect(shape(s.game, Object.keys(listing))).toEqual(listing);
+    expect(shape(s, ['v', 'token', 'wait'])).toEqual({
+      v: 'number',
+      token: 'string',
+      wait: 'number',
+    });
+    const picture = {
+      image: 'string',
+      rows: 'number',
+      cols: 'number',
+      taps: 'object',
+      holding: 'boolean',
+      labels: 'object',
+      status: 'string',
+      over: 'boolean',
+      won: 'boolean',
+    };
+    for (const p of [s, s.before!]) expect(shape(p, Object.keys(picture))).toEqual(picture);
+  });
+
+  describe('across deploys', () => {
+    let own = 'same';
+    let fail: ExecError | null = null;
+    const box = async () =>
+      vault<Sealed>(await a.app.services.get(MATCHES).key('widgets'), 100_000);
+    beforeEach(() => {
+      own = 'same';
+      fail = null;
+      const { catalog, rules } = a.app;
+      const read = catalog.rules;
+      catalog.rules = async (v) => {
+        const p = await read(v);
+        return p && `${v};\n  // module:core.js\n${v}\n  // game:game.tsx\n${own}\n;${p.slice(33)}`;
+      };
+      const run = rules.run;
+      rules.run = (...args) => (fail ? Promise.reject(fail) : run(...args));
+    });
+    const held = async () => tap({ token: (await tap()).token, cell: 0 });
+
+    it('carries a game over a change in the kit alone', async () => {
+      const s = await held();
+      await admit('race', widget);
+      expect(await tap({ token: s.token })).toMatchObject({
+        holding: true,
+        status: 'Choose where to move',
+      });
+      own = 'changed';
+      await admit('race', widget);
+      expect((await tap({ token: s.token })).status).toBe('Started a new game');
+    });
+
+    it('starts over when a carried game no longer plays', async () => {
+      const v = await box();
+      const s = v.open((await held()).token)!;
+      const broken = v.seal({ ...s, match: { ...s.match, state: null, seq: 9 } });
+      expect((await a.as(null)('/widgets/race', { token: broken })).status).toBe(422);
+      await admit('race', widget);
+      expect((await tap({ token: broken, cell: 1 })).status).toBe('Started a new game');
+      const odd = v.seal({ slug: 'race' } as Sealed);
+      expect((await tap({ token: odd })).status).toBe('Started a new game');
+    });
+
+    it('asks to try again when the worker fails', async () => {
+      const s = await held();
+      fail = new ExecError('engine', 'Worker stopped');
+      expect((await a.as(null)('/widgets/race', { token: s.token, cell: 1 })).status).toBe(503);
+      await admit('race', widget);
+      expect((await a.as(null)('/widgets/race', { token: s.token })).status).toBe(503);
+      expect((await a.as(null)('/widgets')).status).toBe(503);
+      fail = null;
+      expect((await tap({ token: s.token })).holding).toBe(true);
+    });
+  });
+});
+
+it('follows a renamed game under its old name', async () => {
+  const renamed = defineFeature({
+    name: 'renamed',
+    async setup(app) {
+      const list = app.catalog.list;
+      app.catalog.list = async () => [
+        ...(await list()),
+        { slug: 'race', formerly: ['dash'] } as any,
+      ];
+    },
+  });
+  const a = await arena({}, [], [renamed, tables, moderation, previews, widgets]);
+  Object.assign(await a.publish('race', race, summary, widget), { ownerId: null, app: {} });
+  const call = async (body: object) =>
+    (await a.as(null)('/widgets/dash', body)).body as WidgetState;
+  const s = await call({});
+  expect(s.game).toMatchObject({ slug: 'dash', path: '/play/race' });
+  const v = vault<Sealed>(await a.app.services.get(MATCHES).key('widgets'), 100_000);
+  const old = v.seal({ ...v.open(s.token)!, slug: 'dash' });
+  expect((await call({ token: old, cell: 0 })).holding).toBe(true);
+  await a.close();
+});
+
+// Sealed on January 1, 2027. Phones may still hold tokens like it.
+const KEPT =
+  'DJkz1eovXErAOGZwEk1wchbuzGb8CMoQvrfdY8RWTzMdqGhfeWX_QWelgRI2IssIPGurtzf-OvUGjqruchChzr97F6nY0xYU6RhILzTO0tvur4Ng-QrGU-BbZrGnAn4RFTW6uh307Vm0s9wECrxZBGq_WWHWH5FZ_ZQEAF2NsKI-hLM2xL7sV2jI7Nc_ombgBcTS86LXgq7tlSIg8E4TxwBRbkiQM8ScyfBnwOkUjJiP11Qr5GK5tgWl8aDzwA8BSiNwyGtrzYQY0ng-R1eZA7tSsBEBYCxCE-FC7UwCW5RYwabpJGXtlouSdwH-oqxd95wsKrt5PF_jm0-QxhHqWgigYUyDx8dMbmLX3gUo38tbPqxZnvImf3z2EDYL78onJKqj';
+it('still plays a token sealed long ago', async () => {
+  const a = await arena({}, [], [tables, moderation, previews, widgets], {
+    SEED_SECRET: 'fixture',
+  });
+  Object.assign(await a.publish('race', race, summary, widget), { ownerId: null, app: {} });
+  const { body } = await a.as(null)('/widgets/race', { token: KEPT, cell: 1 });
+  expect(body.labels[6]).toBe('Piece 1');
+  await a.close();
+});
+
+it('names only the code a game wrote itself', () => {
+  const program = (kit: string, own: string) =>
+    `(() => {\n  // module:core.js\n  ${kit}\n  // game:game.tsx\n  ${own}\n  // entry:entry\n})();globalThis.__run;`;
+  expect(ownDigest(program('a', 'x'))).toBe(ownDigest(program('b', 'x')));
+  expect(ownDigest(program('a', 'x'))).not.toBe(ownDigest(program('a', 'y')));
+  expect(ownDigest('plain')).toBeNull();
 });
 
 it('limits taps from one address', async () => {
