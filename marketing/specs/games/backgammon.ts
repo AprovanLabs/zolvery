@@ -120,7 +120,7 @@ async function search(s: any, rates: Record<string, [number | number[], (ms: M[]
 
 export default video({
   hook: 'Race all 15 checkers home and off the board',
-  caption: 'Play a single game, or a match to 3 or 5 points with the doubling cube. Play one game, or a match to five points with the doubling cube.',
+  caption: 'Play one game, or a match to 3 or 5 points with the doubling cube.',
   takes: { a: shot(62, 10, 2), b: shot(48, 17, 2), c: shot(9, -3, 3, { len: 5.8 }) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Each die moves one checker' },
