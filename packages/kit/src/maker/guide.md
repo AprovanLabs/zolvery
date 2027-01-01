@@ -61,7 +61,7 @@ A game is one centered widget: thick ink outlines, flat color, and a hard shadow
 
 Lay out `<Board accent="..." width={480}>` from top to bottom:
 
-1. Scores. `<Seats scores notes>` with one short number per seat for several players, or `<Stats>` with one to three `<Stat>` for one.
+1. Scores. `<Seats scores notes>` with one short number per seat for several players, or `<Stats>` with one to three `<Stat>` for one. When the first to a score wins, give `<Seats>` that `goal`.
 2. The play area, the largest thing on screen.
 3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
 
@@ -304,7 +304,7 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - `const g = territoryGraph(state.map)` works with `flood` and `routes`. `g.neighbors(i)` lists joined territories, `g.border(a, b)` is `'open'`, `'river'`, `'sea'`, or null, and `g.holder(region, (i) => owner[i])` says who holds a whole region, or null. Keep owners and troops in flat arrays beside the map.
 - `dealTerritories(map, seats, random, { each: 3 })` gives each seat a joined area far from the others. It returns the seat of each territory or -1. Leave out `each` to deal equal shares of the whole map, or add `together: false` to mix them.
 - Draw it with `<Grid map={state.map} cell={(i) => ({ seat, content: <Token seat={seat} count={n} />, count: n })} onCell={...} />`. It paints coasts, regions, mountains, rivers, passes, harbors, and sea crossings, and turns to suit the screen. `mark: 'ring'` outlines a target, `note` shows a short cost, and `trail` and `paths` show the latest move. `<Board accent="stone" width={640}>` suits it.
-- Keep turns to a few steps and end with a goal well short of the whole map, plus a round limit. Let a bot join placing, moving, and ending its turn in one move.
+- Keep turns to a few steps and end with a goal well short of the whole map, plus a round limit. Show the goal with `<Seats goal>` and keep one short prompt under the map. Leave terrain rules to `rules.md` or to that prompt when a player taps a territory. Let a bot join placing, moving, and ending its turn in one move.
 
 ### Map games
 

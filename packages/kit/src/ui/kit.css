@@ -229,6 +229,15 @@ button {
 .z-seats[data-compact] .z-seat-score {
   font-size: 22px;
 }
+.z-seat-score[data-goal] {
+  white-space: nowrap;
+}
+.z-seat-score[data-goal] > small {
+  margin-left: 1px;
+  font-size: 0.6em;
+  font-weight: 600;
+  opacity: 0.65;
+}
 .z-seat-note {
   max-width: 100%;
   overflow: hidden;
@@ -243,6 +252,12 @@ button {
   }
   .z-seat-note {
     font-size: 11.5px;
+  }
+  .z-seats[data-crowded] .z-seat {
+    padding-inline: 1px;
+  }
+  .z-seats[data-crowded] .z-seat-score {
+    font-size: 17px;
   }
 }
 

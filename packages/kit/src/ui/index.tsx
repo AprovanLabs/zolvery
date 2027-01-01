@@ -72,12 +72,14 @@ export * from './words';
 
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.
+ * `goal` shows the score that wins beside each number, as in 7/10.
  * `notes` adds a line under each score. `compact` keeps every seat on one row.
  * It is the one place players are named. Turns, scores, and winners animate.
  */
 export function Seats({
   names,
   scores,
+  goal,
   notes,
   turn: shown,
   beat,
@@ -88,6 +90,8 @@ export function Seats({
   /** Names of the places at the table, when they aren't the match's seats. The first is the viewer's. */
   names?: readonly string[];
   scores?: ReactNode[];
+  /** The score that wins, shown small beside each score that is a number. */
+  goal?: number;
   notes?: ReactNode[];
   /** Seats to fill in place of those whose turn it is. */
   turn?: readonly Seat[];
@@ -178,6 +182,7 @@ export function Seats({
       className="z-seats"
       aria-label={label}
       data-compact={tight || undefined}
+      data-crowded={(goal !== undefined && seats.length > 4) || undefined}
       data-marked={marked || undefined}
       style={vars({ '--z-cols': seats.length })}
     >
@@ -199,7 +204,19 @@ export function Seats({
             {marked && tight && <Emblem seat={s.seat} />}
             {s.name}
           </span>
-          {scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>}
+          {goal !== undefined && typeof scores?.[s.seat] === 'number' ? (
+            <span
+              className="z-seat-score"
+              data-goal
+              role="img"
+              aria-label={`${scores[s.seat]} of ${goal}`}
+            >
+              {scores[s.seat]}
+              <small>/{goal}</small>
+            </span>
+          ) : (
+            scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>
+          )}
           {notes?.[s.seat] != null && <small className="z-seat-note">{notes[s.seat]}</small>}
         </li>
       ))}

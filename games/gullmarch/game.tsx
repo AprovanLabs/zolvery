@@ -6,15 +6,8 @@ import {
   Controls,
   choiceSetting,
   defineGame,
-  Figure,
-  type FigureLayers,
-  type FigureName,
   Grid,
-  Meter,
-  Reference,
-  Row,
   Seats,
-  Text,
   Token,
   type Trail,
   territoryGraph,
@@ -28,13 +21,9 @@ import {
 } from 'zolvery';
 import { choose } from './bot';
 import {
-  BASE,
   canTake,
   cost,
   crossing,
-  income,
-  LANDS,
-  MARCHES,
   type Order,
   order,
   outcome,
@@ -88,33 +77,7 @@ export const game = defineGame({
 });
 
 const troops = (n: number) => `${n} ${n === 1 ? 'troop' : 'troops'}`;
-
-const PASS_ART: FigureLayers = ['bM8 42V20Q24 0 40 20v22h-9V23q-7-8-14 0v19z'];
-const RIVER_ART: FigureLayers = ['bM18 4c-8 10 14 14 6 24s-8 10-6 16h10c-2-6-2-8 6-16s-6-16 0-24z'];
-const REGION_ART: FigureLayers = [
-  'bM6 14l14-8 20 6 3 20-18 10L8 34z',
-  'fM20 6l4 18-16 10M24 24l19 8',
-];
-
-const KEY: {
-  name?: FigureName;
-  art?: FigureLayers;
-  color?: string;
-  title: string;
-  text: string;
-}[] = [
-  { name: 'mountain', title: 'Mountains', text: 'Cost 1 more troop to take.' },
-  { art: RIVER_ART, color: '#8fb0d6', title: 'Rivers', text: 'Crossing costs 1 more troop.' },
-  { name: 'wave', title: 'Sea crossings', text: 'Dotted routes cost 1 more troop.' },
-  { name: 'boat', color: '#fff', title: 'Harbors', text: 'Sail from one to any other.' },
-  { art: PASS_ART, color: '#c9cfdc', title: 'Passes', text: `Raise ${PASS} more troop a turn.` },
-  {
-    art: REGION_ART,
-    color: '#fbf8f1',
-    title: 'Regions',
-    text: `Hold a whole one for ${REGION} more a turn.`,
-  },
-];
+const left = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'} left.`;
 
 export default function View({ state: s, me, move, result, seq }: ViewProps<typeof game>) {
   const table = useTable();
@@ -124,26 +87,18 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
   const active = table.active && !s.over;
   const seat = s.turn;
 
-  const followed =
-    active && s.last && s.last.seat === seat && s.last.path.length && !s.fresh
-      ? s.last.path[s.last.path.length - 1]
-      : -1;
+  const last = s.last;
+  const lastTo = last?.path.length ? last.path[last.path.length - 1] : -1;
+  const followed = active && last?.seat === seat && !s.fresh ? lastTo : -1;
   const [picked, setPicked] = useDraft(followed);
   const [regroup, setRegroup] = useDraft(false);
   const [aim, setAim] = useState<number | null>(null);
   const [look, setLook] = useDraft(-1);
+  const completed =
+    !!last && last.took > -2 && g.holder(ts[lastTo].region, (i) => s.owner[i]) === last.seat;
   useKeepFocus(active && seq + 1);
-  useSound(s.owner.join(), (was, now) => {
-    const before = was.split(',').map(Number);
-    const after = now.split(',').map(Number);
-    return s.map.regions.some(
-      (r) =>
-        r.territories.every((i) => after[i] === after[r.territories[0]] && after[i] >= 0) &&
-        r.territories.some((i) => before[i] !== after[i]),
-    )
-      ? 'good'
-      : null;
-  });
+  // The status line sounds for the player's own.
+  useSound(s.owner.join(), () => (completed && followed < 0 ? 'good' : null));
 
   const from = active ? picked : -1;
   const placing = active && s.fresh > 0;
@@ -175,8 +130,9 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
     else setLook(i === look ? -1 : i);
   };
   useKeys((k) => {
-    if (k === 'Escape' && from >= 0) {
-      if (regroup) setRegroup(false);
+    if (k === 'Escape' && (from >= 0 || look >= 0)) {
+      if (look >= 0) setLook(-1);
+      else if (regroup) setRegroup(false);
       else pick(-1);
       return true;
     }
@@ -184,38 +140,27 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
 
   const kindOf = (i: number) =>
     ts[i].terrain === 'mountain'
-      ? 'Mountains'
+      ? 'mountains'
       : ts[i].pass
-        ? 'Pass'
+        ? 'pass'
         : ts[i].harbor
-          ? 'Harbor'
+          ? 'harbor'
           : ts[i].coast
-            ? 'Coast'
-            : 'Plains';
-  const regionOf = (i: number) => {
-    const r = s.map.regions[ts[i].region];
-    const who = me ?? seat;
-    const mine = r.territories.filter((j) => s.owner[j] === who).length;
-    return `${r.name} ${mine}/${r.territories.length}`;
-  };
-  const why = (a: number, b: number) => {
-    const extra: string[] = [];
-    if (ts[b].terrain === 'mountain') extra.push('mountains');
-    const way = crossing(s.map, a, b);
-    if (way === 'river') extra.push('river');
-    if (way === 'sea') extra.push('sea');
-    return extra.length ? ` (${extra.join(', ')})` : '';
-  };
-  const near = (i: number) => from >= 0 && waysOf(s.map).neighbors(from).includes(i);
+            ? 'coast'
+            : 'plains';
+  const sails = (i: number) => from >= 0 && !g.border(from, i);
 
-  const lastTo = s.last?.path.length ? s.last.path[s.last.path.length - 1] : (s.last?.placed ?? -1);
+  const marked = lastTo >= 0 ? lastTo : (last?.placed ?? -1);
+  const seen = active ? look : -1;
+  const blocked = (i: number) =>
+    from >= 0 && waysOf(s.map).neighbors(from).includes(i) && !canTake(now, from, i);
   const cell = (i: number): Cell => {
     const o = s.owner[i];
     const n = now.troops[i];
     const target = goals.includes(i);
     const words = [
       ts[i].name,
-      kindOf(i).toLowerCase(),
+      kindOf(i),
       o < 0 ? 'free' : table.whose(o),
       troops(n),
       `in ${s.map.regions[ts[i].region].name}`,
@@ -237,7 +182,7 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
       selected: active ? i === from : undefined,
       mark: target ? (regroup ? 'dot' : 'ring') : undefined,
       note: target && !regroup ? `-${cost(now, from, i)}` : undefined,
-      last: !result && i === lastTo && i !== from,
+      last: !result && i === marked && i !== from,
       won: !!result && !result.forfeit && o >= 0 && result.winners.includes(o) && n > 1,
     };
   };
@@ -253,7 +198,7 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
     });
   if (from >= 0 && ts[from].harbor && !regroup)
     for (const j of foes)
-      if (!g.border(from, j))
+      if (sails(j))
         trail.push({ cells: [from, j], dashed: true, width: 0.04, inset: 0.25, color: '#4f6f96' });
   if (aim !== null && goals.includes(aim))
     trail.push({
@@ -264,34 +209,60 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
       color: 'var(--z-deep)',
     });
 
-  const seen = aim ?? (look >= 0 ? look : from);
-  let about = result ? 'The match is over.' : `Hold ${s.goal} territories to win.`;
-  if (seen >= 0 && ts[seen]) {
-    if (seen !== from && near(seen) && s.owner[seen] !== seat) {
-      const c = cost(now, from, seen);
-      about = canTake(now, from, seen)
-        ? `${ts[seen].name} costs ${c}${why(from, seen)} · ${regionOf(seen)}`
-        : `${ts[seen].name} needs ${c + 2} troops${why(from, seen)}.`;
-    } else about = `${ts[seen].name} · ${kindOf(seen)} · ${regionOf(seen)}`;
-  }
-
-  let hint: string;
+  /** What makes taking `i` dearer. */
+  const hardship = (i: number) => {
+    const way = crossing(s.map, from, i);
+    const high = ts[i].terrain === 'mountain';
+    if (high && way === 'river') return 'River and mountains';
+    if (high && way === 'sea') return 'Sea and mountains';
+    if (high) return 'Mountains';
+    if (way === 'river') return 'River crossing';
+    if (way === 'sea') return 'Sea crossing';
+    return '';
+  };
+  const about = (i: number) => {
+    const t = ts[i];
+    if (blocked(i)) {
+      const need = `${cost(now, from, i) + 2} troops`;
+      const why = hardship(i);
+      return why ? `${why} ahead. You need ${need}.` : `You need ${need} to take that.`;
+    }
+    if (t.terrain === 'mountain') return 'Mountains cost 1 extra troop to take.';
+    if (t.pass) return `This pass gives ${PASS} extra troop each turn.`;
+    if (t.harbor) return 'Sail from this harbor to any other.';
+    return `Hold a whole region for ${REGION} extra troops a turn.`;
+  };
+  const final = s.round === ROUNDS - 1;
+  const round = final ? 'Final round.' : `Round ${s.round + 1} of ${ROUNDS}.`;
+  let hint = '';
+  let news = false;
   if (result) hint = '';
   else if (!active)
     hint = me !== null && !s.owner.includes(me) ? 'You are out of land.' : table.waiting;
-  else if (placing && from < 0) hint = `Pick where your ${troops(s.fresh)} arrive.`;
-  else if (from < 0) hint = 'Pick troops to march, or end your turn.';
-  else if (regroup) hint = 'Pick where these troops move.';
-  else if (foes.length) hint = 'Pick a territory to take.';
-  else hint = 'Nothing in reach from here.';
+  else if (seen >= 0) hint = about(seen);
+  else if (placing && from < 0) hint = `${round} Place ${troops(s.fresh)} on your land.`;
+  else if (from < 0) hint = `Choose troops to move. ${left(s.left)}`;
+  else if (regroup) hint = 'Choose where to move them.';
+  else if (completed && followed >= 0 && from === followed) {
+    hint = `Region complete! ${REGION} extra troops a turn.`;
+    news = true;
+  } else if (!foes.length)
+    hint =
+      now.troops[from] < 2
+        ? `One troop must stay behind. ${left(s.left)}`
+        : `Nothing in reach here. ${left(s.left)}`;
+  else if (foes.some(sails)) hint = `Attack or sail to a harbor. ${left(s.left)}`;
+  else hint = `Take a marked territory. ${left(s.left)}`;
 
   const all = scores(s);
+  const ready = active && !(placing && from < 0);
   return (
     <Board accent="stone" width={640} material="wood" className="gullmarch">
       <Seats
-        compact
-        scores={all}
-        notes={all.map((n, i) => (n === 0 ? 'Out' : result ? undefined : `+${income(s, i)}`))}
+        compact={s.seats > 2}
+        label={`First to ${s.goal} territories wins`}
+        scores={all.map((n) => n || 'Out')}
+        goal={s.goal}
       />
       <Grid
         map={s.map}
@@ -302,41 +273,24 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
         trail={trail}
         paths={s.last?.path.length ? [s.last.path] : []}
       />
-      <Row spread className="gm-bar">
-        <Text look="label">
-          Round {s.round + 1}/{ROUNDS}
-        </Text>
-        <Text look="label">Win at {s.goal}</Text>
-        <Meter label="Marches" value={result ? 0 : s.left} max={MARCHES} />
-      </Row>
-      <Text look="quiet" lines={1}>
-        {about}
-      </Text>
-      <Controls status={hint} height={92}>
-        {active && from >= 0 && friends.length > 0 && (
-          <Button onClick={() => setRegroup(!regroup)}>{regroup ? 'Back' : 'Regroup'}</Button>
+      <Controls status={hint} tone={news ? 'good' : undefined} height={96}>
+        {ready && (
+          <Button
+            disabled={!friends.length}
+            onClick={() => {
+              setLook(-1);
+              setRegroup(!regroup);
+            }}
+          >
+            {regroup ? 'Cancel' : 'Move troops'}
+          </Button>
         )}
-        {active && (!placing || from >= 0) && (
+        {ready && (
           <Button primary={!foes.length} onClick={() => play({ end: true })}>
             End turn
           </Button>
         )}
       </Controls>
-      <Reference title="Terrain guide">
-        <ul className="gm-key">
-          {KEY.map((k) => (
-            <li key={k.title}>
-              <Figure name={k.name} layers={k.art} color={k.color} size={28} />
-              <span>
-                <b>{k.title}</b> {k.text}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <Text look="quiet">
-          You raise {BASE} troops a turn, plus 1 for every {LANDS} territories.
-        </Text>
-      </Reference>
     </Board>
   );
 }

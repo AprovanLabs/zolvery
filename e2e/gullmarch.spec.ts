@@ -4,7 +4,7 @@ import { choose, fits, seatTwo, startGame, toSetup } from './people';
 const map = (game: FrameLocator) => game.getByRole('group', { name: 'Map' });
 const mine = (game: FrameLocator) => map(game).getByRole('button', { name: /, Your,/ });
 const targets = (game: FrameLocator) => map(game).getByRole('button', { name: /, take for/ });
-const arrive = (game: FrameLocator) => game.getByText(/Pick where your \d+ troops arrive/);
+const arrive = (game: FrameLocator) => game.getByText(/Place \d+ troops on your land/);
 const end = (game: FrameLocator) => game.getByRole('button', { name: 'End turn' });
 
 // Cells overlap on the map, so a press goes to the middle of the territory.
@@ -43,24 +43,34 @@ test('raises troops and takes land in Gullmarch @phone', async ({ page }) => {
   const { game, errors } = await open(page);
   expect(await fits(page)).toBe(true);
   await expect(mine(game)).toHaveCount(3);
-  await expect(game.getByText('Round 1/8')).toBeVisible();
+  await expect(game.getByText(/Round 1 of 8/)).toBeVisible();
+  await expect(game.getByRole('img', { name: '3 of 11' })).toHaveCount(2);
   const before = await map(game).boundingBox();
 
   await press(mine(game).first());
   await expect(mine(game).first()).toHaveAttribute('aria-pressed', 'true');
-  await game.getByRole('button', { name: 'Regroup' }).click();
-  await expect(game.getByText('Pick where these troops move.')).toBeVisible();
+  await game.getByRole('button', { name: 'Move troops' }).click();
+  await expect(game.getByText('Choose where to move them.')).toBeVisible();
   await expect(map(game).getByRole('button', { name: /, move here/ })).toHaveCount(2);
-  await game.getByRole('button', { name: 'Back' }).click();
+  await game.getByRole('button', { name: 'Cancel' }).click();
   await press(mine(game).first());
   await expect(arrive(game)).toBeVisible();
 
+  await expect(end(game)).toBeHidden();
+  await press(
+    map(game)
+      .getByRole('button', { name: /, free,/ })
+      .first(),
+  );
+  await expect(game.getByRole('status')).toHaveText(/extra troop|harbor/);
+
   await muster(game);
+  await expect(game.getByText(/3 moves left/)).toBeVisible();
   await press(targets(game).first());
   await expect(mine(game)).toHaveCount(4);
   expect(await map(game).boundingBox()).toEqual(before);
   await finish(game);
-  await expect(game.getByText('Round 2/8')).toBeVisible({ timeout: 30_000 });
+  await expect(game.getByText(/Round 2 of 8/)).toBeVisible({ timeout: 30_000 });
   await expect(arrive(game)).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
@@ -77,7 +87,7 @@ test('plays Gullmarch by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(mine(game)).toHaveCount(4);
   await finish(game);
-  await expect(game.getByText('Round 2/8')).toBeVisible({ timeout: 20_000 });
+  await expect(game.getByText(/Round 2 of 8/)).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 

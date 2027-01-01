@@ -221,7 +221,7 @@ function MapCells(props: GridProps & { map: TerritoryMap }) {
   const { turned, room } = useMapRoom(props.map);
   const plan = territoryLayout(props.map, turned, props.flip);
   // Leaves room for scores above and controls below.
-  const fit = room ? Math.max(240, room - 280) / plan.height : Infinity;
+  const fit = room ? Math.max(240, room - 220) / plan.height : Infinity;
   return (
     <Cells
       key={+turned}

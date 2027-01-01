@@ -6,24 +6,3 @@
 .gullmarch .z-token.gm-many {
   font-size: calc(var(--z-t) * 0.42);
 }
-.gullmarch .gm-bar {
-  flex-wrap: nowrap;
-}
-.gm-key {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px 16px;
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-  font: var(--z-font-label);
-  font-weight: 500;
-}
-.gm-key li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gm-key svg {
-  flex: none;
-}
