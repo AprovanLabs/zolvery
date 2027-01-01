@@ -540,9 +540,9 @@ export const BUDGET = {
     endedMs: 4 * 3600_000,
     /** Seconds between refreshes while waiting on someone, and otherwise. */
     waiting: 1800,
-    idle: 3600,
-    /** Drawn boards remembered, and avatars. */
-    pictures: 16,
+    idle: 7200,
+    /** Drawn boards remembered, about 100 KB each, and avatars. */
+    pictures: 12,
     faces: 64,
     /** Boards whose game's widget failed, remembered so they aren't tried again. */
     failed: 256,

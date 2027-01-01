@@ -18,7 +18,7 @@ import { HttpError } from '../core/http';
 import { cache } from '../core/shared';
 import type { Matches, MatchRecord } from '../matches/service';
 import type { BoardArt } from '../previews';
-import { boardCache, remembering } from './boards';
+import { type Boards, remembering } from './boards';
 import { endingFor, type Played, standing } from './choose';
 
 /** What the client asking can show. */
@@ -132,9 +132,9 @@ export function gridLayout(
   matches: Matches,
   program: (version: string) => Promise<string | null>,
   draw: BoardArt,
+  boards: Boards,
 ): Layout {
   const L = BUDGET.widgetMatches;
-  const boards = boardCache();
   const has = cache<string, boolean>(BUDGET.widgets.games);
   const setups = cache<string, WidgetSetup>(L.setups);
   const failed = cache<string, true>(L.failed);
