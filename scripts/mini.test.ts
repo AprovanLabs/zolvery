@@ -8,6 +8,7 @@ import { drawPicture } from '../apps/server/src/previews/scene';
 import type { Mini } from '../packages/kit/src/mini';
 import {
   botNames,
+  deriveSeed,
   describeMini,
   directRules,
   type Game,
@@ -23,6 +24,7 @@ import {
   tableMinimum,
   tryMini,
   tryMiniTables,
+  tryWatch,
 } from '../packages/kit/src/runtime';
 import { offered } from '../packages/kit/src/runtime/mini/select';
 import type { Summarizer } from '../packages/kit/src/summary';
@@ -58,6 +60,7 @@ it.each(slugs)(
       day,
       moves: 200,
       sample: 6,
+      watch: false,
       each: (f, setup, match) => {
         if (!shots) return;
         const next = MOMENTS[seen.length];
@@ -107,6 +110,17 @@ it.each(slugs)(
     expect(t.stuck, 'turns that offer no move').toBe(0);
     expect(t.unwatched).toBeUndefined();
     expect(t.gaps).toEqual([]);
+    // A game given a place on watches has to suit one, with every prompt whole.
+    if (mini.watch !== undefined && mini.watch !== false) {
+      const w = await tryWatch(rules, m, {
+        seed: await deriveSeed('zolvery-test', 'mini'),
+        day,
+        setup: t.setup,
+      });
+      expect(w.why).toBeUndefined();
+      expect(w.watch).toBe(true);
+      expect(w.cut).toEqual([]);
+    }
     // Sealing a match grows it by about a third.
     expect(t.matchChars * 1.5).toBeLessThan(BUDGET.widgets.tokenChars);
     const { frame } = await startMini(rules, m, { seed, day, setup: t.setup });

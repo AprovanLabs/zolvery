@@ -151,7 +151,7 @@ export async function entries(
   const one = serializer();
   const layouts: Layout[] = [
     miniLayout(matches, draw, o.minis, o.boards),
-    coverLayout(draw),
+    coverLayout(draw, o.minis),
     gridLayout(matches, (v) => app.catalog.rules(v), draw, o.boards),
     glanceLayout(draw),
   ];

@@ -291,6 +291,7 @@ export async function playMini(
   if (after !== step.match) {
     const between = await showMini(ready, m, step.match, WIDGET_SEAT, { room });
     out.before = miniFrame(m, step.match, WIDGET_SEAT, between, next, { still: true });
+    out.before.was = miniFrame(m, match, WIDGET_SEAT, s, held);
   }
   return out;
 }

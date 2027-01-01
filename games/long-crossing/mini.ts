@@ -83,6 +83,7 @@ function effect(v: View, card: PlayingCard, pour = false) {
 }
 
 export default defineMini<View>({
+  watch: 9,
   accent: 'rose',
   things: {
     dune: { aliases: ['dune', 'sand'] },
