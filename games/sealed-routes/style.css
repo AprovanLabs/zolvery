@@ -1,0 +1,176 @@
+.z-board.sealed-routes {
+  gap: 8px;
+}
+.sealed-routes .z-private {
+  gap: 4px;
+  padding: 5px 8px 6px;
+  box-sizing: border-box;
+}
+.sealed-routes .z-private-head {
+  height: 30px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sealed-routes .z-private-head button.sr-act {
+  border-color: var(--z-ink);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.sr-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.sr-reveal .z-choice {
+  flex-wrap: nowrap;
+}
+.sr-reveal .z-choice button {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 5px;
+  overflow: hidden;
+}
+.sr-reveal .z-tag {
+  vertical-align: middle;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sr-routes {
+  gap: 7px;
+}
+.sr-routes > .sr-route {
+  gap: 2px;
+  min-height: 0;
+  padding: 6px 1px 5px;
+  border-radius: var(--z-radius-sm);
+}
+.sr-route > b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.sr-route > small {
+  display: grid;
+  font-size: 11.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sr-state {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.sr-route[data-empty] {
+  border-color: var(--z-muted);
+  color: var(--z-ink);
+}
+.sr-lost > b {
+  text-decoration: line-through;
+}
+.sr-long,
+.sr-toll {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: max(18px, calc(var(--z-c) * 0.2));
+  height: max(18px, calc(var(--z-c) * 0.2));
+  padding: 0 3px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 max(11px, calc(var(--z-c) * 0.12)) / 1 var(--z-display);
+}
+.z-edge:not([data-hint], [data-aim], .sr-held) .sr-long {
+  border-color: var(--z-muted);
+  color: var(--z-muted);
+}
+.sr-toll {
+  background: var(--z-hold);
+}
+.sealed-routes .z-edge.sr-held > i {
+  box-shadow:
+    inset 0 0 0 2px var(--z-ink),
+    0 0 0 3px var(--z-hold);
+}
+.sealed-routes .sr-hint {
+  min-height: 46px;
+}
+.sealed-routes .sr-hint > span {
+  text-wrap: balance;
+  align-self: center;
+}
+.sealed-routes .z-private-head button {
+  height: 30px;
+  padding-block: 0;
+}
+@media (max-width: 779px) {
+  .z-board.sealed-routes {
+    gap: 6px;
+    padding-block: 4px 8px;
+  }
+}
+
+/* Wide screens set the players and routes beside the map. */
+@media (min-width: 780px) {
+  .z-board.sealed-routes {
+    display: grid;
+    grid-template-columns: auto 320px;
+    grid-template-rows: auto auto 1fr;
+    justify-content: center;
+    align-items: start;
+    gap: 14px 24px;
+    max-width: 880px;
+  }
+  .sealed-routes > .z-edges {
+    grid-area: 1 / 1 / 4 / 2;
+    width: min(560px, calc(100vw - 400px));
+  }
+  .sealed-routes > :not(.z-edges) {
+    grid-column: 2;
+  }
+  .sealed-routes > .z-seats {
+    grid-row: 1;
+  }
+  .sealed-routes .z-private {
+    gap: 10px;
+    padding: 10px 12px 12px;
+  }
+  .sealed-routes .z-private-head {
+    height: 36px;
+  }
+  .sealed-routes .z-private-head button {
+    height: 36px;
+    padding: 0 14px;
+  }
+  .sealed-routes .sr-routes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sr-routes > .sr-route {
+    gap: 4px;
+    padding: 12px 4px;
+    border-radius: var(--z-radius);
+  }
+  .sr-route > b {
+    font-size: 22px;
+  }
+  .sr-route > small {
+    font-size: 13px;
+  }
+  .sr-reveal .z-choice {
+    width: 100%;
+  }
+  .sr-reveal .z-choice button {
+    flex: 1 1 0;
+    padding: 0 3px;
+  }
+  .sr-reveal .z-tag {
+    padding: 1px 6px;
+  }
+  .sealed-routes .sr-hint {
+    min-height: 64px;
+    align-items: flex-start;
+  }
+}

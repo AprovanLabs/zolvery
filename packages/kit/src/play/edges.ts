@@ -132,3 +132,158 @@ export function edgeGrid(rows: number, cols: number = rows): EdgeGrid {
     },
   };
 }
+
+/** The cheapest way between two points of an `EdgeNet`. */
+export interface NetPath {
+  cost: number;
+  /** The edges along the way, in order. */
+  edges: number[];
+}
+
+/** What each edge costs: a function, or one number per edge. `Infinity` closes an edge. */
+export type EdgeCost = ((edge: number) => number) | ArrayLike<number>;
+
+/**
+ * Points placed anywhere, joined by numbered edges, as towns joined by roads.
+ * Works with `flood` and draws with `<EdgeBoard grid={net}>`.
+ */
+export interface EdgeNet {
+  /** How many points there are. */
+  readonly size: number;
+  /** Every point in order. */
+  readonly cells: readonly number[];
+  /** Where each point sits, in units where neighbors are about 1 apart. */
+  readonly at: readonly (readonly [x: number, y: number])[];
+  readonly edgeCount: number;
+  readonly edges: readonly number[];
+  isCell(value: unknown): value is number;
+  isEdge(value: unknown): value is number;
+  fillEdges<T>(value: T | ((edge: number) => T)): T[];
+  /** The two points an edge joins. */
+  beside(edge: number): readonly [number, number];
+  /** The point across `edge` from `point`. */
+  across(edge: number, point: number): number;
+  /** The edge between two points, or -1. */
+  between(a: number, b: number): number;
+  /** The edges that touch a point. */
+  around(point: number): readonly number[];
+  neighbors(point: number): number[];
+  /** The cost of reaching every point from `from`. */
+  distances(from: number, cost?: EdgeCost): number[];
+  /** The cheapest way from `from` to `to`, or null when there is none. */
+  path(from: number, to: number, cost?: EdgeCost): NetPath | null;
+  /** Groups of points joined by edges that `open` accepts. */
+  groups(open: (edge: number) => boolean): number[][];
+}
+
+/**
+ * A network of points and the edges between them, for maps of towns and
+ * roads or any graph played on its lines. `<EdgeBoard grid={net}>` draws it,
+ * with `cell` describing each point.
+ */
+export function edgeNet(
+  at: readonly (readonly [number, number])[],
+  links: readonly (readonly [number, number])[],
+): EdgeNet {
+  const size = at.length;
+  const cells = at.map((_, i) => i);
+  const edges = links.map((_, e) => e);
+  const around: number[][] = cells.map(() => []);
+  links.forEach(([a, b], e) => {
+    around[a].push(e);
+    around[b].push(e);
+  });
+  const across = (e: number, i: number) => (links[e][0] === i ? links[e][1] : links[e][0]);
+  const index = (v: unknown, n: number): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n;
+
+  // Flat neighbors keep searches quick.
+  const first = new Int32Array(size + 1);
+  const next = new Int32Array(links.length * 2);
+  const by = new Int32Array(links.length * 2);
+  let k = 0;
+  for (const i of cells) {
+    first[i] = k;
+    for (const e of around[i]) {
+      next[k] = across(e, i);
+      by[k++] = e;
+    }
+  }
+  first[size] = k;
+
+  const spread = (
+    from: number,
+    cost: EdgeCost | undefined,
+    stop: number,
+    via: Int32Array | null,
+  ) => {
+    const d = new Float64Array(size).fill(Infinity);
+    const done = new Uint8Array(size);
+    const w =
+      typeof cost === 'function' ? Float64Array.from(edges, (e) => cost(e)) : (cost ?? null);
+    d[from] = 0;
+    for (;;) {
+      let u = -1;
+      let best = Infinity;
+      for (let i = 0; i < size; i++)
+        if (!done[i] && d[i] < best) {
+          best = d[i];
+          u = i;
+        }
+      if (u < 0 || u === stop) return d;
+      done[u] = 1;
+      for (let j = first[u]; j < first[u + 1]; j++) {
+        const v = next[j];
+        const c = w ? best + w[by[j]] : best + 1;
+        if (c < d[v]) {
+          d[v] = c;
+          if (via) via[v] = by[j];
+        }
+      }
+    }
+  };
+
+  return {
+    size,
+    cells,
+    at,
+    edgeCount: links.length,
+    edges,
+    isCell: (v): v is number => index(v, size),
+    isEdge: (v): v is number => index(v, links.length),
+    fillEdges: (v) =>
+      edges.map((e) => (typeof v === 'function' ? (v as (e: number) => any)(e) : v)),
+    beside: (e) => links[e],
+    across,
+    between: (a, b) => around[a]?.find((e) => across(e, a) === b) ?? -1,
+    around: (i) => around[i],
+    neighbors: (i) => around[i].map((e) => across(e, i)),
+    distances: (from, cost) => Array.from(spread(from, cost, -1, null)),
+    path(from, to, cost) {
+      const via = new Int32Array(size);
+      const d = spread(from, cost, to, via);
+      if (d[to] === Infinity) return null;
+      const way: number[] = [];
+      for (let i = to; i !== from; i = across(via[i], i)) way.push(via[i]);
+      return { cost: d[to], edges: way.reverse() };
+    },
+    groups(open) {
+      const seen = new Uint8Array(size);
+      const out: number[][] = [];
+      for (const i of cells) {
+        if (seen[i]) continue;
+        seen[i] = 1;
+        const group = [i];
+        for (let k = 0; k < group.length; k++)
+          for (const e of around[group[k]]) {
+            const j = across(e, group[k]);
+            if (seen[j] || !open(e)) continue;
+            seen[j] = 1;
+            group.push(j);
+          }
+        out.push(group);
+      }
+      return out;
+    },
+  };
+}

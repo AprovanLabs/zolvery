@@ -1354,6 +1354,76 @@ button.z-score > b {
   pointer-events: none;
 }
 
+/* Networks of points and lines. Lines stay visible while nobody can press them. */
+.z-edge > b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  rotate: var(--z-turn, 0deg);
+  pointer-events: none;
+}
+.z-edges[data-net] {
+  --z-stroke: clamp(7px, calc(var(--z-c) * 0.1), 11px);
+  background: var(--z-paper);
+}
+.z-edges[data-net][data-guides] .z-edge:not([data-on], [data-crossed]) > i {
+  --z-w: 3px;
+  background: var(--z-used);
+}
+.z-edges[data-net][data-live] .z-edge:not([data-on], [data-crossed], [aria-disabled]) > i {
+  background: color-mix(in srgb, var(--z-faint) 85%, white);
+}
+.z-edges .z-edge.z-edge[data-hint]:not([data-on]) > i {
+  --z-w: calc(var(--z-stroke) * 0.6);
+  background: repeating-linear-gradient(90deg, var(--z-ink) 0 7px, transparent 7px 12px);
+}
+.z-edges .z-edge.z-edge[data-way="down"][data-hint]:not([data-on]) > i {
+  background: repeating-linear-gradient(180deg, var(--z-ink) 0 7px, transparent 7px 12px);
+}
+.z-edges .z-edge[data-on][data-hint] > i {
+  box-shadow:
+    inset 0 0 0 2px var(--z-ink),
+    0 0 0 3px var(--z-hold);
+}
+.z-edges[data-net] .z-edge[data-on][data-last] > i {
+  --z-w: calc(var(--z-stroke) * 1.5);
+  background: var(--z-ink-of, var(--z-ink));
+  box-shadow:
+    inset 0 0 0 2.5px var(--z-ink),
+    0 0 0 3px var(--z-last);
+}
+.z-edges[data-net]
+  .z-edge.z-edge:is([data-aim], :focus-visible):not([data-on], [aria-disabled])
+  > i {
+  --z-w: calc(var(--z-stroke) * 1.25);
+  background: var(--z-aim);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+  opacity: 0.85;
+}
+.z-edge[data-dim] {
+  opacity: 0.3;
+}
+.z-edges[data-net] .z-edge-cell {
+  z-index: 3;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  box-sizing: border-box;
+  font-size: max(11px, calc(var(--z-c) * 0.2));
+}
+.z-edges[data-net] .z-edge-cell:not([data-tone], [data-own], [data-color], [data-last]) {
+  background: var(--z-paper);
+}
+.z-edges[data-net] .z-edge-cell.z-edge-cell:empty {
+  border: 0;
+  background: none;
+}
+.z-edges[data-net] .z-edge-cell[data-own] {
+  background: var(--z-c-own);
+}
+.z-edges[data-net] .z-edge-cell > .z-token {
+  --z-t: 100%;
+}
+
 /* Hex boards. The ground is painted beneath clear cells. */
 .z-cells.z-cells[data-hex] {
   --z-ground: color-mix(in srgb, var(--z-accent) 30%, white);
