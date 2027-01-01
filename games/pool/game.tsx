@@ -166,7 +166,11 @@ const FOULS = {
 export default function View({ state, result, move }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
-  const shots = useShots(state.replays, TABLE, { speed: 1.15 });
+  const shots = useShots(state.replays, TABLE, {
+    speed: 1.15,
+    sounds: { launch: 'tok', hit: 'clack' },
+    outcome: (p) => (p.foul ? 'bad' : null),
+  });
   const { play, clip } = shots;
   const live = table.active && !shots.busy;
 

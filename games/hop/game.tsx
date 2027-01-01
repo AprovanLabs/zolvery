@@ -1,5 +1,5 @@
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-import { Board, Button, defineGame, useRealtime, type ViewProps } from 'zolvery';
+import { Board, Button, defineGame, type StepSounds, useRealtime, type ViewProps } from 'zolvery';
 import { create, type Input, LENGTH, metres, RATE, type State, score, step } from './course';
 import { createScene, type Scene } from './draw';
 import { pilot } from './pilot';
@@ -36,6 +36,18 @@ export const game = defineGame({
   },
 });
 
+const SCALE = [0, 2, 4, 7, 9, 12];
+const SOUNDS: StepSounds<State> = {
+  jump: (_, s) => s.now.includes('jump') && 0.7,
+  boing: (_, s) => s.now.includes('hop') && { force: 0.6, pitch: 4 },
+  land: (_, s) => s.now.includes('land') && 0.6,
+  collect: (_, s) => s.now.includes('star') && { force: 0.7, pitch: SCALE[s.combo % 6] - 2 },
+  bonus: (_, s) => s.now.includes('combo'),
+  swish: (_, s) => s.now.includes('close'),
+  crash: (was, s) => !was.over && s.over === 'crash',
+  fall: (was, s) => !was.over && s.over === 'fall',
+};
+
 const KEYS = [' ', 'ArrowUp', 'w', 'W', 'Enter'];
 
 const hudOf = (s: State) => ({
@@ -59,6 +71,7 @@ export default function View({ daily }: ViewProps<typeof game>) {
   const run = useRealtime<typeof game>({
     running: going,
     holdMs: 1100,
+    sounds: SOUNDS,
     onStep(s) {
       scene.current?.stepped(s);
       const h = hudOf(s);

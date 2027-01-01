@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Seat } from '../api';
 import type { EdgeGrid, EdgeNet } from '../play/edges';
+import { lag, sound } from '../view/sound';
 import { cx, seatColor, vars } from './base';
 import { useShifts } from './board';
 import { useFit } from './fit';
@@ -276,6 +277,7 @@ export function EdgeBoard({
     const fresh = g.edges.filter((e) => now[e] && !was[e]);
     if (fresh.length > 12) return;
     fresh.forEach((e, k) => {
+      sound('place', { at: ref.current, force: 0.8, delay: lag(k * 80 + 80) });
       animate(
         ref.current!.querySelector(`[data-line="${e}"] > i`),
         [{ scale: flat(e) ? '0 1' : '1 0' }, { scale: '1 1' }],

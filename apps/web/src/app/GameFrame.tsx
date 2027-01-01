@@ -16,6 +16,7 @@ import {
   roomBridge,
   roomNotice,
   shapeNotice,
+  soundBridge,
   tiltBridge,
   tiltNotice,
   withLandscape,
@@ -27,8 +28,9 @@ import { gameDataAt } from './data';
 import { drafts } from './drafts';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { Sideways } from './orientation';
-import { hurry, prefer, preferred, speed, watchPreferences } from './prefer';
+import { hurry, prefer, preferred, speed } from './prefer';
 import { watchRoom } from './room';
+import { soundFor, soundOn, watchSound } from './sound';
 import { tiltFor } from './tilt';
 import { Button, Dialog } from './ui';
 
@@ -85,6 +87,7 @@ export function GameFrame({
           withPreferences(host.get() as unknown as Record<string, unknown>, {
             ...preferred(),
             speed: pace,
+            sound: soundOn(),
             ...(hurry(pace) ? { hurry: true } : {}),
           }),
           side.current,
@@ -120,11 +123,15 @@ export function GameFrame({
       (answer) => setAsking(answer && { answer }),
     );
     const moves = bridgeFor(host);
+    const sounds = soundFor();
     const bridge = roomBridge(
       tiltBridge(
-        preferBridge(
-          unsent.bridge(dataBridge(ending?.bridge(moves) ?? moves, gameDataAt(src))),
-          (p) => prefer({ auto: p.auto, sound: p.sound }),
+        soundBridge(
+          preferBridge(
+            unsent.bridge(dataBridge(ending?.bridge(moves) ?? moves, gameDataAt(src))),
+            (p) => prefer({ auto: p.auto }),
+          ),
+          (b) => live && sounds.hear(b),
         ),
         tilt.want,
       ),
@@ -202,10 +209,11 @@ export function GameFrame({
       space?.update();
       frame.update(inputs());
     };
-    let paced = speed();
-    const unpace = watchPreferences(() => {
-      if (speed() === paced) return;
-      paced = speed();
+    const chosen = () => `${speed()}|${soundOn()}`;
+    let paced = chosen();
+    const unpace = watchSound(() => {
+      if (chosen() === paced) return;
+      paced = chosen();
       frame.update(inputs());
     });
     return () => {
@@ -217,6 +225,7 @@ export function GameFrame({
       forget();
       space?.stop();
       tilt.stop();
+      sounds.stop();
       clearTimeout(settle);
       frame.unmount();
     };

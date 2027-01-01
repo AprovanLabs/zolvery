@@ -17,6 +17,7 @@ import { useSession } from '../app/api';
 import { useObservation } from '../app/GameFrame';
 import { localExecutor } from '../app/local';
 import { Sideways } from '../app/orientation';
+import { SoundButton } from '../app/SoundButton';
 import { BarButton, Button, Notice, Pick } from '../app/ui';
 import { GroupForm } from '../play/group';
 import {
@@ -317,6 +318,7 @@ export function Preview({
         )}
         {simple ? (
           <span className="ed-push">
+            <SoundButton />
             {a.daily ? (
               <BarButton
                 icon="shuffle"
@@ -358,6 +360,7 @@ export function Preview({
             Settings
           </Button>
         )}
+        {!simple && <SoundButton />}
       </div>
       {((more && settings) || a.needsContent) && (
         <div className="ed-settings">

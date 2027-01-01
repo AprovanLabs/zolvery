@@ -12,6 +12,7 @@ import {
 import { cx, type Piece } from './base';
 import { type CardFaces, Face } from './face';
 import { type Box2, frameOf, snake } from './snake';
+import { useSound } from './sound';
 
 const U = 40;
 const SPOTS: Record<number, string> = {
@@ -58,6 +59,7 @@ export const DOMINO_FACES: CardFaces<Domino> = {
   back: 'Face-down domino',
   className: 'z-dom',
   ratio: 2,
+  material: 'stone',
 };
 
 /** One upright domino, such as `<DominoFace tile="36" />`. Null is face down. */
@@ -123,6 +125,7 @@ export function DominoBoard({
   const view = `${f.x * U - pad} ${f.y * U - pad} ${f.w * U + pad * 2} ${f.h * U + pad * 2}`;
   const marked = last ? dominoId(last) : null;
   const n = s.laid.length;
+  useSound(n, (was, now) => now > was && { sound: 'place', material: 'stone' });
   const pinned = note != null && marked ? s.laid.find((t) => dominoId(t.tile) === marked) : null;
 
   const open = lineEnds(line);
@@ -170,7 +173,7 @@ export function DominoBoard({
   };
 
   return (
-    <div className={cx('z-domboard z-grow', className)}>
+    <div className={cx('z-domboard z-grow', className)} data-material="stone">
       {/* biome-ignore lint/a11y/useSemanticElements: an SVG holds the pieces */}
       <svg viewBox={view} role="group" aria-label={label}>
         <svg role="img" aria-label={said} overflow="visible">

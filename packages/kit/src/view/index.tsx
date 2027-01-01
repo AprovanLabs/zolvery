@@ -6,14 +6,17 @@ import { fixedMath } from '../realtime/math';
 import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
 import { DRAFTS } from '../runtime/drafts';
+import { MOVED_ON } from '../runtime/peer';
 import { PREFER, type Preferences } from '../runtime/prefer';
 import { LANDSCAPE } from '../runtime/room';
+import { pending } from '../ui/motion';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
 import { receiveDrafts } from './drafts';
 import { useEnding } from './ending';
 import { receive } from './prefer';
 import { hearLandscape } from './room';
+import { answered, byHand, sound, useMatchSounds } from './sound';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
 
@@ -53,14 +56,20 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     useEffect(() => {
       if (result) run?.many?.stop(result, props.state);
     }, [run, result]);
+    useMatchSounds(props, pending, !!run);
     const move = useCallback(async (name: string, args?: unknown): Promise<Outcome> => {
       const tools = (globalThis as { tools?: Tools }).tools;
+      const asked = byHand();
+      answered();
+      let out: Outcome;
       try {
         const call = tools![BRIDGE_NAMESPACE][BRIDGE_MOVE];
-        return (await call(encodeMove([name, args]))) as Outcome;
+        out = (await call(encodeMove([name, args]))) as Outcome;
       } catch {
-        return { ok: false, reason: 'That move did not go through' };
+        out = { ok: false, reason: 'That move did not go through' };
       }
+      if (asked && out?.ok === false && out.reason !== MOVED_ON) sound('nope');
+      return out;
     }, []) as MoveSender<any>;
     const myTurn = props.me !== null && props.turn.includes(props.me);
     return (

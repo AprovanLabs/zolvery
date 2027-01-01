@@ -1,5 +1,6 @@
 import {
   Board,
+  type ClipSound,
   defineGame,
   type Point,
   Seats,
@@ -163,10 +164,23 @@ const FLIGHT = 0.35;
 export default function View({ state, result, move }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
-  const show = useReplay(state.replays, () => ({ time: FLIGHT }), {
-    lead: 0.3,
-    rest: 0.45,
-  });
+  const show = useReplay(
+    state.replays,
+    (p) => {
+      const sounds: ClipSound[] = [
+        { t: 0, sound: 'throw', force: 0.7 },
+        { t: FLIGHT, sound: p.hit.n ? 'thunk' : 'knockLight' },
+      ];
+      if (p.end === 'bust') sounds.push({ t: FLIGHT, sound: 'bad', delay: 200 });
+      else if (p.end === 'out') sounds.push({ t: FLIGHT, sound: 'score' });
+      else if (p.end === 'turn' && p.sum > 0) sounds.push({ t: FLIGHT, sound: 'good', delay: 200 });
+      return { time: FLIGHT, sounds };
+    },
+    {
+      lead: 0.3,
+      rest: 0.45,
+    },
+  );
   const { play } = show;
   const live = table.active && !show.busy;
 

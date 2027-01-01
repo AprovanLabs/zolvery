@@ -2,6 +2,7 @@
 // and `rotate`, which leave `transform` to styles.
 import { useLayoutEffect, useRef } from 'react';
 import { quicken } from '../view/prefer';
+import { lag, materialAt, reopened, sound } from '../view/sound';
 
 export const still = () =>
   typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,12 +59,15 @@ export function slide(el: Element, dx: number, dy: number, ms = 240, delay = 0, 
 export const flip = (el: Element, delay = 0) =>
   animate(el, [{ scale: '0.05 1' }, { scale: '1 1' }], 220, delay);
 
-export const shake = (el: Element) =>
-  animate(
+/** Shakes something that refused. `quiet` leaves out the sound. */
+export const shake = (el: Element, quiet = false) => {
+  if (!quiet) sound('nope');
+  return animate(
     el,
     [0, -5, 5, -3, 0].map((x) => ({ translate: `${x}px 0` })),
     260,
   );
+};
 
 /** A new piece settles into place. */
 export const land = (el: Element | null | undefined, delay = 0) =>
@@ -171,14 +175,20 @@ export function after(a: Animation | null, then: () => void) {
 /**
  * Calls `changed` with the previous value whenever `value` changes after
  * mounting. `wait` is how long pieces on a board will still be moving.
+ * `hear` sounds the change, also when nothing moves.
  */
-export function useChange<T>(value: T, changed: (was: T, wait: number) => void) {
+export function useChange<T>(
+  value: T,
+  changed: (was: T, wait: number) => void,
+  hear?: (was: T, wait: number) => void,
+) {
   const was = useRef(value);
   useLayoutEffect(() => {
     if (Object.is(was.current, value)) return;
     const old = was.current;
     was.current = value;
     // Boards further down the page start moving later in this same commit.
+    if (hear) queueMicrotask(() => hear(old, lag(pending())));
     if (!still()) queueMicrotask(() => changed(old, pending()));
   }, [value]);
 }
@@ -239,6 +249,21 @@ export function keysOf(cards: readonly (string | null)[]) {
 }
 
 type Spot = { x: number; y: number; i: number; down: boolean; el: HTMLElement };
+
+/** What cards arriving sound like. Tiles of a harder material clack. */
+function cardSounds(box: HTMLElement, laid: number[], turned: number[], dealt: number[]) {
+  const material = materialAt(box);
+  const hard = material && material !== 'paper';
+  const one = (delay: number, force = 1) =>
+    sound(hard ? 'place' : 'card', { at: box, delay: lag(delay), force });
+  for (const d of laid) one(d);
+  for (const d of turned) sound('flip', { material: material ?? 'paper', delay: lag(d) });
+  if (dealt.length > 2 && !hard) sound('deal', { delay: lag(dealt[0]) });
+  else
+    dealt.slice(0, 4).forEach((d, k) => {
+      one(Math.max(d, k * 80), dealt.length > 1 ? 0.8 : 1);
+    });
+}
 
 export const dealIn = (el: HTMLElement, delay: number) => {
   slide(el, 0, -40, 260, delay, true);
@@ -317,14 +342,26 @@ export function useCardMotion(
     if (!old && !deal && !again) return;
     const step = Math.min(gap, Math.max(400, gap * 3) / Math.max(1, fresh.length));
     let k = 0;
+    const laid: number[] = [];
+    const flips: number[] = [];
+    const dealt: number[] = [];
     for (const el of fresh) {
       const id = el.dataset.card!;
       const spot = now.get(id)!;
-      if (travels && !again && (copies ? travelCopy(id, el) : travel(id, el))) continue;
-      if (!spot.down && turned.has(spot.i)) flip(el, k * step);
-      else how.current(el, k * step, k);
+      if (travels && !again && (copies ? travelCopy(id, el) : travel(id, el))) {
+        laid.push(160);
+        continue;
+      }
+      if (!spot.down && turned.has(spot.i)) {
+        flip(el, k * step);
+        flips.push(k * step);
+      } else {
+        how.current(el, k * step, k);
+        dealt.push(k * step + 100);
+      }
       k++;
     }
+    if (fresh.length && (old || again || !reopened())) cardSounds(box, laid, flips, dealt);
   }, [signature]);
 }
 
@@ -338,6 +375,7 @@ export function tumble(die: HTMLElement, value: number, order = 0, delay = 0) {
   const pyramid = die.hasAttribute('data-pyramid') || die.hasAttribute('data-stick');
   const spin = pyramid ? 50 : 110;
   const wait = delay + Math.min(order, 5) * 45;
+  if (!reopened()) sound('roll', { delay: lag(delay) });
   const a = animate(
     die,
     [

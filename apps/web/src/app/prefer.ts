@@ -24,9 +24,22 @@ export function prefer(p: Preferences) {
   for (const l of listeners) l();
 }
 
+/** Follows a choice made in another tab. */
+const elsewhere = (e: StorageEvent) => {
+  if (e.key !== 'zolvery.prefer') return;
+  held = null;
+  for (const l of listeners) l();
+};
+
 export const watchPreferences = (l: () => void) => {
+  if (!listeners.size && typeof addEventListener === 'function')
+    addEventListener('storage', elsewhere);
   listeners.add(l);
-  return () => void listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+    if (!listeners.size && typeof removeEventListener === 'function')
+      removeEventListener('storage', elsewhere);
+  };
 };
 
 export const speed = (): Speed => preferred().speed ?? DEFAULT_SPEED;

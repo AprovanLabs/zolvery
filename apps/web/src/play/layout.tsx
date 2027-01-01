@@ -6,6 +6,7 @@ import { timeLeft } from '../app/format';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
+import { SoundButton } from '../app/SoundButton';
 import { BarButton, Detail, Dialog, Page, Section } from '../app/ui';
 import { hasRules, learn } from './known';
 import { type Intro, RulesDialog } from './rules';
@@ -117,15 +118,18 @@ export function GameLayout({
   const turns = playsSideways(game.manifest);
   const sideways = useSideways(turns && !setup);
 
-  const done = () => {
-    close();
-    // Keys go back to the game. The dialog has returned focus by the next frame.
+  // Keys go back to the game. A dialog has returned focus by the next frame.
+  const refocus = () => {
     if (window === window.top)
       requestAnimationFrame(() =>
         document
           .querySelector<HTMLElement>('.play-main .game-frame[data-ready] iframe')
           ?.focus({ preventScroll: true }),
       );
+  };
+  const done = () => {
+    close();
+    refocus();
   };
   const read = () => {
     learn(game);
@@ -149,6 +153,7 @@ export function GameLayout({
               onClick={show('rules')}
             />
           )}
+          {!setup && <SoundButton then={refocus} />}
           <Slot name="game.bar" props={{ game, version }} off={offline} />
           {primary}
           <Slot name="game.tools" props={{ game }} off={offline} />

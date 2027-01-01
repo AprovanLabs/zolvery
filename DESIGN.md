@@ -167,6 +167,10 @@ Steps that need no decision, such as the roll that opens a turn, can happen auto
 
 Computer players pause between turns long enough to follow. One choice of speed, on the setup screen and in the game's details, holds for every game. After a move that needs words, `useBeat` tells it for a moment where the prompt usually stands, names who acted in a pill, and marks that player and anyone it affected with a ring and a word or two. Nothing piles up into a history.
 
+## Sound
+
+Games sound like a tabletop: wooden pieces, marbles, cards, dice, and small acoustic instruments such as the marimba. Sound is quiet, short, and playful, even in sports games, and never electronic. It accompanies something visible and is never the only sign of it. Every game draws on the same [catalog](docs/sound.md), and one speaker icon in the top bar turns sound off for all of them.
+
 ## Voice & Content Strategy
 
 Plain words in sentence case. Buttons name what happens and its value, such as "Score 15 in Fives". A hint is one short sentence, such as "Your turn. Tap dice to keep them." Errors say what went wrong and offer one way forward. Refusals from rules are short and specific, such as "That cell is taken". Speak to players in their own words, such as games and computer players. Keep tools such as embed code for makers.

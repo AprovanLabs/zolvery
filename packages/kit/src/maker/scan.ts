@@ -44,6 +44,8 @@ export interface ScanTools {
   play(start: Match, deadline: number, strength: Strength): Promise<Match>;
   outOfTime(e: unknown): boolean;
   kindOf(e: unknown): string | undefined;
+  /** The game's source files. */
+  files?: Record<string, unknown>;
 }
 
 export const SCAN_MATCHES = 20;
@@ -59,6 +61,12 @@ const LINK =
 // Joiners inside emoji are fine.
 const HIDDEN =
   /(?![\t\n\r])[\p{Cc}\u00ad\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
+
+const OWN_AUDIO =
+  /\b(?:webkit)?AudioContext\b|\bnew\s+Audio\s*\(|<audio\b|createElement\(\s*['"`]audio['"`]/;
+
+const OWN_SWITCH =
+  /^(?:(?:game|play|enable|toggle)[ _-]?)?(?:sounds?(?:[ _-]?effects)?|sfx|audio|(?:un)?mute[d]?)(?:[ _-]?(?:on|off))?$/i;
 
 const plainName = (s: string) =>
   s
@@ -120,7 +128,7 @@ export async function scanGame(
   game: PackedGame,
   executor: Executor,
   o: ScanOptions,
-  { step, play, outOfTime, kindOf }: ScanTools,
+  { step, play, outOfTime, kindOf, files = {} }: ScanTools,
 ) {
   const m = game.manifest;
   const known = o.known !== false;
@@ -190,6 +198,26 @@ export async function scanGame(
       warn(`"${same}" is already listed. A name of its own helps players tell them apart.`);
     throw new Error(`"${same}" is already listed. Choose another name.`);
   });
+
+  const noisy = Object.entries(files).find(
+    ([path, body]) =>
+      /\.(mp3|wav|ogg)$/i.test(path) ||
+      (/\.[jt]sx?$/.test(path) &&
+        !/\.test\./.test(path) &&
+        typeof body === 'string' &&
+        OWN_AUDIO.test(body)),
+  );
+  const own = Object.entries(m.settings).find(
+    ([key, s]) => OWN_SWITCH.test(key) || OWN_SWITCH.test(s.label),
+  );
+  if (noisy || own)
+    await step('sound', 'Sound', async () =>
+      warn(
+        noisy
+          ? `${noisy[0]} brings its own audio, which ignores the player's sound setting. Use playSound or useSound from the kit.`
+          : `Remove the setting "${own![1].label}". Players turn sound on or off once for every game.`,
+      ),
+    );
 
   if (m.daily) {
     await step('daily', 'Daily puzzles', async () => {

@@ -1,10 +1,22 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
 import { useHold } from '../view/ending';
 import { useSpeed } from '../view/prefer';
-import { beatFor, beatsOf, enqueueBeats, type Shown, type Told, targetsOf } from './beats';
+import { audible, lag } from '../view/sound';
+import {
+  type Beat,
+  beatFor,
+  beatsOf,
+  enqueueBeats,
+  type Shown,
+  soundOf,
+  type Told,
+  targetsOf,
+} from './beats';
+import { pending } from './motion';
+import { cue } from './sound';
 
 export type { Beat } from './beats';
 
@@ -16,6 +28,15 @@ export interface BeatMove {
   together: boolean;
 }
 
+/** Games written before beats sounded at full speed may not expect to be asked. */
+function heardOnly(tell: () => Told): Beat[] {
+  try {
+    return beatsOf(tell());
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Stops for a moment after each move to tell who acted and what happened.
  * `tell` compares the state before and after and returns a `Beat`, a few in
@@ -23,7 +44,8 @@ export interface BeatMove {
  * `Heading`, `Status`, or `Seats`, and hold moves back while `busy`.
  *
  * How long it lasts follows the player's choice of speed. At the fastest
- * speed nothing is told, so keep the latest news in the view as well.
+ * speed nothing is told, so keep the latest news in the view as well. Beats
+ * still sound then.
  */
 export function useBeat<S>(
   state: S,
@@ -41,6 +63,8 @@ export function useBeat<S>(
     turn,
     id: 0,
     queue: [] as readonly Shown[],
+    /** Told too fast to show, and only heard. */
+    quick: [] as readonly Beat[],
   }));
   let now = kept;
   if (kept.at !== at) {
@@ -48,15 +72,14 @@ export function useBeat<S>(
     const me = match?.me ?? null;
     const choosing =
       me !== null && kept.turn.length > 1 && kept.turn.includes(me) && turn.includes(me);
+    const move = {
+      by: kept.turn.length === 1 ? kept.turn[0] : null,
+      together: kept.turn.length > 1,
+    };
     const told =
       speed === 'fast' || back
         ? []
-        : beatsOf(
-            tell(kept.state, state, {
-              by: kept.turn.length === 1 ? kept.turn[0] : null,
-              together: kept.turn.length > 1,
-            }),
-          ).map((b) =>
+        : beatsOf(tell(kept.state, state, move)).map((b) =>
             // Whoever was already choosing keeps their controls.
             b.hold === undefined && choosing ? { ...b, hold: false } : b,
           );
@@ -66,6 +89,10 @@ export function useBeat<S>(
       turn,
       id: kept.id + told.length,
       queue: back ? [] : enqueueBeats(kept.queue, told, kept.id),
+      quick:
+        speed === 'fast' && !back && audible()
+          ? heardOnly(() => tell(kept.state, state, move))
+          : [],
     };
     setKept(now);
   }
@@ -80,6 +107,21 @@ export function useBeat<S>(
     return () => clearTimeout(t);
   }, [id]);
 
+  useEffect(() => {
+    if (beat) cue(soundOf(beat), lag(pending()));
+  }, [id]);
+  const heard = useRef(now.quick);
+  useEffect(() => {
+    if (heard.current === now.quick) return;
+    heard.current = now.quick;
+    now.quick
+      .map(soundOf)
+      .filter((c) => !!c)
+      .slice(0, 2)
+      .forEach((c, k) => {
+        cue(c, lag(pending()) + k * 250);
+      });
+  }, [now.quick]);
   useHold(!!beat);
 
   const hit = targetsOf(beat);

@@ -5,14 +5,77 @@ import type { Arena, Point, Replays, Roll, Shot, ShotPlay, Spots } from '../play
 import { MatchContext } from '../view/context';
 import { useHold } from '../view/ending';
 import { quicken } from '../view/prefer';
+import { audible, sound, warm } from '../view/sound';
 import { still } from './motion';
+import type { SoundOptions } from './sound';
+import type { Sound } from './sounds';
+
+/** A sound `t` seconds into a clip. */
+export interface ClipSound extends SoundOptions {
+  t: number;
+  sound: Sound;
+}
 
 /** Something that unfolds over `time` seconds, such as a `Roll`. */
 export interface Clip {
   time: number;
   /** Seconds to rest after this clip, in place of the usual rest. */
   rest?: number;
+  /** What is heard along the way. A `Roll` sounds its hits and drops by itself. */
+  sounds?: readonly ClipSound[];
 }
+
+/** How a `Roll` sounds. False leaves that part silent. */
+export interface RollSounds {
+  /** The launch. Defaults to `hit`. */
+  launch?: Sound | false;
+  /** Two bodies meeting. Defaults to `hit`. */
+  hit?: Sound | false;
+  /** A body meeting a wall. Defaults to `bump`. */
+  bump?: Sound | false;
+  /** A body falling into a hole. Defaults to `drop`. */
+  drop?: Sound | false;
+  /** A body leaving the table. Defaults to `fall`. */
+  out?: Sound | false;
+}
+
+const isRoll = (c: Clip): c is Roll =>
+  Array.isArray((c as Roll).hits) && Array.isArray((c as Roll).drops);
+
+/** The sounds of a roll, thinned so a break stays clear. */
+export function rollSounds(roll: Roll, o: RollSounds = {}, power?: number): ClipSound[] {
+  const { launch = 'hit', hit = 'hit', bump = 'bump', drop = 'drop', out = 'fall' } = o;
+  const all: ClipSound[] = [];
+  const add = (name: Sound | false, t: number, force: number) => {
+    if (name && t <= roll.time + 0.05) all.push({ t, sound: name, force });
+  };
+  if (power !== undefined) add(launch, 0, 0.35 + 0.65 * Math.min(1, power / 1000));
+  const last = new Map<string, number>();
+  const burst = new Map<string, number>();
+  for (const h of roll.hits) {
+    const name = h.other < 0 ? bump : hit;
+    if (!name || h.force < 0.03) continue;
+    const force = Math.min(1, 0.2 + h.force * 1.2);
+    const since = h.t - (last.get(name) ?? -1);
+    if (since < 0.08) {
+      // Many at once, as in a break, ring on a little longer.
+      const more = burst.get(name) ?? 0;
+      if (h.other >= 0 && more < 3 && h.force > 0.1) {
+        burst.set(name, more + 1);
+        add(name, h.t - since + 0.08 * (more + 1), force * (0.7 - more * 0.15));
+      }
+      continue;
+    }
+    last.set(name, h.t);
+    burst.set(name, 0);
+    add(name, h.t, force);
+  }
+  for (const d of roll.drops) add(d.hole >= 0 ? drop : out, d.t, d.hole >= 0 ? 1 : 0.7);
+  return all.sort((a, b) => a.t - b.t);
+}
+
+const soundsOf = (c: Clip | null): readonly ClipSound[] =>
+  !c ? [] : (c.sounds ?? (isRoll(c) ? rollSounds(c) : []));
 
 /** Options for `useReplay`. */
 export interface ReplayOptions {
@@ -119,9 +182,16 @@ export function useReplay<T extends { seat: Seat }, C extends Clip>(
     if (!busy) return;
     let now = t;
     let before = performance.now();
+    const heard = audible() ? soundsOf(clip) : [];
+    let next = 0;
+    while (next < heard.length && heard[next].t < now) next++;
     let id = requestAnimationFrame(function tick(stamp) {
       now += (Math.min(100, Math.max(0, stamp - before)) / 1000) * pace;
       before = stamp;
+      while (next < heard.length && heard[next].t <= now) {
+        const { sound: name, force, pitch, material, delay } = heard[next++];
+        sound(name, { force, pitch, material, delay });
+      }
       if (now >= length + pause) {
         setAt({ n: n + 1, t: -Infinity });
         return;
@@ -162,6 +232,10 @@ export interface ShotPlayback {
 export interface ShotOptions<T> extends ReplayOptions {
   /** Seconds to rest after a particular play, such as one that ends a round. */
   linger?: (play: T) => number | undefined;
+  /** Other sounds for launches, hits, and drops. */
+  sounds?: RollSounds;
+  /** A sound for how a play came out, heard as it lands or at `t` seconds. */
+  outcome?: (play: T, roll: Roll) => Sound | ClipSound | null | undefined | false;
 }
 
 /** Ends a recorded roll once nothing visibly moves. */
@@ -191,6 +265,8 @@ export function useShots<T extends ShotPlay>(
   arena: Arena | ((play: T) => Arena),
   options?: ShotOptions<T>,
 ): Replay<T, Roll> & { table: ShotPlayback } {
+  const voiced = Object.values({ out: 'fall', ...options?.sounds }).filter((s): s is Sound => !!s);
+  useEffect(() => warm(voiced), [voiced.join()]);
   const r = useReplay(
     replays,
     (p) => {
@@ -199,6 +275,14 @@ export function useShots<T extends ShotPlay>(
         a.roll(p.from, p.body ?? 0, p.shot, { record: true }),
         a.radius * 0.15,
       );
+      const heard = rollSounds(clip, options?.sounds, p.shot.power);
+      const end = options?.outcome?.(p, clip);
+      if (end) {
+        const one = typeof end === 'string' ? { t: clip.time, sound: end } : end;
+        heard.push({ ...one, t: Math.min(one.t, clip.time) });
+        heard.sort((x, y) => x.t - y.t);
+      }
+      clip.sounds = heard;
       const linger = options?.linger?.(p);
       return linger === undefined ? clip : { ...clip, rest: linger };
     },

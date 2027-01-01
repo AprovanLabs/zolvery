@@ -3,6 +3,7 @@ import { type JSX, type ReactNode, useEffect, useLayoutEffect, useRef, useState 
 import type { Outcome, Seat } from '../api';
 import { cleanText, longestText, type TextLimits, textProblem } from '../play/submissions';
 import { dropDraft } from '../view/drafts';
+import { lag, sound } from '../view/sound';
 import { Button, cx, vars } from './base';
 import type { Cover } from './council';
 import { useKeys } from './keys';
@@ -307,10 +308,23 @@ export function EntryList({
     }
   };
   useLayoutEffect(() => turn(''), []);
-  useChange(`${id}|${marks}`, (was) => {
-    const cut = was.lastIndexOf('|');
-    turn(was.slice(0, cut) === String(id) ? was.slice(cut + 1) : '');
-  });
+  useChange(
+    `${id}|${marks}`,
+    (was) => {
+      const cut = was.lastIndexOf('|');
+      turn(was.slice(0, cut) === String(id) ? was.slice(cut + 1) : '');
+    },
+    (was) => {
+      const cut = was.lastIndexOf('|');
+      const from = was.slice(0, cut) === String(id) ? was.slice(cut + 1) : '';
+      let k = 0;
+      for (let i = 0; i < marks.length; i++) {
+        if (from[i] === marks[i]) continue;
+        if (marks[i] === 'u') sound('flip', { material: 'paper', delay: lag(k++ * 110) });
+        else if (marks[i] === 's') sound('card', { force: 0.7 });
+      }
+    },
+  );
   const long = entries.some((e) => typeof e.text === 'string' && e.text.length > 22);
   const across = columns ?? (long || entries.length === 1 ? 1 : 2);
   if (!entries.length)
