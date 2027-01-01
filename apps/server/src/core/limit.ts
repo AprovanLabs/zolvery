@@ -106,29 +106,113 @@ export function serial() {
   };
 }
 
+/** Further bounds on `slots()`. */
+export interface SlotOptions {
+  /** Of `max`, how many slots only urgent work may take. */
+  reserve?: number;
+  /** Caps how much waits across every set of slots that shares it. */
+  shared?: { waiting: number; max: number };
+}
+
+/** How one piece of work asks for a slot. */
+export interface Turn {
+  /** May take reserved slots, goes ahead of other waiting work, and displaces it from a full queue. */
+  urgent?: boolean;
+  /** Called when the work has to wait. `leave` gives up its place. Returns what to undo after. */
+  onWait?: (leave: () => void) => () => void;
+}
+
+interface Waiter {
+  urgent: boolean;
+  go(): void;
+  drop(): void;
+}
+
 /**
  * Runs at most `max` pieces of work at once. Past `queue` more waiting, or
  * after waiting longer than `waitMs`, `full()` is thrown.
  */
-export function slots(max: number, queue: number, full: () => Error, waitMs = Infinity) {
+export function slots(
+  max: number,
+  queue: number,
+  full: () => Error,
+  waitMs = Infinity,
+  { reserve = 0, shared }: SlotOptions = {},
+) {
   let active = 0;
-  const waiting: (() => void)[] = [];
-  return async <T>(work: () => Promise<T>): Promise<T> => {
-    let late = false;
-    if (active < max) active++;
-    else if (waiting.length >= queue) throw full();
+  // Urgent work waits ahead of the rest.
+  const waiting: Waiter[] = [];
+  const fits = (urgent: boolean) => active < (urgent ? max : max - reserve);
+  const crowded = () => waiting.length >= queue || (!!shared && shared.waiting >= shared.max);
+
+  return async <T>(work: () => Promise<T>, { urgent = false, onWait }: Turn = {}): Promise<T> => {
+    if (fits(urgent)) active++;
     else {
-      const asked = performance.now();
-      await new Promise<void>((go) => waiting.push(go));
-      late = performance.now() - asked > waitMs;
+      if (crowded()) {
+        const last = waiting.at(-1);
+        if (!urgent || !last || last.urgent) throw full();
+        last.drop();
+      }
+      await new Promise<void>((resolve, reject) => {
+        const leave = () => {
+          waiting.splice(waiting.indexOf(w), 1);
+          if (shared) shared.waiting--;
+          clearTimeout(timer);
+          undo?.();
+        };
+        const w: Waiter = {
+          urgent,
+          go() {
+            // A busy event loop can run the timer late.
+            if (timer && performance.now() - asked > waitMs) return w.drop();
+            leave();
+            active++;
+            resolve();
+          },
+          drop() {
+            leave();
+            reject(full());
+          },
+        };
+        const asked = performance.now();
+        const timer = Number.isFinite(waitMs) ? setTimeout(w.drop, waitMs).unref() : undefined;
+        const after = urgent ? waiting.findIndex((x) => !x.urgent) : -1;
+        waiting.splice(after < 0 ? waiting.length : after, 0, w);
+        if (shared) shared.waiting++;
+        const undo = onWait?.(w.drop);
+      });
     }
     try {
-      if (late) throw full();
       return await work();
     } finally {
-      const go = waiting.shift();
-      if (go) go();
-      else active--;
+      active--;
+      while (waiting.length && fits(waiting[0].urgent)) waiting[0].go();
+    }
+  };
+}
+
+/** `slots()` for each key, with at most `all` pieces waiting across every key. */
+export function slotsPerKey(
+  max: number,
+  queue: number,
+  all: number,
+  full: () => Error,
+  waitMs = Infinity,
+  { reserve }: Pick<SlotOptions, 'reserve'> = {},
+) {
+  const shared = { waiting: 0, max: all };
+  const keys = new Map<string, { run: ReturnType<typeof slots>; users: number }>();
+  return async <T>(id: string, work: () => Promise<T>, turn?: Turn): Promise<T> => {
+    let k = keys.get(id);
+    if (!k) {
+      k = { run: slots(max, queue, full, waitMs, { reserve, shared }), users: 0 };
+      keys.set(id, k);
+    }
+    k.users++;
+    try {
+      return await k.run(work, turn);
+    } finally {
+      if (!--k.users) keys.delete(id);
     }
   };
 }

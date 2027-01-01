@@ -30,7 +30,7 @@ import {
   send,
   type Upgrade,
 } from './http';
-import { clientKey, gauge, limiter, tooMany } from './limit';
+import { clientKey, gauge, limiter, slotsPerKey, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
@@ -499,7 +499,10 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   let inFlight = 0;
   let healthy = 0;
   const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
-  const hold = app.clientGauge(BUDGET.client.inFlight);
+  const C = BUDGET.client;
+  const admit = limited
+    ? slotsPerKey(C.inFlight, C.queue, C.queueInAll, tooMany, C.waitMs, { reserve: C.forApi })
+    : null;
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -556,6 +559,35 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     send(res, await serveStatic(config, path, dress?.(url)));
   }
 
+  function serve(req: IncomingMessage, res: ServerResponse) {
+    inFlight++;
+    // The slot is held until the work is done and the response has left.
+    const sent = new Promise((r) => res.once('finish', r).once('close', r));
+    return handle(req, res)
+      .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
+      .then(() => {
+        // Only now, since handling a request may take longer than this.
+        if (!res.writableFinished && !res.destroyed) {
+          res.setTimeout(BUDGET.stallMs, () => res.destroy());
+          return sent.then(() => res.setTimeout(0));
+        }
+        return sent;
+      })
+      .finally(() => {
+        inFlight--;
+      });
+  }
+
+  function busy(res: ServerResponse) {
+    res.setHeader('retry-after', '2');
+    send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
+  }
+
+  function refuse(res: ServerResponse, e: unknown) {
+    res.setHeader('retry-after', '10');
+    send(res, toReply(e));
+  }
+
   const server: Server = createServer(
     {
       maxHeaderSize: 8192,
@@ -564,38 +596,36 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       keepAliveTimeout: 5_000,
     },
     (req, res) => {
-      if (inFlight >= BUDGET.inFlight && req.url !== '/health') {
-        res.setHeader('retry-after', '2');
-        return send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
+      if (req.url === '/health') return void serve(req, res);
+      if (inFlight >= BUDGET.inFlight) return busy(res);
+      try {
+        pace(req);
+      } catch (e) {
+        return refuse(res, e);
       }
-      let release: (() => void) | null = () => {};
-      if (req.url !== '/health') {
-        try {
-          pace(req);
-          release = hold(req);
-          if (!release) throw tooMany();
-        } catch (e) {
-          res.setHeader('retry-after', '10');
-          return send(res, toReply(e));
-        }
-      }
-      inFlight++;
-      // The slot is held until the work is done and the response has left.
-      const sent = new Promise((r) => res.once('finish', r).once('close', r));
-      handle(req, res)
-        .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
-        .then(() => {
-          // Only now, since handling a request may take longer than this.
-          if (!res.writableFinished && !res.destroyed) {
-            res.setTimeout(BUDGET.stallMs, () => res.destroy());
-            return sent.then(() => res.setTimeout(0));
+      if (!admit) return void serve(req, res);
+      let waited = false;
+      admit(
+        keyOf(req),
+        async () => {
+          // Whoever waited may have left, or others may have filled the server meanwhile.
+          if (waited) {
+            if (res.destroyed || req.socket.destroyed) return;
+            if (inFlight >= BUDGET.inFlight) return busy(res);
           }
-          return sent;
-        })
-        .finally(() => {
-          inFlight--;
-          release!();
-        });
+          await serve(req, res);
+        },
+        {
+          urgent: !!req.url?.startsWith('/api/'),
+          onWait(leave) {
+            waited = true;
+            res.once('close', leave);
+            return () => res.off('close', leave);
+          },
+        },
+      ).catch((e) => {
+        if (!res.destroyed) refuse(res, e);
+      });
     },
   );
   server.maxConnections = BUDGET.connections;
