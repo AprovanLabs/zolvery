@@ -12,6 +12,7 @@ import {
 import { type Ending, endingFor, type LogLine, type MatchHost, type Whose } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { still } from '../app/motion';
+import { untilTouched } from '../app/scroll';
 import { Button, Icon, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
@@ -133,11 +134,6 @@ function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
     if (!watched.current || !el?.closest('.play')) return;
     watched.current = false;
     const from = window.scrollY;
-    const stop = new AbortController();
-    const quit = () => {
-      clearTimeout(timer);
-      stop.abort();
-    };
     const timer = setTimeout(() => {
       quit();
       if (window.scrollY > from + 8 || document.querySelector('dialog[open]')) return;
@@ -149,8 +145,7 @@ function useReveal(over: boolean, box: RefObject<HTMLDivElement | null>) {
       if (by <= 0) return;
       window.scrollBy({ top: by, behavior: still() ? 'instant' : 'smooth' });
     }, SETTLE);
-    for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
-      addEventListener(kind, quit, { passive: true, signal: stop.signal });
+    const quit = untilTouched(() => clearTimeout(timer));
     return quit;
   }, [over, box]);
 }

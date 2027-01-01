@@ -12,6 +12,7 @@ import { useApi, useSession } from '../app/api';
 import { host } from '../app/host';
 import { Slot } from '../app/registry';
 import { Link, useSearch } from '../app/router';
+import { useHeldInView } from '../app/scroll';
 import { PLATFORM } from '../app/shell';
 import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
 import { CreateAccount } from '../guest';
@@ -87,14 +88,8 @@ function Details({ account }: { account: Account }) {
   useEffect(() => {
     if (asked) setConfirming(true);
   }, [asked]);
-  useEffect(() => {
-    if (!asked || !confirming) return;
-    // Sections above load late and push this down.
-    const show = () => confirm.current?.scrollIntoView({ block: 'center' });
-    show();
-    const t = setTimeout(show, 600);
-    return () => clearTimeout(t);
-  }, [asked, confirming]);
+  // Sections above load late and push this down.
+  useHeldInView(confirm, asked && confirming);
   const code = query('error');
   const returned = code
     ? Object.hasOwn(ERRORS, code)

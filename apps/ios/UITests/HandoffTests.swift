@@ -80,8 +80,7 @@ final class HandoffTests: UICase {
     wait(app.buttons["Delete account"])
     app.buttons["Delete account"].tap()
     let confirm = app.webViews.buttons["Delete permanently"]
-    wait(confirm)
-    confirm.tap()
+    await scrollAndTap(app, confirm)
     wait(sheet.buttons["Sign in"])
 
     // Cancelling deletes nothing and leaves the button usable.
@@ -91,8 +90,7 @@ final class HandoffTests: UICase {
     wait(cancel)
     cancel.tap()
     gone(sheet.buttons["Sign in"])
-    wait(confirm)
-    confirm.tap()
+    await scrollAndTap(app, confirm)
     wait(sheet.buttons["Sign in"])
 
     // A deletion left half done stays on the page that finishes it.

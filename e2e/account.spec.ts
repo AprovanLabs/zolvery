@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { fits, signInOnPage as signIn, unique } from './people';
+import { expect, type Page, test } from '@playwright/test';
+import { signIn as enter, fits, signInOnPage as signIn, unique } from './people';
 
 test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }) => {
   const code = unique('ada');
@@ -45,6 +45,53 @@ test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }
   await expect(page.getByRole('heading', { name: 'Account deleted' })).toBeVisible();
   await page.goto(profile);
   await expect(page.getByRole('heading', { name: 'Player not found' })).toBeVisible();
+});
+
+/** Holds back a long list of blocked players until the returned function runs. */
+async function lateBlocks(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  const json = Array.from({ length: 12 }, (_, i) => ({
+    id: `blocked-${i}`,
+    name: `Blocked ${i}`,
+    at: Date.now(),
+    anonymous: true,
+  }));
+  await page.route('**/api/blocks', async (route) => {
+    await held;
+    await route.fulfill({ json });
+  });
+  return release;
+}
+
+test('keeps the delete box in view while the page above it loads @phone', async ({ page }) => {
+  await enter(page.request, unique('ada'));
+  const confirm = page.getByRole('button', { name: 'Delete permanently' });
+  const blocked = page.getByText('Blocked 11', { exact: true });
+
+  let release = await lateBlocks(page);
+  await page.goto('/account?delete=1');
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  // Later than a fixed delay would wait.
+  await page.waitForTimeout(1000);
+  release();
+  await expect(blocked).toBeAttached();
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+
+  // A player who scrolls away stays where they went.
+  release = await lateBlocks(page);
+  await page.reload();
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Home');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  release();
+  await expect(blocked).toBeAttached();
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  await expect(confirm).not.toBeInViewport();
 });
 
 test('a moderator invites a maker @phone', async ({ page, browser, baseURL }) => {
