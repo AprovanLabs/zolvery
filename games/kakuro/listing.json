@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "numbers", "classic"],
   "length": "quick",
-  "aliases": ["cross sums", "cross-sums", "number crossword", "sum puzzle"]
+  "aliases": ["cross sums", "cross-sums", "number crossword", "sum puzzle"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["general-knowledge", "original"],
   "length": "quick",
-  "aliases": ["rare answers", "trivia", "quiz", "general knowledge", "name a"]
+  "aliases": ["rare answers", "trivia", "quiz", "general knowledge", "name a"],
+  "app": true
 }

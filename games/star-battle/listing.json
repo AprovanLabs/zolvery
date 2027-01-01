@@ -3,5 +3,6 @@
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
   "aliases": ["starbattle", "one star puzzle"],
-  "featured": true
+  "featured": true,
+  "app": true
 }

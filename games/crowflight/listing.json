@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["geography", "original"],
   "length": "quick",
-  "aliases": ["geography", "map quiz", "cities quiz", "travel"]
+  "aliases": ["geography", "map quiz", "cities quiz", "travel"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["rectangle puzzle", "divide by box", "area puzzle", "grid division"]
+  "aliases": ["rectangle puzzle", "divide by box", "area puzzle", "grid division"],
+  "app": true
 }

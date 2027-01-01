@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-links", "classic"],
   "length": "quick",
-  "aliases": ["word association", "compound words", "missing link", "word trio"]
+  "aliases": ["word association", "compound words", "missing link", "word trio"],
+  "app": true
 }

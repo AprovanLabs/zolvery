@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["numbers", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["crib", "cribbage board", "fifteen two", "pegging"]
+  "aliases": ["crib", "cribbage board", "fifteen two", "pegging"],
+  "app": true
 }

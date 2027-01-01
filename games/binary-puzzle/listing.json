@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["binary sudoku", "0 1 puzzle", "zero one puzzle"]
+  "aliases": ["binary sudoku", "0 1 puzzle", "zero one puzzle"],
+  "app": true
 }

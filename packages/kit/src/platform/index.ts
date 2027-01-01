@@ -1,10 +1,11 @@
 // Contracts shared by the server, the web app, and the CLI.
 import type { Manifest } from '../runtime/protocol';
 import type { Actor } from './can';
-import type { GameMeta } from './discovery';
+import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
 
 export * from './accounts';
+export * from './app';
 export * from './assist';
 export * from './billing';
 export * from './boards';
@@ -68,6 +69,8 @@ export interface GameSummary {
   collections?: string[];
   /** Slugs this first-party game had before its folder was renamed. */
   formerly?: string[];
+  /** Present when the phone apps offer this first-party game. */
+  app?: AppListing;
   /** Games that many of the same players play. */
   also?: string[];
 }

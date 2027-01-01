@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["drafting", "original", "strategy"],
   "length": "quick",
-  "aliases": ["deck builder", "deck building", "bakery", "engine builder", "daily deckbuilder"]
+  "aliases": ["deck builder", "deck building", "bakery", "engine builder", "daily deckbuilder"],
+  "app": true
 }

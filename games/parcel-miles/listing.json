@@ -1,5 +1,6 @@
 {
   "category": "logic",
   "tags": ["deduction", "original", "relaxing"],
-  "length": "quick"
+  "length": "quick",
+  "app": true
 }

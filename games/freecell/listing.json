@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "classic", "strategy"],
   "length": "medium",
-  "aliases": ["free cell", "freecell solitaire", "solitaire", "patience"]
+  "aliases": ["free cell", "freecell solitaire", "solitaire", "patience"],
+  "app": true
 }

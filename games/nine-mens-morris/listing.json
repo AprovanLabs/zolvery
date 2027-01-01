@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["in-a-row", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["mills", "nine mens morris", "merels", "cowboy checkers", "mill game"]
+  "aliases": ["mills", "nine mens morris", "merels", "cowboy checkers", "mill game"],
+  "app": { "chat": { "order": 23 } }
 }

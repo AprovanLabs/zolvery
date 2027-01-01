@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["matching", "numbers", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["Casino card game"]
+  "aliases": ["Casino card game"],
+  "app": { "chat": { "order": 22 } }
 }

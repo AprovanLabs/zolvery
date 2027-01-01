@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["estimation", "general-knowledge", "original"],
   "length": "quick",
-  "aliases": ["trivia", "quiz", "timeline", "higher or lower", "general knowledge"]
+  "aliases": ["trivia", "quiz", "timeline", "higher or lower", "general knowledge"],
+  "app": true
 }

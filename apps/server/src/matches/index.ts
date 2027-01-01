@@ -31,7 +31,7 @@ import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, requireCan } from '../core/http';
 import { crowded, limiter } from '../core/limit';
-import { body, gameFor, intParam, serializer, withinAllowance } from '../core/shared';
+import { body, gameFor, intParam, offered, serializer, withinAllowance } from '../core/shared';
 import { caller, ownMatch, requireMove } from './caller';
 import {
   APART_SQL,
@@ -294,12 +294,15 @@ export default defineFeature({
     );
 
     app.route('GET /api/today', async (ctx): Promise<Progress> => {
+      const offers = offered(ctx.url);
       const { actor } = ctx;
       const who = await caller(app, ctx);
       const player = who.id;
       if (!player) return {};
       const boards = app.services.get(BOARDS);
-      const games = (await app.catalog.list()).filter((g) => can(actor, 'game.view', g));
+      const games = (await app.catalog.list()).filter(
+        (g) => offers(g) && can(actor, 'game.view', g),
+      );
       const played = await matches.playedToday(player, games);
       const asked = (hasAccount(who) ? games : []).flatMap((g) => {
         const board = g.manifest.boards.find((b) => b.period === 'day');
@@ -321,12 +324,13 @@ export default defineFeature({
       const p = await players.get(params.id);
       if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
         throw new HttpError(404, "That player doesn't exist");
+      const offers = offered(url);
       const casual = url.searchParams.get('casual') === '1';
       // Casual results are private to the player.
       if (casual) require('account.edit', { ownerId: p.id });
       const seen = new Map(
         (await app.catalog.list())
-          .filter((g) => can(actor, 'game.view', g))
+          .filter((g) => offers(g) && can(actor, 'game.view', g))
           .map((g) => [g.slug, g.manifest.name]),
       );
       const q = url.searchParams;

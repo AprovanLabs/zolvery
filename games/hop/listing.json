@@ -1,5 +1,6 @@
 {
   "category": "sports",
   "tags": ["arcade", "original"],
-  "length": "quick"
+  "length": "quick",
+  "app": true
 }

@@ -1,9 +1,10 @@
 import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
-import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
+import { APP_PARAM, can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { dayOfKey, isDataKey, platformDay } from 'zolvery/runtime';
 import { blockedBy, defineFeature, seenBy, VISIBLE_FLAGS } from './app';
 import { isHash, namesIcon } from './catalog';
 import { type Ctx, HttpError, IMMUTABLE, iconReply, Reply } from './http';
+import { offered } from './shared';
 
 const found = <T>(v: T | null): T => {
   if (v === null) throw new HttpError(404, 'Not found');
@@ -33,14 +34,20 @@ export default defineFeature({
         ...(config.dev ? { dev: true as const } : {}),
       };
     });
-    app.route('GET /api/games', async ({ actor }) => {
+    app.route('GET /api/games', async ({ actor, url }) => {
+      const offers = offered(url);
       const blocked = await blockedBy(app, actor.id);
-      return (await app.catalog.list()).filter(
-        (g) => can(actor, 'game.view', g) && !(g.ownerId && blocked.has(g.ownerId)),
+      const games = (await app.catalog.list()).filter(
+        (g) => offers(g) && can(actor, 'game.view', g) && !(g.ownerId && blocked.has(g.ownerId)),
       );
+      if (!url.searchParams.has(APP_PARAM)) return games;
+      const kept = new Set(games.map((g) => g.slug));
+      return games.map((g) => (g.also ? { ...g, also: g.also.filter((s) => kept.has(s)) } : g));
     });
-    app.route('GET /api/games/:slug', async ({ params, require, actor }) => {
+    app.route('GET /api/games/:slug', async ({ params, require, actor, url }) => {
+      const offers = offered(url);
       const game = await seenBy(app, actor, found(await app.catalog.get(params.slug)));
+      if (!offers(game)) throw new HttpError(404, 'Not found');
       if (game.private && !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
       require('game.view', game);
       return game;

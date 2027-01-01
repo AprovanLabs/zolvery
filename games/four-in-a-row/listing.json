@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["in-a-row", "classic"],
   "length": "quick",
-  "aliases": ["4 in a row"]
+  "aliases": ["4 in a row"],
+  "app": { "chat": { "order": 1 } }
 }

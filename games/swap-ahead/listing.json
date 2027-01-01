@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["race", "historical"],
   "length": "quick",
-  "aliases": ["egyptian race game", "ancient egypt", "throwing sticks"]
+  "aliases": ["egyptian race game", "ancient egypt", "throwing sticks"],
+  "app": true
 }

@@ -11,6 +11,7 @@ A table is a private room, reached by link, where players play a series of match
 - The first match starts when the table fills, or earlier when the host starts it. Games with teams differ; see below. If the host leaves, the next player with an account hosts.
 - A rematch starts when everyone at the table asks for one. Enough ready players may start without the rest. Each rematch moves the first seat along.
 - Anyone with the link can watch. Each viewer receives only their own view.
+- `preset: 'chat'` opens a casual, unhurried invitation with the settings and number of players of the game's [chat preset](../../../../docs/app-contract.md#admitting-a-game).
 
 ## Casual and ranked tables
 

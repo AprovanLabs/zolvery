@@ -1,5 +1,6 @@
 {
   "category": "logic",
   "tags": ["paths", "original", "relaxing"],
-  "length": "quick"
+  "length": "quick",
+  "app": true
 }

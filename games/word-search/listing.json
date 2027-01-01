@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-building", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["word find", "wordsearch"]
+  "aliases": ["word find", "wordsearch"],
+  "app": true
 }

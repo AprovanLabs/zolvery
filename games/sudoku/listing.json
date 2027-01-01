@@ -3,5 +3,6 @@
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "medium",
   "aliases": ["number place"],
-  "featured": true
+  "featured": true,
+  "app": true
 }

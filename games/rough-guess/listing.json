@@ -2,5 +2,6 @@
   "category": "trivia",
   "tags": ["estimation", "general-knowledge", "original"],
   "length": "quick",
-  "aliases": ["estimation", "guesstimate", "how many", "numbers quiz", "trivia"]
+  "aliases": ["estimation", "guesstimate", "how many", "numbers quiz", "trivia"],
+  "app": true
 }

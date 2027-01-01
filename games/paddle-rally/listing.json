@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["arcade", "classic"],
   "length": "quick",
-  "aliases": ["pong", "ping pong", "table tennis", "arcade", "paddle"]
+  "aliases": ["pong", "ping pong", "table tennis", "arcade", "paddle"],
+  "app": true
 }

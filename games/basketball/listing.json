@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["ball-sports", "teams", "classic"],
   "length": "quick",
-  "aliases": ["hoops", "b-ball", "three on three", "streetball", "arcade"]
+  "aliases": ["hoops", "b-ball", "three on three", "streetball", "arcade"],
+  "app": true
 }

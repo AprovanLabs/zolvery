@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-building", "classic"],
   "length": "quick",
-  "aliases": ["anagram", "word scramble", "letter jumble", "word duel"]
+  "aliases": ["anagram", "word scramble", "letter jumble", "word duel"],
+  "app": { "chat": { "order": 7 } }
 }

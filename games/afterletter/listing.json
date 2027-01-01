@@ -3,5 +3,6 @@
   "tags": ["word-building", "original", "strategy"],
   "length": "quick",
   "aliases": ["anagram", "word scramble"],
-  "featured": true
+  "featured": true,
+  "app": true
 }

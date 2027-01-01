@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["estimation", "original", "relaxing"],
   "length": "quick",
-  "aliases": ["estimation game", "visual estimate", "spatial judgment", "estimating sizes"]
+  "aliases": ["estimation game", "visual estimate", "spatial judgment", "estimating sizes"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["race", "historical"],
   "length": "medium",
-  "aliases": ["game of twenty squares", "ur"]
+  "aliases": ["game of twenty squares", "ur"],
+  "app": { "chat": { "order": 2 } }
 }

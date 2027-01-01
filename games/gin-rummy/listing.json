@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["sets-and-runs", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["gin", "rummy", "knock rummy", "melds"]
+  "aliases": ["gin", "rummy", "knock rummy", "melds"],
+  "app": true
 }

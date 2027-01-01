@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "classic", "historical", "strategy"],
   "length": "medium",
-  "aliases": ["laska", "column checkers", "tower draughts"]
+  "aliases": ["laska", "column checkers", "tower draughts"],
+  "app": true
 }

@@ -1,6 +1,7 @@
 // Tells players who are away what happened at their tables.
 import { createHash } from 'node:crypto';
 import {
+  APNS,
   can,
   type HoldNotifications,
   type NotificationState,
@@ -21,6 +22,7 @@ import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
 import { type News, newsOf, wordsFor } from './alerts';
+import { apns, apnsKeys, loggedApns } from './apns';
 import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
 import { newSigner, type Signer, signer, webPush } from './webpush';
 
@@ -150,6 +152,9 @@ export function notificationsFeature(web?: Transport) {
       const transports = new Map<string, Transport>([
         ['web', web ?? webPush({ signer: keys, origin })],
       ]);
+      const apple = apnsKeys(app.config.env);
+      if (apple) transports.set(APNS, apns({ keys: apple }));
+      else if (app.config.dev && !web) transports.set(APNS, loggedApns());
 
       await inBatches(store, async (limit) => {
         const rows = await store.all<Row>(
@@ -404,6 +409,7 @@ export function notificationsFeature(web?: Transport) {
         for (const timer of retries) clearTimeout(timer);
         retries.clear();
         queue.length = 0;
+        for (const via of transports.values()) via.close?.();
         settle();
       });
       app.services.provide(NOTIFICATIONS, {

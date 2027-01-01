@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["codebreaking", "deduction", "classic"],
   "length": "quick",
-  "aliases": ["cows and bulls", "code breaker", "code breaking", "guess the number"]
+  "aliases": ["cows and bulls", "code breaker", "code breaking", "guess the number"],
+  "app": true
 }

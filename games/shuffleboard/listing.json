@@ -2,5 +2,6 @@
   "category": "sports",
   "tags": ["aiming", "classic", "strategy"],
   "length": "quick",
-  "aliases": ["table shuffleboard", "shove ha'penny", "curling", "pucks"]
+  "aliases": ["table shuffleboard", "shove ha'penny", "curling", "pucks"],
+  "app": { "chat": { "order": 12 } }
 }

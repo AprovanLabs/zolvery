@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["solitaire", "original", "strategy"],
   "length": "quick",
-  "aliases": ["solitaire", "survival solitaire", "caravan", "desert crossing", "patience"]
+  "aliases": ["solitaire", "survival solitaire", "caravan", "desert crossing", "patience"],
+  "app": true
 }

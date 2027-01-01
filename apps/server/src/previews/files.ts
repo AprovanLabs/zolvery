@@ -4,4 +4,6 @@ export const GAME_CARD = 'card.png';
 export const SITE_CARD = 'card.png';
 /** A game's icon as pixels for drawn previews, in `dist/games/<version>`. */
 export const GAME_ICON = 'icon.rgb';
+/** The same icon as a PNG, for native apps. */
+export const GAME_ICON_PNG = 'icon.png';
 export const ICON_SIDE = 240;

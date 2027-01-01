@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["in-person", "clue-giving", "cooperative"],
   "length": "medium",
-  "aliases": ["spectrum game", "opposites", "clue game", "guessing game", "debate game"]
+  "aliases": ["spectrum game", "opposites", "clue game", "guessing game", "debate game"],
+  "app": true
 }

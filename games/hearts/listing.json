@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["trick-taking", "classic"],
   "length": "long",
-  "aliases": ["black lady"]
+  "aliases": ["black lady"],
+  "app": true
 }

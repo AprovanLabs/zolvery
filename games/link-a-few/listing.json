@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["in-person", "clue-giving", "word-links"],
   "length": "medium",
-  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"]
+  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"],
+  "app": true
 }

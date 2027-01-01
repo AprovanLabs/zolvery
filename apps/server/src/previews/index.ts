@@ -44,7 +44,7 @@ import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
 import { drawEntry, drawPlace, drawSummary, facesFor } from './draw';
 import { entryWording, summarizeEntry } from './entry';
-import { GAME_CARD, GAME_ICON, ICON_SIDE, SITE_CARD } from './files';
+import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
 import { castOf, summarize, wording } from './summary';
 
@@ -154,8 +154,9 @@ export default defineFeature({
 
     const builtIn = async (version: string) =>
       isHash(version) && !(await app.catalog.files?.urls(version));
-    const cardOf = async (version: string) =>
-      (await builtIn(version)) ? fileBody(join(dir, version, GAME_CARD)) : Promise.resolve(null);
+    const builtFile = async (version: string, name: string) =>
+      (await builtIn(version)) ? fileBody(join(dir, version, name)) : Promise.resolve(null);
+    const cardOf = (version: string) => builtFile(version, GAME_CARD);
     async function iconOf(version: string): Promise<Uint8Array | null> {
       if (!(await builtIn(version))) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
@@ -438,12 +439,16 @@ export default defineFeature({
       const exact = !!digest && namesIcon({ digest }, asked);
       return png(asked ? await siteFile() : null, exact ? IMMUTABLE : 'no-cache');
     });
-    app.route('GET /preview/game/:file', async ({ params }) => {
-      const [v, asked, ...rest] = version(params.file).split('-');
-      const card = rest.length ? null : await cardOf(v);
-      const exact = namesIcon({ digest: card ? await digestOf(v) : undefined }, asked);
-      return png(card, exact ? IMMUTABLE : 'no-cache');
-    });
+    /** Serves a built-in game's picture, named by its version and its icon's digest. */
+    const ofVersion = (kind: string, load: (v: string) => Promise<Body | null>) =>
+      app.route(`GET /preview/${kind}/:file`, async ({ params }) => {
+        const [v, asked, ...rest] = version(params.file).split('-');
+        const file = rest.length ? null : await load(v);
+        const exact = namesIcon({ digest: file ? await digestOf(v) : undefined }, asked);
+        return png(file, exact ? IMMUTABLE : 'no-cache');
+      });
+    ofVersion('game', cardOf);
+    ofVersion('icon', (v) => builtFile(v, GAME_ICON_PNG));
 
     // Drawn pictures, oldest first.
     const cache = new Map<string, Buffer>();

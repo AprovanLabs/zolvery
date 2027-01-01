@@ -2,5 +2,6 @@
   "category": "word",
   "tags": ["word-building", "original", "strategy"],
   "length": "quick",
-  "aliases": ["word hunt", "letter path"]
+  "aliases": ["word hunt", "letter path"],
+  "app": true
 }

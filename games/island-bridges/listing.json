@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["paths", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["bridge puzzle", "island puzzle", "hashi", "connect the islands"]
+  "aliases": ["bridge puzzle", "island puzzle", "hashi", "connect the islands"],
+  "app": true
 }

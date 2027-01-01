@@ -206,6 +206,8 @@ export interface OpenTable {
    * `movesAhead` holds and the host has the first turn, the match begins at once.
    */
   players?: number;
+  /** `chat` takes everything but `game` and `players` from the game's chat preset. */
+  preset?: 'chat';
 }
 
 /** `GET /api/tables/:id/partners`. Someone the player has played with. */

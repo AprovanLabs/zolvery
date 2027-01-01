@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["matching", "solitaire", "classic", "relaxing"],
   "length": "medium",
-  "aliases": ["mahjong", "mah jongg solitaire", "tile matching", "mahjong tiles", "solitaire"]
+  "aliases": ["mahjong", "mah jongg solitaire", "tile matching", "mahjong tiles", "solitaire"],
+  "app": true
 }

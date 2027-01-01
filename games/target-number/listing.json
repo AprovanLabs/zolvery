@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["numbers", "classic"],
   "length": "quick",
-  "aliases": ["four fours", "arithmetic puzzle", "math puzzle", "make the number"]
+  "aliases": ["four fours", "arithmetic puzzle", "math puzzle", "make the number"],
+  "app": true
 }

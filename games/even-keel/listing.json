@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["social-deduction", "trick-taking"],
   "length": "medium",
-  "aliases": ["social deduction", "hidden traitor", "stowaway", "hidden role"]
+  "aliases": ["social deduction", "hidden traitor", "stowaway", "hidden role"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "dice",
   "tags": ["classic"],
   "length": "medium",
-  "aliases": ["generala"]
+  "aliases": ["generala"],
+  "app": { "chat": { "sizes": [2, 3, 4], "order": 18 } }
 }

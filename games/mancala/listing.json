@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["capture", "historical", "classic"],
   "length": "medium",
-  "aliases": ["kalah", "oware", "mankala"]
+  "aliases": ["kalah", "oware", "mankala"],
+  "app": { "chat": { "order": 5 } }
 }

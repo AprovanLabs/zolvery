@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["paths", "planning", "original", "strategy", "relaxing"],
   "length": "quick",
-  "aliases": ["watering can puzzle", "garden puzzle", "flower puzzle", "path planning"]
+  "aliases": ["watering can puzzle", "garden puzzle", "flower puzzle", "path planning"],
+  "app": true
 }

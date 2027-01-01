@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["numbers", "crosswords", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["maths crossword", "arithmetic puzzle", "equation puzzle", "number crossword"]
+  "aliases": ["maths crossword", "arithmetic puzzle", "equation puzzle", "number crossword"],
+  "app": true
 }

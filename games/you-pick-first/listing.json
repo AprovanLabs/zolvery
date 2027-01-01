@@ -2,5 +2,12 @@
   "category": "board",
   "tags": ["drafting", "original", "strategy"],
   "length": "quick",
-  "aliases": ["i cut you choose", "split and choose", "set collection", "drafting", "fair division"]
+  "aliases": [
+    "i cut you choose",
+    "split and choose",
+    "set collection",
+    "drafting",
+    "fair division"
+  ],
+  "app": { "chat": { "order": 16 } }
 }

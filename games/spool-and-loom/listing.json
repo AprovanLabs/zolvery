@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["drafting", "strategy", "original"],
   "length": "quick",
-  "aliases": ["drafting", "card drafting", "pick and pass", "weaving"]
+  "aliases": ["drafting", "card drafting", "pick and pass", "weaving"],
+  "app": true
 }

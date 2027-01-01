@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["numbers", "original"],
   "length": "quick",
-  "aliases": ["sum puzzle", "addition puzzle", "number puzzle", "math puzzle"]
+  "aliases": ["sum puzzle", "addition puzzle", "number puzzle", "math puzzle"],
+  "app": true
 }

@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["social-deduction", "strategy", "original"],
   "length": "long",
-  "aliases": ["social deduction", "hidden roles", "traitor", "sabotage", "bees"]
+  "aliases": ["social deduction", "hidden roles", "traitor", "sabotage", "bees"],
+  "app": true
 }

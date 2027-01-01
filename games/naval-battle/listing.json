@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["hidden-pieces", "classic"],
   "length": "medium",
-  "aliases": ["salvo"]
+  "aliases": ["salvo"],
+  "app": { "chat": { "order": 26 } }
 }

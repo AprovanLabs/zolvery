@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["bluffing", "shedding", "classic"],
   "length": "quick",
-  "aliases": ["bluff", "bluffing cards", "doubt", "lying card game"]
+  "aliases": ["bluff", "bluffing cards", "doubt", "lying card game"],
+  "app": true
 }

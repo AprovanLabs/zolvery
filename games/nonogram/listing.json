@@ -2,5 +2,6 @@
   "category": "logic",
   "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["picture logic", "paint by numbers", "hanjie", "pixel puzzle", "japanese crossword"]
+  "aliases": ["picture logic", "paint by numbers", "hanjie", "pixel puzzle", "japanese crossword"],
+  "app": true
 }

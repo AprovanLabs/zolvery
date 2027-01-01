@@ -29,6 +29,7 @@ import {
   hasMeta,
   LISTING_FILE,
   readListing,
+  resolvePreset,
   sourceProblem,
 } from 'zolvery/platform';
 import { type DataFiles, resolveSettings } from 'zolvery/runtime';
@@ -42,8 +43,8 @@ import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
-import { gameCard, gameIcon, siteCard } from '../apps/server/src/previews/build';
-import { GAME_CARD, GAME_ICON, SITE_CARD } from '../apps/server/src/previews/files';
+import { gameCard, gameIcon, gameIconPng, siteCard } from '../apps/server/src/previews/build';
+import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, SITE_CARD } from '../apps/server/src/previews/files';
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
@@ -247,6 +248,14 @@ async function buildGames() {
     }
     const kept = Object.keys(data).length > 0;
     const g = await packGame(source, kit, rules, { data, earlier }).catch(fail);
+    const chat = listed?.app?.chat;
+    if (chat) {
+      try {
+        resolvePreset(g.manifest, chat);
+      } catch (e) {
+        fail(e as Error);
+      }
+    }
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
     if (checking) {
@@ -260,7 +269,9 @@ async function buildGames() {
     if (g.icon) {
       await writeFile(join(dir, 'icon'), g.icon.data);
       await writeFile(join(dir, GAME_CARD), await gameCard(g.icon).catch(fail));
-      await writeFile(join(dir, GAME_ICON), await gameIcon(g.icon).catch(fail));
+      const pixels = await gameIcon(g.icon).catch(fail);
+      await writeFile(join(dir, GAME_ICON), pixels);
+      await writeFile(join(dir, GAME_ICON_PNG), gameIconPng(pixels));
     }
     if (kept) {
       // Makers' games can't carry data, so there is no source to remix.
@@ -292,6 +303,7 @@ async function buildGames() {
       ...(listed?.curation.featured ? { featured: true as const } : {}),
       ...(listed?.curation.collections?.length ? { collections: listed.curation.collections } : {}),
       ...(listed?.formerly ? { formerly: listed.formerly } : {}),
+      ...(listed?.app ? { app: listed.app } : {}),
     };
   };
 
