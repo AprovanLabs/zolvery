@@ -1,5 +1,12 @@
 // Counts from the game page.
-import { type Activity, type Actor, can, type GameDetail, type LiveMatch } from 'zolvery/platform';
+import {
+  type Activity,
+  type Actor,
+  can,
+  type GameDetail,
+  hasAccount,
+  type LiveMatch,
+} from 'zolvery/platform';
 import { ExecError, type LocalHost, type MatchHost } from 'zolvery/runtime';
 import type { MatchWatch } from '../app/features';
 
@@ -40,10 +47,12 @@ export function watchGame(
   // Signed-in play of any game counts toward its place in the catalog.
   const counts = local && !!actor && can(actor, 'game.count', game);
   if (game.hidden || (!game.ownerId && !counts)) return null;
+  // The server leaves daily matches begun without an account out of its own counts.
+  const guest = mode === 'daily' && !!actor && !hasAccount(actor);
   let failed = false;
   return {
     open(host) {
-      if (!local || host.get().result) return undefined;
+      if (!(local || guest) || host.get().result) return undefined;
       // A match continued from before was counted then.
       let started = moved(host);
       if (started && counts) tell({ kind: 'resume' });

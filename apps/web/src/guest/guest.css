@@ -136,6 +136,17 @@
   background: var(--line-strong);
 }
 
+.guest-nudge {
+  color: var(--muted-strong);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+.guest-nudge .text-link {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 @media (max-width: 600px) {
   .guest-me {
     justify-content: center;

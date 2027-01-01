@@ -15,6 +15,7 @@ export * from './host';
 export {
   allowsDirect,
   counts,
+  entersVote,
   hasTables,
   isDaily,
   isVersus,

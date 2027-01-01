@@ -1,4 +1,5 @@
 import {
+  dailyAction,
   type GameSummary,
   type LiveMatch,
   type MoveReply,
@@ -234,14 +235,14 @@ export function liveHost(
 
 // Identical requests in flight share one answer, so a repeated open starts one match.
 const pending = new Map<string, Promise<LiveMatch>>();
-export function start(o: object, path = '/matches') {
+export function start(o: object, path = '/matches', limited?: (why: string) => Unavailable) {
   const k = path + JSON.stringify(o);
   let p = pending.get(k);
   if (!p) {
     p = api<LiveMatch>(path, o)
       .catch((e) => {
         if (e instanceof ApiFailure && e.code === 'limit')
-          throw new Unavailable("That's all for today", e.message);
+          throw limited?.(e.message) ?? new Unavailable("That's all for today", e.message);
         throw e;
       })
       .finally(() => pending.delete(k));
@@ -274,7 +275,9 @@ function source(daily: boolean): HostSource {
     id,
     label: daily ? 'Daily' : 'Ranked',
     ranks: daily ? 'daily' : 'solo',
-    offers: (game, actor) => offered(actor, 'game.rank', game) && liveModes(game).includes(id),
+    offers: (game, actor) =>
+      offered(actor, daily ? dailyAction(actor) : 'game.rank', game) &&
+      liveModes(game).includes(id),
     ...(daily
       ? { exists: (game) => liveModes(game).includes(id) }
       : {
@@ -300,7 +303,11 @@ function source(daily: boolean): HostSource {
         ? { game: game.slug, daily, fresh, bot, seats: game.manifest.seats.min }
         : { game: game.slug, daily, fresh, bot, seats: seats.length, settings };
       try {
-        const m = await start(o);
+        const m = await start(
+          o,
+          undefined,
+          daily ? (why) => new Unavailable("Today's game is busy", why, 'Try again') : undefined,
+        );
         return {
           host: liveHost(m, onError, undefined, true),
           frame: m.frame,

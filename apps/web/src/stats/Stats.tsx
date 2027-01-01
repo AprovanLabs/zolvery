@@ -19,7 +19,7 @@ function More({ s, id }: { s: StatsDetail; id: string }) {
       <div>
         <Detail label="Ranked and online">{split(s.ranked)}</Detail>
         <Detail label="Signed-in players">{count(s.ranked.players)}</Detail>
-        <Detail label="Practice">{split(s.practice)}</Detail>
+        <Detail label="Practice and guests">{split(s.practice)}</Detail>
       </div>
       <div>
         <h3>Last {s.days.length} days</h3>

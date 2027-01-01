@@ -1,17 +1,19 @@
-// Guests who play at tables or in private games with only a name, and their way to an account.
+// Guests who play at tables or in private games with only a name, visitors in daily games,
+// and their way to an account.
 import { type ReactNode, useState } from 'react';
 import {
   type Actor,
   authPath,
   GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
+  hasAccount,
   type JoinAsGuest,
   safeNext,
   signInPath,
   type Table,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import { victors } from 'zolvery/runtime';
+import { entersVote, ranks, victors } from 'zolvery/runtime';
 import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
@@ -183,8 +185,29 @@ function AfterGame({ host, game }: Slots['game.result']) {
   const { actor, signIn } = useSession();
   const o = useObservation(host);
   const [quiet, setQuiet] = useState(() => (recall<number>('guest.quiet') ?? 0) > Date.now());
+  const live = liveOf(host);
+  if (live?.guest) {
+    if (hasAccount(actor) || actor.hidden || !signIn || live.status !== 'finished') return null;
+    const link = (
+      <a className="text-link" href={authPath(here())}>
+        Create a free account
+      </a>
+    );
+    return (
+      <p className="guest-nudge">
+        {entersVote(game.manifest) ? (
+          <>Only you can see this entry. {link} to enter today's vote.</>
+        ) : (
+          <>
+            {link} to keep this result
+            {ranks(game.manifest, 'daily') ? ' and compete for a place next time.' : '.'}
+          </>
+        )}
+      </p>
+    );
+  }
   if (!actor.guest || actor.hidden || !signIn || quiet) return null;
-  if (!liveOf(host) || o.me === null || !o.result) return null;
+  if (!live || o.me === null || !o.result) return null;
   const won = victors(o.result, o.seats.length, game.manifest.teams).includes(o.me);
   return (
     <aside className="guest-cta" aria-label="Create an account">

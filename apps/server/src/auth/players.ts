@@ -3,6 +3,7 @@ import {
   type Account,
   type Actor,
   cleanName,
+  GUEST,
   GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
   GUEST_MAX_DAYS,
@@ -19,6 +20,7 @@ import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Change, Journal } from '../core/journal';
+import { crowded } from '../core/limit';
 import { lookups, serializer } from '../core/shared';
 import { inBatches, isStoreError, type Param, type Store } from '../core/store';
 import { refuseName } from './names';
@@ -97,6 +99,9 @@ export interface PlayerRow {
   guest: number | null;
 }
 
+/** A guest who gave no name and only plays daily matches. Other guests are always named. */
+export const isVisitor = (p: PlayerRow) => !!p.guest && !p.named;
+
 export const toActor = (p: PlayerRow): Actor => ({
   id: p.id,
   name: p.name,
@@ -159,6 +164,7 @@ export function createPlayers(
   const hooks: Parameters<Players['onDelete']>[0][] = [];
   const drains: ((id: string) => Promise<void>)[] = [];
   const mergers: Parameters<Guests['onMerge']>[0][] = [];
+  const joiners: Parameters<Guests['onJoin']>[0][] = [];
   const hiders: Parameters<Players['onHide']>[0][] = [];
   const enders: Parameters<Sessions['onEnd']>[0][] = [];
   const replacers: Parameters<Sessions['onReplace']>[0][] = [];
@@ -401,6 +407,49 @@ export function createPlayers(
       )
     ).changes;
 
+  /** A guest with `name`, or a visitor without one. Each kind has a limit of its own. */
+  async function newGuest(name: string | null, admit: (alive: number) => void) {
+    const named = name === null ? 0 : 1;
+    let admitted = false;
+    return db.tx(async () => {
+      await db.guard('auth:guests');
+      const now = Date.now();
+      const { n } = (await db.get<{ n: number }>(
+        'SELECT count(*) AS n FROM players WHERE guest IS NOT NULL AND named = ?',
+        named,
+      ))!;
+      if (named && n >= BUDGET.guests.total)
+        throw new HttpError(503, 'Too many guests are playing. Create an account to join.');
+      if (!named && n >= BUDGET.guests.daily.visitors) throw crowded();
+      // A retried transaction doesn't count against rate limits twice.
+      if (!admitted) admit(n);
+      admitted = true;
+      const id = token(9);
+      const t = token();
+      // The key can't be a real name, so guests never hold one back from accounts.
+      await db.run(
+        `INSERT INTO players (id, subject, email, name, name_key, named, created, terms, terms_at, guest)
+           VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        guestPrefix + id,
+        name ?? GUEST.name,
+        `~${id}`,
+        named,
+        now,
+        named ? TERMS_VERSION : 0,
+        named ? now : null,
+        now + GUEST_MS,
+      );
+      await db.run(
+        'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
+        hash(t),
+        id,
+        now + GUEST_MS,
+      );
+      return { player: (await row(id))!, token: t };
+    });
+  }
+
   return {
     service,
     remove,
@@ -443,56 +492,36 @@ export function createPlayers(
     bootstrap,
     profile: async (id: string) => {
       const p = await row(id);
-      return p ? toProfile(p) : null;
+      return p && !isVisitor(p) ? toProfile(p) : null;
     },
 
     onMerge: (hook: Parameters<Guests['onMerge']>[0]) => void mergers.push(hook),
+    onJoin: (hook: Parameters<Guests['onJoin']>[0]) => void joiners.push(hook),
 
     /** Creates a guest with one session that ends when the guest does. */
     async addGuest(raw: unknown, terms: unknown, admit: (alive: number) => void = () => {}) {
       const name = checkName(raw);
       checkTerms(terms);
-      let admitted = false;
-      return db.tx(async () => {
-        await db.guard('auth:guests');
-        const now = Date.now();
-        const { n } = (await db.get<{ n: number }>(
-          'SELECT count(*) AS n FROM players WHERE guest IS NOT NULL',
-        ))!;
-        if (n >= BUDGET.guests.total)
-          throw new HttpError(503, 'Too many guests are playing. Create an account to join.');
-        // A retried transaction doesn't count against rate limits twice.
-        if (!admitted) admit(n);
-        admitted = true;
-        const id = token(9);
-        const t = token();
-        // The key can't be a real name, so guests never hold one back from accounts.
-        await db.run(
-          `INSERT INTO players (id, subject, email, name, name_key, named, created, terms, terms_at, guest)
-           VALUES (?, ?, '', ?, ?, 1, ?, ?, ?, ?)`,
-          id,
-          guestPrefix + id,
-          name,
-          `~${id}`,
-          now,
-          TERMS_VERSION,
-          now,
-          now + GUEST_MS,
-        );
-        await db.run(
-          'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
-          hash(t),
-          id,
-          now + GUEST_MS,
-        );
-        return { player: (await row(id))!, token: t };
+      return newGuest(name, admit);
+    },
+    /** Creates a visitor, who shares nothing and so needs no name or terms. */
+    addVisitor: (admit: (alive: number) => void = () => {}) => newGuest(null, admit),
+    /** Moves what a visitor played to the guest they became, then deletes the visitor. */
+    async absorb(visitor: string, guest: string) {
+      await db.tx(async () => {
+        const v = await liveGuest(visitor);
+        if (!v || !isVisitor(v) || !(await liveGuest(guest))) return;
+        await endSessions('player = ?', visitor);
+        for (const hook of mergers) runAfter(await hook(visitor, guest));
+        for (const hook of joiners) await hook(visitor, guest);
       });
+      await remove(visitor, false, true);
     },
 
     /** Moves a guest's end to some days from now, within the most a guest lasts. */
     async keepGuest(id: string) {
       const later = (p: PlayerRow | undefined) => {
-        if (!p?.guest || p.hidden) return null;
+        if (!p?.guest || p.hidden || isVisitor(p)) return null;
         const until = Math.min(Date.now() + GUEST_ACTIVE_DAYS * DAY, p.created + GUEST_MAX_MS);
         // Writing once an hour is close enough.
         return until < p.guest + 3600_000 ? null : until;
@@ -513,7 +542,7 @@ export function createPlayers(
     },
 
     /** Deletes guests whose time is up. Returns how many went. */
-    async expireGuests(limit = 200) {
+    async expireGuests(limit = 600) {
       const old = await db.all<{ id: string }>(
         'SELECT id FROM players WHERE guest IS NOT NULL AND guest <= ? ORDER BY guest LIMIT ?',
         Date.now(),
@@ -532,7 +561,7 @@ export function createPlayers(
     async signIn(who: Identity, guestId?: string): Promise<{ player: PlayerRow; token: string }> {
       await finish(who.subject);
       const { spent, ...out } = await claiming(async () => {
-        let spent: string | undefined;
+        let spent: { id: string; quiet: boolean } | undefined;
         const now = Date.now();
         const email = who.email.trim().toLowerCase();
         const guest = await liveGuest(guestId);
@@ -544,24 +573,33 @@ export function createPlayers(
           if (deleted(id)) throw new BeingDeleted('This account is being deleted');
           await change(id, 'UPDATE players SET email = ? WHERE id = ?', email);
           if (guest) {
-            spent = guest.id;
-            if (!guest.hidden && !(await row(id))!.hidden)
+            spent = { id: guest.id, quiet: isVisitor(guest) };
+            if (!guest.hidden && !(await row(id))!.hidden) {
               for (const hook of mergers) runAfter(await hook(guest.id, id));
+              for (const hook of joiners) await hook(guest.id, id);
+            }
           }
         } else if (guest) {
           id = guest.id;
-          const kept = await free(guest.name);
-          const name = kept ? guest.name : await nearby(guest.name);
+          const visitor = isVisitor(guest);
+          const kept = !visitor && (await free(guest.name));
+          const name = visitor
+            ? await startingName(who.name)
+            : kept
+              ? guest.name
+              : await nearby(guest.name);
           await endSessions('player = ?', id);
           await change(
             id,
-            'UPDATE players SET subject = ?, email = ?, name = ?, name_key = ?, named = ?, guest = NULL WHERE id = ?',
+            'UPDATE players SET subject = ?, email = ?, name = ?, name_key = ?, named = ?, created = ?, guest = NULL WHERE id = ?',
             who.subject,
             email,
             name,
             nameKey(name),
             +kept,
+            visitor ? now : guest.created,
           );
+          if (!guest.hidden) for (const hook of joiners) await hook(id, id);
         } else {
           id = token(9);
           const name = await startingName(who.name);
@@ -603,7 +641,7 @@ export function createPlayers(
           for (const old of held) for (const hook of replacers) await hook(old.hash, hash(t), id);
         return { player: (await row(id))!, token: t, spent };
       });
-      if (spent) await remove(spent);
+      if (spent) await remove(spent.id, false, spent.quiet);
       return out;
     },
     async session(t: string | undefined): Promise<PlayerRow | undefined> {

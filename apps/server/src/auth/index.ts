@@ -1,19 +1,22 @@
 import type { IncomingMessage } from 'node:http';
-import { type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
+import { type Actor, type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
 import { billing, defineFeature, GUEST_PLAYERS, PLAYERS, SESSIONS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
 import { openJournal } from '../core/journal';
-import { limiter } from '../core/limit';
+import { crowded, limiter } from '../core/limit';
 import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
 import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
 import {
   BeingDeleted,
   createPlayers,
   GUEST_MAX_MS,
+  GUEST_MS,
   hash,
+  isVisitor,
   MIGRATIONS,
+  type PlayerRow,
   SESSION_MS,
   toAccount,
   toActor,
@@ -98,10 +101,19 @@ export default defineFeature({
       const p = await players.session(jar.get(req, 'session'));
       return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     };
+    /** The player others may know of. A visitor passes for someone without an id. */
+    const known = async (req: IncomingMessage) => {
+      const p = await current(req);
+      return p && !isVisitor(p) ? p : undefined;
+    };
+    const visitor = async (req: IncomingMessage) => {
+      const p = bearer(req) ? undefined : await current(req);
+      return p && isVisitor(p) && p.guest! > Date.now() ? p : undefined;
+    };
     app.services.provide(SESSIONS, {
       ...players.sessions,
       of: async (req) =>
-        !bearer(req) && (await current(req)) ? hash(jar.get(req, 'session')!) : null,
+        !bearer(req) && (await known(req)) ? hash(jar.get(req, 'session')!) : null,
     });
     const G = BUDGET.guests;
     const HOUR = 3600_000;
@@ -110,17 +122,65 @@ export default defineFeature({
     const guestsAll = limiter(G.perHour, HOUR);
     const hostsAll = limiter(G.hostsPerHour, HOUR);
     // The server decides when a guest ends, so the cookie lasts as long as one can.
-    const keepCookie = (res: Ctx['res'], p: { created: number }, session: string) =>
-      jar.set(res, 'session', session, p.created + GUEST_MAX_MS - Date.now());
+    const keepCookie = (res: Ctx['res'], p: PlayerRow, session: string) =>
+      jar.set(
+        res,
+        'session',
+        session,
+        p.created + (isVisitor(p) ? GUEST_MS : GUEST_MAX_MS) - Date.now(),
+      );
+    const D = G.daily;
+    const visitorsHourly = app.clientLimit(D.visitorsPerClientHour, HOUR);
+    const visitorsDaily = app.clientLimit(D.visitorsPerClientDay, 24 * HOUR);
+    const visitorsAll = limiter(D.visitorsPerHour, HOUR);
+    const newcomers = async (ctx: Ctx) => {
+      if (!allowed(ctx.req))
+        throw new HttpError(403, 'Development sign-in only works on this machine');
+      if (ctx.actor.id) throw new HttpError(409, "You're already playing as someone");
+      await players.expireGuests(5);
+    };
+    /** Seats a new guest and hands over their session, or discards them. */
+    async function seated<T>(
+      ctx: Ctx,
+      { player, token: session }: { player: PlayerRow; token: string },
+      seat: (guest: Actor) => Promise<T>,
+      after?: () => Promise<void>,
+    ) {
+      try {
+        const out = await seat(await billing(app).entitle(toActor(player)));
+        await after?.();
+        keepCookie(ctx.res, player, session);
+        return out;
+      } catch (e) {
+        await players.remove(player.id, false, true);
+        throw e;
+      }
+    }
     app.services.provide(GUEST_PLAYERS, {
       onMerge: players.onMerge,
+      onJoin: players.onJoin,
       played: players.keepGuest,
+      async visitor(req) {
+        const p = await visitor(req);
+        return p ? billing(app).entitle(toActor(p)) : null;
+      },
+      async visit(ctx, seat) {
+        await newcomers(ctx);
+        const made = await players.addVisitor(() => {
+          try {
+            visitorsHourly(ctx.req);
+            visitorsDaily(ctx.req);
+            visitorsAll('all');
+          } catch {
+            throw crowded();
+          }
+        });
+        return seated(ctx, made, seat);
+      },
       async admit(ctx, name, terms, seat, hosts) {
-        if (!allowed(ctx.req))
-          throw new HttpError(403, 'Development sign-in only works on this machine');
-        if (ctx.actor.id) throw new HttpError(409, "You're already playing as someone");
-        await players.expireGuests(5);
-        const { player, token: session } = await players.addGuest(name, terms, (alive) => {
+        await newcomers(ctx);
+        const before = await visitor(ctx.req);
+        const made = await players.addGuest(name, terms, (alive) => {
           if (hosts && alive >= G.hostsBelow)
             throw new HttpError(503, 'Too many guests are playing. Create an account to host.');
           try {
@@ -135,14 +195,17 @@ export default defineFeature({
             );
           }
         });
-        try {
-          const out = await seat(await billing(app).entitle(toActor(player)));
-          keepCookie(ctx.res, player, session);
-          return out;
-        } catch (e) {
-          await players.remove(player.id, false, true);
-          throw e;
-        }
+        return seated(
+          ctx,
+          made,
+          seat,
+          before
+            ? () =>
+                players
+                  .absorb(before.id, made.player.id)
+                  .catch((e) => console.error('Moving daily results failed:', e.message))
+            : undefined,
+        );
       },
     });
 
@@ -158,7 +221,7 @@ export default defineFeature({
       // Guests from before their time could grow hold shorter cookies.
       if (res && p?.guest && req.url === '/api/session')
         keepCookie(res, p, jar.get(req, 'session')!);
-      return p ? toActor(p) : GUEST;
+      return p && !isVisitor(p) ? toActor(p) : GUEST;
     };
 
     const route = (spec: string, handler: Handler, options = {}) =>
@@ -180,7 +243,12 @@ export default defineFeature({
       return app.issuer;
     };
     /** With `remove` and no id, the flow finishes a removal the issuer missed. */
-    const begin = (ctx: Ctx, next: string, remove?: { id?: string; email: string }) => {
+    const begin = (
+      ctx: Ctx,
+      next: string,
+      remove?: { id?: string; email: string },
+      guest?: string,
+    ) => {
       const from = issuer();
       const flow: Flow = {
         state: token(),
@@ -188,7 +256,7 @@ export default defineFeature({
         nonce: token(),
         next,
         remove: remove?.id,
-        ...(!remove && ctx.actor.guest ? { guest: ctx.actor.id! } : {}),
+        ...(guest ? { guest } : {}),
         ...(remove && !remove.id ? { finish: true as const } : {}),
       };
       jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
@@ -203,9 +271,11 @@ export default defineFeature({
     const fail = (error: string, next = '/') =>
       redirect(`/signin?${new URLSearchParams({ error, ...(next === '/' ? {} : { next }) })}`);
 
-    route('GET /api/auth/signin', (ctx) => {
+    route('GET /api/auth/signin', async (ctx) => {
       const next = safeNext(ctx.url.searchParams.get('next'));
-      return app.issuer ? redirect(begin(ctx, next)) : fail('unavailable');
+      if (!app.issuer) return fail('unavailable');
+      const guest = ctx.actor.guest ? ctx.actor.id! : (await visitor(ctx.req))?.id;
+      return redirect(begin(ctx, next, undefined, guest));
     });
     // Only removes an identity whose owner already deleted their account.
     route('GET /api/auth/finish', (ctx) =>

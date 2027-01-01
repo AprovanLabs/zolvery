@@ -1,7 +1,7 @@
 // Today's game on the setup screen.
 import { useEffect } from 'react';
-import { signInPath, type Today } from 'zolvery/platform';
-import { counts, type Manifest } from 'zolvery/runtime';
+import { hasAccount, signInPath, type Today } from 'zolvery/platform';
+import { entersVote, type Manifest } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import type { EntryProps } from '../app/sources';
@@ -10,12 +10,13 @@ import { DayLeft } from '../play/layout';
 import { playPath } from '../play/model';
 import { dailyOutcome } from './format';
 
-function describe(m: Manifest) {
+function describe(m: Manifest, member: boolean) {
   const n = m.daily?.attempts ?? 1;
-  const boards = m.boards.filter((b) => counts(b, 'daily'));
   const tries = n === 1 ? 'One attempt.' : `${plural(n, 'attempt')}.`;
-  if (boards.length && boards.every((b) => b.kind === 'votes'))
-    return 'Make your entry, then vote on what others made.';
+  if (entersVote(m))
+    return member
+      ? 'Make your entry, then vote on what others made.'
+      : 'The same prompt for everyone today. Your entry stays private.';
   return `The same game for everyone today. ${tries}`;
 }
 
@@ -52,7 +53,7 @@ export function TodayCard({ game, offered, primary, lead, open }: EntryProps) {
           <p className="muted">Nothing to play today. Come back tomorrow for a new one.</p>
         ) : !offered ? (
           <>
-            <p className="muted">{describe(manifest)}</p>
+            <p className="muted">{describe(manifest, true)}</p>
             <ButtonLink kind={kind} to={signInPath(playPath(slug, 'daily'))}>
               {manifest.boards.length ? 'Sign in to compete' : 'Sign in to play'}
             </ButtonLink>
@@ -69,7 +70,9 @@ export function TodayCard({ game, offered, primary, lead, open }: EntryProps) {
                 </span>
               </div>
             ) : (
-              <p className="muted">{going ? 'You have a game in progress.' : describe(manifest)}</p>
+              <p className="muted">
+                {going ? 'You have a game in progress.' : describe(manifest, hasAccount(actor))}
+              </p>
             )}
             {over && left > 0 && (
               <Button kind={kind} onClick={() => open(true)}>

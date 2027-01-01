@@ -13,6 +13,8 @@ export interface LiveMatch {
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
+  /** Present in a daily match started without an account. It never counts, even after signing in. */
+  guest?: true;
   /** Present in a replay of a past daily match, which never counts. */
   archived?: true;
   /** What describes the entry a replay plays, when there is anything to say. */
@@ -100,7 +102,8 @@ export type Progress = Record<string, { status: MatchStatus; rank: number | null
 
 /**
  * One match in a player's history. `GET /api/players/:id/matches`. With
- * `?casual=1` it lists casual matches, which only the player may read.
+ * `?casual=1` it lists casual matches and daily matches started without an
+ * account, which only the player may read.
  */
 export interface PlayedMatch {
   id: string;

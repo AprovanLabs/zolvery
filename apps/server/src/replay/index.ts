@@ -3,7 +3,7 @@ import { checkTape, runMs, type Tape } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { gameFor } from '../core/shared';
+import { ownMatch, requireMove } from '../matches/caller';
 import { MATCHES, MatchFault } from '../matches/service';
 import { createMeter, REPLAY_LIMITS as L } from './meter';
 import { addCrossCheck } from './traces';
@@ -18,15 +18,12 @@ export default defineFeature({
     const begins = limiter(L.perMinute, 60_000);
     addCrossCheck(app);
 
-    const mine = async ({ actor, params, require }: Ctx) => {
-      if (!actor.id) throw new HttpError(401, 'Sign in first');
-      const r = await matches.get(params.id);
-      if (!r?.seats.some((s) => s.player === actor.id))
-        throw new HttpError(404, "We couldn't find that game");
-      require('game.move', await gameFor(app, actor, r.game));
+    const mine = async (ctx: Ctx) => {
+      const { r, game, player, actor } = await ownMatch(app, matches, ctx);
+      requireMove(actor, r, game);
       if (r.mode !== 'replay' || !r.manifest.realtime)
         throw new HttpError(400, 'This match is played another way');
-      return { r, player: actor.id, ...r.manifest.realtime };
+      return { r, player, guest: !!actor.guest, ...r.manifest.realtime };
     };
 
     // Marks the run as started, so leaving it spends the attempt.
@@ -40,7 +37,7 @@ export default defineFeature({
     app.route(
       'POST /api/matches/:id/replay',
       async (ctx): Promise<LiveMatch> => {
-        const { r, player, rate, maxSteps } = await mine(ctx);
+        const { r, player, guest, rate, maxSteps } = await mine(ctx);
         limit(player);
         let tape: Tape;
         try {
@@ -54,8 +51,10 @@ export default defineFeature({
         if (runMs(tape.steps, rate) > allowed)
           throw new HttpError(422, 'This run finished sooner than it could be played');
         try {
-          const done = await meter.run(player, (between) =>
-            matches.advance(r.id, tape, 0, between),
+          const done = await meter.run(
+            player,
+            (between) => matches.advance(r.id, tape, 0, between),
+            guest,
           );
           return await matches.view(done, player);
         } catch (e) {

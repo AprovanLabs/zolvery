@@ -157,3 +157,8 @@ CREATE TABLE match_jobs (
 );
 CREATE INDEX match_jobs_game ON match_jobs (game, kind);
 `;
+
+/** Marks daily matches started without an account, which never count. */
+export const GUEST_SQL = `
+ALTER TABLE matches ADD COLUMN guest INTEGER NOT NULL DEFAULT 0;
+`;

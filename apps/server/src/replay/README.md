@@ -60,7 +60,7 @@ realtime: {
 
 ## Limits
 
-`REPLAY` in `packages/kit/src/realtime/tape.ts`: 60 steps a second, 18,000 steps, 3,000 inputs of 64 characters, 48 KB of inputs, and 64 KB of state. `REPLAY_LIMITS` in `meter.ts`: one replay at a time, six waiting, about 8% of one CPU, and 4 s per replay. Work beyond that is refused as busy and the client retries.
+`REPLAY` in `packages/kit/src/realtime/tape.ts`: 60 steps a second, 18,000 steps, 3,000 inputs of 64 characters, 48 KB of inputs, and 64 KB of state. `REPLAY_LIMITS` in `meter.ts`: one replay at a time, six waiting, about 8% of one CPU, and 4 s per replay. Work beyond that is refused as busy and the client retries. Players without an account get at most two of those places and stop while half the allowance is left for accounts.
 
 A full two-minute run of Hop replays in about 0.2 s. Forty players handing in full runs at once peaked near 125 MB, and near 140 MB while a game was being published.
 

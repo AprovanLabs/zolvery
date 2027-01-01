@@ -275,6 +275,12 @@ export const counts = (b: ManifestBoard, kind: MatchKind) => !b.only || b.only.i
 export const ranks = (m: Manifest, kind: MatchKind) =>
   matchKinds(m).includes(kind) && m.boards.some((b) => counts(b, kind));
 
+/** Whether a game's daily matches only make entries for others to vote on. */
+export const entersVote = (m: Pick<Manifest, 'boards'>) => {
+  const boards = m.boards.filter((b) => counts(b, 'daily'));
+  return boards.length > 0 && boards.every((b) => b.kind === 'votes');
+};
+
 /** Whether an author can supply content for this game's daily matches. */
 export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;
 
