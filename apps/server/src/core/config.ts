@@ -521,6 +521,8 @@ export const BUDGET = {
     noticeMs: 30 * 86_400_000,
     /** Suspended players deleted in one hourly sweep. */
     removals: 50,
+    /** More automatic deletions than this in 24 hours wait for a moderator. */
+    removalsPerDay: 5,
     /** Suspended players listed for moderators. */
     listed: 200,
   },

@@ -339,3 +339,46 @@ it('extends a guest and forgets the guest who signs up', async () => {
   expect(await players.session(g.token)).toBeUndefined();
   expect((await players.service.get(a.player.id))?.guest).toBeUndefined();
 });
+
+it('lifts again suspensions that an older backup brought back', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { db, journal, players } = await direct();
+  const [ada, bob, cyd] = await Promise.all(
+    ['ada', 'bob', 'cyd'].map(async (n) => (await players.signIn(who(n))).player.id),
+  );
+  for (const id of [ada, bob, cyd]) await players.service.setSuspended(id, true);
+  const { at } = (await players.service.suspended(3)).find((s) => s.id === ada)!;
+  await players.service.setSuspended(ada, false);
+  await players.service.setSuspended(bob, false);
+  // Suspended again later, which the earlier lift doesn't cover.
+  await players.service.setSuspended(bob, true);
+  await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', ada, at);
+  await db.run('UPDATE players SET hidden = 2 WHERE id = ?', ada);
+  // A moderator suspended before moderators were exempt.
+  await db.run('UPDATE players SET moderator = 1 WHERE id = ?', cyd);
+
+  const after = createPlayers(db, journal);
+  expect(await after.service.removeSuspended(Date.now() + 1000, 10, 0)).toBe(0);
+  expect(await after.service.heldSuspensions(Date.now() + 1000)).toMatchObject({ count: 2 });
+  await after.replay();
+  expect((await after.service.suspended(10)).map((s) => s.id)).toEqual([bob]);
+  expect((await after.service.get(ada))?.hidden).toBeUndefined();
+  expect((await after.service.get(cyd))?.moderator).toBe(true);
+});
+
+it('removes only identities left by deletions made without an owner', async () => {
+  const { players } = await direct();
+  const real = (n: string) => ({ ...who(n), subject: `pool:${n}` });
+  const ada = (await players.signIn(real('ada'))).player.id;
+  const bob = (await players.signIn(real('bob'))).player.id;
+  const cyd = (await players.signIn(real('cyd'))).player.id;
+  await players.remove(ada, true);
+  for (const id of [bob, cyd]) await players.service.setSuspended(id, true);
+  expect(await players.service.removeSuspended(Date.now(), 10, 10)).toBe(2);
+  await players.awaitOwner('pool:cyd');
+  const gone: string[] = [];
+  expect(await players.settleOwed(async (s) => void gone.push(s), 10)).toBe(1);
+  expect(gone).toEqual(['pool:bob']);
+  expect(await players.owes('pool:ada')).toBe(true);
+  expect(await players.owes('pool:cyd')).toBe(true);
+});

@@ -161,3 +161,33 @@ test('tells players how to disconnect Apple @phone', async ({ page }) => {
   await page.goto('/privacy');
   await expect(help).toHaveAttribute('href', APPLE_DISCONNECT);
 });
+
+test('lets a moderator approve deletions on hold @phone', async ({ page }) => {
+  const at = Date.now() - 31 * 86_400_000;
+  const players = ['Ada', 'Grace'].map((name) => ({
+    id: name,
+    name,
+    guest: false,
+    at,
+    until: at + 30 * 86_400_000,
+  }));
+  let approved: unknown;
+  await page.route('**/api/suspensions', (r) =>
+    r.fulfill({
+      json: approved ? { players: [], held: null } : { players, held: { count: 2, through: at } },
+    }),
+  );
+  await page.route('**/api/suspensions/release', (r) => {
+    approved = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  await signIn(page.request, 'e2e-mod');
+  await page.goto('/moderation');
+  const hold = page.getByRole('listitem', { name: 'Deletion on hold' });
+  await expect(hold.getByText('2 accounts due for deletion')).toBeVisible();
+  await hold.getByRole('button', { name: 'Approve deletion' }).click();
+  expect(await fits(page)).toBe(true);
+  await hold.getByRole('button', { name: 'Delete 2 accounts' }).click();
+  await expect(page.getByText('Suspended accounts')).toHaveCount(0);
+  expect(approved).toEqual({ through: at });
+});

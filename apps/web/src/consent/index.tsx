@@ -117,18 +117,22 @@ function Privacy({ emailStays }: Slots['privacy.section']) {
         permission for you to use the app. Nobody else sees it.
       </p>
       <p>
-        If that permission is withdrawn, we suspend every account and guest linked to that download.
-        We sign them out everywhere, turn off their notifications, take them out of open tables, and
-        hide their profile and results. We keep a note that the account is suspended and when that
-        happened. For 30 days we also keep the identifier of Apple's message, without yours, so that
-        we act on it once. The identifier of your download moves with you when a guest signs in, and
-        we delete it with your account or guest data.
+        If that permission is withdrawn, we suspend every account and guest linked to that download,
+        except our moderators' accounts. We sign them out everywhere, turn off their notifications,
+        take them out of open tables, and hide their profile and results. We keep a note that the
+        account is suspended and when that happened. Our moderators can see suspended accounts and
+        may get an email that counts them without naming anyone. For 30 days we also keep the
+        identifier of Apple's message, without yours, so that we act on it once. The identifier of
+        your download moves with you when a guest signs in, and we delete it with your account or
+        guest data.
       </p>
       <p>
         {SUSPENDED_DAYS} days after suspending an account, we delete it the same way as if you had
-        deleted it yourself, unless we restore access before then. Suspended guest data goes when it
-        expires, and no later than that. To delete a suspended account sooner, sign in and choose
-        Delete account.
+        deleted it yourself, unless we restore access before then. When unusually many come due at
+        once, we wait for a moderator to check them. If we restore access, we keep the random
+        identifier of your account and when it was suspended for 40 days, so that restoring a backup
+        doesn't suspend it again. Suspended guest data goes when it expires, and no later than that.
+        To delete a suspended account sooner, sign in and choose Delete account.
         {emailStays &&
           " When we delete a suspended account ourselves, your email stays with Amazon Cognito until we can remove it. We keep Cognito's identifier for you until then, and the next time you sign in with that email we'll ask you to finish removing it."}
       </p>

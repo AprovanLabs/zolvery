@@ -766,7 +766,7 @@ async function expire(w: Awaited<ReturnType<typeof socialServer>>) {
   const [{ id }] = (await w.players()) as { id: string }[];
   const people = w.s.app.services.get(PLAYERS);
   await people.setSuspended(id, true);
-  return people.removeSuspended(Date.now(), 10);
+  return people.removeSuspended(Date.now(), 10, 10);
 }
 const journalOf = (w: Awaited<ReturnType<typeof socialServer>>) =>
   readFile(join(w.s.app.config.dataDir, JOURNAL_FILE), 'utf8');
@@ -810,6 +810,35 @@ it('removes the Cognito user of an expired suspension when allowed', async () =>
     expect(await expire(w)).toBe(1);
     expect(await journalOf(w)).toContain('sub-1');
     expect(await w.where(w.back(await w.signin()))).toBe('/signin?done=partial');
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('leaves a failed removal to the owner who began it', async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const w = await socialServer(adminEnv);
+  w.as(linked);
+  try {
+    const cookie = await w.login();
+    w.apple.revokeStatus = 400;
+    const detour = w.trip(await w.back(await w.removal(cookie), undefined, cookie));
+    expect(await w.where(w.back(detour, undefined, cookie))).toBe('/signin?done=partial');
+
+    // Another account's automatic deletion runs the sweep.
+    w.as({ sub: 'sub-2', email: 'bob@example.com' });
+    w.cognito.users = [{ Username: 'bob', Attributes: [{ Name: 'sub', Value: 'sub-2' }] }];
+    await w.login();
+    expect(await expire(w)).toBe(1);
+    expect(w.order).toEqual(['apple', 'admin']);
+    expect(await journalOf(w)).toContain('sub-1');
+    expect(await journalOf(w)).not.toContain('sub-2');
+
+    w.as(linked);
+    w.apple.revokeStatus = 200;
+    const again = w.trip(await w.back(w.trip(await w.get('/api/auth/finish'))));
+    expect(await w.where(w.back(again))).toBe('/signin?done=deleted');
+    expect(w.order).toEqual(['apple', 'admin', 'apple', 'cognito']);
   } finally {
     await w.s.close();
   }

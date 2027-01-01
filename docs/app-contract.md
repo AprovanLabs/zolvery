@@ -205,7 +205,7 @@ Support it on both surfaces and list it in `hello`'s `capabilities`.
 
 ### Withdrawn consent
 
-Apple posts App Store Server Notifications V2 to `/api/app-store/notifications` for production and sandbox. The app never calls it. After a parent withdraws consent, the linked players' cookies stop working and requests behave as signed out. Signing in to such an account ends at `/signin?error=suspended&until=<ms>`, so leave the web view on `/signin`. The server deletes the account 30 days after suspending it unless a moderator restores access.
+Apple posts App Store Server Notifications V2 to `/api/app-store/notifications` for production and sandbox. The app never calls it. After a parent withdraws consent, the linked players' cookies stop working and requests behave as signed out. Signing in to such an account ends at `/signin?error=suspended&until=<ms>`, so leave the web view on `/signin`. The server deletes the account 30 days after suspending it unless a moderator restores access. Moderators' accounts are exempt.
 
 ### Testing locally
 

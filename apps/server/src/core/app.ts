@@ -73,6 +73,14 @@ function createServices(): Services {
  * A missing id is a deleted or hidden player. Without this service, features
  * show the name they stored.
  */
+/** Deletions of suspended players that wait for a moderator. */
+export interface HeldSuspensions {
+  since: number;
+  count: number;
+  /** When the latest of them was suspended. */
+  through: number;
+}
+
 export interface Players {
   names(ids: readonly string[]): Promise<Map<string, string>>;
   /** The player with current roles, or null once deleted. */
@@ -99,14 +107,25 @@ export interface Players {
   /**
    * Shuts a player out, or lets them back in. Suspending ends their sessions and
    * API tokens, refuses sign-in, and hides them. Lifting it leaves a moderator's
-   * hiding in place. False when there is no such player.
+   * hiding in place, and stays lifted after a restore from an older backup.
+   * Moderators are never suspended. False when there is no such player or a
+   * moderator was to be suspended.
    */
   setSuspended(id: string, suspended: boolean): Promise<boolean>;
   /**
    * Deletes up to `limit` players suspended at or before `before`, as their owners
-   * would. One restored meanwhile stays. Returns how many went.
+   * would. One restored meanwhile stays. When that would pass `perDay` deletions in
+   * 24 hours, none go and all wait until `releaseHeld()` or until none are left.
+   * Returns how many went.
    */
-  removeSuspended(before: number, limit: number): Promise<number>;
+  removeSuspended(before: number, limit: number, perDay: number): Promise<number>;
+  /** The deletions `removeSuspended()` holds back, or null. */
+  heldSuspensions(before: number): Promise<HeldSuspensions | null>;
+  /**
+   * Lets players suspended at or before `through` go regardless of the daily limit,
+   * and ends the hold. False when nothing is held.
+   */
+  releaseHeld(through: number): Promise<boolean>;
   /** Suspended players, the latest first. */
   suspended(limit: number): Promise<{ id: string; name: string; guest: boolean; at: number }[]>;
 }

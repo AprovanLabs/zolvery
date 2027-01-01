@@ -131,8 +131,8 @@ export default defineFeature({
       if (n) console.log(`Removed ${n} sign-in identities of deleted accounts`);
     };
     const removeSuspended = players.service.removeSuspended;
-    players.service.removeSuspended = async (before, limit) => {
-      const n = await removeSuspended(before, limit);
+    players.service.removeSuspended = async (before, limit, perDay) => {
+      const n = await removeSuspended(before, limit, perDay);
       if (n) await settleOwed();
       return n;
     };
@@ -402,6 +402,10 @@ export default defineFeature({
         await who.remove();
       } catch (e) {
         console.error('Removing the sign-in identity failed:', (e as Error).message);
+        // The owner is asked to try again, which can also end an Apple connection.
+        await players
+          .awaitOwner(who.subject)
+          .catch((e) => console.error('Recording an owed identity failed:', e.message));
         return redirect('/signin?done=partial');
       }
       try {

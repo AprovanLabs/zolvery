@@ -5,9 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { IOS_APP_ID, IOS_BUNDLE, TERMS_VERSION } from 'zolvery/platform';
 import { cookieFrom, signIn, signInFrom, visit } from '../auth/testing';
-import { PLAYERS } from '../core/app';
+import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { JOURNAL_FILE } from '../core/journal';
+import { type Email, MAIL } from '../mail/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { notificationsFeature } from '../notifications';
@@ -216,13 +217,18 @@ it('suspends every linked player when consent is withdrawn', async () => {
   expect(await people().suspended(10)).toHaveLength(3);
 });
 
-it('ends API tokens and holds back roles', async () => {
+it('ends API tokens, holds back roles, and spares moderators', async () => {
   expect((await a.as('maker')('/tokens', { scope: 'drafts' })).status).toBe(200);
   await link('maker', '1');
   await link('mod', '1');
-  await withdraw('1');
+  expect((await withdraw('1')).status).toBe(200);
   expect(await count(a.app.store, 'api_tokens')).toBe(0);
-  expect(await people().get(a.ids.mod)).toMatchObject({ hidden: true, moderator: false });
+  expect(await people().get(a.ids.maker)).toMatchObject({ hidden: true, maker: false });
+  expect(await me('mod')).toBe(a.ids.mod);
+  expect(await people().get(a.ids.mod)).toMatchObject({ moderator: true });
+  expect(console.log).toHaveBeenCalledWith(
+    'Consent withdrawn in Production: 1 suspended, 1 exempt',
+  );
 });
 
 it('handles each notice once and keeps environments apart', async () => {
@@ -246,9 +252,10 @@ it('handles each notice once and keeps environments apart', async () => {
   expect((await a.as('bob')('/suspensions')).status).toBe(403);
   expect((await a.as('bob')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(403);
   const [{ at }] = await people().suspended(1);
-  expect((await a.as('mod')('/suspensions')).body).toEqual([
-    { id: a.ids.ann, name: 'Ann', guest: false, at, until: at + 30 * DAY },
-  ]);
+  expect((await a.as('mod')('/suspensions')).body).toEqual({
+    players: [{ id: a.ids.ann, name: 'Ann', guest: false, at, until: at + 30 * DAY }],
+    held: null,
+  });
   expect((await a.as('mod')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(200);
   await withdraw('1', 'Sandbox', 'n-1');
   a.cookies.ann = (await signIn(a, 'ann', { terms: false })).cookie;
@@ -294,17 +301,17 @@ it('gives a later suspension its full 30 days and bounds each sweep', async () =
   await people().setSuspended(a.ids.ann, false);
   vi.setSystemTime(start + 2000);
   await people().setSuspended(a.ids.ann, true);
-  expect(await people().removeSuspended(start, 10)).toBe(0);
+  expect(await people().removeSuspended(start, 10, 10)).toBe(0);
 
   let down = true;
   people().onDelete(async (id) => {
     if (down && id === a.ids.bob) throw new Error('down');
   });
-  expect(await people().removeSuspended(start + 2000, 1)).toBe(0);
-  expect(await people().removeSuspended(start + 2000, 10)).toBe(1);
+  expect(await people().removeSuspended(start + 2000, 1, 10)).toBe(0);
+  expect(await people().removeSuspended(start + 2000, 10, 10)).toBe(1);
   expect(await people().get(a.ids.ann)).toBeNull();
   down = false;
-  expect(await people().removeSuspended(start + 2000, 10)).toBe(1);
+  expect(await people().removeSuspended(start + 2000, 10, 10)).toBe(1);
 });
 
 it('keeps a player restored while their deletion waited', async () => {
@@ -317,9 +324,100 @@ it('keeps a player restored while their deletion waited', async () => {
     if (sql.includes('FROM suspensions s')) await people().setSuspended(a.ids.bob, false);
     return rows;
   });
-  expect(await people().removeSuspended(Date.now(), 10)).toBe(1);
+  expect(await people().removeSuspended(Date.now(), 10, 10)).toBe(1);
   spy.mockRestore();
   expect(await people().get(a.ids.bob)).not.toBeNull();
+});
+
+async function withMail() {
+  await a.close();
+  const sent: Email[] = [];
+  const mailbox = defineFeature({
+    name: 'mail',
+    setup: (app) => app.services.provide(MAIL, { send: async (e) => void sent.push(e) }),
+  });
+  probe = probed(consentFeature(trust));
+  a = await arena({ rally }, ['ann', 'bob', 'cat'], [tables, moderation, mailbox, probe.feature], {
+    ZOLVERY_REPORT_EMAIL: 'help@example.com',
+  });
+  return sent;
+}
+
+it('emails moderators how many players were suspended', async () => {
+  const sent = await withMail();
+  await link('mod', '9');
+  await withdraw('9');
+  await guest();
+  for (const who of ['ann', 'bob', 'gus']) await link(who, '1');
+  await withdraw('1');
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].to).toBe('help@example.com');
+  expect(sent[0].subject).toBe('3 players suspended on Zolvery after withdrawn consent');
+  expect(sent[0].text).toContain('2 accounts and 1 guest were suspended');
+  expect(sent[0].text).toContain(`${a.app.config.origin}/moderation`);
+  expect(JSON.stringify(sent)).not.toMatch(/Ann|Bob|gus/);
+});
+
+it('holds back too many deletions in a day until a moderator approves', async () => {
+  Object.assign(BUDGET.consent, { removalsPerDay: 2 });
+  const now = Date.now();
+  const start = now - 30 * DAY;
+  vi.useFakeTimers({ toFake: ['Date'], now });
+  const sent = await withMail();
+  const since = async (who: string, at: number) => {
+    await people().setSuspended(a.ids[who], true);
+    await a.app.store.run('UPDATE suspensions SET at = ? WHERE player = ?', at, a.ids[who]);
+  };
+  const H = 3600_000;
+  await since('maker', start);
+  for (const who of ['ann', 'bob']) await since(who, start + H);
+  await since('cat', start + 2 * H);
+
+  await probe.sweep();
+  expect(await people().get(a.ids.maker)).toBeNull();
+  expect((await a.as('mod')('/suspensions/release', { through: start })).status).toBe(409);
+
+  // One went today, so two more would pass the limit.
+  vi.setSystemTime(now + H);
+  await probe.sweep();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].subject).toBe('Deletion of 2 suspended accounts on hold on Zolvery');
+  const held = { count: 2, through: start + H };
+  expect((await a.as('mod')('/suspensions')).body.held).toEqual(held);
+
+  // The hold outlasts the day, with a reminder.
+  await people().setSuspended(a.ids.bob, false);
+  vi.setSystemTime(now + 2 * DAY);
+  await probe.sweep();
+  expect(await people().get(a.ids.ann)).not.toBeNull();
+  await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+  const release = (through: unknown) => a.as('mod')('/suspensions/release', { through });
+  expect((await release(Date.now())).status).toBe(400);
+  expect((await release('x')).status).toBe(400);
+  // Only what the moderator saw is approved. The later one is held again.
+  Object.assign(BUDGET.consent, { removalsPerDay: 0 });
+  expect((await release(held.through)).status).toBe(200);
+  await vi.waitFor(async () =>
+    expect((await a.as('mod')('/suspensions')).body.held).toEqual({
+      count: 1,
+      through: start + 2 * H,
+    }),
+  );
+  expect(await people().get(a.ids.ann)).toBeNull();
+  expect((await release(start + 2 * H)).status).toBe(200);
+  await vi.waitFor(async () => expect(await people().suspended(10)).toEqual([]));
+});
+
+it('ends a hold once every held player is restored', async () => {
+  for (const who of ['ann', 'bob']) await people().setSuspended(a.ids[who], true);
+  const now = Date.now();
+  expect(await people().removeSuspended(now, 10, 1)).toBe(0);
+  expect(await people().heldSuspensions(now)).toMatchObject({ count: 2 });
+  for (const who of ['ann', 'bob']) await people().setSuspended(a.ids[who], false);
+  expect(await people().removeSuspended(now, 10, 1)).toBe(0);
+  await people().setSuspended(a.ids.ann, true);
+  expect(await people().removeSuspended(now + 10, 10, 1)).toBe(1);
 });
 
 it('asks for a retry when a suspension fails', async () => {

@@ -1,5 +1,7 @@
-// Emails whoever runs the site when reports come in, at most once per gap.
+// Emails whoever runs the site when reports or other news for moderators come in,
+// at most once per gap for each topic.
 import { isReason, REASONS, type TargetKind } from 'zolvery/platform';
+import { serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import type { Store } from '../core/store';
 import type { Email, Mail } from '../mail/service';
@@ -11,6 +13,31 @@ export const ALERTS_SQL = `CREATE TABLE mod_alerts (
   through INTEGER NOT NULL,
   sent INTEGER NOT NULL
 );`;
+
+/** The same for every other topic. */
+export const TOPICS_SQL = `CREATE TABLE mod_alert_topics (
+  topic TEXT PRIMARY KEY,
+  through INTEGER NOT NULL,
+  sent INTEGER NOT NULL
+);`;
+
+/** News for moderators. Counts only, so nothing a player wrote or is called leaves the site. */
+export interface AlertTopic {
+  /** A stable name. */
+  topic: string;
+  /**
+   * What happened after `through`, the mark the last email covered, or null when
+   * nothing did. The email ends with a link to `/moderation`.
+   */
+  news(through: number): Promise<{ through: number; subject: string; lines: string[] } | null>;
+}
+
+/** The email moderators get about reports, offered by the moderation feature. */
+export interface Alerts {
+  /** Starts watching a topic in `onStart` or later. Call the result when there is news. */
+  watch(t: AlertTopic): () => void;
+}
+export const ALERTS = serviceKey<Alerts>('alerts');
 
 const KINDS: Record<TargetKind, string> = {
   player: 'Player',
@@ -57,21 +84,36 @@ export function alertEmail(to: string, origin: string, groups: Group[], open: nu
   };
 }
 
-export function reportAlerts({
-  store,
-  mail,
-  to,
-  origin,
-  now = Date.now,
-}: {
+interface State {
+  through: number;
+  sent: number;
+}
+interface Wiring {
   store: Store;
   mail: Mail;
   to: string;
   origin: string;
   now?: () => number;
+}
+
+/** Sends one topic's news, paced by `BUDGET.reportAlerts`. */
+function paced({
+  name,
+  mail,
+  now = Date.now,
+  load,
+  save,
+  news,
+}: {
+  name: string;
+  mail: Mail;
+  now?: () => number;
+  load: () => Promise<State | undefined>;
+  save: (s: State) => Promise<unknown>;
+  news: (through: number) => Promise<{ through: number; email: Email } | null>;
 }) {
   const L = BUDGET.reportAlerts;
-  // Reports may have arrived before the server started.
+  // News may have arrived before the server started.
   let due = true;
   let notBefore = 0;
   let pause = L.retryMs;
@@ -81,39 +123,22 @@ export function reportAlerts({
   async function deliver() {
     due = false;
     try {
-      const state = (await store.get<{ through: number; sent: number }>(
-        'SELECT through, sent FROM mod_alerts WHERE id = 1',
-      )) ?? { through: 0, sent: 0 };
+      const state = (await load()) ?? { through: 0, sent: 0 };
       if (now() < state.sent + L.gapMs) {
         due = true;
         notBefore = state.sent + L.gapMs;
         return;
       }
-      const groups = await store.all<Group>(
-        `SELECT t.kind, r.reason, count(*) AS n, max(r.id) AS last
-         FROM mod_reports r JOIN mod_targets t ON t.key = r.target
-         WHERE r.closed IS NULL AND r.id > ?
-         GROUP BY t.kind, r.reason ORDER BY n DESC, t.kind, r.reason`,
-        state.through,
-      );
-      if (!groups.length) return;
-      const { n } = (await store.get<{ n: number }>(
-        'SELECT count(*) AS n FROM mod_reports WHERE closed IS NULL',
-      ))!;
-      await mail.send(alertEmail(to, origin, groups, n));
+      const next = await news(state.through);
+      if (!next) return;
+      await mail.send(next.email);
       pause = L.retryMs;
-      const through = Math.max(...groups.map((g) => g.last));
-      await store.run(
-        `INSERT INTO mod_alerts (id, through, sent) VALUES (1, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET through = excluded.through, sent = excluded.sent`,
-        through,
-        now(),
-      );
+      await save({ through: next.through, sent: now() });
     } catch (e) {
       due = true;
       notBefore = now() + pause;
       pause = Math.min(pause * 2, L.gapMs);
-      console.error('Report alerts:', e instanceof Error ? e.message : e);
+      console.error(`${name}:`, e instanceof Error ? e.message : e);
     }
   }
 
@@ -129,7 +154,7 @@ export function reportAlerts({
 
   return {
     check,
-    /** Call once a new report is stored. */
+    /** Call once something new is stored. */
     arrived() {
       due = true;
       return check();
@@ -140,4 +165,61 @@ export function reportAlerts({
       await running;
     },
   };
+}
+
+export function reportAlerts({ store, mail, to, origin, now }: Wiring) {
+  return paced({
+    name: 'Report alerts',
+    mail,
+    now,
+    load: () => store.get<State>('SELECT through, sent FROM mod_alerts WHERE id = 1'),
+    save: (s) =>
+      store.run(
+        `INSERT INTO mod_alerts (id, through, sent) VALUES (1, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET through = excluded.through, sent = excluded.sent`,
+        s.through,
+        s.sent,
+      ),
+    async news(through) {
+      const groups = await store.all<Group>(
+        `SELECT t.kind, r.reason, count(*) AS n, max(r.id) AS last
+         FROM mod_reports r JOIN mod_targets t ON t.key = r.target
+         WHERE r.closed IS NULL AND r.id > ?
+         GROUP BY t.kind, r.reason ORDER BY n DESC, t.kind, r.reason`,
+        through,
+      );
+      if (!groups.length) return null;
+      const { n } = (await store.get<{ n: number }>(
+        'SELECT count(*) AS n FROM mod_reports WHERE closed IS NULL',
+      ))!;
+      return {
+        through: Math.max(...groups.map((g) => g.last)),
+        email: alertEmail(to, origin, groups, n),
+      };
+    },
+  });
+}
+
+export function topicAlerts({ topic, news }: AlertTopic, { store, mail, to, origin, now }: Wiring) {
+  return paced({
+    name: `Alerts about ${topic}`,
+    mail,
+    now,
+    load: () =>
+      store.get<State>('SELECT through, sent FROM mod_alert_topics WHERE topic = ?', topic),
+    save: (s) =>
+      store.run(
+        `INSERT INTO mod_alert_topics (topic, through, sent) VALUES (?, ?, ?)
+         ON CONFLICT (topic) DO UPDATE SET through = excluded.through, sent = excluded.sent`,
+        topic,
+        s.through,
+        s.sent,
+      ),
+    async news(through) {
+      const next = await news(through);
+      if (!next) return null;
+      const text = [...next.lines, '', `Review them at ${origin}/moderation`, ''].join('\n');
+      return { through: next.through, email: { to, subject: next.subject, text } };
+    },
+  });
 }
