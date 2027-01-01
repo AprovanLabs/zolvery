@@ -62,6 +62,7 @@ const HIDDEN_MEMBERS = new Set([
   'TestMatch.manifest',
   'TestMatch.match',
   'TestMatch.widget',
+  'TestMatch.mini',
   'Observation.run',
   'Observation.hold',
   'Result.forfeit',
@@ -71,7 +72,7 @@ const HIDDEN_MEMBERS = new Set([
 ]);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */
-const INTERNAL = /^(runtime|realtime\/(tape|run|sim|trace|rehearse|link|net|wire))\b/;
+const INTERNAL = /^(runtime|mini|realtime\/(tape|run|sim|trace|rehearse|link|net|wire))\b/;
 
 const SECTIONS: [title: string, test: (file: string) => boolean][] = [
   ['The game contract', (f) => f === 'api' || f === 'core' || f === 'summary'],
@@ -325,7 +326,13 @@ function reachable(ts: typeof TS, types: TypeFiles, entry: string, skip = new Se
   const { exportsOf, resolve } = reader(ts, types);
   const chosen = new Set<Decl>();
   const take = (d: Decl) => {
-    if (chosen.has(d) || HIDDEN.has(d.name) || skip.has(`${d.file}:${d.name}`)) return;
+    if (
+      chosen.has(d) ||
+      HIDDEN.has(d.name) ||
+      d.file.startsWith('mini/') ||
+      skip.has(`${d.file}:${d.name}`)
+    )
+      return;
     chosen.add(d);
     for (const n of names(ts, d)) for (const t of resolve(d.file, n)) take(t);
   };

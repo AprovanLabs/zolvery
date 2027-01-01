@@ -4,6 +4,7 @@ import { createSandbox } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
 import { buildKit } from '../compile';
 import * as kit from '../index';
+import * as mini from '../mini';
 import { checkGame } from './index';
 import { readReference, TOPICS } from './topics';
 import { buildReference, buildTypes } from './types';
@@ -20,6 +21,7 @@ it('describes everything a game can import', () => {
     (name) =>
       name !== 'useData' &&
       name !== 'defineWidget' &&
+      !(name in mini) &&
       !new RegExp(`(<|function |const |class )${name}\\b`).test(api),
   );
   expect(missing).toEqual([]);

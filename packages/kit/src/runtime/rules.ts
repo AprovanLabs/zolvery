@@ -1,4 +1,5 @@
 import type { Game, Json, Seat } from '../api';
+import type { Mini, MiniRoom } from '../mini';
 import { checkTrace } from '../realtime/trace';
 import type { Summarizer, Summary } from '../summary';
 import type { Widget } from '../widget';
@@ -20,6 +21,7 @@ import { createGuest } from './engine';
 import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
+import { checkMini, createMini, type MiniShown, miniInput } from './mini/check';
 import {
   LIMITS,
   type LoggedMove,
@@ -28,7 +30,15 @@ import {
   type Operations,
   type Step,
 } from './protocol';
-import { checkSummary, createSummary, hasWidget, splitSummary, summaryInput } from './summary';
+import {
+  checkSummary,
+  createSummary,
+  hasMini,
+  hasWidget,
+  onlyMini,
+  splitSummary,
+  summaryInput,
+} from './summary';
 import { checkWidget, createWidget, type WidgetShown, widgetInput } from './widget';
 
 /** The host's handle on one game's rules. */
@@ -55,6 +65,15 @@ export interface Rules {
     setup?: boolean,
     watch?: boolean,
   ): Promise<WidgetShown>;
+  /** The game's mini view for seat `me`, when it has one. As `widget`, for a `room`. */
+  mini?(
+    match: Match,
+    view: Json,
+    me: Seat,
+    room?: MiniRoom,
+    setup?: boolean,
+    watching?: boolean,
+  ): Promise<MiniShown>;
 }
 
 /** How far a replay got. */
@@ -239,6 +258,7 @@ function rules(
   summarize?: (input: unknown) => unknown,
   load?: LoadData,
   widget = false,
+  mini: false | 'also' | 'only' = false,
 ): Rules {
   const out: Rules = {
     async call(op, input) {
@@ -248,7 +268,7 @@ function rules(
       return answer(reply, (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
-  if (summarize)
+  if (summarize && mini !== 'only')
     out.summarize = async (match, view) =>
       answer(await summarize(summaryInput(match, view)), (v) =>
         checkSummary(v, match.seats.length),
@@ -257,6 +277,11 @@ function rules(
     out.widget = async (match, view, me, setup = false, watch = false) =>
       answer(await summarize(widgetInput(match, view, me, setup)), (v) =>
         checkWidget(v, match, me, setup, watch),
+      );
+  if (summarize && mini)
+    out.mini = async (match, view, me, room = 'square', setup = false, watching = false) =>
+      answer(await summarize(miniInput(match, view, me, room, setup, watching)), (v) =>
+        checkMini(v, match, me, setup, watching),
       );
   return out;
 }
@@ -269,6 +294,7 @@ export function sandboxRules(executor: Executor, whole: string, load?: LoadData)
     summary === null ? undefined : (input) => executor.run(summary, [input]),
     load,
     hasWidget(whole),
+    hasMini(whole) ? (onlyMini(whole) ? 'only' : 'also') : false,
   );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
@@ -382,16 +408,19 @@ export function directRules(
   summary?: Summarizer,
   data?: DataFiles,
   widget?: Widget,
+  mini?: Mini,
 ): Rules {
   const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
   const guest = createGuest(game, Object.keys(files).sort());
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  const sum = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
+  const own = summary && (widget ? createWidget(summary, widget) : createSummary(summary));
+  const sum = mini ? createMini(mini, summary, own) : own;
   return rules(
     (op, input) => clone(guest(op, clone(input))),
     sum && ((input) => clone(sum(clone(input)))),
     loaderOf(files),
     !!widget,
+    mini ? (summary ? 'also' : 'only') : false,
   );
 }
 

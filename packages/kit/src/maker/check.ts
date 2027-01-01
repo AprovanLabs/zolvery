@@ -1,7 +1,7 @@
 // The checks every game passes before it is published. The build and the server
 // both run these.
 
-import type { Move, Seat, Settings, SettingValue, Strength } from '../api';
+import type { Move, Seat, Settings, Strength } from '../api';
 import {
   CompileError,
   compileTest,
@@ -23,6 +23,7 @@ import { check, isInt, isObject } from '../runtime/check';
 import { dayOfKey } from '../runtime/data';
 import { sampleGroups } from '../runtime/group';
 import { hasTables, seatsFor, tableMinimum } from '../runtime/manifest';
+import { otherSettings, tryMini, tryMiniTables } from '../runtime/mini/trial';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
@@ -33,8 +34,9 @@ import {
   RulesError,
   sandboxRules,
 } from '../runtime/rules';
+import { deriveSeed } from '../runtime/seed';
 import { splitSummary } from '../runtime/summary';
-import { widgetMoves } from '../runtime/widget';
+import { fitsWidget, widgetMoves } from '../runtime/widget';
 import { play, type TestOptions } from '../test';
 import { type Budget, createMeter, type Meter, type Metered, OutOfTime } from './clock';
 import { type ScanOptions, scanGame, Warning, warn } from './scan';
@@ -124,7 +126,9 @@ export function problemsOf(e: unknown, files?: GameSource): Problem[] {
           name === 'default'
             ? /^summary\.[jt]s$/.test(file)
               ? `Export defineSummary() as the default export of ${file}`
-              : `Export a view component as the default export of ${file}`
+              : /^mini\.[jt]s$/.test(file)
+                ? `Export defineMini() as the default export of ${file}`
+                : `Export a view component as the default export of ${file}`
             : name === 'widget'
               ? `Export defineWidget() as \`widget\` from ${file}`
               : `Export \`game\` made with defineGame() from ${file}`,
@@ -292,22 +296,6 @@ async function summarize(rules: Rules, match: Match) {
 /** How much of a widget's play at tables is tried. */
 const TABLE_TRIES = { settings: 8, moves: 12, seats: 4, sample: 3 };
 
-/** Each other value of each setting, one at a time. */
-function otherSettings(m: Manifest): Settings[] {
-  const out: Settings[] = [];
-  for (const [id, s] of Object.entries(m.settings)) {
-    const values: SettingValue[] =
-      s.type === 'choice'
-        ? s.options.map((o) => o.value)
-        : s.type === 'number'
-          ? [s.min, s.max]
-          : [!s.default];
-    for (const v of new Set(values)) if (v !== s.default) out.push({ [id]: v });
-  }
-  const step = Math.max(1, Math.ceil(out.length / TABLE_TRIES.settings));
-  return out.filter((_, i) => i % step === 0);
-}
-
 /** Plays a few moves from every seat through the widget, as people at a table would. */
 async function playWidget(rules: Rules, m: Manifest, start: Match, budget: Budget) {
   let match = start;
@@ -354,7 +342,7 @@ async function tryTables(rules: Rules, m: Manifest, budget: Budget) {
   await playWidget(rules, m, first, budget).catch(named);
   const unfit: string[] = [];
   let others = 0;
-  for (const settings of otherSettings(m)) {
+  for (const settings of otherSettings(m, TABLE_TRIES.settings)) {
     const [[id, value]] = Object.entries(settings);
     const said = `${id} = ${value}`;
     // Settings the rules refuse on their own are no fault of the widget.
@@ -386,6 +374,46 @@ async function tryTables(rules: Rules, m: Manifest, budget: Budget) {
       warn(`summary.ts: The widget can't show what spectators see: ${e.message}`);
     });
   return `${seats} seats${others ? `, ${others} other setting${others === 1 ? '' : 's'}` : ''}`;
+}
+
+/** Most time spent trying a mini view. */
+const MINI_MS = 2500;
+
+/** Plays a few moves through the mini view and looks at how it is laid out and described. */
+async function checkMini(rules: Rules, m: Manifest, budget: Budget) {
+  if (!fitsWidget(m)) throw new Error("mini.ts: This game can't be played in mini mode");
+  const from = budget.used();
+  const t = await tryMini(rules, m, {
+    seed: await deriveSeed('zolvery-test', 'mini'),
+    day: '2027-01-01',
+    moves: 16,
+    sample: 2,
+    stop: () => budget.used() - from > MINI_MS,
+  }).catch((e) => {
+    if (e instanceof RulesError) throw new RulesError(`mini.ts: ${e.message}`);
+    throw e;
+  });
+  if (t.tight) throw new Error(`mini.ts: The mini view doesn't fit. ${t.tight}`);
+  const notes = [...t.gaps.slice(0, 4)];
+  if (notes.length) notes[0] = `Add a11y words. ${notes[0]}`;
+  if (t.stuck) notes.push(`${t.stuck} turns offer no move`);
+  if (t.unwatched) notes.push(`Spectators can't be shown it: ${t.unwatched}`);
+  if (hasTables(m)) {
+    const unfit = await tryMiniTables(rules, m, {
+      seed: await deriveSeed('zolvery-test', 'mini'),
+      day: '2027-01-01',
+      moves: 8,
+      sample: 2,
+      settings: 4,
+      stop: () => budget.used() - from > MINI_MS * 1.5,
+    }).catch((e) => {
+      if (e instanceof RulesError) throw new RulesError(`mini.ts: ${e.message}`);
+      throw e;
+    });
+    if (unfit.length) notes.push(`Tables open the full game with ${unfit.join(', ')}`);
+  }
+  if (notes.length) warn(`mini.ts: ${notes.join('; ')}`);
+  return `${t.moves} moves${t.watch ? ', fits a watch' : ''}`;
 }
 
 /** Lets bots finish one match in the sandbox and returns its length in moves. */
@@ -665,6 +693,12 @@ export async function checkGame(
     await step('widget', 'Widget plays from every seat', async () => {
       if (!started) return false;
       return tryTables(rules, m, budget);
+    });
+
+  if (rules.mini)
+    await step('mini', 'Plays in mini mode', async () => {
+      if (!started) return false;
+      return checkMini(rules, m, budget);
     });
 
   for (const x of o.extra ?? [])

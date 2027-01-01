@@ -1,6 +1,7 @@
 // Draws the last moment of a scene, as `zolvery/scene` draws it in the app.
 import { type Scene, type SceneMark, sceneMarks } from 'zolvery/runtime';
-import { type Canvas, Outline, type Rgb, rgb } from './canvas';
+import { resizeSquare } from '../core/png';
+import { band, Canvas, circle, Outline, outset, type Rgb, rect, rgb } from './canvas';
 import { capHeight, drawableText, fit, measure, text } from './text';
 
 /** Pixels one scene may visit before the rest of its shapes are left out. */
@@ -22,6 +23,46 @@ export function drawScene(
   drawMarks(c, sceneMarks(s, k), left, top, w, h, k);
 }
 
+/** Square RGB pixels a mark may show by name. */
+export interface MarkImage {
+  px: Uint8Array;
+  side: number;
+}
+
+const STAND_INS: Record<string, string> = {
+  '→': '>',
+  '←': '<',
+  '✓': '',
+  '✗': 'x',
+  '✕': 'x',
+  '≥': '>=',
+  '≤': '<=',
+};
+
+/** What these fonts can draw of `s`, keeping the rest of a line that has odd letters. */
+function legible(s: string) {
+  const all = drawableText(s);
+  if (all !== null && all.length === s.trim().length) return all;
+  let out = '';
+  for (const ch of s) out += STAND_INS[ch] ?? (/\s/.test(ch) ? ' ' : (drawableText(ch) ?? ''));
+  return out.replace(/ +/g, ' ').trim();
+}
+
+/** A PNG of a laid out picture `w` by `h` points, on white, `k` pixels to the point. */
+export function drawPicture(
+  marks: readonly SceneMark[],
+  w: number,
+  h: number,
+  k: number,
+  images: ReadonlyMap<string, MarkImage> = new Map(),
+): Buffer {
+  const W = Math.round(w * k);
+  const H = Math.round(h * k);
+  const c = new Canvas(W, H, [255, 255, 255]);
+  drawMarks(c, marks, 0, 0, W, H, k, images);
+  return c.png();
+}
+
 /** Draws marks scaled by `k` into the box at `left`, `top`. */
 function drawMarks(
   c: Pick<Canvas, 'mask' | 'within'> & Partial<Canvas>,
@@ -31,6 +72,7 @@ function drawMarks(
   w: number,
   h: number,
   k: number,
+  images?: ReadonlyMap<string, MarkImage>,
 ) {
   const cover = new Float32Array(w * h);
   let work = WORK;
@@ -102,6 +144,55 @@ function drawMarks(
   c.within(left, top, w, h, () => {
     for (const m of marks) {
       if (work < 0) break;
+      if (images && (m.box || m.disc)) {
+        const cv = c as Canvas;
+        const [x, y, bw, bh, r] = m.disc
+          ? [m.disc[0] - m.disc[2], m.disc[1] - m.disc[2], m.disc[2] * 2, m.disc[2] * 2, 0]
+          : m.box!;
+        const [X, Y, BW, BH] = [left + x * k, top + y * k, bw * k, bh * k];
+        const shape = m.disc ? circle(X + BW / 2, Y + BH / 2, BW / 2) : rect(X, Y, BW, BH, r * k);
+        work -= BW * BH * 0.5 + 20;
+        if (m.image) {
+          const img = images.get(m.image);
+          const side = Math.round(BW);
+          const [ix, iy] = [Math.round(X), Math.round(Y)];
+          if (img && side >= 4 && ix >= 0 && iy >= 0 && ix + side <= w && iy + side <= h) {
+            const src = Buffer.from(img.px.buffer, img.px.byteOffset, img.px.byteLength);
+            cv.paste(resizeSquare(src, img.side, side), side, ix, iy, shape);
+          }
+          continue;
+        }
+        const lw = m.line ? m.width * k : 0;
+        if (lw > 0 && m.fill) cv.inked(shape, rgb(m.fill), rgb(m.line!), lw);
+        else if (lw > 0) cv.fill(band(outset(shape, -lw / 2), lw), rgb(m.line!));
+        else if (m.fill) cv.fill(shape, rgb(m.fill));
+        continue;
+      }
+      if (images && m.text) {
+        const t = m.text;
+        const words = legible(t.text);
+        if (!words || !m.fill) continue;
+        const face = t.face ?? 'body';
+        const most = Math.min(WIDEST, (t.width ?? WIDEST / k) * k);
+        const size = fit(
+          words,
+          most + 1,
+          Math.min(LARGEST, t.size * k),
+          Math.max(6, t.size * k * 0.75),
+          face,
+        );
+        if (size < 6) continue;
+        work -= Math.min(most, measure(words, size, face)) * size * 2;
+        text(c as Canvas, words, left + t.x * k, top + t.y * k + capHeight(size, face) / 2, {
+          size,
+          face,
+          align: t.align ?? 'center',
+          color: rgb(m.fill),
+          width: most + 1,
+          least: size,
+        });
+        continue;
+      }
       if (m.text) {
         const words = drawableText(m.text.text);
         if (!words || !m.fill) continue;

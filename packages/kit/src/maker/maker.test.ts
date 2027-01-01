@@ -268,6 +268,48 @@ it('shows', async () => { const m = await play(game); expect((await m.widget(Obj
   expect(lost.report.problems[0].message).toContain('`widget`');
 });
 
+it('carries a mini view beside the rules and checks it', async () => {
+  const mini = (move: string, cell = "{ piece: { seat: 0 }, a11y: 'Stone' }") => ({
+    'game.tsx': game("bot: () => ['inc']"),
+    'mini.ts': `import { defineMini, miniGrid } from 'zolvery';
+export default defineMini({ view: () => ({ parts: [miniGrid(1, 1, () => (${cell}))], moves: [{ to: 0, move: ['${move}'] }] }) });`,
+  });
+  const r = await run({
+    ...mini('inc'),
+    'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+import { game } from './game'; import mini from './mini';
+it('shows', async () => { const m = await play(game); expect((await m.mini(mini)).taps).toHaveLength(1); });`,
+  });
+  expect(r.report.problems).toEqual([]);
+  expect(status(r, 'mini')).toBe('pass');
+  const plain = await packGame({ 'game.tsx': mini('inc')['game.tsx'] }, kit, box);
+  expect(splitSummary(r.game!.rules).rules).toBe(plain.rules);
+  const rules = sandboxRules(box, r.game!.rules);
+  expect(rules.summarize).toBeUndefined();
+  const m = await play(rules);
+  expect((await rules.mini!(m.match, await m.view(0), 0)).taps).toHaveLength(1);
+
+  const both = await packGame(
+    {
+      ...mini('inc'),
+      'summary.ts': `import { defineSummary, defineWidget } from 'zolvery';
+export default defineSummary(() => ({ board: { rows: 1, cols: 1, cells: [null] } }));
+export const widget = defineWidget({ view: () => ({ moves: [{ to: 0, move: ['inc'] }] }) });`,
+    },
+    kit,
+    box,
+  );
+  const all = sandboxRules(box, both.rules);
+  expect(await all.summarize!(m.match, await m.view(null))).toMatchObject({ board: { rows: 1 } });
+  expect((await all.widget!(m.match, await m.view(0), 0)).moves).toHaveLength(1);
+  expect((await all.mini!(m.match, await m.view(0), 0)).taps).toHaveLength(1);
+
+  expect((await run(mini('nope'))).report.problems[0].message).toContain('mini.ts');
+  const mute = await run(mini('inc', '{ piece: { seat: 0 } }'));
+  expect(status(mute, 'mini')).toBe('warn');
+  expect(mute.report.checks.find((c) => c.id === 'mini')?.detail).toContain('a11y');
+});
+
 it('plays a widget from every seat and across table settings', async () => {
   const files = (view: string) => ({
     'game.tsx': game(

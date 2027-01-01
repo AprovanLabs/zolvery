@@ -96,7 +96,7 @@ function layer(l: any): PieceLayer {
   return out;
 }
 
-function setupOf(v: any): WidgetSetup {
+export function widgetSetup(v: any): WidgetSetup {
   check(isObject(v.art) && isObject(v.settings), 'art and settings must be objects');
   const names = Object.keys(v.art);
   check(names.length <= WIDGET_LIMITS.arts, `A widget has at most ${WIDGET_LIMITS.arts} drawings`);
@@ -191,7 +191,7 @@ export function checkWidget(
   if (note) out.note = note;
   if (v.scores != null) out.scores = checkSummary({ scores: v.scores }, seats)!.scores;
   if (setup) {
-    out.setup = setupOf(v);
+    out.setup = widgetSetup(v);
     for (const p of [...sides, ...board.cells.map((c) => c?.piece)])
       if (p?.art) check(Object.hasOwn(out.setup.art, p.art), `No drawing named ${p.art}`);
   }
@@ -422,7 +422,7 @@ export interface SeatWidget {
 }
 
 /** `me` and then the seats after it, keeping `also` among those shown. */
-function sidesFrom(me: Seat, n: number, also: Seat | undefined): Seat[] {
+export function sidesFrom(me: Seat, n: number, also: Seat | undefined): Seat[] {
   const all = Array.from({ length: n }, (_, i) => (me + i) % n);
   const shown = all.slice(0, WIDGET_LIMITS.sides);
   if (also !== undefined && !shown.includes(also)) shown[shown.length - 1] = also;

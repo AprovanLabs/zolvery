@@ -1,8 +1,10 @@
 // A harness for testing a game's rules without a browser.
 import type { Game, Group, Json, MoveOf, Sample, Seat, Settings, Strength } from './api';
+import type { Mini, MiniRoom } from './mini';
 import { VERSUS } from './realtime/link';
 import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import { type GroupChoice, regroupMove } from './runtime/group';
+import { type MiniShown, runMini } from './runtime/mini/check';
 import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/protocol';
 import { attachedData, directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
@@ -61,6 +63,11 @@ export interface TestMatch<G extends Game> {
   summary(of: Summarizer<ViewOf<G>>): Promise<Summary | null>;
   /** What a widget shows `seat`, checked as the server checks it. */
   widget(of: Widget<ViewOf<G>>, summary: Summarizer<ViewOf<G>>, seat?: Seat): Promise<WidgetShown>;
+  /** What a mini view shows `seat`, checked as the server checks it. */
+  mini(
+    of: Mini<ViewOf<G>>,
+    o?: { seat?: Seat; room?: MiniRoom; summary?: Summarizer<ViewOf<G>>; watching?: boolean },
+  ): Promise<MiniShown>;
   bot(seat?: Seat, strength?: Strength): Promise<MoveOf<MovesOf<G>> | null>;
   /**
    * Lets bots, or `realtime.sample`, play until the game ends. In a real-time
@@ -161,6 +168,10 @@ export async function play<G extends Game>(
     },
     async widget(of, summary, seat = match.turn[0] ?? 0) {
       return runWidget(summary, of, match, await rules.call('view', { match, seat }), seat);
+    },
+    async mini(of, { seat = match.turn[0] ?? 0, ...o } = {}) {
+      const view = await rules.call('view', { match, seat: o.watching ? null : seat });
+      return runMini(of, match, view, seat, o);
     },
     bot: bot as TestMatch<G>['bot'],
     async autoplay(strength = 'medium', maxMoves = 1000) {

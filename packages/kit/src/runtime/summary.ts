@@ -38,6 +38,22 @@ export const markWidget = (summary: string) => WIDGET + summary;
 /** Whether a rules program carries a widget. */
 export const hasWidget = (program: string) => program.includes(MARK + WIDGET);
 
+const MINI = '/*zolvery:mini*/\n';
+const ONLY = '/*zolvery:only*/\n';
+
+/** Marks a compiled summary as one that also holds a mini view, or holds nothing else. */
+export const markMini = (summary: string, only = false) =>
+  summary.startsWith(WIDGET)
+    ? WIDGET + MINI + summary.slice(WIDGET.length)
+    : MINI + (only ? ONLY : '') + summary;
+
+/** Whether a rules program carries a mini view. */
+export const hasMini = (program: string) =>
+  program.includes(MARK + MINI) || program.includes(MARK + WIDGET + MINI);
+
+/** Whether what follows a rules program is a mini view and no summary. */
+export const onlyMini = (program: string) => program.includes(MARK + MINI + ONLY);
+
 /** Splits a rules program from the summary it carries. */
 export function splitSummary(program: string): { rules: string; summary: string | null } {
   const at = program.indexOf(MARK);
