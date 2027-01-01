@@ -69,7 +69,7 @@ Both are optional. Cognito's managed login shows their buttons beside the email 
 ```sh
 node apps/server/src/auth/provision.ts --origin https://zolvery.com \
   --apple ~/AuthKey_ABCDE12345.p8 --apple-client com.example.signin --apple-team TEAM123456 \
-  --google ~/client_secret.json --yes
+  --google ~/client_secret.json --alarm-to ops@example.com --yes
 ```
 
 `--apple` and `--google` take a file or the name of an SSM SecureString, such as `/secrets/google`. The key id comes from the file name or `--apple-key-id`. Keep both outside the repository.
@@ -78,7 +78,7 @@ The script creates the CloudFormation stack `zolvery-players-linking`, attaches 
 
 5. Deploy the server with the printed `COGNITO_SOCIAL_CLIENT_ID` and `SIGN_IN_PROVIDERS`, and with `APPLE_TEAM_ID`, `APPLE_SIGNIN_CLIENT_ID` (the Services ID), `APPLE_SIGNIN_KEY_ID`, and `APPLE_SIGNIN_PRIVATE_KEY`. The server uses the Apple key to end the Apple connection when an account is deleted. It never sees the Google secret.
 
-`GET /api/session` then lists `providers`, the sign-in button names them, and `/privacy` explains them.
+`GET /api/session` then lists `providers` and the sign-in button names them. `/privacy` always explains them, also while they are off, since linked accounts remain.
 
 Rerunning with the same credentials changes nothing. New credentials update a provider, and a change to `linking.cjs` updates the stack. Runs without these flags keep the providers on. If a run stops partway, rerun it. Change email settings in a separate run.
 
@@ -90,14 +90,16 @@ Besides the Cognito permissions the script already uses, these flags need:
 - CloudFormation: `DescribeStacks`, `GetTemplate`, `CreateStack`, `UpdateStack`, `DeleteStack` and `DescribeStackEvents`.
 - IAM: `CreateRole`, `GetRole`, `PutRolePolicy`, `GetRolePolicy`, `ListRolePolicies`, `ListAttachedRolePolicies`, `DeleteRolePolicy`, `DeleteRole`, and `PassRole` for `lambda.amazonaws.com`.
 - Lambda: `CreateFunction`, `GetFunction`, `GetRuntimeManagementConfig`, `GetFunctionCodeSigningConfig`, `GetFunctionRecursionConfig`, `UpdateFunctionCode`, `UpdateFunctionConfiguration`, `DeleteFunction`, `AddPermission`, `GetPolicy`, `RemovePermission`.
-- CloudWatch Logs: `CreateLogGroup`, `DescribeLogGroups`, `PutRetentionPolicy`, `DeleteLogGroup`, `ListTagsForResource`.
+- CloudWatch Logs: `CreateLogGroup`, `DescribeLogGroups`, `PutRetentionPolicy`, `DeleteLogGroup`, `ListTagsForResource`, `PutMetricFilter`, `DescribeMetricFilters`, `DeleteMetricFilter`.
+- CloudWatch: `PutMetricAlarm`, `DescribeAlarms`, `DeleteAlarms`.
+- SNS, when `--alarm-to` is an email address: `CreateTopic`, `GetTopicAttributes`, `SetTopicAttributes`, `Subscribe`, `ListSubscriptionsByTopic`, `GetSubscriptionAttributes`, `Unsubscribe`, `DeleteTopic`, `ListTagsForResource`.
 - SSM: `GetParameter`, when credentials come from SSM.
 
 A dry run needs only `DescribeIdentityProvider`, `DescribeStacks`, `GetTemplate`, and any `GetParameter` of these. The trigger's own role may call `ListUsers` and `AdminLinkProviderForUser` on this pool and write to its log group.
 
 ### Cost
 
-Cognito bills these sign-ins like password sign-ins: free for the first 10,000 monthly active users per AWS account or organization, then $0.015 each on Essentials. A linked player counts once. The trigger runs only on sign-ups and fits in Lambda's free tier.
+Cognito bills these sign-ins like password sign-ins: free for the first 10,000 monthly active users per AWS account or organization, then $0.015 each on Essentials. A linked player counts once. The trigger runs only on sign-ups and fits in Lambda's free tier. Its alarm uses two metrics and one custom metric, about $0.50 a month beyond CloudWatch's free tier.
 
 ### One account per email
 
@@ -112,21 +114,39 @@ Cognito bills these sign-ins like password sign-ins: free for the first 10,000 m
 
 Cognito copies the email from the provider onto a linked user at each such sign-in. If the trigger fails, new sign-ups fail until it recovers. Existing sign-ins don't use it. Its logs, kept 7 days, hold outcomes without emails or ids. CloudFormation takes at most 4096 characters of inline code.
 
+### When the trigger fails
+
+The stack holds a CloudWatch alarm, `zolvery-players-linking`. It fires when the trigger logs `Linking failed`, times out, crashes, or is throttled. Sign-ups the trigger refuses on purpose don't count, which is why the alarm reads the log and ignores Lambda's `Errors` metric.
+
+`--alarm-to` names who hears of it: an email address, which must confirm the subscription AWS sends, or the ARN of an SNS topic in the same region. Later runs keep that choice, and `--alarm-to` alone changes it. Without it the alarm shows only in the CloudWatch console. A stack made before the alarm existed gains it on the next run with `--apple`, `--google`, or `--alarm-to`.
+
+To investigate, read the log group of stack `zolvery-players-linking`. If the trigger stays broken, [turn both providers off and detach it](#turn-it-off) so password sign-ups work again.
+
 ### Phone apps
 
-Google refuses embedded web views. An app that adds `ZolveryHandoff/1` to its user agent signs in through the system's browser sheet, as the [app contract](../../../../docs/app-contract.md#sign-in) describes. A web view with `ZolveryApp/` and without that token uses `zolvery-web` and sees email sign-in alone.
+Google refuses embedded web views. An app that adds `ZolveryHandoff/1` to its user agent signs in through the system's browser sheet, as the [app contract](../../../../docs/app-contract.md#sign-in) describes. A web view with `ZolveryApp/` and without that token uses `zolvery-web` and sees email sign-in alone. The server never sends it to Apple, also after the providers are off. See [Deletion](#deletion).
 
 ### Turn it off
 
 Unset `SIGN_IN_PROVIDERS` and deploy. Then run `provision.ts --origin https://zolvery.com --no-google --no-apple --yes`, or `--no-google` alone. Linked players keep using their password. Players without one can't sign in until it is back on. Keep the `APPLE_SIGNIN_*` settings while any user has an Apple identity, so deleting their account still ends the Apple connection.
 
-To remove everything, first turn both off. Then, in the Cognito console, detach the pre sign-up trigger under **Extensions** and delete the providers under **Social and external providers**. Finally run `aws cloudformation delete-stack --stack-name zolvery-players-linking`. Detach the trigger before deleting the stack, or every sign-up fails.
+That leaves the trigger attached, so it still guards password sign-ups and a failure there still stops them. To detach it as well, add `--detach-trigger`:
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --no-google --no-apple --detach-trigger --yes
+```
+
+The script takes the providers off the client first, then detaches only this trigger and keeps the pool's other settings. It refuses while a provider would stay on. The change takes up to 70 seconds to apply. Use the script for this: `aws cognito-idp update-user-pool` resets every setting it isn't given, including SES email. Without the trigger, a password sign-up can create a second user for an email held by an Apple or Google user. A later run with `--apple` attaches the trigger again.
+
+To remove everything, detach the trigger as above, wait 70 seconds, and run `aws cloudformation delete-stack --region us-east-2 --stack-name zolvery-players-linking`. That also deletes the alarm. Deleting the stack while the trigger is attached makes every sign-up fail. The providers can go under **Social and external providers** in the Cognito console.
 
 ## Deletion
 
 Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in. This works the same for Apple, Google, and linked users. Cognito ignores its own session, but a provider may reuse the browser's session there. The server still checks that the same user came back.
 
 When the user has an Apple identity, the server sends the player to Apple once more, because Cognito doesn't share Apple's tokens. It checks that the same Apple account answered, removes the account, revokes the Apple token, and then removes the Cognito user. No Apple token is stored. Cancelling at Apple deletes nothing. If revocation fails, the Cognito user stays and finishing the deletion asks Apple again.
+
+App web views without `ZolveryHandoff/1` send Apple's pages to the browser, where the trip can't finish. There the fresh password sign-in is enough. The server deletes the account and the Cognito user without visiting Apple, and the page that follows tells the player how to end the connection in their Apple settings. Apple's [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) asks for this when no token is available, since Apple revokes only with a token.
 
 `deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one by looking up its username, which differs from `<sub>` for users who began with Apple or Google. This leaves any Apple connection in place.
 

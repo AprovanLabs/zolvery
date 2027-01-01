@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { REFUSALS } from './cognito';
-import { linkingCode } from './provision';
+import { FAILURES, linkingCode } from './provision';
 
 const source = linkingCode();
+const alarms = (line: string) =>
+  [...FAILURES.matchAll(/"([^"]+)"/g)].some(([, term]) => line.includes(term));
 const POOL = 'us-east-2_Pool1';
 
 function user(over: any = {}, attrs: Record<string, string> = {}) {
@@ -187,7 +189,11 @@ it('escapes the filter and hides internal failures', async () => {
     const f = trigger([user()], { fail });
     await expect(f.run()).rejects.toThrow(/unavailable/);
     expect(f.logs).toEqual(['Linking failed: AccessDenied']);
+    expect(alarms(f.logs[0])).toBe(true);
   }
+  await expect(t.run({ email_verified: 'false' })).rejects.toThrow(REFUSALS.unverified);
+  expect(t.logs.at(-1)).toMatch(/^Refused/);
+  expect(alarms(t.logs.at(-1)!)).toBe(false);
 });
 
 it('links one provider onto a user of the other', async () => {

@@ -91,11 +91,8 @@ test('explains a failed sign-in', async ({ page }) => {
 });
 
 test('names Apple and Google where they are offered @phone', async ({ page }) => {
-  const section = page.getByRole('heading', { name: 'Signing in with Apple or Google' });
-  await page.goto('/privacy');
-  await expect(page.getByRole('heading', { name: 'Privacy at Zolvery' })).toBeVisible();
-  await expect(section).toHaveCount(0);
-
+  await page.goto('/signin');
+  await expect(page.getByRole('link', { name: 'Continue with email' })).toBeVisible();
   await page.route('**/api/session', async (route) => {
     const res = await route.fetch();
     await route.fulfill({
@@ -103,9 +100,6 @@ test('names Apple and Google where they are offered @phone', async ({ page }) =>
       json: { ...(await res.json()), providers: ['apple', 'google'] },
     });
   });
-  await page.reload();
-  await expect(section).toBeVisible();
-  expect(await fits(page)).toBe(true);
 
   await page.goto('/signin?error=unlinked');
   await expect(page.getByText(/Sign in the way you did before/)).toBeVisible();
@@ -115,4 +109,17 @@ test('names Apple and Google where they are offered @phone', async ({ page }) =>
   expect(await fits(page)).toBe(true);
   await go.click();
   await expect(page.getByLabel('Test account')).toBeVisible();
+});
+
+test('explains how to end an Apple connection left after deleting @phone', async ({ page }) => {
+  await page.goto('/signin?done=deleted&left=apple');
+  await expect(page.getByRole('heading', { name: 'Account deleted' })).toBeVisible();
+  await expect(page.getByText(/Sign in with Apple, choose Zolvery/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'More from Apple' })).toHaveAttribute(
+    'href',
+    'https://support.apple.com/102571',
+  );
+  expect(await fits(page)).toBe(true);
+  await page.getByRole('link', { name: 'See all games' }).click();
+  await expect(page).toHaveURL('/');
 });

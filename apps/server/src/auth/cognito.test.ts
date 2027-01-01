@@ -573,6 +573,45 @@ it('keeps outside providers from app builds that cannot hand off', async () => {
   }
 });
 
+it.each([
+  ['on', 'apple,google'],
+  ['off', ''],
+])('deletes an Apple-linked account in an older app with providers %s', async (_, on) => {
+  const w = await socialServer({ ...socialEnv, SIGN_IN_PROVIDERS: on });
+  const left = '/signin?done=deleted&left=apple';
+  w.as(linked);
+  try {
+    const cookie = await w.login();
+    const removal = () => w.removal(cookie, OLD_APP);
+    const finish = async () => w.trip(await w.get('/api/auth/finish', '', OLD_APP));
+    w.as({ ...linked, sub: 'sub-2' });
+    expect(await w.where(w.back(await removal(), undefined, cookie))).toBe(
+      '/account?error=mismatch',
+    );
+    w.as(linked);
+    expect(await w.where(w.back(await finish()))).toBe('/signin?error=settled');
+    expect(await w.players()).toHaveLength(1);
+
+    const t = await removal();
+    expect(t.q.get('client_id')).toBe(config.clientId);
+    expect(t.q.get('prompt')).toBe('login');
+    expect(await w.where(w.back(t, undefined, cookie))).toBe(left);
+    expect(await w.players()).toEqual([]);
+    expect(w.order).toEqual(['cognito']);
+
+    const again = await w.login();
+    w.cognito.deleteStatus = 400;
+    expect(await w.where(w.back(await w.removal(again, OLD_APP), undefined, again))).toBe(
+      '/signin?done=partial',
+    );
+    w.cognito.deleteStatus = 200;
+    expect(await w.where(w.back(await finish()))).toBe(left);
+    expect(w.apple.calls).toEqual([]);
+  } finally {
+    await w.s.close();
+  }
+});
+
 it('revokes Apple before removing the user, and only for the same account', async () => {
   const w = await socialServer();
   w.as(linked);

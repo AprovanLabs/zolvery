@@ -30,6 +30,22 @@ test('points to GitHub when no contact is set', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
 });
 
+test('covers Apple and Google sign-in even when they are off or out of reach', async ({
+  page,
+  context,
+}) => {
+  const section = page.getByRole('heading', { name: 'Signing in with Apple or Google' });
+  await page.goto('/privacy');
+  await expect(section).toBeVisible();
+  await expect(page.locator('main')).toContainText('if you set one, your password');
+  await page.goto('/terms');
+  const link = page.locator('main a[href="/privacy"]').first();
+  await expect(link).toBeVisible();
+  await context.setOffline(true);
+  await link.click();
+  await expect(section).toBeVisible();
+});
+
 test('explains account deletion before sign-in @phone', async ({ page }) => {
   await page.goto('/account');
   await expect(page.getByRole('heading', { name: 'Delete your Zolvery account' })).toBeVisible();

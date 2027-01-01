@@ -37,6 +37,15 @@ export type SignInProvider = keyof typeof SIGN_IN_PROVIDERS;
 export const isSignInProvider = (v: unknown): v is SignInProvider =>
   typeof v === 'string' && Object.hasOwn(SIGN_IN_PROVIDERS, v);
 
+/** How a player ends a provider's connection themselves after deleting their account. */
+export const LEAVING: Partial<Record<SignInProvider, { steps: string; href: string }>> = {
+  apple: {
+    steps:
+      'Apple still lists Zolvery under Sign in with Apple. To remove it, open Settings on your iPhone or iPad, tap your name, then Sign in with Apple, choose Zolvery, and tap Delete.',
+    href: 'https://support.apple.com/102571',
+  },
+};
+
 /** "Apple or Google", with any further choices after them. */
 export function providerNames(list: readonly SignInProvider[], ...more: string[]) {
   const all = [...list.map((p) => SIGN_IN_PROVIDERS[p]), ...more];

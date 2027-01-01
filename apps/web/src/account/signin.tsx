@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { type Account, authPath, hasAccount, providerNames } from 'zolvery/platform';
+import {
+  type Account,
+  authPath,
+  hasAccount,
+  isSignInProvider,
+  LEAVING,
+  providerNames,
+  SIGN_IN_PROVIDERS,
+} from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
@@ -37,6 +45,11 @@ export function SignIn() {
   const next = nextPath();
   const error = pick(ERRORS, query('error'));
   const done = pick(DONE, query('done'));
+  const left = query('left');
+  const leaving =
+    query('done') === 'deleted' && isSignInProvider(left) && LEAVING[left]
+      ? { ...LEAVING[left], name: SIGN_IN_PROVIDERS[left] }
+      : null;
 
   if (done && query('done') === 'partial')
     return (
@@ -66,6 +79,15 @@ export function SignIn() {
           action={<ButtonLink to="/">See all games</ButtonLink>}
         >
           {done}
+          {leaving && (
+            <>
+              {' '}
+              {leaving.steps}{' '}
+              <a className="text-link" href={leaving.href} rel="noopener noreferrer">
+                More from {leaving.name}
+              </a>
+            </>
+          )}
         </Notice>
       </Shell>
     );
