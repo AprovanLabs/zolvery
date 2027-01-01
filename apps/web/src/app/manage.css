@@ -224,19 +224,7 @@
   font-size: 14px;
 }
 .toolbar .pick {
-  height: 38px;
-  margin: 0;
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-}
-.toolbar .pick:hover {
-  background: var(--soft);
-}
-.toolbar .pick b {
-  color: var(--ink);
   font-size: 13.5px;
-  font-weight: 500;
 }
 
 .dock {

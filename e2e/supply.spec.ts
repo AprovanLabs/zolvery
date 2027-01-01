@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import type { SupplyBatch, SupplyPage } from 'zolvery/platform';
-import { fits, moderator, signIn, unique } from './people';
+import { fits, moderator, pick, signIn, unique } from './people';
 
 const city = (name: string, lon: number) => ({ name, lat: 0, lon });
 
@@ -153,7 +153,7 @@ test('a moderator reviews a long queue in bulk @phone', async ({ page }, info) =
   const items = page.locator('.supply-item');
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await expect(items).toHaveCount(50);
-  await page.getByLabel('Items per page').selectOption('25');
+  await pick(page.getByLabel('Items per page'), '25');
   await expect(items).toHaveCount(25);
   await expect(page.getByText('1–25 of 60')).toBeVisible();
   expect(await fits(page)).toBe(true);
@@ -179,7 +179,7 @@ test('a moderator reviews a long queue in bulk @phone', async ({ page }, info) =
     await page.keyboard.press('x');
   }
 
-  await page.getByLabel('Topic').selectOption('Odd');
+  await pick(page.getByLabel('Topic'), 'Odd');
   await button('Mark 25 to reject').click();
   await button('Decide all 30').click();
   await page.route('**/decide', (r) => r.fulfill({ status: 500, json: { error: 'Busy now' } }));

@@ -17,7 +17,7 @@ import { useSession } from '../app/api';
 import { useObservation } from '../app/GameFrame';
 import { localExecutor } from '../app/local';
 import { Sideways } from '../app/orientation';
-import { BarButton, Button, Notice } from '../app/ui';
+import { BarButton, Button, Notice, Pick } from '../app/ui';
 import {
   type Choices,
   choicesFor,
@@ -67,6 +67,12 @@ function Control({ label, children }: { label: string; children: ReactNode }) {
     </label>
   );
 }
+
+const Choose = <T extends string | number>(props: Parameters<typeof Pick<T>>[0]) => (
+  <Control label={props.label}>
+    <Pick {...props} field />
+  </Control>
+);
 
 /** A text input that commits on Enter or blur. */
 function Later({ value, set }: { value: string; set: (v: string) => void }) {
@@ -231,72 +237,65 @@ export function Preview({
     <div className="ed-preview">
       <div className="ed-toolbar">
         {manifest.daily?.optional && (
-          <Control label={simple ? 'Mode' : 'Match'}>
-            <select
-              value={a.daily ? 'daily' : 'free'}
-              onChange={(e) => set({ daily: e.target.value === 'daily' })}
-            >
-              <option value="daily">Daily</option>
-              <option value="free">{simple ? 'Practice' : 'Ordinary'}</option>
-            </select>
-          </Control>
+          <Choose
+            label={simple ? 'Mode' : 'Match'}
+            value={a.daily ? 'daily' : 'free'}
+            options={[
+              { value: 'daily', label: 'Daily' },
+              { value: 'free', label: simple ? 'Practice' : 'Ordinary' },
+            ]}
+            onChange={(v) => set({ daily: v === 'daily' })}
+          />
         )}
         {counts.length > 1 && (
-          <Control label={simple ? 'Players' : 'Seats'}>
-            <select
-              value={a.count}
-              onChange={(e) => set({ choices: { ...a.choices, count: Number(e.target.value) } })}
-            >
-              {counts.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </Control>
+          <Choose
+            label={simple ? 'Players' : 'Seats'}
+            value={a.count}
+            options={counts.map((n) => ({ value: n, label: String(n) }))}
+            onChange={(count) => set({ choices: { ...a.choices, count } })}
+          />
         )}
         {(opponents.length > 0 || manifest.hasBot) && (
-          <Control label={simple ? 'Play' : 'Players'}>
-            <select
-              value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === 'watch') set({ watch: true });
-                else if (v === 'you') set({ watch: false });
-                else
-                  set({
-                    watch: false,
-                    choices: { ...a.choices, opponent: v as Choices['opponent'] },
-                  });
-              }}
-            >
-              {a.count > 1 ? (
-                opponents.map((o) => (
-                  <option key={o} value={o}>
-                    {o === 'person'
-                      ? simple
-                        ? 'Pass and play'
-                        : 'Same device'
-                      : `${levelName(o)} ${simple ? 'computer' : 'bot'}`}
-                  </option>
-                ))
-              ) : (
-                <option value="you">You</option>
-              )}
-              {manifest.hasBot && (
-                <option value="watch">{simple ? 'Watch the computer' : 'Watch bots'}</option>
-              )}
-            </select>
-          </Control>
+          <Choose<string>
+            label={simple ? 'Play' : 'Players'}
+            value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
+            options={[
+              ...(a.count > 1
+                ? opponents.map((o) => ({
+                    value: o,
+                    label:
+                      o === 'person'
+                        ? simple
+                          ? 'Pass and play'
+                          : 'Same device'
+                        : `${levelName(o)} ${simple ? 'computer' : 'bot'}`,
+                  }))
+                : [{ value: 'you', label: 'You' }]),
+              ...(manifest.hasBot
+                ? [{ value: 'watch', label: simple ? 'Watch the computer' : 'Watch bots' }]
+                : []),
+            ]}
+            onChange={(v) => {
+              if (v === 'watch') set({ watch: true });
+              else if (v === 'you') set({ watch: false });
+              else
+                set({
+                  watch: false,
+                  choices: { ...a.choices, opponent: v as Choices['opponent'] },
+                });
+            }}
+          />
         )}
         {turns && (
-          <Control label="Phone">
-            <select
-              value={turned ? 'sideways' : 'upright'}
-              onChange={(e) => setTurned(e.target.value === 'sideways')}
-            >
-              <option value="upright">Upright</option>
-              <option value="sideways">Sideways</option>
-            </select>
-          </Control>
+          <Choose
+            label="Phone"
+            value={turned ? 'sideways' : 'upright'}
+            options={[
+              { value: 'upright', label: 'Upright' },
+              { value: 'sideways', label: 'Sideways' },
+            ]}
+            onChange={(v) => setTurned(v === 'sideways')}
+          />
         )}
         {settings && simple && (
           <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>

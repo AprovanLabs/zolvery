@@ -313,7 +313,7 @@ export function Queue({
   onKey.current = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || dialog) return;
     const el = e.target as HTMLElement;
-    if (el.closest('input:not([type="checkbox"]), select, textarea, dialog')) return;
+    if (el.closest('input:not([type="checkbox"]), .pick, textarea, dialog')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     const i = cursor === null ? -1 : ids.indexOf(cursor);
     const go = (to: number) => {
@@ -465,6 +465,7 @@ export function Queue({
           <div className="supply-picks">
             {(batches.length > 1 || filter.batch) && (
               <Pick
+                field
                 label="Batch"
                 value={filter.batch}
                 options={options('All batches', batches, filter.batch)}
@@ -473,6 +474,7 @@ export function Queue({
             )}
             {(groups.length > 1 || filter.group) && (
               <Pick
+                field
                 label="Topic"
                 value={filter.group}
                 options={options('All topics', groups, filter.group)}
@@ -481,6 +483,7 @@ export function Queue({
             )}
             {leveled && (
               <Pick
+                field
                 label="Difficulty"
                 value={filter.level}
                 options={[
@@ -491,6 +494,7 @@ export function Queue({
               />
             )}
             <Pick
+              field
               label="Items per page"
               value={size}
               options={SIZES.map((value) => ({ value, label: `${value} per page` }))}

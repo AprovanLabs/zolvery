@@ -22,7 +22,9 @@ import {
   Dialog,
   GameIcon,
   Load,
+  optionsOf,
   Page,
+  Pick,
   Problem,
   Row,
   Rows,
@@ -253,16 +255,16 @@ function Tokens() {
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <label className="field">
-              <span>Allowed to</span>
-              <select value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-                {Object.entries(SCOPE_NAMES).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="field">
+              <span aria-hidden="true">Allowed to</span>
+              <Pick<Scope>
+                field
+                label="Allowed to"
+                value={scope}
+                options={optionsOf(SCOPE_NAMES)}
+                onChange={setScope}
+              />
+            </div>
             <Button kind="primary" type="submit" disabled={act.busy}>
               Create token
             </Button>

@@ -127,7 +127,10 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
   await page.reload();
   await expect(cell(page)).toBeVisible();
   await toSetup(page);
-  await expect(page.getByLabel('Difficulty', { exact: true })).toHaveValue('hard');
+  await expect(page.getByLabel('Difficulty', { exact: true })).toHaveAttribute(
+    'data-value',
+    'hard',
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

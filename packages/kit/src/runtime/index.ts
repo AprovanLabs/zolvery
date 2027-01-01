@@ -13,6 +13,7 @@ export * from './device';
 export { type Draft, type DraftStore, draftsFor } from './drafts';
 export { checkEntry, entryProblem, entryTexts, pictureOf } from './entry';
 export * from './host';
+export { type Ending, endingFor } from './ending';
 export {
   allowsDirect,
   counts,
