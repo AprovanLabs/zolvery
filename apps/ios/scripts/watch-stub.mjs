@@ -427,10 +427,16 @@ async function game(slug, body) {
     }
     return { status: 200, body: shown(m, now) };
   }
-  const ready = prepared[slug];
+  let ready = prepared[slug];
   if (ready && !body.token) {
-    ready.at = 0;
-    return { status: 200, body: shaped(ready.start) };
+    // Starting over after a prepared win or run gives a fresh game.
+    if (ready.line.length && ready.at === ready.line.length) {
+      delete prepared[slug];
+      ready = null;
+    } else {
+      ready.at = 0;
+      return { status: 200, body: shaped(ready.start) };
+    }
   }
   // Whatever was tapped, a prepared win goes on as planned.
   const step = ready?.line[ready.at];

@@ -176,6 +176,7 @@ case $mode in
     rm -rf "$out/watch.xcresult"
     # The first game and the first launch are slow on a fresh machine. The stub keeps
     # this win for the tests.
+    prepare four-in-a-row 1 || true
     prepare tic-tac-toe win || true
     control '{"reset":true}'
     xcrun simctl install "$sim" build/watch/Build/Products/Debug-watchsimulator/ZolveryWatch.app
