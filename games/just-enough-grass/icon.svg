@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Just Enough Grass</title>
+  <g transform="translate(8 6) scale(2.4)" stroke="#111" stroke-width="6">
+    <path d="M50 14A16.8 16.8 0 0 1 75.7 22.4A15.7 15.7 0 0 1 89.4 43.7A15.3 15.3 0 0 1 84.6 68A16.3 16.3 0 0 1 63.7 83.8A17 17 0 0 1 36.3 83.8A16.3 16.3 0 0 1 15.4 68A15.3 15.3 0 0 1 10.6 43.7A15.7 15.7 0 0 1 24.3 22.4A16.8 16.8 0 0 1 50 14z" fill="#8fd694"/>
+    <path d="M34 44C22 40 10 44 7 53c9 5 21 3 28-2zM66 44c12-4 24 0 27 9-9 5-21 3-28-2z" fill="#111"/>
+    <path d="M31 48c0-13 8-18 19-18s19 5 19 18c0 18-8 31-19 31S31 66 31 48z" fill="#111"/>
+    <path d="M29 41c-3-10 6-16 12-12 3-8 15-8 18 0 6-4 15 2 12 12-4 6-11 5-14 1-4 5-10 5-14 0-3 4-10 5-14-1z" fill="#fff"/>
+    <circle cx="42.5" cy="56" r="4.5" fill="#fff" stroke="none"/><circle cx="57.5" cy="56" r="4.5" fill="#fff" stroke="none"/>
+  </g>
+</svg>
