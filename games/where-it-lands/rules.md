@@ -1,4 +1,4 @@
-# Where It Lands
+# Sliding Scale
 
 Play together for 2 to 8 people. Score as many points as you can in eight turns.
 

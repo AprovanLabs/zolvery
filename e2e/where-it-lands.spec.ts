@@ -35,7 +35,7 @@ async function open(page: Page) {
 
 const away = (spot: number) => (spot > 50 ? 10 : 90);
 
-test('plays a whole game of Where It Lands @phone', async ({ page, isMobile }) => {
+test('plays a whole game of Sliding Scale @phone', async ({ page, isMobile }) => {
   test.setTimeout(90_000);
   const g = await open(page);
   await g.fits();
@@ -121,7 +121,7 @@ test('moves the marker by dragging and by keyboard', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
-test('plays Where It Lands with the keyboard alone', async ({ page }) => {
+test('plays Sliding Scale with the keyboard alone', async ({ page }) => {
   const g = await open(page);
   await g.button('Start game').focus();
   await page.keyboard.press('Enter');

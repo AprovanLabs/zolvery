@@ -13,7 +13,7 @@ async function started(seed?: string) {
 const away = (spot: number) => (spot > 50 ? spot - 40 : spot + 40);
 const near = (spot: number, by: number) => (spot > 50 ? spot - by : spot + by);
 
-describe('where it lands', () => {
+describe('sliding scale', () => {
   it('has hundreds of short, distinct pairs', () => {
     expect(bank.size).toBeGreaterThanOrEqual(300);
     for (const d of bank.decks) expect(bank.count(d.id)).toBeGreaterThanOrEqual(TURNS * 2);
