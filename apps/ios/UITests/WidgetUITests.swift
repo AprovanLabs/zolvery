@@ -60,18 +60,6 @@ final class WidgetUITests: UICase {
     home.buttons["Done"].tap()
   }
 
-  private func removeWidget() async {
-    await findWidget()
-    guard standing.exists else { return }
-    standing.press(forDuration: 1.5)
-    let remove = home.buttons["Remove Widget"]
-    guard remove.waitForExistence(timeout: 5) else { return }
-    remove.tap()
-    let sure = home.alerts.buttons["Remove"]
-    if sure.waitForExistence(timeout: 5) { sure.tap() }
-    await pause()
-  }
-
   func testPlaysOnTheHomeScreen() async throws {
     try XCTSkipIf(env["ZOLVERY_WIDGET"] == nil, "Only runs when asked")
     executionTimeAllowance = 240
@@ -122,7 +110,8 @@ final class WidgetUITests: UICase {
     wait(standing)
     gone(locked)
 
-    await removeWidget()
+    // The widget stays. Removing it through its menu can stall the test runner, and
+    // `scripts/test.sh` uninstalls the app before the next run.
     app.terminate()
     _ = launch(nil, chat: false, ["ZOLVERY_WIDGET_AGE": "none"])
   }
