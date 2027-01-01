@@ -3,7 +3,7 @@ import type { Seat } from '../../api';
 import type { MiniRoom } from '../../mini';
 import type { SceneMark } from '../../play/outline';
 import { sidesFrom } from '../widget';
-import { MINI_LIMITS, type MiniSetup, type MiniShown, type Part } from './check';
+import { MENU, MINI_LIMITS, type MiniSetup, type MiniShown, type Part, SPAN } from './check';
 import { nameSeats, scoreWords, sentences, spoken, teller, turnWords } from './describe';
 import {
   centered,
@@ -21,7 +21,19 @@ import {
   wrap,
 } from './paint';
 import { type Area, button, type Ctx, type Laid, layPart } from './parts';
-import { CONTROL, choosing, type MiniHeld, offers, reach } from './select';
+import {
+  atHand,
+  CONTROL,
+  choosing,
+  MENU_ID,
+  type MiniHeld,
+  offers,
+  opened,
+  pickedOf,
+  picksNow,
+  reach,
+  wayIn,
+} from './select';
 
 /** One moment of a match in mini mode, as seat `me` sees it. */
 export interface MiniFrame {
@@ -255,7 +267,13 @@ export function layMini(
   let prompt =
     fill(f.said) ||
     fill(r.ask) ||
-    (menu.length ? 'Choose one' : held.path?.length ? 'Choose where to move' : own);
+    (menu.length
+      ? menu.length === 1
+        ? 'Are you sure?'
+        : 'Choose one'
+      : held.path?.length
+        ? 'Choose where to move'
+        : own);
   if (f.over) prompt = fill(f.said) || own;
   if (chrome.words && !f.over && !held.path?.length && !f.said) prompt = chrome.words;
   const verdict = f.over ? (chrome.words ?? stock) : '';
@@ -269,7 +287,11 @@ export function layMini(
     .filter(Boolean)
     .join(' · ');
 
-  const build = (passive: boolean) => {
+  const at = acting ? opened(s, held) : undefined;
+  const via = acting && !menu.length ? wayIn(s, held) : undefined;
+
+  /** `bare` leaves out the bar's own buttons, and `only` the parts opened input doesn't use. */
+  const build = (passive: boolean, bare = false, only = false) => {
     const pen = new Pen(setup.art, setup.accent);
     let tight: string | undefined;
     const areas: Area[] = [];
@@ -403,24 +425,24 @@ export function layMini(
     }
 
     if (menu.length && !passive) {
-      const shownMenu = menu.slice(0, watch ? 4 : 8);
       const part: Part = {
-        id: '~menu',
+        id: MENU_ID,
         kind: 'choices',
-        items: shownMenu.map((t, i) => ({
+        items: menu.map((t, i) => ({
           id: String(i),
-          label: t.label!,
+          label: t.label ?? 'Play',
           ...(t.mark ? { mark: t.mark } : {}),
+          ...(menu.length === 1 ? { main: true as const } : {}),
         })),
-        most: shownMenu.length,
-        look: shownMenu.some((t) => t.label!.length > 14) ? 'list' : 'buttons',
-        cols: shownMenu.length === 4 ? 2 : undefined,
+        most: menu.length,
+        look: menu.some((t) => (t.label ?? '').length > 14) ? 'list' : 'buttons',
+        cols: menu.length === 4 ? 2 : undefined,
       };
       const back = centered(take(foot, true), Math.min(body.w, 140), foot);
-      const live = new Set(shownMenu.map((_, i) => i));
+      const live = new Set(menu.map((_, i) => i));
       const mc: Ctx = {
         ...c,
-        held: {},
+        held: { pages: held.pages },
         reach: { ...empty, live, used: live },
         tell: teller(
           { ...s, parts: [part], taps: [], picks: [], enter: undefined },
@@ -433,8 +455,9 @@ export function layMini(
       const before = areas.length;
       column([l], body, gap);
       for (const a of areas.slice(before))
-        if (a.cell !== undefined) {
-          if (shownMenu[a.cell].a11y) a.label = spoken(tell.action(shownMenu[a.cell]));
+        if (a.cell !== undefined && a.cell < menu.length) {
+          const t = menu[a.cell];
+          if (t.a11y) a.label = spoken(tell.action(t));
           a.cell += CONTROL.choose;
         }
       button(c, back, 'Back');
@@ -449,9 +472,65 @@ export function layMini(
       pen.text(chrome.name, w / 2, q.y + line / 2, watch ? 15 : 20, { width: q.w, least: 11 });
       areas.push({ r: body, label: chrome.name });
     } else {
+      const picks = c.acting ? picksNow(s, held) : [];
+      const added = picks.filter((p) => p.submit > MENU);
+      if (c.acting && (added.length || at || via)) {
+        const row: { cell: number; label: string; ok: boolean; main?: boolean }[] = [];
+        if (at || (via && only)) row.push({ cell: CONTROL.back, label: 'Back', ok: true });
+        if (via) row.push({ cell: CONTROL.via, label: via.label!, ok: true });
+        const picked = pickedOf(s, held);
+        for (const p of added) {
+          const n = picked.filter((t) => p.from.includes(t)).length;
+          row.push({
+            cell: p.submit,
+            label: r.labels.get(p.submit) ?? p.label?.replace('{n}', String(n)) ?? 'Done',
+            ok: r.live.has(p.submit),
+            main: true,
+          });
+        }
+        const fh = watch ? 30 : 38;
+        const q = take(fh, true);
+        const g = watch ? 5 : 8;
+        const backW =
+          row[0]?.cell === CONTROL.back && row.length > 1 ? Math.min(80, q.w * 0.28) : 0;
+        const rest = row.length - (backW ? 1 : 0);
+        const each = Math.min(200, (q.w - backW - g * (row.length - 1)) / rest);
+        let x = q.x + (q.w - backW - each * rest - g * (row.length - 1)) / 2;
+        row.forEach((b, k) => {
+          const box = { x, y: q.y, w: backW && !k ? backW : each, h: fh };
+          x += box.w + g;
+          button(c, box, b.label, { main: b.main, off: !b.ok });
+          if (b.ok)
+            areas.push({
+              r: box,
+              label: b.label,
+              cell: b.cell,
+              ...(b.main
+                ? { main: true as const }
+                : b.cell === CONTROL.back
+                  ? { aside: true as const }
+                  : {}),
+            });
+        });
+      }
+      const path = held.path ?? [];
+      const ahead = via
+        ? s.taps
+            .filter((t) => path.every((x, k) => t.path[k] === x))
+            .flatMap((t) => t.path.slice(path.length))
+        : [];
+      const involved = new Set(
+        [...ahead, ...picks.flatMap((p) => [...p.from, p.submit])].map((t) => Math.floor(t / SPAN)),
+      );
       let items = s.parts
         .map((p, i) => ({ p: passive && p.kind === 'choices' ? { ...p, range: undefined } : p, i }))
         .filter(({ p }) => !(watch && p.optional))
+        .filter(
+          ({ p, i }) =>
+            !only ||
+            involved.has(i) ||
+            (p.kind === 'choices' && !!p.range && atHand(s, held, p.range)),
+        )
         .map(({ p, i }) => ({ p, l: layPart(c, p, i) }))
         .filter(({ l }) => l.size(body.w)[2] > 0);
       const needs = () => sum(items.map(({ l }) => l.size(body.w)[0])) + gap * (items.length - 1);
@@ -463,14 +542,24 @@ export function layMini(
     const bar: Rect = watch
       ? { x: pad, y: 4, w: w - 2 * pad, h: barH }
       : { x: 4, y: h - barH - 4, w: w - 8, h: barH };
-    drawBar(c, f, chrome, sides, bar, inBar, strong);
+    const aside = c.acting && r.live.has(CONTROL.menu);
+    drawBar(c, f, chrome, sides, bar, inBar, strong, aside, bare);
     return { pen, areas, tight };
   };
 
   // A match that can only be watched offers the way to the full game.
-  let out = build((f.stuck || (!!f.watching && !f.over)) && !f.still);
+  const idle = (f.stuck || (!!f.watching && !f.over)) && !f.still;
+  let only = false;
+  let out = build(idle);
+  if (out.tight && (at || via)) {
+    only = true;
+    out = build(idle, false, true);
+  }
   const tight = f.stuck ? undefined : out.tight;
-  const many = out.areas.filter(touches).length > MINI_LIMITS.taps;
+  const over = () => out.areas.filter(touches).length > MINI_LIMITS.taps;
+  // A full board takes the places of the bar's buttons.
+  if (over() && acting) out = build(idle, true, only);
+  const many = over();
   if ((tight || many) && acting) out = build(true);
   let areas = finish(out.areas, w, h);
   // Where only a way to another page is left, the crown has to reach it.
@@ -530,6 +619,8 @@ function drawBar(
   bar: Rect,
   words: string,
   strong: boolean,
+  aside: boolean,
+  bare: boolean,
 ) {
   const { pen, watch } = c;
   const s = f.shown;
@@ -545,7 +636,7 @@ function drawBar(
 
   if (!watch) {
     const slot = 34;
-    if (chrome.picker) {
+    if (chrome.picker && !bare) {
       const x = left + slot / 2;
       for (let i = 0; i < 4; i++)
         pen.box(
@@ -562,7 +653,7 @@ function drawBar(
       });
       left += slot;
     } else left += 8;
-    if (chrome.tool !== undefined) {
+    if (chrome.tool !== undefined && !bare) {
       const t = chrome.tool;
       const x = right - slot / 2 - 2;
       if (t) {
@@ -580,6 +671,18 @@ function drawBar(
       right -= slot + 4;
     } else right -= 8;
   }
+  if (aside) {
+    const slot = watch ? 26 : 32;
+    const x = right - slot / 2;
+    for (const k of [-1, 0, 1]) pen.disc(x + k * (watch ? 5 : 6), cy, watch ? 1.8 : 2.2, MUTED);
+    c.areas.push({
+      r: { x: right - slot, y: watch ? 2 : bar.y, w: slot, h: watch ? 26 : bar.h },
+      label: 'More actions',
+      cell: CONTROL.menu,
+      aside: true,
+    });
+    right -= slot + 2;
+  }
   const mid = { x: left, y: bar.y, w: right - left, h: bar.h };
   const about = sentences([
     scoreWords(f, chrome.names),
@@ -590,7 +693,7 @@ function drawBar(
       return said && `${c.name(k)}: ${said}`;
     }),
   ]);
-  if (!watch && chrome.opens)
+  if (!watch && chrome.opens && !bare)
     c.areas.push({
       r: mid,
       label: about ? `Open ${chrome.name}. ${about}` : `Open ${chrome.name}`,

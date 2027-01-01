@@ -15,7 +15,7 @@ export default defineMini<State>({
       aliases: ['take the box', 'complete the box', 'finish the box', 'claim the box'],
       icon: 'score',
     },
-    line: { aliases: ['draw', 'edge', 'wall', 'join the dots', 'connect'], icon: 'build' },
+    line: { aliases: ['edge', 'wall', 'join the dots', 'connect'], icon: 'build' },
     box: { label: 'box', aliases: ['square'] },
   },
   view(s, { myTurn, result }) {
@@ -94,8 +94,8 @@ export default defineMini<State>({
           move: ['draw', e],
           a11y: {
             label: closed.length
-              ? `Close ${closed.length > 1 ? '2 boxes' : 'the box'} with a line on the ${name(e)}`
-              : `Add a line on the ${name(e)}`,
+              ? `Close ${closed.length > 1 ? '2 boxes' : 'box'}, ${name(e)}`
+              : `Draw ${name(e)}`,
             thing: closed.length ? 'close' : 'line',
             value: closed.length || undefined,
             about: [

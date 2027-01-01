@@ -5,9 +5,16 @@ import {
   type VoiceRequest,
   type VoiceSetup,
 } from 'zolvery/platform';
-import { describeMini, hasMiniView, type MiniSetup, observedMini } from 'zolvery/runtime';
+import {
+  describeMini,
+  hasMiniView,
+  type MiniSetup,
+  miniSession,
+  sharedDrafts,
+} from 'zolvery/runtime';
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
 import { ApiFailure, api, explain, useSession } from '../app/api';
+import { drafts } from '../app/drafts';
 import type { MatchSlot } from '../app/features';
 import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
@@ -15,7 +22,9 @@ import { Link } from '../app/router';
 import { BarButton, Button, ChoiceRow, Dialog, Section, SwitchRow } from '../app/ui';
 import { type Moment, seatNames } from './choices';
 import { type Control, createControl, type Face } from './control';
+import { Marks, pointsAt } from './Marks';
 import { announce, Pill } from './Pill';
+import { useRoom } from './room';
 import { findRecognizer, type Recognizer, speak } from './speech';
 import { preferVoice, setVoice, useOffer, useVoice, voiceState } from './state';
 import './voice.css';
@@ -153,8 +162,11 @@ function useBeside(dock: RefObject<HTMLElement | null>) {
       timer = setTimeout(() => {
         const frame = stage.querySelector<HTMLElement>('.game-frame[data-ready]');
         if (!frame || innerWidth < WIDE || el.hasAttribute('data-beside')) return;
-        const bottom = frame.getBoundingClientRect().bottom + scrollY + el.offsetHeight;
-        if (bottom > innerHeight) set(true);
+        const main = el.parentElement!;
+        const s = getComputedStyle(main);
+        const top = main.getBoundingClientRect().top + scrollY + Number.parseFloat(s.paddingTop);
+        const kept = Number(el.getAttribute('data-room-keep')) || el.offsetHeight;
+        if (top + frame.offsetHeight + kept > innerHeight) set(true);
       }, 400);
     };
     const resized = () => {
@@ -165,11 +177,19 @@ function useBeside(dock: RefObject<HTMLElement | null>) {
       check();
     };
     const watch = new ResizeObserver(check);
-    watch.observe(stage);
-    watch.observe(el);
+    const look = () => {
+      watch.disconnect();
+      watch.observe(stage);
+      watch.observe(el);
+      for (const f of stage.querySelectorAll('.game-frame')) watch.observe(f);
+    };
+    look();
+    const changes = new MutationObserver(look);
+    changes.observe(stage, { childList: true });
     addEventListener('resize', resized);
     return () => {
       clearTimeout(timer);
+      changes.disconnect();
       watch.disconnect();
       removeEventListener('resize', resized);
     };
@@ -186,6 +206,7 @@ function Live({ game, host, version, again }: MatchSlot) {
   const restart = useRef(again);
   restart.current = again;
   const canAgain = !!again;
+  const dock = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!host || r === undefined) return;
@@ -194,11 +215,12 @@ function Live({ game, host, version, again }: MatchSlot) {
     const rules = fetchRules(url);
     rules.catch(() => {});
     let setup: MiniSetup | undefined;
+    const session = miniSession(host, sharedDrafts(host, drafts));
     const look = async (): Promise<Moment | null> => {
       const seen = host.get();
       const loaded = await rules;
       if (!hasMiniView(loaded)) return null;
-      const got = await observedMini(loaded, game.manifest, seen, { setup: !setup });
+      const got = await session.look(loaded, game.manifest, seen, { setup: !setup });
       setup ??= got.setup;
       const accent = setup?.accent;
       const names = seen.seats.map((s) => s.name);
@@ -212,9 +234,13 @@ function Live({ game, host, version, again }: MatchSlot) {
       host,
       game: game.manifest.name,
       look,
+      session,
       decide: decider(game.slug),
       recognizer: typed ? null : r,
       wait: () => voiceState().prefs.wait,
+      linger: 450,
+      wide: () => Math.min(560, (dock.current?.clientWidth || innerWidth) - 16),
+      points: (list, ask) => pointsAt(dock.current?.previousElementSibling, list, ask),
       once: () => voiceState().prefs.once,
       again: canAgain ? () => restart.current?.() : undefined,
       say: prefs.speak ? speak : undefined,
@@ -229,14 +255,15 @@ function Live({ game, host, version, again }: MatchSlot) {
     return () => {
       document.removeEventListener('visibilitychange', hide);
       c.close();
+      session.close();
       set(null);
     };
   }, [host, game, version, r, typed, prefs.speak, canAgain]);
 
-  const dock = useRef<HTMLElement>(null);
   const beside = useBeside(dock);
   const face = useSyncExternalStore(control?.subscribe ?? none, () => control?.get() ?? WAITING);
   const live = control && host ? face : WAITING;
+  useRoom(dock, !beside, live);
 
   return (
     <section
@@ -249,6 +276,7 @@ function Live({ game, host, version, again }: MatchSlot) {
       <div className="sr-only" role="status" aria-live="polite">
         {prefs.speak ? '' : announce(live)}
       </div>
+      <Marks control={control} dock={dock} />
       <div className="voice-hold">
         {control && host && <Pill face={face} control={control} typed={typed} />}
         {typed && (

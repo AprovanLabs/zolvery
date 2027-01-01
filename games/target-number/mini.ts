@@ -5,6 +5,7 @@ import {
   type MiniTap,
   type Move,
   miniGrid,
+  miniSteps,
   type Steps,
 } from 'zolvery';
 import {
@@ -59,7 +60,6 @@ export default defineMini<Puzzle & Steps<Step>>({
     subtract: { label: 'subtract', icon: 'number', aliases: ['minus', 'take away'] },
     multiply: { label: 'multiply', icon: 'number', aliases: ['times'] },
     divide: { label: 'divide', icon: 'number', aliases: ['divided by', 'split'] },
-    clear: { icon: 'undo', aliases: ['clear', 'reset'] },
   },
   view(s, { result }) {
     const got = cleared(s);
@@ -106,7 +106,7 @@ export default defineMini<Puzzle & Steps<Step>>({
               move,
               label: `${at[x]} ${SIGN[op]} ${at[y]} = ${v}`,
               unmarked: true,
-              ask: `Pick a number to combine with ${at[p]}`,
+              ask: [`Pick a number to combine with ${at[p]}`, `Which sum gets you to ${target}?`],
               a11y: {
                 label: DOES[op](at[x], at[y]),
                 thing: ID[op],
@@ -125,23 +125,6 @@ export default defineMini<Puzzle & Steps<Step>>({
             back.push(one(b, a));
           }
         }
-    if (mine.length)
-      moves.push({
-        to: 'back:undo',
-        move: ['step', [[s.steps.length - 1, []]]],
-        a11y: {
-          label: 'Undo the last step',
-          icon: 'undo',
-          about: [spoken(lines[lines.length - 1])],
-        },
-      });
-    if (mine.length > 1)
-      moves.push({
-        to: 'back:clear',
-        move: ['step', [[r * PER, []]]],
-        a11y: { label: 'Start this target over', thing: 'clear' },
-      });
-
     return {
       score,
       prompt: full
@@ -185,19 +168,35 @@ export default defineMini<Puzzle & Steps<Step>>({
         },
         {
           id: 'back',
-          a11y: 'Go back',
+          a11y: 'Controls',
           choices: {
-            cols: 2,
-            most: 2,
+            cols: 3,
+            most: 3,
             look: 'chips',
             items: [
               { id: 'undo', label: 'Undo' },
               { id: 'clear', label: 'Clear' },
+              { id: 'hint', label: 'Hint' },
             ],
           },
         },
       ],
       moves: moves.concat(back),
+      ...miniSteps(s, {
+        from: r * PER,
+        at: { undo: 'back:undo', clear: 'back:clear', hint: 'back:hint' },
+        says: {
+          undo: {
+            label: 'Undo the last step',
+            about: [mine.length > 0 && spoken(lines[lines.length - 1])],
+          },
+          clear: {
+            label: 'Start this target over',
+            aliases: ['clear', 'reset'],
+            caution: 'Clears this target',
+          },
+        },
+      }),
     };
   },
 });

@@ -45,7 +45,7 @@ export default defineMini<Garden & Steps<Step>>({
       about: ['lets the goats charge'],
       aliases: ['charge', 'start', 'release the goats'],
     },
-    hint: { about: ['moves one gardener for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['moves one gardener for you'], icon: 'choose' },
     reset: { about: ['puts everyone back'], aliases: ['reset'], icon: 'undo' },
   },
   view(s, { result }) {
@@ -230,7 +230,9 @@ export default defineMini<Garden & Steps<Step>>({
       moves.push({
         to: 'choices:undo',
         move: edit(n - 1),
-        a11y: charged ? 'Go back and try again' : 'Undo the last move',
+        a11y: charged
+          ? { label: 'Go back and try again', icon: 'undo', aliases: ['undo'] }
+          : 'Undo the last move',
       });
       moves.push({
         to: 'choices:reset',

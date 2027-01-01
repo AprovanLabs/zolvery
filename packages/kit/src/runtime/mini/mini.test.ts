@@ -2,11 +2,11 @@ import { expect, it } from 'vitest';
 import { defineGame, refuse } from '../../core';
 import { MINI_INPUT, type Mini, type MiniView, miniGrid, miniPlaces, miniTrick } from '../../mini';
 import { directRules } from '../rules';
-import { runMini } from './check';
+import { runMini, SUBMIT } from './check';
 import { describeMini, miniGaps, miniInputMove, nameSeats, teller } from './describe';
 import { layMini, miniRoom } from './layout';
 import { miniFrame, playMini, seatMini, startMini } from './play';
-import { CONTROL, type MiniHeld, settleHeld, tapMini } from './select';
+import { CONTROL, type MiniHeld, miniMoves, reach, settleHeld, tapMini } from './select';
 import { tryMini } from './trial';
 
 const game = defineGame({
@@ -280,6 +280,20 @@ it('points out what is left unsaid', async () => {
 it('lays out every kind of part with labels', async () => {
   const views: MiniView[] = [
     { parts: [board], moves: [{ to: 1, move: ['go'] }] },
+    { parts: [miniGrid(2, 2, () => ({ card: 'QH' }))], moves: [{ to: 1, move: ['go'] }] },
+    {
+      parts: [
+        {
+          groups: {
+            groups: [
+              { label: 'Red', items: ['a', 'b'] },
+              { label: 'Blue', items: ['c', 'd'] },
+            ],
+            move: ['go', MINI_INPUT],
+          },
+        },
+      ],
+    },
     {
       parts: [
         {
@@ -479,4 +493,322 @@ it('opens a long hand on a watch where a card can be played', async () => {
   const [only] = cells(taps(shown, CONTROL.cycle).held);
   expect(only.cell).toBe(CONTROL.cycle);
   expect(only.aside).toBeUndefined();
+});
+
+const lay = (t: Awaited<ReturnType<typeof setup>>, held: MiniHeld = {}, watch = false) =>
+  layMini(t.frame(held), t.shown.setup!, miniRoom(undefined, watch), {
+    name: 'Count',
+    names,
+    picker: true,
+    tool: { again: true, label: 'New game' },
+  });
+const cellsOf = (l: ReturnType<typeof lay>) => l.areas.flatMap((a) => a.cell ?? []);
+
+it('names colors as written', async () => {
+  const { frame } = await setup({
+    parts: [
+      miniGrid(1, 2, (i) => (i ? { piece: { tone: 'teal' } } : { tint: 'purple' })),
+      { hand: { cards: [{ label: '7', tone: 'orange' }] } },
+    ],
+    moves: [{ to: 0, move: ['go'], a11y: 'Claim' }],
+  });
+  const d = describeMini(frame(), { names });
+  expect(d.groups[0].things[0].label).toMatch(/purple/);
+  expect(d.groups[0].things[1].label).toMatch(/teal/);
+  expect(JSON.stringify(d.groups[1].things[0])).toMatch(/orange/);
+});
+
+it('tells the senses of "draw" apart', async () => {
+  const say = async (parts: MiniView['parts'], ...labels: string[]) => {
+    const { frame } = await setup({
+      parts,
+      moves: labels.map((a11y, i) => ({ to: i, move: ['draw', i], a11y })),
+    });
+    return describeMini(frame(), { names }).actions;
+  };
+  const [line, tie] = await say([board], 'Draw a line', 'Offer a draw');
+  expect(line.icon).toBe('place');
+  expect(line.aliases).not.toContain('take a card');
+  expect(tie.aliases).toContain('offer a tie');
+  const [card] = await say([{ hand: { cards: ['2C'] } }], 'Draw');
+  expect(card.aliases).toContain('take a card');
+});
+
+it('keeps side actions in a menu and asks before a confirmed move', async () => {
+  const t = await setup({
+    parts: [board],
+    moves: [
+      { to: 1, move: ['go', 1], confirm: true, label: 'Burn', ask: 'Burn it?' },
+      { path: [0, 2, 3], move: ['go', 2], ask: ['First', 'Second'] },
+      { to: 'menu', move: ['go', 3], label: 'Resign' },
+    ],
+  });
+  const { shown } = t;
+  expect(taps(shown, 1).move).toBeNull();
+  expect(reach(shown, taps(shown, 1).held).ask).toBe('Burn it?');
+  expect(taps(shown, 1, CONTROL.choose).move).toEqual(['go', 1]);
+  expect(reach(shown, taps(shown, 0, 2).held).ask).toBe('Second');
+  expect(cellsOf(lay(t))).toContain(CONTROL.menu);
+  expect(taps(shown, CONTROL.menu, CONTROL.choose).move).toEqual(['go', 3]);
+  expect(miniMoves(shown)).not.toContainEqual(['go', 3]);
+  expect(describeMini(t.frame(), { names }).actions[2]).toMatchObject({
+    label: 'Resign',
+    targets: [],
+    move: ['go', 3],
+  });
+});
+
+it('pages through long menus', async () => {
+  const t = await setup({
+    parts: [board],
+    moves: Array.from({ length: 30 }, (_, i) => ({
+      to: 1,
+      move: ['go', i] as [string, number],
+      label: `Choice ${i}`,
+    })),
+  });
+  for (const watch of [false, true]) {
+    let { held } = taps(t.shown, 1);
+    const seen = new Set<number>();
+    for (let k = 0; k < 30; k++) {
+      const l = lay(t, held, watch);
+      expect(l.tight).toBeUndefined();
+      const cells = cellsOf(l);
+      for (const c of cells) if (c >= CONTROL.choose && c < CONTROL.page) seen.add(c);
+      const on = cells.find((c) => c === CONTROL.page + 1);
+      if (on === undefined) break;
+      held = settleHeld(t.shown, tapMini(t.shown, held, on).held);
+    }
+    expect(seen.size).toBe(30);
+  }
+  expect(taps(t.shown, 1, CONTROL.choose + 29).move).toEqual(['go', 29]);
+});
+
+it('gives a full board the places of the bar buttons', async () => {
+  const t = await setup(
+    {
+      parts: [miniGrid(10, 10, () => null)],
+      moves: Array.from({ length: 100 }, (_, i) => ({
+        to: i,
+        move: ['go', i] as [string, number],
+      })),
+    },
+    { lines: 0 },
+  );
+  const l = lay(t);
+  expect(l.tight).toBeUndefined();
+  expect(cellsOf(l).filter((c) => c < 100)).toHaveLength(100);
+});
+
+it('asks before the first hint of a daily puzzle', async () => {
+  const view: MiniView = {
+    parts: [{ choices: { items: [{ id: 'h', label: 'Hint' }] } }],
+    moves: [{ to: 'choices:h', move: ['hint'] }],
+  };
+  const { match } = await setup(view);
+  const solo = { ...match, seats: match.seats.slice(0, 1), daily: true };
+  const at = (hints: number, daily = true) =>
+    runMini(
+      { view: (_, c) => ({ ...view, prompt: String(c.daily) }) },
+      { ...solo, daily },
+      { hints },
+      0,
+    );
+  const first = at(0);
+  expect(first.prompt).toBe('true');
+  expect(taps(first, 0).move).toBeNull();
+  expect(reach(first, taps(first, 0).held).ask).toMatch(/leaderboard/);
+  expect(taps(first, 0, CONTROL.choose).move).toEqual(['hint']);
+  expect(taps(at(1), 0).move).toEqual(['hint']);
+  expect(taps(at(0, false), 0).move).toEqual(['hint']);
+});
+
+it('offers some sets of a free pick outright', async () => {
+  const pick = async (cards: ('2C' | '3C' | '4C' | '5C' | '6C' | '7C')[], more = {}) => {
+    const t = await setup({
+      parts: [{ hand: { cards } }],
+      moves: [
+        {
+          pick: {
+            from: cards.map((_, i) => i),
+            max: cards.length,
+            label: 'Play {n}',
+            move: ['go', MINI_INPUT],
+            a11y: 'Play cards',
+            ...more,
+          },
+        },
+      ],
+    });
+    return { ...t, actions: describeMini(t.frame(), { names }).actions };
+  };
+  const few = await pick(['2C', '3C', '4C']);
+  expect(few.actions[0].kind).toBe('pick');
+  expect(few.actions.filter((a) => a.kind === 'move')).toHaveLength(7);
+  const { held } = taps(few.shown, 0, 2);
+  expect(lay(few, held).areas.find((a) => a.cell === SUBMIT)?.label).toBe('Play 2');
+  expect(taps(few.shown, 0, 2, SUBMIT).move).toEqual(['go', [0, 2]]);
+  const many = await pick(['2C', '3C', '4C', '5C', '6C']);
+  expect(many.actions).toHaveLength(6);
+  const own = await pick(['2C', '3C'], { suggest: [{ set: [0, 1], a11y: 'Both' }] });
+  expect(own.actions.map((a) => a.label)).toEqual(['Play cards', 'Both']);
+});
+
+it('opens input after other taps', async () => {
+  const t = await setup({
+    parts: [
+      { hand: { cards: ['2C', '3C', '4C'] } },
+      { table: { piles: [{ card: '5H' }, { card: '6H' }] } },
+      {
+        choices: {
+          range: { after: 'hand:2', min: 0, max: 1000, label: 'Bid {n}', move: ['go', MINI_INPUT] },
+        },
+      },
+    ],
+    moves: [
+      { from: 'hand:1', to: 'table:0', move: ['go', 'direct'] },
+      ...[0, 1].map((i) => ({
+        pick: {
+          after: `hand:${i}`,
+          via: 'Combine',
+          ask: 'Which?',
+          from: ['table:0', 'table:1'],
+          max: 2,
+          label: 'Take',
+          move: ['go', [i, MINI_INPUT]] as [string, (number | string)[]],
+        },
+      })),
+    ],
+  });
+  const { shown } = t;
+  expect(cellsOf(lay(t))).not.toContain(1000);
+  const open = taps(shown, 0).held;
+  expect(reach(shown, open).ask).toBe('Which?');
+  expect(cellsOf(lay(t, open))).toEqual(expect.arrayContaining([1000, 1001, CONTROL.back]));
+  expect(taps(shown, 0, 1001, SUBMIT).move).toEqual(['go', [0, [1]]]);
+  expect(taps(shown, 0, 1001, CONTROL.back).held).toEqual({});
+
+  expect(taps(shown, 1, 1000).move).toEqual(['go', 'direct']);
+  expect(cellsOf(lay(t, taps(shown, 1).held))).toContain(CONTROL.via);
+  expect(taps(shown, 1, CONTROL.via, 1000, SUBMIT + 1).move).toEqual(['go', [1, [0]]]);
+
+  expect(taps(shown, CONTROL.jump + 5).held).toEqual({});
+  expect(taps(shown, 2, CONTROL.jump + 5, CONTROL.range + 8).move).toEqual(['go', 25]);
+
+  const held = taps(shown, 0, 1001).held;
+  const seat = await seatMini(t.rules, t.m, t.match, 0, { held, cell: SUBMIT });
+  expect(seat.mended).toEqual(held);
+
+  const { actions } = describeMini(t.frame(), { names });
+  expect(actions.filter((a) => a.kind === 'pick')[1].label).toMatch(/three of clubs/i);
+  expect(actions.find((a) => a.kind === 'range')!.label).toMatch(/0–1000 with four of clubs/i);
+});
+
+it('rearranges groups by swapping', async () => {
+  const t = await setup({
+    parts: [
+      {
+        groups: {
+          groups: [
+            {
+              label: 'A',
+              items: [
+                { label: 'one', value: 1, fixed: true },
+                { label: 'two', value: 2 },
+              ],
+            },
+            { label: 'B', items: [3, 4] },
+          ],
+          move: ['go', { all: MINI_INPUT, b: '$mini.1', first: '$mini.0.0' }],
+          change: true,
+          label: 'Seat',
+        },
+      },
+    ],
+  });
+  const { shown } = t;
+  const done = CONTROL.range + 2;
+  expect(taps(shown, done).move).toBeNull();
+  expect(taps(shown, 0).held).toEqual({});
+  expect(taps(shown, 2, 3).held.order).toBeUndefined();
+  const move = [
+    'go',
+    {
+      all: [
+        [1, 3],
+        [2, 4],
+      ],
+      b: [2, 4],
+      first: 1,
+    },
+  ];
+  expect(taps(shown, 1, 2, done).move).toEqual(move);
+  const held = taps(shown, 1, 2).held;
+  expect((await seatMini(t.rules, t.m, t.match, 0, { held, cell: done })).mended).toEqual(held);
+
+  const d = describeMini(t.frame(), { names });
+  expect(d.groups[0].things[2]).toMatchObject({ target: 2, about: ['in B'] });
+  const [a] = d.actions;
+  expect(a).toMatchObject({ kind: 'pick', targets: [1, 2, 3], min: 1, max: 3 });
+  expect(miniInputMove(shown, a, [2])).toEqual(move);
+  expect(miniInputMove(shown, a, [1])).toBeNull();
+  expect(miniInputMove(shown, a, [0])).toBeNull();
+
+  const line = await setup({
+    parts: [{ groups: { groups: [{ items: ['x', 'y', 'z'] }], move: ['go', '$mini.0'] } }],
+  });
+  expect(taps(line.shown, 0, 2, done).move).toEqual(['go', ['z', 'y', 'x']]);
+});
+
+it('describes cards in grids and scenes', async () => {
+  const t = await setup({
+    parts: [
+      miniGrid(1, 2, () => ({ card: { card: 'JH', sub: 'Bower' } })),
+      {
+        scene: {
+          width: 200,
+          height: 100,
+          label: 'Spread',
+          shapes: [
+            { card: 'QS', r: [0, 0, 60, 84] },
+            { card: '9D', r: [100, 0, 60, 84] },
+          ],
+          spots: [{ r: [0, 0, 60, 84] }],
+        },
+      },
+    ],
+    moves: [{ from: 'scene:0', to: 'grid:1', move: ['go'] }],
+  });
+  const d = describeMini(t.frame(), { names });
+  expect(d.groups[0].things[0]).toMatchObject({ value: 11 });
+  expect(d.groups[0].things[0].label).toMatch(/jack of hearts, Bower/i);
+  expect(d.groups[1].things.map((x) => x.label)).toEqual(['Queen of spades', 'Nine of diamonds']);
+  expect(d.groups[1].things[0].value).toBe(12);
+  expect(lay(t, taps(t.shown, 1000).held).tight).toBeUndefined();
+});
+
+it('keeps a prize clear of the cards in a trick', async () => {
+  const t = await setup(
+    miniTrick(
+      { me: 0, myTurn: true, result: null },
+      {
+        hand: ['AS', '2H'],
+        trick: [{ seat: 1, card: 'KS' }],
+        play: (c) => ['go', c],
+        center: { value: 3, a11y: 'Prize 3' },
+      },
+    ),
+  );
+  for (const seats of [3, 4]) {
+    const l = layMini({ ...t.frame(), seats }, t.shown.setup!, miniRoom(undefined), {
+      name: 'Count',
+      names: ['A', 'B', 'C', 'D'].slice(0, seats),
+    });
+    const at = l.areas.findIndex((a) => a.label.startsWith('Prize'));
+    const p = l.areas[at].r;
+    for (const { r } of l.areas.slice(at + 1, at + 1 + seats))
+      expect(p.x + p.w <= r.x || r.x + r.w <= p.x || p.y + p.h <= r.y || r.y + r.h <= p.y).toBe(
+        true,
+      );
+  }
 });

@@ -36,6 +36,8 @@ interface State extends Sheet {
   clues: string[];
   /** Checks and reveals used. */
   hints: number;
+  /** The entry being answered, once whole answers are given as in mini mode. */
+  at?: number;
 }
 
 /** The most edits one move carries. */
@@ -70,6 +72,31 @@ export const game = defineGame({
         if (!g.isCell(i) || s.grid[i] === '#') refuse('There is no such cell');
         if (typeof k !== 'string' || !/^[a-zA-Z.]$/.test(k)) refuse('Use a letter from A to Z');
         write(s, [i, k.toLowerCase()]);
+      }
+    },
+    // Chooses entry `k`, or fills it with a whole word and goes on to the next with a gap.
+    answer(s, given: [entry: number, word?: string]) {
+      if (!Array.isArray(given)) refuse('Choose a clue');
+      const [k, word] = given;
+      const { entries } = layout(s.grid, s.rows, s.cols);
+      const e = Number.isInteger(k) ? entries[k] : undefined;
+      if (!e) refuse('Choose a clue');
+      if (word === undefined) {
+        s.at = k;
+        return;
+      }
+      if (typeof word !== 'string' || !/^[a-zA-Z]+$/.test(word)) refuse('Use letters from A to Z');
+      if (word.length !== e.cells.length) refuse(`${nameOf(e)} has ${e.cells.length} letters`);
+      e.cells.forEach((i, n) => {
+        write(s, [i, word[n].toLowerCase()]);
+      });
+      s.at = (k + 1) % entries.length;
+      for (let n = 1; n < entries.length; n++) {
+        const j = (k + n) % entries.length;
+        if (entries[j].cells.some((i) => s.grid[i] === '.')) {
+          s.at = j;
+          break;
+        }
       }
     },
     check(s) {
@@ -117,9 +144,19 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
   const s = edits.state;
   const [{ g, numbers, entries }] = useState(() => layout(sent.grid, sent.rows, sent.cols));
   const [spot, setSpot] = useState<Spot>(() => {
-    const e = entries.find((x) => x.cells.some((i) => sent.grid[i] === '.')) ?? entries[0];
+    const e =
+      entries[sent.at ?? -1] ??
+      entries.find((x) => x.cells.some((i) => sent.grid[i] === '.')) ??
+      entries[0];
     return { at: e.cells.find((i) => sent.grid[i] === '.') ?? e.cells[0], down: e.down };
   });
+  // Follows a clue chosen by voice.
+  const [followed, setFollowed] = useState(sent.at);
+  if (followed !== sent.at) {
+    setFollowed(sent.at);
+    const e = entries[sent.at ?? -1];
+    if (e) setSpot({ at: e.cells.find((i) => sent.grid[i] === '.') ?? e.cells[0], down: e.down });
+  }
   const [checked, setChecked] = useState<{ grid: string; hints: number } | null>(null);
 
   const k = entryAt(entries, spot.at, spot.down);

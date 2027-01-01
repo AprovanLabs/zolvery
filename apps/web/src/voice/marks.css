@@ -1,0 +1,192 @@
+/* Highlights over the game frame. Neutral ink, since colors on the board often stand for sides. */
+.voice-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.voice-marks > div {
+  position: absolute;
+  inset: 0;
+}
+.voice-marks > [data-gone] {
+  animation: voice-mark-out 200ms linear forwards;
+}
+.voice-mark,
+.voice-arrow,
+.voice-ripple {
+  --mark-ink: 24 24 27;
+  --mark-gap: 255 255 255;
+  --s: 1px;
+  position: absolute;
+}
+:is(.voice-mark, .voice-arrow, .voice-ripple)[data-dark] {
+  --mark-ink: 255 255 255;
+  --mark-gap: 24 24 27;
+}
+.voice-mark {
+  animation:
+    voice-mark-in 200ms linear var(--lag) backwards,
+    voice-mark-settle 400ms cubic-bezier(0.22, 1, 0.36, 1) var(--lag) backwards;
+}
+.voice-mark > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.voice-mark > i:first-child {
+  --near: 0 0 calc(8 * var(--s)) calc(4 * var(--s)) rgb(var(--mark-ink) / 0.7);
+  --far: 0 0 calc(26 * var(--s)) calc(10 * var(--s)) rgb(var(--mark-ink) / 0.36);
+  box-shadow: var(--near), var(--far);
+  animation: voice-mark-pulse 1200ms ease-in-out var(--lag) infinite;
+}
+.voice-mark[data-to] > i:first-child {
+  box-shadow:
+    var(--near),
+    var(--far),
+    inset 0 0 calc(10 * var(--s)) calc(1 * var(--s)) rgb(var(--mark-ink) / 0.35);
+}
+.voice-mark > i:last-child {
+  box-shadow:
+    0 0 0 1.5px rgb(var(--mark-gap)),
+    0 0 2px 3.5px rgb(var(--mark-ink) / 0.9);
+}
+/* One of many things that can be picked. */
+.voice-mark[data-soft] {
+  animation: voice-mark-in 240ms linear var(--lag) backwards;
+}
+.voice-mark[data-soft] > i:first-child {
+  box-shadow: 0 0 8px 1px rgb(var(--mark-ink) / 0.28);
+  animation: none;
+}
+.voice-mark[data-soft] > i:last-child {
+  box-shadow:
+    0 0 0 1px rgb(var(--mark-gap)),
+    0 0 0 3px rgb(var(--mark-ink) / 0.8);
+}
+.voice-marks [data-faded] {
+  opacity: 0.35;
+}
+.voice-num {
+  /* Stays readable over a game drawn smaller. */
+  --grow: calc(max(var(--k, 1), 0.8) / var(--k, 1));
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(26px * var(--grow));
+  height: calc(26px * var(--grow));
+  border-radius: 50%;
+  background: #18181b;
+  color: #fff;
+  font-size: calc(15px * var(--grow));
+  font-weight: 750;
+  line-height: 1;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 10px 3px rgb(24 24 27 / 0.45);
+  translate: -50% -50%;
+  animation:
+    voice-mark-in 120ms linear var(--lag) backwards,
+    voice-num-pop 350ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--lag) + 50ms) backwards;
+}
+.voice-arrow {
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgb(var(--mark-ink) / 0.5));
+}
+.voice-arrow g:first-child {
+  stroke: rgb(var(--mark-gap));
+  stroke-width: 7px;
+}
+.voice-arrow g:last-child {
+  stroke: rgb(var(--mark-ink));
+  stroke-width: 4px;
+}
+.voice-arrow path:first-child {
+  stroke-dasharray: 1 1;
+  animation:
+    voice-arrow-draw 400ms ease-in-out 100ms backwards,
+    voice-mark-in 1ms linear 100ms backwards;
+}
+.voice-arrow path:last-child {
+  animation: voice-mark-in 60ms linear 440ms backwards;
+}
+.voice-ripple {
+  box-shadow: 0 0 calc(12 * var(--s)) calc(4 * var(--s)) rgb(var(--mark-ink) / 0.55);
+  animation:
+    voice-ripple 500ms cubic-bezier(0.33, 1, 0.68, 1) forwards,
+    voice-mark-out 500ms linear forwards;
+}
+
+@keyframes voice-mark-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes voice-mark-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes voice-mark-settle {
+  from {
+    scale: 1.12;
+  }
+}
+@keyframes voice-mark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+@keyframes voice-num-pop {
+  from {
+    scale: 0;
+  }
+}
+@keyframes voice-arrow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes voice-ripple {
+  to {
+    inset: calc(-14 * var(--s));
+    border-radius: calc(var(--r) + 14 * var(--s));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-mark,
+  .voice-arrow {
+    animation: voice-mark-in 200ms linear var(--lag, 100ms) backwards;
+  }
+  .voice-mark > i:first-child,
+  .voice-arrow path:is(:first-child, :last-child) {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  .voice-num {
+    animation: voice-mark-in 120ms linear var(--lag) backwards;
+  }
+  .voice-ripple {
+    display: none;
+  }
+}

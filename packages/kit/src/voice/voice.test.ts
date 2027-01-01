@@ -3,9 +3,10 @@ import {
   deciderOf,
   describeChoice,
   distinctLabels,
+  donePicking,
   fixedCommand,
   gate,
-  isFinal,
+  joinOnce,
   nthChoice,
   pastTense,
   questionsFor,
@@ -13,8 +14,10 @@ import {
   readDecision,
   readScores,
   scoresFrom,
+  singular,
   spokenEntry,
   spokenNumber,
+  spokenPicks,
   VOICE_LIMITS,
 } from '.';
 
@@ -75,6 +78,17 @@ describe('deciding', () => {
     expect(big.choices.join('').length).toBeLessThanOrEqual(VOICE_LIMITS.total);
   });
 
+  it('cuts facts before other names', () => {
+    const long = describeChoice({
+      label: 'Roll',
+      derived: Array.from({ length: 40 }, (_, i) => `fact number ${i}`),
+      aliases: ['throw', 'toss'],
+    });
+    const [c] = readAsk({ heard: 'a', choices: [long] })!.choices;
+    expect(c.length).toBeLessThanOrEqual(VOICE_LIMITS.choice);
+    expect(c).toMatch(/^Roll \(fact number 0; .*; fact number \d+; also said: throw, toss\)$/);
+  });
+
   it('speaks the decisions format', () => {
     const q = questionsFor({ heard: 'roll', game: 'Dice', choices: ['Roll', 'Bank'] });
     expect(Object.keys(q.questions.move.criteria)).toEqual(['m0', 'm1', 'none']);
@@ -120,8 +134,23 @@ describe('words', () => {
     expect(pastTense('Keep 5 and roll 2')).toBe('Kept 5 and rolled 2');
     expect(pastTense('Knight to f3')).toBe('Knight moved to f3');
     expect(pastTense('Hearts')).toBe('Hearts');
-    expect(isFinal('Resign')).toBe(true);
-    expect(isFinal('Quitclaim')).toBe(false);
+    expect(pastTense('Send the owl home')).toBe('Sent the owl home');
+    expect(pastTense('Flag row 7')).toBe('Flagged row 7');
+    expect(pastTense('Multiply 7 by 4')).toBe('Multiplied 7 by 4');
+    expect(pastTense('Submit')).toBe('Submitted');
+  });
+
+  it('mends small slips', () => {
+    expect(singular('takes back 1 points')).toBe('takes back 1 point');
+    expect(singular('1 choices, 1 free pieces, 1 dice left')).toBe(
+      '1 choice, 1 free piece, 1 die left',
+    );
+    expect(singular('11 points, 2.1 points, Player 1 points')).toBe(
+      '11 points, 2.1 points, Player 1 points',
+    );
+    expect(joinOnce(['Round 2. Find a word', 'round 2', 'Hit?'])).toBe(
+      'Round 2. Find a word. Hit?',
+    );
   });
 
   it('reads numbers', () => {
@@ -144,5 +173,89 @@ describe('words', () => {
     expect(spokenEntry('Crane.', letters)).toEqual([...'CRANE']);
     expect(spokenEntry('I guess c r a n e', letters)).toEqual([...'CRANE']);
     expect(spokenEntry('what is going on here', letters)).toBeNull();
+  });
+
+  it('counts each tile of a rack', () => {
+    const rack = { keys: [...'ETLTSR'], min: 3, max: 6, once: true };
+    expect(spokenEntry('street', { ...rack, keys: [...'ETRTSE'] })).toEqual([...'STREET']);
+    expect(spokenEntry('test', rack)).toEqual([...'TEST']);
+    expect(spokenEntry('tree', rack)).toBeNull();
+  });
+
+  it('reads past filler words', () => {
+    const letters = { keys: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], min: 3, max: 3 };
+    for (const t of [
+      "I'm thinking bed",
+      'bed I think',
+      "I think it's bed",
+      'maybe bed',
+      'Is it bed?',
+      "I'd say bed, probably",
+      'my guess is bed',
+    ])
+      expect(spokenEntry(t, letters), t).toEqual([...'BED']);
+    expect(spokenEntry('can I get a clue', letters)).toBeNull();
+    expect(spokenEntry('I give up', letters)).toBeNull();
+    expect(spokenEntry('maybe', { ...letters, max: 5 })).toEqual([...'MAYBE']);
+  });
+
+  it('reads years', () => {
+    const year = { keys: [...'1234567890'], min: 1, max: 4 };
+    const read = (t: string) => spokenEntry(t, year)?.join('') ?? null;
+    expect(read('1994 I think')).toBe('1994');
+    expect(read('around 1995 maybe')).toBe('1995');
+    expect(read('nineteen ninety four')).toBe('1994');
+    expect(read('nineteen oh five')).toBe('1905');
+    expect(read('twenty twenty')).toBe('2020');
+    expect(read('two thousand and five')).toBe('2005');
+    expect(read('eighteen hundred')).toBe('1800');
+    expect(read('1950 or so, I guess')).toBe('1950');
+    expect(read('no idea, 1990')).toBe('1990');
+    expect(read('one nine nine four')).toBe('1994');
+    for (const t of [
+      'give me 2 minutes',
+      'let me think for twenty seconds',
+      'hold on one second',
+      'what year was that',
+      'wait 5',
+      '2 minutes',
+    ])
+      expect(read(t), t).toBeNull();
+  });
+
+  it('reads several picks at once', () => {
+    const of = (...l: string[]) => l.map((label) => ({ label }));
+    const states = of('Tennessee', 'Florida', 'Minnesota', 'New York', 'New Jersey');
+    expect(spokenPicks('Florida and Minnesota', states)).toEqual([1, 2]);
+    expect(spokenPicks("I'll take florida", states)).toEqual([1]);
+    expect(spokenPicks('New York, New Jersey', states)).toEqual([3, 4]);
+    expect(spokenPicks('new', states)).toBeNull();
+    expect(spokenPicks('the sunshine state', states)).toBeNull();
+    expect(spokenPicks("let's pick", states)).toBeNull();
+
+    const hand = of(
+      'Ace of spades',
+      'Ace of diamonds',
+      'Two of hearts',
+      'Three of hearts',
+      'Three of clubs',
+      'Six of clubs',
+      'Six of hearts',
+      'Seven of spades',
+    );
+    const also = ['Play cards as aces', 'play', 'lay down', 'bluff'];
+    expect(spokenPicks('two aces', hand, also)).toEqual([0, 1]);
+    expect(spokenPicks('play both aces', hand, also)).toEqual([0, 1]);
+    expect(spokenPicks('the three and the seven', hand, also)).toEqual([3, 7]);
+    expect(spokenPicks('a pair of sixes', hand, also)).toEqual([5, 6]);
+    expect(spokenPicks('2 threes as aces', hand, also)).toEqual([3, 4]);
+    expect(spokenPicks('three of clubs and the ace of diamonds', hand, also)).toEqual([4, 1]);
+    expect(spokenPicks('all my aces', hand, also)).toEqual([0, 1]);
+    expect(spokenPicks('three aces', hand, also)).toBeNull();
+    expect(spokenPicks('play cards', hand, also)).toBeNull();
+    expect(spokenPicks('I doubt it', hand, also)).toBeNull();
+    expect(donePicking("That's it.")).toBe(true);
+    expect(donePicking('play them')).toBe(true);
+    expect(donePicking('play the ace')).toBe(false);
   });
 });

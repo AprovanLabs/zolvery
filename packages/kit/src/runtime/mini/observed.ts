@@ -1,8 +1,13 @@
 // Mini mode for a device that holds only what its player sees of a match.
-import type { Observation } from '../../api';
+import type { Move, Observation, Outcome } from '../../api';
+import type { SharedDrafts } from '../drafts';
+import type { MatchHost } from '../host';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
+import { isDrafting } from './check';
+import type { MiniFrame } from './layout';
 import { type MiniSeatLook, type SeatMini, seatMini } from './play';
+import { type MiniHeld, moved } from './select';
 
 /**
  * `seatMini()` for the seat an observation belongs to, wherever the match runs.
@@ -32,3 +37,91 @@ export async function observedMini(
   };
   return seatMini(rules, m, match, seen.me, { cell: null, ...look, view: seen.state ?? null });
 }
+
+/**
+ * Mini mode for something that plays beside a match's frame, such as voice
+ * control. It remembers what was filled for Undo and shares drafts with the frame.
+ */
+export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
+  let held: MiniHeld = {};
+  let last: MiniFrame | null = null;
+  let edits = 0;
+  let news = false;
+  const watchers = new Set<() => void>();
+  const changed = () => {
+    edits++;
+    for (const w of [...watchers]) w();
+  };
+  const off = drafts?.watch(() => {
+    if (last?.shown.draft) changed();
+  });
+
+  async function look(
+    rules: Rules,
+    m: Manifest,
+    seen: Observation,
+    o: { setup?: boolean } = {},
+  ): Promise<SeatMini> {
+    let got = await observedMini(rules, m, seen, { ...o, held });
+    const d = got.frame.shown.draft;
+    if (d && drafts) {
+      const kept = drafts.all().find((x) => x.name === d.name && x.key === d.key);
+      if (JSON.stringify(kept) !== JSON.stringify(held.draft)) {
+        const { draft: _, ...rest } = held;
+        held = kept ? { ...rest, draft: kept } : rest;
+        const again = await observedMini(rules, m, seen, { held });
+        got = got.setup ? { ...again, setup: got.setup } : again;
+      }
+    }
+    if (seen.seq === host.get().seq) {
+      held = got.held;
+      last = got.frame;
+    }
+    return got;
+  }
+
+  return {
+    look,
+    /** Changes whenever the draft does. */
+    edits: () => edits,
+    watch(fn: () => void) {
+      watchers.add(fn);
+      return () => void watchers.delete(fn);
+    },
+    async move(move: Move): Promise<Outcome> {
+      news = false;
+      if (!last)
+        return isDrafting(move) ? { ok: false, reason: 'Make this move by hand' } : host.move(move);
+      const was = held;
+      const next = moved(last.shown, held, move);
+      if (isDrafting(move)) {
+        if (!next.draft) return { ok: false, reason: "That move isn't available" };
+        held = next;
+        drafts?.put(next.draft);
+        changed();
+        return { ok: true };
+      }
+      held = next;
+      news = next.past?.did === 'check';
+      try {
+        const out = await host.move(move);
+        if (!out.ok) {
+          held = was;
+          news = false;
+        }
+        return out;
+      } catch (e) {
+        held = was;
+        news = false;
+        throw e;
+      }
+    },
+    /** What the latest move found out, such as the result of a check, once `look` has run since. */
+    news: () => (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
+    close() {
+      off?.();
+      watchers.clear();
+    },
+  };
+}
+export type MiniSession = ReturnType<typeof miniSession>;

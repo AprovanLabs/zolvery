@@ -4,15 +4,26 @@ import type { MiniRoom } from '../../mini';
 import { prepareTurn, stateSeen } from '../ahead';
 import type { Seed } from '../chance';
 import { isInt } from '../check';
+import type { Draft } from '../drafts';
 import { botsAlone, playBots } from '../host';
 import { seatsFor } from '../manifest';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { coopVerdict, victors } from '../teams';
 import { WIDGET_SEAT } from '../widget';
-import { MINI_LIMITS, type MiniSetup, type MiniShown, miniOfWidget } from './check';
+import { isDrafting, MINI_LIMITS, type MiniSetup, type MiniShown, miniOfWidget } from './check';
 import type { MiniFrame } from './layout';
-import { carry, type MiniHeld, offered, offers, settleHeld, tapMini } from './select';
+import {
+  draftIn,
+  type MiniHeld,
+  mended,
+  moved,
+  offered,
+  offers,
+  opened,
+  settleMini,
+  tapMini,
+} from './select';
 
 /** Whether rules can be shown in mini mode, through a mini view or a widget. */
 export const hasMiniView = (rules: Rules) => !!(rules.mini || rules.widget);
@@ -44,28 +55,36 @@ export async function showMini(
   m: Manifest,
   match: Match,
   me: Seat,
-  o: { room?: MiniRoom; setup?: boolean; watching?: boolean; view?: Seen } = {},
+  o: { room?: MiniRoom; setup?: boolean; watching?: boolean; view?: Seen; draft?: Draft } = {},
 ): Promise<MiniShown> {
   if (!hasMiniView(rules)) throw new RulesError('This game has no mini mode');
   const watching = !!o.watching;
   const room = o.room ?? 'square';
   const memory = memories.get((rules.mini ?? rules.widget)!);
-  const kept = o.setup ? undefined : memory?.get(match, me, room, watching);
-  if (kept) return kept;
-  const view =
+  const seen = async (): Promise<Json> =>
     typeof o.view === 'function'
       ? await o.view()
       : o.view !== undefined
         ? o.view
         : await stateSeen(rules, match, watching ? null : me, m.hasView);
+  const { draft } = o;
+  // Views with a draft belong to one player, so only those without are remembered.
+  const drafted = async (shown: MiniShown, view?: Json) =>
+    draft && rules.mini && shown.draft?.name === draft.name && shown.draft.key === draft.key
+      ? rules.mini(match, view ?? (await seen()), me, room, !!o.setup, watching, draft)
+      : shown;
+  const kept = o.setup ? undefined : memory?.get(match, me, room, watching);
+  if (kept) return drafted(kept);
+  const view = await seen();
   const shown = rules.mini
     ? await rules.mini(match, view, me, room, !!o.setup, watching)
     : miniOfWidget(await rules.widget!(match, view, me, !!o.setup, watching));
+  if (!rules.mini && match.daily && !watching) shown.daily = {};
   if (memory) {
     const { setup: _, ...rest } = shown;
     memory.set(match, me, room, watching, rest);
   }
-  return shown;
+  return drafted(shown, view);
 }
 
 /** The name of each seat in a game against computers. */
@@ -155,8 +174,8 @@ const ahead = (rules: Rules, m: Manifest, plan: Parameters<typeof prepareTurn>[1
   });
 
 /** Plays the moves that take no decision, and the bots' answers to them. */
-async function onward(rules: Rules, m: Manifest, match: Match, room: MiniRoom, first?: MiniShown) {
-  let shown = first ?? (await showMini(rules, m, match, WIDGET_SEAT, { room }));
+async function onward(rules: Rules, m: Manifest, match: Match, room: MiniRoom, draft?: Draft) {
+  let shown = await showMini(rules, m, match, WIDGET_SEAT, { room, draft });
   for (let i = 0; shown.auto && i < MINI_LIMITS.autos; i++) {
     const move = { seat: WIDGET_SEAT, move: shown.auto };
     rules = await ahead(rules, m, { match, move });
@@ -222,11 +241,20 @@ export async function playMini(
 ): Promise<MiniPlayed> {
   let { match } = game;
   if (botsAlone(match)) match = await settle(await ahead(rules, m, { match }), match);
-  const here = await onward(rules, m, match, room);
+  const here = await onward(rules, m, match, room, draftIn(game.held));
   match = here.match;
-  const s = here.shown;
-  const held = settleHeld(s, game.held);
+  const { s, held } = settleMini(here.shown, game.held);
   const t = Array.isArray(cell) ? { held, move: cell } : tapMini(s, held, cell);
+  if (t.move && isDrafting(t.move)) {
+    const next = moved(s, t.held, t.move);
+    const raw = await showMini(rules, m, match, WIDGET_SEAT, { room, draft: next.draft });
+    const now = settleMini(raw, next);
+    return {
+      game: { match, held: now.held },
+      frame: miniFrame(m, match, WIDGET_SEAT, now.s, now.held),
+      feel: 'select',
+    };
+  }
   if (!t.move) {
     const out: MiniPlayed = {
       game: { match, held: t.held },
@@ -235,7 +263,7 @@ export async function playMini(
     if (cell !== null) out.feel = same(held, t.held) ? 'none' : 'select';
     return out;
   }
-  const next = carry(t.held);
+  const next = moved(s, t.held, t.move);
   const move = { seat: WIDGET_SEAT, move: t.move };
   const ready = await ahead(rules, m, {
     match,
@@ -245,7 +273,7 @@ export async function playMini(
   const step = await ready.call('move', { match, ...move });
   if (!step.ok) {
     // What was entered stays, so it can be mended.
-    const kept = held.keys ? held : next;
+    const kept = mended(s, held);
     const frame = miniFrame(m, match, WIDGET_SEAT, s, kept);
     return {
       game: { match, held: kept },
@@ -254,10 +282,11 @@ export async function playMini(
     };
   }
   const after = await settle(ready, step.match);
-  const now = await onward(ready, m, after, room);
+  const now = await onward(ready, m, after, room, next.draft);
+  const then = next.past || next.draft ? settleMini(now.shown, next) : { s: now.shown, held: next };
   const out: MiniPlayed = {
-    game: { match: now.match, held: next },
-    frame: miniFrame(m, now.match, WIDGET_SEAT, now.shown, next),
+    game: { match: now.match, held: then.held },
+    frame: miniFrame(m, now.match, WIDGET_SEAT, then.s, then.held),
   };
   if (after !== step.match) {
     const between = await showMini(ready, m, step.match, WIDGET_SEAT, { room });
@@ -283,6 +312,8 @@ export interface SeatMini {
   held: MiniHeld;
   /** The move this tap makes, or an automatic one with `follow`. The caller plays it and looks again. */
   move: Move | null;
+  /** What to keep of the selection if the rules refuse `move`. */
+  mended?: MiniHeld;
   /** How a tap went, when it made no move. */
   feel?: MiniPlayed['feel'];
   stuck: boolean;
@@ -298,12 +329,23 @@ export async function seatMini(
   { held, cell, room, setup, watching, view, follow }: MiniSeatLook,
 ): Promise<SeatMini> {
   if (!isInt(me, 0, match.seats.length - 1)) throw new RulesError('No such seat in this match');
-  const raw = await showMini(rules, m, match, me, { room, setup, watching, view });
-  const s = offered(raw);
-  const was = settleHeld(s, held);
-  const t = follow && raw.auto ? { held: carry(was), move: raw.auto } : tapMini(s, was, cell);
+  const draft = watching ? undefined : draftIn(held);
+  const raw = await showMini(rules, m, match, me, { room, setup, watching, view, draft });
+  const { s, held: was } = settleMini(offered(raw), held);
+  const t = follow && raw.auto ? { held: was, move: raw.auto } : tapMini(s, was, cell);
+  if (t.move && isDrafting(t.move)) {
+    const next = moved(s, was, t.move);
+    const again = await showMini(rules, m, match, me, { room, view, draft: next.draft });
+    const now = settleMini(offered(again), next);
+    const frame = miniFrame(m, match, me, now.s, now.held);
+    const out: SeatMini = { frame, held: now.held, move: null, feel: 'select', stuck: frame.stuck };
+    if (setup && s.setup) out.setup = s.setup;
+    return out;
+  }
+  if (t.move) t.held = moved(s, t.held, t.move);
   const frame = miniFrame(m, match, me, s, t.held, { watching });
   const out: SeatMini = { frame, held: t.held, move: t.move, stuck: frame.stuck };
+  if (t.move && (was.order || was.past || was.draft || opened(s, was))) out.mended = mended(s, was);
   if (cell !== null && !t.move) out.feel = same(was, t.held) ? 'none' : 'select';
   if (setup && s.setup) out.setup = s.setup;
   return out;

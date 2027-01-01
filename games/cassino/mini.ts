@@ -1,6 +1,7 @@
 import {
   cardName,
   defineMini,
+  MINI_INPUT,
   MINI_SUITS,
   type MiniFace,
   type MiniMove,
@@ -159,16 +160,20 @@ export default defineMini<View>({
 
     const all = myTurn ? v.cards.map((c) => actsFor(v.cards, v.spots, me, c)) : [];
     const anyUse = all.some((l) => l.some((a) => a.on.length));
-    // A table past the limit keeps the cards that can be used.
+    // A table past the limit goes on in a second one, with the cards that can be used first.
+    const ROOM = 23;
     let shown = v.spots;
-    if (shown.length > 23) {
+    if (shown.length > ROOM) {
       const used = new Set(all.flat().flatMap((a) => a.on));
       shown = [
         ...shown.filter((s) => used.has(idOf(s))),
         ...shown.filter((s) => !used.has(idOf(s))),
-      ].slice(0, 23);
+      ].slice(0, ROOM + 24);
     }
-    const visible = new Set(shown.map(idOf));
+    const beyond = new Set(shown.slice(ROOM).map(idOf));
+    const spotAt = (id: ReturnType<typeof idOf>) => `${beyond.has(id) ? 'more' : 'table'}:${id}`;
+    // A crowded table leaves fewer moves for each spot.
+    const each = beyond.size ? 2 : menu;
 
     const moves: MiniMove[] = [];
     const labels = new Set<string>();
@@ -186,7 +191,7 @@ export default defineMini<View>({
       const gain = (a: Act) =>
         a.build === undefined ? 100 + worthOf(cardsIn(a)) : worthOf(cardsIn(a));
       const uses = list
-        .filter((a) => a.on.length && a.on.some((c) => visible.has(c)))
+        .filter((a) => a.on.length)
         .map((a) => ({ a, g: gain(a) }))
         .sort((p, q) => q.g - p.g)
         .map((p) => p.a);
@@ -269,6 +274,7 @@ export default defineMini<View>({
         about: ['leaves it on the table'],
       };
       const layMove: MiniTap['move'] = ['play', { card, on: [] }];
+      const offered = new Set<Act>();
       for (const s of shown) {
         const id = idOf(s);
         const here = uses.filter((a) => a.on.includes(id));
@@ -279,17 +285,71 @@ export default defineMini<View>({
         const kinds: Act[] = [];
         for (const b of builds) if (!kinds.some((k) => k.build === b.build)) kinds.push(b);
         const first = [...takes.slice(0, 1), ...kinds];
-        const pick = [...first, ...here.filter((a) => !first.includes(a))].slice(0, menu);
+        const pick = [...first, ...here.filter((a) => !first.includes(a))].slice(0, each);
         for (const a of pick) {
+          offered.add(a);
           const d = describe(a);
           moves.push({
             ...d,
             label: pick.length > 1 ? d.label : undefined,
             from,
-            to: `table:${id}`,
+            to: spotAt(id),
             ask,
           });
         }
+      }
+      // Whatever the menus leave out can be put together by hand.
+      const v1 = value(card);
+      const totals = [...new Set(uses.flatMap((a) => (a.build === undefined ? [] : [a.build])))];
+      const takes = uses.filter((a) => a.build === undefined);
+      const more =
+        uses.some((a) => !offered.has(a)) ||
+        (v1 <= 10 && takes.filter((a) => a.on.length > 1).length > 1) ||
+        totals.some((t) => uses.filter((a) => a.build === t).length > 1);
+      if (more) {
+        const free = (total: number | undefined) => {
+          const top = total ?? v1;
+          const open = shown.filter((s) =>
+            s.owner === null
+              ? s.value <= top
+              : s.value === top || (total !== undefined && s.value < top),
+          );
+          const ids = open.map(idOf).slice(0, 40);
+          if (!ids.length) return;
+          moves.push({
+            pick: {
+              after: from,
+              via: 'Combine cards',
+              ask: `Pick table cards for the ${low(card)}`,
+              from: ids.map(spotAt),
+              values: ids,
+              min: 1,
+              max: ids.length,
+              suggest: [],
+              label: total === undefined ? 'Take' : `Build ${total}`,
+              move: [
+                'play',
+                total === undefined
+                  ? { card, on: MINI_INPUT }
+                  : { card, on: MINI_INPUT, build: total },
+              ],
+              a11y: {
+                label:
+                  total === undefined
+                    ? `Choose cards to take with the ${low(card)}`
+                    : `Choose cards to build ${total} with the ${low(card)}`,
+                thing: total === undefined ? 'take' : 'build',
+                about: [
+                  total === undefined
+                    ? `each group must add up to ${v1}`
+                    : `with this card they must add up to ${total}`,
+                ],
+              },
+            },
+          });
+        };
+        if (takes.length) free(undefined);
+        for (const t of totals.sort((x, y) => x - y)) free(t);
       }
       if (lay)
         moves.push(
@@ -300,7 +360,7 @@ export default defineMini<View>({
     });
 
     const reached = new Set(moves.flatMap((m) => ('to' in m ? [m.to] : [])));
-    const piles: MiniPile[] = shown.map((s) => {
+    const every: MiniPile[] = shown.map((s) => {
       const id = idOf(s);
       if (s.owner === null) return { id, card: face(id) };
       const list = s.cards.map(low).join(', ');
@@ -321,6 +381,8 @@ export default defineMini<View>({
         },
       };
     });
+    const piles = every.slice(0, ROOM);
+    const extra = every.slice(ROOM);
     if (reached.has('table:lay'))
       piles.push({
         id: 'lay',
@@ -357,6 +419,12 @@ export default defineMini<View>({
         },
       },
     ];
+    if (extra.length)
+      parts.push({
+        id: 'more',
+        a11y: 'Rest of the table',
+        table: { piles: extra, look: 'spread', most: Math.min(extra.length, 10) },
+      });
     if (!watching) parts.push({ a11y: 'Your hand', hand: { cards: v.cards.map(face), most: 4 } });
 
     const prompt = result

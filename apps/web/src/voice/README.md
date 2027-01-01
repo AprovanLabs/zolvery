@@ -13,12 +13,23 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 ## How it works
 
 - `index.tsx` fills the `match.bar`, `match.dock`, and `match.settings` slots and loads the rest only for players with the `zolvery-voice` flag.
-- `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, so players' names stay on the device.
+- `choices.ts` turns a mini description into choices. The model reads a second description with numbered seats, and names in what was said are swapped for the same seats, so players' names stay on the device. Past 40 choices on a grid, `within()` sends only the moves the words point to, with fewer facts, plus every move off the grid.
 - `control.ts` follows one match: hearing, deciding, the countdown, and playing through the match host. Fixed words such as "cancel" and exact move names never reach the model.
+- Moves go through a `miniSession()` from `zolvery/runtime`. It remembers what was filled in a puzzle so "undo" works, reports what a check found, and shares drafts with the game's frame.
+- `local.ts` understands words to enter, several picks in one breath ("two aces"), places on a grid ("5 in row 2, column 9"), and "undo" without the model. Naming only a cell asks what goes there. A fixed word that could also be entered, such as "stop", is asked about when it has nothing else to do. Only when several moves could be the undo does the model choose among them.
+- A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
+- `wording.ts` shapes labels and the help list, which spreads its examples over the board and keeps room for hints and checks.
+- `chips.ts` gives choices their compact form in the pill and decides whether they fit one row. `control.ts` records the layout as `form` on the face: one `row`, a short prompt for choices pointed out on the `board`, or an `open` pill that grows.
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
-- `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. Its strip keeps one height, so the game doesn't move. On a wide window it sits beside a game too tall to leave room below.
+- `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. On a wide window it sits beside a game too tall to leave room below.
+- `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space. The strip has a fixed height (`--voice-tall` in `voice.css`) and grows only for an open pill, so new content has to fit that height.
+- `Marks.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing.
 - `state.ts` keeps consent and preferences on the device.
 
 ## Supporting a game
 
-Add a mini view. `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`.
+
+Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+
+`pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted and where each one lands. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

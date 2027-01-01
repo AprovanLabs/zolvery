@@ -1,5 +1,9 @@
 // Runs the script that prepares app review accounts against the built server.
 import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import {
   LATEST_WIDGET,
@@ -20,17 +24,22 @@ const DAILY = 'yacht-dice';
 const headers = { [WIDGET_LEVEL_HEADER]: String(WIDGET_STAGE_LEVEL) };
 
 let s: Awaited<ReturnType<typeof billingServer>>;
+let dir: string;
 test.beforeAll(async () => {
-  s = await billingServer({ ZOLVERY_FLAGS: 'zolvery-widget-matches' });
+  dir = mkdtempSync(join(tmpdir(), 'seed-'));
+  s = await billingServer({ ZOLVERY_FLAGS: 'zolvery-widget-matches', DATA_DIR: dir });
 });
-test.afterAll(() => s?.close());
+test.afterAll(async () => {
+  await s?.close();
+  if (dir) rmSync(dir, { recursive: true, force: true });
+});
 
 function seed(origin: string, codes: string[], ...args: string[]) {
   const [review, partner, gone] = codes.map((c) => `${c}@example.test`);
   return new Promise<{ code: number; out: string }>((done) => {
     execFile(
       process.execPath,
-      [SCRIPT, '--dev', '--origin', origin, ...args],
+      [SCRIPT, '--dev', '--origin', origin, '--delete-name', codes[2], ...args],
       {
         env: {
           PATH: process.env.PATH,
@@ -84,6 +93,26 @@ async function seeded(origin: string, who: string[], ...args: string[]) {
   const r = await seed(origin, who, '--yes', ...args);
   expect(r.code, r.out).toBe(0);
   return r.out;
+}
+
+/** Leaves a table's match on rules the server no longer has, as an update to its game does. */
+async function strand(p: Player, id: string) {
+  const match = (await brief(p, id)).match!.id;
+  const old = '0'.repeat(32);
+  const db = new DatabaseSync(join(dir, 'zolvery.db'));
+  db.exec('PRAGMA busy_timeout = 5000');
+  db.prepare(
+    `INSERT OR IGNORE INTO match_versions (version, manifest, frame)
+     SELECT ?, manifest, frame FROM match_versions
+     WHERE version = (SELECT version FROM matches WHERE id = ?)`,
+  ).run(old, match);
+  db.prepare('INSERT OR IGNORE INTO match_rules (version, digest) VALUES (?, ?)').run(old, 'old');
+  db.prepare('UPDATE matches SET version = ? WHERE id = ?').run(old, match);
+  db.close();
+  // Drops what the server remembers of the match.
+  await s.restart({});
+  expect((await p.api.get(`/api/matches/${match}`)).status()).toBe(410);
+  expect((await brief(p, id)).status).toBe('playing');
 }
 
 test('only plans without --yes', async () => {
@@ -147,6 +176,43 @@ test('closes other tables between the two accounts', async () => {
 
   await seeded(s.url, who, '--max-age-hours', '0');
   expect((await tables(review))[GAMES[1]].id).not.toBe(now[GAMES[1]].id);
+});
+
+test('replaces tables stranded by an update to their game', async () => {
+  const who = codes();
+  const review = await player(who[0]);
+  const partner = await player(who[1]);
+
+  await seeded(s.url, who, '--no-widget');
+  const waiting = (await tables(review))[PLAIN].id;
+  await strand(review, waiting);
+  await seeded(s.url, who, '--no-widget');
+  const replaced = (await tables(review))[PLAIN];
+  expect(replaced.id).not.toBe(waiting);
+  expect(replaced.myTurn).toBe(true);
+
+  // One where the opponent has yet to move.
+  await review.post(`/tables/${replaced.id}/forfeit`, {
+    match: (await brief(review, replaced.id)).match!.id,
+  });
+  const unmoved = await open(partner, review, PLAIN);
+  await strand(review, unmoved);
+  await seeded(s.url, who, '--no-widget');
+  expect((await tables(review))[PLAIN].id).not.toBe(unmoved);
+  expect((await tables(review))[PLAIN].myTurn).toBe(true);
+
+  // Forfeiting a ranked match needs its rules too.
+  const ranked = await open(partner, review, PLAIN, false);
+  await strand(review, ranked);
+  await seeded(s.url, who);
+  const first = await tables(review);
+  expect(Object.keys(first).sort()).toEqual([...GAMES].sort());
+
+  await strand(review, first[GAMES[0]].id);
+  await seeded(s.url, who);
+  const second = await tables(review);
+  expect(Object.keys(second).sort()).toEqual([...GAMES].sort());
+  expect(second[GAMES[0]].id).not.toBe(first[GAMES[0]].id);
 });
 
 test('stops before seeding while matches in widgets are off', async ({ baseURL }) => {

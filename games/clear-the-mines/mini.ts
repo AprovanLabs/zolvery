@@ -24,7 +24,7 @@ export default defineMini<Seen>({
     mark: { icon: 'place', aliases: ['mark', 'plant a flag'] },
     unmark: { icon: 'undo', aliases: ['unflag', 'remove flag'] },
     chord: { icon: 'choose', aliases: ['chord', 'clear around'] },
-    hint: { icon: 'choose', about: ['uncovers one safe square for you'], aliases: ['help'] },
+    hint: { icon: 'choose', about: ['uncovers one safe square for you'] },
   },
   view(s, { result }) {
     const g = shapeOf(s.rows, s.cols);
@@ -134,6 +134,7 @@ export default defineMini<Seen>({
           });
     const struck = s.last >= 0 && s.seen[s.last] === MINE;
     return {
+      hints: s.hints || s.hits,
       score: `${found}/${safe}`,
       prompt: result
         ? ''

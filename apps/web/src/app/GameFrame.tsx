@@ -7,6 +7,7 @@ import {
 } from '@aprovan/patchwork/host';
 import { use, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { captureBridge } from 'zolvery/capture/bridge';
+import { locateBridge } from 'zolvery/locate/bridge';
 import {
   BRIDGE_NAMESPACE,
   type BridgeCall,
@@ -37,6 +38,7 @@ import { gameDataAt } from './data';
 import { drafts } from './drafts';
 import { cacheFailure, FRAME_LOST, frameCache, mountHeld } from './frames';
 import { host as around } from './host';
+import { locatable } from './locate';
 import { Sideways } from './orientation';
 import { hurry, prefer, preferred, speed } from './prefer';
 import { watchRoom } from './room';
@@ -185,6 +187,7 @@ export function GameFrame({
         unsent.follow();
         frame?.update(inputs());
       });
+      const undraft = unsent.watch(() => frame?.update(inputs()));
       let shown = side.current;
       turn.current = (now) => {
         if (now === shown) return;
@@ -212,6 +215,7 @@ export function GameFrame({
         sounds,
         stop() {
           off();
+          undraft();
           unpace();
           tilt.stop();
           sounds.stop();
@@ -221,6 +225,13 @@ export function GameFrame({
 
     const mount = (from: FrameCache | null) => {
       let shots: ReturnType<typeof captureBridge> | undefined;
+      let where: ReturnType<typeof locateBridge> | undefined;
+      const asked = (m: NonNullable<typeof match>) => {
+        const tell = (text: string) => made.reveal(text);
+        shots ??= captureBridge(m.bridge, tell);
+        where ??= locateBridge(shots.call, tell);
+        return where;
+      };
       const call: BridgeCall = (namespace, operation, args) => {
         if (!match) throw new Error('No match yet');
         if (debug)
@@ -229,8 +240,7 @@ export function GameFrame({
             operation,
             args,
           );
-        shots ??= captureBridge(match.bridge, (text) => made.reveal(text));
-        return shots.call(namespace, operation, args);
+        return asked(match).call(namespace, operation, args);
       };
       const options: FrameOptions = {
         target: box,
@@ -273,12 +283,15 @@ export function GameFrame({
             settle = setTimeout(show, 160);
           } else reveal();
           if (!debug) {
-            shots ??= captureBridge(match.bridge, (text) => made.reveal(text));
-            const taken = shots;
+            const found = asked(match);
+            const taken = shots!;
             const off = picturable(made.iframe, (scale, back) => taken.capture(scale, back, 8000));
+            const lost = locatable(made.iframe, found);
             forget = () => {
               off();
+              lost();
               taken.close();
+              found.close();
             };
           }
           // Keys reach the game without a first click. Embeds and controls in use keep focus.

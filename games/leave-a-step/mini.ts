@@ -19,6 +19,16 @@ export default defineMini<State>({
       const k = flip ? g.size - 1 - i : i;
       return `row ${g.row(k) + 1}, column ${g.col(k) + 1}`;
     };
+    const seen = (i: number) => (flip ? g.size - 1 - i : i);
+    /** Where a step to `b` comes from, as drawn. */
+    const whence = (a: number, b: number) => {
+      const dr = g.row(seen(a)) - g.row(seen(b));
+      const dc = g.col(seen(a)) - g.col(seen(b));
+      const side = dc < 0 ? 'left' : 'right';
+      if (!dr) return `the ${side}`;
+      const end = dr < 0 ? 'above' : 'below';
+      return dc ? `${end} ${side}` : end;
+    };
     const list = myTurn ? movesOf(s, me) : [];
     const only = list.length > 0 && list.every((m) => m.from === list[0].from);
     const top = reachedTop(s);
@@ -110,11 +120,14 @@ export default defineMini<State>({
           move: ['step', { from, to }] as [string, { from: number; to: number }],
           ask: 'Choose where to step',
           a11y: {
-            label: `${verb} to ${at(to)}${shared ? ` from ${at(from)}` : ''}`,
+            label: shared
+              ? `${verb} to ${at(to)} from ${whence(from, to)}`
+              : `${verb} to ${at(to)}`,
             thing: b > a ? 'climb' : b < a ? 'drop' : undefined,
             value: b,
             about: [
               `onto ${where(b)}`,
+              shared && `from ${at(from)}`,
               (b === TOP || traps) && 'wins the game',
               traps && 'leaves them no moves',
               b < TOP && !traps && `leaves level ${a + 1} behind`,

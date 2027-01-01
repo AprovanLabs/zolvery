@@ -189,6 +189,7 @@ export default defineMini<Court>({
           a11y: {
             label: 'Hand in your answer',
             thing: 'answer',
+            caution: left === 1 ? 'Uses your last try' : 'A wrong answer costs a try',
             about: [left === 1 ? 'your last try' : `${tries(left)} left`],
           },
         });

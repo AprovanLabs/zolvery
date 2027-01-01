@@ -19,6 +19,13 @@ export interface MiniContext extends SummaryContext {
   room: MiniRoom;
   /** True when `view` is the spectator's, as for a ranked match. Return something sensible. */
   watching: boolean;
+  /** Whether this is a daily game. */
+  daily: boolean;
+  /**
+   * What the player has set up so far under the view's `draft`, or undefined
+   * before they change anything. Check its shape, since the full game writes it too.
+   */
+  draft?: any;
 }
 
 /** A small shared picture. */
@@ -44,8 +51,13 @@ export type MiniMark =
   | 'coin'
   | 'flower';
 
+/** A color that means just that color. It is drawn at full strength and named as written. */
+export type MiniColor =
+  'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray';
+
 /** How a face, cell, or key is colored. A seat takes that seat's color. */
-export type MiniTone = 'light' | 'dark' | 'hold' | 'accent' | 'good' | 'bad' | 'quiet' | Seat;
+export type MiniTone =
+  'light' | 'dark' | 'hold' | 'accent' | 'good' | 'bad' | 'quiet' | MiniColor | Seat;
 
 /** What kind of action a move is, shown as an icon where the game isn't drawn. */
 export type MiniIcon =
@@ -102,6 +114,12 @@ export interface MiniA11y {
    * things can be found. Worked out for cards, dominoes, dice, and counts.
    */
   value?: number;
+  /**
+   * Why a move should be confirmed before it is played, such as "Ends today's
+   * run". Up to 80 characters. Worked out for hints, restarts, resigning,
+   * moves with `confirm`, and other costly moves when left out. `false` turns that off.
+   */
+  caution?: string | false;
   /** The name of an entry in the game's `things`, whose words this one adds to. */
   thing?: string;
 }
@@ -114,15 +132,16 @@ export interface MiniDescribed {
 }
 
 /** A piece, as on a widget's board, or one of the shared marks. */
-export interface MiniPiece extends WidgetPiece, MiniDescribed {
+export interface MiniPiece extends Omit<WidgetPiece, 'tone'>, MiniDescribed {
+  tone?: WidgetPiece['tone'] | MiniColor;
   mark?: MiniMark;
 }
 
 /** A card or tile of a game's own deck. */
 export interface MiniFace extends MiniDescribed {
-  /** Up to 12 characters, such as "7" or "Crane". */
+  /** Up to 12 characters, such as "7" or "Crane". On a playing `card` it replaces the rank. */
   label?: string;
-  /** A smaller line under the label, up to 16 characters. */
+  /** A smaller line under the label or the playing `card`, up to 16 characters. */
   sub?: string;
   mark?: MiniMark;
   /** The name of one of the drawings in `art`. */
@@ -144,6 +163,8 @@ export type MiniCard = PlayingCard | MiniFace;
 
 export interface MiniCell extends Omit<WidgetCell, 'tint' | 'piece'>, MiniDescribed {
   piece?: MiniPiece;
+  /** A card filling the cell. */
+  card?: MiniCard;
   tint?: MiniTone | 'accent';
   /** Up to 6 characters written in the cell, such as a digit or a clue. */
   text?: string;
@@ -290,21 +311,23 @@ export interface MiniChoices {
   items?: MiniChoice[];
   /** A switch between tools. The first is chosen at the start. */
   tool?: boolean;
-  range?: MiniDescribed & {
-    min: number;
-    max: number;
-    step?: number;
-    start?: number;
-    /** Up to 20 characters. `{n}` stands for the number. */
-    label?: string;
-    /** Holds `MINI_INPUT` where the number goes. */
-    move: MiniMoveCall;
-  };
+  range?: MiniRange;
   look?: 'buttons' | 'chips' | 'list';
   /** Choices in a row. */
   cols?: number;
   /** The most choices shown, so the room for them stays steady. */
   most?: number;
+}
+
+export interface MiniRange extends MiniDescribed, MiniLater {
+  min: number;
+  max: number;
+  step?: number;
+  start?: number;
+  /** Up to 20 characters. `{n}` stands for the number. */
+  label?: string;
+  /** Holds `MINI_INPUT` where the number goes. */
+  move: MiniMoveCall;
 }
 
 export interface MiniStat extends MiniDescribed {
@@ -361,8 +384,8 @@ export interface MiniRoster {
   look?: 'strip';
 }
 
-/** A scene's paint, a seat's color, or the color of something chosen. */
-export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good';
+/** A scene's paint, a seat's color, a named color, or the color of something chosen. */
+export type MiniPaint = ScenePaint | Seat | 'hold' | 'bad' | 'good' | MiniColor;
 
 export type MiniShape =
   | (SceneShape extends infer S
@@ -375,12 +398,21 @@ export type MiniShape =
       piece: MiniPiece;
       at: [x: number, y: number];
       size: number;
+    }
+  | {
+      /**
+       * A card filling `r`. A spot over it speaks of the card and lights it when
+       * chosen. Where a later card covers its lower part, the top stays readable.
+       */
+      card: MiniCard;
+      r: [x: number, y: number, w: number, h: number];
     };
 
 export interface MiniSpot extends MiniDescribed {
   id?: string;
   r: [x: number, y: number, w: number, h: number];
-  label: string;
+  /** May be left out over a card. */
+  label?: string;
   round?: boolean;
 }
 
@@ -392,6 +424,50 @@ export interface MiniScene {
   label?: string;
   shapes: MiniShape[];
   spots?: MiniSpot[];
+}
+
+export interface MiniGroupItem extends MiniDescribed {
+  /** Up to 24 characters. */
+  label: string | number;
+  /** What goes into the move. Defaults to `label`. */
+  value?: Json;
+  /** Keeps it where it is. */
+  fixed?: boolean;
+}
+
+export interface MiniGrouping extends MiniDescribed {
+  /** Up to 16 characters beside the group. */
+  label?: string;
+  items: (string | number | MiniGroupItem)[];
+}
+
+/**
+ * Things to sort into groups of fixed size, or to put in order within one
+ * group. Tapping two of them swaps them. Targets are indexes counted across
+ * the groups as first given.
+ */
+export interface MiniGroups {
+  groups: MiniGrouping[];
+  /** Whether order within a group matters. On by default for a single group. */
+  ordered?: boolean;
+  /**
+   * Holds `MINI_INPUT` where the list of each group's values goes, `'$mini.1'`
+   * for the values of group 1, or `'$mini.1.0'` for one of them. Without a move
+   * the groups are only shown.
+   */
+  move?: MiniMoveCall;
+  /**
+   * Keeps each swap in the view's `draft` at once, in place of holding it until
+   * `move` submits. Holds `MINI_INPUT` as `move` does, and `move` still submits.
+   * Draw the groups from `ctx.draft`.
+   */
+  draft?: any;
+  /** The words on the button that submits. Defaults to "Done". */
+  label?: string;
+  /** Submits only once something has changed. */
+  change?: boolean;
+  /** What submitting does, in words. */
+  does?: string | MiniA11y;
 }
 
 /** `a11y` names the part, such as "Your hand" or "Discard pile". */
@@ -416,9 +492,14 @@ export type MiniPart = Common &
     | { keys: MiniKeys }
     | { roster: MiniRoster }
     | { scene: MiniScene }
+    | { groups: MiniGroups }
   );
 
-/** An index on the first part that isn't `stats`, or `'part:id'` such as `'hand:3'`. */
+/**
+ * An index on the first part that isn't `stats`, or `'part:id'` such as
+ * `'hand:3'`. `'menu'` puts a labeled move in the menu opened from the bar,
+ * for side actions such as resigning that have no room beside a board.
+ */
 export type MiniTarget = number | string;
 
 /** A move whose arguments may hold `MINI_INPUT`. */
@@ -433,41 +514,71 @@ export interface MiniTap extends MiniDescribed {
   move?: Move;
   /** Opens the full game instead of moving. */
   open?: true;
+  /** Replaces the view's `draft` with this instead of moving. */
+  draft?: any;
   /**
    * Names this move when several share the same taps. To say what a move does
    * without drawing it, use `a11y`.
    */
   label?: string;
   mark?: MiniMark;
-  /** What to do next once the first target is tapped. */
-  ask?: string;
+  /**
+   * What to do next once the first target is tapped. A list gives words after
+   * each tap. Words after the last tap are the question its menu asks.
+   */
+  ask?: string | string[];
+  /** Asks in a menu before moving, even when this is the only move here. */
+  confirm?: boolean;
   /** Offered only while this tool is chosen. */
   tool?: string;
   unmarked?: boolean;
 }
 
+/** Input that waits for taps first, such as a card and then what to do with it. */
+export interface MiniLater {
+  /**
+   * The target or path that opens this input. Several picks may share one, each
+   * with its own button. While it is open, other moves wait.
+   */
+  after?: MiniTarget | MiniTarget[];
+  /** Names the way in where other moves use the same taps. */
+  via?: string;
+  /** What to do once it is open. */
+  ask?: string;
+}
+
+export type MiniSet = MiniDescribed & { set: MiniTarget[]; label?: string; move?: Move };
+
 export interface MiniPick {
-  pick: MiniDescribed & {
-    /** What may be picked. Defaults to everything in the sets. */
-    from?: MiniTarget[];
-    min?: number;
-    max?: number;
-    /** The only sets allowed. Tapping adds or removes whatever reaches the nearest one. */
-    sets?: (MiniDescribed & { set: MiniTarget[]; label?: string; move?: Move })[];
-    /** The target that submits, usually a choice. */
-    submit: MiniTarget;
-    /** Holds `MINI_INPUT` where the list of picked values goes. */
-    move?: MiniMoveCall;
-    /** The value each target in `from` stands for. Defaults to its index. */
-    values?: Json[];
-    /**
-     * Groups of targets that are alike, such as dice showing the same face. Any
-     * of a group may be picked in place of another that a set names.
-     */
-    alike?: MiniTarget[][];
-    /** Picked at the start. */
-    start?: MiniTarget[];
-  };
+  pick: MiniDescribed &
+    MiniLater & {
+      /** What may be picked. Defaults to everything in the sets. */
+      from?: MiniTarget[];
+      min?: number;
+      max?: number;
+      /** The only sets allowed. Tapping adds or removes whatever reaches the nearest one. */
+      sets?: MiniSet[];
+      /**
+       * Sets of a free pick worth offering outright where moves are listed, as by
+       * voice. Left out, a few are worked out. An empty list offers none.
+       */
+      suggest?: MiniSet[];
+      /** The target that submits, usually a choice. Without one, a button is added. */
+      submit?: MiniTarget;
+      /** Words on the submit button. `{n}` stands for how many are picked. */
+      label?: string;
+      /** Holds `MINI_INPUT` where the list of picked values goes. */
+      move?: MiniMoveCall;
+      /** The value each target in `from` stands for. Defaults to its index. */
+      values?: Json[];
+      /**
+       * Groups of targets that are alike, such as dice showing the same face. Any
+       * of a group may be picked in place of another that a set names.
+       */
+      alike?: MiniTarget[][];
+      /** Picked at the start. */
+      start?: MiniTarget[];
+    };
 }
 
 export interface MiniEnter {
@@ -505,6 +616,40 @@ export interface MiniAuto extends MiniDescribed {
 
 export type MiniMove = MiniTap | MiniPick | MiniEnter | MiniAuto;
 
+/** A control beside a puzzle. */
+export type MiniPuzzleTool = 'undo' | 'clear' | 'check' | 'hint';
+
+/** How a puzzle's controls are offered. */
+export interface MiniPuzzleOptions {
+  /** Offers Start over in place of Clear, as `SheetControls` does. */
+  reset?: boolean;
+  /** Controls to leave out. Those the view's own moves offer are left out anyway. */
+  without?: MiniPuzzleTool[];
+  /** Targets that hold controls. The rest go in the menu. */
+  at?: Partial<Record<MiniPuzzleTool, MiniTarget>>;
+  /** Words of your own for a control. */
+  says?: Partial<Record<MiniPuzzleTool, string | MiniA11y>>;
+}
+
+/**
+ * The state of a `sheetPuzzle` or `stepPuzzle`, from which Undo, Clear, Check,
+ * and Hint are offered. `miniSheet()` and `miniSteps()` make it.
+ */
+export interface MiniPuzzle extends MiniPuzzleOptions {
+  /** The cells of a `sheetPuzzle`. Undo takes back the fills made here. */
+  cells?: number[];
+  fixed?: number[];
+  /** How many things the last check found wrong. */
+  wrong?: number;
+  /** What a check counts. Defaults to cells. */
+  unit?: { one: string; many: string };
+  /** How many steps of a `stepPuzzle` were taken. */
+  steps?: number;
+  /** Steps before this one stay, as in a puzzle of several rounds. */
+  from?: number;
+  hints?: number;
+}
+
 /**
  * `a11y` here sums up the position in a sentence or two: what just happened
  * and what the player has to do. Whose turn it is and the scores are added.
@@ -528,6 +673,21 @@ export interface MiniView extends MiniDescribed {
   sides?: MiniPiece[];
   /** Hides the picture on a locked device. On by default with a hand. */
   private?: boolean;
+  /**
+   * Hints used so far in a puzzle ranked with `FASTEST_SOLVE`. While it is 0 in
+   * a daily game, the moves `hint` and `check` ask first. Defaults to `hints`
+   * in the state of a one-player game.
+   */
+  hints?: number;
+  /** Adds a puzzle's Undo, Clear, Check, and Hint. See `miniSheet()` and `miniSteps()`. */
+  puzzle?: MiniPuzzle;
+  /**
+   * Work the player sets up before moving, such as where ships go. It is the
+   * draft the full game keeps with `useDraft(empty, key, name)`, so both show
+   * the same. `ctx.draft` holds it and taps with `draft` change it. Without a
+   * `key` it lasts until the next move.
+   */
+  draft?: { name: string; key?: string | number };
 }
 
 export interface Mini<V = any> {

@@ -11,13 +11,23 @@ import {
 import {
   describeChoice,
   distinctLabels,
-  isFinal,
+  type GridFacts,
+  hideNames,
+  inDigits,
+  LARGE_GRID,
+  type Place,
+  placesIn,
   plainWords,
+  shortlist,
   spokenEntry,
   spokenNumber,
+  trimFacts,
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
+import { inLine, rangeLabel, statusLine, thingName } from './wording';
+
+export { inputHint } from './wording';
 
 /** One thing the player can ask for now. */
 export interface Choice {
@@ -26,15 +36,40 @@ export interface Choice {
   /** Read by the model. */
   text: string;
   icon: VoiceIcon;
-  /** Always asks before it plays. */
-  final?: boolean;
+  /** Why it always asks before it plays. */
+  caution?: string;
   /** The move it makes. */
   move?: Move;
+  /** What to enter once the move has played. */
+  enters?: string;
   /** Or a step that leads to more choices. */
-  next?: { pick: MiniAction; picked: number[] } | { ask: MiniAction };
+  next?: Step;
   /** Words that name it exactly. */
   names: string[];
+  /** The thing it adds while picking several. */
+  thing?: string;
+  /** Where it shows on the board. */
+  touch?: Touch;
+  /** What `text` was written from, for moves that name a place on a grid. */
+  grid?: GridFacts;
 }
+
+/** A step on the way to a move. `cell` holds the moves at one place on a grid. */
+export type Step =
+  { pick: MiniAction; picked: number[] } | { ask: MiniAction } | { cell: Place; among: Choice[] };
+
+/** The targets of a choice in the moment it belongs to. */
+export interface Touch {
+  m: Moment;
+  a: MiniAction;
+  targets: number[];
+  /** True when the targets are a set picked together. */
+  set?: boolean;
+}
+
+const touch = (m: Moment, a: MiniAction, targets = a.targets, set = false) => ({
+  touch: { m, a, targets, ...(set ? { set } : {}) },
+});
 
 /** A moment of a match as voice control sees it. */
 export interface Moment {
@@ -47,6 +82,25 @@ export interface Moment {
 
 /** Names for the model, which never learns who is playing. */
 export const seatNames = (n: number) => Array.from({ length: n }, (_, i) => `Player ${i + 1}`);
+
+/** `heard` as the model may read it, with players' names swapped for seat names. */
+export function toldOf(m: Moment, heard: string, names: readonly string[], me: number | null) {
+  const d = m.told;
+  const game = [d.status, ...d.actions.map((a) => a.label)];
+  for (const g of d.groups) for (const t of g.things) game.push(t.label);
+  return hideNames(heard, names, seatNames(names.length), me, game);
+}
+
+const gridOf = (w: MiniWords) =>
+  placesIn(w.label).places.length
+    ? {
+        grid: {
+          label: w.label,
+          facts: [...(w.about ?? []), ...(w.derived ?? [])],
+          aliases: w.aliases,
+        },
+      }
+    : {};
 
 /** Ranges this short are offered as separate choices. */
 const SPREAD = 24;
@@ -61,13 +115,6 @@ const things = (d: MiniDescription) => {
   return at;
 };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const low = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
-
-/** Builds on the described label, where names are already filled in. */
-function rangeLabel(a: MiniAction, n: number) {
-  const span = `${a.min}–${a.max}`;
-  return a.label.includes(span) ? cap(a.label.replace(span, `${n}`)) : `Choose ${n}`;
-}
 
 const entryLabel = (a: MiniAction, keys: string[]) => {
   const verb = a.label.split(' ')[0];
@@ -88,7 +135,15 @@ function entry(m: Moment, a: MiniAction, heard: string): Choice | null {
   });
   const move = miniInputMove(m.frame.shown, a, targets);
   return move
-    ? { label: entryLabel(a, got), text: '', icon: a.icon ?? 'word', move, names: [] }
+    ? {
+        label: entryLabel(a, got),
+        text: '',
+        icon: a.icon ?? 'word',
+        move,
+        names: [],
+        caution: a.caution,
+        ...touch(m, a, targets, true),
+      }
     : null;
 }
 
@@ -96,22 +151,20 @@ function ranged(m: Moment, a: MiniAction, heard: string): Choice | null {
   const n = spokenNumber(heard);
   const move = n === null ? null : miniInputMove(m.frame.shown, a, n);
   return move
-    ? { label: rangeLabel(a, n!), text: '', icon: a.icon ?? 'number', move, names: [] }
+    ? {
+        label: rangeLabel(a, n!, m.frame),
+        text: '',
+        icon: a.icon ?? 'number',
+        move,
+        names: [],
+        caution: a.caution,
+      }
     : null;
 }
 
 /** The choice that answers an action waiting for a number or an entry. */
 export const inputFor = (m: Moment, a: MiniAction, heard: string) =>
   a.kind === 'range' ? ranged(m, a, heard) : entry(m, a, heard);
-
-/** What to say for an action waiting for input. */
-export function inputHint(a: MiniAction): string {
-  if (a.kind === 'range') return `Say a number from ${a.min} to ${a.max}`;
-  const digits = a.keys?.every((k) => /^\d$/.test(k));
-  const what = digits ? 'digits' : a.keys?.every((k) => k.length === 1) ? 'letters' : 'words';
-  const n = a.min === a.max ? `${a.max}` : `${a.min} to ${a.max}`;
-  return `Say ${n} ${what}`;
-}
 
 const takesInput = (a: MiniAction) => a.kind === 'enter' || a.kind === 'range' || a.kind === 'open';
 
@@ -163,13 +216,13 @@ const spreads = (a: MiniAction) => (a.max! - a.min!) / (a.step || 1) < SPREAD;
 
 function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[] {
   const icon = a.icon ?? 'choose';
-  const base = { icon, names: namesOf(a) };
+  const base = { icon, names: namesOf(a), ...touch(m, a, a.kind === 'pick' ? [] : a.targets) };
   const text = describeChoice(t);
   switch (a.kind) {
     case 'open':
       return [];
     case 'move':
-      return [{ ...base, label, text, move: a.move, final: isFinal(a.label) }];
+      return [{ ...base, label, text, move: a.move, caution: a.caution, ...gridOf(t) }];
     case 'enter':
       return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'range': {
@@ -177,13 +230,18 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
       const out: Choice[] = [];
       for (let n = a.min!; n <= a.max!; n += a.step || 1) {
         const move = miniInputMove(m.frame.shown, a, n);
-        const label = rangeLabel(a, n);
+        const label = rangeLabel(a, n, m.frame);
         if (move)
           out.push({
             icon,
             label,
             move,
-            text: describeChoice({ label: rangeLabel(t, n), about: t.about, aliases: t.aliases }),
+            caution: a.caution,
+            text: describeChoice({
+              label: rangeLabel(t, n, m.frame),
+              about: t.about,
+              aliases: t.aliases,
+            }),
             names: [plainWords(label), `${n}`],
           });
       }
@@ -198,7 +256,15 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
 
 const apart = (out: Choice[]) => {
   const labels = distinctLabels(out.map((c) => ({ label: c.label })));
-  return out.map((c, i) => (labels[i] === c.label ? c : { ...c, label: labels[i] }));
+  return out.map((c, i) =>
+    labels[i] === c.label
+      ? c
+      : {
+          ...c,
+          label: labels[i],
+          ...(c.thing ? { thing: c.thing + labels[i].slice(c.label.length) } : {}),
+        },
+  );
 };
 
 /** Choices while picking several things: each thing left, and finishing. */
@@ -215,7 +281,7 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
   const out: Choice[] = [];
   if (!single && picked.length >= (a.min ?? 0)) {
     const move = miniInputMove(m.frame.shown, a, picked);
-    const what = picked.map((t) => seen.get(t)?.label ?? '').join(', ');
+    const what = picked.map((t) => thingName(seen.get(t)?.label ?? '')).join(', ');
     const label = what ? `${verb}: ${what}` : verb;
     if (move)
       out.push({
@@ -226,8 +292,9 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
         }),
         icon,
         move,
-        final: isFinal(verb),
+        caution: a.caution,
         names: ['done', 'finish', 'finished', "that's all", 'submit', plainWords(verb)],
+        ...touch(m, a, picked, true),
       });
   }
   if (picked.length >= (a.max ?? 1)) return out;
@@ -235,13 +302,25 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
     const x = seen.get(t);
     if (!x || picked.includes(t)) continue;
     const w = told.get(t) ?? x;
-    const label = single ? `${verb}: ${x.label}` : `Choose ${low(x.label)}`;
-    const text = describeChoice({ ...w, label: `${toldVerb}: ${w.label}` });
+    const thing = thingName(x.label);
+    const label = single ? `${verb}: ${thing}` : `Choose ${inLine(thing)}`;
+    const about = { ...w, label: `${toldVerb}: ${w.label}` };
+    const text = describeChoice(about);
     const names = [plainWords(label), ...namesOf(x)];
+    const at = { ...touch(m, a, [t]), ...gridOf(about) };
     if (single) {
       const move = miniInputMove(m.frame.shown, a, [t]);
-      if (move) out.push({ label, text, icon, move, names, final: isFinal(verb) });
-    } else out.push({ label, text, icon, names, next: { pick: a, picked: [...picked, t] } });
+      if (move) out.push({ label, text, icon, move, names, caution: a.caution, ...at });
+    } else
+      out.push({
+        label,
+        text,
+        icon,
+        names,
+        thing,
+        next: { pick: a, picked: [...picked, t] },
+        ...at,
+      });
   }
   return out;
 }
@@ -276,19 +355,49 @@ export function exactChoice(list: readonly Choice[], heard: string): Choice | nu
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** At most as many choices as one question holds, those sharing words with `heard` first. */
-export function within(list: readonly Choice[], heard: string): Choice[] {
+/** The size of the largest grid in a moment. */
+function sizeOf(m?: Moment) {
+  let rows = 0;
+  let cols = 0;
+  for (const g of m?.told.groups ?? [])
+    for (const t of g.things) {
+      const p = placesIn(t.label).places[0];
+      if (p) {
+        rows = Math.max(rows, p.row);
+        cols = Math.max(cols, p.col);
+      }
+    }
+  return { rows, cols };
+}
+
+/**
+ * The choices one question takes. A large grid sends those `heard` points to,
+ * with fewer facts. Otherwise, past the limit, those sharing words go first.
+ */
+export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
+    const short = shortlist(
+      list.map((c) => c.grid ?? { label: '', facts: [] }),
+      heard,
+      sizeOf(m),
+    );
+    if (short) {
+      const keep = new Set(inDigits(heard).filter((w) => w.length > 2));
+      return short.map((i) => {
+        const g = list[i].grid;
+        return g
+          ? { ...list[i], text: describeChoice({ ...g, about: trimFacts(g.label, g.facts, keep) }) }
+          : list[i];
+      });
+    }
+  }
   if (list.length <= VOICE_LIMITS.choices) return [...list];
-  const said = new Set(plainWords(heard).split(' '));
+  const said = new Set(inDigits(heard));
   return list
     .map((c, i) => ({
       c,
       i,
-      n: new Set(
-        plainWords(c.text)
-          .split(' ')
-          .filter((w) => said.has(w)),
-      ).size,
+      n: new Set(inDigits(c.text).filter((w) => said.has(w))).size,
     }))
     .sort((x, y) => y.n - x.n || x.i - y.i)
     .slice(0, VOICE_LIMITS.choices)
@@ -298,7 +407,7 @@ export function within(list: readonly Choice[], heard: string): Choice[] {
 
 /** The position in a few sentences, for the model. */
 export function situationOf({ told }: Moment): string {
-  const parts = [told.status.split(' · ').join('. ')];
+  const parts = [statusLine(told.status).replace(/\.$/, '')];
   const sides = told.sides.filter((s) => s.about?.length);
   if (sides.length) parts.push(sides.map((s) => `${s.label}: ${s.about!.join(', ')}`).join('; '));
   for (const g of told.groups) {

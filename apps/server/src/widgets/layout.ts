@@ -80,6 +80,8 @@ export interface Laid {
    * was played. The caller plays it and looks again.
    */
   move: Move | null;
+  /** What to keep of the selection if the rules refuse `move`. */
+  mended?: Held;
   /** How a tap that made no move went. */
   feel?: WidgetFeel;
   /** True when it is `me`'s turn and this layout offers no move. */

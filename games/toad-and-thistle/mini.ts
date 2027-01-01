@@ -43,6 +43,7 @@ interface Seen {
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const where = (i: number) => `row ${g.row(i) + 1}, column ${g.col(i) + 1}`;
+const brief = (i: number) => `row ${g.row(i) + 1} col ${g.col(i) + 1}`;
 const LAND = GROUNDS.map((x) => x.toLowerCase());
 const LIFE = CREATURES.map((x) => x.toLowerCase());
 const PAINT: MiniPaint[] = [0, 'hold', 'accent'];
@@ -81,7 +82,7 @@ export default defineMini<Seen>({
     thistle: { label: 'thistle', about: ['home for a bee'] },
     clover: { label: 'clover', about: ['home for a snail'] },
     play: { icon: 'place', aliases: ['place', 'put', 'settle'] },
-    hint: { about: ['plays a suggested turn for you'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['plays a suggested turn for you'], icon: 'choose' },
   },
   view(s, { result }) {
     const t = s.turns.length;
@@ -256,15 +257,22 @@ export default defineMini<Seen>({
             free.length === 1
               ? `Pick a home for the ${life}`
               : many
-                ? `Place ${land}, then the ${life}`
+                ? [`Place the ${land}`, `Pick a home for the ${life}`]
                 : `Place the ${land}`,
           a11y: {
-            label: `Lay ${land} at ${where(lay)}${put < 0 ? `, no home for ${life}` : put === lay ? ` with the ${life}` : `, ${life} at ${where(put)}`}`,
+            label:
+              put < 0
+                ? `Lay ${land} at ${where(lay)}, no ${life}`
+                : put === lay
+                  ? `Lay ${land} and ${life} at ${where(lay)}`
+                  : `Lay ${land} ${brief(lay)}, ${life} ${brief(put)}`,
             thing: 'play',
             value: gain,
             about: [
               gain > 0 ? `earns ${plural(gain, 'point')}` : 'earns nothing yet',
               put >= 0 && `${life} ${wish(next, put)}`,
+              put < 0 && `no home for the ${life}`,
+              put >= 0 && put !== lay && `${land} at ${where(lay)}, ${life} at ${where(put)}`,
             ],
           },
         });

@@ -16,8 +16,8 @@ const say = (c: number, f: number) => `${c} ${c === 1 ? WORDS[f] : many(f)}`;
 const short = (b: { count: number; face: number }) => `${b.count} × ${b.face}`;
 const dice = (n: number) => `${n} ${n === 1 ? 'die' : 'dice'}`;
 const RIVALS = ['You', 'Ada', 'Bo'];
-/** The most choices a menu shows. */
-const MENU = 8;
+/** Opening bids above this many dice start near the usual count. */
+const MANY = 10;
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[0, 0]],
@@ -297,15 +297,6 @@ export default defineMini<View>({
         },
       };
     };
-    const menu = (ns: number[], f: number, path: string[], ask?: string) => {
-      for (const n of ns)
-        moves.push(
-          bidMove(n, f, path, {
-            ...(ns.length > 1 ? { label: `${n} × ${f}` } : {}),
-            ...(ask ? { ask } : {}),
-          }),
-        );
-    };
 
     const parts: MiniPart[] = [...hand];
     const c = canvas();
@@ -313,14 +304,13 @@ export default defineMini<View>({
     const H = 38;
     const T = 36;
     // Open near the count the full game suggests, keeping lower bids in reach.
-    const base = now || all <= MENU + 2 ? 1 : Math.floor(all / 5);
+    const base = now || all <= MANY ? 1 : Math.floor(all / 5);
     const from = (f: number) => Math.max(least(now, f), base);
     const rest = (f: number) => {
       const lo = least(now, f);
       const s = from(f);
       return [...range(s + 2, all), ...range(lo, s - 1).reverse()];
     };
-    const shared = open.some((f) => rest(f).length > MENU);
     const cell = (i: number, k: number): [number, number, number, number] => [
       i * CW,
       T + k * H,
@@ -333,12 +323,8 @@ export default defineMini<View>({
     };
     FACES.forEach((f, i) => {
       const x = i * CW;
-      if (shared && open.includes(f)) {
-        c.box([x, 0, CW, T], 'soft');
-        c.spot(`f${f}`, [x, 0, CW, T], many(f), { label: `Bid on ${many(f)}` });
-      }
       c.die(f, x + CW / 2, T / 2, T);
-      for (let k = 0; k < (shared ? 2 : 3); k++) {
+      for (let k = 0; k < 3; k++) {
         const n = from(f) + k;
         const r = cell(i, k);
         if (n > all) {
@@ -355,40 +341,13 @@ export default defineMini<View>({
           const t = base > 1 ? 'More' : `${n}×${f}+`;
           button(r, t);
           c.spot(id, r, t, { label: `More bids on ${many(f)}` });
-          menu(more, f, [`bids:${id}`]);
+          for (const k of more)
+            moves.push(
+              bidMove(k, f, [`bids:${id}`], { label: `${k} × ${f}`, ask: `How many ${many(f)}?` }),
+            );
         }
       }
     });
-    if (shared) {
-      // Too many bids for one menu: choose a span of counts, then a face.
-      const every = [...new Set(open.flatMap(rest))].sort((p, q) => p - q);
-      const split = (ns: number[]) => {
-        const k = Math.ceil(ns.length / MENU);
-        const size = Math.ceil(ns.length / Math.max(1, k));
-        return range(0, k - 1).map((g) => ns.slice(g * size, (g + 1) * size));
-      };
-      const spans = [
-        ...split(every.filter((n) => n < base)),
-        ...split(every.filter((n) => n >= base)),
-      ];
-      const gw = W / spans.length;
-      spans.forEach((span, g) => {
-        const a = span[0];
-        const z = span[span.length - 1];
-        const t = a === z ? `${a}` : `${a}–${z}`;
-        const r: [number, number, number, number] = [g * gw, T + 2 * H, gw, H];
-        button(r, spans.length > 3 ? t : `${t} dice`);
-        c.spot(`g${g}`, r, `${t} dice`, {
-          label: a === z ? `Bids of ${dice(a)}` : `Bids of ${a} to ${z} dice`,
-        });
-        for (const f of open) {
-          const ns = rest(f)
-            .filter((n) => n >= a && n <= z)
-            .sort((p, q) => p - q);
-          if (ns.length) menu(ns, f, [`bids:g${g}`, `bids:f${f}`], `Which face for ${t}?`);
-        }
-      });
-    }
     const y = T + 3 * H + 4;
     const x = v.solo ? 150 : 0;
     const r: [number, number, number, number] = [x, y, W - x, 40];

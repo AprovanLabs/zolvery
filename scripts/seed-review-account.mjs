@@ -25,8 +25,8 @@
 //   5. leaves casual turn-based Reversi and Four in a Row tables between them, each
 //      waiting on the review account after one move by the opponent. Four in a Row
 //      moves last, so the Latest game widget opens on it. Other tables between the
-//      two are closed. Both tables are replaced once either is played on or older
-//      than --max-age-hours (default 24);
+//      two are closed. Both tables are replaced once either is played on, is older
+//      than --max-age-hours (default 24), or was stranded by an update to its game;
 //   6. checks that the Latest game widget shows Four in a Row, ready to play.
 // The deletion-test account gets only step 1. The output also says whether iPhone push is on.
 // Every session is signed out at the end. The review account's own daily stays unplayed.
@@ -494,6 +494,19 @@ const waitsOn = (b, review, partner) =>
   b.match.mover !== null &&
   playerAt(b.match, b.match.mover) === partner.id;
 
+/** Whether a table is fresh and its match can still be played. */
+async function reusable(b, p) {
+  if (!fresh(b)) return false;
+  try {
+    await p.c.api(`/matches/${b.match.id}`);
+    return true;
+  } catch (e) {
+    // A match stays open after an update to its game's rules, but answers 410.
+    if (e.status === 410) return false;
+    throw e;
+  }
+}
+
 /** Briefs of the review account's tables that the opponent sits at too. */
 async function shared(review, partner, more = []) {
   const ids = new Set([...(await review.c.api('/tables')).map((t) => t.id), ...more]);
@@ -507,7 +520,18 @@ async function shared(review, partner, more = []) {
 
 async function close(b, review, partner) {
   if (b.status === 'playing' && b.match)
-    await review.c.api(`/tables/${b.id}/forfeit`, { match: b.match.id });
+    try {
+      await review.c.api(`/tables/${b.id}/forfeit`, { match: b.match.id });
+    } catch (e) {
+      // Looking at a table ends a match stranded by an update to its game.
+      if (e.status === 410) await review.c.api(`/tables/${b.id}`);
+      // The match may have ended since the brief was read.
+      else if (
+        e.status !== 409 ||
+        (await review.c.api(`/tables/${b.id}/brief`)).status === 'playing'
+      )
+        throw e;
+    }
   await review.c.api(`/tables/${b.id}/leave`, {});
   await partner.c.api(`/tables/${b.id}/leave`, {}).catch(() => {});
   console.log(`Closed an old ${b.game} table.`);
@@ -543,7 +567,7 @@ async function seedPlain(review, partner) {
   let id = null;
   for (const b of await shared(review, partner)) {
     if (b.game !== PLAIN_TABLE || b.pace !== 'unhurried') continue;
-    if (!id && fresh(b)) id = b.id;
+    if (!id && (await reusable(b, review))) id = b.id;
     else await close(b, review, partner);
   }
   id ??= await open(PLAIN_TABLE, review, partner);
@@ -594,16 +618,12 @@ async function untouched(found, review, partner) {
   const kept = [];
   for (const { game } of WIDGET_TABLES) {
     const b = found.find((x) => x.game === game);
-    if (
-      !b ||
-      !fresh(b) ||
-      b.pace !== 'unhurried' ||
-      b.host.id !== partner.id ||
-      b.players.length !== 2
-    )
+    if (!b?.match || b.pace !== 'unhurried' || b.host.id !== partner.id || b.players.length !== 2)
       return null;
     if (b.match.seq !== 1 || !waitsOn(b, review, partner)) return null;
     if (kept.length && b.match.at <= kept.at(-1).match.at) return null;
+    // Before reading the table, which would end a stranded match.
+    if (!(await reusable(b, review))) return null;
     const t = await review.c.api(`/tables/${b.id}`);
     if (!t.casual || t.ranked) return null;
     kept.push(b);

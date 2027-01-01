@@ -1,7 +1,8 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
 import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
+import { openSheet } from './sheet';
 
 test('offers no voice control while the flag is off', async ({ page }) => {
   await signIn(page.request, unique('vo'));
@@ -77,6 +78,13 @@ test.describe('voice control', () => {
       .click();
     await expect(pill()).toBeVisible();
   };
+  /** Whether the pill stays out of the space the game has. */
+  const apart = () =>
+    expect.poll(async () => {
+      const f = (await page.locator('.play-stage').boundingBox())!;
+      const p = (await pill().boundingBox())!;
+      return f.y + f.height <= p.y + 1 || f.x + f.width <= p.x + 1;
+    });
   const sq = (name: string) =>
     page.frameLocator('iframe').getByRole('button', { name: new RegExp(`^${name}(,|$)`) });
 
@@ -102,8 +110,10 @@ test.describe('voice control', () => {
 
     await say('move the', false);
     await expect(pill()).toHaveText(/move the/);
+    expect(await frame.boundingBox()).toEqual(before);
     await say('banana smoothie');
     await expect(pill()).toContainText("That move isn't available");
+    expect(await frame.boundingBox()).toEqual(before);
 
     await say('move my pawn to e4');
     await expect(pill()).toHaveAttribute('data-kind', 'go');
@@ -114,10 +124,12 @@ test.describe('voice control', () => {
 
     await say('knight');
     await expect(pill()).toContainText('Which one?');
+    await apart().toBe(true);
     expect(await frame.boundingBox()).toEqual(before);
     expect(await fits(page)).toBe(true);
     await say('the first one');
     await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect.poll(() => frame.boundingBox()).toEqual(before);
     await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
     await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
       timeout: 15_000,
@@ -143,6 +155,181 @@ test.describe('voice control', () => {
     await expect(pill()).toBeVisible();
   });
 
+  test('points out moves on the board @phone', async () => {
+    await microphone();
+    await page.addInitScript(() => {
+      if (window === top) localStorage.setItem('zolvery.voice', '{"wait":0}');
+    });
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const marks = page.locator('.voice-mark');
+    const box = async (l: Locator) => (await l.boundingBox())!;
+    /** Whether a mark sits over a square. */
+    const over = (mark: Locator, name: string) =>
+      expect.poll(async () => {
+        const [m, q] = [await box(mark), await box(sq(name))];
+        const [x, y] = [m.x + m.width / 2, m.y + m.height / 2];
+        return x > q.x && x < q.x + q.width && y > q.y && y < q.y + q.height;
+      });
+    const clear = () =>
+      expect.poll(async () => {
+        const p = await box(pill());
+        for (const m of await marks.all()) {
+          const b = await box(m);
+          if (
+            b.x < p.x + p.width &&
+            p.x < b.x + b.width &&
+            b.y < p.y + p.height &&
+            p.y < b.y + b.height
+          )
+            return false;
+        }
+        return true;
+      });
+
+    await say('move my pawn to e4');
+    await expect(marks).toHaveCount(2);
+    await over(marks.first(), 'e2').toBe(true);
+    await over(page.locator('.voice-mark[data-to]'), 'e4').toBe(true);
+    await expect(page.locator('.voice-arrow')).toBeAttached();
+    await say('cancel');
+    await expect(page.locator('.voice-marks')).toHaveCount(0);
+
+    await say('knight');
+    await expect(pill()).toContainText('Which one?');
+    const options = await pill().locator('.voice-opt').count();
+    await expect(page.locator('.voice-num')).toHaveCount(options);
+    await clear().toBe(true);
+    await say('the first one');
+    await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect(marks).toHaveCount(0);
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    // A small phone fits the board above the pill.
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(600);
+    await say('knight');
+    await expect(page.locator('.voice-num').first()).toBeVisible();
+    await apart().toBe(true);
+    await clear().toBe(true);
+    await say('cancel');
+    await expect(marks).toHaveCount(0);
+
+    // A window too short for the board scrolls the target into view.
+    await page.setViewportSize({ width: 375, height: 400 });
+    await page.waitForTimeout(600);
+    await say('move my pawn to e4');
+    await expect(marks).toHaveCount(2);
+    await over(marks.first(), 'e2').toBe(true);
+    await clear().toBe(true);
+    await apart().toBe(true);
+    await expect(page.locator('.voice-mark[data-to]')).toBeInViewport();
+    await say('yes');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+  });
+
+  test('keeps the pill below the game on a small phone @phone', async () => {
+    await microphone();
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open('/play/tic-tac-toe?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await apart().toBe(true);
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
+    await say('what can I say');
+    await expect(pill().locator('.voice-list')).toBeVisible();
+    await apart().toBe(true);
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    await expect
+      .poll(async () => {
+        const f = (await page.locator('iframe').boundingBox())!;
+        const p = (await pill().boundingBox())!;
+        return f.y + f.height <= p.y + 1;
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+      true,
+    );
+  });
+
+  test('shows picks as small cards below the game @phone', async () => {
+    await microphone();
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'go', pick: choices.findIndex((c) => c.startsWith('Play cards as')) },
+      });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open('/play/i-doubt-it?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
+    await say('something else entirely');
+    const list = pill().locator('.voice-list');
+    await expect(list).toBeVisible();
+    expect(await list.locator('[data-look="card"]').count()).toBeGreaterThan(5);
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    for (const [width, height] of [
+      [390, 844],
+      [375, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await apart().toBe(true);
+      await expect
+        .poll(async () => {
+          const f = (await page.locator('iframe').boundingBox())!;
+          const p = (await pill().boundingBox())!;
+          return f.y + f.height <= p.y + 1;
+        })
+        .toBe(true);
+      await expect
+        .poll(() =>
+          list.evaluate((l) => {
+            const box = l.closest('.voice-pill')!.getBoundingClientRect();
+            const cards = [...l.children].map((c) => c.getBoundingClientRect());
+            return (
+              Math.max(...cards.map((c) => c.top)) - Math.min(...cards.map((c) => c.top)) < 8 &&
+              cards.every((c) => c.right <= box.right + 1 && c.bottom <= box.bottom + 1)
+            );
+          }),
+        )
+        .toBe(true);
+      expect(await fits(page)).toBe(true);
+    }
+  });
+
+  test('points out picks too long for the pill on the board @phone', async () => {
+    await microphone();
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'go', pick: choices.findIndex((c) => c.startsWith('Pick the two')) },
+      });
+    });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open('/play/either-side?mode=daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
+    await say('something else entirely');
+    await expect(pill()).toContainText('Choose 2');
+    // A day with very short answers fits them on one row.
+    await expect(
+      page.locator('.voice-mark[data-soft], .voice-list[data-form="row"]').first(),
+    ).toBeVisible();
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    await apart().toBe(true);
+    await say('cancel');
+    await expect(page.locator('.voice-mark')).toHaveCount(0);
+  });
+
   test('takes typed commands in a match the server runs', async () => {
     await page.addInitScript(() => {
       Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
@@ -159,6 +346,106 @@ test.describe('voice control', () => {
     await expect(
       page.frameLocator('iframe').getByRole('list', { name: 'Guesses' }).getByRole('listitem'),
     ).toHaveCount(1);
+  });
+
+  test('asks before a hint in a daily puzzle @phone', async () => {
+    await microphone();
+    await open('/play/wider-tower?mode=daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(600);
+    const before = await page.locator('iframe').boundingBox();
+    await say('play a hint move');
+    await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
+    expect(await page.locator('iframe').boundingBox()).toEqual(before);
+    // The whole reason shows.
+    expect(
+      await pill()
+        .locator('.voice-text')
+        .evaluate((t) =>
+          [t, ...t.children].every(
+            (e) => e.scrollHeight <= e.clientHeight + 2 || getComputedStyle(e).display === 'inline',
+          ),
+        ),
+    ).toBe(true);
+    expect(await fits(page)).toBe(true);
+    await apart().toBe(true);
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await say('play a hint move');
+    const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
+    await pill().getByRole('button', { name: 'Play' }).click();
+    expect((await sent).ok()).toBe(true);
+  });
+
+  test('undoes and checks a daily puzzle', async () => {
+    await microphone();
+    const { cells, button } = await openSheet(page, 'star-battle', 'Star Battle grid', 'daily');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('cross out row 1, column 1');
+    await expect(cells.nth(0)).toHaveAccessibleName(/crossed out/);
+    await say('cross out row 1, column 2');
+    await expect(cells.nth(1)).toHaveAccessibleName(/crossed out/);
+    await say('undo');
+    await expect(cells.nth(1)).toHaveAccessibleName(/empty/);
+    await expect(cells.nth(0)).toHaveAccessibleName(/crossed out/);
+    await say('cross out row 1, column 2');
+    await expect(cells.nth(1)).toHaveAccessibleName(/crossed out/);
+    await say('clear');
+    await expect(pill()).toContainText('Clears everything you entered');
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await say('check');
+    await expect(pill()).toContainText("A check takes this solve off today's leaderboard");
+    await pill().getByRole('button', { name: 'Play' }).click();
+    await expect(pill()).toContainText(/No mistakes so far|marks? (is|are) wrong/);
+    await expect(button('Check')).toBeEnabled();
+  });
+
+  test('shares a lineup with the board @phone', async () => {
+    await microphone();
+    await open('/play/spare-lance?mode=local');
+    const game = page.frameLocator('iframe');
+    const cards = game.locator('.l-plan button');
+    const planned = () =>
+      cards.evaluateAll((all) =>
+        all.map((b) => Number.parseInt(b.getAttribute('aria-label')!, 10)),
+      );
+    const swapped = (l: number[], i: number, j: number) => {
+      const out = l.slice();
+      [out[i], out[j]] = [out[j], out[i]];
+      return out;
+    };
+    await expect(cards).toHaveCount(10);
+    const first = await planned();
+    // A change made by hand before voice is on carries over.
+    await cards.nth(0).click();
+    await cards.nth(9).click();
+    const byHand = swapped(first, 0, 9);
+    await expect.poll(planned).toEqual(byHand);
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+
+    await say(`swap ${byHand[1]} and ${byHand[9]}`);
+    const spoken = swapped(byHand, 1, 9);
+    await expect.poll(planned).toEqual(spoken);
+
+    await cards.nth(2).click();
+    await cards.nth(9).click();
+    const mixed = swapped(spoken, 2, 9);
+    await expect.poll(planned).toEqual(mixed);
+    await page.waitForTimeout(300);
+    await say(`swap ${mixed[0]} and ${mixed[9]}`);
+    const last = swapped(mixed, 0, 9);
+    await expect.poll(planned).toEqual(last);
+
+    await say('start with this lineup');
+    await expect(game.getByRole('status')).toHaveText('Play a card.', { timeout: 15_000 });
+    const hand = game.getByRole('group', { name: 'Your hand' });
+    for (const n of last.slice(0, 3))
+      await expect(hand.getByRole('button', { name: new RegExp(`^${n}(,|$)`) })).toBeVisible();
   });
 
   test('listens through a native app that can', async () => {

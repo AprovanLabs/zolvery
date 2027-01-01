@@ -1,7 +1,9 @@
 // The one pill that shows what was heard and what will happen.
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { CardLook } from 'zolvery/locate';
 import { still } from '../app/motion';
-import type { Control, Face } from './control';
+import { brief, type Chip, fanned } from './chips';
+import { type Control, type Face, type Form, listed, question } from './control';
 import { Glyph, type IconKey } from './icons';
 
 const words = (t: string) => t.replace(/[.]+$/, '');
@@ -13,12 +15,58 @@ const Badge = ({ icon, look }: { icon: IconKey; look?: 'dim' | 'ok' }) => (
   </span>
 );
 
-const Text = ({ title, sub }: { title: string; sub?: string }) => (
-  <span className="voice-text">
-    <b>{title}</b>
-    {sub && <span>{sub}</span>}
-  </span>
+const Suit = ({ card }: { card: CardLook }) => (
+  <svg className="voice-suit" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={card.suit} fill="currentColor" />
+  </svg>
 );
+
+/** A label with its playing cards drawn. */
+const Brief = ({ text }: { text: string }) => (
+  <>
+    {brief(text).map((p, i) =>
+      typeof p === 'string' ? (
+        p
+      ) : (
+        <span key={i} className="voice-pip" data-red={p.red || undefined}>
+          {p.rank}
+          <Suit card={p} />
+        </span>
+      ),
+    )}
+  </>
+);
+
+/**
+ * Title and a line under it, fitted to the pill's height. The steps tried in
+ * turn are styled in `voice.css` by `data-fit`.
+ */
+function Text({ title, sub, why }: { title: string; sub?: string; why?: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const room = Number.parseFloat(getComputedStyle(el).getPropertyValue('--voice-lines')) || 44;
+    const b = el.firstElementChild as HTMLElement;
+    const steps = why ? ['0', '2', '3'] : sub ? ['0', '1', '2', '3'] : ['1', '2', '3'];
+    for (const step of steps) {
+      el.dataset.fit = step;
+      el.dataset.try = '';
+      const under = el.lastElementChild as HTMLElement;
+      const fits =
+        el.offsetHeight <= room &&
+        (step !== '0' ||
+          (b.offsetHeight < 24 && (!why || under.scrollWidth <= under.clientWidth + 1)));
+      delete el.dataset.try;
+      if (fits) break;
+    }
+  }, [title, sub, why]);
+  return (
+    <span ref={box} className="voice-text" data-why={why || undefined}>
+      <b>{title}</b>
+      {sub && <span>{sub}</span>}
+    </span>
+  );
+}
 
 const Act = ({
   onClick,
@@ -33,6 +81,133 @@ const Act = ({
     {children}
   </button>
 );
+
+const Cancel = ({ c }: { c: Control }) => (
+  <button
+    type="button"
+    className="voice-act voice-x"
+    aria-label="Cancel"
+    title="Cancel"
+    onClick={c.cancel}
+  >
+    <Glyph name="x" />
+  </button>
+);
+
+const PIPS: Record<number, number[]> = {
+  1: [4],
+  2: [2, 6],
+  3: [2, 4, 6],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function One({ chip, i }: { chip: Chip; i: number }) {
+  const pips = chip.look === 'die' ? PIPS[+chip.text] : undefined;
+  return (
+    <li
+      className="voice-chip"
+      data-look={chip.look}
+      data-red={chip.card?.red || undefined}
+      aria-label={chip.label}
+      title={chip.label}
+      style={{ '--i': i } as CSSProperties}
+    >
+      {chip.card ? (
+        <>
+          {chip.card.rank}
+          <Suit card={chip.card} />
+        </>
+      ) : pips ? (
+        <svg className="voice-pips" viewBox="0 0 24 24" aria-hidden="true">
+          {pips.map((n) => (
+            <circle key={n} cx={6 + (n % 3) * 6} cy={6 + Math.floor(n / 3) * 6} r={2.4} />
+          ))}
+        </svg>
+      ) : chip.look ? (
+        chip.text
+      ) : (
+        <span>
+          <Brief text={chip.text} />
+        </span>
+      )}
+    </li>
+  );
+}
+
+const More = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <li className="voice-more" aria-label={`and ${n} more`}>
+      +{n}
+    </li>
+  ) : null;
+
+/** How long one page of examples stays. */
+const PAGE = 2600;
+
+/** Examples that fit in the pill's height, a page at a time when they don't all fit. */
+function Some({ title, list, more }: { title: string; list: Chip[]; more: number }) {
+  const box = useRef<HTMLUListElement>(null);
+  const rest = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const left = rest.current!;
+    const all = [...el.children] as HTMLElement[];
+    const room = Number.parseFloat(getComputedStyle(el).maxHeight) || 44;
+    const count = (k: number) => {
+      left.hidden = !k;
+      left.textContent = k ? `+${k} more` : '';
+    };
+    const only = (from: number, to: number) => {
+      for (const [i, c] of all.entries()) c.hidden = i < from || i >= to;
+    };
+    // Measured at the full width, then held there so nothing wraps again.
+    el.style.width = '';
+    el.dataset.try = '';
+    count(more + list.length);
+    const wide = Math.ceil(el.getBoundingClientRect().width);
+    const pages: [number, number][] = [];
+    for (let from = 0; from < all.length; ) {
+      let to = from + 1;
+      only(from, to);
+      while (to < all.length) {
+        all[to].hidden = false;
+        if (all[to].offsetTop + all[to].offsetHeight > room + 1) break;
+        to++;
+      }
+      pages.push([from, to]);
+      from = to;
+    }
+    only(0, pages[0][1]);
+    delete el.dataset.try;
+    const wrapped = all.slice(0, pages[0][1]).some((c) => c.offsetTop > all[0].offsetTop + 4);
+    if (wrapped || pages.length > 1) el.style.width = `${wide}px`;
+    const turn = (i: number) => {
+      const [from, to] = pages[i % pages.length];
+      only(from, to);
+      count(more + list.length - (to - from));
+    };
+    turn(0);
+    if (pages.length < 2) return;
+    let i = 0;
+    const timer = setInterval(() => turn(++i), PAGE);
+    return () => clearInterval(timer);
+  }, [list, more]);
+  return (
+    <>
+      <span className="voice-lead">
+        <b>{title}</b>
+        <span ref={rest} />
+      </span>
+      <ul ref={box} className="voice-list" data-form="some">
+        {list.map((c, i) => (
+          <One key={c.label} chip={c} i={i} />
+        ))}
+      </ul>
+    </>
+  );
+}
 
 const Wave = ({ busy }: { busy?: boolean }) => (
   <span className="voice-wave" data-busy={busy || undefined} aria-hidden="true">
@@ -50,19 +225,43 @@ export function announce(f: Face): string {
     case 'idle':
       return f.note ?? 'Listening';
     case 'paused':
-      return f.why ?? 'Voice paused';
+      return f.why ?? (f.tip ? `Voice paused. ${f.tip}` : 'Voice paused');
     case 'hear':
       return '';
     case 'go':
-      return f.ms ? `${f.label}. Say cancel to stop.` : `${f.label}? Say yes or cancel.`;
+      return f.ms ? `${f.label}. Say cancel to stop.` : question(f.label, f.caution);
     case 'ask':
+      if (f.chosen !== undefined) return f.options[f.chosen];
       return `${f.title} ${f.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`;
     case 'done':
       return f.label;
     case 'note':
-      return f.list ? `${f.label}: ${f.list.join('. ')}` : f.label;
+      return f.list ? `${f.label}: ${listed(f)}` : f.label;
   }
 }
+
+/** Draws the options of a row smaller when one needs a third line. */
+function Options({ form, chosen, children }: { form: Form; chosen: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (form !== 'row') return;
+    const all = [...box.current!.children] as HTMLElement[];
+    for (const o of all) delete o.dataset.tight;
+    const long = all.some((o) => {
+      const t = o.lastElementChild as HTMLElement;
+      return t.offsetHeight > 34 || t.scrollWidth > t.clientWidth + 1;
+    });
+    if (long) for (const o of all) o.dataset.tight = '';
+  });
+  return (
+    <div ref={box} className="voice-opts" data-form={form} data-chosen={chosen || undefined}>
+      {children}
+    </div>
+  );
+}
+
+const orList = (n: number) =>
+  `${Array.from({ length: n - 1 }, (_, i) => i + 1).join(', ')} or ${n}`;
 
 function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
   switch (f.kind) {
@@ -78,7 +277,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
           <span className="voice-mic">
             <Glyph name="mic" />
           </span>
-          <span>{f.note ?? 'Listening'}</span>
+          <span className="voice-idle">{f.note ?? 'Listening'}</span>
         </button>
       );
     case 'paused':
@@ -87,7 +286,13 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
           <span className="voice-mic">
             <Glyph name={f.why ? 'micoff' : 'mic'} />
           </span>
-          {f.why ? <Text title={f.why} sub="Tap to try again" /> : <span>Tap to talk</span>}
+          {f.why ? (
+            <Text title={f.why} sub="Tap to try again" />
+          ) : f.tip ? (
+            <Text title="Tap to talk" sub={f.tip} />
+          ) : (
+            <span className="voice-idle">Tap to talk</span>
+          )}
         </button>
       );
     case 'hear':
@@ -95,17 +300,19 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
         <div className="voice-row">
           <Wave busy={f.busy} />
           <b className="voice-said">
-            {words(f.heard)
-              .split(/\s+/)
-              .map((w, i) => (
-                <span key={i}>{w} </span>
-              ))}
+            <span>
+              {words(f.heard)
+                .split(/\s+/)
+                .map((w, i) => (
+                  <span key={i}>{w} </span>
+                ))}
+            </span>
           </b>
         </div>
       );
     case 'go':
       return (
-        <div className="voice-row">
+        <div className="voice-row" data-why={f.caution ? true : undefined}>
           <span className="voice-ring" data-held={f.held || undefined}>
             <svg className="voice-arc" viewBox="0 0 40 40" aria-hidden="true">
               <circle cx="20" cy="20" r="18" />
@@ -120,39 +327,75 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
             </svg>
             <Glyph name={f.icon} />
           </span>
-          <Text title={f.label} sub={quote(f.heard)} />
+          <Text title={f.label} sub={f.caution ?? quote(f.heard)} why={!!f.caution} />
           {!f.ms && (
             <Act strong onClick={c.confirm}>
               Play
             </Act>
           )}
-          <Act onClick={c.cancel}>Cancel</Act>
+          <Cancel c={c} />
         </div>
       );
-    case 'ask':
+    case 'ask': {
+      const form = f.form ?? 'open';
+      const one = f.options.length === 1;
+      const opts = (
+        <Options form={form} chosen={f.chosen !== undefined}>
+          {f.options.map((o, i) => (
+            <button
+              key={o}
+              type="button"
+              className="voice-opt"
+              aria-label={`${i + 1} ${o}`}
+              title={form === 'board' ? o : undefined}
+              data-on={f.chosen === i || undefined}
+              style={{ '--i': i } as CSSProperties}
+              onClick={() => c.choose(i)}
+            >
+              <em>{i + 1}</em>
+              {form !== 'board' && (
+                <span>
+                  <Brief text={f.parts?.[i] ?? o} />
+                </span>
+              )}
+            </button>
+          ))}
+        </Options>
+      );
+      if (form === 'open')
+        return (
+          <div className="voice-row" data-ask="open">
+            <div className="voice-col">
+              {one ? <Text title={f.title} /> : <span className="sr-only">{f.title}</span>}
+              {opts}
+            </div>
+            <Cancel c={c} />
+          </div>
+        );
       return (
-        <div className="voice-col">
-          <div className="voice-row">
-            <Badge icon="q" />
-            <Text title={f.title} sub={quote(f.heard)} />
-            <Act onClick={c.cancel}>Cancel</Act>
-          </div>
-          <div className="voice-opts">
-            {f.options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                className="voice-opt"
-                style={{ '--i': i } as CSSProperties}
-                onClick={() => c.choose(i)}
-              >
-                <em>{i + 1}</em>
-                <span>{o}</span>
-              </button>
-            ))}
-          </div>
+        <div className="voice-row" data-ask={form}>
+          {form === 'board' ? (
+            <Text title={f.title} sub={`${typed ? 'Type' : 'Say'} ${orList(f.options.length)}`} />
+          ) : one ? (
+            <>
+              <span className="sr-only">{f.title}</span>
+              <b className="voice-lead" aria-hidden="true">
+                Did you mean
+              </b>
+            </>
+          ) : f.lead ? (
+            <>
+              <span className="sr-only">{f.title}</span>
+              <b className="voice-lead">{f.lead}</b>
+            </>
+          ) : (
+            <span className="sr-only">{f.title}</span>
+          )}
+          {opts}
+          <Cancel c={c} />
         </div>
       );
+    }
     case 'done':
       return (
         <div className="voice-row">
@@ -161,21 +404,50 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
         </div>
       );
     case 'note': {
-      const top = (
+      const list = f.list;
+      if (list && f.form === 'board')
+        return (
+          <div className="voice-row">
+            <Badge icon={f.icon} />
+            <Text title={f.label} sub={`${typed ? 'Type' : 'Say'} the ones you want`} />
+          </div>
+        );
+      if (list && f.form === 'open')
+        return (
+          <div className="voice-col">
+            <div className="voice-row">
+              <Badge icon={f.icon} />
+              <Text title={f.label} />
+            </div>
+            <ul className="voice-list" data-form="open">
+              {list.map((x, i) => (
+                <One key={x.label} chip={x} i={i} />
+              ))}
+              <More n={f.more ?? 0} />
+            </ul>
+          </div>
+        );
+      if (list)
+        return (
+          <div className="voice-row" data-list={f.form}>
+            {f.form === 'some' ? (
+              <Some title={f.label} list={list} more={f.more ?? 0} />
+            ) : (
+              <>
+                <b className="voice-lead">{f.label}</b>
+                <ul className="voice-list" data-form="row" data-fan={fanned(list) || undefined}>
+                  {list.map((x, i) => (
+                    <One key={x.label} chip={x} i={i} />
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        );
+      return (
         <div className="voice-row">
           <Badge icon={f.icon} look={f.icon === 'x' ? 'dim' : undefined} />
           <Text title={f.label} sub={quote(f.heard)} />
-        </div>
-      );
-      if (!f.list) return top;
-      return (
-        <div className="voice-col">
-          {top}
-          <ul className="voice-list">
-            {f.list.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
         </div>
       );
     }
@@ -213,6 +485,9 @@ export function Pill({ face, control, typed }: { face: Face; control: Control; t
       ref={box}
       className="voice-pill"
       data-kind={face.kind}
+      data-open={
+        ((face.kind === 'ask' || face.kind === 'note') && face.form === 'open') || undefined
+      }
       data-shake={(face.kind === 'note' && face.shake) || undefined}
     >
       <div key={key} className="voice-face">

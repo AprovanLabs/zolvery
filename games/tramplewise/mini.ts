@@ -28,7 +28,7 @@ export default defineMini<Meadow & Steps<number>>({
       aliases: ['trail', 'flattened grass'],
     },
     send: { icon: 'move', aliases: ['walk home', 'go home'] },
-    hint: { about: ['sends the right animal home next'], aliases: ['help'], icon: 'choose' },
+    hint: { about: ['sends the right animal home next'], icon: 'choose' },
     reset: { about: ['brings every animal back out'], aliases: ['reset'], icon: 'undo' },
     finish: { about: ['ends the game with this much grass'], aliases: ['done'], icon: 'score' },
   },

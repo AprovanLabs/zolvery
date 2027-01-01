@@ -7,6 +7,7 @@ import {
   type MiniMove,
   type MiniPart,
   type MiniPile,
+  type MiniSet,
   type PlayingCard,
 } from 'zolvery';
 import { closing, isFinal, limit, MOST, type View } from './rules';
@@ -198,13 +199,34 @@ export default defineMini<View>({
     }
     if (playing) {
       const have = held(v.cards, rank);
+      const at = (i: number) => `hand:${i}`;
+      const honest = v.cards.flatMap((x, i) => (x[0] === rank ? [at(i)] : [])).slice(0, MOST);
+      const suggest: MiniSet[] = v.cards.map((x, i) => ({
+        set: [at(i)],
+        a11y: {
+          label: `Play the ${cardName(x).toLowerCase()} as ${claimText(1, rank)}`,
+          about: [x[0] === rank ? 'an honest play' : 'a bluff'],
+          value: 1,
+        },
+      }));
+      if (honest.length > 1)
+        suggest.unshift({
+          set: honest,
+          a11y: {
+            label: `Play all your ${many(rank)} as ${claimText(honest.length, rank)}`,
+            about: ['an honest play'],
+            value: honest.length,
+          },
+        });
       moves.push({
         pick: {
           from: v.cards.map((_, i) => `hand:${i}`),
           values: v.cards,
           min: 1,
           max: Math.min(MOST, v.cards.length),
+          suggest,
           submit: 'choices:claim',
+          label: small ? 'Claim {n}' : `Claim {n} as ${many(rank)}`,
           move: ['play', MINI_INPUT],
           a11y: {
             label: `Play cards as ${many(rank)}`,

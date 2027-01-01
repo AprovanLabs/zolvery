@@ -5,6 +5,7 @@ import {
   type MiniShape,
   type MiniSpot,
   miniGrid,
+  miniSheet,
   type Sheet,
 } from 'zolvery';
 import { fitting, LINES, letters, SIZE, type Square } from './square';
@@ -22,7 +23,7 @@ export default defineMini<Square & Sheet>({
     hint: {
       icon: 'word',
       about: ['fills in one word', 'counts as a hint'],
-      aliases: ['clue', 'help'],
+      aliases: ['clue'],
     },
   },
   view(s, { result }) {
@@ -237,6 +238,11 @@ export default defineMini<Square & Sheet>({
         { a11y: 'Word square', scene: { width: W, height: H, accent: 'sky', shapes, spots } },
       ],
       moves,
+      puzzle: miniSheet(s, {
+        most: words.length,
+        open: () => false,
+        unit: { one: 'word', many: 'words' },
+      }).puzzle,
     };
   },
 });

@@ -5,7 +5,17 @@ import type { MiniIcon, MiniMark, MiniTone } from '../../mini';
 import { cardName, isRed, rankLabel, rankValue, suitName, suitOf } from '../../play/cards';
 import { dominoHalves, dominoPips, isDouble } from '../../play/dominoes';
 import type { Accent } from '../../ui/pieces';
-import { type Cell, EDGE, type Face, INNER, type Part, PER_PILE, type Piece, SPAN } from './check';
+import {
+  type Cell,
+  EDGE,
+  type Face,
+  INNER,
+  isColor,
+  type Part,
+  PER_PILE,
+  type Piece,
+  SPAN,
+} from './check';
 
 type Of<K extends Part['kind']> = Extract<Part, { kind: K }>;
 
@@ -37,6 +47,7 @@ const ACCENT_COLORS: Record<Accent, string> = {
 
 export function colorOf(t: MiniTone | undefined, accent?: Accent): string | undefined {
   if (typeof t === 'number') return SEAT_COLORS[Math.abs(t) % 6];
+  if (isColor(t)) return t;
   switch (t) {
     case 'dark':
       return 'black';
@@ -58,6 +69,7 @@ export function colorOf(t: MiniTone | undefined, accent?: Accent): string | unde
 export function pieceColor(p: Piece): string | undefined {
   if (p.seat !== undefined) return colorOf(p.seat);
   if (p.tone === 'hold') return 'yellow';
+  if (isColor(p.tone)) return p.tone;
   if (p.mark) return p.tone === 'light' ? 'gray' : 'black';
   return p.tone === 'dark' ? 'black' : 'white';
 }
@@ -90,6 +102,8 @@ export function faceFacts(f: Face | null | undefined, accent?: Accent): string[]
       `${rankLabel(c)} of ${suitName(suitOf(c))}`,
       `${isRed(c) ? 'red' : 'black'} ${rank}`,
       ...('JQK'.includes(c[0]) ? ['face card'] : []),
+      ...(f.label ? [f.label] : []),
+      ...(f.sub ? [f.sub] : []),
     ];
   }
   if (f.domino) {
@@ -102,12 +116,20 @@ export function faceFacts(f: Face | null | undefined, accent?: Accent): string[]
   return color ? [color] : [];
 }
 
+/** Whether a piece is only a sign drawn on a colored cell, whose color is the one that counts. */
+export const isSign = (c: Cell | null | undefined) =>
+  !!c?.piece &&
+  isColor(c.tint) &&
+  (c.piece.art !== undefined || c.piece.mark !== undefined) &&
+  c.piece.seat === undefined &&
+  !isColor(c.piece.tone);
+
 export function cellFacts(c: Cell | null | undefined, accent?: Accent): string[] {
   if (!c) return [];
-  const out: string[] = [];
+  const out: string[] = c.card ? faceFacts(c.card, accent) : [];
   const p = c.piece;
   if (p && !c.faint) {
-    const color = pieceColor(p);
+    const color = isSign(c) ? undefined : pieceColor(p);
     if (color) out.push(`${color} piece`);
     if (p.crowned) out.push('crowned');
   }
@@ -118,7 +140,12 @@ export function cellFacts(c: Cell | null | undefined, accent?: Accent): string[]
 
 export const cellValue = (c: Cell | null | undefined) =>
   c
-    ? (c.a11y?.value ?? c.piece?.a11y?.value ?? c.count ?? c.piece?.stones ?? numberIn(c.text))
+    ? (c.a11y?.value ??
+      c.piece?.a11y?.value ??
+      faceValue(c.card) ??
+      c.count ??
+      c.piece?.stones ??
+      numberIn(c.text))
     : undefined;
 
 // Positions
@@ -242,6 +269,8 @@ export function placeOf(p: Part, j: number): string[] {
         );
       return p.cols === 1 ? slotPlace(j, n, true) : n <= 4 ? slotPlace(j, n) : [];
     }
+    case 'groups':
+      return p.groups.length === 1 ? slotPlace(j, p.items.length) : [];
     case 'roster':
       return slotPlace(j, p.players.length, !p.strip);
     default:
@@ -370,6 +399,9 @@ const ALIKE: string[][] = [
   ['pass', 'skip', 'pass my turn'],
   ['fold', 'give up', 'drop out'],
   ['draw', 'pick up', 'take a card'],
+  ['offer a draw', 'offer a tie', 'propose a draw'],
+  ['offer draw', 'offer a tie', 'propose a draw'],
+  ['resign', 'give up', 'concede'],
   ['discard', 'throw away', 'get rid of'],
   ['roll', 'throw', 'roll again', 'shake'],
   ['reroll', 'roll again', 'throw again'],
@@ -405,8 +437,37 @@ const starts = (t: string, v: string) =>
   t === v || (t.startsWith(v) && /^[\s,:.!]/.test(t.slice(v.length)));
 const clean = (t: string) => t.toLowerCase().trim();
 
-function verbOf(text: string): MiniIcon | undefined {
+/** Whether a view shows cards or tiles to draw. */
+export const hasCards = (parts: Part[]) =>
+  parts.some(
+    (p) =>
+      p.kind === 'hand' ||
+      p.kind === 'table' ||
+      ((p.kind === 'grid' || p.kind === 'track') && p.cells.some((c) => c?.card)) ||
+      (p.kind === 'scene' && p.shapes.some((s) => 'card' in s)),
+  );
+
+const DRAWN =
+  /\b(line|lines|edge|side|wall|bridge|fence|border|boundary|path|route|river|loop|box|square|circle|shape|curve|stroke|mark|cross|plot|outline|between|across|from \w+ to)\b/;
+const TAKEN =
+  /\b(card|cards|tile|tiles|deck|stock|pile|domino|dominoes|boneyard|bag|letter|token)\b/;
+const TIED =
+  /\b(offer|propose|accept|agree to|claim|decline|refuse|reject|take)( a| the| this)? draw\b|^draw offer/;
+
+/** What "draw" means in `t`: taking a card, marking a line, or a tie. */
+function drawSense(t: string, cards = true): 'card' | 'line' | 'tie' | undefined {
+  if (TIED.test(t)) return 'tie';
+  if (!starts(t, 'draw')) return;
+  if (TAKEN.test(t)) return 'card';
+  if (DRAWN.test(t)) return 'line';
+  return cards ? 'card' : 'line';
+}
+
+function verbOf(text: string, cards = true): MiniIcon | undefined {
   const t = clean(text);
+  const sense = drawSense(t, cards);
+  if (sense === 'line') return 'place';
+  if (sense === 'tie') return /^(decline|refuse|reject)/.test(t) ? 'pass' : 'yes';
   if (/^(go |move |slide |shift )?(up|down|left|right)\b/.test(t))
     return t.match(/up|down|left|right/)![0] as MiniIcon;
   // "Keep 5 and bank 200" is about banking.
@@ -422,9 +483,10 @@ function verbOf(text: string): MiniIcon | undefined {
   return best?.[0];
 }
 
-/** Other common words for what `text` says. */
-export function commonAliases(text: string): string[] {
+/** Other common words for what `text` says. `cards` is whether the view has any. */
+export function commonAliases(text: string, cards = true): string[] {
   const t = clean(text);
+  if (drawSense(t, cards) === 'line') return ['add', 'place', 'mark'];
   const find = (s: string) =>
     ALIKE.filter(([v]) => starts(s, v)).sort((a, b) => b[0].length - a[0].length)[0];
   const then = t.split(/ and |, then /)[1];
@@ -441,14 +503,22 @@ export interface Doing {
   way?: MiniIcon;
   takes?: boolean;
   input?: 'pick' | 'enter' | 'range';
+  /** Whether the view has cards to draw. */
+  cards?: boolean;
 }
 
 /** The kind of action something most likely is. */
 export function iconOf(d: Doing): MiniIcon {
+  const board = d.to?.kind === 'grid' || d.to?.kind === 'track';
+  const cards = d.cards !== false && !(board && !hasCards([d.to!]));
+  const sense = drawSense(clean(d.label), cards);
   const named = d.move
-    ? verbOf(d.move.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' '))
+    ? verbOf(
+        d.move.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' '),
+        sense ? sense === 'card' : cards,
+      )
     : undefined;
-  const said = verbOf(d.label);
+  const said = verbOf(d.label, cards);
   if (d.input === 'range') return said === 'bid' || named === 'bid' ? 'bid' : 'number';
   if (d.input === 'enter')
     return d.to?.kind === 'keys' &&
@@ -457,7 +527,6 @@ export function iconOf(d: Doing): MiniIcon {
       : 'word';
   if (d.input === 'pick') return said ?? named ?? 'choose';
   if (d.takes) return 'attack';
-  const board = d.to?.kind === 'grid' || d.to?.kind === 'track';
   if (d.from) {
     if (said === 'attack' || named === 'attack' || (board && starts(clean(d.label), 'take')))
       return 'attack';
@@ -479,6 +548,12 @@ export function iconOf(d: Doing): MiniIcon {
   if (numberIn(d.label.trim()) !== undefined) return 'number';
   return 'choose';
 }
+
+const TRAVELS = new Set<MiniIcon>(['move', 'up', 'down', 'left', 'right', 'attack']);
+
+/** Whether a move between two targets carries something from one to the other. */
+export const travels = (icon: MiniIcon, label: string) =>
+  TRAVELS.has(icon) && !/^(place|put|set|lay|add|drop)\b/.test(clean(label));
 
 /** Whether landing on `z` from `a` looks like taking another side's piece. */
 export function takes(parts: Part[], a: number, z: number, me: Seat): boolean {

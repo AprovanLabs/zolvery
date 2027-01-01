@@ -253,7 +253,7 @@ export default defineMini<Valley & Steps<Step>>({
     play: { icon: 'yes', aliases: ['check', 'run history', 'submit'] },
     hint: {
       icon: 'choose',
-      aliases: ['clue', 'help'],
+      aliases: ['clue'],
       about: ['puts the next event in its place'],
     },
   },
@@ -303,7 +303,6 @@ export default defineMini<Valley & Steps<Step>>({
       a11y: {
         label: 'Get a hint',
         thing: 'hint',
-        about: [s.level === null && 'a solve with hints stays off the daily board'],
       },
     };
     const back = undoTo(s);

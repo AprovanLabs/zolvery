@@ -9,7 +9,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Ending, endingFor, type LogLine, type MatchHost, type Whose } from 'zolvery/runtime';
+import {
+  type Ending,
+  endingFor,
+  type LogLine,
+  type MatchHost,
+  shareDrafts,
+  type Whose,
+} from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { still } from '../app/motion';
 import { untilTouched } from '../app/scroll';
@@ -79,18 +86,22 @@ function Refusal({
   const refusal = last?.host === host ? last : null;
   const watched = useMemo<MatchHost | null>(
     () =>
-      host && {
-        id: host.id,
-        get: () => host.get(),
-        subscribe: (l) => host.subscribe(l),
-        close: () => host.close(),
-        run: host.run,
-        async move(m) {
-          const out = await host.move(m);
-          setRefusal(out.ok ? null : { reason: out.reason, host });
-          return out;
+      host &&
+      shareDrafts(
+        {
+          id: host.id,
+          get: () => host.get(),
+          subscribe: (l) => host.subscribe(l),
+          close: () => host.close(),
+          run: host.run,
+          async move(m) {
+            const out = await host.move(m);
+            setRefusal(out.ok ? null : { reason: out.reason, host });
+            return out;
+          },
         },
-      },
+        host,
+      ),
     [host],
   );
   useEffect(() => {

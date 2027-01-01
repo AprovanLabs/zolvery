@@ -1,15 +1,24 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef, useState, useSyncExternalStore } from 'react';
 import type { Outcome, Seat } from '../api';
 import { MatchContext, useMatch } from '../view/context';
-import { keepDraft, keepsDrafts, keptDraft } from '../view/drafts';
+import {
+  draftTurn,
+  keepDraft,
+  keepsDrafts,
+  keptDraft,
+  noteDraft,
+  watchDrafts,
+} from '../view/drafts';
 import { useKeys, useTouch } from './keys';
 import { SendGate } from './send';
+
+const still = () => () => {};
 
 /**
  * State that lasts for one position and resets after every accepted move.
  * With `key`, it lasts until `key` changes instead. Name it with `keep` to
- * hold on to it across a reload of an online match. Kept drafts are plain
- * data, and null drops one.
+ * hold on to it across a reload of an online match, and to share it with the
+ * `draft` of the game's mini view. Kept drafts are plain data, and null drops one.
  */
 export function useDraft<T>(
   empty: T,
@@ -20,16 +29,23 @@ export function useDraft<T>(
   const seq = key ?? at;
   const now = useRef(seq);
   now.current = seq;
-  const [draft, set] = useState<{ seq: string | number; value: T } | null>(null);
-  const name = keep !== undefined && keepsDrafts() ? keep.slice(0, 100) : null;
+  const [draft, set] = useState<{ seq: string | number; value: T; turn: number } | null>(null);
+  const named = keep?.slice(0, 100);
+  const name = named !== undefined && keepsDrafts() ? named : null;
+  const turnNow = () => (named === undefined ? 0 : draftTurn(named));
+  const turn = useSyncExternalStore(named === undefined ? still : watchDrafts, turnNow, turnNow);
   const kept = name === null ? undefined : (keptDraft(name, seq) as T | undefined);
   return [
-    draft && draft.seq === seq ? draft.value : kept === undefined ? empty : kept,
+    draft && draft.seq === seq && draft.turn === turn
+      ? draft.value
+      : kept === undefined
+        ? empty
+        : kept,
     (value) => {
       // A late write from an earlier position leaves the current draft alone.
       if (now.current !== seq) return;
-      if (name !== null) keepDraft(name, seq, value);
-      set({ seq, value });
+      if (named !== undefined) (keepsDrafts() ? keepDraft : noteDraft)(named, seq, value);
+      set({ seq, value, turn: turnNow() });
     },
   ];
 }
