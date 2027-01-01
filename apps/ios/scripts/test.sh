@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds for the simulator and runs the tests against a local server.
 # Needs `pnpm build` at the repository root first. Results go to out/.
-#   scripts/test.sh            unit and chat tests
+#   scripts/test.sh            unit and simulator tests
+#   scripts/test.sh <Test>     only one test class or method, such as AppTests
 #   scripts/test.sh messages   only the exploratory run inside the Messages app
 #   scripts/test.sh pick       only print which simulator it would use
 set -euo pipefail
@@ -11,6 +12,8 @@ root=$(cd ../.. && pwd)
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 origin=http://127.0.0.1:$port
 mode=${1:-chat}
+pick=$mode
+mode=${mode%%/*}
 sim=${SIMULATOR:-$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 best = None
@@ -36,10 +39,12 @@ xcrun simctl uninstall "$sim" app.aprovan.zolvery 2>/dev/null || true
 
 data=$(mktemp -d)
 (cd "$root" && PORT=$port HOST=127.0.0.1 DATA_DIR=$data ORIGIN=$origin ZOLVERY_DEV=1 ZOLVERY_AI_FAKE=1 \
+  APPLE_TEAM_ID=L372MAKSL2 PRIVACY_CONTACT=support@example.test \
   OPENROUTER_API_KEY= exec node --max-old-space-size=96 dist/server.mjs) >"out/server-$mode.log" 2>&1 &
 server=$!
 notes=
-trap 'kill $server $notes 2>/dev/null || true; rm -rf "${data:?}"' EXIT
+handoff=
+trap 'kill $server $notes $handoff 2>/dev/null || true; rm -rf "${data:?}"' EXIT
 for _ in $(seq 60); do
   kill -0 $server 2>/dev/null || break
   curl -fs "$origin/health" >/dev/null && break
@@ -47,9 +52,19 @@ for _ in $(seq 60); do
 done
 { kill -0 $server 2>/dev/null && curl -fs "$origin/health" >/dev/null; } || { cat "out/server-$mode.log" >&2; exit 1; }
 
-terms=$(sed -n 's/^export const TERMS_VERSION = \([0-9]*\);/\1/p' "$root/packages/kit/src/platform/terms.ts")
+terms=$(curl -fs "$origin/api/app/catalog" | python3 -c 'import json,sys; print(json.load(sys.stdin)["terms"])') ||
+  { echo "The server has no app catalog. Run pnpm build again." >&2; exit 1; }
 export TEST_RUNNER_ZOLVERY_ORIGIN=$origin TEST_RUNNER_ZOLVERY_SHOTS=$PWD/out/shots TEST_RUNNER_ZOLVERY_TERMS=$terms
+# A second address for the same server, where sign-in goes through the system sheet.
+side=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+node scripts/handoff-proxy.mjs "$side" "$origin" >"out/handoff-$mode.log" 2>&1 &
+handoff=$!
+export TEST_RUNNER_ZOLVERY_HANDOFF=http://127.0.0.1:$side
 only=(-skip-testing:ZolveryUITests/MessagesTests)
+case $pick in
+  chat | messages) ;;
+  *) only=(-only-testing:"ZolveryUITests/$pick") ;;
+esac
 if [ "$mode" = messages ]; then
   export TEST_RUNNER_ZOLVERY_MESSAGES=1
   only=(-only-testing:ZolveryUITests/MessagesTests)

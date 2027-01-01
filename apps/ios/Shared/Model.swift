@@ -1,99 +1,219 @@
 import Foundation
 
-/// Where a match stands. It never holds game state.
-struct MatchState: Decodable, Equatable {
-  struct Seat: Decodable, Equatable {
+/// `GET /api/app/catalog`: the games this app offers.
+struct Catalog: Codable, Equatable {
+  struct Category: Codable, Equatable, Identifiable {
+    var id: String
     var name: String
-    var bot: Bool
   }
 
-  var id: String
-  var seq: Int
-  var me: Int?
-  var turn: [Int]
-  var seats: [Seat]
-  var winners: [Int]?
-  var botting: Bool
-  /// How a match ended that every seat played together: won, lost, done, or early after a forfeit.
-  var coop: String? = nil
+  var v: Int
+  var terms: Int
+  var pages: Pages
+  var categories: [Category]
+  var games: [Game]
 
-  var over: Bool { winners != nil }
-  var myTurn: Bool { !over && me.map { turn.contains($0) } ?? false }
-  /// True when someone else, and not only a computer, is at the table.
-  var hasOthers: Bool { seats.enumerated().contains { $0.offset != me && !$0.element.bot } }
+  private enum CodingKeys: String, CodingKey { case v, terms, pages, categories, games }
 
-  func name(_ seat: Int) -> String { seats.indices.contains(seat) ? seats[seat].name : "Someone" }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    v = try c.decode(Int.self, forKey: .v)
+    terms = try c.decode(Int.self, forKey: .terms)
+    pages = (try? c.decode(Pages.self, forKey: .pages)) ?? Pages()
+    categories = (try? c.decode([Category].self, forKey: .categories)) ?? []
+    // One unreadable game shouldn't hide the rest.
+    games = try c.decode([Lossy<Game>].self, forKey: .games).compactMap(\.value).filter(\.isValid)
+  }
 
-  var isValid: Bool {
-    Site.validID(id) && seq >= 0 && seq < 1_000_000 && seats.count <= 16 && turn.count <= 16
-      && (winners?.count ?? 0) <= 16
+  func game(_ slug: String) -> Game? { games.first { $0.slug == slug } }
+  func name(_ slug: String) -> String {
+    game(slug)?.name ?? slug.replacingOccurrences(of: "-", with: " ").capitalized
+  }
+
+  /// Games for a chat of `people`. Those that seat everyone come first.
+  func forChat(_ people: Int) -> [Game] {
+    let all = games.filter { $0.chat != nil }
+    return all.filter { $0.chat!.fits(people) } + all.filter { !$0.chat!.fits(people) }
   }
 }
 
-struct TableState: Decodable, Equatable {
+private struct Lossy<T: Decodable>: Decodable {
+  var value: T?
+  init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+/// Pages of the site that native menus open.
+struct Pages: Codable, Equatable {
+  var home = "/"
+  var turns = "/tables"
+  var account = "/account"
+  var delete = "/account?delete=1"
+  var signin = "/signin"
+  var support = "/support"
+  var index = "/games"
+  var terms = "/terms"
+  var privacy = "/privacy"
+
+  init() {}
+
+  init(from decoder: Decoder) throws {
+    let given = try decoder.singleValueContainer().decode([String: String].self)
+    let fields: [(String, WritableKeyPath<Pages, String>)] = [
+      ("home", \.home), ("turns", \.turns), ("account", \.account), ("delete", \.delete),
+      ("signin", \.signin), ("support", \.support), ("index", \.index), ("terms", \.terms),
+      ("privacy", \.privacy),
+    ]
+    for (k, f) in fields {
+      if let p = given[k], Site.validPage(p) { self[keyPath: f] = p }
+    }
+  }
+}
+
+struct Game: Codable, Equatable, Identifiable, Hashable {
+  struct Seats: Codable, Equatable, Hashable {
+    var min: Int
+    var max: Int
+  }
+
+  struct Chat: Codable, Equatable, Hashable {
+    var players: Int
+    var sizes: [Int]
+    var firstMove: Bool?
+    var start: String
+
+    func fits(_ people: Int) -> Bool { sizes.contains(people) }
+    func size(for people: Int) -> Int { fits(people) ? people : players }
+    func start(players n: Int) -> String {
+      n == players || start.contains("players=") ? start : Site.query(start, "players", "\(n)")
+    }
+  }
+
+  var slug: String
+  var name: String
+  var description: String?
+  var category: String?
+  var length: String?
+  var icon: String?
+  var path: String
+  var quick: String?
+  var invite: String?
+  var seats: Seats?
+  var daily: Bool?
+  var realtime: Bool?
+  var featured: Bool?
+  var chat: Chat?
+
+  var id: String { slug }
+
+  var isValid: Bool {
+    Site.validID(slug) && !name.isEmpty
+      && [path, quick, invite, chat?.start].allSatisfy { $0.map(Site.validPage) ?? true }
+  }
+
+  var dailyPath: String? { daily == true ? Site.query(path, "mode", "daily") : nil }
+
+  /// "2–4 players · Under 5 min"
+  var facts: String {
+    var out: [String] = []
+    if let s = seats, s.max > 0 {
+      if s.min != s.max { out.append("\(s.min)–\(s.max) players") }
+      else { out.append(s.max == 1 ? "1 player" : "\(s.max) players") }
+    }
+    if let l = ["quick": "Under 5 min", "medium": "5–20 min", "long": "Over 20 min"][length ?? ""] { out.append(l) }
+    return out.joined(separator: " · ")
+  }
+
+  func matches(_ text: String) -> Bool {
+    let words = text.lowercased().split(separator: " ")
+    let hay = "\(name) \(description ?? "") \(category ?? "")".lowercased()
+    return words.allSatisfy { hay.contains($0) }
+  }
+}
+
+/// Where a table stands, as the page reports it. Holds nothing hidden.
+struct ChatTable: Decodable, Equatable {
   struct Player: Decodable, Equatable {
     var id: String
     var name: String
-    var ready: Bool
+  }
+  struct Match: Decodable, Equatable {
+    var id: String
+    var seq: Int
   }
 
   var id: String
   var game: String
+  var title: String
   var rev: Int
   var status: String
+  var seated: Bool
+  var myTurn: Bool
+  var invite: Bool
   var players: [Player]
-  var match: MatchState?
-  /// True while the host plays before anyone has accepted the invitation.
-  var ahead: Bool? = nil
+  var match: Match?
+  var caption: String
+  var subcaption: String
+  var summary: String
 
-  var isAhead: Bool { ahead == true && status == "playing" && match != nil }
+  private enum CodingKeys: String, CodingKey {
+    case id, game, title, rev, status, seated, myTurn, invite, players, match, caption, subcaption,
+      summary
+  }
 
-  var isValid: Bool {
-    Site.validID(id) && Site.validID(game) && ["waiting", "playing", "over"].contains(status)
-      && players.count <= 32 && (match?.isValid ?? true)
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    game = try c.decode(String.self, forKey: .game)
+    rev = try c.decode(Int.self, forKey: .rev)
+    status = try c.decode(String.self, forKey: .status)
+    seated = try c.decode(Bool.self, forKey: .seated)
+    myTurn = try c.decode(Bool.self, forKey: .myTurn)
+    invite = try c.decodeIfPresent(Bool.self, forKey: .invite) ?? false
+    players = try c.decodeIfPresent([Player].self, forKey: .players) ?? []
+    match = try c.decodeIfPresent(Match.self, forKey: .match)
+    title = trim(try c.decode(String.self, forKey: .title), 80)
+    let cap = trim(try c.decodeIfPresent(String.self, forKey: .caption), 80)
+    caption = cap.isEmpty ? title : cap
+    subcaption = trim(try c.decodeIfPresent(String.self, forKey: .subcaption), 80)
+    let sum = trim(try c.decodeIfPresent(String.self, forKey: .summary), 160)
+    summary = sum.isEmpty ? caption : sum
+    let matchOK = match.map { Site.validID($0.id) && (0..<10_000_000).contains($0.seq) } ?? true
+    guard Site.validID(id), Site.validID(game), ["waiting", "playing", "over"].contains(status),
+      players.count <= 64, matchOK
+    else { throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "invalid") }
+  }
+
+  var path: String { Site.path(table: id, match: match) }
+
+  /// The line for this player while the board is folded away.
+  var line: String {
+    if status == "over" { return subcaption.isEmpty ? "Game over" : subcaption }
+    if !seated { return invite ? "Join to play" : "Watching" }
+    if myTurn { return "Your turn" }
+    if invite { return "Waiting for someone to join" }
+    return subcaption.isEmpty ? "In progress" : subcaption
   }
 }
 
-/// The full `Table` the server sends, reduced to what the app reads.
-struct ServerTable: Decodable {
-  struct Match: Decodable {
-    struct Observation: Decodable {
-      struct Outcome: Decodable {
-        var winners: [Int]?
-        var coop: String?
-        var forfeit: Int?
-      }
-      var seq: Int
-      var me: Int?
-      var turn: [Int]
-      var seats: [MatchState.Seat]
-      var result: Outcome?
-    }
-    var id: String
-    var botting: Bool?
-    var observation: Observation
-  }
-  struct Invitation: Decodable { var open: [Int]? }
+func trim(_ s: String?, _ most: Int) -> String {
+  String((s ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(most))
+}
 
-  var id: String
-  var game: String
-  var rev: Int
-  var status: String
-  var players: [TableState.Player]
-  var match: Match?
-  var invitation: Invitation?
+/// What a bubble says. Everyone in the chat reads the same words.
+struct Bubble: Equatable {
+  var table: String
+  var path: String
+  var caption: String
+  var subcaption: String
+  var summary: String
+  var image: Data?
 
-  var state: TableState {
-    TableState(
-      id: id, game: game, rev: rev, status: status, players: players,
-      match: match.map { m in
-        let o = m.observation
-        return MatchState(
-          id: m.id, seq: o.seq, me: o.me, turn: o.turn, seats: o.seats,
-          winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false,
-          coop: o.result?.coop.map { o.result?.forfeit == nil ? $0 : "early" })
-      },
-      ahead: !(invitation?.open ?? []).isEmpty)
+  init(_ t: ChatTable) {
+    table = t.id
+    path = t.path
+    caption = t.caption
+    subcaption = t.subcaption
+    summary = t.summary
   }
 }
 
@@ -106,12 +226,20 @@ struct Actor: Decodable, Equatable {
   /// The server marks a guest with details such as `{ "until": … }`.
   private struct Guest: Decodable {}
 
+  init(id: String?, name: String, guest: Bool) {
+    self.id = id
+    self.name = name
+    self.guest = guest
+  }
+
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: Keys.self)
     id = try c.decodeIfPresent(String.self, forKey: .id)
     name = try c.decode(String.self, forKey: .name)
     guest = try c.decodeIfPresent(Guest.self, forKey: .guest) != nil
   }
+
+  var hasAccount: Bool { id != nil && !guest }
 }
 
 struct TableSummary: Decodable, Identifiable, Equatable {
@@ -122,68 +250,24 @@ struct TableSummary: Decodable, Identifiable, Equatable {
   var myTurn: Bool
 
   var line: String {
-    let who = others.isEmpty ? "" : " with \(others.joined(separator: ", "))"
+    let who = others.isEmpty ? "" : " with \(ListFormatter.localizedString(byJoining: others))"
     if myTurn { return "Your turn\(who)" }
-    if status == "waiting" { return "Waiting for players" }
-    return others.isEmpty ? "Waiting for someone to join" : "In progress\(who)"
+    if others.isEmpty { return "Waiting for someone to join" }
+    if status == "waiting" { return "Waiting to start\(who)" }
+    return "In progress\(who)"
   }
 }
 
-/// What `bridge.js` reports.
-enum BridgeEvent: Equatable {
-  case table(TableState, action: String?)
-  case moved(MatchState)
-  case session(id: String?, name: String)
-  case auth
-  case left
-  case unavailable(status: Int, reason: String)
-  case route(String)
-  case ready(String)
-  case share(URL)
-  /// Whether the page shows a game that also plays sideways.
-  case orientation(turns: Bool)
+struct TableInvite: Decodable, Identifiable, Equatable {
+  var table: String
+  var game: String
+  var title: String
+  var from: ChatTable.Player
+  var id: String { table }
+}
 
-  private struct Wire: Decodable {
-    var v: Int
-    var type: String
-    var action: String?
-    var table: TableState?
-    var match: MatchState?
-    var id: String?
-    var name: String?
-    var status: Int?
-    var reason: String?
-    var path: String?
-    var url: String?
-    var turns: Bool?
-  }
-
-  init?(_ text: String) {
-    guard text.utf8.count <= 32_768,
-      let w = try? JSONDecoder().decode(Wire.self, from: Data(text.utf8)), w.v == 1
-    else { return nil }
-    switch w.type {
-    case "table":
-      guard let t = w.table, t.isValid else { return nil }
-      self = .table(t, action: w.action)
-    case "moved":
-      guard let m = w.match, m.isValid else { return nil }
-      self = .moved(m)
-    case "session": self = .session(id: w.id, name: String((w.name ?? "").prefix(80)))
-    case "auth": self = .auth
-    case "left": self = .left
-    case "unavailable":
-      self = .unavailable(status: w.status ?? 0, reason: String((w.reason ?? "").prefix(200)))
-    case "route", "ready":
-      guard let p = w.path, p.hasPrefix("/"), p.count <= 2000 else { return nil }
-      self = w.type == "route" ? .route(p) : .ready(p)
-    case "share":
-      guard let u = w.url.flatMap({ URL(string: $0) }) else { return nil }
-      self = .share(u)
-    case "orientation":
-      guard let turns = w.turns else { return nil }
-      self = .orientation(turns: turns)
-    default: return nil
-    }
-  }
+struct PushSettings: Decodable, Equatable {
+  var on: Bool
+  var transports: [String]
+  var available: Bool { transports.contains("apns") }
 }

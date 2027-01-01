@@ -74,26 +74,12 @@ struct Credential: Codable, Equatable {
   }
 }
 
-/// Notes for testers, who have no debugger. Holds no tokens and no names.
+/// Timings and errors for the device log. Holds no tokens and no names.
 enum Journal {
-  private static let vault = Vault(site: .current)
-  private static let limit = 150
   private static let log = Logger(subsystem: "app.aprovan.zolvery", category: "journal")
   private static let side = Bundle.main.bundlePath.hasSuffix(".appex") ? "chat" : "app"
-  private static let clock: DateFormatter = {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.dateFormat = "MM-dd HH:mm:ss"
-    return f
-  }()
-
-  static func lines() -> [String] { vault.load([String].self, "journal") ?? [] }
 
   static func note(_ text: String) {
-    let line = "\(clock.string(from: Date())) \(side): \(text)"
-    log.notice("[zolvery] \(line, privacy: .public)")
-    vault.save(Array((lines() + [line]).suffix(limit)), "journal")
+    log.notice("[zolvery] \(side, privacy: .public): \(text, privacy: .public)")
   }
-
-  static func clear() { vault.write("journal", nil) }
 }

@@ -2,126 +2,86 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// Keeps one web store's session cookie in step with the shared keychain.
-@MainActor
-final class SessionSync: NSObject, WKHTTPCookieStoreObserver {
-  let site: Site
-  let vault: Vault
-  let store: WKHTTPCookieStore
-  /// The token both sides last agreed on.
-  private var known: String?
-  private var started = false
-  private var queue: Task<Bool, Never>?
-  var changed: (() -> Void)?
+typealias Reply = Result<[String: Any], BridgeError>
 
-  init(site: Site, store: WKHTTPCookieStore) {
-    self.site = site
-    vault = Vault(site: site)
-    self.store = store
-    super.init()
-    store.add(self)
-  }
-
-  func stop() { store.remove(self) }
-
-  nonisolated func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
-    Task { @MainActor in _ = await self.sync() }
-  }
-
-  /// Returns true when the web store took a different session from the keychain.
-  @discardableResult
-  func sync() async -> Bool {
-    let before = queue
-    let next = Task { @MainActor () -> Bool in
-      _ = await before?.value
-      return await self.step()
-    }
-    queue = next
-    return await next.value
-  }
-
-  private func step() async -> Bool {
-    let all = await store.allCookies()
-    let mine = all.first { $0.name == site.cookieName && $0.domain == site.host && !$0.value.isEmpty }
-    let shared = Credential.current(in: vault)
-    if started, mine?.value != known {
-      // This web view signed in or out.
-      let now = mine.map {
-        Credential(token: $0.value, expires: $0.expiresDate ?? Date().addingTimeInterval(7 * 86400))
-      }
-      if vault.save(now, Credential.key) {
-        known = now?.token
-        Journal.note(now == nil ? "session cleared" : "session saved")
-        changed?()
-      }
-      return false
-    }
-    let first = !started
-    started = true
-    known = shared?.token
-    if mine?.value == shared?.token { return false }
-    if let mine { await store.deleteCookie(mine) }
-    if let c = shared?.cookie(for: site) {
-      await store.setCookie(c)
-      Journal.note("session restored")
-    }
-    return !first
-  }
+/// Why a page can't be shown, from the page itself.
+struct Problem: Equatable {
+  var why: Trouble
+  var message: String
 }
 
-/// A web view of the site that reports what happens in it.
+/// Sign-in that leaves the web view for a sheet and comes back.
 @MainActor
-final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptMessageHandler
-{
+protocol Detour: AnyObject {
+  var agent: String { get }
+  func takes(_ url: URL) -> Bool
+  /// `done` gets the path to load next, or nil to stay.
+  func begin(_ url: URL, over window: UIWindow?, done: @escaping (String?) -> Void)
+  func cancel()
+}
+
+/// A web view of the site that talks to the page over bridge v2.
+@MainActor
+final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
   let site: Site
-  let chat: Bool
+  let surface: Surface
   let view: WKWebView
   let session: SessionSync
-  var onEvent: ((BridgeEvent) -> Void)?
-  /// Called with a path when the page heads somewhere this host doesn't show.
+  /// Answers the calls this host doesn't answer itself.
+  var onCall: ((Call) async -> Reply)?
+  /// Called with a path when the page heads somewhere `allows` refuses.
   var onLeave: ((String) -> Void)?
   var onOutside: ((URL) -> Void)?
-  /// Called when the page starts or stops allowing the phone to be held sideways.
-  var onTurns: ((Bool) -> Void)?
   var allows: (String) -> Bool = { _ in true }
+  var style = "expanded"
 
   @Published var failed = false
   @Published var loading = true
-  private(set) var path = "/"
+  @Published var problem: Problem?
+  @Published private(set) var path = "/"
+  /// True once the page has greeted this host over the bridge.
+  private(set) var greeted = false
   /// True once the page moved itself somewhere this host doesn't show.
   private(set) var wandered = false
   private var opened = Date()
   private var timed = false
   private var crashes = 0
+  private var closed = false
+  /// True from the end of a detour until the page it leads to has loaded.
+  private(set) var following = false
+  private let detour: Detour?
 
-  init(site: Site = .current, chat: Bool, store: WKWebsiteDataStore? = nil) {
+  init(site: Site = .current, surface: Surface, store: WKWebsiteDataStore? = nil, detour: Detour? = nil) {
     self.site = site
-    self.chat = chat
+    self.detour = detour
+    self.surface = surface
     let config = WKWebViewConfiguration()
     let data = store ?? .default()
     config.websiteDataStore = data
     config.allowsInlineMediaPlayback = true
-    config.applicationNameForUserAgent = "Mobile/15E148 ZolveryApp/1"
-    let host = "{\"origin\":\"\(site.name)\",\"chat\":\(chat)}"
-    let file = Bundle.main.url(forResource: "bridge", withExtension: "js")
-    let bridge = file.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+    config.applicationNameForUserAgent = "Mobile/15E148 ZolveryApp/\(Bridge.version)" + (detour.map { " \($0.agent)" } ?? "")
+    var script = Bridge.setup(site, surface)
+    #if DEBUG
+      // UI tests start as a player who knows every game's rules.
+      if ProcessInfo.processInfo.environment["ZOLVERY_KNOWN"] == "1" || TestHooks.known {
+        script += "try { localStorage.setItem('zolvery.known', '\"all\"') } catch {}"
+      }
+    #endif
     config.userContentController.addUserScript(
-      WKUserScript(
-        source: "window.__zolveryHost = \(host);\n\(bridge)", injectionTime: .atDocumentStart,
-        forMainFrameOnly: true))
+      WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     view = WKWebView(frame: .zero, configuration: config)
     session = SessionSync(site: site, store: data.httpCookieStore)
     super.init()
-    config.userContentController.add(WeakHandler(self), name: "zolvery")
+    config.userContentController.addScriptMessageHandler(
+      WeakHandler(self), contentWorld: .page, name: Bridge.handler)
     view.navigationDelegate = self
-    view.allowsBackForwardNavigationGestures = !chat
+    view.uiDelegate = self
     view.allowsLinkPreview = false
+    view.isOpaque = false
     view.backgroundColor = .white
     view.scrollView.backgroundColor = .white
-    if chat {
-      view.scrollView.bounces = false
-      view.scrollView.contentInsetAdjustmentBehavior = .never
-    }
+    view.scrollView.contentInsetAdjustmentBehavior = .never
+    if surface == .chat { view.scrollView.bounces = false }
     #if DEBUG
       view.isInspectable = true
     #endif
@@ -131,28 +91,60 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
     self.path = path
     wandered = false
     failed = false
+    problem = nil
     loading = true
+    greeted = false
     opened = Date()
     timed = false
     Task {
       await session.sync()
+      guard !closed else { return }
       view.load(URLRequest(url: site.url(path)))
     }
+  }
+
+  /// Follows a one-time address. A reload afterwards goes back to where the page was.
+  private func follow(_ next: String) {
+    let before = path
+    load(next)
+    following = true
+    if !Site.validPage(next) { path = before }
   }
 
   func reload() { load(path) }
   func settle() { if wandered { reload() } }
 
-  /// Picks up a session the other side changed.
-  func resume() {
+  /// Goes to another page, inside the loaded one when it can.
+  func go(_ path: String) {
     Task {
-      if await session.sync() { reload() }
+      if greeted, !failed, problem == nil, await send("navigate", ["path": path]) { return }
+      load(path)
     }
   }
 
+  /// Picks up a session the other side changed.
+  func resume() {
+    Task {
+      if await session.sync() { reload() } else { await send("resume") }
+    }
+  }
+
+  /// Tells the page something. False when the page didn't take it.
+  @discardableResult
+  func send(_ event: String, _ data: [String: Any] = [:]) async -> Bool {
+    guard greeted, !closed else { return false }
+    let r = try? await view.callAsyncJavaScript(
+      "return window.__zolveryBridge?.receive(e) ?? false",
+      arguments: ["e": Bridge.event(event, data)], in: nil, contentWorld: .page)
+    return (r as? Bool) ?? false
+  }
+
   func close() {
-    onEvent = nil
-    onTurns = nil
+    closed = true
+    detour?.cancel()
+    onCall = nil
+    onLeave = nil
+    onOutside = nil
     session.stop()
     view.stopLoading()
     view.configuration.userContentController.removeAllScriptMessageHandlers()
@@ -160,61 +152,75 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
     view.removeFromSuperview()
   }
 
-  /// A picture of the game frame, for games with nothing hidden.
-  func snapshot() async -> UIImage? {
-    let js = """
-      (() => { const f = document.querySelector('.game-frame[data-ready]'); if (!f) return null;
-      const r = f.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()
-      """
-    guard let r = (try? await view.evaluateJavaScript(js)) as? [Double], r.count == 4 else {
-      return nil
-    }
-    let rect = CGRect(x: r[0], y: r[1], width: r[2], height: r[3]).intersection(view.bounds)
-    guard rect.width > 50, rect.height > 50 else { return nil }
-    let c = WKSnapshotConfiguration()
-    c.rect = rect
-    c.snapshotWidth = 320
-    return try? await view.takeSnapshot(configuration: c)
-  }
-
   // MARK: Bridge
 
-  func userContentController(
-    _ controller: WKUserContentController, didReceive message: WKScriptMessage
-  ) {
+  fileprivate func hear(_ message: WKScriptMessage) async -> String {
     let o = message.frameInfo.securityOrigin
-    guard message.frameInfo.isMainFrame, site.owns(scheme: o.protocol, host: o.host, port: o.port),
-      let text = message.body as? String, let event = BridgeEvent(text)
-    else { return }
-    switch event {
-    case .route(let p):
+    guard !closed, message.frameInfo.isMainFrame,
+      site.owns(scheme: o.protocol, host: o.host, port: o.port)
+    else { return Bridge.reply(.failure(.unsupported)) }
+    guard let text = message.body as? String else { return Bridge.reply(.failure(.invalid)) }
+    switch Bridge.parse(text, site: site, surface: surface) {
+    case .failure(let e):
+      Journal.note("bridge call refused: \(e.rawValue)")
+      return Bridge.reply(.failure(e))
+    case .success(let call):
+      return Bridge.reply(await answer(call))
+    }
+  }
+
+  private func answer(_ call: Call) async -> Reply {
+    let ok: Reply = .success([:])
+    // A page that lost the server can find it again by itself.
+    if problem?.why == .offline {
+      switch call {
+      case .ready, .table: problem = nil
+      default: break
+      }
+    }
+    switch call {
+    case .hello(let versions):
+      guard versions.contains(Bridge.version) else { return .failure(.unsupported) }
+      greeted = true
+      loading = false
+      return .success([
+        "v": Bridge.version, "capabilities": Bridge.capabilities(surface), "style": style,
+      ])
+    case .route(let p, _, _):
       if !allows(p) {
         wandered = true
         onLeave?(p)
-        return
+        return ok
       }
+      wandered = false
       path = p
-    case .table(let t, _):
-      // Waiting for players or to accept an invitation isn't loading time.
-      if t.match == nil || (t.isAhead && t.match?.me == nil) { timed = true }
+      loading = false
     case .ready:
       if !timed {
         timed = true
         Journal.note(String(format: "board ready in %.2fs", Date().timeIntervalSince(opened)))
       }
       crashes = 0
-    case .orientation(let turns):
-      onTurns?(turns)
-      return
-    case .auth, .session:
-      Task {
-        await session.sync()
-        onEvent?(event)
-      }
-      return
+      loading = false
+    case .session:
+      await session.sync()
+    case .appTransaction:
+      let jws = await Install.shared.jws(API(site: site, surface: surface))
+      return .success(["jws": jws.map { $0 as Any } ?? NSNull()])
+    case .haptic(let f):
+      Haptics.play(f)
+      return ok
+    case .unavailable(let why, let message):
+      Journal.note("unavailable: \(why.rawValue)")
+      loading = false
+      problem = Problem(why: why, message: message)
+    case .openOutside(let url):
+      onOutside?(url)
+      return ok
     default: break
     }
-    onEvent?(event)
+    guard let onCall else { return .failure(.failed) }
+    return await onCall(call)
   }
 
   // MARK: Navigation
@@ -226,30 +232,84 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
     // Game frames have their own sandbox.
     if let frame = action.targetFrame, !frame.isMainFrame { return .allow }
     if url.scheme == "about" { return .allow }
-    if site.owns(url) {
-      let p = (url.path.isEmpty ? "/" : url.path) + (url.query.map { "?\($0)" } ?? "")
+    if let detour, detour.takes(url) {
+      let blank = webView.url == nil || webView.backForwardList.currentItem == nil
+      detour.begin(url, over: webView.window) { [weak self] next in
+        guard let self, !closed else { return }
+        if let next {
+          follow(next)
+        } else if blank {
+          Task { _ = await self.onCall?(.close) }
+        }
+      }
+      return .cancel
+    }
+    if let p = site.path(of: url) {
       if !allows(p) {
         onLeave?(p)
         return .cancel
       }
       if action.targetFrame == nil {
-        if chat { onLeave?(p) } else { webView.load(action.request) }
+        webView.load(action.request)
         return .cancel
       }
       return .allow
     }
-    if !chat && Site.isIssuer(url) { return .allow }
-    if ["http", "https", "mailto"].contains(url.scheme ?? "") { onOutside?(url) }
+    if surface == .app && Site.isIssuer(url) {
+      if action.targetFrame == nil {
+        webView.load(action.request)
+        return .cancel
+      }
+      return .allow
+    }
+    if Site.isProvider(url) {
+      Journal.note("kept a sign-in page out of Safari")
+      if surface == .app { Task { load("/signin?error=failed") } }
+      return .cancel
+    }
+    if ["http", "https", "mailto", "tel", "sms"].contains(url.scheme?.lowercased() ?? "") {
+      onOutside?(url)
+    }
     return .cancel
   }
 
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if let url = action.request.url {
+      if site.owns(url) {
+        webView.load(action.request)
+      } else if !Site.isProvider(url) {
+        onOutside?(url)
+      }
+    }
+    return nil
+  }
+
+  /// The page asks the player before it requests motion, so only the site's own frame gets it.
+  func webView(
+    _ webView: WKWebView,
+    requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> WKPermissionDecision {
+    surface == .app && frame.isMainFrame
+      && site.owns(scheme: origin.protocol, host: origin.host, port: origin.port) ? .grant : .deny
+  }
+
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    guard !closed else { return }
+    greeted = false
+    // Known before the page reports its route, which can come after its session.
+    following = false
+    if surface == .app, let p = webView.url.flatMap(site.path(of:)), Site.validPage(p) { path = p }
     // A new page says for itself whether it turns.
-    onTurns?(false)
+    if surface == .app, let onCall { Task { _ = await onCall(.orientation(turns: false)) } }
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     loading = false
+    guard !closed else { return }
     Task { await session.sync() }
   }
 
@@ -267,44 +327,71 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
   private func fail(_ error: Error) {
     let e = error as NSError
     // Cancelled, or stopped by the policy above.
-    if e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) { return }
+    if closed || e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) {
+      return
+    }
     Journal.note("page failed: \(e.domain) \(e.code)")
-    onTurns?(false)
+    if surface == .app, let onCall { Task { _ = await onCall(.orientation(turns: false)) } }
     loading = false
+    following = false
     failed = true
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard !closed else { return }
     crashes += 1
-    onTurns?(false)
     Journal.note("web content process ended (\(crashes))")
     if crashes <= 1 { reload() } else { failed = true }
   }
 }
 
 /// The content controller holds its handler strongly.
-private final class WeakHandler: NSObject, WKScriptMessageHandler {
+@MainActor
+private final class WeakHandler: NSObject, WKScriptMessageHandlerWithReply {
   weak var target: WebHost?
   init(_ target: WebHost) { self.target = target }
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage
-  ) {
-    target?.userContentController(controller, didReceive: message)
+  ) async -> (Any?, String?) {
+    guard let target else { return (Bridge.reply(.failure(.failed)), nil) }
+    return (await target.hear(message), nil)
   }
 }
 
+@MainActor
+enum Haptics {
+  static let key = "haptics"
+  static var on: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+
+  static func play(_ f: Feel) {
+    guard on else { return }
+    switch f {
+    case .tap: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
+    case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    }
+  }
+}
+
+#if DEBUG
+  /// Lets UI tests reach the extension, which takes no launch environment.
+  enum TestHooks {
+    static var known: Bool { Vault(site: .current).read("known") != nil }
+  }
+#endif
+
 struct WebSurface: View {
   @ObservedObject var host: WebHost
+  /// What the button on a problem screen says and does.
+  var leave: (label: String, run: () -> Void)?
 
   var body: some View {
     ZStack {
       Embedded(view: host.view)
-      if host.failed {
-        Notice(
-          icon: "wifi.slash", title: "Can't reach Zolvery",
-          text: "Check your connection and try again.", action: "Try again"
-        ) { host.reload() }
-        .background(Color.white)
+      if host.failed || host.problem?.why == .offline {
+        Notice.offline { host.reload() }.background(Color.white)
+      } else if let p = host.problem {
+        ProblemView(problem: p, leave: leave).background(Color.white)
       } else if host.loading {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white)
       }
@@ -312,14 +399,41 @@ struct WebSurface: View {
   }
 }
 
+struct ProblemView: View {
+  let problem: Problem
+  var leave: (label: String, run: () -> Void)?
+
+  private var look: (icon: String, title: String, text: String) {
+    switch problem.why {
+    case .closed: ("clock", "This table has closed", "Tables close when everyone leaves or time runs out.")
+    case .barred: ("hand.raised", "You can't join this table", "One of you may have blocked the other.")
+    case .removed: ("xmark.circle", "This game was removed", "It isn't available anymore.")
+    case .notInApp: ("square.dashed", "Not in the app", "This isn't available in the app.")
+    case .offline: ("wifi.slash", "Can't reach Zolvery", "Check your connection and try again.")
+    }
+  }
+
+  var body: some View {
+    Notice(
+      icon: look.icon, title: look.title,
+      text: problem.message.isEmpty ? look.text : problem.message,
+      action: leave?.label, run: leave?.run ?? {})
+  }
+}
+
 private struct Embedded: UIViewRepresentable {
   let view: WKWebView
   func makeUIView(context: Context) -> UIView {
     let box = UIView()
+    place(in: box)
+    return box
+  }
+  func updateUIView(_ box: UIView, context: Context) {
+    if view.superview == nil { place(in: box) }
+  }
+  private func place(in box: UIView) {
     view.frame = box.bounds
     view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     box.addSubview(view)
-    return box
   }
-  func updateUIView(_ box: UIView, context: Context) {}
 }

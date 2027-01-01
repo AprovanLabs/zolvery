@@ -6,5 +6,7 @@
 	<array>
 		<string>$(AppIdentifierPrefix)$(ZOLVERY_BUNDLE_ID).shared</string>
 	</array>
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
 </dict>
 </plist>

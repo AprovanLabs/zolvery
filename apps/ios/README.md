@@ -1,38 +1,56 @@
-# iOS prototype
+# iOS app
 
-A Swift app and iMessage extension for trying Zolvery inside Messages on iPhone (iOS 18 and later). The web app stays the default on iOS; see [decision 0059](../../docs/decisions/0059-ios-prototype.md).
+The Zolvery app for iPhone (iOS 18 and later) and its iMessage extension. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
 
-Both load the live site. A bubble holds only a table link such as `https://zolvery.com/table/:id?turn=abcd1234.7`.
+The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
 
-| Folder               | Holds                                                               |
-| -------------------- | ------------------------------------------------------------------- |
-| `App/`               | The home screen, test notes, and a debug-only stand-in for Messages |
-| `Messages/`          | The extension's view controller                                     |
-| `Chat/`              | The game picker, the board screen, and the rules for when to send   |
-| `Shared/`            | The web view, the shared session, the API client, and `bridge.js`   |
-| `Tests/`, `UITests/` | Unit tests and simulator tests                                      |
+| Folder               | Holds                                                            |
+| -------------------- | ---------------------------------------------------------------- |
+| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages     |
+| `Messages/`          | The extension's view controller                                  |
+| `Chat/`              | The game picker, the board screen, sending, and shared controls  |
+| `Shared/`            | The web view, the bridge, the shared session, and the API client |
+| `Config/`            | Info.plist files, entitlements, and the privacy manifest         |
+| `Tests/`, `UITests/` | Unit tests and simulator tests                                   |
 
-`Shared/bridge.js` runs only in the site's main frame. It reports where a table stands and never passes on game state. `e2e/ios-bridge.spec.ts` checks it against the site. The site also reads `window.__zolveryHost` in `apps/web/src/app/host.ts`. Inside a chat it opens only casual turn-based invitations and hides its own send buttons and notification offers. The app stays in portrait, except while the page shows a game with `orientation: 'any'`, which `bridge.js` reports.
+## How it works
 
-Choosing a game opens an [invitation](../../docs/decisions/0066-chat-invitations.md) for two. Where the host has the first turn, the board opens at once and the first move sends the invitation. The other player taps **Accept invite** and plays from there.
+- **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
+- A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
+- Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
+- The app and the extension share one session through the keychain. Sign-in happens in the app.
+- `zolvery.com` links to tables and games open in the app. Notifications are off until the player turns them on.
+- The page's own question comes before tilt controls. The web view then grants motion access to the site's main frame only.
+- On iOS 26.2 and later, where Apple says age rules apply, the app and the extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. Older systems skip the check.
+- Once a session exists, native code and the page (through the `appTransaction` bridge call) send Apple's signed app transaction to `/api/app/transaction`, so the server can act when a parent withdraws consent. A server without that route is left alone.
+- When the server turns on sign-in with Apple or Google, it sends the web view to `/api/auth/handoff`. The app opens that in a private `ASWebAuthenticationSession` and loads the result in the same web view. Confirming an account deletion, including the visit to Apple that revokes Sign in with Apple, takes the same path. The app never opens Apple's or Google's sign-in pages in Safari, and `scripts/archive.sh` refuses a build without the handoff.
+- The app stays in portrait, except while a game that also plays sideways is open.
 
-After a move passes the turn, the extension sends the bubble. If Messages refuses, the **Send move** button does it. The sheet then collapses. In the iOS 26 and 27 simulators, Messages accepts that send but holds the bubble in the compose field until the player sends it. Bubbles use the server's link preview when there is one. Otherwise games with nothing hidden show a snapshot of the board, and the rest show their icon.
+## In Messages
+
+Choosing a game opens a table with that game's chat preset, sized for the conversation when it can be. A newcomer gives a name first.
+
+When the page reports a finished turn, the extension sends a bubble and collapses. If Messages refuses, the page offers **Send**, and as a last resort the bubble waits in the compose field. After the final move the board stays open. In the simulator, Messages accepts a send but holds the bubble in the compose field until the player sends it.
+
+A bubble holds only a table link such as `https://zolvery.com/table/:id?turn=abcd1234.7`. Its picture is the server's link preview, drawn from what a spectator sees, or the game's icon.
 
 ## Build and test
 
 The **iOS** workflow does this for pull requests that touch this folder and keeps screenshots as an artifact. Run it by hand to include the Messages run. On a Mac with Xcode 26:
 
 ```sh
-pnpm build                 # at the repository root
-apps/ios/scripts/test.sh   # unit and chat tests against a local server
+pnpm build --skip-checks   # at the repository root
+apps/ios/scripts/test.sh   # unit and simulator tests against a local server
 apps/ios/scripts/test.sh messages   # an exploratory run in the simulator's Messages app
 ```
 
-`scripts/project.sh` generates `Zolvery.xcodeproj` from `project.yml`.
+`scripts/handoff-proxy.mjs` stands in for the server's side of the sign-in handoff during those tests.
+
+`scripts/project.sh` generates `Zolvery.xcodeproj` from `project.yml`. `pnpm icons` redraws the icons from the logo.
 
 ## TestFlight
 
-The app is `app.aprovan.zolvery` and its extension `app.aprovan.zolvery.messages`, under team `L372MAKSL2`. Both are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects. Keep it in step with `/privacy` and the App Privacy answers.
+The app is `app.aprovan.zolvery` and its extension `app.aprovan.zolvery.messages`, under team `L372MAKSL2`. Both are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
 
 On a Mac where Xcode is signed in to that team:
 
@@ -52,13 +70,15 @@ To upload from GitHub, create a Team key with Admin access under [Integrations](
 
 Then run the **iOS** workflow on `main` with **Upload a signed build to TestFlight** checked. `scripts/release.sh` only checks its settings unless given `--yes`.
 
+Turn notifications and universal links also need `APPLE_TEAM_ID`, `APNS_KEY_ID`, and `APNS_PRIVATE_KEY` on the server. See [`deploy/README.md`](../../deploy/README.md).
+
 ## What to check on two iPhones
 
-Open the app once, then find Zolvery under **+** in a conversation. **Test notes** on the app's home screen shares timings and errors.
+Open the app once, then find Zolvery under **+** in a conversation. Timings and errors go to the device log under the subsystem `app.aprovan.zolvery`.
 
-- Play 20 exchanges of Four in a Row and of Chess without the extension closing.
+- Play a full match in Messages, including a rematch.
 - A cold open from a bubble reaches a playable board in about 3 seconds.
-- The bubble sends by itself after a move, or one tap on **Send move** is acceptable.
 - A guest who joins in Messages appears in the app, and signing in through the app carries into Messages.
-- Dragging ships in Naval Battle doesn't collapse the sheet.
-- Note what happens in a chat with an Android phone.
+- With notifications on, a move made outside Messages at a turn-based table brings an alert that opens the table.
+- A shared table link opens in the app.
+- Choosing a profile picture and deleting an account both work.

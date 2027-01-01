@@ -16,19 +16,24 @@ xcodebuild archive -project Zolvery.xcodeproj -scheme Zolvery -configuration Rel
 
 app=$out/Products/Applications/Zolvery.app
 read_key() { plutil -extract "$1" raw -o - "$2"; }
+# Deleting an account linked to Apple needs the sign-in handoff in every build.
+grep -aq '/api/auth/handoff/finish' "$app/$(read_key CFBundleExecutable "$app/Info.plist")" ||
+  { echo "The app was built without the sign-in handoff" >&2; exit 1; }
 id=$(read_key CFBundleIdentifier "$app/Info.plist")
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 entitlements=$work/entitlements.plist
 
 sign() {
-  local bundle=$1 info=$1/Info.plist group
+  local bundle=$1 info=$1/Info.plist source=Config/$2.entitlements group
   sed -e "s/\$(AppIdentifierPrefix)/$team./g" -e "s/\$(ZOLVERY_BUNDLE_ID)/$id/g" \
-    Config/Shared.entitlements >"$entitlements"
+    "$source" >"$entitlements"
   if grep -q '\$(' "$entitlements"; then
-    echo "Config/Shared.entitlements uses a setting archive.sh doesn't fill in" >&2
+    echo "$source uses a setting archive.sh doesn't fill in" >&2
     exit 1
   fi
+  # TestFlight and App Store builds get push from Apple's production servers.
+  if [ "$2" = App ]; then plutil -replace aps-environment -string production "$entitlements"; fi
   plutil -replace application-identifier -string \
     "$team.$(read_key CFBundleIdentifier "$info")" "$entitlements"
   plutil -replace 'com\.apple\.developer\.team-identifier' -string "$team" "$entitlements"
@@ -43,7 +48,7 @@ sign() {
 }
 
 # The extension first, since the app's signature covers it.
-sign "$app/PlugIns/ZolveryMessages.appex"
-sign "$app"
+sign "$app/PlugIns/ZolveryMessages.appex" Shared
+sign "$app" App
 codesign --verify --deep --strict "$app"
 plutil -replace ApplicationProperties.Team -string "$team" "$out/Info.plist"

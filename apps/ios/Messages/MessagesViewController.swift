@@ -9,6 +9,7 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
   override func viewDidLoad() {
     super.viewDidLoad()
     model.conversation = self
+    model.age.host = { [weak self] in self }
     // Info.plist's UIUserInterfaceStyle doesn't reach an extension.
     overrideUserInterfaceStyle = .light
     let host = UIHostingController(rootView: ChatView(model: model))
@@ -25,18 +26,19 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
     model.expanded = presentationStyle == .expanded
     Journal.note("active with \(conversation.remoteParticipantIdentifiers.count) others")
     if let m = conversation.selectedMessage { open(m) }
-    model.resume()
+    if model.age.open { model.resume() }
   }
 
   override func didBecomeActive(with conversation: MSConversation) {
     super.didBecomeActive(with: conversation)
-    if case .table = model.screen, presentationStyle == .compact { expand() }
+    if model.screen != .picker, presentationStyle == .compact { expand() }
+    if !model.age.open { Task { await model.age.run() } }
   }
 
   override func willResignActive(with conversation: MSConversation) {
     super.willResignActive(with: conversation)
     // Closing the web view frees its socket.
-    model.back()
+    model.rest()
   }
 
   override func didSelect(_ message: MSMessage, conversation: MSConversation) {
@@ -46,8 +48,7 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
 
   override func didReceive(_ message: MSMessage, conversation: MSConversation) {
     super.didReceive(message, conversation: conversation)
-    // The open board follows along by itself. Fetching covers a web view that fell behind.
-    if let id = keep(message) { model.catchUp(id) }
+    if let id = keep(message) { model.arrived(id) }
   }
 
   // Messages may hold an accepted bubble in the compose field until the player sends it.
@@ -76,7 +77,7 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
 
   private func open(_ m: MSMessage) {
     if let id = keep(m) {
-      model.show(id)
+      model.open(id, path: m.url.flatMap { model.api.site.path(of: $0) })
     } else {
       Journal.note("bubble with an unknown link")
     }
@@ -88,6 +89,8 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
     let ids = activeConversation?.remoteParticipantIdentifiers.map(\.uuidString).sorted() ?? []
     return String(ids.joined(separator: ",").prefix(200))
   }
+
+  var people: Int { (activeConversation?.remoteParticipantIdentifiers.count ?? 1) + 1 }
 
   func expand() {
     if presentationStyle != .expanded { requestPresentationStyle(.expanded) }
@@ -142,8 +145,8 @@ final class MessagesViewController: MSMessagesAppViewController, Conversation {
     try await wait { c.insertText(text, completionHandler: $0) }
   }
 
-  func openApp(_ path: String) {
-    extensionContext?.open(Site.appLink(path)) { ok in
+  func open(_ link: URL) {
+    extensionContext?.open(link) { ok in
       if !ok { Journal.note("couldn't open the app") }
     }
   }
