@@ -5,7 +5,7 @@ import * as P from 'repo/games/twins-and-tens/pairs';
 function grid(seed: number, k: number, pairs: P.Pair[], held = false): Take {
   const cell = (i: number) => `[data-cell="${i}"]`;
   return {
-    open: { seed, settings: { level: 'medium' }, w: 460, h: 800, room: 500, dpr: 2.4, speed: 'normal', css: '.t-clear { padding: 0; min-height: 228px; align-content: center }' },
+    open: { seed, settings: { level: 'medium' }, w: 460, h: 800, room: 500, dpr: 2.4, speed: 'normal', css: '.t-clear { padding: 0; min-height: 460px; align-content: center }' },
     async prepare(s, o) {
       const st = (await s.start(o)).state;
       return { replay: [{ seat: 0, move: ['step', [[0, st.solution.slice(0, k)]]] }] };
@@ -14,8 +14,7 @@ function grid(seed: number, k: number, pairs: P.Pair[], held = false): Take {
       await c.skip(400);
       if (held) await c.click(c.loc(`[data-cell="${pairs[0][0]}"]`), { mark: false });
       await c.skip(300);
-      if (held) await c.fit('.z-cells', 10);
-      else { const b = await c.bounds([cell(0), cell(17)], 10); c.setClip({ ...b, height: b.height - 7 }); }
+      await c.fit('.z-cells', 10);
     },
     async play(c) {
       await c.rec(0.3);
