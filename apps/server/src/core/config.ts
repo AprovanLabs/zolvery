@@ -82,6 +82,13 @@ export const BUDGET = {
     perMinute: 1500,
     /** Requests in flight at once, out of `inFlight`. */
     inFlight: 32,
+    /** Of those, how many only API calls may take, so a burst of files can't crowd them out. */
+    forApi: 8,
+    /** More requests that wait for a slot, and how long before they are refused. */
+    queue: 48,
+    waitMs: 2_000,
+    /** Requests of every client waiting at once. Each holds one of `connections`. */
+    queueInAll: 64,
     /** Open WebSockets. */
     sockets: 20,
     /** Sign-ins a minute that reach the identity provider. */

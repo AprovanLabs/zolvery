@@ -1,9 +1,10 @@
+import { get } from 'node:http';
 import { connect } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineFeature } from './app';
 import { BUDGET } from './config';
 import { Reply } from './http';
-import { clientKey, gauge, limiter } from './limit';
+import { clientKey, gauge, limiter, slots, slotsPerKey } from './limit';
 import { acceptSocket } from './socket';
 import { testServer } from './testing';
 
@@ -62,6 +63,101 @@ describe('limits', () => {
     expect(hold('a')).toBeNull();
   });
 
+  /** Work that runs until `end` is called. */
+  function job(name = '', log: string[] = []) {
+    let end = () => {};
+    const over = new Promise<void>((r) => (end = r));
+    return {
+      end,
+      work: () => {
+        log.push(name);
+        return over;
+      },
+    };
+  }
+  const full = () => new Error('full');
+  const tick = () => new Promise((r) => setImmediate(r));
+
+  it('runs work in turn and refuses past the queue', async () => {
+    const run = slots(1, 1, full);
+    const log: string[] = [];
+    const [a, b] = [job('a', log), job('b', log)];
+    const first = run(a.work);
+    const second = run(b.work);
+    await expect(run(a.work)).rejects.toThrow('full');
+    expect(log).toEqual(['a']);
+    a.end();
+    b.end();
+    await Promise.all([first, second]);
+    expect(log).toEqual(['a', 'b']);
+    await expect(run(() => Promise.reject(new Error('broke')))).rejects.toThrow('broke');
+    expect(await run(async () => 'free')).toBe('free');
+  });
+
+  it('refuses work that waits too long and forgets work that leaves', async () => {
+    const run = slots(1, 1, full, { waitMs: 20 });
+    const a = job();
+    const first = run(a.work);
+    await expect(run(a.work)).rejects.toThrow('full');
+    let leave = () => {};
+    const undo = vi.fn();
+    const left = run(a.work, {
+      onWait: (l) => {
+        leave = l;
+        return undo;
+      },
+    });
+    leave();
+    await expect(left).rejects.toThrow('full');
+    expect(undo).toHaveBeenCalledOnce();
+    const next = run(async () => 'next');
+    a.end();
+    await first;
+    expect(await next).toBe('next');
+  });
+
+  it('keeps slots for urgent work and lets it go first', async () => {
+    const run = slots(2, 2, full, { reserve: 1 });
+    const log: string[] = [];
+    const [a, b, c, u, v] = ['a', 'b', 'c', 'u', 'v'].map((n) => job(n, log));
+    const urgent = { urgent: true };
+    const all = [run(a.work), run(b.work)];
+    all.push(run(u.work, urgent));
+    expect(log).toEqual(['a', 'u']);
+    const pushed = run(c.work);
+    all.push(run(v.work, urgent));
+    await expect(pushed).rejects.toThrow('full');
+    await expect(run(c.work)).rejects.toThrow('full');
+    u.end();
+    await tick();
+    expect(log).toEqual(['a', 'u', 'v']);
+    a.end();
+    await tick();
+    // The last slot stays free for urgent work.
+    expect(log).toEqual(['a', 'u', 'v']);
+    v.end();
+    await tick();
+    expect(log).toEqual(['a', 'u', 'v', 'b']);
+    b.end();
+    await Promise.all(all);
+  });
+
+  it('bounds what waits across keys', async () => {
+    const run = slotsPerKey(1, 2, 3, full);
+    const a = job();
+    const all = [run('x', a.work), run('y', a.work), run('x', a.work), run('x', a.work)];
+    await expect(run('x', a.work)).rejects.toThrow('full');
+    all.push(run('y', a.work));
+    await expect(run('y', a.work)).rejects.toThrow('full');
+    expect(await run('z', async () => 'z')).toBe('z');
+    a.end();
+    await Promise.all(all);
+    const b = job();
+    const again = [run('x', b.work), run('x', b.work), run('x', b.work)];
+    b.end();
+    await Promise.all(again);
+  });
+
   it('treats an IPv6 /64 as one client', () => {
     expect(clientKey('192.0.2.1')).toBe('192.0.2.1');
     expect(clientKey('2001:db8:1:2::1')).toBe(clientKey('2001:db8:1:2:ffff::9'));
@@ -89,27 +185,143 @@ describe('per-address limits', () => {
     expect((await s.call('/health', undefined, from('192.0.2.1'))).status).toBe(200);
   });
 
-  it('keeps one address from holding every slot', async () => {
-    const waiting: (() => void)[] = [];
+  const C = BUDGET.client;
+  const usual = { ...C };
+  afterEach(() => void Object.assign(C, usual));
+
+  /** A server whose `/slow` and `/api/slow` answer only when let go. */
+  async function slowServer(limits: Partial<typeof C> = {}) {
+    Object.assign(C, limits);
+    const held: (() => void)[] = [];
+    let ran = 0;
     s = await testServer(
       [
         defineFeature({
           name: 'slow',
-          setup: (app) =>
-            app.route('GET /api/slow', () => new Promise((r) => waiting.push(() => r({})))),
+          setup(app) {
+            const slow = () =>
+              new Promise((r) => {
+                ran++;
+                held.push(() => r({}));
+              });
+            app.route('GET /slow', slow);
+            app.route('GET /api/slow', slow);
+            app.route('GET /quick', () => ({}));
+          },
         }),
       ],
       { env: proxied },
     );
-    const held = Array.from({ length: BUDGET.client.inFlight }, () =>
-      s!.call('/api/slow', undefined, from('192.0.2.1')),
-    );
-    await vi.waitFor(() => expect(waiting).toHaveLength(BUDGET.client.inFlight));
-    expect((await s.call('/api/session', undefined, from('192.0.2.1'))).status).toBe(429);
-    expect((await s.call('/api/session', undefined, from('192.0.2.2'))).status).toBe(200);
-    for (const go of waiting) go();
+    let arrived = 0;
+    s.server.on('request', () => arrived++);
+    let asked = 0;
+    /** Asks on a connection of its own. Resolves to the status, or 0 when cut off. */
+    const ask = (path: string, ip = '192.0.2.1') => {
+      asked++;
+      let stop = () => {};
+      const status = new Promise<number>((r) => {
+        const req = get(s!.url + path, { headers: from(ip), agent: false }, (res) =>
+          res.resume().on('end', () => r(res.statusCode!)),
+        );
+        req.on('error', () => r(0));
+        stop = () => req.destroy();
+      });
+      return Object.assign(status, { stop });
+    };
+    const many = (n: number, path: string, ip?: string) =>
+      Array.from({ length: n }, () => ask(path, ip));
+    return {
+      ask,
+      many,
+      ran: () => ran,
+      running: (n: number) => vi.waitFor(() => expect(held).toHaveLength(n)),
+      arrived: () => vi.waitFor(() => expect(arrived).toBe(asked)),
+      finish(n = held.length) {
+        for (const go of held.splice(0, n)) go();
+      },
+    };
+  }
+
+  it('keeps one address from holding every slot', async () => {
+    const t = await slowServer({ waitMs: 200 });
+    const held = t.many(C.inFlight, '/api/slow');
+    await t.running(C.inFlight);
+    const began = Date.now();
+    const late = await fetch(`${s!.url}/api/session`, { headers: from('192.0.2.1') });
+    expect(late.status).toBe(429);
+    expect(late.headers.get('retry-after')).toBe('10');
+    expect(Date.now() - began).toBeGreaterThanOrEqual(150);
+    expect(await t.ask('/api/session', '192.0.2.2')).toBe(200);
+    t.finish();
     await Promise.all(held);
-    expect((await s.call('/api/session', undefined, from('192.0.2.1'))).status).toBe(200);
+    expect(await t.ask('/api/session')).toBe(200);
+  });
+
+  it('queues a burst of files and lets API calls past it', async () => {
+    const t = await slowServer({ waitMs: 10_000 });
+    const files = C.inFlight - C.forApi;
+    const burst = t.many(files + C.queue, '/slow');
+    await t.running(files);
+    await t.arrived();
+    expect(await t.ask('/quick')).toBe(429);
+    expect(await t.ask('/api/session')).toBe(200);
+    expect(await t.ask('/quick', '192.0.2.2')).toBe(200);
+    expect(t.ran()).toBe(files);
+    for (let done = files; done < burst.length; done += files) {
+      t.finish();
+      await t.running(Math.min(files, burst.length - done));
+    }
+    t.finish();
+    expect(new Set(await Promise.all(burst))).toEqual(new Set([200]));
+  });
+
+  it('drops waiting requests whose client left', async () => {
+    const t = await slowServer({ queue: 1, waitMs: 10_000 });
+    const held = t.many(C.inFlight, '/api/slow');
+    await t.running(C.inFlight);
+    const gone = t.ask('/api/slow');
+    await t.arrived();
+    expect(await t.ask('/api/session')).toBe(429);
+    gone.stop();
+    await vi.waitFor(async () => expect(await open()).toBe(C.inFlight));
+    const next = t.ask('/api/session');
+    await t.arrived();
+    t.finish(1);
+    expect(await next).toBe(200);
+    expect(t.ran()).toBe(C.inFlight);
+    t.finish();
+    await Promise.all(held);
+  });
+
+  it('bounds what every address has waiting', async () => {
+    const t = await slowServer({ inFlight: 2, forApi: 1, queue: 2, queueInAll: 3 });
+    const ips = ['192.0.2.1', '192.0.2.2'];
+    const held = ips.flatMap((ip) => t.many(2, '/api/slow', ip));
+    await t.running(4);
+    const queued = [...t.many(2, '/api/session', ips[0]), t.ask('/api/session', ips[1])];
+    await t.arrived();
+    expect(await t.ask('/api/session', ips[1])).toBe(429);
+    t.finish();
+    expect(new Set(await Promise.all([...held, ...queued]))).toEqual(new Set([200]));
+  });
+
+  it('keeps the limit on all requests when a waiting one starts', async () => {
+    const was = BUDGET.inFlight;
+    try {
+      const t = await slowServer({ inFlight: 2, forApi: 1, waitMs: 10_000 });
+      const held = t.many(2, '/api/slow');
+      await t.running(2);
+      const queued = t.ask('/api/session');
+      await t.arrived();
+      // Stands in for another address taking the slot before it is handed on.
+      BUDGET.inFlight = 1;
+      t.finish(1);
+      expect(await queued).toBe(503);
+      t.finish();
+      await Promise.all(held);
+    } finally {
+      BUDGET.inFlight = was;
+    }
   });
 
   it('caps sockets per address and drops refused ones', async () => {

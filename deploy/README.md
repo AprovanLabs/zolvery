@@ -225,7 +225,7 @@ With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognit
 | One client address    | 1500 requests a minute, 32 in flight, 20 WebSockets.     |
 | Logs                  | Three files of 10 MB.                                    |
 
-The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503. A client over its own limits gets 429 with `Retry-After`. An IPv6 /64 counts as one client, and a response nobody reads for 30 seconds is dropped. The limits are in `BUDGET.client` in `apps/server/src/core/config.ts`.
+The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503. A client over its own limits gets 429 with `Retry-After`. Before that, up to 48 of its requests (64 across all clients) wait as long as 2 seconds for a slot, and 8 of its 32 slots are kept for API calls so that a burst of icons can't hold up a table. An IPv6 /64 counts as one client, and a response nobody reads for 30 seconds is dropped. The limits are in `BUDGET.client` in `apps/server/src/core/config.ts`.
 
 The container runs as user 1000 with a read-only root filesystem, no capabilities, and no privilege escalation. Only `/data` and a 16 MB `/tmp` are writable. Docker checks `/health` every 30 seconds. Plain Docker marks a failing container unhealthy and restarts it only if the process exits.
 

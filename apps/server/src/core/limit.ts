@@ -70,20 +70,103 @@ export function serial() {
   };
 }
 
+/** Further bounds on `slots()`. */
+export interface SlotOptions {
+  /** How long work may wait before `full()` is thrown. Unlimited when absent. */
+  waitMs?: number;
+  /** Of `max`, how many slots only urgent work may take. */
+  reserve?: number;
+  /** Caps how much waits across every set of slots that shares it. */
+  shared?: { waiting: number; max: number };
+}
+
+/** How one piece of work asks for a slot. */
+export interface Turn {
+  /** May take reserved slots, goes ahead of other waiting work, and displaces it from a full queue. */
+  urgent?: boolean;
+  /** Called when the work has to wait. `leave` gives up its place. Returns what to undo after. */
+  onWait?: (leave: () => void) => () => void;
+}
+
+interface Waiter {
+  urgent: boolean;
+  go(): void;
+  drop(): void;
+}
+
 /** Runs at most `max` pieces of work at once. Past `queue` more waiting, `full()` is thrown. */
-export function slots(max: number, queue: number, full: () => Error) {
+export function slots(max: number, queue: number, full: () => Error, o: SlotOptions = {}) {
+  const { waitMs, reserve = 0, shared } = o;
   let active = 0;
-  const waiting: (() => void)[] = [];
-  return async <T>(work: () => Promise<T>): Promise<T> => {
-    if (active < max) active++;
-    else if (waiting.length >= queue) throw full();
-    else await new Promise<void>((go) => waiting.push(go));
+  // Urgent work waits ahead of the rest.
+  const waiting: Waiter[] = [];
+  const fits = (urgent: boolean) => active < (urgent ? max : max - reserve);
+  const crowded = () => waiting.length >= queue || (!!shared && shared.waiting >= shared.max);
+
+  return async <T>(work: () => Promise<T>, { urgent = false, onWait }: Turn = {}): Promise<T> => {
+    if (fits(urgent)) active++;
+    else {
+      if (crowded()) {
+        const last = waiting.at(-1);
+        if (!urgent || !last || last.urgent) throw full();
+        last.drop();
+      }
+      await new Promise<void>((resolve, reject) => {
+        const leave = () => {
+          waiting.splice(waiting.indexOf(w), 1);
+          if (shared) shared.waiting--;
+          clearTimeout(timer);
+          undo?.();
+        };
+        const w: Waiter = {
+          urgent,
+          go() {
+            leave();
+            active++;
+            resolve();
+          },
+          drop() {
+            leave();
+            reject(full());
+          },
+        };
+        const timer = waitMs === undefined ? undefined : setTimeout(w.drop, waitMs).unref();
+        const after = urgent ? waiting.findIndex((x) => !x.urgent) : -1;
+        waiting.splice(after < 0 ? waiting.length : after, 0, w);
+        if (shared) shared.waiting++;
+        const undo = onWait?.(w.drop);
+      });
+    }
     try {
       return await work();
     } finally {
-      const go = waiting.shift();
-      if (go) go();
-      else active--;
+      active--;
+      if (waiting.length && fits(waiting[0].urgent)) waiting[0].go();
+    }
+  };
+}
+
+/** `slots()` for each key, with at most `all` pieces waiting across every key. */
+export function slotsPerKey(
+  max: number,
+  queue: number,
+  all: number,
+  full: () => Error,
+  o: Omit<SlotOptions, 'shared'> = {},
+) {
+  const shared = { waiting: 0, max: all };
+  const keys = new Map<string, { run: ReturnType<typeof slots>; users: number }>();
+  return async <T>(id: string, work: () => Promise<T>, turn?: Turn): Promise<T> => {
+    let k = keys.get(id);
+    if (!k) {
+      k = { run: slots(max, queue, full, { ...o, shared }), users: 0 };
+      keys.set(id, k);
+    }
+    k.users++;
+    try {
+      return await k.run(work, turn);
+    } finally {
+      if (!--k.users) keys.delete(id);
     }
   };
 }
