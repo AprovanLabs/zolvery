@@ -10,7 +10,7 @@ Write a would-you-rather question that splits the crowd in half.
 ## Good to know
 
 - You get one question a day. Today's theme is there for inspiration.
-- Stuck? Inspire me fills in one half. Tap "or" to swap sides.
+- Stuck? Idea fills in one half. Tap "or" to swap sides.
 - Each choice can be up to 80 characters and 16 words.
 - A question needs at least 4 answers to be ranked. Results come out 12 hours after the day ends.
 - Afterward, browse a showcase of top questions from past days.

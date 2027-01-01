@@ -91,7 +91,7 @@ describe('pairs', () => {
     expect(pairProblem(MINE)).toBeNull();
     expect(pairProblem('x')?.why).toMatch(/two choices/);
     expect(pairProblem(['Fly', 3])?.why).toMatch(/two choices/);
-    expect(pairProblem(['Fly', ' '])).toMatchObject({ side: 1, empty: true });
+    expect(pairProblem(['Fly', ' '])).toMatchObject({ at: 1, unfinished: true });
     expect(pairProblem(['Fly, but ', 'Swim'])?.why).toMatch(/catch/);
     expect(pairProblem(['Eat a cookie', 'eat cookies'])?.why).toMatch(/same thing/);
     expect(pairProblem(['To fly', 'fly?'])?.why).toMatch(/same thing/);

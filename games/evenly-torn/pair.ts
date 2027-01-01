@@ -1,5 +1,13 @@
 // Checks a pair of choices and coaches the writer toward an even split.
-import { cleanText, foldText, sameWord, type TextLimits, textProblem } from 'zolvery';
+import {
+  cleanText,
+  countWords,
+  type EntryProblem,
+  foldText,
+  sameWord,
+  type TextLimits,
+  textProblem,
+} from 'zolvery';
 
 export type Pair = [string, string];
 export type Side = 0 | 1;
@@ -39,33 +47,23 @@ export const alike = (a: string, b: string) => sameWord(bare(a), bare(b));
 export const samePair = (x: readonly string[], y: readonly string[]) =>
   (alike(x[0], y[0]) && alike(x[1], y[1])) || (alike(x[0], y[1]) && alike(x[1], y[0]));
 
-export const countWords = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
-
-export interface Problem {
-  /** The side at fault, or null for the pair. */
-  side: Side | null;
-  why: string;
-  /** True while a side is simply still empty. */
-  empty?: boolean;
-}
-
 /** Why a pair can't be entered, or null. */
-export function pairProblem(raw: unknown): Problem | null {
+export function pairProblem(raw: unknown): EntryProblem | null {
   if (!Array.isArray(raw) || raw.length !== 2 || raw.some((t) => typeof t !== 'string'))
-    return { side: null, why: 'Write two choices' };
+    return { at: -1, why: 'Write two choices' };
   const pair = raw.map((t: string) => (t.length > LONGEST * 4 ? t : tidy(t)));
-  for (const side of [0, 1] as const) {
-    if (!pair[side]) continue;
-    const why = textProblem(pair[side], LIMITS);
-    if (why) return { side, why };
+  for (const at of [0, 1] as const) {
+    if (!pair[at]) continue;
+    const why = textProblem(pair[at], LIMITS);
+    if (why) return { at, why };
   }
-  for (const side of [0, 1] as const) {
-    if (!pair[side]) return { side, why: `Write choice ${SIDES[side]}`, empty: true };
-    if (/,\s*but$/i.test(pair[side]))
-      return { side, why: `Finish the catch on ${SIDES[side]}`, empty: true };
+  for (const at of [0, 1] as const) {
+    if (!pair[at]) return { at, why: `Write choice ${SIDES[at]}`, unfinished: true };
+    if (/,\s*but$/i.test(pair[at]))
+      return { at, why: `Finish the catch on ${SIDES[at]}`, unfinished: true };
   }
   if (alike(pair[0], pair[1]))
-    return { side: null, why: 'Both choices say the same thing. Change one' };
+    return { at: -1, why: 'Both choices say the same thing. Change one' };
   return null;
 }
 

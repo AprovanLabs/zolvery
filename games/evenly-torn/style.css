@@ -9,166 +9,113 @@
   font: 800 22px / 1.2 var(--z-display);
 }
 
-/* The sheet, torn down the middle. */
-.et-sheet {
-  --et-in: 24px;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  width: 100%;
-  border: var(--z-line) solid var(--z-ink);
-  border-radius: var(--z-radius-lg);
+/* The shared editor, dressed as a sheet torn in two. */
+.et-form {
+  gap: 16px;
+}
+.et-form .z-entry-sheet[data-columns]:has(> .z-entry-swap) {
+  gap: 12px;
+}
+.et-form .z-entry-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 50%;
+  width: 14px;
+  translate: -50% 0;
+  background: var(--z-ink);
+  clip-path: polygon(
+    3px 0%,
+    9px 5%,
+    4px 10%,
+    10px 15%,
+    2px 20%,
+    8px 25%,
+    5px 30%,
+    10px 35%,
+    3px 40%,
+    7px 45%,
+    2px 50%,
+    9px 55%,
+    4px 60%,
+    10px 65%,
+    3px 70%,
+    8px 75%,
+    4px 80%,
+    9px 85%,
+    2px 90%,
+    7px 95%,
+    5px 100%,
+    7.5px 100%,
+    9.5px 95%,
+    4.5px 90%,
+    11.5px 85%,
+    6.5px 80%,
+    10.5px 75%,
+    5.5px 70%,
+    12.5px 65%,
+    6.5px 60%,
+    11.5px 55%,
+    4.5px 50%,
+    9.5px 45%,
+    5.5px 40%,
+    12.5px 35%,
+    7.5px 30%,
+    10.5px 25%,
+    4.5px 20%,
+    12.5px 15%,
+    6.5px 10%,
+    11.5px 5%,
+    5.5px 0%
+  );
+}
+.et-form .z-entry-part:nth-child(2) {
+  border-radius: 4px var(--z-radius-lg) var(--z-radius-lg) 4px;
+}
+.et-form .z-entry-top > span:first-child {
+  padding: 2px 9px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-accent);
+  color: var(--z-ink);
+  font: 800 13px / 1.3 var(--z-display);
+}
+.et-form .z-entry-part:nth-child(2) .z-entry-top > span:first-child {
+  border-radius: 7px;
   background: var(--z-paper);
 }
-.et-half {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px var(--et-in) 12px 16px;
-  cursor: text;
+.et-form .z-entry-grow {
+  font: 700 20px / 1.3 var(--z-display);
 }
-.et-half[data-side="1"] {
-  padding: 12px 16px 12px var(--et-in);
+.et-form .z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:first-child label {
+  padding-right: 22px;
 }
-.et-tear {
-  position: absolute;
-  top: calc(var(--z-line) * -1 - 1px);
-  left: 50%;
-  width: 24px;
-  height: calc(100% + var(--z-line) * 2 + 2px);
-  translate: -50% 0;
-  overflow: visible;
-  pointer-events: none;
+.et-form .z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:nth-child(2) label {
+  padding-left: 22px;
 }
-.et-tear polygon {
-  fill: var(--z-paper);
+.et-form .z-entry-extra {
+  display: block;
 }
-.et-tear polyline {
-  fill: none;
-  stroke: var(--z-ink);
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
-}
-.et-or {
-  position: absolute;
-  top: 26px;
-  left: 50%;
-  display: grid;
-  place-items: center;
+.et-form .z-entry-swap {
   width: 40px;
   height: 40px;
   padding: 0 0 3px;
-  translate: -50% -50%;
-  border: var(--z-line) solid var(--z-ink);
-  border-radius: 50%;
+  border-color: var(--z-ink);
   background: var(--z-ink);
   color: var(--z-paper);
-  font: 800 16px / 1 var(--z-display);
-}
-button.et-or {
-  cursor: pointer;
   box-shadow: 0 0 0 3px var(--z-paper);
+  font-size: 16px;
   transition: rotate calc(var(--z-speed) * 2) var(--z-spring);
 }
-button.et-or:disabled {
-  cursor: default;
-}
 @media (hover: hover) {
-  button.et-or:hover:enabled {
+  .et-form .z-entry-swap:hover:enabled {
     rotate: -12deg;
   }
 }
-button.et-or:active:enabled {
+.et-form .z-entry-swap:active:enabled {
   scale: 0.9;
 }
-
-.et-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-right: 8px;
-}
-.et-half[data-side="1"] .et-top {
-  flex-direction: row-reverse;
-  padding: 0 0 0 8px;
-}
-.et-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: 50%;
-  background: var(--z-accent);
-  font: 800 15px / 1 var(--z-display);
-  transition:
-    scale calc(var(--z-speed) * 2) var(--z-spring),
-    box-shadow var(--z-speed);
-}
-.et-mark[data-side="1"] {
-  border-radius: 8px;
-  background: var(--z-paper);
-}
-.et-half:has(textarea:focus) .et-mark {
-  scale: 1.12;
-  box-shadow:
-    0 0 0 2px var(--z-paper),
-    0 0 0 4.5px var(--z-deep);
-}
-.et-half[data-bad] .et-mark {
-  background: var(--z-bad);
-}
-.et-count {
-  color: var(--z-muted);
-  font: var(--z-font-label);
-  white-space: nowrap;
-}
-.et-count[data-over] {
-  color: var(--z-ink);
-  font-weight: 700;
-}
-
-/* The box grows with its text. */
-.et-grow {
-  flex: 1;
-  display: grid;
-  min-height: 104px;
-  font: 700 20px / 1.3 var(--z-display);
-}
-.et-grow[data-long] {
-  font-size: 18px;
-}
-.et-grow::after {
-  content: attr(data-text);
-  visibility: hidden;
-  white-space: pre-wrap;
-}
-.et-grow::after,
-.et-grow textarea {
-  grid-area: 1 / 1;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.et-grow textarea {
-  display: block;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--z-ink);
-  font: inherit;
-  resize: none;
-}
-.et-grow textarea::placeholder {
-  color: var(--z-muted);
-  font-weight: 500;
-  opacity: 0.75;
+.et-form .z-tools .z-status {
+  min-height: 44px;
 }
 
 .et-tune {
@@ -176,7 +123,7 @@ button.et-or:active:enabled {
   align-items: center;
   min-height: 36px;
 }
-.et-half[data-side="1"] .et-tune {
+.et-tune[data-side="1"] {
   justify-content: flex-end;
 }
 .et-tune button {
@@ -320,104 +267,126 @@ button.et-or:active:enabled {
   gap: 6px;
   font: 700 14px / 1.2 var(--z-body);
 }
+.et-reply {
+  display: grid;
+  place-items: center;
+  min-height: 2.4em;
+  text-align: center;
+  text-wrap: balance;
+}
+.et-reply[data-tone="good"] {
+  color: var(--z-deep);
+}
 .et-ask .z-choice button {
   min-width: 84px;
 }
 
-.et-foot {
-  width: 100%;
-}
-.et-foot .z-controls {
-  margin-inline: auto;
-}
-.et-foot .z-tools .z-status {
-  min-height: 44px;
-}
-
 /* The finished question. */
-.et-sheet[data-done] {
-  border-width: var(--z-line-thin);
+.et-sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
 }
-.et-sheet[data-done] .et-half {
+.et-half {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
   gap: 6px;
-  padding: 12px 28px 14px 12px;
-  cursor: auto;
+  min-width: 0;
+  padding: 10px 26px 12px 12px;
   text-align: center;
 }
-.et-sheet[data-done] .et-half[data-side="1"] {
-  padding: 12px 12px 14px 28px;
+.et-half[data-side="1"] {
+  padding: 10px 12px 12px 26px;
 }
-.et-sheet[data-done] .et-mark {
-  width: 24px;
-  height: 24px;
-  font-size: 13px;
-}
-.et-sheet[data-done] .et-tear polyline {
-  stroke-width: 2px;
-}
-.et-sheet[data-done] p {
+.et-half p {
   margin-block: auto;
-  font: 700 17px / 1.25 var(--z-display);
+  font: 700 16px / 1.25 var(--z-display);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.et-sheet[data-done] .et-or {
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
+.et-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-accent);
+  font: 800 12px / 1 var(--z-display);
 }
-.et-examples .et-sheet p {
+.et-mark[data-side="1"] {
+  border-radius: 6px;
+  background: var(--z-paper);
+}
+.et-tear {
+  position: absolute;
+  top: calc(var(--z-line) * -1 - 1px);
+  left: 50%;
+  width: 24px;
+  height: calc(100% + var(--z-line) * 2 + 2px);
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.et-tear polygon {
+  fill: var(--z-paper);
+}
+.et-tear polyline {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.et-or {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 0 3px;
+  translate: -50% -50%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 14px / 1 var(--z-display);
+}
+.et-examples .et-half p {
   font-size: 15px;
 }
 
 @media (max-width: 440px) {
-  .et-sheet {
-    --et-in: 18px;
+  .et-form .z-entry-part label {
+    padding: 10px;
   }
-  .et-half {
-    padding: 10px var(--et-in) 10px 12px;
+  .et-form .z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:first-child label {
+    padding-right: 20px;
   }
-  .et-half[data-side="1"] {
-    padding: 10px 12px 10px var(--et-in);
+  .et-form .z-entry-sheet[data-columns]:has(> .z-entry-swap) > .z-entry-part:nth-child(2) label {
+    padding-left: 20px;
   }
-  .et-tear {
-    width: 20px;
+  .et-form .z-entry-extra {
+    padding: 0 8px 10px;
   }
-  .et-or {
-    top: 24px;
+  .et-form .z-entry-grow {
+    font-size: 18px;
+  }
+  .et-form .z-entry-swap {
+    min-width: 36px;
     width: 36px;
     height: 36px;
     font-size: 15px;
   }
-  .et-grow {
-    min-height: 112px;
-    font-size: 18px;
-  }
-  .et-grow[data-long] {
-    font-size: 16px;
-  }
-  .et-guess {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 8px;
-    width: 100%;
-  }
-  .et-tag {
-    max-width: 100%;
-    padding: 3px 10px;
-    border: var(--z-line-thin) solid transparent;
-    border-radius: var(--z-pill);
-    color: var(--z-muted);
-    font: 700 13px / 1.2 var(--z-body);
-    text-align: center;
-  }
-  .et-guess[data-guess] .et-tag {
-    border: var(--z-line-thin) dashed var(--z-muted);
-    color: var(--z-ink);
+  .et-tear {
+    width: 20px;
   }
   .et-crowd {
     gap: 6px;
