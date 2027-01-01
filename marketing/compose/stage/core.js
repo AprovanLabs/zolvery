@@ -88,7 +88,15 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
   const finger = c.drags?.length ? cam.appendChild(el('div', 'finger', '', { display: 'none' })) : null;
   let ring;
   if (c.ring) { const [rx, ry, rw, rh] = c.ring; ring = cam.appendChild(el('div', 'ring', '', { left: X(rx) - 8, top: Y(ry) - 8, width: (rw / cw) * iw + 16, height: (rh / ch) * ih + 16 })); }
-  const marks = c.voice?.length ? voiceMarks(cam, c.voice, ([bx, by, bw, bh]) => ({ x: X(bx), y: Y(by), w: (bw / cw) * iw, h: (bh / ch) * ih }), c.marks ?? Math.max(0.6, Math.min(1.25, Math.max(vw, vh) / 800))) : null;
+  const marks = c.voice?.length ? voiceMarks(cam, c.voice, ([bx, by, bw, bh]) => ({ x: X(bx), y: Y(by), w: (bw / cw) * iw, h: (bh / ch) * ih }), c.marks ?? Math.max(0.6, Math.min(1.25, Math.max(vw, vh) / 800)), { dark: c.dark, calm: c.calm }) : null;
+  if (marks) {
+    // Shadows may spill past the edge when the whole frame shows.
+    if (!c.crop?.some((v, i) => v !== (i < 2 ? 0 : 1)) && !c.cam?.length && !c.round && iw - vw < 1 && ih - vh < 1) {
+      card.style.overflow = view.style.overflow = 'visible'; img.style.borderRadius = e ? 0 : card.style.borderRadius;
+    }
+    const seen = {};
+    pending.push(marks.tone((t) => { const src = c.src || srcAt(c.take, Math.floor(frameAt(c, t))); return (seen[src] ??= (async () => { const i = new Image(); i.src = src; await i.decode(); return i; })()); }).catch(() => {}));
+  }
   const tapSize = Math.max(40, Math.min(60, Math.min(vw, vh) * 0.07));
   let cur = -1;
   const show = (src) => {
