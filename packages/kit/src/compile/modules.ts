@@ -11,21 +11,46 @@ export interface KitModules {
   exports: Record<string, Record<string, string>>;
 }
 
+/** `KitModules` whose files hold only their own code. See `splitKit`. */
+export interface LinkedKit extends KitModules {
+  /** For each file, the file behind every name it exports or passes on. */
+  tables: Record<string, Record<string, string>>;
+}
+
 const REEXPORT = /^export\s*(\*|\{([^}]*)\})\s*from\s*['"]([^'"]+)['"]/gm;
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const WORD = /[A-Za-z_$][\w$]*/g;
 
+type Swap = (path: string, spec: string) => string;
+
 /**
  * Builds every file under `entries` on its own. `entries` maps the names games
  * import to files in `dir`. `swap` may replace a file an import names.
+ * With `linked`, files leave out what they re-export and packages stay external.
  */
+export function splitKit(
+  build: typeof import('esbuild').build,
+  dir: string,
+  entries: Record<string, string>,
+  options: BuildOptions,
+  swap?: Swap,
+): Promise<KitModules>;
+export function splitKit(
+  build: typeof import('esbuild').build,
+  dir: string,
+  entries: Record<string, string>,
+  options: BuildOptions,
+  swap: Swap | undefined,
+  linked: true,
+): Promise<LinkedKit>;
 export async function splitKit(
   build: typeof import('esbuild').build,
   dir: string,
   entries: Record<string, string>,
   options: BuildOptions,
-  swap: (path: string, spec: string) => string = (p) => p,
-): Promise<KitModules> {
+  swap: Swap = (p) => p,
+  linked = false,
+): Promise<KitModules | LinkedKit> {
   const root = resolve(dir);
   const common = {
     ...options,
@@ -71,7 +96,10 @@ export async function splitKit(
   await Promise.all(
     Object.entries(whole.metafile.inputs).map(async ([input, { imports }]) => {
       const path = resolve(root, input);
-      const deps = new Map(imports.map((i) => [i.original, resolve(root, i.path)]));
+      const deps = new Map(
+        imports.filter((i) => !i.external).map((i) => [i.original, resolve(root, i.path)]),
+      );
+      const text = await readFile(path, 'utf8');
       const one = await build({
         ...common,
         entryPoints: [path],
@@ -79,8 +107,14 @@ export async function splitKit(
           {
             name: 'alone',
             setup(b) {
+              if (linked)
+                b.onLoad({ filter: /.*/ }, () => ({
+                  contents: text.replace(REEXPORT, ''),
+                  loader: path.endsWith('x') ? 'tsx' : 'ts',
+                }));
               b.onResolve({ filter: /.*/ }, (a) => {
                 if (a.kind === 'entry-point') return null;
+                if (linked && !a.path.startsWith('.')) return { path: a.path, external: true };
                 const dep = deps.get(a.path);
                 if (!dep) return { errors: [{ text: `Can't split "${a.path}" in ${input}` }] };
                 return { path: `./${nameOf(dep)}`, external: true };
@@ -89,15 +123,22 @@ export async function splitKit(
           },
         ],
       });
-      const source = (await readFile(path, 'utf8')).replace(COMMENT, '');
+      const source = text.replace(COMMENT, '');
       // A file with code of its own may shadow what `export *` brings.
       const barrel = !source.replace(REEXPORT, '').replace(/export\s+type[^;]*;|[;\s]/g, '');
       const passes: Part['passes'] = [];
       for (const [, , list, spec] of source.matchAll(REEXPORT)) {
         const from = deps.get(spec);
         if (!from) continue;
-        if (list !== undefined) passes.push({ from, names: list.split(',').map((n) => n.trim()) });
-        else if (barrel) passes.push({ from, names: null });
+        if (list !== undefined)
+          passes.push({
+            from,
+            names: list
+              .split(',')
+              .map((n) => n.trim())
+              .filter((n) => !linked || !n.startsWith('type ')),
+          });
+        else if (barrel || linked) passes.push({ from, names: null });
       }
       parts.set(path, {
         text: one.outputFiles[0].text,
@@ -117,7 +158,7 @@ export async function splitKit(
     tables.set(path, table);
     for (const { from, names } of part.passes)
       for (const [n, at] of tableOf(from)) {
-        if (names ? names.includes(n) && table.has(n) : !table.has(n)) table.set(n, at);
+        if (names ? names.includes(n) && (linked || table.has(n)) : !table.has(n)) table.set(n, at);
       }
     return table;
   };
@@ -136,7 +177,14 @@ export async function splitKit(
       .map(([path, part]) => [nameOf(path), part.text])
       .sort(([x], [y]) => (x < y ? -1 : 1)),
   );
-  return { files, exports };
+  if (!linked) return { files, exports };
+  const each = Object.fromEntries(
+    [...parts.keys()].map((path) => [
+      nameOf(path),
+      Object.fromEntries([...tableOf(path)].map(([n, at]) => [n, nameOf(at)])),
+    ]),
+  );
+  return { files, exports, tables: each };
 }
 
 /**

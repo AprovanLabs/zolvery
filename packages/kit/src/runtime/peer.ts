@@ -4,6 +4,7 @@
 // device starts and ends the match itself; see `device.ts`.
 import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
 import { checkLive, movedTo, type RunPoint } from '../realtime/link';
+import { type PreparedRules, prepareTurn, stateSeen, type TurnPlan, thinSteps } from './ahead';
 import { isSeed, type Seed } from './chance';
 import {
   check,
@@ -243,10 +244,14 @@ export function createPeerHost(o: PeerHostOptions) {
     closed = true;
     o.fail(e as Error);
   };
+  /** Rules holding what the latest turn worked out ahead. */
+  let ready: PreparedRules = o.rules;
+  const plan = (from: TurnPlan) =>
+    prepareTurn(o.rules, { ...from, bots: BOT_MOVES, seats: o.audience(), between: BOT_MOVES });
   const viewFor = async (m: Match, seat: Seat): Promise<PeerView> => ({
     seq: m.seq,
     turn: m.turn,
-    state: await o.rules.call('view', { match: m, seat }),
+    state: await stateSeen(ready, m, seat),
     ...(o.alone && m.result ? { result: m.result } : {}),
   });
   const alone = o.alone;
@@ -264,7 +269,7 @@ export function createPeerHost(o: PeerHostOptions) {
     let now = from;
     for (;;) {
       const before = played.length;
-      now = await playBots(o.rules, now, each);
+      now = await playBots(ready, now, each);
       const n = played.length - before;
       ran += n;
       if (!alone || !botsOwe(now, n, BOT_MOVES)) return now;
@@ -279,8 +284,7 @@ export function createPeerHost(o: PeerHostOptions) {
   };
   /** Shows steps one after another. A long run without a referee skips some. */
   async function unfold(all: Match[], wait: boolean) {
-    const every = alone ? Math.ceil(all.length / BOT_MOVES) : 1;
-    const steps = every > 1 ? all.filter((_, i) => (all.length - 1 - i) % every === 0) : all;
+    const steps = alone ? thinSteps(all, BOT_MOVES) : all;
     // Moves wait on this, so a run stays well inside the time guests give a reply.
     const most = Math.min(runLimit(o.botDelayMs), 5000) / steps.length;
     for (const [i, m] of steps.entries()) {
@@ -344,7 +348,8 @@ export function createPeerHost(o: PeerHostOptions) {
     )
       return { ok: false, reason: 'This game has gone on too long' };
     try {
-      const step = await o.rules.call('move', { match, seat, move });
+      ready = await plan({ match, move: { seat, move } });
+      const step = await ready.call('move', { match, seat, move });
       if (!step.ok) return { ok: false, reason: late ? MOVED_ON : step.reason || 'Not allowed' };
       const steps = [step.match];
       const played: LoggedMove[] = [{ seat, move }];
@@ -399,6 +404,7 @@ export function createPeerHost(o: PeerHostOptions) {
           const steps: Match[] = [];
           const played: LoggedMove[] = [];
           const owed = match.seq === 0 || botsAlone(match);
+          if (owed) ready = await plan({ match });
           const now = owed ? await follow(match, steps, played) : match;
           if (closed) return;
           match = now;
