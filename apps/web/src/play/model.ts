@@ -266,7 +266,7 @@ export function groupNote({ group: g, settings }: Manifest): string {
   const lines = [];
   if (g.scoring.some((s) => !isOpen(g, s)))
     lines.push(
-      `Between turns, open Players in the top bar to add or remove players${teams ? ', fix names, or switch teams' : ' or fix names'}.${more ? ` ${more} can change there too.` : ''}`,
+      `Between turns, open Players in the top bar to ${teams ? 'add or remove names and players, or switch teams' : 'add or remove players or fix names'}.${more ? ` ${more} can change there too.` : ''}`,
     );
   if (more && isOpen(g, 'together') && g.scoring.includes('together'))
     lines.push(`When everyone plays together, ${more} is under Settings in the top bar.`);

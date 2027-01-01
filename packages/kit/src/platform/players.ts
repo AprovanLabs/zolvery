@@ -69,9 +69,9 @@ export function playerTags(p: Players): Tag[] {
   return [...(p.inPerson ? ['in-person' as const] : []), ...(p.teams ? ['teams' as const] : [])];
 }
 
-/** A chosen group in a few words: "5 players", "6 players · 2 teams", or "Together". */
+/** A chosen group in a few words: "5 players", "6 players · 2 teams", "2 teams", or "Together". */
 export function groupWords(g: { players: readonly unknown[]; teams: readonly unknown[] }): string {
-  if (!g.players.length) return SCORING_NAMES.together;
+  if (!g.players.length) return g.teams.length ? `${g.teams.length} teams` : SCORING_NAMES.together;
   const n = playerCount(g.players.length);
   return g.teams.length ? `${n} · ${g.teams.length} teams` : n;
 }

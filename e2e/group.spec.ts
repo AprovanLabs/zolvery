@@ -79,6 +79,46 @@ test('arranges teams before and during a game @phone', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
+test('plays in teams without names and remembers the choice @phone', async ({ page }) => {
+  const add = page.getByRole('button', { name: 'Add names' });
+  const count = page.getByLabel('Players', { exact: true });
+  const g = await openParty(page, 'charades', {
+    pick: { Teams: '3', 'Turns each': '3', 'Each turn': 'many' },
+    more: async () => {
+      await expect(count).toHaveCount(0);
+      await add.click();
+      await expect(count).toHaveAttribute('data-value', '6');
+      await page.getByLabel('Name of Player 1').fill('Ana');
+      await page.getByRole('button', { name: 'Remove names' }).click();
+      await expect(count).toHaveCount(0);
+      expect(await fits(page)).toBe(true);
+    },
+  });
+  await expect(g.game.getByText('Turn 1 of 9 · Blue', { exact: true })).toBeVisible();
+  await g.button(/^Movies/).click();
+  await g.button('Start turn').click();
+  await g.begin();
+  await g.answer('Got it');
+  await g.timeUp(90);
+  await expect(g.button('Next: Orange')).toBeVisible();
+
+  await g.regroup(async (d) => {
+    await d.getByRole('button', { name: 'Add names' }).click();
+    await d.getByLabel('Name of New player').nth(2).fill('Bo');
+  });
+  await expect(g.button('Next: Bo for Orange')).toBeVisible();
+  await g.regroup((d) => d.getByRole('button', { name: 'Remove names' }).click());
+  await expect(g.button('Next: Orange')).toBeVisible();
+
+  await g.button('End game').click();
+  await g.button('Tap again to end').click();
+  await expect(page.getByText('Blue wins with 1 point')).toBeVisible();
+  await page.goto('/play/charades');
+  await expect(add).toBeVisible();
+  await expect(page.getByLabel('Teams', { exact: true })).toHaveAttribute('data-value', '3');
+  expect(g.errors).toEqual([]);
+});
+
 test('changes settings of an embedded game @phone', async ({ page }) => {
   await page.goto('/embed/above-your-eyes');
   await page.locator('.embed-foot').getByRole('button', { name: 'Settings' }).click();

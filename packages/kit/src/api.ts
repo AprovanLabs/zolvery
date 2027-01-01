@@ -57,7 +57,10 @@ export interface GroupPlayer {
 /** The people playing together around one device. */
 export interface Group {
   scoring: Scoring;
-  /** In the order they sit. Empty when playing together in an `open` group. */
+  /**
+   * In the order they sit. Empty when playing together in an `open` group, and
+   * when teams play without naming their players. Read turns from `partyRoster`.
+   */
   players: GroupPlayer[];
   /** Team names. Empty unless `scoring` is `teams`. */
   teams: string[];
@@ -69,7 +72,8 @@ export interface Group {
 export interface GroupChoice {
   scoring?: Scoring;
   /**
-   * How many, or each player. Blank names get defaults. During a match, keep
+   * How many, or each player. Blank names get defaults. Teams list no players
+   * unless given some, and an empty list drops them. During a match, keep
    * a player's `id` to keep that player, and leave it out for a newcomer.
    */
   players?: number | readonly (string | { id?: number; name?: string })[];
@@ -103,7 +107,8 @@ export interface GroupDef<S = any, C = any> {
   scoring?: readonly Scoring[];
   /**
    * How many teams: a count, a range, or one name per team. Defaults to 2 to
-   * 4. Each team has at least two players.
+   * 4. Teams may play without naming their players. Named teams have at
+   * least two players each.
    */
   teams?: number | [min: number, max: number] | readonly string[];
   /** Keeps no list of players when everyone plays together, so anyone may take a turn. */

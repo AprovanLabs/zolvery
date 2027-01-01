@@ -169,6 +169,12 @@
   background: #6fd3e0;
   transform: rotate(45deg) scale(0.9);
 }
+.teams-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
 .teams-shuffle {
   flex: none;
   display: inline-flex;

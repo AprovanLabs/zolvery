@@ -343,7 +343,7 @@ export interface PartyRoster {
   at: number;
   /** Turns each of `names` has taken. */
   taken: number[];
-  /** Names of each team's players. Empty without teams. */
+  /** Names of each team's players. Empty without teams, and empty lists when teams name none. */
   members: string[][];
   /** Names of players who left, by id. */
   gone: Record<number, string>;
@@ -408,7 +408,7 @@ export function passTurn(r: PartyRoster): void {
   r.at = turnTaker(r, 1);
 }
 
-/** Who acts on the current turn: a player's name, or "Sam for Blue" on a team. */
+/** Who acts on the current turn: a player's name, "Sam for Blue" on a team, or "Blue" when teams name no players. */
 export function takerName(r: PartyRoster): string {
   const name = r.names[r.at];
   const team = r.members[r.at];
