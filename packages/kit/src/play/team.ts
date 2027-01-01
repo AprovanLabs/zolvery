@@ -41,6 +41,15 @@ import {
   yieldsSeat,
 } from './squad';
 
+export {
+  fixedSquad,
+  type SportSquad,
+  type SportSquadOptions,
+  squadLeaders,
+  squadSeats,
+  yieldsSeat,
+} from './squad';
+
 /** One player on the field. */
 export interface Runner extends Body {
   /** Facing, a unit vector. */
