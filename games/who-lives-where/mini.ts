@@ -4,6 +4,7 @@ import {
   type MiniShape,
   type MiniSpot,
   type MiniTap,
+  miniSheet,
   type Sheet,
 } from 'zolvery';
 import { type Clue, homesOf, judge, rowOf, type Street } from './street';
@@ -217,43 +218,6 @@ export default defineMini<Street & Sheet>({
 
     const moves: MiniTap[] = [];
     if (!result) {
-      if (placed)
-        moves.push({
-          to: 'menu',
-          label: 'Check',
-          mark: 'check',
-          move: ['check'],
-          a11y: {
-            label: 'Check my spots',
-            icon: 'yes',
-            about: ['marks wrong spots', 'counts as a hint'],
-            aliases: ['check'],
-          },
-        });
-      moves.push({
-        to: 'menu',
-        label: 'Hint',
-        mark: 'star',
-        move: ['hint'],
-        a11y: {
-          label: 'Take a hint',
-          icon: 'choose',
-          about: ['fills in or fixes one spot'],
-          aliases: ['hint', 'clue'],
-        },
-      });
-      if (placed)
-        moves.push({
-          to: 'menu',
-          label: 'Clear',
-          mark: 'cross',
-          move: ['fill', cells.flatMap((v, c) => (v ? [[c, 0]] : []))],
-          a11y: {
-            label: 'Start over and clear every spot',
-            icon: 'discard',
-            aliases: ['clear', 'clear all'],
-          },
-        });
       cells.forEach((v, c) => {
         const h = c % n;
         const row = rowOf(n, c);
@@ -323,6 +287,16 @@ export default defineMini<Street & Sheet>({
         },
       ],
       moves,
+      puzzle: miniSheet(s, {
+        open: () => false,
+        most: 2 * n,
+        unit: { one: 'spot', many: 'spots' },
+        says: {
+          check: { about: ['marks wrong spots', 'counts as a hint'] },
+          hint: { about: ['fills in or fixes one spot', 'counts as a hint'] },
+          clear: { about: ['empties every spot'], caution: 'Empties every spot' },
+        },
+      }).puzzle,
     };
   },
 });

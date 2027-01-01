@@ -5,6 +5,7 @@ import {
   type MiniShape,
   type MiniSpot,
   type MiniTap,
+  miniSheet,
   type Sheet,
   type SheetFill,
 } from 'zolvery';
@@ -35,10 +36,7 @@ export default defineMini<Puzzle & Sheet>({
   watch: false,
   settings: { level: 'easy' },
   things: {
-    check: { icon: 'yes', about: ['marks wrong words', 'counts as a hint'], aliases: ['verify'] },
-    hint: { icon: 'word', about: ['fills in one word', 'counts as a hint'], aliases: ['clue'] },
-    clear: { icon: 'discard', about: ['takes out every word you placed'] },
-    out: { icon: 'undo' },
+    out: { icon: 'discard', aliases: ['remove'] },
   },
   view(s, { result }) {
     const { rows, cols, shape, words, cells } = s;
@@ -269,26 +267,6 @@ export default defineMini<Puzzle & Sheet>({
     });
 
     const placed = open.filter((k) => cells[k]);
-    if (placed.length)
-      moves.push({
-        to: 'menu',
-        label: 'Check',
-        move: ['check'],
-        a11y: { label: 'Check my words', thing: 'check' },
-      });
-    moves.push({
-      to: 'menu',
-      label: 'Hint',
-      move: ['hint'],
-      a11y: { label: 'Get a hint', thing: 'hint' },
-    });
-    if (placed.length)
-      moves.push({
-        to: 'menu',
-        label: 'Clear',
-        move: ['fill', placed.map((k): SheetFill => [k, 0])],
-        a11y: { label: 'Clear all my words', thing: 'clear' },
-      });
 
     const given = [...fixed].map((k) => words[cells[k] - 1]);
     return {
@@ -328,6 +306,19 @@ export default defineMini<Puzzle & Sheet>({
         },
       ],
       moves,
+      puzzle: miniSheet(s, {
+        most: words.length,
+        open: () => false,
+        unit: { one: 'word', many: 'words' },
+        says: {
+          check: { about: ['marks wrong words', 'counts as a hint'] },
+          hint: { icon: 'word', about: ['fills in one word', 'counts as a hint'] },
+          clear: {
+            about: ['takes out every word you placed'],
+            caution: 'Takes out every word you placed',
+          },
+        },
+      }).puzzle,
     };
   },
 });

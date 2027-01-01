@@ -5,6 +5,7 @@ import type { MatchHost } from '../host';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { isDrafting } from './check';
+import { nameSeats } from './describe';
 import type { MiniFrame } from './layout';
 import { type MiniSeatLook, type SeatMini, seatMini } from './play';
 import { type MiniHeld, moved } from './select';
@@ -47,6 +48,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
   let last: MiniFrame | null = null;
   let edits = 0;
   let news = false;
+  let told: string | undefined;
   const watchers = new Set<() => void>();
   const changed = () => {
     edits++;
@@ -90,6 +92,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
     },
     async move(move: Move): Promise<Outcome> {
       news = false;
+      told = undefined;
       if (!last)
         return isDrafting(move) ? { ok: false, reason: 'Make this move by hand' } : host.move(move);
       const was = held;
@@ -97,6 +100,16 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
       if (isDrafting(move)) {
         if (!next.draft) return { ok: false, reason: "That move isn't available" };
         held = next;
+        const same = JSON.stringify(move);
+        const said = last.shown.taps.find((t) => t.news && JSON.stringify(t.move) === same)?.news;
+        if (said) {
+          const seen = host.get();
+          told = nameSeats(
+            said,
+            seen.me ?? 0,
+            seen.seats.map((s) => s.name),
+          );
+        }
         drafts?.put(next.draft);
         changed();
         return { ok: true };
@@ -116,8 +129,11 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
         throw e;
       }
     },
-    /** What the latest move found out, such as the result of a check, once `look` has run since. */
-    news: () => (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
+    /**
+     * What the latest move found out, such as the result of a check or a hint,
+     * once `look` has run since.
+     */
+    news: () => told ?? (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
     close() {
       off?.();
       watchers.clear();

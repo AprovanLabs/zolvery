@@ -552,13 +552,19 @@ it('edits a draft and then plays with it', async () => {
       },
     ],
     moves: [
-      { to: 'choices:a', draft: draft + 1, a11y: `Raise to ${draft + 1}` },
+      {
+        to: 'choices:a',
+        draft: draft + 1,
+        news: draft === 2 ? 'The plan is at 3' : undefined,
+        a11y: `Raise to ${draft + 1}`,
+      },
       { to: 'choices:b', move: ['go', draft], a11y: `Go with ${draft}` },
     ],
   }));
   await t.play('raise to 2');
   expect(t.c.get()).toEqual({ kind: 'done', label: 'Raised to 2' });
   await t.play('raise to 3');
+  expect(t.c.get()).toEqual({ kind: 'done', label: 'The plan is at 3' });
   await t.play('go with 3');
   expect((t.host.get().state as { got: number }).got).toBe(3);
   expect(t.asks).toEqual([]);

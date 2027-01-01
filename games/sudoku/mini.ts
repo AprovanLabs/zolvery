@@ -5,6 +5,8 @@ type Seen = Sheet & { level: Level | null; given: string; hints: number };
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const BOXES = shape.cells.map(boxOf);
+/** How Sudoku's `fill` writes each value. */
+const FILLS = [0, ...DIGITS].map((d) => [d, 0]);
 const COST = "takes this solve off today's leaderboard";
 
 export default defineMini<Seen>({
@@ -13,8 +15,8 @@ export default defineMini<Seen>({
   lines: 0,
   watch: false,
   things: {
-    put: { icon: 'number' },
-    erase: { icon: 'discard' },
+    put: { icon: 'number', caution: false },
+    erase: { icon: 'discard', caution: false },
     reveal: { icon: 'choose' },
   },
   view(s, { result, daily }) {
@@ -30,19 +32,6 @@ export default defineMini<Seen>({
 
     const moves: MiniTap[] = [];
     if (!result) {
-      if (filled)
-        moves.push({
-          to: 'menu',
-          label: 'Check',
-          mark: 'check',
-          move: ['check'],
-          a11y: {
-            label: 'Check my numbers',
-            icon: 'yes',
-            about: ['marks wrong numbers', 'counts as a hint'],
-            aliases: ['check'],
-          },
-        });
       moves.push({
         to: 'menu',
         label: costly ? 'Reveal and leave the leaderboard' : 'Reveal',
@@ -52,6 +41,9 @@ export default defineMini<Seen>({
           label: 'Reveal a number',
           thing: 'reveal',
           about: ['fills in or fixes one number', cost],
+          caution: costly
+            ? "Revealing a number takes this solve off today's leaderboard"
+            : undefined,
           aliases: ['reveal', 'hint', 'clue'],
         },
       });
@@ -156,6 +148,19 @@ export default defineMini<Seen>({
         },
       ],
       moves,
+      puzzle: {
+        cells: shape.cells.map((i) => digit(grid, i)),
+        fixed: shape.cells.filter((i) => given[i] !== '0'),
+        fills: FILLS,
+        wrong: wrong.size,
+        hints: s.hints,
+        unit: { one: 'number', many: 'numbers' },
+        without: ['clear', 'hint'],
+        says: {
+          undo: { caution: false },
+          check: { about: ['marks wrong numbers', 'counts as a hint'] },
+        },
+      },
     };
   },
 });

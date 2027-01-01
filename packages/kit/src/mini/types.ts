@@ -478,6 +478,12 @@ interface Common extends MiniDescribed {
   optional?: boolean;
   /** Draws a soft panel behind the part. */
   panel?: boolean;
+  /**
+   * `false` leaves out the directions worked out from where things are drawn,
+   * such as "moves up" and "furthest forward", for a board drawn folded or
+   * otherwise unlike the full game's.
+   */
+  directions?: false;
 }
 
 export type MiniPart = Common &
@@ -516,6 +522,11 @@ export interface MiniTap extends MiniDescribed {
   open?: true;
   /** Replaces the view's `draft` with this instead of moving. */
   draft?: any;
+  /**
+   * What a change to the draft found out, such as "Try the jack of spades".
+   * Voice control tells the player this in place of what was done.
+   */
+  news?: string;
   /**
    * Names this move when several share the same taps. To say what a move does
    * without drawing it, use `a11y`.
@@ -639,6 +650,11 @@ export interface MiniPuzzle extends MiniPuzzleOptions {
   /** The cells of a `sheetPuzzle`. Undo takes back the fills made here. */
   cells?: number[];
   fixed?: number[];
+  /**
+   * For a puzzle with rules of its own: what follows the cell in a fill for
+   * each value, such as `[[0, 0], [1, 0]]`. Each changed cell then gets one fill.
+   */
+  fills?: Json[][];
   /** How many things the last check found wrong. */
   wrong?: number;
   /** What a check counts. Defaults to cells. */
@@ -685,7 +701,8 @@ export interface MiniView extends MiniDescribed {
    * Work the player sets up before moving, such as where ships go. It is the
    * draft the full game keeps with `useDraft(empty, key, name)`, so both show
    * the same. `ctx.draft` holds it and taps with `draft` change it. Without a
-   * `key` it lasts until the next move.
+   * `key` it lasts until the next move. With one, it is also shown while the
+   * player waits for their turn.
    */
   draft?: { name: string; key?: string | number };
 }

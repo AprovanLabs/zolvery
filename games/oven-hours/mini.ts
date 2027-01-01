@@ -5,7 +5,6 @@ import {
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
-  type Move,
 } from 'zolvery';
 import { plan } from './bot';
 import { describe, ITEMS, type Item, type Kind, plural } from './cards';
@@ -73,7 +72,6 @@ const facts = (it: Item) =>
   describe(it)
     .split('. ')
     .map((f) => f.replace(/\.$/, ''));
-const moveOf = (p: number): Move => (p === PASS ? ['pass'] : ['buy', p]);
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 type Sign = 'coin' | 'point' | 'draw';
@@ -85,9 +83,13 @@ export default defineMini<View>({
   things: {
     buy: { icon: 'keep', aliases: ['buy', 'get', 'purchase', 'take'] },
     skip: { icon: 'pass', aliases: ['pass', 'skip', 'buy nothing'] },
-    hint: { icon: 'choose', about: ['shows a suggested move'], aliases: ['clue', 'suggestion'] },
+    hint: {
+      icon: 'choose',
+      about: ['marks a suggested move'],
+      aliases: ['hint', 'clue', 'suggestion'],
+    },
   },
-  view(b, { myTurn, result, watching, daily }) {
+  view(b, { myTurn, result, watching, daily, draft }) {
     const done = !!result || over(b);
     const live = myTurn && !done && !watching;
     const t = tally(b.own);
@@ -252,6 +254,14 @@ export default defineMini<View>({
     };
     const when = last ? 'closing turn' : 'next turn';
     const moves: MiniMove[] = [];
+    const free = !daily && !watching;
+    const advises = live && free && open;
+    // As in the full game, a hint only marks a move.
+    const hint: number | null = advises && choices(b).includes(draft) ? draft : null;
+    const tipFor = (h: number) =>
+      h === PASS ? 'Try skipping this turn' : `Try buying ${ITEMS[b.shelf[h]].name}`;
+    const tip = hint === null ? '' : tipFor(hint);
+    const TIPPED = 'suggested by the hint';
 
     b.shelf.forEach((c, i) => {
       const it = ITEMS[c];
@@ -262,9 +272,9 @@ export default defineMini<View>({
       const ink: MiniPaint = can ? 'ink' : 'muted';
       shapes.push({
         rect: [1, y + 1.5, W - 2, ROW - 3, 7],
-        fill: can ? 'paper' : 'soft',
+        fill: hint === i ? 'hold' : can ? 'paper' : 'soft',
         line: can ? 'ink' : 'faint',
-        width: can ? 1.6 : 1,
+        width: hint === i ? 2.6 : can ? 1.6 : 1,
       });
       shapes.push({ rect: [5, y + 6, 5, ROW - 12, 2.5], fill: FILL[it.kind] });
       shapes.push({
@@ -314,7 +324,9 @@ export default defineMini<View>({
         a11y: {
           label: `${it.name}, ${it.kind}, costs ${plural(it.cost, 'coin')}`,
           value: it.cost,
-          about: can ? about.slice(0, 5) : ['too dear for now', ...about].slice(0, 5),
+          about: can
+            ? [...(hint === i ? [TIPPED] : []), ...about].slice(0, 5)
+            : ['too dear for now', ...about].slice(0, 5),
         },
       });
       if (live && next) {
@@ -325,6 +337,7 @@ export default defineMini<View>({
           caution: daily ? `${when} gives ${ahead(next)}, and this can't be undone` : false,
           value: it.cost,
           about: [
+            hint === i && TIPPED,
             `${when} gives ${ahead(next)}`,
             !last && kept > 0 && `keeps ${plural(kept, 'coin')}`,
             ...facts(it),
@@ -355,10 +368,11 @@ export default defineMini<View>({
       on: boolean,
       dark = false,
       a11y?: string,
+      lit = false,
     ) => {
       shapes.push({
         rect: [x + 1, FOOT + 1, w - 2, 30, 9],
-        fill: dark ? 'ink' : on ? 'paper' : 'soft',
+        fill: dark ? 'ink' : lit ? 'hold' : on ? 'paper' : 'soft',
         line: on ? 'ink' : 'faint',
         width: 1.8,
       });
@@ -372,10 +386,9 @@ export default defineMini<View>({
     const kept = keeps(b, PASS);
     const lost = b.coins - kept;
     const skipWords = open ? 'Skip' : last ? 'Close up' : 'Next turn';
-    const free = !daily && !watching;
     if (free) {
       button('undo', ['Undo'], 'Undo', 0, 62, live && b.undo);
-      button('advise', ['Hint'], 'Hint', 68, 62, live && open);
+      button('advise', ['Hint'], 'Hint', 68, 62, live && open, false, undefined, hint !== null);
     }
     const then = amounts(last ? 0 : skip.coins, gained(skip));
     button(
@@ -387,6 +400,7 @@ export default defineMini<View>({
       live,
       false,
       `${skipWords}: ${when} gives ${ahead(skip)}`,
+      hint === PASS,
     );
 
     if (live) {
@@ -406,6 +420,7 @@ export default defineMini<View>({
             ? { caution: `${when} gives ${ahead(skip)}, and this can't be undone` }
             : {}),
           about: [
+            hint === PASS && TIPPED,
             `${when} gives ${ahead(skip)}`,
             !last && kept > 0 && `keeps ${plural(kept, 'coin')}`,
             !last && lost > 0 && `loses ${plural(lost, 'coin')}, since only ${KEEP} are kept`,
@@ -413,20 +428,13 @@ export default defineMini<View>({
           ],
         },
       });
-      if (free && open) {
-        // The full game's hint only marks a card, so here it is offered and can be declined.
-        const p = plan(b, 2);
-        const it = p === PASS ? null : ITEMS[b.shelf[p]];
+      if (advises && hint === null) {
+        const h = plan(b, 2);
         moves.push({
           to: 'scene:advise',
-          confirm: true,
-          ask: it ? `Try buying ${it.name}` : 'Try skipping this turn',
-          label: it ? `Buy ${it.name} for ${it.cost}` : 'Skip this turn',
-          move: moveOf(p),
-          a11y: {
-            label: it ? `Take the hint and buy ${it.name}` : 'Take the hint and skip',
-            thing: 'hint',
-          },
+          draft: h,
+          news: tipFor(h),
+          a11y: { label: 'Show a hint', thing: 'hint' },
         });
       }
     }
@@ -434,6 +442,7 @@ export default defineMini<View>({
     let prompt = '';
     if (live) {
       if (!open) prompt = 'Nothing on the shelf is in reach';
+      else if (tip) prompt = tip;
       else if (last) prompt = 'Last chance to buy';
       else if (b.turn === 1) prompt = 'Buy a card to draw next turn';
       else prompt = 'Pick a card to buy, or skip';
@@ -448,6 +457,7 @@ export default defineMini<View>({
       a11y: {
         label: `Turn ${b.turn} of ${TURNS}. You have ${plural(b.coins, 'coin')} and ${plural(b.score, 'point')}.`,
         about: [
+          tip && `hint: ${tip[0].toLowerCase()}${tip.slice(1)}`,
           `this turn gave ${said(b.coins - b.kept, points)}`,
           b.kept > 0 && `${plural(b.kept, 'coin')} kept from last turn`,
           `deck of ${plural(t.total, 'card')}: ${deck}`,
@@ -456,6 +466,7 @@ export default defineMini<View>({
       },
       parts: [scene('Counter and shelf')],
       moves,
+      ...(advises ? { draft: { name: 'hint' } } : {}),
     };
   },
 });

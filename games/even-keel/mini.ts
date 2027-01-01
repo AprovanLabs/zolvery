@@ -86,6 +86,15 @@ function saidOf(by: number, s: Statement) {
     : `{${by}} stayed quiet`;
 }
 
+/** What this player chose to see. `aim` is the card previewed on move `at`. */
+interface Look {
+  hide: boolean;
+  preview: boolean;
+  aim?: PlayingCard;
+  at?: number;
+}
+const LOOK = { name: 'look', key: 'match' };
+
 export default defineMini<View>({
   accent: 'sea',
   players: 4,
@@ -95,13 +104,35 @@ export default defineMini<View>({
     trust: { icon: 'defend', aliases: ['vouch for', 'believe'] },
     stuck: { icon: 'choose', aliases: ['had no better card', 'explain', 'no choice'] },
     quiet: { icon: 'pass', aliases: ['say nothing', 'no comment', 'pass'] },
-    vote: { icon: 'challenge', aliases: ['vote for', 'accuse', 'pick'] },
+    vote: {
+      icon: 'challenge',
+      aliases: ['vote for', 'accuse', 'pick'],
+      caution: "Your vote can't be changed",
+    },
   },
   view(v, ctx) {
-    const { me, myTurn, result, watching, settings } = ctx;
+    const { me, myTurn, result, watching, settings, seq } = ctx;
     const n = v.seats;
     const role = watching ? null : v.roles[me];
-    const free = role === 'stowaway';
+    const d = role && ctx.draft && typeof ctx.draft === 'object' ? ctx.draft : {};
+    const look: Look = { hide: d.hide === true, preview: d.preview === true };
+    // While the role is covered, nothing gives it away.
+    const seen = !!role && !look.hide;
+    const free = seen && role === 'stowaway';
+    const cover = (to: string): MiniTap => ({
+      to,
+      ...(to === 'menu' ? { label: look.hide ? 'Show my role' : 'Hide my role' } : {}),
+      draft: { ...look, hide: !look.hide },
+      a11y: look.hide
+        ? { label: 'Show my role', icon: 'choose', aliases: ['show role', 'uncover my role'] }
+        : {
+            label: 'Hide my role',
+            icon: 'defend',
+            aliases: ['hide role', 'cover my role'],
+            about: ['keeps your role off the screen'],
+          },
+    });
+    const kept = role ? { draft: LOOK } : {};
     const full = !!result || settings?.record === true;
     const count = v.done.length;
     const last: Done | undefined = v.done[count - 1];
@@ -155,20 +186,28 @@ export default defineMini<View>({
           }),
         },
       };
+      const aim: PlayingCard | null =
+        myTurn && look.preview && d.at === seq && open.includes(d.aim) ? d.aim : null;
       const moves: MiniTap[] = myTurn
-        ? cards.flatMap((c, i) => {
+        ? cards.flatMap((c, i): MiniTap[] => {
             if (!open.includes(c)) return [];
             const after = sum + rankValue(c);
             const wins = !best || beats(c, best.card, led);
             const closes = left === 1;
             const ok = closes && inRange(after, range);
+            const tries = look.preview && c !== aim;
             return [
               {
                 to: `hand:${i}`,
-                move: ['play', c] as [string, PlayingCard],
+                ...(tries
+                  ? {
+                      draft: { ...look, aim: c, at: seq },
+                      news: `The ${low(c)} ${effect(range, after, left - 1)}`,
+                    }
+                  : { move: ['play', c] as [string, PlayingCard] }),
                 a11y: {
-                  label: `${led ? 'Play' : 'Lead'} the ${low(c)}`,
-                  icon: 'card' as const,
+                  label: `${tries ? 'Preview' : led ? 'Play' : 'Lead'} the ${low(c)}`,
+                  icon: tries ? ('choose' as const) : ('card' as const),
                   about: [
                     effect(range, after, left - 1),
                     !honest.includes(c) ? 'ignores suit' : !!led && suitOf(c) !== led && 'off suit',
@@ -190,7 +229,34 @@ export default defineMini<View>({
           })
         : [];
 
+      if (myTurn && role) {
+        moves.push(cover('voyage:0'), {
+          to: 'menu',
+          label: look.preview ? 'Play cards at once' : 'Preview cards first',
+          draft: { ...look, preview: !look.preview },
+          a11y: look.preview
+            ? {
+                label: 'Stop previewing cards',
+                icon: 'card',
+                aliases: ['stop previewing', 'preview off', 'play cards at once'],
+              }
+            : {
+                label: 'Preview cards before playing',
+                icon: 'choose',
+                aliases: ['preview', 'preview cards', 'preview on'],
+                about: ['the first choice of a card shows what it would do, the second plays it'],
+              },
+        });
+        if (aim)
+          moves.push({
+            to: 'stats:1',
+            draft: look,
+            a11y: { label: 'Undo the preview', icon: 'undo', aliases: ['put it back'] },
+          });
+      }
+
       const face = (card: PlayingCard): MiniFace => {
+        if (card === aim) return { card, on: true, sub: 'Play' };
         if (!myTurn || left !== 1 || !open.includes(card)) return { card };
         const ok = inRange(sum + rankValue(card), range);
         return { card, sub: ok ? 'Steady' : 'Tips' };
@@ -223,28 +289,47 @@ export default defineMini<View>({
         prompt = `${head}. ${now.lost ? `${now.lost} to save` : left === 1 ? `Need ${now.need}` : `${left} cards need ${now.need}`}`;
       }
 
+      const would = aim ? sum + rankValue(aim) : sum;
+      if (aim) {
+        const then = needed(range, would, left - 1);
+        const what =
+          left === 1
+            ? inRange(would, range)
+              ? 'Keeps it steady'
+              : 'Tips it'
+            : then.lost
+              ? `${then.lost} to save`
+              : `${left === 2 ? 'Last card needs' : `${left - 1} cards need`} ${then.need}`;
+        prompt = `${what}. Tap again to play`;
+      } else if (myTurn && look.preview)
+        prompt = `Preview a card${led && !now.lost ? `. ${left === 1 ? 'Need' : `${left} cards need`} ${now.need}` : led ? `. ${now.lost} to save` : ''}`;
+
       const stats: MiniStat[] = [
         { label: 'Safe', value: span(range), a11y: `Safe range ${spoken(range)}` },
-        { label: 'Total', value: sum, a11y: `Total so far ${sum}` },
+        aim
+          ? { label: 'Would be', value: would, tone: 'accent', a11y: `Total would be ${would}` }
+          : { label: 'Total', value: sum, a11y: `Total so far ${sum}` },
         ...(next
           ? [{ label: 'Next', value: span(next), a11y: `Next safe range ${spoken(next)}` }]
           : []),
       ];
       const voyage: MiniStat[] = [
-        ...(role
-          ? [
-              {
-                label: free ? 'Stowaway' : 'Crew',
-                mark: free ? ('flag' as const) : ('check' as const),
-                a11y: free ? 'You are the stowaway' : 'You are crew',
-              },
-            ]
-          : []),
+        ...(role && look.hide
+          ? [{ label: 'Hidden', mark: 'lock' as const, a11y: 'Your role is hidden' }]
+          : role
+            ? [
+                {
+                  label: free ? 'Stowaway' : 'Crew',
+                  mark: free ? ('flag' as const) : ('check' as const),
+                  a11y: free ? 'You are the stowaway' : 'You are crew',
+                },
+              ]
+            : []),
         { label: 'Steady', value: steady, of: GOAL, a11y: `${steady} of ${GOAL} steady tricks` },
         { label: 'Tipped', value: tipped, of: LIMIT, a11y: `${tipped} of ${LIMIT} tipped tricks` },
       ];
-      const goal = !role
-        ? false
+      const goal = !seen
+        ? !!role && 'your role is hidden'
         : free
           ? `you are the stowaway: tip ${LIMIT} tricks and survive the vote, you may ignore suit`
           : `you are crew: land ${GOAL} steady tricks or find the stowaway`;
@@ -256,9 +341,12 @@ export default defineMini<View>({
         : '';
       return {
         private: secret,
+        ...kept,
         prompt,
         a11y: {
-          label: `Trick ${count + 1} of ${TRICKS}, safe range ${spoken(range)}, total ${sum}. ${score}`,
+          label: aim
+            ? `Previewing the ${low(aim)}: ${effect(range, would, left - 1)}`
+            : `Trick ${count + 1} of ${TRICKS}, safe range ${spoken(range)}, total ${sum}. ${score}`,
           about: [
             goal,
             !!led &&
@@ -390,15 +478,16 @@ export default defineMini<View>({
         } else if (v.phase === 'talk') {
           if (v.turn === s)
             text(
-              s === me && role ? `${free ? 'Stowaway' : 'Crew'}: your turn` : 'Speaking…',
-              s === me && role ? 120 : 90,
+              s === me && seen ? `${free ? 'Stowaway' : 'Crew'}: your turn` : 'Speaking…',
+              s === me && seen ? 120 : 90,
             );
           else if (full) text(record(taken(v.done, s)).replace('took ', ''), 120, 'muted', 13);
           label =
             v.turn === s ? `{${s}} {${s}:are|is} speaking` : `{${s}} {${s}:have|has} yet to speak`;
         } else {
           const mine = tips.filter((i) => v.done[i].winner === s);
-          if (s === me && role) text(free ? 'You are the stowaway' : 'You are crew', 120);
+          if (s === me && role && !seen) text('Role hidden', 120, 'muted', 13);
+          else if (s === me && role) text(free ? 'You are the stowaway' : 'You are crew', 120);
           else if (full) text(record(taken(v.done, s)).replace('took ', ''), 120, 'muted', 13);
           else if (mine.length)
             text(
@@ -447,8 +536,8 @@ export default defineMini<View>({
     const others = order.slice(0, -1);
     const moves: MiniTap[] = [];
     const parts: MiniPart[] = [];
-    const goal = !role
-      ? false
+    const goal = !seen
+      ? !!role && 'your role is hidden'
       : free
         ? 'you are the stowaway: turn the vote toward someone else'
         : 'you are crew: work out who the stowaway is';
@@ -520,6 +609,8 @@ export default defineMini<View>({
         });
       }
 
+    if (myTurn && role) moves.push(cover('menu'));
+
     parts.push(board);
     if (talking)
       parts.push({
@@ -536,6 +627,7 @@ export default defineMini<View>({
     const ballot = watching ? null : v.votes[me];
     return {
       private: secret,
+      ...kept,
       prompt:
         v.phase === 'talk'
           ? talking

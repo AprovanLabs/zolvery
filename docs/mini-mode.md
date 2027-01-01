@@ -52,7 +52,7 @@ Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/s
 
 ## Parts
 
-Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), and `panel`.
+Parts stack from top to bottom, at most 8. Each is an object named by its kind, such as `{ hand: { cards } }`, and may carry an `id`, `a11y`, `optional` (dropped when room is short), `panel`, and `directions: false` ([Words](#words)).
 
 | Part      | Draws                                                                                                         | Targets                                     |
 | --------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -68,7 +68,7 @@ Parts stack from top to bottom, at most 8. Each is an object named by its kind, 
 | `scene`   | The game's own drawing, using the kit's scene shapes plus seat colors, pieces, and cards                      | Spot id                                     |
 | `groups`  | Things to swap between groups of fixed size, or to put in order                                               | Index across all groups                     |
 
-Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
+Cards are `'AS'` strings or a face with a `label`, `mark`, `art`, `domino`, and `tone`. A face with a playing `card` may add a `label` in place of the rank and a `sub` line under it. In a scene, `{ card, r }` draws a card, and a spot over it takes its name and lights it when chosen. Other spots a chosen thing can go to get an outline and a dot, or only a thicker outline where the dot would cover text. Give `most` to hands, tables, dice, and choices so their size holds still between turns.
 
 Colors come from the shared tones and accents. Where a color is part of the rules, name it: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `brown`, or `gray`. Named colors are drawn at full strength and described with the same word.
 
@@ -109,6 +109,8 @@ Aim for one tap per turn. Each tap is a request to the server.
 
 With `puzzle` on the view, Undo, Clear, Check, and Hint are offered in the menu. Controls the view's own moves already offer are left out. Both helpers take `reset` for Start over, `without` to drop controls, `at` to put one on a target of your own, and `says` to word one. Undo in a `sheetPuzzle` takes back the fills made in that widget or by voice, and a hint starts its history over. After a check, the prompt says what it found.
 
+A puzzle with rules of its own can write `puzzle` itself. `fills` then gives what follows the cell in a `fill` for each value, such as `[[0, 0], [1, 0], [2, 0]]` when a fill is `[cell, digit, notes]`. Undo and Clear send one fill for each cell. See [Sudoku](../games/sudoku/mini.ts).
+
 Examples: [Royal Game of Ur](../games/royal-game-of-ur/mini.ts) (track, race, watch), [Carryover](../games/carryover/mini.ts) (tricks), [Crazy Eights](../games/crazy-eights/mini.ts) (piles, menus, roster), [Ones and Fives](../games/ones-and-fives/mini.ts) (dice, picks), [Five Scales](../games/five-scales/mini.ts) (scene), [Bulls and Cows](../games/bulls-and-cows/mini.ts) (keys), [Star Battle](../games/star-battle/mini.ts) (regions, tools), [Pyramid Solitaire](../games/pyramid-solitaire/mini.ts) (cards in a scene), [Cassino](../games/cassino/mini.ts) (picks after a tap), [Table for Three](../games/table-for-three/mini.ts) (groups), [Target Number](../games/target-number/mini.ts) (puzzle controls), and [Spare Lance](../games/spare-lance/mini.ts) (drafts).
 
 ## Drafts
@@ -131,6 +133,9 @@ view(v, { draft }) {
 
 - `ctx.draft` is undefined until the player changes something. Check its shape.
 - Without a `key` a draft lasts until the next move. Use the key the full game uses.
+- With a `key` a draft is kept while the player waits for their turn, so a choice such as hiding a secret role holds between turns.
+- Drafts also suit a turn built step by step ([Backgammon](../games/backgammon/mini.ts)) and a hint that only marks a move ([Three Peaks](../games/three-peaks/mini.ts)).
+- Give a draft move `news` when the player needs to hear what it showed, such as "Try the jack of spades". Voice control says it in place of what was done.
 - `draft` on `groups` keeps each swap at once, in the shape `MINI_INPUT` and `'$mini.1.0'` give it, and `move` submits. Draw the groups from `ctx.draft`. Voice offers each swap as a move of its own.
 - A draft holds 2,000 characters. Mini views have no dice, so work a shuffle out from the draft.
 
@@ -165,7 +170,7 @@ Screen readers read the label and then the facts in `about`. The view's `a11y` j
 Much is worked out already, so leave it out:
 
 - Rows, columns, regions, corners, edges, and "third from the left".
-- The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction.
+- The direction of a move that carries a piece, captures on a board, and which piece is furthest forward or back. Placing, bidding, and other moves that carry nothing get no direction. Set `directions: false` on a part drawn folded or otherwise unlike the full game's board. It drops those directions and extremes, and outside grids the places worked out from the drawing.
 - Card and domino names, suits, colors, and ranks, and the colors of plain pieces. A light or dark sign on a colored cell takes no color of its own.
 - The highest and lowest by `value`. Cards, dominoes, dice, counts, and written numbers have one.
 - Common other names, such as "skip" for pass and "cash in" for bank, and an `icon` for each action. "Draw" means a card, a line, or a tie by its wording and whether the view has cards.

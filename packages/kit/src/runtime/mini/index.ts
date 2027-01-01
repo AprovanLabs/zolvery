@@ -1,6 +1,7 @@
 export type { MiniA11y, MiniIcon, MiniRoom } from '../../mini';
 export {
   createMini,
+  isDrafting,
   MINI_LIMITS,
   type MiniSetup,
   type MiniShown,

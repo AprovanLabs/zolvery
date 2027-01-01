@@ -295,3 +295,104 @@ it('lets Undo speak for a shared move and leaves out facts that mislead', async 
   expect(d.groups[0].things[0].derived?.join()).not.toMatch(/piece/);
   expect(JSON.stringify(d.groups[1])).not.toMatch(/clue/);
 });
+
+it('spells out fills for a puzzle with rules of its own', async () => {
+  const own = defineGame({
+    name: 'Own',
+    setup: () => ({ cells: [0, 0, 0] }),
+    turn: () => 0,
+    moves: {
+      fill(s, edits: [number, string, number][]) {
+        for (const [i, v, n] of edits) s.cells[i] = n === 7 ? 'abc'.indexOf(v) : 0;
+      },
+    },
+    end: () => null,
+  });
+  const fills = ['a', 'b', 'c'].map((v) => [v, 7]);
+  const mini: Mini<{ cells: number[] }> = {
+    view: (s) => ({
+      parts: [miniGrid(1, 3, (i) => ({ text: String(s.cells[i]) }))],
+      moves: s.cells.map((v, i) => ({ to: i, move: ['fill', [[i, ...fills[(v + 1) % 3]]]] })),
+      puzzle: { cells: s.cells, fills, without: ['check', 'hint'] },
+    }),
+  };
+  const { rules, m, match } = await load(own, mini);
+  let now = await startMini(rules, m, { seed, day });
+  const play = async (what: number | Move) => {
+    now = (await playMini(rules, m, copy(now.game), what)) as typeof now;
+  };
+  const cells = () => (now.game.match.state as any).cells;
+  await play(0);
+  await play(0);
+  await play(1);
+  expect(find(now.frame, 'Clear')?.move).toEqual([
+    'fill',
+    [
+      [0, 'a', 7],
+      [1, 'a', 7],
+    ],
+  ]);
+  await play(find(now.frame, 'Undo')!.move!);
+  expect(find(now.frame, 'Undo')?.move).toEqual(['fill', [[0, 'b', 7]]]);
+  await play(find(now.frame, 'Undo')!.move!);
+  expect(cells()).toEqual([1, 0, 0]);
+  expect(() => runMini(mini, match, { cells: [3, 0, 0] }, 0)).toThrow(/fills/);
+});
+
+it('keeps a draft with a key while the player waits', async () => {
+  const { match } = await load(plan, planMini);
+  const waiting = { ...match, turn: [1] };
+  const at = (draft: MiniView['draft']) =>
+    runMini({ view: () => ({ parts: [], draft }) }, waiting, match.state, 0).draft;
+  expect(at({ name: 'look', key: 'k' })).toEqual({ name: 'look', key: 'k' });
+  expect(at({ name: 'look' })).toBeUndefined();
+});
+
+it('leaves out directions on a part that asks', async () => {
+  const facts = async (directions?: false) => {
+    const { rules, m, match } = await load(plan, {
+      view: () => ({
+        parts: [
+          { ...miniGrid(3, 3, (i) => (i ? null : { piece: { seat: 0 } })), directions },
+          {
+            directions,
+            scene: {
+              width: 200,
+              height: 200,
+              label: 'Folded board',
+              shapes: [],
+              spots: [0, 1, 2, 3].map((i) => ({
+                r: [(i % 2) * 140, Math.floor(i / 2) * 140, 60, 60] as [
+                  number,
+                  number,
+                  number,
+                  number,
+                ],
+                label: `Place ${i}`,
+              })),
+            },
+          },
+        ],
+        moves: [
+          { from: 0, to: 6, move: ['go', 1], a11y: 'Move there' },
+          { from: 'scene:0', to: 'scene:3', move: ['go', 2], a11y: 'Move across' },
+        ],
+      }),
+    });
+    const { frame } = await seatMini(rules, m, match, 0, { held: {}, cell: null });
+    const d = describeMini(frame, { names });
+    return {
+      grid: (find(frame, 'Move there')!.derived ?? []).join('; '),
+      scene: (find(frame, 'Move across')!.derived ?? []).join('; '),
+      place: (d.groups[1].things[0].derived ?? []).join('; '),
+    };
+  };
+  const usual = await facts();
+  expect(usual.grid).toMatch(/moves down/);
+  expect(usual.scene).toMatch(/moves down/);
+  expect(usual.place).not.toBe('');
+  const none = await facts(false);
+  expect(none.grid).not.toMatch(/moves down/);
+  expect(none.scene).not.toMatch(/moves down/);
+  expect(none.place).toBe('');
+});

@@ -1,13 +1,11 @@
 import {
   cardName,
   defineMini,
-  MINI_SUITS,
   type MiniA11y,
   type MiniMove,
   type MiniPaint,
   type MiniShape,
   type MiniSpot,
-  suitOf,
 } from 'zolvery';
 import {
   advise,
@@ -55,9 +53,13 @@ export default defineMini<View>({
     pile: { aliases: ['waste', 'discard pile'] },
     draw: { aliases: ['deal', 'next card', 'flip a card'], icon: 'draw' },
     peak: { about: [`clearing it adds ${PEAK_BONUS} points`], aliases: ['summit'] },
-    hint: { about: ['shows a suggested move'], aliases: ['clue', 'suggestion'], icon: 'choose' },
+    hint: {
+      about: ['marks a suggested move'],
+      aliases: ['hint', 'clue', 'suggestion'],
+      icon: 'choose',
+    },
   },
-  view(v, { myTurn, result, watching }) {
+  view(v, { myTurn, result, watching, draft }) {
     const live = myTurn && !result && !watching;
     const t = tally(v.steps, v.stock);
     const rest = left(v);
@@ -67,6 +69,13 @@ export default defineMini<View>({
     const canUndo = v.steps.length > v.floor;
     const last = v.steps[v.steps.length - 1];
     const fits = `${letter(rank(top) - 1)} or ${letter(rank(top) + 1)}`;
+    const side = live && !blocked && !v.strict;
+    // As in the full game, a hint only marks a card.
+    const hint: number | null =
+      side && (draft === DRAW ? v.stock > 0 : options.includes(draft)) ? draft : null;
+    const tipFor = (h: number) =>
+      h === DRAW ? 'Try drawing a card' : `Try the ${said(v.cards[h])}`;
+    const tip = hint === null ? '' : tipFor(hint);
 
     const shapes: MiniShape[] = [];
     const spots: MiniSpot[] = [];
@@ -84,8 +93,17 @@ export default defineMini<View>({
       }
       const can = options.includes(i);
       if (live && can) {
-        shapes.push({ rect: [x, y - 4, CW, CH + 2, 5], fill: 'deep', line: 'deep', width: 3 });
-        shapes.push({ card: face(c), r: [x + 0.5, y - 3.5, CW - 1, CH - 1] });
+        const lit = hint === i;
+        shapes.push({
+          rect: [x, y - 4, CW, CH + 2, 5],
+          fill: lit ? 'hold' : 'deep',
+          line: lit ? 'ink' : 'deep',
+          width: 3,
+        });
+        shapes.push({
+          card: lit ? { card: face(c), on: true } : face(c),
+          r: [x + 0.5, y - 3.5, CW - 1, CH - 1],
+        });
       } else
         shapes.push({
           card: live ? { card: face(c), tone: 'quiet' } : face(c),
@@ -97,10 +115,11 @@ export default defineMini<View>({
         a11y: {
           label: `${cardName(face(c))}, ${where(i)}`,
           value: rank(c) + 1,
-          // The hint below offers this same move, which needs no yes when asked for directly.
-          caution: false,
           thing: i < 3 ? 'peak' : undefined,
-          about: [live && (can ? 'playable' : "doesn't fit")],
+          about: [
+            live && (can ? 'playable' : "doesn't fit"),
+            hint === i && 'suggested by the hint',
+          ],
         },
       });
     });
@@ -113,7 +132,7 @@ export default defineMini<View>({
     const sx = 14;
     const px = 84;
     if (v.stock) {
-      const call = live && !options.length;
+      const call = live && (!options.length || hint === DRAW);
       shapes.push({
         rect: [sx, FOOT, FW, FH, 7],
         fill: call ? 'hold' : 'accent',
@@ -128,7 +147,10 @@ export default defineMini<View>({
       id: 'stock',
       r: [sx, FOOT, FW, FH],
       label: 'Stock',
-      a11y: { label: v.stock ? `Stock, ${count(v.stock, 'card')} left` : 'Empty stock' },
+      a11y: {
+        label: v.stock ? `Stock, ${count(v.stock, 'card')} left` : 'Empty stock',
+        about: [hint === DRAW && 'suggested by the hint'],
+      },
     });
     shapes.push({ card: face(top), r: [px, FOOT, FW, FH] });
     text('Your pile', px + FW / 2, FOOT + FH + 11, 12, 'muted');
@@ -159,9 +181,8 @@ export default defineMini<View>({
         label: `Play the ${said(c)}`,
         icon: 'card',
         value: rank(c) + 1,
-        // The hint below offers this same move, which needs no yes when asked for directly.
-        caution: false,
         about: [
+          hint === i && 'suggested by the hint',
           `scores ${count(worth(i), 'point')}`,
           rest === 1
             ? v.stock
@@ -171,14 +192,16 @@ export default defineMini<View>({
           n > 0 && `turns up ${count(n, 'card')}`,
           rest > 1 && !next && !n && 'no card in sight follows it',
           v.strict && n > 0 && "can't be undone",
-        ],
+        ]
+          .filter(Boolean)
+          .slice(0, 5),
       };
     };
     const drawWords: MiniA11y = {
       label: 'Draw from the stock',
       thing: 'draw',
-      caution: false,
       about: [
+        hint === DRAW && 'suggested by the hint',
         t.run > 0 && `starts your run of ${t.run} over`,
         v.stock > 1 ? `leaves ${v.stock - 1} in the stock` : 'the last card in the stock',
         v.strict && "can't be undone",
@@ -198,17 +221,17 @@ export default defineMini<View>({
         w: number,
         on: boolean,
         dark = false,
+        lit = false,
       ) => {
         shapes.push({
           rect: [x, y, w, 32, 9],
-          fill: dark ? 'ink' : on ? 'paper' : 'soft',
+          fill: dark ? 'ink' : lit ? 'hold' : on ? 'paper' : 'soft',
           line: on ? 'ink' : 'faint',
           width: 1.8,
         });
         text(label, x + w / 2, y + 16, 14, dark ? 'paper' : on ? 'ink' : 'faint');
         spots.push({ id, r: [x, y, w, 32], label, a11y: label });
       };
-      const side = !blocked && !v.strict;
       button('undo', 'Undo', bx, FOOT + (blocked ? 22 : 32), side ? 64 : 134, canUndo);
       if (canUndo)
         moves.push({
@@ -236,29 +259,16 @@ export default defineMini<View>({
         });
       }
       if (side) {
-        button('hint', 'Hint', bx + 70, FOOT + 30, 64, true);
-        // The full game's hint only marks a card, so here it is offered and can be declined.
-        const i = advise(v);
-        moves.push(
-          i === null
-            ? {
-                to: 'scene:hint',
-                confirm: true,
-                ask: 'Try drawing a card',
-                label: 'Draw a card',
-                move: ['draw'],
-                a11y: { label: 'Take the hint and draw', thing: 'hint' },
-              }
-            : {
-                to: 'scene:hint',
-                confirm: true,
-                ask: `Try the ${said(v.cards[i])}`,
-                label: `Play the ${said(v.cards[i])}`,
-                mark: MINI_SUITS[suitOf(face(v.cards[i]))],
-                move: ['play', i],
-                a11y: { label: `Take the hint and play the ${said(v.cards[i])}`, thing: 'hint' },
-              },
-        );
+        button('hint', 'Hint', bx + 70, FOOT + 30, 64, true, false, hint !== null);
+        if (hint === null) {
+          const h = advise(v) ?? DRAW;
+          moves.push({
+            to: 'scene:hint',
+            draft: h,
+            news: tipFor(h),
+            a11y: { label: 'Show a hint', thing: 'hint' },
+          });
+        }
       }
     }
 
@@ -268,6 +278,7 @@ export default defineMini<View>({
     else if (watching) prompt = `${count(rest, 'card')} left`;
     else if (live) {
       if (blocked) prompt = 'Out of moves. Undo or finish here';
+      else if (tip) prompt = tip;
       else if (!options.length) prompt = 'Nothing fits. Draw a card';
       else if (last !== undefined && last >= 0 && last < 3)
         prompt = 'Peak cleared. 10 bonus points';
@@ -284,6 +295,7 @@ export default defineMini<View>({
           ? `${count(rest, 'card')} left on the peaks and ${v.stock} in the stock. The ${said(top)} is on your pile.`
           : `All three peaks cleared with ${count(t.score, 'point')}.`,
         about: [
+          tip && `hint: ${tip.toLowerCase()}`,
           live && rest > 0 && `${count(options.length, 'card')} can be played now`,
           t.run > 0 && `run of ${t.run}`,
           hidden > 0 && `${count(hidden, 'card')} face down`,
@@ -299,6 +311,7 @@ export default defineMini<View>({
         },
       ],
       moves,
+      ...(side ? { draft: { name: 'hint' } } : {}),
     };
   },
 });

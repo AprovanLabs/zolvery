@@ -230,6 +230,8 @@ function pointOf(p: Part, j: number): Point | undefined {
 
 /** Where target `t` is drawn. */
 export function placeOf(p: Part, j: number): string[] {
+  // A grid's rows and columns hold however it is drawn.
+  if (p.directions === false && p.kind !== 'grid') return [];
   switch (p.kind) {
     case 'grid': {
       const [c, r] = pointOf(p, j)!;
@@ -282,7 +284,7 @@ export function placeOf(p: Part, j: number): string[] {
 export function heading(parts: Part[], a: number, z: number): { words?: string; icon?: MiniIcon } {
   const i = Math.floor(a / SPAN);
   const p = parts[i];
-  if (!p || Math.floor(z / SPAN) !== i) return {};
+  if (!p || p.directions === false || Math.floor(z / SPAN) !== i) return {};
   const from = pointOf(p, a % SPAN);
   const to = pointOf(p, z % SPAN);
   if (!from || !to) return {};
@@ -328,6 +330,7 @@ export function outlying(
 ): string[][] {
   const out: string[][] = targets.map(() => []);
   parts.forEach((p, i) => {
+    if (p.directions === false) return;
     if (p.kind === 'grid' ? p.rows < 3 && p.cols < 3 : p.kind !== 'track' && p.kind !== 'scene')
       return;
     const mine = targets.flatMap((t, k) => {
