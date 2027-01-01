@@ -115,6 +115,8 @@ export interface PushLink {
   outcome: 'waiting' | 'on' | PushRefusal;
   /** Hand this to the app. Absent with `again`. */
   code?: string;
+  /** The app has taken up `code` and is asking the player. */
+  taken?: true;
 }
 
 /**

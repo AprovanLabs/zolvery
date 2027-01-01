@@ -19,8 +19,11 @@ const ANSWER_MAX = 8192;
 const TTL_MAX = 28 * 86_400;
 
 /** Firebase installation IDs are 22 characters today. */
-export const isInstallation = (v: unknown): v is string =>
-  typeof v === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(v);
+const isInstallation = (v: string) => /^[A-Za-z0-9_-]{20,64}$/.test(v);
+/** Older Google Play services may still answer with a registration token. */
+const isToken = (v: string) => /^[A-Za-z0-9_-]{8,64}:[A-Za-z0-9_-]{20,400}$/.test(v);
+const isAddress = (v: unknown): v is string =>
+  typeof v === 'string' && (isInstallation(v) || isToken(v));
 
 export interface FcmKeys {
   client: FcmClient;
@@ -41,24 +44,32 @@ export function fcmKeys(env: NodeJS.ProcessEnv): FcmKeys | null {
     );
   if (!/^1:\d{1,20}:android:[0-9a-f]{1,64}$/.test(app))
     throw new Error('FCM_ANDROID_APP_ID is the mobilesdk_app_id in google-services.json');
-  if (!/^[A-Za-z0-9_-]{20,100}$/.test(apiKey))
+  if (!/^AIza[A-Za-z0-9_-]{35}$/.test(apiKey))
     throw new Error('FCM_ANDROID_API_KEY is the api_key in google-services.json');
-  const wrong = new Error('FCM_SERVICE_ACCOUNT is not the JSON key of a Google service account');
+  const wrong = new Error('FCM_SERVICE_ACCOUNT is not a Google service account JSON key in base64');
   let o: Record<string, unknown>;
   let key: KeyObject;
+  if (
+    raw.length > 4096 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(raw)
+  )
+    throw wrong;
   try {
-    o = JSON.parse(raw.startsWith('{') ? raw : Buffer.from(raw, 'base64').toString());
+    o = JSON.parse(Buffer.from(raw, 'base64').toString());
     key = createPrivateKey(String(o.private_key));
   } catch {
     throw wrong;
   }
-  const { project_id: project, client_email: email, private_key_id: id } = o;
+  const { type, project_id: project, client_email: email, private_key_id: id, token_uri: at } = o;
   if (
+    type !== 'service_account' ||
     key.asymmetricKeyType !== 'rsa' ||
+    (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048 ||
     typeof project !== 'string' ||
-    !/^[a-z][a-z0-9-]{3,62}$/.test(project) ||
+    !/^[a-z0-9-]{6,30}$/.test(project) ||
     typeof email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+$/.test(email)
+    !/^[^\s@]+@[^\s@]+\.gserviceaccount\.com$/.test(email) ||
+    (at !== undefined && at !== TOKEN_URL)
   )
     throw wrong;
   return {
@@ -168,7 +179,7 @@ export function fcm(o: { keys: FcmKeys; post?: typeof fetch; now?: () => number 
     ttl: number,
     android: Record<string, string>,
   ): Promise<Delivery> => {
-    if (!isInstallation(device.endpoint)) return 'gone';
+    if (!isAddress(device.endpoint)) return 'gone';
     try {
       const used = await bearer();
       const { status, text } = await call(
@@ -176,7 +187,9 @@ export function fcm(o: { keys: FcmKeys; post?: typeof fetch; now?: () => number 
         { authorization: `Bearer ${used}`, 'content-type': 'application/json' },
         JSON.stringify({
           message: {
-            fid: device.endpoint,
+            ...(isInstallation(device.endpoint)
+              ? { fid: device.endpoint }
+              : { token: device.endpoint }),
             data,
             android: { ...android, ttl: `${Math.min(Math.max(0, Math.floor(ttl)), TTL_MAX)}s` },
           },
@@ -197,7 +210,7 @@ export function fcm(o: { keys: FcmKeys; post?: typeof fetch; now?: () => number 
 
   return {
     accept({ endpoint, keys: given }: Partial<Subscribe>): Device {
-      if (!isInstallation(endpoint))
+      if (!isAddress(endpoint))
         throw new Refused('device', 400, "This device's notification id isn't valid");
       // Widgets hear only that something changed, and need no keys.
       if (given === undefined) return { endpoint, keys: '' };

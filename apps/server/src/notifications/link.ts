@@ -37,6 +37,7 @@ interface Approval {
 }
 interface Asked extends Approval {
   outcome: PushLink['outcome'];
+  taken?: boolean;
   spent?: boolean;
 }
 type Step = { why: Refusal };
@@ -132,7 +133,10 @@ export function linking(
       const player = ctx.actor.id!;
       if (code !== undefined) {
         const a = isSecret(code) ? asked.get(code) : undefined;
-        return { outcome: a && a.session === session ? a.outcome : 'failed' };
+        if (!a || a.session !== session) return { outcome: 'failed' };
+        return a.taken && a.outcome === 'waiting'
+          ? { outcome: a.outcome, taken: true }
+          : { outcome: a.outcome };
       }
       o.changes(player);
       if (!isSecret(challenge)) throw new HttpError(400, 'Expected a challenge');
@@ -174,6 +178,7 @@ export function linking(
       a.outcome = c.refused as PushRefusal;
       return answer({ on: false });
     }
+    a.taken = true;
     if (!d) return answer({ on: false, wanted: true });
     // Spent before the work, so it serves once.
     a.spent = true;

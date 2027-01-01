@@ -107,7 +107,7 @@ On Android, `fcm` in `transports` means the server delivers through Firebase Clo
 2. When the player turns notifications on, the page sends `POST /api/notifications/link` with `{ challenge }` and gets `{ outcome: "waiting", code }`. It opens `app.aprovan.zolvery://push/on?code=<code>`.
 3. The app sends `POST /api/notifications/claim` with `{ verifier, code }` and no session. The answer's `client` holds the public values Firebase starts with.
 4. The app sends the same again with `endpoint` and `keys`, which links it and answers `{ on: true, owner }`, or with `refused` set to `declined`, `blocked`, or `failed`. A code works once, within ten minutes.
-5. Meanwhile the page asks with `{ code }` until `outcome` is no longer `waiting`.
+5. Meanwhile the page asks with `{ code }` until `outcome` is no longer `waiting`. `taken` says the app has the code.
 
 For a player who chose notifications before, the page sends `{ challenge, again: true }` and opens nothing. That links a session that has web push, or the player named by `owner`. `waiting` means web push goes on until the app collects it.
 

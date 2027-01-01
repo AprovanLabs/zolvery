@@ -104,7 +104,14 @@ afterEach(() => void vi.restoreAllMocks());
 
 it('reads the settings together or not at all', () => {
   expect(fcmKeys({})).toBeNull();
-  expect(fcmKeys({ ...env, FCM_SERVICE_ACCOUNT: json })?.client).toEqual({
+  const packed = (o: object) =>
+    Buffer.from(JSON.stringify({ ...account, ...o })).toString('base64');
+  expect(
+    fcmKeys({
+      ...env,
+      FCM_SERVICE_ACCOUNT: packed({ token_uri: 'https://oauth2.googleapis.com/token' }),
+    })?.client,
+  ).toEqual({
     project: 'zolvery-test',
     app: env.FCM_ANDROID_APP_ID,
     key: env.FCM_ANDROID_API_KEY,
@@ -112,9 +119,18 @@ it('reads the settings together or not at all', () => {
   expect(() => fcmKeys({ FCM_ANDROID_APP_ID: env.FCM_ANDROID_APP_ID })).toThrow(/together/);
   expect(() => fcmKeys({ ...env, FCM_ANDROID_APP_ID: 'x' })).toThrow(/FCM_ANDROID_APP_ID/);
   expect(() => fcmKeys({ ...env, FCM_ANDROID_API_KEY: 'x' })).toThrow(/FCM_ANDROID_API_KEY/);
-  for (const bad of ['junk', '{"private_key":"secret-junk"}', 'null'])
+  for (const bad of [
+    'junk!',
+    json,
+    Buffer.from('null').toString('base64'),
+    packed({ private_key: 'secret-junk' }),
+    packed({ type: 'user' }),
+    packed({ project_id: '../x' }),
+    packed({ client_email: 'a@example.com' }),
+    packed({ token_uri: 'https://example.com/token' }),
+  ])
     expect(() => fcmKeys({ ...env, FCM_SERVICE_ACCOUNT: bad })).toThrow(
-      /^FCM_SERVICE_ACCOUNT is not the JSON key of a Google service account$/,
+      /^FCM_SERVICE_ACCOUNT is not a Google service account JSON key in base64$/,
     );
 });
 
@@ -160,6 +176,9 @@ it('sends alerts only their device can read', async () => {
 
   clock += 56 * 60_000;
   expect(await via.wake!(via.accept({ endpoint: p.device.endpoint }), 1800)).toBe('sent');
+  const old = `${'c'.repeat(22)}:${'A'.repeat(140)}`;
+  expect(await via.wake!(via.accept({ endpoint: old }), 60)).toBe('sent');
+  expect(sent.pop().message.token).toBe(old);
   expect(sent[2]).toEqual({
     auth: 'Bearer t2',
     message: {
@@ -253,6 +272,7 @@ describe('linking an app', () => {
       wanted: true,
     });
     expect((await state('ann')).transport).toBe('web');
+    expect(await link('ann', { code })).toEqual({ outcome: 'waiting', taken: true });
     const got = await claim({ verifier: p.verifier, code, ...p.device });
     expect(got.body).toMatchObject({ on: true, owner: expect.any(String) });
     expect(await link('ann', { code })).toEqual({ outcome: 'on' });
