@@ -1,9 +1,8 @@
 import { video, ease, type Take, type Cap } from 'kit';
 import { EDGE, spotFor } from 'repo/games/darts/board';
-import { wander } from 'repo/games/darts/target';
+import { WAVER, wander } from 'repo/games/darts/target';
 
 type Bed = [n: number, times: number];
-const WAVER = 34;
 
 /** A point in a bed, nudged sideways so darts in one bed don't stack. */
 function spot([n, times]: Bed, k = 0) {

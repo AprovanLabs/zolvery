@@ -4,11 +4,11 @@ import type { Point } from 'zolvery';
 /** Numbers clockwise from the top. */
 export const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
-/** Radii of the rings. The thin rings are a little wider than on a real board. */
-export const BULL = 14;
-export const OUTER = 32;
-export const TREBLE = [112, 132];
-export const DOUBLE = [184, 204];
+/** Radii of the rings, close to those of a real board. */
+export const BULL = 9;
+export const OUTER = 21;
+export const TREBLE = [118, 130];
+export const DOUBLE = [192, 204];
 export const EDGE = 260;
 
 // Sines of multiples of 18 degrees, so rules need no trigonometry.
