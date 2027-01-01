@@ -92,7 +92,7 @@ async function start(view: MiniView = buttons, more: Partial<Setup> = {}) {
     host,
     asks,
     ear: () => ear,
-    last: () => host.match.state.last,
+    last: () => (host.match.state as { last: string }).last,
     will: (d: VoiceDecision | Error) => {
       answer = d;
     },
