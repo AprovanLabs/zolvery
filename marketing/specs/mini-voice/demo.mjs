@@ -2,7 +2,7 @@
 import { spoken, voiceVideo, voiceStill } from '../../compose/index.mjs';
 
 // The desk fills the panel edge to edge.
-const scene = (take, head, o) => spoken(take, head, { from: 's0-6', cover: true, radius: 0, bare: true, zoom: 0.015, marks: 0.9, ...o });
+const scene = (take, head, o) => spoken(take, head, { from: 's0-6', cover: true, radius: 0, bare: true, zoom: 0.015, marks: 1.15, ...o });
 const demo = () => voiceVideo({
   music: 'workbench',
   caption: 'A prototype of playing Zolvery mini games out loud from your desktop.',

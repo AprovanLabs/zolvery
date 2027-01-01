@@ -50,21 +50,27 @@
     if (!f.kind) i.animate([{ filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' }, { filter: 'drop-shadow(0 7px 5px rgba(24,24,27,.3))' }, { filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' }], { duration: f.ms, delay: f.delay ?? 0 });
   }
 
+  // Markers share the neutral look of the voice highlights in compose/stage/voice.css.
   function burst(b) {
     const d = document.createElement('div'), delay = b.delay ?? 0;
     if (b.text) {
       d.textContent = b.text;
-      Object.assign(d.style, { position: 'absolute', left: Math.max(8, b.x - 24) + 'px', top: b.y - 46 + 'px', zIndex: 5, opacity: 0, background: '#ffd84d', color: '#161616', border: '2px solid #161616', boxShadow: '0 3px 0 #161616', borderRadius: '12px', padding: '3px 11px', font: '800 22px/1.2 Inter', whiteSpace: 'nowrap' });
+      Object.assign(d.style, { position: 'absolute', left: Math.max(8, b.x - 24) + 'px', top: b.y - 46 + 'px', zIndex: 5, opacity: 0, background: '#18181b', color: '#fff', boxShadow: '0 0 0 2px #fff, 0 0 10px 3px rgba(24,24,27,.45)', borderRadius: '999px', padding: '4px 13px', font: '750 22px/1.2 Inter', letterSpacing: '-.02em', whiteSpace: 'nowrap' });
       root.append(d);
       d.animate([{ transform: 'translateY(14px) scale(.4)', opacity: 0 }, { transform: 'translateY(-6px) scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'translateY(-4px) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'translateY(-8px) scale(1)', opacity: 1, offset: 0.85 }, { transform: 'translateY(-16px) scale(.9)', opacity: 0 }], { duration: 1600, delay, easing: 'ease-out' });
       setTimeout(() => d.remove(), delay + 1620);
       return;
     }
-    place(d, { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 });
-    Object.assign(d.style, { borderRadius: '50%', border: '3px solid #18181b', zIndex: 1, opacity: 0 });
+    // The landing ripple.
+    const side = Math.min(b.w, b.h), s = Math.max(0.7, Math.min(1.4, side / 44)), r = b.round ? side / 2 : Math.min(side * 0.2, 14);
+    const grown = (g) => ({ left: b.x - g + 'px', top: b.y - g + 'px', width: b.w + 2 * g + 'px', height: b.h + 2 * g + 'px', borderRadius: r + g + 'px' });
+    d.className = 'v-burst';
+    d.style.setProperty('--s', s + 'px');
+    Object.assign(d.style, grown(1.5), { display: 'block', zIndex: 1, opacity: 0 });
     root.append(d);
-    d.animate([{ transform: 'scale(.6)', opacity: 0.9 }, { transform: 'scale(2)', opacity: 0 }], { duration: 450, delay, easing: 'ease-out' });
-    setTimeout(() => d.remove(), delay + 470);
+    d.animate([grown(1.5), grown(1.5 + 14 * s)], { duration: 500, delay, easing: 'cubic-bezier(.33,1,.68,1)' });
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay });
+    setTimeout(() => d.remove(), delay + 520);
   }
 
   window.mini = {

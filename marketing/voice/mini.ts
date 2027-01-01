@@ -53,8 +53,6 @@ export async function miniGame(slug, o = {}) {
     lay(f = now.frame) { const at = new Map(); return { ...R.layMini(f, setup, room, chrome, { at, keep }), at }; },
     words: (f = now.frame) => R.describeMini(f, { ...chrome, accent: setup.accent }),
     png: (l = g.lay(), k = 3) => drawPicture(l.marks, l.w, l.h, k),
-    /** The frame with a selection half made. */
-    holding: (held) => ({ ...now.frame, held }),
 
     async turn() {
       const d = g.words(), t = fromMini(d), sh = now.frame.shown;
@@ -216,8 +214,8 @@ function between(g, a, b, { path, thrown, cut }) {
       });
       for (const f of lost) {
         if (!got.some((t) => t.k === f.k)) continue;
-        const r = R_(f.k), [x, y] = mid(r), at = Math.max(0, land - 90);
-        bursts.push({ x, y, r: r.w / 2, delay: at });
+        const r = R_(f.k), at = Math.max(0, land - 90);
+        bursts.push({ ...r, round: p.kind === 'track', delay: at });
         sound('smack', 0.9, at);
         if (!f.used) add({ ...body(f.c, r), kind: 'gone', pts: [mid(r)], ms: 320, delay: at, z: 2 });
       }
@@ -234,7 +232,7 @@ function between(g, a, b, { path, thrown, cut }) {
         const h = k >= 0 ? A.at.get(`card:${hi * SPAN + k}`) : null, [cx, cy] = mid(r);
         add({ ...sprite(r, (pn, r) => pn.card(x.card, r)), pts: [h ? mid(h) : [cx - 30, cy - 110], [cx, cy]], k0: h ? h.h / r.h : 0.8, tilt: h ? -12 : 14, fade: !h, arc: 18, lift: 0.18, ms: 420 });
         sound('card', 0.95, 300);
-        if (p.winner === x.seat) bursts.push({ x: cx, y: cy, r: r.w * 0.7, delay: 400 });
+        if (p.winner === x.seat) bursts.push({ ...r, delay: 400 });
       }
       if (fresh.length) delete u.winner;
     }
@@ -285,7 +283,7 @@ function between(g, a, b, { path, thrown, cut }) {
 function miniWindow({ w, h }, { bar = 24, desk = {} } = {}) {
   const H0 = h + bar, W = desk.w ?? w, H = desk.h ?? H0;
   const x = Math.round(desk.x ?? (W - w) / 2), y = Math.round(desk.y ?? (H - H0) / 2);
-  const html = `<style>
+  const html = `<link rel="stylesheet" href="/k/compose/stage/voice.css"><style>
 #desk{position:absolute;inset:0;overflow:hidden;background:#f1f1f4}
 #win{position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${H0}px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(24,24,27,.12),0 2px 5px rgba(24,24,27,.1),0 16px 36px rgba(24,24,27,.3)}
 #bar{position:relative;height:${bar}px;display:flex;align-items:center;gap:5px;padding:0 10px;background:#f7f7f9;border-bottom:1px solid #ececf0}
@@ -347,8 +345,6 @@ export function miniTake(name, slug, o = {}) {
       const list = [...(m.submit !== undefined ? [m.submit] : []), ...m.targets].map(fit).filter(Boolean).map((q) => box(q));
       return list.length ? { to: list[0], also: list.slice(1) } : null;
     },
-    chosen: async (m, c) => { if (m.submit !== undefined) await show(c, g.holding({ ...g.frame.held, picked: m.targets }), 120); },
-    dropped: async (m, c) => { if (m.submit !== undefined) await show(c, g.frame, 120); },
     play: async (m, c) => {
       const all = await g.play(m.move);
       const [first, ...rest] = o.steps ? o.steps(all, g) : all;
