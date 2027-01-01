@@ -33,7 +33,7 @@ function board(seed: number, left: number[]): Take {
 
 export default video({
   hook: 'Join the matching numbers',
-  caption: 'Draw a path between each pair of numbers so that every square on the board is filled. New boards daily.',
+  caption: 'Draw a path between each pair of numbers so that every square on the board is filled.',
   takes: { a: board(27, [2, 3]), b: board(6, [1]) },
   parts: [
     { take: 'a', say: 'How do both pairs connect?', cap: 'The 2s loop around the outside' },

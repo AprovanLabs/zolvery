@@ -38,7 +38,7 @@ function grid(seed: number, left: number[]): Take {
 
 export default video({
   hook: 'Never three of a kind in a row',
-  caption: 'Fill each row and column with equal circles and squares. A new grid arrives every day.',
+  caption: 'Fill each row and column with equal circles and squares, and never put three alike in a row.',
   takes: { a: grid(39, [9, 8]), b: grid(2, [9, 8]) },
   parts: [
     { take: 'a', say: 'Which shape goes where?', cap: 'A square next, then a circle' },

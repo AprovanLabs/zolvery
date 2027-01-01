@@ -30,7 +30,7 @@ function sums(seed: number, level: string, left: number[]): Take {
 
 export default video({
   hook: 'Every equation has to come out true',
-  caption: 'Drag number tiles into the gaps until every crossing equation works. A new puzzle comes each day.',
+  caption: 'Drag number tiles into the gaps until every crossing equation comes out true.',
   takes: { a: sums(5, 'easy', [7, 6]), b: sums(136, 'easy', [3, 0]) },
   parts: [
     { take: 'a', say: 'Where do 15 and 29 go?', cap: '7 plus 8 is 15, and 29 minus 15 is 14' },

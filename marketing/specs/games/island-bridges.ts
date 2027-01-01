@@ -46,7 +46,7 @@ function sea(rows: string[], left: [number, number][]): Take {
 
 export default video({
   hook: 'Link every island with bridges',
-  caption: 'Each island shows how many bridges it needs, and all of them must end up joined. A new sea every day.',
+  caption: 'Each island shows how many bridges it needs. Link them all into one network without crossing any bridges.',
   takes: {
     a: sea(['4..3..3', '.......', '.......', '4..1..4', '.......', '.......', '1..2..4'], [[24, 21], [3, 6]]),
     b: sea(['3..4..2', '.......', '.......', '1.....2', '.......', '.......', '1..3..2'], [[3, 45], [21, 0], [27, 48]]),

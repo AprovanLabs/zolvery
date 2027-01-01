@@ -33,7 +33,7 @@ function sandbar(rows: string[], walked: number[], rest: number[], par: number):
 
 export default video({
   hook: 'Grab the shells before the tide comes in',
-  caption: 'Walk your crab across a sandbar while the tide rises every three steps. A new sandbar each day.',
+  caption: 'Walk your crab across a sandbar and collect shells while the tide rises every three steps.',
   takes: {
     a: sandbar([
       '1  1  1  23 2  1 ',

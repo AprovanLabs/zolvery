@@ -14,10 +14,13 @@ function grid(seed: number, left: number[]): Take {
     },
     async setup(c) {
       await c.skip(800);
+      // Start with the cursor on the cell the prompt asks about.
+      await c.click(c.loc(`[data-cell="${left[0]}"]`), { mark: false });
+      await c.skip(400);
       await c.fit('.z-cells', 10);
     },
     async play(c) {
-      const gap = left.length > 2 ? 0.3 : 0.6;
+      const gap = 0.6;
       await c.rec(0.2);
       for (const i of left) {
         await c.click(c.loc(`[data-cell="${i}"]`));
@@ -33,11 +36,11 @@ function grid(seed: number, left: number[]): Take {
 
 export default video({
   hook: 'Fill the white squares to match each sum',
-  caption: 'A crossword made of sums, where no digit repeats in a run. There is a new grid every day.',
-  takes: { a: grid(3, [21, 22]), b: grid(5, [16, 21, 22]) },
+  caption: 'A crossword made of sums. Fill each run with different digits that add up to its clue.',
+  takes: { a: grid(3, [21, 22]), b: grid(31, [6, 11]) },
   parts: [
     { take: 'a', say: 'Which two digits make 17?', cap: 'Only 8 and 9 add up to 17' },
-    { take: 'b', head: 'The corner digit counts both ways', say: 'What goes in the corner?', cap: '1 fits both the 3 down and the 9 across' },
+    { take: 'b', head: 'The lit cell has to fit 3 down and 10 across', say: 'Which digit goes there?', cap: '3 down is 1 and 2, and 1 plus 9 makes 10' },
   ],
   find: {
     // Runs of two across that only one pair of digits can make.
