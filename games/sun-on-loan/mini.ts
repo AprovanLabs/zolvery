@@ -1,5 +1,5 @@
 import { defineMini, miniPush, type PushPos, type PushPuzzle, type Steps } from 'zolvery';
-import { beamLine, mirrorArt, slant, WAYS } from './look';
+import { beamLine, mirrorArt, slant, WAYS, where } from './look';
 import { type Beam, beam, board, FLOWER, type Garden } from './rules';
 
 const seen = new WeakMap<PushPos, Beam>();
@@ -14,8 +14,6 @@ function light(room: Garden, pos: PushPos): Beam {
 
 const tally = (room: Garden, pos: PushPos) =>
   `${light(room, pos).lit.length} of ${room.extra.flowers.length} flowers in the sun`;
-const where = (room: Garden, c: number) =>
-  `row ${room.grid.row(c) + 1}, column ${room.grid.col(c) + 1}`;
 
 /** The way the light goes along each stretch. */
 function route(room: Garden, pos: PushPos): string {
@@ -106,8 +104,8 @@ export default defineMini<PushPuzzle & Steps<number>>({
   view(s, ctx) {
     const shown = view(s, ctx);
     // Say what the light beneath the walker is.
-    const part = shown.parts[0];
-    if ('grid' in part) {
+    const part = shown.parts?.[0];
+    if (part && 'grid' in part) {
       const cell = part.grid.cells[board.now(s, s.steps).at];
       if (cell?.tint) cell.a11y = { about: ['the beam crosses here'] };
     }

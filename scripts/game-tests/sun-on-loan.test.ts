@@ -82,7 +82,8 @@ describe('sun on loan bank', () => {
   it('finishes with hints alone after wandering off', () => {
     const list = gardens('medium');
     for (let i = 0; i < list.length; i += 20) {
-      const { p, way, room } = list[i];
+      const { way, room } = list[i];
+      const p = { ...list[i].p, hints: 0, level: null };
       let steps: number[] = [];
       let at = room.start;
       for (let k = 0; k < 30; k++) {

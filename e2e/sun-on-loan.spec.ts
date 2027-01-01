@@ -45,7 +45,7 @@ test('plays a Sun on Loan garden @phone', async ({ page }) => {
   await g.steps(0);
   await expect(g.game.locator('[data-name="sun"]')).toHaveCount(1);
   await expect(g.game.locator('.sol-flower')).toHaveCount(3);
-  const beam = g.game.locator('.sol-beam-core');
+  const beam = g.game.locator('g.sol-beam > .sol-beam-core');
   const before = await beam.getAttribute('d');
   const box = await g.cells.first().boundingBox();
 

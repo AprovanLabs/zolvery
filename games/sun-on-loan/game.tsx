@@ -12,7 +12,7 @@ import {
   useSound,
   type ViewProps,
 } from 'zolvery';
-import { beamLine, crossings, describe, WAYS } from './look';
+import { beamLine, crossings, describe, WAYS, where } from './look';
 import bank from './puzzles.txt';
 import { type Beam, beam, board, FLOWER, type Garden, RISING } from './rules';
 import './style.css';
@@ -29,7 +29,7 @@ export const game = defineGame(
 /** Each flower that opens rings a little higher. */
 const NOTES = [0, 4, 7, 12];
 /** Height taken by everything around the garden. */
-const AROUND = 250;
+const AROUND = 225;
 
 function Sunbeam({ room, light }: { room: Garden; light: Beam }) {
   const d = `M${beamLine(room, light)
@@ -126,9 +126,9 @@ export default function View({ move }: ViewProps<typeof game>) {
         block={({ cell, kind }) => <Mirror kind={kind} sides={sides[cell] ?? 0} />}
         cell={({ cell }) => {
           const what = describe(room, pos, light, cell);
-          const where = room.grid.name(cell);
+          const at = where(room, cell);
           return {
-            label: what ? `${what[0].toUpperCase()}${what.slice(1)}, ${where}` : where,
+            label: what ? `${what[0].toUpperCase()}${what.slice(1)}, ${at}` : at,
             won: over && room.floor[cell] === FLOWER,
           };
         }}

@@ -36,7 +36,7 @@
   --z-fig: calc(var(--z-c) * 0.66);
 }
 .sunloan .z-figure.sol-flower {
-  --z-fig: calc(var(--z-c) * 0.8);
+  --z-fig: calc(var(--z-c) * 0.88);
 }
 .sunloan .z-figure.sol-under {
   --z-fig: calc(var(--z-c) * 0.98);

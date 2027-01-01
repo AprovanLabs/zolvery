@@ -36,6 +36,9 @@ export const mirrorArt = (kind: string) => (kind === RISING ? 'mirror-rise' : 'm
 export const slant = (kind: string) =>
   kind === RISING ? 'slanting up to the right' : 'slanting down to the right';
 
+export const where = (room: Garden, c: number) =>
+  `row ${room.grid.row(c) + 1}, column ${room.grid.col(c) + 1}`;
+
 /** What is on a cell, in words. */
 export function describe(room: Garden, pos: PushPos, b: Beam, c: number): string {
   if (room.floor[c] === '#') return 'wall';
