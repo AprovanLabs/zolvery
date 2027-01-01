@@ -45,9 +45,6 @@
   font-size: 17px;
   text-align: center;
 }
-.play-status strong {
-  font-weight: 600;
-}
 .play-refusal {
   padding: 6px 12px;
   border-radius: var(--radius);
@@ -109,17 +106,37 @@
 }
 .play-result {
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
-  max-width: 560px;
+  max-width: 440px;
+  padding: 16px 12px 24px;
   animation: play-in calc(var(--speed) * 2) ease-out;
 }
+.play-outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+.play-outcome > strong {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .play-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+}
+.play-extra > * {
   width: 100%;
-  padding: 0 12px 20px;
 }
 .play-report {
-  padding-top: 8px;
   font-size: 13px;
   text-align: center;
 }
@@ -130,7 +147,13 @@
   font-size: initial;
   text-align: start;
 }
-.play-extra:empty {
+.play-next {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+.play-extra:empty,
+.play-next:empty {
   display: none;
 }
 @keyframes play-in {
@@ -169,7 +192,7 @@
   display: none;
 }
 .play[data-setup] .play-notice {
-  max-width: 520px;
+  max-width: 480px;
   padding: 0 0 20px;
 }
 .panel-lead {
@@ -213,41 +236,43 @@
   padding: 40px 24px 56px;
 }
 .play[data-setup] .play-top {
-  max-width: 520px;
+  max-width: 480px;
   padding: 0 0 20px;
 }
 .entry {
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
 }
 .entry-head {
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 .entry-head > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .entry-head h2 {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
 }
 .entry-head p {
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--muted-strong);
+  font-size: 15px;
+  text-wrap: pretty;
 }
 .entry-head small {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .entry .section + .section {
-  margin-top: 32px;
+  margin-top: 36px;
   padding-top: 0;
   border-top: 0;
 }
@@ -258,16 +283,30 @@
 }
 .entry .section-title span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .entry-new {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 12px;
+}
+.entry-new > .options {
+  margin-bottom: 8px;
 }
 .entry-new > .btn,
 .entry .card > .btn {
-  height: 46px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.entry-new > .hint {
+  font-size: 13px;
+  text-wrap: pretty;
+}
+.entry-new > .table-promise,
+.entry-new > .table-guest {
+  text-align: center;
+  text-wrap: balance;
 }
 .entry-left {
   display: grid;
@@ -293,7 +332,7 @@
 }
 .entry-left small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .share-note {
@@ -385,12 +424,19 @@
   .play[data-setup] .play-notice {
     padding: 0 0 16px;
   }
+  .entry-head {
+    gap: 14px;
+    margin-bottom: 24px;
+  }
   .entry-head h2 {
-    font-size: 20px;
+    font-size: 22px;
+  }
+  .entry-head p {
+    font-size: 14.5px;
   }
   .entry-head .game-icon {
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
   }
 }
 @media (max-width: 600px) {

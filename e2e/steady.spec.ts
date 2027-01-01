@@ -32,9 +32,7 @@ export default function View({ state, move, myTurn, result }) {
 
 const below = (game: FrameLocator) =>
   game.locator('[data-below]').evaluate((el) => Math.round(el.getBoundingClientRect().top));
-const speedOf = (page: Page, speed: string) =>
-  page.getByLabel('Computer speed', { exact: true }).locator(`[data-value="${speed}"]`);
-
+const speedOf = (page: Page) => page.getByLabel('Computer speed', { exact: true });
 test('tells bot moves without moving the layout, and remembers a faster pace @phone', async ({
   page,
   context,
@@ -61,7 +59,7 @@ test('tells bot moves without moving the layout, and remembers a faster pace @ph
     expect(await below(game)).toBe(y);
 
     await openPanel(page);
-    await expect(speedOf(page, 'relaxed')).toHaveAttribute('aria-pressed', 'true');
+    await expect(speedOf(page)).toHaveValue('relaxed');
     await choose(page, 'Computer speed', 'fast');
     await closePanel(page);
     await go.click();
@@ -72,7 +70,7 @@ test('tells bot moves without moving the layout, and remembers a faster pace @ph
     await page.reload();
     await expect(go).toBeVisible();
     await toSetup(page);
-    await expect(speedOf(page, 'fast')).toHaveAttribute('aria-pressed', 'true');
+    await expect(speedOf(page)).toHaveValue('fast');
     await choose(page, 'Computer speed', 'brisk');
     await startGame(page);
     await go.click();
@@ -100,5 +98,5 @@ test('shows each bot move at an online table', async ({ page, context }) => {
   await expect(status).toHaveText('Choose a square to search.', { timeout: 15_000 });
   expect(await game.locator('.cb-hit').count()).toBeGreaterThanOrEqual(4);
   await openPanel(page);
-  await expect(speedOf(page, 'brisk')).toHaveAttribute('aria-pressed', 'true');
+  await expect(speedOf(page)).toHaveValue('brisk');
 });

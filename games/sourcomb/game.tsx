@@ -87,9 +87,25 @@ export const game = defineGame({
   serverHosted: true,
   settings: {
     talk: discussionSetting(),
-    guard: { type: 'toggle', label: 'Guard and Mimic', default: false },
-    shade: { type: 'toggle', label: 'Shade, a wasp the Scout can’t see', default: false },
-    stray: { type: 'toggle', label: 'Stray, a wasp on its own', default: false },
+    guard: {
+      type: 'toggle',
+      label: 'Guard and Mimic',
+      description:
+        'Adds a bee who sees the Scout and the Mimic, a wasp, without knowing which is which.',
+      default: false,
+    },
+    shade: {
+      type: 'toggle',
+      label: 'Shade',
+      description: "Adds a wasp the Scout can't see.",
+      default: false,
+    },
+    stray: {
+      type: 'toggle',
+      label: 'Stray',
+      description: "Adds a wasp who doesn't know the other wasps, and whom they don't know.",
+      default: false,
+    },
     record: recordSetting('Show past votes during play'),
   },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),

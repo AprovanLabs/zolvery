@@ -7,6 +7,7 @@ import {
   Grid,
   refuse,
   Seats,
+  Status,
   seatColor,
   useSend,
   useTable,
@@ -350,11 +351,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
           <small className="n-afloat"> left</small>
         </span>
       ));
-  const status = (
-    <p className="n-hint" role="status">
-      {hint}
-    </p>
-  );
+  const status = <Status className="n-hint">{hint}</Status>;
 
   if (me !== null && placing && !result) {
     return (

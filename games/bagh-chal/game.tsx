@@ -43,6 +43,8 @@ export const game = defineGame({
     side: {
       type: 'choice',
       label: 'First player plays',
+      description:
+        "Your side against the computer. With others, it's the side of whoever sits first.",
       default: 'tigers',
       options: [
         { value: 'tigers', label: 'Tigers' },

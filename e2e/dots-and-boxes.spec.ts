@@ -115,7 +115,7 @@ test('plays Dots and Boxes at an online table', async ({ page, browser, baseURL 
   await guest.goto(await page.getByLabel('Invite link').inputValue());
   await guest.getByRole('button', { name: 'Join table' }).click();
   await page.getByRole('button', { name: 'Start with 2 players' }).click();
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await draw(page, 'a5 top');
   await expect(line(guest, 'a5 top')).toHaveAccessibleName(`a5 top, ${ada}'s line`);
   await draw(guest, 'a5 left');

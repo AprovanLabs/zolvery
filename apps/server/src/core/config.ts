@@ -10,6 +10,41 @@ export const BUDGET = {
   bodyBytes: 256 * 1024,
   requestMs: 15_000,
   sqliteCacheKb: 8 * 1024,
+  /** The async store. Limits follow Aurora DSQL. */
+  db: {
+    /** Rows and bytes one batch of a bulk write aims for. */
+    batchRows: 500,
+    batchBytes: 2 * 1024 * 1024,
+    /** Parameters in one statement. */
+    params: 10_000,
+    /** What one transaction may change, cascades included. */
+    txRows: 3000,
+    txBytes: 10 * 1024 * 1024,
+    /** Largest single value, row, and indexed key. */
+    valueBytes: 1024 * 1024,
+    rowBytes: 2 * 1024 * 1024,
+    keyBytes: 1024,
+    /** Connections to a remote database, and callers waiting for one. */
+    connections: 6,
+    waiting: 500,
+    connectMs: 10_000,
+    /** A statement unanswered for this long drops its connection. */
+    queryMs: 30_000,
+    /** How long a transaction waits for its turn. */
+    queueMs: 30_000,
+    /** Connections are replaced before DSQL ends them at 60 minutes. */
+    connectionLifeMs: 50 * 60_000,
+    idleMs: 5 * 60_000,
+    /** Retries after a conflict, and the first pause. */
+    retries: 5,
+    retryMs: 20,
+    /** The first pause for a migration, which conflicts while index builds finish. */
+    migrateRetryMs: 250,
+    /** Prepared statements kept per connection. */
+    statements: 200,
+    /** How long a migration waits for one index build. */
+    buildMs: 30 * 60_000,
+  },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
   /** Stored files in S3. */
@@ -168,7 +203,10 @@ export const BUDGET = {
     /** Largest message a device sends over its socket, and how many in 25 seconds. */
     socketBytes: 48 * 1024,
     socketMessages: 1500,
-    /** Pieces and characters forwarded each 10 seconds for one table, and for all. */
+    /**
+     * Pieces and characters forwarded each 10 seconds for one table, and for all.
+     * Real-time tables of more than two people get up to about twice as much.
+     */
     forwardPieces: 400,
     forwardChars: 1024 * 1024,
     forwardAllChars: 16 * 1024 * 1024,
@@ -248,6 +286,9 @@ export const BUDGET = {
     queue: 50,
     /** Decided submissions kept for each game. */
     kept: 20,
+    /** UTF-8 bytes of content and of a playthrough one submission stores. */
+    contentBytes: 960 * 1024,
+    playthroughBytes: 512 * 1024,
   },
   discovery: {
     /** Changes to listing details one account may send a minute. */

@@ -29,10 +29,15 @@ export interface Random {
 
 // Settings
 
-export type Setting =
-  | { type: 'choice'; label: string; options: { value: string; label: string }[]; default: string }
-  | { type: 'number'; label: string; min: number; max: number; default: number }
-  | { type: 'toggle'; label: string; default: boolean };
+/**
+ * A choice players make before a game. `description` is one short sentence
+ * shown under the label, for a setting newcomers may not know.
+ */
+export type Setting = { label: string; description?: string } & (
+  | { type: 'choice'; options: { value: string; label: string }[]; default: string }
+  | { type: 'number'; min: number; max: number; default: number }
+  | { type: 'toggle'; default: boolean }
+);
 
 export type SettingValue = string | number | boolean;
 export type Settings = Record<string, SettingValue>;
@@ -43,7 +48,7 @@ export type Settings = Record<string, SettingValue>;
 export type Move<N extends string = string, A = any> = [name: N] | [name: N, args: A];
 
 export interface Result {
-  /** Seats that won. Empty or several winners is a draw. */
+  /** Seats that won. Empty or several winners is a draw, unless they are one team in a game with `teams`. */
   winners: Seat[];
   /** A short line shown under the game, such as "Solved in 4". */
   label?: string;
@@ -136,7 +141,7 @@ export type Keep = 'best' | 'first' | 'latest' | 'sum';
 export interface Finish<C = any> extends Context<C> {
   seat: Seat;
   result: Result;
-  /** True when `seat` is the only winner. */
+  /** True when `seat` is the only winner, or plays for the winning team. */
   won: boolean;
   /** How many seats were people. */
   humans: number;
@@ -269,6 +274,21 @@ export interface Realtime<S, I = any, C = any> {
   sample?: (state: S, ctx: TickContext<C>) => I | null | undefined;
 }
 
+/**
+ * Lets a match at an online table go on without players who hold it up.
+ * Needs `serverHosted` and `turn`.
+ */
+export interface CarryOn<S, C = any> {
+  /** Seconds without a move before a waiting player may carry on, from 15 to 600. Defaults to 60. */
+  after?: number;
+  /**
+   * Moves the game on past `absent`, the seats whose turn it was, by skipping
+   * or filling in their moves. `ctx.seat` is the waiting player who asked.
+   * Always move on: games with `carryOn` offer no forfeit claim.
+   */
+  play: (state: S, absent: Seat[], ctx: MoveContext<C>) => S | void;
+}
+
 // The game
 
 export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
@@ -289,6 +309,13 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * seats. Bots still fill seats at casual tables, and practice alone stays.
    */
   serverHosted?: boolean;
+  /**
+   * Splits the seats into this many equal teams, or one team per name given.
+   * Seats take turns across teams: with two, seats 0, 2, and 4 play together.
+   * Players choose teams before an online match. `seats` must start and end
+   * on multiples of the number of teams, and only multiples are played.
+   */
+  teams?: number | readonly string[];
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
   /**
@@ -311,6 +338,11 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   view?: (state: S, seat: Seat | null) => V;
   end?: (state: S) => Result | null;
+  /**
+   * Lets waiting players carry on without those holding up the match, in
+   * place of claiming a forfeit. The server keeps the time.
+   */
+  carryOn?: CarryOn<S, C>;
   /**
    * Chooses a move for a computer seat from that seat's view. Online, bots may
    * make up to 1000 moves in a row while no person can act.

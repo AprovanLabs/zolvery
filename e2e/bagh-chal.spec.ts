@@ -59,8 +59,8 @@ test('catches a goat in a shared game of Bagh-Chal @phone', async ({ page }) => 
 });
 
 test('plays Bagh-Chal at an online table', async ({ page, browser, baseURL }) => {
-  const { bo, close, guest } = await seatTwo(page, browser, baseURL!, 'bagh-chal');
-  await expect(status(page)).toHaveText(`${bo} is playing…`);
+  const { close, guest } = await seatTwo(page, browser, baseURL!, 'bagh-chal');
+  await expect(status(page)).toHaveText('Waiting…');
   await sq(guest, 'a2').click();
   await sq(page, 'a1').click();
   await sq(page, 'a3').click();

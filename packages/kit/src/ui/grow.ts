@@ -57,11 +57,13 @@ export function share(spare: number, tables: number, gaps: number, tableCap: num
 
 /**
  * A CSS length scaled by `by`. Inside `min(76px, …)` only the fixed length
- * grows, so the limit beside it still holds.
+ * grows, so the limit beside it still holds. `grown` is the same length
+ * computed at another growth: browsers fill in `var()`, so a length that
+ * already follows growth shows only by changing, and is left alone.
  */
-export function scaled(length: string, by: string): string | null {
+export function scaled(length: string, by: string, grown = length): string | null {
   const v = length.trim();
-  if (!v || v.includes('--z-grow')) return null;
+  if (!v || v.includes('--z-grow') || v !== grown.trim()) return null;
   const capped = /^min\(\s*([\d.]+px)\s*,(.*)\)$/s.exec(v);
   if (capped) return `min(calc(${capped[1]} * ${by}),${capped[2]})`;
   if (/cq[wi]|%/.test(v)) return null;

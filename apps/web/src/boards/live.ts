@@ -24,6 +24,8 @@ import { type HostSource, Unavailable } from '../app/sources';
 /** A match the server runs. */
 export interface LiveHost extends MatchHost {
   readonly live: LiveMatch;
+  /** True when this match was still under way as it opened here. */
+  readonly watched?: boolean;
   /** Takes a newer copy of the match, such as one the server pushed. */
   update(next: LiveMatch): void;
   /** Goes back to the server's copy, dropping anything shown ahead of it. */
@@ -196,7 +198,9 @@ export function liveHost(
   };
 
   return {
+    id: first.id,
     ...(first.observation.run && { run }),
+    watched: first.status === 'open',
     get live() {
       return live;
     },

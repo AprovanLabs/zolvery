@@ -63,7 +63,7 @@ test('builds a column and frees a prisoner in Lasca @phone', async ({ page }) =>
 
 test('plays Lasca at an online table', async ({ page, browser, baseURL }) => {
   const { ada, bo, guest, close } = await seatTwo(page, browser, baseURL!, 'lasca');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await go(page, 'c3-d4');
   await expect(sq(guest, 'd4')).toHaveAccessibleName(`d4, ${ada}'s soldier`);
   await go(guest, 'e5-c3');

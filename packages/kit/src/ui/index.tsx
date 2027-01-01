@@ -4,6 +4,7 @@ import { useMatch } from '../view/context';
 import { seatColor, vars } from './base';
 import type { Beats } from './beat';
 import { bump, cheer, pending, pulse, still, useChange } from './motion';
+import { Emblem, useShowSeats } from './named';
 import { useSteady } from './steady';
 
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
@@ -48,6 +49,7 @@ export {
   useShots,
 } from './replay';
 export * from './sheet';
+export * from './sport';
 export { Steady } from './steady';
 export * from './submissions';
 export * from './table';
@@ -58,9 +60,10 @@ export * from './words';
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.
  * `notes` adds a line under each score. `compact` keeps every seat on one row.
- * Turns, changed scores, and winners are animated.
+ * It is the one place players are named. Turns, scores, and winners animate.
  */
 export function Seats({
+  names,
   scores,
   notes,
   colors,
@@ -68,7 +71,10 @@ export function Seats({
   beat,
   compact,
   label,
+  sides,
 }: {
+  /** Names of the places at the table, when they aren't the match's seats. The first is the viewer's. */
+  names?: readonly string[];
   scores?: ReactNode[];
   notes?: ReactNode[];
   /** Whose color each seat wears, so partners match. Each keeps its own by default. */
@@ -79,18 +85,62 @@ export function Seats({
   beat?: Beats;
   compact?: boolean;
   label?: string;
+  /**
+   * Each seat's side, to show one entry per side. `scores`, `notes`, and
+   * `turn` then go by side, and side `n` takes the color of seat `n`.
+   */
+  sides?: readonly number[];
 }) {
-  const { seats, turn, result } = useMatch();
+  const match = useMatch();
+  const { turn, result } = match;
   const told = beat?.now ?? null;
-  const active =
-    told && beat!.busy && told.by != null ? [told.by] : (shown ?? (result ? result.winners : turn));
+  const group = (list: readonly Seat[]) => (sides ? [...new Set(list.map((s) => sides[s]))] : list);
+  const seats = sides
+    ? [...new Set(sides)]
+        .sort((a, b) => a - b)
+        .map((side) => {
+          const of = match.seats.filter((s) => sides[s.seat] === side);
+          const alone = match.seats.filter((s) => s.local).length === 1 && of.length > 1;
+          const names = of
+            .slice()
+            .sort((a, b) => (alone ? +b.local - +a.local : 0))
+            .map((s) => (alone && s.local ? 'You' : s.name));
+          // Several bots on one side read as one.
+          const bots = of.filter((s) => s.bot).length;
+          if (bots > 1) {
+            const people = of.filter((s) => !s.bot).map((s) => (alone && s.local ? 'You' : s.name));
+            return {
+              seat: side,
+              name: [...people, `${bots} bots`].join(', '),
+              local: of.some((s) => s.local),
+            };
+          }
+          return { seat: side, name: names.join(', '), local: of.some((s) => s.local) };
+        })
+    : names
+      ? names.map((name, seat) => ({ seat, name, local: seat === 0 }))
+      : match.seats;
+  const acting = told && beat!.busy && told.by != null ? group([told.by]) : null;
+  const given = acting ?? shown ?? group(result ? result.winners : turn);
+  const local = seats.filter((s) => s.local);
+  const follows = !acting && !shown && !result;
+  const { marked, waits } = useShowSeats({
+    names: seats.map((s) => s.name),
+    you: local.length === 1 ? local[0].seat : null,
+    lit: given,
+    follows,
+    over: !!result,
+  });
+  const active = follows && waits.length ? waits : given;
+  const tight = !!(compact || notes);
   const ref = useRef<HTMLUListElement>(null);
   useSteady(ref, true, 160);
   const seatAt = (s: Seat) => ref.current?.children[seats.findIndex((x) => x.seat === s)];
   useChange(told?.id ?? -1, () => {
     if (!told) return;
-    if (told.by != null) pulse(seatAt(told.by));
-    for (const s of seats) if (beat!.hits(s.seat)) bump(seatAt(s.seat), 220, 1.05);
+    if (told.by != null) pulse(seatAt(group([told.by])[0]));
+    for (const s of group(match.seats.filter((x) => beat!.hits(x.seat)).map((x) => x.seat)))
+      bump(seatAt(s), 220, 1.05);
   });
   useChange(active.join(), (was) => {
     if (result) return;
@@ -98,8 +148,8 @@ export function Seats({
     for (const s of active) if (!before.includes(String(s))) bump(seatAt(s), 0, 1.04);
   });
   useChange(!!result, (_, wait) => {
-    if (result && result.winners.length < seats.length)
-      for (const s of result.winners) cheer(seatAt(s), wait + 80, 6);
+    if (result && group(result.winners).length < seats.length)
+      for (const s of group(result.winners)) cheer(seatAt(s), wait + 80, 6);
   });
   const scored = useRef<string[] | null>(null);
   useLayoutEffect(() => {
@@ -117,7 +167,8 @@ export function Seats({
       ref={ref}
       className="z-seats"
       aria-label={label}
-      data-compact={compact || notes ? true : undefined}
+      data-compact={tight || undefined}
+      data-marked={marked || undefined}
       style={vars({ '--z-cols': seats.length })}
     >
       {seats.map((s) => (
@@ -129,7 +180,15 @@ export function Seats({
           data-hit={(told && beat!.hits(s.seat)) || undefined}
           style={vars({ '--z-seat': seatColor(colors?.[s.seat] ?? s.seat) })}
         >
-          <span className="z-seat-name">{s.name}</span>
+          {marked && !tight && (
+            <span className="z-mark">
+              <Emblem seat={s.seat} />
+            </span>
+          )}
+          <span className="z-seat-name" data-many={(sides && s.name.includes(', ')) || undefined}>
+            {marked && tight && <Emblem seat={s.seat} />}
+            {s.name}
+          </span>
           {scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>}
           {notes?.[s.seat] != null && <small className="z-seat-note">{notes[s.seat]}</small>}
         </li>

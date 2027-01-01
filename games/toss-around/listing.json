@@ -1,6 +1,6 @@
 {
   "category": "party",
-  "tags": ["race", "original"],
+  "tags": ["in-person", "clue-giving", "teams", "original"],
   "length": "medium",
   "aliases": [
     "word guessing game",
@@ -8,5 +8,9 @@
     "hot potato words",
     "pass the phone",
     "clue game"
-  ]
+  ],
+  "group": {
+    "min": 4,
+    "max": 12
+  }
 }

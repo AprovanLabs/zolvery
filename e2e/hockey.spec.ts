@@ -1,10 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
+import { tablePath } from 'zolvery/platform';
+import { signIn, unique } from './people';
 import {
   begin,
   field,
   forfeit,
   frameOf,
   middle,
+  playing,
   press,
   seatLive,
   spot,
@@ -113,7 +116,10 @@ test('plays Hockey with the mouse', async ({ page }) => {
 test('plays Hockey online', async ({ page, browser, baseURL }) => {
   test.setTimeout(60_000);
   const errors = watchErrors(page);
-  const t = await seatLive(page, browser, baseURL!, 'hockey', { settings: { goal: '3' } });
+  const t = await seatLive(page, browser, baseURL!, 'hockey', {
+    settings: { goal: '3' },
+    start: true,
+  });
   // Each player defends the left end.
   for (const [p, seat] of [
     [page, 0],
@@ -133,4 +139,39 @@ test('plays Hockey online', async ({ page, browser, baseURL }) => {
   await expect(page.getByText('You won by forfeit')).toBeVisible();
   expect(errors).toEqual([]);
   await t.close();
+});
+
+test('teams up with a friend in Hockey', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  const other = await browser.newContext({ baseURL });
+  const guest = await other.newPage();
+  const bo = unique('bo');
+  await signIn(page.request, unique('ada'));
+  await signIn(guest.request, bo);
+  const r = await page.request.post('/api/tables', { data: { game: 'hockey' } });
+  const { id } = await r.json();
+  await page.goto(tablePath(id));
+  await guest.goto(tablePath(id));
+  await guest.getByRole('button', { name: 'Join table' }).click();
+  const team = (p: Page, name: string) => p.getByRole('list', { name });
+  await expect(team(page, 'Orange')).toContainText(bo);
+  await expect(page.getByRole('button', { name: 'Start with 2 players' })).toBeVisible();
+
+  await guest.getByRole('button', { name: 'Switch to Blue' }).click();
+  await expect(team(page, 'Blue')).toContainText(bo);
+  await page.getByRole('button', { name: `Move ${bo} to Orange` }).click();
+  await expect(team(guest, 'Orange')).toContainText('You');
+  await page.getByRole('button', { name: `Move ${bo} to Blue` }).click();
+  await page.getByRole('button', { name: 'Start with 2 computer players' }).click();
+
+  await Promise.all([playing(page), playing(guest)]);
+  await expect(mine(guest, 0)).toBeAttached();
+  await expect(frameOf(page).locator('.z-seats')).toContainText(`You, ${bo}`);
+  await expect(button(guest, 'Call')).toBeVisible();
+  await guest.keyboard.press('e');
+  await forfeit(page);
+  await expect(guest.getByText('forfeited')).toBeVisible();
+  expect(errors).toEqual([]);
+  await other.close();
 });

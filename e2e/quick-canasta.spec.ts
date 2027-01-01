@@ -68,7 +68,7 @@ test('chooses a wild card and shows the scoring', async ({ page }) => {
 
 test('plays Quick Canasta at an online table', async ({ page, browser, baseURL }) => {
   const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'quick-canasta');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   await expect(cards(away)).toHaveCount(11);
   await pile(host, 'Deck').click();
   await expect(away.getByRole('status')).toHaveText(`${ada} drew a card.`);

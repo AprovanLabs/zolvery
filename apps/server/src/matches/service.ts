@@ -16,6 +16,7 @@ import {
   BOT_MOVES,
   type BoardEntry,
   botsOwe,
+  CARRY_ON,
   checkMove,
   type DeviceReport,
   deriveSeed,
@@ -47,9 +48,11 @@ import {
   type Seat,
   type Settings,
   type Summary,
+  seatsFit,
   splitSummary,
   startOf,
   type Tape,
+  victors,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
@@ -239,6 +242,12 @@ export interface Matches {
    * were moving at the same time still applies if this seat may act.
    */
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
+  /**
+   * Carries a match on without the seats holding it up, through the game's
+   * `carryOn`, for a waiting `player`. Refuses if the match has moved past
+   * `seq`. Callers decide whether enough time has passed.
+   */
+  carryOn(id: string, player: string, seq: number): Promise<Moved>;
   /** The same for moves players send the server, which a delegate may take. */
   submit(id: string, player: string, move: unknown, seq: number): Promise<Moved>;
   delegate(fn: Delegate): void;
@@ -764,12 +773,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         r.id,
       )?.ranked;
       if (!ranked && r.daily) refund(r.id);
-      if (m.result.winners.length === 1)
-        store.run(
-          'UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?',
-          r.id,
-          m.result.winners[0],
-        );
+      for (const seat of victors(m.result.winners, r.seats.length, r.manifest.teams))
+        store.run('UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?', r.id, seat);
       const scored = entries.flatMap((e) => {
         const s = r.seats[e.seat];
         return s?.player ? [{ ...e, player: s.player, name: s.name }] : [];
@@ -869,7 +874,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   /** Works out a forfeit's outcome and scores. */
   async function forfeited(r: MatchRecord, before: Match, seat: Seat) {
-    const after = forfeit(before, seat);
+    const after = forfeit(before, seat, r.manifest.teams);
     const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
     const entries = r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
     return { after, entries };
@@ -918,7 +923,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           return;
         }
         // The forfeit stands even when it can't be scored.
-        end = { after: forfeit(r.match, seat), entries: [] };
+        end = { after: forfeit(r.match, seat, r.manifest.teams), entries: [] };
       }
       if (stopped || get(id)?.status !== 'open') return;
       save(r, r.match.seq, end.after, [], end.entries, true);
@@ -1034,6 +1039,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     );
   }
 
+  /** Marks a move as the game's `carryOn`. Only `carryOn` below holds it. */
+  const PAST = Symbol('carryOn');
+
   return {
     async create({
       game,
@@ -1075,8 +1083,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (ahead) direct = false;
       if (seats.some((s) => !s.vacant && !s.player === !s.bot))
         throw new HttpError(400, 'Each seat is a player or a bot');
-      if (seats.length < manifest.seats.min || seats.length > manifest.seats.max)
-        throw new HttpError(400, 'Wrong number of seats');
+      if (!seatsFit(manifest, seats.length)) throw new HttpError(400, 'Wrong number of seats');
       if (seats.some((s) => s.bot) && !manifest.hasBot)
         throw new HttpError(400, 'This game has no bots');
       let chosen: Settings;
@@ -1381,13 +1388,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (seat < 0) throw new HttpError(403, "You're not in this game");
         if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
         let move: Move;
+        if (raw === PAST && (!r.manifest.carryOn || r.direct))
+          return { ok: false, reason: "This game can't carry on without them", record: r };
         try {
-          move = checkMove(raw);
+          move = raw === PAST ? [CARRY_ON] : checkMove(raw);
         } catch (e) {
           return { ok: false, reason: (e as Error).message, record: r };
         }
         const stale: Moved = { ok: false, reason: MOVED_ON, record: r };
         const late = seq !== undefined && !!r.match && seq !== r.match.seq;
+        if (late && raw === PAST) return stale;
         if (late) {
           const now = r.match!;
           const since =
@@ -1438,6 +1448,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (ran && !owes) keepRun(r.id, passed, after);
         return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
       }),
+
+    carryOn(id, player, seq) {
+      return this.move(id, player, PAST, seq);
+    },
 
     async submit(id, player, raw, seq) {
       const r = delegate ? get(id) : null;

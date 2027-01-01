@@ -24,6 +24,20 @@ export function submitEntry<T>(
   return awaitingVotes(entries, from).length === 0;
 }
 
+/**
+ * Submits `fill(seat)` for every seat in `from` that hasn't, as in
+ * `carryOn.play`. Returns the seats filled in.
+ */
+export function fillEntries<T>(
+  entries: Ballot<T>[],
+  from: readonly Seat[],
+  fill: (seat: Seat) => T,
+): Seat[] {
+  const missing = awaitingVotes(entries, from);
+  for (const seat of missing) castVote(entries, seat, fill(seat));
+  return missing;
+}
+
 /** What one viewer may see of a round of entries. */
 export interface EntriesSeen<T> {
   /** Whether each seat has submitted, by seat. */

@@ -70,7 +70,7 @@ test('offers the full Fanorona board', async ({ page }) => {
 
 test('plays Fanorona at an online table', async ({ page, browser, baseURL }) => {
   const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'fanorona');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   await go(host, 'c2', 'c3');
   await expect(away.getByRole('status')).toHaveText(`${ada} captured 2. You must capture.`);
   await go(away, 'd4', 'c5');

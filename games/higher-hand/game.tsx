@@ -130,9 +130,7 @@ function Recap({ scored, last }: { scored: Scored; last: Turn }) {
   const table = useTable();
   return (
     <div className="hh-recap">
-      <Heading
-        kicker={`${table.say(scored.winner, 'went', 'went')} out with ${aName(shapeOf(last.cards)!)}`}
-      >
+      <Heading kicker={`Went out with ${aName(shapeOf(last.cards)!)}`}>
         {table.say(scored.winner, 'score', 'scores')} {plural(scored.points, 'point')}
       </Heading>
       <ul aria-label="Cards held at the end">
@@ -267,7 +265,6 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
   );
   const many = rounds > 1;
   const topShape = top && shapeOf(top.cards)!;
-  const passed = climb.passed.map((s) => table.name(s));
   const span = (t: Turn) => 1 + 0.45 * (t.cards.length - 1);
   const wide = top ? span(top) + (under && !climb.over ? 0.6 * span(under) + 0.3 : 0) : 1;
   const size = Math.round(Math.min(84, 320 / wide));
@@ -296,7 +293,7 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
         ) : top && topShape ? (
           <div className="hh-climb" data-over={climb.over || undefined}>
             <div className="hh-who">
-              <SeatTag seat={top.seat}>{table.name(top.seat)}</SeatTag>
+              <SeatTag seat={top.seat} />
               <Badge tone={isBomb(topShape) ? 'accent' : undefined}>{kindOf(topShape)}</Badge>
             </div>
             <div className="hh-top">
@@ -327,13 +324,20 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
               />
             </div>
             <p className="hh-news">
-              {climb.over
-                ? `Nobody beat ${top.seat === me ? 'your' : table.whose(top.seat)} ${nameOf(topShape)}.`
-                : passed.length
-                  ? `${passed.join(' and ')} passed.`
-                  : under
-                    ? `Beat ${under.seat === me ? 'your' : table.whose(under.seat)} ${nameOf(shapeOf(under.cards)!)}.`
-                    : `${table.name(top.seat)} led.`}
+              {climb.over ? (
+                'Nobody beat that.'
+              ) : climb.passed.length ? (
+                <>
+                  {climb.passed.map((s) => (
+                    <SeatTag key={s} seat={s} />
+                  ))}
+                  passed
+                </>
+              ) : under ? (
+                `Beat ${aName(shapeOf(under.cards)!)}.`
+              ) : (
+                'The lead.'
+              )}
             </p>
           </div>
         ) : (

@@ -66,6 +66,7 @@ import { LISTINGS, PUBLISHING, type Published, type StoredVersion } from './serv
 
 const MAX_GAMES = 50;
 const MAX_VERSIONS = 100;
+const REMOVED_PARENT: Credit = { slug: '', name: 'a removed game', author: 'a former maker' };
 
 const failed = (e: unknown): Checked => {
   const problems = problemsOf(e);
@@ -174,7 +175,13 @@ export default defineFeature({
     // A renamed first-party game stays unlisted.
     store.tx(() => {
       for (const [old, slug] of formerSlugs(built)) {
-        store.run('UPDATE OR IGNORE unlisted_games SET slug = ? WHERE slug = ?', slug, old);
+        store.run(
+          `UPDATE unlisted_games SET slug = ? WHERE slug = ?
+           AND NOT EXISTS (SELECT 1 FROM unlisted_games WHERE slug = ?)`,
+          slug,
+          old,
+          slug,
+        );
         store.run('DELETE FROM unlisted_games WHERE slug = ?', old);
         store.run('UPDATE maker_games SET parent_slug = ? WHERE parent_slug = ?', slug, old);
       }
@@ -307,14 +314,21 @@ export default defineFeature({
         matches.drop(slug);
         for (const r of retirers) r(slug);
       }
-      store.run(
-        `UPDATE maker_games SET parent_slug = NULL,
-         parent = json_set(parent, '$.slug', '', '$.name', 'a removed game', '$.author', 'a former maker')
+      const remixes = store.all<{ id: string; parent: string | null }>(
+        `SELECT id, parent FROM maker_games
          WHERE parent_slug IN (SELECT slug FROM maker_games WHERE ${where} = ?)`,
         key,
       );
+      for (const { id, parent } of remixes) {
+        const credit = parent === null ? null : { ...JSON.parse(parent), ...REMOVED_PARENT };
+        store.run(
+          'UPDATE maker_games SET parent_slug = NULL, parent = ? WHERE id = ?',
+          credit && JSON.stringify(credit),
+          id,
+        );
+      }
       store.run(
-        `INSERT INTO maker_retired SELECT slug FROM maker_games WHERE ${where} = ? AND slug IS NOT NULL`,
+        `INSERT INTO maker_retired (slug) SELECT slug FROM maker_games WHERE ${where} = ? AND slug IS NOT NULL`,
         key,
       );
     };
@@ -789,7 +803,11 @@ export default defineFeature({
             const most = BUDGET.review.unlisted;
             if (away.size >= most)
               throw new HttpError(409, `At most ${most} games can be unlisted. Relist one first.`);
-            store.run('INSERT OR IGNORE INTO unlisted_games VALUES (?, ?)', slug, Date.now());
+            store.run(
+              'INSERT INTO unlisted_games (slug, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+              slug,
+              Date.now(),
+            );
           } else store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
           away = new Set(db.unlisted());
           try {

@@ -6,12 +6,12 @@ import {
   Card,
   CardChip,
   CardTable,
+  Controls,
   defineGame,
   Hand,
   Heading,
   type PlayingCard,
   Reference,
-  Row,
   Scorecard,
   type Seat,
   Seats,
@@ -59,7 +59,13 @@ export const game = defineGame({
       ],
       default: 'short',
     },
-    hints: { type: 'toggle', label: 'Show scoring hints', default: true },
+    hints: {
+      type: 'toggle',
+      label: 'Show scoring hints',
+      description:
+        'Shows what your kept hand is worth and what a card would score before you play it.',
+      default: true,
+    },
   },
   setup: ({ settings, random }) => start(LENGTHS[String(settings.length)] ?? 61, random),
   turn: acting,
@@ -158,7 +164,6 @@ function Combos({
 }
 
 function Show({ shown, starter }: { shown: Shown[]; starter: PlayingCard }) {
-  const table = useTable();
   const [lit, setLit] = useState<{ row: number; i: number } | null>(null);
   return (
     <div className="cr-show">
@@ -173,9 +178,7 @@ function Show({ shown, starter }: { shown: Shown[]; starter: PlayingCard }) {
         return (
           <section key={row} className="cr-row">
             <div className="cr-head">
-              <SeatTag seat={h.seat}>
-                {h.crib ? `${table.whose(h.seat)} crib` : table.name(h.seat)}
-              </SeatTag>
+              <SeatTag seat={h.seat}>{h.crib ? 'Crib' : undefined}</SeatTag>
               <b>{h.points}</b>
             </div>
             <div className="cr-body">
@@ -247,7 +250,7 @@ export default function View({ state, me, result, move, settings, seq }: ViewPro
   const can = playing ? playable(cards, total) : [];
   // A closed count stays in sight until the next one starts.
   const run = last ? pegs.filter((p) => p.round === last.round) : [];
-  const cribOf = `${table.whose(dealer)} crib`;
+  const cribOf = `${table.their(dealer)} crib`;
 
   const kept = cards.filter((c) => !pick.has(c));
   const preview = laying && pick.full && hints ? count(kept, null) : null;
@@ -275,8 +278,8 @@ export default function View({ state, me, result, move, settings, seq }: ViewPro
   else if (phase === 'crib')
     hint = laying
       ? pick.full
-        ? `Put these two in ${dealer === me ? 'your crib' : cribOf}?`
-        : `Choose two cards for ${dealer === me ? 'your crib' : cribOf}.`
+        ? `Put these two in ${cribOf}?`
+        : `Choose two cards for ${cribOf}.`
       : `Waiting for ${table.name(laid[0] ? 1 : 0)} to choose…`;
   else if (!last) {
     const lead = playing ? 'Lead the first card.' : table.waiting;
@@ -341,7 +344,7 @@ export default function View({ state, me, result, move, settings, seq }: ViewPro
                   {preview.length > 0 && <Combos combos={preview} />}
                 </>
               ) : (
-                <Heading kicker={`Hand ${hand + 1}`}>{cribOf}</Heading>
+                <Heading kicker={`Hand ${hand + 1}`}>{`${table.whose(dealer)} crib`}</Heading>
               )}
             </div>
             <div className="cr-slot">
@@ -448,16 +451,18 @@ export default function View({ state, me, result, move, settings, seq }: ViewPro
         />
       )}
 
-      {laying && (
-        <Row>
-          <Button
-            primary
-            disabled={!pick.full}
-            onClick={() => send(() => move('lay', pick.picked))}
-          >
-            Put in crib
-          </Button>
-        </Row>
+      {me !== null && !showing && (
+        <Controls>
+          {laying && (
+            <Button
+              primary
+              disabled={!pick.full}
+              onClick={() => send(() => move('lay', pick.picked))}
+            >
+              Put in crib
+            </Button>
+          )}
+        </Controls>
       )}
 
       {!over && !showing && (

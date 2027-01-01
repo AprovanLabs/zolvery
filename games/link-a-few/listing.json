@@ -1,6 +1,10 @@
 {
   "category": "party",
-  "tags": ["cooperative", "creative"],
+  "tags": ["in-person", "clue-giving", "word-links"],
   "length": "medium",
-  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"]
+  "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"],
+  "group": {
+    "min": 2,
+    "max": 8
+  }
 }

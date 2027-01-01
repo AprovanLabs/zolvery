@@ -59,13 +59,19 @@ export const game = defineGame({
     opening: {
       type: 'choice',
       label: 'Opening',
+      description: 'Crossed stones starts with two stones each in the middle, for an early fight.',
       options: [
         { value: 'empty', label: 'Empty board' },
         { value: 'cross', label: 'Crossed stones' },
       ],
       default: 'empty',
     },
-    warn: { type: 'toggle', label: 'Show stones in danger', default: true },
+    warn: {
+      type: 'toggle',
+      label: 'Show stones in danger',
+      description: 'Marks stones that are one move from being captured.',
+      default: true,
+    },
   },
   setup: ({ settings }) =>
     start(

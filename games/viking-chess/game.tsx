@@ -5,6 +5,7 @@ import {
   Grid,
   refuse,
   Seats,
+  Status,
   Token,
   useMove,
   useSend,
@@ -63,6 +64,8 @@ export const game = defineGame({
     side: {
       type: 'choice',
       label: 'First player',
+      description:
+        "Your side against the computer. With others, it's the side of whoever sits first.",
       default: 'attack',
       options: [
         { value: 'attack', label: 'Attacks' },
@@ -249,9 +252,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
           };
         }}
       />
-      <p className="v-hint" role="status">
-        {hint}
-      </p>
+      <Status>{hint}</Status>
     </Board>
   );
 }

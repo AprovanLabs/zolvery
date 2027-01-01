@@ -1,7 +1,6 @@
 {
   "category": "word",
-  "tags": ["classic", "historical"],
+  "tags": ["codebreaking", "classic", "historical"],
   "length": "quick",
-  "aliases": ["cipher", "substitution cipher", "code breaking", "secret message"],
-  "collections": ["Five-minute games"]
+  "aliases": ["cipher", "substitution cipher", "code breaking", "secret message"]
 }

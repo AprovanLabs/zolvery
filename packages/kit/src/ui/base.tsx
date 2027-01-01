@@ -12,8 +12,13 @@ import { pipsOf, tumble } from './motion';
 export const cx = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
 export const vars = (v: Record<string, string | number | undefined>) => v as CSSProperties;
 
-/** The color of a seat, as a CSS value. */
-export const seatColor = (seat: Seat) => `var(--z-seat-${seat % 6})`;
+let teams = 0;
+/** Gives every seat in this frame its team's color. */
+export const colorByTeam = (count: number) => {
+  teams = count;
+};
+/** The color of a seat, or of its team in a game with `teams`, as a CSS value. */
+export const seatColor = (seat: Seat) => `var(--z-seat-${teams ? seat % teams : seat % 6})`;
 
 export interface Box {
   children?: ReactNode;

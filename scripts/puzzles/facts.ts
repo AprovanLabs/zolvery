@@ -1,9 +1,19 @@
 // Tends the shared fact bank and drafts batches of puzzles from it.
 // See scripts/puzzles/facts/README.md.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Random } from '../../packages/kit/src/api';
 import { batchProblem, type SupplyBatch } from '../../packages/kit/src/platform/supply';
+import { chance } from '../../packages/kit/src/runtime/chance';
+import { deriveSeed, newSeed } from '../../packages/kit/src/runtime/seed';
+import {
+  batchText,
+  contentFolder,
+  delivered,
+  keepSeed,
+  readSeed,
+  takenIds,
+} from '../content/folder';
 import { adapted, readBank } from './facts/adapters';
 import {
   collections,
@@ -21,8 +31,6 @@ import { placeDrafts } from './facts/places';
 import { wordDrafts } from './facts/words';
 import { repeats, yearDrafts } from './facts/years';
 import { seeded, WRITE } from './trivia/wiki';
-
-const BATCHES = resolve('apps/server/src/supply/batches');
 
 interface Game {
   per: number;
@@ -64,24 +72,11 @@ const opt = (name: string, fallback: string) => {
 const [command, ...rest] = args.filter(
   (a, i) => !a.startsWith('--') && !/^--(days|title|out)$/.test(args[i - 1] ?? ''),
 );
-const out = resolve(opt('out', BATCHES));
-
-/** Facts earlier batches took, by game. */
-function taken(game: string, except = ''): Set<string> {
-  const ids = new Set<string>();
-  for (const dir of new Set([BATCHES, out])) {
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir)) {
-      if (!f.endsWith('.json') || f === `${except}.json`) continue;
-      const b: SupplyBatch = JSON.parse(readFileSync(resolve(dir, f), 'utf8'));
-      if (b.game === game) for (const d of b.items) ids.add(d.id);
-    }
-  }
-  return ids;
-}
+const folder = contentFolder(opt('out', ''));
+const out = folder.batches;
 
 const free = (game: string, except = '') => {
-  const gone = taken(game, except);
+  const gone = takenIds(folder, game, except);
   return withDecisions(GAMES[game].from.flatMap(readCollection)).filter(
     (f) => usable(f) && !gone.has(f.id),
   );
@@ -130,13 +125,24 @@ if (!command || command === 'status') {
   const days = Number(opt('days', '92'));
   if (!(Number.isInteger(days) && days > 0)) throw new Error('--days takes a whole number');
   const title = opt('title', name);
+  if (!existsSync(folder.exported))
+    console.warn(
+      `No export in ${folder.root}, so only local and shipped batches count as used. Run pnpm export-content first.`,
+    );
+  const known = readSeed(folder);
+  const secret = WRITE ? keepSeed(folder) : (known ?? newSeed());
+  if (!known && !WRITE)
+    console.log('No private seed yet. --yes makes one, and the batch it writes will differ.');
   for (const game of only.length ? only : Object.keys(GAMES)) {
     const g = GAMES[game];
     if (!g) throw new Error(`Choose from ${Object.keys(GAMES).join(', ')}`);
     const id = `${name}-${game}`;
+    if (delivered(folder, id)) throw new Error(`${id} has already gone out. Choose a new name.`);
     // A tenth more than needed leaves room for rejections.
     const most = Math.ceil(days * 1.1) * g.per;
-    const items = g.draft(free(game, id), await seeded('facts', id), most).slice(0, most);
+    const items = g
+      .draft(free(game, id), chance(await deriveSeed(secret, 'facts', id)), most)
+      .slice(0, most);
     if (items.length < g.per) {
       console.log(`${game}: nothing left to draft`);
       continue;
@@ -149,12 +155,9 @@ if (!command || command === 'status') {
     if (args.includes('--list'))
       for (const d of items) console.log(`  [${d.level}] ${d.ask} => ${d.answer} | ${d.detail}`);
     if (WRITE) {
-      mkdirSync(out, { recursive: true });
-      // One item per line keeps diffs readable.
-      const head = JSON.stringify({ ...b, items: [] }).slice(0, -2);
-      const lines = items.map((d) => JSON.stringify(d)).join(',\n');
-      writeFileSync(resolve(out, `${id}.json`), `${head}\n${lines}\n]}\n`);
+      mkdirSync(out, { recursive: true, mode: 0o700 });
+      writeFileSync(resolve(out, `${id}.json`), batchText(b));
     }
   }
-  dry(out);
+  if (!dry(out)) console.log(`Wrote to ${out}. Upload the files at /moderation/puzzles.`);
 } else throw new Error('Commands: status, gather, check, batch');

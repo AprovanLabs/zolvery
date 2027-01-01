@@ -16,7 +16,7 @@ async function open(page: Page) {
 
 const courses = (game: FrameLocator) => game.getByRole('button', { name: /sail here/ });
 
-test('sails against the bot in Samewind @phone', async ({ page, isMobile }) => {
+test('sails against the bot in Tandem Sails @phone', async ({ page, isMobile }) => {
   const { game, errors, status } = await open(page);
   await expect(status).toHaveText('Your turn. Sail straight. The wind carries both boats.');
   const target = courses(game).first();
@@ -41,7 +41,7 @@ test('sails against the bot in Samewind @phone', async ({ page, isMobile }) => {
   expect(errors).toEqual([]);
 });
 
-test('finishes Samewind by keyboard between two people', async ({ page }) => {
+test('finishes Tandem Sails by keyboard between two people', async ({ page }) => {
   const { game, errors, status } = await open(page);
   await reconfigure(page, 'Opponent', 'person');
   await expect(status).toContainText("Player 1's turn.");
@@ -61,13 +61,14 @@ test('finishes Samewind by keyboard between two people', async ({ page }) => {
     await expect.poll(boats).not.toBe(before);
   }
   await again.click();
+  await page.mouse.move(0, 0);
   await expect(status).toContainText('The wind carries both boats.');
   expect(errors).toEqual([]);
 });
 
-test('plays Samewind at an online table', async ({ page, browser, baseURL }) => {
+test('plays Tandem Sails at an online table', async ({ page, browser, baseURL }) => {
   const t = await seatTwo(page, browser, baseURL!, 'samewind');
-  await expect(t.away.getByRole('status')).toHaveText(`${t.ada} is playing…`);
+  await expect(t.away.getByRole('status')).toHaveText('Waiting…');
   await courses(t.host).first().click();
   await expect(t.away.getByRole('status')).toContainText(`${t.ada} caught`);
   await courses(t.away).first().click();

@@ -3,6 +3,7 @@ import {
   Board,
   defineGame,
   Seats,
+  SeatTag,
   Status,
   seatColor,
   useKeys,
@@ -59,7 +60,7 @@ function Climb({ state, seat, live }: { state: State; seat: number; live: boolea
       data-now={(live && state.turn === seat) || undefined}
     >
       <header>
-        <b>{table.name(seat)}</b>
+        <SeatTag seat={seat} />
         {live && tiles.length < TILES / 2 && <span>{need}</span>}
       </header>
       <ol>

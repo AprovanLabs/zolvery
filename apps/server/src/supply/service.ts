@@ -227,7 +227,7 @@ export function createSupply(app: App, { manual = false } = {}) {
 
       store.tx(() => {
         store.run(
-          'INSERT OR IGNORE INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
           b.id,
           game.slug,
           b.title.trim(),

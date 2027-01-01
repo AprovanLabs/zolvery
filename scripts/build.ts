@@ -349,8 +349,8 @@ async function buildServer() {
     format: 'esm',
     target: 'node24',
     minifySyntax: true,
-    // esbuild is loaded only when the server compiles a game.
-    external: ['esbuild'],
+    // esbuild is loaded only when the server compiles a game. pg never loads pg-native.
+    external: ['esbuild', 'pg-native'],
     banner: {
       js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);",
     },

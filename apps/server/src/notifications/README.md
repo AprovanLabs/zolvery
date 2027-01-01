@@ -6,6 +6,7 @@ Players who turn notifications on hear about their tables while away. See [decis
 - News waits three seconds, so that several events become one notification. It is then checked against the table as the recipient may see it, and dropped when it no longer holds or the recipient has the table in sight.
 - Words come only from a `TableBrief`. The picture is the one [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
 - One device per session. Signing out, expiry, hiding, and deletion remove it. A guest's device follows them into an account.
+- Devices live in `push_devices`. A unique index on `transport` and `endpoint_hash`, a SHA-256 of the endpoint, keeps each endpoint to one session, however long it is. Setup fills in hashes for devices stored before that column existed. `id` orders devices added in the same millisecond.
 - `BUDGET.notifications` holds the limits. Waiting news lives in memory, so a restart drops a few seconds of it.
 
 ## API

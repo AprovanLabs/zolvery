@@ -67,7 +67,7 @@ const ballot = async (m: M, votes: number[]) => {
 const HERE = [0, 0, 0, 0];
 const lastJam = [JAM, JAM, JAM];
 
-describe('four sluices', () => {
+describe('canal pirate', () => {
   it('deals one pirate and shares sightings evenly', () => {
     const random = chance('ab'.repeat(32));
     for (const n of [4, 5, 6]) {
@@ -180,7 +180,7 @@ describe('four sluices', () => {
   });
 });
 
-describe('four sluices bots', () => {
+describe('canal pirate bots', () => {
   const random = chance('cd'.repeat(32));
 
   it('go within reach of the boat they spotted', async () => {

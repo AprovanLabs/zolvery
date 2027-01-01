@@ -2,17 +2,20 @@ import { type ReactNode, useRef } from 'react';
 import { type Box, cx, vars } from './base';
 import { FillProvider, useGrowth } from './filling';
 import type { Accent } from './pieces';
+import { useSteadyBoard } from './steady';
 
 /**
  * The outer column of a game. Give a new game an `accent`, or `stone` where
  * seat colors fill the board. It colors the pieces inside, tightens the
  * spacing, animates what changes, and grows the board and cards to fill the
- * screen.
+ * screen. Tables, panels, rows, and a game's own parts keep their height
+ * between turns, so nothing below them jumps.
  */
 export function Board({
   width,
   accent,
   fill = !!accent,
+  steady = true,
   className,
   style,
   children,
@@ -22,9 +25,12 @@ export function Board({
   accent?: Accent;
   /** Grows grids, cards, and dice to fill spare screen space. On by default with an `accent`. */
   fill?: boolean;
+  /** Holds the height of each part between turns. On by default. Turn it off only where parts should shrink as play goes on. */
+  steady?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const filler = useGrowth(ref, fill);
+  useSteadyBoard(ref, steady);
   return (
     <div
       ref={ref}

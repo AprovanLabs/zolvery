@@ -27,7 +27,7 @@ async function answer(game: FrameLocator) {
   return rounds.find((r) => r.clues.map((c) => c.word).join(' ') === clues)!.answer;
 }
 
-test('plays five rounds of Fits All Three @phone', async ({ page, isMobile }) => {
+test('plays five rounds of Triple Duty @phone', async ({ page, isMobile }) => {
   const { game, key, errors, status } = await open(page);
   const enter = async (w: string) => {
     if (isMobile) {
@@ -62,7 +62,7 @@ test('plays five rounds of Fits All Three @phone', async ({ page, isMobile }) =>
   expect(errors).toEqual([]);
 });
 
-test('ranks a daily Fits All Three played by keyboard', async ({ page }) => {
+test('ranks a daily Triple Duty played by keyboard', async ({ page }) => {
   await signIn(page.request, unique('fat'));
   const { game, status } = await open(page, 'daily');
   for (let k = 0; k < 5; k++) {

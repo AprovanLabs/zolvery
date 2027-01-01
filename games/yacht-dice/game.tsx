@@ -9,6 +9,7 @@ import {
   refuse,
   type SeatInfo,
   Seats,
+  Status,
   seatColor,
   useAuto,
   useDraft,
@@ -266,14 +267,14 @@ export default function View({
 
   const name = (seat: number) => seats[seat].name;
   const others = seats.length > 1;
-  const { shared, whose } = useTable();
+  const { shared, whose, waiting } = useTable();
   const news = last
     ? `${name(last.seat)} scored ${last.points} in ${CATEGORIES[last.category].name}.`
     : null;
 
   let hint: string;
   if (result) hint = `${whose(shown)} final sheet`;
-  else if (!active) hint = rolls === 0 && news ? news : `${name(turn)} is playing…`;
+  else if (!active) hint = rolls === 0 && news ? news : waiting;
   else if (rolls === 0) {
     if (news && others) hint = news;
     else if (last && last.category === FIVE_KIND && last.points)
@@ -391,11 +392,7 @@ export default function View({
             })}
           </div>
         )}
-        {!(result && others) && (
-          <p className="y-hint" role="status">
-            {hint}
-          </p>
-        )}
+        {!(result && others) && <Status className="y-hint">{hint}</Status>}
         {!result && (
           <div className="y-actions">
             <Button

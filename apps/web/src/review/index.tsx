@@ -16,7 +16,7 @@ import {
   Strip,
   TextButton,
 } from '../app/ui';
-import { players, playPath } from '../play/model';
+import { playersOf, playPath } from '../play/model';
 import { reviews, sharedGames } from './data';
 import { STATUS, subject } from './model';
 import './review.css';
@@ -43,7 +43,7 @@ function GameRows({ games, who, status }: { games: GameSummary[]; who: string; s
           to={playPath(g.slug)}
           icon={<GameIcon src={g.icon} name={g.manifest.name} />}
           title={g.manifest.name}
-          detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${players(g.manifest)}`}
+          detail={`${g.ownerId === who ? 'Your game' : `By ${g.author}`} · ${playersOf(g)}`}
           status={status}
         />
       ))}

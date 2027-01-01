@@ -1,7 +1,6 @@
 {
   "category": "word",
-  "tags": ["relaxing"],
+  "tags": ["word-building", "relaxing"],
   "length": "quick",
-  "aliases": ["longest word", "word building", "vocabulary"],
-  "collections": ["Five-minute games"]
+  "aliases": ["longest word", "word building", "vocabulary"]
 }
