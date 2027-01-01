@@ -213,7 +213,7 @@ describe('publishing', () => {
     const events: Published[] = [];
     const service = s.app.services.get(PUBLISHING);
     service.onPublish(async (e) => {
-      events.push(e);
+      s.app.store.afterCommit(() => void events.push(e));
     });
 
     const d = await make({ ...files(), 'rules.md': 'Tap.', 'icon.svg': '<svg/>' });

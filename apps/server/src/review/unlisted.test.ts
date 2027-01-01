@@ -385,7 +385,7 @@ export default function View({ move }) {
     const since = await listings.listedAt(g.slug);
     const changes: boolean[] = [];
     listings.onChange(async (_, on) => {
-      changes.push(on);
+      s.app.store.afterCommit(() => void changes.push(on));
     });
     await play(ann, g.slug);
 

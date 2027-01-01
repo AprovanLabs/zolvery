@@ -259,7 +259,7 @@ describe('review', () => {
     const changes: [string, boolean][] = [];
     const listings = s.app.services.get(LISTINGS);
     listings.onChange(async (slug, listed) => {
-      changes.push([slug, listed]);
+      s.app.store.afterCommit(() => void changes.push([slug, listed]));
     });
 
     const g = await release();
