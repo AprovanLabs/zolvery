@@ -32,3 +32,13 @@ export interface Suspension {
   /** When the player will be deleted unless restored first. */
   until: number;
 }
+
+/** `GET /api/suspensions`. */
+export interface Suspensions {
+  players: Suspension[];
+  /**
+   * Deletions held back because too many came due at once. `POST /api/suspensions/release`
+   * with `{ through }` lets them go ahead.
+   */
+  held: { count: number; through: number } | null;
+}

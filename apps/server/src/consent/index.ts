@@ -7,7 +7,7 @@ import {
   type LinkedInstall,
   type LinkInstall,
   SUSPENDED_DAYS,
-  type Suspension,
+  type Suspensions,
   suspendedUntil,
 } from 'zolvery/platform';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
@@ -16,7 +16,13 @@ import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, serializer } from '../core/shared';
 import { inBatches } from '../core/store';
+import { ALERTS } from '../moderation/alerts';
 import { APPLE_ROOT, appleVerifier, type Trust, Unverified } from './apple';
+
+const DAY = 86_400_000;
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Suspensions made at or before this are due for deletion. */
+const cutoff = () => Date.now() - suspendedUntil(0);
 
 /** Builds the feature. Tests supply roots of their own. */
 export function consentFeature(trust?: Partial<Trust>) {
@@ -115,9 +121,64 @@ export function consentFeature(trust?: Partial<Trust>) {
               )
             ).changes,
         );
-      app.every(3600_000, async () => {
-        const gone = await players.removeSuspended(Date.now() - suspendedUntil(0), L.removals);
+      let suspendedNews = () => {};
+      let heldNews = () => {};
+      app.onStart(() => {
+        const alerts = app.services.find(ALERTS);
+        if (!alerts) return;
+        suspendedNews = alerts.watch({
+          topic: 'suspensions',
+          async news(through) {
+            const all = await players.suspended(L.listed);
+            const fresh = all.filter((s) => s.at > through);
+            if (!fresh.length) return null;
+            const guests = fresh.filter((s) => s.guest).length;
+            const accounts = fresh.length - guests;
+            const who = [
+              accounts && count(accounts, 'account'),
+              guests && count(guests, 'guest'),
+            ].filter(Boolean);
+            return {
+              through: Math.max(...fresh.map((s) => s.at)),
+              subject: `${count(fresh.length, 'player')} suspended on Zolvery after withdrawn consent`,
+              lines: [
+                `A parent withdrew consent for the iPhone app, and ${who.join(' and ')} ${fresh.length === 1 ? 'was' : 'were'} suspended.`,
+                `Suspended accounts are deleted after ${SUSPENDED_DAYS} days unless a moderator restores access.`,
+                'Everyone who signed in on the same device is suspended, which can include a parent or sibling.',
+              ],
+            };
+          },
+        });
+        heldNews = alerts.watch({
+          topic: 'held-deletions',
+          async news(through) {
+            const held = await players.heldSuspensions(cutoff());
+            if (!held) return null;
+            // Once when the hold begins, then once a day while it lasts.
+            const mark = held.since + Math.floor((Date.now() - held.since) / DAY) * DAY;
+            if (mark <= through) return null;
+            return {
+              through: mark,
+              subject: `Deletion of ${count(held.count, 'suspended account')} on hold on Zolvery`,
+              lines: [
+                `${count(held.count, 'suspended account')} ${held.count === 1 ? 'is' : 'are'} due for deletion.`,
+                `That would pass the limit of ${L.removalsPerDay} automatic deletions in 24 hours, so deletion is on hold.`,
+                'Restore any accounts suspended by mistake, then approve deleting the rest.',
+              ],
+            };
+          },
+        });
+      });
+
+      const expire = async () => {
+        const gone = await players.removeSuspended(cutoff(), L.removals, L.removalsPerDay);
         if (gone) console.log(`Deleted ${gone} players suspended for ${SUSPENDED_DAYS} days`);
+        heldNews();
+      };
+      let releasing: Promise<void> | undefined;
+      app.onClose(() => releasing);
+      app.every(3600_000, async () => {
+        await expire();
         await sweep();
       });
 
@@ -190,17 +251,27 @@ export function consentFeature(trust?: Partial<Trust>) {
             // Each on its own, so that one failure holds back nobody else. The
             // notice is recorded last, and Apple's retry finishes what failed.
             let failed: unknown;
+            let done = 0;
             for (const { player } of linked)
-              await players.setSuspended(player, true).catch((e) => {
-                failed = e;
-              });
+              await players.setSuspended(player, true).then(
+                (ok) => {
+                  if (ok) done++;
+                },
+                (e) => {
+                  failed = e;
+                },
+              );
+            if (done) suspendedNews();
             if (failed) throw failed;
             await store.run(
               'INSERT INTO app_store_notices (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
               n.id,
               Date.now(),
             );
-            console.log(`Consent withdrawn in ${n.environment}: ${linked.length} suspended`);
+            const spared = linked.length - done;
+            console.log(
+              `Consent withdrawn in ${n.environment}: ${done} suspended${spared ? `, ${spared} exempt` : ''}`,
+            );
           });
           return { ok: true };
         },
@@ -210,8 +281,30 @@ export function consentFeature(trust?: Partial<Trust>) {
       const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
       app.route(
         'GET /api/suspensions',
-        async (): Promise<Suspension[]> =>
-          (await players.suspended(L.listed)).map((s) => ({ ...s, until: suspendedUntil(s.at) })),
+        async (): Promise<Suspensions> => {
+          const held = await players.heldSuspensions(cutoff());
+          return {
+            players: (await players.suspended(L.listed)).map((s) => ({
+              ...s,
+              until: suspendedUntil(s.at),
+            })),
+            held: held && { count: held.count, through: held.through },
+          };
+        },
+        mod,
+      );
+      app.route(
+        'POST /api/suspensions/release',
+        async ({ body: read }) => {
+          const { through } = body<{ through: unknown }>(await read());
+          if (typeof through !== 'number' || !Number.isInteger(through) || through > cutoff())
+            throw new HttpError(400, 'Name the deletions to approve');
+          if (!(await players.releaseHeld(through)))
+            throw new HttpError(409, 'No deletions are on hold');
+          // Deleting goes on after the answer. The hourly sweep finishes what this leaves.
+          releasing = expire().catch((e) => console.error(e));
+          return { ok: true };
+        },
         mod,
       );
       app.route(

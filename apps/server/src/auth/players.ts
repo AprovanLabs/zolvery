@@ -15,7 +15,7 @@ import {
   type Profile,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import type { Guests, Players, Sessions } from '../core/app';
+import type { Guests, HeldSuspensions, Players, Sessions } from '../core/app';
 import { FAKE_PREFIX, type Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
@@ -146,6 +146,12 @@ const gone = () => new HttpError(404, 'This invite has expired or was already us
 // Kinds of journal entries: deleted players, and identities still to remove at the issuer.
 const DELETED = 'account';
 const OWED = 'identity';
+// More kinds: lifted suspensions, deletions made without an owner, owed identities
+// those left, and the hold on such deletions.
+const LIFTED = 'lifted';
+const EXPIRED = 'expired';
+const UNATTENDED = 'unattended';
+const HOLD = 'hold';
 
 /** Thrown when someone signs in to an account whose deletion is under way. */
 export class BeingDeleted extends Error {}
@@ -155,8 +161,13 @@ export class Suspended extends Error {
     super('This account is suspended');
   }
 }
-/** Asked inside the deleting transaction, it can call a deletion off. */
-type Still = () => Promise<boolean>;
+/** A deletion the server makes without the owner. */
+interface Unattended {
+  /** Asked inside the deleting transaction, it can call the deletion off. */
+  still: () => Promise<boolean>;
+  /** Whether it counts toward the daily limit. */
+  counted: boolean;
+}
 
 interface SessionRow {
   player: string;
@@ -235,11 +246,12 @@ export function createPlayers(
     await db.tx(async () => {
       await db.guard('auth:moderator');
       if (await db.get('SELECT 1 FROM players WHERE moderator = 1 LIMIT 1')) return;
-      const p = await db.get<{ id: string }>(
-        'SELECT id FROM players WHERE email = ? ORDER BY created DESC, id DESC LIMIT 1',
+      const p = await db.get<PlayerRow>(
+        'SELECT * FROM players WHERE email = ? ORDER BY created DESC, id DESC LIMIT 1',
         first,
       );
-      if (!p || (only && p.id !== only.id)) return;
+      // Moderators can't be suspended, so this waits until the suspension ends.
+      if (!p || (only && p.id !== only.id) || isSuspended(p)) return;
       await change(p.id, 'UPDATE players SET moderator = 1, maker = 1 WHERE id = ?');
       db.afterCommit(() => console.log(`Player ${p.id} is now the first moderator`));
     });
@@ -322,36 +334,67 @@ export function createPlayers(
       db.tx(async () => {
         const p = await row(id);
         if (!p || deleted(id)) return false;
+        if (suspended && p.moderator) return false;
         if (isSuspended(p) === suspended) return true;
         if (suspended) {
-          await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', id, Date.now());
+          // Later than any lifted one, so that replaying lifts leaves this one alone.
+          const at = Math.max(Date.now(), lifted(id) + 1);
+          await db.run('INSERT INTO suspensions (player, at) VALUES (?, ?)', id, at);
           await endSessions('player = ?', id);
           await db.run('DELETE FROM api_tokens WHERE player = ?', id);
-        } else await db.run('DELETE FROM suspensions WHERE player = ?', id);
-        await hide(p, SUSPENDED, suspended);
+          await hide(p, SUSPENDED, true);
+        } else {
+          const s = await db.get<{ at: number }>('SELECT at FROM suspensions WHERE player = ?', id);
+          await lift(p);
+          // Written before the commit, so an older backup can't bring the suspension back.
+          if (s) await journal.record({ kind: LIFTED, key: id, value: String(s.at) });
+        }
         return true;
       }),
-    async removeSuspended(before, limit) {
-      const due = await db.all<{ id: string; guest: number | null; subject: string }>(
-        `SELECT p.id, p.guest, p.subject FROM suspensions s JOIN players p ON p.id = s.player
-         WHERE s.at <= ? ORDER BY s.at, s.player LIMIT ?`,
-        before,
-        limit,
-      );
-      let n = 0;
-      for (const p of due) {
-        // Without the owner present the issuer's record stays owed, as after a failed removal.
-        const owe = !p.guest && !p.subject.startsWith(FAKE_PREFIX);
-        const still = async () =>
-          !!(await db.get('SELECT 1 FROM suspensions WHERE player = ? AND at <= ?', p.id, before));
-        try {
-          if (await remove(p.id, owe, false, still)) n++;
-        } catch (e) {
-          console.error('Deleting a suspended player failed:', (e as Error).message);
+    removeSuspended: (before, limit, perDay) =>
+      expiring('all', async () => {
+        const approved = Number(journal.get(HOLD, 'approved') ?? 0);
+        let gone = await removeDue(0, Math.min(approved, before), limit, false);
+        const due = await dueCount(approved, before);
+        if (!due) {
+          if (journal.get(HOLD, 'since')) await journal.record(unhold);
+          return gone;
         }
-      }
-      return n;
+        if (journal.get(HOLD, 'since')) return gone;
+        const dayAgo = Date.now() - DAY;
+        const recent = journal
+          .keys(EXPIRED)
+          .filter((k) => Number(journal.get(EXPIRED, k)) > dayAgo).length;
+        if (recent + due > perDay) {
+          await journal.record({ kind: HOLD, key: 'since', value: String(Date.now()), hold: true });
+          console.warn(`Held back ${due} deletions of suspended players`);
+          return gone;
+        }
+        gone += await removeDue(approved, before, limit - gone, true);
+        return gone;
+      }),
+    async heldSuspensions(before): Promise<HeldSuspensions | null> {
+      const since = Number(journal.get(HOLD, 'since') ?? 0);
+      if (!since) return null;
+      const approved = Number(journal.get(HOLD, 'approved') ?? 0);
+      const r = (await db.get<{ n: number; last: number | null }>(
+        `SELECT count(*) AS n, max(s.at) AS last ${DUE}`,
+        approved,
+        before,
+      ))!;
+      return r.n ? { since, count: r.n, through: r.last! } : null;
     },
+    releaseHeld: (through) =>
+      expiring('all', async () => {
+        if (!journal.get(HOLD, 'since')) return false;
+        await journal.record(unhold, {
+          kind: HOLD,
+          key: 'approved',
+          value: String(through),
+          hold: true,
+        });
+        return true;
+      }),
     suspended: async (limit) =>
       (
         await db.all<PlayerRow & { at: number }>(
@@ -368,6 +411,12 @@ export function createPlayers(
     if (next === p.hidden) return;
     await change(p.id, 'UPDATE players SET hidden = ? WHERE id = ?', next);
     if (!next !== !p.hidden) for (const hook of hiders) await hook(p.id, !!next);
+  }
+
+  const lifted = (id: string) => Number(journal.get(LIFTED, id) ?? 0);
+  async function lift(p: PlayerRow) {
+    await db.run('DELETE FROM suspensions WHERE player = ?', p.id);
+    await hide(p, SUSPENDED, false);
   }
 
   const bySubject = async (subject: string) =>
@@ -394,19 +443,23 @@ export function createPlayers(
   /** Players whose recorded deletion is under way or didn't finish. */
   const unfinished = new Set<string>();
 
-  async function erase(id: string, owe: boolean, quiet: boolean, still?: Still) {
+  async function erase(id: string, owe: boolean, quiet: boolean, auto?: Unattended) {
     const record = async (p: PlayerRow) => {
       const changes: Change[] = [];
       if (!quiet && !deleted(id)) changes.push({ kind: DELETED, key: id, value: 'deleted' });
       const key = hash(p.subject);
-      if (owe && journal.get(OWED, key) === null)
+      if (owe && journal.get(OWED, key) === null) {
         changes.push({ kind: OWED, key, value: p.subject, hold: true });
+        if (auto) changes.push({ kind: UNATTENDED, key, value: '1', hold: true });
+      }
+      if (auto?.counted && journal.get(EXPIRED, id) === null)
+        changes.push({ kind: EXPIRED, key: id, value: String(Date.now()) });
       if (changes.length) await journal.record(...changes);
     };
     const once = async () =>
       db.tx(async () => {
         const p = await row(id);
-        if (!p || (still && !(await still()))) return false;
+        if (!p || (auto && !(await auto.still()))) return false;
         // Forgotten ahead of what hooks do after the commit.
         known.drop(id);
         for (const s of await db.all<{ hash: string }>(
@@ -427,7 +480,7 @@ export function createPlayers(
     }
     // Too much for one transaction: record it, shut the player out, and clear in stages.
     const p = await row(id);
-    if (!p || (still && !(await still()))) return false;
+    if (!p || (auto && !(await auto.still()))) return false;
     await record(p);
     if (deleted(id)) unfinished.add(id);
     await db.tx(async () => {
@@ -441,12 +494,12 @@ export function createPlayers(
   /**
    * `owe` also records that the player's identity is still to be removed at the issuer.
    * `quiet` leaves out the journal, for guests that expire or never played.
-   * `still` is asked inside the transaction and can call the deletion off.
+   * `auto` marks a deletion made without the owner.
    */
-  const remove = (id: string, owe = false, quiet = false, still?: Still) =>
+  const remove = (id: string, owe = false, quiet = false, auto?: Unattended) =>
     removing(id, async () => {
       try {
-        const done = await erase(id, owe, quiet, still);
+        const done = await erase(id, owe, quiet, auto);
         unfinished.delete(id);
         return done;
       } catch (e) {
@@ -456,8 +509,42 @@ export function createPlayers(
     });
 
   const settling = serializer();
-  const settled = (subject: string) =>
-    journal.record({ kind: OWED, key: hash(subject), value: null });
+  const settled = (subject: string) => {
+    const key = hash(subject);
+    const changes: Change[] = [{ kind: OWED, key, value: null }];
+    if (journal.get(UNATTENDED, key) !== null) changes.push({ kind: UNATTENDED, key, value: null });
+    return journal.record(...changes);
+  };
+
+  const expiring = serializer();
+  const unhold: Change = { kind: HOLD, key: 'since', value: null };
+  /** Suspensions made after one time and up to another, whose players may be deleted. */
+  const DUE = `FROM suspensions s JOIN players p ON p.id = s.player
+    WHERE s.at > ? AND s.at <= ? AND p.moderator = 0`;
+  const dueCount = async (after: number, before: number) =>
+    (await db.get<{ n: number }>(`SELECT count(*) AS n ${DUE}`, after, before))!.n;
+  async function removeDue(after: number, before: number, limit: number, counted: boolean) {
+    if (limit <= 0 || before <= after) return 0;
+    const due = await db.all<{ id: string; guest: number | null; subject: string }>(
+      `SELECT p.id, p.guest, p.subject ${DUE} ORDER BY s.at, s.player LIMIT ?`,
+      after,
+      before,
+      limit,
+    );
+    let n = 0;
+    for (const p of due) {
+      // Without the owner present the issuer's record stays owed, as after a failed removal.
+      const owe = !p.guest && !p.subject.startsWith(FAKE_PREFIX);
+      const still = async () =>
+        !!(await db.get(`SELECT 1 ${DUE} AND s.player = ?`, after, before, p.id));
+      try {
+        if (await remove(p.id, owe, false, { still, counted })) n++;
+      } catch (e) {
+        console.error('Deleting a suspended player failed:', (e as Error).message);
+      }
+    }
+    return n;
+  }
 
   /** Finishes a recorded deletion of this identity's player that was cut short. */
   async function finish(subject: string) {
@@ -528,7 +615,10 @@ export function createPlayers(
     service,
     remove,
     finish,
-    /** Deletes again every deleted player that a restored backup brought back. */
+    /**
+     * Deletes again every deleted player that a restored backup brought back, and lifts
+     * again the suspensions it brought back, along with any of a moderator.
+     */
     async replay() {
       let n = 0;
       const back = await eachPart(journal.keys(DELETED), (part) =>
@@ -536,6 +626,25 @@ export function createPlayers(
       );
       for (const { id } of back) if (await remove(id)) n++;
       if (n) console.log(`Removed ${n} deleted accounts that a restore brought back`);
+      const revived = await eachPart(journal.keys(LIFTED), (part) =>
+        db.all<{ player: string; at: number }>(
+          'SELECT player, at FROM suspensions WHERE player IN (?)',
+          part,
+        ),
+      );
+      const mods = await db.all<{ player: string }>(
+        'SELECT s.player FROM suspensions s JOIN players p ON p.id = s.player WHERE p.moderator = 1',
+      );
+      const again = new Set([
+        ...revived.filter((s) => s.at <= lifted(s.player)).map((s) => s.player),
+        ...mods.map((s) => s.player),
+      ]);
+      for (const id of again)
+        await db.tx(async () => {
+          const p = await row(id);
+          if (p) await lift(p);
+        });
+      if (again.size) console.log(`Lifted ${again.size} suspensions again`);
     },
     /** Tries again to finish deletions cut short, and drops expired sessions and tokens. */
     async tidy() {
@@ -560,15 +669,22 @@ export function createPlayers(
     owes: async (subject: string) =>
       journal.get(OWED, hash(subject)) !== null && !(await bySubject(subject)),
     settled,
+    /** Leaves an owed identity to its owner, whose own attempt to remove it failed. */
+    async awaitOwner(subject: string) {
+      const key = hash(subject);
+      if (journal.get(UNATTENDED, key) !== null)
+        await journal.record({ kind: UNATTENDED, key, value: null });
+    },
     /**
-     * Tries to remove up to `limit` owed identities through `forget`. Stops when the
-     * issuer is unreachable. The next sweep tries the rest again. Returns how many went.
+     * Tries to remove up to `limit` owed identities left by deletions made without an
+     * owner. Others wait for their owners. Stops when the issuer is unreachable. The
+     * next sweep tries the rest again. Returns how many went.
      */
     settleOwed: (forget: (subject: string) => Promise<void>, limit: number) =>
       settling('owed', async () => {
         let n = 0;
         let tries = 0;
-        for (const key of journal.keys(OWED)) {
+        for (const key of journal.keys(UNATTENDED)) {
           if (tries >= limit) break;
           const subject = journal.get(OWED, key);
           // A deletion still under way keeps its player.

@@ -1,20 +1,43 @@
-import { profilePath, type Suspension } from 'zolvery/platform';
+import { type Suspensions as Listed, profilePath } from 'zolvery/platform';
 import { api, useApi } from '../app/api';
-import { ago, fullDate } from '../app/format';
+import { ago, fullDate, plural } from '../app/format';
 import { Confirm, Item, Items } from '../app/manage';
 import { Load, Section } from '../app/ui';
 
 /** Players shut out after a parent withdrew consent. Hidden while there are none. */
 export function Suspensions() {
-  const loaded = useApi<Suspension[]>('/suspensions');
+  const loaded = useApi<Listed>('/suspensions');
   if (loaded.status === 'loading') return null;
-  if (loaded.status === 'ready' && !loaded.data.length) return null;
+  if (loaded.status === 'ready' && !loaded.data.players.length) return null;
   return (
     <Section title="Suspended accounts">
       <Load of={loaded}>
-        {(all) => (
+        {({ players, held }) => (
           <Items>
-            {all.map((s) => (
+            {held && (
+              <Item
+                label="Deletion on hold"
+                title="Deletion on hold"
+                facts={[`${plural(held.count, 'account')} due for deletion`]}
+                actions={
+                  <Confirm
+                    label="Approve deletion"
+                    confirm={`Delete ${plural(held.count, 'account')}`}
+                    note={`This permanently deletes ${plural(held.count, 'suspended account')}. It can't be undone.`}
+                    run={async () => {
+                      await api('/suspensions/release', { through: held.through });
+                      loaded.retry();
+                    }}
+                  />
+                }
+              >
+                <p>
+                  Too many accounts came due for deletion in one day. Restore any that were
+                  suspended by mistake, then approve deleting the rest.
+                </p>
+              </Item>
+            )}
+            {players.map((s) => (
               <Item
                 key={s.id}
                 label={s.name}
@@ -23,7 +46,9 @@ export function Suspensions() {
                 facts={[
                   s.guest && 'Guest',
                   `Suspended ${ago(s.at)}`,
-                  `${s.guest ? 'Will be deleted by' : 'Will be deleted on'} ${fullDate(s.until)}`,
+                  held && s.at <= held.through
+                    ? 'Deletion on hold'
+                    : `${s.guest ? 'Will be deleted by' : 'Will be deleted on'} ${fullDate(s.until)}`,
                 ]}
                 actions={
                   <Confirm

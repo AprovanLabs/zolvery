@@ -1,6 +1,6 @@
 # Email
 
-The server sends email through Amazon SES. Only [report alerts](../moderation/README.md#email-alerts) use it. Sign-in codes come from Cognito and don't pass through here.
+The server sends email through Amazon SES. Only [report alerts](../moderation/README.md#email-alerts) and the suspension alerts sent with them use it. Sign-in codes come from Cognito and don't pass through here.
 
 ## Turn it on
 

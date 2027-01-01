@@ -23,6 +23,7 @@ With [email](../mail/README.md) on, a new report sends an email to `ZOLVERY_REPO
 - The email counts reports by kind and reason and links to `/moderation`. It holds no names, notes, or content.
 - `mod_alerts` remembers the newest report covered, so waiting reports survive a restart. The first email after turning alerts on covers every open report.
 - A failed email is logged and tried again after five minutes. Each failure in a row doubles the wait, up to an hour. Reporting never waits for email.
+- Other features send news to the same address through `ALERTS` in `alerts.ts`. Call `watch()` in `onStart` with a topic whose `news()` returns counts only. Each topic is paced on its own and remembered in `mod_alert_topics`. [Suspensions](../consent/README.md#suspension) use this.
 
 ## Judged entries
 

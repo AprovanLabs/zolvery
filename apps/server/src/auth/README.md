@@ -139,7 +139,7 @@ aws cognito-idp admin-delete-user --user-pool-id <pool> --username <username>
 
 ### Removing Cognito users without their owners
 
-The server deletes [suspended accounts](#suspension) after 30 days, when nobody is there to sign in. With `COGNITO_ADMIN_DELETE=1` it also removes every Cognito user still listed in an `identity` entry, right after such a deletion and every ten minutes. That includes users left by a failed removal.
+The server deletes [suspended accounts](#suspension) after 30 days, when nobody is there to sign in. With `COGNITO_ADMIN_DELETE=1` it also removes the Cognito users those deletions leave, right after them and every ten minutes. An `unattended` entry in `deletions.jsonl` marks which `identity` entries these are. Users left by an owner's own failed removal still wait for that owner, whose retry can also revoke Sign in with Apple. The same goes for an owner who tries to finish an automatic deletion and fails.
 
 1. Allow the IAM user behind `AWS_ACCESS_KEY_ID` these two actions on this pool alone. Whoever holds that key can then list and delete the pool's users.
 
@@ -176,7 +176,11 @@ Deletion runs as one transaction, and a hook that throws refuses it. When that t
 
 The owner of a suspended account deletes it through `POST /api/auth/leave`, which starts a fresh sign-in and deletes only a suspended account. The handoff and Apple revocation apply as in any deletion.
 
-`people.removeSuspended(before, limit)` deletes players suspended at or before `before` through the same path, and records an `identity` entry for each account. It checks the suspension again inside the deleting transaction, so a player restored meanwhile stays. Once a staged deletion has begun, the player can't be restored.
+Moderators are exempt: `setSuspended(id, true)` returns false for them, they are never deleted this way, and startup lifts any suspension a moderator has. A suspended player isn't made the first moderator.
+
+Lifting a suspension writes a `lifted` entry to `deletions.jsonl` with the time that suspension began. For 40 days, startup lifts that suspension again if an older backup brings it back. A later suspension of the same player stays.
+
+`people.removeSuspended(before, limit, perDay)` deletes players suspended at or before `before` through the same path, and records an `identity` entry for each account. `expired` entries count these deletions over the last 24 hours. When the ones due would pass `perDay`, none of them go and a `hold` entry keeps deletion stopped until `releaseHeld()` approves them or none are left. It checks the suspension again inside the deleting transaction, so a player restored meanwhile stays. Once a staged deletion has begun, the player can't be restored.
 
 ## Storage
 

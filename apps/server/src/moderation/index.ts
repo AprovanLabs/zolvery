@@ -34,7 +34,7 @@ import { inBatches } from '../core/store';
 import { MAIL } from '../mail/service';
 import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
-import { ALERTS_SQL, alertAddress, reportAlerts } from './alerts';
+import { ALERTS, ALERTS_SQL, alertAddress, reportAlerts, TOPICS_SQL, topicAlerts } from './alerts';
 
 const SQL = `
 CREATE TABLE mod_targets (
@@ -133,7 +133,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
-  migrations: [SQL, COPY_SQL, KEYED_SQL, VEIL_SQL, ALERTS_SQL],
+  migrations: [SQL, COPY_SQL, KEYED_SQL, VEIL_SQL, ALERTS_SQL, TOPICS_SQL],
   async setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
@@ -290,19 +290,42 @@ export default defineFeature({
     app.every(3600_000, async () => sweep());
 
     let alerts: ReturnType<typeof reportAlerts> | null = null;
-    app.onStart(() => {
+    let wiring: Parameters<typeof reportAlerts>[0] | null | undefined;
+    const topics: ReturnType<typeof topicAlerts>[] = [];
+    const wire = () => {
+      if (wiring !== undefined) return wiring;
+      wiring = null;
       const mail = app.services.find(MAIL);
-      if (!mail) return;
-      const alertTo = alertAddress(app.config.env);
-      if (!alertTo) {
+      if (!mail) return wiring;
+      const to = alertAddress(app.config.env);
+      if (!to) {
         console.warn('Report alerts are off. Set ZOLVERY_REPORT_EMAIL to an email address.');
-        return;
+        return wiring;
       }
-      alerts = reportAlerts({ store, mail, to: alertTo, origin: app.config.origin });
-      app.every(BUDGET.reportAlerts.checkMs, alerts.check);
-      void alerts.check();
+      wiring = { store, mail, to, origin: app.config.origin };
+      return wiring;
+    };
+    const run = (a: ReturnType<typeof reportAlerts>) => {
+      topics.push(a);
+      app.every(BUDGET.reportAlerts.checkMs, a.check);
+      void a.check();
+      return a;
+    };
+    app.services.provide(ALERTS, {
+      watch(t) {
+        const w = wire();
+        if (!w) return () => {};
+        const a = run(topicAlerts(t, w));
+        return () => void a.arrived();
+      },
     });
-    app.onClose(() => alerts?.close());
+    app.onStart(() => {
+      const w = wire();
+      if (w) alerts = run(reportAlerts(w));
+    });
+    app.onClose(async () => {
+      await Promise.all(topics.map((a) => a.close()));
+    });
 
     const person = async (id: string | null): Promise<Person | null> => {
       const p = id && (await players.get(id));
