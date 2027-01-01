@@ -4,11 +4,9 @@ import {
   isRed,
   MINI_SUITS,
   type MiniMove,
-  type MiniPaint,
   type MiniShape,
   type MiniSpot,
   type PlayingCard,
-  rankLabel,
   rankValue,
   type Suit,
   suitName,
@@ -29,20 +27,10 @@ import {
 } from './rules';
 
 const low = (c: PlayingCard) => cardName(c).toLowerCase();
-const ink = (s: Suit): MiniPaint => (isRed(s) ? 'deep' : 'ink');
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
-const HEART = [
-  0, 1, -0.55, 0.45, -0.95, 0, -1, -0.45, -0.75, -0.85, -0.35, -0.9, 0, -0.5, 0.35, -0.9, 0.75,
-  -0.85, 1, -0.45, 0.95, 0, 0.55, 0.45,
-];
-const DIAMOND = [0, -1.05, 0.8, 0, 0, 1.05, -0.8, 0];
-
-function suit(s: Suit, x: number, y: number, r: number, fill = ink(s)): MiniShape {
-  if (!isRed(s)) return { piece: { mark: MINI_SUITS[s] }, at: [x, y], size: r1(r * 3.4) };
-  const path = (s === 'H' ? HEART : DIAMOND).map((v, i) => r1((i % 2 ? y : x) + v * r));
-  return { path, closed: true, smooth: s === 'H', fill };
-}
+const suit = (s: Suit, x: number, y: number): MiniShape =>
+  isRed(s)
+    ? { piece: { mark: MINI_SUITS[s], tone: 'red' }, at: [x, y], size: 20 }
+    : { piece: { mark: MINI_SUITS[s] }, at: [x, y], size: 20 };
 
 // Places around a 6 by 4 frame, clockwise from the top left.
 const [W, H, CW, CH] = [6, 4, 50, 60];
@@ -158,22 +146,16 @@ export default defineMini<State>({
       const rect: [number, number, number, number, number] = [x + 3, y + 3, CW - 6, CH - 6, 7];
       const live = open.includes(at);
       const seat = owner.get(at);
-      const su = suitOf(c);
       if (live || seat !== undefined) {
-        shapes.push(
-          live
-            ? { rect, fill: 'paper', line: 'ink', width: 2 }
-            : { rect, fill: seat, line: 'ink', width: 1 },
-          { text: rankLabel(c), at: [cx, cy - 10], size: 20, fill: live ? ink(su) : 'ink' },
-          suit(su, cx, cy + 12, 8, live ? ink(su) : 'ink'),
-        );
+        shapes.push({
+          card: live ? c : { card: c, tone: seat },
+          r: [x + 3, y + 3, CW - 6, CH - 6],
+        });
         spots.push({
           id: `c${at}`,
           r: [x, y, CW, CH],
-          label: cardName(c),
           a11y: live
             ? {
-                label: cardName(c),
                 value: rankValue(c),
                 about: [`next clockwise: ${low(s.ring[after(open, at)])}`],
               }
@@ -212,7 +194,7 @@ export default defineMini<State>({
             line: bust ? 'faint' : seat,
             width: 2.5,
           },
-          suit(x, bx + 11, y + 17, 6),
+          suit(x, bx + 11, y + 17),
           {
             text: bust ? '0' : `${t}`,
             at: [bx + 27, y + 17],

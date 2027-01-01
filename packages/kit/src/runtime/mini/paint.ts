@@ -1,12 +1,12 @@
 // The shapes, colors, and text measures mini layouts are drawn with.
-import type { MiniMark, MiniTone } from '../../mini';
+import type { MiniColor, MiniMark, MiniTone } from '../../mini';
 import { isRed, rankLabel, suitOf } from '../../play/cards';
 import { dominoHalves } from '../../play/dominoes';
 import { artMarks, type SceneMark } from '../../play/outline';
 import { ACCENTS } from '../../play/scene';
 import type { Accent } from '../../ui/pieces';
 import type { PieceArt } from '../../widget';
-import type { Face, Piece } from './check';
+import { type Face, isColor, type Piece } from './check';
 
 export const INK = '#161616';
 export const PAPER = '#ffffff';
@@ -21,6 +21,18 @@ export const BAD = '#ff7b72';
 export const LAST = '#cfdcff';
 const SEATS = ['#7aa2ff', '#ff9a62', '#5fcf95', '#c3a6ff', '#ff9ec4', '#6fd3e0'];
 export const seatColor = (n: number) => SEATS[Math.abs(n) % 6];
+const PALETTE: Record<MiniColor, string> = {
+  red: '#f2766b',
+  orange: '#f7a64a',
+  yellow: '#f6dc5a',
+  green: '#6fcf8e',
+  teal: '#5cc8c8',
+  blue: '#6aa8f2',
+  purple: '#b48cf0',
+  pink: '#f49ac8',
+  brown: '#c39a72',
+  gray: '#b8b8c0',
+};
 
 const mixed = new Map<string, string>();
 /** `share` of `a` over `b`. */
@@ -45,6 +57,7 @@ export const accentOf = (a: Accent = 'stone') => ACCENTS[a][0];
 /** The full color of a tone. */
 export function toneColor(t: MiniTone | undefined, accent?: Accent): string {
   if (typeof t === 'number') return seatColor(t);
+  if (isColor(t)) return PALETTE[t];
   switch (t) {
     case 'dark':
       return INK;
@@ -62,9 +75,9 @@ export function toneColor(t: MiniTone | undefined, accent?: Accent): string {
       return PAPER;
   }
 }
-/** A paler shade for grounds. */
+/** A paler shade for grounds. Named colors keep their strength. */
 export const tintColor = (t: MiniTone, accent?: Accent) =>
-  t === 'dark' || t === 'light' || t === 'quiet' || t === 'hold'
+  isColor(t) || t === 'dark' || t === 'light' || t === 'quiet' || t === 'hold'
     ? toneColor(t, accent)
     : mix(toneColor(t, accent ?? 'stone'), PAPER, t === 'accent' ? 0.7 : 0.5);
 export const inkOn = (fill: string) => (fill === INK ? PAPER : INK);
@@ -328,11 +341,13 @@ export class Pen {
           ? INK
           : p.tone === 'hold'
             ? HOLD
-            : PAPER;
+            : isColor(p.tone)
+              ? PALETTE[p.tone]
+              : PAPER;
     const on = inkOn(fill);
     if (this.drawn(p.art, x, y, size * 0.88, fill)) return;
     if (p.mark) {
-      if (p.seat !== undefined || p.tone === 'hold') {
+      if (p.seat !== undefined || p.tone === 'hold' || isColor(p.tone)) {
         // A colored mark with an ink edge.
         this.mark(p.mark, x, y, size * 0.72, INK);
         this.mark(p.mark, x, y, size * 0.52, fill);
@@ -420,17 +435,26 @@ export class Pen {
       this.disc(x + ((i % 3) - 1) * d, y + (Math.floor(i / 3) - 1) * d, size * 0.09, fill);
   }
 
-  /** A card or tile. `seen` is how much of its width shows past the next card. */
-  card(f: Face, r: Rect, o: { dim?: boolean; on?: boolean; seen?: number; tile?: boolean } = {}) {
+  /**
+   * A card or tile. `seen` is how much of its width shows past the next card,
+   * and `top` how much of its height.
+   */
+  card(
+    f: Face,
+    r: Rect,
+    o: { dim?: boolean; on?: boolean; seen?: number; top?: number; flat?: boolean } = {},
+  ) {
     const dim = o.dim ?? f.dim;
     const on = o.on ?? f.on;
-    const round = Math.min(10, r.w * 0.16);
-    const line = Math.max(1.5, Math.min(2.2, r.w * 0.045));
+    const side = Math.min(r.w, r.h);
+    const round = Math.min(10, side * 0.16);
+    const line = Math.max(1.5, Math.min(2.2, side * 0.045));
+    const drop = o.flat ? 0 : 2.5;
     if (f.back) {
       const c =
         f.tone !== undefined ? toneColor(f.tone, this.accent) : accentOf(this.accent ?? 'sky');
-      this.raised(r, on ? HOLD : c, round, line, 2);
-      this.box(inset(r, r.w * 0.14), mix(c, PAPER, 0.55), round * 0.5, INK, 1);
+      this.raised(r, on ? HOLD : c, round, line, drop && 2);
+      this.box(inset(r, side * 0.14), mix(c, PAPER, 0.55), round * 0.5, INK, 1);
       return;
     }
     let fill = on ? HOLD : f.tone !== undefined ? tintColor(f.tone, this.accent) : PAPER;
@@ -440,18 +464,49 @@ export class Pen {
       fill = '#f6f6f8';
       ink = '#b4b4bb';
       this.box(r, fill, round, RULE, line);
-    } else this.raised(r, fill, round, line, 2.5);
+    } else this.raised(r, fill, round, line, drop);
     const seen = Math.min(r.w, o.seen ?? r.w);
+    const markInk =
+      !f.card && !dim && f.tone === undefined && (f.mark === 'heart' || f.mark === 'diamond')
+        ? RED
+        : ink;
+    const top = Math.min(r.h, o.top ?? r.h);
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
+    const subInk = dim ? ink : fill === INK ? PAPER : isColor(f.tone) && !on ? INK : MUTED;
+    const wide = !!f.card && !f.sub && r.w > r.h * 1.15 && seen >= r.w * 0.8;
+    if ((top < r.h * 0.6 && !f.domino) || wide) {
+      // Side by side on a wide card, or in the strip along the top that shows.
+      const words = f.label ?? (f.card ? rankLabel(f.card) : '');
+      const mark = f.card ? SUIT_MARK[suitOf(f.card)] : f.mark;
+      const strip = top < r.h * 0.6;
+      const y = r.y + top / 2 + (strip ? 0.5 : 0);
+      const fs = Math.min(top * (strip ? 0.72 : 0.52), r.w * 0.4);
+      const k = mark ? Math.min(top * (strip ? 0.62 : 0.4), r.w * 0.32) : 0;
+      const room = r.w - 6 - (k ? k + 3 : 0);
+      const tw = Math.min(room, measure(words, fs));
+      const x0 = cx - (tw + (k ? k + (words ? 3 : 0) : 0)) / 2;
+      this.text(words, x0 + tw / 2, y, fs, { fill: ink, width: room + 1, least: 7 });
+      if (mark) this.mark(mark, x0 + tw + (words ? 3 : 0) + k / 2, y, k, markInk);
+      return;
+    }
     if (f.card) {
-      const rank = rankLabel(f.card);
+      const rank = f.label ?? rankLabel(f.card);
       const suit = SUIT_MARK[suitOf(f.card)];
+      const subH = f.sub ? Math.min(16, r.h * 0.26) : 0;
+      const h = r.h - subH;
       if (seen < r.w * 0.8) {
         const k = Math.min(r.w, seen * 1.5);
         const x = r.x + Math.max(seen, k * 0.6) / 2 + 1;
         this.text(rank, x, r.y + r.h * 0.24, k * 0.42, { fill: ink, width: seen - 3, least: 8 });
         this.mark(suit, x, r.y + r.h * 0.56, Math.min(k * 0.36, seen - 6), ink);
+      } else if (r.h < r.w * 1.2) {
+        const fs = Math.min(r.w * 0.42, h * 0.42);
+        this.text(rank, cx, r.y + h * 0.32, fs, { fill: ink, width: r.w - 6, least: 8 });
+        this.mark(suit, cx, r.y + h * 0.7, Math.min(r.w * 0.36, h * 0.32), ink);
+      } else if (subH) {
+        this.text(rank, cx, r.y + h * 0.3, r.w * 0.4, { fill: ink, width: r.w - 6, least: 8 });
+        this.mark(suit, cx, r.y + h * 0.72, Math.min(r.w * 0.4, h * 0.36), ink);
       } else {
         this.text(rank, r.x + r.w * 0.3, r.y + r.h * 0.22, r.w * 0.38, {
           fill: ink,
@@ -460,6 +515,13 @@ export class Pen {
         });
         this.mark(suit, cx, r.y + r.h * 0.62, r.w * 0.46, ink);
       }
+      if (f.sub && seen >= r.w * 0.8)
+        this.text(f.sub, cx, r.y + r.h - subH / 2 - 3, 11, {
+          fill: subInk,
+          face: 'body',
+          width: r.w - 6,
+          least: 7,
+        });
       return;
     }
     if (f.domino) {
@@ -487,7 +549,7 @@ export class Pen {
           dim ? RULE : f.tone !== undefined ? toneColor(f.tone, this.accent) : PAPER,
         )
       )
-        if (f.mark) this.mark(f.mark, x, iy, s * 0.8, ink);
+        if (f.mark) this.mark(f.mark, x, iy, s * 0.8, markInk);
     };
     const size = big ? Math.min(r.w * 0.5, r.h * 0.42) : Math.min(14, r.w * 0.26);
     if (icon && label) {
@@ -503,7 +565,7 @@ export class Pen {
     else this.text(label, x, mid, size, { fill: ink, width: room, least: 8 });
     if (f.sub)
       this.text(f.sub, x, r.y + r.h - subH / 2 - 4, 11, {
-        fill: dim ? ink : fill === INK ? PAPER : MUTED,
+        fill: subInk,
         face: 'body',
         width: room,
         least: 8,

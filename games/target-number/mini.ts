@@ -106,7 +106,7 @@ export default defineMini<Puzzle & Steps<Step>>({
               move,
               label: `${at[x]} ${SIGN[op]} ${at[y]} = ${v}`,
               unmarked: true,
-              ask: `Pick a number to combine with ${at[p]}`,
+              ask: [`Pick a number to combine with ${at[p]}`, `Which sum gets you to ${target}?`],
               a11y: {
                 label: DOES[op](at[x], at[y]),
                 thing: ID[op],

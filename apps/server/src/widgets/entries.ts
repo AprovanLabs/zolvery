@@ -434,7 +434,10 @@ export async function entries(
           } else {
             const why = r && !r.stale && r.reason;
             note = why ? clip(why, 40) : 'Board updated';
-            if (why) feel = 'nope';
+            if (why) {
+              feel = 'nope';
+              held = tried!.laid.mended ?? held;
+            }
           }
         } else {
           got = tried;

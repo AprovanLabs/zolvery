@@ -4,9 +4,14 @@ import { isInt, isObject } from '../check';
 import {
   type Enter,
   fillMove,
+  type Later,
+  MENU,
+  MINI_LIMITS,
   type MiniShown,
   type Part,
   type Pick,
+  type PickSet,
+  type Range,
   SPAN,
   type Tap,
 } from './check';
@@ -23,6 +28,8 @@ export interface MiniHeld {
   pages?: Record<string, number>;
   /** The number chosen in each range. */
   range?: Record<string, number>;
+  /** Which item sits in each place of each `groups` part. */
+  order?: Record<string, number[]>;
 }
 
 /** Numbers of the controls the platform adds. */
@@ -32,6 +39,10 @@ export const CONTROL = {
   erase: 9001,
   clear: 9002,
   enter: 9003,
+  /** Opens the menu of side actions. */
+  menu: MENU,
+  /** Opens input that shares its taps with other moves. */
+  via: 9005,
   /** One for each of the moves offered under the same taps. */
   choose: 9100,
   /** Two for each part: the page before and the page after. */
@@ -40,10 +51,14 @@ export const CONTROL = {
   range: 9300,
   /** One for each part: the next page, or the first after the last. */
   cycle: 9240,
+  /** Two for each part: much less and much more. */
+  jump: 9340,
   /** One for each step of a short range. */
   step: 9400,
 } as const;
 export const STEPS = 12;
+/** The name under which an open menu keeps its page. */
+export const MENU_ID = '~menu';
 
 const partOf = (s: MiniShown, t: number): Part | undefined => s.parts[Math.floor(t / SPAN)];
 const local = (t: number) => t % SPAN;
@@ -88,6 +103,47 @@ const tapsOf = (s: MiniShown, h: MiniHeld) => {
   return s.taps.filter((t) => t.tool === undefined || t.tool === tool);
 };
 const along = (t: Tap, path: readonly number[]) => path.every((x, i) => t.path[i] === x);
+const samePath = (a: readonly number[] | undefined, b: readonly number[]) =>
+  !!a && a.length === b.length && along({ path: a as number[] }, b);
+
+/** The path of the input opened by the taps so far. */
+export function opened(s: MiniShown, h: MiniHeld): number[] | undefined {
+  const path = h.path;
+  if (!path?.length) return;
+  const forced = path[path.length - 1] === CONTROL.via;
+  const at = forced ? path.slice(0, -1) : path;
+  if (!s.taps.some((t) => t.into && samePath(t.path, at))) return;
+  if (forced) return at;
+  return tapsOf(s, h).some((t) => !t.into && along(t, at)) ? undefined : at;
+}
+
+/** Whether input is at hand now. */
+export function atHand(s: MiniShown, h: MiniHeld, x: Later): boolean {
+  const at = opened(s, h);
+  return at ? samePath(x.after, at) : !x.after;
+}
+
+/** The way into input that shares the taps so far with longer paths. */
+export function wayIn(s: MiniShown, h: MiniHeld): Tap | undefined {
+  const path = h.path;
+  if (!path?.length || opened(s, h)) return;
+  const on = tapsOf(s, h).filter((t) => along(t, path));
+  return on.some((t) => t.path.length > path.length)
+    ? on.find((t) => t.into && t.path.length === path.length)
+    : undefined;
+}
+
+/** `h` without what belonged to the path left behind. */
+function leave(s: MiniShown, h: MiniHeld): MiniHeld {
+  const { path: _, ...rest } = h;
+  if (opened(s, h)) delete rest.picked;
+  if (rest.pages && MENU_ID in rest.pages) {
+    const { [MENU_ID]: __, ...pages } = rest.pages;
+    if (Object.keys(pages).length) rest.pages = pages;
+    else delete rest.pages;
+  }
+  return rest;
+}
 
 const sameSet = (a: readonly number[], b: readonly number[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
@@ -121,18 +177,49 @@ export function pickMove(
     p,
     picked.filter((t) => p.from.includes(t)).sort((a, b) => a - b),
   );
-  let label: string | undefined;
+  let label = p.label?.replace('{n}', String(mine.length));
   let a11y: Pick['a11y'];
   if (p.sets) {
     const hit = p.sets.find((x) => sameSet(x.set, mine));
     a11y = hit?.a11y;
     if (!hit) return null;
-    if (hit.move) return { move: hit.move, label: hit.label, a11y };
-    label = hit.label;
+    if (hit.move) return { move: hit.move, label: hit.label ?? label, a11y };
+    label = hit.label ?? label;
   } else if (mine.length < p.min || mine.length > p.max) return null;
   if (!p.move) return null;
   const values = mine.map((t) => (p.values ? p.values[p.from.indexOf(t)] : local(t)));
   return { move: fillMove(p.move, values), label, a11y };
+}
+
+/** Most combinations of a free pick offered one by one. */
+const FEW = 20;
+
+/** Sets of a free pick to offer outright beside the pick itself. */
+export function suggested(p: Pick): PickSet[] {
+  if (p.sets) return [];
+  if (p.suggest) return p.suggest;
+  // Voice already offers each choice of a pick of one.
+  if (p.max <= 1) return [];
+  const from = p.from.filter((t) => {
+    const g = p.alike?.find((x) => x.includes(t));
+    return !g || g[0] === t;
+  });
+  const lo = Math.max(1, p.min);
+  const hi = Math.min(p.max, from.length);
+  const out: PickSet[] = [];
+  const walk = (at: number, set: number[], n: number): boolean => {
+    if (set.length === n) {
+      out.push({ set });
+      return out.length <= FEW;
+    }
+    for (let i = at; i <= from.length - (n - set.length); i++)
+      if (!walk(i + 1, [...set, from[i]], n)) return false;
+    return true;
+  };
+  for (let n = lo; n <= hi; n++)
+    if (!walk(0, [], n))
+      return lo === 1 && from.length <= FEW ? from.map((t) => ({ set: [t] })) : [];
+  return out;
 }
 
 function toggle(p: Pick, picked: readonly number[], t: number): number[] {
@@ -159,8 +246,66 @@ function toggle(p: Pick, picked: readonly number[], t: number): number[] {
   return [...rest, ...next];
 }
 
+/** The picks at hand now. */
+export const picksNow = (s: MiniShown, h: MiniHeld): Pick[] =>
+  s.picks.length ? s.picks.filter((p) => atHand(s, h, p)) : s.picks;
+
 export const pickedOf = (s: MiniShown, h: MiniHeld): number[] =>
-  h.picked ?? [...new Set(s.picks.flatMap((p) => p.start))];
+  h.picked ?? [...new Set(picksNow(s, h).flatMap((p) => p.start))];
+
+// Groups
+
+type Groups = Extract<Part, { kind: 'groups' }>;
+
+/** The group each place belongs to. */
+export const groupsOf = (p: Groups): number[] =>
+  p.groups.flatMap((g, k) => Array<number>(g.size).fill(k));
+
+/** Which item sits in each place. */
+export function orderOf(p: Groups, h: MiniHeld): number[] {
+  const o = h.order?.[p.id];
+  return o && o.length === p.items.length ? o : p.items.map((_, i) => i);
+}
+
+const canSwap = (p: Groups, of: number[], a: number, b: number) =>
+  a !== b && !p.items[a].fixed && !p.items[b].fixed && (!!p.ordered || of[a] !== of[b]);
+
+/** The move that submits `order`, or null while it can't be submitted. */
+export function groupsMove(p: Groups, order: readonly number[]): Move | null {
+  if (!p.move) return null;
+  const of = groupsOf(p);
+  if (p.change && order.every((x, i) => (p.ordered ? x === i : of[x] === of[i]))) return null;
+  const out: Json[][] = p.groups.map(() => []);
+  order.forEach((x, i) => {
+    out[of[i]].push(p.items[x].value);
+  });
+  return fillMove(p.move, out);
+}
+
+/** Places of `p` that may change. */
+export const freePlaces = (p: Groups) => p.items.flatMap((x, i) => (x.fixed ? [] : [i]));
+
+/**
+ * The arrangement that puts the items `chosen`, in turn, in the free places.
+ * Whatever is left fills the remaining places, keeping its own where it can.
+ */
+export function arranged(p: Groups, chosen: readonly number[]): number[] | null {
+  const free = freePlaces(p);
+  if (chosen.some((x) => !free.includes(x)) || new Set(chosen).size !== chosen.length) return null;
+  const order = p.items.map((_, i) => i);
+  chosen.forEach((x, k) => {
+    order[free[k]] = x;
+  });
+  const open = free.slice(chosen.length);
+  const stays = new Set(p.ordered ? [] : open.filter((at) => !chosen.includes(at)));
+  const left = free.filter((x) => !chosen.includes(x) && !stays.has(x));
+  open
+    .filter((at) => !stays.has(at))
+    .forEach((at, k) => {
+      order[at] = left[k];
+    });
+  return order;
+}
 
 export function entered(s: MiniShown, h: MiniHeld): string {
   const e = s.enter;
@@ -194,6 +339,12 @@ export function rangeOf(s: MiniShown, h: MiniHeld, i: number): number {
   return v !== undefined && isInt(v, min, max) && (v - min) % step === 0 ? v : start;
 }
 
+/** How far a long range jumps at once. */
+export function jumpOf(g: Range): number {
+  const n = (g.max - g.min) / g.step;
+  return n < 30 ? 0 : g.step * (n < 100 ? 5 : n <= 400 ? 10 : n <= 1000 ? 25 : 50);
+}
+
 /** The moves that share the taps made so far, when the player must choose among them. */
 export function choosing(s: MiniShown, h: MiniHeld): Tap[] {
   const path = h.path ?? [];
@@ -201,14 +352,18 @@ export function choosing(s: MiniShown, h: MiniHeld): Tap[] {
   const on = tapsOf(s, h).filter((t) => along(t, path));
   if (on.some((t) => t.path.length > path.length)) return [];
   const hits = distinct(on);
-  return hits.length > 1 && hits.every((t) => t.label) ? hits : [];
+  return asks(hits) ? hits.slice(0, MINI_LIMITS.menu) : [];
 }
+
+const asks = (hits: readonly Tap[]) =>
+  hits.some((t) => t.confirm) ||
+  (hits.length > 1 && (hits.some((t) => t.into) || hits.every((t) => t.label)));
 
 function distinct(hits: readonly Tap[]): Tap[] {
   const seen = new Map<string, Tap>();
   for (const t of hits) {
-    const k = JSON.stringify(t.move);
-    if (t.move && !seen.has(k)) seen.set(k, t);
+    const k = t.into ? 'into' : JSON.stringify(t.move);
+    if ((t.move || t.into) && !seen.has(k)) seen.set(k, t);
   }
   return [...seen.values()];
 }
@@ -225,10 +380,39 @@ export function settleHeld(s: MiniShown, given: unknown): MiniHeld {
   if (path.length) {
     const on = tapsOf(s, h).filter((t) => along(t, path));
     h.path = path;
-    if (!on.some((t) => t.path.length > path.length) && !choosing(s, h).length) delete h.path;
+    const g = partOf(s, path[0]);
+    const swap =
+      path.length === 1 &&
+      g?.kind === 'groups' &&
+      !!g.move &&
+      !!g.items[local(path[0])] &&
+      !g.items[local(path[0])].fixed;
+    if (
+      !swap &&
+      !on.some((t) => t.path.length > path.length) &&
+      !choosing(s, h).length &&
+      !opened(s, h)
+    )
+      delete h.path;
   }
-  if (Array.isArray(given.picked) && s.picks.length)
-    h.picked = ints(given.picked, 100).filter((t) => s.picks.some((p) => p.from.includes(t)));
+  const picks = picksNow(s, h);
+  if (Array.isArray(given.picked) && picks.length)
+    h.picked = ints(given.picked, 100).filter((t) => picks.some((p) => p.from.includes(t)));
+  if (isObject(given.order)) {
+    const kept: Record<string, number[]> = {};
+    for (const p of s.parts) {
+      if (p.kind !== 'groups' || !p.move) continue;
+      const o: number[] = ints(given.order[p.id], p.items.length);
+      const n = p.items.length;
+      if (
+        o.length === n &&
+        new Set(o).size === n &&
+        o.every((x, i) => x >= 0 && x < n && (x === i || !p.items[i].fixed))
+      )
+        kept[p.id] = o;
+    }
+    if (Object.keys(kept).length) h.order = kept;
+  }
   if (s.enter) {
     const p = s.parts[s.enter.part];
     const n = p.kind === 'keys' ? p.keys.length : 0;
@@ -240,6 +424,7 @@ export function settleHeld(s: MiniShown, given: unknown): MiniHeld {
     if (!isObject(from)) continue;
     const kept: Record<string, number> = {};
     for (const p of s.parts) if (Number.isInteger(from[p.id])) kept[p.id] = from[p.id];
+    if (k === 'pages' && Number.isInteger(from[MENU_ID])) kept[MENU_ID] = from[MENU_ID];
     if (Object.keys(kept).length) h[k] = kept;
   }
   return h;
@@ -274,9 +459,21 @@ export function reach(s: MiniShown, h: MiniHeld): Reach {
   const path = h.path ?? [];
   for (const t of s.taps) for (const x of t.path) r.used.add(x);
   const taps = tapsOf(s, h);
-  const menu = choosing(s, h).length > 0;
-  for (const x of path) r.held.add(x);
-  if (!menu) {
+  const list = choosing(s, h);
+  const menu = list.length > 0;
+  const at = opened(s, h);
+  for (const x of at ?? path) r.held.add(x);
+  const asked = (t: Tap) => t.asks?.[path.length - 1] || undefined;
+  if (menu)
+    r.ask = list.map((t) => asked(t) ?? (path.length === 1 ? t.ask : undefined)).find(Boolean);
+  if (at) {
+    for (const x of at) r.live.add(x);
+    const inputs: Later[] = [
+      ...s.picks,
+      ...s.parts.flatMap((p) => (p.kind === 'choices' && p.range ? [p.range] : [])),
+    ];
+    r.ask = inputs.find((x) => x.ask && samePath(x.after, at))?.ask ?? 'Choose, then confirm';
+  } else if (!menu) {
     for (const t of taps) {
       const deeper = path.length > 0 && along(t, path) && t.path.length > path.length;
       if (deeper) {
@@ -284,12 +481,12 @@ export function reach(s: MiniShown, h: MiniHeld): Reach {
         r.live.add(x);
         if (t.open && t.path.length === path.length + 1) r.open.add(x);
         else if (!t.unmarked) r.next.add(x);
-        if (t.ask) r.ask ??= t.ask;
+        r.ask ??= asked(t) ?? t.ask;
         continue;
       }
       const x = t.path[0];
       // While something is held, only other things to pick up stay in reach.
-      if (path.length && t.path.length === 1) continue;
+      if (path.length && t.path.length === 1 && !t.into) continue;
       r.live.add(x);
       if (t.path.length === 1) {
         if (t.open) r.open.add(x);
@@ -300,9 +497,11 @@ export function reach(s: MiniShown, h: MiniHeld): Reach {
   }
   const picked = pickedOf(s, h);
   for (const p of s.picks) {
-    r.used.add(p.submit);
+    if (p.submit < MENU) r.used.add(p.submit);
+    for (const t of p.from) r.used.add(t);
+  }
+  for (const p of picksNow(s, h)) {
     for (const t of p.from) {
-      r.used.add(t);
       if (!menu) r.live.add(t);
       if (picked.includes(t)) r.held.add(t);
     }
@@ -313,6 +512,7 @@ export function reach(s: MiniShown, h: MiniHeld): Reach {
     }
   }
   const e = s.enter;
+  const busy = menu || !!at;
   if (e) {
     const p = s.parts[e.part];
     const keys = h.keys ?? [];
@@ -321,22 +521,41 @@ export function reach(s: MiniShown, h: MiniHeld): Reach {
         const t = e.part * SPAN + i;
         r.used.add(t);
         if (e.once && keys.includes(i)) r.held.add(t);
-        else if (!k.off && keys.length < e.length && !menu) r.live.add(t);
+        else if (!k.off && keys.length < e.length && !busy) r.live.add(t);
       });
     const submit = e.submit ?? CONTROL.enter;
     r.used.add(submit);
-    if (keys.length >= e.min && !menu) r.live.add(submit);
+    if (keys.length >= e.min && !busy) r.live.add(submit);
     if (e.submit !== undefined && Array.isArray(e.label))
       r.labels.set(submit, enterLabel(e, keys.length));
   }
   const tool = toolOf(s, h);
   s.parts.forEach((p, i) => {
+    if (p.kind === 'groups' && p.move) {
+      const base = i * SPAN;
+      const order = orderOf(p, h);
+      const of = groupsOf(p);
+      const held = path.length === 1 ? order.indexOf(path[0] - base) : -1;
+      order.forEach((x, k) => {
+        if (p.items[x].fixed) return;
+        r.used.add(base + x);
+        if (busy) return;
+        if (held < 0 || k === held) r.live.add(base + x);
+        else if (canSwap(p, of, held, k)) {
+          r.live.add(base + x);
+          r.next.add(base + x);
+        }
+      });
+      if (held >= 0) r.ask = 'Choose what to swap it with';
+      if (!busy && groupsMove(p, order)) r.live.add(CONTROL.range + i * 3 + 2);
+      return;
+    }
     if (p.kind !== 'choices' || !p.tool) return;
     p.items.forEach((c, k) => {
       const t = i * SPAN + k;
       r.used.add(t);
       if (c.id === tool) r.held.add(t);
-      else if (!menu && !c.off) r.live.add(t);
+      else if (!busy && !c.off) r.live.add(t);
     });
   });
   return r;
@@ -347,27 +566,48 @@ export interface Tapped {
   move: Move | null;
 }
 
-function finish(h: MiniHeld, path: number[], hits: Tap[]): Tapped {
-  const { path: _, ...rest } = h;
+function finish(s: MiniShown, h: MiniHeld, path: number[], hits: Tap[]): Tapped {
+  const rest = leave(s, h);
   const all = distinct(hits);
   if (!all.length) return { held: rest, move: null };
-  if (all.length > 1 && all.every((t) => t.label)) return { held: { ...rest, path }, move: null };
-  return { held: carry(h), move: all[0].move! };
+  if (asks(all)) return { held: { ...rest, path }, move: null };
+  return go(h, rest, path, all[0], false);
+}
+
+function go(h: MiniHeld, rest: MiniHeld, path: number[], t: Tap, forced: boolean): Tapped {
+  if (!t.into) return { held: carry(h), move: t.move! };
+  const { picked: _, ...kept } = rest;
+  return { held: { ...kept, path: forced ? [...path, CONTROL.via] : path }, move: null };
+}
+
+/** What is kept of a selection after its move was refused, so it can be mended. */
+export function mended(s: MiniShown, h: MiniHeld): MiniHeld {
+  return h.keys || h.order || opened(s, h) ? h : carry(h);
 }
 
 /** What tapping `cell` does. */
 export function tapMini(s: MiniShown, h: MiniHeld, cell: number | null): Tapped {
   const stay: Tapped = { held: h, move: null };
   if (cell === null) return stay;
-  const { path = [], ...rest } = h;
+  const path = h.path ?? [];
+  const rest = leave(s, h);
   const done = (move: Move): Tapped => ({ held: carry(h), move });
   const C = CONTROL;
 
   if (cell === C.idle || cell === C.back) return { held: rest, move: null };
   const menu = choosing(s, h);
   if (menu.length) {
-    const t = menu[cell - C.choose];
-    return t?.move ? done(t.move) : stay;
+    if (cell === C.page || cell === C.page + 1) {
+      const to = Math.max(0, (h.pages?.[MENU_ID] ?? 0) + (cell - C.page ? 1 : -1));
+      return { held: { ...h, pages: { ...h.pages, [MENU_ID]: to } }, move: null };
+    }
+    const t = cell >= C.choose ? menu[cell - C.choose] : undefined;
+    return t ? go(h, rest, path, t, true) : stay;
+  }
+  const at = opened(s, h);
+  if (cell === C.via) {
+    const t = wayIn(s, h);
+    return t ? go(h, rest, path, t, true) : stay;
   }
   if (cell >= C.page && cell < C.page + 20) {
     const p = s.parts[(cell - C.page) >> 1];
@@ -382,10 +622,24 @@ export function tapMini(s: MiniShown, h: MiniHeld, cell: number | null): Tapped 
     const to = (h.pages?.[p.id] ?? 0) + 1;
     return { held: { ...h, pages: { ...h.pages, [p.id]: to } }, move: null };
   }
+  if (cell >= C.jump && cell < C.jump + 20) {
+    const i = (cell - C.jump) >> 1;
+    const p = s.parts[i];
+    if (p?.kind !== 'choices' || !p.range || !atHand(s, h, p.range)) return stay;
+    const g = p.range;
+    const top = g.min + Math.floor((g.max - g.min) / g.step) * g.step;
+    const by = jumpOf(g) * ((cell - C.jump) & 1 ? 1 : -1);
+    const to = Math.max(g.min, Math.min(top, rangeOf(s, h, i) + by));
+    return { held: { ...h, range: { ...h.range, [p.id]: to } }, move: null };
+  }
   if (cell >= C.range && cell < C.range + 30) {
     const i = Math.floor((cell - C.range) / 3);
     const p = s.parts[i];
-    if (p?.kind !== 'choices' || !p.range) return stay;
+    if (p?.kind === 'groups') {
+      const m = at ? null : groupsMove(p, orderOf(p, h));
+      return m ? done(m) : stay;
+    }
+    if (p?.kind !== 'choices' || !p.range || !atHand(s, h, p.range)) return stay;
     const now = rangeOf(s, h, i);
     const k = (cell - C.range) % 3;
     if (k === 2) return done(fillMove(p.range.move, now));
@@ -395,9 +649,22 @@ export function tapMini(s: MiniShown, h: MiniHeld, cell: number | null): Tapped 
   }
   if (cell >= C.step && cell < C.idle) {
     const p = s.parts[Math.floor((cell - C.step) / STEPS)];
-    if (p?.kind !== 'choices' || !p.range) return stay;
+    if (p?.kind !== 'choices' || !p.range || !atHand(s, h, p.range)) return stay;
     const v = p.range.min + ((cell - C.step) % STEPS) * p.range.step;
     return v <= p.range.max ? done(fillMove(p.range.move, v)) : stay;
+  }
+
+  const picks = picksNow(s, h);
+  const picked = pickedOf(s, h);
+  const sub = picks.find((p) => p.submit === cell);
+  if (at) {
+    if (sub) {
+      const m = pickMove(sub, picked);
+      return m ? done(m.move) : stay;
+    }
+    const pick = picks.find((p) => p.from.includes(cell));
+    if (pick) return { held: { ...h, picked: toggle(pick, picked, cell) }, move: null };
+    return at.includes(cell) ? { held: rest, move: null } : stay;
   }
 
   const e = s.enter;
@@ -418,38 +685,48 @@ export function tapMini(s: MiniShown, h: MiniHeld, cell: number | null): Tapped 
     }
   }
 
-  const on = partOf(s, cell);
-  if (!on) return stay;
-  if (on.kind === 'choices' && on.tool) {
-    const c = on.items[local(cell)];
-    return c && !c.off ? { held: { ...rest, tool: c.id }, move: null } : stay;
-  }
-
-  const picked = pickedOf(s, h);
-  const sub = s.picks.find((p) => p.submit === cell);
   if (sub) {
     const m = pickMove(sub, picked);
     return m ? done(m.move) : stay;
   }
-  const pick = s.picks.find((p) => p.from.includes(cell));
+  const on = partOf(s, cell);
+  if (!on && cell !== C.menu) return stay;
+  if (on?.kind === 'groups' && on.move) {
+    const base = cell - local(cell);
+    const order = orderOf(on, h).slice();
+    const k = order.indexOf(local(cell));
+    if (k < 0 || on.items[order[k]].fixed) return stay;
+    const was = path.length === 1 ? order.indexOf(path[0] - base) : -1;
+    if (was === k) return { held: rest, move: null };
+    if (was < 0 || !canSwap(on, groupsOf(on), was, k))
+      return { held: { ...rest, path: [cell] }, move: null };
+    [order[was], order[k]] = [order[k], order[was]];
+    return { held: { ...rest, order: { ...rest.order, [on.id]: order } }, move: null };
+  }
+  if (on?.kind === 'choices' && on.tool) {
+    const c = on.items[local(cell)];
+    return c && !c.off ? { held: { ...rest, tool: c.id }, move: null } : stay;
+  }
+
+  const pick = picks.find((p) => p.from.includes(cell));
   if (pick) return { held: { ...rest, picked: toggle(pick, picked, cell) }, move: null };
 
   const taps = tapsOf(s, h);
-  const go = (next: number[]): Tapped | null => {
+  const step = (next: number[]): Tapped | null => {
     const hits = taps.filter((t) => along(t, next));
     if (!hits.length) return null;
     if (hits.some((t) => t.path.length > next.length))
       return { held: { ...rest, path: next }, move: null };
-    return finish(h, next, hits);
+    return finish(s, h, next, hits);
   };
   if (path.length) {
-    const deeper = go([...path, cell]);
+    const deeper = step([...path, cell]);
     if (deeper) return deeper;
     if (path.includes(cell)) return { held: rest, move: null };
-    if (!taps.some((t) => t.path[0] === cell && t.path.length > 1))
+    if (!taps.some((t) => t.path[0] === cell && (t.path.length > 1 || t.into)))
       return { held: rest, move: null };
   }
-  return go([cell]) ?? stay;
+  return step([cell]) ?? stay;
 }
 
 /** Whether the view offers anything to do. */
@@ -459,7 +736,7 @@ export const offers = (s: MiniShown) =>
     s.taps.length ||
     s.picks.length ||
     s.enter ||
-    s.parts.some((p) => p.kind === 'choices' && p.range)
+    s.parts.some((p) => (p.kind === 'choices' && p.range) || (p.kind === 'groups' && p.move))
   );
 
 /**
@@ -470,9 +747,13 @@ export function miniMoves(s: MiniShown): Move[] {
   const seen = new Map<string, Move>();
   const add = (m: Move | undefined) => m && seen.set(JSON.stringify(m), m);
   add(s.auto);
-  for (const t of s.taps) add(t.move);
+  for (const t of s.taps) if (t.path[0] !== MENU) add(t.move);
   for (const p of s.picks) for (const x of p.sets ?? []) add(pickMove(p, x.set)?.move);
   for (const p of s.parts)
     if (p.kind === 'choices' && p.range) add(fillMove(p.range.move, p.range.start));
   return [...seen.values()];
 }
+
+/** Side actions, which are checked but never played at random. */
+export const sideMoves = (s: MiniShown): Move[] =>
+  s.taps.flatMap((t) => (t.path[0] === MENU && t.move ? [t.move] : []));
