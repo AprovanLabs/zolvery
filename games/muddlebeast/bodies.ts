@@ -16,7 +16,6 @@ import {
   puffs,
   type S,
   slab,
-  star,
   tube,
   wash,
 } from './pen';
@@ -51,6 +50,16 @@ export interface Body extends Part {
   sink?: At;
   /** The side of the back, where packs and capes hang. */
   flank?: At;
+  /** Where the two wings join, and how far each turns clockwise. */
+  wings: [left: At, right: At, turn?: At];
+  /** For a long body: the index of the shape that is its head. */
+  head?: number;
+  /** Arms on the left and right, tucked away when something else goes there. */
+  arms?: [S[], S[]];
+  /** Where a collar goes, when not across the body below the face. */
+  neck?: [x: number, y: number, left: number, right: number];
+  /** Spines all around, which part to make room for extras. */
+  spines?: boolean;
 }
 
 const B = (
@@ -76,6 +85,10 @@ export const BODIES: Body[] = [
     back: [-40, -40],
     tail: [-58, 16],
     hips: [-28, 28, 52],
+    wings: [
+      [-44, -26],
+      [46, -26],
+    ],
     nose: [62, 10],
   }),
   B('loaf', 'Loaf', 1, ['steady', 'sneak'], 'keeps low and steady', {
@@ -93,6 +106,12 @@ export const BODIES: Body[] = [
     flank: [-70, -14],
     tail: [-82, 8],
     hips: [-52, 50, 36],
+    wings: [
+      [-56, -28],
+      [-18, -42],
+      [-6, 4],
+    ],
+    neck: [44, 27, -10, 80],
     nose: [84, 10],
   }),
   B('bean', 'Beanpole', 1, ['reach', 'see'], 'stands tall over the crowd', {
@@ -127,6 +146,10 @@ export const BODIES: Body[] = [
     flank: [-40, -6],
     tail: [-44, 44],
     hips: [-22, 22, 70],
+    wings: [
+      [-30, -14],
+      [32, -14],
+    ],
     nose: [46, -20],
   }),
   B('pear', 'Pear', 1, ['steady', 'carry'], 'is hard to tip over', {
@@ -165,6 +188,10 @@ export const BODIES: Body[] = [
     flank: [-54, 10],
     tail: [-62, 34],
     hips: [-32, 32, 64],
+    wings: [
+      [-40, -10],
+      [42, -10],
+    ],
     nose: [44, -14],
   }),
   B('brick', 'Brick', 2, ['tough', 'carry'], 'balances loads on its flat top', {
@@ -183,6 +210,10 @@ export const BODIES: Body[] = [
     back: [-50, -44],
     tail: [-60, 20],
     hips: [-36, 36, 50],
+    wings: [
+      [-50, -24],
+      [50, -24],
+    ],
     nose: [64, 4],
   }),
   B('fluff', 'Fluff', 2, ['warm', 'cozy'], 'stays toasty in thick fur', {
@@ -196,6 +227,10 @@ export const BODIES: Body[] = [
     back: [-44, -38],
     tail: [-60, 14],
     hips: [-28, 28, 50],
+    wings: [
+      [-46, -26],
+      [48, -26],
+    ],
     nose: [64, 10],
   }),
   B('drop', 'Droplet', 1, ['swim', 'dry'], 'slips through water', {
@@ -234,6 +269,10 @@ export const BODIES: Body[] = [
     flank: [-54, 0],
     tail: [-58, 24],
     hips: [-26, 26, 56],
+    wings: [
+      [-38, -18],
+      [38, -18],
+    ],
     nose: [62, 18],
   }),
   B('shell', 'Tortoise', 2, ['tough', 'dry'], 'carries a roof wherever it goes', {
@@ -255,6 +294,13 @@ export const BODIES: Body[] = [
     flank: [-70, -16],
     tail: [-86, 30],
     hips: [-56, 36, 38],
+    wings: [
+      [-54, -32],
+      [-14, -50],
+      [-6, 4],
+    ],
+    head: 0,
+    neck: [78, 30, 50, 102],
     nose: [110, 14],
   }),
   B('rock', 'Boulder', 2, ['tough', 'steady'], 'sits as firm as a mountain', {
@@ -270,6 +316,10 @@ export const BODIES: Body[] = [
     back: [-46, -44],
     tail: [-72, 20],
     hips: [-36, 36, 48],
+    wings: [
+      [-52, -26],
+      [54, -26],
+    ],
     nose: [74, 8],
   }),
   B('worm', 'Wiggler', 1, ['dig', 'sneak'], 'squeezes through tight gaps', {
@@ -289,16 +339,28 @@ export const BODIES: Body[] = [
     flank: [-56, -6],
     tail: [-92, 22],
     hips: [-50, 44, 34],
+    wings: [
+      [-62, -6],
+      [-34, -20],
+      [-4, 14],
+    ],
+    head: 3,
+    neck: [44, 20, 4, 70],
     nose: [82, 2],
   }),
   B('prickle', 'Prickle', 2, ['tough', 'grab'], 'makes everyone think twice', {
-    art: [cut('deep', ...star(0, 0, 80, 56, 14)), ball(0, 0, 58, 'accent'), patch(12, 28, 32, 20)],
+    art: [ball(0, 0, 58, 'accent'), patch(12, 28, 32, 20)],
+    spines: true,
     face: [14, -10, 0.95],
     top: [8, -58],
     brow: 28,
     back: [-42, -40],
     tail: [-58, 16],
     hips: [-26, 26, 52],
+    wings: [
+      [-44, -24],
+      [46, -24],
+    ],
     nose: [60, 10],
   }),
   B('jelly', 'Jelly', 2, ['swim', 'glow'], 'drifts and shimmers', {
@@ -343,16 +405,22 @@ export const BODIES: Body[] = [
     back: [-44, -38],
     tail: [-62, 16],
     hips: [-34, 34, 40],
+    wings: [
+      [-46, -22],
+      [48, -22],
+    ],
     nose: [64, 12],
   }),
   B('cactus', 'Cactus', 2, ['cool', 'tough'], 'stores water for dry days', {
     art: [
-      ...tube('accent', 18, -30, 20, -62, 16, -66, -14),
-      ...tube('accent', 16, 30, 48, 62, 46, 66, 28),
       box(-44, -78, 88, 150, 44, 'accent'),
       pen(line(-24, -50, -26, 50), 4, 'deep'),
       pen(line(-8, 20, -8, 58), 4, 'deep'),
       pen(line(24, 22, 24, 54), 4, 'deep'),
+    ],
+    arms: [
+      tube('accent', 18, -30, 20, -62, 16, -66, -14),
+      tube('accent', 16, 30, 48, 62, 46, 66, 28),
     ],
     face: [10, -36, 0.88],
     top: [4, -76],
@@ -361,6 +429,10 @@ export const BODIES: Body[] = [
     flank: [-44, -10],
     tail: [-42, 46],
     hips: [-22, 22, 64],
+    wings: [
+      [-34, -14],
+      [34, -14],
+    ],
     nose: [42, -16],
   }),
   B('shroom', 'Toadstool', 1, ['dry', 'sneak'], 'brings its own shade', {
@@ -376,10 +448,15 @@ export const BODIES: Body[] = [
     top: [4, -78],
     brow: 32,
     sink: [10, 10],
-    back: [-54, -54],
-    flank: [-44, 16],
+    back: [-50, -40],
+    flank: [-50, 20],
     tail: [-44, 50],
     hips: [-22, 22, 68],
+    wings: [
+      [-58, -30],
+      [58, -30],
+      [-6, -6],
+    ],
     nose: [46, 38],
   }),
 ];

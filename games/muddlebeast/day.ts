@@ -106,7 +106,7 @@ export function entryOf(b: Beast, d: Day): Entry {
     text: noteOf(b, d.needs),
     caption: `Habitat: ${d.habitat}`,
     ...(tags.length ? { tags } : {}),
-    scene: portrait(b, d.place, label.length > 120 ? b.name : label),
+    scene: portrait(b, d.place, d.needs, label.length > 120 ? b.name : label),
   };
 }
 

@@ -7,7 +7,7 @@ town|A busy city|It has to cross eight lanes before lunch.|quick see|Dashing,Nim
 cave|A pitch-black cave|It's hosting a surprise party tonight.|glow sneak|Hushed,Twinkling|Gloomwink,Hushbat|puff paws owl batwings lamp
 home|A cluttered attic|It must guard the holiday decorations.|tough see|Watchful,Dusty|Tinselguard,Rafteroo|brick stumps cyclops spikes
 sky|A drifting cloud|The neighbors live three clouds over.|fly loud|Billowing,Breezy|Cloudcaller,Puffaroo|fluff talons googly buzz horn
-swamp|A soggy swamp|It refuses to get its socks wet.|dry steady|Prim,Prissy|Bogtrotter,Mirewade|shroom stilts monocle anchor
+swamp|A soggy swamp|It refuses to get wet.|dry steady|Prim,Prissy|Bogtrotter,Mirewade|shroom stilts monocle anchor
 jungle|A tangled jungle|Its friends are hiding for a game of seek.|sniff see|Nosy,Rustling|Vinesnuffler,Peekaboon|worm scuttle specs antennae snout
 meadow|A sunny meadow|The village flower show is today.|charm carry|Dainty,Blooming|Posywhiff,Petalpuff|pear paws lashes sunhat basket
 rain|A rainy garden|Someone has to dig up the potatoes.|dig dry|Soggy,Mudlarking|Spudsnout,Drizzleroot|loaf boots visor snout

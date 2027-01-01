@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Board,
   Button,
   Choice,
-  Column,
   Controls,
   countOf,
   defineGame,
@@ -18,6 +17,7 @@ import {
   Tile,
   ToolButton,
   useDraft,
+  useRoom,
   useSend,
   type ViewProps,
 } from 'zolvery';
@@ -129,10 +129,10 @@ function Needs({ build, needs }: { build: Build; needs: Trait[] }) {
         const on = has(build, t);
         return (
           <li key={t}>
-            <span key={String(on)} className={on ? 'z-bump' : undefined}>
+            <span key={String(on)} className={on ? 'z-bump' : undefined} data-on={on || undefined}>
               <Badge tone={on ? 'good' : 'soft'} figure={MARKS[t]}>
                 {TRAITS[t]}
-                {on && <Figure name="check" />}
+                <Figure name="check" />
                 <span className="m-sr">{on ? ', covered' : ', missing'}</span>
               </Badge>
             </span>
@@ -140,6 +140,36 @@ function Needs({ build, needs }: { build: Build; needs: Trait[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/** Points spent so far and points left. Filled dots are spent, like the dots on each part. */
+function Budget({ cost }: { cost: number }) {
+  const left = BUDGET - cost;
+  const rest = left < 0 ? `${-left} over` : `${left} left`;
+  return (
+    <div
+      className="m-budget"
+      role="img"
+      aria-label={`${cost} of ${BUDGET} points spent, ${rest}`}
+      data-over={left < 0 || undefined}
+    >
+      <span className="m-spent">
+        <b>{cost}</b> <span>{cost === 1 ? 'point' : 'points'} </span>spent
+      </span>
+      <span aria-hidden="true">
+        <Meter
+          label="Points spent"
+          hideLabel
+          value={Math.min(cost, BUDGET)}
+          max={BUDGET}
+          tone={left < 0 ? 'bad' : undefined}
+        />
+      </span>
+      <span className="m-rest">
+        <b>{Math.abs(left)}</b> {left < 0 ? 'over' : 'left'}
+      </span>
+    </div>
   );
 }
 
@@ -174,15 +204,21 @@ function PartTile({
           {Array.from({ length: p.cost }, (_, i) => (
             <i key={i} />
           ))}
-          {helps.map((t) => (
-            <Figure key={t} name={MARKS[t]} />
-          ))}
         </span>
       }
     >
       <span className="m-thumb">
-        <SceneView scene={scene} bare />
+        <span>
+          <SceneView scene={scene} bare />
+        </span>
       </span>
+      {helps.length > 0 && (
+        <span className="m-helps">
+          {helps.map((t) => (
+            <Figure key={t} name={MARKS[t]} />
+          ))}
+        </span>
+      )}
       <span className="m-name">{p.name}</span>
     </Tile>
   );
@@ -212,7 +248,7 @@ function Words({
 }
 
 function Card({ beast, day, small }: { beast: Beast; day: Day; small?: boolean }) {
-  const scene = useMemo(() => portrait(beast, day.place, beast.name), [beast, day.place]);
+  const scene = useMemo(() => portrait(beast, day.place, day.needs, beast.name), [beast, day]);
   const tags = met(beast, day.needs);
   return (
     <figure className="m-card" data-small={small || undefined}>
@@ -273,6 +309,7 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
   const [said, setSaid] = useState<{ text: string; tone?: 'good' | 'bad' | 'hold' } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const send = useSend((o) => setError(o.ok ? null : o.reason));
+  const room = useRoom();
 
   const { build, past, naming, words } = draft;
   // Keyboard players keep their place when the tray and the names trade places.
@@ -287,7 +324,7 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
       )
       ?.focus({ preventScroll: true });
   }, [naming]);
-  const scene = useMemo(() => portrait(build, day.place, undefined, true), [build, day.place]);
+  const scene = useMemo(() => portrait(build, day.place, day.needs, undefined, true), [build, day]);
   const cost = costOf(build);
   const over = cost - BUDGET;
   const missing = day.needs.filter((t) => !has(build, t));
@@ -349,71 +386,85 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
               ? `Parts with a symbol help it ${missing.map((t) => TRAITS[t].toLowerCase()).join(' and ')}.`
               : 'It has all it needs. Name it when you like it.'));
 
+  // The whole maker fits the screen, and the tray keeps room for its fullest tab.
+  const rows = Math.min(2, Math.ceil(Math.max(...KINDS.map((k) => day.tray[k].length)) / 4));
+  const fit = { '--m-room': `${room.height}px`, '--m-rows': rows } as CSSProperties;
+
   return (
-    <Board accent={ACCENT} width={900} fill={false} steady={false} className="muddle">
+    <Board
+      accent={ACCENT}
+      width={900}
+      fill={false}
+      steady={false}
+      className="muddle m-maker"
+      style={fit}
+    >
       <Heading kicker={daily ? undefined : 'Practice'} detail={day.problem}>
         {day.habitat}
       </Heading>
-      <div className="m-work">
-        <Column gap="tight" className="m-left">
+      <div
+        className="m-work"
+        data-fit={room.height < 500 ? 'tiny' : room.height < 680 ? 'short' : 'tall'}
+        data-naming={naming || undefined}
+      >
+        <div className="m-left">
           <div className="m-stage">
-            <SceneView scene={scene} label="Your creature" />
+            <div>
+              <SceneView scene={scene} label="Your creature" />
+            </div>
           </div>
-          <Needs build={build} needs={day.needs} />
-        </Column>
+          <div className="m-facts">
+            <Needs build={build} needs={day.needs} />
+            <Budget cost={cost} />
+          </div>
+        </div>
         <div className="m-right" ref={side}>
-          {naming ? (
-            <Column className="m-naming">
-              <p className="m-called" aria-live="polite">
-                {name}
-              </p>
-              <Words
-                label="First word"
-                words={day.first}
-                value={words[0]}
-                onPick={(i) => setDraft({ ...draft, words: [i, words[1]] })}
-              />
-              <Words
-                label="Second word"
-                words={day.second}
-                value={words[1]}
-                onPick={(i) => setDraft({ ...draft, words: [words[0], i] })}
-              />
-            </Column>
-          ) : (
-            <>
-              <div className="m-budget">
-                <Meter
-                  label={`${cost} of ${BUDGET} points`}
-                  value={cost}
-                  max={BUDGET}
-                  tone={over > 0 ? 'bad' : undefined}
+          <div className="m-panel">
+            {naming ? (
+              <div className="m-naming">
+                <p className="m-called" aria-live="polite">
+                  {name}
+                </p>
+                <Words
+                  label="First word"
+                  words={day.first}
+                  value={words[0]}
+                  onPick={(i) => setDraft({ ...draft, words: [i, words[1]] })}
+                />
+                <Words
+                  label="Second word"
+                  words={day.second}
+                  value={words[1]}
+                  onPick={(i) => setDraft({ ...draft, words: [words[0], i] })}
                 />
               </div>
-              <Choice
-                label="Parts"
-                options={KINDS.map((k) => ({ value: k, label: TABS[k] }))}
-                value={tab}
-                onChange={(k) => {
-                  setTab(k);
-                  setSaid(null);
-                }}
-              />
-              <Row columns={4} className="m-tray">
-                {day.tray[tab].map((id) => (
-                  <PartTile
-                    key={id}
-                    kind={tab}
-                    id={id}
-                    needs={day.needs}
-                    on={tab === 'extra' ? build.extras.includes(id) : build[tab] === id}
-                    disabled={!myTurn}
-                    onPick={() => pick(id)}
-                  />
-                ))}
-              </Row>
-            </>
-          )}
+            ) : (
+              <>
+                <Choice
+                  label="Parts"
+                  options={KINDS.map((k) => ({ value: k, label: TABS[k] }))}
+                  value={tab}
+                  onChange={(k) => {
+                    setTab(k);
+                    setSaid(null);
+                  }}
+                />
+                <Row key={tab} columns={4} className="m-tray">
+                  {day.tray[tab].map((id) => (
+                    <PartTile
+                      key={id}
+                      kind={tab}
+                      id={id}
+                      needs={day.needs}
+                      on={tab === 'extra' ? build.extras.includes(id) : build[tab] === id}
+                      disabled={!myTurn}
+                      onPick={() => pick(id)}
+                    />
+                  ))}
+                </Row>
+              </>
+            )}
+          </div>
           <Controls
             status={status}
             tone={over > 0 ? 'bad' : naming ? undefined : said?.tone}

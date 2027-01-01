@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Entry, textProblem, whim } from 'zolvery';
 import { checkEntry, entryTexts } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
-import { type Build, extra, KINDS, PARTS, part, portrait, thumb } from './beast';
+import { assemble, type Build, extra, KINDS, PARTS, part, partsOf, portrait, thumb } from './beast';
 import {
   BUDGET,
   buildProblem,
@@ -20,7 +20,9 @@ import {
   wear,
 } from './day';
 import { game } from './game';
+import { bounds } from './outline';
 import { PLACE_IDS } from './places';
+import { poseFor } from './poses';
 import { TRAITS, type Trait } from './traits';
 import { ANY_WORDS, WORDS } from './words';
 
@@ -50,9 +52,52 @@ describe('parts', () => {
         eyes: ALL.eyes[(i * 3) % ALL.eyes.length],
         extras: [x],
       };
-      const scene = portrait(b, PLACE_IDS[i % PLACE_IDS.length]);
+      const scene = portrait(b, PLACE_IDS[i % PLACE_IDS.length], part[x].traits);
       checkEntry({ scene }, 'pick');
       expect(JSON.stringify(scene).length).toBeLessThan(6000);
+    });
+  });
+
+  it('gives every body both wings', () => {
+    for (const w of ['wings', 'batwings', 'buzz'])
+      for (const b of ALL.body) {
+        const bare: Build = { body: b, legs: 'paws', eyes: 'beads', extras: [] };
+        const n = extra[w].art.length;
+        // Wings are drawn first, the far one and then the near one.
+        const art = assemble({ ...bare, extras: [w] });
+        const [far, near] = [bounds(art.slice(0, n)), bounds(art.slice(n, 2 * n))];
+        const [l, t, r] = bounds(assemble(bare));
+        expect(near[0]).toBeLessThan(l - 20);
+        expect(far[2]).toBeGreaterThan((l + r) / 2);
+        // The far wing shows past the front or above the back.
+        expect(far[2] > r + 20 || far[1] < t - 20).toBe(true);
+      }
+  });
+
+  it('poses a creature for what it does', () => {
+    const b: Build = { body: 'puff', legs: 'webbed', eyes: 'beads', extras: [] };
+    const pose = (x: string[], needs: Trait[], place: 'sea' | 'swamp' = 'swamp') =>
+      poseFor(partsOf({ ...b, extras: x }), needs, place);
+    expect(pose(['batwings'], ['fly', 'cool']).lift).toBeGreaterThan(30);
+    expect(pose([], ['swim', 'loud'], 'sea').how).toBe('swim');
+    expect(pose([], ['swim', 'loud']).how).toBe('wade');
+    expect(pose(['snout'], ['dig', 'dry']).how).toBe('dig');
+    expect(pose([], ['warm', 'cozy']).how).toBe('stand');
+  });
+
+  it('draws crowded creatures on every body', () => {
+    ALL.body.forEach((b, i) => {
+      const extras = [
+        ['pack', 'brush', 'claws'],
+        ['umbrella', 'balloon', 'snorkel'],
+        ['cape', 'anchor', 'scarf'],
+        ['spikes', 'fan', 'antlers'],
+      ][i % 4];
+      const scene = portrait({ body: b, legs: 'paws', eyes: 'trio', extras }, 'cliff', [
+        'glow',
+        'quick',
+      ]);
+      checkEntry({ scene }, 'pick');
     });
   });
 

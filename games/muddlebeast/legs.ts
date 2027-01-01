@@ -74,7 +74,7 @@ export const LEGS: Legs[] = [
       box(-16, 42, 34, 11, 5, f),
     ],
   }),
-  L('tentacles', 'Tentacles', 2, ['grab', 'swim'], 'holds five things at once', {
+  L('tentacles', 'Tentacles', 2, ['grab', 'swim'], 'holds on to lots of things at once', {
     tall: 50,
     all: (x0, x1) => {
       const out: S[] = [];
@@ -224,19 +224,33 @@ export const LEGS: Legs[] = [
   }),
 ];
 
+/** How legs are held: standing, trailing in the air or water, or in mid-stride. */
+export type Stance = 'stand' | 'trail' | 'stride';
+
 /** The legs of a body whose hips run from x0 to x1. */
-export function legsOf(l: Legs, x0: number, x1: number): S[] {
+export function legsOf(l: Legs, x0: number, x1: number, stance: Stance = 'stand'): S[] {
   if (l.all) return l.all(x0, x1);
   const one = l.one!;
+  // Long legs swing less so their feet stay near the same place.
+  const swing = Math.min(1, 40 / l.tall);
+  const leg = (f: Paint, side: number, x: number, y: number, far = 0) => {
+    const turn =
+      stance === 'trail'
+        ? (side < 0 ? 24 : 10) * swing + far
+        : stance === 'stride'
+          ? (side < 0 ? 18 : -16) * swing * (far ? -0.8 : 1)
+          : 0;
+    return at(one(f, side), x, y, turn ? { turn } : {});
+  };
   if (!l.four) {
     const inset = (x1 - x0) * 0.12;
-    return [...at(one('deep', -1), x0 + inset, 0), ...at(one('accent', 1), x1 - inset, 0)];
+    return [...leg('deep', -1, x0 + inset, 0), ...leg('accent', 1, x1 - inset, 0)];
   }
   const off = Math.min(22, (x1 - x0) * 0.36);
   return [
-    ...at(one('deep', -1), x0 + off, -5),
-    ...at(one('deep', 1), x1 + off * 0.7, -5),
-    ...at(one('accent', -1), x0 - 6, 0),
-    ...at(one('accent', 1), x1 - off * 0.5, 0),
+    ...leg('deep', -1, x0 + off, -5, 6),
+    ...leg('deep', 1, x1 + off * 0.7, -5, 6),
+    ...leg('accent', -1, x0 - 6, 0),
+    ...leg('accent', 1, x1 - off * 0.5, 0),
   ];
 }

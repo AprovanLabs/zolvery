@@ -17,7 +17,7 @@ async function open(page: Page) {
     game,
     errors,
     parts: game.locator('.m-part'),
-    meter: game.getByRole('img', { name: /points/ }),
+    meter: game.getByRole('img', { name: /points spent/ }),
     button: (name: string) => game.getByRole('button', { name, exact: true }),
   };
 }
@@ -25,6 +25,7 @@ async function open(page: Page) {
 test('builds and names a Muddlebeast @phone', async ({ page }) => {
   const { game, errors, parts, meter, button } = await open(page);
   const before = await meter.getAttribute('aria-label');
+  expect(before).toMatch(/\d of 8 points spent, \d left/);
   await expect(button('Undo')).toBeDisabled();
 
   const other = game.locator('.m-part[aria-pressed="false"]').first();
@@ -79,4 +80,26 @@ test('builds a Muddlebeast by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(game.locator('.m-card')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('keeps the buttons in place and in reach on a short phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const { game, button } = await open(page);
+  const top = async (name = 'Name it') => Math.round((await button(name).boundingBox())!.y);
+  await expect
+    .poll(async () => {
+      const box = (await button('Name it').boundingBox())!;
+      return box.y + box.height;
+    })
+    .toBeLessThanOrEqual(640);
+  const first = await top();
+  for (const tab of ['Legs', 'Extras', 'Eyes']) {
+    await button(tab).click();
+    await game.locator('.m-part').last().click();
+    expect(await top()).toBe(first);
+  }
+  await button('Mix up').click();
+  await button('Name it').click();
+  await expect(button('Finish')).toBeVisible();
+  expect(await top('Finish')).toBe(first);
 });
