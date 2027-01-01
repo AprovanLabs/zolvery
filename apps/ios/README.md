@@ -45,6 +45,8 @@ A bubble holds only a table link such as `https://zolvery.com/table/:id?turn=abc
 A large widget plays a board game against the computer. The server runs and draws the game, as [widgets](../../docs/widgets.md) describes, and [this decision](../../docs/decisions/2027-01-01-ios-widget.md) covers the iOS side.
 
 - Taps on the board play in place. The bar under it opens the game in the app. The grid button at its left end opens pages of games to choose from, and **Edit Widget** changes the game too.
+- Until the player chooses, **Edit Widget** holds **Automatic**. That widget shows the first item in the list and moves to the leading entry once a widget key arrives. A game chosen in the grid or in **Edit Widget** stays.
+- The grid opens on the first page of entries when the list has any. Over a game against the computer, a line above the board leads to the first entry the server marks `strong`. The widget looks for one when the app is left, after a push, and about every half hour.
 - WidgetKit gives a placed widget no identity of its own and reuses a hidden default for several widgets, so `Board/WidgetPick.swift` keeps a choice made in the widget under the value set in **Edit Widget**. Widgets with the same value there switch together. A later change in **Edit Widget** wins.
 - **Edit Widget** holds an App Entity so that it shows the game's name. iOS keeps the name it saw when the game was chosen there. On iOS 26 simulators, builds signed without a team drop App Entities and **Edit Widget** has no effect. Try it on an iOS 18 simulator, in a build re-signed with a development certificate, or on a device.
 - Requests carry no session. The extension keeps one game for each slug in its own storage.

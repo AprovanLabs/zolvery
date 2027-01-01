@@ -71,16 +71,19 @@ struct WidgetBoard<Tap: View>: View {
   let state: WidgetState
   var waiting = false
   var trouble: WidgetTrouble?
+  /// An entry that needs the player, pointed out above the board.
+  var news: WidgetGame?
   let tap: (WidgetTap, AnyView) -> Tap
   private let image: UIImage?
 
   init(
-    state: WidgetState, waiting: Bool = false, trouble: WidgetTrouble? = nil,
+    state: WidgetState, waiting: Bool = false, trouble: WidgetTrouble? = nil, news: WidgetGame? = nil,
     tap: @escaping (WidgetTap, AnyView) -> Tap
   ) {
     self.state = state
     self.waiting = waiting
     self.trouble = trouble
+    self.news = news
     self.tap = tap
     // Decoded once, outside the layout below.
     let p = (waiting ? state.before : nil) ?? state.picture
@@ -103,9 +106,14 @@ struct WidgetBoard<Tap: View>: View {
       let stage = picture.stage
       let barred = stage?.hideBar != true
       let ratio = stage?.aspect ?? CGFloat(picture.cols) / CGFloat(picture.rows)
-      let high = max(0, room.size.height - (barred ? Self.bar + Self.gap : 0))
+      let above = news == nil ? 0 : WidgetNews<Tap>.height + Self.gap
+      let high = max(0, room.size.height - above - (barred ? Self.bar + Self.gap : 0))
       let wide = min(room.size.width, high * ratio)
       VStack(spacing: Self.gap) {
+        if let news {
+          WidgetNews(entry: news, waiting: waiting, tap: tap)
+            .frame(width: max(wide, min(room.size.width, 300)), height: WidgetNews<Tap>.height)
+        }
         Group {
           if let stage { self.stage(stage, wide) } else { board }
         }
@@ -378,6 +386,57 @@ struct WidgetBar<Tap: View>: View {
     .frame(width: 28, height: 28)
     .frame(width: 32, height: 36)
     .contentShape(Rectangle())
+  }
+}
+
+/// A quiet line over a game that leads to an entry needing the player.
+struct WidgetNews<Tap: View>: View {
+  let entry: WidgetGame
+  var waiting = false
+  let tap: (WidgetTap, AnyView) -> Tap
+
+  static var height: CGFloat { 28 }
+
+  @Environment(\.widgetRenderingMode) private var mode
+
+  /// The server's few words, without what follows a dot.
+  static func lead(_ entry: WidgetGame) -> String? {
+    guard let s = entry.subtitle?.components(separatedBy: " · ").first, s.count <= 16 else { return nil }
+    return s
+  }
+
+  var body: some View {
+    let lead = Self.lead(entry)
+    let spoken = [lead, entry.name].compactMap { $0 }.joined(separator: ", ")
+    tap(waiting ? .nothing : .pick(.jump(entry.slug)), AnyView(face(lead)))
+      .accessibilityLabel(spoken)
+      .accessibilityHint("Shows this game in the widget")
+      .accessibilityIdentifier("widget-news")
+  }
+
+  private func face(_ lead: String?) -> some View {
+    HStack(spacing: 6) {
+      Circle().fill(Color.brand).frame(width: 8, height: 8).widgetAccentable()
+      if let lead {
+        Text(lead).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink)
+          .fixedSize()
+      }
+      Text(entry.name).font(.system(size: 13, weight: .medium))
+        .foregroundStyle(lead == nil ? Color.ink : Color.muted)
+      Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+        .foregroundStyle(Color.muted)
+    }
+    .lineLimit(1)
+    .padding(.horizontal, 12)
+    .frame(height: Self.height)
+    .background {
+      if mode == .accented {
+        Capsule().strokeBorder(Color.ink, lineWidth: 1)
+      } else {
+        Capsule().fill(Color.soft)
+      }
+    }
+    .contentShape(Capsule())
   }
 }
 

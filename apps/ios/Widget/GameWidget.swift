@@ -64,6 +64,9 @@ struct TapIntent: AppIntent {
       case .choose(let id):
         action = "choose"
         self.slug = id
+      case .jump(let id):
+        action = "jump"
+        self.slug = id
       }
     }
   }
@@ -74,6 +77,7 @@ struct TapIntent: AppIntent {
     case "close": .close
     case "page": .page(turn)
     case "choose": .choose(slug)
+    case "jump": .jump(slug)
     default: nil
     }
   }
@@ -119,7 +123,7 @@ struct GameChoice: AppEntity {
 
   init(kept id: String, in shelf: WidgetShelf) {
     self.id = id
-    name = shelf.name(of: id)
+    name = id == WidgetPick.automatic ? "Automatic" : shelf.name(of: id)
   }
 
   var displayRepresentation: DisplayRepresentation {
@@ -137,10 +141,10 @@ struct GameOptions: EntityQuery {
     return identifiers.map { GameChoice(kept: $0, in: shelf) }
   }
 
-  /// The game a new widget shows.
+  /// A new widget follows the default, which can change when a key arrives. A game's own
+  /// id here couldn't be told from one the player chose.
   func defaultResult() async -> GameChoice? {
-    let shelf = WidgetShelf()
-    return (shelf.first ?? shelf.games.first?.slug).map { GameChoice(kept: $0, in: shelf) }
+    GameChoice(kept: WidgetPick.automatic, in: WidgetShelf())
   }
 
   func suggestedEntities() async throws -> ItemCollection<GameChoice> {
@@ -158,7 +162,7 @@ struct ChooseGame: WidgetConfigurationIntent {
   static var description = IntentDescription("Pick the game this widget plays.")
   // Named apart from the plain string earlier builds kept here.
   @Parameter(title: "Game") var choice: GameChoice?
-  var game: String? { choice?.id }
+  var game: String? { WidgetPick.configured(choice?.id) }
 }
 
 struct Entry: TimelineEntry {
@@ -175,6 +179,8 @@ struct Entry: TimelineEntry {
   /// The value the widget was configured with, and the rows its picker has.
   var configured: String?
   var rows = 3
+  /// An entry to point out over a game.
+  var news: WidgetGame?
 
   static var sample: Entry {
     Entry(shows: WidgetState.sample.map { .board($0, turn: 0, waiting: false, trouble: nil) } ?? .locked)
@@ -252,11 +258,16 @@ struct Provider: AppIntentTimelineProvider {
       let s = kept.state
       // WidgetKit moves on at about the next whole second, so this holds for one to two.
       let wait = s.before == nil ? 0 : min(Double(s.wait ?? 0), 1500) / 1000
+      let news = await WidgetTable.shared.news(over: kept)
       let last = Entry(
         date: now.addingTimeInterval(wait),
-        shows: .board(s, turn: kept.turn, waiting: false, trouble: kept.trouble), refresh: s.patience)
+        shows: .board(s, turn: kept.turn, waiting: false, trouble: kept.trouble),
+        refresh: s.patience ?? (news.watch ? WidgetTable.look : nil), news: news.entry)
       guard s.before != nil else { return [last] }
-      return [Entry(date: now, shows: .board(s, turn: kept.turn, waiting: true, trouble: nil)), last]
+      return [
+        Entry(date: now, shows: .board(s, turn: kept.turn, waiting: true, trouble: nil), news: news.entry),
+        last,
+      ]
     } catch {
       return [Entry(shows: .trouble(WidgetTrouble(error)))]
     }
@@ -292,7 +303,7 @@ struct EntryView: View {
   @ViewBuilder private var content: some View {
     switch entry.shows {
     case .board(let s, let turn, let waiting, let trouble):
-      WidgetBoard(state: s, waiting: waiting, trouble: trouble) { tap, label in
+      WidgetBoard(state: s, waiting: waiting, trouble: trouble, news: entry.news) { tap, label in
         button(tap, label, slug: s.game.slug, turn: turn)
       }
       .widgetURL(s.game.link)

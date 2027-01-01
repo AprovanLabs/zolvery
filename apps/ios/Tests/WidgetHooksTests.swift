@@ -15,6 +15,8 @@ final class WidgetHooksTests: XCTestCase {
   private var clock = Date()
   private var asked: [(path: String, body: JSON, key: String?)] = []
   private var serve: (String, JSON, String?) -> WidgetStub.Reply = { _, _, _ in .json(500, [:]) }
+  /// Answers the list in place of the fixture.
+  private var list: ((String?) -> WidgetStub.Reply)?
 
   private static let fixtures: JSON = {
     let url = Bundle(for: WidgetHooksTests.self).url(forResource: "widget-fixtures", withExtension: "json")!
@@ -69,7 +71,7 @@ final class WidgetHooksTests: XCTestCase {
       var body = body
       if path.hasPrefix("/api/widgets/") { XCTAssertEqual(body.removeValue(forKey: "picker") as? Bool, true) }
       asked.append((path, body, key))
-      if path == "/api/widgets" { return .json(200, Self.fixtures["catalog"]!) }
+      if path == "/api/widgets" { return list?(key) ?? .json(200, Self.fixtures["catalog"]!) }
       return serve(String(path.split(separator: "/").last!), body, key)
     }
     always("turn")
@@ -350,6 +352,150 @@ final class WidgetHooksTests: XCTestCase {
     await table.prune(placed: [])
     XCTAssertEqual(shelf.entries, [])
     XCTAssertNotNil(shelf.read("tic-tac-toe"))
+  }
+
+  // MARK: Between games and entries
+
+  private func offer(strong: Bool = false) {
+    list = { key in
+      var games: [JSON] = [["slug": "tic-tac-toe", "name": "Tic Tac Toe", "path": "/play/tic-tac-toe"]]
+      if key != nil {
+        var match: JSON = [
+          "slug": "_table_k3v9x2m7qa", "name": "Chess with Sam", "path": "/table/k3v9x2m7qa",
+          "subtitle": strong ? "Your turn · Ranked" : "Waiting for Sam",
+        ]
+        if strong { match["strong"] = true }
+        games = [["slug": "_latest", "name": "Latest game", "path": "/tables"], match] + games
+      }
+      return .json(200, ["v": 1, "games": games])
+    }
+    let (plain, turn) = (fixture("plain"), fixture("turn"))
+    serve = { id, _, key in
+      guard WidgetGame.isEntry(id) else { return .json(200, plain) }
+      return key == nil ? .json(404, [:]) : .json(200, turn)
+    }
+  }
+
+  private func shown(_ configured: String? = nil) async throws -> String {
+    let id = await table.choice(configured)
+    let kept = try await table.show(id)
+    return kept.state.game.slug
+  }
+
+  func testTheDefaultMovesToAnEntryWhenAKeyArrives() async throws {
+    XCTAssertNil(WidgetPick.configured(WidgetPick.automatic))
+    XCTAssertFalse(Site.validID(WidgetPick.automatic))
+    XCTAssertEqual(WidgetPick.configured("chess"), "chess")
+    offer()
+    var now = try await shown()
+    XCTAssertEqual(now, "tic-tac-toe")
+
+    hold(secret)
+    list = { _ in .fail(.notConnectedToInternet) }
+    now = try await shown()
+    XCTAssertEqual(now, "tic-tac-toe", "The game stays until the list comes")
+
+    offer()
+    now = try await shown("tic-tac-toe")
+    XCTAssertEqual(now, "tic-tac-toe", "A configured widget stays")
+    now = try await shown()
+    XCTAssertEqual(now, "_latest")
+    XCTAssertEqual(shelf.first, "_latest")
+
+    vault.write(WidgetKey.name, nil)
+    now = try await shown()
+    XCTAssertEqual(now, "tic-tac-toe")
+    hold(secret)
+    now = try await shown()
+    XCTAssertEqual(now, "_latest")
+  }
+
+  func testAGameChosenOverTheDefaultStays() async throws {
+    offer()
+    _ = try await shown()
+    await table.pick(.open, configured: nil, shown: "tic-tac-toe")
+    await table.pick(.choose("tic-tac-toe"), configured: nil, shown: nil)
+    hold(secret)
+    var now = try await shown()
+    XCTAssertEqual(now, "tic-tac-toe")
+
+    shelf.picks = [:]
+    now = try await shown()
+    XCTAssertEqual(now, "_latest")
+    await table.pick(.open, configured: nil, shown: "_latest")
+    await table.pick(.choose("tic-tac-toe"), configured: nil, shown: nil)
+    await table.pick(.open, configured: nil, shown: "tic-tac-toe")
+    await table.pick(.choose("_latest"), configured: nil, shown: nil)
+    XCTAssertTrue(shelf.picks.isEmpty, "Choosing the default entry follows it again")
+  }
+
+  func testPointsOutAnEntryOverAGame() async throws {
+    offer(strong: true)
+    let game = try await table.show("tic-tac-toe")
+    asked = []
+    var news = await table.news(over: game)
+    XCTAssertNil(news.entry)
+    XCTAssertFalse(news.watch)
+    XCTAssertTrue(asked.isEmpty, "Without a key nothing is asked")
+
+    hold(secret)
+    news = await table.news(over: game)
+    XCTAssertEqual(news.entry?.slug, "_table_k3v9x2m7qa")
+    XCTAssertTrue(news.watch)
+    XCTAssertEqual(asked.map(\.key), [secret])
+    let found = try XCTUnwrap(news.entry)
+    XCTAssertEqual(WidgetNews<EmptyView>.lead(found), "Your turn")
+
+    // The reload after a tap trusts the list.
+    offer()
+    wait(30)
+    var tapped = game
+    tapped.state.before = game.state.picture
+    news = await table.news(over: tapped)
+    XCTAssertNotNil(news.entry)
+    XCTAssertEqual(asked.count, 1)
+
+    wait(60)
+    list = { _ in .json(503, [:]) }
+    news = await table.news(over: game)
+    XCTAssertNotNil(news.entry, "A failure keeps what was known")
+
+    wait()
+    offer()
+    news = await table.news(over: game)
+    XCTAssertNil(news.entry)
+    XCTAssertTrue(news.watch)
+
+    offer(strong: true)
+    _ = try await table.games()
+    let entry = try await table.show("_latest")
+    news = await table.news(over: entry)
+    XCTAssertNil(news.entry)
+    XCTAssertFalse(news.watch)
+
+    await table.pick(.jump("_table_gone"), configured: "tic-tac-toe", shown: nil)
+    XCTAssertTrue(shelf.picks.isEmpty)
+    await table.pick(.jump("_table_k3v9x2m7qa"), configured: "tic-tac-toe", shown: nil)
+    let now = try await shown("tic-tac-toe")
+    XCTAssertEqual(now, "_table_k3v9x2m7qa")
+
+    vault.write(WidgetKey.name, nil)
+    news = await table.news(over: game)
+    XCTAssertNil(news.entry)
+  }
+
+  func testTellsOfPushesOnceOverAGame() async throws {
+    offer()
+    hold(secret)
+    _ = await table.hear(Data(repeating: 0xab, count: 32))
+    let game = try await table.show("tic-tac-toe")
+    asked = []
+    _ = await table.news(over: game)
+    XCTAssertEqual(asked.map(\.path), ["/api/widgets", "/api/widgets/_latest"])
+    XCTAssertNotNil(asked.last?.body["push"])
+    XCTAssertEqual(shelf.entries, [])
+    _ = await table.news(over: game)
+    XCTAssertEqual(asked.count, 2)
   }
 
   // MARK: Getting a key

@@ -7,6 +7,8 @@ enum WidgetPicking: Equatable {
   case close
   case page(Int)
   case choose(String)
+  /// Goes straight to an entry pointed out over a game.
+  case jump(String)
 }
 
 /// What was chosen inside a widget. WidgetKit gives a placed widget no identity, so this
@@ -23,6 +25,12 @@ struct WidgetPick: Codable, Equatable {
   var touched: Date?
 
   static func key(_ configured: String?) -> String { configured ?? "" }
+
+  /// What Edit Widget holds until the player chooses there. No game or entry has this id.
+  static let automatic = "automatic.choice"
+
+  /// The game a stored value stands for. Nil leaves it to the default.
+  static func configured(_ id: String?) -> String? { id == automatic ? nil : id }
 }
 
 /// One page of the picker.
@@ -53,6 +61,15 @@ struct WidgetPage: Equatable {
       else { out.append((g.section, [g])) }
     }
     return out
+  }
+
+  /// The page the picker opens on: the first with entries, unless the current one is an
+  /// entry further on. Without entries, the page of the current game.
+  static func opening(_ pages: [WidgetPage], current: String?) -> Int {
+    let here = pages.first { $0.games.contains { $0.slug == current } }?.index
+    if let current, WidgetGame.isEntry(current), let here { return here }
+    let entries = pages.first { $0.games.contains { WidgetGame.isEntry($0.slug) } }?.index
+    return entries ?? here ?? 0
   }
 
   /// Each section starts on a page of its own.
@@ -177,7 +194,7 @@ extension WidgetTable {
       let pages = WidgetPage.all(games, rows: rows, current: current)
       p.current = current
       p.rows = rows
-      p.page = pages.first { $0.games.contains { $0.slug == current } }?.index ?? 0
+      p.page = WidgetPage.opening(pages, current: current)
       p.touched = now()
     case .page(let i):
       guard p.page != nil else { return }
@@ -187,7 +204,18 @@ extension WidgetTable {
       p.page = nil
     case .choose(let id):
       guard p.page != nil, Site.validID(id) else { return }
-      if id != p.current { p.chosen = id == (configured ?? shelf.first) ? nil : id }
+      if let configured {
+        if id != p.current { p.chosen = id == configured ? nil : id }
+      } else if id == shelf.first, WidgetGame.isEntry(id) {
+        p.chosen = nil
+      } else if id != p.current || !WidgetGame.isEntry(id) {
+        // A game chosen here stays, even the one the default showed.
+        p.chosen = id
+      }
+      p.page = nil
+    case .jump(let id):
+      guard WidgetGame.isEntry(id), listed.contains(where: { $0.slug == id }) else { return }
+      p.chosen = id == (configured ?? shelf.first) ? nil : id
       p.page = nil
     }
     shelf.picks[k] = p.chosen == nil && p.page == nil ? nil : p

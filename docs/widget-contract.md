@@ -21,7 +21,7 @@ An id that starts with `_` is an entry the server fills in. No game's slug start
 - Accept any id matching `[A-Za-z0-9_-]{1,80}` and give it no other meaning. The server reserves `_latest` and `_table_<id>`.
 - Keep state under the id asked for. `game.slug` in the answer repeats it.
 - `game.name`, `game.icon`, and `game.path` describe what is shown now and can change with each answer. Open the `path` of the answer on screen, with its query. Entries use any path in `APP_LINKS` (`/table/…`, `/t/…`, `/play/…`, `/tables`), so accept all of them.
-- The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list.
+- The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list. One exception: a widget the player never chose for may move to the first item once a key arrives, when that item is an entry.
 
 ## Choosing
 
@@ -129,6 +129,7 @@ This applies only to a kept answer with `refresh`.
 - A tap on a cell that takes no tap, while nothing is held and `opens` is absent, asks with `{ token }`. The same 10 seconds apply.
 - The app reloads widgets when the key changes and after the player may have moved in the app.
 - Refresh only while the widget may show games, so never ahead of an age check.
+- A widget showing a game while it holds a key may ask for `GET /api/widgets` on the same occasions, and point out the first entry marked `strong: true`. Choosing that takes the widget to the entry. To hear pushes there, it may send `push` once in a request to an entry and discard the answer.
 - If a tap was answered while a refresh was under way, drop the refresh's answer. If a refresh changed what is shown, drop taps aimed at the earlier board.
 
 `{ token }` for an entry may be answered `{ "v": 1, "same": true, "refresh": 1800 }` when nothing shown has changed. Keep the answer and its token, count them as received now, and take the new `refresh`. Check for `same` before reading the body as a board. Requests with `cell` or `action`, and `{}`, always get a whole answer.
