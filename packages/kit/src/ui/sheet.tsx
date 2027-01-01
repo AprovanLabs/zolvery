@@ -194,7 +194,7 @@ export interface StepsPlay<V extends Steps> extends SheetBar {
   keep(count: number): void;
   /** Replaces the steps taken. */
   set(steps: V['steps']): void;
-  /** Settles for the solve reached, in a puzzle ranked by `fewest`. */
+  /** Settles for the solve reached, in a puzzle ranked by `fewest` or `ranked`. */
   finish(): void;
   /** Says why a press did nothing. The next step clears it. */
   say(error: string | null): void;
