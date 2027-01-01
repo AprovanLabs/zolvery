@@ -189,6 +189,7 @@ export const TOPICS: Topic[] = [
     parts: [
       'play/sport',
       'play/team',
+      'play/squad',
       'play/sportplay',
       'play/sportparts',
       'play/keepers',
