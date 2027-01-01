@@ -12,7 +12,7 @@ import {
   poolSpec,
   provision,
   type SesOptions,
-  withEmail,
+  withSettings,
 } from './provision';
 
 const REGION = 'eu-west-1';
@@ -85,7 +85,7 @@ function fake() {
         const { UserPoolId, ...rest } = i;
         // Cognito drops what an update leaves out.
         const kept = Object.fromEntries(
-          Object.entries(db.pool).filter(([k]) => !(k in withEmail(db.pool, {}))),
+          Object.entries(db.pool).filter(([k]) => !(k in withSettings(db.pool, {}))),
         );
         db.pool = { ...kept, ...rest, LastModifiedDate: '2027-01-01T00:00:00Z' };
         db.tamper(db.pool);
@@ -301,7 +301,7 @@ it('reports settings that changed along with email', async () => {
 });
 
 it('keeps settings it does not know and custom level names', () => {
-  const update = withEmail(
+  const update = withSettings(
     {
       ...described(),
       SomethingNew: 1,
@@ -310,7 +310,7 @@ it('keeps settings it does not know and custom level names', () => {
         Level2: { AcrValue: 'urn:mine' },
       },
     },
-    SES,
+    { EmailConfiguration: SES },
   );
   expect(update.SomethingNew).toBe(1);
   expect(update.AcrConfiguration).toEqual({ Level2: { AcrValue: 'urn:mine' } });

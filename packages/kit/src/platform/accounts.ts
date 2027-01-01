@@ -31,6 +31,19 @@ export interface AuthRedirect {
   to: string;
 }
 
+/** Outside accounts a player may sign in with, in the order they are named. */
+export const SIGN_IN_PROVIDERS = { apple: 'Apple', google: 'Google' } as const;
+export type SignInProvider = keyof typeof SIGN_IN_PROVIDERS;
+export const isSignInProvider = (v: unknown): v is SignInProvider =>
+  typeof v === 'string' && Object.hasOwn(SIGN_IN_PROVIDERS, v);
+
+/** "Apple or Google", with any further choices after them. */
+export function providerNames(list: readonly SignInProvider[], ...more: string[]) {
+  const all = [...list.map((p) => SIGN_IN_PROVIDERS[p]), ...more];
+  if (all.length < 3) return all.join(' or ');
+  return `${all.slice(0, -1).join(', ')}, or ${all.at(-1)}`;
+}
+
 /** An unused maker invite. */
 export interface Invite {
   id: string;

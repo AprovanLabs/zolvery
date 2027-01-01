@@ -1,21 +1,44 @@
 // Creates the Cognito user pool used only by Zolvery players. Safe to rerun.
 //   node apps/server/src/auth/provision.ts --origin https://zolvery.com [--yes]
 //   ... --ses zolvery.com   prepares Amazon SES email (--no-ses goes back to Cognito's sender)
+//   ... --apple AuthKey_X.p8 --apple-client <services id> --apple-team <id> [--google client.json]
+//                           adds Apple and Google sign-in (--no-apple, --no-google turn them off)
 // Without --yes it only reads from AWS and prints what it would do.
 // Needs Node 24.2 or later and AWS CLI v2.
 // This file runs directly on Node, so it imports nothing from the repository.
 import { execFile } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { createPrivateKey } from 'node:crypto';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs, promisify } from 'node:util';
 
 export const POOL = 'zolvery-players';
 export const CLIENT = 'zolvery-web';
+/** A second client that also offers outside providers. */
+export const SOCIAL_CLIENT = 'zolvery-social';
 export const CALLBACK = '/api/auth/callback';
 export const SCOPES = ['openid', 'email', 'aws.cognito.signin.user.admin'];
 const TAG = { app: 'zolvery', purpose: 'players' };
 
-type Service = 'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch';
+export const APPLE = 'SignInWithApple';
+export const GOOGLE = 'Google';
+export const STACK = `${POOL}-linking`;
+const LOG_DAYS = 7;
+/** AWS documents that a change to a pool's triggers takes up to this long to apply. */
+export const SETTLE_MS = 70_000;
+const POLL_MS = 5_000;
+const STACK_MS = 15 * 60_000;
+
+type Service = 'cognito-idp' | 'sesv2' | 'route53' | 'cloudwatch' | 'cloudformation' | 'ssm';
 
 /** Runs one AWS CLI command, for `cognito-idp` unless another service is named. */
 export type Aws = (command: string, input?: object, service?: Service) => Promise<any>;
@@ -49,10 +72,16 @@ export const poolSpec = () => ({
   UserPoolTags: TAG,
 });
 
-export const clientSpec = (poolId: string, callbacks: string[], logouts: string[]) => ({
+export const clientSpec = (
+  poolId: string,
+  callbacks: string[],
+  logouts: string[],
+  name = CLIENT,
+  providers = ['COGNITO'],
+) => ({
   UserPoolId: poolId,
-  ClientName: CLIENT,
-  SupportedIdentityProviders: ['COGNITO'],
+  ClientName: name,
+  SupportedIdentityProviders: providers,
   AllowedOAuthFlowsUserPoolClient: true,
   AllowedOAuthFlows: ['code'],
   AllowedOAuthScopes: SCOPES,
@@ -108,6 +137,202 @@ async function find(answer: Promise<any>, missing: RegExp) {
   }
 }
 
+export interface GoogleClient {
+  id: string;
+  secret: string;
+  redirects: string[];
+}
+
+export interface AppleClient {
+  /** The Services ID. */
+  id: string;
+  team: string;
+  keyId: string;
+  /** The `.p8` key as PEM. */
+  key: string;
+}
+
+export const providerRedirect = (host: string) => `https://${host}/oauth2/idpresponse`;
+
+/** Reads the JSON Google Cloud downloads for a Web application OAuth client. */
+export function googleClient(text: string): GoogleClient {
+  let file: any;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    // The parser's own message can quote the file, secret included.
+    throw new Error('The --google file is not valid JSON');
+  }
+  const web = file?.web;
+  if (!web || typeof web !== 'object')
+    throw new Error('The --google file must be the JSON of a Web application OAuth client');
+  const filled = (v: unknown) => typeof v === 'string' && /^\S+$/.test(v);
+  if (!filled(web.client_id)) throw new Error('The --google file has no usable client_id');
+  if (!filled(web.client_secret))
+    throw new Error(
+      'The --google file has no usable client_secret. Google shows a secret only when it is created.',
+    );
+  const redirects = Array.isArray(web.redirect_uris) ? web.redirect_uris : [];
+  return {
+    id: web.client_id,
+    secret: web.client_secret,
+    redirects: redirects.filter((r: unknown) => typeof r === 'string'),
+  };
+}
+
+const pemBody = (text: string) =>
+  text
+    .replace(/\\n/g, '\n')
+    .replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+
+/** Reads Apple's `.p8` key, as PEM or its base64 alone. The key id may come from the file name. */
+export function appleClient(
+  text: string,
+  o: { id?: string; team?: string; keyId?: string; from?: string },
+): AppleClient {
+  const keyId = o.keyId ?? /AuthKey_([A-Z0-9]{10})\.p8$/.exec(o.from ?? '')?.[1] ?? '';
+  if (!o.id || !/^[A-Za-z0-9.-]{3,155}$/.test(o.id))
+    throw new Error('--apple-client takes the Services ID, such as com.example.signin');
+  if (!/^[A-Z0-9]{10}$/.test(o.team ?? ''))
+    throw new Error('--apple-team takes the ten-character team id');
+  if (!/^[A-Z0-9]{10}$/.test(keyId))
+    throw new Error('--apple-key-id takes the ten-character key id');
+  const body = pemBody(text);
+  let ok = false;
+  try {
+    const k = createPrivateKey({ key: Buffer.from(body, 'base64'), format: 'der', type: 'pkcs8' });
+    ok = k.asymmetricKeyType === 'ec' && k.asymmetricKeyDetails?.namedCurve === 'prime256v1';
+  } catch {}
+  if (!ok) throw new Error('--apple is not the .p8 key Apple issued');
+  const lines = body.match(/.{1,64}/g)!.join('\n');
+  return {
+    id: o.id,
+    team: o.team!,
+    keyId,
+    key: `-----BEGIN PRIVATE KEY-----\n${lines}\n-----END PRIVATE KEY-----`,
+  };
+}
+
+const MAPPING = { email: 'email', email_verified: 'email_verified', username: 'sub' };
+
+interface ProviderSpec {
+  UserPoolId: string;
+  ProviderName: string;
+  ProviderDetails: Record<string, string>;
+  AttributeMapping: Record<string, string>;
+}
+
+const providerSpec = (
+  UserPoolId: string,
+  ProviderName: string,
+  ProviderDetails: Record<string, string>,
+): ProviderSpec => ({ UserPoolId, ProviderName, ProviderDetails, AttributeMapping: MAPPING });
+
+const googleSpec = (poolId: string, g: GoogleClient) =>
+  providerSpec(poolId, GOOGLE, {
+    client_id: g.id,
+    client_secret: g.secret,
+    authorize_scopes: 'openid email',
+  });
+
+const appleSpec = (poolId: string, a: AppleClient) =>
+  providerSpec(poolId, APPLE, {
+    client_id: a.id,
+    team_id: a.team,
+    key_id: a.keyId,
+    private_key: a.key,
+    authorize_scopes: 'email',
+  });
+
+/** What differs between the provider in AWS and the one wanted. Never includes values. */
+function providerDrift(have: any, want: ProviderSpec) {
+  const d = have.ProviderDetails ?? {};
+  const words = (s: unknown) =>
+    String(s ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+  return [
+    ...Object.entries(want.ProviderDetails).filter(([k, v]) => {
+      if (k === 'authorize_scopes') return !equal(words(d[k]), words(v));
+      // AWS never returns Apple's key, and `key_id` names it.
+      if (k === 'private_key') return false;
+      // A secret AWS withholds counts as changed, so a new one is never skipped.
+      return d[k] !== v;
+    }),
+    ...(isDeepStrictEqual(have.AttributeMapping, want.AttributeMapping) ? [] : [['mapping']]),
+  ].map(([k]) => k);
+}
+
+/** The trigger's source without comments and indentation, to fit inline in a template. */
+export function linkingCode() {
+  const code = readFileSync(new URL('./linking.cjs', import.meta.url), 'utf8')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('//'))
+    .join('\n');
+  if (code.length > 4096) throw new Error('linking.cjs is too long for an inline function');
+  return code;
+}
+
+/** The CloudFormation template of the trigger that links sign-ins to existing users. */
+export function linkingStack(poolArn: string) {
+  const allow = (Action: string[], Resource: unknown) => ({ Effect: 'Allow', Action, Resource });
+  const policy = (...Statement: object[]) => ({ Version: '2012-10-17', Statement });
+  const arn = (name: string) => ({ 'Fn::GetAtt': [name, 'Arn'] });
+  return {
+    AWSTemplateFormatVersion: '2010-09-09',
+    Description: 'Links Apple and Google sign-ins to existing Zolvery players',
+    Resources: {
+      Logs: { Type: 'AWS::Logs::LogGroup', Properties: { RetentionInDays: LOG_DAYS } },
+      Role: {
+        Type: 'AWS::IAM::Role',
+        Properties: {
+          AssumeRolePolicyDocument: policy({
+            Effect: 'Allow',
+            Principal: { Service: 'lambda.amazonaws.com' },
+            Action: 'sts:AssumeRole',
+          }),
+          Policies: [
+            {
+              PolicyName: 'linking',
+              PolicyDocument: policy(
+                allow(['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser'], poolArn),
+                allow(['logs:CreateLogStream', 'logs:PutLogEvents'], arn('Logs')),
+              ),
+            },
+          ],
+        },
+      },
+      Trigger: {
+        Type: 'AWS::Lambda::Function',
+        Properties: {
+          Description: 'Zolvery pre sign-up trigger',
+          Runtime: 'nodejs24.x',
+          Handler: 'index.handler',
+          Role: arn('Role'),
+          // Cognito waits five seconds. More memory shortens cold starts.
+          Timeout: 5,
+          MemorySize: 512,
+          LoggingConfig: { LogGroup: { Ref: 'Logs' } },
+          Code: { ZipFile: linkingCode() },
+        },
+      },
+      Invoke: {
+        Type: 'AWS::Lambda::Permission',
+        Properties: {
+          FunctionName: arn('Trigger'),
+          Action: 'lambda:InvokeFunction',
+          Principal: 'cognito-idp.amazonaws.com',
+          SourceArn: poolArn,
+          SourceAccount: poolArn.split(':')[4],
+        },
+      },
+    },
+    Outputs: { Trigger: { Value: arn('Trigger') } },
+  };
+}
+
 /** Fields of a described pool that `update-user-pool` doesn't take. */
 const FIXED = [
   'Id',
@@ -129,10 +354,10 @@ const FIXED = [
 ];
 
 /**
- * An update that changes only how the pool sends email. Cognito resets whatever an update
- * leaves out, so every other setting is sent back, including ones this script doesn't know.
+ * An update that changes only `settings`. Cognito resets whatever an update leaves out,
+ * so every other setting is sent back, including ones this script doesn't know.
  */
-export function withEmail(pool: any, email: object) {
+export function withSettings(pool: any, settings: object) {
   const update: any = { UserPoolId: pool.Id };
   for (const [k, v] of Object.entries(pool)) if (!FIXED.includes(k)) update[k] = v;
   // Cognito reports default level names and treats any it is sent as custom ones.
@@ -143,14 +368,13 @@ export function withEmail(pool: any, email: object) {
     if (custom.length) update.AcrConfiguration = Object.fromEntries(custom);
     else delete update.AcrConfiguration;
   }
-  update.EmailConfiguration = email;
-  return update;
+  return Object.assign(update, settings);
 }
 
-/** Settings other than email that differ between two descriptions of a pool. */
-export function otherChanges(before: any, after: any) {
+/** Settings other than `changed` that differ between two descriptions of a pool. */
+function otherChanges(before: any, after: any, changed: string[]) {
   const skip = [
-    'EmailConfiguration',
+    ...changed,
     'EmailConfigurationFailure',
     'SmsConfigurationFailure',
     'LastModifiedDate',
@@ -255,16 +479,28 @@ async function setEmail({ aws, change }: Step, pool: any, what: string, email: o
   const now = (await aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
   if (!isDeepStrictEqual(now.EmailConfiguration, pool.EmailConfiguration))
     throw new Error(`The email settings of pool ${pool.Id} changed meanwhile. Rerun.`);
-  if (!(await change(what, 'update-user-pool', withEmail(now, email)))) return;
-  const after = (await aws('describe-user-pool', { UserPoolId: pool.Id })).UserPool;
-  if (!isDeepStrictEqual(after.EmailConfiguration, email) || after.EmailConfigurationFailure)
+  await setPool({ aws, change }, now, what, { EmailConfiguration: email });
+}
+
+/** Changes some settings of a pool just read and checks that nothing else moved. */
+async function setPool(
+  { aws, change }: Pick<Step, 'aws' | 'change'>,
+  now: any,
+  what: string,
+  settings: Record<string, object>,
+) {
+  if (!(await change(what, 'update-user-pool', withSettings(now, settings)))) return;
+  const after = (await aws('describe-user-pool', { UserPoolId: now.Id })).UserPool;
+  const keys = Object.keys(settings);
+  const lost = keys.filter((k) => !isDeepStrictEqual(after[k], settings[k]));
+  if (lost.length || (settings.EmailConfiguration && after.EmailConfigurationFailure))
     throw new Error(
-      `Pool ${pool.Id} did not take the new email settings. ${after.EmailConfigurationFailure ?? ''}`.trim(),
+      `Pool ${now.Id} did not take the new ${keys.join(', ')}. ${after.EmailConfigurationFailure ?? ''}`.trim(),
     );
-  const moved = otherChanges(now, after);
+  const moved = otherChanges(now, after, keys);
   if (moved.length)
     throw new Error(
-      `Pool ${pool.Id} changed ${moved.join(', ')} along with its email settings. Check it in Cognito.`,
+      `Pool ${now.Id} changed ${moved.join(', ')} along with ${keys.join(', ')}. Check it in Cognito.`,
     );
 }
 
@@ -466,6 +702,164 @@ async function deliveredLately(aws: Aws) {
   return Datapoints.some((d: any) => d.Sum > 0);
 }
 
+/** Installs linking, then the providers. A client offers them only after both. */
+async function installProviders(
+  { aws, log, change }: Step,
+  pool: any,
+  wanted: ProviderSpec[],
+  had: string[],
+  apply: boolean,
+  sleep: (ms: number) => Promise<void>,
+) {
+  const poolId: string = pool.Id;
+  const stacks = (command: string, input: object) => aws(command, input, 'cloudformation');
+  const describe = async (name = STACK) =>
+    (await find(stacks('describe-stacks', { StackName: name }), /does not exist/))?.Stacks?.[0];
+  const triggerOf = (s: any): string | undefined =>
+    s?.Outputs?.find((x: any) => x.OutputKey === 'Trigger')?.OutputValue;
+  const settled = async (name: string) => {
+    for (let waited = 0; ; waited += POLL_MS) {
+      const s = await describe(name);
+      if (!String(s?.StackStatus).endsWith('_IN_PROGRESS')) return s;
+      if (waited >= STACK_MS) throw new Error(`Stack ${STACK} is still ${s.StackStatus}`);
+      await sleep(POLL_MS);
+    }
+  };
+  const failure = async (name: string, s: any) => {
+    const events = await stacks('describe-stack-events', { StackName: name }).catch(() => ({}));
+    const why = (events.StackEvents ?? [])
+      .filter((e: any) => String(e.ResourceStatus).endsWith('_FAILED') && e.ResourceStatusReason)
+      .map((e: any) => `${e.LogicalResourceId}: ${e.ResourceStatusReason}`);
+    return new Error(
+      `Stack ${STACK} ended as ${s?.StackStatus ?? 'missing'}. ${why.at(-1) ?? s?.StackStatusReason ?? ''}`.trim(),
+    );
+  };
+
+  // Read everything before the first write.
+  if (!pool.Arn) throw new Error(`AWS gave no ARN for pool ${poolId}`);
+  const have: any[] = [];
+  for (const { ProviderName } of wanted) {
+    const p = (
+      await find(
+        aws('describe-identity-provider', { UserPoolId: poolId, ProviderName }),
+        /ResourceNotFoundException/,
+      )
+    )?.IdentityProvider;
+    if (p && p.ProviderType !== ProviderName)
+      throw new Error(`The provider named ${ProviderName} has type ${p.ProviderType}`);
+    have.push(p);
+  }
+  let stack = await describe();
+  if (String(stack?.StackStatus).endsWith('_IN_PROGRESS'))
+    throw new Error(`Stack ${STACK} is busy (${stack.StackStatus}). Rerun when it finishes.`);
+  const attached: string | undefined = pool.LambdaConfig?.PreSignUp;
+  if (attached && attached !== triggerOf(stack))
+    throw new Error(`Pool ${poolId} has another pre sign-up trigger. Leaving it alone.`);
+
+  const template = linkingStack(pool.Arn);
+  const body = {
+    StackName: STACK,
+    TemplateBody: JSON.stringify(template),
+    Capabilities: ['CAPABILITY_IAM'],
+  };
+  const deploy = async (what: string, command: string, done: string) => {
+    const made = await change(what, command, body, 'cloudformation');
+    if (!made) return;
+    stack = await settled(made.StackId ?? STACK);
+    if (stack?.StackStatus !== done) throw await failure(made.StackId ?? STACK, stack);
+  };
+
+  if (stack?.StackStatus === 'ROLLBACK_COMPLETE') {
+    const old = stack.StackId ?? STACK;
+    const gone = await change(
+      `remove the failed stack ${STACK}`,
+      'delete-stack',
+      { StackName: old },
+      'cloudformation',
+    );
+    if (gone) {
+      const left = await settled(old);
+      if (left && left.StackStatus !== 'DELETE_COMPLETE') throw await failure(old, left);
+    }
+    stack = undefined;
+  }
+  if (!stack)
+    await deploy(
+      `create stack ${STACK} with the account linking trigger`,
+      'create-stack',
+      'CREATE_COMPLETE',
+    );
+  else {
+    if (
+      !['CREATE_COMPLETE', 'UPDATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE'].includes(
+        stack.StackStatus,
+      )
+    )
+      throw new Error(`Stack ${STACK} is ${stack.StackStatus}. Fix it in CloudFormation first.`);
+    const { TemplateBody } = await stacks('get-template', { StackName: STACK });
+    let current: unknown;
+    try {
+      current = typeof TemplateBody === 'string' ? JSON.parse(TemplateBody) : TemplateBody;
+    } catch {
+      // A template someone rewrote by hand is replaced.
+    }
+    if (isDeepStrictEqual(current, template)) log(`Exists: stack ${STACK}`);
+    else
+      await deploy(`update stack ${STACK}`, 'update-stack', 'UPDATE_COMPLETE').catch((e) => {
+        if (!/No updates are to be performed/.test(e.message)) throw e;
+      });
+  }
+
+  // The AWS CLI prints dates as text. The API itself uses seconds.
+  const at = pool.LastModifiedDate;
+  let since = typeof at === 'number' ? at * 1000 : Date.parse(at);
+  if (attached) log('Exists: pre sign-up trigger on the pool');
+  else {
+    const trigger = triggerOf(stack) ?? '<trigger>';
+    if (apply && !triggerOf(stack)) throw new Error(`Stack ${STACK} reported no trigger`);
+    // The stack took a while, so read the pool again before sending its settings back.
+    const now = (await aws('describe-user-pool', { UserPoolId: poolId })).UserPool;
+    if (now.LambdaConfig?.PreSignUp)
+      throw new Error(`Pool ${poolId} gained a pre sign-up trigger meanwhile. Rerun.`);
+    await setPool(
+      { aws, change },
+      now,
+      'attach the linking trigger to the pool, keeping its other settings',
+      {
+        LambdaConfig: { ...now.LambdaConfig, PreSignUp: trigger },
+      },
+    );
+    since = Number.POSITIVE_INFINITY;
+  }
+
+  for (const [n, want] of wanted.entries()) {
+    const name = want.ProviderName;
+    if (!have[n])
+      await change(`create the ${name} identity provider`, 'create-identity-provider', {
+        ...want,
+        ProviderType: name,
+      });
+    else {
+      const drift = providerDrift(have[n], want);
+      if (drift.length)
+        await change(
+          `update the ${name} identity provider (${drift.join(', ')})`,
+          'update-identity-provider',
+          want,
+        );
+      else log(`Exists: ${name} identity provider`);
+    }
+  }
+
+  // A sign-in before the trigger applies would create a duplicate for good.
+  const wait = Math.min(SETTLE_MS, since + SETTLE_MS - Date.now());
+  if (wanted.some((w) => !had.includes(w.ProviderName)) && wait > 0) {
+    const s = Math.ceil(wait / 1000);
+    log(`${apply ? 'Waiting' : 'Would wait'} ${s}s for the trigger to take effect`);
+    if (apply) await sleep(wait);
+  }
+}
+
 export interface Options {
   origins: string[];
   region: string;
@@ -474,9 +868,42 @@ export interface Options {
   log: (line: string) => void;
   /** Prepares or switches to SES email, or with `false` goes back. Unset keeps it as it is. */
   ses?: SesOptions | false;
+  /** Turn a provider on with these credentials, or off with `false`. Unset keeps it as it is. */
+  apple?: AppleClient | false;
+  google?: GoogleClient | false;
+  sleep?: (ms: number) => Promise<void>;
 }
 
-export async function provision({ origins, region, apply, aws, log, ses }: Options) {
+export async function provision(o: Options) {
+  const secrets = [
+    ...(o.google ? [o.google.secret] : []),
+    ...(o.apple
+      ? [o.apple.key, pemBody(o.apple.key), ...o.apple.key.split('\n').slice(1, -1)]
+      : []),
+  ].filter(Boolean);
+  if (!secrets.length) return run(o);
+  const hide = (s: string) => secrets.reduce((t, x) => t.replaceAll(x, '<hidden>'), s);
+  try {
+    return await run({ ...o, log: (line) => o.log(hide(line)) });
+  } catch (e) {
+    throw new Error(hide(String((e as Error)?.message ?? e)));
+  }
+}
+
+async function run({
+  origins,
+  region,
+  apply,
+  aws,
+  log,
+  ses,
+  apple,
+  google,
+  sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+}: Options) {
+  const outside = apple !== undefined || google !== undefined;
+  if (outside && ses !== undefined)
+    throw new Error('Change email settings and sign-in providers in separate runs');
   if (!origins.length) throw new Error('Give at least one --origin');
   const sites = origins.map(checkOrigin);
   const callbacks = sites.map((o) => o + CALLBACK);
@@ -520,6 +947,11 @@ export async function provision({ origins, region, apply, aws, log, ses }: Optio
     if (!equal(pool.UsernameAttributes, ['email'])) refuse('does not sign in with email');
     log(`Exists: user pool ${POOL} (${pool.Id})`);
     if (ses !== undefined) await provisionSes({ region, aws, log, change }, pool, ses);
+  } else if (outside) {
+    // The address providers need contains the new pool's id.
+    throw new Error(
+      `No pool named ${POOL} in ${region}. Run without --apple and --google first to create it and see the redirect URI providers need.`,
+    );
   } else if (ses !== undefined) {
     // Email changes only ever apply to the pool that holds the accounts.
     throw new Error(`No pool named ${POOL} in ${region}. Check --region and --profile.`);
@@ -536,9 +968,16 @@ export async function provision({ origins, region, apply, aws, log, ses }: Optio
 
   // Domain
   let domain: string | undefined = pool?.CustomDomain || pool?.Domain;
+  const newDomain = `${POOL}-${poolId ? poolId.split('_')[1].toLowerCase() : '<id>'}`;
+  const hostOf = (d: string) => (d.includes('.') ? d : `${d}.auth.${region}.amazoncognito.com`);
+  const redirect = providerRedirect(hostOf(domain ?? newDomain));
+  if (google && !google.redirects.includes(redirect))
+    throw new Error(
+      `The --google file lacks the redirect URI ${redirect}. Add it to the OAuth client in Google Cloud and download the JSON again.`,
+    );
   if (domain) log(`Exists: sign-in domain ${domain}`);
   else {
-    domain = `${POOL}-${poolId ? poolId.split('_')[1].toLowerCase() : '<id>'}`;
+    domain = newDomain;
     if (poolId) {
       const owner = (await aws('describe-user-pool-domain', { Domain: domain })).DomainDescription;
       if (owner?.UserPoolId && owner.UserPoolId !== poolId)
@@ -550,61 +989,103 @@ export async function provision({ origins, region, apply, aws, log, ses }: Optio
       ManagedLoginVersion: 2,
     });
   }
-  const host = domain.includes('.') ? domain : `${domain}.auth.${region}.amazoncognito.com`;
+  const host = hostOf(domain);
 
-  // Client
-  let clientId: string | undefined;
-  if (poolId) {
-    const list = await listAll(aws, 'list-user-pool-clients', 'UserPoolClients', {
-      UserPoolId: poolId,
-    });
-    clientId = only<{ ClientId: string; ClientName: string }>(
-      list.filter((c: any) => c.ClientName === CLIENT),
-      `clients named ${CLIENT}`,
+  // Clients
+  const list: { ClientId: string; ClientName: string }[] = poolId
+    ? await listAll(aws, 'list-user-pool-clients', 'UserPoolClients', { UserPoolId: poolId })
+    : [];
+  const describe = async (name: string) => {
+    const found = only(
+      list.filter((c) => c.ClientName === name),
+      `clients named ${name}`,
     )?.ClientId;
-  }
-  if (clientId) {
-    const c = (await aws('describe-user-pool-client', { UserPoolId: id, ClientId: clientId }))
+    if (!found) return undefined;
+    const c = (await aws('describe-user-pool-client', { UserPoolId: id, ClientId: found }))
       .UserPoolClient;
-    if (c.ClientSecret) throw new Error(`Client ${CLIENT} has a secret, which Zolvery can't use`);
-    // Keep addresses added by earlier runs.
-    const want = clientSpec(id, union(c.CallbackURLs, callbacks), union(c.LogoutURLs, logouts));
+    if (c.ClientSecret) throw new Error(`Client ${name} has a secret, which Zolvery can't use`);
+    return { ...c, ClientId: found };
+  };
+  const web = await describe(CLIENT);
+  const social = await describe(SOCIAL_CLIENT);
+
+  // Keep providers enabled by earlier runs.
+  const had: string[] = (social?.SupportedIdentityProviders ?? []).filter(
+    (p: string) => p !== 'COGNITO',
+  );
+  let providers = union(had, []);
+  const wanted: ProviderSpec[] = [];
+  for (const [name, spec] of [
+    [APPLE, apple && appleSpec(id, apple)],
+    [GOOGLE, google && googleSpec(id, google)],
+  ] as const) {
+    if (spec) {
+      wanted.push(spec);
+      providers = union(providers, [name]);
+    } else if (spec === false) {
+      providers = providers.filter((p) => p !== name);
+      log(
+        had.includes(name)
+          ? `Turning ${name} off. The provider, its users, and the linking trigger stay.`
+          : `${name} is already off.`,
+      );
+    }
+  }
+  // App Store guideline 4.8 asks for an equivalent private login beside Google.
+  if (providers.includes(GOOGLE) && !providers.includes(APPLE))
+    throw new Error(
+      'Google sign-in needs Apple sign-in beside it. Turn Apple on first, or turn both off together.',
+    );
+  if (wanted.length)
+    await installProviders({ region, aws, log, change }, pool, wanted, had, apply, sleep);
+
+  // Keep addresses added by earlier runs.
+  const allow = union(union(web?.CallbackURLs, callbacks), social?.CallbackURLs ?? []);
+  const leave = union(union(web?.LogoutURLs, logouts), social?.LogoutURLs ?? []);
+
+  async function ensure(name: string, c: any, offers: string[]): Promise<string | undefined> {
+    const want = clientSpec(id, allow, leave, name, offers);
+    if (!c) {
+      const made = await change(
+        `create client ${name} for ${allow.join(', ')} with ${offers.join(', ')}`,
+        'create-user-pool-client',
+        { ...want, GenerateSecret: false },
+      );
+      return made?.UserPoolClient.ClientId;
+    }
     const drift =
       !c.AllowedOAuthFlowsUserPoolClient ||
+      !equal(c.SupportedIdentityProviders, offers) ||
       !equal(c.CallbackURLs, want.CallbackURLs) ||
       !equal(c.LogoutURLs, want.LogoutURLs) ||
       !equal(c.AllowedOAuthScopes, want.AllowedOAuthScopes) ||
       !equal(c.AllowedOAuthFlows, want.AllowedOAuthFlows);
     if (drift)
       await change(
-        `update client ${CLIENT} to allow ${want.CallbackURLs.join(', ')}`,
+        `update client ${name} to allow ${allow.join(', ')} with ${offers.join(', ')}`,
         'update-user-pool-client',
-        { ...want, ClientId: clientId },
+        { ...want, ClientId: c.ClientId },
       );
-    else log(`Exists: client ${CLIENT} (${clientId})`);
-  } else {
-    const made = await change(
-      `create client ${CLIENT} for ${callbacks.join(', ')}`,
-      'create-user-pool-client',
-      { ...clientSpec(id, callbacks, logouts), GenerateSecret: false },
-    );
-    clientId = made?.UserPoolClient.ClientId;
+    else log(`Exists: client ${name} (${c.ClientId})`);
+    return c.ClientId;
   }
 
   // Managed login needs a style for each client.
-  let styled = false;
-  if (poolId && clientId) {
-    try {
-      await aws('describe-managed-login-branding-by-client', {
-        UserPoolId: poolId,
-        ClientId: clientId,
-      });
-      styled = true;
-    } catch (e) {
-      if (!/ResourceNotFoundException/.test((e as Error).message)) throw e;
-    }
-  }
-  if (styled) log('Exists: managed login style');
+  const styleOf = async (client?: string) =>
+    poolId && client
+      ? await find(
+          aws('describe-managed-login-branding-by-client', {
+            UserPoolId: poolId,
+            ClientId: client,
+          }),
+          /ResourceNotFoundException/,
+        )
+      : undefined;
+
+  // The first client stays email-only for phone apps that can't open a browser sheet.
+  const clientId = await ensure(CLIENT, web, ['COGNITO']);
+  const style = await styleOf(clientId);
+  if (style) log('Exists: managed login style');
   else
     await change('add the default managed login style', 'create-managed-login-branding', {
       UserPoolId: id,
@@ -612,16 +1093,48 @@ export async function provision({ origins, region, apply, aws, log, ses }: Optio
       UseCognitoProvidedValues: true,
     });
 
-  const env = {
+  let socialId: string | undefined;
+  if (social || providers.length) {
+    socialId = await ensure(SOCIAL_CLIENT, social, ['COGNITO', ...providers]);
+    if (await styleOf(socialId)) log(`Exists: managed login style of ${SOCIAL_CLIENT}`);
+    else {
+      const from = style?.ManagedLoginBranding;
+      const custom = from && !from.UseCognitoProvidedValues && from.Settings;
+      await change(
+        `add ${custom ? `the managed login style of ${CLIENT}` : 'the default managed login style'} to ${SOCIAL_CLIENT}`,
+        'create-managed-login-branding',
+        {
+          UserPoolId: id,
+          ClientId: socialId ?? '<client>',
+          ...(custom
+            ? {
+                Settings: from.Settings,
+                ...(from.Assets?.length ? { Assets: from.Assets } : {}),
+              }
+            : { UseCognitoProvidedValues: true }),
+        },
+      );
+    }
+  }
+
+  const env: Record<string, string> = {
     COGNITO_POOL_ID: poolId ?? '<pool>',
     COGNITO_CLIENT_ID: clientId ?? '<client>',
     COGNITO_DOMAIN: `https://${host}`,
   };
+  if (providers.length) {
+    env.COGNITO_SOCIAL_CLIENT_ID = socialId ?? '<client>';
+    env.SIGN_IN_PROVIDERS = [
+      ...(providers.includes(APPLE) ? ['apple'] : []),
+      ...(providers.includes(GOOGLE) ? ['google'] : []),
+    ].join(',');
+  }
   log('');
   if (!changes) log('Nothing to change.');
   else if (!apply) log('Dry run. Nothing was changed. Add --yes to apply.');
   log('Server settings:');
   for (const [k, v] of Object.entries(env)) log(`  ${k}=${v}`);
+  if (poolId) log(`Redirect URI for Apple and Google sign-in: ${redirect}`);
   return { changes, env };
 }
 
@@ -633,6 +1146,27 @@ async function runAws(args: string[]) {
   } catch (e: any) {
     if (e.code === 'ENOENT') throw new Error('the aws CLI is not installed');
     throw new Error(String(e.stderr || e.message).trim());
+  }
+}
+
+/** Hands `input` over in a file only this user can read, so it stays off the command line. */
+async function withInputFile<T>(input: object, use: (url: string) => Promise<T>) {
+  const dir = mkdtempSync(join(tmpdir(), 'zolvery-aws-'));
+  const clean = () => rmSync(dir, { recursive: true, force: true });
+  const stop = () => {
+    clean();
+    process.exit(130);
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  try {
+    const file = join(dir, 'input.json');
+    writeFileSync(file, JSON.stringify(input), { mode: 0o600, flag: 'wx' });
+    return await use(`file://${file}`);
+  } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
+    clean();
   }
 }
 
@@ -664,10 +1198,35 @@ export const awsCli =
       '--no-paginate',
     ];
     if (profile) args.push('--profile', profile);
-    if (input) args.push('--cli-input-json', JSON.stringify(input));
-    const { stdout } = await runAws(args);
-    return stdout.trim() ? JSON.parse(stdout) : {};
+    const { stdout } = input
+      ? await withInputFile(input, (url) => runAws([...args, '--cli-input-json', url]))
+      : await runAws(args);
+    try {
+      return stdout.trim() ? JSON.parse(stdout) : {};
+    } catch {
+      throw new Error(`aws ${service} ${command} answered with something other than JSON`);
+    }
   };
+
+/** Reads a credential from a file, or from the SSM parameter of that name. */
+export async function credential(aws: Aws, flag: string, from: string): Promise<string> {
+  if (!existsSync(from) && /^(\/[\w.-]+){2,}$/.test(from)) {
+    const got = await find(
+      aws('get-parameter', { Name: from, WithDecryption: true }, 'ssm'),
+      /ParameterNotFound/,
+    );
+    const value = got?.Parameter?.Value;
+    if (typeof value !== 'string')
+      throw new Error(`The ${flag} file or SSM parameter was not found`);
+    return value;
+  }
+  try {
+    return readFileSync(from, 'utf8');
+  } catch (e: any) {
+    // Not quoting the argument, in case someone passed the secret itself.
+    throw new Error(`Could not read the ${flag} file (${e.code ?? 'error'})`);
+  }
+}
 
 /** `import.meta.main` is missing before Node 24.2, where the version check must still run. */
 function isEntry() {
@@ -690,9 +1249,26 @@ if (isEntry()) {
         'test-email': { type: 'string' },
         'delivery-confirmed': { type: 'boolean', default: false },
         'no-ses': { type: 'boolean', default: false },
+        apple: { type: 'string' },
+        'apple-client': { type: 'string' },
+        'apple-team': { type: 'string' },
+        'apple-key-id': { type: 'string' },
+        'no-apple': { type: 'boolean' },
+        google: { type: 'string' },
+        'no-google': { type: 'boolean' },
         yes: { type: 'boolean', default: false },
       },
     });
+    for (const p of ['apple', 'google'] as const)
+      if (values[p] !== undefined && values[`no-${p}`])
+        throw new Error(`Use either --${p} or --no-${p}`);
+    const ids = {
+      id: values['apple-client'],
+      team: values['apple-team'],
+      keyId: values['apple-key-id'],
+    };
+    if (values.apple === undefined && Object.values(ids).some((v) => v !== undefined))
+      throw new Error('--apple-client, --apple-team, and --apple-key-id need --apple');
     const test = values['test-email'];
     const confirmed = values['delivery-confirmed'];
     if (values.ses === undefined && (test !== undefined || confirmed))
@@ -700,11 +1276,27 @@ if (isEntry()) {
     if (values.ses !== undefined && values['no-ses'])
       throw new Error('Use either --ses or --no-ses');
     await checkAwsCli();
+    const aws = awsCli(values.region, values.profile);
+    const apple = values['no-apple']
+      ? false
+      : values.apple === undefined
+        ? undefined
+        : appleClient(await credential(aws, '--apple', values.apple), {
+            ...ids,
+            from: values.apple,
+          });
+    const google = values['no-google']
+      ? false
+      : values.google === undefined
+        ? undefined
+        : googleClient(await credential(aws, '--google', values.google));
     await provision({
+      apple,
+      google,
       origins: values.origin,
       region: values.region,
       apply: values.yes,
-      aws: awsCli(values.region, values.profile),
+      aws,
       log: console.log,
       ses: values['no-ses']
         ? false
@@ -719,6 +1311,9 @@ if (isEntry()) {
     );
     console.error(
       'Email: --ses example.com [--test-email you@example.com | --delivery-confirmed], or --no-ses',
+    );
+    console.error(
+      'Sign-in: --apple <key.p8> --apple-client <services id> --apple-team <id> [--apple-key-id <id>], --google <client.json>, --no-apple, --no-google',
     );
     process.exitCode = 1;
   }

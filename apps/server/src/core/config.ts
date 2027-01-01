@@ -100,6 +100,8 @@ export const BUDGET = {
     removePauseMs: 400,
     /** No further try starts after this long. */
     removeMs: 6_000,
+    /** Sign-ins held in memory between two steps, such as on the way back to a phone app. */
+    held: 500,
     /** Largest answer read from the identity provider. */
     responseBytes: 64 * 1024,
     sessionsPerPlayer: 10,
