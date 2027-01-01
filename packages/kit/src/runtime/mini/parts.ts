@@ -93,6 +93,10 @@ export interface Ctx {
   who: (seat: Seat, x: number, y: number, size: number, dim?: boolean) => void;
   /** Notes that a tap area came out smaller than it should. */
   tight: (why: string) => void;
+  /** The width parts are laid out in. */
+  width: number;
+  /** The part as it was before the move, whose shape a passing moment keeps. */
+  was?: { p: Part; columns?: boolean };
 }
 
 export interface Laid {
@@ -150,9 +154,13 @@ export function button(
   else pen.raised(b, fill, round, 2, 2.5);
   const cy = b.y + b.h / 2;
   const size = c.watch ? 13 : 15;
-  let left = b.x + (c.watch ? 6 : 10);
-  let right = b.x + b.w - (c.watch ? 6 : 10);
-  const icon = o.mark || o.art || o.seat !== undefined ? Math.min(20, b.h * 0.5) : 0;
+  let icon = o.mark || o.art || o.seat !== undefined ? Math.min(20, b.h * 0.5) : 0;
+  // A watch squeezes the edges and the icon before it cuts a label off.
+  const snug = c.watch && !o.value && measure(label, 11) > b.w - 12 - (icon ? icon + 6 : 0);
+  const edge = c.watch ? (snug || b.w < 56 ? 4 : 6) : 10;
+  let left = b.x + edge;
+  let right = b.x + b.w - edge;
+  if (snug && icon) icon = Math.min(icon, 11);
   let vw = 0;
   if (o.value) {
     vw = Math.min(measure(o.value, size), b.w * 0.4);
@@ -170,11 +178,12 @@ export function button(
         o.mark === 'heart' || o.mark === 'diamond' ? (o.off || o.main ? ink : '#d42a2a') : ink,
       );
   };
-  const gap = icon ? icon + 6 : 0;
+  const gap = icon ? icon + (snug ? 3 : 6) : 0;
   const room = right - left - gap;
   const sub = o.sub && b.h >= 40;
   const lines = !sub && b.h >= 44 && measure(label, 12) > room ? wrap(label, room, 12, 2) : [label];
-  const fs = lines.length > 1 ? 12 : fit(label, room, size, 11);
+  const least = snug ? 9.5 : 11;
+  const fs = lines.length > 1 ? 12 : fit(label, room, size, least);
   const tw = Math.min(
     room,
     Math.max(...lines.map((l) => measure(l, fs)), sub ? measure(o.sub!, 12, 'body') : 0),
@@ -199,7 +208,7 @@ export function button(
         fill: ink,
         align,
         width,
-        least: 11,
+        least,
       });
     });
 }
@@ -333,7 +342,7 @@ function grid(c: Ctx, p: Of<'grid'>, i: number): Laid {
   const [L, R, T, B] = [sideW(cl.left), sideW(cl.right), sideH(cl.top), sideH(cl.bottom)];
   const live = uses(c, i);
   // Where a whole column is one target, only its width matters.
-  const tallOnly = live && c.tell.columns(i).size > 0;
+  const tallOnly = live && (c.was ? !!c.was.columns : c.tell.columns(i).size > 0);
   const least = !live ? 14 : tallOnly ? leastOf(c) * 0.85 : leastOf(c);
   const top = c.watch ? 56 : 76;
   const ratio = p.wide ?? 1;
@@ -576,34 +585,70 @@ function track(c: Ctx, p: Of<'track'>, i: number): Laid {
 
 // Hand
 
-function hand(c: Ctx, p: Of<'hand'>, i: number): Laid {
+/** What tells one card from another across a move. */
+const faceKey = (f: Face) => JSON.stringify([f.card, f.domino, f.label, f.mark, f.art, f.back]);
+
+function hand(c: Ctx, now: Of<'hand'>, i: number): Laid {
+  // Right after a move the cards that stay keep their places.
+  const was = c.was?.p.kind === 'hand' ? (c.was.p as Of<'hand'>) : undefined;
+  let kept: Map<number, number> | undefined;
+  if (was && now.cards.length <= was.cards.length) {
+    kept = new Map();
+    let k = 0;
+    for (const [j, f] of now.cards.entries()) {
+      while (k < was.cards.length && faceKey(was.cards[k]) !== faceKey(f)) k++;
+      if (k === was.cards.length) {
+        kept = undefined;
+        break;
+      }
+      kept.set(k++, j);
+    }
+  }
+  const p = kept ? was! : now;
   const ratio = p.look === 'tiles' ? 1 : 1.4;
-  const n = Math.max(1, p.most);
-  const step = p.look === 'tiles' ? 34 : c.watch ? 22 : 28;
+  // Dominoes and cards with words need more of their face showing.
+  const wide = c.watch && p.cards.some((f) => f.domino || (!f.card && (f.label?.length ?? 0) > 3));
+  const step = p.look === 'tiles' ? 34 : c.watch ? (wide ? 30 : 22) : 28;
   const big = c.watch ? 40 : 58;
   const lift = c.watch ? 3 : 6;
   const pad = lift + 3;
   const perRow = (w: number) => Math.max(1, Math.floor((w - 12) / step));
-  const rowsFor = (w: number) => (n > perRow(w) && !c.watch ? 2 : 1);
   const live = uses(c, i);
+  const can = (k: number) => c.reach.used.has(i * SPAN + k);
+  // A crowded hand on a watch shows only the cards that can be played.
+  const all = p.cards.map((_, k) => k);
+  const playable = all.filter(can);
+  const few =
+    c.watch &&
+    p.cards.length > perRow(c.width) &&
+    playable.length > 0 &&
+    playable.length < all.length;
+  const deck = few ? playable : all;
+  const n = few ? deck.length : Math.max(1, p.most);
+  const rowsFor = (w: number) => (n > perRow(w) && !c.watch ? 2 : 1);
   // On a watch the arrow that turns the page stands beside the cards.
   const arrow = 26;
   const capOf = (w: number, rows: number) =>
-    c.watch && n > perRow(w) ? perRow(w - arrow) : perRow(w) * rows;
+    c.watch && n > perRow(w) * rows ? perRow(w - arrow) * rows : perRow(w) * rows;
   const pagerH = (w: number, rows: number) => (!c.watch && n > capOf(w, rows) ? PAGER : 0);
-  const cardH = (w: number, k: number) => {
-    const per = Math.ceil(n / rowsFor(w));
+  const cardH = (w: number, k: number, rows = rowsFor(w)) => {
+    const per = Math.ceil(n / rows);
     return clamp(Math.min(k, (w - 4) / Math.min(per, 5)), 28, big) * ratio;
   };
-  const height = (w: number, k: number) => rowsFor(w) * (cardH(w, k) + pad) + pagerH(w, rowsFor(w));
+  const height = (w: number, k: number, rows = rowsFor(w)) =>
+    rows * (cardH(w, k, rows) + pad) + pagerH(w, rows);
+  // A long hand on a watch takes a second row where there is room for one.
+  const folds = (w: number) => c.watch && n > perRow(w);
+  const tall = (w: number, k: number) => (folds(w) ? height(w, 32, 2) : height(w, k));
   return {
     grow: 1,
-    size: (w) => [height(w, c.watch ? 28 : 34), height(w, 50), height(w, big)],
+    size: (w) => [height(w, c.watch ? 28 : 34), tall(w, 50), tall(w, big)],
     draw(r) {
       let rows = rowsFor(r.w);
       if (rows === 2 && r.h < 2 * (40 + lift)) rows = 1;
+      if (folds(r.w) && r.h >= 2 * (28 * ratio + pad) - 0.5) rows = 2;
       const cap = capOf(r.w, rows);
-      const pages = Math.ceil(p.cards.length / cap);
+      const pages = Math.ceil(deck.length / cap);
       const paged = pages > 1;
       const h = r.h - (paged ? pagerH(r.w, rows) : 0);
       const rowH = h / rows;
@@ -611,26 +656,29 @@ function hand(c: Ctx, p: Of<'hand'>, i: number): Laid {
       const cw = ch / ratio;
       if (live && cw < 24) c.tight(`Cards are ${Math.floor(cw)} pt wide`);
       // A watch starts on the first page with a card to play.
-      const first =
-        c.watch && paged ? p.cards.findIndex((_, k) => c.reach.used.has(i * SPAN + k)) : 0;
+      const first = c.watch && paged ? deck.findIndex(can) : 0;
       const page = c.watch
         ? (Math.floor(Math.max(0, first) / cap) + (c.held.pages?.[p.id] ?? 0)) % pages
         : pageOf(c, p, pages);
       const from = page * cap;
-      const shown = p.cards.slice(from, from + cap);
+      const shown = deck.slice(from, from + cap);
       const per = Math.ceil(Math.min(n, cap) / rows);
       const room = r.w - (paged && c.watch ? arrow : 0);
-      const adv = per > 1 ? Math.min(cw + 5, (room - cw) / (per - 1)) : 0;
+      // Few cards on a watch spread out as far as they need.
+      const across = c.watch && rows === 1 && !paged ? Math.max(1, shown.length) : per;
+      const adv = across > 1 ? Math.min(cw + 5, (room - cw) / (across - 1)) : 0;
       for (let row = 0; row < rows; row++) {
         const list = shown.slice(row * per, row * per + per);
         const total = cw + adv * (list.length - 1);
         const x0 = r.x + (room - total) / 2;
         const y0 = r.y + row * rowH + (rowH - ch - lift) / 2 + lift;
-        list.forEach((f, k) => {
-          const t = i * SPAN + from + row * per + k;
+        list.forEach((at, k) => {
+          const j = kept ? kept.get(at) : at;
+          if (j === undefined) return;
+          const f = now.cards[j];
+          const t = i * SPAN + j;
           const on = c.reach.held.has(t) || !!f.on;
-          const can = c.reach.live.has(t);
-          const dim = f.dim || (live && c.acting && !can && !on);
+          const dim = f.dim || (live && c.acting && !c.reach.live.has(t) && !on);
           const q = { x: x0 + k * adv, y: y0 - (on ? lift : 0), w: cw, h: ch };
           const seen = k < list.length - 1 ? adv : cw;
           c.pen.card(f, q, { dim, on, seen });
@@ -1123,7 +1171,8 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
       pen.box(centered(r, r.w, Math.min(r.h, tall)), SOFT, c.watch ? 10 : 14);
       if (live && s < leastOf(c)) c.tight(`Dice are ${Math.floor(s)} pt`);
       const count = p.dice.length || n;
-      const wide = Math.min(cols, count) * (s + gap) - gap;
+      const across = Math.max(count, c.was?.p.kind === 'dice' ? c.was.p.dice.length : 0);
+      const wide = Math.min(cols, across) * (s + gap) - gap;
       const x0 = b.x + (b.w - wide - side) / 2;
       const y0 = b.y + (b.h - (rows * (s + gap) - gap)) / 2;
       for (let k = 0; k < count; k++) {
@@ -1173,7 +1222,12 @@ function dice(c: Ctx, p: Of<'dice'>, i: number): Laid {
           if (p.look === 'pips') pen.pips(v, cx, cy, s, ink);
           else pen.text(String(v), cx, cy, s * 0.5, { fill: ink, width: s - 6 });
         }
-        area(c, t, q, { quiet: !can && p.total !== undefined });
+        // The crown passes over a die the game plays down.
+        const aside = can && !on && p.dim.includes(k);
+        area(c, t, q, {
+          quiet: !can && p.total !== undefined,
+          ...(aside ? { aside: true as const } : {}),
+        });
       }
       if (p.total !== undefined) {
         const k = Math.min(side - 8, b.h, 44) / 2;
@@ -1286,11 +1340,12 @@ function choices(c: Ctx, given: Of<'choices'>, i: number): Laid {
     };
   }
 
-  const n = Math.max(p.most, p.items.length);
+  const shape = c.was?.p.kind === 'choices' ? (c.was.p as Of<'choices'>) : p;
+  const n = Math.max(shape.most, shape.items.length, p.items.length);
   if (!n) return { grow: 0, size: () => [0, 0, 0], draw() {} };
   const longest = Math.max(
     40,
-    ...p.items.map(
+    ...shape.items.map(
       (ch) =>
         measure(ch.label, c.watch ? 13 : 15) +
         (ch.value ? measure(ch.value, 15) + 10 : 0) +
@@ -1298,21 +1353,27 @@ function choices(c: Ctx, given: Of<'choices'>, i: number): Laid {
         24,
     ),
   );
-  const listed = p.look === 'list' || (!p.look && p.items.some((ch) => ch.sub) && n > 2);
-  const rowH = p.items.some((ch) => ch.sub)
-    ? c.watch
-      ? 44
-      : 52
-    : p.look === 'chips'
-      ? c.watch
-        ? 32
-        : 36
-      : bh;
+  const subs = shape.items.some((ch) => ch.sub);
+  const listed = p.look === 'list' || (!p.look && subs && n > 2);
+  const rowH = subs ? (c.watch ? 44 : 52) : p.look === 'chips' ? (c.watch ? 32 : 36) : bh;
   const colsFor = (w: number) => {
     const fitN = Math.max(1, Math.floor((w + gap) / (Math.min(longest, c.watch ? 70 : 130) + gap)));
     let cols =
       p.cols ?? (listed ? (n > 4 && w > 260 && longest < w / 2 ? 2 : 1) : Math.min(n, fitN));
-    if (p.cols && c.watch) cols = Math.min(cols, Math.max(1, Math.floor(w / 56)));
+    // Three short labels share a row on a watch.
+    const snug = (w - gap * (cols - 1)) / cols;
+    const short =
+      !subs &&
+      snug >= 44 &&
+      shape.items.every(
+        (ch) =>
+          !ch.value &&
+          !ch.mark &&
+          !ch.art &&
+          ch.seat === undefined &&
+          measure(ch.label, 12) <= snug - 10,
+      );
+    if (p.cols && c.watch && !short) cols = Math.min(cols, Math.max(1, Math.floor(w / 56)));
     return Math.ceil(n / Math.ceil(n / cols));
   };
   const full = (w: number) => Math.ceil(n / colsFor(w)) * (rowH + gap) - gap;
@@ -1769,7 +1830,7 @@ function scene(c: Ctx, p: Of<'scene'>, i: number): Laid {
 function groups(c: Ctx, p: Of<'groups'>, i: number): Laid {
   const gap = c.watch ? 4 : 5;
   const bh = c.watch ? 30 : 36;
-  const live = !!p.move && c.acting;
+  const live = (!!p.move && c.acting) || (c.was?.p.kind === 'groups' && !!c.was.p.move);
   const foot = live ? bh + gap * 1.5 : 0;
   const most = Math.max(...p.groups.map((g) => g.size));
   const named = p.groups.some((g) => g.label);

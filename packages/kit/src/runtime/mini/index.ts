@@ -42,3 +42,4 @@ export {
   tryMini,
   tryMiniTables,
 } from './trial';
+export { tryWatch, WATCH_FIT, type WatchTrial } from './wrist';

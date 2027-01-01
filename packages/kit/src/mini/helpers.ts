@@ -114,6 +114,8 @@ export function miniRace(
     roll?: Move | null;
     /** Said before the prompt, such as "Another throw." */
     lead?: string;
+    /** The lead in fewer words, for a watch. */
+    brief?: string;
   },
 ): MiniView & { parts: MiniPart[]; moves: MiniMove[] } {
   const count = o.total ?? sumDice;
@@ -145,8 +147,17 @@ export function miniRace(
   }
   const passed = race.passed.filter((t) => t.seat === ctx.me).pop();
   if (prompt && passed && !o.lead) prompt = `No move for ${count(passed.dice)}. Now move ${n}`;
+  const lead = o.brief ?? o.lead;
+  const brief = !prompt
+    ? undefined
+    : lead
+      ? `${lead} Move ${n}`
+      : passed
+        ? `Stuck on ${count(passed.dice)}. Move ${n}`
+        : undefined;
   return {
     prompt,
+    ...(brief && brief.length <= 40 ? { brief } : {}),
     parts: [
       {
         dice: {

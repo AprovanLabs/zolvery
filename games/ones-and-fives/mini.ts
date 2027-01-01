@@ -2,6 +2,7 @@ import { defineMini, MINI_INPUT, type MiniMove } from 'zolvery';
 import { choices, combo, DICE, MAX_ROLLS, type State, score, usable } from './rules';
 
 export default defineMini<State>({
+  watch: 1,
   scored: true,
   order: 3,
   players: 3,

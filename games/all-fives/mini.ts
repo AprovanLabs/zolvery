@@ -28,6 +28,7 @@ function news(e: Event) {
 }
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   accent: 'sea',
   things: {

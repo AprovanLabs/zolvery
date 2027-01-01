@@ -50,6 +50,10 @@ export interface WidgetSetup {
   art: Record<string, PieceArt>;
   settings: Settings;
   order?: number;
+  /** Whether the game suits a watch, or its place in the watch's list. */
+  watch?: boolean | number;
+  /** Whether the summary's scores are worth showing. */
+  scored?: true;
 }
 
 /** A widget's checked view of one match, in the game's own cell order. */
@@ -111,7 +115,11 @@ export function widgetSetup(v: any): WidgetSetup {
     art[name] = layers.map(layer);
   }
   const settings = copy<Settings>(v.settings, 'settings', 4000);
-  return isNum(v.order) ? { art, settings, order: v.order } : { art, settings };
+  const out: WidgetSetup = { art, settings };
+  if (isNum(v.order)) out.order = v.order;
+  if (v.watch != null) out.watch = isNum(v.watch) ? v.watch : !!v.watch;
+  if (v.scored) out.scored = true;
+  return out;
 }
 
 function drawn(given: any, seats: number): WidgetPiece {

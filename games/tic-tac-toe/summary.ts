@@ -17,6 +17,7 @@ export default defineSummary<{ cells: (number | null)[]; line: number[] | null }
 }));
 
 export const widget = defineWidget<{ cells: (number | null)[] }>({
+  watch: 2,
   view: (s) => ({
     sides: [...SIDES],
     moves: s.cells.flatMap((p, to) =>

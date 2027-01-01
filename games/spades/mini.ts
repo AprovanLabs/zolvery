@@ -25,6 +25,7 @@ const bidSaid = (n: number) => (n ? String(n) : 'nil');
 const BIDS = Array.from({ length: 14 }, (_, i) => i);
 
 export default defineMini<r.View>({
+  watch: false,
   scored: true,
   accent: 'sky',
   settings: { target: '0' },

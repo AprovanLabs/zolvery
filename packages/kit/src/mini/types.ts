@@ -660,6 +660,11 @@ export interface MiniView extends MiniDescribed {
    * `{1's}` says whose, and `{1:take|takes}` picks the verb that goes with that name.
    */
   prompt?: string;
+  /**
+   * The prompt in fewer words for a watch, up to 40 characters. About 30 fit
+   * between two scores. Screen readers still hear `prompt`.
+   */
+  brief?: string;
   /** Defaults to the summary's board. */
   parts?: MiniPart[];
   moves?: MiniMove[];
@@ -712,7 +717,11 @@ export interface Mini<V = any> {
    * a two-player game shows the prompt in the bar.
    */
   lines?: 0 | 1 | 2 | 3;
-  /** Whether the game suits a watch. Defaults to whether its layout fits one. */
-  watch?: boolean;
+  /**
+   * The game's place in the watch's list, lower first and apart from `order`.
+   * `false` keeps it off watches. Either way a trial decides whether the game
+   * suits a watch, and games without a place follow those with one.
+   */
+  watch?: boolean | number;
   view(view: V, ctx: MiniContext): MiniView;
 }

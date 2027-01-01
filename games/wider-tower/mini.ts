@@ -42,6 +42,7 @@ function dead(pegs: Pegs, goal: number) {
 }
 
 export default defineMini<State>({
+  watch: 7,
   accent: 'sea',
   things: {
     goal: { aliases: ['goal', 'flag', 'flagged peg', 'home'], about: ['every disc belongs here'] },

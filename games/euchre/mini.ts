@@ -26,6 +26,7 @@ const tricks = (n: number) => `${n} trick${n === 1 ? '' : 's'}`;
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 
 export default defineMini<r.View>({
+  watch: false,
   order: 12,
   scored: true,
   things: {

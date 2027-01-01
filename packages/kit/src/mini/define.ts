@@ -54,6 +54,7 @@ export function createMini(mini: Mini, fn?: Summarizer | null, other?: (input: a
                 accent: mini.accent,
                 lines: mini.lines,
                 watch: mini.watch,
+                scored: mini.scored,
               }
             : {}),
         };

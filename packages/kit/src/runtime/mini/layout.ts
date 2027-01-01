@@ -18,6 +18,7 @@ import {
   Pen,
   type Rect,
   seatColor,
+  twoLines,
   wrap,
 } from './paint';
 import { type Area, button, type Ctx, type Laid, layPart } from './parts';
@@ -60,6 +61,8 @@ export interface MiniFrame {
   watching?: boolean;
   /** A passing moment, with nothing to tap. */
   still?: boolean;
+  /** The moment before the move that led to a still one, whose layout it keeps. */
+  was?: MiniFrame;
 }
 
 /** The button at the end of the bar. */
@@ -104,6 +107,17 @@ export interface MiniLayout {
   status: string;
   /** Why the layout doesn't fit, when it doesn't. */
   tight?: string;
+  /** Words in a watch's bar that were cut off. */
+  cut?: string;
+}
+
+/** Where each part of a layout went. */
+export interface Placed {
+  p: Part;
+  i: number;
+  r: Rect;
+  used: number[];
+  columns: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -169,7 +183,12 @@ function column(parts: Laid[], r: Rect, gap: number) {
 
 const BOARD = new Set(['grid', 'track', 'scene']);
 
-function arrange(items: { p: Part; l: Laid }[], r: Rect, gap: number, c: Ctx) {
+function arrange(
+  items: { p: Part; l: Pick<Laid, 'size' | 'grow' | 'draw' | 'narrow'> }[],
+  r: Rect,
+  gap: number,
+  c: Ctx,
+) {
   if (!items.length) return;
   const all = items.map((i) => i.l);
   const stacked = share(all, r.w, r.h - gap * (all.length - 1));
@@ -241,17 +260,77 @@ function finish(areas: Area[], w: number, h: number): Area[] {
     .map(({ minor: _, ...a }) => a);
 }
 
+type Room = { w: number; h: number; room: MiniRoom };
+
+/** Where the parts of `f` go, looking past a menu opened over them. */
+function placedIn(f: MiniFrame, setup: MiniSetup, size: Room, chrome: MiniChrome): Placed[] {
+  const plan: Placed[] = [];
+  lay(f, setup, size, chrome, plan);
+  if (!plan.length && f.held.path?.length) {
+    const { path: _, ...held } = f.held;
+    lay({ ...f, held }, setup, size, chrome, plan);
+  }
+  return plan;
+}
+
+const STRIPS = new Set(['choices', 'stats', 'dice', 'keys']);
+
+/** The place each of `parts` keeps, or null when they differ too much to keep any. */
+function keep(plan: Placed[], parts: { p: Part; i: number }[]) {
+  const free = plan.slice();
+  const out = new Map<number, { at: Placed; same: boolean }>();
+  const pair = (fits: (a: Part, b: Part) => boolean, same: boolean) => {
+    for (const { p, i } of parts) {
+      if (out.has(i)) continue;
+      const k = free.findIndex((q) => fits(q.p, p));
+      if (k >= 0) out.set(i, { at: free.splice(k, 1)[0], same });
+    }
+  };
+  pair((a, b) => a.kind === b.kind && a.id === b.id, true);
+  pair((a, b) => a.kind === b.kind, true);
+  if (!out.size) return null;
+  // A strip that took another's place is drawn there. A hand that appears
+  // where buttons stood waits for the next turn.
+  pair((a, b) => STRIPS.has(a.kind) && STRIPS.has(b.kind), false);
+  return parts.every(({ p, i }) => out.has(i) || STRIPS.has(p.kind) || p.kind === 'hand')
+    ? out
+    : null;
+}
+
 /** Lays out `f` in `w` by `h` points. */
 export function layMini(
   f: MiniFrame,
   setup: MiniSetup,
-  size: { w: number; h: number; room: MiniRoom },
+  size: Room,
   chrome: MiniChrome,
+): MiniLayout {
+  const plan = f.still && f.was && !f.over ? placedIn(f.was, setup, size, chrome) : [];
+  return lay(f, setup, size, chrome, [], plan);
+}
+
+/** Lays out `f` and tells where each part went. */
+export function layMiniPlaced(f: MiniFrame, setup: MiniSetup, size: Room, chrome: MiniChrome) {
+  const placed: Placed[] = [];
+  const layout = lay(f, setup, size, chrome, placed);
+  return { layout, placed };
+}
+
+function lay(
+  f: MiniFrame,
+  setup: MiniSetup,
+  size: Room,
+  chrome: MiniChrome,
+  plan: Placed[],
+  kept: Placed[] = [],
 ): MiniLayout {
   const { w, h } = size;
   const watch = size.room === 'watch';
   const s = f.shown;
-  const held = f.still ? {} : f.held;
+  const held: MiniHeld = f.still
+    ? kept.length && f.was?.held.pages
+      ? { pages: f.was.held.pages }
+      : {}
+    : f.held;
   const tell = teller(s, held, f.me, chrome.names);
   const name = tell.name;
   const fill = (t?: string) => (t ? nameSeats(t, f.me, chrome.names) : '');
@@ -276,6 +355,14 @@ export function layMini(
         : own);
   if (f.over) prompt = fill(f.said) || own;
   if (chrome.words && !f.over && !held.path?.length && !f.said) prompt = chrome.words;
+  // A watch draws shorter words where it can. Spoken ones stay whole.
+  let drawn = prompt;
+  if (watch && !f.over) {
+    if (prompt === own && own && s.brief) drawn = fill(s.brief);
+    else if (drawn === 'Choose where to move') drawn = 'Where to?';
+  }
+  const hint =
+    watch && !f.over && !chrome.people && !mine && other !== undefined ? 'Thinking…' : stock;
   const verdict = f.over ? (chrome.words ?? stock) : '';
   const status = [
     f.over ? verdict : stock,
@@ -294,6 +381,8 @@ export function layMini(
   const build = (passive: boolean, bare = false, only = false) => {
     const pen = new Pen(setup.art, setup.accent);
     let tight: string | undefined;
+    let cut: string | undefined;
+    plan.length = 0;
     const areas: Area[] = [];
     const who: Ctx['who'] = (seat, x, y, d, dim) => {
       const p = s.sides[seat] ?? { seat };
@@ -343,6 +432,7 @@ export function layMini(
       tight: (why) => {
         tight ??= why;
       },
+      width: w - (watch ? 16 : 24),
     };
 
     const pad = watch ? 8 : 12;
@@ -368,15 +458,20 @@ export function layMini(
     let inBar = '';
     let strong = false;
     if (watch) {
-      inBar = f.over ? verdict : prompt || stock;
+      inBar = f.over ? verdict : drawn || hint;
       strong = true;
       // A longer prompt gets lines of its own.
       if (!f.over && lines > 1) {
+        const text = inBar;
         inBar = '';
         const q = take(lines * 15);
-        const ls = wrap(prompt || stock, q.w, 13, lines);
+        const two = twoLines(text, q.w, 13, 10);
+        if (!two) cut = text;
+        const ls = two?.lines ?? wrap(text, q.w, 13, lines);
         ls.forEach((l, i) => {
-          pen.text(l, w / 2, q.y + q.h / 2 + (i - (ls.length - 1) / 2) * 15, 13, { width: q.w });
+          pen.text(l, w / 2, q.y + q.h / 2 + (i - (ls.length - 1) / 2) * 15, two?.size ?? 13, {
+            width: q.w + 1,
+          });
         });
       }
     } else {
@@ -522,8 +617,35 @@ export function layMini(
       const involved = new Set(
         [...ahead, ...picks.flatMap((p) => [...p.from, p.submit])].map((t) => Math.floor(t / SPAN)),
       );
-      let items = s.parts
-        .map((p, i) => ({ p: passive && p.kind === 'choices' ? { ...p, range: undefined } : p, i }))
+      const shown = s.parts.map((p, i) => ({
+        p: passive && p.kind === 'choices' ? { ...p, range: undefined } : p,
+        i,
+      }));
+      const places = kept.length
+        ? keep(
+            kept,
+            shown.filter(
+              ({ p, i }) => !(watch && p.optional) && layPart(c, p, i).size(body.w)[2] > 0,
+            ),
+          )
+        : null;
+      if (places)
+        for (const { p, i } of shown) {
+          const place = places.get(i);
+          if (!place) continue;
+          const { at, same } = place;
+          const used = new Set(same ? at.used.map((t) => i * SPAN + t) : []);
+          layPart(
+            {
+              ...c,
+              reach: { ...empty, used },
+              ...(same ? { was: { p: at.p, columns: at.columns } } : {}),
+            },
+            p,
+            i,
+          ).draw(at.r);
+        }
+      let items = (places ? [] : shown)
         .filter(({ p }) => !(watch && p.optional))
         .filter(
           ({ p, i }) =>
@@ -531,7 +653,21 @@ export function layMini(
             involved.has(i) ||
             (p.kind === 'choices' && !!p.range && atHand(s, held, p.range)),
         )
-        .map(({ p, i }) => ({ p, l: layPart(c, p, i) }))
+        .map(({ p, i }) => {
+          const l = layPart(c, p, i);
+          const draw = (r: Rect) => {
+            const used = [...c.reach.used].filter((t) => Math.floor(t / SPAN) === i);
+            plan.push({
+              p,
+              i,
+              r,
+              used: used.map((t) => t % SPAN),
+              columns: p.kind === 'grid' && c.tell.columns(i).size > 0,
+            });
+            l.draw(r);
+          };
+          return { p, l: { ...l, draw } };
+        })
         .filter(({ l }) => l.size(body.w)[2] > 0);
       const needs = () => sum(items.map(({ l }) => l.size(body.w)[0])) + gap * (items.length - 1);
       if (needs() > body.h + 1) items = items.filter(({ p }) => !p.optional);
@@ -543,8 +679,9 @@ export function layMini(
       ? { x: pad, y: 4, w: w - 2 * pad, h: barH }
       : { x: 4, y: h - barH - 4, w: w - 8, h: barH };
     const aside = c.acting && r.live.has(CONTROL.menu);
-    drawBar(c, f, chrome, sides, bar, inBar, strong, aside, bare);
-    return { pen, areas, tight };
+    const said = watch && !f.over && inBar ? prompt || stock : inBar;
+    cut ??= drawBar(c, f, chrome, sides, bar, inBar, strong, aside, bare, said);
+    return { pen, areas, tight, cut };
   };
 
   // A match that can only be watched offers the way to the full game.
@@ -556,6 +693,7 @@ export function layMini(
     out = build(idle, false, true);
   }
   const tight = f.stuck ? undefined : out.tight;
+  const cut = out.cut;
   const over = () => out.areas.filter(touches).length > MINI_LIMITS.taps;
   // A full board takes the places of the bar's buttons.
   if (over() && acting) out = build(idle, true, only);
@@ -575,6 +713,7 @@ export function layMini(
     private: s.private && !f.watching,
     status,
     ...(tight || many ? { tight: tight ?? 'More than 100 places to tap' } : {}),
+    ...(cut && !f.over ? { cut } : {}),
   };
 }
 
@@ -621,6 +760,7 @@ function drawBar(
   strong: boolean,
   aside: boolean,
   bare: boolean,
+  said: string,
 ) {
   const { pen, watch } = c;
   const s = f.shown;
@@ -699,9 +839,8 @@ function drawBar(
       label: about ? `Open ${chrome.name}. ${about}` : `Open ${chrome.name}`,
       open: true,
     });
-  else if (about)
-    c.areas.push({ r: mid, label: watch && words ? sentences([words, about]) : about });
-  else if (watch && words) c.areas.push({ r: mid, label: words });
+  else if (about) c.areas.push({ r: mid, label: watch && said ? sentences([said, about]) : about });
+  else if (watch && said) c.areas.push({ r: mid, label: said });
 
   const mark = (side: Side, x: number) => {
     const on = lit(side);
@@ -713,7 +852,23 @@ function drawBar(
       pen.mark('crown', x - ring * 0.75, cy - ring * 0.7, k * 1.2);
     }
   };
+  let cut: string | undefined;
   const say = (text: string, a: number, b: number, bold = strong) => {
+    if (watch && text) {
+      // Two lines fit inside the strip, so a long prompt moves nothing below.
+      const room = Math.max(1, b - a - 4);
+      const two = twoLines(text, room, 12, 9.5, 11);
+      if (two) {
+        const ls = two.lines;
+        ls.forEach((l, i) => {
+          pen.text(l, (a + b) / 2, cy + (i - (ls.length - 1) / 2) * (two.size + 1), two.size, {
+            width: room + 1,
+          });
+        });
+        return;
+      }
+      cut = text;
+    }
     if (text && b - a > 20)
       pen.text(text, (a + b) / 2, cy, bold ? (watch ? 12 : 14) : 13, {
         width: b - a - 6,
@@ -741,8 +896,11 @@ function drawBar(
       x += 30;
     }
     const text = words || (watch ? chrome.name : '');
-    if (watch) say(text, x, right - sw);
-    else if (text)
+    if (watch) {
+      say(text, x, right - sw);
+      return cut;
+    }
+    if (text)
       pen.text(text, x + 2, cy, strong ? 14 : 13, {
         align: 'left',
         width: right - sw - x - 4,
@@ -759,8 +917,11 @@ function drawBar(
     mark(b, right - ring);
     num(scoreOf(b), right - ring * 2 - 4, 'right', lit(b));
     const edge = Math.max(width(a), width(b));
-    say(words, left + edge, right - edge);
-    return;
+    // A long prompt on a watch uses the room beside the shorter score.
+    if (watch && words && measure(words, 11) > right - left - 2 * edge - 4)
+      say(words, left + width(a), right - width(b));
+    else say(words, left + edge, right - edge);
+    return cut;
   }
 
   // On a watch, words matter more than every score.
@@ -771,7 +932,7 @@ function drawBar(
     const sw = score ? measure(score, fs) + 4 : 0;
     if (score) num(score, right, 'right', true);
     say(words, left + ring * 2, right - sw);
-    return;
+    return cut;
   }
   const shown = watch ? sides.slice(0, 3) : sides;
   if (watch && !shown.some(lit)) {
