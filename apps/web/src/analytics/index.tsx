@@ -28,10 +28,15 @@ function Overlay() {
   if (!now?.prompt || QUIET.test(path)) return null;
   const ask = now.prompt === 'ask';
   const what = analytics?.replay
-    ? 'which pages and games people use, record some visits with personal details hidden, and find errors'
-    : 'which pages and games people use and find errors';
+    ? 'which games people play, record visits with personal details hidden, and find errors'
+    : 'which games people play and find errors';
   return (
-    <aside className="analytics-ask" aria-label="Website analytics" data-replay="show">
+    <aside
+      className="analytics-ask"
+      aria-label="Website analytics"
+      data-replay="show"
+      data-waits={ask || undefined}
+    >
       <div>
         <h2>{ask ? 'Help us improve Zolvery?' : 'We measure visits to improve Zolvery'}</h2>
         <p>

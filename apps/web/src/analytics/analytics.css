@@ -15,6 +15,10 @@
   --away: 0 12px;
   animation: var(--appear);
 }
+/* A question can wait until the match is left. A notice that measuring began cannot. */
+body:has(.play:not([data-setup])) .analytics-ask[data-waits] {
+  display: none;
+}
 .analytics-ask h2 {
   margin: 0 0 4px;
   color: var(--ink);

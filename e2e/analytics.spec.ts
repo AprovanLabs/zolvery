@@ -206,7 +206,10 @@ test('counts games played and leaves the game out of recordings', async ({ page,
 
 test('a refusal is remembered', async ({ page, context }) => {
   const ph = await posthog(context);
-  await page.goto(server.url);
+  await page.goto(`${server.url}/play/four-in-a-row?mode=local`);
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  await expect(ask(page)).toBeHidden();
+  await move(page, '/');
   await ask(page).getByRole('button', { name: 'No thanks' }).click();
   await page.reload();
   await expect(page.locator('a[href^="/play/"]').first()).toBeVisible();

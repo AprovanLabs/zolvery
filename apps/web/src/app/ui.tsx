@@ -1568,11 +1568,13 @@ export function ModeBar<T extends string>({
   modes,
   value,
   onChange,
+  replay,
 }: {
   label: string;
   modes: readonly ModeOption<T>[];
   value: T;
   onChange: (id: T) => void;
+  replay?: Replay;
 }) {
   const id = useId();
   const bar = useRef<HTMLFieldSetElement>(null);
@@ -1612,6 +1614,7 @@ export function ModeBar<T extends string>({
     <fieldset
       ref={bar}
       className="mode-bar unselectable"
+      data-replay={replay}
       aria-label={label}
       data-strong={shown?.strong || undefined}
       data-held={held !== null || undefined}
