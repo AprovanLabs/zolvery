@@ -1,0 +1,9 @@
+{
+  "category": "sports",
+  "tags": ["aiming", "classic"],
+  "length": "quick",
+  "aliases": ["ten-pin bowling", "tenpin", "bowling alley", "strike", "spare"],
+  "app": {
+    "chat": { "players": 2, "sizes": [2, 3, 4], "settings": { "frames": "5" }, "order": 28 }
+  }
+}

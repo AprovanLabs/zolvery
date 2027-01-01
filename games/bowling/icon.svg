@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Bowling</title>
+  <path d="M70 234C54 208 44 184 44 158C44 128 72 112 72 88C72 76 64 68 64 52C64 32 78 20 94 20C110 20 124 32 124 52C124 68 116 76 116 88C116 112 144 128 144 158C144 184 134 208 118 234Z"/>
+  <path d="M74 92H114" fill="none" stroke-width="12"/>
+  <circle cx="170" cy="172" r="64" fill="#7aa2ff"/>
+  <circle cx="152" cy="148" r="9" fill="#111" stroke="none"/>
+  <circle cx="182" cy="142" r="9" fill="#111" stroke="none"/>
+  <circle cx="174" cy="176" r="12" fill="#111" stroke="none"/>
+</svg>
