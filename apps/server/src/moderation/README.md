@@ -15,6 +15,15 @@ Signed-in players report games, leaderboard entries, other players, and their pr
 - First-party games and moderators can't be hidden.
 - A maker can report a suggestion from [AI help](../assist/README.md) with the target `{ kind: 'ai', job }`. The report keeps a copy of the request and up to 8,000 characters of the model's answer. Only that maker saw it, so moderators review and close the case.
 
+## Email alerts
+
+With [email](../mail/README.md) on, a new report sends an email to `ZOLVERY_REPORT_EMAIL`. Without that setting alerts are off. See the [decision](../../../../docs/decisions/2026-12-31-report-alerts.md).
+
+- The first report after a quiet hour is sent at once. Reports in the hour after an email wait and go together in the next. Reports closed meanwhile are left out. The limits are in `BUDGET.reportAlerts`.
+- The email counts reports by kind and reason and links to `/moderation`. It holds no names, notes, or content.
+- `mod_alerts` remembers the newest report covered, so waiting reports survive a restart. The first email after turning alerts on covers every open report.
+- A failed email is logged and tried again after five minutes. Each failure in a row doubles the wait, up to an hour. Reporting never waits for email.
+
 ## Judged entries
 
 Entries of [judged boards](../matches/README.md) get more. `BOARDS.oversight` (`boards/oversight.ts`) holds the rules and `BUDGET.judging` the limits. See the [decision](../../../../docs/decisions/2026-12-31-moderating-judged-entries.md).

@@ -463,6 +463,20 @@ export const BUDGET = {
     /** How long a page waits for a summary before going without. */
     summaryMs: 1500,
   },
+  /** Email the server sends. */
+  mail: {
+    callMs: 10_000,
+    answerBytes: 16 * 1024,
+  },
+  /** Email about new reports. */
+  reportAlerts: {
+    /** Least time between two emails. Reports in between go in the next. */
+    gapMs: 3600_000,
+    /** How often waiting reports are looked for. */
+    checkMs: 60_000,
+    /** Pause after an email fails. It doubles with each failure in a row, up to `gapMs`. */
+    retryMs: 5 * 60_000,
+  },
   notifications: {
     /** Devices that get notifications, in all and for one player. A player's oldest go first. */
     total: 20_000,
