@@ -1,0 +1,22 @@
+// Video for $NAME: playalong, two rounds of a 3 second countdown and a 3 second answer.
+// See marketing/README.md and capture/spec.ts.
+import { video, moment } from 'kit';
+
+// `pnpm marketing tool scout $SLUG` shows selectors. `pnpm marketing tool seeds $SLUG` lists seeds.
+// Many puzzles take their whole answer as one move. For those, write a take whose `play`
+// clicks through the last steps. cabbage-watch.ts and mark-the-map.ts show how.
+const round = (seed: number) => moment({ open: { seed }, at: -3, n: 3, gap: 0.8, lead: 0.3, tail: 1.4 });
+
+export default video({
+  // The question for the first round, on screen from the first frame.
+  hook: 'TODO question for $NAME',
+  // One or two plain sentences. The link and hashtags are added.
+  caption: 'TODO one or two plain sentences.',
+  takes: { a: round(1), b: round(2) },
+  parts: [
+    // The countdown holds on `from`. Then the footage plays to `to`.
+    { take: 'a', from: 0, to: 'end', say: 'TODO prompt', cap: 'TODO the answer' },
+    { take: 'b', from: 0, to: 'end', head: 'TODO second question', say: 'TODO prompt', cap: 'TODO the answer' },
+  ],
+  // find: { best: async (s) => { ... } },   run with `pnpm marketing tool find $SLUG best`
+});

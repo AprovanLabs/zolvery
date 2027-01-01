@@ -1,5 +1,5 @@
-// What one file in specs/games/ describes: the hook, the format, the music, and
-// the scripted play for a single game's video.
+// What one file in specs/games/ describes: the hook, the captions, and the
+// scripted play for a single game's video.
 import type { Cap } from './lib';
 import type { sim } from './sim';
 
@@ -37,52 +37,46 @@ export type Step =
   | { until: 'turn' | 'over' | string; max?: number }
   | { cue: string; force?: number; delay?: number };
 
-/** One stretch of footage in the finished video. */
-export type Shot = {
+/** One part of the video. The format fixes how many there are and how long each lasts. */
+export type Part = {
   take?: string;
   from?: At;
   to?: At;
-  speed?: number;
-  /** Fixed length in seconds. Speed is fitted to it unless `hold` is set. */
-  dur?: number;
-  /** Freeze on `from` for `dur` seconds. */
-  hold?: boolean;
-  /** Replaces the headline for this shot. */
-  head?: string;
-  /** Caption under the board, or several timed to the take. */
-  cap?: string | [At, string][];
-  /** Play-along countdown of this many seconds while the frame holds. */
-  think?: number;
-  /** Prompt beside the countdown. */
+  /** Several stretches of the take joined inside this part: [from, to, relative speed]. Replaces from and to. */
+  seg?: [At, At, number?][];
+  /** Caption under the board while the footage plays. */
+  cap: string;
+  /** Play-along only: the prompt beside the countdown, which holds on the first frame. */
   say?: string;
+  /** Play-along only: replaces the headline for this round. */
+  head?: string;
   cam?: Cam[];
-  /** Cut in with a slide even when the take is unchanged. */
+  /** Walkthrough only: true forces a transition in, false forces a straight cut. */
   cut?: boolean;
-  /** Crop of the take, [x, y, w, h] in 0-1. */
-  crop?: [number, number, number, number];
+  /** Crop of the take, [x, y, w, h] in 0-1, or a region's name. */
+  crop?: [number, number, number, number] | string;
   /** Forces the board's shape (width / height). Footage fills it and `cam` pans across. */
   aspect?: number;
   /** Extra catalog sounds, [at, name, force]. */
   sfx?: [At, string, number?][];
 };
 
-export type Format = 'walkthrough' | 'playalong' | 'highlights';
+type Sim = ReturnType<typeof sim>;
 
+/** Everything about one game's video. kit/series.mjs sets its length, format, music, and ending. */
 export type Video = {
-  format: Format;
   /** On screen from the first frame. Two short lines at most. */
   hook: string;
-  /** A track from audio/tracks.mjs, a style from audio/styles.mjs, or { style, seed, bpm, key }. */
-  music: string | { style: string; seed?: string | number; bpm?: number; key?: string };
-  /** The post's text. */
+  /** One or two sentences for the post. The toolkit adds the link and hashtags. */
   caption: string;
-  /** Line under the game's name on the closing logo card. */
-  end?: string;
-  name?: string;
   takes: Record<string, Take>;
-  shots: Shot[];
+  parts: Part[];
+  /** Another music mood from those the category allows in kit/series.mjs, when the usual one doesn't suit the game. */
+  mood?: string;
   /** Hide touch rings. */
   quiet?: boolean;
+  /** Searches for seeds and moments, run with `pnpm marketing tool find <slug> [name] [args]`. */
+  find?: Record<string, (s: Sim, ...args: string[]) => any>;
 };
 
 export const video = (v: Video) => v;
