@@ -86,13 +86,19 @@ test('keeps the buttons in place and in reach on a short phone', async ({ page }
   await page.setViewportSize({ width: 360, height: 640 });
   const { game, button } = await open(page);
   const top = async (name = 'Name it') => Math.round((await button(name).boundingBox())!.y);
+  // Wait for the layout to learn how tall the screen is.
+  let first = -1;
   await expect
-    .poll(async () => {
-      const box = (await button('Name it').boundingBox())!;
-      return box.y + box.height;
-    })
-    .toBeLessThanOrEqual(640);
-  const first = await top();
+    .poll(
+      async () => {
+        const box = (await button('Name it').boundingBox())!;
+        const settled = first === Math.round(box.y) && box.y + box.height <= 640;
+        first = Math.round(box.y);
+        return settled;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
   for (const tab of ['Legs', 'Extras', 'Eyes']) {
     await button(tab).click();
     await game.locator('.m-part').last().click();

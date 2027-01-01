@@ -386,6 +386,8 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
               ? `Parts with a symbol help it ${missing.map((t) => TRAITS[t].toLowerCase()).join(' and ')}.`
               : 'It has all it needs. Name it when you like it.'));
 
+  // A short tab spreads its parts over the same space as a full one.
+  const few = day.tray[tab].length <= 4 && day.tray.extra.length > 4;
   // The whole maker fits the screen, and the tray keeps room for its fullest tab.
   const rows = Math.min(2, Math.ceil(Math.max(...KINDS.map((k) => day.tray[k].length)) / 4));
   const fit = { '--m-room': `${room.height}px`, '--m-rows': rows } as CSSProperties;
@@ -449,7 +451,7 @@ function Maker({ state, move, myTurn, daily }: ViewProps<typeof game>) {
                     setSaid(null);
                   }}
                 />
-                <Row key={tab} columns={4} className="m-tray">
+                <Row key={tab} columns={few ? 2 : 4} className={few ? 'm-tray m-few' : 'm-tray'}>
                   {day.tray[tab].map((id) => (
                     <PartTile
                       key={id}
