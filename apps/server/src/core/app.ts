@@ -94,8 +94,16 @@ export interface Players {
   ): void;
   /** Hides or restores a player. False when there is no such player. */
   setHidden(id: string, hidden: boolean): Promise<boolean>;
-  /** Runs inside the transaction that hides or restores a player. */
+  /** Runs inside the transaction that hides or restores a player. Suspension counts as hiding. */
   onHide(hook: (id: string, hidden: boolean) => Promise<void>): void;
+  /**
+   * Shuts a player out, or lets them back in. Suspending ends their sessions and
+   * API tokens, refuses sign-in, and hides them. Lifting it leaves a moderator's
+   * hiding in place. False when there is no such player.
+   */
+  setSuspended(id: string, suspended: boolean): Promise<boolean>;
+  /** Suspended players, the latest first. */
+  suspended(limit: number): Promise<{ id: string; name: string; guest: boolean; at: number }[]>;
 }
 export const PLAYERS = serviceKey<Players>('players');
 

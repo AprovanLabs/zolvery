@@ -141,6 +141,14 @@ The server writes entries with `journal.record()` before the deletion commits, s
 
 Deletion runs as one transaction, and a hook that throws refuses it. When that transaction is too large for the database and some feature supplied a `drain`, deletion goes on in stages: the server records it, ends the player's sessions and API tokens, runs each `drain`, and then deletes the rest in one transaction. A staged deletion that was cut short finishes at the next start, within ten minutes, or when its owner next signs in. Until then nobody can sign in to that account.
 
+## Suspension
+
+`people.setSuspended(id, true)` shuts a player out when a parent withdraws consent for the iPhone app. See [age assurance](../consent/README.md). It ends their sessions and API tokens, refuses sign-in with `/signin?error=suspended`, and withholds their roles. `suspensions` records when.
+
+`players.hidden` holds one bit for moderation and one for suspension, so anything but 0 hides the player and `onHide` hears only the change between shown and hidden. Lifting either leaves the other in place.
+
+The owner of a suspended account deletes it through `POST /api/auth/leave`, which starts a fresh sign-in and deletes only a suspended account. The handoff and Apple revocation apply as in any deletion.
+
 ## Storage
 
 - The server remembers up to `BUDGET.auth.cached` sessions and players in memory, so identifying a returning player costs no query. Every change to a player or session in `players.ts` forgets what was remembered, and sign-out, deletion, hiding, and role changes apply to the next request. Reads inside a transaction go to the database. Only `players.ts` writes `players` and `sessions`.

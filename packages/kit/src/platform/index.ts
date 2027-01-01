@@ -12,6 +12,7 @@ export * from './billing';
 export * from './boards';
 export * from './bridge';
 export * from './can';
+export * from './consent';
 export * from './discovery';
 export * from './editor';
 export * from './favorites';

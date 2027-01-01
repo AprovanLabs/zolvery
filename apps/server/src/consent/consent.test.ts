@@ -1,0 +1,320 @@
+import { X509Certificate } from 'node:crypto';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { defineGame } from 'zolvery/guest';
+import { IOS_APP_ID, IOS_BUNDLE, TERMS_VERSION } from 'zolvery/platform';
+import { cookieFrom, signIn, signInFrom, visit } from '../auth/testing';
+import { PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
+import { arena } from '../matches/testing';
+import moderation from '../moderation';
+import { notificationsFeature } from '../notifications';
+import tables from '../tables';
+import { atTable, count, probed, rally } from '../tables/testing';
+import { consentFeature } from '.';
+import { APPLE_ROOT, appleVerifier, Unverified } from './apple';
+import { fakeAppStore, rescind, transaction, unsigned } from './testing';
+
+const apple = fakeAppStore();
+const trust = { roots: [apple.root], bundle: IOS_BUNDLE, appId: IOS_APP_ID, unsigned: false };
+const verifier = appleVerifier(trust);
+const DAY = 86_400_000;
+
+it('trusts Apple Root CA - G3', () => {
+  expect(new X509Certificate(APPLE_ROOT).fingerprint256.replaceAll(':', '')).toBe(
+    '63343ABFB89A6A03EBB57E9B3F5FA7BE7C4F5C756F3017B3A8C488C3653E9179',
+  );
+  const real = appleVerifier({ ...trust, roots: [APPLE_ROOT] });
+  expect(() => real.install(apple.signed(transaction('1')))).toThrow(Unverified);
+});
+
+it('reads what the App Store signed', () => {
+  expect(verifier.install(apple.signed(transaction('71134')))).toEqual({
+    id: '71134',
+    environment: 'Production',
+  });
+  expect(verifier.install(apple.signed(transaction(undefined, 'Sandbox')))).toEqual({
+    id: null,
+    environment: 'Sandbox',
+  });
+  const inner = apple.signed(transaction('7', 'Sandbox'));
+  expect(verifier.notice(apple.signed(rescind(inner, 'Sandbox', 'n-1')))).toEqual({
+    id: 'n-1',
+    type: 'RESCIND_CONSENT',
+    environment: 'Sandbox',
+    rescinded: '7',
+  });
+});
+
+it('refuses anything else', () => {
+  const good = apple.signed(transaction('1'));
+  const [h, p, s] = good.split('.');
+  const forged = Buffer.from(JSON.stringify(transaction('2'))).toString('base64url');
+  const bad: unknown[] = [
+    null,
+    42,
+    'a.b',
+    'a.b.c',
+    unsigned(transaction('1')),
+    `${h}.${forged}.${s}`,
+    `${h}.${p}.`,
+    apple.signed(transaction('1'), { alg: 'none', x5c: apple.x5c }),
+    apple.signed(transaction('1'), { alg: 'ES256', x5c: apple.x5c.slice(1) }),
+    apple.signed(transaction('1'), { alg: 'ES256', x5c: ['a', 'b', 'c'] }),
+    fakeAppStore().signed(transaction('1')),
+    apple.signed({ ...transaction('1'), bundleId: 'com.example' }),
+    apple.signed({ ...transaction('1'), appAppleId: 1 }),
+    apple.signed({ ...transaction('1'), appAppleId: undefined }),
+    apple.signed(transaction('1', 'Xcode')),
+    apple.signed(transaction('1', 'LocalTesting')),
+    apple.signed({ ...transaction('1'), receiptCreationDate: Date.now() - 30 * DAY }),
+    apple.signed({ ...transaction('1'), transactionId: '5' }),
+    apple.signed(transaction('x'.repeat(200))),
+  ];
+  for (const jws of bad) expect(() => verifier.install(jws)).toThrow(Unverified);
+
+  for (const o of [{ leaf: { mark: undefined } }, { issuer: { mark: undefined } }]) {
+    const other = fakeAppStore(o);
+    const v = appleVerifier({ ...trust, roots: [other.root] });
+    expect(() => v.install(other.signed(transaction('1')))).toThrow('purpose');
+  }
+  const plain = fakeAppStore({ issuer: { ca: false } });
+  expect(() =>
+    appleVerifier({ ...trust, roots: [plain.root] }).install(plain.signed(transaction('1'))),
+  ).toThrow('chain');
+
+  const n = rescind(good);
+  for (const notice of [
+    rescind(apple.signed(transaction('1', 'Sandbox'))),
+    rescind(unsigned(transaction('1'))),
+    rescind(apple.signed(transaction(undefined))),
+    { ...n, appData: { ...n.appData, appAppleId: 1 } },
+    { ...n, appData: { ...n.appData, bundleId: 'com.example' } },
+    { ...n, appData: undefined, data: n.appData },
+    { ...n, appData: undefined },
+    { ...n, notificationUUID: undefined },
+  ])
+    expect(() => verifier.notice(apple.signed(notice))).toThrow(Unverified);
+});
+
+const daily = defineGame({
+  name: 'Daily',
+  daily: {},
+  setup: () => ({ done: false }),
+  moves: {
+    stop(s) {
+      s.done = true;
+    },
+  },
+  end: (s) => (s.done ? { winners: [0] } : null),
+  boards: { best: { title: 'Best', period: 'day', score: () => 1 } },
+});
+
+let a: Awaited<ReturnType<typeof arena>>;
+let probe: ReturnType<typeof probed>;
+const limits = { ...BUDGET.consent };
+beforeEach(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  probe = probed(consentFeature(trust));
+  const push = notificationsFeature({
+    accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+    send: async () => 'sent',
+  });
+  a = await arena({ rally, daily }, ['ann', 'bob'], [tables, moderation, push, probe.feature]);
+});
+afterEach(async () => {
+  Object.assign(BUDGET.consent, limits);
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  await a.close();
+});
+
+const link = (who: string | null, id: string, env = 'Production') =>
+  a.as(who)('/app/transaction', { jws: apple.signed(transaction(id, env)) });
+const notify = (payload: object) =>
+  a.as(null)('/app-store/notifications', { signedPayload: apple.signed(payload) });
+const withdraw = (id: string, env = 'Production', uuid?: string) =>
+  notify(rescind(apple.signed(transaction(id, env)), env, uuid));
+const me = async (who: string) => (await a.as(who)('/session')).body.actor.id;
+const people = () => a.app.services.get(PLAYERS);
+const links = () =>
+  a.app.store.all<{ install: string; player: string }>(
+    'SELECT install, player FROM app_installs ORDER BY install, player',
+  );
+async function guest(name = 'gus') {
+  const res = await fetch(`${a.url}/api/tables/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ game: 'rally', name, terms: TERMS_VERSION }),
+  });
+  a.cookies[name] = cookieFrom(res, 'session')!;
+  a.ids[name] = await me(name);
+}
+async function leave(code: string) {
+  const res = await fetch(`${a.url}/api/auth/leave`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  const state = new URL((await res.json()).to, a.url).searchParams.get('state');
+  const done = await visit(
+    a,
+    `/api/auth/callback?state=${state}&code=${code}`,
+    cookieFrom(res, 'flow'),
+  );
+  return done.headers.get('location');
+}
+
+it('links installs to players and keeps nothing else', async () => {
+  expect((await link(null, '1')).status).toBe(401);
+  expect((await link('ann', '1')).body).toEqual({ linked: true });
+  expect((await link('ann', '1')).body).toEqual({ linked: true });
+  expect(await a.app.store.all('SELECT * FROM app_installs')).toEqual([
+    { environment: 'Production', install: '1', player: a.ids.ann, at: expect.any(Number) },
+  ]);
+  const post = (b: object) => a.as('ann')('/app/transaction', b);
+  expect((await post({ jws: apple.signed(transaction(undefined)) })).body).toEqual({
+    linked: false,
+  });
+  expect((await post({ jws: apple.signed(transaction('2')), age: 14 })).status).toBe(400);
+  expect((await post({ jws: unsigned(transaction('2')) })).status).toBe(400);
+  expect((await post({ jws: 'x'.repeat(40_000) })).status).toBe(413);
+  expect(await links()).toHaveLength(1);
+
+  // A new account links before accepting the terms.
+  a.cookies.new = (await signIn(a, 'new', { terms: false })).cookie;
+  expect((await link('new', '3')).status).toBe(200);
+});
+
+it('suspends every linked player when consent is withdrawn', async () => {
+  const t = atTable(a);
+  const x = await t.started();
+  await a.as('ann')('/notifications', { endpoint: 'phone' });
+  await a.as('bob')('/notifications', { endpoint: 'other' });
+  a.cookies.laptop = (await signIn(a, 'ann', { terms: false })).cookie;
+  await guest();
+  await a.visitor('visitor', 'daily');
+  for (const who of ['ann', 'gus', 'visitor']) expect((await link(who, '1')).status).toBe(200);
+  await link('bob', '2');
+
+  expect((await withdraw('1')).status).toBe(200);
+  expect(await me('ann')).toBeNull();
+  expect(await me('laptop')).toBeNull();
+  expect(await me('gus')).toBeNull();
+  expect(await me('bob')).toBe(a.ids.bob);
+  expect((await link('visitor', '1')).status).toBe(401);
+  expect(await a.app.store.all('SELECT player FROM push_devices')).toEqual([{ player: a.ids.bob }]);
+  expect((await t.see('bob', x)).status).toBe('over');
+  expect((await a.as(null)(`/players/${a.ids.ann}`)).status).toBe(404);
+  expect((await signInFrom(a, 'ann', '')).to).toBe('/signin?error=suspended');
+  expect(await people().suspended(10)).toHaveLength(3);
+});
+
+it('ends API tokens and holds back roles', async () => {
+  expect((await a.as('maker')('/tokens', { scope: 'drafts' })).status).toBe(200);
+  await link('maker', '1');
+  await link('mod', '1');
+  await withdraw('1');
+  expect(await count(a.app.store, 'api_tokens')).toBe(0);
+  expect(await people().get(a.ids.mod)).toMatchObject({ hidden: true, moderator: false });
+});
+
+it('handles each notice once and keeps environments apart', async () => {
+  await link('ann', '1', 'Sandbox');
+  await link('bob', '1');
+  const test = {
+    notificationType: 'TEST',
+    notificationUUID: 'test-1',
+    signedDate: Date.now(),
+    data: { bundleId: IOS_BUNDLE, environment: 'Sandbox' },
+  };
+  expect((await notify(test)).status).toBe(200);
+  expect((await notify({ ...test, notificationType: 'DID_RENEW' })).status).toBe(200);
+  expect((await a.as(null)('/app-store/notifications', { signedPayload: 'x' })).status).toBe(400);
+  expect(await count(a.app.store, 'app_store_notices')).toBe(0);
+
+  await withdraw('1', 'Sandbox', 'n-1');
+  expect(await me('ann')).toBeNull();
+  expect(await me('bob')).toBe(a.ids.bob);
+
+  expect((await a.as('bob')('/suspensions')).status).toBe(403);
+  expect((await a.as('bob')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(403);
+  expect((await a.as('mod')('/suspensions')).body).toEqual([
+    { id: a.ids.ann, name: 'Ann', guest: false, at: expect.any(Number) },
+  ]);
+  expect((await a.as('mod')(`/suspensions/${a.ids.ann}/lift`, {})).status).toBe(200);
+  await withdraw('1', 'Sandbox', 'n-1');
+  a.cookies.ann = (await signIn(a, 'ann', { terms: false })).cookie;
+  expect(await me('ann')).toBe(a.ids.ann);
+
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * DAY });
+  await probe.sweep();
+  expect(await count(a.app.store, 'app_store_notices')).toBe(0);
+});
+
+it('asks for a retry when a suspension fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await link('ann', '1');
+  await link('bob', '1');
+  const real = people().setSuspended;
+  people().setSuspended = async (id, on) => {
+    if (id === a.ids.ann) throw new Error('down');
+    return real(id, on);
+  };
+  expect((await withdraw('1', 'Production', 'n-1')).status).toBe(500);
+  expect(await me('bob')).toBeNull();
+  people().setSuspended = real;
+  expect((await withdraw('1', 'Production', 'n-1')).status).toBe(200);
+  expect(await me('ann')).toBeNull();
+});
+
+it('stays apart from moderation', async () => {
+  await people().setHidden(a.ids.ann, true);
+  await people().setSuspended(a.ids.ann, true);
+  await people().setHidden(a.ids.ann, false);
+  expect((await people().get(a.ids.ann))?.hidden).toBe(true);
+  await people().setHidden(a.ids.ann, true);
+  await people().setSuspended(a.ids.ann, false);
+  expect((await people().get(a.ids.ann))?.hidden).toBe(true);
+  await people().setHidden(a.ids.ann, false);
+  expect((await people().get(a.ids.ann))?.hidden).toBeUndefined();
+});
+
+it('follows guests into accounts and goes with the player', async () => {
+  await guest();
+  await link('gus', '1');
+  await link('ann', '1');
+  await link('ann', '2');
+  await signInFrom(a, 'bob', a.cookies.gus);
+  expect(await links()).toContainEqual({ install: '1', player: a.ids.bob });
+  expect(await links()).toHaveLength(3);
+  await a.remove('ann');
+  expect(await links()).toEqual([{ install: '1', player: a.ids.bob }]);
+
+  expect(await leave('bob')).toBe('/signin?error=kept');
+  await withdraw('1');
+  expect(await leave('bob')).toBe('/signin?done=deleted');
+  expect(await links()).toEqual([]);
+  expect(await people().get(a.ids.bob)).toBeNull();
+});
+
+it('bounds the links kept', async () => {
+  Object.assign(BUDGET.consent, { perPlayer: 2, perInstall: 1 });
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'], now: start });
+  for (const [i, id] of ['1', '2', '3'].entries()) {
+    vi.setSystemTime(start + i * 1000);
+    await link('ann', id);
+  }
+  expect((await links()).map((l) => l.install)).toEqual(['2', '3']);
+  vi.setSystemTime(start + 5000);
+  await link('bob', '3');
+  expect(await links()).toContainEqual({ install: '3', player: a.ids.bob });
+  expect(await links()).toHaveLength(2);
+});
+
+it('accepts unsigned data on a development server', () => {
+  const dev = appleVerifier({ ...trust, unsigned: true });
+  const t = unsigned({ bundleId: IOS_BUNDLE, appTransactionId: 'sim-1', receiptType: 'Xcode' });
+  expect(dev.install(t)).toEqual({ id: 'sim-1', environment: 'Xcode' });
+});

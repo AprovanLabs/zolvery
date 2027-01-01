@@ -82,6 +82,8 @@ export interface BridgeCalls {
   seen: [{ table: string }, None];
   haptic: [{ kind: Haptic }, None];
   orientation: [{ turns: boolean }, None];
+  /** StoreKit's signed `AppTransaction`, or null when there is none. */
+  appTransaction: [None, { jws: string | null }];
 }
 export type BridgeCall = keyof BridgeCalls;
 export type BridgeArgs<C extends BridgeCall> = BridgeCalls[C][0];

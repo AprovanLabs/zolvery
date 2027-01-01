@@ -4,6 +4,7 @@ import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import { Button, ButtonLink, Load, Notice } from '../app/ui';
+import { Suspended } from '../consent';
 import { AgreeToTerms, acceptTerms } from '../terms';
 import { NameForm, nextPath, query, Shell, SignInFirst } from './parts';
 
@@ -16,6 +17,8 @@ const ERRORS: Record<string, string> = {
   mismatch: 'You confirmed with a different account. Try again with the one you use for Zolvery.',
   busy: 'Lots of people are signing in. Try again in a moment.',
   failed: "We couldn't sign you in. Try again.",
+  kept: "That account isn't suspended, so nothing was deleted.",
+  undeleted: "We couldn't delete that account. Try again in a moment.",
   settled: 'That email has no unfinished deletion. Nothing was removed.',
 };
 
@@ -64,6 +67,15 @@ export function SignIn() {
         >
           {done}
         </Notice>
+      </Shell>
+    );
+  if (query('error') === 'suspended' && !hasAccount(actor))
+    return (
+      <Shell>
+        <Suspended />
+        <footer className="foot">
+          <Slot name="signin.footer" props={{}} />
+        </footer>
       </Shell>
     );
   if (hasAccount(actor))

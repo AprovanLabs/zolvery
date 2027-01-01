@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HANDOFF } from 'zolvery/platform';
+import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { JOURNAL_FILE } from '../core/journal';
 import { testServer } from '../core/testing';
@@ -680,6 +681,30 @@ it('hands sign-in and deletion to the phone app and back', async () => {
     const gone = await removal.collect(back, next);
     expect(gone.headers.get('location')).toBe('/signin?done=deleted');
     expect(cookieFrom(gone, 'session')).toBe('__Host-zolvery_session=');
+    expect(w.order).toEqual(['apple', 'cognito']);
+  } finally {
+    await w.s.close();
+  }
+});
+
+it('refuses a suspended account and lets its owner delete it through the phone app', async () => {
+  const w = await socialServer();
+  w.as(linked);
+  try {
+    await w.login();
+    const early = await w.post('/api/auth/leave', '');
+    expect(await w.where(w.back(w.trip(early.res, early.to)))).toBe('/signin?error=kept');
+    const [{ id }] = (await w.players()) as { id: string }[];
+    await w.s.app.services.get(PLAYERS).setSuspended(id, true);
+
+    const h = await w.sheet(await w.where(w.get('/api/auth/signin', '', APP)));
+    expect(await w.where(h.collect(await w.back(h.t)))).toBe('/signin?error=suspended');
+
+    const out = await w.sheet((await w.post('/api/auth/leave', '', APP)).to);
+    const detour = w.trip(await w.back(out.t));
+    expect(detour.to.origin).toBe(APPLE);
+    expect(await w.where(out.collect(await w.back(detour)))).toBe('/signin?done=deleted');
+    expect(await w.players()).toEqual([]);
     expect(w.order).toEqual(['apple', 'cognito']);
   } finally {
     await w.s.close();

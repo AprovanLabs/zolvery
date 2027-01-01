@@ -52,6 +52,7 @@ import {
   MIGRATIONS,
   type PlayerRow,
   SESSION_MS,
+  Suspended,
   toAccount,
   toActor,
   token,
@@ -293,14 +294,19 @@ export default defineFeature({
       return app.issuer;
     };
     type Extra = Pick<Flow, 'retried' | 'plain' | 'handoff' | 'held'>;
-    const fresh = ({ next, remove, finish, guest }: Purpose, extra: Extra = {}): Flow => ({
-      state: token(),
-      verifier: token(),
-      nonce: token(),
+    const purposeOf = ({ next, remove, finish, leave, guest }: Purpose): Purpose => ({
       next,
       remove,
       ...(guest ? { guest } : {}),
       ...(finish ? { finish } : {}),
+      ...(leave ? { leave } : {}),
+    });
+    const removes = (p: Purpose) => !!(p.remove || p.finish || p.leave);
+    const fresh = (p: Purpose, extra: Extra = {}): Flow => ({
+      state: token(),
+      verifier: token(),
+      nonce: token(),
+      ...purposeOf(p),
       ...extra,
     });
     const carried = ({ plain, handoff }: Flow): Extra => ({
@@ -317,7 +323,7 @@ export default defineFeature({
         challenge: hash(flow.verifier),
         redirectUri: callback,
         nonce: flow.nonce,
-        remove: flow.remove || flow.finish ? { email } : undefined,
+        remove: removes(flow) ? { email } : undefined,
         provider,
         plain: flow.plain,
       });
@@ -339,7 +345,7 @@ export default defineFeature({
     const begin = (ctx: Ctx, purpose: Purpose, email = '') => {
       issuer();
       // Deleting may visit Apple even after outside providers are turned off.
-      const outside = !!apple && !!(purpose.remove || purpose.finish);
+      const outside = !!apple && removes(purpose);
       if (hands(ctx.req) || (outside && canHand(ctx.req)))
         return `${HANDOFF.start}?${new URLSearchParams({
           ticket: tickets.seal({ purpose, from: sessionOf(ctx.req) }),
@@ -361,6 +367,15 @@ export default defineFeature({
     // Only removes an identity whose owner already deleted their account.
     route('GET /api/auth/finish', (ctx) =>
       app.issuer ? redirect(begin(ctx, { next: '/', finish: true })) : fail('unavailable'),
+    );
+    // A suspended account has no session, so its owner proves who they are to delete it.
+    route(
+      'POST /api/auth/leave',
+      async (ctx): Promise<AuthRedirect> => {
+        await fields(ctx);
+        return { to: begin(ctx, { next: '/', leave: true }) };
+      },
+      small,
     );
     const settle = async (who: Identity) => {
       try {
@@ -385,8 +400,7 @@ export default defineFeature({
     /** Hands the outcome of a trip to whoever began it. */
     const deliver = (ctx: Ctx, flow: Flow, outcome: Outcome) => {
       if (flow.handoff) {
-        const { next, remove, finish, guest } = flow;
-        const purpose = { next, remove, finish, guest };
+        const purpose = purposeOf(flow);
         return toApp({ code: collected.put({ ...flow.handoff, purpose, outcome }) });
       }
       return conclude(ctx, flow, outcome);
@@ -400,12 +414,13 @@ export default defineFeature({
     /** Whether a removal that came back may go ahead. */
     const removable = async (ctx: Ctx, flow: Flow, who: Identity) => {
       if (flow.remove) return (await remover(ctx, flow))?.subject === who.subject;
-      if (!flow.finish) return false;
+      if (!flow.finish && !flow.leave) return false;
       try {
         await players.finish(who.subject);
       } catch {
         return false;
       }
+      if (flow.leave && (await players.suspendedId(who.subject))) return true;
       return players.owes(who.subject);
     };
 
@@ -491,7 +506,7 @@ export default defineFeature({
           verifier: flow.verifier,
           redirectUri: callback,
           nonce: flow.nonce,
-          remove: !!flow.remove || !!flow.finish,
+          remove: removes(flow),
           plain: flow.plain,
         }),
       );
@@ -559,6 +574,21 @@ export default defineFeature({
         console.error('Finishing an account deletion failed:', (e as Error).message);
         return fail('failed', flow.next);
       }
+      if (flow.leave) {
+        const id = await players.suspendedId(who.subject);
+        if (!id && !(await players.owes(who.subject))) return fail('kept');
+        if (unreleased) return fail('failed');
+        if (id) {
+          try {
+            await players.remove(id, !!who.remove);
+          } catch (e) {
+            console.error('Account deletion failed:', (e as Error).message);
+            return fail('undeleted');
+          }
+          if (!who.remove) return redirect('/signin?done=deleted');
+        }
+        return settle(who);
+      }
       if (flow.finish) {
         if (!(await players.owes(who.subject))) return fail('settled');
         return unreleased ? fail('failed') : settle(who);
@@ -577,6 +607,7 @@ export default defineFeature({
       try {
         signed = await players.signIn(who, from);
       } catch (e) {
+        if (e instanceof Suspended) return fail('suspended');
         if (!(e instanceof BeingDeleted)) throw e;
         return fail('failed', flow.next);
       }

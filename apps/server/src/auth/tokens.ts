@@ -100,7 +100,8 @@ export function createTokens(db: Store) {
       const now = Date.now();
       const r = await db.get<PlayerRow & { tid: string; scope: Scope; used: number | null }>(
         `SELECT p.*, t.id AS tid, t.scope, t.used FROM api_tokens t JOIN players p ON p.id = t.player
-         WHERE t.hash = ? AND t.expires > ?`,
+         WHERE t.hash = ? AND t.expires > ? AND NOT EXISTS
+           (SELECT 1 FROM suspensions s WHERE s.player = p.id)`,
         hash(secret),
         now,
       );
