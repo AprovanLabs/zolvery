@@ -29,6 +29,7 @@ A game that declares `teams` seats players by team: seat `n` plays for team `n %
 - `TeamSwitcher` in `apps/web/src/table/teams.tsx` shows the teams and changes them.
 - Each player in a `Table` has a `team`. Newcomers join the smallest. `team` with `{ team }` moves the caller, the host adds `player` to move someone else or sends `{ shuffle: true }`, and `with` names whom to trade places with on a full team.
 - `lineup` works out the seats. At casual tables of a game with bots, bots fill every empty seat and teams grow to fit. Elsewhere only even numbers of people can start.
+- In a game with a `squad`, `lineup` takes only the seats people need, and the lobby shows each side's full size and lets the host choose how computer teammates play ([decision](../../../../docs/decisions/2027-01-01-squads.md)).
 - A full table waits for the host to start it, except an invitation. Rematches keep teams, and changing them withdraws requests for a rematch.
 - A forfeit gives the win to the other teams. Teammates can't claim one.
 

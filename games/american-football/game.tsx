@@ -117,6 +117,14 @@ export const game = defineGame({
     'Sketch your play in secret, outguess the other side, then take the field and throw.',
   seats: [2, 6],
   teams: 2,
+  squad: {
+    size: SIDE,
+    about: {
+      switch: 'Pick who to control before each play, and take over whoever gets the ball.',
+      fixed:
+        'You keep one position all game. Computer teammates throw, catch, and run on their own.',
+    },
+  },
   settings: {
     drives: {
       type: 'choice',
@@ -130,7 +138,8 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, random, seats }) => start(Number(settings.drives) || 2, random, seats),
+  setup: ({ settings, random, seats, squad }) =>
+    start(Number(settings.drives) || 2, random, seats, squad?.control === 'fixed'),
   moves: {},
   realtime: {
     rate: RATE,
@@ -145,6 +154,10 @@ const GLIDE: Glide = { paths: ['x.*', 'y.*', 'bx', 'by'], jump: 8 };
 const HINT = {
   touch: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
   keys: 'Drag from a player to sketch their move. Hold on a receiver and let go to throw.',
+};
+const FIXED_HINT = {
+  touch: 'Sketch your play, then play your own position. Your teammates handle the rest.',
+  keys: 'Sketch your play, then play your own position. Your teammates handle the rest.',
 };
 const TEAM_HINT = {
   touch: 'Sketch for your own players. Take turns passing, and call for the ball as a receiver.',
@@ -361,7 +374,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     if (k < 0) return 'watch';
     if (k >= SIDE) return 'move';
     if (k === QB) return st.ball === 0 ? 'pass' : 'watch';
-    if (st.ball === 2) return k === st.carrier || st.team.length > 2 ? 'move' : 'watch';
+    if (st.ball === 2) return k === st.carrier || st.team.length > 2 || st.fixed ? 'move' : 'watch';
     return st.ball === 0 ? 'move' : 'watch';
   };
   const mode = modeOf(s);
@@ -491,12 +504,14 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     edit(cur, changed);
   };
   const toggle = (i: number) => {
+    if (s.fixed) return;
     const cur = copyPlan(plan());
     cur.ctrl = cur.ctrl === i ? -1 : i;
     c.chosen = true;
     edit(cur);
   };
   const cycle = () => {
+    if (s.fixed) return;
     const cur = copyPlan(plan());
     const order = [0, 1, 2, 3, 4].filter((i) => owns(s, mine, i));
     const k = order.indexOf(cur.ctrl);
@@ -1203,7 +1218,9 @@ export default function View({ me, result }: ViewProps<typeof game>) {
                   ? "Assign your defenders. Faded ones are a teammate's."
                   : 'Assign your defenders.'
             : off
-              ? 'Drag from a player to draw a route. Tap one to play as them.'
+              ? s.fixed
+                ? 'Drag from a player to draw a route.'
+                : 'Drag from a player to draw a route. Tap one to play as them.'
               : 'Drag to a receiver to guard, the passer to rush, or open grass for a zone.'}
         </p>
         <fieldset className="fb-styles" aria-label={off ? 'Offense' : 'Defense'}>
@@ -1233,15 +1250,21 @@ export default function View({ me, result }: ViewProps<typeof game>) {
           )}
         </p>
         <div className="fb-row">
-          <Button
-            className="fb-small"
-            onClick={blur(cycle)}
-            aria-label={`Change who you control: ${shown.ctrl < 0 ? 'watching' : ROLES[base(s, mine) + shown.ctrl]}`}
-          >
-            {shown.ctrl < 0
-              ? 'Watching'
-              : `${width < 370 ? '' : 'Play as '}${ROLES[base(s, mine) + shown.ctrl]}`}
-          </Button>
+          {s.fixed ? (
+            <span className="fb-role">
+              {`${width < 370 ? '' : 'You: '}${ROLES[base(s, mine) + shown.ctrl]}`}
+            </span>
+          ) : (
+            <Button
+              className="fb-small"
+              onClick={blur(cycle)}
+              aria-label={`Change who you control: ${shown.ctrl < 0 ? 'watching' : ROLES[base(s, mine) + shown.ctrl]}`}
+            >
+              {shown.ctrl < 0
+                ? 'Watching'
+                : `${width < 370 ? '' : 'Play as '}${ROLES[base(s, mine) + shown.ctrl]}`}
+            </Button>
+          )}
           {kick ? (
             <Button
               className="fb-small"
@@ -1284,8 +1307,10 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         k < 0
           ? 'Watch your plan unfold.'
           : isRun(s) && k === QB
-            ? 'You take the handoff.'
-            : team && isRun(s) && k < SIDE
+            ? s.fixed
+              ? 'Hand off and watch your teammate run.'
+              : 'You take the handoff.'
+            : (team || s.fixed) && isRun(s) && k < SIDE
               ? 'Block for your teammate.'
               : `You control the ${ROLES[k].toLowerCase()}.`;
     else if (s.phase === 'dead') say = s.ended ? 'The drive is over.' : 'Next down coming up.';
@@ -1313,7 +1338,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
       say = 'Steer into a defender to block.';
     else if (mode === 'move')
       say =
-        team && k > QB && k < SIDE && s.ball === 0 && !s.used[mine]
+        (team || s.fixed) && k > QB && k < SIDE && s.ball === 0 && !s.used[mine]
           ? `${steerHint}. Call for the ball.`
           : steerHint;
     else say = 'Your team is running the plan.';
@@ -1323,7 +1348,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
       !passing &&
       (canAct(s, mine) || (s.used[mine] && !(k < SIDE && s.ball === 2 && k !== s.carrier)))
     ) {
-      const name = k >= SIDE ? 'Dive' : s.ball === 2 ? 'Juke' : team ? 'Call' : 'Burst';
+      const name = k >= SIDE ? 'Dive' : s.ball === 2 ? 'Juke' : team || s.fixed ? 'Call' : 'Burst';
       extra = (
         <Button
           primary
@@ -1402,7 +1427,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             background="var(--z-paper)"
             controls="steer"
             onInput={onPad}
-            hint={many ? TEAM_HINT : HINT}
+            hint={s.fixed ? FIXED_HINT : many ? TEAM_HINT : HINT}
             call={call}
             callSeat={callSeat}
             overlay={() => <g>{things}</g>}

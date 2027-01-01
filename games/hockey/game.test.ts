@@ -215,6 +215,44 @@ describe('hockey', () => {
     expect(m.result?.winners).toEqual([0, 2, 4]);
   });
 
+  it('keeps one skater beside permanent teammates', async () => {
+    const squad = {
+      control: 'fixed' as const,
+      bots: [null, 'medium' as const],
+      strength: 'medium' as const,
+    };
+    const s = start(3, random, 2, squad);
+    until(s, () => s.phase === 'play');
+    expect(s.seats).toHaveLength(6);
+    expect(s.ball.has).toBe(0);
+    pass(s);
+    expect(s.ball.flight).toBe('pass');
+    expect(s.seats[0].on).toBe(0);
+    run(s, 60);
+    run(s, 1, toPad({ swapTaps: 1 }));
+    expect(s.seats[0].on).toBe(0);
+    expect(JSON.stringify(s).length).toBeLessThan(3000);
+
+    const m = await play(game, {
+      seats: ['hard', 'easy'],
+      settings: { goal: '3', squad: 'fixed' },
+    });
+    await m.autoplay();
+    expect(m.state.over).toBe(true);
+    expect(m.result!.winners.every((w) => w < 2)).toBe(true);
+  });
+
+  it('switches into a computer seat beside a person', async () => {
+    const m = await play(game, { seats: [null, 'medium', 'medium', 'medium'] });
+    expect(m.state.squad?.spare).toEqual([2]);
+    const s = JSON.parse(JSON.stringify(m.state)) as State;
+    until(s, () => s.phase === 'play');
+    const mate = s.seats[2].on;
+    step(s, [toPad({ swapTaps: 1, pick: mate })], random);
+    expect(s.ball.recv).toBe(mate);
+    expect(s.seats[0].on).toBe(mate);
+  });
+
   it('plays out with two to a team', async () => {
     const m = await play(game, {
       seats: ['hard', 'easy', 'hard', 'easy'],

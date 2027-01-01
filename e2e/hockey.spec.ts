@@ -96,6 +96,28 @@ test('switches skaters in Hockey @phone', async ({ page, isMobile }) => {
   await expect(mine(page)).not.toHaveAttribute('data-skater', then!);
 });
 
+test('keeps one skater beside permanent teammates in Hockey @phone', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play/hockey');
+  await expect(page.getByText('You and 2 computer teammates')).toBeVisible();
+  await expect(page.getByText('3 computer opponents')).toBeVisible();
+  const mates = page.getByRole('group', { name: 'Computer teammates' });
+  await expect(mates.getByRole('button', { name: /Switch into them/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await mates.getByRole('button', { name: /Keep permanent/ }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await begin(page);
+  await expect(puck(page)).toHaveAttribute('data-phase', 'play');
+  await page.keyboard.press('e');
+  await expect.poll(() => has(page)).not.toBe(0);
+  await expect(button(page, /Call|Dash/)).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(mine(page)).toHaveAttribute('data-skater', '0');
+  expect(errors).toEqual([]);
+});
+
 test('plays Hockey with the mouse', async ({ page }) => {
   await page.goto('/play/hockey?mode=local');
   await begin(page);
@@ -156,14 +178,20 @@ test('teams up with a friend in Hockey', async ({ page, browser, baseURL }) => {
   await guest.getByRole('button', { name: 'Join table' }).click();
   const team = (p: Page, name: string) => p.getByRole('list', { name });
   await expect(team(page, 'Orange')).toContainText(bo);
-  await expect(page.getByRole('button', { name: 'Start with 2 players' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible();
 
   await guest.getByRole('button', { name: 'Switch to Blue' }).click();
   await expect(team(page, 'Blue')).toContainText(bo);
   await page.getByRole('button', { name: `Move ${bo} to Orange` }).click();
   await expect(team(guest, 'Orange')).toContainText('You');
   await page.getByRole('button', { name: `Move ${bo} to Blue` }).click();
-  await page.getByRole('button', { name: 'Start with 2 computer players' }).click();
+  await expect(team(page, 'Blue')).toContainText('1 computer teammate');
+  await expect(team(page, 'Orange')).toContainText('3 computer players');
+  await page.getByRole('button', { name: /Keep permanent/ }).click();
+  await expect(team(guest, 'Blue')).toContainText('Permanent teammate');
+  await page.getByRole('button', { name: /Switch into them/ }).click();
+  await expect(team(guest, 'Blue')).toContainText('You can switch into them');
+  await page.getByRole('button', { name: 'Start game' }).click();
 
   await Promise.all([playing(page), playing(guest)]);
   await expect(mine(guest, 0)).toBeAttached();

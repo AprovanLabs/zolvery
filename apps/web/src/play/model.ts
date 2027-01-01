@@ -17,8 +17,10 @@ import {
   resolveGroup,
   resolveSettings,
   type Settings,
+  SQUAD,
   type Strength,
   seatCounts,
+  squadControl,
   tableMinimum,
   teamOf,
   winningTeam,
@@ -168,11 +170,16 @@ const company = (m: Manifest, count: number, level: Strength) =>
 export function summarize(m: Manifest, { count, opponent, settings, group }: Choices): string {
   const parts: string[] = [];
   if (group) parts.push(groupWords(group));
+  else if (m.squad && m.teams) parts.push(sidesOf(m, m.squad.size * m.teams.length));
   else if (countsFor(m).length > 1)
     parts.push(count === 1 ? 'Solo' : m.teams ? sidesOf(m, count) : playerCount(count));
   if (count > 1) parts.push(opponent === 'person' ? 'Pass and play' : company(m, count, opponent));
+  if (m.squad?.choice)
+    parts.push(
+      squadControl(m.squad, settings) === 'switch' ? 'Switching on' : 'Permanent teammates',
+    );
   for (const [id, def] of Object.entries(m.settings))
-    if (def.type === 'choice') {
+    if (def.type === 'choice' && !(m.squad && id === SQUAD)) {
       const o = def.options.find((x) => x.value === settings[id]);
       if (o) parts.push(o.label);
     }
