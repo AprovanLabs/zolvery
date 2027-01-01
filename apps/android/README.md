@@ -10,6 +10,34 @@ Its application id is `app.aprovan.zolvery`, for test builds and Google Play ali
 
 When a page can't load, such as on a first start without a connection, the player sees Chrome's error page and can try again.
 
+## Age check
+
+Before `LauncherActivity` opens the site, `AgeCheck` asks Google Play's [Play Age Signals API](https://developer.android.com/google/play/age-signals/overview) whether sharing an age range is mandatory for the player. That happens on every launch and for every link the app opens. [This decision](../../docs/decisions/2027-01-01-android-age-check.md) explains why.
+
+| Google Play's answer                                              | What the app does                                                       |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sharing isn't mandatory, or Play can't say within 8 seconds       | Opens the site                                                          |
+| The range starts at 13 or later, or nothing is shared             | Opens the site                                                          |
+| The range starts under 13                                         | Says Zolvery is for ages 13 and up                                      |
+| Verification is required                                          | Sends the player to the Play Store                                      |
+| A parent's approval of a significant change is pending or refused | Waits for approval                                                      |
+| A required check fails after brief retries                        | Offers **Try again**, and the Play Store when something needs an update |
+| Play didn't install the app, or doesn't support the device        | Opens the site                                                          |
+
+Coming back to one of these screens checks again, except after a range under 13. The range stays in memory while the check runs. The app doesn't store, log, or send it, and never reads the install id.
+
+Enter a significant change on the **Age signals** page in Play Console before it takes effect. Google asks parents for approval, and this check holds back players who don't have it yet. Leave custom age ranges unset there, or include 13: a custom range such as 0 to 14 would block 13 and 14 year olds.
+
+Play answers only for apps it installed, so a test APK opens as usual. A license tester's account gets real answers even in a test APK. A debug build takes a fixed answer instead:
+
+```sh
+adb shell am start -n app.aprovan.zolvery/.LauncherActivity -e age 10   # or 15, verify, pending, declined, unshared, fail
+```
+
+`./gradlew testDebugUnitTest` runs the tests, and `ci-build.sh` runs them before every build. Set `ANDROID_SHOTS` to a folder to have them draw each screen there.
+
+The manifest removes the library's shortcut activities, which would open the site without the check. Any new way into the app has to go through `LauncherActivity`.
+
 ## Install a test build
 
 Every push to `main` builds a signed APK. Open the newest run of the [Android workflow](https://github.com/AprovanLabs/zolvery/actions/workflows/android.yml?query=branch%3Amain+event%3Apush) on an Android phone, signed in to GitHub, and tap **Download** at the top of its summary. Open the file and allow installs from that browser when Android asks. Builds are kept for 30 days.
@@ -22,7 +50,7 @@ Google Play signs its installs with a key of its own. Uninstall a test APK befor
 
 The **Android** workflow builds the signed APK and a signed release bundle (`.aab`) on pushes to `main`, and a debug APK for pull requests that touch this folder. Run it by hand for either signed build or a debug APK. It only uploads workflow artifacts and never publishes to a store. Each run's summary shows the certificate fingerprint. `ci-build.sh` holds the steps.
 
-Locally, with JDK 17 or 21 and `ANDROID_HOME` set:
+Locally, with JDK 21 and `ANDROID_HOME` set:
 
 ```sh
 ./gradlew assembleDebug                          # app/build/outputs/apk/debug/app-debug.apk
@@ -31,7 +59,7 @@ KEYSTORE_FILE=/path/release.jks KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD
                                                  # app/build/outputs/bundle/release/app-release.aab
 ```
 
-`twa-manifest.json` holds the application id, host (`zolvery.com`), version, and whether notifications are delegated. A debug build can open another host for testing when `ANDROID_HOST` is set. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`. `pnpm icons` redraws the launcher, splash, and notification icons from the site's logo. The launcher icon's vector also serves as its themed icon.
+`twa-manifest.json` holds the application id, host (`zolvery.com`), version, and whether notifications are delegated. A debug build can open another host for testing when `ANDROID_HOST` is set. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle` and the age check in `LauncherActivity`. `pnpm icons` redraws the launcher, splash, and notification icons from the site's logo. The launcher icon's vector also serves as its themed icon.
 
 Signed builds add the workflow's run number to `appVersionCode`, so every run can be uploaded to Play. Raise `appVersionName` when players should see a new version, or pass a version to the workflow. Lowering `appVersionCode` or renaming the workflow file, which restarts that number, can stop updates from installing.
 
@@ -87,6 +115,7 @@ Upload the bundle by hand in Play Console. A public listing also needs these:
 - **Terms of use:** `/terms`. Players accept them before sharing anything.
 - **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
 - **User content:** players share display names, profile pictures, scores, and things they build from fixed pieces. Signed-in players can report and block other players. Moderators review reports at `/moderation`.
+- **Age assurance:** the [age check](#age-check) runs on the device and adds nothing to Data safety.
 - **Content rating:** it covers the games admitted to the phone apps. Check it before admitting a game with gambling, violence, or content players write or draw.
 
 ## Paid plans

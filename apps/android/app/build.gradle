@@ -173,6 +173,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // Set to a folder to have the tests draw the age check's screens there.
+                systemProperty 'zolvery.shots', env('ANDROID_SHOTS') ?: ''
+            }
+        }
+    }
     lintOptions {
         checkReleaseBuilds false
     }
@@ -231,5 +240,9 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+        implementation 'com.google.android.play:age-signals:0.0.6'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.17'
 
 }
