@@ -6,6 +6,7 @@
  */
 
 import type { RunStart } from './realtime/tape';
+import type { Accent } from './ui/pieces';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -90,6 +91,26 @@ export interface Context<C = any> {
 
 export interface SetupContext<C = any> extends Context<C> {
   random: Random;
+}
+
+/** What `setup` reads. Keep in state whatever later moves need of it. */
+export interface StartContext<C = any> extends SetupContext<C> {
+  /**
+   * Chance of this player's own. `random` is the same for everyone in a daily
+   * match, and `personal` differs, as for dealing each player a secret word.
+   */
+  personal: Random;
+  /**
+   * Entries other players made, dealt into this match by a board's `deal`.
+   * Examples fill the gaps. Empty in games without `deal`.
+   */
+  dealt: Dealt[];
+  /**
+   * True when someone opened a shared entry to try it. `dealt` then holds
+   * only that entry. End the match once it is played, without asking for a
+   * new entry.
+   */
+  challenge: boolean;
 }
 
 export interface MoveContext<C = any> extends SetupContext<C> {
@@ -196,42 +217,213 @@ export interface ScoreBoard<S = any, C = any> extends BoardBase<S, C> {
   votes?: never;
 }
 
+/**
+ * How players judge entries.
+ * `pick` chooses a favorite among a few. `rate` gives one entry a labeled
+ * rating. `split` answers one of an entry's two `choices`, and the entry
+ * answered most evenly ranks highest. `play` judges entries inside the match
+ * through `deal`.
+ */
+export type VoteStyle = 'pick' | 'rate' | 'split' | 'play';
+
+/** When entries are judged. Results come out once judging ends. */
+export interface Judging {
+  /**
+   * Judges entries only after the period ends. With `play`, each match is
+   * dealt entries from the period before, for the whole of the next period.
+   * Defaults to false.
+   */
+  after?: boolean;
+  /**
+   * Hours judging goes on after the period ends, up to 168. Defaults to 12,
+   * or 24 when `after` is set. `play` ignores it.
+   */
+  hours?: number;
+}
+
 export interface VoteRules {
-  range: [min: number, max: number];
-  /** Votes one player may cast per period. */
-  perPlayer: number;
+  /**
+   * How players judge. With a style, votes are final, entries are dealt
+   * fairly, standings stay sealed until results, and examples aren't ranked.
+   * Leave it out only for boards made before styles.
+   */
+  style?: VoteStyle;
+  /** The question over the ballot, such as "Which label is funnier?" */
+  ask?: string;
+  /**
+   * Two to five choices for `rate`, worst first, such as
+   * `['Flat', 'Fine', 'Brilliant']`. They score 1, 2, 3, and so on.
+   */
+  labels?: string[];
+  /**
+   * For `play` with range [0, 1], what a 1 means, as a past verb. `fooled`
+   * reads "Fooled 14 of 20".
+   */
+  unit?: string;
+  /** When entries are judged. Needs a `style`. */
+  judging?: Judging;
+  /**
+   * How many of the best entries of finished rounds, up to 20, players are
+   * shown after their turn. With `split` they can answer them, and with
+   * `play` they can try them. Answers there don't change any ranking.
+   */
+  showcase?: number;
+  /** Needed without a `style`. With `play` it defaults to [0, 1]. */
+  range?: [min: number, max: number];
+  /**
+   * Votes one player may cast per period. With `pick` it counts picks.
+   * Defaults to 8 with a `style`.
+   */
+  perPlayer?: number;
   /** Votes one entry may receive. */
   perEntry?: number;
   tally?: 'sum' | 'average';
   /** Votes an entry needs before it is ranked. */
   minimum?: number;
-  /** Entries offered to a voter at a time, from 1 to 20. Defaults to 5. */
+  /**
+   * Entries offered to a voter at a time, from 1 to 20. Defaults to 5.
+   * With `pick`, how many to choose among, from 2 to 4, and 2 by default.
+   */
   batch?: number;
   /** Where the rating control opens. When set, voters confirm each vote. */
   start?: number;
-  /** Only players with an entry in the period see entries and vote. */
+  /**
+   * Only players with an entry in the period see entries and vote. With a
+   * `style` it defaults to true, except for `play`, and anyone may judge
+   * once the period has ended.
+   */
   entrantsOnly?: boolean;
 }
 
 /** How an entry's text or list of strings is laid out. */
 export type EntryFormat = 'text' | 'verse' | 'list' | 'tags';
 
+/** A color in a scene. `accent`, `tint`, and `deep` follow the scene's accent. */
+export type ScenePaint = 'ink' | 'paper' | 'soft' | 'faint' | 'muted' | 'accent' | 'tint' | 'deep';
+
+/**
+ * One shape of a scene. x grows right and y grows down.
+ * `circle` and `oval` are placed by their center and `rect` by its top left.
+ * `path` lists x and y in turn. `text` is centered on `at`. `drawing` is a
+ * packed freehand drawing, stretched over the whole scene.
+ * A closed shape without paint is filled with ink, and an open path is drawn in ink.
+ */
+export type SceneShape = {
+  fill?: ScenePaint;
+  /** The color of the outline. */
+  line?: ScenePaint;
+  /** Width of the outline. Defaults to a hundredth of the scene's shorter side. */
+  width?: number;
+  /** Where the shape has moved to over time: t, dx, dy in turn, with t in seconds. */
+  move?: number[];
+  /** Seconds from and until which the shape shows. */
+  show?: [from: number, to: number];
+} & (
+  | { circle: [x: number, y: number, r: number] }
+  | { oval: [x: number, y: number, rx: number, ry: number] }
+  | {
+      rect:
+        | [x: number, y: number, w: number, h: number]
+        | [x: number, y: number, w: number, h: number, round: number];
+    }
+  | { path: number[]; closed?: boolean; smooth?: boolean }
+  | { text: string; at: [x: number, y: number]; size?: number }
+  | { drawing: string }
+);
+
+/** A picture made of shapes, which the app draws on ballots, results, and link previews. */
+export type Scene = {
+  width: number;
+  height: number;
+  /** Up to 150 shapes, back to front. */
+  shapes: SceneShape[];
+  accent?: Accent;
+  /** What the picture shows, for screen readers. */
+  label?: string;
+  /** Seconds of motion, up to 12. Still pictures show the last moment. */
+  time?: number;
+  /** Plays the motion over and over. */
+  loop?: boolean;
+};
+
+/** What players see of an entry on a board with a `style`. */
+export type Entry = {
+  title?: string;
+  text?: string;
+  lines?: string[];
+  /** Words to set in bold in `text` and `lines`, such as fixed line endings. */
+  bold?: string[];
+  caption?: string;
+  tags?: string[];
+  /** A packed freehand drawing. */
+  drawing?: string;
+  scene?: Scene;
+  /** The two answers of a `split` entry. */
+  choices?: [string, string];
+  /** A line shown only with the results, such as the answer to a riddle. */
+  reveal?: string;
+};
+
+/** An entry dealt into a match, or an example for a board with `deal`. */
+export type Sample<E = any, K = any> = {
+  entry: E;
+  /** What only the rules may read. Null when there is none. */
+  secret?: K;
+  group?: string;
+};
+
+/** An entry dealt into a match. */
+export interface Dealt<E = any, K = any> {
+  /** The public entry. */
+  entry: E;
+  /** The hidden part, or null. Keep it out of `view` until it may be seen. */
+  secret: K;
+  /** The entry's group, or an empty string. */
+  group: string;
+  /** True for one of the board's examples. */
+  example: boolean;
+}
+
+/** Deals other players' entries into each match, to be judged by playing them. */
+export interface Deal<S = any, C = any> {
+  /** Most entries dealt into one match, from 1 to 12. */
+  count: number;
+  /** Most entries of one `group` in a match. */
+  each?: number;
+  /**
+   * The hidden part of this entry, such as its answer or a puzzle's layout.
+   * Only the rules of later matches read it. Up to 8,000 characters.
+   */
+  secret?: (state: S, finish: Finish<C>) => Json;
+  /** A short name that sorts entries, such as the question a fib answers. */
+  group?: (state: S, finish: Finish<C>) => string;
+  /**
+   * A whole number in `votes.range` for each dealt entry, in the order
+   * dealt. Higher is better. Null leaves one unjudged.
+   */
+  judge: (state: S, finish: Finish<C>) => (number | null)[];
+}
+
 export interface VoteBoard<S = any, C = any> extends BoardBase<S, C> {
   /**
-   * What other players see and vote on, or null to skip. Text and lists of
-   * strings follow `format`. An object may use `title`, `text`, `lines`,
-   * `caption`, `tags`, `colors` (hex colors), and `pixels` (rows of hex
-   * colors). Other keys show as labeled fields.
+   * What other players see and vote on, or null to skip. With a `style` it is
+   * text, a list of strings, or an `Entry`. Text and lists follow `format`.
+   * Older boards also take `colors` (hex colors) and `pixels` (rows of hex
+   * colors), and show other keys as labeled fields.
    */
   entry: (state: S, finish: Finish<C>) => Json | null;
   votes: VoteRules;
   /** Defaults to `text` for a string and `list` for a list. */
   format?: EntryFormat;
   /**
-   * Up to 10 entries from the game itself, added with the period's first
-   * entry. Voters see them after players' entries, marked as examples.
+   * Up to 10 entries from the game itself. With a `style` they fill gaps and
+   * aren't ranked. On a board with `deal`, each is a `Sample`.
    */
-  examples?: (ctx: Context<C>) => Json[];
+  examples?: (ctx: Context<C>) => (Json | Sample<Json, Json>)[];
+  /** What everyone answered this period, shown with entries. Needs a `style`. */
+  prompt?: (ctx: Context<C>) => string | Entry | null;
+  /** Deals entries into matches. Goes with `votes.style: 'play'`. */
+  deal?: Deal<S, C>;
   score?: never;
 }
 
@@ -352,7 +544,7 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   data?: true | ((ctx: DataContext) => string | readonly string[]);
 
-  setup: (ctx: SetupContext<C>) => S;
+  setup: (ctx: StartContext<C>) => S;
   /** Seats that may act now. Omitted means every seat. */
   turn?: (state: S) => Seat | Seat[];
   /** Real-time games may leave this empty. */
