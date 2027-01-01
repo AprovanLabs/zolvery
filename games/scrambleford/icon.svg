@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Scrambleford</title>
+  <path d="M128 84V28"/>
+  <path d="M128 30h58l-16 20 16 20h-42z" fill="#ff9a62"/>
+  <path d="M64 140h128v84H64z"/>
+  <path d="M40 148l88-72 88 72z" fill="#7aa2ff"/>
+  <path d="M108 224v-36a20 20 0 0 1 40 0v36z" fill="#111"/>
+</svg>

@@ -120,5 +120,6 @@ export * from './sport';
 export * from './submissions';
 export * from './sums';
 export * from './team';
+export * from './terrain';
 export * from './tiles';
 export * from './words';

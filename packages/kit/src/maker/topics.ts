@@ -82,6 +82,14 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'terrain',
+    title: 'Generated terrain',
+    parts: ['play/terrain'],
+    words: w(
+      'terrain|biomes?\\b|archipelago|continents?\\b|landmass|perlin|height ?map|(random|generated|procedural) (world|island|map)|world generat|map generat|polytopia|civili[sz]ation|4x\\b|empires?\\b|wargame|advance wars|colon(y|ies|i[sz])|settlers|overworld|fair start',
+    ),
+  },
+  {
     id: 'logic',
     title: 'Logic puzzles',
     parts: ['play/sheet', 'ui/sheet'],
