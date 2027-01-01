@@ -1,46 +1,51 @@
-import { video, WHERE, type Take, scripted, follow } from 'kit';
-import { cellOf } from 'repo/games/royal-game-of-ur/track';
+import { video, moment } from 'kit';
+import * as U from 'repo/games/royal-game-of-ur/track';
 
 const cell = (to: number) => {
-  const { along, lane } = to === 15 ? { along: 5, lane: 0 } : cellOf(to);
+  const { along, lane } = to === 15 ? { along: 5, lane: 0 } : U.cellOf(to);
   return (lane ? 1 : 2) * 8 + along;
 };
 
-/** Plays `n` moves of a seeded match, starting at move `at`. */
-function moment(seed: number, at: number, n: number, gap = 0.9, tail = 0.6): Take {
-  let r: any, i = 0;
-  return {
-    open: { seed, level: 'easy', w: 480, h: 520, dpr: 2.5, botDelay: gap * 1000, speed: 'normal', css: '.ur{row-gap:26px!important;justify-content:flex-start!important}.z-dice-foot{visibility:hidden}' },
-    async prepare(s, o) { const m = await scripted(s, o, at); ({ r, i } = m); return m.open; },
-    async setup(c) {
-      await c.skip(1200);
-      await c.around(['.z-seats', '.u-board', '.z-dice-row'], 12);
-    },
-    async play(c) {
-      await c.rec(0.5);
-      await follow(c, n, gap, {
-        think: 0.25,
-        async before(k) { if (k === n - 1) await c.delay(60000); const p = await c.mid(c.loc('.u-board [data-cell]').nth(cell(r.hist[i + k + 1].state.last.to))); c.tap(p.x, p.y); },
-      });
-      await c.rec(tail);
-    },
-  };
-}
+/** Plays `n` moves of a seeded match from move `at`. `pnpm marketing tool find royal-game-of-ur` lists good ones. */
+const play = (seed: number, at: number, n: number, gap = 1.1, tail = 0.8) => moment({
+  open: { seed, w: 480, h: 520, dpr: 2.5, css: '.ur{row-gap:26px!important;justify-content:flex-start!important}.z-dice-foot{visibility:hidden}' },
+  at, n, gap, tail, lead: 0.6, pad: 12,
+  crop: ['.z-seats', '.u-board', '.z-dice-row'],
+  tap: (_, __, after, c) => c.loc('.u-board [data-cell]').nth(cell(after.last.to)),
+});
 
 export default video({
-  format: 'walkthrough',
   hook: 'This board game is 4,500 years old',
-  music: { style: 'caravan', key: 'D', bpm: 104 },
-  caption: `The Royal Game of Ur is 4,500 years old and you can play it ${WHERE}. Free at zolvery.com #boardgames #history #ancienthistory #freegames`,
-  end: 'Play a friend with a link.',
+  caption: 'People were playing this race game in Mesopotamia 4,500 years ago.',
   takes: {
-    chain: moment(10, 49, 3, 1.1),
-    hit: moment(10, 53, 1, 1.6, 1.0),
-    win: moment(24, -1, 1, 1.6, 1.2),
+    chain: play(10, 49, 3),
+    hit: play(10, 52, 3, 1.3),
+    win: play(24, -3, 3, 1.2, 1.4),
   },
-  shots: [
-    { take: 'chain', from: 0, to: 'end', dur: 5.2, cap: 'Land on a rosette to roll again' },
-    { take: 'hit', from: 0, to: 'end', dur: 3.5, cap: 'Land on a rival to send them back' },
-    { take: 'win', from: 0, to: 'end', dur: 3.5, cap: 'First to get all seven home wins' },
+  parts: [
+    { take: 'chain', from: 0.2, to: 'end', cap: 'Land on a rosette to roll again' },
+    { take: 'hit', from: 0.2, to: 'end', cap: 'Land on a rival to send them back' },
+    { take: 'win', from: 0.2, to: 'end', cap: 'First to get all seven home wins' },
   ],
+  find: {
+    async moments(s) {
+      const on = (st: any) => st.sides.reduce((n: number, side: number[]) => n + side.slice(1, 15).reduce((a, b) => a + b, 0), 0);
+      const out: any[] = [];
+      for (let seed = 1; seed <= 40; seed++) {
+        const r = await s.play(await s.start({ seed, level: 'easy' }), undefined, 160);
+        const tag = (i: number) => { const L = r.hist[i + 1].state.last; return (r.log[i].seat ? 'b' : 'a') + (L.captured ? 'X' : U.isRosette(L.to) ? 'R' : L.to === 15 ? 'H' : '.'); };
+        r.log.forEach((l: any, i: number) => {
+          if (l.seat !== 0 || i < 14 || i + 8 > r.log.length) return;
+          const seq = r.log.slice(i, i + 8).map((_: any, k: number) => tag(i + k));
+          const w = seq.join(' ');
+          // Wants a rosette chain early, then a capture.
+          const sc = on(r.hist[i].state) + (/^aR a/.test(w) ? 6 : 0) + (/^aR aR/.test(w) ? 4 : 0) + (/aX/.test(seq.slice(3).join()) ? 6 : 0) + (/aH/.test(w) ? 2 : 0) + (w.match(/bX/g) ? -2 : 0);
+          out.push([sc, seed, i, on(r.hist[i].state), w]);
+        });
+        if (r.match.result?.winners?.[0] === 0) console.log('win', seed, r.log.length, r.log.slice(-6).map((_: any, k: number) => tag(r.log.length - 6 + k)).join(' '));
+      }
+      out.sort((a, b) => b[0] - a[0]);
+      for (const o of out.slice(0, 12)) console.log(o.join(' | '));
+    },
+  },
 });

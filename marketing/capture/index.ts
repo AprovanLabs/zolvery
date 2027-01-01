@@ -2,8 +2,8 @@
 export * from './lib';
 export * from './sim';
 export * from './spec';
+export * from './moments';
 export * as app from './app';
 export { runs, prompt } from '../kit/runs.mjs';
 export { stillFile } from '../kit/takes.mjs';
 export { ff } from '../kit/env.mjs';
-export { WHERE } from '../kit/brand.mjs';

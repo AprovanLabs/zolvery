@@ -1,4 +1,4 @@
-import { video, WHERE, type Take, drag } from 'kit';
+import { video, type Take, drag } from 'kit';
 import * as K from 'repo/games/klondike-solitaire/rules';
 
 /** Plays `n` moves of a seeded deal from move `from`. `finish` runs every card home. */
@@ -14,7 +14,7 @@ function deal(seed: number, from: number, o: { n?: number; gap?: number; drags?:
     async setup(c) {
       await c.skip(600);
       const B = await c.box('.kl-table');
-      c.setClip({ x: B.x, y: B.y, width: B.width, height: Math.min(B.height, 440) });
+      c.setClip({ x: B.x, y: B.y, width: B.width, height: Math.min(B.height, 400) });
     },
     async play(c) {
       const card = (p: number, n = 1) => c.loc(`[data-pile="${p}"] .z-card`).nth(-n);
@@ -53,19 +53,46 @@ function deal(seed: number, from: number, o: { n?: number; gap?: number; drags?:
 }
 
 export default video({
-  format: 'highlights',
-  hook: 'Solitaire with no ads',
-  music: { style: 'cardTable', key: 'F', bpm: 116 },
-  caption: `Classic Klondike solitaire ${WHERE}, with no ads and a new daily deal. Free at zolvery.com #solitaire #cardgames #klondike`,
-  end: 'A new deal every day.',
+  hook: 'Build every suit from ace to king',
+  caption: 'Classic Klondike with a new deal every day.',
   takes: {
     a: deal(23, 16, { n: 7, drags: 3 }),
-    b: deal(3, 64, { n: 7, gap: 0.45 }),
+    b: deal(3, 64, { n: 7, gap: 0.5 }),
     c: deal(12, -2, { gap: 0.35, finish: true }),
   },
-  shots: [
-    { take: 'a', from: 0, to: 'end', dur: 4.2, cap: 'Drag a whole run at once' },
-    { take: 'b', from: 0, to: 'end', dur: 3.6, cap: 'Or tap a card to send it home' },
-    { take: 'c', from: 0, to: 'won+0.8', dur: 5, cap: 'Every deal can be won' },
+  parts: [
+    { take: 'a', from: 0.2, to: 'end', cap: 'Drag a whole run at once' },
+    { take: 'b', from: 0.2, to: 'end', cap: 'Or tap a card to send it home' },
+    { take: 'c', from: 0.2, to: 'won', cap: 'Every deal can be won' },
   ],
+  find: {
+    async deals(s) {
+      for (let seed = 1; seed <= 30; seed++) {
+        const r = await s.play(await s.start({ seed, settings: { level: 'easy' } }), (m) => K.ready(m.state));
+        if (!K.ready(r.match.state)) continue;
+        const st = r.match.state;
+        let run = 0, at = 0, cur = 0;
+        r.log.forEach((l: any, i: number) => { cur = l.move[0] === 'play' && i > 15 ? cur + 1 : 0; if (cur > run) { run = cur; at = i - cur + 1; } });
+        console.log(seed, 'len', r.log.length, 'built', K.built(st), 'run', run, at);
+      }
+    },
+    async short(s) {
+      for (let seed = 1; seed <= 80; seed++) {
+        const r = await s.play(await s.start({ seed, settings: { level: 'easy' } }), (m) => K.ready(m.state));
+        if (!K.ready(r.match.state)) continue;
+        const tall = (st: any) => Math.max(...st.cols.map((c: any, i: number) => st.down[i] * 0.4 + (c.length - st.down[i])));
+        const end = r.match.state;
+        if (K.built(end) >= 20 && K.built(end) <= 30 && tall(end) <= 8 && end.stock.length + end.waste.length < 4) console.log('end', seed, K.built(end), tall(end));
+        for (let i = 10; i + 7 <= r.log.length; i += 3) {
+          const w = r.log.slice(i, i + 7).map((l: any) => l.move);
+          if (w.some((m: any) => m[0] !== 'play')) continue;
+          const t = Math.max(...r.hist.slice(i, i + 8).map((m: any) => tall(m.state)));
+          if (t > 8) continue;
+          const home = w.filter((m: any) => m[1][1] >= 8).length, runs = w.filter((m: any) => m[1][2] > 1 && m[1][1] < 7 && r.hist[i].state.cols[m[1][1]].length).length;
+          if (home >= 5) console.log('home', seed, i, home, t.toFixed(1));
+          if (runs >= 3 && home <= 2) console.log('runs', seed, i, runs, t.toFixed(1));
+        }
+      }
+    },
+  },
 });

@@ -9,6 +9,7 @@ import { launch, page as serveHtml, serve } from '../kit/server.mjs';
 import { cached as music, plan as musicPlan } from '../audio/music.mjs';
 import { mix } from '../audio/mix.mjs';
 import { build, buildGame } from './timeline.mjs';
+import { checkFile, checkFootage } from './checks.mjs';
 
 const flat = (id) => id.replaceAll('/', '-');
 
@@ -34,12 +35,15 @@ async function stage(id, view) {
 /** Builds the timeline of a spec without drawing it. */
 export function timeline(spec, game) {
   const M = musicPlan(spec.music, spec.slug ?? spec.theme ?? 'demo');
-  return { M, tl: game ? buildGame(spec, M.bpm) : build(spec, M.bpm) };
+  if (!game) return { M, tl: build(spec, M.bpm) };
+  const tl = buildGame(spec);
+  return { M, tl: { ...tl, beats: Math.round((tl.body * M.bpm) / 60) } };
 }
 
-function encode(file) {
+/** `cap` keeps a single-game video under 8 MB. */
+function encode(file, cap) {
   const enc = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-profile:v', 'high', '-threads', '2',
+    '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', ...(cap ? ['-maxrate', '3800k', '-bufsize', '7600k'] : []), '-profile:v', 'high', '-threads', '2',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-g', '60', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = once(enc, 'close');
   return {
@@ -71,6 +75,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
     }
     first.check();
     warn.push(...seen);
+    if (game) warn.push(...checkFootage(tl));
     const wide = tl.w > tl.h, cols = Math.min(wide ? 3 : 6, times.length);
     const sheet = `${rev}/${flat(id)}.jpg`;
     ff('-i', `${tmp}/r%03d.jpg`, '-vf', `scale=${wide ? 640 : 320}:-2,tile=${cols}x${Math.ceil(times.length / cols)}:padding=6:color=gray`, '-frames:v', 1, '-q:v', 3, sheet);
@@ -79,7 +84,8 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
       writeFileSync(`${rev}/${flat(id)}-safe.jpg`, await safe.frame(times[Math.min(2, times.length - 1)]));
     }
     for (const w of warn) console.warn(`  ! ${id}: ${w}`);
-    const info = { id, file, name: spec.name ?? basename(id), format: spec.format ?? tl.layout, seconds: +tl.total.toFixed(1), music: { title: M.title, bpm: M.bpm }, caption: spec.caption ?? '', draft: !!(spec.auto || spec.draft), warn, review: times };
+    const info = { id, file, name: spec.name ?? basename(id), format: spec.format ?? tl.layout, seconds: +tl.total.toFixed(1), music: { title: M.title, bpm: M.bpm }, caption: spec.caption ?? '', draft: !!(spec.auto || spec.draft), warn, review: times,
+      ...(game ? { slug: spec.slug, group: spec.group, category: spec.category, hook: spec.hook, parts: spec.parts.map((p) => [p.head, p.say, p.cap].filter(Boolean).join(' / ')), rendered: false } : {}) };
     writeFileSync(`${rev}/${flat(id)}.json`, JSON.stringify(info, null, 1));
     if (preview) { console.log(`${id}: ${info.seconds}s, review ${sheet}`); return info; }
 
@@ -89,7 +95,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
     while (pages.length < parts) pages.push(await stage(id, view));
     const total = Math.round(tl.total * FPS);
     const files = await Promise.all(pages.slice(0, parts).map(async (pg, k) => {
-      const enc = encode(`${tmp}/${k}.mp4`);
+      const enc = encode(`${tmp}/${k}.mp4`, game);
       for (let i = Math.floor((total * k) / parts); i < Math.floor((total * (k + 1)) / parts); i++) await enc.write(await pg.frame(i / FPS));
       pg.check();
       return enc.end();
@@ -103,6 +109,11 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
     if (D) {
       const secs = +probe(file, 'format=duration');
       if (secs < D.seconds[0] || secs > D.seconds[1]) throw new Error(`${file} lasts ${secs.toFixed(2)}s, outside ${D.seconds.join('-')}s`);
+    }
+    if (game) {
+      const late = checkFile(file, info.lufs);
+      for (const w of late) console.warn(`  ! ${id}: ${w}`);
+      warn.push(...late); info.rendered = true;
     }
     writeFileSync(`${rev}/${flat(id)}.json`, JSON.stringify(info, null, 1));
     console.log(`${id}: ${file} (${info.lufs} LUFS)`);

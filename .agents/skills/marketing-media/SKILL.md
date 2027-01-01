@@ -17,14 +17,14 @@ Work files go to `.data/marketing/`. Never commit rendered media, takes, or samp
 
 ## Make a new video
 
-1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/cli.mjs`, which includes those left out of the mobile apps.
-2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or add a block to `marketing/tools/find.ts`.
+1. **Choose the games.** Favor the most striking ones. A trailer should mix kinds, such as a historical board game like Royal Game of Ur, an unusual word game, and a sports game. Skip the games in `SKIP` in `marketing/kit/series.mjs`, which includes those left out of the mobile apps.
+2. **Look at each game.** Read `games/<slug>/rules.md` and run `pnpm marketing tool scout <slug>`. Find a good moment with `pnpm marketing tool seeds <slug>`, or keep a search in the `find` field of the game's spec.
 3. **Start a spec.**
-   - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. Pick `walkthrough` to explain play, `playalong` for puzzles and trivia, or `highlights` for sports and cards. The other files there are examples.
+   - One game: `pnpm marketing new <slug>` writes `marketing/specs/games/<slug>.ts`. The game's category fixes the format, length, music, and ending, so write only the hook, the captions, and the play. The other files there are examples.
    - Several games: `pnpm marketing new <set>/<name>` writes a trailer and a capture file. Reuse takes from other sets where they fit.
 4. **Record.** `pnpm marketing capture <target>`, then look at `.data/marketing/review/takes/<take>.jpg`. Tie cuts to marks (`m2+10`) so they survive small timing changes.
-5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a take is played, add `--recapture`.
-6. **Render.** `pnpm marketing render <target>` writes to `.data/marketing/out/`.
+5. **Preview.** `pnpm marketing preview <target>`. Changing text, cuts, crops, or music needs no new recording. After changing how a set's take is played, add `--recapture`. Single-game takes refresh themselves.
+6. **Render.** `pnpm marketing render <target>` writes to `.data/marketing/out/`. `pnpm marketing deliver <target> --to <dir>` hands over single-game videos that passed every check.
 
 For a still, add an entry to `stills` in a set's `.mjs` file, using the layouts in `marketing/compose/stills.mjs`.
 
@@ -54,7 +54,7 @@ The App Store rules above apply here too. Google also asks for at least three sc
 
 ## Review
 
-Fix every warning printed with `!`. They cover text outside the safe area, captions under 2 seconds, odd playback speeds, single-game videos outside 10–20 seconds, overflowing stills, and wording to avoid.
+Fix every warning printed with `!`. They cover text outside the safe area, captions under 2 seconds, odd playback speeds, overflowing stills, and wording to avoid. Single-game videos are also checked for blank or frozen footage, poor framing, stray text in the game, and problems in the finished file.
 
 Look at `.data/marketing/review/<set>-<name>.jpg` and, for vertical videos, `-safe.jpg`:
 
@@ -88,7 +88,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 - Cuts land on the beat. Trailer shots run 2.5 to 4 seconds. Speed up or cut dead time between moves.
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
-- Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text.
+- Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text, and single-game videos all share one.
 - Store badges are the official artwork and never move or scale. Show only stores where the app is live: `--stores ios` for the App Store alone, `--stores both` to add Google Play, `--stores off` for neither.
 
 ### Copy

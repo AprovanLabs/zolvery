@@ -54,25 +54,14 @@
 .l-single .card{box-shadow:0 2px 0 rgba(24,24,27,.06),0 16px 44px rgba(24,24,27,.14)}
 .l-single .panel{position:absolute;overflow:hidden;background:#f1f1f4;border-radius:44px}
 .l-single .top{position:absolute;display:flex;flex-direction:column}
-.l-single .heads{position:relative;width:100%}
+.l-single .heads{position:relative;width:100%;clip-path:inset(-8px -40px -14px -40px)}
 .l-single .heads h1{position:absolute;left:0;right:0;bottom:0}
-.l-single .slot{position:absolute;display:flex;align-items:center;justify-content:center}
+.l-single .slot{position:absolute;display:flex;align-items:center;justify-content:center;clip-path:inset(-12px -60px -12px -60px)}
 .l-single .line{position:absolute;background:#18181b;color:#fff;font-weight:650;font-size:46px;letter-spacing:-.02em;padding:22px 36px;border-radius:24px;line-height:1.15;text-align:center;text-wrap:balance;width:max-content}
-/* play along */
-.l-single.f-playalong .line{transform-origin:left center}
-.l-single .think{position:absolute;display:flex;align-items:center;gap:26px;width:100%;padding:0 10px}
+.l-single .think{position:absolute;display:flex;align-items:center;justify-content:center;gap:26px;width:100%;padding:0 10px}
 .l-single .think .n{position:relative;width:112px;height:112px;flex:none;display:grid;place-items:center;font-size:58px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .l-single .think .n svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .l-single .think .say{font-size:44px;font-weight:650;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
-/* highlights */
-.l-single.f-highlights .panel{background:#f1f1f4;border-radius:36px}
-.l-single.f-highlights .heads h1,.l-single.f-playalong .heads h1{top:0;bottom:auto}
-.l-single .segs{position:absolute;display:flex;gap:10px}
-.l-single .segs i{flex:1;height:10px;border-radius:5px;background:#e4e4e9;overflow:hidden}
-.l-single .segs b{display:block;height:100%;background:#18181b;border-radius:5px}
-.l-single.f-highlights .slot{justify-content:flex-start}
-.l-single.f-highlights .line{background:none;color:#18181b;padding:0;text-align:left;font-size:44px;font-weight:600}
-.l-single.f-highlights .line::before{content:'';display:inline-block;width:.42em;height:.42em;border-radius:50%;background:#3059d4;margin-right:.4em;vertical-align:.12em}
 
 /* Themed ad */
 .l-ad .ad{position:absolute;display:flex;flex-direction:column}

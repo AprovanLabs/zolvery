@@ -1,7 +1,8 @@
 import { video, type Take, type Cap } from 'kit';
-import { acts, stand } from 'repo/games/cabbage-watch/garden';
+import * as C from 'repo/games/cabbage-watch/garden';
+const { acts, stand } = C;
 
-/** Sets up an easy garden with one move left. `pnpm marketing tool find cabbage1` finds seeds. */
+/** Sets up an easy garden with one move left. `pnpm marketing tool find cabbage-watch last` finds seeds. */
 function garden(seed: number): Take {
   let st: any, a: any[];
   const act = async (c: Cap, k: number, live: boolean) => {
@@ -36,16 +37,42 @@ function garden(seed: number): Take {
 }
 
 export default video({
-  format: 'playalong',
   hook: 'One move saves both cabbages',
-  music: { style: 'tiptoe', key: 'A', bpm: 108 },
-  caption: 'Did you spot it before the timer ran out? Cabbage Watch is a daily puzzle about keeping goats out of the garden. Free at zolvery.com #puzzlegame #dailypuzzle #cozygames',
-  end: 'A new garden every day.',
+  caption: 'Did you spot it before the timer ran out? There is a new garden every day.',
   takes: { a: garden(213), b: garden(154) },
-  shots: [
-    { take: 'a', from: 0, think: 4, say: 'Where does the gardener go?' },
-    { take: 'a', from: 'go-0.1', to: 'end', dur: 4.4, cap: [['charge-0.2', 'Goat 2 stops, then blocks goat 4']] },
-    { take: 'b', from: 0, think: 3, head: 'This time, push a goat', say: 'Which goat needs a nudge?' },
-    { take: 'b', from: 'go-0.1', to: 'end', dur: 4.8, cap: [['nudge', 'Goat 2 stays put and blocks goat 3']] },
+  parts: [
+    { take: 'a', from: 'go-0.1', to: 'end-0.6', say: 'Where does the gardener go?', cap: 'Goat 2 stops, then blocks goat 4' },
+    { take: 'b', from: 'go-0.1', to: 'end-0.6', head: 'This time, push a goat', say: 'Which goat needs a nudge?', cap: 'Goat 2 stays put and blocks goat 3' },
   ],
+  find: {
+    async last(s) {
+      const d = (x: number, y: number) => Math.abs(C.g.row(x) - C.g.row(y)) + Math.abs(C.g.col(x) - C.g.col(y));
+      for (let seed = 1; seed <= 300; seed++) {
+        const st = (await s.start({ seed, settings: { level: 'easy' } })).state;
+        const a = C.acts(st.solution);
+        const pre = a.slice(0, -1), [who, to, goat] = a[a.length - 1];
+        const b = C.stand(st, pre), r0 = C.charge(st, b), r1 = C.charge(st, C.stand(st, a));
+        const l1 = r1.reduce((n, c) => n + d(c.from, c.to), 0);
+        if (C.eaten(r0) < 2 || l1 < 8 || d(b.gardeners[who], to) < 2) continue;
+        let ways = 0;
+        for (const t of C.reach(st, b, who).keys()) for (const gt of [-1, ...C.nudgeable(st, b, who, t)]) if (!C.eaten(C.charge(st, C.stand(st, [...pre, [who, t, gt]])))) ways++;
+        if (ways <= 2) console.log(seed, 'eaten', C.eaten(r0), 'run', l1, 'ways', ways, goat >= 0 ? 'nudge' : 'block', JSON.stringify(a));
+      }
+    },
+    async gardens(s, arg) {
+      for (let seed = 1; seed <= 120; seed++) {
+        const st = (await s.start({ seed, settings: { level: arg ?? 'easy' } })).state;
+        const a = C.acts(st.solution);
+        const d = (x: number, y: number) => Math.abs(C.g.row(x) - C.g.row(y)) + Math.abs(C.g.col(x) - C.g.col(y));
+        const r0 = C.charge(st, C.stand(st)), r1 = C.charge(st, C.stand(st, a));
+        const l0 = r0.reduce((n, c) => n + d(c.from, c.to), 0), l1 = r1.reduce((n, c) => n + d(c.from, c.to), 0);
+        if (C.eaten(r0) >= 2 && l1 >= 6) console.log(seed, 'eaten', C.eaten(r0), 'l0', l0, 'l1', l1, 'acts', JSON.stringify(a), 'goats', st.faces.length);
+      }
+    },
+    async show(s, arg) {
+      const st = (await s.start({ seed: +arg, settings: { level: 'easy' } })).state;
+      const a = C.acts(st.solution), b = C.stand(st, a.slice(0, -1)), e = C.stand(st, a);
+      console.log(JSON.stringify({ a, faces: st.faces, before: b, after: e, r0: C.charge(st, b), r1: C.charge(st, e) }));
+    },
+  },
 });
