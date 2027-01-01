@@ -1163,6 +1163,22 @@ button.z-card[data-face]:focus-visible {
 .z-cells[data-drag] {
   touch-action: none;
 }
+/* Drawing beneath the cells of a board */
+.z-cells[data-ground] {
+  position: relative;
+}
+.z-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.z-cells[data-walls] > .z-backdrop {
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+}
 .z-hole {
   aspect-ratio: var(--z-aspect);
 }
@@ -1232,6 +1248,27 @@ button.z-cell[aria-disabled] {
   }
   button.z-cell[data-dark]:hover:not([aria-disabled], [data-selected], [data-tone]) {
     background: #b4bdd3;
+  }
+}
+.z-cells[data-ground]
+  > .z-cell:not([data-tone], [data-selected], [data-own], [data-color], [data-last], [data-dark]) {
+  background: none;
+}
+.z-cells[data-ground][data-look="plain"]:not([data-regions]) > .z-cell {
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .z-cells[data-ground]
+    > button.z-cell:hover:not(
+      [aria-disabled],
+      [data-tone],
+      [data-selected],
+      [data-own],
+      [data-color],
+      [data-last],
+      [data-dark]
+    ) {
+    background: rgb(22 22 22 / 0.06);
   }
 }
 .z-cell:focus-visible {

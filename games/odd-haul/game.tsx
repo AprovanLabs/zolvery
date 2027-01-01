@@ -22,6 +22,7 @@ import {
 import { Floor, floorName, guideFor, NAMES, Piece, Wind } from './art';
 import { answers, done, help, MOST, now, problem, replay, stroll } from './play';
 import bank from './puzzles.txt';
+import { Walls } from './walls';
 import {
   alive,
   CHUTE,
@@ -279,6 +280,7 @@ export default function View({ move }: ViewProps<typeof game>) {
             rows={r.rows}
             label="Yard"
             maxCell={88}
+            ground={<Walls floor={p.floor} cols={r.cols} />}
             motion="step"
             paths={paths}
             cell={cell}
