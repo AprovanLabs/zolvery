@@ -1,0 +1,282 @@
+.r-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+
+.r-write {
+  overflow: hidden;
+}
+.r-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  padding: 16px 18px;
+  transition: background var(--z-speed);
+}
+.r-line + .r-line {
+  border-top: 2px dashed var(--z-rule);
+}
+.r-line[data-now] {
+  background: var(--z-soft);
+}
+
+.r-rhyme {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-radius: 50%;
+  color: var(--z-muted);
+  font: 800 14px / 1 var(--z-display);
+  transition:
+    background var(--z-speed),
+    border-color var(--z-speed);
+}
+.r-rhyme[data-pair="1"] {
+  border-radius: 8px;
+}
+.r-rhyme[data-pair="2"] {
+  border-radius: 14px 14px 4px 4px;
+}
+.r-rhyme[data-pair="3"] {
+  border-radius: 4px 14px 4px 14px;
+}
+.r-line[data-now] .r-rhyme {
+  border-color: var(--z-ink);
+  color: var(--z-ink);
+}
+.r-line[data-filled] .r-rhyme {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+  color: var(--z-ink);
+}
+.r-line[data-bad] .r-rhyme {
+  border-color: var(--z-ink);
+  background: var(--z-bad);
+  color: var(--z-ink);
+}
+
+/* The words are typed in a clear box laid over a copy that carries the ending. */
+.r-flow {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  font: 500 20px / 30px var(--z-body);
+  letter-spacing: normal;
+  text-align: left;
+}
+.r-mirror,
+.r-flow textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-variant-numeric: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.r-flow textarea {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  /* The whole row takes the tap. */
+  padding: 16px 18px 16px 60px;
+  overflow: hidden;
+  resize: none;
+  background: none;
+  color: var(--z-ink);
+  caret-color: var(--z-deep);
+  outline: none;
+  border-radius: 0;
+}
+.r-ghost {
+  visibility: hidden;
+}
+.r-blank {
+  display: inline-block;
+  width: 42%;
+  border-bottom: 2px dashed var(--z-faint);
+}
+.r-line[data-now] .r-blank {
+  border-bottom-color: var(--z-muted);
+}
+
+.r-end {
+  white-space: nowrap;
+}
+.r-end b {
+  padding: 1px 3px 2px;
+  border-radius: 6px;
+  background: var(--z-tint);
+  box-shadow: inset 0 -3px 0 var(--z-accent);
+  color: var(--z-ink);
+  font-weight: 700;
+}
+
+.r-marks {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 8px 16px;
+  border: 0;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+}
+.r-marks-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-marks-label b {
+  color: var(--z-ink);
+}
+.r-marks button {
+  flex: none;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  display: grid;
+  place-items: center;
+  font: 800 22px / 1 var(--z-display);
+  cursor: pointer;
+  transition:
+    background var(--z-speed),
+    border-color var(--z-speed);
+}
+.r-marks [data-low] {
+  font-size: 28px;
+  translate: 0 -6px;
+}
+.r-marks button:focus-visible {
+  outline-color: var(--z-deep);
+}
+.r-marks button[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.r-marks:disabled button {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) {
+  .r-marks button:hover:enabled:not([aria-pressed="true"]) {
+    border-color: var(--z-ink);
+  }
+}
+
+.rhymes .z-tools .z-status {
+  min-height: 44px;
+}
+.r-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.r-done {
+  padding: 20px 22px;
+}
+.r-poem {
+  display: grid;
+  gap: 8px;
+  font: 500 20px / 1.4 var(--z-display);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.r-verse {
+  display: block;
+  padding-left: 1em;
+  text-indent: -1em;
+}
+.r-verse .r-end {
+  display: inline-block;
+  text-indent: 0;
+}
+.r-poem .r-end b {
+  font-weight: 800;
+}
+
+.r-examples {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.r-example {
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px 16px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-radius);
+}
+.r-example .r-poem {
+  gap: 4px;
+  font: 500 16px / 1.45 var(--z-body);
+}
+.r-example .r-end b {
+  font-weight: 700;
+}
+
+@media (max-width: 440px) {
+  .rhymes .z-heading h2 {
+    font-size: 22px;
+  }
+  .rhymes .z-tools .z-status {
+    min-height: 40px;
+  }
+  .r-line {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+  .r-rhyme {
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    font-size: 13px;
+  }
+  .r-flow textarea {
+    padding: 8px 10px 8px 43px;
+  }
+  .r-flow {
+    min-height: 52px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .r-marks {
+    gap: 4px;
+    padding: 6px 8px 6px 12px;
+  }
+  .r-done {
+    padding: 16px;
+  }
+  .r-poem {
+    font-size: 18px;
+  }
+  .r-example .r-poem {
+    font-size: 16px;
+  }
+}
