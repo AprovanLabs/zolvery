@@ -5,7 +5,7 @@
 
 ## Context
 
-The voice pill floated in a fixed strip stuck to the bottom of the window. On phones it covered controls whenever a game was taller than the space left, and the "Which one?" list grew over the board in most games.
+The voice pill floated in a fixed strip stuck to the bottom of the window. On phones it covered controls whenever a game was taller than the space left, and the "Which one?" list grew over the board in most games, as did the list of things to pick.
 
 ## Decision
 
@@ -13,6 +13,7 @@ The voice pill floated in a fixed strip stuck to the bottom of the window. On ph
 - A game a little too tall is drawn smaller to fit, down to 72%. Taller games keep their size and scroll.
 - While the pill is open, a game that fit is drawn smaller still, down to 55%, so the whole board stays in view. The game itself is told only the resting height (`data-room-keep`), so it doesn't lay itself out again.
 - When the game scrolls, highlighted targets are scrolled into view.
+- A list in the pill takes at most about a third of the window and scrolls past that.
 - After a match the page scrolls as usual and the pill follows the result.
 
 ## Alternatives

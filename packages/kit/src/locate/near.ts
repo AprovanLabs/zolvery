@@ -334,6 +334,29 @@ function byWords(
   const runs = part.kind === 'hand' || part.kind === 'keys';
   const key = (k: Keyer, many = runs) => byKey(targets, spots, mine, sc, k, out, taken, many);
 
+  if (part.kind === 'groups') {
+    // Things to arrange may show only a number, such as "10" in "10 King".
+    // A card drawn inside a control counts once, as that control.
+    const ctl = spots.filter((i) => {
+      const s = sc.seen.spots[i];
+      return has(s, IS.control) && !(s.within >= 0 && has(sc.seen.spots[s.within], IS.control));
+    });
+    const face = (t: Target) => plain(t.text ?? '');
+    const faces = new Set(targets.map(face));
+    const got: Mapping = new Map();
+    const keyB = (_: number, r: Read) => {
+      const n = /^(\d+) /.exec(r.head)?.[1];
+      return !faces.has(r.head) && n && faces.has(n) ? n : r.head;
+    };
+    byKey(targets, ctl, mine, sc, [face, keyB], got, new Set(), false);
+    if (got.size >= Math.max(2, targets.length * 0.8)) {
+      for (const [t, i] of got) {
+        out.set(t, i);
+        taken.add(i);
+      }
+      return;
+    }
+  }
   if (part.kind === 'keys' || (part.kind === 'hand' && targets.every((t) => !t.code))) {
     // Short faces count only when most of the set is there.
     const got: Mapping = new Map();

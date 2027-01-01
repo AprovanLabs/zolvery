@@ -361,6 +361,21 @@ it('settles look-alikes by where they sit', async () => {
   expect(await find(view, seen)).toEqual([{ at: [[0]] }]);
 });
 
+it('finds numbered things to arrange', async () => {
+  const view: MiniView = {
+    parts: [{ groups: { groups: [{ items: [2, 7, 10] }], move: ['go', '$mini.0'] } }],
+  };
+  const seen = screen('other', [
+    { label: '10 King' },
+    { kind: 'card', label: '10, King', within: 0 },
+    { label: '2' },
+    { label: '7' },
+    { label: 'Start' },
+  ]);
+  expect(await find(view, seen)).toEqual([{ at: [[2], [3], [0]] }]);
+  expect(await find(view, screen('other', [{ label: '2' }, { label: 'Start' }]))).toEqual([null]);
+});
+
 it('carries a list and positions across the bridge', async () => {
   const seen = cells(3, (i) => ({ label: `Cell ${i}` }));
   expect(readSighting(packSighting(seen))).toEqual(seen);

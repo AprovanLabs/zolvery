@@ -51,7 +51,7 @@
 }
 .voice-dock[data-split] .voice-opts,
 .voice-dock[data-split] .voice-list {
-  max-height: max(120px, 32dvh);
+  max-height: max(120px, 36dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

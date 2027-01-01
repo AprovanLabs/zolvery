@@ -249,6 +249,38 @@ test.describe('voice control', () => {
     );
   });
 
+  test('keeps a long list of picks below the cards @phone', async () => {
+    await microphone();
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'go', pick: choices.findIndex((c) => c.startsWith('Play cards as')) },
+      });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open('/play/i-doubt-it?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening', { timeout: 15_000 });
+    await say('something else entirely');
+    const list = pill().locator('.voice-list[data-many]');
+    await expect(list).toBeVisible();
+    for (const [width, height] of [
+      [390, 844],
+      [375, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await apart().toBe(true);
+      await expect
+        .poll(async () => {
+          const f = (await page.locator('iframe').boundingBox())!;
+          const p = (await pill().boundingBox())!;
+          return f.y + f.height <= p.y + 1;
+        })
+        .toBe(true);
+      expect(await list.evaluate((l) => l.scrollHeight <= l.clientHeight + 1)).toBe(true);
+    }
+  });
+
   test('takes typed commands in a match the server runs', async () => {
     await page.addInitScript(() => {
       Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined });
@@ -275,6 +307,7 @@ test.describe('voice control', () => {
     await say('play a hint move');
     await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
     expect(await fits(page)).toBe(true);
+    await apart().toBe(true);
     await say('cancel');
     await expect(pill()).toContainText('Cancelled');
     await say('play a hint move');

@@ -176,6 +176,11 @@ export function targetsOf(s: MiniShown, d: MiniDescription): TargetPart[] {
           add(j, 'spot', { at: [(x + w / 2) / (p.width || 1), (y + h / 2) / (p.height || 1)] });
         });
         break;
+      case 'groups':
+        p.items.forEach((x, j) => {
+          add(j, 'spot', { text: x.label });
+        });
+        break;
       default:
         // Kinds of parts added later are found by their words.
         for (const t of things.keys()) if (Math.floor(t / SPAN) === i) add(t - i * SPAN, 'spot');
