@@ -6,7 +6,7 @@ const status = (page: Page) => frame(page).getByRole('status');
 const table = (page: Page) => frame(page).getByRole('application', { name: 'Cornhole lane' });
 const tally = (page: Page, seat: number) => frame(page).locator(`[data-tally="${seat}"]`);
 const left = (page: Page, seat: number) => frame(page).locator('[data-left]').nth(seat);
-const OPENING = 'Drag up to aim and let go to throw.';
+const OPENING = 'Drag toward the board and let go to throw.';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -21,13 +21,15 @@ async function open(page: Page) {
   return errors;
 }
 
-async function drag(page: Page, dy: number) {
+/** Drags `ahead` pixels toward the board. */
+async function drag(page: Page, ahead: number) {
   const b = (await table(page).boundingBox())!;
+  const up = b.height > b.width;
   const x = b.x + b.width / 2;
-  const y = b.y + b.height * 0.7;
+  const y = b.y + b.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + dy, { steps: 6 });
+  await page.mouse.move(up ? x : x + ahead, up ? y - ahead : y, { steps: 6 });
   await page.mouse.up();
 }
 
@@ -38,18 +40,18 @@ async function toss(page: Page) {
   await page.keyboard.press('Enter');
 }
 
-test('throws a bag against the bot @phone', async ({ page }) => {
+test('throws a bag against the bot @phone', async ({ page, isMobile }) => {
   const errors = await open(page);
   await expect(status(page)).toHaveText(OPENING);
-  await expect(frame(page).getByRole('slider')).toHaveCount(0);
+  await expect(frame(page).getByRole('slider', { name: 'Throw power' })).toBeVisible();
   const b = (await table(page).boundingBox())!;
-  expect(b.height).toBeGreaterThan(b.width);
+  expect(b.height > b.width).toBe(isMobile);
 
   // Dragging backward throws nothing.
-  await drag(page, 60);
+  await drag(page, -60);
   await expect(status(page)).toHaveText(OPENING);
 
-  await drag(page, -100);
+  await drag(page, 100);
   await expect(table(page)).toHaveAttribute('data-rolling', 'true');
   await page.waitForTimeout(500);
   await expect(async () => {
@@ -75,19 +77,13 @@ test('settles a round in a shared game', async ({ page }) => {
   await expect(tally(page, 0)).toHaveText('1');
 
   // Arrows steer the mark.
-  await expect(async () => {
-    await table(page).focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(frame(page).getByText('Aiming short of the hole, to the left.')).toBeAttached({
-      timeout: 500,
-    });
-  }).toPass();
-  await expect(async () => {
-    await page.keyboard.press('ArrowRight');
-    await expect(frame(page).getByText('Aiming short of the hole.')).toBeAttached({
-      timeout: 500,
-    });
-  }).toPass();
+  const guide = frame(page).locator('.corn-guide');
+  const across = async () => Number(await guide.getAttribute('data-x'));
+  await table(page).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(across).toBeLessThan(130);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(across).toBe(130);
 
   await expect(async () => {
     await table(page).focus();

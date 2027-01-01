@@ -318,5 +318,6 @@ Link preview pictures follow the same rules on white. Seat colors mark players a
 - Don't put technical settings in front of players. Fold rare ones away.
 - Don't use ink outlines or hard shadows in the app around a game.
 - Don't add accent colors or tint panels for decoration.
+- Don't draw boards in perspective. Show them flat, from above or from the side.
 - Don't use gradients, glows, or soft shadows inside games. The striped back of a card is the one pattern.
 - Don't load fonts or images from the network; games ship their assets.

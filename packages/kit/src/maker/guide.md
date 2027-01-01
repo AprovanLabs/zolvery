@@ -81,7 +81,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. Draw boards flat from above or the side, without perspective. `z-hidden` hides text visually.
 
 ## Steady layout
 

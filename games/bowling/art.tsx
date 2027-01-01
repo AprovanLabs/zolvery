@@ -1,482 +1,271 @@
-// Draws the lane, the pins, and the ball as seen from behind the bowler.
-import type { ReactNode } from 'react';
-import { clampTo } from 'zolvery';
-import { BALL, GUTTER, gutterAt, HALF, HEAD, PIT, SPOTS, type Throw, up } from './lane';
-import type { Camera, Seen, SeenPin } from './show';
-import { SIGHT } from './swing';
+// Draws the lane, the pins, and the ball seen from above.
+import { Choice, seatColor } from 'zolvery';
+import {
+  BALL,
+  carry,
+  GUTTER,
+  gutterAt,
+  HALF,
+  HEAD,
+  PIN,
+  PIT,
+  pathX,
+  SPOTS,
+  type Throw,
+} from './lane';
+import type { Seen, SeenPin } from './show';
+import { along, FOUL, HOOKS, LENGTH, MID, onTable, WALL } from './swing';
 
 const INK = 'var(--z-ink)';
-const WOOD = '#f3d6a8';
-const BOARD = '#e8c493';
-const DARK = '#9a6a45';
-const EDGE = '#c79a6b';
-const CHANNEL = '#8d8a94';
-const CHANNEL_DEEP = '#6f6c78';
-const ROOM = '#3b3a45';
-const BACK = '#26252d';
+const FRAME = '#8a5a3c';
+const WOOD = '#f6e0bd';
+const DECK = '#f1d3a4';
+const LINE = '#6b4228';
+const CHANNEL = '#5a3824';
 const RED = '#e2483d';
 
-const WALL = HALF + GUTTER;
-const PITCH = 2 * WALL + 16;
-const MASK = HEAD - 40;
-const TOP = 74;
+export const EDGE = 9;
+/** Share of the way to the head pin that the guide covers. */
+const SIGHT = 0.85;
 
 const n1 = (v: number) => Math.round(v * 10) / 10;
-type P3 = [number, number, number?];
 
-function poly(c: Camera, pts: P3[]) {
-  return pts
-    .map(([x, y, z]) => {
-      const [sx, sy] = c.at(x, y, z ?? 0);
-      return `${n1(sx)},${n1(sy)}`;
-    })
-    .join(' ');
-}
-
-const floor = (c: Camera, x0: number, x1: number, y0: number, y1: number) =>
-  poly(c, [
-    [x0, y0],
-    [x1, y0],
-    [x1, y1],
-    [x0, y1],
-  ]);
-
-const face = (c: Camera, x0: number, x1: number, y: number, z0: number, z1: number) =>
-  poly(c, [
-    [x0, y, z0],
-    [x1, y, z0],
-    [x1, y, z1],
-    [x0, y, z1],
-  ]);
-
-const side = (c: Camera, x: number, y0: number, y1: number, z0: number, z1: number) =>
-  poly(c, [
-    [x, y0, z0],
-    [x, y1, z0],
-    [x, y1, z1],
-    [x, y0, z1],
-  ]);
-
-const ARROWS = [-3, -2, -1, 0, 1, 2, 3];
-
-/** The alley: this lane, its neighbors, and the wall behind the pins. */
-export function Alley({ c }: { c: Camera }) {
-  const near = c.near;
-  const from = Math.max(0, near);
-  const line = clampTo(c.w / 260, 1.5, 2.5);
-  const out: ReactNode[] = [];
-  const back = PIT + 30;
-  const [, pitY] = c.at(0, back);
-  const reach = Math.ceil(c.w / 2 / (PITCH * c.at(0, PIT)[2])) + 1;
-
-  out.push(<rect key="bg" width={c.w} height={c.h} fill={ROOM} />);
-  out.push(<rect key="back" y={0} width={c.w} height={pitY + 2} fill={BACK} />);
-  const [, edgeY] = c.at(0, PIT);
-  out.push(<rect key="floor" y={edgeY} width={c.w} height={c.h} fill={EDGE} />);
-
-  for (let k = -reach; k <= reach; k++) {
-    const o = k * PITCH;
-    const main = k === 0;
-    out.push(
-      <g key={`l${k}`}>
-        <polygon points={floor(c, o - WALL, o + WALL, from, PIT)} fill={CHANNEL} />
-        {[-1, 1].map((d) => (
-          <polygon
-            key={d}
-            points={floor(c, o + d * (HALF + 5), o + d * (HALF + 15), from, PIT)}
-            fill={CHANNEL_DEEP}
-          />
-        ))}
-        <polygon points={floor(c, o - HALF, o + HALF, from, PIT)} fill={WOOD} />
-        {main &&
-          [-4, -2, 0, 2, 4].map((b) => (
-            <polygon
-              key={b}
-              points={floor(c, (b - 0.5) * 10.5, (b + 0.5) * 10.5, from, PIT)}
-              fill={BOARD}
-              opacity={0.55}
-            />
-          ))}
-        <polygon points={floor(c, o - PITCH / 2, o + PITCH / 2, PIT, back)} fill={BACK} />
-        {[-1, 1].map((d) => (
-          <polyline
-            key={d}
-            points={poly(c, [
-              [o + d * HALF, from],
-              [o + d * HALF, PIT],
-            ])}
-            fill="none"
-            stroke={INK}
-            strokeWidth={main ? line : line * 0.6}
-            opacity={main ? 1 : 0.5}
-          />
-        ))}
-        {[-1, 1].map((d) => (
-          <polyline
-            key={d}
-            points={poly(c, [
-              [o + d * WALL, from],
-              [o + d * WALL, PIT],
-            ])}
-            fill="none"
-            stroke={INK}
-            strokeWidth={main ? line : line * 0.6}
-            opacity={main ? 1 : 0.5}
-          />
-        ))}
-      </g>,
-    );
-  }
-
-  // Arrows and dots on the lane.
-  for (const a of ARROWS) {
-    const x = a * 13;
-    const y = 330 - Math.abs(a) * 30;
-    if (y < from) continue;
-    out.push(
-      <polygon
-        key={`a${a}`}
-        points={poly(c, [
-          [x, y + 60],
-          [x + 3.2, y],
-          [x - 3.2, y],
-        ])}
-        fill={DARK}
-      />,
-    );
-  }
-  for (const a of [-2, -1, 0, 1, 2]) {
-    if (from > 120) break;
-    const [x, y, s] = c.at(a * 13, 130);
-    out.push(<ellipse key={`d${a}`} cx={x} cy={y} rx={1.8 * s} ry={0.8 * s} fill={DARK} />);
-  }
-  SPOTS.forEach(([px, py], i) => {
-    const [x, y, s] = c.at(px, py);
-    out.push(
-      <ellipse key={`s${i}`} cx={x} cy={y} rx={2.4 * s} ry={1 * s} fill={DARK} opacity={0.6} />,
-    );
-  });
-
-  if (near < 0) {
-    out.push(<polygon key="ap" points={floor(c, -3000, 3000, near, 0)} fill="#e6c193" />);
-    const [, fy] = c.at(0, 0);
-    out.push(
-      <line key="foul" x1={0} x2={c.w} y1={fy} y2={fy} stroke={RED} strokeWidth={line * 2} />,
-    );
-  }
-
-  // Walls beside each pin deck, farthest first.
-  const order = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach).sort(
-    (a, b) => Math.abs(b) - Math.abs(a),
-  );
-  for (const k of order) {
-    const o = k * PITCH;
-    for (const d of [-1, 1]) {
-      const x = o + d * WALL;
-      if (x * d < 0) continue;
-      out.push(
-        <polygon
-          key={`w${k}${d}`}
-          points={side(c, x, MASK, back, 0, TOP)}
-          fill="#55535f"
-          stroke={INK}
-          strokeWidth={line * 0.7}
-          strokeLinejoin="round"
-        />,
-      );
-    }
-  }
-
-  return <g>{out}</g>;
-}
-
-/** The panels over the pins, drawn in front of them. */
-export function Mask({ c, accent }: { c: Camera; accent: string }) {
-  const line = clampTo(c.w / 260, 1.5, 2.5);
-  const [, maskY] = c.at(0, MASK, TOP);
-  const reach = Math.ceil(c.w / 2 / (PITCH * c.at(0, MASK)[2])) + 1;
-  const band = (o: number, z: number, rise: number, t: number) =>
-    poly(c, [
-      [o - PITCH / 2, MASK, z],
-      [o, MASK, z + rise],
-      [o + PITCH / 2, MASK, z],
-      [o + PITCH / 2, MASK, z + t],
-      [o, MASK, z + rise + t],
-      [o - PITCH / 2, MASK, z + t],
-    ]);
+export function Lane({ live }: { live: boolean }) {
+  const end = along(PIT);
+  const deck = along(HEAD - 40);
   return (
     <g>
-      <rect width={c.w} height={Math.max(0, maskY)} fill="#f4efe6" />
-      {Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach).map((k) => {
-        const o = k * PITCH;
+      <rect
+        x={-EDGE + 1}
+        y={-EDGE + 1}
+        width={LENGTH + 2 * EDGE - 2}
+        height={2 * WALL + 2 * EDGE - 2}
+        rx={10}
+        fill={FRAME}
+        stroke={INK}
+        strokeWidth={2}
+      />
+      <rect x={0} y={0} width={LENGTH} height={2 * WALL} fill={CHANNEL} />
+      <rect x={0} y={GUTTER} width={end} height={2 * HALF} fill={WOOD} />
+      <rect x={deck} y={GUTTER} width={end - deck} height={2 * HALF} fill={DECK} />
+      <rect x={end} y={0} width={LENGTH - end} height={2 * WALL} fill="#3d271b" />
+      {[1, 2, 3, 4, 5, 6].map((i) => (
+        <line
+          key={i}
+          x1={0}
+          x2={end}
+          y1={GUTTER + i * 15}
+          y2={GUTTER + i * 15}
+          stroke="#b98550"
+          strokeOpacity={0.3}
+          strokeWidth={1}
+        />
+      ))}
+      {[-3, -2, -1, 0, 1, 2, 3].map((i) => {
+        const x = along(420 - Math.abs(i) * 45);
+        const y = MID + i * 12.5;
         return (
-          <g key={k}>
-            <polygon points={band(o, TOP + 10, 16, 9)} fill={k === 0 ? accent : '#d9d3c8'} />
-            <polygon points={band(o, TOP + 25, 16, 4)} fill={k === 0 ? ROOM : '#e6e1d8'} />
-            <polygon
-              points={face(c, o - PITCH / 2, o + PITCH / 2, MASK, TOP, TOP + 5)}
-              fill={ROOM}
-            />
-            <polyline
-              points={poly(c, [
-                [o + PITCH / 2, MASK, TOP],
-                [o + PITCH / 2, MASK, 2000],
-              ])}
-              stroke={INK}
-              strokeWidth={line}
-            />
-          </g>
+          <path
+            key={i}
+            d={`M${x + 9} ${y}L${x - 5} ${y - 3.2}V${y + 3.2}Z`}
+            fill={LINE}
+            opacity={0.4}
+          />
         );
       })}
-      <line x1={0} x2={c.w} y1={maskY} y2={maskY} stroke={INK} strokeWidth={line} />
+      {SPOTS.map(([x, y], i) => (
+        <circle key={i} cx={along(y)} cy={MID + x} r={2.6} fill={LINE} opacity={0.3} />
+      ))}
+      <line x1={FOUL} x2={FOUL} y1={GUTTER} y2={GUTTER + 2 * HALF} stroke={RED} strokeWidth={2.5} />
+      {live && (
+        <line
+          x1={FOUL}
+          x2={FOUL}
+          y1={GUTTER + 6}
+          y2={GUTTER + 2 * HALF - 6}
+          stroke="var(--z-paper)"
+          strokeWidth={1.4}
+          strokeDasharray="2 6"
+          strokeLinecap="round"
+        />
+      )}
+      <path
+        d={`M0 ${GUTTER}H${end}V${GUTTER + 2 * HALF}H0`}
+        fill="none"
+        stroke={INK}
+        strokeWidth={1.6}
+      />
+      <rect x={0} y={0} width={LENGTH} height={2 * WALL} fill="none" stroke={INK} strokeWidth={2} />
     </g>
   );
 }
 
-/** A pin standing on the origin, 38 tall. */
-export const PIN_SHAPE =
-  'M-3.2 0C-5 -4 -6.4 -8 -6.4 -12C-6.4 -17 -2.6 -21 -2.6 -26C-2.6 -29 -3.6 -30.5 -3.6 -33.5C-3.6 -36.5 -2 -38 0 -38C2 -38 3.6 -36.5 3.6 -33.5C3.6 -30.5 2.6 -29 2.6 -26C2.6 -21 6.4 -17 6.4 -12C6.4 -8 5 -4 3.2 0Z';
-
-function PinBody({ stroke }: { stroke: number }) {
+export function BallArt({ seat, turned = 0 }: { seat: number; turned?: number }) {
   return (
-    <>
-      <path d={PIN_SHAPE} fill="#fff" />
-      <path
-        d="M2 0C3.6 -5 4 -9 3.8 -13C3.6 -16 2.4 -19 1.6 -21C4 -18.5 6.4 -15.5 6.4 -12C6.4 -8 5 -4 3.2 0Z"
-        fill="#dcdde4"
-      />
-      <path d="M-2.75 -27.6H2.75L2.65 -25.4H-2.65ZM-2.75 -24H2.75L3.3 -21.8H-3.3Z" fill={RED} />
-      <path d={PIN_SHAPE} fill="none" stroke={INK} strokeWidth={stroke} strokeLinejoin="round" />
-    </>
+    <g transform={`rotate(${turned})`}>
+      <circle r={BALL - 0.9} fill={seatColor(seat)} stroke={INK} strokeWidth={1.8} />
+      <circle cx={-3.2} cy={-3.6} r={1.7} fill={INK} />
+      <circle cx={1.8} cy={-4.8} r={1.7} fill={INK} />
+      <circle cx={0.6} cy={1.4} r={2.2} fill={INK} />
+    </g>
   );
 }
 
-/** Pins are drawn a little larger than life so they read from afar. */
-const PIN_SIZE = 1.12;
+export function RollingBall({ b, seat, spin }: { b: Seen; seat: number; spin: number }) {
+  if (b.sunk >= 1) return null;
+  const [x, y] = onTable(b.x, b.y);
+  return (
+    <g transform={`translate(${n1(x)} ${n1(y)}) scale(${1 - b.sunk * 0.5})`} opacity={1 - b.sunk}>
+      <BallArt seat={seat} turned={spin} />
+    </g>
+  );
+}
 
-export function Pin({ c, p }: { c: Camera; p: SeenPin }) {
-  const px = p.age < 0 ? p.x : clampTo(p.x, -WALL + 14, WALL - 14);
-  const [x, y, s] = c.at(px, p.y, -4 * p.low - 30 * p.sunk);
-  const k = s * PIN_SIZE;
-  const stroke = clampTo(1.6 / k, 0.7, 1.8);
-  const fade = p.sunk > 0 ? 1 - p.sunk : 1;
-  if (p.age < 0) {
+/** A pin lying on its side, its head toward +x. */
+const LYING =
+  'M-12 -3C-10 -5 -7 -6.2 -3 -6.2C2 -6.2 4 -2.6 7 -2.6C9 -2.6 10 -3.6 12.5 -3.6C15 -3.6 16.5 -2 16.5 0C16.5 2 15 3.6 12.5 3.6C10 3.6 9 2.6 7 2.6C4 2.6 2 6.2 -3 6.2C-7 6.2 -10 5 -12 3Z';
+
+export function Pin({ p }: { p: SeenPin }) {
+  const [x, y] = onTable(
+    p.age < 0 ? p.x + p.rock * 0.25 : Math.max(12 - WALL, Math.min(WALL - 12, p.x)),
+    p.y,
+  );
+  const r = PIN + 1.5;
+  if (p.age < 0.03)
     return (
-      <g transform={`translate(${n1(x)} ${n1(y)}) scale(${k.toFixed(3)})`}>
-        <ellipse rx={6} ry={2.2} fill={INK} opacity={0.18} />
-        <g transform={p.rock ? `rotate(${n1(p.rock)})` : undefined}>
-          <PinBody stroke={stroke} />
-        </g>
+      <g transform={`translate(${n1(x)} ${n1(y)})`} data-pin={p.i}>
+        <circle r={r} fill="#fff" stroke={INK} strokeWidth={1.7} />
+        <circle r={r * 0.52} fill="none" stroke={RED} strokeWidth={2} />
       </g>
     );
-  }
-  const hard = clampTo(p.hard / 1000, 0.2, 1);
-  const fall = clampTo(p.age / (0.16 - hard * 0.08), 0, 1);
-  const dir = Math.abs(p.dx) > 0.12 ? Math.sign(p.dx) : p.i % 2 ? 1 : -1;
-  // How much of the fall goes across the picture.
-  const across = clampTo(Math.abs(p.dx) * 1.3 + 0.25, 0.3, 1);
-  const rest = dir * (p.dy > 0 ? 20 + 70 * across : 160 - 70 * across);
-  const air = 0.2 + hard * 0.35;
-  const u = clampTo(p.age / air, 0, 1);
-  const hop = 4 * u * (1 - u) * (5 + hard * 26);
-  const turns = hard > 0.8 ? 360 : 0;
-  const spin = rest * fall + dir * turns * u;
-  const squash = 1 - (1 - across) * 0.45 * fall;
-  const lift = 6 + 10 * (1 - fall) + hop;
-  return (
-    <g transform={`translate(${n1(x)} ${n1(y)}) scale(${k.toFixed(3)})`} opacity={fade}>
-      <ellipse rx={12} ry={3.5} fill={INK} opacity={0.16 * (1 - p.sunk)} />
-      <g
-        transform={`translate(0 ${n1(-lift)}) rotate(${n1(spin)}) scale(1 ${squash.toFixed(2)}) translate(0 16)`}
-      >
-        <PinBody stroke={stroke} />
-      </g>
-    </g>
-  );
-}
-
-export function BallArt({
-  c,
-  b,
-  color,
-  hook = 0,
-  held = false,
-}: {
-  c: Camera;
-  b: Seen;
-  color: string;
-  hook?: number;
-  held?: boolean;
-}) {
-  if (b.sunk >= 1) return null;
-  const [x, y, s] = c.at(b.x, b.y, -5 * b.low - 24 * b.sunk);
-  const r = BALL * s * 1.05;
-  const stroke = clampTo(r / 9, 1.5, 3);
-  // Finger holes roll up over the ball and drift with the hook.
-  const u = (((b.y / 90 + 0.55) % 1) + 1) % 1;
-  const a = (u - 0.5) * Math.PI;
-  const holes = [{ dy: -Math.sin(a) * 0.75, dx: (hook / 100) * Math.sin(a) * 0.5, q: Math.cos(a) }];
-  return (
-    <g data-ball="" transform={`translate(${n1(x)} ${n1(y)})`} opacity={1 - b.sunk}>
-      <ellipse rx={r * 0.95} ry={r * 0.3} fill={INK} opacity={0.25} />
-      <g transform={`translate(0 ${n1(-r)})`}>
-        {held && <circle r={r + 7} fill="none" stroke="var(--z-hold)" strokeWidth={4} />}
-        <circle r={r} fill={color} />
-        <path
-          d={`M${r * 0.2} ${r * 0.98}A${r} ${r} 0 0 0 ${r * 0.9} ${-r * 0.44}A${r * 1.15} ${r * 1.15} 0 0 1 ${r * 0.2} ${r * 0.98}Z`}
-          fill={INK}
-          opacity={0.16}
-        />
-        <ellipse
-          cx={-r * 0.42}
-          cy={-r * 0.45}
-          rx={r * 0.24}
-          ry={r * 0.14}
-          transform={`rotate(-40 ${-r * 0.42} ${-r * 0.45})`}
-          fill="#fff"
-          opacity={0.75}
-        />
-        {holes.map((h, i) =>
-          h.q > 0.25 ? (
-            <g
-              key={i}
-              transform={`translate(${n1(h.dx * r)} ${n1(h.dy * r)}) scale(1 ${h.q.toFixed(2)}) rotate(${-35 - hook * 0.3})`}
-              fill={INK}
-            >
-              <circle cx={-r * 0.16} cy={-r * 0.14} r={r * 0.11} />
-              <circle cx={r * 0.16} cy={-r * 0.14} r={r * 0.11} />
-              <circle cy={r * 0.22} r={r * 0.14} />
-            </g>
-          ) : null,
-        )}
-        <circle r={r} fill="none" stroke={INK} strokeWidth={stroke} />
-      </g>
-    </g>
-  );
-}
-
-/**
- * The first stretch of a throw's line, from the top of the ball partway up
- * the lane, fading out well before the pins.
- */
-export function Guide({ c, t, faint }: { c: Camera; t: Throw; faint?: boolean }) {
-  const [ax, floorY, s] = c.at(t.at / 10, 0);
-  const [bx, by] = c.at(t.to / 10, HEAD);
-  const ay = floorY - BALL * s;
-  const top = floorY - BALL * 2.1 * s - 8;
-  const len = (top - by) * SIGHT;
-  const spot = (u: number) => {
-    const y = top - len * u;
-    return [n1(ax + ((bx - ax) * (ay - y)) / (ay - by)), n1(y)];
-  };
-  const g = gutterAt(t);
-  const floor = g >= 0 ? c.at(0, g)[1] : -1;
-  const early = floor >= top - len;
-  const tone = early ? 'var(--z-bad)' : 'var(--z-hold)';
-  const w = clampTo(c.w / 110, 4.5, 6.5);
-  const n = 5;
-  return (
-    <g data-guide="" opacity={faint ? 0.6 : 1} fill="none" strokeLinecap="round">
-      {Array.from({ length: n }, (_, i) => {
-        const p = spot((i + 0.15) / n);
-        const q = spot((i + 0.65) / n);
-        if (early && i > 0 && p[1] < floor) return null;
-        const d = `M${p[0]} ${p[1]}L${q[0]} ${q[1]}`;
-        return (
-          <g key={i} opacity={1 - (0.7 * i) / (n - 1)}>
-            <path d={d} stroke={INK} strokeWidth={w + 3.5} opacity={0.65} />
-            <path d={d} stroke={tone} strokeWidth={w} />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
-/** Chevrons ahead of a waiting ball that invite a drag up the lane. */
-export function Nudge({ c, at }: { c: Camera; at: number }) {
-  const [x, y, s] = c.at(at, 0);
+  const fall = Math.min(1, p.age / 0.12);
+  const spin = (p.i % 2 ? 1 : -1) * Math.min(p.age, 0.8) * Math.min(260, p.hard * 0.5);
+  const deg = (Math.atan2(p.dx, p.dy) * 180) / Math.PI + spin;
   return (
     <g
-      transform={`translate(${n1(x)} ${n1(y - 22 * s - 14)})`}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      transform={`translate(${n1(x)} ${n1(y)}) rotate(${n1(deg)}) translate(-2 0) scale(${(0.5 + 0.5 * fall) * 0.85} 0.9)`}
+      opacity={1 - p.sunk}
     >
-      {[0, 1].map((i) => {
-        const d = `M-9 ${-i * 12}l9 -8l9 8`;
-        return (
-          <g key={i} opacity={i ? 0.5 : 0.9}>
-            <path d={d} stroke={INK} strokeWidth={6.5} />
-            <path d={d} stroke="#fff" strokeWidth={3} />
-          </g>
-        );
-      })}
+      <path d={LYING} fill="#fff" />
+      <path d="M5.4 -2.9H7.6V2.9H5.4Z" fill={RED} />
+      <path d={LYING} fill="none" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" />
     </g>
   );
 }
 
 /** A burst where the ball meets the pins, `age` seconds on. */
-export function Burst({
-  c,
-  x,
-  y,
-  age,
-  big,
-}: {
-  c: Camera;
-  x: number;
-  y: number;
-  age: number;
-  big: boolean;
-}) {
-  const u = age / 0.22;
+export function Burst({ x, y, age, big }: { x: number; y: number; age: number; big: boolean }) {
+  const u = age / 0.25;
   if (u < 0 || u >= 1) return null;
-  const [sx, sy, s] = c.at(x, y, 14);
-  const r0 = (16 + 26 * u) * s;
-  const r1 = r0 + (big ? 12 : 7) * s * (1 - u);
-  const rays = big ? 7 : 5;
+  const [cx, cy] = onTable(x, y);
+  const r0 = 14 + 18 * u;
+  const r1 = r0 + (big ? 12 : 7) * (1 - u);
   let d = '';
-  for (let i = 0; i < rays; i++) {
-    const a = Math.PI * (1.08 + (i / (rays - 1)) * 0.84);
-    const ca = Math.cos(a);
-    const sa = Math.sin(a) * 0.8;
-    d += `M${n1(sx + ca * r0)} ${n1(sy + sa * r0)}L${n1(sx + ca * r1)} ${n1(sy + sa * r1)}`;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    d += `M${n1(cx + Math.cos(a) * r0)} ${n1(cy + Math.sin(a) * r0)}L${n1(cx + Math.cos(a) * r1)} ${n1(cy + Math.sin(a) * r1)}`;
   }
   return (
-    <path
-      d={d}
+    <g fill="none" strokeLinecap="round" opacity={1 - u * u}>
+      <path d={d} stroke={INK} strokeWidth={5} />
+      <path d={d} stroke="var(--z-hold)" strokeWidth={2.6} />
+    </g>
+  );
+}
+
+const trace = (t: Throw, from: number, to: number, n = 16) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const y = from + ((to - from) * i) / n;
+    const [a, b] = onTable(pathX(t, y), y);
+    return `${i ? 'L' : 'M'}${n1(a)} ${n1(b)}`;
+  }).join('');
+
+/** The start of the ball's path. It turns green at the pace that carries pins best. */
+export function Guide({ t, held }: { t: Throw; held: boolean }) {
+  const g = gutterAt(t);
+  const reach = HEAD * SIGHT;
+  const early = g >= 0 && g < reach;
+  const d = trace(t, 60, early ? g : reach);
+  const tone = early
+    ? 'var(--z-bad)'
+    : !held
+      ? 'var(--z-paper)'
+      : carry(t.power) > 0.8
+        ? 'var(--z-good)'
+        : 'var(--z-hold)';
+  const [, y] = onTable(t.at / 10, 0);
+  return (
+    <g
+      data-guide=""
+      data-at={t.at}
+      data-aim={t.to}
       fill="none"
-      stroke="var(--z-hold)"
-      strokeWidth={4}
       strokeLinecap="round"
-      opacity={1 - u * u}
+      strokeLinejoin="round"
+    >
+      <path d={d} stroke={INK} strokeOpacity={0.6} strokeWidth={5} />
+      <path d={d} stroke={tone} strokeWidth={2.8} strokeDasharray="4 6" />
+      {!held &&
+        [1, -1].map((k) => {
+          const tip = y + k * BALL * 1.9;
+          const root = y + k * BALL * 1.5;
+          return (
+            <path
+              key={k}
+              d={`M${FOUL - 4.5} ${root}L${FOUL} ${tip}L${FOUL + 4.5} ${root}`}
+              stroke={INK}
+              strokeWidth={2.2}
+            />
+          );
+        })}
+    </g>
+  );
+}
+
+/** Where the player's last ball at a full rack went. */
+export function Trail({ t }: { t: Throw }) {
+  const g = gutterAt(t);
+  return (
+    <path
+      d={trace(t, 0, g >= 0 && g < HEAD ? g : HEAD, 24)}
+      fill="none"
+      stroke={LINE}
+      strokeOpacity={0.3}
+      strokeWidth={2}
+      strokeDasharray="1 5"
+      strokeLinecap="round"
     />
   );
 }
 
-/** The rack seen from above, as on the screen over a lane. */
-export function Rack({ rack, size = 64 }: { rack: number; size?: number }) {
+const NAMES = ['Hook left', 'No hook', 'Hook right'];
+
+function HookIcon({ k }: { k: number }) {
+  const d = k ? `M${-k * 2} 9C${-k * 8} 3 ${-k * 7} -6 ${k * 6} -6` : 'M0 9V-8';
+  const head = k ? `M${k * 1.5} -10.5L${k * 6} -6L${k * 1.5} -1.5` : 'M-5 -3L0 -8L5 -3';
   return (
-    <svg
-      className="bowl-rack"
-      viewBox="-60 -50 120 104"
-      width={size}
-      height={(size * 104) / 120}
-      aria-hidden="true"
-    >
-      {SPOTS.map(([x, y], i) => (
-        <circle
-          key={i}
-          cx={x}
-          cy={40 - (y - HEAD)}
-          r={10}
-          fill={up(rack, i) ? '#fff' : 'none'}
-          stroke={up(rack, i) ? INK : '#fff'}
-          strokeOpacity={up(rack, i) ? 1 : 0.45}
-          strokeWidth={up(rack, i) ? 4 : 3}
-        />
-      ))}
+    <svg className="bowl-hook-icon" viewBox="-12 -12 24 24" role="img" aria-label={NAMES[k + 1]}>
+      <path d={d + head} />
     </svg>
+  );
+}
+
+export function HookPick({
+  hook,
+  live,
+  onHook,
+}: {
+  hook: number;
+  live: boolean;
+  onHook: (h: number) => void;
+}) {
+  return (
+    <Choice<number>
+      label="Hook"
+      disabled={!live}
+      value={hook}
+      onChange={onHook}
+      options={HOOKS.map((h, i) => ({ value: h, label: <HookIcon k={i - 1} /> }))}
+    />
   );
 }
