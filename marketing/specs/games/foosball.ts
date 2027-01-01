@@ -13,8 +13,8 @@ const reach = (c: Cap) => c.fev(() => {
   throw new Error('no run');
 });
 
-/** Films the play leading up to step `at` of a seeded match. `scores` sets the score shown. */
-function play(seed: number, at: number, o: { lead?: number; tail?: number; scores?: number[] } = {}): Take {
+/** Films the play leading up to step `at` of a seeded match. `scores` and `clock` (seconds) set what is shown. */
+function play(seed: number, at: number, o: { lead?: number; tail?: number; scores?: number[]; clock?: number } = {}): Take {
   const { lead = 3, tail = 1.3 } = o;
   return {
     open: { seed, w: 480, h: 860, dpr: 2.4, autopilot: 'hard', level: 'easy' },
@@ -23,13 +23,14 @@ function play(seed: number, at: number, o: { lead?: number; tail?: number; score
       await reach(c);
       await c.click(c.btn(/^Start/).first(), { mark: false });
       await c.until(() => c.loc('.z-arena[data-live]').count());
-      await c.fev(([to, scores]: any) => {
+      await c.fev(([to, scores, clock]: any) => {
         const r = (window as any).run;
         while (r.step < to && r.tick());
         if (scores) r.state.scores = scores;
+        if (clock) r.state.clock = clock * 60;
         // Keep the last call on screen after a winning point.
         r.many.delay(3000); r.many.delay = () => {};
-      }, [at - Math.round(lead * 60) - 12, o.scores]);
+      }, [at - Math.round(lead * 60) - 12, o.scores, o.clock]);
       await c.skip(200);
     },
     async play(c) {
@@ -63,8 +64,8 @@ export default video({
   caption: 'Foosball for two. Hold the ball too long and your player shoots on their own.',
   takes: {
     a: play(4, 439, { scores: [1, 0] }),
-    b: play(3, 3008, { scores: [2, 1] }),
-    c: play(4, 1457, { scores: [4, 3], tail: 1.5 }),
+    b: play(3, 3008, { scores: [2, 1], clock: 75 }),
+    c: play(4, 1457, { scores: [4, 3], tail: 1.5, clock: 40 }),
   },
   parts: [
     { take: 'a', ...view, cap: 'Pass up the table to your forwards' },
