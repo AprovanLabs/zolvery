@@ -95,7 +95,6 @@ function Side({
   last?: Played;
   aim: PlayingCard | null;
 }) {
-  const table = useTable();
   const top = topOf(cards);
   const high = rankValue(top);
   const under = cards.slice(0, -1);
@@ -131,9 +130,7 @@ function Side({
       </p>
       <p className="u-news">
         {hit ? (
-          <SeatTag seat={hit.seat}>
-            {hit.took ? `${table.name(hit.seat)} +${hit.took}` : `${table.name(hit.seat)} covered`}
-          </SeatTag>
+          <SeatTag seat={hit.seat}>{hit.took ? `+${hit.took}` : 'Covered'}</SeatTag>
         ) : (
           <span>{high === 9 ? 'Nothing beats a 9' : `Beat ${high} to take it`}</span>
         )}

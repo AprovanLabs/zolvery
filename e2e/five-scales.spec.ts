@@ -59,7 +59,7 @@ test('finishes Five Scales by keyboard between two people', async ({ page }) => 
 
 test('plays Five Scales at an online table', async ({ page, browser, baseURL }) => {
   const t = await seatTwo(page, browser, baseURL!, 'five-scales');
-  await expect(t.away.getByRole('status')).toHaveText(`${t.ada} is playing…`);
+  await expect(t.away.getByRole('status')).toHaveText('Waiting…');
   const w = await next(t.host, 2);
   await scale(t.host, 2).click();
   await expect(t.away.getByRole('status')).toContainText(`${t.ada} took ${w}`);

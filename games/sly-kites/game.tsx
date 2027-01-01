@@ -70,7 +70,7 @@ import {
 import './style.css';
 
 export const game = defineGame({
-  name: 'Sly Kites',
+  name: 'Kite Bluff',
   description:
     'Bluff about the kites you fly, call out other liars, and be the last flyer in the sky.',
   seats: [3, 5],

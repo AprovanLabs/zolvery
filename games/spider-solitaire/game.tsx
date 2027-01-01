@@ -72,6 +72,7 @@ export const game = defineGame({
     suits: {
       type: 'choice',
       label: 'Suits',
+      description: 'Two suits are harder, since only runs of one suit move together.',
       options: [
         { value: '1', label: '1 suit' },
         { value: '2', label: '2 suits' },

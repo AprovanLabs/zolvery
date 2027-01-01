@@ -3,18 +3,12 @@
   gap: 10px;
   width: 100%;
   max-width: 440px;
-  margin: -8px auto 0;
+  margin: 0 auto;
   padding: 6px 6px 6px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   text-align: left;
   animation: play-in calc(var(--speed) * 2) ease-out;
-}
-.play-extra > * + .rate {
-  margin-top: 16px;
-}
-.table-after > .rate {
-  margin-top: 0;
 }
 .rate-line {
   display: flex;

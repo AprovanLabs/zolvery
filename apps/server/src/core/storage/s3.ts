@@ -2,10 +2,10 @@
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import { Readable } from 'node:stream';
+import { type AwsCredentials, canonicalQuery, sha256, sign, uriEncode } from '../aws';
 import { BUDGET } from '../config';
 import { cachedFile, StorageError } from '../http';
 import { slots } from '../limit';
-import { type AwsCredentials, canonicalQuery, sha256, sign, uriEncode } from './aws';
 import { type Backend, parsePath } from './blobs';
 
 export interface S3Config {

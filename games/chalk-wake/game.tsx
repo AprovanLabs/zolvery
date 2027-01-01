@@ -47,7 +47,7 @@ const puzzles = puzzleBank(bank);
 
 export const game = defineGame(
   stepPuzzle<Night, number>({
-    name: 'Chalk Wake',
+    name: 'Harbor Thief',
     description: 'A thief slipped past the lanterns. Trace the only wake back through the night.',
     make: (level, random, day) => turn(puzzles.pick(level, random, day), turnOfDay(random, day)),
     read,

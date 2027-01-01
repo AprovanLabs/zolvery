@@ -12,6 +12,7 @@ import {
   refuse,
   Stat,
   Stats,
+  Steady,
   Tile,
   useKeepFocus,
   useKeys,
@@ -252,42 +253,44 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         route={route}
         ideal={done && !perfect ? [from, ...done.best.map(city), to] : undefined}
       />
-      {done ? (
-        <dl key={shown} className="c-ways z-rise">
-          <div>
-            <dt data-way="mine">You</dt>
-            <dd>{names(done.stops)}</dd>
-            <b>{dist(done.km)}</b>
-          </div>
-          {!perfect && (
+      <Steady>
+        {done ? (
+          <dl key={shown} className="c-ways z-rise">
             <div>
-              <dt data-way="best">Best</dt>
-              <dd>{names(done.best)}</dd>
-              <b>{dist(done.top)}</b>
+              <dt data-way="mine">You</dt>
+              <dd>{names(done.stops)}</dd>
+              <b>{dist(done.km)}</b>
             </div>
-          )}
-        </dl>
-      ) : (
-        <fieldset className="c-offer" aria-label="Cities">
-          <Row columns={3}>
-            {offer.map((o, i) => {
-              const k = stops.indexOf(i);
-              return (
-                <Tile
-                  key={i}
-                  tone={k >= 0 ? 'accent' : undefined}
-                  caption={k >= 0 ? `Stop ${k + 1}` : undefined}
-                  label={k >= 0 ? `${o.name}, stop ${k + 1}` : o.name}
-                  onClick={k < 0 && flying ? () => fly(i) : undefined}
-                >
-                  {o.name}
-                </Tile>
-              );
-            })}
-          </Row>
-        </fieldset>
-      )}
-      <Controls status={status} tone={done && done.points >= 80 ? 'good' : undefined}>
+            {!perfect && (
+              <div>
+                <dt data-way="best">Best</dt>
+                <dd>{names(done.best)}</dd>
+                <b>{dist(done.top)}</b>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <fieldset className="c-offer" aria-label="Cities">
+            <Row columns={3}>
+              {offer.map((o, i) => {
+                const k = stops.indexOf(i);
+                return (
+                  <Tile
+                    key={i}
+                    tone={k >= 0 ? 'accent' : undefined}
+                    caption={k >= 0 ? `Stop ${k + 1}` : undefined}
+                    label={k >= 0 ? `${o.name}, stop ${k + 1}` : o.name}
+                    onClick={k < 0 && flying ? () => fly(i) : undefined}
+                  >
+                    {o.name}
+                  </Tile>
+                );
+              })}
+            </Row>
+          </fieldset>
+        )}
+      </Steady>
+      <Controls height={96} status={status} tone={done && done.points >= 80 ? 'good' : undefined}>
         {live && done && (
           <Button primary onClick={next}>
             Next trip

@@ -10,7 +10,7 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 `ACCESS` in `core/app.ts` tells other features who was invited. `onLose` fires when players lose access, and tables use it to remove them.
 
-`REVIEW_LIMITS` in `packages/kit/src/platform/review.ts` caps players per game (25), open submissions per maker (2), and the size of notes, playthroughs, and content. `BUDGET.review` holds the rest.
+`REVIEW_LIMITS` in `packages/kit/src/platform/review.ts` caps players per game (25), open submissions per maker (2), and the size of notes, playthroughs, and content. `BUDGET.review` holds the rest, including caps in bytes on the content and playthrough one submission stores. `review_submissions.seq` numbers each game's submissions in the order they were made, which settles ties between those made in the same millisecond.
 
 ## Unlisted games
 

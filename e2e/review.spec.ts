@@ -82,7 +82,7 @@ test('submits a game and a reviewer lists it @phone', async ({ page, browser, ba
   await expect(button(page, 'Submit for review')).toBeDisabled();
   await tapOut(page);
   await expect(page.getByText('Recorded a match of 3 moves.')).toBeVisible();
-  await expect(page.getByText('All 8 checks passed')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('All 9 checks passed')).toBeVisible({ timeout: 20_000 });
   expect(await fits(page)).toBe(true);
   await page.getByLabel(/Note for the reviewer/).fill('My first game');
   await button(page, 'Submit for review').click();
@@ -98,7 +98,7 @@ test('submits a game and a reviewer lists it @phone', async ({ page, browser, ba
   await expect(mod.getByText('My first game')).toBeVisible();
   await expect(board(mod).getByText('Taps: 0')).toBeVisible();
   await expect(button(mod, 'Check layout again')).toBeVisible({ timeout: 20_000 });
-  await expect(mod.getByText(/All (\d{2,}|9) checks passed/)).toBeVisible();
+  await expect(mod.getByText(/All \d{2,} checks passed/)).toBeVisible();
   expect(await fits(mod)).toBe(true);
   if ((mod.viewportSize()?.width ?? 0) > 900) {
     const width = () => mod.locator('.game-frame iframe').evaluate((f) => f.clientWidth);
@@ -182,7 +182,7 @@ test('passes the layout of the example game and tells figures apart', async ({ p
 
 test('finds layout problems', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
-  const code = `import { defineGame, Grid, Token, type ViewProps } from 'zolvery';
+  const code = `import { defineGame, Grid, Seats, Token, type ViewProps } from 'zolvery';
 export const game = defineGame({
   name: '${unique('Broken')}',
   seats: 2,
@@ -192,9 +192,11 @@ export const game = defineGame({
   end: (s) => (s.cells.includes(-1) ? null : { winners: [0] }),
   bot: (s) => ['put', s.cells.indexOf(-1)],
 });
-export default function View({ state, move }: ViewProps<typeof game>) {
+export default function View({ state, move, seats }: ViewProps<typeof game>) {
   return (
     <div style={{ width: 600 }}>
+      <Seats />
+      <p>{seats[1].name} waits. Ask {seats[1].name}.</p>
       <p style={{ color: '#eee' }}>Faint words</p>
       <div style={{ height: 40 * state.cells.filter((c) => c >= 0).length }} />
       <button type="button" style={{ width: 10, height: 10, padding: 0 }} />
@@ -214,4 +216,5 @@ export default function View({ state, move }: ViewProps<typeof game>) {
   await expect(found).toContainText('Faint words');
   await expect(found).toContainText('pieces look the same');
   await expect(found).toContainText('The layout moved on');
+  await expect(found).toContainText('is named 2 times');
 });

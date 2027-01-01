@@ -36,6 +36,7 @@ export const game = defineGame({
     from: {
       type: 'choice',
       label: 'Start at',
+      description: 'Your starting score. Each dart takes its points off until you reach zero.',
       default: '301',
       options: [
         { value: '101', label: '101' },
@@ -46,6 +47,7 @@ export const game = defineGame({
     finish: {
       type: 'choice',
       label: 'Finish on',
+      description: 'A double means your last dart must hit the outer ring or the bullseye.',
       default: 'double',
       options: [
         { value: 'double', label: 'A double' },

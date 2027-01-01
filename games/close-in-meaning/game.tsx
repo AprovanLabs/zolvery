@@ -63,7 +63,7 @@ function end(s: State, near: string) {
 }
 
 export const game = defineGame({
-  name: 'Close in Meaning',
+  name: 'Homing In',
   description: 'Find the secret word. Every guess tells you how near its meaning is.',
   daily: { optional: true, attempts: 1, distinct: DAYS },
   data: ({ daily, day, keys, random }) =>

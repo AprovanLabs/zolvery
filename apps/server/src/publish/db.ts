@@ -143,10 +143,11 @@ export interface VersionRow {
 
 // A maker's credit follows their current name. First-party credits keep the stored one.
 // A hidden maker's games are hidden with them.
-const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, (g.hidden OR o.hidden) AS hidden,
-  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.draft_icon, g.listed, v.version AS live_version, v.digest AS live_digest,
+const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, CASE WHEN g.hidden != 0 OR o.hidden != 0 THEN 1 ELSE 0 END AS hidden,
+  g.parent, CASE WHEN pp.hidden != 0 THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.draft_icon, g.listed, v.version AS live_version, v.digest AS live_digest,
   v.icon AS live_icon, v.manifest AS live_manifest,
-  u.slug IS NOT NULL AS unlisted, pu.slug IS NOT NULL AS parent_unlisted
+  CASE WHEN u.slug IS NOT NULL THEN 1 ELSE 0 END AS unlisted,
+  CASE WHEN pu.slug IS NOT NULL THEN 1 ELSE 0 END AS parent_unlisted
   FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
   LEFT JOIN maker_games pg ON pg.slug = g.parent_slug
   LEFT JOIN players pp ON pp.id = pg.owner
@@ -213,7 +214,7 @@ export function makerDb(db: Store) {
         icon: string | null;
         unlisted: number;
       }>(
-        `SELECT v.approved, v.icon, g.listed, u.slug IS NOT NULL AS unlisted
+        `SELECT v.approved, v.icon, g.listed, CASE WHEN u.slug IS NOT NULL THEN 1 ELSE 0 END AS unlisted
          FROM maker_versions v JOIN maker_games g ON g.id = v.game
          LEFT JOIN unlisted_games u ON u.slug = g.slug
          WHERE v.version = ?`,
@@ -222,12 +223,15 @@ export function makerDb(db: Store) {
     /** Games a moderator unlisted, newest first. */
     unlisted: () =>
       db
-        .all<{ slug: string }>('SELECT slug FROM unlisted_games ORDER BY at DESC, rowid DESC')
+        .all<{ slug: string }>('SELECT slug FROM unlisted_games ORDER BY at DESC, slug DESC')
         .map((r) => r.slug),
     files: (id: string) =>
       db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id)?.files ?? '{}',
+    // Callers pass whatever number a request held, and only integers can name a version.
     version: (game: string, n: number) =>
-      db.get<VersionRow>('SELECT * FROM maker_versions WHERE game = ? AND number = ?', game, n),
+      Number.isSafeInteger(n)
+        ? db.get<VersionRow>('SELECT * FROM maker_versions WHERE game = ? AND number = ?', game, n)
+        : undefined,
     byVersion: (v: string) =>
       db.get<VersionRow>('SELECT * FROM maker_versions WHERE version = ?', v),
     retired: (slug: string) => !!db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug),
@@ -264,7 +268,8 @@ export function makerDb(db: Store) {
     keepBoards(game: string, boards: ManifestBoard[]) {
       for (const b of boards)
         db.run(
-          'INSERT OR REPLACE INTO maker_boards VALUES (?, ?, ?)',
+          `INSERT INTO maker_boards (game, board, def) VALUES (?, ?, ?)
+           ON CONFLICT (game, board) DO UPDATE SET def = excluded.def`,
           game,
           b.id,
           JSON.stringify(b),

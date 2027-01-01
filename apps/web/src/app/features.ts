@@ -90,6 +90,8 @@ export interface Slots {
   'game.boards': GameSlot;
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
+  /** Somewhere else to play, last under the result on a game page. Tables leave it out. */
+  'game.next': GameSlot;
   /** A `Section` at the end of a game's details dialog, such as similar games. */
   'game.more': GameSlot;
   /** More `Detail`s in the About section of a game page. */

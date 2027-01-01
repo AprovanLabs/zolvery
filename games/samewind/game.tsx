@@ -34,7 +34,7 @@ import {
 import './style.css';
 
 export const game = defineGame({
-  name: 'Samewind',
+  name: 'Tandem Sails',
   description: 'Sail to catch fish, while the same wind carries your rival the same way.',
   seats: 2,
   setup: ({ random }) => start(random),

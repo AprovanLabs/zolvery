@@ -9,8 +9,8 @@ import { Markdown } from './markdown';
 import {
   choicesFor,
   choicesOf,
+  countsFor,
   embedCode,
-  localAbout,
   localBlock,
   playPath,
   rankedNote,
@@ -47,6 +47,15 @@ describe('setup', () => {
     });
   });
 
+  it('offers only even teams', () => {
+    const m = manifest({ seats: { min: 2, max: 6 }, teams: ['Blue', 'Orange'] });
+    expect(countsFor(m)).toEqual([2, 4, 6]);
+    expect(summarize(m, choicesFor(m, { count: 4 }))).toMatch(/^2 v 2/);
+    const live = { ...m, realtime: { rate: 60, maxSteps: 600 } };
+    expect(countsFor(live)).toEqual([2]);
+    expect(countsFor(live, false, true)).toEqual([2, 4, 6]);
+  });
+
   it('names seats', () => {
     expect(setupFor({ count: 3, opponent: 'hard', settings: {} }).seats).toEqual([
       { name: 'You', bot: null },
@@ -77,9 +86,6 @@ describe('setup', () => {
     expect(summarize(m, { count: 3, opponent: 'hard', settings: { length: 'b' } })).toBe(
       '3 players · Hard computer · Long',
     );
-    expect(localAbout(m)).toBe('Computer or pass and play');
-    expect(localAbout(manifest({ shared: false }))).toBe('Against the computer');
-    expect(localAbout(manifest({ seats: { min: 1, max: 1 } }))).toBe('On your own');
     expect(playPath('a', 'daily')).toBe('/play/a?mode=daily');
     expect(playPath('a', 'x', { day: '2026-01-02' })).toBe('/play/a?mode=x&day=2026-01-02');
   });
@@ -128,6 +134,18 @@ describe('results', () => {
     expect(quit(0)).toBe('You forfeited');
     expect(quit(1)).toBe('You won by forfeit');
     expect(quit(1, 3)).toBe('Bo forfeited');
+  });
+  it('credits a whole team', () => {
+    const teams = ['Blue', 'Orange'];
+    const end = (winners: number[], local: number[], forfeit?: number) =>
+      verdict({ ...seen([], local, 4), result: { winners, forfeit } }, teams);
+    expect(end([0, 2], [2])).toBe('Your team won');
+    expect(end([1, 3], [0])).toBe('Orange won');
+    expect(end([1, 3], [])).toBe('Orange won');
+    expect(end([0, 2], [0], 1)).toBe('Your team won by forfeit');
+    expect(end([1, 3], [0], 2)).toBe('Cy forfeited');
+    expect(end([], [0])).toBe("It's a draw");
+    expect(verdict(seen([0], [0], 2), teams)).toBe('You won');
   });
   it('formats time', () => {
     expect(timeLeft(372 * 60_000)).toBe('6h 12m');

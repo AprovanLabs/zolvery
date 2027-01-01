@@ -8,9 +8,9 @@ import { type Actor, can, FRAME_CACHE, GUEST } from 'zolvery/platform';
 import { ExecError } from 'zolvery/runtime';
 import { defineFeature, order } from './app';
 import { fakeIssuer } from './auth';
-import type { Catalog } from './catalog';
+import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, loadConfig } from './config';
-import { fileBody, IMMUTABLE, Reply } from './http';
+import { evict, fileBody, IMMUTABLE, Reply } from './http';
 import { createRulesQueue, inProcess } from './queue';
 import { openStore } from './store';
 import { testServer } from './testing';
@@ -50,6 +50,18 @@ describe('server', () => {
     expect((await s.call('/api/nope')).status).toBe(404);
     expect((await s.call('/api/games/nope')).status).toBe(404);
     expect(s.server.maxConnections).toBe(BUDGET.connections);
+  });
+
+  it('admits to being a development server only in development', async () => {
+    s = await testServer([]);
+    expect((await s.call('/api/session')).body.dev).toBe(true);
+    await s.close();
+    s = await testServer([], {
+      env: { ZOLVERY_DEV: '', NODE_ENV: 'production', ORIGIN: 'https://example.test' },
+    });
+    const { status, body } = await s.call('/api/session');
+    expect(status).toBe(200);
+    expect(body).not.toHaveProperty('dev');
   });
 
   it('enforces permissions, size, and origin', async () => {
@@ -199,7 +211,9 @@ describe('server', () => {
     const f = (name: string, after?: string[]) => defineFeature({ name, after, setup() {} });
     expect(order([f('a', ['b']), f('b')]).map((x) => x.name)).toEqual(['b', 'a']);
     expect(() => order([f('a', ['b']), f('b', ['a'])])).toThrow(/cycle/);
-    expect(() => loadConfig({ ZOLVERY_DEV: '1', NODE_ENV: 'production' })).toThrow();
+    expect(() =>
+      loadConfig({ ZOLVERY_DEV: '1', NODE_ENV: 'production', ORIGIN: 'https://example.test' }),
+    ).toThrow();
   });
 });
 
@@ -263,4 +277,38 @@ it('applies permissions', async () => {
   expect(
     (await fakeIssuer().exchange({ code: 'ada', verifier: '', redirectUri: '' })).subject,
   ).toBe('fake:ada');
+});
+
+it('gives a changed icon of the same version a new address', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'zolvery-'));
+  const v = 'c'.repeat(32);
+  await mkdir(join(dir, v));
+  const built = { slug: 'one', version: v, icon: `/g/${v}/icon`, iconType: 'image/svg+xml' };
+  await writeFile(join(dir, 'index.json'), JSON.stringify([{ ...built, frame: `/f/${v}` }]));
+  const serve = async (svg: string) => {
+    await s?.close();
+    await writeFile(join(dir, v, 'icon'), svg);
+    evict(join(dir, v, 'icon'));
+    s = await testServer([], { catalog: await builtCatalog(dir, null) });
+    const { icon } = (await s.call('/api/games/one')).body;
+    expect((await s.call('/api/games')).body[0].icon).toBe(icon);
+    return icon as string;
+  };
+  const get = async (path: string) => {
+    const res = await fetch(s!.url + path);
+    return [await res.text(), res.headers.get('cache-control')];
+  };
+  try {
+    const first = await serve('<svg id="1"/>');
+    expect(first).toMatch(new RegExp(`^/g/${v}/icon/[0-9a-f]{16}$`));
+    expect(await get(first)).toEqual(['<svg id="1"/>', IMMUTABLE]);
+    expect(await serve('<svg id="1"/>')).toBe(first);
+    const next = await serve('<svg id="2"/>');
+    expect(next).not.toBe(first);
+    expect(await get(next)).toEqual(['<svg id="2"/>', IMMUTABLE]);
+    for (const old of [first, `/g/${v}/icon`])
+      expect(await get(old)).toEqual(['<svg id="2"/>', 'no-cache']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

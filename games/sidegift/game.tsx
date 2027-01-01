@@ -11,6 +11,7 @@ import {
   rankLabel,
   rankValue,
   Seats,
+  SeatTag,
   Status,
   SuitMark,
   seatColor,
@@ -130,7 +131,7 @@ function Tally({
       style={tint(seat)}
     >
       <div className="g-who">
-        <span className="g-name">{table.name(seat)}</span>
+        <SeatTag seat={seat} />
         {got && <CardChip key={got} card={got} />}
         <b>{points(sums)}</b>
       </div>
@@ -238,15 +239,19 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
     !p ? null : p.at === at ? p.seat : p.gift === at ? 1 - p.seat : null;
   const low = (seat: number, text: string) =>
     table.name(seat) === 'You' ? text[0].toLowerCase() + text.slice(1) : text;
-  const busts = (p: Pick, then: number[][], past: boolean) =>
-    [p.seat, 1 - p.seat]
-      .map((seat) => {
-        const c = got(p, seat);
-        const t = then[seat][suitIndex(c)];
-        if (t <= LIMIT || t - rankValue(c) > LIMIT) return '';
-        return ` ${table.whose(seat)} ${suitName(suitOf(c))} ${past ? 'busted' : 'bust'}.`;
-      })
-      .join('');
+  const busts = (p: Pick, then: number[][], past: boolean) => {
+    const hit = [p.seat, 1 - p.seat].filter((seat) => {
+      const c = got(p, seat);
+      const t = then[seat][suitIndex(c)];
+      return t > LIMIT && t - rankValue(c) <= LIMIT;
+    });
+    const verb = past ? 'busted' : 'bust';
+    // Both players were just named, so neither needs naming again.
+    if (hit.length === 2) return ` Both ${verb}.`;
+    if (!hit.length) return '';
+    const whose = table.their(hit[0]);
+    return ` ${whose[0].toUpperCase()}${whose.slice(1)} ${suitName(suitOf(got(p, hit[0])))} ${verb}.`;
+  };
   const tell = (p: Pick, past: boolean) => {
     const other = 1 - p.seat;
     const a = table.say(p.seat, past ? 'took' : 'take', past ? 'took' : 'takes');
@@ -269,7 +274,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   else if (pick && next)
     hint = tell(pick, false) + busts(pick, next, false) + (held !== null ? ' Tap again.' : '');
   else if (!last)
-    hint = `${table.turnOf(turn)} Take any card. The next one clockwise goes to ${low(1 - turn, table.name(1 - turn))}.`;
+    hint = `${table.turnOf(turn)} Take any card. The next one clockwise goes to ${table.them(1 - turn)}.`;
   else hint = `${news} ${table.turnOf(turn)}`;
 
   // Empty places between the card taken and the card given.

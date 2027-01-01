@@ -191,7 +191,7 @@ test('hosts a table as a guest and plays another guest @phone', async ({
   const name = unique('ivy');
   await page.goto('/play/tic-tac-toe?mode=online');
   await expect(page.getByText('Turn-based · 3 days a move')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Pace' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Pace' })).toHaveCount(0);
   expect(await fits(page)).toBe(true);
   await button(page, 'Invite a friend').click();
   const dialog = page.getByRole('dialog');

@@ -16,6 +16,15 @@
 .entry > .chip-links {
   margin-bottom: 28px;
 }
+.play-next .section-title {
+  margin-bottom: 2px;
+}
+.play-next .section > .links {
+  margin-top: 4px;
+}
+.play-next > .links {
+  justify-content: center;
+}
 .about-tags {
   margin-top: 10px;
 }

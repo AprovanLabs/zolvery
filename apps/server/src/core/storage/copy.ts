@@ -1,6 +1,6 @@
 // Copies stored files from one storage to another, such as from an unpacked backup into S3.
 import { buffer } from 'node:stream/consumers';
-import { sha256 } from './aws';
+import { sha256 } from '../aws';
 import { backendOf, blobPath, PREVIEW_DIR, type Storage, type Stored } from './blobs';
 
 export interface Copied {

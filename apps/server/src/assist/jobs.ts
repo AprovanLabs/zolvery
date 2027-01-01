@@ -18,6 +18,18 @@ CREATE INDEX assist_jobs_player ON assist_jobs (player, at);
 CREATE INDEX assist_jobs_at ON assist_jobs (at);
 `;
 
+/**
+ * `arrival` orders one player's requests as they were stored, to break ties between
+ * equal times. `icon` marks those about icons and is null for requests stored before.
+ */
+export const JOB_ORDER_SQL = `
+ALTER TABLE assist_jobs ADD COLUMN arrival INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE assist_jobs ADD COLUMN icon INTEGER;
+`;
+
+const NEWEST = 'at DESC, arrival DESC, id DESC';
+const iconOf = (view: AssistJob) => (view.icon != null ? 1 : 0);
+
 export interface StoredJob {
   owner: string;
   /** The game's name when the request began. */
@@ -48,10 +60,11 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
     put({ owner, title, paid, view, suggestion }: StoredJob) {
       if (!store.get('SELECT 1 FROM players WHERE id = ?', owner)) return;
       store.run(
-        `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion, icon, arrival)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+           (SELECT coalesce(max(arrival), 0) + 1 FROM assist_jobs WHERE player = ?))
          ON CONFLICT (id) DO UPDATE SET open = excluded.open, view = excluded.view,
-           suggestion = excluded.suggestion`,
+           suggestion = excluded.suggestion, icon = excluded.icon`,
         view.id,
         owner,
         view.game,
@@ -61,6 +74,8 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
         paid ? 1 : 0,
         JSON.stringify(view),
         JSON.stringify(suggestion),
+        iconOf(view),
+        owner,
       );
     },
     get(owner: string, id: string): StoredJob | null {
@@ -71,7 +86,7 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
     of: (owner: string, game: string): AssistJob[] =>
       store
         .all<{ view: string }>(
-          'SELECT view FROM assist_jobs WHERE player = ? AND game = ? ORDER BY at DESC, rowid DESC LIMIT ?',
+          `SELECT view FROM assist_jobs WHERE player = ? AND game = ? ORDER BY ${NEWEST} LIMIT ?`,
           owner,
           game,
           o.kept * 2,
@@ -81,11 +96,16 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
     interrupted: () => store.all<Row>('SELECT * FROM assist_jobs WHERE open = 1').map(read),
     /** Keeps as many requests about icons as about games, so neither crowds out the other. */
     trim(owner: string) {
+      for (const r of store.all<{ id: string; view: string }>(
+        'SELECT id, view FROM assist_jobs WHERE player = ? AND icon IS NULL',
+        owner,
+      ))
+        store.run('UPDATE assist_jobs SET icon = ? WHERE id = ?', iconOf(JSON.parse(r.view)), r.id);
       store.run(
         `DELETE FROM assist_jobs WHERE player = ? AND open = 0 AND id IN (
            SELECT id FROM (SELECT id, row_number() OVER (
-             PARTITION BY json_extract(view, '$.icon') IS NOT NULL ORDER BY at DESC, rowid DESC
-           ) AS n FROM assist_jobs WHERE player = ?) WHERE n > ?)`,
+             PARTITION BY icon ORDER BY ${NEWEST}
+           ) AS n FROM assist_jobs WHERE player = ?) AS ranked WHERE n > ?)`,
         owner,
         owner,
         o.kept,

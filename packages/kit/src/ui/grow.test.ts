@@ -81,6 +81,8 @@ describe('growth', () => {
     expect(scaled('20cqw', '2')).toBeNull();
     expect(scaled('calc(40px * var(--z-grow, 1))', '2')).toBeNull();
     expect(scaled('', '2')).toBeNull();
+    expect(scaled('calc(68px * 1)', '2', 'calc(68px * 1.37)')).toBeNull();
+    expect(scaled('72px', '2', '72px')).toBe('calc((72px) * 2)');
   });
 });
 

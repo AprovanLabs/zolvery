@@ -93,7 +93,7 @@ test('plays Late Orders online and reviews the whole map', async ({ page, browse
   await page.keyboard.press('ArrowUp');
   await expect(status).toHaveText('Starts now, arrives in 2 rounds.');
   await page.keyboard.press('Enter');
-  await expect(status).toHaveText(`Order sent. Waiting for ${t.bo}…`);
+  await expect(status).toHaveText('Order sent. Waiting…');
   expect((await look(1)).observation.state.order).toBeNull();
   await keep(t.away).click();
   await expect(t.host.getByText('Round 2 of 12')).toBeVisible();

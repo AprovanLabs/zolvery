@@ -18,12 +18,20 @@ export const SPEEDS: Record<Speed, { ms: number; run: number; scale: number }> =
 };
 export const DEFAULT_SPEED: Speed = 'relaxed';
 
+/**
+ * The pace of browser tests. Only a development server allows it, and it
+ * applies only at the `fast` speed, so tests of slower speeds see what players see.
+ */
+export const HURRY = { ms: 50, run: 500, scale: 0.2 };
+
 export interface Preferences {
   /** Whether steps that need no decision, such as rolling dice, happen by themselves. */
   auto?: boolean;
   /** Whether games with timers play sounds. */
   sound?: boolean;
   speed?: Speed;
+  /** Set by a host under browser tests. Never stored and never taken from a frame. */
+  hurry?: boolean;
 }
 
 const isSpeed = (v: unknown): v is Speed => typeof v === 'string' && Object.hasOwn(SPEEDS, v);
@@ -58,7 +66,19 @@ export const preferBridge =
   };
 
 /** Pause before each bot move, or the player's speed. A null speed doesn't wait. */
-export type BotDelay = number | (() => number) | { speed: () => Speed | null };
+export type BotDelay =
+  number | (() => number) | { speed: () => Speed | null; hurry?: () => boolean };
+
+/** Whether `given`, sent by a host, asks for the pace of browser tests. */
+export const hurried = (given: unknown) => {
+  const { speed, hurry } = (given ?? {}) as Preferences;
+  return hurry === true && speed === 'fast';
+};
+
+const timing = (delay: { speed: () => Speed | null; hurry?: () => boolean }) => {
+  const speed = delay.speed() ?? 'fast';
+  return hurried({ speed, hurry: delay.hurry?.() }) ? HURRY : SPEEDS[speed];
+};
 
 /**
  * Milliseconds before a bot's move shows. `together` is true when several
@@ -70,7 +90,7 @@ export function botWait(delay: BotDelay | undefined, together = false, count = 1
   if (typeof delay !== 'object') return delay ?? SPEEDS.fast.ms;
   const speed = delay.speed();
   if (speed === null) return 0;
-  const { ms, run } = SPEEDS[speed];
+  const { ms, run } = timing(delay);
   if (speed === 'fast') return ms;
   const one = together ? Math.max(SPEEDS.fast.ms, ms * 0.4) : ms;
   return Math.min(one, Math.max(SPEEDS.fast.ms, run / Math.max(1, count)));
@@ -78,4 +98,4 @@ export function botWait(delay: BotDelay | undefined, together = false, count = 1
 
 /** The longest one run of bot moves may take to show. */
 export const runLimit = (delay: BotDelay | undefined) =>
-  typeof delay === 'object' ? SPEEDS[delay.speed() ?? 'fast'].run : SPEEDS.fast.run;
+  typeof delay === 'object' ? timing(delay).run : SPEEDS.fast.run;

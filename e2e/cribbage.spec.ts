@@ -57,10 +57,10 @@ test('offers the full game to 121', async ({ page }) => {
 });
 
 test('plays Cribbage at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, bo, host, away, close } = await seatTwo(page, browser, baseURL!, 'cribbage');
-  await expect(mine(host)).toHaveText(`Choose two cards for ${bo}'s crib.`);
+  const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'cribbage');
+  await expect(mine(host)).toHaveText('Choose two cards for their crib.');
   await fill(host);
-  await expect(host.getByRole('status')).toHaveText(`Waiting for ${bo} to choose…`);
+  await expect(host.getByRole('status')).toHaveText('Waiting…');
   await fill(away);
   await peg(host);
   await expect(mine(away)).toContainText(`${ada} played`);

@@ -209,6 +209,7 @@ export const LAYOUT_CHECKS = {
   contrast: 'Text is readable',
   pieces: "Players' pieces differ",
   steady: 'Layout stays put between moves',
+  names: 'Players are named sparingly',
   errors: 'Runs without errors',
 } as const;
 export type LayoutCheck = keyof typeof LAYOUT_CHECKS;

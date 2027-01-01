@@ -8,13 +8,12 @@ import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import type { HostSource, LobbySource, Unfinished } from '../app/sources';
-import { Button, Cards, GameIcon, Section, SwitchRow } from '../app/ui';
+import { Button, GameIcon, Section, SwitchRow, Tabs } from '../app/ui';
 import { LOCAL } from './local';
 import {
   type Choices,
   choicesFor,
   choicesOf,
-  localAbout,
   playersOf,
   playPath,
   setupFor,
@@ -128,15 +127,8 @@ export function Entry({
   const kind = primary ? 'primary' : 'secondary';
 
   const ways = [
-    ...(plain.length
-      ? [{ value: LOCAL, label: 'Local', about: localAbout(manifest), icon: 'person' as const }]
-      : []),
-    ...lobbies.map((l) => ({
-      value: l.id,
-      label: l.label,
-      about: l.about,
-      icon: 'people' as const,
-    })),
+    ...(plain.length ? [{ id: LOCAL, label: 'Local', icon: 'person' as const }] : []),
+    ...lobbies.map((l) => ({ id: l.id, label: l.label, icon: 'people' as const })),
   ];
   const practice = !!manifest.daily && !manifest.daily.optional;
   const title = lobby && ways.length === 1 ? lobby.label : practice ? 'Practice' : 'New game';
@@ -197,13 +189,14 @@ export function Entry({
       ))}
 
       {ways.length > 0 && (
-        <Section title={title}>
+        <Section title={title} implied={title === 'New game'}>
           <div className="entry-new">
             {ways.length > 1 && (
-              <Cards
+              <Tabs
+                segmented="fill"
                 label="How to play"
                 value={way ?? LOCAL}
-                options={ways}
+                tabs={ways}
                 onChange={(w) => {
                   setTouched(true);
                   setWay(w);
@@ -218,7 +211,7 @@ export function Entry({
                 primary={primary}
                 settings={
                   <SettingsForm
-                    open
+                    fold
                     defs={manifest.settings}
                     value={choices.settings}
                     onChange={(settings) => choose({ ...choices, settings })}

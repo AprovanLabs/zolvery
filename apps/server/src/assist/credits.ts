@@ -73,7 +73,11 @@ export function createCredits(
   const holds = new Map<number, { owner: string; most: number; typical: number; ref: string }>();
 
   const account = (player: string) => {
-    store.run('INSERT OR IGNORE INTO assist_accounts (player, since) VALUES (?, ?)', player, now());
+    store.run(
+      'INSERT INTO assist_accounts (player, since) VALUES (?, ?) ON CONFLICT DO NOTHING',
+      player,
+      now(),
+    );
     return store.get<{ since: number; adult: number | null }>(
       'SELECT since, adult FROM assist_accounts WHERE player = ?',
       player,

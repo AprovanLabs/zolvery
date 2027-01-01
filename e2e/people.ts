@@ -227,9 +227,29 @@ export async function toSetup(page: Page) {
   await expect(page.locator('.entry')).toBeVisible();
 }
 
+const addComputer = (page: Page) => page.getByRole('button', { name: /^Add (\d+ )?computers?$/ });
+
+/** Seats `total` players in all at a table by adding computer players one at a time. */
+async function fillSeats(page: Page, total: number) {
+  const count = page.getByRole('heading', { name: /^Players \d+ of/ });
+  for (let n = Number((await count.locator('span').innerText()).split(' ')[0]); n < total; n++) {
+    await addComputer(page).click();
+    await expect(count).toContainText(`${n + 1} of`);
+  }
+}
+
 /** Picks one option on the setup screen, whether shown as buttons or a menu. */
 export async function choose(page: Page, label: string, value: string) {
   const control = page.locator('.options').getByLabel(label, { exact: true });
+  if (label === 'Computer players') {
+    // A table shows this choice once a computer player sits down.
+    await control.or(addComputer(page)).first().waitFor();
+    if (!(await control.count())) await addComputer(page).click();
+  }
+  if (label === 'Players in total') {
+    await page.getByRole('button', { name: /^Start with/ }).waitFor();
+    if (!(await control.count())) return fillSeats(page, Number(value));
+  }
   await control.waitFor();
   if ((await control.evaluate((el) => el.tagName)) === 'SELECT') await control.selectOption(value);
   else await control.locator(`[data-value="${value}"]`).click();
@@ -255,4 +275,23 @@ export const rulesOf = (page: Page) => page.getByRole('dialog', { name: 'How to 
 export async function readRules(page: Page) {
   await rulesOf(page).getByRole('button', { name: 'Start playing' }).click();
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+}
+
+/** Records what reaches the clipboard, or the share sheet of a touch screen. */
+export async function listen(p: Page, sheet: boolean) {
+  await p.addInitScript((sheet) => {
+    const got: unknown[] = [];
+    Object.assign(window, { got });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (t: string) => void got.push(t) },
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: sheet ? async (d: unknown) => void got.push(d) : undefined,
+    });
+    if (!sheet) return;
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q) =>
+      q === '(pointer: coarse)' ? ({ matches: true } as MediaQueryList) : real(q);
+  }, sheet);
+  return () => p.evaluate(() => (window as unknown as { got: any[] }).got);
 }

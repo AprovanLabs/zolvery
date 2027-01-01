@@ -1,5 +1,5 @@
 // Players in browser tests arrive knowing every game's rules, so the rules a
-// newcomer sees don't stand in the way, and with bots at their fastest. Playwright has no setting for a script
+// newcomer sees don't stand in the way, and with bots and animations hurried. Playwright has no setting for a script
 // in every context, so this wraps how browsers open them. It covers specs that
 // import plain `@playwright/test` and contexts that tests open themselves.
 import { type Browser, type BrowserContext, chromium } from '@playwright/test';
@@ -10,9 +10,11 @@ const ALL = '"all"';
 
 // Init scripts may run in either order, so each leaves word for the other.
 function mark([key, all, fresh]: [string, string, boolean]) {
-  const w = window as Window & { newcomer?: boolean; unhurried?: boolean };
+  const w = window as Window & { newcomer?: boolean; unhurried?: boolean; zolveryHurry?: boolean };
   if (window !== window.top) return;
   if (fresh) w.newcomer = true;
+  // Read by apps/web/src/app/prefer.ts.
+  if (!w.unhurried) w.zolveryHurry = true;
   try {
     const pace = 'zolvery.prefer';
     if (!w.unhurried && localStorage.getItem(pace) === null)
@@ -56,11 +58,13 @@ export function returningPlayers() {
 export const newcomers = (context: BrowserContext) =>
   context.addInitScript(mark, [KEY, ALL, true] as [string, string, boolean]);
 
-/** Leaves bots in `context` at the pace new players get. Call before opening a page. */
+/** Leaves bots and animations in `context` at the pace new players get. Call before opening a page. */
 export const defaultSpeed = (context: BrowserContext) =>
   context.addInitScript(() => {
     if (window !== window.top) return;
-    (window as Window & { unhurried?: boolean }).unhurried = true;
+    const w = window as Window & { unhurried?: boolean; zolveryHurry?: boolean };
+    w.unhurried = true;
+    w.zolveryHurry = false;
     try {
       if (sessionStorage.getItem('unhurried')) return;
       sessionStorage.setItem('unhurried', '1');

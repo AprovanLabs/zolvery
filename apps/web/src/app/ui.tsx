@@ -13,8 +13,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { picturePath } from 'zolvery/platform';
-import { explain, type Loaded, SessionContext } from './api';
+import { type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
+import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { usePicture } from './pictures';
@@ -412,14 +412,17 @@ export function Load<T>({
 export function Section({
   title,
   aside,
+  implied,
   children,
 }: {
   title: string;
   aside?: ReactNode;
+  /** Leaves the title to screen readers while no other section comes before this one. */
+  implied?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="section">
+    <section className="section" data-implied={implied || undefined}>
       <h2 className="section-title">
         {title}
         {aside && <span>{aside}</span>}
@@ -429,11 +432,30 @@ export function Section({
   );
 }
 
+/** The label of a row, with a line under it when there is more to say. */
+function Label({ label, hint, id }: { label: string; hint?: string; id?: string }) {
+  if (!hint) return <span>{label}</span>;
+  return (
+    <span className="kv-text">
+      <span id={id && `${id}l`}>{label}</span>
+      <small id={id}>{hint}</small>
+    </span>
+  );
+}
+
 /** One labelled value in a list of details. */
-export function Detail({ label, children }: { label: string; children: ReactNode }) {
+export function Detail({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="kv">
-      <span>{label}</span>
+      <Label label={label} hint={hint} />
       <b>{children}</b>
     </div>
   );
@@ -446,17 +468,71 @@ export const Meter = ({ value, max }: { value: number; max: number }) => (
   </span>
 );
 
+/** Shows what a link will look like in a chat, with ways to copy the link and keep its picture. */
+function SharePreview({
+  of,
+  kind,
+  file,
+  onClose,
+}: {
+  of: Shared;
+  kind: LinkPreview['kind'];
+  file: string;
+  onClose: () => void;
+}) {
+  const { pathname, search } = new URL(of.url);
+  const loaded = useLoad(of.url, () =>
+    api<LinkPreview>(`/preview?path=${encodeURIComponent(pathname + search)}`),
+  );
+  const [broken, setBroken] = useState(false);
+  const p = loaded.status === 'ready' && loaded.data.kind === kind ? loaded.data : null;
+  const src = p && !broken ? new URL(p.image.url).pathname : null;
+  return (
+    <Dialog title="Share" onClose={onClose}>
+      {(loaded.status === 'loading' || src) && (
+        <div className="share-preview">
+          {src ? (
+            <img src={src} alt={p!.image.alt} {...PREVIEW_SIZE} onError={() => setBroken(true)} />
+          ) : (
+            <Spinner />
+          )}
+        </div>
+      )}
+      <CopyField
+        label="Link"
+        value={of.url}
+        primary
+        share={{ label: 'Share link', title: of.title, text: of.text, bare: of.bare }}
+      />
+      {src && (
+        <a className="btn btn-quiet share-save" href={src} download={`${file}.png`}>
+          <Icon name="download" />
+          Save image
+        </a>
+      )}
+    </Dialog>
+  );
+}
+
 /** Shares through the host, or copies where there is no share sheet. */
 export function ShareButton({
   of,
   kind,
+  small,
   icon = 'share',
+  preview,
   onSent,
   children,
 }: {
   of: Shared;
   kind?: Kind;
+  small?: boolean;
   icon?: IconName;
+  /**
+   * Where there is no share sheet, shows the link's preview in a dialog
+   * when it is of this kind. `file` names the saved picture.
+   */
+  preview?: { kind: LinkPreview['kind']; file: string };
   /** Called once it was sent or copied. */
   onSent?: (how: 'sent' | 'copied') => void;
   children: ReactNode;
@@ -467,12 +543,16 @@ export function ShareButton({
     const t = setTimeout(() => setState(null), 2000);
     return () => clearTimeout(t);
   }, [state]);
+  const [shown, setShown] = useState(false);
   const copied = state === 'copied';
   return (
     <>
       <Button
         kind={kind}
+        small={small}
+        aria-haspopup={preview && !host.sheet() ? 'dialog' : undefined}
         onClick={async () => {
+          if (preview && !host.sheet()) return setShown(true);
           const how = await host.share(of);
           if (how === 'cancelled') return;
           setState(how);
@@ -482,6 +562,7 @@ export function ShareButton({
         <Icon name={copied ? 'check' : icon} />
         <span aria-live="polite">{copied ? 'Copied' : children}</span>
       </Button>
+      {shown && preview && <SharePreview of={of} {...preview} onClose={() => setShown(false)} />}
       {state === 'failed' && (
         <Dialog title="Share" onClose={() => setState(null)}>
           <CopyField
@@ -511,24 +592,28 @@ export const TextButton = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
 
 type Option<T> = { value: T; label: string };
 
+interface Choice<T> {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}
+
 /** The current choice, which opens a menu. */
 export function Pick<T extends string | number>({
   label,
   value,
   options,
   onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly Option<T>[];
-  onChange: (value: T) => void;
-}) {
+  describedBy,
+}: Choice<T> & { describedBy?: string }) {
   return (
     <span className="pick">
       <b aria-hidden="true">{options.find((o) => o.value === value)?.label}</b>
       <Icon name="down" size={14} />
       <select
         aria-label={label}
+        aria-describedby={describedBy}
         value={String(value)}
         onChange={(e) => onChange(options[e.target.selectedIndex].value)}
       >
@@ -543,17 +628,65 @@ export function Pick<T extends string | number>({
 }
 
 /** A detail row whose value is a menu. */
-export function SelectRow<T extends string | number>(props: {
-  label: string;
-  value: T;
-  options: readonly Option<T>[];
-  onChange: (value: T) => void;
+export function SelectRow<T extends string | number>({
+  hint,
+  ...props
+}: Choice<T> & {
+  /** A line under the label. */
+  hint?: string;
 }) {
+  const id = useId();
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: `Pick` holds the select.
     <label className="kv pick-row">
-      <span>{props.label}</span>
-      <Pick {...props} />
+      <Label label={props.label} hint={hint} id={id} />
+      <Pick {...props} describedBy={hint ? id : undefined} />
+    </label>
+  );
+}
+
+/** A detail row that takes a number between `min` and `max`. */
+export function NumberRow({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const n = draft.trim() === '' ? value : Number(draft);
+    const next = Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value;
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  return (
+    <label className="kv pick-row">
+      <Label label={label} hint={hint} id={id} />
+      <input
+        className="pick-number"
+        type="number"
+        inputMode="decimal"
+        aria-labelledby={hint ? `${id}l` : undefined}
+        aria-describedby={hint ? id : undefined}
+        min={min}
+        max={max}
+        step="any"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+      />
     </label>
   );
 }
@@ -564,27 +697,21 @@ const roomy = (options: readonly Option<unknown>[]) =>
 
 /**
  * A labelled choice that shows a few short options side by side and folds
- * others into a menu. With `hint`, the options fill the width as pills that
- * speak for themselves, and the hint under them explains the current one.
+ * others into a menu. With `about`, the options fill the width as pills that
+ * speak for themselves, and the line under them explains the current one.
  */
 export function ChoiceRow<T extends string | number>({
-  hint,
+  about,
   ...props
-}: {
-  label: string;
-  value: T;
-  options: readonly (Option<T> & { icon?: IconName })[];
-  onChange: (value: T) => void;
-  hint?: string;
-}) {
+}: Choice<T> & { about?: string }) {
   const { label, value, options, onChange } = props;
   const id = useId();
-  if (!hint && !roomy(options)) return <SelectRow {...props} />;
+  if (!about && !roomy(options)) return <SelectRow {...props} />;
   const tabs = (
     <fieldset
       className="tabs"
       aria-label={label}
-      aria-describedby={hint ? id : undefined}
+      aria-describedby={about ? id : undefined}
       data-segmented
     >
       {options.map((o) => (
@@ -595,18 +722,17 @@ export function ChoiceRow<T extends string | number>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
-          {o.icon && <Icon name={o.icon} />}
           {o.label}
         </button>
       ))}
     </fieldset>
   );
-  if (hint)
+  if (about)
     return (
       <div className="pills">
         {tabs}
         <p id={id} className="hint">
-          {hint}
+          {about}
         </p>
       </div>
     );
@@ -654,21 +780,31 @@ export function Chips<T extends string>({
   );
 }
 
-/** Links shaped like chips, each leading to a list of its own. */
+/** Links shaped like chips, each leading to a list of its own. `quiet` draws them as plain text. */
 export function ChipLinks({
   label,
   links,
+  quiet,
+  lead,
 }: {
   label: string;
   links: readonly { to: string; label: string; count?: number }[];
+  quiet?: boolean;
+  /** A few words before the links. */
+  lead?: string;
 }) {
   if (!links.length) return null;
   return (
-    <nav className="chips chip-links" aria-label={label}>
+    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label}>
+      {lead && <span aria-hidden="true">{lead}</span>}
       {links.map((l) => (
-        <Link key={l.to} to={l.to}>
+        <Link key={l.to} to={l.to} className={quiet ? 'text-link' : undefined}>
           {l.label}
-          {l.count === undefined ? <Icon name="next" size={12} /> : <small>{l.count}</small>}
+          {l.count !== undefined ? (
+            <small>{l.count}</small>
+          ) : (
+            !quiet && <Icon name="next" size={12} />
+          )}
         </Link>
       ))}
     </nav>
@@ -737,14 +873,7 @@ export function SwitchRow({
   const id = useId();
   return (
     <label className="kv pick-row">
-      {hint ? (
-        <span className="switch-text">
-          <span id={`${id}l`}>{label}</span>
-          <small id={id}>{hint}</small>
-        </span>
-      ) : (
-        <span>{label}</span>
-      )}
+      <Label label={label} hint={hint} id={id} />
       <input
         className="switch"
         type="checkbox"
@@ -762,11 +891,11 @@ export function SwitchRow({
 
 interface TabsProps<T extends string> {
   label: string;
-  tabs: readonly { id: T; label: string }[];
+  tabs: readonly { id: T; label: string; icon?: IconName }[];
   value: T;
   onChange: (id: T) => void;
-  /** Draws the tabs as one joined control. */
-  segmented?: boolean;
+  /** Draws the tabs as one joined control. `fill` shares the full width among them. */
+  segmented?: boolean | 'fill';
   /** Draws the tabs as separate chips. */
   chips?: boolean;
 }
@@ -810,6 +939,7 @@ function TabRow<T extends string>({
       aria-label={label}
       data-scroll={scroll || undefined}
       data-segmented={segmented || undefined}
+      data-fill={segmented === 'fill' || undefined}
       onScroll={scroll ? edge : undefined}
     >
       {tabs.map((t) => (
@@ -819,6 +949,7 @@ function TabRow<T extends string>({
           aria-pressed={t.id === value}
           onClick={() => onChange(t.id)}
         >
+          {t.icon && <Icon name={t.icon} />}
           {t.label}
         </button>
       ))}
@@ -895,7 +1026,10 @@ export function CopyField({
   value: string;
   multiline?: boolean;
   primary?: boolean;
-  /** On touch screens, also offers the system's share sheet for this link. */
+  /**
+   * Makes this a link to pass on, joined to its button and named only for
+   * screen readers. On touch screens, the system's share sheet comes first.
+   */
   share?: Omit<Shared, 'url'> & { label: string };
 }) {
   const native = !!share && host.sheet();
@@ -923,13 +1057,18 @@ export function CopyField({
     onFocus: (e: { target: HTMLInputElement | HTMLTextAreaElement }) => e.target.select(),
   };
   const field = (
-    <div className="field copy-field" data-multiline={multiline || undefined}>
-      <span>{label}</span>
+    <div
+      className="field copy-field"
+      data-multiline={multiline || undefined}
+      data-link={share ? true : undefined}
+    >
+      {!share && <span>{label}</span>}
       <div>
+        {share && <Icon name="link" />}
         {multiline ? <textarea rows={4} {...props} /> : <input {...props} />}
         <Button kind={primary && !native ? 'primary' : 'secondary'} onClick={copy}>
           <Icon name={copied ? 'check' : 'copy'} />
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+          <span aria-live="polite">{copied ? 'Copied' : share ? 'Copy link' : 'Copy'}</span>
         </Button>
       </div>
     </div>
@@ -937,7 +1076,6 @@ export function CopyField({
   if (!native) return field;
   return (
     <div className="share-field">
-      {field}
       <Button
         kind={primary ? 'primary' : 'secondary'}
         onClick={async () => {
@@ -950,6 +1088,7 @@ export function CopyField({
         <Icon name="share" />
         {share.label}
       </Button>
+      {field}
     </div>
   );
 }

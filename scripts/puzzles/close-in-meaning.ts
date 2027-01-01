@@ -1,4 +1,4 @@
-// Builds Close in Meaning's vocabulary and the neighbors of each secret word.
+// Builds Homing In's vocabulary and the neighbors of each secret word.
 // Words come from the English Speller Database. Nearness blends ConceptNet
 // Numberbatch (CC BY-SA 4.0) with GloVe (PDDL).
 import { chance, deriveSeed } from 'zolvery/runtime';

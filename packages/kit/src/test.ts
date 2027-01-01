@@ -2,7 +2,7 @@
 import type { Game, Json, MoveOf, Seat, Settings, Strength } from './api';
 import { VERSUS } from './realtime/link';
 import { REPLAY, replayBots, replayTape } from './realtime/tape';
-import type { BoardEntry, Manifest, Match } from './runtime/protocol';
+import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/protocol';
 import { attachedData, directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
 import { checkSummary, summaryInput } from './runtime/summary';
@@ -34,6 +34,11 @@ export interface TestMatch<G extends Game> {
   move(move: MoveOf<MovesOf<G>>, seat?: Seat): Promise<void>;
   /** Returns why a move was refused. Throws if it was accepted. */
   refused(move: MoveOf<MovesOf<G>> | [string, any?], seat?: Seat): Promise<string>;
+  /**
+   * Carries on without the seats whose turn it is, as a waiting player may at
+   * an online table. Defaults to the first waiting seat. Throws if refused.
+   */
+  carryOn(seat?: Seat): Promise<void>;
   view(seat: Seat | null): Promise<ViewOf<G>>;
   /** What a summary says of this match, checked as the server checks it. */
   summary(of: Summarizer<ViewOf<G>>): Promise<Summary | null>;
@@ -106,6 +111,12 @@ export async function play<G extends Game>(
       const r = await step(move, seat);
       if (r.ok) throw new Error(`Move ${JSON.stringify(move)} was accepted`);
       return r.reason;
+    },
+    async carryOn(seat = match.seats.findIndex((_, i) => !match.turn.includes(i))) {
+      if (!manifest.carryOn) throw new Error('This game has no carryOn');
+      if (seat < 0) throw new Error('No seat is waiting');
+      const r = await step([CARRY_ON], seat);
+      if (!r.ok) throw new Error(`Carrying on refused: ${r.reason}`);
     },
     view: (seat) => rules.call('view', { match, seat }) as Promise<ViewOf<G>>,
     async summary(of) {

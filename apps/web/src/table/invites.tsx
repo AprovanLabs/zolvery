@@ -32,6 +32,7 @@ import {
 import { path } from './connection';
 import { invitation } from './handoff';
 import { polled } from './polled';
+import { Seat, SeatGroup } from './seats';
 
 const FEW = 4;
 const inbox = polled<TableInvite>('/table-invites');
@@ -41,12 +42,21 @@ function useInbox(): TableInvite[] {
   return inbox.use(offline || actor.hidden ? null : actor.id);
 }
 
-async function decline(i: TableInvite) {
-  await api(`/table-invites/${encodeURIComponent(i.table)}/decline`, {});
+/** The table as seen by its viewer, naming whoever invited them. Live updates leave that out. */
+export function useInvited(table: Table): Table {
+  const { actor, offline } = useSession();
+  const outside = !offline && !actor.hidden && !table.players.some((p) => p.id === actor.id);
+  const from = inbox.use(outside ? actor.id : null).find((i) => i.table === table.id)?.from;
+  return from && !table.invitedBy ? { ...table, invitedBy: from.name } : table;
+}
+
+/** Turns down an invitation sent to this player. */
+export async function decline(table: string) {
+  await api(`/table-invites/${encodeURIComponent(table)}/decline`, {});
   const { who, list } = inbox.get();
   inbox.publish(
     who,
-    list.filter((x) => x.table !== i.table),
+    list.filter((x) => x.table !== table),
   );
 }
 
@@ -66,9 +76,17 @@ export function Invitations({ games }: { games: GameSummary[] }) {
               <GameIcon src={games.find((g) => g.slug === i.game)?.icon ?? null} name={i.title} />
             }
             title={`${i.from.name} invited you`}
-            detail={`${i.title} · ${ago(i.at)}`}
+            detail={[i.title, i.pace && 'Turn-based', ago(i.at)].filter(Boolean).join(' · ')}
             actions={
               <>
+                <Button
+                  kind="quiet"
+                  disabled={busy}
+                  aria-label={`Decline ${i.from.name}'s invitation`}
+                  onClick={() => run(() => decline(i.table))}
+                >
+                  Decline
+                </Button>
                 <Slot
                   name="table.player"
                   props={{
@@ -78,14 +96,6 @@ export function Invitations({ games }: { games: GameSummary[] }) {
                     changed: inbox.refresh,
                   }}
                 />
-                <Button
-                  kind="quiet"
-                  disabled={busy}
-                  aria-label={`Decline ${i.from.name}'s invitation`}
-                  onClick={() => run(() => decline(i))}
-                >
-                  Decline
-                </Button>
               </>
             }
           />
@@ -115,6 +125,7 @@ export function InviteNotice() {
       <Avatar name={i.from.name} player={i.from.id} />
       <p role="status">
         <b>{i.from.name}</b> invited you to play {i.title}
+        {i.pace && <small>Turn-based · play when you like</small>}
       </p>
       <Button
         kind="primary"
@@ -145,20 +156,22 @@ function Partners({ table, title }: { table: Table; title: string }) {
   const list = loaded.data.filter((p) => !table.players.some((x) => x.id === p.id));
   if (!list.length) return null;
   return (
-    <section className="table-partners">
+    <section className="table-partners table-part">
       <h3 className="section-title">{title}</h3>
-      <ul className="table-players" aria-label={title}>
+      <SeatGroup label={title}>
         {(all ? list : list.slice(0, FEW)).map((p) => (
-          <li key={p.id}>
-            <Avatar name={p.name} player={p.id} />
-            <span className="table-name">{p.name}</span>
+          <Seat
+            key={p.id}
+            face={<Avatar name={p.name} player={p.id} />}
+            name={<span>{p.name}</span>}
+          >
             {p.invited || sent.includes(p.id) ? (
               <span className="table-sent">
                 <Icon name="check" size={14} /> Invited
               </span>
             ) : (
               <Button
-                className="table-small"
+                small
                 disabled={busy}
                 aria-label={`Invite ${p.name}`}
                 onClick={() =>
@@ -171,9 +184,9 @@ function Partners({ table, title }: { table: Table; title: string }) {
                 Invite
               </Button>
             )}
-          </li>
+          </Seat>
         ))}
-      </ul>
+      </SeatGroup>
       {!all && list.length > FEW && (
         <TextButton onClick={() => setAll(true)}>Show {list.length - FEW} more</TextButton>
       )}
@@ -283,6 +296,9 @@ export function SendAhead({ table, game }: { table: Table; game: GameDetail }) {
       : 'They play from here once they accept.';
   return (
     <section className="table-ahead" aria-label="Invite">
+      <span className="seat-disc" data-done={how ? true : undefined} aria-hidden="true">
+        <Icon name={how ? 'check' : 'person'} />
+      </span>
       <p role="status">
         <b>{title}</b>
         <span>{note}</span>
@@ -303,30 +319,19 @@ export function SendAhead({ table, game }: { table: Table; game: GameDetail }) {
 }
 
 /** Sends an invitation to a table that starts by itself. */
-function Send({
-  table,
-  game,
-  primary,
-  more,
-}: {
-  table: Table;
-  game: GameDetail;
-  primary: boolean;
-  more?: ReactNode;
-}) {
+function Send({ table, game, primary }: { table: Table; game: GameDetail; primary: boolean }) {
   const [how, deliver] = useDelivery(table.id);
-  if (host.chat) return more ? <div className="table-send">{more}</div> : null;
   return (
     <div className="table-send">
-      {!primary && more}
-      <SendInvite table={table} game={game} primary={primary} again={!!how} onSent={deliver} />
-      <InMessages table={table} game={game} onSent={() => deliver('sent')} />
+      <div className="table-send-row">
+        <SendInvite table={table} game={game} primary={primary} again={!!how} onSent={deliver} />
+        <InMessages table={table} game={game} onSent={() => deliver('sent')} />
+      </div>
       {how && (
         <p className="hint" role="status">
           <Icon name="check" size={14} /> {said(how)}
         </p>
       )}
-      {primary && more}
     </div>
   );
 }
@@ -337,39 +342,45 @@ export function Invite({
   game,
   primary,
   people,
-  more,
+  between,
+  title,
 }: {
   table: Table;
   game: GameDetail;
   primary: boolean;
   /** Lists only people to invite, where the link is sent elsewhere. */
   people?: boolean;
-  /** Another action beside sending an invitation. */
-  more?: ReactNode;
+  /** What stands between the link and the people to invite. */
+  between?: ReactNode;
+  /** Heads the ways of sending the link. */
+  title?: string;
 }) {
-  const { name } = game.manifest;
+  if (host.chat && table.invitation && !game.private) return between ?? null;
+  // Inside a chat, the app around the page sends the link.
+  const link =
+    people || (host.chat && !game.private) ? null : game.private ? (
+      <Slot name="game.share" props={{ game, table: table.id, primary }} />
+    ) : table.invitation ? (
+      <Send table={table} game={game} primary={primary} />
+    ) : (
+      <CopyField
+        label="Invite link"
+        value={location.origin + sharePath(table.id)}
+        primary={primary}
+        share={{ label: 'Share invite', ...invitation(table, game, location.origin) }}
+      />
+    );
   return (
-    <div className="table-invite">
-      {people ? null : game.private ? (
-        <>
-          <Slot name="game.share" props={{ game, table: table.id, primary }} />
-          {more && <div className="table-send">{more}</div>}
-        </>
-      ) : table.invitation ? (
-        <Send table={table} game={game} primary={primary} more={more} />
+    <div className="table-invite" data-gather={between ? true : undefined}>
+      {link && title ? (
+        <section className="table-part">
+          <h3 className="section-title">{title}</h3>
+          <div className="table-invite">{link}</div>
+        </section>
       ) : (
-        <CopyField
-          label="Invite link"
-          value={location.origin + sharePath(table.id)}
-          primary={primary}
-          share={{
-            label: 'Share invite',
-            title: name,
-            text: `Play ${name}?`,
-            table: { id: table.id },
-          }}
-        />
+        link
       )}
+      {between}
       {!(host.chat && table.invitation) && (
         <Partners
           table={table}

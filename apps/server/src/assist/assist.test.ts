@@ -38,8 +38,8 @@ describe('ledger', () => {
     s.migrate('assist', [LEDGER_SQL]);
     for (const id of ['x', 'y', 'z'])
       s.run(
-        `INSERT OR IGNORE INTO players (id, subject, email, name, name_key, created)
-         VALUES (?, ?, '', ?, ?, 0)`,
+        `INSERT INTO players (id, subject, email, name, name_key, created)
+         VALUES (?, ?, '', ?, ?, 0) ON CONFLICT DO NOTHING`,
         id,
         id,
         id,
@@ -64,6 +64,7 @@ describe('ledger', () => {
     now += 86_400_000;
     expect(l.short('z', HARD_CAP)).toBeNull();
     expect(() => l.setCap(HARD_CAP + 1)).toThrow();
+    l.setCap(MICROS);
     l.setCap(0);
     expect(l.reserve('x', 0)).toBeNull();
   });

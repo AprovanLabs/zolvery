@@ -139,10 +139,11 @@ test('plays Mahjong at an online table', async ({ page, browser }) => {
   await expect(game.getByRole('region', { name: "Bo's side" })).toBeVisible();
 
   // Everyone else passes until someone may discard.
+  await expect.poll(async () => (await look(0)).state.discards.length).toBe(1);
   let o = await look(0);
   while (o.state.phase === 'claim')
     o = await send(o.turn[0], ['claim', { at: o.state.discards.length, take: 'pass' }], o.seq);
-  await expect(status).toContainText('Bo is playing');
+  await expect(status).toContainText(/Bo .*is playing/);
   await expect(game.getByRole('region', { name: "Bo's side" })).toHaveAttribute(
     'aria-current',
     'true',
@@ -169,7 +170,7 @@ test('plays Mahjong at an online table', async ({ page, browser }) => {
     timeout: 15_000,
   });
   await game.getByRole('button', { name: 'Deal hand 2' }).click();
-  await expect(status).toHaveText('Waiting for Bo, Cy and Di…');
+  await expect(status).toHaveText('Waiting for the others…');
   const { seq } = await look(0);
   await Promise.all([1, 2, 3].map((i) => send(i, ['next'], seq)));
   await expect(game.getByText('Hand 2 of 4')).toBeVisible();

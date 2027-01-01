@@ -189,7 +189,7 @@ it('orders by play, holds a spike, and lets moderators exclude accounts', async 
   const today = platformDay();
   const put = (slug: string, player: string, day = today) =>
     s.app.store.run(
-      'INSERT INTO usage_days VALUES (?, ?, ?, 1, 0, ?)',
+      'INSERT INTO usage_days (game, player, day, served, testing, at) VALUES (?, ?, ?, 1, 0, ?)',
       slug,
       player,
       day,
@@ -241,7 +241,15 @@ it('keeps play and ratings from private testing out of the public score', async 
 
   delete g.private;
   at = Date.now();
+  s.app.store.run(
+    `INSERT INTO usage_games (game, since, score, held) VALUES ('one', 0, 5, '2026-01-01')
+     ON CONFLICT (game) DO UPDATE SET score = excluded.score, held = excluded.held`,
+  );
   listings.change('one', true);
+  expect(s.app.store.get("SELECT score, held FROM usage_games WHERE game = 'one'")).toEqual({
+    score: 0,
+    held: null,
+  });
   expect((await s.as('ann')('/games/one/rating')).body).toEqual({ can: false, rating: null });
   await local('ann');
   await s.as('ann')('/games/one/rating', { up: false });

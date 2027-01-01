@@ -8,7 +8,7 @@ A table is a private room, reached by link, where players play a series of match
 - Tables of a real-time game (`isVersus(manifest)`) are always casual and live, and their matches always run on players' devices, with or without paid plans. Only account holders host them. See [decision 0069](../../../../docs/decisions/0069-realtime-multiplayer.md).
 - A game that declares `onlineOnly: true` is played only here. It has no practice or solo matches, and its bots play only at casual tables. See [decision 0036](../../../../docs/decisions/0031-online-only-games.md).
 - A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`).
-- The first match starts when the table fills, or earlier when the host starts it. If the host leaves, the next player with an account hosts.
+- The first match starts when the table fills, or earlier when the host starts it. Games with teams differ; see below. If the host leaves, the next player with an account hosts.
 - A rematch starts when everyone at the table asks for one. Enough ready players may start without the rest. Each rematch moves the first seat along.
 - Anyone with the link can watch. Each viewer receives only their own view.
 
@@ -20,6 +20,16 @@ A table is a private room, reached by link, where players play a series of match
 - `direct: false`, when opening or in `setup`, keeps a casual table's matches on the server, so no device holds hidden state. Bots still play. In a game with a `view`, direct play can't be turned on once others are seated, and switching such a table from ranked to casual leaves it on the server.
 - A game that declares `serverHosted: true` always has `direct: false`, and asking for `direct: true` is refused. See [decision 0046](../../../../docs/decisions/0046-server-hosted-games.md).
 - At a casual table the host may have bots fill seats up to `bots.seats`. People who join take bots' seats, and one person may start alone.
+
+## Teams
+
+A game that declares `teams` seats players by team: seat `n` plays for team `n % teams.length`. See [decision 0098](../../../../docs/decisions/0098-teams.md).
+
+- `TeamSwitcher` in `apps/web/src/table/teams.tsx` shows the teams and changes them.
+- Each player in a `Table` has a `team`. Newcomers join the smallest. `team` with `{ team }` moves the caller, the host adds `player` to move someone else or sends `{ shuffle: true }`, and `with` names whom to trade places with on a full team.
+- `lineup` works out the seats. At casual tables of a game with bots, bots fill every empty seat and teams grow to fit. Elsewhere only even numbers of people can start.
+- A full table waits for the host to start it, except an invitation. Rematches keep teams, and changing them withdraws requests for a rematch.
+- A forfeit gives the win to the other teams. Teammates can't claim one.
 
 ## Unhurried tables
 
@@ -78,6 +88,8 @@ At a table of a [private game](../review/README.md), only people who can open th
 
 A player may forfeit at any time. After three minutes without a move, or three days at an unhurried table, the players waiting may claim a forfeit from the one holding up the game. `MATCHES.forfeit` ends the match with `result.forfeit` set and the other seats as winners. Only boards with `forfeits: true` count it, and never for the player who forfeited.
 
+A `serverHosted` game that declares `carryOn` offers no forfeit claim. After its own wait, a minute unless it sets `after`, or three days at an unhurried table, `claim` carries `carryOn: true` and the `claim` action calls `MATCHES.carryOn`, which runs the game's `carryOn.play` for the seats holding it up. See [decision 0099](../../../../docs/decisions/0099-carrying-on-and-kept-drafts.md).
+
 ## Republishing and deletion
 
 Tables hear about both through `MATCHES.onGame`.
@@ -97,7 +109,7 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 - `GET /api/tables` lists your active tables. `POST /api/tables` opens one, and `POST /api/tables/guest` does so for a new guest.
 - `GET /api/tables/:id/brief` says where a table stands without its game state.
-- `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
+- `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `team`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
 - `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`, and for device-run matches `report`, `save`, `proof`, `confirm`, and `dispute`.
 - WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`, and `away` or `back` when their page leaves sight or returns. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 

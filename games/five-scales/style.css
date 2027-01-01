@@ -33,10 +33,13 @@
   text-overflow: ellipsis;
   text-align: center;
 }
+.f-head div {
+  align-items: center;
+}
 .f-head div span:is(:first-child, :last-child) {
-  max-width: 40%;
-  color: var(--z-ink);
-  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  overflow: visible;
 }
 
 .f-rows {
@@ -213,6 +216,9 @@
   opacity: 1;
 }
 .f-queue em {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: 700 calc(15 * var(--u)) / 1.2 var(--z-body);
   text-align: left;
 }

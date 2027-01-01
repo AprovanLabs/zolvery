@@ -297,7 +297,7 @@ it('keeps hidden-role, unhurried, and ranked tables on the server', async () => 
 it('limits the server-run matches one owner starts in a day', async () => {
   const t = await open('ann', { game: 'duel', casual: false });
   a.app.store.run(
-    "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
+    "INSERT INTO billing_usage (player, kind, day, used) VALUES (?, 'tableMatches', ?, 19)",
     a.ids.ann,
     platformDay(),
   );
@@ -364,7 +364,7 @@ it('counts an early invitation once against the allowance', async () => {
   const later = await open('ann', { ...ask, game: 'race', players: 3 });
   expect(later.allowance).toEqual({ left: 20, most: 20 });
   a.app.store.run(
-    "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
+    "INSERT INTO billing_usage (player, kind, day, used) VALUES (?, 'tableMatches', ?, 19)",
     a.ids.ann,
     platformDay(),
   );

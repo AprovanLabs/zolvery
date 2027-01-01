@@ -1,7 +1,7 @@
 // The engine runs in the same realm as a game's rules. Every operation takes
 // plain data and returns plain data, so the same code serves the sandbox,
 // native replay, and tests.
-import type { BoardDef, Context, Finish, Game, Json, Seat } from '../api';
+import type { BoardDef, Context, Finish, Game, Json, MoveContext, Seat } from '../api';
 import { isRefusal } from '../core';
 import { VERSUS } from '../realtime/link';
 import { rehearse } from '../realtime/rehearse';
@@ -26,9 +26,11 @@ import {
   resolveSettings,
 } from './check';
 import { choices, choose, type Wanted } from './data';
-import { isDaily, isVersus, normalizeManifest } from './manifest';
+import { isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
 import {
   type BoardEntry,
+  CARRY_ON,
+  CARRY_WAIT,
   type Guest,
   LIMITS,
   type Manifest,
@@ -40,6 +42,7 @@ import {
   type Step,
 } from './protocol';
 import { reach } from './reach';
+import { TEAM_NAMES, victors } from './teams';
 
 const STRENGTHS = ['easy', 'medium', 'hard'] as const;
 const isFn = (v: unknown) => typeof v === 'function';
@@ -52,6 +55,10 @@ function describe(game: Game): Manifest {
     check(isFn(fn), `Move ${name} is not a function`);
   for (const key of ['turn', 'view', 'end', 'bot'] as const) {
     check(game[key] === undefined || isFn(game[key]), `${key} must be a function`);
+  }
+  if (game.carryOn !== undefined) {
+    check(isObject(game.carryOn) && isFn(game.carryOn.play), 'carryOn needs play()');
+    check(isFn(game.turn), 'A game with carryOn needs turn()');
   }
   const made = game.daily?.content;
   check(
@@ -88,6 +95,8 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     onlineOnly: game.onlineOnly,
     serverHosted: game.serverHosted,
+    teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
+    carryOn: game.carryOn && (game.carryOn.after ?? CARRY_WAIT.usual),
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
@@ -182,6 +191,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         Array.isArray(config.seats) && isInt(config.seats.length, seats.min, seats.max),
         `This game needs ${seats.min === seats.max ? seats.min : `${seats.min} to ${seats.max}`} seats`,
       );
+      check(seatsFit(info(), config.seats.length), 'Every team needs the same number of seats');
       const daily = isDaily(info(), config);
       let content: Json = null;
       const made = game.daily?.content;
@@ -234,19 +244,30 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
     move({ match, seat, move }): Step {
       info();
       if (match.result) return { ok: false, reason: 'The game is over' };
-      if (!match.turn.includes(seat)) return { ok: false, reason: "It's not your turn" };
-      let name: string;
+      const absent = match.turn;
+      const past = !!game.carryOn && Array.isArray(move) && move[0] === CARRY_ON;
+      let play: (state: any, args: any, ctx: MoveContext) => unknown;
       let args: unknown;
-      try {
-        [name, args] = checkMove(move);
-      } catch (e) {
-        return { ok: false, reason: (e as Error).message };
+      if (past) {
+        if (!isInt(seat, 0, match.seats.length - 1) || absent.includes(seat))
+          return { ok: false, reason: "It's your turn" };
+        play = game.carryOn!.play.bind(game.carryOn);
+        args = absent.slice();
+      } else {
+        if (!absent.includes(seat)) return { ok: false, reason: "It's not your turn" };
+        let name: string;
+        try {
+          [name, args] = checkMove(move);
+        } catch (e) {
+          return { ok: false, reason: (e as Error).message };
+        }
+        if (!own(game.moves, name)) return { ok: false, reason: 'Unknown move' };
+        play = game.moves[name];
       }
-      if (!own(game.moves, name)) return { ok: false, reason: 'Unknown move' };
       const random = chance(match.seed, match.cursor);
       let next: unknown;
       try {
-        const out = game.moves[name](match.state, args, {
+        const out = play.call(game.moves, match.state, args, {
           ...context(match),
           seat,
           random: hide(random),
@@ -290,13 +311,14 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
       check(result, 'The game is not over');
       const humans = match.seats.filter((s) => !s.bot).length;
       const out: BoardEntry[] = [];
+      const winners = victors(result.winners, match.seats.length, info().teams);
       for (const b of info().boards) {
         const def = game.boards![b.id];
         if (result.forfeit !== undefined && (b.kind !== 'score' || !b.forfeits)) continue;
         const first = out.length;
         match.seats.forEach((s, seat) => {
           if (s.bot || seat === result.forfeit) return;
-          const won = result.winners.length === 1 && result.winners[0] === seat;
+          const won = winners.includes(seat);
           const finish: Finish = { ...context(match), seat, result, won, humans };
           if (def.when && !def.when(match.state, finish)) return;
           const at = { board: b.id, seat };

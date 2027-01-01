@@ -4,7 +4,7 @@ import { type Archive, CALENDAR, dayRef, hasArchive } from 'zolvery/platform';
 import { addDays, deriveSeed, type Game, periodEnd, platformDay } from 'zolvery/runtime';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { openStore } from '../core/store';
+import { openStore, type Step, stepSql } from '../core/store';
 import generate from '../generate';
 import matchesFeature from '../matches';
 import { everyDay } from '../matches/series';
@@ -225,24 +225,24 @@ it('keeps the seed each day had before series', async () => {
 
 it('carries stored days and matches over as calendar entries', () => {
   const db = openStore(':memory:');
-  const before = (f: { name: string; migrations?: string[] }) =>
+  const before = (f: { name: string; migrations?: Step[] }) =>
     db.migrate(
       f.name,
       f.migrations!.slice(
         0,
-        f.migrations!.findIndex((m) => m.includes('_next (')),
+        f.migrations!.findIndex((m) => stepSql(m).includes('_next (')),
       ),
     );
-  const after = (f: { name: string; migrations?: string[] }) => db.migrate(f.name, f.migrations!);
+  const after = (f: { name: string; migrations?: Step[] }) => db.migrate(f.name, f.migrations!);
   before(matchesFeature);
   before(generate);
   before(review);
-  db.run("INSERT INTO daily_content VALUES ('g', '2026-03-03', '7')");
-  db.run("INSERT INTO review_held VALUES ('g', '2026-03-04', '8')");
+  db.run("INSERT INTO daily_content (game, day, content) VALUES ('g', '2026-03-03', '7')");
+  db.run("INSERT INTO review_held (game, day, content) VALUES ('g', '2026-03-04', '8')");
   db.run(
     "INSERT INTO generate_days (game, day, status, content, at) VALUES ('g', '2026-03-05', 'stored', '9', 5)",
   );
-  db.run("INSERT INTO match_versions VALUES ('v', '{}', '')");
+  db.run("INSERT INTO match_versions (version, manifest, frame) VALUES ('v', '{}', '')");
   for (const [id, daily] of [
     ['m1', 1],
     ['m2', 0],

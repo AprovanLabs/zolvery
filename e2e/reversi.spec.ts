@@ -60,7 +60,7 @@ test('plays Reversi by keyboard', async ({ page }) => {
 
 test('plays Reversi at an online table', async ({ page, browser, baseURL }) => {
   const { ada, bo, guest, close } = await seatTwo(page, browser, baseURL!, 'reversi');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await sq(page, 'd6').click();
   await expect(sq(guest, 'd5')).toHaveAccessibleName(`d5, ${ada}'s disc`);
   await sq(guest, 'c6').click();

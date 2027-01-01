@@ -165,8 +165,13 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
       <CardTable className="d-table">
         {v.claim ? (
           <div className="d-center" key={v.turns}>
-            <SeatTag seat={v.claim.seat}>{table.name(v.claim.seat)}</SeatTag>
-            <Heading kicker={v.claim.seat === me ? 'claim' : 'claims'}>
+            <Heading
+              kicker={
+                <>
+                  <SeatTag seat={v.claim.seat} /> Claim
+                </>
+              }
+            >
               “{claimText(v.claim.count, v.claim.rank)}”
             </Heading>
             <Pile count={v.pile} label="Pile" note={`${cardsText(v.pile)} in the pile`} />
@@ -174,8 +179,7 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
         ) : fresh ? (
           <div className="d-center" key={`d${v.turns}`}>
             <span className="d-who">
-              <SeatTag seat={fresh.by}>{table.name(fresh.by)}</SeatTag> doubted{' '}
-              {claimText(fresh.claim.count, fresh.claim.rank)}
+              <SeatTag seat={fresh.by} /> doubted {claimText(fresh.claim.count, fresh.claim.rank)}
             </span>
             <CardField
               size={64}
@@ -198,12 +202,6 @@ export default function View({ state: v, me, result, move, myTurn, seq }: ViewPr
           </div>
         )}
       </CardTable>
-      {d && v.claim && v.turns - v.doubted <= v.left.length && (
-        <p className="d-news">
-          Earlier: {table.name(d.by)} doubted{' '}
-          {d.claim.seat === me ? 'you' : table.name(d.claim.seat)}. {told(d)}
-        </p>
-      )}
 
       <Status turn={active && me} tone={tone} done={!!result}>
         {hint}

@@ -233,8 +233,10 @@ export function createGenerate(
     };
     r.hash = r.content === null ? null : hashOf(r.content);
     const keys = Object.keys(r) as (keyof Row)[];
+    const changed = keys.filter((k) => k !== 'game' && k !== 'series' && k !== 'key');
     store.run(
-      `INSERT OR REPLACE INTO generate_days (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
+      `INSERT INTO generate_days (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})
+       ON CONFLICT (game, series, key) DO UPDATE SET ${changed.map((k) => `${k} = excluded.${k}`).join(', ')}`,
       ...keys.map((k) => r[k]),
     );
   };

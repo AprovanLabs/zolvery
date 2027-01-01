@@ -1,7 +1,8 @@
 // Measures a rendered game for the layout checks. Only scan frames carry it.
 // It runs after the kit's runtime and before the game's code.
 
-import { judgeShifts, type Part } from './shift';
+import { judgeNames } from '../ui/names';
+import { judgeShifts, judgeWords, type Part, type Words } from './shift';
 
 type Finding = [id: string, detail: string];
 
@@ -166,6 +167,7 @@ function measure(): Finding[] {
 
   // Contrast.
   const faint: string[] = [];
+  const words: Words[] = [];
   for (const el of painted) {
     if (faint.length > 20) break;
     const text = Array.from(el.childNodes)
@@ -175,6 +177,16 @@ function measure(): Finding[] {
       .trim();
     if (!text || el.closest('[disabled], [aria-disabled=true], [aria-hidden=true], svg')) continue;
     const s = style(el);
+    // Marks on pieces are sized to fit them.
+    if (!el.closest('.z-cells, .z-clues, .z-edges, .z-card, .z-hand, .z-keys, .z-map, .z-letters'))
+      words.push({
+        text,
+        size: Number.parseFloat(s.fontSize),
+        cut:
+          (s.overflowX === 'hidden' || s.overflowX === 'clip') && s.textOverflow !== 'ellipsis'
+            ? el.scrollWidth - el.clientWidth
+            : 0,
+      });
     const back = behind(el);
     if (!back) continue;
     const [a, b] = [light(over(rgba(s.color), back)), light(back)];
@@ -188,6 +200,10 @@ function measure(): Finding[] {
       'contrast',
       `${many(faint.length, 'piece')} of text hard to read, such as "${short(faint[0])}"`,
     ]);
+  else {
+    const poor = judgeWords(words);
+    if (poor) out.push(['contrast', poor]);
+  }
 
   // Pieces of different seats.
   const looks = new Map<string, Set<string>>();
@@ -223,6 +239,18 @@ function measure(): Finding[] {
   if (sets.some((a, i) => sets.some((b, j) => j > i && [...a].every((l) => b.has(l)))))
     out.push(['pieces', "Different players' pieces look the same"]);
 
+  // Names the seats already show.
+  const seated = all('.z-seats .z-seat-name').map((el) => el.textContent ?? '');
+  if (seated.length > 1 && !document.querySelector('.z-council, .z-roster')) {
+    const said: string[] = [];
+    for (const el of painted) {
+      if (el.closest('.z-seats, .z-hidden, svg, button, select, option, details')) continue;
+      for (const n of el.childNodes) if (n.nodeType === 3) said.push(n.textContent ?? '');
+    }
+    const often = judgeNames(said.join('\n'), seated);
+    if (often) out.push(['names', often]);
+  }
+
   if (errors.length) out.push(['errors', errors[0]]);
   return out;
 }
@@ -230,9 +258,10 @@ function measure(): Finding[] {
 const PARTS: [name: string, sel: string, grows?: boolean][] = [
   ['the header', '.z-rolehead, .z-heading', true],
   ['the players', '.z-seats, .z-roster, .z-stats'],
-  ['the board', '.z-cells, .z-edges, .z-table, .z-grow, canvas'],
+  ['the board', '.z-cells, .z-edges, .z-table, .z-grow, .z-map, canvas'],
   ['the hand', '.z-hand'],
   ['the status line', '.z-status'],
+  ['the buttons', '.z-controls'],
 ];
 
 /** Where the main parts of the view sit, ignoring transforms. */

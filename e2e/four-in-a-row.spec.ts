@@ -85,7 +85,7 @@ test('plays Four in a Row at an online table', async ({ page, browser, baseURL }
   await guest.getByRole('button', { name: 'Join table' }).click();
 
   await expect(frame(page).getByRole('status')).toHaveText('Your turn. Drop a token.');
-  await expect(frame(guest).getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(frame(guest).getByRole('status')).toHaveText('Waiting…');
   await cell(page, 3, 1).click();
   await expect(cell(guest, 3, 1)).toHaveAccessibleName(new RegExp(`${ada}$`));
   await cell(guest, 3, 2).click();

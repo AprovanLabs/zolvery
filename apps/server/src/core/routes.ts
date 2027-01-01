@@ -2,8 +2,8 @@ import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
 import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { dayOfKey, isDataKey, platformDay } from 'zolvery/runtime';
 import { blockedBy, defineFeature, seenBy, VISIBLE_FLAGS } from './app';
-import { isHash } from './catalog';
-import { HttpError, IMMUTABLE, iconReply, Reply } from './http';
+import { isHash, namesIcon } from './catalog';
+import { type Ctx, HttpError, IMMUTABLE, iconReply, Reply } from './http';
 
 const found = <T>(v: T | null): T => {
   if (v === null) throw new HttpError(404, 'Not found');
@@ -30,6 +30,7 @@ export default defineFeature({
         frameOrigin: config.frameOrigin,
         signIn: app.issuer !== null,
         ...(on.length ? { flags: on } : {}),
+        ...(config.dev ? { dev: true as const } : {}),
       };
     });
     app.route('GET /api/games', async ({ actor }) => {
@@ -71,11 +72,14 @@ export default defineFeature({
     app.route('GET /g/:version/data/:folder/:key', ({ params }) =>
       data(params.version, `${params.folder}/${params.key}`),
     );
-    app.route('GET /g/:version/icon', async ({ params }) => {
+    // An outdated address still shows the current icon, which no cache keeps there.
+    const icon = async ({ params }: Ctx) => {
       const { id, open } = file(params.version);
-      const icon = found(await app.catalog.icon(id));
-      return iconReply(icon, caching(open));
-    });
+      const now = found(await app.catalog.icon(id));
+      return iconReply(now, !open || namesIcon(now, params.digest) ? caching(open) : 'no-cache');
+    };
+    app.route('GET /g/:version/icon', icon);
+    app.route('GET /g/:version/icon/:digest', icon);
     // The cache page runs outside a sandbox, so only a separate frame origin serves it.
     // Registered ahead of /f/:hash, which would match it too.
     if (config.frameOrigin)

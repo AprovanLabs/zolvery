@@ -6,13 +6,16 @@ import { defineGame } from 'zolvery/guest';
 import {
   type LinkPreview,
   type MatchSummary,
+  placePath,
   type Sketch,
   type Summarizer,
   sharePath,
   turnPath,
 } from 'zolvery/platform';
 import { play } from 'zolvery/test';
+import { BOARDS } from '../boards/service';
 import { defineFeature } from '../core/app';
+import { IMMUTABLE } from '../core/http';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -20,8 +23,9 @@ import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
 import { gameCard, gameIcon, siteCard } from './build';
-import { drawSummary } from './draw';
-import { GAME_ICON, ICON_SIDE } from './files';
+import { drawPlace, drawSummary } from './draw';
+import { GAME_CARD, GAME_ICON, ICON_SIDE } from './files';
+import { placeWording, summarizePlace } from './place';
 import { aside, wording } from './summary';
 import { drawableText } from './text';
 
@@ -191,6 +195,26 @@ it('draws every table, with or without a summary from its game', async () => {
   expect(logged).toHaveBeenCalledOnce();
 });
 
+it('names pictures anew when only the icon changes', async () => {
+  const x = await t.started({ game: 'odd' });
+  const v = (await a.app.catalog.get('odd'))!.version;
+  const dir = join(a.app.config.distDir, 'games', v);
+  mkdirSync(dir);
+  writeFileSync(join(dir, GAME_CARD), await gameCard(icon));
+  const draw = async (digest: string) => {
+    a.app.catalog.icon = async () => ({ ...icon, digest });
+    return [(await preview('/play/odd')).image.url, (await preview(`/t/${x.id}`)).image.url];
+  };
+  const [card, table] = await draw('a'.repeat(16));
+  expect(card).toContain(`/preview/game/${v}-${'a'.repeat(16)}.png`);
+  expect((await fetchPath(card)).headers.get('cache-control')).toBe(IMMUTABLE);
+  const [next, later] = await draw('b'.repeat(16));
+  expect(next).not.toBe(card);
+  expect(later).not.toBe(table);
+  for (const old of [card, `/preview/game/${v}.png`])
+    expect((await fetchPath(old)).headers.get('cache-control')).toBe('no-cache');
+});
+
 it('keeps open matches when only the summary changes', async () => {
   const x = await t.started();
   const next = await a.publish('rally', rally, () => ({ scores: [7, 8] }));
@@ -202,6 +226,85 @@ it('keeps open matches when only the summary changes', async () => {
   await matches.carryOver();
   expect((await t.see('ann', x)).match).toMatchObject({ id: x.match!.id, version: next.version });
   expect((await preview(`/t/${x.id}`)).description).toBe('Ann 7–8 Bob');
+});
+
+it('previews a place near the top of a public leaderboard', async () => {
+  const quiz = defineGame({
+    name: 'Quiz',
+    setup: () => ({ n: 0 }),
+    moves: { go: (s: { n: number }) => void s.n++ },
+    end: (s: { n: number }) => (s.n ? { winners: [0] } : null),
+    boards: { best: { title: 'Best', period: 'day', score: () => 1 } },
+  } as any);
+  const g = await a.publish('quiz', quiz);
+  const boards = a.app.services.get(BOARDS);
+  const day = '2026-03-04';
+  const put = (player: string, value: number) =>
+    boards.record({
+      game: 'quiz',
+      match: 'm',
+      manifest: g.manifest,
+      day,
+      durationMs: 1000,
+      entries: [
+        { board: 'best', seat: 0, kind: 'score', value, tiebreak: 0, player, name: player },
+      ],
+    });
+  await put(a.ids.ann, 90);
+  await put(a.ids.bob, 80);
+  const path = placePath({ game: 'quiz', board: 'best', player: a.ids.bob, day });
+  const p = await preview(path);
+  expect(p).toMatchObject({
+    kind: 'place',
+    title: 'Bob is 2nd in Quiz',
+    description: '#2 of 2 players · Best: 80 · Mar 4, 2026',
+  });
+  expect(p.url.endsWith(path)).toBe(true);
+  await picture(p.image.url);
+  const page = await fetchPath(path);
+  expect(page.headers.get('x-robots-tag')).toBe('noindex');
+  expect(await page.text()).toContain('<meta name="robots" content="noindex" />');
+
+  expect((await preview('/boards/quiz?board=best')).kind).toBe('game');
+  expect((await preview(path.replace('best', 'nope'))).kind).toBe('game');
+  g.private = true;
+  expect((await preview(path)).kind).toBe('site');
+  expect((await fetchPath(p.image.url)).status).toBe(404);
+  delete g.private;
+
+  for (let i = 0; i < 4; i++) await put(`other${i}`, 100 + i);
+  expect((await preview(path)).kind).toBe('game');
+  expect((await fetchPath(p.image.url)).status).toBe(404);
+});
+
+it('words and draws every top place', () => {
+  const board = {
+    id: 'b',
+    title: 'Fastest solve',
+    kind: 'score',
+    period: 'week',
+    format: 'duration',
+  };
+  const one = summarizePlace(
+    'Grid',
+    board as any,
+    { rank: 1, player: 'p', name: 'Ada', value: 252_000 },
+    1,
+    '2026-12-31',
+  );
+  expect(placeWording(one)).toEqual({
+    title: 'Ada is 1st in Grid',
+    description: 'Fastest solve: 4:12 · Week of Dec 28, 2026',
+  });
+  const art = new Uint8Array(ICON_SIDE ** 2 * 3);
+  for (let rank = 1; rank <= 5; rank++) {
+    const png = drawPlace(
+      { ...one, rank, total: 123456, player: '李雷', time: '1:05' },
+      rank % 2 ? art : null,
+    );
+    expect(size(png)).toEqual([1200, 630]);
+    expect(png.length).toBeLessThan(300_000);
+  }
 });
 
 it('leaves pages without a title alone', async () => {
@@ -328,7 +431,7 @@ it.each(slugs)('summarizes %s through a match', async (slug) => {
     for (const w of [s!.unit, s!.note, ...labels]) if (w) expect(drawableText(w)).toBe(w);
     return s!;
   };
-  for (let i = 0; i < 10 && !m.result; i++) {
+  for (let i = 0; i < 10 && manifest.hasBot && !m.result; i++) {
     await check();
     const move = await m.bot(undefined, 'easy');
     if (!move) break;
@@ -338,6 +441,7 @@ it.each(slugs)('summarizes %s through a match', async (slug) => {
   const shown = table(m.match.seats.length, { game: m.manifest.name, unit: s.unit, note: s.note });
   shown.players = shown.players.map((p, i) => ({ ...p, score: s.scores?.[i] }));
   expect(drawSummary(shown, s.board ?? null, null).length).toBeLessThan(300_000);
+  if (!manifest.hasBot) return;
   await m.autoplay('easy', 3000);
   await check();
 });

@@ -33,7 +33,7 @@ test('plays a full game of Double Call against the bot @phone', async ({ page })
   await expect(status).toHaveText('First pick a card to hide.');
 
   await card(game, 7).click();
-  await expect(status).toHaveText("Now call Bot's card.");
+  await expect(status).toHaveText('Now call their card.');
   await expect(game.getByRole('group', { name: 'Your card' }).getByLabel('7, high')).toBeVisible();
   await call(game, 'high').click();
   await expect(game.getByRole('region', { name: 'Round 1 revealed' })).toBeVisible();
@@ -74,9 +74,9 @@ test('plays Double Call by keyboard', async ({ page }) => {
 });
 
 test('hides choices at an online Double Call table', async ({ page, browser, baseURL }) => {
-  const { ada, bo, host, away, close } = await seatTwo(page, browser, baseURL!, 'double-call');
+  const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'double-call');
   await play(host, 7, 'low');
-  await expect(host.getByRole('status')).toHaveText(`You called low. Waiting for ${bo}…`);
+  await expect(host.getByRole('status')).toHaveText('You called low. Waiting…');
   const hidden = away.getByRole('group', { name: `${ada}'s card` });
   await expect(hidden.getByLabel('Hidden card')).toBeVisible();
   await expect(hidden.getByLabel('7, high')).toHaveCount(0);
