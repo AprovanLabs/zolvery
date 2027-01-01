@@ -20,7 +20,7 @@ const P = lazy({
   crow: () => S('crow-still'),
   crowMap: () => S('crow-still', [0.022, 0.204, 0.956, 0.768]),
   tank: () => S('tank-pre', [0.01, 0.01, 0.98, 0.98]),
-  twinePad: () => S('twine', [0.016, 0.167, 0.968, 0.812]),
+  toad: () => frame('toad', 'end'),
   crok: () => S('crok', [0.016, 0.016, 0.968, 0.968]),
   golf: () => S('golf', EDGE),
   party: () => S('party'),
@@ -71,7 +71,7 @@ const posts = {
     tile(P.cabbage, 'Cabbage Watch', 'Keep the goats out', tight),
     tile(P.crow, 'Crowflight', 'Find the shortest trip', tight),
     tile(P.tank, 'Keen Eye', 'Fill the tank by eye', tight),
-    tile(P.twinePad, 'Twine and Tacks', 'Draw it in one line', tight),
+    tile(P.toad, 'Toad and Thistle', 'Lay out a little garden', tight),
   ]) }),
   'posts/post-history': () => post({ head: 'Old board games from around the world.', body: grid(2, [
     tile(P.ur, 'Royal Game of Ur', 'Mesopotamia', tight),
@@ -96,7 +96,7 @@ const posts = {
 
 const k = (slug) => gname(slug, undefined, 28);
 const small = '.lab{font-size:30px}.col{gap:18px}';
-const more = ['afterletter', 'judge-by-eye', 'twine-and-tacks', 'klondike-solitaire', 'mini-golf', 'crossword', 'sudoku', 'mango-mischief'];
+const more = ['afterletter', 'judge-by-eye', 'toad-and-thistle', 'klondike-solitaire', 'mini-golf', 'crossword', 'sudoku', 'mango-mischief'];
 
 const gallery = {
   'gallery/01-games': () => top({ head: TAGLINE, size: 46, body: grid(3, [

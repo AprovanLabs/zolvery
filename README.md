@@ -5,7 +5,7 @@
 <h1 align="center">Zolvery</h1>
 
 <p align="center">
-  <b>Solitaire, hockey, and 170 more free games.</b><br>
+  <b>150+ free games, from solitaire to hockey.</b><br>
   An open-source site of board games, puzzles, and more.<br>
   Play in your browser, alone or with friends. No ads.
 </p>
@@ -50,7 +50,7 @@
 - **Pass and play.** Take turns on one device in board games like Backgammon and Mancala. Party games such as Charades are built for a group sharing a screen.
 - **Live and turn-based.** Play live while everyone is online, or choose turn-based and take up to three days per move. You can turn on notifications for when it's your turn.
 - **Chat play with link previews.** After your turn, send a link back to the group chat. Its preview shows whose turn it is, and in many games the score and the board too.
-- **Daily puzzles.** More than 80 games have something new each day, shared by everyone. You can play without an account, or sign in to join the leaderboard.
+- **Daily puzzles.** Many games have something new each day, shared by everyone. You can play without an account, or sign in to join the leaderboard.
 - **AI game building (beta).** Describe a game and AI builds a playable version you can keep changing. On zolvery.com it's open to invited makers for now.
 - **Self-hosting.** The whole site runs in one Docker container with SQLite, capped at 200 MB of memory.
 - **Open source.** The code is [MIT licensed](LICENSE), and every game is a TypeScript file in this repository.
@@ -99,9 +99,9 @@ Real-time games like Hockey are always live. Hosting a live table takes a free a
       <sub>Flick discs at the center.</sub>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href="https://zolvery.com/play/twine-and-tacks"><img src="docs/media/twine-and-tacks.webp" alt="A one-line drawing of an octopus through three tacks" width="100%"></a><br>
-      <b>Twine and Tacks</b><br>
-      <sub>Draw through three tacks in one line.</sub>
+      <a href="https://zolvery.com/play/toad-and-thistle"><img src="docs/media/toad-and-thistle.webp" alt="A garden grid of bees, toads, and snails scoring points" width="100%"></a><br>
+      <b>Toad and Thistle</b><br>
+      <sub>Lay out a garden for toads and bees.</sub>
     </td>
   </tr>
 </table>

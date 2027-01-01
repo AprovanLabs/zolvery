@@ -40,7 +40,7 @@ function trailer(withAi = true, tall = false) {
     g(5, clip('party', [[8, 100, 1.2]], { taps: 1 }), 'Hold it up to your forehead and guess.'),
     g(4, clip('sollong', [[10, 200, 1.6]], { taps: 1 }), 'And yes, solitaire.'),
     { type: 'grid', beats: 5, head: 'Pick something new', ...(tall ? { cols: 2, tw: 470, th: 330, top: 360 } : {}), tiles: [
-      tile('crok', 10, { cover: false, round: true }), tile('tank', 40, { cover: false }), tile('twine', 50, { cover: false, crop: [0, 0.16, 1, 0.84] }),
+      tile('crok', 10, { cover: false, round: true }), tile('tank', 40, { cover: false }), tile('toad', 12, { cover: false }),
       tile('golf', 12, { fy: 0.25 }), tile('branch', 20, { cover: false, crop: [0, 0.405, 1, 0.595] }), tile('basketball2', 80, { fy: 0.05 })] },
     f(5, 'online', 'Online multiplayer', 'Invite a friend with a link.', 'Each of you plays on your own device.'),
     f(4, 'pass', 'Pass and play', 'Or share one phone.', 'Take turns on a single device.'),
