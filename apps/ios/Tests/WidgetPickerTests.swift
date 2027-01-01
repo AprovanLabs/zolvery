@@ -195,7 +195,7 @@ final class WidgetPickerTests: XCTestCase {
 
   @MainActor
   func testDrawsThePicker() throws {
-    let names = ["Chess", "Reversi", "Four in a Row", "Tic Tac Toe", "The Royal Game of Ur", "Mancala", "Backgammon", "Hearts", "Sudoku", "Go"]
+    let names = ["Chess", "Reversi", "Four in a Row", "Tic Tac Toe", "Four in a Row with Sam", "Mancala", "Backgammon", "Hearts", "Sudoku", "Go"]
     var list = names.enumerated().map { i, n in
       WidgetGame(slug: "g\(i)", name: n, path: "/", icon: i == 4 ? nil : "/preview/a.png")
     }

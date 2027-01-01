@@ -32,6 +32,8 @@ struct GameTile<Icon: View>: View {
   let name: String
   var gap: CGFloat = 6
   var font: Font = .caption.weight(.medium)
+  /// Keeps both lines of the name in a cell of fixed height.
+  var wraps = false
   @ViewBuilder let icon: Icon
 
   var body: some View {
@@ -39,6 +41,7 @@ struct GameTile<Icon: View>: View {
       icon
       Text(name).font(font).foregroundStyle(Color.ink)
         .lineLimit(2).multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: wraps)
     }
     .frame(maxWidth: .infinity)
   }
@@ -67,8 +70,8 @@ struct WidgetPicker<Tap: View>: View {
       let paged = page.count > 1
       let high = max(0, room.size.height - Self.header - (paged ? Self.footer : 0)) / CGFloat(page.rows)
       let wide = room.size.width / CGFloat(WidgetPage.columns)
-      // Leaves room for two lines of the name.
-      let side = max(32, min(64, high - 38))
+      // Leaves room for the gaps and two lines of the name.
+      let side = max(32, min(64, high - 44))
       ZStack {
         // Catches touches between tiles, which would otherwise open the app.
         tap(.pick(.page(page.index)), AnyView(Color.clear.contentShape(Rectangle())))
@@ -113,7 +116,7 @@ struct WidgetPicker<Tap: View>: View {
 
   private func tile(_ g: WidgetGame, _ side: CGFloat) -> some View {
     let current = g.slug == page.current
-    let face = GameTile(name: g.name, gap: 5, font: .system(size: 12, weight: .medium)) {
+    let face = GameTile(name: g.name, gap: 5, font: .system(size: 12, weight: .medium), wraps: true) {
       icon(g, side)
         .overlay(alignment: .topTrailing) {
           if current {
