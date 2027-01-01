@@ -124,8 +124,12 @@ export interface Slots {
   'match.bar': MatchSlot;
   /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
   'match.dock': MatchSlot;
-  /** A `Section` of preferences for that way of playing, in the details dialog. */
-  'match.settings': MatchSlot;
+  /**
+   * Rows, such as a `SwitchRow`, for choices the player makes for every game.
+   * They sit among the choices on the setup screen and under Preferences in a
+   * match's details dialog. Tables leave it out.
+   */
+  'game.preferences': GameSlot;
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards in a game's Scores dialog. */

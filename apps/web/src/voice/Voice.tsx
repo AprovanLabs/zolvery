@@ -15,11 +15,12 @@ import {
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
 import { ApiFailure, api, explain, useSession } from '../app/api';
 import { drafts } from '../app/drafts';
-import type { MatchSlot } from '../app/features';
+import type { GameSlot, MatchSlot } from '../app/features';
 import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
 import { Link } from '../app/router';
-import { BarButton, Button, ChoiceRow, Dialog, Section, SwitchRow } from '../app/ui';
+import { BarButton, Button, ChoiceRow, Dialog, SwitchRow, Toast } from '../app/ui';
+import { SETUP } from '../play/model';
 import { Coords } from './Coords';
 import { type Moment, seatNames } from './choices';
 import { type Control, createControl, type Face } from './control';
@@ -27,7 +28,7 @@ import { Marks, pointsAt } from './Highlights';
 import { announce, Pill } from './Pill';
 import { useRoom } from './room';
 import { findRecognizer, type Recognizer, speak } from './speech';
-import { preferVoice, setVoice, useOffer, useVoice, voiceState } from './state';
+import { preferVoice, setVoice, useOffer, useVoice, voiceOn, voiceState } from './state';
 import './voice.css';
 
 /** Games where saying a move aloud can give away a secret. */
@@ -60,10 +61,23 @@ function useRecognizer() {
   return r;
 }
 
-function Agree({ game, offer }: { game: GameDetail; offer: VoiceSetup }) {
+function Agree({
+  game,
+  offer,
+  onClose: close,
+}: {
+  game: GameDetail;
+  offer: VoiceSetup;
+  onClose: () => void;
+}) {
   const me = useSession().actor.id!;
+  const { turn } = useVoice();
   const r = useRecognizer();
-  const close = () => setVoice({ asking: false });
+  const agree = () => {
+    setVoice({ agreed: me });
+    turn(true);
+    close();
+  };
   return (
     <Dialog
       title="Play by voice"
@@ -73,14 +87,17 @@ function Agree({ game, offer }: { game: GameDetail; offer: VoiceSetup }) {
           <Button kind="quiet" onClick={close}>
             Not now
           </Button>
-          <Button kind="primary" onClick={() => setVoice({ agreed: me, asking: false, on: true })}>
+          <Button kind="primary" onClick={agree}>
             Turn on
           </Button>
         </>
       }
     >
       <div className="voice-about">
-        <p>Say the move you want in your own words. Each move plays after a short countdown.</p>
+        <p>
+          Say the move you want in your own words. Each move plays after a short countdown. Voice
+          control stays on for your account until you turn it off.
+        </p>
         <ul>
           <li>“Cancel” stops a move and “yes” plays it now.</li>
           <li>“What can I say?” lists some of your moves.</li>
@@ -108,12 +125,31 @@ function Agree({ game, offer }: { game: GameDetail; offer: VoiceSetup }) {
   );
 }
 
-export function Toggle({ game }: MatchSlot) {
+/** One control that turns voice control on or off, asking for consent first. */
+function useSwitch(game: GameDetail) {
   const offer = useOffer(game);
   const v = useVoice();
-  const me = useSession().actor.id;
-  useEffect(() => () => setVoice({ asking: false }), []);
-  if (!offer) return null;
+  const [asking, setAsking] = useState(false);
+  return {
+    shown: !!offer && v.ready,
+    on: v.on,
+    problem: v.problem,
+    turn: (on: boolean) => (on && !v.agreed ? setAsking(true) : v.turn(on)),
+    dialog: asking && offer && <Agree game={game} offer={offer} onClose={() => setAsking(false)} />,
+  };
+}
+
+/** Says when a change couldn't be saved. */
+const Unsaved = ({ problem }: { problem: string | null }) =>
+  problem && (
+    <Toast alert lasts={6000} onClose={voiceOn.dismiss}>
+      {problem}
+    </Toast>
+  );
+
+export function Toggle({ game }: MatchSlot) {
+  const v = useSwitch(game);
+  if (!v.shown) return null;
   return (
     <>
       <BarButton
@@ -121,9 +157,32 @@ export function Toggle({ game }: MatchSlot) {
         icon="mic"
         label="Voice control"
         aria-pressed={v.on}
-        onClick={() => (v.agreed === me ? setVoice({ on: !v.on }) : setVoice({ asking: true }))}
+        onClick={() => v.turn(!v.on)}
       />
-      {v.asking && <Agree game={game} offer={offer} />}
+      {v.dialog}
+    </>
+  );
+}
+
+/** The same choice as a row, before a game and among its preferences. */
+export function Preference({ game, mode }: GameSlot) {
+  const v = useSwitch(game);
+  if (!v.shown) return null;
+  return (
+    <>
+      <SwitchRow
+        label="Voice control"
+        hint={
+          v.on && secret(game)
+            ? 'Saying moves aloud can give away secrets.'
+            : 'Say your moves out loud.'
+        }
+        on={v.on}
+        onChange={v.turn}
+      />
+      {mode !== SETUP && v.on && <Settings />}
+      {v.dialog}
+      {mode === SETUP && <Unsaved problem={v.problem} />}
     </>
   );
 }
@@ -198,7 +257,7 @@ function useBeside(dock: RefObject<HTMLElement | null>) {
   return beside;
 }
 
-function Live({ game, host, version, again }: MatchSlot) {
+function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolean }) {
   const { prefs } = useVoice();
   const r = useRecognizer();
   const typed = r === null || prefs.type;
@@ -208,6 +267,8 @@ function Live({ game, host, version, again }: MatchSlot) {
   restart.current = again;
   const canAgain = !!again;
   const dock = useRef<HTMLElement>(null);
+  const held = useRef(waits);
+  held.current = waits;
 
   useEffect(() => {
     if (!host || r === undefined) return;
@@ -250,7 +311,8 @@ function Live({ game, host, version, again }: MatchSlot) {
       explain,
     });
     set(c);
-    if (!voiceState().prefs.once || typed) c.start();
+    // A microphone opened from elsewhere, or out of sight, waits for a tap.
+    if (typed || !(voiceState().prefs.once || held.current || document.hidden)) c.start();
     const hide = () => document.hidden && !typed && c.pause();
     document.addEventListener('visibilitychange', hide);
     return () => {
@@ -311,8 +373,18 @@ function Live({ game, host, version, again }: MatchSlot) {
 
 export function Dock(props: MatchSlot) {
   const offer = useOffer(props.game);
-  const { on } = useVoice();
-  return offer && on ? <Live {...props} /> : null;
+  const { on, ready, arrived, problem } = useVoice();
+  // Whether this match was already open with voice off.
+  const [was, setWas] = useState({ on, waits: false });
+  const [seenOff, setSeenOff] = useState(false);
+  if (ready && !on && !seenOff) setSeenOff(true);
+  if (was.on !== on) setWas({ on, waits: on && arrived && seenOff });
+  return (
+    <>
+      {offer && on && <Live {...props} waits={was.waits} />}
+      <Unsaved problem={problem} />
+    </>
+  );
 }
 
 const WAITS = [
@@ -321,44 +393,40 @@ const WAITS = [
   { value: 0, label: 'Ask me' },
 ];
 
-export function Settings({ game }: MatchSlot) {
-  const offer = useOffer(game);
-  const { on, prefs } = useVoice();
+/** How voice behaves on this device, shown under its switch during a match. */
+function Settings() {
+  const { prefs } = useVoice();
   const r = useRecognizer();
-  if (!offer || !on) return null;
   return (
-    <Section title="Voice control" aside="For every game">
-      {secret(game) && <Secret />}
-      <div className="options">
-        <ChoiceRow
-          label="Before a move"
-          value={prefs.wait}
-          options={WAITS}
-          onChange={(wait) => preferVoice({ wait })}
+    <>
+      <ChoiceRow
+        label="Before a move"
+        value={prefs.wait}
+        options={WAITS}
+        onChange={(wait) => preferVoice({ wait })}
+      />
+      {r && !prefs.type && (
+        <SwitchRow
+          label="Tap to talk"
+          hint="Listen for one command after each tap"
+          on={prefs.once}
+          onChange={(once) => preferVoice({ once })}
         />
-        {r && !prefs.type && (
-          <SwitchRow
-            label="Tap to talk"
-            hint="Listen for one command after each tap"
-            on={prefs.once}
-            onChange={(once) => preferVoice({ once })}
-          />
-        )}
-        {typeof speechSynthesis !== 'undefined' && (
-          <SwitchRow
-            label="Spoken replies"
-            on={prefs.speak}
-            onChange={(speak) => preferVoice({ speak })}
-          />
-        )}
-        {r && (
-          <SwitchRow
-            label="Type commands"
-            on={prefs.type}
-            onChange={(type) => preferVoice({ type })}
-          />
-        )}
-      </div>
-    </Section>
+      )}
+      {typeof speechSynthesis !== 'undefined' && (
+        <SwitchRow
+          label="Spoken replies"
+          on={prefs.speak}
+          onChange={(speak) => preferVoice({ speak })}
+        />
+      )}
+      {r && (
+        <SwitchRow
+          label="Type commands"
+          on={prefs.type}
+          onChange={(type) => preferVoice({ type })}
+        />
+      )}
+    </>
   );
 }

@@ -620,16 +620,23 @@ export function Section({
   title,
   aside,
   implied,
+  optional,
   children,
 }: {
   title: string;
   aside?: ReactNode;
   /** Leaves the title to screen readers while no other section comes before this one. */
   implied?: boolean;
+  /** Takes no space while the one `.options` list inside it is empty. */
+  optional?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="section" data-implied={implied || undefined}>
+    <section
+      className="section"
+      data-implied={implied || undefined}
+      data-optional={optional || undefined}
+    >
       <h2 className="section-title">
         {title}
         {aside && <span>{aside}</span>}
