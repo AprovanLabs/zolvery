@@ -81,9 +81,8 @@ describe('canal pirate', () => {
     }
   });
 
-  it('keeps secrets on the server', async () => {
+  it('keeps secrets hidden', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     await m.move(['go', 0], 0);
     const v = await m.view(2);

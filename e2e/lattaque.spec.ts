@@ -1,6 +1,6 @@
 import { expect, type FrameLocator, test } from '@playwright/test';
 import type { View } from '../games/lattaque/rules';
-import { seatTwo } from './people';
+import { saved, seatTwo } from './people';
 
 const cell = (game: FrameLocator, i: number) => game.locator(`[data-cell="${i}"]`);
 const where = async (game: FrameLocator, name: RegExp) =>
@@ -85,7 +85,7 @@ test("captures the flag in L'Attaque online", async ({ page, browser, baseURL })
   const look = async (i: number) =>
     (await (await pages[i].request.get(`/api/tables/${id}`)).json()).match as {
       id: string;
-      observation: { state: View; me: number; seq: number };
+      observation: { state: View; me: number; seq: number; turn: number[] };
     };
   const send = async (i: number, move: unknown[]) => {
     const m = await look(i);
@@ -107,8 +107,13 @@ test("captures the flag in L'Attaque online", async ({ page, browser, baseURL })
 
   const status = frames[first].getByRole('status');
   await expect(status).toHaveText(/Find the flag/);
-  const idle = async (n: number) =>
-    send(second, ['move', n % 2 ? { from: 17, to: 11 } : { from: 11, to: 17 }]);
+  const idle = async (n: number) => {
+    await saved(
+      () => look(second),
+      (m) => m.observation.turn[0] === 1,
+    );
+    await send(second, ['move', n % 2 ? { from: 17, to: 11 } : { from: 11, to: 17 }]);
+  };
   const walk = async (from: number) => {
     await cell(frames[first], from).click();
     await cell(frames[first], from - 6).click();

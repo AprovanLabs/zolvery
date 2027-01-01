@@ -29,8 +29,7 @@ describe('sealed routes', () => {
   it('deals every table a joined map and distinct routes', async () => {
     for (const seats of [2, 3, 4])
       for (const seed of ['a', 'b', 'c']) {
-        const { state, manifest } = await play(game, { seats, seed });
-        expect(manifest.serverHosted).toBe(true);
+        const { state } = await play(game, { seats, seed });
         expect(state.towns).toHaveLength(seats === 2 ? 18 : 24);
         expect(netOf(state).groups(() => true)).toHaveLength(1);
         const all = [...state.routes.flat(), ...state.spare];

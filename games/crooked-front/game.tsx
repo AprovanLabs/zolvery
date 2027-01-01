@@ -68,7 +68,6 @@ export const game = defineGame({
   description:
     'Lead paired assaults across an island of hidden forts while traitors in your ranks try to stop the advance.',
   seats: [4, 6],
-  serverHosted: true,
   settings: {
     talk: discussionSetting(),
     record: recordSetting('Show past assaults during play'),

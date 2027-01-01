@@ -29,18 +29,35 @@ const race = defineGame({
 });
 const hidden = { ...race, name: 'Hidden', view: (s: any) => ({ n: s.n }) } as any;
 
+const past = {
+  ...hidden,
+  carryOn: {
+    after: 30,
+    play(s: any, [absent]: number[]) {
+      s.turn = (absent + 1) % s.n.length;
+    },
+  },
+} as any;
+const wait = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31_000 });
+/** A game published while games could still ask to stay on the server. */
+async function legacy() {
+  const g = await a.publish('kept', { ...hidden, serverHosted: true } as any);
+  Object.assign(g.manifest, { serverHosted: true });
+}
+
 let a: Awaited<ReturnType<typeof arena>>;
 const timing = { ...PEER_TIMING };
 beforeEach(async () => {
   Object.assign(PEER_TIMING, { aloneGraceMs: 150, confirmMs: 600, benchMs: 300 });
   a = await arena(
-    { race, hidden, kept: { ...hidden, serverHosted: true }, duel: { ...race, seats: 2 } as any },
+    { race, hidden, past, duel: { ...race, seats: 2 } as any },
     ['ann', 'bob', 'cy', 'dee'],
     [tables, moderation, flags, billing],
     BILLING_ON,
   );
 });
 afterEach(async () => {
+  vi.useRealTimers();
   Object.assign(PEER_TIMING, timing);
   await a.close();
 });
@@ -277,8 +294,47 @@ it('makes tables a host already opened private once they subscribe', async () =>
   expect(now.device).toBeUndefined();
 });
 
-it('keeps hidden-role, unhurried, and ranked tables on the server', async () => {
-  for (const o of [{ game: 'kept' }, { pace: 'unhurried' }, { casual: false }]) {
+it('treats a game published with serverHosted like any other', async () => {
+  await legacy();
+  expect(await open('ann', { game: 'kept' })).toMatchObject({ direct: true, device: true });
+  const no = await a.as('ann')('/tables', { game: 'kept', direct: false });
+  expect(no).toMatchObject({ status: 403, body: { code: 'plan' } });
+  await subscribe(a, a.ids.cy, 'pro');
+  expect(await open('cy', { game: 'kept' })).toMatchObject({ direct: false });
+});
+
+it('relays carrying on to the device running the match', async () => {
+  const { t, ann, bob, id } = await started('past');
+  const o = { match: id };
+  await ann.call('claim');
+  await ann.call('report', { seq: 0, turn: [0], mover: null, result: null });
+  expect((await bob.until((x) => !!x.claim)).claim).toMatchObject({ carryOn: true });
+
+  wait();
+  let asked = act('bob', t, 'claim', o);
+  let r = (await ann.event()) as Extract<PeerEvent, { kind: 'relay' }>;
+  expect(r).toMatchObject({ kind: 'relay', seat: 1, move: ['~carryOn'], seq: 0 });
+  await ann.call('answer', { relay: r.id, reason: 'Not now' });
+  expect(await asked).toMatchObject({ status: 409, body: { error: 'Not now' } });
+
+  asked = act('bob', t, 'claim', o);
+  r = (await ann.event()) as typeof r;
+  const report = { seq: 1, turn: [1], mover: 1, result: null };
+  expect((await ann.call('answer', { relay: r.id, report })).status).toBe(200);
+  const next = (await asked).body as Table;
+  expect(next.match!.observation).toMatchObject({ seq: 1, turn: [1] });
+  expect(next.claim).toBeNull();
+
+  wait();
+  asked = act('ann', t, 'claim', o);
+  r = (await ann.event()) as typeof r;
+  await ann.call('answer', { relay: r.id, report: { ...win, seq: 2 } });
+  expect(((await asked).body as Table).status).toBe('over');
+});
+
+it('keeps unhurried and ranked tables on the server', async () => {
+  await legacy();
+  for (const o of [{ pace: 'unhurried' }, { casual: false }, { game: 'kept', casual: false }]) {
     const t = await open('ann', o);
     expect(t.direct).toBe(false);
     expect(t.device).toBeUndefined();
@@ -312,7 +368,7 @@ it('limits the server-run matches one owner starts in a day', async () => {
   expect((await see('ann', t)).allowance).toEqual({ left: 0, most: 20 });
   expect((await act('ann', t, 'rematch')).status).toBe(429);
   expect((await act('bob', t, 'rematch')).status).toBe(429);
-  expect((await a.as('ann')('/tables', { game: 'kept' })).status).toBe(429);
+  expect((await a.as('ann')('/tables', { game: 'race', casual: false })).status).toBe(429);
   // Device-run tables and other people's tables stay open.
   expect((await open('ann')).device).toBe(true);
   const theirs = await open('cy', { game: 'duel', casual: false });

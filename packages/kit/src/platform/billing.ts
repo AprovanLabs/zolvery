@@ -14,7 +14,7 @@ export const planRank = (p: Plan) => PLANS.indexOf(p);
 export const ENTITLEMENTS = {
   /** Playing every past day of a game, however old. */
   'archive.full': 'pro',
-  /** Having Zolvery's server run one's casual tables, and staying off direct connections. */
+  /** Having Zolvery's server run one's casual tables and keep their secrets, and staying off direct connections. */
   'table.private': 'pro',
   /** Making games with AI, paid for with monthly credits. Counts only while billing is on. */
   'ai.credits': 'max',

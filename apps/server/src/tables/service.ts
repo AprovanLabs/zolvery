@@ -32,7 +32,6 @@ import {
   UNHURRIED_KEEP_DAYS,
 } from 'zolvery/platform';
 import {
-  allowsDirect,
   ExecError,
   fits,
   hasTables,
@@ -311,10 +310,6 @@ export async function createTables(app: App, now = () => Date.now()) {
   const directFor = (game: GameDetail, want: unknown, fallback = true) => {
     if (want !== undefined && typeof want !== 'boolean')
       throw new HttpError(400, 'direct is true or false');
-    if (!allowsDirect(game.manifest)) {
-      if (want) throw new HttpError(409, 'This game always runs on Zolvery');
-      return false;
-    }
     if (isVersus(game.manifest)) {
       if (want === false) throw new HttpError(409, "This game always runs on players' devices");
       return true;
@@ -324,9 +319,7 @@ export async function createTables(app: App, now = () => Date.now()) {
   /** Whether the next match here runs on players' devices. */
   const directAt = async (t: Row, game: GameDetail) =>
     isVersus(game.manifest) ||
-    (t.casual &&
-      allowsDirect(game.manifest) &&
-      (t.direct || (!t.unhurried && planned() && !(await privy(t.host)))));
+    (t.casual && (t.direct || (!t.unhurried && planned() && !(await privy(t.host)))));
   /** Whether devices run the next match here alone. */
   const aloneAt = async (t: Row, game: GameDetail) =>
     isVersus(game.manifest) || (planned() && (await directAt(t, game)));
@@ -621,7 +614,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       .find((p) => p);
     if (!slow) return null;
     const past = r.manifest.carryOn;
-    if (past && !r.direct && !r.device) {
+    if (past) {
       // Unhurried tables keep their own, longer wait.
       const after = wait === L.claimMs ? past * 1000 : wait;
       return { player: slow, at: r.touchedAt + after, carryOn: true };
@@ -1110,7 +1103,6 @@ export async function createTables(app: App, now = () => Date.now()) {
         const forced =
           billingOn(actor, 'table.private') &&
           !actor.guest &&
-          allowsDirect(game.manifest) &&
           !isVersus(game.manifest) &&
           !can(actor, 'table.private');
         if (forced) {
@@ -1583,12 +1575,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       const casual = casualFor(game, want);
       let direct = directFor(game, peer, !actor.guest);
       let between = direct;
-      if (
-        billingOn(actor, 'table.private') &&
-        !actor.guest &&
-        allowsDirect(game.manifest) &&
-        !isVersus(game.manifest)
-      ) {
+      if (billingOn(actor, 'table.private') && !actor.guest && !isVersus(game.manifest)) {
         const own = can(actor, 'table.private');
         if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
         // Stored as the choice of a holder, so a later plan takes effect here too.

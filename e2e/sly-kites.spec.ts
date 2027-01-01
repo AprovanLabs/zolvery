@@ -191,7 +191,7 @@ test('finishes Kite Bluff online with bots', async ({ page }) => {
   await page.goto('/play/sly-kites?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByText(/holds everything hidden/)).toBeVisible();
   await choose(page, 'Computer players', 'medium');
   await choose(page, 'Players in total', '5');
   await page.getByRole('button', { name: 'Start with 4 computer players' }).click();

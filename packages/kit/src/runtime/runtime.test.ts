@@ -4,7 +4,6 @@ import { defineGame, refuse } from '../core';
 import { play } from '../test';
 import { chachaBlock } from './chance';
 import {
-  allowsDirect,
   bridgeFor,
   CARRY_ON,
   chance,
@@ -19,6 +18,7 @@ import {
   matchKinds,
   msLeftInDay,
   newSeed,
+  normalizeManifest,
   periodEnd,
   periodKey,
   platformDay,
@@ -279,35 +279,27 @@ describe('engine', () => {
     );
   });
 
-  it('marks games whose table matches stay on the server', async () => {
+  it('ignores the retired serverHosted flag', async () => {
     const g = {
       name: 'Secrets',
       seats: [3, 6] as [number, number],
-      serverHosted: true,
       setup: () => ({}),
       moves: {},
       view: () => ({}),
       bot: () => null,
     };
-    const { manifest } = await play(defineGame(g));
-    expect(manifest.serverHosted).toBe(true);
-    expect(allowsDirect(manifest)).toBe(false);
+    const { manifest } = await play(defineGame({ ...g, serverHosted: true }));
+    expect(manifest).toEqual((await play(defineGame(g))).manifest);
+    expect('serverHosted' in manifest).toBe(false);
     expect(matchKinds(manifest)).toEqual(['solo', 'online']);
-    await expect(play(defineGame({ ...g, view: undefined }))).rejects.toThrow(/needs a view/);
-    await expect(play(defineGame({ ...g, seats: 1 }))).rejects.toThrow(/two or more seats/);
-    await expect(play(defineGame({ ...g, serverHosted: 'yes' as any }))).rejects.toThrow(
-      /true or false/,
-    );
-    const plain = (await play(dice)).manifest;
-    expect('serverHosted' in plain).toBe(false);
-    expect(allowsDirect(plain)).toBe(true);
+    // Rules compiled before the flag was retired still describe themselves with it.
+    expect(normalizeManifest({ ...manifest, serverHosted: true })).toEqual(manifest);
   });
 
   it('carries on without the seats holding up a match', async () => {
     const g = {
       name: 'Together',
       seats: 3,
-      serverHosted: true,
       setup: () => ({ done: [] as number[], skipped: [] as number[], by: -1 }),
       turn: (s: { done: number[] }) => [0, 1, 2].filter((i) => !s.done.includes(i)),
       moves: {
@@ -339,7 +331,10 @@ describe('engine', () => {
     await m.move(['go'], 1);
     await expect(m.carryOn()).rejects.toThrow(/Not twice/);
     const make = (o: object) => play(defineGame({ ...g, ...o }));
-    await expect(make({ serverHosted: false })).rejects.toThrow(/serverHosted/);
+    await expect(make({ view: undefined })).rejects.toThrow(/needs a view/);
+    await expect(make({ seats: 1 })).rejects.toThrow(/two or more seats/);
+    expect((await make({ serverHosted: true })).manifest).toEqual(m.manifest);
+    expect(normalizeManifest({ ...m.manifest, serverHosted: true })).toEqual(m.manifest);
     await expect(make({ turn: undefined })).rejects.toThrow(/turn/);
     await expect(make({ carryOn: {} })).rejects.toThrow(/play/);
     await expect(make({ carryOn: { ...g.carryOn, after: 5 } })).rejects.toThrow(/after/);

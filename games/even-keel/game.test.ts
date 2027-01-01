@@ -56,7 +56,6 @@ describe('even keel', () => {
 
   it('hides roles, hands, and later ranges', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     const v = await m.view(0);
     expect(v.roles).toEqual(['crew', null, null]);

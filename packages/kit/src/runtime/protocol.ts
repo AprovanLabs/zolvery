@@ -76,8 +76,6 @@ export interface Manifest {
   coop?: true;
   /** Present when the game is played only at online tables. */
   onlineOnly?: true;
-  /** Present when only the server runs this game's matches at online tables. */
-  serverHosted?: true;
   /** Names of the teams seats are split into. See `teamOf`. */
   teams?: string[];
   /** Seconds without a move before waiting players may carry on without the rest. */

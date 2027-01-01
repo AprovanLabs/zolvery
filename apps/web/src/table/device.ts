@@ -79,6 +79,11 @@ function paced<T>(ms: number, work: (v: T) => Promise<unknown>) {
       next = { v };
       if (!timer) run();
     },
+    /** Drops what waits to be sent. */
+    drop() {
+      next = null;
+      last = Date.now();
+    },
     stop() {
       over = true;
       clearTimeout(timer);
@@ -86,9 +91,14 @@ function paced<T>(ms: number, work: (v: T) => Promise<unknown>) {
   };
 }
 
+interface Answer {
+  relay: number;
+  reason?: string;
+}
+
 /** Tells the server where the match stands and leaves it a copy now and then. */
 export function reporter(
-  call: (action: 'report' | 'save', body: object) => Promise<unknown>,
+  send: (action: 'report' | 'save' | 'answer', body: object) => Promise<unknown>,
   checked: boolean,
 ) {
   const pack = (s: Saved) => {
@@ -97,11 +107,23 @@ export function reporter(
       ? save
       : null;
   };
-  const reports = paced<DeviceReport>(REPORT_MS, (r) => call('report', r));
+  // Reports and answers leave one at a time, so an older one never follows a newer.
+  let line: Promise<unknown> = Promise.resolve();
+  const inLine = (action: 'report' | 'answer', body: object) => {
+    const done = line.then(() => send(action, body));
+    line = done.catch(() => {});
+    return done;
+  };
+  const reports = paced<DeviceReport>(REPORT_MS, (r) => inLine('report', r));
   const saves = paced<Saved>(SAVE_MS, async (s) => {
     const save = pack(s);
-    if (save) await call('save', { seq: s.match.seq, save });
+    if (save) await send('save', { seq: s.match.seq, save });
   });
+  let latest: DeviceReport | null = null;
+  /** Answers waiting to travel with the result. */
+  const owed: Answer[] = [];
+  const reply = (a: Answer, report: object | null) =>
+    inLine('answer', report ? { ...a, report } : a);
   let ended = false;
   let last: (() => void) | null = null;
   let tries: ReturnType<typeof setTimeout> | undefined;
@@ -123,8 +145,23 @@ export function reporter(
     },
     /** Sends the held result, now that players have seen the end. */
     finish,
+    /** Answers a relayed move, telling the server at once where the match stands. */
+    answer(relay: number, reason?: string) {
+      const a = { relay, reason };
+      if (ended) {
+        if (last) owed.push(a);
+        else void reply(a, null).catch(() => {});
+        return;
+      }
+      reports.drop();
+      const r = latest;
+      void reply(a, r).catch(() => {
+        if (r && r === latest) reports.put(r);
+      });
+    },
     tell(s: Saved, r: DeviceReport) {
       if (ended) return;
+      latest = r;
       if (!r.result) {
         reports.put(r);
         saves.put(s);
@@ -133,10 +170,13 @@ export function reporter(
       ended = true;
       stop();
       const save = checked ? pack(s) : null;
-      const send = (n: number) =>
-        void call('report', { ...r, ...(save ? { save } : {}) }).catch(() => {
+      const end = { ...r, ...(save ? { save } : {}) };
+      const send = (n: number) => {
+        const a = owed.shift();
+        void (a ? reply(a, end) : inLine('report', end)).catch(() => {
           if (n < 6) tries = setTimeout(() => send(n + 1), 1000 * (n + 1));
         });
+      };
       // Give other devices a moment to see the last move before the server ends it.
       last = () => {
         tries = setTimeout(() => send(0), checked ? 0 : 400);

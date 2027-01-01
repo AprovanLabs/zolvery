@@ -79,7 +79,6 @@ describe('shared gauge', () => {
 
   it('hides roles, hands, and claims', async () => {
     const m = await start();
-    expect(m.manifest.serverHosted).toBe(true);
     expect(m.manifest.shared).toBe(false);
     await m.move(['claim', 0], 0);
     expect(await m.refused(['claim', 1], 1)).toMatch(/totals in play/);

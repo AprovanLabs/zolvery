@@ -58,7 +58,6 @@ export const game = defineGame({
   name: 'Late Orders',
   description: 'Hold two flags with secret orders that reach far-off companies a round late.',
   seats: 2,
-  serverHosted: true,
   setup: ({ random }) => start(random),
   turn: waiting,
   moves: {
