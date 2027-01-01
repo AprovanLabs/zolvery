@@ -25,6 +25,5 @@ The widget is an extension of the iPhone app, `app.aprovan.zolvery.widget`. See 
 
 ## Consequences
 
-- The first export after this change registers the new bundle id and its profile.
 - Whether Apple answers `isEligibleForAgeFeatures` inside a widget is unconfirmed on a device. If it doesn't, a widget added before the app's first launch shows a game until the app is opened.
 - The gallery preview is a bundled picture of a chess game, `apps/ios/Board/sample.json`.

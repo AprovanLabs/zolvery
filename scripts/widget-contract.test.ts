@@ -28,15 +28,7 @@ import {
 
 const fixtures = JSON.parse(readFileSync('docs/widget-fixtures.json', 'utf8'));
 const { unknown, unknownCard, ...known } = fixtures.states;
-/** What the bar under the board reads. */
-type Shown = WidgetState & {
-  pieces?: string[];
-  up?: number;
-  winner?: number;
-  scores?: number[];
-  note?: string;
-};
-const states = known as Record<string, Shown>;
+const states = known as Record<string, WidgetState>;
 
 /** Fails to compile when a field is missing here. */
 const fields = <T>(all: Record<keyof T, true>) => Object.keys(all);

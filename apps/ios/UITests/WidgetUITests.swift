@@ -16,14 +16,17 @@ final class WidgetUITests: UICase {
     await pause(1.5)
   }
 
-  /// Goes to the Home Screen page that holds the widget, if one does.
+  /// Goes to the Home Screen page that holds the widget. Leaving the app returns to the
+  /// page of its icon, which may come after the widget's.
   private func findWidget() async {
     await goHome()
-    let widget = home.descendants(matching: .any).matching(
-      NSPredicate(format: "identifier == 'widget-standing' OR label CONTAINS 'Tap to play'")
-    ).firstMatch
-    for _ in 0..<4 {
-      if widget.waitForExistence(timeout: 3), widget.isHittable { return }
+    let widget = home.icons.matching(NSPredicate(format: "identifier == 'Zolvery' AND value == 'Widget'")).firstMatch
+    func here() -> Bool { widget.exists && widget.frame.width > 0 }
+    for _ in 0..<3 where !here() {
+      home.swipeRight()
+      await pause()
+    }
+    for _ in 0..<5 where !here() {
       home.swipeLeft()
       await pause()
     }

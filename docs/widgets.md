@@ -2,19 +2,19 @@
 
 A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches.
 
-| Part                            | Where                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| What a game declares            | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                            |
-| Checking and playing            | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)            |
-| Routes                          | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                         |
-| Drawing | `drawBoard` and `drawPiece` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
-| Web preview at `/widget/<slug>` | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                            |
-| Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)           |
-| iOS | `GameWidget` in [`apps/ios`](../apps/ios/README.md#home-screen-widget) |
+| Part                            | Where                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| What a game declares            | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                                            |
+| Checking and playing            | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)                            |
+| Routes                          | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                                         |
+| Drawing                         | `drawBoard` and `drawPiece` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
+| Web preview at `/widget/<slug>` | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                                            |
+| Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)                           |
+| iOS                             | `GameWidget` in [`apps/ios`](../apps/ios/README.md#home-screen-widget)                                   |
 
 ## The bar under the board
 
-Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web and `WidgetBar` on Android read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
+Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web, `WidgetBar` on Android, and `Standing` on iOS read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
 
 ## Give a game a widget
 
@@ -60,11 +60,11 @@ Neither route needs an account. [`platform/widgets.ts`](../packages/kit/src/plat
 | `taps`                  | Cells worth tapping                                                                                           |
 | `holding`               | True while a piece is held. Any other cell then puts it down                                                  |
 | `labels`                | What a screen reader says for each cell                                                                       |
-| `status`, `over`, `won` | This moment in words, for screen readers, and how the game ended |
-| `pieces` | One base64 PNG with transparency for each side, the player's first. At most four |
-| `up`, `winner` | The side to move and the side that won, as indexes into `pieces` |
-| `scores` | Each side's score, in games with `scored` |
-| `note` | The part of `status` worth printing. After the end, only an ending that is neither a win nor a draw has one |
+| `status`, `over`, `won` | This moment in words, for screen readers, and how the game ended                                              |
+| `pieces`                | One base64 PNG with transparency for each side, the player's first. At most four                              |
+| `up`, `winner`          | The side to move and the side that won, as indexes into `pieces`                                              |
+| `scores`                | Each side's score, in games with `scored`                                                                     |
+| `note`                  | The part of `status` worth printing. After the end, only an ending that is neither a win nor a draw has one   |
 | `before`, `wait`        | The player's move as it stood before the answer, to show for `wait` milliseconds. Absent when no bot answered |
 
 A token the server can't open, or one from before the game's own code changed, starts a new game with the status "Started a new game". Changes to the kit alone keep the game going. A game renamed with `formerly` still answers under its old slug, which `game.slug` repeats. Errors are `{ error }`: 404 for a game without a widget, 422 when the game failed or outgrew a token, and 429 or 503 when busy.

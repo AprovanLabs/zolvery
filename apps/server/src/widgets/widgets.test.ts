@@ -155,7 +155,8 @@ describe('widget routes', () => {
     expect(body.v).toBe(1);
     expect(shape(body.games[0], Object.keys(listing))).toEqual(listing);
     expect(shape(s.game, Object.keys(listing))).toEqual(listing);
-    expect(shape(s, ['v', 'token', 'wait'])).toEqual({
+    expect(shape(s, ['v', 'token', 'wait', 'pieces'])).toEqual({
+      pieces: 'object',
       v: 'number',
       token: 'string',
       wait: 'number',
@@ -170,6 +171,7 @@ describe('widget routes', () => {
       status: 'string',
       over: 'boolean',
       won: 'boolean',
+      up: 'number',
     };
     for (const p of [s, s.before!]) expect(shape(p, Object.keys(picture))).toEqual(picture);
   });

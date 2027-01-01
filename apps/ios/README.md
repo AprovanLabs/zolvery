@@ -4,16 +4,16 @@ The Zolvery app for iPhone (iOS 18 and later) and its iMessage and widget extens
 
 The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
 
-| Folder               | Holds                                                            |
-| -------------------- | ---------------------------------------------------------------- |
-| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages     |
-| `Messages/`          | The extension's view controller                                  |
-| `Widget/` | The Home Screen widget and its App Intents |
-| `Board/` | The widget's board, games, and gallery preview, shared with the tests |
-| `Chat/`              | The game picker, the board screen, sending, and shared controls  |
-| `Shared/`            | The web view, the bridge, the shared session, and the API client |
-| `Config/`            | Info.plist files, entitlements, and the privacy manifest         |
-| `Tests/`, `UITests/` | Unit tests and simulator tests                                   |
+| Folder               | Holds                                                                 |
+| -------------------- | --------------------------------------------------------------------- |
+| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages          |
+| `Messages/`          | The extension's view controller                                       |
+| `Widget/`            | The Home Screen widget and its App Intents                            |
+| `Board/`             | The widget's board, games, and gallery preview, shared with the tests |
+| `Chat/`              | The game picker, the board screen, sending, and shared controls       |
+| `Shared/`            | The web view, the bridge, the shared session, and the API client      |
+| `Config/`            | Info.plist files, entitlements, and the privacy manifest              |
+| `Tests/`, `UITests/` | Unit tests and simulator tests                                        |
 
 ## How it works
 
@@ -67,7 +67,7 @@ apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and pla
 
 ## TestFlight
 
-The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. WIDGETREG `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares nothing because the widget's games are anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
+The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares nothing because the widget's games are anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
 
 On a Mac where Xcode is signed in to that team:
 
@@ -75,7 +75,7 @@ On a Mac where Xcode is signed in to that team:
 apps/ios/scripts/release.sh --xcode --yes
 ```
 
-`--internal` keeps a build to internal testers, so it can never go to App Review.
+`--internal` keeps a build to internal testers, so it can never go to App Review. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
 
 To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 

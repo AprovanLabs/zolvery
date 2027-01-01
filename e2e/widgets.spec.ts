@@ -22,6 +22,7 @@ test('plays chess in a widget @phone', async ({ page }) => {
     'Chess. Your turn. Opens Chess in Zolvery',
   );
   await expect(widget.locator('.widget-side').first()).toHaveAttribute('data-look', 'active');
+  await expect(widget.locator('.widget-ring img')).toHaveCount(2);
   await expect(widget.locator('.widget-cells button')).toHaveCount(64);
   expect(
     await widget.locator('.widget-board img').evaluate((i: HTMLImageElement) => i.naturalWidth),
@@ -70,6 +71,7 @@ test('finishes a game and switches to another', async ({ page }) => {
   await page.getByRole('group', { name: 'Game' }).getByRole('button', { name: 'Reversi' }).click();
   await expect(page).toHaveURL(/\/widget\/reversi$/);
   await expect(widget.locator('.widget-cells button')).toHaveCount(64);
+  await expect(widget.locator('.widget-side b')).toHaveText(['2', '2']);
   await bar.click();
   await expect(page).toHaveURL(/\/play\/reversi/);
 });
