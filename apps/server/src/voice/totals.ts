@@ -2,7 +2,7 @@
 // and carry nothing that names one.
 import { MICROS } from '../assist/provider';
 import { BUDGET } from '../core/config';
-import { posthogHost } from '../flags/posthog';
+import { posthogHost, posthogToken } from '../flags/posthog';
 
 export const TOTALS_EVENT = 'zolvery voice usage';
 
@@ -86,9 +86,8 @@ export function posthogTotals({
 
 /** Reads `POSTHOG_PROJECT_TOKEN`. Development never contacts PostHog. */
 export function reporterFrom(env: NodeJS.ProcessEnv, dev: boolean): Reporter | null {
-  const token = env.POSTHOG_PROJECT_TOKEN?.trim();
-  if (!token || dev) return null;
-  if (!token.startsWith('phc_'))
-    throw new Error('POSTHOG_PROJECT_TOKEN is a project token starting with phc_');
+  if (dev) return null;
+  const token = posthogToken(env);
+  if (!token) return null;
   return posthogTotals({ token, host: posthogHost(env) });
 }

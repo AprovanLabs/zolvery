@@ -20,6 +20,7 @@ function InTools({ game }: Slots['game.tools']) {
   return (
     <BarButton
       icon="heart"
+      data-replay="hide"
       label="Favorite"
       title={hint(on)}
       filled={on}
@@ -36,6 +37,7 @@ function InRow({ game }: Slots['home.actions']) {
   return (
     <RowButton
       icon="heart"
+      data-replay="hide"
       label={`Favorite ${game.manifest.name}`}
       hint={hint(on)}
       filled={on}

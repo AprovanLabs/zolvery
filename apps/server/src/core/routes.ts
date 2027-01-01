@@ -1,7 +1,14 @@
 import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
 import { APP_PARAM, can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { dayOfKey, isDataKey, platformDay } from 'zolvery/runtime';
-import { blockedBy, defineFeature, OFFERED_PROVIDERS, seenBy, VISIBLE_FLAGS } from './app';
+import {
+  blockedBy,
+  defineFeature,
+  OFFERED_PROVIDERS,
+  seenBy,
+  VISIBLE_FLAGS,
+  WEB_ANALYTICS,
+} from './app';
 import { isHash, namesIcon } from './catalog';
 import { type Ctx, HttpError, IMMUTABLE, iconReply, Reply } from './http';
 import { offered } from './shared';
@@ -26,6 +33,7 @@ export default defineFeature({
     app.route('GET /api/session', ({ actor, req }): Session => {
       const on = app.services.find(VISIBLE_FLAGS)?.(actor) ?? [];
       const providers = app.services.find(OFFERED_PROVIDERS)?.(req) ?? [];
+      const analytics = app.services.find(WEB_ANALYTICS)?.config;
       return {
         actor,
         day: platformDay(),
@@ -33,6 +41,7 @@ export default defineFeature({
         signIn: app.issuer !== null,
         ...(providers.length ? { providers } : {}),
         ...(on.length ? { flags: on } : {}),
+        ...(analytics ? { analytics } : {}),
         ...(config.dev ? { dev: true as const } : {}),
       };
     });

@@ -1,6 +1,6 @@
 // Where readers of the support, privacy, and terms pages can reach whoever runs this site.
 import type { PrivacyContact } from 'zolvery/platform';
-import { billing, defineFeature } from '../core/app';
+import { billing, defineFeature, WEB_ANALYTICS } from '../core/app';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { VOICE } from '../voice/service';
 import { WIDGET_KEYS } from '../widgetkeys/service';
@@ -27,10 +27,12 @@ export default defineFeature({
     app.route('GET /api/privacy', ({ actor }): PrivacyContact => {
       const voice = app.services.find(VOICE);
       const reader = voice?.offered();
+      const analytics = app.services.find(WEB_ANALYTICS)?.config.consent;
       return {
         ...body,
         ...(reader ? { voice: reader } : {}),
         ...(reader && voice?.reporting ? { voiceTotals: true as const } : {}),
+        ...(analytics ? { analytics } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.
         ...(app.services.find(WIDGET_KEYS)?.offered() ? { widgets: true } : {}),

@@ -1,3 +1,4 @@
+import type { AnalyticsConsent } from './analytics';
 import type { VoiceReader } from './voice';
 
 /** `GET /api/privacy` */
@@ -14,6 +15,8 @@ export interface PrivacyContact {
   voice?: VoiceReader;
   /** True with `voice` when totals of its use go to PostHog. */
   voiceTotals?: true;
+  /** Present while the website sends analytics to PostHog: how visitors come to take part. */
+  analytics?: AnalyticsConsent;
   /** True when the sign-in service keeps the email of an account deleted without its owner. */
   emailStays?: true;
 }

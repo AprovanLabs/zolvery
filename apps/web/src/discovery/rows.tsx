@@ -41,6 +41,8 @@ export function GameRows({
           about={about ? game.manifest.description : undefined}
           detail={detail ? detail(game) : byline(game)}
           status={status?.(game)}
+          hideDetail={!!game.ownerId}
+          hideStatus
           actions={actions?.(game)}
         />
       ))}

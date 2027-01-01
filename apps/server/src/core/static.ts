@@ -19,14 +19,18 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** The app's own policy. `frame-src` keeps game frames from navigating away. */
-export function appPolicy(config: Config, path: string): string {
+/**
+ * The app's own policy. `frame-src` keeps game frames from navigating away.
+ * `connect` adds outside origins the app may reach. It is the same on every
+ * page, since the service worker compares policies across pages.
+ */
+export function appPolicy(config: Config, path: string, connect: readonly string[] = []): string {
   return [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    ["connect-src 'self'", ...connect].join(' '),
     "worker-src 'self'",
     `frame-src ${config.frameOrigin ?? "'self'"}`,
     "object-src 'none'",
@@ -60,7 +64,12 @@ export const dressAll =
     return out;
   };
 
-export async function serveStatic(config: Config, path: string, dress?: Dress): Promise<Reply> {
+export async function serveStatic(
+  config: Config,
+  path: string,
+  dress?: Dress,
+  connect?: readonly string[],
+): Promise<Reply> {
   const root = join(config.distDir, 'web');
   let file: string;
   try {
@@ -83,7 +92,7 @@ export async function serveStatic(config: Config, path: string, dress?: Dress): 
     ...more,
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': immutable ? IMMUTABLE : 'no-cache',
-    'content-security-policy': appPolicy(config, path),
+    'content-security-policy': appPolicy(config, path, connect),
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'same-origin',
   });

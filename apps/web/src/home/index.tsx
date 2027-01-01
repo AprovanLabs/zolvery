@@ -139,9 +139,13 @@ function Featured({ game }: { game: GameSummary }) {
         <div>
           <div className="featured-title">
             <h3>{game.manifest.name}</h3>
-            <span className="featured-status">{status(game)}</span>
+            <span className="featured-status" data-replay="hide">
+              {status(game)}
+            </span>
           </div>
-          <p>{game.manifest.description || byline(game)}</p>
+          <p data-replay={!game.manifest.description && game.ownerId ? 'hide' : undefined}>
+            {game.manifest.description || byline(game)}
+          </p>
         </div>
         {actions()?.(game)}
       </div>
@@ -193,7 +197,7 @@ function Filters({ games, b, loved, page, choosing, onClose }: View & { onClose:
   const named = (options: { id: string; label: string }[]) =>
     options.map((o) => ({ value: o.id, label: o.label }));
   return (
-    <Dialog title="Filter games" onClose={onClose}>
+    <Dialog title="Filter games" onClose={onClose} replay="show">
       <div className="filter-form">
         {filterGroups(games, b, loved, { page }).map((g) => {
           if (g.kind === 'order')
@@ -302,7 +306,7 @@ function Bar({ games, b, loved, choosing }: View) {
   const on = tabs.find((t) => t.is(b));
   if (!tabs.length) return null;
   return (
-    <div className="filters">
+    <div className="filters" data-replay="show">
       <Tabs
         label="Filter games"
         scroll
@@ -370,10 +374,12 @@ function Results({
         Tap the heart beside a game to keep it here.
       </Notice>
     );
+  // Search results hint at what was typed, and favorites are the player's own.
+  const replay = b.q?.trim() || b.favorites ? 'block' : 'show';
   return (
     <>
       {chips.length > 0 && (
-        <div className="chips chosen">
+        <div className="chips chosen" data-replay="show">
           {chips.map((c) => (
             <button
               key={c.label}
@@ -390,6 +396,7 @@ function Results({
       <ChipLinks label="Matching groups" links={matching.map((g) => linkTo(g.topic, g.count))} />
       {found.games.length ? (
         <Section
+          replay={replay}
           title={scope || (choosing && !limited && !b.q?.trim() && choosing.title) || count}
           implied={!!choosing && !choosing.title && !limited && !b.q?.trim()}
           aside={
@@ -432,6 +439,7 @@ function Results({
         </Section>
       ) : (
         <Notice
+          replay="hide"
           title="No games found"
           action={
             limited ? (
@@ -445,7 +453,7 @@ function Results({
         </Notice>
       )}
       {ways.length > 0 && (
-        <Section title="Or browse a category">
+        <Section title="Or browse a category" replay="show">
           <ChipLinks label="Categories" links={ways.map((w) => linkTo(w.topic))} />
         </Section>
       )}
@@ -488,6 +496,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
     <>
       {s.favorites && (
         <Section
+          replay="block"
           title={s.favorites.title}
           aside={s.favorites.more && <SeeAll to={s.favorites.more} of={s.favorites.title} />}
         >
@@ -495,6 +504,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
         </Section>
       )}
       <Section
+        replay="show"
         title={s.daily ? 'Today' : s.spots.length ? 'Start here' : 'Featured'}
         aside={
           s.daily && (
@@ -513,9 +523,13 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
           </Link>
         )}
       </Section>
-      {s.again.length > 0 && <Section title="Recently played">{rows(s.again)}</Section>}
+      {s.again.length > 0 && (
+        <Section title="Recently played" replay="block">
+          {rows(s.again)}
+        </Section>
+      )}
       {(s.picks.length > 0 || dropped) && (
-        <Section title="For you">
+        <Section title="For you" replay="block">
           {s.picks.length > 0 && (
             <GameRows
               games={s.picks.map((p) => p.game)}
@@ -553,6 +567,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
       )}
       {s.groups.length > 0 && (
         <Section
+          replay="show"
           title="Browse"
           aside={
             <Link className="text-link" to={GROUPS_PATH}>
@@ -577,6 +592,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
       {s.shelves.map((x) => (
         <Section
           key={x.title}
+          replay="show"
           title={x.title}
           aside={x.more && <SeeAll to={x.more} of={x.title} />}
         >
@@ -584,7 +600,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
         </Section>
       ))}
       {s.total > 0 && (
-        <div className="every">
+        <div className="every" data-replay="show">
           <ButtonLink to={browsePath(EVERY)} kind="secondary">
             See all {s.total} games
           </ButtonLink>
@@ -682,6 +698,7 @@ function Listing({
     <>
       {long && browsing(b) && <Bar games={games} b={b} loved={offered} />}
       <ChipLinks
+        replay="show"
         label="Popular tags"
         links={ideas.slice(0, FEW_TAGS).map((tag) => linkTo({ tag }))}
       />
@@ -704,7 +721,7 @@ export function useGames() {
 
 function Footer({ games }: { games: GameSummary[] }) {
   return (
-    <footer className="foot">
+    <footer className="foot" data-replay="show">
       <Slot name="home.footer" props={{ games }} />
       {/* The apps leave out making games, and their store pages say what Zolvery is. */}
       {SHELL === 'web' && (
@@ -842,8 +859,8 @@ export function Chooser({
 function GroupsPage() {
   const games = useGames();
   return (
-    <Page narrow title="All categories" back={backFromHere()}>
-      <main className="column home topic">
+    <Page narrow title="All categories" back={backFromHere()} replay="show">
+      <main className="column home topic" data-replay="show">
         <header className="topic-head">
           <h2>All categories</h2>
         </header>
@@ -927,10 +944,12 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
   return (
     <>
       {o && (
-        <small className="topic-count">{plural(browse(games, page).games.length, 'game')}</small>
+        <small className="topic-count" data-replay="show">
+          {plural(browse(games, page).games.length, 'game')}
+        </small>
       )}
       {tabs.length > 0 && (
-        <div className="topic-tabs">
+        <div className="topic-tabs" data-replay="show">
           <Tabs
             label="Narrow the list"
             chips
@@ -945,6 +964,7 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
         <>
           <Section
             title="Start here"
+            replay="show"
             aside={
               <FilterButton
                 games={games}
@@ -961,6 +981,7 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
           {o.shelves.map((x) => (
             <Section
               key={x.tag}
+              replay="show"
               title={TAGS[x.tag]}
               aside={<SeeAll to={pagePath(page, { tag: x.tag })} of={TAGS[x.tag]} />}
             >
@@ -968,7 +989,7 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
             </Section>
           ))}
           {o.rest.length > 0 && (
-            <Section title="More games">
+            <Section title="More games" replay="show">
               {rows(cut ? o.rest.slice(0, SOME_REST) : o.rest)}
               {cut && (
                 <More onClick={() => setUnfolded(true)}>Show {o.rest.length - SOME_REST} more</More>
@@ -997,6 +1018,7 @@ function TopicPage({ params }: { params: Params }) {
   return (
     <Page
       narrow
+      replay="show"
       title={name}
       back={backFromHere()}
       actions={
@@ -1009,7 +1031,7 @@ function TopicPage({ params }: { params: Params }) {
       }
     >
       <main className="column home topic">
-        <header className="topic-head">
+        <header className="topic-head" data-replay="show">
           <h2>{name}</h2>
           <p>{topicAbout(page)}</p>
         </header>

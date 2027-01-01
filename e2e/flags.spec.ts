@@ -129,4 +129,8 @@ test('the privacy page mentions flag ids', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'New features' })).toBeVisible();
   await expect(page.getByText('random identifier for your account with PostHog')).toBeVisible();
+  await expect(
+    page.getByText('never contact PostHog. PostHog receives only limited information'),
+  ).toBeVisible();
+  await expect(page.getByText('OpenRouter tells PostHog when it happened')).toBeVisible();
 });

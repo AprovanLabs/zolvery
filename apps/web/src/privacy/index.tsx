@@ -17,7 +17,16 @@ import { BACK } from '../play/layout';
 import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const { contact, plans: paid, widgets, watch, emailStays, voice, voiceTotals } = usePrivacy();
+  const {
+    contact,
+    plans: paid,
+    widgets,
+    watch,
+    emailStays,
+    voice,
+    voiceTotals,
+    analytics,
+  } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
   return (
@@ -43,7 +52,8 @@ function Privacy() {
           We don't sell your information or use it for advertising. Apart from what other people
           see, as described below, it goes only to the services that help us run Zolvery, such as
           our hosting provider, the sign-in service, and the push services that deliver
-          notifications.
+          notifications
+          {analytics ? ', and the analytics service described under Website analytics' : ''}.
         </p>
 
         <h3>The Zolvery app</h3>
@@ -52,6 +62,7 @@ function Privacy() {
           the website, so what this page says about your browser applies to the app too. Some things
           described here, such as making games, private games, and AI help, are available only on
           the website.
+          {analytics && ' The app never uses the website analytics described below.'}
         </p>
         <p>
           The app doesn't read your contacts or your messages. When you play inside a chat in a
@@ -79,9 +90,12 @@ function Privacy() {
         <p>
           You can play without an account. Apart from daily games and home screen widgets, games you
           play on your own run on your device, and we don't keep your moves or scores, except for
-          any feedback you choose to send. To limit abuse, our server holds your IP address in
-          memory, usually for up to a day, and doesn't store it or use it to work out where you are.
-          Our hosting provider may keep ordinary server logs, such as IP addresses.
+          any feedback you choose to send
+          {analytics && ' and, while website analytics is on, which games you start and finish'}. To
+          limit abuse, our server holds your IP address in memory, usually for up to a day, and
+          doesn't store it or use it to work out where you are. Our hosting provider may keep
+          ordinary server logs, such as IP addresses.
+          {analytics && ' Website analytics, described below, handles IP addresses separately.'}
         </p>
         <p>
           Daily games run on our server, so everyone gets the same one. When you start one without
@@ -560,7 +574,7 @@ function Privacy() {
 
         <Slot
           name="privacy.section"
-          props={{ plans: paid || billingOn(actor), emailStays, voice, voiceTotals }}
+          props={{ plans: paid || billingOn(actor), emailStays, voice, voiceTotals, analytics }}
         />
 
         <h3>On your device</h3>
@@ -571,9 +585,13 @@ function Privacy() {
           recently invited someone to or were offered notifications at, and whether you dismissed an
           offer to create an account or turn them on. It uses your favorites, recent games, and
           dismissed suggestions to suggest games to you. Recent games, the games whose rules you
-          have seen, and dismissed suggestions aren't sent to us. It also stores copies of games so
-          you can play offline. Manage those in <Link to="/offline">Offline games</Link>, or clear
-          this site's data in your browser. Zolvery uses no advertising or third-party tracking.
+          have seen, and dismissed suggestions aren't sent to us
+          {analytics && ', though website analytics notes each game as you play it'}. It also stores
+          copies of games so you can play offline. Manage those in{' '}
+          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.{' '}
+          {analytics
+            ? 'Zolvery uses no advertising. The only outside service that measures visits in your browser is the website analytics described above.'
+            : 'Zolvery uses no advertising or third-party tracking.'}
         </p>
         <p>
           On the website, searching for a game happens on your device, and we don't keep what you

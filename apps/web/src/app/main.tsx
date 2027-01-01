@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
 import { api, askEarly, SessionContext, settleEarly, staffedBy, useLoad, useSession } from './api';
 import { bridge } from './bridge';
+import { crashed } from './crash';
 import { feelPresses } from './motion';
 import { attach, useNativeSession } from './native';
 import { allowHurry } from './prefer';
@@ -31,6 +32,9 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    crashed(error);
   }
   render() {
     return this.state.failed ? <Crashed /> : this.props.children;

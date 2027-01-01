@@ -165,3 +165,10 @@ export function openBridge(at: Surroundings = globalThis as Surroundings): Bridg
 
 /** The native app around this page, or null in a browser. */
 export const bridge = openBridge();
+
+/** Whether any app, however old or unfamiliar, shows signs of hosting this page. */
+export function hosted(at: Surroundings = globalThis as Surroundings): boolean {
+  const kit = at.webkit?.messageHandlers;
+  // The iOS prototype named its handler `zolvery`.
+  return !!(at.__zolveryHost || at[BRIDGE_HANDLER] || kit?.[BRIDGE_HANDLER] || kit?.zolvery);
+}

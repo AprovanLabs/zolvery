@@ -156,6 +156,7 @@ export function Toggle({ game }: MatchSlot) {
         compact
         icon="mic"
         label="Voice control"
+        data-replay="hide"
         aria-pressed={v.on}
         onClick={() => v.turn(!v.on)}
       />
@@ -172,6 +173,7 @@ export function Preference({ game, mode }: GameSlot) {
     <>
       <ModeBar<'touch' | 'voice'>
         label="Voice control"
+        replay="block"
         value={v.on ? 'voice' : 'touch'}
         modes={[
           { id: 'touch', label: 'Touch', icon: 'touch', hint: 'Tap to move' },

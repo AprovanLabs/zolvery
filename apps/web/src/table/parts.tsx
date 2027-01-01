@@ -509,7 +509,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
           {promise || note}
         </>
       ) : actor.hidden ? (
-        <p>Online tables are off while your account is hidden.</p>
+        <p data-replay="hide">Online tables are off while your account is hidden.</p>
       ) : (
         <p>Sign-in isn't available right now.</p>
       )}
