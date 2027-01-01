@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Dear Victory</title>
+  <path d="M62 62h-30c0 40 18 58 46 60M194 62h30c0 40-18 58-46 60" fill="none"/>
+  <path d="M128 150v44" fill="none" stroke-width="22"/>
+  <rect x="82" y="194" width="92" height="34" rx="10"/>
+  <path d="M62 34h132v58c0 40-28 66-66 66s-66-26-66-66z" fill="#ffd84d"/>
+  <path d="M136 36l-20 38 26 20-16 34" fill="none" stroke-width="12"/>
+</svg>
