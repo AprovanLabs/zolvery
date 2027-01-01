@@ -22,20 +22,26 @@
       {
         "slug": "_latest",
         "name": "Latest game",
-        "icon": null,
-        "path": "/tables"
+        "icon": "/preview/tile/latest-3f9a1c0d5e7b2a46.png",
+        "path": "/tables",
+        "subtitle": "Whichever game needs you next",
+        "section": "Your games"
       },
       {
         "slug": "_table_k3v9x2m7qa",
         "name": "Tic Tac Toe with Sam",
-        "icon": null,
-        "path": "/table/k3v9x2m7qa"
+        "icon": "/preview/tile/c0d8f47ccb631fa1e1218d1ba96f6b42-eb183a6b151ae020.png",
+        "path": "/table/k3v9x2m7qa",
+        "subtitle": "Your turn",
+        "section": "Your games"
       },
       {
         "slug": "tic-tac-toe",
         "name": "Tic Tac Toe",
         "icon": null,
-        "path": "/play/tic-tac-toe"
+        "path": "/play/tic-tac-toe",
+        "subtitle": "Two seats, nine cells, three in a line.",
+        "section": "Against the computer"
       }
     ]
   },

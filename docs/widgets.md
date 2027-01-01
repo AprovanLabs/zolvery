@@ -2,19 +2,40 @@
 
 A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches, and level 3 prepares them for layouts beyond a grid.
 
-| Part                            | Where                                                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| What a game declares            | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                                            |
-| Checking and playing            | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)                            |
-| Routes                          | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                                         |
-| Drawing                         | `drawBoard` and `drawPiece` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
-| Web preview at `/widget/<slug>` | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                                            |
-| Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)                           |
-| iOS                             | `GameWidget` in [`apps/ios`](../apps/ios/README.md#home-screen-widget)                                   |
+| Part                              | Where                                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| What a game declares              | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                                                         |
+| Checking and playing              | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)                                         |
+| Routes                            | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                                                      |
+| Drawing                           | `drawBoard`, `drawPiece`, and `drawTile` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
+| Web preview at `/widget/<slug>`   | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                                                         |
+| Choosing a game at `/widget/pick` | [`Picker.tsx`](../apps/web/src/widgets/Picker.tsx)                                                                    |
+| Android                           | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)                                        |
+| iOS                               | `GameWidget` in [`apps/ios`](../apps/ios/README.md#home-screen-widget)                                                |
 
 ## The bar under the board
 
 Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web, `WidgetBar` on Android, and `Standing` on iOS read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
+
+## Choosing a game
+
+Players choose a widget's game by icon and name, as they browse games in the app. A grid button at the leading end of the bar opens the choice. [This decision](decisions/2027-01-01-widget-picker.md) explains the approach.
+
+### Icons
+
+`icon` is the path of a 192 by 192 PNG with transparency, at most 64 KB. It is a finished rounded tile on a white ground with clear corners, so show it as it is. The server sends one for every item, and a generic tile for a game without art.
+
+- Fetch only paths matching `/preview/[A-Za-z0-9_/-]{1,200}\.png` on the same origin, with a plain `GET`: no key, no cookies, no redirects. Accept PNGs up to 256 KB and 512 pixels a side.
+- What a path holds never changes, so cache by path for good.
+- Load icons in parallel and don't hold up the board for them. A missing, slow, or failed icon shows a placeholder with the first letter, and the item still works.
+
+`subtitle` is an optional line of up to 80 characters under the name, such as the game's description. It appears only in the list. Drop a malformed `icon` or `subtitle` and keep the item. The list holds at most 40 items.
+
+### The page
+
+`/widget/pick?current=<id>` lists the games in the rows of the website's catalog, with a check on the current one. With more than 10 games it adds the catalog's search and filters, which stay on the page.
+
+Each choice is a link to `/widget/pick/<id>`. In a browser that opens `/widget/<id>`. An app that shows the page adds `shell=android` to the query, which leaves out the site's navigation and makes each choice a full navigation. The app catches a navigation to `/widget/pick/<id>` on the same origin, checks the id, and takes it as the choice. It allows `/widget/pick` itself with any query, since the page removes the `shell` mark from its address, and refuses every other navigation. The page needs JavaScript and DOM storage, and no bridge.
 
 ## Give a game a widget
 
@@ -63,14 +84,14 @@ For games played at tables, the build also plays a few moves through the widget 
 
 Neither route needs an account for games against the computer. [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts) has the types.
 
-`GET /api/widgets` returns `{ v: 1, games: [{ slug, name, icon, path }] }`. `icon` is the path of a PNG or null, and `path` opens the full game.
+`GET /api/widgets` returns `{ v: 1, games: [{ slug, name, icon, path, subtitle }] }`. `icon` is the path of a PNG, which older servers may leave null, `path` opens the full game, and `subtitle` is optional. [Choosing a game](#choosing-a-game) describes both.
 
 `POST /api/widgets/:slug` takes a JSON body. `{}` starts a game, `{ token }` shows it again, and `{ token, cell }` taps a cell. It returns:
 
 | Field                   | Meaning                                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `v`                     | `1`                                                                                                           |
-| `game`                  | The game, as listed                                                                                           |
+| `game`                  | The game, as listed but without `subtitle`                                                                    |
 | `token`                 | The game, sealed. Send it with the next tap                                                                   |
 | `image`                 | A base64 PNG of the board                                                                                     |
 | `rows`, `cols`          | The grid that divides the image evenly. Cells count row by row from the top left                              |

@@ -343,10 +343,10 @@ export function drawTile(art: Uint8Array | StockTile): Buffer {
     const ink = 5 * u;
     if (art === 'latest') {
       // Two games stacked, the front one waiting on the player.
-      c.inked(box(38, 18, 44), SOFT, INK, ink);
-      c.inked(box(18, 38, 44), PAPER, INK, ink);
-      c.inked(circle(40 * u, 60 * u, 10 * u), SEATS[0], INK, ink * 0.9);
-      c.inked(circle(64 * u, 38 * u, 11 * u), HOLD, INK, ink);
+      c.inked(box(36, 20, 44), SOFT, INK, ink);
+      c.inked(box(20, 36, 44), PAPER, INK, ink);
+      c.inked(circle(42 * u, 58 * u, 10 * u), SEATS[0], INK, ink * 0.9);
+      c.inked(circle(64 * u, 36 * u, 9 * u), HOLD, INK, ink * 0.9);
       return;
     }
     for (let i = 0; i < 4; i++)
