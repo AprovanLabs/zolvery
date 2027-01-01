@@ -27,7 +27,6 @@ import {
   type Summary,
   tablePath,
   tagInfo,
-  WIDGET_CONTRACT,
 } from 'zolvery/platform';
 import { cadenceOf, ExecError, isDay, platformDay, type SceneMark } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -52,12 +51,12 @@ import {
   drawPiece,
   drawPlace,
   drawSummary,
-  drawTile,
   facesFor,
   type StockTile,
+  widgetTile,
 } from './draw';
 import { entryWording, summarizeEntry } from './entry';
-import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, ICON_SIDE, SITE_CARD } from './files';
+import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, GAME_TILE, ICON_SIDE, SITE_CARD } from './files';
 import { placeWording, summarizePlace } from './place';
 import { drawPicture, type MarkImage } from './scene';
 import { castOf, summarize, wording } from './summary';
@@ -485,21 +484,36 @@ export default defineFeature({
     ofVersion('icon', (v) => builtFile(v, GAME_ICON_PNG));
 
     // Tiles are named by their own contents, since phones keep them for good.
+    // The build draws each game's tile. Stock tiles, and those of games the
+    // build drew none for, are drawn here.
     const tiles = remember<string, { body: Buffer; digest: string }>(L.tiles);
     const stock = (name: string): name is StockTile => name === 'latest' || name === 'plain';
     const tileDraws = app.clientLimit(L.tilesPerClientMinute, 60_000);
-    async function tileOf(name: string, req?: IncomingMessage) {
-      if (!stock(name) && !(await builtIn(name))) return null;
+    const builtTile = (name: string) => (stock(name) ? undefined : app.catalog.tile?.(name));
+    async function drawnTile(name: string, req?: IncomingMessage) {
       const hit = tiles.get(name);
       if (hit) return hit;
       const art = stock(name) ? name : await iconOf(name).catch(() => null);
       if (!art) return null;
       if (req) tileDraws(req);
-      const body = drawTile(art);
-      if (body.length > WIDGET_CONTRACT.iconBytes) return null;
+      const body = widgetTile(art);
+      if (!body) return null;
       const made = { body, digest: contentDigest('image/png', body) };
       tiles.set(name, made);
       return made;
+    }
+    const shownTile = async (name: string) => stock(name) || (await builtIn(name));
+    async function tileOf(name: string, req: IncomingMessage) {
+      if (!(await shownTile(name))) return null;
+      const digest = builtTile(name);
+      const body = digest && (await fileBody(join(dir, name, GAME_TILE), false));
+      return digest && body ? { body, digest } : drawnTile(name, req);
+    }
+    async function tilePath(name: string) {
+      if (!(await shownTile(name))) return null;
+      // Naming a built tile reads nothing, so a long list costs little.
+      const digest = builtTile(name) ?? (await drawnTile(name))?.digest;
+      return digest ? `/preview/tile/${name}-${digest}.png` : null;
     }
     app.route('GET /preview/tile/:file', async ({ params, req }) => {
       const [name, asked, ...rest] = version(params.file).split('-');
@@ -533,9 +547,7 @@ export default defineFeature({
       summary: ownSummary,
       async tile(of) {
         const name = typeof of === 'string' ? of : of.version;
-        const found = await tileOf(name);
-        if (found) return `/preview/tile/${name}-${found.digest}.png`;
-        return `/preview/tile/plain-${(await tileOf('plain'))!.digest}.png`;
+        return (await tilePath(name)) ?? (await tilePath('plain'))!;
       },
     });
 

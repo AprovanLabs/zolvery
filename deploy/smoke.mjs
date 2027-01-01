@@ -1,7 +1,7 @@
 // Steps of deploy/smoke.sh, run with Node inside a container.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const [step, ...args] = process.argv.slice(2);
@@ -40,6 +40,18 @@ async function play(who, game) {
 }
 
 const steps = {
+  // Without the built tiles the server would draw every one after a deploy.
+  tiles() {
+    const index = JSON.parse(readFileSync('/app/games/index.json', 'utf8'));
+    const built = index.filter((g) => g.tile);
+    assert.ok(built.length > 0, 'no widget tiles were built');
+    for (const g of built) {
+      const png = readFileSync(`/app/games/${g.version}/tile.png`);
+      const digest = createHash('sha256').update('image/png').update(png).digest('hex');
+      assert.equal(digest.slice(0, 16), g.tile, `the widget tile of ${g.slug}`);
+    }
+  },
+
   // Stands in for signing in through Cognito.
   seed() {
     const db = new DatabaseSync('/data/zolvery.db', { timeout: 5000 });
@@ -69,6 +81,10 @@ const steps = {
     assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
     assert.match(home.text, /og:image/);
     assert.equal((await call('/preview/site.png')).headers.get('content-type'), 'image/png');
+    const [listed] = (await ok('/api/widgets')).games;
+    const tile = await call(listed.icon);
+    assert.equal(tile.headers.get('content-type'), 'image/png');
+    assert.match(tile.headers.get('cache-control'), /immutable/);
     const [game] = await ok('/api/games');
     const embed = await call(`/embed/${game.slug}`);
     assert.match(embed.headers.get('content-security-policy'), /frame-ancestors \*/);

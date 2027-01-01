@@ -103,6 +103,7 @@ echo "Idle memory: $(docker stats --no-stream --format '{{.MemUsage}}' "$id")"
 inside bash -c "$watch" </dev/null >"$dir/memory" 2>/dev/null &
 watcher=$!
 
+inside node --input-type=module - tiles <"$dir/smoke.mjs"
 inside node --input-type=module - seed <"$dir/smoke.mjs"
 client site
 read -r game slug match version < <(client publish)

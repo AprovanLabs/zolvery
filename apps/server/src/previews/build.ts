@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { PREVIEW_SIZE } from 'zolvery/platform';
 import { encodePixels, encodeSquare, packPixels, unpackPixels } from '../core/png';
+import { widgetTile } from './draw';
 import { ICON_SIDE } from './files';
 import { CROPPED, readLogo } from './logo';
 
@@ -80,6 +81,9 @@ export async function gameIcon(icon: Icon) {
 /** The PNG of an icon `gameIcon()` drew. */
 export const gameIconPng = (packed: Buffer) =>
   encodeSquare(unpackPixels(packed, ICON_SIDE), ICON_SIDE);
+
+/** The widget tile of an icon `gameIcon()` drew, or null when it is too large. */
+export const gameTile = (packed: Buffer) => widgetTile(unpackPixels(packed, ICON_SIDE));
 
 /** Zolvery's own picture, with the logo in the middle where cropping leaves it whole. */
 export async function siteCard() {
