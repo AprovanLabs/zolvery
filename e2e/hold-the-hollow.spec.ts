@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
-import { reconfigure, seatTwo } from './people';
+import { choose, seatTwo, startGame, toSetup } from './people';
 
 const hand = (game: FrameLocator) => game.getByRole('group', { name: 'Your hand' });
 const cards = (game: FrameLocator) => hand(game).getByRole('button');
@@ -13,13 +13,12 @@ const steps = (game: FrameLocator) => game.locator('.hh-go');
 const overflow = (game: FrameLocator) =>
   game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
 
-async function open(page: Page, players?: string) {
+async function open(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/play/hold-the-hollow?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
-  if (players) await reconfigure(page, 'Players', players);
   const game = page.frameLocator('iframe');
   await expect(keeper(game, 'Flint')).toBeEnabled();
   return { game, errors };
@@ -47,7 +46,7 @@ async function spend(game: FrameLocator) {
 
 test('defends the hollow alone to the end @phone', async ({ page }) => {
   test.setTimeout(90_000);
-  const { game, errors } = await open(page, '1');
+  const { game, errors } = await open(page);
   expect(await overflow(game)).toBeLessThanOrEqual(0);
   await keeper(game, 'Sorrel').click();
   await expect(cards(game)).toHaveCount(3);
@@ -80,13 +79,20 @@ test('defends the hollow alone to the end @phone', async ({ page }) => {
     await page.waitForTimeout(300);
   }
   await expect(again).toBeVisible();
+  await expect(page.locator('.play-result strong')).toHaveText(/hollow froze|long night won/);
   await expect(game.getByText('more frost would have brought the dawn')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('plays beside two computer keepers by keyboard @phone', async ({ page }) => {
   test.setTimeout(60_000);
-  const { game, errors } = await open(page, '3');
+  const { game, errors } = await open(page);
+  await toSetup(page);
+  await choose(page, 'Players', '3');
+  await expect(
+    page.locator('.options').getByLabel('Teammate skill', { exact: true }),
+  ).toBeVisible();
+  await startGame(page);
   await keeper(game, 'Burdock').click();
   await expect(cards(game)).toHaveCount(3);
   await expect(game.locator('.hh-pawn')).toHaveCount(3);
