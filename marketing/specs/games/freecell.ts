@@ -163,7 +163,13 @@ const shots: Record<string, Shot> = {
   // Park cards in the free cells.
   a: { n: 4, gap: 0.3, act: pull, rate: (e) => { const w = win(e, 4); return w.length === 4 && e.i > 3 && e.i < 30 && parked(e) && w.every((f) => f.mv[0] === 'play' && tall(f.b) <= 9) ? w.filter(parked).length + w.reduce((n, f) => n + homed(f), 0) / 3 : 0; } },
   // Move whole runs at once.
-  b: { n: 4, gap: 0.3, act: pull, rate: (e) => { const w = win(e, 4); return w.length === 4 && e.i > 10 && runs(e) && w.every((f) => f.mv[0] === 'play' && tall(f.b) <= 10) ? w.filter(runs).reduce((n, f) => n + f.mv[1][2], 0) : 0; } },
+  b: { n: 4, seeds: 80, gap: 0.3, act: pull, rate: (e) => {
+    const w = win(e, 4);
+    if (w.length < 4 || e.i <= 8 || !runs(e) || F.built(e.a) > 20) return 0;
+    // Stay mid-game: few cards go home and the deal can't finish itself.
+    if (homed({ a: e.a, b: w[3].b } as Ev) > 3 || !w.every((f) => f.mv[0] === 'play' && f.mv[1][1] < F.HOME && tall(f.b) <= 10 && !F.ready(f.b))) return 0;
+    return w.filter(runs).reduce((n, f) => n + f.mv[1][2] + (f.a.cols[f.mv[1][1]].length ? 2 : 0), 0);
+  } },
   // Send the rest home.
   c: { win: true, gap: 0.22, tail: 1.2, rate: (e) => (F.built(e.a) >= 30 && F.built(e.a) <= 40 && e.r.log.length - e.i >= 6 && e.r.log.length - e.i <= 14 ? [homed(e) + 10 - Math.abs(e.r.log.length - e.i - 10), e.i, 99] : 0) },
 };
