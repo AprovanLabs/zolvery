@@ -11,9 +11,17 @@ import {
 import {
   describeChoice,
   distinctLabels,
+  type GridFacts,
+  hideNames,
+  inDigits,
+  LARGE_GRID,
+  type Place,
+  placesIn,
   plainWords,
+  shortlist,
   spokenEntry,
   spokenNumber,
+  trimFacts,
   VOICE_LIMITS,
   type VoiceIcon,
 } from 'zolvery/voice';
@@ -32,15 +40,23 @@ export interface Choice {
   caution?: string;
   /** The move it makes. */
   move?: Move;
+  /** What to enter once the move has played. */
+  enters?: string;
   /** Or a step that leads to more choices. */
-  next?: { pick: MiniAction; picked: number[] } | { ask: MiniAction };
+  next?: Step;
   /** Words that name it exactly. */
   names: string[];
   /** The thing it adds while picking several. */
   thing?: string;
   /** Where it shows on the board. */
   touch?: Touch;
+  /** What `text` was written from, for moves that name a place on a grid. */
+  grid?: GridFacts;
 }
+
+/** A step on the way to a move. `cell` holds the moves at one place on a grid. */
+export type Step =
+  { pick: MiniAction; picked: number[] } | { ask: MiniAction } | { cell: Place; among: Choice[] };
 
 /** The targets of a choice in the moment it belongs to. */
 export interface Touch {
@@ -66,6 +82,25 @@ export interface Moment {
 
 /** Names for the model, which never learns who is playing. */
 export const seatNames = (n: number) => Array.from({ length: n }, (_, i) => `Player ${i + 1}`);
+
+/** `heard` as the model may read it, with players' names swapped for seat names. */
+export function toldOf(m: Moment, heard: string, names: readonly string[], me: number | null) {
+  const d = m.told;
+  const game = [d.status, ...d.actions.map((a) => a.label)];
+  for (const g of d.groups) for (const t of g.things) game.push(t.label);
+  return hideNames(heard, names, seatNames(names.length), me, game);
+}
+
+const gridOf = (w: MiniWords) =>
+  placesIn(w.label).places.length
+    ? {
+        grid: {
+          label: w.label,
+          facts: [...(w.about ?? []), ...(w.derived ?? [])],
+          aliases: w.aliases,
+        },
+      }
+    : {};
 
 /** Ranges this short are offered as separate choices. */
 const SPREAD = 24;
@@ -187,7 +222,7 @@ function one(m: Moment, a: MiniAction, t: MiniAction, label = a.label): Choice[]
     case 'open':
       return [];
     case 'move':
-      return [{ ...base, label, text, move: a.move, caution: a.caution }];
+      return [{ ...base, label, text, move: a.move, caution: a.caution, ...gridOf(t) }];
     case 'enter':
       return [{ ...base, label: a.label, text, next: { ask: a } }];
     case 'range': {
@@ -269,9 +304,10 @@ function picking(m: Moment, a: MiniAction, picked: number[]): Choice[] {
     const w = told.get(t) ?? x;
     const thing = thingName(x.label);
     const label = single ? `${verb}: ${thing}` : `Choose ${inLine(thing)}`;
-    const text = describeChoice({ ...w, label: `${toldVerb}: ${w.label}` });
+    const about = { ...w, label: `${toldVerb}: ${w.label}` };
+    const text = describeChoice(about);
     const names = [plainWords(label), ...namesOf(x)];
-    const at = touch(m, a, [t]);
+    const at = { ...touch(m, a, [t]), ...gridOf(about) };
     if (single) {
       const move = miniInputMove(m.frame.shown, a, [t]);
       if (move) out.push({ label, text, icon, move, names, caution: a.caution, ...at });
@@ -319,19 +355,49 @@ export function exactChoice(list: readonly Choice[], heard: string): Choice | nu
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** At most as many choices as one question holds, those sharing words with `heard` first. */
-export function within(list: readonly Choice[], heard: string): Choice[] {
+/** The size of the largest grid in a moment. */
+function sizeOf(m?: Moment) {
+  let rows = 0;
+  let cols = 0;
+  for (const g of m?.told.groups ?? [])
+    for (const t of g.things) {
+      const p = placesIn(t.label).places[0];
+      if (p) {
+        rows = Math.max(rows, p.row);
+        cols = Math.max(cols, p.col);
+      }
+    }
+  return { rows, cols };
+}
+
+/**
+ * The choices one question takes. A large grid sends those `heard` points to,
+ * with fewer facts. Otherwise, past the limit, those sharing words go first.
+ */
+export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
+    const short = shortlist(
+      list.map((c) => c.grid ?? { label: '', facts: [] }),
+      heard,
+      sizeOf(m),
+    );
+    if (short) {
+      const keep = new Set(inDigits(heard).filter((w) => w.length > 2));
+      return short.map((i) => {
+        const g = list[i].grid;
+        return g
+          ? { ...list[i], text: describeChoice({ ...g, about: trimFacts(g.label, g.facts, keep) }) }
+          : list[i];
+      });
+    }
+  }
   if (list.length <= VOICE_LIMITS.choices) return [...list];
-  const said = new Set(plainWords(heard).split(' '));
+  const said = new Set(inDigits(heard));
   return list
     .map((c, i) => ({
       c,
       i,
-      n: new Set(
-        plainWords(c.text)
-          .split(' ')
-          .filter((w) => said.has(w)),
-      ).size,
+      n: new Set(inDigits(c.text).filter((w) => said.has(w))).size,
     }))
     .sort((x, y) => y.n - x.n || x.i - y.i)
     .slice(0, VOICE_LIMITS.choices)

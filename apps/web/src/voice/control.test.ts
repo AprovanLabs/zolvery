@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { defineGame, miniSheet, type Sheet, sheetPuzzle } from 'zolvery';
+import { defineGame, miniGrid, miniSheet, type Sheet, sheetPuzzle } from 'zolvery';
 import {
   createLocalHost,
   describeMini,
@@ -10,6 +10,7 @@ import {
 } from 'zolvery/runtime';
 import type { VoiceAsk, VoiceDecision } from 'zolvery/voice';
 import { MINI_INPUT, type MiniView } from '../../../../packages/kit/src/mini';
+import type { Chip } from './chips';
 import { choicesOf, type Moment, seatNames } from './choices';
 import { createControl, type Face, listed, type Setup } from './control';
 import type { Hearing } from './speech';
@@ -606,5 +607,181 @@ it('edits a draft and then plays with it', async () => {
   await t.play('raise to 3');
   await t.play('go with 3');
   expect((t.host.get().state as { got: number }).got).toBe(3);
+  expect(t.asks).toEqual([]);
+});
+
+it('sends seat names for the names a player says', async () => {
+  const t = await start();
+  await t.say("take Sam's points");
+  expect(t.asks[0].heard).toBe("take Player 2's points");
+  expect(t.c.get()).toMatchObject({ kind: 'go', heard: "take Sam's points" });
+});
+
+const grid = (n: number): MiniView => ({
+  parts: [
+    miniGrid(n, n, () => ({ text: '' })),
+    { choices: { items: [{ id: 'h', label: 'Hint' }] } },
+  ],
+  moves: [
+    { to: 'choices:h', move: ['go', 'h'], a11y: 'Get a hint' },
+    ...Array.from({ length: n * n * 4 }, (_, i) => {
+      const cell = Math.floor(i / 4);
+      return {
+        to: cell,
+        move: ['go', i] as [string, number],
+        label: `${(i % 4) + 1}`,
+        a11y: `Put ${(i % 4) + 1} in row ${Math.floor(cell / n) + 1}, column ${(cell % n) + 1}`,
+      };
+    }),
+  ],
+});
+
+it('fills cells of a grid without the model', async () => {
+  const t = await start(grid(4));
+  await t.say('put three in row two column four');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Put 3 in row 2, column 4' });
+  await t.say('cancel');
+  await t.say('row 3 column 1');
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Which number in row 3, column 1?' });
+  await t.say('two');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Put 2 in row 3, column 1' });
+  await t.say('cancel');
+  await t.say('9 in row 3 column 1');
+  expect(t.c.get()).toMatchObject({ kind: 'note', shake: true });
+  expect(t.asks).toEqual([]);
+
+  await t.say('help');
+  const list = (t.c.get() as { list: Chip[] }).list.map((c) => c.label);
+  expect(list).toContain('Get a hint');
+  const cells = list.filter((l) => l.startsWith('Put')).map((l) => l.slice(9));
+  expect(new Set(cells).size).toBe(cells.length);
+  expect(t.c.get()).toMatchObject({ more: 59 });
+
+  await t.say('four in the bottom right corner');
+  expect(t.asks[0].choices.length).toBeLessThan(30);
+  expect(t.asks[0].choices[0]).toMatch(/^Get a hint/);
+  expect(t.asks[0].choices.some((c) => c.startsWith('Put 4 in row 4, column 4'))).toBe(true);
+});
+
+it('picks two cells said together, even across overlapping picks', async () => {
+  const all = Array.from({ length: 16 }, (_, i) => i);
+  const pick = (from: number[], label: string) => ({
+    pick: {
+      from,
+      min: 2,
+      max: 2,
+      suggest: [],
+      move: ['go', MINI_INPUT] as [string, string],
+      a11y: label,
+    },
+  });
+  const t = await start({
+    parts: [miniGrid(4, 4, (_, r, c) => ({ text: 'Q', a11y: `Q, row ${r + 1}, column ${c + 1}` }))],
+    moves: [pick(all.slice(0, 12), 'Mark a word above'), pick(all.slice(4), 'Mark a word below')],
+  });
+  await t.say('help');
+  expect((t.c.get() as { list: Chip[] }).list.map((c) => c.label)).toEqual([
+    expect.stringMatching(/^Row \d, column \d to row/),
+  ]);
+  await t.say('row 2 column 1 to row 3 column 4');
+  expect(t.c.get()).toMatchObject({ kind: 'go' });
+  await t.say('cancel');
+  await t.say('row 2 column 2');
+  await t.say('row 4 column 2');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: expect.stringContaining('below') });
+  await t.say('yes');
+  expect(t.last()).toBe('[5,13]');
+  expect(t.asks).toEqual([]);
+});
+
+it('opens the free pick when its name is shared with offered sets', async () => {
+  const t = await start({
+    parts: [{ hand: { cards: ['AS', '3H', '7S', '9C'] } }],
+    moves: [
+      {
+        pick: {
+          from: [0, 1, 2, 3],
+          min: 2,
+          max: 2,
+          suggest: [
+            { set: [0, 1], a11y: { label: 'Pass the first two', aliases: ['pass cards'] } },
+          ],
+          move: ['go', MINI_INPUT],
+          a11y: { label: 'Pass two cards left', aliases: ['pass cards'] },
+        },
+      },
+    ],
+  });
+  await t.say('pass cards');
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Choose 2' });
+  t.c.cancel();
+  await t.say('I want to choose which cards to pass');
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Choose 2' });
+  t.c.cancel();
+  await t.say('give away the seven of spades and the nine of clubs');
+  await t.say('yes');
+  expect(t.last()).toBe('[2,3]');
+  expect(t.asks).toEqual([]);
+});
+
+it('steps between clues and asks about doubtful words', async () => {
+  const g = defineGame({
+    name: 'Clues',
+    setup: () => ({ k: 1, got: '' }),
+    turn: () => 0,
+    moves: {
+      answer(s, [k, w]: [number, string?]) {
+        s.k = k;
+        if (w) s.got = w;
+      },
+    },
+    end: () => null,
+  });
+  const t = await beside(g, (s) => ({
+    parts: [
+      { keys: { layout: 'letters' } },
+      { choices: { items: [1, 2, 3].map((k) => ({ id: `c${k}`, label: `${k}` })) } },
+    ],
+    moves: [
+      {
+        enter: {
+          length: 4,
+          move: ['answer', [s.k, MINI_INPUT]],
+          a11y: `Enter the answer to ${s.k} Across`,
+        },
+      },
+      ...[1, 2, 3]
+        .filter((k) => k !== s.k)
+        .map((k) => ({
+          to: `choices:c${k}`,
+          move: ['answer', [k]] as [string, number[]],
+          a11y: {
+            label: `Choose ${k} Across`,
+            icon: 'choose' as const,
+            aliases: [k === (s.k % 3) + 1 ? 'next clue' : 'previous clue'],
+          },
+        })),
+    ],
+  }));
+  const state = () => t.host.get().state as { k: number; got: string };
+  await t.play('skip');
+  expect(state().k).toBe(2);
+  await t.play('back');
+  expect(state().k).toBe(1);
+  await t.play('go back');
+  expect(state().k).toBe(3);
+  for (const w of ['sure', 'stop', 'nope', 'undo']) {
+    await t.say(w);
+    expect(t.c.get()).toMatchObject({ kind: 'ask', options: [`Enter ${w.toUpperCase()}`] });
+    t.c.cancel();
+  }
+  await t.say('help');
+  expect((t.c.get() as { list: Chip[] }).list[0].label).toBe('Enter help');
+  await t.play('two across is raft');
+  expect(state().k).toBe(2);
+  await vi.advanceTimersByTimeAsync(1600);
+  expect(state().got).toBe('RAFT');
+  await t.say('mute');
+  expect(t.c.get()).toEqual({ kind: 'paused', tip: 'To enter it, say “enter mute”' });
   expect(t.asks).toEqual([]);
 });

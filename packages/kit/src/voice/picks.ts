@@ -14,6 +14,12 @@ const FILL = new Set(
   play playing put lay down go going keep hold add throw discard use give answer answers
   choice choices option options card cards final between too now`.split(/\s+/),
 );
+/** More ways to say that things are given up, for picks that do that. */
+const GIVING = new Set(
+  `away over off out rid get send toss hand ditch dump chuck trade swap pass passing giving
+  throwing discarding`.split(/\s+/),
+);
+const GIVES = /\b(pass|give|discard|throw|toss|dump|trade|exchange|swap|burn)\b/;
 const JOIN = new Set(['and', 'plus', 'then', 'also', 'with']);
 const SMALL = new Set(['the', 'a', 'an', 'of', 'and', 'in', 'on', 'at', 'to', 'with', 'for']);
 const COUNTS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -63,7 +69,8 @@ export function spokenPicks(
 ): number[] | null {
   const all = items.map(itemOf);
   const known = new Set(also.flatMap(tokens));
-  const free = (w: string) => FILL.has(w) || known.has(w);
+  const gives = also.some((a) => GIVES.test(plainWords(a)));
+  const free = (w: string) => FILL.has(w) || known.has(w) || (gives && GIVING.has(w));
   // "A pair of kings", "two threes as aces".
   let said = tokens(heard)
     .join(' ')

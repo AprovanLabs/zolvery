@@ -1,10 +1,11 @@
 // Follows spoken commands through one match: hear, decide, count down, play.
-import type { MatchHost, MiniAction, MiniSession, Outcome } from 'zolvery/runtime';
+import type { MatchHost, MiniSession, Outcome } from 'zolvery/runtime';
 import {
   type Decider,
   fixedCommand,
   nthChoice,
   pastTense,
+  placesIn,
   plainWords,
   readAsk,
   VOICE_LIMITS,
@@ -22,19 +23,32 @@ import {
   type Moment,
   onlyInput,
   pickChoices,
+  type Step,
   situationOf,
+  toldOf,
   within,
 } from './choices';
-import { localChoice, picksIn, undoIn } from './local';
+import {
+  cellHint,
+  commandEntry,
+  entryTip,
+  gridChoice,
+  helpList,
+  localChoice,
+  picksIn,
+  type Reading,
+  stepBeside,
+  undoIn,
+} from './local';
 import type { Deaf, Recognizer } from './speech';
-import { sample } from './wording';
+import { placeExample } from './wording';
 
 export type Glyph = VoiceIcon | 'x' | 'q' | 'again';
 
 /** What the pill shows. */
 export type Face =
   | { kind: 'idle'; note?: string }
-  | { kind: 'paused'; why?: string }
+  | { kind: 'paused'; why?: string; tip?: string }
   | { kind: 'hear'; heard: string; busy?: boolean }
   | {
       kind: 'go';
@@ -136,11 +150,12 @@ const LISTED = 12;
 const HAND = 14;
 const AGAIN = /^(play again|again|new game|another (game|one)|one more( game)?|rematch|restart)$/;
 
+/** Shows how to enter a word that is also a command. */
+const tipChip = (c: Choice): Chip => ({ label: entryTip(c), text: entryTip(c) });
+
 /** Asks aloud whether to play a move that waits for a yes. */
 export const question = (label: string, caution?: string) =>
   `${label}? ${caution ? `${caution.replace(/[.!?]+$/, '')}. ` : ''}Say yes or cancel.`;
-
-type Step = { pick: MiniAction; picked: number[] } | { ask: MiniAction };
 
 export function createControl(s: Setup) {
   let face: Face = { kind: 'paused' };
@@ -212,6 +227,7 @@ export function createControl(s: Setup) {
     if (o.result) note = s.again ? 'Say “play again”' : 'Game over';
     else if (o.me === null || !o.turn.includes(o.me)) note = 'Waiting for your turn';
     else if (step && 'ask' in step.at) note = inputHint(step.at.ask);
+    else if (step && 'cell' in step.at) note = cellHint(step.at.cell, step.at.among);
     else if (step && 'pick' in step.at)
       note = `${step.at.pick.label}: ${step.at.picked.length} chosen`;
     else {
@@ -368,6 +384,9 @@ export function createControl(s: Setup) {
       step = { at: c.next, seq: at };
       const m = await look();
       if (!m) return note('Make this move by hand', { heard });
+      if ('cell' in c.next) {
+        return note(cellHint(c.next.cell, c.next.among), { icon: 'q' }, 4000);
+      }
       if ('ask' in c.next) {
         const given = inputFor(m, c.next.ask, heard);
         if (given) return propose(given, at, heard);
@@ -385,6 +404,19 @@ export function createControl(s: Setup) {
       }
       if (picked.length) return note(pastTense(c.label), { icon: c.icon }, 1200);
       const all = pickChoices(m, pick, picked).filter((x) => x.next);
+      const eg =
+        pick.min === pick.max
+          ? placeExample(
+              all.map((x) => x.label),
+              pick.max ?? 0,
+            )
+          : null;
+      if (eg)
+        return note(
+          `Choose ${pick.max}`,
+          { icon: c.icon, list: [{ label: eg, text: eg }], form: 'some' },
+          5000,
+        );
       return offerPicks(
         `Choose ${pick.min === pick.max ? pick.max : `up to ${pick.max}`}`,
         all,
@@ -414,6 +446,15 @@ export function createControl(s: Setup) {
     if (mine === turn && !out.ok) aim = null;
     if (closed || mine !== turn) return;
     if (!out.ok) return note(out.reason || "That move isn't available", { shake: true }, 2600);
+    if (c.enters) {
+      const next = seq();
+      const m = await look();
+      if (closed || mine !== turn) return;
+      const a = m?.seen.actions.find((x) => x.kind === 'enter');
+      const given = m && a ? inputFor(m, a, `enter ${c.enters}`) : null;
+      if (given) return propose(given, next, heard);
+      if (a) return note(inputHint(a), { heard, icon: a.icon, shake: true }, 2600);
+    }
     const label = news ?? pastTense(c.label);
     show({ kind: 'done', label });
     settle();
@@ -467,6 +508,12 @@ export function createControl(s: Setup) {
     );
   }
 
+  function act(r: Reading, at: number, heard: string) {
+    if ('go' in r) propose(r.go, at, heard);
+    else if ('ask' in r) void offer(r.ask, at, heard);
+    else miss(heard);
+  }
+
   const withIcon = (c: Choice, icon?: VoiceIcon): Choice => (icon ? { ...c, icon } : c);
 
   /** Takes option `i` of those offered, after showing which it was. */
@@ -487,9 +534,16 @@ export function createControl(s: Setup) {
     d: VoiceDecision;
     list: Choice[];
   } | null> {
-    const list = within(all, heard);
-    const ask = readAsk({
+    const o = s.host.get();
+    const told = toldOf(
+      m,
       heard,
+      (o.seats ?? []).map((x) => x.name),
+      o.me,
+    );
+    const list = within(all, told, m);
+    const ask = readAsk({
+      heard: told,
       game: s.game,
       situation: situationOf(m),
       choices: list.map((c) => c.text),
@@ -521,10 +575,17 @@ export function createControl(s: Setup) {
     stir();
     const cmd = fixedCommand(heard);
     if (cmd === 'pause') {
+      const idle = !pending && !offered && !asking && !playing && !step;
       forget();
       step = null;
       hush();
-      return show({ kind: 'paused' });
+      show({ kind: 'paused' });
+      if (!idle || plainWords(heard).includes(' ')) return;
+      const mine = turn;
+      const m = await look();
+      const word = m && mine === turn ? commandEntry(m, heard) : null;
+      if (word) show({ kind: 'paused', tip: `To enter it, say “${entryTip(word).toLowerCase()}”` });
+      return;
     }
     if (playing) return;
 
@@ -551,6 +612,8 @@ export function createControl(s: Setup) {
       if (offered !== q || !m) return;
       const hit = exactChoice(q.list, heard);
       if (hit) return take(q.list.indexOf(hit));
+      const g = q.list.length > 1 ? gridChoice(q.list, heard) : null;
+      if (g && 'go' in g && q.list.includes(g.go)) return take(q.list.indexOf(g.go));
       if (q.list.length > 1) {
         const r = await decide(heard, m, q.list);
         if (!r) return;
@@ -591,21 +654,39 @@ export function createControl(s: Setup) {
       const c = inputFor(m, a, heard);
       return c ? propose(c, at, heard) : note(inputHint(a), { heard, icon: a.icon, shake: true });
     }
+    if (step && 'cell' in step.at) {
+      const { cell, among } = step.at;
+      if (cmd === 'help')
+        return note(
+          'You can say',
+          { icon: 'q', list: helpChips(among.slice(0, 6)), form: 'some' },
+          HELP,
+        );
+      const r = cmd || placesIn(heard).places.length ? null : gridChoice(among, heard, cell);
+      if (r) return act(r, at, heard);
+      // Anything else is a command of its own.
+      step = null;
+    }
     const list =
       step && 'pick' in step.at ? pickChoices(m, step.at.pick, step.at.picked) : choicesOf(m);
+    // A fixed word such as "stop" may be the word to enter.
+    const word = cmd && !step ? commandEntry(m, heard) : null;
     if (cmd === 'help') {
       const a = onlyInput(m);
-      if (a) return note(inputHint(a), { icon: 'q' }, 3000);
+      if (a)
+        return word
+          ? note(inputHint(a), { icon: 'q', list: [tipChip(word)], form: 'some' }, HELP)
+          : note(inputHint(a), { icon: 'q' }, 3000);
       if (!list.length) return note('Make this move by hand');
       if (step) {
         const left = list.filter((c) => c.next);
         if (left.length) return offerPicks('You can say', left, 'q', HELP);
       }
-      const some = sample(list);
-      const more = list.length - some.length;
+      const { some, more } = helpList(m, list);
+      const chips = [...(word ? [tipChip(word)] : []), ...helpChips(some)];
       return note(
         'You can say',
-        { icon: 'q', list: helpChips(some), form: 'some', ...(more ? { more } : {}) },
+        { icon: 'q', list: chips, form: 'some', ...(more ? { more } : {}) },
         HELP,
       );
     }
@@ -613,6 +694,7 @@ export function createControl(s: Setup) {
       const c = directInput(m, heard);
       if (c) return propose(c, at, heard);
       const a = onlyInput(m);
+      if (a && word) return void offer([word], at, heard);
       if (a)
         return cmd === 'cancel'
           ? note('Nothing to cancel', { heard })
@@ -626,8 +708,12 @@ export function createControl(s: Setup) {
         ? null
         : step && 'pick' in step.at
           ? picksIn(m, step.at.pick, step.at.picked, heard)
-          : localChoice(m, list, heard));
+          : null);
     if (hit) return propose(hit, at, heard);
+    if (!cmd && !step) {
+      const r = localChoice(m, list, heard);
+      if (r) return act(r, at, heard);
+    }
     if (cmd === 'confirm' && step && 'pick' in step.at && list[0].move)
       return propose(list[0], at, heard);
     // "Cancel" and "yes" never reach the model. A game's own use of one, such as
@@ -638,6 +724,7 @@ export function createControl(s: Setup) {
     }
     let from = list;
     if (cmd) {
+      if (word && cmd !== 'undo') return void offer([word], at, heard);
       if (cmd === 'cancel') return note('Nothing to cancel', { heard });
       if (cmd === 'confirm') return note('Say a move', { heard, icon: 'q' });
       if (cmd === 'undo') {
@@ -646,8 +733,11 @@ export function createControl(s: Setup) {
           return note('Took back the last pick', { icon: 'undo' });
         }
         // Only "undo" may reach the model, and only to choose among ways back.
+        const back = step ? null : stepBeside(m, list, heard);
+        if (back) return propose(back, at, heard);
         from = step ? [] : undoIn(m, list);
         if (from.length === 1) return propose(from[0], at, heard);
+        if (!from.length && word) return void offer([word], at, heard);
         if (!from.length) return note("That can't be undone", { heard, icon: 'undo' });
       }
     }
