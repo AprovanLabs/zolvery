@@ -1,0 +1,85 @@
+import { expect, type Page, test } from '@playwright/test';
+import { choose, startGame } from './people';
+import { begin, field, forfeit, frameOf, middle, press, seatLive, watchErrors } from './realtime';
+
+const table = (page: Page) => frameOf(page).locator('[data-phase]');
+const pucks = (page: Page, side: number) => frameOf(page).locator(`[data-side="${side}"]`);
+const shots = async (page: Page) => Number(await table(page).getAttribute('data-shots'));
+
+/** Takes hold of a puck and pulls it back toward the player's own end. */
+async function pullBack(page: Page, side = 0) {
+  await expect(table(page)).toHaveAttribute('data-phase', 'play');
+  const b = (await field(page).boundingBox())!;
+  const tall = b.height > b.width;
+  const at = await middle(pucks(page, side).first());
+  const hand = await press(page, { x: at.x, y: at.y });
+  await hand.to(tall ? { x: at.x, y: at.y + 90 } : { x: at.x - 110, y: at.y });
+  await expect(frameOf(page).locator(`[data-held][data-side="${side}"]`)).toBeVisible();
+  await expect(frameOf(page).locator('[data-aim]')).toBeAttached();
+  return hand;
+}
+
+test('slings pucks against the computer @phone', async ({ page, isMobile }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play/sling-puck?mode=local');
+  await begin(page);
+  const b = (await field(page).boundingBox())!;
+  expect(b.height > b.width).toBe(isMobile);
+  await expect(frameOf(page).locator('[data-puck]')).toHaveCount(10);
+  const mine = await middle(pucks(page, 0).first());
+  const theirs = await middle(pucks(page, 1).first());
+  if (isMobile) expect(mine.y).toBeGreaterThan(theirs.y);
+  else expect(mine.x).toBeLessThan(theirs.x);
+
+  const hand = await pullBack(page);
+  await hand.up();
+  await expect.poll(() => shots(page)).toBe(1);
+  await expect(frameOf(page).getByRole('timer')).not.toHaveText('50s');
+
+  if (!isMobile) {
+    await page.keyboard.press('q');
+    await expect(frameOf(page).locator('[data-pick]')).toBeAttached();
+    await page.keyboard.down(' ');
+    await expect(frameOf(page).locator('[data-aim]')).toBeAttached();
+    await page.keyboard.up(' ');
+    await expect.poll(() => shots(page)).toBe(2);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('ends a round when one side clears', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/play/sling-puck');
+  await choose(page, 'First to', '1');
+  await startGame(page);
+  await begin(page);
+  await expect(frameOf(page).locator('.z-arena-call')).toBeVisible({ timeout: 70_000 });
+  await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible({ timeout: 15_000 });
+});
+
+test('plays online over a slow connection', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const t = await seatLive(page, browser, baseURL!, 'sling-puck', {
+    settings: { goal: '1' },
+    lag: 60,
+  });
+  const mine = await middle(pucks(t.guest, 1).first());
+  expect(mine.x).toBeLessThan((await middle(pucks(t.guest, 0).first())).x);
+
+  // Each player sees the other draw back.
+  const a = await pullBack(page, 0);
+  const b = await pullBack(t.guest, 1);
+  await expect(frameOf(page).locator('[data-held][data-side="1"]')).toBeVisible();
+  await expect(frameOf(t.guest).locator('[data-held][data-side="0"]')).toBeVisible();
+  await a.up();
+  await b.up();
+  await expect.poll(() => shots(page)).toBe(1);
+  await expect.poll(() => shots(t.guest)).toBe(1);
+  await expect(frameOf(page).locator('[data-held]')).toHaveCount(0);
+
+  await forfeit(t.guest);
+  await expect(page.getByText('You won by forfeit')).toBeVisible();
+  expect(errors).toEqual([]);
+  await t.close();
+});

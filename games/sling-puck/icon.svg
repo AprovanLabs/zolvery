@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sling Puck</title>
+  <rect x="40" y="20" width="176" height="216" rx="18"/>
+  <path d="M40 104h52M164 104h52" fill="none" stroke-width="16"/>
+  <path d="M40 164l76 40h24l76-40" fill="none" stroke-width="9"/>
+  <circle cx="128" cy="176" r="28" fill="#7aa2ff"/>
+  <circle cx="92" cy="62" r="18" fill="#ff9a62" stroke-width="11"/>
+</svg>

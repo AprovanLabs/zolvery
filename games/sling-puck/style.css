@@ -1,0 +1,35 @@
+.sling-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.sling-clock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 10px;
+  font: var(--z-font-number);
+  font-variant-numeric: tabular-nums;
+}
+.sling-clock .z-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.sling-clock b {
+  text-align: right;
+}
+.sling-clock[data-low] b {
+  color: var(--z-red);
+}
+.sling-grab {
+  position: absolute;
+  inset: var(--z-line);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.sling-grab[data-grabbing] {
+  cursor: grabbing;
+}
