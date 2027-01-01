@@ -14,6 +14,7 @@ import type { Seat } from '../api';
 import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from '../play/cards';
 import { MatchContext } from '../view/context';
 import { cx, seatColor, vars } from './base';
+import { dropAt } from './drag';
 import { type CardFaces, type CardProps, Face, SuitMark } from './face';
 import { useGrowHand } from './filling';
 import { useKeys } from './keys';
@@ -86,6 +87,16 @@ interface Drag {
   y: number;
   mode: 'press' | 'scrub' | 'lift';
   touch: boolean;
+  over?: HTMLElement | null;
+}
+
+/** Lets cards be dragged out of a `<Hand>` onto elements marked `data-drop="id"`. */
+export interface HandDrop<T extends string = PlayingCard> {
+  onDrop: (card: T, target: string, index: number) => void;
+  /** Whether a card may land on a target. Every target takes every card by default. */
+  accepts?: (card: T, target: string, index: number) => boolean;
+  /** Hears the card picked up, and null when it is let go. */
+  onDrag?: (card: T | null, index: number) => void;
 }
 
 /**
@@ -104,10 +115,12 @@ export function Hand<T extends string = PlayingCard>({
   group,
   onAim,
   onRefuse,
+  drop,
   layout = 'fan',
   small,
   size,
   slots = 0,
+  holds = 0,
   deal,
   label = 'Your hand',
   empty,
@@ -134,6 +147,8 @@ export function Hand<T extends string = PlayingCard>({
   onAim?: (card: T | null) => void;
   /** Hears presses on cards that can't be played, to say why. */
   onRefuse?: (card: T, index: number) => void;
+  /** Cards are dragged onto targets on the board, even in a hand with `selected`. */
+  drop?: HandDrop<T>;
   /** `fan` overlaps cards and splits a crowded hand in two. `rack` stands tiles side by side. `row` wraps. */
   layout?: 'fan' | 'row' | 'rack';
   small?: boolean;
@@ -141,6 +156,8 @@ export function Hand<T extends string = PlayingCard>({
   size?: number;
   /** Empty places shown after the cards. */
   slots?: number;
+  /** Sizes cards and keeps height for at least this many, so the layout holds still as they come and go. */
+  holds?: number;
   /** A new value deals every card in again. Until then the hand keeps its size, even when every card is replaced. */
   deal?: string | number;
   label?: string;
@@ -172,7 +189,7 @@ export function Hand<T extends string = PlayingCard>({
   const fresh = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
   // Cards passed along within one deal keep the size of the fullest hand.
   const renewed = fresh && (deal === undefined || kept.deal !== deal);
-  const peak = renewed ? total : Math.max(kept.n, total);
+  const peak = Math.max(holds, renewed ? total : Math.max(kept.n, total));
   const racked = layout === 'rack';
   const ratio = faces?.ratio ?? 1.4;
   const splits = layout === 'fan' && !small && width > 0;
@@ -201,7 +218,7 @@ export function Hand<T extends string = PlayingCard>({
     !small,
     (at, g, less) => {
       const s = sizing(at, g, less);
-      const placed = layout !== 'row' && at > 0 && (total || s.rows > 1);
+      const placed = layout !== 'row' && at > 0 && (total || holds || s.rows > 1);
       return {
         w: s.w,
         least: s.base * ratio + 18,
@@ -367,7 +384,7 @@ export function Hand<T extends string = PlayingCard>({
   );
 
   // Pointer: press to play, slide along the hand to look, drag up to throw.
-  const handles = !!onPlay && !choosing;
+  const handles = !!onPlay && (!choosing || !!drop);
   const under = (x: number, y: number) => {
     const box = ref.current;
     if (!box) return -1;
@@ -392,7 +409,15 @@ export function Hand<T extends string = PlayingCard>({
     const d = drag.current;
     drag.current = null;
     if (d?.touch) tell(-1);
+    d?.over?.removeAttribute('data-over');
+    if (drop && d?.mode === 'lift') drop.onDrag?.(null, d.at);
     return d;
+  };
+  const target = (i: number, x: number, y: number) => {
+    const c = cards[i];
+    if (!drop || c == null || !can(i)) return null;
+    const root = ref.current?.closest('.z-board') ?? document;
+    return dropAt(root, x, y, (t) => drop.accepts?.(c, t, i) ?? true);
   };
   const pointer = {
     onClickCapture(e: MouseEvent) {
@@ -437,6 +462,7 @@ export function Hand<T extends string = PlayingCard>({
         d.mode = d.touch && (Math.abs(dx) > Math.abs(dy) || !can(d.from)) ? 'scrub' : 'lift';
         dragged.current = true;
         ref.current?.setPointerCapture?.(e.pointerId);
+        if (drop && d.mode === 'lift') drop.onDrag?.(cards[d.at], d.at);
       }
       if (d.mode === 'scrub') {
         const i = under(e.clientX, e.clientY);
@@ -447,10 +473,19 @@ export function Hand<T extends string = PlayingCard>({
         if (dy < -28 && can(d.at)) {
           d.mode = 'lift';
           d.x = e.clientX;
+          drop?.onDrag?.(cards[d.at], d.at);
         } else return;
       }
       const c = el(d.at);
       if (!c) return;
+      if (drop) {
+        const over = target(d.at, e.clientX, e.clientY);
+        if (over !== d.over) {
+          d.over?.removeAttribute('data-over');
+          over?.setAttribute('data-over', '');
+          d.over = over;
+        }
+      }
       c.setAttribute('data-held', '');
       c.style.translate = `${e.clientX - d.x}px ${Math.min(12, dy)}px`;
     },
@@ -464,6 +499,15 @@ export function Hand<T extends string = PlayingCard>({
         return;
       }
       const c = el(d.at);
+      if (drop) {
+        const to = c && target(d.at, e.clientX, e.clientY);
+        if (!c || !to) return rest(c);
+        c.removeAttribute('data-held');
+        setSent({ id: ids[d.at], seq });
+        drop.onDrop(cards[d.at]!, to.dataset.drop!, d.at);
+        setTimeout(() => c.isConnected && rest(c), 400);
+        return;
+      }
       if (c && e.clientY - d.y < -Math.min(56, c.offsetHeight * 0.5) && can(d.at)) {
         c.removeAttribute('data-held');
         play(d.at);
@@ -493,7 +537,7 @@ export function Hand<T extends string = PlayingCard>({
       className={cx('z-hand', className)}
       data-layout={layout}
       data-small={small || undefined}
-      data-placed={shape && (total || rows > 1) ? true : undefined}
+      data-placed={shape && (total || holds || rows > 1) ? true : undefined}
       data-drag={handles || undefined}
       data-live={onPlay ? true : undefined}
       data-grown={grown.grow > 1 || undefined}
@@ -502,7 +546,7 @@ export function Hand<T extends string = PlayingCard>({
         '--z-card-w': size ? `${size}px` : undefined,
         '--z-hand-h': `${base * ratio + 18}px`,
         '--z-n': Math.max(1, total - 1),
-        height: shape && (total || rows > 1) ? `${height + 18}px` : undefined,
+        height: shape && (total || holds || rows > 1) ? `${height + 18}px` : undefined,
       })}
       onKeyDown={key}
       onFocus={(e) => {

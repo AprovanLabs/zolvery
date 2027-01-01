@@ -2,6 +2,7 @@
 
 export { TEAM_NAMES, type TeamSplit, teamOf, teamSeats, teamWins } from '../runtime/teams';
 export * from './cards';
+export * from './decklist';
 export * from './dice';
 export * from './dominoes';
 export {
@@ -18,6 +19,7 @@ export {
   readDrawing,
 } from './drawing';
 export * from './edges';
+export * from './effects';
 export * from './flood';
 export * from './generate';
 export * from './geo';
