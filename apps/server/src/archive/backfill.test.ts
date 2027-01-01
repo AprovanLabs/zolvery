@@ -228,7 +228,8 @@ it('skips days waiting for review and carries days through a first listing', asy
   const held = new Map<string, DailyContent>();
   content.hold({
     async keep(_, __, day, c, info) {
-      held.set(day, { day, content: c, ...info });
+      // Like review's table, this keeps only what commits.
+      a.app.store.afterCommit(() => held.set(day, { day, content: c, ...info }));
       return true;
     },
     list: async () => [...held.values()],

@@ -303,7 +303,7 @@ it('gives concurrent schedules days of their own or refuses', async () => {
     ['a', 'b', 'c'].map((c) =>
       g.schedule(game, c, async (day) => {
         await Promise.resolve();
-        taken.push(day);
+        s.app.store.afterCommit(() => taken.push(day));
       }),
     ),
   );
@@ -311,7 +311,7 @@ it('gives concurrent schedules days of their own or refuses', async () => {
   expect(days.length).toBeGreaterThan(0);
   expect(new Set(days).size).toBe(days.length);
   // `then` has finished by the time `schedule` returns.
-  for (const d of days) expect(taken).toContain(d);
+  expect(taken.sort()).toEqual(days.sort());
 });
 
 it("clears a dropped game's days in batches, finishing after an interruption", async () => {
