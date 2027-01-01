@@ -59,7 +59,7 @@ test('tells bot moves without moving the layout, and remembers a faster pace @ph
     expect(await below(game)).toBe(y);
 
     await openPanel(page);
-    await expect(speedOf(page)).toHaveValue('relaxed');
+    await expect(speedOf(page)).toHaveAttribute('data-value', 'relaxed');
     await choose(page, 'Computer speed', 'fast');
     await closePanel(page);
     await go.click();
@@ -70,7 +70,7 @@ test('tells bot moves without moving the layout, and remembers a faster pace @ph
     await page.reload();
     await expect(go).toBeVisible();
     await toSetup(page);
-    await expect(speedOf(page)).toHaveValue('fast');
+    await expect(speedOf(page)).toHaveAttribute('data-value', 'fast');
     await choose(page, 'Computer speed', 'brisk');
     await startGame(page);
     await go.click();
@@ -98,5 +98,5 @@ test('shows each bot move at an online table', async ({ page, context }) => {
   await expect(status).toHaveText('Choose a square to search.', { timeout: 15_000 });
   expect(await game.locator('.cb-hit').count()).toBeGreaterThanOrEqual(4);
   await openPanel(page);
-  await expect(speedOf(page)).toHaveValue('brisk');
+  await expect(speedOf(page)).toHaveAttribute('data-value', 'brisk');
 });

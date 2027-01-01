@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import type { Seat } from '../api';
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
+import { useHold } from '../view/ending';
 import { useSpeed } from '../view/prefer';
 import { beatFor, beatsOf, enqueueBeats, type Shown, type Told, targetsOf } from './beats';
 
@@ -78,6 +79,8 @@ export function useBeat<S>(
     const t = setTimeout(() => setKept((k) => ({ ...k, queue: k.queue.slice(1) })), ms);
     return () => clearTimeout(t);
   }, [id]);
+
+  useHold(!!beat);
 
   const hit = targetsOf(beat);
   return {

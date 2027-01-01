@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cleanUp, maker, release, source, unique } from './people';
+import { cleanUp, maker, pick, release, source, unique } from './people';
 
 const fixture = (name: string) =>
   source(name)
@@ -38,12 +38,12 @@ test('a maker previews and plays a game sideways @phone', async ({ page, baseURL
   }
   await page.goto(`/make/${id}`);
   await expect(game.getByText('Tall')).toBeVisible({ timeout: 15_000 });
-  await page.getByLabel('Phone').selectOption('sideways');
+  await pick(page.getByLabel('Phone'), 'sideways');
   await expect(game.getByText('Wide')).toBeVisible();
   await expect(game.locator('html')).toHaveAttribute('data-landscape');
   await expect
     .poll(async () => Number(await game.getByText('Wide').getAttribute('data-height')))
     .toBeLessThan(380);
-  await page.getByLabel('Phone').selectOption('upright');
+  await pick(page.getByLabel('Phone'), 'upright');
   await expect(game.getByText('Tall')).toBeVisible();
 });

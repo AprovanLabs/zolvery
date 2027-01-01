@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   AutoSwitch,
   Badge,
@@ -118,9 +117,8 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
 
   // The last domino of a round stays on the table for a moment.
   const key = `${state.round}.${state.over ? 1 : 0}`;
-  const [opened] = useState(key);
-  const settled = useReveal(1, key, 1500, 0);
-  const holding = !!state.over && !settled && key !== opened;
+  const settled = useReveal(state.over ? 1 : 0, key, 1500, 0);
+  const holding = !!state.over && !settled;
 
   const events = state.events.slice(0, pace.shown);
   const later = state.events.slice(pace.shown);

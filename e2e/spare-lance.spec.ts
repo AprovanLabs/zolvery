@@ -1,4 +1,4 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
+import { expect, type FrameLocator, type Locator, type Page, test } from '@playwright/test';
 import { seatTwo } from './people';
 
 const plan = (game: FrameLocator) => game.locator('.l-plan button');
@@ -40,6 +40,19 @@ const fits = async (game: FrameLocator) =>
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
 
+/** Notes when `selector` first appears in `body`. Answers a reader of that time. */
+async function watchFor(body: Locator, selector: string) {
+  await body.evaluate((el, sel) => {
+    const watch = new MutationObserver(() => {
+      if (!el.querySelector(sel)) return;
+      watch.disconnect();
+      el.dataset.appeared = String(performance.timeOrigin + performance.now());
+    });
+    watch.observe(el, { childList: true, subtree: true });
+  }, selector);
+  return async () => Number(await body.getAttribute('data-appeared'));
+}
+
 test('plays a full game of Spare Lance against the bot @phone', async ({ page }) => {
   test.setTimeout(60_000);
   const { game, errors, status } = await open(page);
@@ -62,13 +75,20 @@ test('plays a full game of Spare Lance against the bot @phone', async ({ page })
   const keep = game.getByRole('button', { name: /^(Keep it for later|Let it go)$/ });
   const ready = hand(game).locator('button:enabled');
   const again = page.getByRole('button', { name: 'Play again' });
+  const record = game.locator('.l-record');
+  const revealed = await watchFor(game.locator('body'), '.l-record');
+  const announced = await watchFor(page.locator('body'), '.play-result');
   await expect(async () => {
     if (await keep.isVisible()) await keep.click({ timeout: 2000 });
     else if (await ready.count()) await ready.first().click({ timeout: 2000 });
-    await expect(game.locator('.l-record')).toBeVisible({ timeout: 300 });
+    await expect(record).toBeVisible({ timeout: 300 });
   }).toPass({ timeout: 45_000, intervals: [200] });
   await expect(game.getByLabel(/^Round 3: You played/)).toBeVisible();
   await expect(again).toBeVisible();
+  // The result waits for the last reveal.
+  const at = await revealed();
+  expect(at).toBeGreaterThan(0);
+  expect((await announced()) - at).toBeGreaterThan(-50);
   await fits(game);
   expect(errors).toEqual([]);
 });

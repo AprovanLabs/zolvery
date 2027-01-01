@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
-import { agree, closePanel, openPanel, startGame, toSetup } from './people';
+import { agree, closePanel, openPanel, pick, startGame, toSetup } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -114,8 +114,8 @@ test('folds many leaderboards into a menu @phone', async ({ page }) => {
   });
   await page.goto(`${s.url}/boards/${slug}`);
   const menu = page.getByRole('combobox', { name: 'Leaderboards' });
-  await menu.selectOption('total');
-  await expect(menu).toHaveValue('total');
+  await pick(menu, 'total');
+  await expect(menu).toHaveAttribute('data-value', 'total');
   await expect(page.getByText('This week')).toBeVisible();
 });
 

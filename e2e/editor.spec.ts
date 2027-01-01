@@ -11,6 +11,7 @@ import {
   list,
   maker,
   openPanel,
+  pick,
   signIn,
   source,
   startGame,
@@ -286,7 +287,7 @@ test('manages CLI tokens @phone', async ({ page, baseURL }) => {
   await page.goto('/make/tokens');
   await expect(page.getByText('No tokens yet.')).toBeVisible();
   await page.getByLabel('Name').fill('Laptop');
-  await page.getByLabel('Allowed to').selectOption('publish');
+  await pick(page.getByLabel('Allowed to'), 'publish');
   await page.getByRole('button', { name: 'Create token' }).click();
   const token = await page.getByLabel('Token', { exact: true }).inputValue();
   const api = await request.newContext({

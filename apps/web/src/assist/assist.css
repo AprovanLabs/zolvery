@@ -116,9 +116,6 @@
   margin: 0;
   font-size: 13px;
 }
-.ai-box-foot .pick:hover {
-  background: var(--soft);
-}
 .ai-box-foot .pick b {
   color: var(--muted-strong);
   font-weight: 550;

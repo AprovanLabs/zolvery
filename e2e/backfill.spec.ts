@@ -2,7 +2,7 @@ import { expect, type Page, request, test } from '@playwright/test';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { billingServer } from './billing-server';
 import { boardsServer } from './boards-server';
-import { fits, openPanel, signIn as signInAs } from './people';
+import { fits, openPanel, pick, signIn as signInAs } from './people';
 
 const WORDS = `
 import { Board, Button, defineGame } from 'zolvery';
@@ -102,7 +102,7 @@ test.describe('built-in and uploaded days', () => {
     await signIn(page, 'mod');
     await page.goto(`${s.url}/moderation/puzzles`);
     await page.route('**/backfill', (r) => r.fulfill({ status: 500, json: { error: 'Busy now' } }));
-    await panel(page).getByLabel('Game').selectOption(slug);
+    await pick(panel(page).getByLabel('Game'), slug);
     await expect(panel(page).getByText('Busy now')).toBeVisible();
     await page.unroute('**/backfill');
     await press(page, 'Try again');

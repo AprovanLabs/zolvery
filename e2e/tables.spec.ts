@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
-import { agree, fits, player as someone } from './people';
+import { agree, fits, pick, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -136,7 +136,7 @@ test('reconnects after losing the connection', async ({ page, browser }) => {
   await ways(ada.page).filter({ hasText: 'Multiplayer' }).click();
   await ranked(ada.page);
   await button(ada.page, 'Open a table').click();
-  await ada.page.getByLabel(/tie/i).selectOption({ index: 1 });
+  await pick(ada.page.getByLabel(/tie/i), { index: 1 });
   await join(bo.page, await ada.page.getByLabel('Invite link').inputValue());
 
   const cell = (p: Page, r: number, c: number) =>
