@@ -1,13 +1,14 @@
 import { expect, it, vi } from 'vitest';
-import { defineGame } from '../../core';
-import type { Mini } from '../../mini';
-import { BRIDGE_NAMESPACE } from '../bridge';
-import { DRAFTS, type Draft, draftsFor, RECAP, sharedDrafts } from '../drafts';
-import { createLocalHost } from '../host';
-import { directRules } from '../rules';
-import { describeMini } from './describe';
-import type { MiniFrame } from './layout';
-import { isOnward, recapSession } from './recap';
+import { defineGame } from '../core';
+import type { Mini } from '../mini';
+import { BRIDGE_NAMESPACE } from './bridge';
+import { DRAFTS, type Draft, draftsFor, RECAP, sharedDrafts } from './drafts';
+import { createLocalHost } from './host';
+import { isOnward } from './interlude';
+import { describeMini } from './mini/describe';
+import type { MiniFrame } from './mini/layout';
+import { miniSession } from './mini/observed';
+import { directRules } from './rules';
 
 const game = defineGame({
   name: 'Rounds',
@@ -50,7 +51,7 @@ async function start(id?: string) {
   const tell = (value: unknown, name = RECAP) =>
     frame.bridge(() => null)(BRIDGE_NAMESPACE, DRAFTS, { name, key: '', value });
   const listen = () => {
-    const session = recapSession(host, sharedDrafts(host, store));
+    const session = miniSession(host, sharedDrafts(host, store));
     return { session, look: async () => (await session.look(rules, m, host.get())).frame };
   };
   return { host, frame, tell, listen, kept, store };
@@ -109,7 +110,7 @@ it('keeps recaps out of storage and forgets them with the frame', async () => {
 
 it('lets a frame offer a recap before drafts are kept', async () => {
   vi.resetModules();
-  const f = await import('../../view/drafts');
+  const f = await import('../view/drafts');
   const offered: unknown[] = [];
   const sent: unknown[] = [];
   f.offerRecaps((c) => offered.push(c));

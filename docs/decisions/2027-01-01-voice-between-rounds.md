@@ -10,7 +10,7 @@ Some games begin the next round in the rules at once and hold the finished round
 ## Decision
 
 - `useRecap()` is the one way to hold a finished round. It tells the host which round it holds and what its button says, through a reserved draft.
-- While a recap is held, `recapSession()`, a wrapper around `miniSession()`, replaces the view with a single move that leaves it. Other moves are refused until then.
+- While a recap is held, `miniSession()` replaces the view with a single move that leaves it. Other moves are refused until then.
 - The reserved draft is never stored and ends with its frame. In a match without an id, a recap opens the shared drafts only once something beside the frame listens.
 - Common ways of saying "next" are aliases of that move, so they are understood on the device.
 - New turn-based games are expected to include a mini view or a one-line reason they have none.

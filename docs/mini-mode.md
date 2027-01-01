@@ -174,7 +174,7 @@ const recap = useRecap(v.rounds.length, { label: 'Next crossing' });
 // recap.at is the finished round to show, or null. recap.next() moves on.
 ```
 
-`label` is the words on the button, or a function of `at`, and defaults to "Next round". `latest: true` holds only the latest of several finished rounds. A new `key` starts over with nothing held. `recapSession()` in `zolvery/runtime` wraps `miniSession()` with this and uses a draft of its own, so the view keeps its `draft`. See [this decision](decisions/2027-01-01-voice-between-rounds.md).
+`label` is the words on the button, or a function of `at`, and defaults to "Next round". `latest: true` holds only the latest of several finished rounds. A new `key` starts over with nothing held. `miniSession()` handles this through a draft of its own, so the view keeps its `draft`. See [this decision](decisions/2027-01-01-voice-between-rounds.md).
 
 ## Words
 

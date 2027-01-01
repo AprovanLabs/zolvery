@@ -1,11 +1,10 @@
 // Moves on from a finished round that a game's frame holds on screen.
-import type { Move, Outcome } from '../../api';
-import { isInt, isObject } from '../check';
-import type { Draft, SharedDrafts } from '../drafts';
-import type { MatchHost } from '../host';
-import type { MiniShown } from './check';
-import type { MiniFrame } from './layout';
-import { type MiniSession, miniSession } from './observed';
+import type { Move, Outcome } from '../api';
+import { isInt, isObject } from './check';
+import type { Draft, SharedDrafts } from './drafts';
+import type { MatchHost } from './host';
+import type { MiniShown } from './mini/check';
+import type { MiniFrame } from './mini/layout';
 
 /** The name of the move that leaves a recap. No game's move can have it. */
 export const ONWARD = '~next';
@@ -81,59 +80,45 @@ export function recapFrame(f: MiniFrame, r: HeldRecap): MiniFrame {
   return { ...f, shown, held: {}, stuck: false };
 }
 
-/** `miniSession()` that also follows a finished round the frame holds with `useRecap()`. */
-export function recapSession(host: MatchHost, drafts?: SharedDrafts | null): MiniSession {
-  const inner = miniSession(host, drafts);
+/**
+ * Follows the recap a frame holds for a `miniSession()`. `changed` hears when
+ * the frame shows or leaves one by itself.
+ */
+export function followRecap(
+  host: MatchHost,
+  drafts: SharedDrafts | null | undefined,
+  changed: () => void,
+) {
   const recap = () => (host.get().result ? null : readRecap(drafts?.recap?.()));
   let known = JSON.stringify(recap());
-  let edits = 0;
-  let left = false;
-  const watchers = new Set<() => void>();
-  const tell = () => {
-    for (const w of [...watchers]) w();
-  };
-  const changed = () => {
-    known = JSON.stringify(recap());
-    edits++;
-    tell();
-  };
-  const off = [
-    inner.watch(tell),
-    drafts?.watch(() => {
-      if (JSON.stringify(recap()) !== known) changed();
-    }),
-  ];
+  const off = drafts?.recap
+    ? drafts.watch(() => {
+        const now = JSON.stringify(recap());
+        if (now === known) return;
+        known = now;
+        changed();
+      })
+    : undefined;
   return {
-    ...inner,
-    async look(...a) {
-      const got = await inner.look(...a);
-      const r = a[2].result ? null : recap();
+    /** `got` as it stands while a recap is held. */
+    show<T extends { frame: MiniFrame; stuck: boolean }>(got: T): T {
+      const r = got.frame.over ? null : recap();
       return r ? { ...got, frame: recapFrame(got.frame, r), stuck: false } : got;
     },
-    edits: () => inner.edits() + edits,
-    watch(fn) {
-      watchers.add(fn);
-      return () => void watchers.delete(fn);
-    },
-    async move(move): Promise<Outcome> {
+    /** The outcome of `move` when a recap decides it, or null to play it as usual. */
+    move(move: Move): Outcome | null {
       const d = drafts?.recap?.();
       const r = recap();
-      left = isOnward(move);
-      if (left) {
+      if (isOnward(move)) {
         if (!d || !r || move[1] !== r.to) return { ok: false, reason: "That move isn't available" };
         drafts!.put(leaveRecap(d, r));
+        known = JSON.stringify(recap());
         changed();
         return { ok: true };
       }
       // The moves behind a recap wait until it is left.
-      if (r) return { ok: false, reason: `Say “${r.label.toLowerCase()}” first` };
-      return inner.move(move);
+      return r ? { ok: false, reason: `Say “${r.label.toLowerCase()}” first` } : null;
     },
-    news: () => (left ? undefined : inner.news()),
-    close() {
-      for (const o of off) o?.();
-      watchers.clear();
-      inner.close();
-    },
+    close: () => off?.(),
   };
 }
