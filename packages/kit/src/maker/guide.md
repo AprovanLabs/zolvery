@@ -187,7 +187,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Hidden-role games
 
 - Give each side an opposing goal and say in one short sentence how it wins. The hidden side works against the others. Avoid cooperative secret helpers. Show both sides' progress toward winning.
-- Set `serverHosted: true` in a social deduction game, so its online matches always run on the server. Ordinary card games don't need it. In a secret phase let every seat act, since whose turn it is stays public. Keep talk to fixed choices and use no free text or timers.
+- Give a social deduction game a `view` that keeps roles secret. Zolvery decides where online matches run, the same way for every game. In a secret phase let every seat act, since whose turn it is stays public. Keep talk to fixed choices and use no free text or timers.
 - Declare roles once with `const cast = hiddenRoles({ sides: { spy: 'bad', guard: 'good' }, sees: (viewer, other, side) => ... })`. Deal with `cast.deal(seats, ['spy'], 'guard', random)`, fill `view` from `cast.see(roles, seat, over)`, and end with `cast.win(roles, side, label)`. Size sides with `forTable({ 5: 1, 7: 2 }, seats)`. Use `boards: { wins: SIDE_WINS }`.
 - Collect simultaneous secret choices as `Ballot`s with `castVote`, return `awaitingVotes` from `turn`, and show `privateVotes` in `view`. Reveal them with `votesBySeat`, or with `anonymousVotes(ballots, random)` when nobody should learn who chose what. Decide with `hasMajority` or `mostVotes`.
 - For discussion, add `settings: { talk: discussionSetting() }`, let each player make one statement, and check it with `readStatement`, `readStance`, and `readClaim`. Keep the latest outcome in state, since at the fastest speed computer players online move without pauses.
@@ -211,12 +211,12 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Answers written together
 
-- For online games where each player submits on their own device and all entries are revealed at once. Set `serverHosted: true` and give the game a `view`.
+- For online games where each player submits on their own device and all entries are revealed at once. Give the game a `view`.
 - Keep the round's entries in state as `Ballot<string>[]`. Return `awaitingVotes(s.entries, from)` from `turn`. In the move, check the phase and call `if (submitEntry(s.entries, seat, readText(arg, LIMITS), from))` to advance once everyone is in. Share one `LIMITS` object, such as `{ words: 1, noun: 'clue' }`, between rules and view.
 - Build `view` with `entriesSeen(s.entries, seats, me, { open })`. It keeps written text from spectators. Keep player text out of `result.label` and `summary.ts`, and give such games no leaderboard.
 - Compare entries with `groupEntries(entries)`, which gathers matches. `sameWord` ignores case and plurals, `nearWord` forgives small typos in a guess, and `sharesRoot` catches a clue built from the answer. End a cooperative game with `togetherResult(seats, score, goal)` and set `coop: true`.
 - Take text with `<EntryField label="Your clue" id={round} limits={LIMITS} check={(t) => problem} onSend={(t) => move('clue', t)} onError={setError} />` and show entries with `<EntryList id={round} entries={[{ seat, text, sealed, struck }]} />`. Reserve room for both with `Steady`.
-- So one absent player can't hold up the game, add `carryOn: { play: (s, absent, ctx) => { ... } }`. After a minute without a move (`after` sets the seconds), a waiting player may carry on, and `play` skips or fills in for the `absent` seats and moves on. `fillEntries(s.entries, from, (seat) => entry)` fills in for them. Let absent players act again next round. Test it with `await m.carryOn()`.
+- So one absent player can't hold up a game with a `view`, add `carryOn: { play: (s, absent, ctx) => { ... } }`. After a minute without a move (`after` sets the seconds), a waiting player may carry on, and `play` skips or fills in for the `absent` seats and moves on. `fillEntries(s.entries, from, (seat) => entry)` fills in for them. Let absent players act again next round. Test it with `await m.carryOn()`.
 - `<EntryField>` keeps unsent text across a reload. Give `useDraft(empty, round, 'name')` a name to keep other unsent choices too.
 - Let the rules start the next round at once and keep the finished one in `view`. `const recap = useRecap(finished)` holds it on each screen until `recap.next()`, so no extra round of moves is needed.
 
