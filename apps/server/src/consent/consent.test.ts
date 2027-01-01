@@ -417,7 +417,8 @@ it('ends a hold once every held player is restored', async () => {
   for (const who of ['ann', 'bob']) await people().setSuspended(a.ids[who], false);
   expect(await people().removeSuspended(now, 10, 1)).toBe(0);
   await people().setSuspended(a.ids.ann, true);
-  expect(await people().removeSuspended(now + 10, 10, 1)).toBe(1);
+  const [{ at }] = await people().suspended(1);
+  expect(await people().removeSuspended(at, 10, 1)).toBe(1);
 });
 
 it('asks for a retry when a suspension fails', async () => {
