@@ -368,7 +368,7 @@ export async function buildReference(src: string, types: TypeFiles): Promise<str
   const css = readFileSync(join(src, 'ui/tokens.css'), 'utf8');
   const root = css.slice(css.indexOf(':root'), css.indexOf('}', css.indexOf(':root')));
   const tokens = (root.match(/--z-[\w-]+:[^;]+;/g) ?? [])
-    .filter((t) => !/--z-(display|body|lift-dark|leaf|gold|wood|spring):/.test(t))
+    .filter((t) => !/--z-(display|body|lift-dark|leaf|gold|wood|ease|spring):/.test(t))
     // These follow the board's accent.
     .map((t) => t.replace(/^(--z-(?:accent|tint|deep)):.*;/, '$1;'));
   return [

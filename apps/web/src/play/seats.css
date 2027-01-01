@@ -58,7 +58,7 @@
 }
 .seats[data-framed] .seat {
   min-height: 60px;
-  animation: play-in calc(var(--speed) * 2) ease-out;
+  animation: var(--appear);
 }
 .seats[data-framed] .seat + .seat {
   border-top: 1px solid var(--line);

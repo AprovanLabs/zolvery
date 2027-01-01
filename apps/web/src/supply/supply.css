@@ -22,7 +22,7 @@
   padding: 16px 18px;
   border: 1px dashed #d4d4d8;
   border-radius: 16px;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .supply-drop[data-over] {
   border-color: var(--ink);
@@ -262,7 +262,7 @@
 }
 .supply-day summary > .icon {
   color: var(--muted);
-  transition: transform var(--speed);
+  transition: var(--shift);
 }
 .supply-day[open] summary > .icon {
   transform: rotate(180deg);

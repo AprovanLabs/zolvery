@@ -92,6 +92,7 @@ Nothing should jump when a turn passes or a player chooses. The board, the playe
 - Put buttons that come and go below the play area, inside `Controls`. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
 - Wrap parts that replace each other between phases, such as choices that give way to a summary and its verdict, in one `<Steady height={120}>`. It keeps the height of its tallest content. A `Board` holds up to 200px of empty room by itself and treats a larger change as a new phase.
 - Keep guidance to one short sentence. Give changing text a fixed number of lines with `<Text lines={2}>`. Numbers already keep an even width. In custom CSS, mark selection with `box-shadow` or `outline` so that borders keep their width, and move things with `transform`, which shifts no layout.
+- Taps, holds, and drags never select text in a game, so write no `user-select` or `-webkit-tap-highlight-color`. Text fields stay selectable. Give the class `z-selectable` only to finished words a player may want to copy, such as a poem they wrote.
 
 ## Player names
 

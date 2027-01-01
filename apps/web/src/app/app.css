@@ -19,12 +19,85 @@
   --brand-soft: #e6ecfb;
   --gold: #ffd84d;
   --radius: 10px;
+
+  /* Motion. Everything that moves takes its timing from here. */
   --speed: 120ms;
+  --speed-press: 70ms;
+  --speed-in: 160ms;
+  --speed-out: 110ms;
+  --speed-sheet: 240ms;
+  --speed-sheet-out: 160ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.4, 0, 0.8, 0.6);
+  /* How a control changes state and answers a press. */
+  --shift:
+    background-color var(--speed) var(--ease), border-color var(--speed) var(--ease),
+    color var(--speed) var(--ease), box-shadow var(--speed) var(--ease),
+    opacity var(--speed) var(--ease), transform var(--speed-in) var(--ease),
+    scale var(--speed-in) var(--ease);
+  /* How far a pressed control gives. `--give` scales it for one control. */
+  --press: 0.03;
+  /* How a layer arrives and leaves. `--away`, `--away-scale`, and `--away-opacity` say from where. */
+  --appear: appear var(--speed-in) var(--ease);
+  --leave: leave var(--speed-out) var(--ease-out) forwards;
+  --fade: fade var(--speed-in) var(--ease);
+  --shade: rgba(24, 24, 27, 0.24);
   color-scheme: light;
+  /* Presses answer with the app's own feedback. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
     --speed: 0ms;
+    --speed-press: 0ms;
+    --speed-in: 0ms;
+    --speed-out: 0ms;
+    --speed-sheet: 0ms;
+    --speed-sheet-out: 0ms;
+    --press: 0;
+    --appear: none;
+    --leave: none;
+    --fade: none;
+  }
+}
+/* Each layer keeps its own starting point to itself. */
+@property --away {
+  syntax: "*";
+  inherits: false;
+}
+@property --away-scale {
+  syntax: "*";
+  inherits: false;
+}
+@property --away-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --left-from {
+  syntax: "*";
+  inherits: false;
+}
+@keyframes appear {
+  from {
+    opacity: var(--away-opacity, 0);
+    translate: var(--away, 0 6px);
+    scale: var(--away-scale, 1);
+  }
+}
+@keyframes leave {
+  from {
+    opacity: var(--left-from, 1);
+  }
+  to {
+    opacity: var(--away-opacity, 0);
+    translate: var(--away, 0 6px);
+    scale: var(--away-scale, 1);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
 
@@ -63,6 +136,90 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* Controls, bars, and decoration hold no text to select. Prose, values, and
+   results around them stay selectable. */
+:where(
+  button,
+  summary,
+  label,
+  legend,
+  nav,
+  [role="button"],
+  [role="tab"],
+  [role="tablist"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="slider"],
+  [role="menu"],
+  [role="menuitem"],
+  [role="listbox"],
+  [role="option"],
+  [role="toolbar"],
+  a[class]:not(.text-link),
+  .topbar,
+  .foot > a,
+  .dialog-head,
+  .toast,
+  .table-toast,
+  .spots,
+  .tabs,
+  .chips,
+  .pick-row,
+  .choice-row,
+  .pills,
+  .avatar,
+  .game-icon,
+  .game-frame,
+  .unselectable
+) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:where(button, summary, [role="button"], [role="option"], img.game-icon, .avatar img, .brand img) {
+  -webkit-touch-callout: none;
+}
+:where(img.game-icon, .avatar img, a[class] img, button img) {
+  -webkit-user-drag: none;
+}
+/* What is typed or meant to be copied stays selectable inside them. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]),
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  code,
+  pre,
+  .dialog,
+  .problem,
+  .selectable
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Every control eases between states and gives a little under a press. */
+:where(button, summary, a[class]:not(.text-link), nav a, input, textarea) {
+  transition: var(--shift);
+}
+:where(button, a.btn, .chips a, nav a):active:not(:disabled, [aria-disabled="true"]) {
+  scale: calc(1 - var(--press) * var(--give, 1));
+  transition-duration: var(--speed-press);
+}
+/* Wide controls give less, small ones more, and text answers by dimming. */
+:where(.actions-even > .btn, .cards > button, .tabs[data-fill] button, .pills .tabs button) {
+  --give: 0.5;
+}
+:where(.bar-compact, .row-btn) {
+  --give: 2.5;
+}
+:where(.text-link, .pick) {
+  --give: 0;
+}
+:where(.text-link, .row-link, .foot > a, summary):active {
+  opacity: 0.6;
 }
 
 .page {
@@ -126,7 +283,7 @@ textarea {
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .icon {
   flex: none;
@@ -139,14 +296,16 @@ textarea {
   background: var(--ink);
   color: var(--paper);
 }
-.btn-primary:hover:not(:disabled) {
+.btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled) {
   background: var(--ink-hover);
 }
 .btn-secondary {
   background: var(--paper);
   border-color: var(--line-strong);
 }
-.btn-secondary:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled),
+.btn-secondary:active:not(:disabled) {
   background: var(--soft);
 }
 .btn-quiet {
@@ -158,6 +317,7 @@ textarea {
   font-weight: 500;
 }
 .btn-quiet:hover:not(:disabled),
+.btn-quiet:active:not(:disabled),
 .btn-quiet[aria-expanded="true"],
 .btn-quiet[aria-pressed="true"] {
   background: var(--soft);
@@ -412,7 +572,7 @@ textarea {
   color: var(--muted-strong);
   font-size: 13.5px;
   font-weight: 500;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .nav a:hover {
   background: var(--soft);
@@ -439,9 +599,10 @@ textarea {
   color: var(--muted);
   font-weight: 600;
   cursor: pointer;
-  transition: color var(--speed);
+  transition: var(--shift);
 }
 .tabs button:hover,
+.tabs button:active,
 .tabs button[aria-pressed="true"] {
   color: var(--ink);
 }
@@ -507,13 +668,49 @@ textarea {
   line-height: 1.45;
   text-align: left;
   white-space: normal;
+  --away: 0 10px;
 }
 .dialog[open] {
   display: flex;
   flex-direction: column;
+  animation: var(--appear);
 }
-.dialog::backdrop {
-  background: rgba(24, 24, 27, 0.24);
+.dialog[open]::backdrop {
+  background: var(--shade);
+  animation: var(--fade);
+}
+.dialog[data-shaded]::backdrop {
+  animation: none;
+}
+/* The picture a closed layer leaves behind. See `motion.ts`. */
+.leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.leaving-shade {
+  position: fixed;
+  inset: 0;
+  background: var(--shade);
+  animation: fade var(--speed-in) var(--ease-out) reverse forwards;
+}
+/* Nothing inside it starts over. */
+[data-leaving][data-leaving] {
+  --appear: none;
+  --fade: none;
+  --shift: none;
+  animation: var(--leave);
+}
+details[open]::details-content {
+  animation: var(--fade);
 }
 .dialog-head {
   flex: none;
@@ -576,6 +773,7 @@ html:has(.dialog[open]) {
   padding: 10px 14px;
   border-radius: var(--radius);
   background: var(--soft);
+  animation: var(--fade);
   color: var(--muted-strong);
   font-size: 13.5px;
 }
@@ -607,6 +805,8 @@ html:has(.dialog[open]) {
   background: var(--paper);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
   font-weight: 500;
+  --away: 0 12px;
+  animation: var(--appear);
 }
 .toast > span {
   flex: 1;
@@ -677,6 +877,8 @@ html:has(.dialog[open]) {
   color: var(--ink);
   font-weight: 500;
   overflow-wrap: anywhere;
+  --away: 0 -4px;
+  animation: var(--appear);
 }
 .column > .problem {
   margin: 12px 0 20px;
@@ -842,11 +1044,11 @@ button.text-link {
   padding: 9px 10px;
   border-radius: 12px;
   font-weight: 550;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .row > .icon {
   color: #b4b4bc;
-  transition: color var(--speed);
+  transition: var(--shift);
 }
 @media (hover: hover) {
   a.row:hover {
@@ -929,10 +1131,7 @@ a.row:active {
   background: none;
   color: #a1a1aa;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background var(--speed),
-    color var(--speed);
+  transition: var(--shift);
 }
 @media (hover: hover) {
   .row-btn:hover {
@@ -996,12 +1195,20 @@ a.row:active {
   background: none;
   color: var(--muted);
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .pick:hover,
+.pick:active,
 .pick[aria-expanded="true"],
-.pick-row:hover .pick {
+.pick-row:hover .pick,
+.pick-row:active .pick {
   background: var(--soft);
+}
+.pick > .icon {
+  transition: var(--shift);
+}
+.pick[aria-expanded="true"] > .icon {
+  transform: rotate(180deg);
 }
 .pick b {
   overflow: hidden;
@@ -1057,16 +1264,14 @@ a.row:active {
   text-align: left;
   white-space: normal;
   outline: none;
-  animation: pick-in 120ms ease-out;
+  transform-origin: top;
+  --away: 0 -6px;
+  --away-scale: 0.97;
+  animation: var(--appear);
 }
 .pick-list[data-up] {
-  --from: 4px;
-}
-@keyframes pick-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--from, -4px));
-  }
+  transform-origin: bottom;
+  --away: 0 6px;
 }
 .pick-list > [role="option"] {
   display: flex;
@@ -1078,9 +1283,7 @@ a.row:active {
   border-radius: 8px;
   overflow-wrap: anywhere;
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--speed-press) var(--ease);
 }
 .pick-list > [aria-selected="false"] {
   padding-right: 42px;
@@ -1093,6 +1296,7 @@ a.row:active {
 }
 .pick-list > [role="option"]:active {
   background: var(--line-strong);
+  transition-duration: 0ms;
 }
 .pick-list .icon {
   stroke-width: 2.4;
@@ -1129,11 +1333,6 @@ a.row:active {
 .pick-list[data-sheet] .icon {
   width: 18px;
   height: 18px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pick-list {
-    animation: none;
-  }
 }
 /* A roomy form of choices, as before a game. The whole row opens its menu. */
 .options {
@@ -1177,9 +1376,8 @@ a.row:active {
 }
 .options .pick .icon {
   color: var(--muted);
-  transition: color var(--speed);
 }
-.options .pick-row:hover .pick .icon {
+.options .pick-row:is(:hover, :active) .pick .icon {
   color: var(--ink);
 }
 .options .pick:focus-visible {
@@ -1295,9 +1493,9 @@ a.row:active {
 }
 .cards > button {
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
-.cards > button:hover {
+.cards > button:is(:hover, :active) {
   background: #f7f7f8;
 }
 .cards > button[aria-pressed="true"] {
@@ -1337,6 +1535,7 @@ a.row:active {
   border: 1.5px solid #c4c4cc;
   border-radius: 50%;
   color: var(--paper);
+  transition: var(--shift);
 }
 .cards-mark .icon {
   stroke-width: 3;
@@ -1386,10 +1585,14 @@ a.row:active {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .chips button:hover:not(:disabled, [aria-pressed="true"]),
 .chips a:hover {
+  color: var(--ink);
+}
+.chips :is(button, a):active:not(:disabled, [aria-pressed="true"]) {
+  background: var(--line-strong);
   color: var(--ink);
 }
 .chips button[aria-pressed="true"] {
@@ -1495,7 +1698,7 @@ a.row:active {
   background: #d4d4d8;
   appearance: none;
   cursor: pointer;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .switch::after {
   content: "";
@@ -1506,7 +1709,9 @@ a.row:active {
   height: 16px;
   border-radius: 50%;
   background: var(--paper);
-  transition: transform var(--speed);
+  transition:
+    transform var(--speed-in) var(--ease),
+    width var(--speed-in) var(--ease);
 }
 .switch:disabled {
   opacity: 0.5;
@@ -1517,6 +1722,13 @@ a.row:active {
 }
 .switch:checked::after {
   transform: translateX(14px);
+}
+/* Pressed, the knob reaches toward where it will go. */
+.pick-row:active > .switch:enabled::after {
+  width: 19px;
+}
+.pick-row:active > .switch:enabled:checked::after {
+  transform: translateX(11px);
 }
 
 .prose {
@@ -1818,6 +2030,14 @@ a.row:active {
     margin: auto 0 0;
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
+    --away: 0 100%;
+    --away-opacity: 1;
+  }
+  .dialog[open] {
+    animation-duration: var(--speed-sheet);
+  }
+  .dialog[data-leaving][data-leaving] {
+    animation-duration: var(--speed-sheet-out);
   }
   .dialog-body:last-child {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));

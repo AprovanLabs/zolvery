@@ -200,7 +200,13 @@ test('opens everything in the top bar in the same dialog @phone', async ({ page,
     const view = page.viewportSize()!;
     if (isMobile) {
       expect(box.width).toBe(view.width);
-      expect(Math.round(box.y + box.height)).toBe(view.height);
+      // The sheet settles on the bottom edge.
+      await expect
+        .poll(async () => {
+          const b = (await dialog.boundingBox())!;
+          return Math.round(b.y + b.height);
+        })
+        .toBe(view.height);
     }
     looks.add(
       await dialog.evaluate((d) => {

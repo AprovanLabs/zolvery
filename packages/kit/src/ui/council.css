@@ -281,6 +281,7 @@
   border-right: 2px solid;
   border-bottom: 2px solid;
   rotate: 45deg;
+  transition: rotate calc(var(--z-speed) * 1.5) var(--z-ease);
 }
 .z-reference[open] summary::after {
   margin-top: 3px;

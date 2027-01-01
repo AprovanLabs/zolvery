@@ -118,7 +118,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   color: var(--muted-strong);
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .board-place:hover {
   background: var(--soft);
@@ -257,7 +257,7 @@ a.board-who:hover .board-name {
   padding: 6px 0;
   color: var(--muted-strong);
   font-weight: 550;
-  transition: color var(--speed);
+  transition: var(--shift);
 }
 .board-foot a:only-child {
   margin: 0 auto;
@@ -318,7 +318,7 @@ a.board-who:hover .board-name {
   padding: 16px;
   border: 1px solid var(--line-strong);
   border-radius: 14px;
-  transition: background var(--speed);
+  transition: var(--shift);
 }
 .board-card[data-rated] {
   background: color-mix(in srgb, var(--soft) 45%, var(--paper));
@@ -576,9 +576,7 @@ a.board-who:hover .board-name {
   background: var(--paper);
   font-weight: 550;
   cursor: pointer;
-  transition:
-    background var(--speed),
-    border-color var(--speed);
+  transition: var(--shift);
 }
 .board-rate button:hover {
   background: var(--soft);

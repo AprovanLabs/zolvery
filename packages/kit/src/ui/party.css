@@ -211,8 +211,6 @@ button.z-hide:disabled {
   z-index: 2;
   container-type: size;
   cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .z-cover > div {
   display: flex;
@@ -341,9 +339,6 @@ button.z-hide:disabled {
 }
 .z-handoff-hold {
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 .z-handoff .z-party-actions {
   min-height: 50px;
@@ -489,8 +484,6 @@ button.z-hide:disabled {
   grid-template: "card card" minmax(0, 1fr) "pass got" 72px / 1fr 1fr;
   gap: 14px;
   width: 100%;
-  user-select: none;
-  -webkit-user-select: none;
   touch-action: manipulation;
 }
 .z-turn-play[data-buttons="1"] {

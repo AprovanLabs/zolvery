@@ -13,6 +13,7 @@ import { useAction, useMedia } from '../app/actions';
 import { useApi, useLoad, useSession } from '../app/api';
 import type { EditorHandle, OtherBuild } from '../app/features';
 import { plural } from '../app/format';
+import { leaves } from '../app/motion';
 import { assists, Slot } from '../app/registry';
 import { BarButton, Button, ChoiceRow, Load, Notice, Page, Spinner, Tabs } from '../app/ui';
 import { Markdown } from '../play/markdown';
@@ -515,6 +516,7 @@ function Editor({ initial, assisted }: { initial: Draft; assisted: boolean }) {
           </section>
           {panel && (
             <aside
+              ref={leaves}
               className="ed-panel"
               aria-label={panel}
               onKeyDown={(e) => e.key === 'Escape' && setPanel(null)}

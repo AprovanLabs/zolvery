@@ -78,6 +78,7 @@
   --z-shadow-sm: 0 3px 0 var(--z-ink);
   --z-shadow: 0 var(--z-lift) 0 var(--z-ink);
   --z-shadow-lg: 0 5px 0 var(--z-ink);
+  --z-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --z-spring: cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 
