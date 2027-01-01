@@ -30,7 +30,7 @@ function widthIn(text: string) {
   let n = 0;
   for (const p of brief(text)) {
     if (typeof p !== 'string') {
-      n += 14 + p.rank.length * 8;
+      n += 16 + p.rank.length * 8;
       continue;
     }
     for (const ch of p)
@@ -125,7 +125,8 @@ export function optionsRow(
   labels: readonly string[],
   wide: number,
 ): { lead?: string; parts: string[] } | null {
-  const room = wide - 52;
+  // Wide pills draw options a little larger.
+  const room = wide > 480 ? (wide - 60) / 1.12 : wide - 52;
   if (labels.length === 1) return rowFits(labels, room - 84) ? { parts: [...labels] } : null;
   if (rowFits(labels, room)) return { parts: [...labels] };
   const cut = spread(labels);
@@ -171,14 +172,19 @@ export function pickChips(list: readonly Choice[]): Chip[] {
   return alike(out) ? out.map((c) => ({ label: c.label, text: c.label })) : out;
 }
 
+/** Whether a row of cards is long enough to overlap them like a hand. */
+export const fanned = (chips: readonly Chip[]) =>
+  chips.length > 10 && chips.every((c) => c.look === 'card');
+
 /** Whether chips sit side by side on one row beside a short prompt. */
 export function chipsFit(chips: readonly Chip[], wide: number) {
+  if (fanned(chips)) return chips.length * 19 + 5 <= wide - 12 - 64;
   const need = chips.reduce(
     (n, c) =>
       n +
       2 +
       (c.look === 'card'
-        ? 22
+        ? 21
         : c.look === 'die'
           ? 28
           : c.look

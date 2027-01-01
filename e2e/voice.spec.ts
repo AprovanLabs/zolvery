@@ -287,7 +287,18 @@ test.describe('voice control', () => {
           return f.y + f.height <= p.y + 1;
         })
         .toBe(true);
-      expect(await list.evaluate((l) => l.scrollHeight <= l.clientHeight + 1)).toBe(true);
+      await expect
+        .poll(() =>
+          list.evaluate((l) => {
+            const box = l.closest('.voice-pill')!.getBoundingClientRect();
+            const cards = [...l.children].map((c) => c.getBoundingClientRect());
+            return (
+              Math.max(...cards.map((c) => c.top)) - Math.min(...cards.map((c) => c.top)) < 8 &&
+              cards.every((c) => c.right <= box.right + 1 && c.bottom <= box.bottom + 1)
+            );
+          }),
+        )
+        .toBe(true);
       expect(await fits(page)).toBe(true);
     }
   });
@@ -308,7 +319,10 @@ test.describe('voice control', () => {
     const before = await page.locator('iframe').boundingBox();
     await say('something else entirely');
     await expect(pill()).toContainText('Choose 2');
-    await expect(page.locator('.voice-mark[data-soft]').nth(3)).toBeVisible();
+    // A day with very short answers fits them on one row.
+    await expect(
+      page.locator('.voice-mark[data-soft], .voice-list[data-form="row"]').first(),
+    ).toBeVisible();
     expect(await page.locator('iframe').boundingBox()).toEqual(before);
     await apart().toBe(true);
     await say('cancel');

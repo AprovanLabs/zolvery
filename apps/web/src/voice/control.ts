@@ -50,7 +50,6 @@ export type Face =
   | {
       kind: 'ask';
       title: string;
-      heard: string;
       options: string[];
       /** How the options are laid out. */
       form?: Form;
@@ -436,7 +435,6 @@ export function createControl(s: Setup) {
   const askFace = (q: NonNullable<typeof offered>): Extract<Face, { kind: 'ask' }> => ({
     kind: 'ask',
     title: q.title,
-    heard: q.heard,
     options: q.list.map((c) => c.label),
     form: q.form,
     ...(q.lead ? { lead: q.lead, parts: q.parts } : {}),

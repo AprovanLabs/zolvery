@@ -2,7 +2,7 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import type { CardLook } from 'zolvery/locate';
 import { still } from '../app/motion';
-import { brief, type Chip } from './chips';
+import { brief, type Chip, fanned } from './chips';
 import { type Control, type Face, type Form, listed, question } from './control';
 import { Glyph, type IconKey } from './icons';
 
@@ -247,7 +247,10 @@ function Options({ form, chosen, children }: { form: Form; chosen: boolean; chil
     if (form !== 'row') return;
     const all = [...box.current!.children] as HTMLElement[];
     for (const o of all) delete o.dataset.tight;
-    const long = all.some((o) => (o.lastElementChild as HTMLElement).offsetHeight > 36);
+    const long = all.some((o) => {
+      const t = o.lastElementChild as HTMLElement;
+      return t.offsetHeight > 34 || t.scrollWidth > t.clientWidth + 1;
+    });
     if (long) for (const o of all) o.dataset.tight = '';
   });
   return (
@@ -430,7 +433,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
             ) : (
               <>
                 <b className="voice-lead">{f.label}</b>
-                <ul className="voice-list" data-form="row">
+                <ul className="voice-list" data-form="row" data-fan={fanned(list) || undefined}>
                   {list.map((x, i) => (
                     <One key={x.label} chip={x} i={i} />
                   ))}
