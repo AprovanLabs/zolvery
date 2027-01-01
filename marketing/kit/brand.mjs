@@ -66,11 +66,14 @@ const ALL = {
   apple: badge('app-store.svg', 'Download on the App Store', 'Apple, the Apple logo, and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.'),
   google: badge('google-play.svg', 'Get it on Google Play', 'Google Play and the Google Play logo are trademarks of Google LLC.'),
 };
-const BADGES = CHOICES[STORES].map((s) => ALL[s]);
-export const CREDIT = BADGES.map((b) => b.credit).join(' ');
+/** The badges shown. `only` limits them to one choice, for media about a single platform. */
+const shown = (only) => CHOICES[STORES].filter((s) => !only || CHOICES[only].includes(s)).map((s) => ALL[s]);
+const credit = (list) => list.map((b) => b.credit).join(' ');
+export const CREDIT = credit(shown());
 
 /** The badge row as HTML for a frame of w×h, or '' when STORES is off. */
-export function storeBadges(w, h) {
+export function storeBadges(w, h, only) {
+  const BADGES = shown(only);
   if (!BADGES.length) return '';
   const H = h > w ? 88 : 72;
   const imgs = BADGES.map((b) => `<img alt="${b.alt}" src="${b.src}" style="display:block;flex:none;height:${H}px;width:${(H * b.ratio).toFixed(1)}px;max-width:none">`).join('');
@@ -78,11 +81,12 @@ export function storeBadges(w, h) {
 }
 
 /** The trademark line as HTML, pinned to the bottom of the frame. */
-export function storeCredit(w, h) {
+export function storeCredit(w, h, only) {
+  const BADGES = shown(only), CREDIT = credit(BADGES);
   if (!BADGES.length) return '';
   const V = h > w, W = V ? 820 : 1500;
   return `<div style="position:absolute;left:50%;bottom:${V ? 320 : 44}px;width:${W}px;margin-left:-${W / 2}px;font-size:${V ? 19 : 17}px;font-weight:400;line-height:1.35;letter-spacing:0;color:#7a7a84;text-align:center;text-wrap:balance">${CREDIT}</div>`;
 }
 
 /** What the end card needs, or null when badges are off. */
-export const stores = (w, h) => (BADGES.length ? { badges: storeBadges(w, h), credit: storeCredit(w, h), at: 0.8 } : null);
+export const stores = (w, h, only) => (shown(only).length ? { badges: storeBadges(w, h, only), credit: storeCredit(w, h, only), at: 0.8 } : null);

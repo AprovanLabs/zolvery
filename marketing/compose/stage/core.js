@@ -127,6 +127,40 @@ function centered(parent, c, W, H, pad, o = {}) {
   return board(parent, c, { ...F, x: (W - F.w) / 2, y: (H - F.h) / 2, ...o });
 }
 
+// ---- The watch
+
+const RIM = 0.07; // of the screen's width
+/** Outer size of a watch whose screen has shape `ar`, fitted inside maxW×maxH. */
+function wristSize(ar, maxW, maxH) {
+  const h = Math.min(maxH / (1 + 2 * RIM * ar), maxW / (ar * (1 + 2 * RIM))), w = h * ar, e = w * RIM;
+  return { w: w + 2 * e, h: h + 2 * e };
+}
+/**
+ * A plain watch case with a crown on its right. The first clip fills its screen. With several,
+ * `items` holds a board for each, stacked inside the screen. `turn(c, t)` rolls the crown's ridges.
+ */
+function wrist(parent, clips, { x, y, w: W2, h: H2 }) {
+  const w = W2 / (1 + 2 * RIM), e = w * RIM, h = H2 - 2 * e, r = w * 0.24, ch = H2 * 0.16;
+  const card = parent.appendChild(el('div', 'abs', '', { left: x, top: y, width: W2, height: H2 }));
+  const crown = card.appendChild(el('div', 'abs wrist-crown', '', { left: W2 - e, top: H2 * 0.27, width: e * 1.5, height: ch, borderRadius: e * 0.3 }));
+  card.append(el('div', 'abs wrist-case', '', { left: 0, top: 0, width: W2, height: H2, borderRadius: r + e, borderWidth: e * 0.55 }));
+  const one = clips.length === 1;
+  const screen = one ? card : card.appendChild(el('div', 'abs wrist-screen', '', { left: e, top: e, width: w, height: h, borderRadius: r }));
+  const items = clips.map((c) => {
+    const b = board(screen, c, one ? { x: e, y: e, w, h, radius: r, shadow: 'none' } : { x: 0, y: 0, w, h, radius: 0, shadow: 'none' });
+    b.card.style.background = '#000';
+    return b;
+  });
+  const pitch = ch / 9;
+  if (clips.some((c) => c.turns?.length)) crown.style.backgroundImage = `repeating-linear-gradient(#3a3a40 0 ${pitch * 0.55}px,#6a6a72 ${pitch * 0.55}px ${pitch}px)`;
+  const turn = (c, t) => {
+    let at = 0;
+    for (const k of c.turns || []) at += k.d * out((t - k.t) / 0.2);
+    crown.style.backgroundPositionY = at * pitch * 1.5 + 'px';
+  };
+  return { card, screen, items, w: W2, sw: w, turn, draw: items[0].draw };
+}
+
 // ---- The end card
 
 /** The closing card of every video: the logo draws on, then the lines rise in under it. */

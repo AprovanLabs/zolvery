@@ -30,6 +30,7 @@ pnpm marketing games                      # which games have a spec
 pnpm marketing render app-store --captures ~/captures  # App Store screenshots and preview
 pnpm marketing render play-store          # Google Play screenshots, graphics, preview, and demo
 pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple Watch demos
+pnpm marketing render watch-games         # single-game videos on the watch, no simulator
 ```
 
 | Command | Does |
@@ -48,7 +49,7 @@ pnpm marketing render watch --captures apps/ios/out/watch --stores ios  # Apple 
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `themes`, `ai-beta`, `app-store`, `play-store`, `watch`, `watch-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -244,6 +245,31 @@ Without a watch simulator, run the Apple Watch workflow in GitHub Actions with `
 Each clip comes with a `.json` of the same name that says when things happened. Those become marks, numbered from the second on: `tap`, `tap2`, `crown`, `won`, `open`, `back`, or the name given in a `mark:<name>` step. They also place the sounds. `cuts.json` overrides both, as for App Store media.
 
 `wrist()` in `compose/wrist.mjs` builds the set. A video is `{ music, scenes, end }` with scenes of `{ shot, head, from, to, speed, sound, enter }`, each as long as its footage and rounded to whole beats. A scene with `optional: true` is left out when its capture is missing. A still is `{ shots, more, make }`, where `more` lists optional captures and `make(src, has)` can ask for them, and `watch(src, width)` draws a screenshot in a plain case.
+
+### Single games on the watch
+
+`specs/watch-games/<slug>.ts` makes a single-game video of a game on the watch's list, with no simulator. `capture/wrist.ts` plays a seeded game and draws each picture with the server's own code (`soloPainter` in `apps/server/src/widgets/mini.ts`). `capture/wrist.html` adds the bar, the pressed spot, and the crown's outline as `apps/ios/Watch` draws them.
+
+```sh
+pnpm marketing tool find watch-games/four-in-a-row
+pnpm marketing render watch-games
+pnpm marketing deliver watch-games --to ~/videos
+```
+
+These follow the single-game series: the same length, formats, limits, music, and checks. `EDITIONS.watch` in `kit/series.mjs` gives them their own end card and post line, which leave out the catalog count because the watch carries fewer games, and shows only the App Store badge.
+
+`watchVideo()` takes `hook`, `caption`, `parts`, `mood`, and `quiet` as `video()` does, plus:
+
+| Field | Does |
+| --- | --- |
+| `takes` | `{ seed, at, n, lead, gap, tail, wait }`: plays `at` of your moves unseen, then films `n`. Times are seconds, and `wait` is how long the computers think |
+| `choose` | `(state, moves, i) => move` picks your moves. Without it the game's bot plays |
+| `crown` | Aims with the Digital Crown before each move, or before the moves listed |
+| `sound` | A sound for each move, or `(step, reply) => sound` |
+| `hold` | On a take, ends right after the last move, before the computers answer |
+| `find` | Searches given a game with `search(n, rate, { seeds, pick, show })`, which prints the best windows of `n` moves |
+
+`choose`, `crown`, and `sound` can be set for the whole video or for one take. Marks are `t0`, `t1`, ... where each turn begins, `m0`, `m1`, ... where each move lands, and `over`. A step in a search has `move`, the states `a` before, `mid` right after, and `b` after the reply, and `won`.
 
 ## Recorded AI runs
 

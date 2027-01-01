@@ -10,6 +10,7 @@ import {
   type WidgetStage,
 } from 'zolvery/platform';
 import {
+  botNames,
   carryMini,
   deriveSeed,
   hasMini,
@@ -157,7 +158,7 @@ export function miniFacts(f: MiniFrame, names: readonly string[]): Facts {
 
 /** Paints a layout as a stage. `path` is where its `open` areas lead. */
 export async function stagePicture(
-  draw: BoardArt,
+  draw: Pick<BoardArt, 'picture'>,
   l: MiniLayout,
   size: Size,
   facts: Facts,
@@ -188,6 +189,28 @@ export async function stagePicture(
     taps: [],
     holding: false,
     stage,
+  };
+}
+
+/** Draws a game against computers, which `version` holds the icon of. */
+export function soloPainter(
+  draw: Pick<BoardArt, 'picture'>,
+  { name, version, path }: { name: string; version: string; path: string },
+  screen: Screen,
+) {
+  const size = sizeOf(screen);
+  const watch = onWatch(screen);
+  return (f: MiniFrame, s: MiniSetup) => {
+    const names = botNames(f.seats);
+    const l = layMini(f, s, size, {
+      name,
+      names,
+      icon: 'icon',
+      tool: { again: true, label: f.over ? 'Play again' : 'New game' },
+      picker: screen.picker && !watch,
+      opens: !watch,
+    });
+    return stagePicture(draw, l, size, miniFacts(f, names), path, { icon: version });
   };
 }
 

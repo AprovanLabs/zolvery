@@ -84,6 +84,9 @@
 .l-store .text h1{line-height:1.06;width:100%}
 .wrist-case{background:#000;border-style:solid;border-color:#3a3a40;box-shadow:0 30px 80px rgba(24,24,27,.22)}
 .wrist-crown{background:#3a3a40}
+.wrist-screen{overflow:hidden;background:#000;transform:translateZ(0)}
+.on-watch .panel{overflow:visible;background:none;border-radius:0}
+.on-watch .tap{background:rgba(24,24,27,.28);border-color:#fff;box-shadow:0 0 0 3px rgba(24,24,27,.55),0 4px 18px rgba(24,24,27,.4)}
 .l-store .mock-bar{position:relative;display:flex;align-items:center;justify-content:space-between;padding:.5em 2.4em 0 2.8em}
 .l-store .mock-bar span{width:1.6em;height:.75em;border-radius:.22em;background:#18181b}
 .l-store .mock-html{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;display:flex;flex-direction:column}

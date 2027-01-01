@@ -2,7 +2,7 @@
 // with every sound placed on it. All layouts share this.
 import { END, FPS } from '../kit/env.mjs';
 import { SUB, TAGLINE } from '../kit/brand.mjs';
-import { BODY, ENDING, FORMATS, LIMITS } from '../kit/series.mjs';
+import { BODY, EDITIONS, FORMATS, LIMITS } from '../kit/series.mjs';
 import { cropOf, frameOf, meta, nameOf, still } from './takes.mjs';
 import { transitions } from './transitions.mjs';
 
@@ -62,6 +62,7 @@ function resolve(c, { dur, fit, unit = 1, taps = false, drags = false } = {}) {
     slug: m.slug, name: nameOf(m.slug), w: m.clip.width, h: m.clip.height, ...c,
     crop: cropOf(m, c.crop), ring, seg, hold,
     taps: hold || !(c.taps ?? taps) ? [] : m.taps.filter((p) => !(drags && p.drag)).map((p) => ({ x: p.x, y: p.y, t: timeOf(seg, p.f)?.t })).filter((p) => p.t !== undefined),
+    ...(m.turns && !hold ? { turns: m.turns.map(([f, d]) => ({ t: timeOf(seg, f)?.t, d })).filter((p) => p.t !== undefined) } : {}),
     drags: drags && !hold ? m.drags.filter((d) => d.length && d.at(-1)[0] >= seg[0][0] && d[0][0] <= seg.at(-1)[1]) : [],
   };
 }
@@ -173,7 +174,7 @@ function copy(kind, text, warn) {
 
 export function buildGame(plan) {
   const F = FORMATS[plan.format], warn = [], cues = [], unit = FPS, len = BODY / F.parts;
-  const id = (s) => `${plan.slug}.${s.take ?? plan.takes[0]}`;
+  const id = (s) => `${plan.id ?? plan.slug}.${s.take ?? plan.takes[0]}`, E = EDITIONS[plan.on ?? 'app'];
   if (plan.parts.length !== F.parts) throw new Error(`${plan.slug}: ${plan.format} takes ${F.parts} parts, not ${plan.parts.length}`);
   copy('hook', plan.hook, warn);
   copy('caption', plan.text, warn);
@@ -223,7 +224,7 @@ export function buildGame(plan) {
   const total = BODY + END;
   const review = [0, ...shots.flatMap((s) => (s.think ? [s.t0 + 1.5] : [s.t0 + s.dur * 0.3, s.t0 + s.dur * 0.65, s.t0 + s.dur - 0.25])), total - 0.1];
   return {
-    layout: 'single', w: 1080, h: 1920, slug: plan.slug, name: plan.name, format: plan.format, shots, heads, caps, body: BODY, total, cues, warn, review,
-    end: ending({ slug: plan.slug, name: plan.name, ...ENDING, narrow: true }),
+    layout: 'single', on: plan.on, stores: E.stores, w: 1080, h: 1920, slug: plan.slug, name: plan.name, format: plan.format, shots, heads, caps, body: BODY, total, cues, warn, review,
+    end: ending({ slug: plan.slug, name: plan.name, ...E.end, narrow: true }),
   };
 }

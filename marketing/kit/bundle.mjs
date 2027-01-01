@@ -10,6 +10,10 @@ const B = `${WORK}/build`;
 export const gameSpecs = () => readdirSync(`${KIT}/specs/games`).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3)).sort();
 export const sets = () => readdirSync(`${KIT}/specs`).filter((d) => d !== 'games' && statSync(`${KIT}/specs/${d}`).isDirectory()).sort();
 
+const setFiles = () => sets().flatMap((s) => readdirSync(`${KIT}/specs/${s}`).filter((f) => f.endsWith('.ts')).map((f) => `${s}/${f.slice(0, -3)}`));
+/** Single-game videos kept in other sets, such as watch-games/<slug>. Their file exports a video by default. */
+export const setVideos = () => setFiles().filter((id) => /^export default /m.test(readFileSync(`${KIT}/specs/${id}.ts`, 'utf8')));
+
 const specFile = (slug) => `${KIT}/specs/games/${slug}.ts`;
 /** Game specs this run loads, and why others could not load. */
 let only = [];
@@ -17,12 +21,13 @@ const broken = {};
 
 function specsModule() {
   const games = only.filter((g) => !broken[g]);
-  const files = sets().flatMap((s) => readdirSync(`${KIT}/specs/${s}`).filter((f) => f.endsWith('.ts')).map((f) => `${KIT}/specs/${s}/${f}`));
+  const ids = setFiles(), files = ids.map((id) => `${KIT}/specs/${id}.ts`);
   return [
     ...games.map((g, i) => `import g${i} from ${JSON.stringify(`${KIT}/specs/games/${g}.ts`)};`),
     ...files.map((f, i) => `import * as f${i} from ${JSON.stringify(f)};`),
     `export const specs = {${games.map((g, i) => `${JSON.stringify(g)}: g${i}`).join(',')}};`,
     `export const sets = [${files.map((_, i) => `f${i}.takes ?? {}`).join(',')}];`,
+    `export const videos = {${ids.map((id, i) => `${JSON.stringify(id)}: f${i}.default`).join(',')}};`,
   ].join('\n');
 }
 

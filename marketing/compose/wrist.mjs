@@ -2,30 +2,12 @@
 // records. A spec calls wrist() and exports the result. See README.md.
 import { FPS } from '../kit/env.mjs';
 import { DEVICE, cut, image, importImage, importRecording, logged, recording } from '../kit/device.mjs';
+import { wristSounds } from '../kit/wrist.mjs';
 import { plan } from '../audio/music.mjs';
 import { frameOf, meta, pic } from './takes.mjs';
 
 const LOOK = { watch: true, top: 210, gap: 0, label: 0, size: 104, lines: 2, below: 50, foot: 360, side: 340 };
 const END = { head: 'Quick games on your Apple Watch', sub: 'Free. No ads.' };
-
-/** Sounds for what the watch noted, as [sound, force]. A move sounds like the scene's `sound`. */
-function sounds(events, sound) {
-  const out = [];
-  events.forEach((e, i) => {
-    const rest = events.slice(i + 1), stop = rest.findIndex((x) => x.what === 'settled');
-    const within = stop < 0 ? [] : rest.slice(0, stop);
-    if (e.what === 'crown') out.push([e.at, 'tick', 0.45]);
-    else if (e.what === 'tap') { if (!within.some((x) => x.what === 'move')) out.push([e.at + 0.2, sound, 0.85]); }
-    else if (e.what === 'move') {
-      out.push([e.at, sound, 0.85]);
-      if (stop >= 0 && !within.some((x) => ['won', 'lost', 'drawn'].includes(x.what))) out.push([rest[stop].at, sound, 0.6]);
-    } else if (e.what === 'won') out.push([e.at + 0.15, 'win', 0.8]);
-    else if (e.what === 'lost' || e.what === 'drawn') out.push([e.at + 0.15, 'end', 0.7]);
-    else if (e.what === 'turn') out.push([e.at, sound, 0.7]);
-    else if (e.what === 'open' || e.what === 'back') out.push([e.at, 'brush', 0.4]);
-  });
-  return out;
-}
 
 /**
  * captures: { name: 'what it shows' }  Clips and screenshots by file name.
@@ -49,7 +31,7 @@ export function wrist({ captures, videos = {}, stills = {} }) {
       const { from = 0, to = 'end', speed = 1 } = { ...s, ...k };
       const secs = (frameOf(m, to, 0, FPS) - frameOf(m, from, 0, FPS)) / FPS / speed;
       const { events } = logged(shot);
-      const sfx = k.sfx ?? (events.length ? sounds(events, sound) : m.onsets.map((f) => [f / FPS, sound, 0.7]));
+      const sfx = k.sfx ?? (events.length ? wristSounds(events, sound) : m.onsets.map((f) => [f / FPS, sound, 0.7]));
       // Every cut lands on a beat, with the footage fitted to it.
       return { ...s, take, from, to, fit: true, sfx, taps: true, beats: Math.max(Math.ceil(2.2 / beat), Math.round(secs / beat)) };
     });

@@ -2,6 +2,7 @@
 // transitions, so videos differ by their game. Cuts push, text rolls, and nothing fades.
 LAYOUTS.single = () => {
 root.classList.add('f-' + S.format);
+if (S.on) root.classList.add('on-' + S.on);
 const PUSH = 0.42, LEAD = 0.14; // a cut starts just before its beat
 const whip = (x) => { x = clamp(x); return x < .5 ? 16 * x ** 5 : 1 - (-2 * x + 2) ** 5 / 2; };
 
@@ -29,11 +30,13 @@ function fitHeads(hs, size, min) {
   heads.style.height = hh + 'px';
 
   // Board panel, sized to the tallest shot. The whole stack is centered.
-  const slotH = 120, gap = 24, pad = 20, topH = top.offsetHeight, W = 1000;
+  // A watch stands on the page without a panel, and cuts slide across its screen.
+  const onWatch = S.on === 'watch';
+  const slotH = 120, gap = onWatch ? 30 : 24, pad = 20, topH = top.offsetHeight, W = 1000;
   const room = SAFE.bottom - SAFE.top - topH - slotH - 2 * gap;
-  const sizes = S.shots.map((s) => fit(s, W - 2 * pad, room - 2 * pad));
-  const ph = Math.min(room, Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
-  const pw = Math.min(W, Math.max(760, Math.max(...sizes.map((z) => z.w)) + 2 * pad));
+  const sizes = S.shots.map((s) => (onWatch ? wristSize(shape(s), 720, room - 8) : fit(s, W - 2 * pad, room - 2 * pad)));
+  const ph = onWatch ? sizes[0].h : Math.min(room, Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
+  const pw = onWatch ? sizes[0].w : Math.min(W, Math.max(760, Math.max(...sizes.map((z) => z.w)) + 2 * pad));
   const y0 = SAFE.top + (room - ph) / 2;
   top.style.top = y0 + 'px';
   const P = { x: (1080 - pw) / 2, y: y0 + topH + gap, w: pw, h: ph };
@@ -42,7 +45,13 @@ function fitHeads(hs, size, min) {
   // Consecutive shots without a cut move together.
   const groups = [];
   for (const s of S.shots) { if (!groups.length || s.cut) groups.push({ t0: s.t0, shots: [] }); groups.at(-1).shots.push(s); groups.at(-1).t1 = s.t0 + s.dur; }
+  const device = onWatch ? wrist(panel, S.shots, { x: 0, y: 0, w: P.w, h: P.h }) : null;
   for (const g of groups) {
+    if (device) {
+      g.e = device.screen.appendChild(el('div', 'scene'));
+      g.items = g.shots.map((s) => { const b = device.items[S.shots.indexOf(s)]; g.e.append(b.card); return { s, b }; });
+      continue;
+    }
     g.e = panel.appendChild(el('div', 'scene'));
     g.items = g.shots.map((s) => {
       const z = fit(s, P.w - 2 * pad, P.h - 2 * pad), share = (z.w * z.h) / ((W - 2 * pad) * (room - 2 * pad));
@@ -95,15 +104,22 @@ function fitHeads(hs, size, min) {
         g.e.style.display = vis ? 'block' : 'none';
         if (!vis) return;
         const speed = Math.sin(Math.PI * (i < 1 ? i : o));
-        g.e.style.transform = `translateX(${(1 - i - o) * (P.w + 20)}px) scale(${1 - 0.08 * speed})`;
+        g.e.style.transform = device ? `translateX(${(1 - i - o) * device.sw}px)` : `translateX(${(1 - i - o) * (P.w + 20)}px) scale(${1 - 0.08 * speed})`;
         let cur = g.items[0];
         for (const it of g.items) if (t >= it.s.t0) cur = it;
         for (const it of g.items) it.b.card.style.display = it === cur ? 'block' : 'none';
         cur.b.draw(Math.min(t - cur.s.t0, cur.s.dur));
         // A slow push-in, and a small bump when a play-along answer starts.
         const bump = F === 'playalong' && !cur.s.think ? 0.025 * (1 - out5((t - cur.s.t0) / 0.5)) : 0;
+        if (device) { if (i >= 0.5 && o < 0.5) device.turn(cur.s, t - cur.s.t0); return; }
         cur.b.card.style.transform = `scale(${0.985 + 0.025 * clamp((t - g.t0) / (g.t1 - g.t0)) + bump})`;
       });
+      if (device) {
+        // The case leans a little into each cut.
+        let lean = 0;
+        for (const g of groups.slice(1)) lean = Math.max(lean, Math.sin(Math.PI * clamp((t - g.t0 + LEAD) / PUSH)));
+        device.card.style.transform = `scale(${0.99 + 0.02 * clamp(t / S.body) - 0.03 * lean})`;
+      }
       items.forEach((c) => roll(c, t, slotH + 30));
       thinks.forEach(({ s, n, arc }) => {
         const lt = Math.max(0, t - s.t0), k = s.think, idx = Math.min(k - 1, Math.floor(lt));

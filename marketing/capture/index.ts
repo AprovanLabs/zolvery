@@ -9,3 +9,4 @@ export * as app from './app';
 export { runs, prompt } from '../kit/runs.mjs';
 export { stillFile } from '../kit/takes.mjs';
 export { ff } from '../kit/env.mjs';
+export { watchVideo, type WatchStep, type WatchLog, type WatchGame } from './wrist';
