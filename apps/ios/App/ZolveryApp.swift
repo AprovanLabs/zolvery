@@ -4,11 +4,15 @@ import UserNotifications
 
 @MainActor
 final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-  private static var mask: UIInterfaceOrientationMask = .portrait
+  private static var mask = orientations(pad: Room.pad, turns: false)
 
-  /// Keeps the app upright, except while a game that also plays sideways is open.
+  /// An iPad turns freely. An iPhone stays upright unless a game that also plays sideways is open.
+  nonisolated static func orientations(pad: Bool, turns: Bool) -> UIInterfaceOrientationMask {
+    pad ? .all : turns ? .allButUpsideDown : .portrait
+  }
+
   static func allow(_ turns: Bool) {
-    let next: UIInterfaceOrientationMask = turns ? .allButUpsideDown : .portrait
+    let next = orientations(pad: Room.pad, turns: turns)
     guard next != mask else { return }
     mask = next
     for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
@@ -164,7 +168,7 @@ private struct Tabs: View {
 
   private func stack<V: View>(_ t: Tab, @ViewBuilder _ root: () -> V) -> some View {
     NavigationStack(path: model.stack(t)) {
-      root().navigationDestination(for: Page.self) { p in
+      root().measured().navigationDestination(for: Page.self) { p in
         PageView(model: model, page: p, host: p.host, tab: t)
       }
     }
@@ -193,6 +197,9 @@ struct PageView: View {
           }
           .accessibilityLabel("Back")
           .accessibilityIdentifier("back")
+          .pointable()
+          .clearOfCorner()
+          .keyboardShortcut(Room.pad ? KeyboardShortcut("[", modifiers: .command) : nil)
           Spacer()
         }
       }

@@ -394,6 +394,12 @@ final class AppModel: ObservableObject {
     var items: [Any] = [Link(url: s.url, title: s.title)]
     if let text = s.text { items.insert(text, at: 0) }
     let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    // An iPad shows the sheet as a popover, which needs a place to stand.
+    if Room.pad, let pop = sheet.popoverPresentationController {
+      pop.sourceView = from.view
+      pop.sourceRect = CGRect(x: from.view.bounds.midX, y: from.view.bounds.midY, width: 0, height: 0)
+      pop.permittedArrowDirections = []
+    }
     return await withCheckedContinuation { c in
       var done = false
       sheet.completionWithItemsHandler = { _, completed, _, _ in

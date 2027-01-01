@@ -20,9 +20,9 @@ settings:
 
 # XcodeGen sets iPhone and iPad on each target, over any project-wide value.
 settingGroups:
-  iphone:
+  universal:
     base:
-      TARGETED_DEVICE_FAMILY: "1"
+      TARGETED_DEVICE_FAMILY: "1,2"
 
 targets:
   Zolvery:
@@ -36,7 +36,7 @@ targets:
       - sdk: DeclaredAgeRange.framework
         weak: true
     settings:
-      groups: [iphone]
+      groups: [universal]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -51,7 +51,7 @@ targets:
       - sdk: DeclaredAgeRange.framework
         weak: true
     settings:
-      groups: [iphone]
+      groups: [universal]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).messages
         ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
@@ -71,7 +71,7 @@ targets:
       - sdk: DeclaredAgeRange.framework
         weak: true
     settings:
-      groups: [iphone]
+      groups: [universal]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).widget
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -88,7 +88,7 @@ targets:
     dependencies:
       - target: Zolvery
     settings:
-      groups: [iphone]
+      groups: [universal]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).tests
         CODE_SIGN_ENTITLEMENTS: ""
@@ -101,7 +101,7 @@ targets:
     dependencies:
       - target: Zolvery
     settings:
-      groups: [iphone]
+      groups: [universal]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).uitests
         CODE_SIGN_ENTITLEMENTS: ""

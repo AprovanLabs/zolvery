@@ -4,11 +4,15 @@ struct YouView: View {
   @ObservedObject var model: AppModel
   @ObservedObject var push: Push
   @AppStorage(Haptics.key) private var haptics = true
+  @Environment(\.room) private var room
 
   private var player: Actor? { model.actor?.id == nil ? nil : model.actor }
 
   var body: some View {
     List {
+      if room.wide {
+        Section { Heading(title: "You", room: room).listRowInsets(EdgeInsets()) }
+      }
       Section {
         if let a = player {
           HStack(spacing: 14) {
@@ -57,8 +61,11 @@ struct YouView: View {
           }
         case .none: EmptyView()
         }
-        Toggle(isOn: $haptics) { Label("Haptics", systemImage: "iphone.radiowaves.left.and.right") }
-          .tint(.green)
+        // iPads have nothing to buzz with.
+        if !Room.pad {
+          Toggle(isOn: $haptics) { Label("Haptics", systemImage: "iphone.radiowaves.left.and.right") }
+            .tint(.green)
+        }
         item("Playing in Messages", "message") { model.help = true }
       }
 
@@ -81,7 +88,8 @@ struct YouView: View {
         }
       }
     }
-    .navigationTitle("You")
+    .centered(room)
+    .titled("You", room)
     .refreshable { await model.refresh() }
   }
 
