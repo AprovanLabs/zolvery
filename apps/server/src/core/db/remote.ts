@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { BUDGET } from '../config';
 import { JOURNAL_FILE, type Journal, type Mirror, mirrorJournal, openJournal } from '../journal';
-import { diskStorage, PREVIEW_DIR, type Storage, s3ConfigOf, storageOver } from '../storage';
-import { type S3Config, s3Backend, s3Client } from '../storage/s3';
+import { diskStorage, PREVIEW_DIR, type Storage, s3ConfigOf, storageAt } from '../storage';
+import { type S3Config, s3Client } from '../storage/s3';
 import { DB_FILE, SWAPPING, WORK_DIR } from '../store';
 import { interrupted } from './copy';
 import { dbConfig } from './dsql';
@@ -12,6 +12,14 @@ import { type PostgresAdapter, type PostgresOptions, postgresAdapter } from './p
 import type { Scope } from './schema';
 import { newer, openSqliteStore } from './sqlite';
 import { createStore, type Step, type Store } from './store';
+
+/**
+ * Turns on remote storage in the server and in `zolvery-backup`. Hosts take a
+ * working `migrate` to mean that this release can move to remote storage, so
+ * leave it off until every feature runs on Aurora DSQL. While off, `migrate`
+ * exits 2 and the server ignores `ZOLVERY_DB`.
+ */
+export const REMOTE: boolean = false;
 
 /** Present in `DATA_DIR` while data lives in remote storage. */
 export const MARKER = 'storage.json';
@@ -36,6 +44,12 @@ export function placementOf(env: NodeJS.ProcessEnv): Placement {
     files: s3ConfigOf(env),
   };
 }
+
+const LOCAL: Placement = { db: null, files: null };
+
+/** Where the server's data lives. While `REMOTE` is off, that is `DATA_DIR`. */
+export const serverPlacement = (env: NodeJS.ProcessEnv, on = REMOTE): Placement =>
+  on ? placementOf(env) : LOCAL;
 
 const adapterOf = (o: RemoteDb) => (o.open ?? postgresAdapter)(o);
 
@@ -129,7 +143,7 @@ export function connect(dataDir: string, p: Placement, migrations: 'apply' | 've
   const db: PostgresAdapter | null = p.db
     ? adapterOf({ connections: BUDGET.db.copyConnections, ...p.db, migrations })
     : null;
-  const files: Storage | null = p.files ? storageOver(s3Backend(p.files), dataDir) : null;
+  const files: Storage | null = p.files ? storageAt(p.files, dataDir) : null;
   const mirror = p.files ? s3Mirror(p.files) : null;
   return {
     db,
