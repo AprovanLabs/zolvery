@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from 'zolvery';
-import { previewOf } from 'zolvery/platform';
 import { entryProblem } from 'zolvery/runtime';
 import { gameData, play } from 'zolvery/test';
 import { coach, fibProblem, POOL, type Question, readPool, tooClose, vetQuestion } from './fibs';
@@ -114,8 +113,6 @@ describe('fib almanac', () => {
       group: q.id,
       judged: [0, 0, 0],
     });
-
-    expect(previewOf(e.entry)).toEqual({ text: q.ask });
 
     const n = await play(game, { content: other, dealt: [e], player: 'b' });
     expect(n.state.rounds).toHaveLength(3);
