@@ -343,7 +343,7 @@ final class WidgetTests: XCTestCase {
     let slug = start.state.game.slug
     XCTAssertEqual(start.state.picture.up, 0)
     XCTAssertEqual(start.state.pieces?.count, 2)
-    XCTAssertNotNil(Site.game(inPath: start.state.game.path))
+    XCTAssertEqual(Site.parts(start.state.game.path).first, "play")
     await real.act(slug, turn: 0, cell: try XCTUnwrap(start.state.picture.taps.first))
     let next = try await real.show(slug)
     XCTAssertNil(next.trouble)

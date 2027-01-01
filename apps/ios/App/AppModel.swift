@@ -11,8 +11,6 @@ enum Tab: Hashable { case games, turns, you }
 struct Page: Identifiable, Hashable {
   let id = UUID()
   let host: WebHost
-  /// Closes by itself once sign-in is done.
-  let signingIn: Bool
   let start: String
 
   static func == (a: Page, b: Page) -> Bool { a.id == b.id }
@@ -25,41 +23,50 @@ final class AppModel: ObservableObject {
 
   let api = API()
   let push: Push
-  let browser: Browser
+  let home: Home
   let age: AgeGate
   let listener = Listener(ears: SpeechEars())
-  @Published var tab: Tab = .games { didSet { listener.look() } }
+  @Published var tab: Tab = .games {
+    didSet {
+      listener.look()
+      uncover()
+    }
+  }
   @Published var catalog: Catalog?
   @Published var actor: Actor?
   @Published var tables: [TableSummary] = []
   @Published var invites: [TableInvite] = []
   @Published var offline = false
   @Published var loaded = false
-  @Published var pages: [Tab: [Page]] = [:] { didSet { listener.look() } }
-  @Published var recent: [String] = UserDefaults.standard.stringArray(forKey: "recent") ?? []
+  @Published var pages: [Tab: [Page]] = [:] {
+    didSet {
+      listener.look()
+      uncover()
+    }
+  }
   @Published var help = false
   @Published var turns = false
 
   private let network = NWPathMonitor()
   private var catalogAt = Date.distantPast
-  /// Whose favorites the browser last asked with. Nil asks again.
-  private var browsedFor: String?
+  private var covered = false
   /// Where a link or notification wanted to go before the age check was over.
   private var held: (() -> Void)?
 
   private init() {
     push = Push(api: api)
-    let client = api
-    browser = Browser { try await client.get(Browse.self, $0) }
+    home = Home(site: api.site, detour: HandoffSheet(site: api.site))
     age = AgeGate(.app, vault: api.vault)
     catalog = api.cachedCatalog
-    if let catalog { browser.use(catalog, personal: false) }
+    if Site.isCatalog(info.home) { home.start = info.home }
+    home.leave = { [weak self] in self?.exit($0) }
+    home.host.onOutside = { [weak self] in self?.outside($0) }
+    home.host.session.changed = { [weak self] in self?.keyWidgets() }
+    home.host.onCall = { [weak self] call in await self?.answerAtHome(call) ?? .failure(.failed) }
     push.changed = { [weak self] s in
       guard let self else { return }
       objectWillChange.send()
-      for p in pages.values.flatMap({ $0 }) {
-        Task { await p.host.send("push", ["state": s.rawValue]) }
-      }
+      for h in hosts { Task { await h.send("push", ["state": s.rawValue]) } }
     }
     listener.place = { [weak self] host in
       guard let self, pages.values.contains(where: { $0.contains { $0.host === host } }) else {
@@ -72,9 +79,9 @@ final class AppModel: ObservableObject {
       guard path.status == .satisfied else { return }
       Task { @MainActor in
         guard let self else { return }
-        if self.browser.problem != nil { self.browser.retry() }
-        guard self.offline || self.top?.host.failed == true else { return }
-        if let h = self.top?.host, h.failed { h.reload() }
+        let failed = [self.home.host, self.top?.host].compactMap { $0 }.filter(\.failed)
+        guard self.offline || !failed.isEmpty else { return }
+        for h in failed { h.reload() }
         await self.refresh()
       }
     }
@@ -102,6 +109,25 @@ final class AppModel: ObservableObject {
   var info: Pages { catalog?.pages ?? Pages() }
   var waiting: Int { tables.filter(\.myTurn).count + invites.count }
   var top: Page? { pages[tab]?.last }
+  var homeShown: Bool { tab == .games && top == nil }
+  private var hosts: [WebHost] { [home.host] + pages.values.flatMap { $0.map(\.host) } }
+
+  /// Tells the catalog when it comes back into view.
+  private func uncover() {
+    let was = covered
+    covered = !homeShown
+    if was && !covered { home.resume() }
+  }
+
+  /// A tap on the tab bar. Tapping Games again returns to the top of home.
+  var chosen: Binding<Tab> {
+    Binding(
+      get: { self.tab },
+      set: { t in
+        if t == .games && self.homeShown { self.home.show(self.home.start) }
+        self.tab = t
+      })
+  }
 
   func stack(_ t: Tab) -> Binding<[Page]> {
     Binding(get: { self.pages[t] ?? [] }, set: { self.set(t, $0) })
@@ -117,8 +143,6 @@ final class AppModel: ObservableObject {
         await p.host.session.sync()
         p.host.close()
       }
-      // Favorites change inside pages.
-      if actor?.hasAccount == true { browsedFor = nil }
       await refresh()
     }
   }
@@ -132,15 +156,9 @@ final class AppModel: ObservableObject {
       if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
         catalog = try await api.catalog()
         catalogAt = Date()
-        browsedFor = nil
       }
       let a = try await api.actor()
       actor = a
-      let who = a.hasAccount ? a.id ?? "" : ""
-      if let catalog, browsedFor != who {
-        browsedFor = who
-        browser.use(catalog, personal: a.hasAccount)
-      }
       if a.id == nil {
         tables = []
         invites = []
@@ -196,6 +214,7 @@ final class AppModel: ObservableObject {
     // A widget that couldn't load its game tries again.
     WidgetCenter.shared.reloadAllTimelines()
     for p in pages.values.flatMap({ $0 }) { p.host.resume() }
+    if homeShown { home.resume() }
     Task { await refresh() }
   }
 
@@ -215,12 +234,6 @@ final class AppModel: ObservableObject {
     }
   }
 
-  private func played(_ slug: String) {
-    guard recent.first != slug else { return }
-    recent = Array(([slug] + recent.filter { $0 != slug }).prefix(8))
-    UserDefaults.standard.set(recent, forKey: "recent")
-  }
-
   // MARK: Navigation
 
   /// Opens a path from a link, a notification, or the extension.
@@ -229,8 +242,8 @@ final class AppModel: ObservableObject {
     guard age.open else { return held = { [weak self] in self?.open(path) } }
     help = false
     let parts = Site.parts(path)
-    if browser.follow(path) || parts.isEmpty {
-      show(.games)
+    if Site.isCatalog(path) {
+      browse(path)
     } else if path == info.turns {
       show(.turns)
     } else if Site.table(inPath: path) != nil {
@@ -262,9 +275,21 @@ final class AppModel: ObservableObject {
     allowTurning(false)
   }
 
-  func open(_ game: Game, _ path: String? = nil) {
-    played(game.slug)
-    enter(tab, path ?? game.path)
+  private func browse(_ path: String) {
+    show(.games)
+    home.show(path)
+  }
+
+  /// Follows a link out of the catalog, once however often it is tapped.
+  private func exit(_ path: String) {
+    guard homeShown else { return }
+    switch Exit(path, turns: info.turns) {
+    case .catalog(let p): home.show(p)
+    case .turns: show(.turns)
+    case .push(let t, let p):
+      show(t)
+      enter(t, p)
+    }
   }
 
   /// Pushes a page over the current tab.
@@ -272,7 +297,7 @@ final class AppModel: ObservableObject {
 
   private func enter(_ t: Tab, _ path: String) {
     let h = WebHost(site: api.site, surface: .app, detour: HandoffSheet(site: api.site))
-    let page = Page(host: h, signingIn: Site.isSignIn(path), start: path)
+    let page = Page(host: h, start: path)
     h.onOutside = { [weak self] in self?.outside($0) }
     h.session.changed = { [weak self] in self?.keyWidgets() }
     h.onGone = { [weak self, weak h] in if let h { self?.listener.drop(h) } }
@@ -308,20 +333,19 @@ final class AppModel: ObservableObject {
   // MARK: Bridge
 
   private func answer(_ call: Call, _ page: Page, _ t: Tab) async -> Reply {
-    let state = { (s: PushState) -> Reply in .success(["state": s.rawValue]) }
     switch call {
     case .route(let p, _, _):
-      if let slug = Site.game(inPath: p) { played(slug) }
       if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
-      guard !page.host.following else { break }
-      // Tags, similar games, and favorites link to lists, which this app draws itself.
-      if !page.signingIn, pages[t]?.contains(page) == true, browser.follow(p) {
+      guard !page.host.following, pages[t]?.contains(page) == true else { break }
+      switch arrival(page, at: p) {
+      case .stay: break
+      case .close: Task { pop(page, t) }
+      case .catalog(let to):
+        // Tags, similar games, and favorites link into the catalog.
         Task {
-          if t != .games { pop(page, t) }
-          show(.games)
+          set(t, [])
+          browse(to)
         }
-      } else if arrived(page, at: p) {
-        Task { pop(page, t) }
       }
     case .session(let a):
       if a != actor {
@@ -329,15 +353,46 @@ final class AppModel: ObservableObject {
         Task {
           await refresh()
           // The page being left may notice a deleted account before the next one loads.
-          if !page.host.following, arrived(page, at: page.host.path) { pop(page, t) }
+          if !page.host.following, arrival(page, at: page.host.path) == .close { pop(page, t) }
         }
       }
-    case .share(let s):
-      return .success(["outcome": (await share(s)).rawValue])
     case .close:
       Task { set(t, []) }
     case .openApp(let p):
       page.host.go(p)
+    case .unavailable:
+      listener.look()
+    case .listen(let on, let hints):
+      return .success(["state": (await listener.listen(page.host, on, hints)).rawValue])
+    case .orientation(let on):
+      if top == page { allowTurning(on) }
+    default:
+      return await shared(call)
+    }
+    return .success([:])
+  }
+
+  private func answerAtHome(_ call: Call) async -> Reply {
+    switch call {
+    case .openApp(let p): exit(p)
+    case .close: home.show(home.start)
+    case .refreshed: home.settle()
+    case .session(let a):
+      if a != actor {
+        actor = a
+        Task { await refresh() }
+      }
+    default: return await shared(call)
+    }
+    return .success([:])
+  }
+
+  /// Calls every page of the app makes alike.
+  private func shared(_ call: Call) async -> Reply {
+    let state = { (s: PushState) -> Reply in .success(["state": s.rawValue]) }
+    switch call {
+    case .share(let s):
+      return .success(["outcome": (await share(s)).rawValue])
     case .pushState:
       return state(await push.refresh(player: actor?.id != nil))
     case .enablePush:
@@ -349,38 +404,16 @@ final class AppModel: ObservableObject {
       Task { if let all = try? await api.tables() { tables = all.filter { catalog?.game($0.game) != nil } } }
     case .seen(let id):
       await push.seen(id)
-    case .unavailable:
-      listener.look()
-    case .listen(let on, let hints):
-      return .success(["state": (await listener.listen(page.host, on, hints)).rawValue])
-    case .orientation(let on):
-      if top == page { allowTurning(on) }
     default: break
     }
     return .success([:])
   }
 
-  /// Whether a page has done its job and should give way to the native screen.
-  private func arrived(_ page: Page, at path: String) -> Bool {
-    let parts = Site.parts(path)
-    // The player still has a step to take there.
-    if Site.isUnfinished(path) { return false }
-    if page.signingIn {
-      guard actor?.hasAccount == true, !Site.isSignIn(path) else { return false }
-      // Sign-in that leads to a game or table carries on there.
-      return parts.isEmpty || parts == ["account"] || path == info.turns
-    }
-    if Site.parts(page.start).first == "account" {
-      return parts.isEmpty || (actor != nil && actor?.id == nil)
-    }
-    return parts.isEmpty || path == info.turns
+  private func arrival(_ page: Page, at path: String) -> Arrival {
+    Arrival(start: page.start, path: path, actor: actor, turns: info.turns)
   }
 
   // MARK: Sharing
-
-  func share(_ game: Game) {
-    Task { _ = await share(Sharing(url: api.site.url(game.path), title: game.name)) }
-  }
 
   func share(table: TableSummary) {
     let name = catalog?.name(table.game) ?? "Zolvery"

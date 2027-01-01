@@ -11,10 +11,8 @@ final class PadTests: XCTestCase {
       XCTAssertFalse(room.wide)
       XCTAssertEqual(room.edge, 16)
       XCTAssertEqual(room.tiles, 4)
-      XCTAssertEqual(room.icon, 72)
       XCTAssertEqual(room.rows, 1)
       XCTAssertEqual(room.sides(Room.column), 0)
-      XCTAssertEqual(room.feature(360, gap: 16), 320)
     }
   }
 
@@ -24,18 +22,14 @@ final class PadTests: XCTestCase {
     let large = Room(width: 1376)
     XCTAssertEqual(mini.tiles, 5)
     XCTAssertEqual(mini.rows, 2)
-    XCTAssertEqual(mini.features, 2)
     XCTAssertEqual(large.tiles, 8)
     XCTAssertEqual(large.rows, 3)
-    XCTAssertEqual(large.features, 3)
     XCTAssertEqual(large.inner, 1184)
     XCTAssertEqual(large.sides(Room.column), 368)
     for width in stride(from: CGFloat(601), through: 1400, by: 37) {
       let room = Room(width: width)
-      let tile = (room.inner + 8 - 16 * CGFloat(room.tiles - 1)) / CGFloat(room.tiles)
-      XCTAssertGreaterThan(tile, room.icon)
-      let card = room.feature(room.inner, gap: 16)
-      XCTAssertGreaterThan(card, 240)
+      let tile = (room.inner - 8 * CGFloat(room.tiles - 1)) / CGFloat(room.tiles)
+      XCTAssertGreaterThan(tile, 80)
     }
   }
 
