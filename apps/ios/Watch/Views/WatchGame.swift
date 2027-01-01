@@ -169,6 +169,7 @@ struct WatchGame: View {
           Label(t.final ? "Tap to start over" : t.brief, systemImage: t.icon)
             .font(.system(size: 13, weight: .semibold))
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .frame(height: 26)
