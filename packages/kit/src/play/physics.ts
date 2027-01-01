@@ -184,6 +184,58 @@ export interface FlySetup {
   drag?: number;
 }
 
+/** Something a falling body hit. */
+export interface Knock {
+  kind: 'edge' | 'wall' | 'post';
+  /** Index in the arena's `walls` or `posts`, or -1 for an edge. */
+  index: number;
+  /** Unit direction from the obstacle toward the body. */
+  normal: Point;
+  /** Seconds into the drop. */
+  t: number;
+}
+
+/** How one body falls. */
+export interface DropSetup {
+  /** Pull downward in units a second squared. Defaults to 1.2 times the arena's height. */
+  gravity?: number;
+  /** Speed at the start, in units a second. */
+  speed?: Point;
+  /** Most seconds. Defaults to 8. */
+  until?: number;
+  /** Share of speed lost each second. Defaults to 0.1. */
+  drag?: number;
+  /** Fastest the body may go. Defaults to twice the arena's height a second. */
+  fastest?: number;
+  /** Round places the body passes through, such as bells. */
+  marks?: readonly { at: Point; r: number }[];
+  /**
+   * Hears each knock before the body bounces. Change the body's speed, as a
+   * bumper or spring does, and return true to skip the usual bounce.
+   */
+  knock?: (body: Body, knock: Knock) => boolean | void;
+}
+
+/** What a drop did. */
+export interface Drop {
+  /** `hole`, `out` through an open edge, `rest`, or `time` when it ran out. */
+  end: 'hole' | 'out' | 'rest' | 'time';
+  /** Index of the hole, or -1. */
+  hole: number;
+  /** Seconds it took. */
+  time: number;
+  /** Where it ended. */
+  at: Point;
+  /** For each mark, the second the body first reached it, or -1. */
+  marks: number[];
+  /** For each post, the second the body first hit it, or -1. */
+  posts: number[];
+  /** For each wall, the second the body first hit it, or -1. */
+  walls: number[];
+  /** t, x, y in turn, 30 times a second. Give it to `sceneTrack`. */
+  track: number[];
+}
+
 /** A table made by `arena()`. */
 export interface Arena {
   readonly width: number;
@@ -199,6 +251,11 @@ export interface Arena {
    * short in state. Stops early when the body leaves play. For `tick()`.
    */
   fly(body: Body, seconds: number, o?: FlySetup): Bump[];
+  /**
+   * Lets one body fall under gravity until it drops in a hole, leaves, comes
+   * to rest, or runs out of time. The same drop always goes the same way.
+   */
+  drop(from: Point, o?: DropSetup): Drop;
   /** What body `body` would touch first going in direction (x, y). */
   cast(spots: readonly (Point | null)[], body: number, x: number, y: number, from?: Point): Contact;
   /** Whether a body could travel straight from `a` to `b`, ignoring holes and the bodies listed. */
@@ -425,8 +482,11 @@ export function arena(options: ArenaOptions): Arena {
   const py: number[] = [];
   const pr: number[] = [];
   const pb: number[] = [];
-  const addPost = (x: number, y: number, r: number, b: number) => {
+  /** The wall each post ends, or -1 - the index of a post of its own. */
+  const pof: number[] = [];
+  const addPost = (x: number, y: number, r: number, b: number, of: number) => {
     for (let i = 0; i < px.length; i++) if (px[i] === x && py[i] === y && pr[i] === r) return;
+    pof.push(of);
     px.push(x);
     py.push(y);
     pr.push(r);
@@ -446,10 +506,12 @@ export function arena(options: ArenaOptions): Arena {
     wbox[i * 4 + 2] = Math.max(w.from[0], w.to[0]) + R;
     wbox[i * 4 + 3] = Math.max(w.from[1], w.to[1]) + R;
     wbounce[i] = w.bounce ?? cushion;
-    addPost(w.from[0], w.from[1], 0, wbounce[i]);
-    addPost(w.to[0], w.to[1], 0, wbounce[i]);
+    addPost(w.from[0], w.from[1], 0, wbounce[i], i);
+    addPost(w.to[0], w.to[1], 0, wbounce[i], i);
   });
-  for (const p of options.posts ?? []) addPost(p.at[0], p.at[1], p.r, p.bounce ?? cushion);
+  (options.posts ?? []).forEach((p, i) => {
+    addPost(p.at[0], p.at[1], p.r, p.bounce ?? cushion, -1 - i);
+  });
   const np = px.length;
   const holes = options.holes ?? [];
   const nh = holes.length;
@@ -956,6 +1018,100 @@ export function arena(options: ArenaOptions): Arena {
     return bumps;
   };
 
+  const drop = (from: Point, o: DropSetup = {}): Drop => {
+    const g = o.gravity ?? H * 1.2;
+    const top = o.fastest ?? H * 2;
+    const steps = Math.round((o.until ?? 8) * PHYS_RATE);
+    const keep = Math.max(0, 1 - (o.drag ?? 0.1) * dt);
+    const marks = o.marks ?? [];
+    const b: Body = { x: from[0], y: from[1], vx: o.speed?.[0] ?? 0, vy: o.speed?.[1] ?? 0 };
+    const out: Drop = {
+      end: 'time',
+      hole: -1,
+      time: 0,
+      at: [b.x, b.y],
+      marks: marks.map(() => -1),
+      posts: (options.posts ?? []).map(() => -1),
+      walls: walls.map(() => -1),
+      track: [0, b.x, b.y],
+    };
+    // A gentle landing keeps nothing, so bodies roll down slopes.
+    const soft = g * dt * 4;
+    let t = 0;
+    let gone = false;
+    const setup: FlySetup = {
+      bump(body, hit) {
+        if (hit.out) {
+          gone = true;
+          out.end = hit.kind === 'hole' ? 'hole' : 'out';
+          out.hole = hit.kind === 'hole' ? hit.index : -1;
+          return;
+        }
+        let kind: Knock['kind'] = 'edge';
+        let index = -1;
+        let e = cushion;
+        if (hit.kind === 'wall') {
+          kind = 'wall';
+          index = hit.index;
+          e = wbounce[index];
+        } else if (hit.kind === 'post') {
+          const of = pof[hit.index];
+          kind = of >= 0 ? 'wall' : 'post';
+          index = of >= 0 ? of : -1 - of;
+          e = pb[hit.index];
+        }
+        const seen = kind === 'wall' ? out.walls : kind === 'post' ? out.posts : null;
+        if (seen && seen[index] < 0) seen[index] = t;
+        const [kx, ky] = hit.normal;
+        if (o.knock?.(body, { kind, index, normal: [kx, ky], t }) === true) return true;
+        const into = -(body.vx * kx + body.vy * ky);
+        if (into <= 0) return false;
+        const back = (1 + (into < soft ? 0 : e)) * into;
+        body.vx += back * kx;
+        body.vy += back * ky;
+        return true;
+      },
+    };
+    let ax = b.x;
+    let ay = b.y;
+    let idle = 0;
+    for (let i = 0; i < steps && !gone; i++) {
+      t = (i + 1) * dt;
+      b.vy += g * dt;
+      b.vx *= keep;
+      b.vy *= keep;
+      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      if (v > top) {
+        b.vx *= top / v;
+        b.vy *= top / v;
+      }
+      fly(b, dt, setup);
+      for (let m = 0; m < marks.length; m++) {
+        if (out.marks[m] >= 0) continue;
+        const dx = b.x - marks[m].at[0];
+        const dy = b.y - marks[m].at[1];
+        const r = marks[m].r + R;
+        if (dx * dx + dy * dy <= r * r) out.marks[m] = t;
+      }
+      if (i % 2 === 1) out.track.push(t, b.x, b.y);
+      out.time = t;
+      if (++idle === PHYS_RATE / 2) {
+        const dx = b.x - ax;
+        const dy = b.y - ay;
+        if (!gone && dx * dx + dy * dy < (R * R) / 4) {
+          out.end = 'rest';
+          break;
+        }
+        ax = b.x;
+        ay = b.y;
+        idle = 0;
+      }
+    }
+    if (out.track[out.track.length - 3] < out.time) out.track.push(out.time, b.x, b.y);
+    out.at = [b.x, b.y];
+    return out;
+  };
+
   const cast = (
     spots: readonly (Point | null)[],
     body: number,
@@ -1095,6 +1251,7 @@ export function arena(options: ArenaOptions): Arena {
     options,
     roll,
     fly,
+    drop,
     cast,
     clear,
     free,

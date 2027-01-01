@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type { Scene } from '../api';
 import {
   DRAWING,
   type Drawing,
@@ -22,6 +23,7 @@ import { useRoom } from '../view/room';
 import { cx, vars } from './base';
 import { Ink, inkBox, penWidth, rawPath, strokePath } from './ink';
 import { ToolButton } from './puzzle';
+import { SceneShapes } from './scene';
 
 export interface SketchPadOptions extends DrawingLimits {
   /**
@@ -177,6 +179,7 @@ export function SketchPad({
   hint,
   label = 'Drawing pad',
   height,
+  marks,
   className,
   children,
 }: {
@@ -189,6 +192,8 @@ export function SketchPad({
   label?: string;
   /** Most pixels the pad takes with its tools. By default it leaves room for a prompt and buttons. */
   height?: number;
+  /** Shapes over the paper that the pen draws through, in the drawing's units. */
+  marks?: Scene;
   className?: string;
   children?: ReactNode;
 }) {
@@ -379,6 +384,11 @@ export function SketchPad({
             <Mark key={i} stroke={s} />
           ))}
           <path ref={line} />
+          {marks && (
+            <g pointerEvents="none">
+              <SceneShapes scene={marks} t={marks.time ?? 0} />
+            </g>
+          )}
           {cursor && !locked && (
             <circle
               className="z-sketchpad-cursor"

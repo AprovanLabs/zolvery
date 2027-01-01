@@ -51,7 +51,7 @@ export function chachaBlock(key: Uint32Array, counter: number, nonce: Uint32Arra
 }
 
 /** Independent streams from one seed. */
-export const Stream = { play: 0, bot: 1, content: 2 } as const;
+export const Stream = { play: 0, bot: 1, content: 2, personal: 3 } as const;
 export type StreamId = (typeof Stream)[keyof typeof Stream];
 
 export interface ChanceStream extends Random {

@@ -42,6 +42,37 @@
   text-align: center;
 }
 
+.z-entry-form {
+  gap: 10px;
+}
+.z-entry-part {
+  display: grid;
+  gap: 4px;
+  font: var(--z-font-label);
+  text-align: left;
+}
+.z-entry-line {
+  display: flex;
+  align-items: center;
+}
+.z-entry-part[data-ending] .z-entry-line {
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}
+.z-entry-part[data-ending] .z-entry-line:has(input[aria-invalid="true"]) {
+  border-color: var(--z-red);
+}
+.z-entry-part[data-ending] input {
+  border: 0;
+  background: none;
+}
+.z-entry-line b {
+  flex: none;
+  padding-right: 14px;
+  font: 800 18px / 1.2 var(--z-body);
+}
+
 .z-entries {
   display: grid;
   grid-template-columns: repeat(var(--z-cols, 2), minmax(0, 1fr));

@@ -242,7 +242,13 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Community voting
 
-- A board with `entry` and `votes` collects what players made and lets others rate it. The host draws the voting.
+- A board with `entry` and `votes` collects what each player made and lets others judge it. The host draws the ballot, results, and sharing, so the game only makes the entry. Use one seat, `daily`, `period: 'day'` or `'week'`, and `when: (_, f) => f.daily`.
+- Choose `votes.style`: `pick` for a favorite of two or three (`batch`), `rate` with three `labels`, `split` for two `choices` where the most even split wins, or `play` to judge inside the match. Add `ask` for the question over the ballot.
+- `entry` returns text, lines, or an `Entry` with `title`, `text`, `lines`, `caption`, `drawing`, `scene`, `choices`, or `reveal`. `prompt` returns what everyone answered. Give three to six `examples`.
+- Check text with `readText`. Take one line with `<EntryField />` and several with `<EntryForm parts={[{ label: 'First' }, { label: 'Second' }]} onSend={(t) => move('submit', t)} />`.
+- Build pictures as a `Scene` of shapes in the named paints and show the same scene with `<SceneView scene />`. `placeShapes` puts parts together. `arena().drop(from)` lets a body fall, and `sceneTrack(drop.track)` turns its path into a shape's `move`.
+- For riddles, bluffs, and puzzles, add `deal: { count: 3, secret, judge }` with style `play`. `setup` reads `ctx.dealt` and keeps it in state. Hide secrets in `view`. `judge` returns one number per dealt entry. `examples` are `{ entry, secret }`. When `ctx.challenge` is true, end after the one dealt entry. `ctx.personal` gives each player their own chance.
+- Test with `play(game, { dealt: [{ entry, secret }], player: 'b' })`.
 
 ### Link previews
 

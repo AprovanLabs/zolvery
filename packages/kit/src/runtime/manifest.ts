@@ -10,6 +10,7 @@ import {
   type MatchConfig,
   type MatchKind,
   RUNTIME_VERSION,
+  type VoteManifest,
 } from './protocol';
 import { TEAM_NAMES } from './teams';
 
@@ -20,6 +21,71 @@ const int = (v: unknown, fallback: number, max: number, what: string): number =>
 };
 
 const KINDS: readonly MatchKind[] = ['daily', 'solo', 'online'];
+
+const STYLES = ['pick', 'rate', 'split', 'play'] as const;
+const LABELS = ['Meh', 'Good', 'Great'];
+
+/** Vote rules of a board with a style. */
+function styled(id: string, v: any, period: unknown, deal: any): VoteManifest['votes'] {
+  const style = oneOf(v.style, STYLES, 'pick', 'style');
+  check(period !== 'all', `${id} needs a period such as day or week`);
+  check(v.tally === undefined || v.tally === 'average', `${id} ranks by average`);
+  check(v.start === undefined, `${id} takes no start with a style`);
+  let labels: string[] | undefined;
+  let range: [number, number] = [0, 1];
+  if (style === 'rate') {
+    labels = v.labels ?? LABELS;
+    check(
+      Array.isArray(labels) && isInt(labels.length, 2, 5) && labels.every((l) => isText(l, 16)),
+      `${id} needs 2 to 5 labels of at most 16 characters`,
+    );
+    labels = labels.slice();
+    range = [1, labels.length];
+  } else check(v.labels === undefined, `Only rate takes labels in ${id}`);
+  if (v.range !== undefined) {
+    check(Array.isArray(v.range) && v.range.length === 2, `Invalid vote range in ${id}`);
+    const [min, max] = v.range;
+    if (style === 'play') {
+      check(isInt(min, -100, 100) && isInt(max, min + 1, 100), `Invalid vote range in ${id}`);
+      range = [min, max];
+    } else check(min === range[0] && max === range[1], `${style} in ${id} sets its own range`);
+  }
+  check(v.ask === undefined || isText(v.ask, 80), `ask in ${id} is at most 80 characters`);
+  check(
+    v.unit === undefined || (style === 'play' && isText(v.unit, 20)),
+    `unit in ${id} is a short word for play`,
+  );
+  const j = v.judging ?? {};
+  check(
+    isObject(j) && (j.after === undefined || typeof j.after === 'boolean'),
+    `Invalid judging in ${id}`,
+  );
+  const hours = j.hours ?? (j.after ? 24 : style === 'play' ? 0 : 12);
+  check(isInt(hours, j.after ? 1 : 0, 168), `judging.hours in ${id} is from 0 to 168`);
+  let batch = 1;
+  if (style === 'pick') {
+    batch = v.batch ?? 2;
+    check(isInt(batch, 2, 4), `batch in ${id} is from 2 to 4`);
+  } else if (style === 'play') batch = deal.count;
+  else check(v.batch === undefined || v.batch === 1, `${style} in ${id} shows one entry at a time`);
+  const entrantsOnly = v.entrantsOnly ?? style !== 'play';
+  check(typeof entrantsOnly === 'boolean', `entrantsOnly in ${id} must be true or false`);
+  return {
+    style,
+    range,
+    perPlayer: style === 'play' ? batch : int(v.perPlayer, 8, 100, 'perPlayer'),
+    ...(v.perEntry === undefined ? {} : { perEntry: int(v.perEntry, 0, 1e6, 'perEntry') }),
+    tally: 'average',
+    minimum: int(v.minimum, style === 'split' ? 4 : 2, 1000, 'minimum'),
+    batch,
+    entrantsOnly,
+    ...(v.ask === undefined ? {} : { ask: v.ask as string }),
+    ...(labels ? { labels } : {}),
+    ...(v.unit === undefined ? {} : { unit: v.unit as string }),
+    judging: { ...(j.after ? { after: true } : {}), hours },
+    ...(v.showcase === undefined ? {} : { showcase: int(v.showcase, 0, 20, 'showcase') }),
+  };
+}
 
 function board(b: any): ManifestBoard {
   check(isObject(b) && isId(b.id) && isText(b.title, 60), 'Each board needs an id and a title');
@@ -34,7 +100,40 @@ function board(b: any): ManifestBoard {
   check(isId(ranking), `Invalid ranking in ${b.id}`);
   if (b.kind === 'votes') {
     const v = b.votes;
+    const format =
+      b.format === undefined
+        ? {}
+        : {
+            format: oneOf(b.format, ['text', 'verse', 'list', 'tags'] as const, 'text', 'format'),
+          };
+    check(
+      (v?.style === 'play') === (b.deal !== undefined),
+      `${b.id} needs both deal and style play`,
+    );
+    if (isObject(v) && v.style !== undefined) {
+      let deal: VoteManifest['deal'];
+      if (b.deal !== undefined) {
+        check(isObject(b.deal), `Invalid deal in ${b.id}`);
+        const count = int(b.deal.count ?? null, 0, LIMITS.dealt, 'deal.count');
+        deal = {
+          count,
+          ...(b.deal.each === undefined ? {} : { each: int(b.deal.each, 0, count, 'deal.each') }),
+        };
+      }
+      return {
+        ...base,
+        ranking,
+        kind: 'votes',
+        votes: styled(b.id, v, base.period, deal),
+        ...format,
+        ...(deal ? { deal } : {}),
+      };
+    }
     check(isObject(v) && Array.isArray(v.range), `${b.id} needs vote rules`);
+    check(
+      ['ask', 'labels', 'unit', 'judging', 'showcase'].every((k) => v[k] === undefined),
+      `${b.id} needs a style for ask, labels, unit, judging, or showcase`,
+    );
     const [min, max] = v.range;
     check(isInt(min, -100, 100) && isInt(max, min + 1, 100), `Invalid vote range in ${b.id}`);
     check(v.start === undefined || isInt(v.start, min, max), `Invalid vote start in ${b.id}`);
@@ -56,11 +155,7 @@ function board(b: any): ManifestBoard {
         ...(v.start === undefined ? {} : { start: v.start as number }),
         ...(v.entrantsOnly ? { entrantsOnly: true } : {}),
       },
-      ...(b.format === undefined
-        ? {}
-        : {
-            format: oneOf(b.format, ['text', 'verse', 'list', 'tags'] as const, 'text', 'format'),
-          }),
+      ...format,
     };
   }
   check(b.kind === 'score', `Unknown board kind in ${b.id}`);
@@ -105,6 +200,11 @@ export function normalizeManifest(m: any): Manifest {
   const boards: ManifestBoard[] = (Array.isArray(m.boards) ? m.boards : []).map(board);
   check(boards.length <= LIMITS.boards, 'Too many boards');
   check(new Set(boards.map((b) => b.id)).size === boards.length, 'Board ids must be unique');
+  const dealing = boards.filter((b) => b.kind === 'votes' && b.deal);
+  check(
+    !dealing.length || (dealing.length === 1 && max === 1 && !m.realtime),
+    'A game deals entries on one board, for one seat, in turns',
+  );
   const optional = m.daily?.optional === true;
   check(!optional || min === 1, 'A game with an optional daily match needs to allow one seat');
 
@@ -262,6 +362,10 @@ export const counts = (b: ManifestBoard, kind: MatchKind) => !b.only || b.only.i
 /** Whether any of a game's boards can be reached in this kind of match. */
 export const ranks = (m: Manifest, kind: MatchKind) =>
   matchKinds(m).includes(kind) && m.boards.some((b) => counts(b, kind));
+
+/** The board that deals entries into a game's matches. */
+export const dealOf = (m: Pick<Manifest, 'boards'>): VoteManifest | undefined =>
+  m.boards.find((b): b is VoteManifest => b.kind === 'votes' && !!b.deal);
 
 /** Whether an author can supply content for this game's daily matches. */
 export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;

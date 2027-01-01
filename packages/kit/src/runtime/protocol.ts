@@ -5,6 +5,7 @@ import type {
   Move,
   Period,
   Result,
+  Sample,
   Seat,
   Setting,
   Settings,
@@ -32,6 +33,9 @@ export const LIMITS = {
   settings: 12,
   moves: 64,
   examples: 10,
+  /** Entries dealt into one match, and characters of one's secret. */
+  dealt: 12,
+  secret: 8000,
 } as const;
 
 /** The kinds of ranked match: the day's, one person (perhaps with bots), or several people. */
@@ -63,7 +67,11 @@ export type ManifestBoard =
       votes: Required<Pick<VoteRules, 'range' | 'perPlayer' | 'tally' | 'minimum'>> &
         Omit<VoteRules, 'range' | 'perPlayer' | 'tally' | 'minimum'>;
       format?: EntryFormat;
+      /** Present on boards that deal entries into matches. */
+      deal?: { count: number; each?: number };
     });
+
+export type VoteManifest = Extract<ManifestBoard, { kind: 'votes' }>;
 
 /** What the platform knows about a game without running it. Derived from the code. */
 export interface Manifest {
@@ -114,6 +122,12 @@ export interface MatchConfig {
   daily?: boolean;
   /** Author-supplied daily content. Overrides `daily.content`. */
   content?: Json;
+  /** Seeds the player's own chance. Without it, `seed` does. */
+  personal?: Seed;
+  /** Entries dealt into the match. Examples fill the rest. */
+  dealt?: Sample<Json, Json>[];
+  /** Plays only the dealt entry, unranked. */
+  challenge?: boolean;
 }
 
 /** The complete, serializable state of a match. Holds secrets; never send it to a view. */
@@ -132,6 +146,10 @@ export interface Match {
   seq: number;
   /** Real-time steps taken. */
   step: number;
+  /** How many entries were dealt, examples included. */
+  dealt?: number;
+  /** Host ids of the dealt entries that came from players, in order. */
+  dealing?: string[];
 }
 
 export interface LoggedMove {
@@ -147,9 +165,17 @@ export type BoardEntry =
       board: string;
       seat: Seat;
       kind: 'votes';
+      /** Null when the match only judged dealt entries. */
       entry: Json;
       /** The board's examples, carried by its first entry. */
       examples?: Json[];
+      prompt?: Json;
+      secret?: Json;
+      group?: string;
+      /** A value for each dealt entry. */
+      judged?: (number | null)[];
+      /** Host ids of the dealt entries `judged` begins with. */
+      dealing?: string[];
     };
 
 export type Step = { ok: true; match: Match } | { ok: false; reason: string };

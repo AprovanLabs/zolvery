@@ -133,6 +133,120 @@ export function EntryField({
   );
 }
 
+/** One box of an `EntryForm`. */
+export interface EntryPart {
+  /** Shown above the box, such as "Sly half". */
+  label: string;
+  placeholder?: string;
+  /** Limits for this box alone. */
+  limits?: TextLimits;
+  /** Fixed words that end the line, shown after the box and left out of the text sent. */
+  ending?: string;
+}
+
+/**
+ * Several text boxes sent together, such as two choices or the lines of a
+ * poem. Checks each with `textProblem` and keeps the draft across a reload.
+ * `check` adds the game's own reason to refuse the whole.
+ */
+export function EntryForm({
+  parts,
+  onSend,
+  limits,
+  check,
+  id = '',
+  initial,
+  button = 'Submit',
+  disabled,
+  className,
+}: {
+  parts: readonly EntryPart[];
+  /** Sends the tidied texts in order. */
+  onSend: (texts: string[]) => Promise<Outcome> | void;
+  limits?: TextLimits;
+  check?: (texts: string[]) => string | null | undefined;
+  id?: string | number;
+  initial?: readonly string[];
+  button?: ReactNode;
+  disabled?: boolean;
+  className?: string;
+}): JSX.Element {
+  const kept = `form:${parts[0]?.label ?? ''}`.slice(0, 100);
+  const [texts, setTexts] = useDraft<string[]>(
+    parts.map((_, i) => initial?.[i] ?? ''),
+    id,
+    kept,
+  );
+  const [problem, setProblem] = useDraft<{ at: number; why: string } | null>(null, id);
+  const form = useRef<HTMLFormElement>(null);
+  const tell = (at: number, why: string) => {
+    setProblem({ at, why });
+    if (form.current) shake(form.current);
+    form.current?.querySelectorAll('input')[at]?.focus({ preventScroll: true });
+  };
+  const send = useSend((o) => {
+    if (o.ok) dropDraft(kept, id);
+    else tell(-1, o.reason);
+  });
+  const submit = () => {
+    if (disabled) return;
+    const clean = parts.map((_, i) => cleanText(texts[i] ?? ''));
+    for (let i = 0; i < parts.length; i++) {
+      const why = textProblem(clean[i], parts[i].limits ?? limits);
+      if (why) return tell(i, why);
+    }
+    const why = check?.(clean);
+    if (why) return tell(-1, why);
+    setProblem(null);
+    send(() => Promise.resolve(onSend(clean)).then((o) => o ?? { ok: true }));
+  };
+  return (
+    <form
+      ref={form}
+      className={cx('z-entry z-entry-form', className)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {parts.map((p, i) => (
+        <label key={i} className="z-entry-part" data-ending={p.ending ? true : undefined}>
+          {!p.ending && <span>{p.label}</span>}
+          <span className="z-entry-line">
+            <input
+              aria-label={p.label}
+              aria-invalid={problem?.at === i || undefined}
+              placeholder={p.placeholder ?? (p.ending ? p.label : undefined)}
+              value={texts[i] ?? ''}
+              maxLength={longestText(p.limits ?? limits)}
+              disabled={disabled}
+              autoComplete="off"
+              enterKeyHint={i < parts.length - 1 ? 'next' : 'send'}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing || i === parts.length - 1)
+                  return;
+                e.preventDefault();
+                form.current?.querySelectorAll('input')[i + 1]?.focus();
+              }}
+              onChange={(e) => {
+                setTexts(parts.map((_, j) => (j === i ? e.target.value : (texts[j] ?? ''))));
+                if (problem) setProblem(null);
+              }}
+            />
+            {p.ending && <b>{p.ending}</b>}
+          </span>
+        </label>
+      ))}
+      <p className="z-entry-problem" role="alert">
+        {problem?.why}
+      </p>
+      <Button primary type="submit" disabled={disabled || texts.some((t) => !t.trim())}>
+        {button}
+      </Button>
+    </form>
+  );
+}
+
 export interface EntryCard {
   /** What was written or drawn. Leave out while it is hidden or missing. */
   text?: ReactNode;

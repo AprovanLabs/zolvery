@@ -48,6 +48,7 @@ export {
   useReplay,
   useShots,
 } from './replay';
+export { SceneView } from './scene';
 export * from './sheet';
 export * from './sport';
 export { Steady } from './steady';

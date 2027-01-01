@@ -15,6 +15,7 @@ import {
 } from './check';
 import { checkWanted, gather, type LoadData } from './data';
 import { createGuest } from './engine';
+import { checkEntry, checkGroup, checkJudged, checkSecret } from './entry';
 import { normalizeManifest } from './manifest';
 import {
   LIMITS,
@@ -111,6 +112,10 @@ const guards: { [K in Operation]: Guard<K> } = {
       seq: 0,
       step: 0,
     };
+    if (out.dealt !== undefined) {
+      check(isInt(out.dealt, c.dealt?.length ?? 0, LIMITS.dealt), 'Invalid dealt entries');
+      base.dealt = out.dealt;
+    }
     return keep(base, out, 0, 0);
   },
   move: (out, { match }) => {
@@ -137,6 +142,15 @@ const guards: { [K in Operation]: Guard<K> } = {
           kind: 'votes',
           entry: copy(e.entry, 'The entry', LIMITS.moveBytes),
           ...(e.examples === undefined ? {} : { examples: checkExamples(e.examples) }),
+          ...(e.prompt === undefined ? {} : { prompt: checkEntry(e.prompt) }),
+          ...(e.secret === undefined ? {} : { secret: checkSecret(e.secret) }),
+          ...(e.group === undefined ? {} : { group: checkGroup(e.group) }),
+          ...(e.judged === undefined
+            ? {}
+            : {
+                judged: checkJudged(e.judged, match.dealt ?? 0),
+                ...(match.dealing ? { dealing: match.dealing.slice() } : {}),
+              }),
         };
       check(isNum(e.tiebreak), 'Invalid tiebreak');
       if (e.kind === 'time') return { ...at, kind: 'time', tiebreak: e.tiebreak };
