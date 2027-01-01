@@ -86,23 +86,29 @@ test('drags, uses keys, and follows hints in FreeCell @phone', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+/**
+ * Milliseconds between moves when playing out a whole game. The host drops
+ * whatever a frame sends past 60 messages a second, and sounds take up to 15.
+ */
+const PACE = 50;
+
 async function clearPeaks(game: FrameLocator) {
-  await game.locator('body').evaluate(async () => {
-    const tick = () => new Promise((r) => setTimeout(r, 10));
+  await game.locator('body').evaluate(async (_, pace) => {
+    const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
     const find = (q: string) => document.querySelector<HTMLElement>(q);
-    for (let i = 0; i < 60; i++) {
-      const next = find('[data-fits] button') ?? find('.tp-foot button');
-      if (!next) return;
-      const before = document.querySelector('.z-stats')!.textContent + next.outerHTML;
+    const pick = () => find('[data-fits] button') ?? find('.tp-foot button');
+    // Every move changes the score or the count left in the stock.
+    const seen = () => find('.z-stats')!.textContent + find('.tp-foot')!.textContent;
+    for (let next = pick(); next; next = pick()) {
+      const before = seen();
       next.click();
-      for (let k = 0; k < 200; k++) {
+      await tick(pace);
+      for (let k = 0; pick() && seen() === before; k++) {
+        if (k === 300) throw new Error('The board stalled');
         await tick();
-        const now = find('[data-fits] button') ?? find('.tp-foot button');
-        if (!now || document.querySelector('.z-stats')!.textContent + now.outerHTML !== before)
-          break;
       }
     }
-  });
+  }, PACE);
   const finish = game.getByRole('button', { name: /^Finish with/ });
   if (await finish.isVisible()) await finish.click();
 }
@@ -134,8 +140,8 @@ test('clears a board of Mahjong Solitaire @phone', async ({ page }) => {
   await game.getByRole('button', { name: 'Undo' }).click();
   await expect(game.getByRole('img', { name: /^Cleared: 0 of/ })).toBeVisible();
 
-  await game.locator('body').evaluate(async () => {
-    const tick = () => new Promise((r) => setTimeout(r, 10));
+  await game.locator('body').evaluate(async (_, pace) => {
+    const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
     const all = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
     const until = async (ok: () => boolean) => {
       for (let i = 0; i < 300 && !ok(); i++) await tick();
@@ -149,9 +155,10 @@ test('clears a board of Mahjong Solitaire @phone', async ({ page }) => {
       a.click();
       await until(() => a.getAttribute('aria-pressed') === 'true');
       b.click();
+      await tick(pace);
       await until(() => all('.ms-spot').length < n);
     }
-  });
+  }, PACE);
   await expect(page.getByText(/^Cleared with \d+ hints/)).toBeVisible();
   expect(errors).toEqual([]);
 });
