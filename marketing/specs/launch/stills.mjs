@@ -58,7 +58,7 @@ const posts = {
     tile(P.football, 'American Football', 'Draw your own plays', cov('50% 70%')),
     tile(P.crok, 'Crokinole', 'Flick discs at the center', { round: true, pad: 10 }),
   ], 'gap:18px 24px') }),
-  'posts/post-ur': () => post({ kicker: gname('royal-game-of-ur'), head: 'This board is about 4,500 years old.', sub: 'Race seven pieces home. Land on a rival to send it back to the start.', body: shot(P.ur, { pad: 36 }) }),
+  'posts/post-ur': () => post({ kicker: gname('royal-game-of-ur'), head: 'This board is 4,500 years old.', sub: 'Race seven pieces home. Land on a rival to send it back to the start.', body: shot(P.ur, { pad: 36 }) }),
   'posts/post-afterletter': () => post({ kicker: gname('afterletter'), head: 'Every letter you use changes.', foot: 'A new puzzle every day.', body: fitted(
     `<div class="lab">Spell PLANET</div>${card(P.afterBefore, 'width:560px')}${arrow('down', 48)}<div class="lab">Now P is R and A is E</div>${card(P.afterAfter, 'width:560px')}`, stack, snug) }),
   'posts/post-sports': () => post({ head: `Sports you can play ${WHERE}.`, body: grid(2, [
@@ -107,7 +107,7 @@ const gallery = {
     tile(P.crowMap, 'Crowflight', 'Find the shortest trip', { cover: true, pos: '50% 55%' }),
     tile(P.crok, 'Crokinole', 'Flick discs at the center', { round: true, pad: 10 }),
   ]) }),
-  'gallery/02-royal-game-of-ur': () => side({ kicker: k('royal-game-of-ur'), head: 'This board is about 4,500 years old.', sub: 'Land on a rival to send it back to the start.', left: 360, body: shot(P.urHit, { pad: 28 }) }),
+  'gallery/02-royal-game-of-ur': () => side({ kicker: k('royal-game-of-ur'), head: 'This board is 4,500 years old.', sub: 'Land on a rival to send it back to the start.', left: 360, body: shot(P.urHit, { pad: 28 }) }),
   'gallery/03-afterletter': () => top({ head: 'Every letter you use turns into the next one.', size: 44, css: small, body: fitted(
     col(card(P.afterBefore, 'width:620px'), 'Spell PLANET') + `<div style="margin-bottom:130px">${arrow('right', 64)}</div>` + col(card(P.afterFlip, 'width:620px'), 'P becomes R, A becomes E'), 'gap:32px;align-items:flex-end') }),
   'gallery/04-hockey': () => top({ head: 'Play three-on-three hockey with friends.', size: 46, css: small, body: fitted(

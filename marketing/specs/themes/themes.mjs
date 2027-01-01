@@ -87,7 +87,7 @@ const themes = {
     dir: 'board-games', music: 'old-table', cut: 'slide', tap: 'place',
     caption: `${COUNT} free games ${WHERE}, including backgammon and the Royal Game of Ur.`,
     shots: [
-      { take: 'ur', beats: 6, inset: 0.025, from: 14, to: 150, head: 'This game is about 4,500 years old', cap: 'Race seven pieces home' },
+      { take: 'ur', beats: 6, inset: 0.025, from: 14, to: 150, head: 'This game is 4,500 years old', cap: 'Race seven pieces home' },
       { take: 'color', beats: 6, from: 10, to: 160, sfx: [15, 41, 67, 93, 119].flatMap((f, i) => [[f, 'tok', 0.8, i], [f + 5, 'stack', 0.6, i]]), head: 'Pick a color to spread', cap: 'Take more than half the board' },
       { take: 'sura', beats: 6, from: 10, to: 150, head: 'Loop the corners to capture', cap: 'A strategy game from Java' },
       { take: 'marbles', beats: 5, seg: [[12, 62, 1], [85, 150, 1.2]], head: 'Hop across the star', cap: 'Chain as many jumps as you can' },

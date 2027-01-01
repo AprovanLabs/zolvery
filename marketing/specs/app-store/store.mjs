@@ -39,7 +39,7 @@ const captures = {
 const screenshots = [
   { name: 'catalog', shot: 'catalog', head: `${COUNT} games, from solitaire to hockey` },
   { name: 'chat', shot: 'chat-thread', head: 'Play a friend right in your chat' },
-  { name: 'ur', shot: 'ur', head: 'This board is about 4,500 years old' },
+  { name: 'ur', shot: 'ur', head: 'This board is 4,500 years old' },
   { name: 'afterletter', shot: 'afterletter', head: 'Every letter you use changes' },
   { name: 'hockey', shot: 'hockey', head: 'Pass across and score' },
   { name: 'cabbage', shot: 'cabbage', head: 'A new puzzle every day' },
@@ -58,7 +58,7 @@ const imessage = [
 const previews = {
   overview: { music: 'kitchen-table', scenes: [
     { shot: 'catalog', beats: 6, head: `${COUNT} games in one app` },
-    { shot: 'ur', beats: 8, head: 'This board is about 4,500 years old' },
+    { shot: 'ur', beats: 8, head: 'This board is 4,500 years old' },
     { shot: 'afterletter', beats: 8, head: 'Every letter you use changes' },
     { shot: 'hockey', beats: 8, head: 'Pass across and score' },
     { shot: 'cabbage', beats: 8, head: 'Keep the goats off the cabbages' },
