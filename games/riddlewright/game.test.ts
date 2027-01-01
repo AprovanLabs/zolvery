@@ -1,16 +1,8 @@
 import { expect, it } from 'vitest';
 import { play } from 'zolvery/test';
-import {
-  advise,
-  bankAt,
-  bankSize,
-  clueProblem,
-  contentAt,
-  contentFor,
-  giveaway,
-  isRight,
-} from './clues';
+import { bankAt, bankSize, contentAt, contentFor, isRight, PER_DAY } from './clues';
 import { game } from './game';
+import { advise, clueProblem, giveaway } from './words';
 
 const sample = (word: string) => ({
   entry: { lines: ['A sly little line', 'A plainer little line'], reveal: word },
@@ -158,9 +150,10 @@ it('reads uploaded content and refuses bad shapes', async () => {
   await expect(play(game, { content: { words: ['gazebo'] } })).rejects.toThrow();
 });
 
-for (let part = 0; part < 6; part++)
+const PARTS = 24;
+for (let part = 0; part < PARTS; part++)
   it(`has sound built-in clues, part ${part + 1}`, () => {
-    for (let i = part; i < bankSize(); i += 6) {
+    for (let i = part; i < bankSize(); i += PARTS) {
       const c = bankAt(i);
       expect(clueProblem(c.clue, c), c.word).toBeNull();
       expect(advise(c.clue, c, 0).kind, c.word).toBe('ready');
@@ -169,8 +162,16 @@ for (let part = 0; part < 6; part++)
 
 it('never asks for a clue to a word just solved', () => {
   for (let d = 0; d < 40; d++) {
-    const c = contentAt(d);
+    const c = contentAt(d * 3);
     const words = new Set([...c.words, ...c.examples].map((w) => w.word));
     expect(words.size).toBe(c.words.length + c.examples.length);
   }
+});
+
+it('offers fresh words for at least 120 days', async () => {
+  const m = await play(game);
+  expect(m.manifest.daily!.distinct).toBeGreaterThanOrEqual(120);
+  const seen = new Set<string>();
+  for (let d = 0; d < 120; d++) for (const w of contentAt(d).words) seen.add(w.word);
+  expect(seen.size).toBe(120 * PER_DAY);
 });

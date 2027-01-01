@@ -1,30 +1,9 @@
-// The built-in clues, and the checks on clues and guesses.
-import {
-  cleanText,
-  dayNumber,
-  type Entry,
-  foldText,
-  nearWord,
-  sameWord,
-  sharesRoot,
-  type TextLimits,
-  textProblem,
-  wordKey,
-} from 'zolvery';
+// The built-in clues, the content of a day, and how guesses score.
+import { cleanText, dayNumber, type Entry, nearWord, textProblem, wordKey } from 'zolvery';
 import bank from './clues.txt';
+import lookalikes from './others.txt';
+import { CLUE, type Prompt } from './words';
 
-export const FEWEST = 3;
-export const MOST = 12;
-export const CLUE: TextLimits = { longest: 80, words: MOST, noun: 'clue' };
-
-/** A secret word dealt to a writer. */
-export type Prompt = {
-  word: string;
-  /** Other answers that count. */
-  also: string[];
-  /** Words that give it away too easily in the sly half. */
-  obvious: string[];
-};
 /** Everything needed to play a clue. */
 export type Secret = { word: string; also: string[]; clue: string[] };
 
@@ -71,7 +50,7 @@ export const contentFor = (day: string) => contentAt(dayNumber(day));
 /** A wider pool for practice, clear of the days around `day`. */
 export function practiceFor(day: string): Content {
   const n = dayNumber(day);
-  const sets = [6, 7, 8, 9, 10].map((k) => contentAt(n + k));
+  const sets = [20, 21, 22, 23, 24].map((k) => contentAt(n + k));
   return {
     words: sets.flatMap((c) => c.words),
     examples: sets.flatMap((c) => c.examples.slice(0, 2)),
@@ -135,12 +114,8 @@ export function readSecret(secret: unknown, entry: unknown): Secret | null {
   return { word: secret.word, also, clue: [clue[0], clue[1]] };
 }
 
-// Real words one letter away from an answer in the bank.
-const OTHERS = new Set(
-  'money locket socket wicket clown drown brown frown demon melon trail quail email stomp cramp tramp guilt built cloth broth union paddle battle rattle nettle settle mutton groom bloom fiddle riddle handle camper danger ranger manger weaver willow billow ratio patio stink slink trunk coast roast toast chest racket packet mallet pallet'.split(
-    ' ',
-  ),
-);
+// Real words one slip away from an answer in the bank.
+const ALIKE = ` ${lookalikes.trim()} `;
 
 /** Whether a guess is right. A slip that spells another known word stays wrong. */
 export function isRight(guess: string, s: Pick<Secret, 'word' | 'also'>): boolean {
@@ -148,115 +123,7 @@ export function isRight(guess: string, s: Pick<Secret, 'word' | 'also'>): boolea
   const key = wordKey(guess);
   if (answers.some((a) => a === guess || wordKey(a) === key)) return true;
   if (!answers.some((a) => nearWord(guess, a))) return false;
-  return !OTHERS.has(guess) && !SOURCE.includes(`\n${guess}|`);
-}
-
-// Everyday words that only happen to begin or end a longer answer.
-const PLAIN = new Set(
-  'also been come does each even ever every from have here into just know like look made make many more most much must once only over same some such take than that them then there these they this very want well went were what when where which will with your'.split(
-    ' ',
-  ),
-);
-
-const tokens = (text: string) => foldText(text.replace(/'s\b/g, '')).split(' ').filter(Boolean);
-
-/** The word in `text` that gives the answer away, or null. */
-export function giveaway(text: string, p: Pick<Prompt, 'word' | 'also'>): string | null {
-  const words = tokens(text);
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    if (sameWord(w, p.word) || p.also.some((a) => sameWord(w, a))) return w;
-    if (!PLAIN.has(w) && sharesRoot(w, p.word)) return w;
-    // "light house" and "k i t e".
-    let run = w;
-    for (let j = i + 1; j < words.length && run.length < p.word.length; j++) {
-      run += words[j];
-      if (run.length >= p.word.length - 1 && sameWord(run, p.word)) return p.word;
-    }
-  }
-  return null;
-}
-
-export const wordCount = (text: string) => {
-  const t = cleanText(text);
-  return t ? t.split(' ').length : 0;
-};
-
-export const HALVES = ['sly half', 'plain half'];
-
-/** Why one half can't be sent, or null. */
-export function halfProblem(raw: unknown, i: number, p: Pick<Prompt, 'word' | 'also'>) {
-  if (typeof raw === 'string' && !cleanText(raw)) return `Write the ${HALVES[i]}`;
-  const why = textProblem(raw, CLUE);
-  if (why) return why;
-  const text = cleanText(raw as string);
-  const leak = giveaway(text, p);
-  if (leak) return `"${leak}" gives away the answer`;
-  if (wordCount(text) < FEWEST) return `Use at least ${FEWEST} words in the ${HALVES[i]}`;
-  return null;
-}
-
-/** Why a clue can't be sent, or null. */
-export function clueProblem(raw: unknown, p: Pick<Prompt, 'word' | 'also'>): string | null {
-  if (!Array.isArray(raw) || raw.length !== 2) return 'Write both halves of your clue';
-  return (
-    halfProblem(raw[0], 0, p) ??
-    halfProblem(raw[1], 1, p) ??
-    (sameWord(raw[0], raw[1]) ? 'Make the two halves different' : null)
-  );
-}
-
-const meaty = (text: string) =>
-  tokens(text)
-    .filter((w) => w.length > 3 && !PLAIN.has(w))
-    .map(wordKey);
-
-export const ANGLES = [
-  'Describe it as if it had a job.',
-  'Say what it would complain about.',
-  'Compare it to something it is nothing like.',
-  'Tell what happens to it on a bad day.',
-  'Describe it as an alien might.',
-  'Say where it hides and who finds it.',
-  'Give it a personality.',
-  'Say what it is missing or waiting for.',
-];
-
-export interface Advice {
-  text: string;
-  /** `stop` blocks sending, `warn` only suggests. */
-  kind: 'stop' | 'warn' | 'tip' | 'ready';
-  /** The half it is about, or -1. */
-  at: number;
-}
-
-/** Live help while a clue is written. */
-export function advise(draft: readonly string[], p: Prompt, angle: number): Advice {
-  const [sly, plain] = draft.map(cleanText);
-  for (const [at, t] of [sly, plain].entries()) {
-    if (!t) continue;
-    const why = halfProblem(t, at, p);
-    // Being short is only a problem once the writer moves on.
-    const short = wordCount(t) < FEWEST && !giveaway(t, p) && !textProblem(t, CLUE);
-    if (why && !(short && (at === 1 || !plain))) return { text: `${why}.`, kind: 'stop', at };
-  }
-  const easy = tokens(sly).find((w) => p.obvious.some((o) => sameWord(w, o)));
-  if (easy)
-    return {
-      text: `"${easy}" may be too easy. Save it for the plain half?`,
-      kind: 'warn',
-      at: 0,
-    };
-  if (wordCount(sly) < FEWEST) return { text: ANGLES[angle % ANGLES.length], kind: 'tip', at: 0 };
-  if (wordCount(plain) < FEWEST)
-    return { text: 'Now say it plainly, so most people get it.', kind: 'tip', at: 1 };
-  const why = clueProblem([sly, plain], p);
-  if (why) return { text: `${why}.`, kind: 'stop', at: 1 };
-  const before = meaty(sly);
-  const after = meaty(plain);
-  if (after.filter((w) => before.includes(w)).length >= 2)
-    return { text: 'Both halves sound alike. Try a fresh angle.', kind: 'warn', at: 1 };
-  return { text: 'Ready. Best when solvers need both halves.', kind: 'ready', at: -1 };
+  return !ALIKE.includes(` ${guess} `) && !SOURCE.includes(`\n${guess}|`);
 }
 
 /** How one solver did on a clue. */

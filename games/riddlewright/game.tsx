@@ -21,30 +21,23 @@ import {
   type ViewProps,
 } from 'zolvery';
 import {
-  ANGLES,
-  advise,
   bankSize,
-  CLUE,
   type Content,
-  clueProblem,
   contentFor,
   entryOf,
-  FEWEST,
   houseClue,
   isRight,
-  MOST,
   type Outcome,
   PER_DAY,
   POINTS,
-  type Prompt,
   practiceFor,
   RATINGS,
   readContent,
   readSecret,
   type Secret,
-  wordCount,
   worth,
 } from './clues';
+import { ANGLES, advise, CLUE, clueProblem, FEWEST, MOST, type Prompt, wordCount } from './words';
 import './style.css';
 
 const ROUNDS = 3;
