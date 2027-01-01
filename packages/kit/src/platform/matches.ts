@@ -13,7 +13,7 @@ export interface LiveMatch {
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
-  /** Present in a daily match started without an account. It never counts, even after signing in. */
+  /** Present in a daily match started without an account. It doesn't count after signing in, except an entry for a vote, which then loses this mark. */
   guest?: true;
   /** Present in a replay of a past daily match, which never counts. */
   archived?: true;

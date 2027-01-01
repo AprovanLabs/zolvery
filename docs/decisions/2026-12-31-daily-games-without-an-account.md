@@ -17,7 +17,7 @@ A caller without an id becomes a visitor when their first daily match starts. A 
 
 A match started without an account is marked `guest` and never counts on a leaderboard, in public history, or in server-side stats. After it ends, one line under the result offers a free account.
 
-Signing in keeps the matches the player moved in, with their attempts, in private unranked history. An existing account keeps its own match for any game and day it had started. Matches nobody moved in are dropped, so that day can still be played ranked. So are entries in games whose daily boards only take votes: the entry stayed private, and keeping it would shut the new account out of that day's vote.
+Signing in keeps the matches the player moved in, with their attempts, in private unranked history. An existing account keeps its own match for any game and day it had started. Matches nobody moved in are dropped, so that day can still be played ranked. Entries in games whose daily boards only take votes are kept too, and join the vote once the account may rank ([judged rounds](2026-12-31-judged-rounds.md)).
 
 `BUDGET.guests.daily` bounds visitors and their matches, per address and in all, apart from guests at tables. Guests' real-time replays leave half the replay allowance to accounts.
 

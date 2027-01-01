@@ -42,9 +42,10 @@ function Privacy() {
           attempts you used, under a random id with no name or email. A cookie ties them to this
           browser for {GUEST_DAYS} days, and then we delete them. Other players don't see them, and
           they stay off leaderboards. Clearing this site's cookies cuts you off from them sooner. If
-          you sign in or become a guest before then, the games you played move with you, except
-          entries made for a vote and days your account had already started. They stay private and
-          unranked.
+          you sign in or become a guest before then, the games you played move with you, except days
+          your account had already started. They stay private and unranked, apart from entries made
+          for a vote. Such an entry joins that vote under your account when you return to the game
+          after signing in and accepting the terms.
         </p>
 
         <h3>Playing as a guest</h3>
@@ -128,7 +129,9 @@ function Privacy() {
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
-            see who wrote them, and your name appears once an entry is ranked.
+            see who wrote them, and your name appears once an entry is ranked or results are out. In
+            games where players try each other's entries, the game keeps what it needs to let others
+            play yours, such as a hidden answer.
           </li>
         </ul>
 
