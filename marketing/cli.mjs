@@ -14,18 +14,18 @@ const HELP = `pnpm marketing <command> [targets] [options]
   preview <target...>    Record missing takes, then write review sheets only
   capture <target|take...>  Record takes only
   shots <target...>      List the device captures a store set needs
-  new <slug>             Start specs/games/<slug>.ts
+  new <slug>             Start specs/games/<slug>.ts, or specs/widget-games/<slug>.ts for widget-games/<slug>
   new <set>/<name>       Start a trailer in specs/<set>/
   deliver <target...> --to <dir> [--review <dir>]  Copy rendered single-game videos that passed every check
-  tool <name> [args]     Run tools/<name>.ts: scout, seeds, or find <slug> [name] from a game's spec
+  tool <name> [args]     Run tools/<name>.ts: scout, seeds, minis, or find <slug> [name] from a game's spec
   music <name...>        Render a music track or style to MP3
   overview <target...>   One sheet of everything rendered for these targets
   report                 Write captions and warnings of rendered media to report.csv
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, ipad, ipad-games, games), an id (launch/trailer), a unique
-short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>,
+Targets: a set (launch, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
+short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>, widget-games/<any mini game>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
 Options:
@@ -101,6 +101,12 @@ function select(items, targets) {
     if (!hit.length && t.startsWith('cat:')) hit = members('category', t.slice(4)).filter((s) => known.has(s)).map(gameItem);
     if (!hit.length && t.startsWith('group:')) hit = inGroup(t.slice(6)).filter((s) => known.has(s)).map(gameItem);
     const slug = t.replace(/^games\//, '');
+    if (!hit.length && t.startsWith('widget-games/')) {
+      const s = t.slice(13);
+      if (SKIP.includes(s)) die(`${s} is left out of marketing`);
+      if (!catalog().some((g) => g.slug === s && g.mini)) die(`${s} has no mini game. pnpm marketing tool minis lists them`);
+      hit = [{ id: t, kind: 'videos', slug: t, gifs: [] }];
+    }
     if (!hit.length && known.has(slug)) { if (SKIP.includes(slug)) die(`${slug} is left out of marketing`); hit = [gameItem(slug)]; }
     if (!hit.length) die(`Nothing matches ${t}. See pnpm marketing list`);
     for (const i of hit) if (!only || i.kind === only) picked.set(i.id, i);
@@ -207,6 +213,12 @@ const commands = {
     if (!t) die('Usage: pnpm marketing new <slug> | <set>/<name>');
     const write = (f, text) => { if (existsSync(f)) die(`${f} exists`); dir(dirname(f)); writeFileSync(f, text); console.log('wrote', f); };
     const tpl = (n) => readFileSync(`${KIT}/templates/${n}`, 'utf8');
+    if (t.startsWith('widget-games/')) {
+      const g = catalog().find((x) => x.slug === t.slice(13) && x.mini);
+      if (!g) die(`${t.slice(13)} has no mini game`);
+      if (SKIP.includes(g.slug)) die(`${g.slug} is left out of marketing`);
+      return write(`${KIT}/specs/${t}.ts`, tpl('widget.ts.txt').replaceAll('$NAME', g.manifest.name).replaceAll('$SLUG', g.slug));
+    }
     if (t.includes('/') && !t.startsWith('games/')) {
       const [set, name] = t.split('/');
       write(`${KIT}/specs/${set}/${name}.mjs`, tpl('trailer.mjs.txt').replaceAll('$NAME', name).replaceAll('$SET', set));

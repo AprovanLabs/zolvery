@@ -35,6 +35,8 @@ W.open = async (o: any) => {
       if (op === 'move' && r.ok) played++;
       if (op === 'move' && r.ok && o.after?.[a.move[0]]) r = { ...r, match: { ...r.match, state: { ...r.match.state, ...o.after[a.move[0]] } } };
       if (op !== 'start') return r;
+      // `people` starts the match as a table of people would, though the host plays the other seats.
+      if (o.people) { r = await (base.call as any)(op, { ...a, seats: a.seats.map((x: any) => ({ ...x, bot: null })) }); r = { ...r, seats: r.seats.map((x: any, i: number) => ({ ...x, bot: a.seats[i].bot })) }; }
       if (o.seek) {
         // Play ahead in the simulation until seat 0 scores, then start `lead` seconds before.
         const rate = m.realtime.rate, hist: any[] = [r];

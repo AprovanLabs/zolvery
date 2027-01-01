@@ -85,7 +85,7 @@ export async function renderVideo(id, spec, file, { game, preview, parts = 3 } =
     }
     for (const w of warn) console.warn(`  ! ${id}: ${w}`);
     const info = { id, file, name: spec.name ?? basename(id), format: spec.format ?? tl.layout, seconds: +tl.total.toFixed(1), music: { title: M.title, bpm: M.bpm }, caption: spec.caption ?? '', draft: !!(spec.auto || spec.draft), warn, review: times,
-      ...(game ? { slug: spec.slug, group: spec.group, category: spec.category, hook: spec.hook, parts: spec.parts.map((p) => [p.head, p.say, p.cap].filter(Boolean).join(' / ')), rendered: false } : {}) };
+      ...(game ? { slug: spec.slug, group: spec.group, category: spec.category, hook: spec.hook, parts: spec.parts.map((p, i) => [p.head, p.say, p.cap ?? tl.caps?.[i]?.txt].filter(Boolean).join(' / ')), rendered: false } : {}) };
     writeFileSync(`${rev}/${flat(id)}.json`, JSON.stringify(info, null, 1));
     if (preview) { console.log(`${id}: ${info.seconds}s, review ${sheet}`); return info; }
 

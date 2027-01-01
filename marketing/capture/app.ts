@@ -87,6 +87,8 @@ export async function person(name: string | null, o: any = {}) {
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
+    // Keeps the offer of notifications off the table screen.
+    localStorage.setItem('zolvery.alerts.quiet', String(Date.now() + 864e5));
     (window as any).got = [];
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void (window as any).got.push(t) } });
   });
@@ -171,8 +173,8 @@ export async function resume(p: Page, slug: string, o: any, log: any[]) {
 }
 
 /** The app's screen for a game with the game itself left out, and the place it takes. */
-export async function surround(p: Page, slug: string): Promise<Surround> {
-  await p.goto(`/play/${slug}?mode=local`);
+export async function surround(p: Page, slug: string, path = `/play/${slug}?mode=local`): Promise<Surround> {
+  await p.goto(path);
   await ready(p, 800);
   await p.mouse.move(1, 1);
   await p.evaluate(readFileSync(`${WORK}/build/room.js`, 'utf8'));
