@@ -244,6 +244,15 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 - A board with `entry` and `votes` collects what players made and lets others rate it. The host draws the voting.
 
+### Sideways play and tilt
+
+- Every game plays on a phone held upright. To also play with the phone held sideways, add `orientation: 'any'` to `defineGame`. There is no sideways-only choice. With `partyGame`, write `defineGame({ ...party.rules, orientation: 'any' })`, and `<PartyView>` adapts by itself. Leave it out unless the game gains from a wide screen.
+- While the phone is sideways, the page moves its bar to the side and gives the game the whole height, about 300 to 400px. `useRoom().landscape` is then true, and CSS can target `[data-landscape] .mine`. Media queries on `orientation` inside a game measure the game itself, so don't use them.
+- Keep the upright layout as the default. Sideways, widen the `Board` to about 800 and put scores and buttons beside the play area. Keep the same tree in both, so turning the phone loses nothing.
+- For a play area that must fit the screen exactly, such as one large card, use `<Board fill={false}>` and size it from `useRoom().height`.
+- `useTilt((tilt) => ...)` hears a phone tipped `down` or `up` from upright, held either way. Show a button that calls `ask()` while `status` is `ask`, and always offer buttons that do the same.
+- The editor's preview has a Phone choice for trying both ways.
+
 ### Link previews
 
 - An optional `summary.ts` adds scores and a simple board to the picture shown when someone shares a table. Export `defineSummary((view, ctx) => ({ scores: view.scores, unit: 'points', note: 'Round ' + view.round }))` as its default. `view` is what `view(state, null)` returns, and `ctx` holds `seats`, `settings`, `turn`, `result`, and `seq`. Zolvery adds names, whose turn it is, and who won.

@@ -80,6 +80,9 @@
     display: none;
   }
 }
+.page:has(> .play[data-sideways]) .acct-entry {
+  display: none;
+}
 
 .acct-skip {
   margin-top: 20px;

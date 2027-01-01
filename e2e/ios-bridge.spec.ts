@@ -8,11 +8,11 @@ const bridge = readFileSync('apps/ios/Shared/bridge.js', 'utf8');
 
 type Heard = { type: string; [k: string]: any };
 
-async function host(page: Page, origin: string) {
+async function host(page: Page, origin: string, chat = true) {
   const heard: Heard[] = [];
   await page.exposeFunction('__heard', (s: string) => void heard.push(JSON.parse(s)));
   await page.addInitScript(
-    `window.__zolveryHost = ${JSON.stringify({ origin, chat: true })};
+    `window.__zolveryHost = ${JSON.stringify({ origin, chat })};
      window.webkit = { messageHandlers: { zolvery: { postMessage: (s) => window.__heard(s) } } };
      ${bridge}`,
   );
@@ -118,4 +118,15 @@ test('stays silent on any other origin', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   expect(heard).toEqual([]);
+});
+
+test('lets the iOS app turn only for games that play sideways', async ({ page, baseURL }) => {
+  const { heard, find } = await host(page, baseURL!, false);
+  await page.goto('/play/tic-tac-toe?mode=local');
+  await find((h) => h.type === 'ready');
+  expect(heard.some((h) => h.type === 'orientation')).toBe(false);
+  await page.goto('/play/above-your-eyes?mode=local');
+  await find((h) => h.type === 'orientation' && h.turns === true);
+  await page.locator('.topbar a.back').click();
+  await find((h) => h.type === 'orientation' && h.turns === false);
 });

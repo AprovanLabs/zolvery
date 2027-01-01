@@ -91,8 +91,7 @@ test('plays Above Your Eyes by keyboard', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
-test('asks for tilt and plays Above Your Eyes by tipping @phone', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Only handheld devices tilt');
+async function sensor(page: Page) {
   // A sensor that stays silent until the player allows it, as on iOS.
   await page.addInitScript(() => {
     if (window !== window.top) return;
@@ -126,8 +125,12 @@ test('asks for tilt and plays Above Your Eyes by tipping @phone', async ({ page,
       },
     };
   });
-  const tip = (to: number, side = 0) =>
-    page.evaluate(([b, c]) => (window as any).tip(b, c), [to, side]);
+  return (to: number, side = 0) => page.evaluate(([b, c]) => (window as any).tip(b, c), [to, side]);
+}
+
+test('asks for tilt and plays Above Your Eyes by tipping @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only handheld devices tilt');
+  const tip = await sensor(page);
   const g = await open(page);
   await g.button(/^Food/).click();
   await g.button('Use tilt controls').click();
@@ -154,5 +157,62 @@ test('asks for tilt and plays Above Your Eyes by tipping @phone', async ({ page,
   await expect(g.game.locator('.a-play')).toHaveAttribute('data-turned', 'left');
   await g.timeUp();
   await expect(g.game.getByRole('heading', { name: '1 correct' })).toBeVisible();
+  expect(g.errors).toEqual([]);
+});
+
+test('fills a phone held sideways and plays by tipping @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only handheld devices turn');
+  const tip = await sensor(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const g = await open(page);
+  await expect(g.game.locator('html')).toHaveAttribute('data-landscape');
+  const bar = (await page.locator('.topbar').boundingBox())!;
+  expect(bar.width).toBeLessThan(60);
+  await page.getByRole('button', { name: 'Rules' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await g.button(/^Food/).click();
+  await g.button('Use tilt controls').click();
+  await page.getByRole('button', { name: 'Allow tilt' }).click();
+  await expect(g.button('Tilt and tap')).toBeVisible();
+  await expect(g.button('Start round')).toBeInViewport({ ratio: 1 });
+  await g.start();
+  const card = (await g.card.boundingBox())!;
+  expect(card.height).toBeGreaterThan(350);
+  expect(card.width).toBeGreaterThan(750);
+  expect(card.y + card.height).toBeLessThanOrEqual(390);
+
+  // Held sideways, the screen facing down and then up.
+  await expect
+    .poll(async () => {
+      await tip(0, -89);
+      await tip(180, -20);
+      return g.card.getAttribute('data-tone');
+    })
+    .toBe('good');
+  await g.answered('', 'good');
+  const was = (await g.word.textContent())!;
+  await tip(0, -89);
+  await tip(0, -20);
+  await g.answered(was, 'pass');
+  await page.clock.fastForward(800);
+  await expect(g.game.locator('.a-play')).not.toHaveAttribute('data-turned');
+
+  // Turning back keeps the round going.
+  const now = (await g.word.textContent())!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tip(90);
+  await expect(g.game.locator('html')).not.toHaveAttribute('data-landscape');
+  await expect(g.game.locator('.a-play')).not.toHaveAttribute('data-wide');
+  await expect(g.word).toHaveText(now);
+  await tip(160);
+  await g.answered(now, 'good');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(g.game.locator('.a-play')).toHaveAttribute('data-wide');
+  await g.timeUp();
+  await expect(g.game.getByRole('heading', { name: '2 correct' })).toBeVisible();
+  await expect(g.button('Next round')).toBeInViewport();
   expect(g.errors).toEqual([]);
 });

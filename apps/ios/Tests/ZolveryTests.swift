@@ -55,6 +55,9 @@ final class BridgeTests: XCTestCase {
   }
 
   func testRefuses() {
+    XCTAssertEqual(
+      BridgeEvent(#"{"v":1,"type":"orientation","turns":true}"#), .orientation(turns: true))
+    XCTAssertNil(BridgeEvent(#"{"v":1,"type":"orientation"}"#))
     XCTAssertNil(BridgeEvent("nonsense"))
     XCTAssertNil(BridgeEvent(#"{"v":2,"type":"auth"}"#))
     XCTAssertNil(BridgeEvent(#"{"v":1,"type":"other"}"#))

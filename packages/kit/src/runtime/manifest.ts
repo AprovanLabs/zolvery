@@ -135,6 +135,11 @@ export function normalizeManifest(m: any): Manifest {
     );
   }
 
+  check(
+    m.orientation === undefined || m.orientation === 'portrait' || m.orientation === 'any',
+    'orientation must be portrait or any, since every game plays upright',
+  );
+
   if (m.realtime && max > 1) {
     check(
       min >= 2 && max <= VERSUS.seats,
@@ -175,6 +180,7 @@ export function normalizeManifest(m: any): Manifest {
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
     ...(m.teams ? { teams: m.teams.slice() } : {}),
     ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
+    ...(m.orientation === 'any' ? { orientation: 'any' as const } : {}),
     settings,
     daily: m.daily
       ? {
@@ -234,6 +240,9 @@ export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
 
 /** Whether a player's device may run a casual match of this game. */
 export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHosted;
+
+/** Whether a game also plays on a phone held sideways. */
+export const playsSideways = (m: Pick<Manifest, 'orientation'>) => m.orientation === 'any';
 
 /** The fewest people an online match needs. */
 export const tableMinimum = (m: Manifest) => Math.max(2, m.seats.min);

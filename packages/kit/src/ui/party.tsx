@@ -1032,7 +1032,7 @@ export function TimedTurn({
 
   const got = countMarks(marks);
   const tall = height ?? Math.max(240, Math.min(680, room.height - 32));
-  const wide = !!turned || (!room.portrait && tall < 440);
+  const wide = !!turned || room.landscape || (!room.portrait && tall < 440);
   const index = Math.min(marks.length - (shown ? 1 : 0), prompts.length - 1);
   const at = prompts[Math.max(0, index)];
   const said: Record<string, string> = { '1': w.got, '0': w.pass, x: w.foul };
