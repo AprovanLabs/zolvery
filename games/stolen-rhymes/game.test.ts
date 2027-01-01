@@ -73,20 +73,31 @@ describe('advice', () => {
   });
 });
 
+/** Weeks in small runs, so no one test takes long. */
+const RUNS = Array.from({ length: Math.ceil(rhymeCount / 8) }, (_, k) =>
+  Array.from({ length: Math.min(8, rhymeCount - k * 8) }, (_, i) => k * 8 + i),
+);
+
 describe('content', () => {
-  it('has a year of valid sets with eight examples each', () => {
+  it('has a year of different sets', () => {
     expect(rhymeCount).toBeGreaterThanOrEqual(52);
     const seen = new Set<string>();
     for (let i = 0; i < rhymeCount; i++) {
-      const r = rhymesAt(i);
-      expect(readRhymes(r)).toEqual(r);
-      expect(r.examples.length).toBeGreaterThanOrEqual(8);
-      expect(['ABAB', 'AABB', 'ABBA']).toContain(r.scheme);
-      const key = [...r.endings].sort().join();
+      const key = [...rhymesAt(i).endings].sort().join();
       expect(seen.has(key)).toBe(false);
       seen.add(key);
     }
   });
+
+  for (const run of RUNS)
+    it(`has valid sets with eight examples each from week ${run[0] + 1}`, () => {
+      for (const i of run) {
+        const r = rhymesAt(i);
+        expect(readRhymes(r)).toEqual(r);
+        expect(r.examples.length).toBeGreaterThanOrEqual(8);
+        expect(['ABAB', 'AABB', 'ABBA']).toContain(r.scheme);
+      }
+    });
 
   it('keeps one set all week and changes on Monday', () => {
     expect(indexFor(MONDAY)).toBe(0);
@@ -153,12 +164,16 @@ describe('game', () => {
     expect(await m.entries()).toEqual([]);
   });
 
-  it('finishes every week by itself', async () => {
-    for (let i = 0; i < rhymeCount; i++) {
-      const m = await play(game, { content: rhymesAt(i) });
-      await m.autoplay();
-      expect(await m.entries()).toHaveLength(1);
-    }
+  for (const run of RUNS)
+    it(`finishes every week by itself from week ${run[0] + 1}`, async () => {
+      for (const i of run) {
+        const m = await play(game, { content: rhymesAt(i) });
+        await m.autoplay();
+        expect(await m.entries()).toHaveLength(1);
+      }
+    });
+
+  it('finishes by itself when an example matches the spare poem', async () => {
     const m = await play(game, { day: MONDAY });
     const spare = (await m.bot())![1] as string[];
     const copy = spare.map((t, i) => endLine(t, ENDS[i]).text);
