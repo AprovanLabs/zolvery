@@ -98,6 +98,13 @@
   position: relative;
   z-index: 1;
 }
+/* A moving scene lies over the button that picks it, so presses pass through. */
+.judge-pick .entry-scene {
+  pointer-events: none;
+}
+.judge-pick .entry-scene button {
+  pointer-events: auto;
+}
 .judge-pick .board-card-tools {
   gap: 8px;
 }

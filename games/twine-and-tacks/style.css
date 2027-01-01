@@ -1,0 +1,56 @@
+.z-board.tt {
+  gap: 12px;
+}
+.tt-pad {
+  width: 100%;
+}
+.tt-pad .z-sketchpad-over {
+  pointer-events: none;
+}
+.tt-cursor {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tt-cursor path {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+}
+.tt-cursor circle {
+  fill: var(--z-paper);
+  stroke: var(--z-deep);
+  stroke-width: 3;
+}
+
+.tt-final {
+  width: min(100%, 220px);
+}
+.tt-more {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.tt-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 400px);
+}
+.tt-row button {
+  padding: 2px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  cursor: pointer;
+}
+.tt-row button:hover {
+  border-color: var(--z-muted);
+}
+.tt-row button[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  box-shadow: var(--z-shadow-sm);
+}
