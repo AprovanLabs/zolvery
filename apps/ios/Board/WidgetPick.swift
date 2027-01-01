@@ -139,6 +139,18 @@ struct WidgetIcons {
   }
 }
 
+extension WidgetShelf {
+  /// The name Edit Widget shows for `id`, from what is kept.
+  func name(of id: String, owner: String? = WidgetKey.current(in: Vault(site: .current))?.mark) -> String {
+    if self.owner == owner, let g = games.first(where: { $0.slug == id }) { return g.name }
+    let entry = WidgetGame.isEntry(id)
+    if let k = read(id), !entry || k.mark == owner { return k.state.game.name }
+    if entry { return "Your game" }
+    let words = id.split(whereSeparator: { $0 == "-" || $0 == "_" }).joined(separator: " ")
+    return words.isEmpty ? "Game" : words.prefix(1).uppercased() + words.dropFirst()
+  }
+}
+
 extension WidgetTable {
   var icons: WidgetIcons { WidgetIcons(api: api.api, dir: shelf.dir.appendingPathComponent("icons")) }
 

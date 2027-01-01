@@ -158,6 +158,17 @@ final class WidgetPickerTests: XCTestCase {
     XCTAssertEqual(shelf.entries, [])
   }
 
+  func testNamesConfiguredGamesOffline() async throws {
+    _ = try await table.games()
+    XCTAssertEqual(shelf.name(of: "g1", owner: nil), "G1")
+
+    let s = try XCTUnwrap(WidgetState.sample)
+    shelf.write("_table_old", .init(state: s, turn: 0, mark: "mine"))
+    XCTAssertEqual(shelf.name(of: "_table_old", owner: "mine"), s.game.name)
+    XCTAssertEqual(shelf.name(of: "_table_old", owner: nil), "Your game")
+    XCTAssertEqual(shelf.name(of: "four-in-a-row", owner: nil), "Four in a row")
+  }
+
   func testLoadsAndKeepsIcons() async {
     Vault(site: site).save(Credential(token: "secret", expires: .now.addingTimeInterval(600)), Credential.key)
     let good = Self.png()

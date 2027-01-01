@@ -98,24 +98,56 @@ struct TapIntent: AppIntent {
   }
 }
 
-/// Offers the games by slug. The choice is a plain string because the simulator drops
-/// App Entities in builds signed without a team.
-struct GameOptions: DynamicOptionsProvider {
-  /// The game a new widget shows.
-  func defaultResult() async -> String? {
-    let shelf = WidgetShelf()
-    return shelf.first ?? shelf.games.first?.slug
+/// A game offered in Edit Widget, which shows its name and keeps its slug as `id`.
+/// iOS 26 simulators drop App Entities in builds signed without a team, so there
+/// Edit Widget has no effect. Signed builds and iOS 18 simulators keep them.
+struct GameChoice: AppEntity {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Game"
+  static var defaultQuery = GameOptions()
+
+  let id: String
+  var name: String
+  var subtitle: String?
+  var icon: Data?
+
+  init(_ g: WidgetGame, icon: Data? = nil) {
+    id = g.slug
+    name = g.name
+    subtitle = g.subtitle
+    self.icon = icon
   }
 
-  func results() async throws -> ItemCollection<String> {
+  init(kept id: String, in shelf: WidgetShelf) {
+    self.id = id
+    name = shelf.name(of: id)
+  }
+
+  var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(
+      title: "\(name)", subtitle: subtitle.map { "\($0)" },
+      image: icon.map { .init(data: $0, isTemplate: false) })
+  }
+}
+
+struct GameOptions: EntityQuery {
+  /// Answers from what is kept, for every id, so a widget keeps its choice offline and
+  /// after its game leaves the list. iOS keeps the name it saw when the game was chosen.
+  func entities(for identifiers: [String]) async throws -> [GameChoice] {
+    let shelf = WidgetShelf()
+    return identifiers.map { GameChoice(kept: $0, in: shelf) }
+  }
+
+  /// The game a new widget shows.
+  func defaultResult() async -> GameChoice? {
+    let shelf = WidgetShelf()
+    return (shelf.first ?? shelf.games.first?.slug).map { GameChoice(kept: $0, in: shelf) }
+  }
+
+  func suggestedEntities() async throws -> ItemCollection<GameChoice> {
     let games = await allowed() ? try await WidgetTable.shared.games() : []
     let icons = await WidgetTable.shared.icons.load(games.compactMap(\.icon))
     return ItemCollection(sections: WidgetPage.sections(games).map { s in
-      let items = s.games.map { g in
-        IntentItem(
-          g.slug, title: "\(g.name)", subtitle: g.subtitle.map { "\($0)" },
-          image: g.icon.flatMap { icons[$0] }.map { .init(data: $0, isTemplate: false) })
-      }
+      let items = s.games.map { IntentItem(GameChoice($0, icon: $0.icon.flatMap { icons[$0] })) }
       return s.title.map { ItemSection("\($0)", items: items) } ?? ItemSection(items: items)
     })
   }
@@ -124,7 +156,9 @@ struct GameOptions: DynamicOptionsProvider {
 struct ChooseGame: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose a game"
   static var description = IntentDescription("Pick the game this widget plays.")
-  @Parameter(title: "Game", optionsProvider: GameOptions()) var game: String?
+  // Named apart from the plain string earlier builds kept here.
+  @Parameter(title: "Game") var choice: GameChoice?
+  var game: String? { choice?.id }
 }
 
 struct Entry: TimelineEntry {
