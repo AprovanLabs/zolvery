@@ -128,18 +128,6 @@ const look = (cfg: any, shots: Record<string, Shot>) => async (s: any) => {
 };
 
 
-/** The `n` moves from `e`, or none when fewer remain. */
-const span = (e: Ev, n: number, from = 0): Ev[] => (e.i + from < 0 || e.i + from + n > e.r.log.length ? [] : Array.from({ length: n }, (_, k) => ev(e.r, e.i + from + k)));
-const val = (c: string) => '23456789TJQKA'.indexOf(c[0]) + 2;
-/** Scores each finished trick and films it after a rival's lead. `more` adds moves before and after. */
-const tricks = (get: (e: Ev) => any, f: (t: any[], w: number, mine: string, e: Ev, x: any) => number, pre = 0, post = 0) => (e: Ev) => {
-  const x = get(e);
-  if (!x) return 0;
-  const t = x.plays ?? x.trick, sc = f(t, x.winner, t.find((p: any) => p.seat === 0)?.card, e, x);
-  const skip = pre ? 0 : t[0].seat ? 1 : 0;
-  return sc > 0 ? [sc, e.i - t.length + 1 + skip - pre, t.length - skip + pre + post] : 0;
-};
-
 let plan: any[] = [];
 const pile = (p: number) => `[data-pile="${p}"]`;
 const card = (c: Cap, e: Ev) => c.loc(`${pile(e.mv[1][0])} .z-card`).nth(-e.mv[1][2]);
