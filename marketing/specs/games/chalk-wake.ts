@@ -28,9 +28,9 @@ function wake(content: string): Take {
 export default video({
   hook: 'At hour 1 the thief was beside barge 1',
   caption: 'Trace a thief back through the harbor one hour at a time, past the barges it robbed and around the lanterns.',
-  takes: { a: wake('5@d5 c5@1 d6@5 f2g2g1f1'), b: wake('5@f5 c4@2 b5b4a4a5') },
+  takes: { a: wake('5@d5 c5@1 d6@5 f2g2g1f1'), b: wake('5@f5 c4@2 a4a5a6b6b5b4') },
   parts: [
     { take: 'a', say: 'Go back an hour. Which way?', cap: 'Only going up puts you beside barge 1' },
-    { take: 'b', head: 'The thief stayed out of the lantern light', say: 'Which way reaches the edge?', cap: 'The way left is lit, so go up' },
+    { take: 'b', head: 'The thief stayed out of the lantern light', say: 'Which way out to the edge?', cap: 'The way left is lit, so go up' },
   ],
 });
