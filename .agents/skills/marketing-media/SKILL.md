@@ -93,7 +93,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
 - Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text, and single-game videos all share one.
-- Store badges are the official artwork and never move or scale. Show only stores where the app is live: `--stores ios` for the App Store alone, `--stores both` to add Google Play, `--stores off` for neither.
+- Store badges are the official artwork, side by side, and never move or scale. End cards show the App Store and Google Play badges by default. Use `--stores off` for anything published before the apps are in the stores, or `--stores ios` for the App Store alone.
 
 ### Copy
 
