@@ -6,7 +6,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 
 | Folder               | Holds                                                                 |
 | -------------------- | --------------------------------------------------------------------- |
-| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages          |
+| `App/`               | Tabs, settings, push, voice, and a debug-only stand-in for Messages   |
 | `Messages/`          | The extension's view controller                                       |
 | `Widget/`            | The Home Screen widget and its App Intents                            |
 | `Board/`             | The widget's board, games, and gallery preview, shared with the tests |
@@ -23,6 +23,7 @@ The app talks to the site through [the app contract](../../docs/app-contract.md)
 - The app and the Messages extension share one session through the keychain, out of the widget's reach. Sign-in happens in the app.
 - `zolvery.com` links to tables and games open in the app. Notifications are off until the player turns them on.
 - The page's own question comes before tilt controls. The web view then grants motion access to the site's main frame only.
+- Voice control listens natively. The page asks with the `listen` bridge call and gets phrases back as `heard` events. `App/Listener.swift` splits speech into phrases and `App/SpeechEars.swift` runs Apple's recognition, on the device where it can. iOS asks for permission the first time a player turns voice on. Listening stops when the page is covered or closed or the app leaves the screen, and audio and transcripts are never stored or logged. The web view itself gets no microphone, and the extensions have no voice control.
 - On iOS 26.2 and later, where Apple says age rules apply, the app and the Messages extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. The widget always relies on that. Older systems skip the check.
 - Once a session exists, native code and the page (through the `appTransaction` bridge call) send Apple's signed app transaction to `/api/app/transaction`, so the server can act when a parent withdraws consent. A server without that route is left alone.
 - When the server turns on sign-in with Apple or Google, it sends the web view to `/api/auth/handoff`. The app opens that in a private `ASWebAuthenticationSession` and loads the result in the same web view. Confirming an account deletion, including the visit to Apple that revokes Sign in with Apple, takes the same path. The app never opens Apple's or Google's sign-in pages in Safari, and `scripts/archive.sh` refuses a build without the handoff.

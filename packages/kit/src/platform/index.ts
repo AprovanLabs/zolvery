@@ -40,6 +40,7 @@ export * from './supply';
 export * from './tables';
 export * from './terms';
 export * from './usage';
+export * from './voice';
 export * from './widgets';
 
 /** A published game as listed by `GET /api/games`. */
