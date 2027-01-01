@@ -1,5 +1,5 @@
 // What a player filled in a `sheetPuzzle`, kept beside the selection so Undo can take it back.
-import type { Move } from '../../api';
+import type { Json, Move } from '../../api';
 import { isInt, isObject } from '../check';
 import { MENU, MINI_LIMITS, type MiniShown, type Puzzle, type Tap } from './check';
 
@@ -70,6 +70,15 @@ function undoMove(z: Puzzle, p: Past | undefined): Move | undefined {
   const last = p?.back[p.back.length - 1];
   if (!last) return;
   const l = unpack(last);
+  if (z.fills) {
+    const each: Json[][] = [];
+    for (let k = 0; k < l.length; k += 2) {
+      const f = z.fills[l[k + 1]];
+      if (!f) return;
+      each.push([l[k], ...f]);
+    }
+    return ['fill', each];
+  }
   const out: number[][] = [];
   const put: number[][] = [];
   for (let k = 0; k < l.length; k += 2) {

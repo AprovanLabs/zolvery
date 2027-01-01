@@ -1,4 +1,6 @@
 import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
+import { layout, nameOf } from '../games/crossword/crossword';
+import { locate } from '../games/word-search/search';
 import { billingServer } from './billing-server';
 import { CALLS, nativeApp } from './native-app';
 import { choose, closePanel, fits, openPanel, signIn, unique } from './people';
@@ -515,6 +517,105 @@ test.describe('voice control', () => {
     const hand = game.getByRole('group', { name: 'Your hand' });
     for (const n of last.slice(0, 3))
       await expect(hand.getByRole('button', { name: new RegExp(`^${n}(,|$)`) })).toBeVisible();
+  });
+
+  test('shares the chosen crossword clue with the board', async () => {
+    await microphone();
+    await open('/play/crossword?mode=local');
+    const game = page.frameLocator('iframe');
+    const clue = game.locator('.c-clue');
+    const cells = game.getByRole('group', { name: 'Crossword grid' }).locator('[data-cell]');
+    await expect(cells).toHaveCount(25);
+    const shape = await cells.evaluateAll((all) =>
+      all.map((c) => (c.getAttribute('aria-label') === 'Block' ? '#' : '.')).join(''),
+    );
+    const { entries } = layout(shape, 5, 5);
+    const on = (k: number) => expect(clue).toContainText(nameOf(entries[k]));
+    const filled = (k: number) =>
+      Promise.all(entries[k].cells.map((i) => cells.nth(i).textContent())).then((l) =>
+        l.join('').replace(/[^A-Z]/g, ''),
+      );
+    const word = (k: number, c: string) => c.repeat(entries[k].cells.length);
+    await on(0);
+    await turnOn();
+
+    await say('previous clue');
+    await on(entries.length - 1);
+    await say('next clue');
+    await on(0);
+    await say('next clue');
+    await on(1);
+    await expect(pill()).toContainText(nameOf(entries[1]));
+    await say(`answer ${word(1, 'q')}`);
+    await expect.poll(() => filled(1)).toBe(word(1, 'Q'));
+    await on(2);
+
+    // A clue chosen by hand is the one voice answers.
+    await game.locator('.c-lists button').last().click();
+    const last = entries.length - 1;
+    await on(last);
+    await page.waitForTimeout(300);
+    await say(`answer ${word(last, 'x')}`);
+    await expect.poll(() => filled(last)).toBe(word(last, 'X'));
+    await on(0);
+
+    // Typing a whole word by hand leaves the cursor where typing put it.
+    await game.getByRole('button', { name: 'Next clue', exact: true }).click();
+    await on(1);
+    await game.getByRole('button', { name: 'Next clue', exact: true }).click();
+    await on(2);
+    const row = entries[2].cells;
+    const end = row[row.length - 1];
+    const gaps = row.length - (await filled(2)).length;
+    const stays = /[A-Z]/.test((await cells.nth(end).textContent())!);
+    await cells.nth(row[0]).focus();
+    await page.keyboard.type('z'.repeat(gaps));
+    await expect.poll(async () => (await filled(2)).length).toBe(row.length);
+    const then = stays ? 2 : 3;
+    await on(then);
+    await page.waitForTimeout(300);
+    await on(then);
+    await say(`answer ${word(then, 'j')}`);
+    await expect.poll(() => filled(then)).toBe(word(then, 'J'));
+  });
+
+  test('tells a hint and marks it on the board', async () => {
+    await microphone();
+    await open('/play/three-peaks?mode=local');
+    const game = page.frameLocator('iframe');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('hint');
+    await expect(pill()).toContainText(/Try (the|drawing)/);
+    await expect(game.locator('[data-hint]')).toHaveCount(1);
+    await say('draw from the stock');
+    await expect(game.locator('[data-hint]')).toHaveCount(0);
+  });
+
+  test('names the word found in Word Search', async () => {
+    await microphone();
+    await open('/play/word-search?mode=local');
+    const game = page.frameLocator('iframe');
+    const cells = game.getByRole('group', { name: 'Word search grid' }).locator('[data-cell]');
+    await expect(cells).toHaveCount(100);
+    const letters = (await cells.allTextContents()).join('').toLowerCase();
+    const word = (await game
+      .getByRole('list', { name: 'Words' })
+      .locator('li')
+      .first()
+      .textContent())!;
+    const [a, b] = locate(letters, 10, word.toLowerCase())[0];
+    const cell = (c: number) =>
+      `choose ${letters[c]}, row ${Math.floor(c / 10) + 1}, column ${(c % 10) + 1}`;
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await say('pick both ends of a word');
+    await expect(pill()).toContainText('Choose 2');
+    await say(cell(b));
+    await expect(pill()).toContainText('Chose');
+    await say(cell(a));
+    await expect(game.getByRole('status')).toHaveText('1 of 8 found');
+    await expect(pill()).toContainText(`Found ${word}`);
   });
 
   test('listens through a native app that can', async () => {

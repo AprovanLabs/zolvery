@@ -29,7 +29,7 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 
 ## Supporting a game
 
-Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`.
+Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`. `news` on a draft move or on a view tells the player what came of a move, such as a hint or a word found.
 
 Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
 

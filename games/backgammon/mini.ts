@@ -1,5 +1,6 @@
 import {
   defineMini,
+  type MiniA11y,
   type MiniMove,
   type MiniPaint,
   type MiniShape,
@@ -17,12 +18,11 @@ import {
   legal,
   OFF,
   pips,
+  routes,
   see,
-  type Turn,
-  target,
+  store,
   turnsFor,
 } from './board';
-import { evaluate } from './bot';
 import { mayDouble, over, type State, type Won } from './match';
 
 const W = 296;
@@ -31,15 +31,11 @@ const CW = 41;
 const RH = 62;
 const SIDE = CW * 6 + 4;
 const KINDS = ['', '', 'gammon', 'backgammon'];
-/** Most ways of tapping out a turn. */
-const MOST = 240;
-const MOST_TURNS = 120;
 
 const q = (v: number) => Math.round(v * 10) / 10;
 const checkers = (n: number) => `${n} checker${n === 1 ? '' : 's'}`;
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 const short = (p: number) => (p === BAR ? 'bar' : p === OFF ? 'off' : String(p));
-const keyOf = (pos: number[]) => pos.join();
 
 const PIPS: number[][][] = [
   [],
@@ -120,98 +116,57 @@ function aloud(start: number[], hops: Hop[]) {
   return label.length <= 80 ? label : `Play ${notation(start, hops)}`;
 }
 
-interface Way {
-  taps: number[];
-  asks: string[];
-  hops: Hop[];
-  key: string;
-}
+/** A move in words that fit inside a sentence. */
+const told = (start: number[], hops: Hop[]) =>
+  aloud(start, hops)
+    .replace(/^Move /, '')
+    .replace(/^B/, 'b');
 
-const told = (hops: Hop[]) => hops.map(([f, t]) => `${short(f)}/${short(t)}`).join(' ');
-
-/** Every order of playing two different dice, with a run of both as one step too. */
-function pairWays(start: number[], dice: number[]): Way[] {
-  const out: Way[] = [];
-  const seen = new Set<string>();
-  const add = (taps: number[], asks: string[], hops: Hop[], pos: number[]) => {
-    const k = taps.join();
-    if (seen.has(k)) return;
-    seen.add(k);
-    out.push({ taps, asks, hops, key: keyOf(pos) });
-  };
-  const first = legal(start, dice).sort((a, b) => a[2] - b[2]);
-  const runs: [number[], string[], Hop[], number[]][] = [];
-  for (const a of first) {
-    const pos = start.slice();
-    apply(pos, a[0], a[1]);
-    const rest = without(dice, a[2]);
-    const next = legal(pos, rest);
-    const ask = a[0] === BAR ? 'Where does it come in?' : `Where does ${a[0]} go?`;
-    if (!next.length) {
-      add([a[0], a[1]], [ask], [a], pos);
-      continue;
-    }
-    for (const b of next) {
-      const end = pos.slice();
-      apply(end, b[0], b[1]);
-      add(
-        [a[0], a[1], b[0], b[1]],
-        [ask, `${told([a])}. Now play the ${b[2]}`, `${told([a])}. Where does ${short(b[0])} go?`],
-        [a, b],
-        end,
-      );
-      if (b[0] === a[1]) runs.push([[a[0], b[1]], [ask], [a, b], end]);
-    }
-  }
-  for (const r of runs) add(...r);
-  return out;
-}
-
-const doubleAsks = (hops: Hop[]) =>
-  hops
-    .slice(1)
-    .map(
-      (_, i) =>
-        `${group(hops.slice(0, i + 1).map(([f, t]) => `${short(f)}/${short(t)}`))}. Tap the next checker`,
-    );
-
-/** Doubles: each tap on a checker moves it one die. */
-function doubleWays(start: number[], die: number, depth: number, keep: Set<string> | null) {
-  const out: Way[] = [];
+/** The steps of a draft that can be played from `start`. */
+function stepsIn(start: number[], dice: number[], draft: unknown) {
   const pos = start.slice();
-  const hops: Hop[] = [];
-  let budget = 0;
-  const walk = (free: boolean, cap: number) => {
-    if (out.length >= cap || budget-- < 0) return;
-    if (hops.length === depth) {
-      const key = keyOf(pos);
-      if (!keep || keep.has(key))
-        out.push({ taps: hops.map((h) => h[0]), asks: doubleAsks(hops), hops: hops.slice(), key });
-      return;
+  let rest = dice;
+  const steps: Hop[][] = [];
+  for (const step of Array.isArray(draft) ? draft.slice(0, 4) : []) {
+    if (!Array.isArray(step) || !step.length || step.length > rest.length) break;
+    const next = pos.slice();
+    let left = rest;
+    const hops: Hop[] = [];
+    for (const h of step) {
+      const hop = Array.isArray(h)
+        ? legal(next, left).find((l) => l[0] === h[0] && l[1] === h[1] && l[2] === h[2])
+        : undefined;
+      if (!hop) return { pos, rest, steps };
+      apply(next, hop[0], hop[1]);
+      left = without(left, hop[2]);
+      hops.push(hop);
     }
-    let rear = BAR;
-    while (rear > 0 && pos[rear] <= 0) rear--;
-    // Without free order, checkers move from the back forward.
-    const top = free || !hops.length ? rear : Math.min(rear, hops[hops.length - 1][0]);
-    for (let from = top; from >= (rear === BAR ? BAR : 1); from--) {
-      const to = target(pos, from, die, rear);
-      if (to < 0) continue;
-      const hit = apply(pos, from, to);
-      hops.push([from, to, die]);
-      walk(free, cap);
-      hops.pop();
-      pos[from]++;
-      pos[to] = hit ? -1 : pos[to] - 1;
-    }
-  };
-  budget = 3000;
-  walk(true, MOST + 1);
-  if (out.length <= MOST && budget >= 0) return { ways: out, free: true };
-  out.length = 0;
-  budget = 6000;
-  walk(false, 2000);
-  return { ways: out, free: false };
+    pos.splice(0, pos.length, ...next);
+    rest = left;
+    steps.push(hops);
+  }
+  return { pos, rest, steps };
 }
+
+/** What playing `hops` from `start` does, in words. */
+function said(start: number[], hops: Hop[]): MiniA11y {
+  const { hits, pos } = legs(start, hops);
+  const off = pos[OFF] - start[OFF];
+  const made: number[] = [];
+  for (let p = 1; p <= 24; p++) if (pos[p] >= 2 && start[p] < 2) made.push(p);
+  return {
+    label: aloud(start, hops),
+    thing: hits.length ? 'hit' : off ? 'off' : 'go',
+    about: [
+      pos[OFF] === CHECKERS && 'wins the game',
+      hits.length > 0 && `hits on ${hits.join(' and ')}`,
+      off > 0 && `bears off ${checkers(off)}`,
+      made.length > 0 && `makes point${made.length > 1 ? 's' : ''} ${made.join(' and ')}`,
+    ],
+  };
+}
+
+const playOf = (hops: Hop[]): Move => ['play', hops.map(([f, , d]) => [f, d])];
 
 function won(w: Won) {
   return `{${w.seat}} won ${KINDS[w.kind] ? `a ${KINDS[w.kind]} for ` : ''}${pts(w.points)}`;
@@ -225,11 +180,17 @@ export default defineMini<State>({
     hit: { icon: 'attack', aliases: ['hit', 'blot'] },
     off: { icon: 'score', aliases: ['bear off'] },
   },
-  view(s, { me, myTurn, result, watching }) {
+  view(s, { me, myTurn, result, watching, draft }) {
     const them = 1 - me;
-    const mine = s.sides[me];
-    const theirs = s.sides[them];
     const live = myTurn && !result && !watching;
+    const playing = live && !s.cube.offered && s.dice.length > 0;
+    const start = see(s.sides, me);
+    const all = playing ? withDoubles(s.dice) : [];
+    const { pos, rest, steps } = stepsIn(start, all, playing ? draft : undefined);
+    const hops = steps.flat();
+    const sides = hops.length ? store(pos, me, s.sides) : s.sides;
+    const mine = sides[me];
+    const theirs = sides[them];
     const long = s.length > 1;
     const shapes: MiniShape[] = [];
     const spots: MiniSpot[] = [];
@@ -239,7 +200,9 @@ export default defineMini<State>({
       shapes.push({ circle: [q(x), q(y), r], fill: seat, line: 'ink', width: 1.3 });
 
     const landed = new Set<number>();
-    if (s.last)
+    if (hops.length) {
+      for (const { to } of legs(start, hops).out) if (to > 0) landed.add(to);
+    } else if (s.last)
       for (const { to } of legs(Array(26).fill(0), s.last.hops).out)
         if (to > 0) landed.add(s.last.seat === me ? to : 25 - to);
 
@@ -273,7 +236,10 @@ export default defineMini<State>({
         label: `Point ${p}`,
         a11y: {
           label: `Point ${p}, ${n ? `{${seat}'s} ${checkers(n)}` : 'empty'}`,
-          about: [p <= 6 && 'in your home board', landed.has(p) && 'moved here last turn'],
+          about: [
+            p <= 6 && 'in your home board',
+            landed.has(p) && (hops.length ? 'moved here this turn' : 'moved here last turn'),
+          ],
         },
       });
     }
@@ -331,6 +297,8 @@ export default defineMini<State>({
     const thrower = s.dice.length ? s.turn : (s.thrown?.seat ?? s.turn);
     const doubles = dice.length === 2 && dice[0] === dice[1];
     const moves: MiniMove[] = [];
+    let forced = false;
+    let done = false;
     const cube = s.cube;
     const answering = live && cube.offered;
     const rolling = live && !cube.offered && !s.dice.length;
@@ -355,6 +323,7 @@ export default defineMini<State>({
           icon: 'yes',
           aliases: ['take', 'take it', 'accept'],
           about: ['you own the cube after this'],
+          caution: `Taking makes this game worth ${pts(cube.value * 2)}`,
         },
       });
       button('drop', 128, 'Drop', `−${cube.value}`, false, {
@@ -380,8 +349,114 @@ export default defineMini<State>({
             icon: 'bid',
             aliases: ['double', 'offer a double', 'raise the stakes'],
             about: [`{${them}} must take or drop`],
+            caution: `Doubling raises the stakes to ${pts(cube.value * 2)}`,
           },
         });
+    } else if (playing) {
+      // What is left to play, above the buttons that take a step back and end the turn.
+      const open = rest.length ? routes(pos, rest) : [];
+      done = !open.length;
+      const turns = hops.length ? [] : turnsFor(start, all, 2);
+      const only = turns.length === 1 ? turns[0].steps : null;
+      forced = !!only;
+      dice.forEach((d, i) => {
+        if (doubles && i === 1) {
+          text(`×${rest.length}`, sx + 12, 75, 13, rest.length ? 'ink' : 'faint');
+          return;
+        }
+        const on = rest.includes(d);
+        const cx = sx + (i ? 12 : -12);
+        const cy = 75;
+        shapes.push({
+          rect: [q(cx - 11), cy - 11, 22, 22, 5],
+          fill: on ? 'paper' : 'soft',
+          line: on ? 'ink' : 'faint',
+          width: 1.3,
+        });
+        for (const [dx, dy] of PIPS[d])
+          shapes.push({
+            circle: [q(cx + dx * 5.5), cy + dy * 5.5, 2.1],
+            fill: on ? 'ink' : 'faint',
+          });
+      });
+      spots.push({
+        r: [SIDE, 63, sw, 24],
+        label: `Dice ${dice.join(' and ')}`,
+        a11y: {
+          label: `{${me}'s} dice: ${dice.join(' and ')}`,
+          about: [
+            doubles && 'doubles, played four times',
+            hops.length > 0 && (done ? 'all played' : `left to play: ${rest.join(', ')}`),
+          ],
+        },
+      });
+      const control = (
+        id: string,
+        y: number,
+        a: string,
+        b: string,
+        on: boolean,
+        main: boolean,
+        m: MiniTap,
+      ) => {
+        const ink: MiniPaint = !on ? 'faint' : main ? 'paper' : 'ink';
+        shapes.push({
+          rect: [SIDE, y, sw, 46, 8],
+          fill: !on ? 'soft' : main ? 'ink' : 'paper',
+          line: on ? 'ink' : 'faint',
+          width: 1.5,
+        });
+        text(a, sx, y + (b ? 16 : 23), 13, ink);
+        if (b) text(b, sx, y + 32, 12, ink);
+        spots.push({ id, r: [SIDE, y, sw, 46], label: `${a} ${b}`.trim() });
+        if (on) moves.push({ ...m, to: `scene:${id}` });
+      };
+      for (const r of only ? [] : open) {
+        const a11y = said(pos, r.hops);
+        const uses =
+          doubles && r.hops.length > 1
+            ? `${r.hops.length} of the ${dice[0]}s`
+            : r.hops.map((h) => h[2]).join(' and ');
+        a11y.about = [`uses ${uses}`, ...(a11y.about ?? []).filter(Boolean)];
+        moves.push({
+          ...(r.from === BAR
+            ? { to: `scene:p${r.to}` }
+            : {
+                from: `scene:p${r.from}`,
+                to: `scene:p${r.to}`,
+                ask: `Where does ${r.from} go?`,
+              }),
+          draft: [...steps, r.hops],
+          a11y,
+        });
+      }
+      const last = steps[steps.length - 1];
+      control('undo', 91, 'Undo', '', !!last, false, {
+        draft: steps.slice(0, -1),
+        a11y: {
+          label: 'Undo the last step',
+          icon: 'undo',
+          about: [last && `takes back ${told(start, last)}`],
+        },
+      });
+      const turn = only ?? hops;
+      const wins = (only ? turns[0].pos : pos)[OFF] === CHECKERS;
+      const whole = said(start, turn);
+      control('end', 141, wins ? 'Win' : 'End', wins ? 'game' : 'turn', done || forced, true, {
+        move: playOf(turn),
+        a11y: {
+          label: wins ? 'Win the game' : 'End turn',
+          icon: 'yes',
+          about: [
+            turn.length > 0 && `plays ${told(start, turn)}`,
+            ...(whole.about ?? []).filter(Boolean),
+          ].slice(0, 5),
+          aliases: wins
+            ? ['end turn', 'win', 'done', 'finish turn']
+            : ['end my turn', 'done', 'finish turn', 'play it', 'submit'],
+        },
+      });
+      if (only) moves.push({ to: `scene:p${only[0][1]}`, move: playOf(only), a11y: whole });
     } else if (dice.length) {
       const y0 = long ? 64 : 78;
       dice.forEach((d, i) => {
@@ -413,98 +488,6 @@ export default defineMini<State>({
       }
     }
 
-    const start = see(s.sides, me);
-    let forced = false;
-    let ordered = false;
-    if (live && !cube.offered && s.dice.length) {
-      const all = withDoubles(s.dice);
-      const turns = turnsFor(start, all, 300);
-      const ranked = turns
-        .map((t) => ({ t, v: evaluate(t.pos, theirs[OFF]), key: keyOf(t.pos) }))
-        .sort((a, b) => b.v - a.v)
-        .slice(0, MOST_TURNS);
-      const byKey = new Map<string, { t: Turn; move: Move; a11y: MiniTap['a11y']; rank: number }>();
-      const labels = new Set<string>();
-      ranked.forEach(({ t, key }, rank) => {
-        const { hits } = legs(start, t.steps);
-        const off = t.pos[OFF] - start[OFF];
-        const made: number[] = [];
-        for (let p = 1; p <= 24; p++) if (t.pos[p] >= 2 && start[p] < 2) made.push(p);
-        let label = aloud(start, t.steps);
-        if (labels.has(label)) label = `${label.slice(0, 62)} hitting ${hits.join(' and ')}`;
-        if (labels.has(label)) label = `${label.slice(0, 70)} (${rank})`;
-        labels.add(label);
-        byKey.set(key, {
-          t,
-          rank,
-          move: ['play', t.steps.map(([f, , d]) => [f, d])],
-          a11y: {
-            label,
-            thing: hits.length ? 'hit' : off ? 'off' : 'go',
-            about: [
-              t.pos[OFF] === CHECKERS && 'wins the game',
-              hits.length > 0 && `hits on ${hits.join(' and ')}`,
-              off > 0 && `bears off ${checkers(off)}`,
-              made.length > 0 && `makes point${made.length > 1 ? 's' : ''} ${made.join(' and ')}`,
-            ],
-          },
-        });
-      });
-      if (ranked.length === 1) {
-        forced = true;
-        const only = byKey.get(ranked[0].key)!;
-        const h = only.t.steps[0];
-        moves.push({
-          to: `scene:p${h[1]}`,
-          move: only.move,
-          a11y: only.a11y,
-        });
-      } else {
-        const isDouble = all.length === 4;
-        let ways: Way[];
-        if (isDouble) {
-          const found = doubleWays(
-            start,
-            all[0],
-            turns[0].steps.length,
-            turns.length > MOST_TURNS ? new Set(byKey.keys()) : null,
-          );
-          ways = found.ways;
-          ordered = !found.free;
-        } else ways = pairWays(start, all);
-        ways = ways.filter((w) => byKey.has(w.key));
-        const reached = new Set(ways.map((w) => w.key));
-        for (const [key, e] of byKey)
-          if (!reached.has(key)) {
-            const hops = e.t.steps;
-            ways.push({
-              taps: isDouble ? hops.map((h) => h[0]) : hops.flatMap((h) => [h[0], h[1]]),
-              asks: isDouble
-                ? doubleAsks(hops)
-                : [
-                    'Pick where it goes',
-                    `${told(hops.slice(0, 1))}. Move another checker`,
-                    'Pick where it goes',
-                  ],
-              hops,
-              key,
-            });
-          }
-        const odd = (w: Way) => (w.hops.join() === byKey.get(w.key)!.t.steps.join() ? 0 : 0.5);
-        const rank = (w: Way) => byKey.get(w.key)!.rank + odd(w);
-        ways.sort((a, b) => rank(a) - rank(b));
-        for (const w of ways.slice(0, MOST + MOST_TURNS)) {
-          const e = byKey.get(w.key)!;
-          moves.push({
-            path: w.taps.map((p) => `scene:p${p}`),
-            ask: w.asks.length ? w.asks : undefined,
-            move: e.move,
-            a11y: e.a11y,
-          });
-        }
-      }
-    }
-
     const passed = s.passed[s.passed.length - 1];
     const pass = passed ? `{${passed.seat}} had no move for ${passed.dice.join('-')}. ` : '';
     const hit = s.last?.hit && s.last.seat !== me ? `{${s.last.seat}} hit a checker. ` : '';
@@ -526,10 +509,14 @@ export default defineMini<State>({
     else if (!live) prompt = s.won ? won(s.won) : pass.trim();
     else if (!s.dice.length) prompt = `${pass || hit}Roll${mayDouble(s) ? ' or double' : ''}`;
     else if (forced) prompt = `${roll}: only one move. Tap to play it`;
-    else if (s.won) prompt = `${won(s.won)}. You start`;
+    else if (hops.length) {
+      const so = notation(start, hops);
+      prompt = !done
+        ? `${so}. Now play ${doubles ? `${rest.length} more ${rest[0]}${rest.length > 1 ? 's' : ''}` : `the ${rest.join(' and ')}`}`
+        : `${so}. ${pos[OFF] === CHECKERS ? 'Win the game' : 'End your turn'} or undo`;
+    } else if (s.won) prompt = `${won(s.won)}. You start`;
     else if (mine[BAR]) prompt = `${pass || hit || `${roll}. `}Come in from the bar`;
-    else if (ordered) prompt = `Double ${s.dice[0]}s: tap checkers from the back on`;
-    else if (doubles) prompt = `Double ${s.dice[0]}s: tap a checker to move it ${s.dice[0]}`;
+    else if (doubles) prompt = `Double ${s.dice[0]}s: pick a checker`;
     else if (s.first) prompt = `You won the opening roll, ${roll}`;
     else prompt = pass || hit ? `${pass || hit}Play ${roll}` : `Pick a checker for ${roll}`;
 
@@ -547,7 +534,10 @@ export default defineMini<State>({
     return {
       prompt,
       a11y: {
-        label: lastSaid || 'Race all 15 checkers home and bear them off first',
+        label:
+          (hops.length > 0 && `So far this turn: ${told(start, hops)}`) ||
+          lastSaid ||
+          'Race all 15 checkers home and bear them off first',
         about: [
           'points are numbered from your side, moving down toward 1',
           long && `first to ${s.length} points`,
@@ -556,16 +546,22 @@ export default defineMini<State>({
               ? 'no doubling this game'
               : `cube at ${cube.value}${cube.owner === null ? '' : `, owned by {${cube.owner}}`}`),
           long && `pips to go: {${me}} ${pips(mine)}, {${them}} ${pips(theirs)}`,
-          pass.trim(),
+          hops.length > 0 ? lastSaid.length <= 100 && lastSaid : pass.trim(),
         ],
       },
-      scores: long ? s.score : s.sides.map(pips),
+      scores: long ? s.score : sides.map(pips),
       unit: long ? 'points' : 'pips to go',
       sides: [{ seat: 0 }, { seat: 1 }],
       parts: [
-        { a11y: 'Backgammon board', scene: { width: W, height: H, accent: 'sand', shapes, spots } },
+        {
+          a11y: 'Backgammon board',
+          // The board winds through four rows here, so its directions mislead.
+          directions: false,
+          scene: { width: W, height: H, accent: 'sand', shapes, spots },
+        },
       ],
       moves,
+      ...(playing ? { draft: { name: 'turn' } } : {}),
     };
   },
 });

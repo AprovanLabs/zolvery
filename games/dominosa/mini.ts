@@ -1,4 +1,4 @@
-import { defineMini, type MiniPart, type MiniTap, miniGrid, type Sheet } from 'zolvery';
+import { defineMini, type MiniPart, type MiniTap, miniGrid, miniSheet, type Sheet } from 'zolvery';
 import { count, kind, stranded, type Table, tally, toward } from './dominoes';
 
 const SIDE = ['', 'up', 'right', 'down', 'left'];
@@ -81,44 +81,6 @@ export default defineMini<Table & Sheet>({
         ),
       });
 
-      if (laid)
-        moves.push({
-          to: 'menu',
-          label: 'Check',
-          mark: 'check',
-          move: ['check'],
-          a11y: {
-            label: 'Check my dominoes',
-            icon: 'yes',
-            about: ['marks wrong dominoes', 'counts as a hint'],
-            aliases: ['check'],
-          },
-        });
-      moves.push({
-        to: 'menu',
-        label: 'Hint',
-        mark: 'star',
-        move: ['hint'],
-        a11y: {
-          label: 'Take a hint',
-          icon: 'choose',
-          about: ['lays or fixes one domino'],
-          aliases: ['hint', 'clue'],
-        },
-      });
-      if (laid)
-        moves.push({
-          to: 'menu',
-          label: 'Clear',
-          mark: 'cross',
-          move: ['fill', heads.map((i) => [i, 0])],
-          a11y: {
-            label: 'Start over and clear all dominoes',
-            icon: 'discard',
-            aliases: ['clear', 'clear all'],
-          },
-        });
-
       for (const i of heads) {
         const j = toward(s, i, cells[i]);
         const move: [string, [number, number][]] = ['fill', [[i, 0]]];
@@ -176,6 +138,16 @@ export default defineMini<Table & Sheet>({
       },
       parts,
       moves,
+      puzzle: miniSheet(s, {
+        open: () => false,
+        most: 4,
+        unit: { one: 'domino', many: 'dominoes', cells: 2 },
+        says: {
+          check: { about: ['marks wrong dominoes', 'counts as a hint'] },
+          hint: { about: ['lays or fixes one domino', 'counts as a hint'] },
+          clear: { about: ['takes off every domino'], caution: 'Takes off every domino' },
+        },
+      }).puzzle,
     };
   },
 });

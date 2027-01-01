@@ -5,6 +5,7 @@ import {
   type MiniPart,
   type MiniShape,
   type MiniSpot,
+  type Move,
   miniGrid,
 } from 'zolvery';
 import { type Span, shapeOf } from './search';
@@ -93,6 +94,18 @@ export default defineMini<Seen>({
       ],
     };
 
+    // A pick sends the earlier cell first.
+    const news = spans.flatMap((w, i): { move: Move; says: string }[] =>
+      w
+        ? [
+            {
+              move: ['find', [[Math.min(w[0], w[1]), Math.max(w[0], w[1])]]],
+              says: `Found ${up(words[i])}`,
+            },
+          ]
+        : [],
+    );
+
     const moves: MiniMove[] = [];
     const pick = (cells: number[], label: string, submit?: string): MiniMove => ({
       pick: {
@@ -158,7 +171,7 @@ export default defineMini<Seen>({
             );
           }
       }
-      return { score, prompt, a11y, parts, moves };
+      return { score, prompt, a11y, parts, moves, news };
     }
 
     const rows = Math.ceil(words.length / 3);
@@ -235,6 +248,7 @@ export default defineMini<Seen>({
         },
       ],
       moves,
+      news,
     };
   },
 });

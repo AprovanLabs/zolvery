@@ -91,7 +91,7 @@ export const game = defineGame({
 export default function View({ state: v, move, myTurn, result, seq }: ViewProps<typeof game>) {
   const send = useSend();
   const [error, setError] = useDraft<string | null>(null);
-  const [hint, setHint] = useDraft<number | null>(null);
+  const [hint, setHint] = useDraft<number | null>(null, undefined, 'hint');
   const live = myTurn && !result;
   useKeepFocus(live && seq);
 

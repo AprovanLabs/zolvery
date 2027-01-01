@@ -172,7 +172,7 @@ export default function View({ state, move, result: ended }: ViewProps<typeof ga
   });
   const s = thrower.race;
   const passed = usePassed(s.passed);
-  const [draft, setDraft] = useDraft(NONE);
+  const [draft, setDraft] = useDraft(NONE, undefined, 'turn');
   const mover = s.turn;
   const bottom = table.bottom;
   const playing = table.active && s.dice.length > 0;

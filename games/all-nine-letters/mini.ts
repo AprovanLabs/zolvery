@@ -99,15 +99,43 @@ function draw(
   return rows * o.h;
 }
 
+/** The order of the letters in a draft, with the center letter kept in the middle. */
+function orderIn(draft: unknown): number[] {
+  const plain = Array.from({ length: SIZE }, (_, i) => i);
+  if (!Array.isArray(draft) || draft.length !== SIZE || !plain.every((i) => draft.includes(i)))
+    return plain;
+  return pinned(draft);
+}
+function pinned(order: number[]) {
+  const o = order.filter((i) => i !== CENTER);
+  o.splice(CENTER, 0, CENTER);
+  return o;
+}
+const spelt = (rack: string, order: number[]) => order.map((i) => rack[i]).join('');
+
+/** Another order of the letters, the same each time this one is shown. */
+function shuffled(rack: string, order: number[]): number[] {
+  let x = order.reduce((h, i) => (h * 31 + i + rack.charCodeAt(i)) % 2147483647, 7) || 7;
+  const next = order.slice();
+  for (let tries = 0; tries < 8 && spelt(rack, pinned(next)) === spelt(rack, order); tries++)
+    for (let i = next.length - 1; i > 0; i--) {
+      x = (x * 48271) % 2147483647;
+      const j = Math.floor((x / 2147483647) * (i + 1));
+      [next[i], next[j]] = [next[j], next[i]];
+    }
+  return pinned(next);
+}
+
 export default defineMini<Seen>({
   accent: 'sky',
   lines: 0,
   watch: false,
   things: {
     center: { about: ['center letter, needed in every word'] },
+    shuffle: { icon: 'roll', aliases: ['shuffle', 'mix up the letters', 'rearrange'] },
     finish: { icon: 'score', about: ['ends the game'], aliases: ["I'm done", 'end game'] },
   },
-  view(s, { result }) {
+  view(s, { result, draft }) {
     const score = total(s.found);
     const met = score >= s.goal;
     const bar = `${score}/${s.goal}`;
@@ -145,6 +173,8 @@ export default defineMini<Seen>({
     }
 
     const newest = s.found.slice().reverse();
+    const order = orderIn(draft);
+    const rack = spelt(s.rack, order);
     const last = newest[0];
     const parts: MiniPart[] = [
       {
@@ -152,7 +182,7 @@ export default defineMini<Seen>({
         keys: {
           layout: 'rack',
           cols: 5,
-          keys: [...s.rack].map((l, i) =>
+          keys: [...rack].map((l, i) =>
             i === CENTER
               ? { key: up(l), tone: 'accent' as const, a11y: { label: up(l), thing: 'center' } }
               : { key: up(l) },
@@ -162,7 +192,7 @@ export default defineMini<Seen>({
     ];
     const W = 300;
     const shapes: MiniShape[] = [];
-    const mw = 204;
+    const mw = 212;
     shapes.push({
       text: met ? 'Goal reached' : `Goal ${s.goal}`,
       at: [48, 11],
@@ -176,27 +206,32 @@ export default defineMini<Seen>({
         rect: [0, 24, Math.max(8, mw * Math.min(1, score / s.goal)), 8, 4],
         fill: met ? 'good' : 'accent',
       });
-    const fin: [number, number, number, number] = [216, 0, 84, 34];
+    const mix: [number, number, number, number] = [222, 0, 78, 42];
+    const fin: [number, number, number, number] = [222, 50, 78, 42];
+    shapes.push({ rect: [223, 1, 76, 40, 10], fill: 'paper', line: 'ink', width: 1.5 });
+    shapes.push({ text: 'Shuffle', at: [261, 21], size: 14, fill: 'ink' });
     shapes.push({
-      rect: [217, 1, 82, 32, 10],
+      rect: [223, 51, 76, 40, 10],
       fill: n ? (met ? 'accent' : 'paper') : 'soft',
       line: n ? 'ink' : 'faint',
       width: 1.5,
     });
-    shapes.push({ text: 'Finish', at: [258, 17], size: 14, fill: n ? 'ink' : 'faint' });
+    shapes.push({ text: 'Finish', at: [261, 71], size: 14, fill: n ? 'ink' : 'faint' });
     if (s.nope) {
-      shapes.push({ rect: [20, 42, 260, 22, 7], fill: 'bad' });
-      shapes.push({ text: `${up(s.nope)} isn't in the word list`, at: [W / 2, 53], size: 13 });
-      draw(shapes, newest, { x: 0, y: 66, width: W, rows: 1, h: 26, size: 13, fill: 'tint' });
-    } else if (n)
-      draw(shapes, newest, { x: 0, y: 40, width: W, rows: 2, h: 26, size: 13, fill: 'tint' });
-    else
+      shapes.push({ rect: [0, 40, mw, 22, 7], fill: 'bad' });
       shapes.push({
-        text: 'Make words of four letters or more',
-        at: [W / 2, 64],
-        size: 14,
-        fill: 'muted',
+        text: `${up(s.nope)} not in list`,
+        at: [mw / 2, 51],
+        size: 12,
       });
+      draw(shapes, newest, { x: 0, y: 66, width: mw, rows: 1, h: 26, size: 13, fill: 'tint' });
+    } else if (n)
+      draw(shapes, newest, { x: 0, y: 40, width: mw, rows: 2, h: 26, size: 13, fill: 'tint' });
+    else
+      shapes.push(
+        { text: 'Make words of four', at: [mw / 2, 57], size: 14, fill: 'muted' },
+        { text: 'letters or more', at: [mw / 2, 76], size: 14, fill: 'muted' },
+      );
     parts.push({
       a11y: { label: `Found ${n} of ${s.count} words`, about: facts('found', newest, 5) },
       scene: {
@@ -206,6 +241,7 @@ export default defineMini<Seen>({
         shapes,
         spots: [
           { r: [0, 0, mw, 34], label: 'Goal', a11y: `${pts(score)} toward a goal of ${s.goal}` },
+          { id: 'shuffle', r: mix, label: 'Shuffle' },
           { id: 'finish', r: fin, label: 'Finish' },
         ],
       },
@@ -225,11 +261,16 @@ export default defineMini<Seen>({
             label: 'Enter a word',
             about: [
               `four to nine letters, including ${center}`,
-              `letters: ${[...up(s.rack)].join(' ')}`,
+              `letters: ${[...up(rack)].join(' ')}`,
             ],
             icon: 'word',
           },
         },
+      },
+      {
+        to: 'scene:shuffle',
+        draft: shuffled(s.rack, order),
+        a11y: { label: 'Shuffle the letters', thing: 'shuffle' },
       },
     ];
     if (n)
@@ -259,7 +300,7 @@ export default defineMini<Seen>({
       a11y: {
         label: `${s.nope ? `${s.nope} isn't in the word list. ` : last ? `Found ${last}. ` : ''}${pts(score)}, goal ${s.goal}. Every word needs ${center}`,
         about: [
-          `letters: ${[...up(s.rack)].join(' ')}`,
+          `letters: ${[...up(rack)].join(' ')}`,
           `${n} of ${s.count} words found`,
           'four letters score 1, each extra letter 1 more, all nine score 16',
           ...facts('found', newest, 2),
@@ -267,6 +308,7 @@ export default defineMini<Seen>({
       },
       parts,
       moves,
+      draft: { name: 'order', key: 'rack' },
     };
   },
 });

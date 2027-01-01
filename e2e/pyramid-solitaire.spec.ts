@@ -1,39 +1,45 @@
 import { expect, type FrameLocator, test } from '@playwright/test';
+import { playPaced } from './pace';
 
 /** Follows hints for up to `steps` moves. */
 function follow(game: FrameLocator, steps: number) {
-  return game.locator('body').evaluate(async (_, steps) => {
-    const tick = () => new Promise((r) => setTimeout(r, 10));
-    const all = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
-    // Presses made while a move is on its way are dropped, so keep pressing.
-    const press = async (el: () => HTMLElement | undefined, ok: () => boolean) => {
-      for (let i = 0; i < 300 && !ok(); i++) {
-        if (i % 30 === 0) el()?.click();
-        await tick();
-      }
-      if (!ok()) throw new Error('A hinted move failed');
-    };
-    const board = () =>
-      all('.z-pile')
-        .map((p) => p.getAttribute('aria-label')!.replace(', hinted', ''))
-        .join();
-    for (let i = 0; i < steps; i++) {
-      const hint = () => all('[data-tool="hint"]')[0];
-      if (!hint()) return;
-      await press(hint, () => all('[data-hint] button').length > 0);
-      const [a, b] = all('[data-hint] button');
-      const before = board();
-      if (b)
+  return playPaced(
+    game,
+    async (pace, steps) => {
+      const tick = () => new Promise((r) => setTimeout(r, 10));
+      const all = (q: string) => [...document.querySelectorAll<HTMLElement>(q)];
+      // Presses made while a move is on its way are dropped, so keep pressing.
+      const press = async (el: () => HTMLElement | undefined, ok: () => boolean) => {
+        for (let i = 0; i < 300 && !ok(); i++) {
+          if (i % 30 === 0) el()?.click();
+          await tick();
+        }
+        if (!ok()) throw new Error('A hinted move failed');
+      };
+      const board = () =>
+        all('.z-pile')
+          .map((p) => p.getAttribute('aria-label')!.replace(', hinted', ''))
+          .join();
+      for (let i = 0; i < steps; i++) {
+        const hint = () => all('[data-tool="hint"]')[0];
+        if (!hint()) return;
+        await press(hint, () => all('[data-hint] button').length > 0);
+        const [a, b] = all('[data-hint] button');
+        const before = board();
+        await pace();
+        if (b)
+          await press(
+            () => a,
+            () => a.getAttribute('aria-pressed') === 'true',
+          );
         await press(
-          () => a,
-          () => a.getAttribute('aria-pressed') === 'true',
+          () => b ?? a,
+          () => board() !== before,
         );
-      await press(
-        () => b ?? a,
-        () => board() !== before,
-      );
-    }
-  }, steps);
+      }
+    },
+    steps,
+  );
 }
 
 test('draws, undoes, and clears Pyramid Solitaire with hints @phone', async ({ page }) => {

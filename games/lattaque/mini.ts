@@ -8,16 +8,19 @@ import {
 } from 'zolvery';
 import {
   ARMY,
+  checkLayout,
   depth,
   FLAG,
   fight,
   G,
   HIDDEN,
+  HOME,
   LAKE,
   type Last,
   type Layout,
   layoutOf,
   legalMoves,
+  piece,
   QUIET_LIMIT,
   rankOf,
   SIZE,
@@ -27,6 +30,7 @@ import {
   TRAP,
   type View,
   walks,
+  walled,
 } from './rules';
 
 const nameOf = (r: number) =>
@@ -60,8 +64,8 @@ function tell(m: Last) {
       : `${att} and ${def} both fell`;
 }
 
-/** Other arrangements, the same each time this one is shown. */
-function shuffles(l: Layout, count: number): Layout[] {
+/** Another arrangement, the same each time this one is shown. */
+function shuffled(l: Layout): Layout {
   let x = l.reduce((h, r) => (h * 31 + r + 1) % 2147483647, 7) || 7;
   const next = () => {
     x = (x * 48271) % 2147483647;
@@ -79,10 +83,19 @@ function shuffles(l: Layout, count: number): Layout[] {
       return out;
     },
   };
-  return Array.from({ length: count }, () => shuffleLayout(chance));
+  let out = shuffleLayout(chance);
+  while (out.join() === l.join()) out = shuffleLayout(chance);
+  return out;
 }
 
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+/** The arrangement in a draft, when it is one the rules allow. */
+function kept(draft: unknown): Layout | null {
+  try {
+    return checkLayout(draft);
+  } catch {
+    return null;
+  }
+}
 
 export default defineMini<View>({
   accent: 'sea',
@@ -90,8 +103,10 @@ export default defineMini<View>({
     lake: { label: 'lake', about: ['no piece can enter'] },
     go: { icon: 'move' },
     hit: { icon: 'attack' },
+    trade: { icon: 'swap' },
+    shift: { icon: 'move' },
   },
-  view(v, { me, myTurn, result, watching }) {
+  view(v, { me, myTurn, result, watching, draft }) {
     const them = 1 - me;
     const placing = !v.ready[0] || !v.ready[1];
     const sides = [face(0, HIDDEN), face(1, HIDDEN)].map(({ label: _, ...p }) => p);
@@ -100,9 +115,16 @@ export default defineMini<View>({
     const hidden = (i: number) =>
       v.steps[i]
         ? 'has moved, so it is a number'
-        : depth(sideOf(v.board[i]), i) === 0
+        : depth(sideOf(cells[i]), i) === 0
           ? 'never moved, could be the flag or a trap'
           : 'never moved, could be a trap';
+
+    const arranging = placing && !result && myTurn && !watching;
+    const layout = arranging ? (kept(draft) ?? layoutOf(v.board, me)) : [];
+    const cells = v.board.slice();
+    layout.forEach((r, k) => {
+      cells[HOME[me][k]] = r ? piece(me, r) : 0;
+    });
 
     const board: MiniPart = {
       a11y: 'Board',
@@ -110,7 +132,7 @@ export default defineMini<View>({
         SIZE,
         SIZE,
         (i): MiniCell => {
-          const p = v.board[i];
+          const p = cells[i];
           const at = G.name(i);
           if (p === LAKE) return { tint: 'accent', a11y: { label: `${at}, lake`, thing: 'lake' } };
           const recent = !!last && (last.from === i || last.to === i);
@@ -145,57 +167,61 @@ export default defineMini<View>({
           sides,
           private: true,
         };
-      const layout = layoutOf(v.board, me);
-      const item = (r: number) => ({
-        label: r === FLAG ? 'Flag' : r === TRAP ? 'Trap' : r ? String(r) : '–',
-        value: r,
-        a11y: {
-          label: r ? nameOf(r) : 'empty square',
-          about: [ABOUT[r]],
-          value: walks(r) ? r : undefined,
-        },
-      });
+      const at = (k: number) => G.name(HOME[me][k]);
+      const row = (from: number) =>
+        layout
+          .slice(from, from + 6)
+          .map((r) => (r ? nameOf(r) : 'empty'))
+          .join(', ');
+      const rows = [`front row: ${row(0)}`, `back row: ${row(6)}`];
       const moves: MiniTap[] = [
         {
-          to: 'menu',
-          label: 'Start as it is',
+          to: 'setup:start',
           move: ['deploy', layout],
-          ask: 'Start with this or a shuffled army',
           a11y: {
-            label: 'Start with the army as it is',
+            label: 'Start with this army',
             icon: 'yes',
-            aliases: ['start', 'ready'],
-            about: [`flag is ${ORD[layout.indexOf(FLAG) - 6]} from the left in the back row`],
+            aliases: ['start', 'ready', 'deploy', 'done'],
+            about: [`flag is on ${at(layout.indexOf(FLAG))}`],
           },
         },
-        ...shuffles(layout, 16)
-          .filter((l, k, all) => all.findIndex((o) => o.indexOf(FLAG) === l.indexOf(FLAG)) === k)
-          .slice(0, 4)
-          .map((l, k): MiniTap => {
-            const row = (from: number) =>
-              l
-                .slice(from, from + 6)
-                .map((r) => (r ? nameOf(r) : 'empty'))
-                .join(', ');
-            const col = ORD[l.indexOf(FLAG) - 6];
-            return {
-              to: 'menu',
-              label: `Shuffle: flag ${col} from left`,
-              move: ['deploy', l],
-              a11y: {
-                label: `Shuffle and start with the flag ${col} from left`,
-                icon: 'choose',
-                aliases: k ? [] : ['shuffle'],
-                about: [`front row: ${row(0)}`, `back row: ${row(6)}`],
-              },
-            };
-          }),
+        {
+          to: 'setup:shuffle',
+          draft: shuffled(layout),
+          a11y: {
+            label: 'Shuffle the army',
+            icon: 'roll',
+            aliases: ['shuffle', 'randomize', 'mix them up', 'new army'],
+          },
+        },
       ];
+      layout.forEach((r, a) => {
+        if (!r) return;
+        layout.forEach((o, b) => {
+          if (r === o || (r === FLAG && b < 6) || (o === FLAG && a < 6)) return;
+          const next = layout.slice();
+          [next[a], next[b]] = [o, r];
+          if (walled(next)) return;
+          moves.push({
+            from: HOME[me][a],
+            to: HOME[me][b],
+            ask: `Where does the ${nameOf(r)} go?`,
+            draft: next,
+            a11y: o
+              ? {
+                  label: `Swap the ${nameOf(r)} on ${at(a)} with the ${nameOf(o)} on ${at(b)}`,
+                  thing: 'trade',
+                }
+              : { label: `Move the ${nameOf(r)} from ${at(a)} to ${at(b)}`, thing: 'shift' },
+          });
+        });
+      });
       return {
         prompt: 'Swap pieces. The flag stays in the back row',
         a11y: {
-          label: 'Arrange your army in secret, or start as it is',
+          label: 'Arrange your army in secret. Shuffle or swap pieces, or start as it is',
           about: [
+            ...rows,
             'each row runs left to right',
             'the flag stays in the back row',
             "traps can't wall off the flag",
@@ -203,23 +229,16 @@ export default defineMini<View>({
         },
         sides,
         private: true,
+        draft: { name: 'army', key: 'setup' },
         parts: [
+          board,
           {
-            id: 'army',
-            a11y: 'Your army',
-            groups: {
-              ordered: true,
-              groups: [
-                { label: 'Front row', items: layout.slice(0, 6).map(item), a11y: 'the front row' },
-                { label: 'Back row', items: layout.slice(6).map(item), a11y: 'the back row' },
+            id: 'setup',
+            choices: {
+              items: [
+                { id: 'shuffle', label: 'Shuffle' },
+                { id: 'start', label: 'Start', main: true },
               ],
-              move: ['deploy', layout.map((_, k) => `$mini.${Math.floor(k / 6)}.${k % 6}`)],
-              label: 'Start',
-              does: {
-                label: 'Start with this army',
-                icon: 'yes',
-                about: ['the flag must stay in the back row'],
-              },
             },
           },
         ],
