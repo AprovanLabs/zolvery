@@ -34,7 +34,7 @@ export function playPaced<A = undefined, R = void>(
   // Frames forbid eval, so both functions travel as one source.
   const run = new Function('_', 'a', `return (${paced})(${play}, a, ${GAP});`) as (
     _: Element,
-    a: A,
-  ) => Promise<R>;
-  return game.locator('body').evaluate(run, arg as A) as Promise<R>;
+    a: unknown,
+  ) => Promise<unknown>;
+  return game.locator('body').evaluate(run, arg) as Promise<R>;
 }
