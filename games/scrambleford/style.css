@@ -88,6 +88,7 @@
   translate: -42% -40%;
 }
 .sf-level,
+.sf-statues,
 .sf-unit > b {
   position: absolute;
   z-index: 1;
@@ -103,6 +104,14 @@
   bottom: 2px;
   background: var(--z-ink);
   color: var(--z-paper);
+}
+.sf-statues {
+  left: 2px;
+  bottom: calc(3px + 1.35em);
+  padding-inline: 2px;
+  border: 1.5px solid var(--z-ink);
+  background: var(--z-gold);
+  color: var(--z-ink);
 }
 
 .sf-unit {

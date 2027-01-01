@@ -134,6 +134,16 @@ const CRAFT_ART: Record<Craft | Exclude<Gift, 'bruiser'>, Art> = {
   },
   lookout: { name: 'eye' },
   walls: { name: 'tower', color: WOOD },
+  // A golden critter on a plinth.
+  statue: {
+    layers: [
+      'gM13 31c-1-13 3-25 11-25s12 12 11 25z',
+      `k${dot(20, 18, 2.3)}${dot(28, 18, 2.3)}`,
+      'pM10 31h28v6H10z',
+      'wM6 37h36v7H6z',
+      'gM41 3l1.5 3.5L46 8l-3.5 1.5L41 13l-1.5-3.5L36 8l3.5-1.5z',
+    ],
+  },
 };
 
 export function CraftArt({ id, size }: { id: Craft | Exclude<Gift, 'bruiser'>; size?: number }) {

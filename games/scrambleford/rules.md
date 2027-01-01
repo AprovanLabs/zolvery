@@ -18,5 +18,6 @@ Explore a hidden map and finish with the most points.
 - A unit that survives an attack hits back for 1 if it can reach. Close fighters step into the tile they clear.
 - A unit that sits out a turn heals 1, or 2 in a town.
 - You can hire up to two more units than you have towns, to a limit of 7. New units act next turn.
-- Towns grow to level 3. Players who move later start with a few extra coins. Unspent coins carry over.
+- Towns grow to level 3. After that, each statue you raise in one costs 10 coins and adds 1 point, which stays with the town.
+- Players who move later start with a few extra coins. Unspent coins carry over.
 - Keys: arrows and Enter on the map, N for the next unit, Escape to let go, E to end your turn.

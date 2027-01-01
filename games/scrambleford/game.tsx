@@ -192,6 +192,7 @@ function told(e: News, t: Table, own = false) {
     case 'hire':
       return `${who('hire', 'hires')} a ${unit}.`;
     case 'grow':
+      if (e.gift === 'statue') return `${who('raise', 'raises')} a statue. +1 point.`;
       return e.gift
         ? `${who('grow', 'grows')} a town and ${own ? 'choose' : 'chooses'} ${GIFTS[e.gift].name}.`
         : `${who('grow', 'grows')} a town to level ${e.n}.`;
@@ -232,6 +233,7 @@ interface Moment {
   picked: boolean;
   moved: boolean;
   canGrow: boolean;
+  canRaise: boolean;
   canHire: boolean;
   canLearn: boolean;
   canHit: boolean;
@@ -294,6 +296,11 @@ const LESSONS: Lesson<Moment>[] = [
     when: (m) => m.live && !m.picked && m.round >= 3 && m.canLearn,
     done: (m) => m.round > 5,
     text: 'Open Crafts to unlock riders, slingers, and boats.',
+  },
+  {
+    id: 'statue',
+    when: (m) => m.live && !m.picked && m.canRaise,
+    text: 'Your towns are fully grown. Spend spare coins on statues for 1 point each.',
   },
   {
     id: 'goal',
@@ -393,7 +400,10 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
   const fixed = towns.find((t) => t.at === home);
   const open = towns.filter((t) => !holder(s, t));
   const growAt =
-    fixed ?? open.filter((t) => t.level < TOP).sort((a, b) => a.level - b.level)[0] ?? towns[0];
+    fixed ??
+    open.slice().sort((a, b) => a.level - b.level || (a.statues ?? 0) - (b.statues ?? 0))[0] ??
+    towns[0];
+  const grown = !!growAt && growAt.level >= TOP;
   const hireAt = fixed ?? open.find((t) => !unitAt(s, t.at)) ?? towns[0];
   const rising = live && growing !== null ? townAt(s, growing) : undefined;
 
@@ -427,7 +437,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
       return;
     }
     setError('');
-    if (o === 'grow') {
+    if (o === 'grow' && !grown) {
       purchase.clear();
       setHover(null);
       setPicked(null);
@@ -506,7 +516,8 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
       live,
       picked: !!chosen,
       moved: band.some((u) => u.did > 0),
-      canGrow: live && !why('grow'),
+      canGrow: live && !grown && !why('grow'),
+      canRaise: live && grown && !fixed && shop === 'town' && !why('grow'),
       canHire: live && !why('guard'),
       canLearn: live && shop === 'town' && learnable(s, seat).some((c) => !why(c)),
       canHit: foes.length > 0,
@@ -554,6 +565,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
       said.push(t.owner < 0 ? 'Free village' : `${table.whose(t.owner)} town, level ${t.level}`);
       if (t.market) said.push('market');
       if (t.walls) said.push('walls');
+      if (t.statues) said.push(countOf(t.statues, 'statue'));
     } else said.push(stash ? 'Stash' : LANDS[land]);
     if (u) said.push(`${table.whose(u.seat)} ${UNITS[u.kind].name}, ${u.hp} health`);
     if (besieged) said.push('under siege');
@@ -590,6 +602,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
               <Houses level={t.level} owner={t.owner} />
               {t.walls && <Walls />}
               {t.owner >= 0 && <b className="sf-level">{t.level}</b>}
+              {!!t.statues && <b className="sf-statues">+{t.statues}</b>}
               {t.market && (
                 <i className="sf-market">
                   <Coin />
@@ -626,7 +639,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
     const town = (t: Town) =>
       t.owner < 0
         ? 'Free village. Walk in to claim it.'
-        : `${table.whose(t.owner)} town: ${countOf(points(t), 'point')}, ${countOf(t.level + (t.market ? 1 : 0), 'coin')} a turn${t.walls ? ', walled' : ''}.`;
+        : `${table.whose(t.owner)} town: ${countOf(points(t), 'point')}, ${countOf(t.level + (t.market ? 1 : 0), 'coin')} a turn${t.walls ? ', walled' : ''}${t.statues ? `, ${countOf(t.statues, 'statue')}` : ''}.`;
     if (u) {
       const name = `${table.whose(u.seat)} ${UNITS[u.kind].name.toLowerCase()}`;
       if (t && t.owner !== u.seat)
@@ -641,6 +654,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
   };
 
   const offerText = (o: Offer) => {
+    if (o === 'grow' && grown) return GIFTS.statue.long;
     if (o === 'grow') return `Grow a town to level ${growAt.level + 1} and pick a reward.`;
     if (o.startsWith('gift:')) return GIFTS[o.slice(5) as Gift].long;
     if (o in CRAFTS) return CRAFTS[o as Craft].long;
@@ -698,7 +712,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
   else if (siege) hint = 'A rival is in your town! Drive them out.';
   else if (e && e.by === seat && (e.did !== 'go' || e.took || e.holds || e.loot)) {
     hint = told(e, table, true);
-    busy = !!e.loot;
+    busy = !!e.loot || e.gift === 'statue';
   } else if (e && ((e.by === seat && e.met !== undefined) || e.greet !== undefined)) {
     hint = MET;
     busy = true;
@@ -772,10 +786,9 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
     <Row columns={4} className="sf-tray">
       {tile(
         'grow',
-        'Grow',
-        growAt && growAt.level < TOP ? growCost(growAt) : null,
-        <Houses level={Math.min(TOP, (growAt?.level ?? 1) + 1)} owner={seat} />,
-        { note: 'Full' },
+        grown ? GIFTS.statue.name : 'Grow',
+        growAt ? growCost(growAt) : null,
+        grown ? <CraftArt id="statue" /> : <Houses level={(growAt?.level ?? 1) + 1} owner={seat} />,
       )}
       {KINDS.map((k) => {
         const needs = UNITS[k].needs;
@@ -886,7 +899,7 @@ export default function View({ state: s, me, result, move, seq, seats }: ViewPro
               </span>
             </li>
           ))}
-          {(['market', 'lookout', 'walls'] as const).map((id) => (
+          {(['market', 'lookout', 'walls', 'statue'] as const).map((id) => (
             <li key={id}>
               <CraftArt id={id} size={30} />
               <span>

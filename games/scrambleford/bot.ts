@@ -22,9 +22,11 @@ import {
   order,
   type Plan,
   pace,
+  points,
   room,
   type State,
   sight,
+  TOP,
   type Town,
   targets,
   townAt,
@@ -49,10 +51,10 @@ function mist(s: State, i: number, reach: number) {
 /** What taking this town is worth. */
 function prize(s: State, t: Town) {
   const left = ahead(s);
-  let v = 14 + t.level * (5 + left * 0.4);
+  let v = 14 + points(t) * (5 + left * 0.4);
   if (t.owner >= 0) {
     if (s.round >= s.rounds) return -5;
-    v += t.level * 3;
+    v += points(t) * 3;
     if (held(s, t.owner) === 1) v += 20;
   }
   return v;
@@ -126,7 +128,7 @@ function choose(s: State, u: Unit, f: Field, strength: Strength, random: Random)
     if (afloat(s, i)) v -= 0.8;
     const t = townAt(s, i);
     if (t && t.owner === u.seat) {
-      if (danger.includes(t)) v += 10 + t.level * 3 + (mine.length === 1 ? 20 : 0);
+      if (danger.includes(t)) v += 10 + points(t) * 3 + (mine.length === 1 ? 20 : 0);
       else v -= 1.5;
     } else for (const d of danger) if (g.distance(i, d.at) === 1 && !unitAt(s, d.at)) v += 4;
     return v;
@@ -141,7 +143,7 @@ function choose(s: State, u: Unit, f: Field, strength: Strength, random: Random)
       if (t && t.owner !== u.seat && kind.range === 1) v += Math.max(0, prize(s, t));
     }
     for (const d of danger) if (g.distance(o.at, d.at) <= 2) v += 4;
-    if (t && t.owner === u.seat) v += c.fells ? 15 + t.level * 6 : 6;
+    if (t && t.owner === u.seat) v += c.fells ? 15 + points(t) * 6 : 6;
     return v;
   };
 
@@ -205,12 +207,14 @@ function purchase(s: State, seat: Seat, strength: Strength, random: Random): Buy
   };
 
   for (const t of mine) {
+    if (t.level >= TOP) continue;
     const base = 7 + Math.min(left, 6) * 0.6 - t.level + (near(t.at) > 3 ? 1 : 0);
     const worth: Record<Gift, number> = {
       market: Math.min(left, 8) * 0.6,
       lookout: 2 + Math.min(20, mist(s, t.at, 4)) * 0.15,
       walls: 8 - Math.min(left, 8) * 0.6 + (near(t.at) <= 3 ? 1 : 0),
       bruiser: last ? 0 : 2 + Math.min(left, 6) * 0.6,
+      statue: 0,
     };
     for (const gift of giftsFor(t.level + 1)) add({ grow: t.at, gift }, base + worth[gift]);
   }
@@ -247,7 +251,14 @@ function purchase(s: State, seat: Seat, strength: Strength, random: Random): Buy
     craft('trails', have * 1.2 + left * 0.6);
   }
   const best = bestOf(options, (o) => o.v);
-  return best && best.v > 6 ? best.b : null;
+  if (best && best.v > 6) return best.b;
+  // Spare coins go to statues in the safest town, unless a town is still worth growing.
+  if (!last && mine.some((t) => t.level < TOP && !holder(s, t))) return null;
+  const safe = bestOf(
+    mine.filter((t) => t.level >= TOP && !cant(s, seat, { grow: t.at, gift: 'statue' })),
+    (t) => near(t.at),
+  );
+  return safe ? { grow: safe.at, gift: 'statue' } : null;
 }
 
 /** Plays from what `seat` can see. */
@@ -280,6 +291,8 @@ export function botMove(
     if (o.hit !== undefined && orders.length) return ['plan', { orders }];
     orders.push(o);
     order(c, seat, o);
+    // Ground uncovered mid-plan is still unknown here, so later orders keep off it.
+    c.sides[seat].fog = s.sides[seat].fog;
     // What a cache holds is unknown until it opens.
     if (finds) return ['plan', { orders }];
     if (loud) f = field(c, seat);
