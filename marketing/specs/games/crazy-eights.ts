@@ -147,7 +147,7 @@ const shots: Record<string, Shot> = {
 
 export default video({
   hook: 'Eights are wild in this race to go out',
-  caption: 'Match the suit or the rank and empty your hand first. Up to four people can play.',
+  caption: 'Up to four people can play. Keep an eight for when nothing else in your hand fits.',
   takes: { a: shot(shots.a), b: shot(shots.b), c: shot(shots.c) },
   parts: [
     { take: 'a', cap: 'Match the suit or the rank' },

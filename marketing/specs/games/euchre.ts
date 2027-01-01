@@ -143,7 +143,7 @@ const shots: Record<string, Shot> = {
 
 export default video({
   hook: 'In euchre the jack of trump beats all',
-  caption: 'Choose trump with your partner and take three of the five tricks. Go alone and take all five for four points.',
+  caption: 'Choose trump with your partner and take at least three of the five tricks to score.',
   takes: { a: shot(shots.a), b: shot(shots.b), c: shot(shots.c) },
   parts: [
     { take: 'a', cap: 'Any trump beats the suit that was led' },

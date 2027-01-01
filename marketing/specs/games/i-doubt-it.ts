@@ -177,11 +177,11 @@ const shots: Record<string, Shot> = {
 };
 
 export default video({
-  hook: 'Claim any cards you like, face down',
+  hook: 'Bluff about the cards you play face down',
   caption: 'A bluffing game for 3 to 5 players. Doubt a false claim and the bluffer takes the whole pile.',
   takes: { a: shot(shots.a), b: shot(shots.b), c: shot(shots.c) },
   parts: [
-    { take: 'a', cap: 'Play cards face down and name a rank' },
+    { take: 'a', cap: 'Claim the next rank, true or not' },
     { take: 'b', cap: 'Catch a bluff and they take the pile' },
     { take: 'c', cap: 'Get rid of all your cards to win' },
   ],
