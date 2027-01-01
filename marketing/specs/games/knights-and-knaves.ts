@@ -31,7 +31,7 @@ function court(seed: number, content: string, known: number[], order: number[]):
 
 export default video({
   hook: 'Knights tell the truth, knaves lie',
-  caption: 'Read what each person says and work out who always tells the truth. Everyone gets the same puzzle each day.',
+  caption: 'Knights always tell the truth and knaves always lie. Read what each person says and work out who is who.',
   takes: {
     // Lena: all of us are knights. Quinn: Lena is a knave. Tess: Quinn is a knight.
     a: court(1, 'a,v0,k1', [2], [1, 0]),

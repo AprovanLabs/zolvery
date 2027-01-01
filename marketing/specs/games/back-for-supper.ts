@@ -30,11 +30,11 @@ function walk(seed: number, left: number): Take {
 }
 
 export default video({
-  hook: 'One more flag before you head home',
-  caption: 'Plan a walk past the best flags and save enough daylight to get home. A new map comes out every day.',
-  takes: { a: walk(273, 1), b: walk(207, 2) },
+  hook: 'Collect flags and get home before dark',
+  caption: 'Plan a walk past the best flags and save enough daylight to get home before supper.',
+  takes: { a: walk(78, 2), b: walk(207, 2) },
   parts: [
-    { take: 'a', say: 'Which flag is worth the walk?', cap: 'Cross the bridge for 4 points' },
+    { take: 'a', say: 'Which 4 do you visit first?', cap: 'The near one first leaves time for both' },
     { take: 'b', head: '29 minutes of daylight left', say: 'Which way scores the most?', cap: 'Two small flags add up to 4 points' },
   ],
   find: {

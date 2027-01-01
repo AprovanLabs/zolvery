@@ -30,7 +30,7 @@ function field(seed: number, left: number[]): Take {
 
 export default video({
   hook: 'Each number is the size of its plot',
-  caption: 'Split a field into rectangular garden plots, one for every number. A new field opens each day.',
+  caption: 'Split a field into rectangular garden plots, with one number in each plot telling you its size.',
   takes: { a: field(7, [5, 3]), b: field(3, [7, 6]) },
   parts: [
     { take: 'a', say: 'How do you split this patch?', cap: 'The 9 takes a square, the 6 stands up' },

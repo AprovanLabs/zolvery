@@ -26,11 +26,11 @@ function painting(seed: number): Take {
 }
 
 export default video({
-  hook: 'Find where this was painted from',
-  caption: 'Match the landmarks in a painting to the map and work out where the painter stood. Three new paintings daily.',
+  hook: 'The painter was facing up the map',
+  caption: 'Match the landmarks in a painting to the map and work out where the painter stood.',
   takes: { a: painting(5), b: painting(37) },
   parts: [
-    { take: 'a', say: 'Looking up the map, from where?', cap: 'Just below and right of the lighthouse' },
+    { take: 'a', say: 'Where was the painter standing?', cap: 'Just below and right of the lighthouse' },
     { take: 'b', head: 'Now the lighthouse is on the right', say: 'Where is the easel this time?', cap: 'Below the lake, looking up the map' },
   ],
   find: {

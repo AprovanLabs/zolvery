@@ -25,18 +25,18 @@ function code(secret: string, guesses: string[]): Take {
 }
 
 export default video({
-  hook: 'Crack the four-digit code',
+  hook: 'Three of these digits are in place',
   caption: 'Everyone gets the same secret code each day and eight guesses to crack it.',
   takes: {
-    a: code('4231', ['1234', '5678', '4230', '4239']),
-    b: code('1243', ['1234', '1256', '3478']),
+    a: code('1357', ['1350', '3517']),
+    b: code('1243', ['1234', '1256', '5678']),
   },
   parts: [
-    { take: 'a', say: 'What is the last digit?', cap: 'The missing 1 from the first guess' },
+    { take: 'a', say: 'What is the secret code?', cap: 'The 7 was in place, so it replaces the 0' },
     { take: 'b', head: 'Now two digits are swapped', say: 'Which two need to trade places?', cap: '1 and 2 stay put, so 3 and 4 swap' },
   ],
   find: {
-    // `tool find bulls-and-cows fits 4231 1234 5678 4230 4239` lists every code that agrees with those guesses.
+    // `tool find bulls-and-cows fits 1357 1350 3517` lists every code that agrees with those guesses.
     fits(_, secret, ...guesses) {
       const seen = guesses.map((g) => score(g, secret));
       console.log(seen.map((g) => `${g.code}: ${g.bulls} bulls ${g.cows} cows`).join(', '));

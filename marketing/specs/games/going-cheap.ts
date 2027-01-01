@@ -1,5 +1,5 @@
 import { video, type Take } from 'kit';
-import { GOODS, possible, RIVALS, tellText, wisest } from 'repo/games/going-cheap/sale';
+import { GOODS, possible, RIVALS, tellText } from 'repo/games/going-cheap/sale';
 
 /** Skips to a lot where the clue leaves two close prices, then buys one coin above the higher. */
 function lot(seed: number, at: number): Take {
@@ -29,12 +29,12 @@ function lot(seed: number, at: number): Take {
 }
 
 export default video({
-  hook: 'The price drops until someone buys',
+  hook: 'Pay more than Sol to win this key',
   caption: 'Hold out for a bargain at an auction where prices fall, and beat the rival who wants the same thing.',
   takes: { a: lot(71, 2), b: lot(141, 2) },
   parts: [
-    { take: 'a', say: 'Cheapest price sure to win?', cap: '4 is the lowest price that beats Sol' },
-    { take: 'b', head: 'Walt only pays even numbers', say: 'What price is sure to beat him?', cap: 'He pays 6 at most, so buy at 7' },
+    { take: 'a', say: 'Lowest price that always wins?', cap: 'Sol pays 3 at most, so 4 always wins' },
+    { take: 'b', head: 'Walt pays an even price, so 4 or 6', say: 'Cheapest price that always wins?', cap: '6 would tie, so pay 7 to be sure' },
   ],
   find: {
     async lots(s) {
@@ -43,7 +43,7 @@ export default video({
         for (const at of [2, 3, 4]) {
           const l = lots[at], seen = lots.slice(0, at).map((x: any) => x.limit), o = possible(l.tell, pool, seen);
           const rest = pool.filter((v: number) => !seen.includes(v));
-          if (o.length === 2 && o[0] - o[1] <= 2 && o[0] <= 6 && Math.max(...rest) > o[0] + 1 && wisest(o, l.worth) === o[0] + 1 && l.limit === o[0])
+          if (o.length === 2 && o[0] - o[1] <= 2 && o[0] <= 6 && Math.max(...rest) > o[0] + 1 && l.limit === o[0])
             console.log(seed, at, GOODS[l.good][0], RIVALS[l.rival], tellText(l.tell), o.join(','), 'of', rest.join(','));
         }
       }

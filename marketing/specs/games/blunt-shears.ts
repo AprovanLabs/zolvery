@@ -30,7 +30,7 @@ function maze(seed: number): Take {
 
 export default video({
   hook: 'You can cut through just one hedge',
-  caption: 'Your old shears have one snip left on easy mazes. There is a new maze every day.',
+  caption: 'Find the shortest way out of a hedge maze. On easy mazes your old shears have one snip left.',
   takes: { a: maze(7), b: maze(23) },
   parts: [
     { take: 'a', say: 'Which hedge do you snip?', cap: 'That gap saves 22 steps' },

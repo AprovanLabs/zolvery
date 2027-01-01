@@ -40,7 +40,7 @@ const seg: [any, any][] = [[0, 'run'], ['e0', 'e0+0.6'], ['e1', 'e1+0.8'], ['e2'
 
 export default video({
   hook: 'Did the road or the river come first?',
-  caption: 'Read the clues in a valley and put its past back in order. A new valley appears every day.',
+  caption: 'Read the clues in a valley and put floods, roads, and woods back in the order they happened.',
   takes: {
     // A bridge means the river was there before the road.
     a: valley(`orchard:${box('a', 4, 'c', 6)} road:${path('e7 e6 e5 e4 e3 d3 d2 d1')} river:${path('a4 b4 c4 d4 e4 f4 f3 g3')} = 132`),

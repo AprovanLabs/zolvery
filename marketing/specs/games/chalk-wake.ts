@@ -1,11 +1,11 @@
 import { video, drag, type Take } from 'kit';
-import * as W from 'repo/games/chalk-wake/wake';
 
-/** Traces the wake up to its last few hours, then drags the rest. */
-function wake(seed: number, left: number): Take {
+/** Traces the wake back to hour 2, then drags the last two hours to the edge. */
+function wake(content: string): Take {
+  const left = 2;
   let path: number[] = [];
   return {
-    open: { seed, settings: { level: 'easy' }, w: 480, h: 720, dpr: 2.4, speed: 'normal', css: '.chalk{justify-content:flex-start!important}' },
+    open: { daily: true, content, w: 480, h: 720, dpr: 2.4, speed: 'normal', css: '.chalk{justify-content:flex-start!important}' },
     async prepare(s, o) {
       const st = (await s.start(o)).state, k = st.hours - left;
       path = st.solution.slice(k - 1);
@@ -18,31 +18,19 @@ function wake(seed: number, left: number): Take {
     async play(c) {
       await c.rec(0.2);
       const pts = await Promise.all(path.map((i) => c.mid(c.loc(`[data-cell="${i}"]`))));
-      await drag(c, pts, 0.45 * left, { hold: 0.1, end: 0.1 });
-      await c.rec(3.2 - 0.45 * left);
+      await drag(c, pts, 1.2, { hold: 0.1, end: 0.1 });
+      await c.rec(2);
       if (!(await c.over())) throw new Error('the wake is not finished');
     },
   };
 }
 
 export default video({
-  hook: 'Trace the thief back through the night',
-  caption: 'Work out the one route a thief took past the harbor lanterns. A new night to solve every day.',
-  takes: { a: wake(2, 3), b: wake(21, 2) },
+  hook: 'At hour 1 the thief was beside barge 1',
+  caption: 'Trace a thief back through the harbor one hour at a time, past the barges it robbed and around the lanterns.',
+  takes: { a: wake('5@d5 c5@1 d6@5 f2g2g1f1'), b: wake('5@f5 c4@2 b5b4a4a5') },
   parts: [
-    { take: 'a', say: 'Which way back to the edge?', cap: 'Past the barge robbed at hour 1' },
-    { take: 'b', head: 'The next square is in the light', say: 'How did the thief get past?', cap: 'The lantern moves and the light clears' },
+    { take: 'a', say: 'Go back an hour. Which way?', cap: 'Only going up puts you beside barge 1' },
+    { take: 'b', head: 'The thief stayed out of the lantern light', say: 'Which way reaches the edge?', cap: 'The way left is lit, so go up' },
   ],
-  find: {
-    async forks(s) {
-      for (let seed = 1; seed <= 80; seed++) {
-        const st = (await s.start({ seed, settings: { level: 'easy' } })).state;
-        for (const left of [2, 3, 4]) {
-          const k = st.hours - left, w = { ...st, steps: st.solution.slice(0, k) }, next = st.solution[k];
-          const alts = W.NEAR[W.headOf(w)].filter((i) => i !== next && !W.problem(w, i));
-          if (alts.length) console.log(seed, left, W.lit(st.loops, next, left) ? 'lit now' : '', alts.map((i) => W.unfit(st, i, left - 1) || 'open').join(' | '));
-        }
-      }
-    },
-  },
 });

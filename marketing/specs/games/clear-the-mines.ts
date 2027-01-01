@@ -42,7 +42,7 @@ function field(rows: string[], taps: [string, number, number][]): Take {
 
 export default video({
   hook: 'Numbers count the mines touching them',
-  caption: 'Every field can be cleared by logic alone, with no guessing. A new one is laid out each day.',
+  caption: 'Uncover every safe square in a minefield. Each field can be cleared by logic alone, so you never have to guess.',
   takes: {
     a: field([
       '.......',
@@ -55,16 +55,16 @@ export default video({
     ], [['dig', 3, 2]]),
     b: field([
       'S......',
-      '....*..',
-      '.*.....',
       '.......',
-      '....*oM',
-      '..*..o.',
-      '....ooo',
-    ], [['flag', 4, 6], ['dig', 5, 6]]),
+      '.*...*.',
+      '.......',
+      '...o*..',
+      '...M...',
+      '.*.....',
+    ], [['flag', 5, 3], ['dig', 4, 3]]),
   },
   parts: [
     { take: 'a', say: 'Which square is safe?', cap: 'The 1 on the left already has its flag' },
-    { take: 'b', head: 'One mine is still hiding here', say: 'Where does the last flag go?', cap: 'Flag it, then tap the 1 to clear' },
+    { take: 'b', head: 'One of these two squares hides a mine', say: 'Top square or bottom square?', cap: 'The 1 above has a flag, so pick bottom' },
   ],
 });

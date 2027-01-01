@@ -41,7 +41,7 @@ function round(seed: number, task: string): Take {
 
 export default video({
   hook: 'That jug gets poured into the tank',
-  caption: 'Size the missing piece by eye, from the last slice of a pie to the water in a tank. Four new rounds daily.',
+  caption: 'Size the missing piece by eye, from the last slice of a pie to the water in a tank. You get four rounds a game.',
   takes: { a: round(6, 'tank'), b: round(21, 'pie') },
   parts: [
     { take: 'a', say: 'How high should your water be?', cap: 'Leave just enough room for the jug' },

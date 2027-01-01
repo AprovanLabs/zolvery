@@ -34,8 +34,8 @@ function stall(seed: number, k: number): Take {
 }
 
 export default video({
-  hook: 'A monkey grabs the best mango by yours',
-  caption: 'Pick mangoes from the front of the stall and try to bring home more than the monkey. A new stall every day.',
+  hook: 'Pick a mango and a monkey steals its neighbor',
+  caption: 'Pick mangoes from the front of the stall and try to bring home more points than the monkey.',
   takes: { a: stall(222, 7), b: stall(399, 6) },
   parts: [
     { take: 'a', say: 'Which mango do you pick first?', cap: 'The 9 stands alone, so the 14 is yours' },

@@ -33,7 +33,7 @@ function table(seed: number, a: number): Take {
 
 export default video({
   hook: 'Every domino hides in here once',
-  caption: 'Find where each domino of a full set lies in the grid. There is a fresh grid every day.',
+  caption: 'Find where each domino of a full set lies hidden in a grid of numbers.',
   takes: { a: table(7, 11), b: table(11, 8) },
   parts: [
     { take: 'a', say: 'Across or down?', cap: 'Double three is already laid' },
