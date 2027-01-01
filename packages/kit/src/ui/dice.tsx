@@ -19,6 +19,7 @@ export function Dice({
   count = 2,
   spent,
   pyramid,
+  sticks,
   total,
   roll,
   onRoll,
@@ -33,8 +34,10 @@ export function Dice({
   /** Which dice have been played. */
   spent?: readonly boolean[];
   pyramid?: boolean;
-  /** Shows the sum beside the dice. */
-  total?: boolean;
+  /** Draws each die as a throwing stick that shows 0 or 1. */
+  sticks?: boolean;
+  /** Shows the sum beside the dice, or what a function makes of the throw. */
+  total?: boolean | ((dice: readonly number[]) => number | string);
   /** Names the throw when `values` is used without `race`, so a repeated throw tumbles too. */
   roll?: string | number;
   onRoll?: () => void;
@@ -54,7 +57,7 @@ export function Dice({
         return true;
       }),
   );
-  const sum = sumDice(shown);
+  const sum = typeof total === 'function' && shown.length ? total(shown) : sumDice(shown);
 
   const row = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
@@ -136,16 +139,17 @@ export function Dice({
         <div
           ref={row}
           role="group"
-          aria-label={total && shown.length ? `Dice, total ${sum}` : 'Dice'}
+          aria-label={`${sticks ? 'Sticks' : 'Dice'}${total && shown.length ? `, total ${sum}` : ''}`}
           className="z-dice-row"
           data-faded={(faded && !reading) || undefined}
           aria-hidden={swapped || undefined}
           data-pyramid={pyramid || undefined}
+          data-sticks={sticks || undefined}
         >
           {shown.length
             ? shown.map((v, i) => (
                 <span key={i}>
-                  <Die value={v} pyramid={pyramid} spent={spent?.[i]} />
+                  <Die value={v} pyramid={pyramid} stick={sticks} spent={spent?.[i]} />
                 </span>
               ))
             : Array.from({ length: count }, (_, i) => <i key={i} className="z-dice-empty" />)}
