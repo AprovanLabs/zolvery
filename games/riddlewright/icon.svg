@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Riddlewright</title>
+  <path d="M36 134h184v78a20 20 0 0 1-20 20H56a20 20 0 0 1-20-20z" fill="#f5cf6b"/>
+  <path d="M36 134V44a20 20 0 0 1 20-20h144a20 20 0 0 1 20 20v90z"/>
+  <path d="M110 62a18 18 0 1 1 27 16c-6 3-9 6-9 11" fill="none"/><circle cx="128" cy="108" r="8" fill="#161616" stroke="none"/>
+  <path d="M76 170h104M76 202h64" fill="none"/>
+</svg>
