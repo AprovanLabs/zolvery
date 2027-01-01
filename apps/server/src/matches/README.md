@@ -10,22 +10,34 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 - **Casual matches:** `create({ casual: true })` starts a match that is never ranked or daily and stays out of `history` unless asked for with `casual: true`, which `?casual=1` offers only to the player. `transfer` moves casual seats from a guest to an account, and `count` counts a player's matches. Moves from HTTP go through `submit`, which offers them to the `delegate` tables install unless the match was created with `direct: false` or its game is `serverHosted`. `partners(player)` lists recent co-players.
 - **Device-run matches:** `create({ casual: true, device: true })` records a match players' devices run. It has no seed or state, `observe` gives a null state, `move` refuses, and `log` is empty. `report` records the `seq`, `turn`, last mover, and result a device gives, and `history` marks such results `unverified`. See [tables](../tables/README.md#device-run-matches).
 - **Replay:** `create` starts real-time games in `replay` mode. Feed inputs to `advance(id, inputs, step)`, or run rules yourself with `rules(version)`. The [replay feature](../replay/README.md) passes a whole `Tape` to `advance`, which applies it at once and logs it.
-- **Profiles and stats:** `history`, `today`, `stats`, `daily`, `onFinish`, `onError`, and `BOARDS.standing` or `BOARDS.overview`.
+- **Profiles and stats:** `history`, `today`, `stats`, `daily`, `onFinish`, `onError`, and `BOARDS.standing` or `BOARDS.overview`. `BOARDS.standings` reads one player's places on many boards at once.
 - **Publishing:** `BOARDS.unknown(manifest)` finds unregistered rankings and `BOARDS.reset(game, board)` starts a board over. Publishing with a reset also calls `unrank(game)`, which keeps open matches off the boards, and deleting a game calls `drop(game)`. `onGame` hears both. Old versions stay in the catalog so open matches can finish. A first-party game keeps only its current version, so at startup `carryOver()` moves matches from a vanished version to the current one when both run identical rules. A game's `summary.ts` is no part of its rules, so editing it keeps matches open.
 - **Content:** `MATCHES.content` reads and writes private daily content for games where `takesContent(manifest)` holds. Games that require it declare `daily: { content: 'authored' }`. Games with [data files](../../../../docs/game-data.md) get content loaded from `app.catalog.data` when no source supplies any. `MATCHES.series` is the one lookup matches use, by `EntryRef`, and `series.supply` adds other sources, such as [generated dailies](../generate/README.md). `content.hold` lets [review](../review/README.md) keep authors' uploads aside, and `content.replace` swaps all of a game's content when it is first listed.
 - **Filling days:** `MATCHES.fill.fillable` is the one rule for which days may take content, upcoming or [added to the archive](../archive/README.md#adding-past-days). `fill.played` remembers every entry anyone started. `MATCHES.trial` starts a day with its real seed without keeping it.
 - **Allowance:** while [billing](../billing/README.md) is on, starting a ranked solo match or a replay counts against the player's daily `serverMatches` allowance.
 - **Archive:** `create({ entry })` plays an entry of a series unranked, such as `dayRef(slug, day)` for a past daily match. See [archive](../archive/README.md).
 - **Moderation:** `BOARDS.entry`, `hide`, `onHide`, and `hidePlayer`. Lists and ballots leave out players the viewer blocked. See [moderation](../moderation/README.md).
-- **New rankings:** register a `Ranking` in `app.rankings`.
+- **New rankings:** register a `Ranking` in `app.rankings`. Add `standings` to answer for many boards in one read and `drain` to remove a player's rows in batches. A ranking that may hold more than 3,000 rows for one player needs `drain`, or deleting that account fails.
 
 When the rules fail, callers get a `MatchFault` (422) with a generic message, because the details may hold hidden state. `onError` and the server log get the details. Refusals from `refuse()` still reach players. Views are cached per match, move, and seat, so don't change the state `observe` returns.
 
 `MATCH_LIMITS` in `service.ts` bounds storage. One match logs at most 5000 moves and 256K characters of them. Moves and state last 90 days after a match ends, or less once a player's ended matches pass 8M characters. The oldest go first, and results stay.
 
-Deleting an account removes its matches, attempts, results, and votes.
+Deleting an account removes its matches, attempts, results, and votes. When that is too much for one transaction, `drain` removes them in batches first.
 
-Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres accept: name the columns of an insert, name the key in `ON CONFLICT ... DO UPDATE`, write conditions used as values with `CASE WHEN`, build optional filters in TypeScript, and read JSON there. `matches.arrival` records the order matches were made in, which breaks ties between equal times.
+## Storage
+
+`db.ts` holds the SQL for matches, and `retention.ts` decides what is kept and runs every bulk change.
+
+Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres accept: name the columns of an insert, name the key in `ON CONFLICT ... DO UPDATE`, write conditions used as values with `CASE WHEN`, build optional filters in TypeScript, and read JSON there. `matches.arrival` records the order matches were made in, which breaks ties between equal times. Pass lists as an array to `IN (?)`.
+
+- A request loads its match, seats included, in one query. `submit`, `move`, and `advance` take that record in place of an id and load it again only if the match changed since. Saving returns the record it wrote. An ordinary move costs at most 5 statements and a finish at most 12, counting the lookup of players' names.
+- `match_versions` rows never change, so they are cached in memory, as are board epochs.
+- A match's content is stored once in `match_content`, and each move rewrites only the rest. Matches from before that keep their content inline.
+- `sweep`, `carryOver`, and trimming work in batches of at most `BUDGET.db.batchRows` rows. Trimming runs after the transaction that ends a match.
+- `unrank`, `drop`, and `discardArchived` may run inside another feature's transaction. They change a bounded number of rows there and record the rest in `match_jobs`, which is carried out after the commit. Until then, reads and writes treat the affected matches as already changed, and `sweep` finishes jobs a restart cut short.
+- Daily attempts are spent in one conditional statement. Starting replays, writing a day's content, and voting take a `guard`, so concurrent calls keep their limits.
+- `board_points` and `board_entries` store `score` and `tie` negated in `rank_score` and `rank_tie`, so their rank index sorts every column the same way. Write all four together.
 
 ## API
 

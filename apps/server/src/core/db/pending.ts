@@ -6,12 +6,9 @@
 export const PENDING: readonly string[] = [
   'archive',
   'assist',
-  'boards',
   'discovery',
   'generate',
-  'matches',
   'publish',
-  'replay',
   'review',
   'stats',
   'supply',

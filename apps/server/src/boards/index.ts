@@ -6,7 +6,7 @@ import { limiter } from '../core/limit';
 import { body, gameFor, intParam } from '../core/shared';
 import { POINTS_SQL, points } from './points';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
-import { HIDDEN_SQL } from './standings';
+import { HIDDEN_SQL, rankSql } from './standings';
 import { VOTES_SQL, votes } from './votes';
 
 const dayOf = (v: unknown) => {
@@ -18,14 +18,19 @@ const dayOf = (v: unknown) => {
 export default defineFeature({
   name: 'boards',
   after: ['auth'],
-  migrations: [EPOCHS_SQL + POINTS_SQL + VOTES_SQL, HIDDEN_SQL],
+  migrations: [
+    EPOCHS_SQL + POINTS_SQL + VOTES_SQL,
+    HIDDEN_SQL,
+    rankSql('board_points', 'game, board, period, player'),
+    rankSql('board_entries', 'id'),
+  ],
   setup(app) {
     app.rankings.set('points', points(app.store));
     app.rankings.set('votes', votes(app.store));
     const boards = createBoards(app);
     app.services.provide(BOARDS, boards);
     const players = app.services.get(PLAYERS);
-    players.onDelete(async (id) => boards.forget(id));
+    players.onDelete(async (id) => boards.forget(id), { drain: (id) => boards.drain(id) });
     players.onHide(async (id, hidden) => boards.hidePlayer(id, hidden));
     const limit = limiter(60, 60_000);
 

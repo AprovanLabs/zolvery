@@ -33,7 +33,7 @@ export default defineFeature({
     app.route('POST /api/matches/:id/begin', async (ctx) => {
       const { r, player } = await mine(ctx);
       begins(player);
-      if (r.status === 'open' && r.match?.seq === 0) await matches.advance(r.id, [], 0);
+      if (r.status === 'open' && r.match?.seq === 0) await matches.advance(r, [], 0);
       return { ok: true };
     });
 

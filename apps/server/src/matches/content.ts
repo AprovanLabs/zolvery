@@ -80,9 +80,11 @@ export function createContent(
   past: () => Past | null,
   today: () => string,
   refilled: (ref: EntryRef) => void,
-  forget: (game: string, day: string) => Promise<void>,
+  forget: (game: string, days: string[]) => Promise<void>,
 ): Content {
   const editable = async (game: string, day: string, how?: Filling) => fill.require(game, day, how);
+  /** Of two writers of one day at once, the second sees what the first wrote. */
+  const claim = (game: string, day: string) => store.guard(`content:${game}:${day}`);
   let held: ContentHold | null = null;
   const write = async (game: string, day: string, content: Json, info: EntryInfo = {}) => {
     await entries.store(dayRef(game, day), { content, ...describeOnly(info) });
@@ -115,15 +117,20 @@ export function createContent(
     hold(h) {
       held = h;
     },
-    async put(game, day, value, info = {}, how = fillingOf(info, { held: true })) {
-      if (!(await fill.fillable(game, day, how))) return false;
-      await write(game, day, value, info);
-      return true;
-    },
+    put: (game, day, value, info = {}, how = fillingOf(info, { held: true })) =>
+      store.tx(async () => {
+        await claim(game, day);
+        if (!(await fill.fillable(game, day, how))) return false;
+        await write(game, day, value, info);
+        return true;
+      }),
     async set(game, day, value) {
       const checked = await content.check(game, day, value);
-      await editable(game.slug, day);
-      await write(game.slug, day, checked);
+      await store.tx(async () => {
+        await claim(game.slug, day);
+        await editable(game.slug, day);
+        await write(game.slug, day, checked);
+      });
     },
     get: async (game, day) => (await entries.stored(dayRef(game, day)))?.content ?? null,
     list: async (game, from, to) =>
@@ -149,7 +156,10 @@ export function createContent(
     },
     async replace(game, days) {
       const before = await content.pending(game);
-      for (const d of before) if (d.backfill) await forget(game, d.day);
+      await forget(
+        game,
+        before.filter((d) => d.backfill).map((d) => d.day),
+      );
       await store.run('DELETE FROM daily_content WHERE game = ? AND series = ?', game, CALENDAR);
       await store.run('DELETE FROM daily_attempts WHERE game = ? AND day >= ?', game, today());
       await past()?.cleared(game);
@@ -160,16 +170,20 @@ export function createContent(
         if (await content.put(game, d.day, d.content, d)) kept.set(d.day, same(d));
       return before.filter((d) => kept.get(d.day) !== same(d));
     },
-    async remove(game, day) {
-      await editable(game, day);
-      await erase(game, day);
-    },
-    async withdraw(game, day) {
-      if (!(await entries.stored(dayRef(game, day)))?.backfill) return false;
-      await erase(game, day);
-      await forget(game, day);
-      return true;
-    },
+    remove: (game, day) =>
+      store.tx(async () => {
+        await claim(game, day);
+        await editable(game, day);
+        await erase(game, day);
+      }),
+    withdraw: (game, day) =>
+      store.tx(async () => {
+        await claim(game, day);
+        if (!(await entries.stored(dayRef(game, day)))?.backfill) return false;
+        await erase(game, day);
+        await forget(game, [day]);
+        return true;
+      }),
   };
   return content;
 }

@@ -7,6 +7,7 @@ import {
   platformDay,
 } from 'zolvery/runtime';
 import { type App, blockedBy, serviceKey } from '../core/app';
+import { inTransaction } from '../core/db/store';
 import { HttpError } from '../core/http';
 import {
   type BoardRef,
@@ -17,7 +18,8 @@ import {
   type Ranking,
 } from '../core/ranking';
 import * as sequential from '../core/seq';
-import { listeners, namer } from '../core/shared';
+import { listeners, lookups, namer } from '../core/shared';
+import { isStoreError } from '../core/store';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -54,6 +56,12 @@ export interface Boards {
     player: string,
     day?: string,
   ): Promise<Standing | null>;
+  /** One player's current place on each of these boards, in the same order. */
+  standings(
+    boards: readonly { game: string; board: ManifestBoard }[],
+    player: string,
+    day?: string,
+  ): Promise<(Standing | null)[]>;
   sheet(
     game: string,
     board: ManifestBoard,
@@ -100,6 +108,8 @@ export interface Boards {
   reset(game: string, board: string): Promise<void>;
   /** Removes a player's results and votes everywhere. */
   forget(player: string): Promise<void>;
+  /** The same in bounded batches, for when `forget` is too much for one transaction. */
+  drain(player: string): Promise<void>;
   /** Names of rankings no one registered, for publish checks. */
   unknown(manifest: Manifest): string[];
 }
@@ -107,28 +117,52 @@ export interface Boards {
 export const BOARDS = serviceKey<Boards>('boards');
 
 const SHEET = 30;
+/** Reset boards whose epochs are kept in memory. Past this they are read each time. */
+const EPOCHS = 5000;
+
+type Epochs = Map<string, number>;
+const epochKey = (game: string, board: string) => `${game}\n${board}`;
 
 export function createBoards(app: App, now = () => Date.now()): Boards {
   const { store, rankings } = app;
   const hiders = listeners<[HideEvent]>({ strict: true });
 
   const ranking = (b: ManifestBoard): Ranking | undefined => rankings.get(b.ranking);
+  // Every board's epoch under one key. `null` when there are too many to hold.
+  const epochs = lookups<Epochs | null>(store, 1);
+  const load = async (games?: readonly string[]): Promise<Epochs> => {
+    const rows = await store.all<{ game: string; board: string; epoch: number }>(
+      games
+        ? 'SELECT game, board, epoch FROM board_epochs WHERE game IN (?)'
+        : `SELECT game, board, epoch FROM board_epochs LIMIT ${EPOCHS + 1}`,
+      ...(games ? [games] : []),
+    );
+    return new Map(rows.map((r) => [epochKey(r.game, r.board), r.epoch]));
+  };
+  const epochsOf = async (games: readonly string[]): Promise<Epochs> =>
+    (inTransaction(store)
+      ? null
+      : await epochs.get('all', async () => {
+          const all = await load();
+          return all.size > EPOCHS ? null : all;
+        })) ?? load(games);
+  const refIn = (
+    known: Epochs,
+    game: string,
+    board: ManifestBoard,
+    day: string,
+  ): BoardRef | null => {
+    const period = periodKey(board.period, day);
+    if (period === null) return null;
+    const epoch = known.get(epochKey(game, board.id));
+    return { game, board, period: epoch ? `${period}~${epoch}` : period };
+  };
   const ref = async (
     game: string,
     board: ManifestBoard,
     day = platformDay(now()),
-  ): Promise<BoardRef | null> => {
-    const period = periodKey(board.period, day);
-    if (period === null) return null;
-    const epoch = (
-      await store.get<{ epoch: number }>(
-        'SELECT epoch FROM board_epochs WHERE game = ? AND board = ?',
-        game,
-        board.id,
-      )
-    )?.epoch;
-    return { game, board, period: epoch ? `${period}~${epoch}` : period };
-  };
+  ): Promise<BoardRef | null> =>
+    periodKey(board.period, day) === null ? null : refIn(await epochsOf([game]), game, board, day);
   const need = async (game: string, board: ManifestBoard, day?: string) => {
     const r = await ref(game, board, day);
     if (!r || !ranking(board)) throw new HttpError(404, "This leaderboard isn't open right now");
@@ -148,13 +182,43 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     );
     return rows.map((r) => ({ ...r, name: r.example ? (r.name ?? 'Example') : name(r.player) }));
   };
-  const place = async (r: BoardRef | null, player?: string | null): Promise<Standing | null> => {
-    if (!r || !player) return null;
+  const placed = async (r: BoardRef, player: string): Promise<Ranked | null> => {
     const rk = ranking(r.board);
     const row = rk?.standing
       ? await rk.standing(r, player)
       : (await rk?.list({ ...r, limit: 100, around: player }))?.find((x) => x.player === player);
+    return row ?? null;
+  };
+  const place = async (r: BoardRef | null, player?: string | null): Promise<Standing | null> => {
+    if (!r || !player) return null;
+    const row = await placed(r, player);
     return row ? (await named([row]))[0] : null;
+  };
+  /** One read for each ranking. */
+  const places = async (
+    refs: readonly (BoardRef | null)[],
+    player?: string | null,
+  ): Promise<(Standing | null)[]> => {
+    const rows: (Ranked | null)[] = refs.map(() => null);
+    if (!player) return [];
+    const groups = new Map<Ranking, number[]>();
+    refs.forEach((r, i) => {
+      const rk = r && ranking(r.board);
+      if (rk) groups.set(rk, [...(groups.get(rk) ?? []), i]);
+    });
+    for (const [rk, at] of groups) {
+      const asked = at.map((i) => refs[i]!);
+      const got = rk.standings
+        ? await rk.standings(asked, player)
+        : await sequential.map(asked, (r) => placed(r, player));
+      at.forEach((i, k) => {
+        rows[i] = got[k] ?? null;
+      });
+    }
+    const shown = rows.filter((r) => r !== null);
+    const full = shown.length ? await named(shown) : [];
+    let k = 0;
+    return rows.map((r) => (r ? full[k++] : null));
   };
   const total = async (r: BoardRef | null, shown?: Ranked[]) => {
     if (!r) return 0;
@@ -167,11 +231,14 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
   return {
     async record({ manifest, day, entries, ...rest }) {
+      let known: Epochs | undefined;
       for (const board of manifest.boards) {
         const mine = entries.filter(
           (e) => e.board === board.id && (e.kind === 'votes') === (board.kind === 'votes'),
         );
-        const r = mine.length ? await ref(rest.game, board, day) : null;
+        if (!mine.length) continue;
+        known ??= await epochsOf([rest.game]);
+        const r = refIn(known, rest.game, board, day);
         if (r) await ranking(board)?.apply({ ...rest, ...r, entries: mine });
       }
     },
@@ -206,13 +273,29 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       };
     },
 
-    overview: async (game, manifest, viewer) =>
-      await sequential.map(manifest.boards, async (board) => {
-        const r = await ref(game, board);
-        return { board, total: await total(r), me: await place(r, viewer) };
-      }),
+    async overview(game, manifest, viewer) {
+      if (!manifest.boards.length) return [];
+      const day = platformDay(now());
+      const known = await epochsOf([game]);
+      const refs = manifest.boards.map((b) => refIn(known, game, b, day));
+      const me = await places(refs, viewer);
+      return sequential.map(manifest.boards, async (board, i) => ({
+        board,
+        total: await total(refs[i]),
+        me: me[i] ?? null,
+      }));
+    },
 
     standing: async (game, board, player, day) => place(await ref(game, board, day), player),
+
+    async standings(boards, player, day = platformDay(now())) {
+      if (!boards.length) return [];
+      const known = await epochsOf([...new Set(boards.map((b) => b.game))]);
+      return places(
+        boards.map((b) => refIn(known, b.game, b.board, day)),
+        player,
+      );
+    },
 
     async sheet(game, board, viewer, review) {
       const v = ballot(board);
@@ -277,12 +360,15 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     },
 
     async reset(game, board) {
-      await store.run(
-        `INSERT INTO board_epochs (game, board, epoch) VALUES (?, ?, 1)
-         ON CONFLICT (game, board) DO UPDATE SET epoch = board_epochs.epoch + 1`,
-        game,
-        board,
-      );
+      await store.tx(async () => {
+        await store.run(
+          `INSERT INTO board_epochs (game, board, epoch) VALUES (?, ?, 1)
+           ON CONFLICT (game, board) DO UPDATE SET epoch = board_epochs.epoch + 1`,
+          game,
+          board,
+        );
+        epochs.drop('all');
+      });
     },
 
     async forget(player) {
@@ -290,6 +376,21 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
         for (const r of rankings.values()) await r.forget?.(player);
         await store.run('DELETE FROM board_hidden WHERE player = ?', player);
       });
+    },
+
+    async drain(player) {
+      for (const [name, r] of rankings) {
+        if (r.drain) await r.drain(player);
+        else
+          try {
+            await r.forget?.(player);
+          } catch (e) {
+            if (isStoreError(e, 'limit'))
+              console.error(`Ranking "${name}" holds too much for one player and has no drain()`);
+            throw e;
+          }
+      }
+      await store.run('DELETE FROM board_hidden WHERE player = ?', player);
     },
 
     unknown: (m) => m.boards.filter((b) => !ranking(b)).map((b) => b.ranking),
