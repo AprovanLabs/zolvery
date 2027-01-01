@@ -6,8 +6,7 @@ const status = (page: Page) => frame(page).getByRole('status');
 const board = (page: Page) => frame(page).getByRole('application', { name: 'Crokinole board' });
 const power = (page: Page) => frame(page).getByRole('slider', { name: 'Flick power' });
 const disc = (page: Page, n: number) => frame(page).locator(`[data-ball="${n}"]`);
-const OPENING = 'Drag to aim, then pull the bar. The guide shows halfway.';
-const OPEN = 'Reach the inner ring. The guide shows halfway.';
+const OPENING = 'Pull the power bar down. The guide shows halfway.';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -44,10 +43,9 @@ const read = (page: Page) =>
     .locator('.z-guide')
     .evaluate((g) => {
       const bar = g.querySelector('.z-guide-half line');
-      const solid = ['x1', 'y1', 'x2', 'y2'].map((k) =>
+      const [x, y, ex, ey] = ['x1', 'y1', 'x2', 'y2'].map((k) =>
         Number(g.querySelector('.z-guide-reach line')!.getAttribute(k)),
       );
-      const [x, y, ex, ey] = solid;
       const turn = Math.atan2(500 - y, 500 - x) - Math.atan2(ey - y, ex - x);
       return {
         turn: Math.atan2(Math.sin(turn), Math.cos(turn)),
@@ -58,12 +56,9 @@ const read = (page: Page) =>
 /** Aims an open shot at the center and sets it to run `d`. */
 async function aim(page: Page, d: number) {
   await expect(board(page)).toHaveAttribute('data-live', 'true');
-  await board(page).focus();
-  for (let i = 0; i < 40; i++) {
-    const by = (await read(page)).turn;
-    if (Math.abs(by) < 0.012) break;
-    await page.keyboard.press(by > 0 ? 'ArrowRight' : 'ArrowLeft');
-  }
+  const t = await mid(page);
+  await page.mouse.click(t.x, t.y);
+  await expect.poll(async () => Math.abs((await read(page)).turn)).toBeLessThan(0.01);
   await power(page).focus();
   for (let i = 0; i < 60; i++) {
     const by = d / 2 - (await read(page)).half;
@@ -84,26 +79,20 @@ test('places and flicks a disc against the bot @phone', async ({ page }) => {
   const t = await mid(page);
   const p = await mid(page, 0);
   expect(p.y).toBeGreaterThan(t.y);
+  expect(Math.abs((await read(page)).turn)).toBeGreaterThan(0.06);
+
+  // A press near the hole aims at that spot without snapping to the center.
+  await page.mouse.click(t.x + 12, t.y);
+  await expect.poll(async () => (await read(page)).turn).toBeCloseTo(-Math.atan2(12, p.y - t.y), 2);
 
   // A press on the starting line moves the disc there.
-  const r = Math.hypot(p.x - t.x, p.y - t.y);
-  const first = await read(page);
-  expect(Math.abs(first.turn)).toBeGreaterThan(0.06);
-  const way = p.x > t.x ? -1 : 1;
-  await page.mouse.click(t.x + way * r * 0.6, t.y + r * 0.8);
+  const r = p.y - t.y;
+  await page.mouse.click(t.x + r * 0.6, t.y + r * 0.8);
   const q = await mid(page, 0);
-  expect(Math.abs(q.x - p.x)).toBeGreaterThan(r * 0.5);
+  expect(q.x - p.x).toBeGreaterThan(r * 0.5);
   expect(Math.hypot(q.x - t.x, q.y - t.y)).toBeCloseTo(r, -1);
-
-  // Pressing the hole doesn't aim there. Dragging turns the aim.
-  const before = await read(page);
   await page.mouse.click(t.x, t.y);
-  expect((await read(page)).turn).toBeCloseTo(before.turn, 3);
-  await page.mouse.move(t.x, t.y);
-  await page.mouse.down();
-  await page.mouse.move(t.x + 40, t.y, { steps: 5 });
-  await page.mouse.up();
-  expect(Math.abs((await read(page)).turn - before.turn)).toBeGreaterThan(0.05);
+  await expect(frame(page).locator('.z-hidden[aria-live]')).toContainText('toward a hole');
 
   const bar = (await power(page).boundingBox())!;
   const x = bar.x + bar.width / 2;
@@ -128,7 +117,6 @@ test('scores a round in a shared game', async ({ page }) => {
   await choose(page, 'Opponent', 'person');
   await choose(page, 'Play to', '100');
   await startGame(page);
-  await aim(page, 370);
   await flick(page);
   await skip(page);
   await expect(disc(page, 0)).toBeVisible();
@@ -162,7 +150,9 @@ test('plays doubles with four @phone', async ({ page }) => {
   const t = await mid(page);
   await flick(page, 'Home');
   await skip(page);
-  await expect(status(page)).toHaveText(`Short of the inner ring. Player 2's turn. ${OPEN}`);
+  await expect(status(page)).toHaveText(
+    "Short of the inner ring. Player 2's turn. Reach the inner ring. The guide shows halfway.",
+  );
   // Play passes to the left.
   expect((await mid(page, 1)).x).toBeLessThan(t.x - t.b.width / 4);
 });
@@ -171,7 +161,7 @@ test('plays Crokinole at an online table', async ({ page, browser, baseURL }) =>
   const { close, guest } = await seatTwo(page, browser, baseURL!, 'crokinole', false, true);
   await expect(frame(guest).locator('.z-seat[aria-current="true"]')).toHaveCount(1);
   await expect(board(guest)).not.toHaveAttribute('data-live');
-  await aim(page, 490);
+  await aim(page, 495);
   await flick(page);
   await expect(board(guest)).toHaveAttribute('data-live', 'true', { timeout: 10000 });
   await expect(frame(guest).locator('.crok-now b').first()).toHaveText('20');

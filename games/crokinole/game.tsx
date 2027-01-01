@@ -38,9 +38,7 @@ import {
   type Play,
   POST,
   POSTS,
-  paceOf,
   R,
-  reachOf,
   SPAN,
   seatAt,
   share,
@@ -73,11 +71,11 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, seats, random }) => start(Number(settings.goal) || 50, seats, random),
+  setup: ({ settings, seats }) => start(Number(settings.goal) || 50, seats),
   turn: turnOf,
   moves: {
-    flick(s, shot: Flick, { random }) {
-      flick(s, shot, random);
+    flick(s, shot: Flick) {
+      flick(s, shot);
     },
   },
   end: outcome,
@@ -87,8 +85,6 @@ export const game = defineGame({
 
 const MARGIN = 16;
 const RANGE: [number, number] = [0.16, 0.84];
-/** A narrower span for the care an open shot takes. */
-const OPEN_RANGE: [number, number] = [0.2, 0.7];
 const WOOD = '#f8e6c8';
 const GRAIN = '#8a5a3c';
 
@@ -301,8 +297,8 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     if (state.replays.count === 0)
       next =
         alone && n > 2
-          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} Drag to aim. The guide shows halfway.`
-          : 'Drag to aim, then pull the bar. The guide shows halfway.';
+          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} The guide shows halfway.`
+          : 'Pull the power bar down. The guide shows halfway.';
     else if (state.left.reduce((x, y) => x + y, 0) === 1) next = `Last disc. ${next}`;
     hint = before ? `${before} ${who}${next}` : `${who}${next}`;
   }
@@ -333,7 +329,6 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     plan && origin ? [plan.to[0] - origin[0], plan.to[1] - origin[1]] : undefined;
 
   const free = !enemies.length;
-  const pace = state.over ? 100 : paceOf(state);
 
   const spare = (i: number) => (
     <span className="crok-left" title={`${left[i]} left`} key={i}>
@@ -387,12 +382,12 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
         {...shots.table}
         round={`${shots.table.round}:${plan ? 1 : 0}`}
         roll={clip && resting ? { ...clip, spots: resting } : clip}
-        arena={free ? { ...SEEN, distanceFor: (p) => reachOf(p, pace) } : SEEN}
+        arena={SEEN}
         spots={spots}
         body={body}
         gesture="flick"
         turn={home}
-        range={free ? OPEN_RANGE : RANGE}
+        range={RANGE}
         guide={free ? 'half' : 'hit'}
         freehand={free}
         toward={toward}
