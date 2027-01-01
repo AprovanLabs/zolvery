@@ -68,7 +68,14 @@ export const TOPICS: Topic[] = [
   {
     id: 'dice',
     title: 'Dice games',
-    parts: ['play/dice', 'ui/dice', 'ui/autoplay:useRoll', 'ui/autoplay:RollOptions'],
+    parts: [
+      'play/dice',
+      'play/rerolls',
+      'ui/dice',
+      'ui/rerolls',
+      'ui/autoplay:useRoll',
+      'ui/autoplay:RollOptions',
+    ],
     words: w(
       'dice|die\\b|roll(s|ed|ing|er)?\\b|yahtzee|yatzy|yacht|farkle|craps|backgammon|ludo|parcheesi|pachisi|snakes and ladders|chutes|race (game|to the)|racing|push.your.luck|doubles|bunco|shut the box|royal game of ur|d6|d20|pig\\b|gambl|bet(s|ting)?\\b|wager|risk it|board game for (2|two|3|three|4|four) to',
     ),

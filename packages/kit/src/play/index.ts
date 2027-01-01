@@ -93,6 +93,7 @@ export {
 export { type PlaceKind, type PlaceNameOptions, placeNames } from './placenames';
 export * from './puzzle';
 export * from './relay';
+export * from './rerolls';
 export * from './river';
 export * from './roles';
 export {

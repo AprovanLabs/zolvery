@@ -1,0 +1,136 @@
+/* Dice kept and rolled again */
+.z-reroll {
+  --z-die-size: 64px;
+  display: grid;
+  grid-template-columns: repeat(var(--z-cols, 3), auto);
+  justify-content: center;
+  gap: 20px 14px;
+  padding: 12px 0 8px;
+}
+.z-reroll[data-many] {
+  --z-die-size: 50px;
+  gap: 16px 8px;
+}
+.z-reroll .z-dice-empty {
+  display: block;
+  box-sizing: border-box;
+}
+.z-reroll .z-die.z-reroll-locked {
+  border-color: var(--z-muted);
+  background: var(--z-soft);
+  color: var(--z-muted);
+}
+.z-reroll .z-die.z-reroll-locked i[data-on] {
+  background: var(--z-muted);
+}
+.z-reroll[data-ghost] .z-die {
+  opacity: 0.5;
+  box-shadow: none;
+}
+.z-reroll-go {
+  min-width: 128px;
+  font-variant-numeric: tabular-nums;
+}
+.z-reroll-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 30px;
+}
+.z-reroll-foot .z-reference {
+  width: auto;
+}
+.z-reroll-foot .z-reference[open] {
+  flex-basis: 100%;
+  order: 2;
+}
+.z-rivals .z-choice button {
+  min-height: 48px;
+  padding: 0 12px;
+}
+.z-rivals .z-choice button[aria-pressed="true"] {
+  background: var(--z-hold);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+  color: var(--z-ink);
+}
+
+/* Dice cup */
+.z-cup {
+  --z-grow-cup: var(--z-grow, 1);
+  --z-die-size: calc(52px * var(--z-grow-cup));
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(max(200px, var(--z-cols, 2) * 64px + 60px) * var(--z-grow-cup));
+  height: calc(196px * var(--z-grow-cup));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-radius-lg);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+button.z-cup {
+  cursor: pointer;
+}
+.z-cup-dice {
+  position: absolute;
+  inset: auto 0 calc(22px * var(--z-grow-cup));
+  display: flex;
+  justify-content: center;
+  gap: calc(10px * var(--z-grow-cup));
+}
+.z-cup-dice > i {
+  width: var(--z-die-size);
+  height: var(--z-die-size);
+}
+.z-cup-cover {
+  position: absolute;
+  bottom: calc(14px * var(--z-grow-cup));
+  left: 50%;
+  width: calc(max(176px, var(--z-cols, 2) * 64px + 56px) * var(--z-grow-cup));
+  height: calc(132px * var(--z-grow-cup));
+  margin-left: calc(max(176px, var(--z-cols, 2) * 64px + 56px) * var(--z-grow-cup) / -2);
+  overflow: visible;
+  fill: var(--z-cup, var(--z-wood));
+  stroke: var(--z-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  transform-origin: 80% 100%;
+  transition:
+    transform calc(var(--z-speed) * 2) var(--z-ease),
+    fill var(--z-speed);
+}
+.z-cup-band {
+  fill: none;
+  stroke-width: 3;
+}
+button.z-cup:not([data-open]):hover .z-cup-cover {
+  transform: translateY(-5px) rotate(3deg);
+}
+.z-cup[data-open] .z-cup-cover {
+  transform: translateY(calc(-84px * var(--z-grow-cup))) rotate(9deg) scale(0.82);
+}
+.z-cup-base {
+  position: absolute;
+  inset: auto 4px calc(4px * var(--z-grow-cup));
+  box-sizing: border-box;
+  height: calc(14px * var(--z-grow-cup));
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-soft);
+}
+.z-cup[data-secret] .z-cup-base {
+  border-style: dashed;
+  border-color: var(--z-hush);
+  background: var(--z-hush-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .z-cup-cover {
+    transition: none;
+  }
+}
