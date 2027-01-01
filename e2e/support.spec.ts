@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { APP_LINKS, type AppCatalog, OPERATOR } from 'zolvery/platform';
+import { APP_LINKS, APP_PAGES, type AppCatalog, OPERATOR } from 'zolvery/platform';
 import { fits, signIn, unique } from './people';
 
 test('the support page shows the contact and leads to the game index @phone', async ({ page }) => {
@@ -79,5 +79,20 @@ test('terms and privacy name the operator and cover the app', async ({ page }) =
   const text = page.locator('main');
   await expect(text).toContainText(`run by ${OPERATOR}`);
   await expect(text).toContainText('push token');
-  await expect(text).not.toContainText(/Android|Google Play/);
+  await expect(text).toContainText('Apple Push Notification service');
+});
+
+test('pages the app opens name no other phone platform', async ({ page }) => {
+  for (const path of [
+    APP_PAGES.support,
+    APP_PAGES.index,
+    APP_PAGES.terms,
+    APP_PAGES.privacy,
+    APP_PAGES.account,
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('main .loading')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/Android|Google Play|Play Store/i);
+  }
 });
