@@ -14,6 +14,8 @@ struct MatchState: Decodable, Equatable {
   var seats: [Seat]
   var winners: [Int]?
   var botting: Bool
+  /// How a match ended that every seat played together: won, lost, done, or early after a forfeit.
+  var coop: String? = nil
 
   var over: Bool { winners != nil }
   var myTurn: Bool { !over && me.map { turn.contains($0) } ?? false }
@@ -56,7 +58,11 @@ struct TableState: Decodable, Equatable {
 struct ServerTable: Decodable {
   struct Match: Decodable {
     struct Observation: Decodable {
-      struct Outcome: Decodable { var winners: [Int]? }
+      struct Outcome: Decodable {
+        var winners: [Int]?
+        var coop: String?
+        var forfeit: Int?
+      }
       var seq: Int
       var me: Int?
       var turn: [Int]
@@ -84,7 +90,8 @@ struct ServerTable: Decodable {
         let o = m.observation
         return MatchState(
           id: m.id, seq: o.seq, me: o.me, turn: o.turn, seats: o.seats,
-          winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false)
+          winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false,
+          coop: o.result?.coop.map { o.result?.forfeit == nil ? $0 : "early" })
       },
       ahead: !(invitation?.open ?? []).isEmpty)
   }

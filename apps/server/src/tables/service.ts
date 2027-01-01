@@ -806,6 +806,8 @@ export async function createTables(app: App, now = () => Date.now()) {
         at: r.endedAt ?? r.touchedAt,
         winners: r.result ? [...r.result.winners] : null,
         ...(r.result?.forfeit !== undefined ? { forfeit: r.result.forfeit } : {}),
+        ...(r.manifest.coop || r.result?.coop ? { coop: true as const } : {}),
+        ...(r.result?.coop ? { outcome: r.result.coop } : {}),
       },
     };
   }
@@ -904,7 +906,12 @@ export async function createTables(app: App, now = () => Date.now()) {
     const seats: Player[] = split
       ? lineupSeats(split).map((p) => (p ? person(p) : bot(++added)))
       : order.map(person);
-    for (let i = 0; i < ahead; i++) seats.push({ player: null, name: 'Opponent', vacant: true });
+    for (let i = 0; i < ahead; i++)
+      seats.push({
+        player: null,
+        name: game.manifest.coop ? 'Teammate' : 'Opponent',
+        vacant: true,
+      });
     if (!split) for (let i = 1; i <= extra; i++) seats.push(bot(i));
     const many = isVersus(game.manifest);
     if (many && ahead) throw new HttpError(409, 'This game starts once everyone is here');

@@ -185,7 +185,7 @@ function AfterGame({ host, game }: Slots['game.result']) {
   const [quiet, setQuiet] = useState(() => (recall<number>('guest.quiet') ?? 0) > Date.now());
   if (!actor.guest || actor.hidden || !signIn || quiet) return null;
   if (!liveOf(host) || o.me === null || !o.result) return null;
-  const won = victors(o.result.winners, o.seats.length, game.manifest.teams).includes(o.me);
+  const won = victors(o.result, o.seats.length, game.manifest.teams).includes(o.me);
   return (
     <aside className="guest-cta" aria-label="Create an account">
       <div>

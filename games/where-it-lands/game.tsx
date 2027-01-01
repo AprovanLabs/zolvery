@@ -52,6 +52,7 @@ export const game = defineGame({
   name: 'Sliding Scale',
   description:
     'Give one clue that points to a hidden spot between two opposites, and see if your friends can find it.',
+  coop: true,
   setup: ({ random }): State => begin(random),
   moves: {
     start: (s, choice: RosterChoice) => start(s, choice),

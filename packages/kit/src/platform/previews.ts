@@ -35,8 +35,15 @@ export interface MatchSummary extends Omit<Summary, 'scores' | 'board'> {
   }[];
   /** Moves made so far. */
   moves: number;
-  /** Present once the match is over. No winners is a draw. */
-  result?: { winners: number[]; label?: string; forfeit?: number };
+  /** Present when every player is on one side. */
+  coop?: true;
+  /** Present once the match is over. No winners is a draw, unless the result is `coop`. */
+  result?: {
+    winners: number[];
+    label?: string;
+    forfeit?: number;
+    coop?: 'won' | 'lost' | 'done';
+  };
 }
 
 /**

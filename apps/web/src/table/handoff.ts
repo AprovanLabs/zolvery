@@ -50,11 +50,16 @@ export function handoff(
 
   if (o.result) {
     if (t.status !== 'over' || (!t.pace && others.some((p) => p.here))) return null;
-    const { winners } = o.result;
-    const text =
-      !winners.length || winners.length === o.seats.length
+    const { winners, coop, forfeit } = o.result;
+    const text = coop
+      ? forfeit !== undefined
+        ? `${title} ended early`
+        : coop === 'done'
+          ? `We finished ${title}`
+          : `We ${coop} ${title} together`
+      : !winners.length || winners.length === o.seats.length
         ? `Draw in ${title}`
-        : o.me !== null && victors(winners, o.seats.length, game.manifest.teams).includes(o.me)
+        : o.me !== null && victors(o.result, o.seats.length, game.manifest.teams).includes(o.me)
           ? `${winners.length > 1 ? 'We' : 'I'} won at ${title}`
           : `${names(winners.map((s) => o.seats[s].name))} won at ${title}`;
     return { over: true, label: 'Share result', urgent: false, shared: shared(text) };

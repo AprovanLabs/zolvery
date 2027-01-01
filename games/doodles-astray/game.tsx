@@ -4,6 +4,7 @@ import {
   Board,
   Button,
   Controls,
+  coopResult,
   DrawingView,
   defineGame,
   EntryField,
@@ -74,6 +75,7 @@ export const game = defineGame({
       default: 'standard',
     },
   },
+  coop: true,
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,
   moves: {
@@ -84,7 +86,7 @@ export const game = defineGame({
   },
   view,
   carryOn: { play: (s, absent, { random }) => carryOn(s, absent, random) },
-  end: (s) => (s.phase === 'over' ? { winners: [], label: ending(s) } : null),
+  end: (s) => (s.phase === 'over' ? coopResult(s.starts.length, 'done', ending(s)) : null),
 });
 
 /** Height of the pad's tools and the gap above them. */

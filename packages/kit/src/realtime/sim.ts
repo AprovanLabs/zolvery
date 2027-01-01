@@ -70,8 +70,10 @@ export function simulate(game: Game, base: Context, start: RunStart, state: unkn
       if (out !== undefined) sim.state = out;
       sim.step++;
       const end = game.end?.(sim.state);
-      if (end != null) sim.result = checkResult(end, base.seats);
-      else if (sim.step >= rt.maxSteps) sim.result = { winners: [], label: "Time's up" };
+      const coop = game.coop === true;
+      if (end != null) sim.result = checkResult(end, base.seats, coop);
+      else if (sim.step >= rt.maxSteps)
+        sim.result = checkResult({ winners: [], label: "Time's up" }, base.seats, coop);
     },
     settle() {
       sim.state = copy(sim.state, 'State', base.seats > 1 ? VERSUS.stateChars : REPLAY.stateChars);

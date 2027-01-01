@@ -94,7 +94,11 @@ describe('roster', () => {
     expect(partyResult(r)).toEqual({ winners: [0], label: 'Orange team wins with 1 point' });
     const all = partyRoster({ kind: 'together', count: 4 });
     addPoints(all, 3, 5);
-    expect(partyResult(all, { goal: 8 })).toEqual({ winners: [], label: '5 of 8 points' });
+    expect(partyResult(all, { goal: 8 })).toEqual({
+      winners: [],
+      label: '5 of 8 points',
+      coop: 'lost',
+    });
   });
 });
 

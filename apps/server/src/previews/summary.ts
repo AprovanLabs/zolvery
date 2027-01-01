@@ -1,5 +1,6 @@
 // The one summary of a table that its preview's words and picture come from.
 import type { MatchSummary, Summary, TableBrief } from 'zolvery/platform';
+import { coopHeadline } from 'zolvery/runtime';
 import { clip, names } from '../tables/words';
 
 /** Puts a table and what its game says about the match together. */
@@ -16,7 +17,8 @@ export function summarize(t: TableBrief, own: Summary | null = null, label?: str
     };
   if (!m) return { ...base, phase: 'ended', players: [], moves: 0 };
 
-  const won = m.winners && m.winners.length < m.seats.length ? m.winners : [];
+  const all = m.outcome === 'won';
+  const won = m.winners && (all || m.winners.length < m.seats.length) ? m.winners : [];
   const scores = own?.scores?.length === m.seats.length ? own.scores : null;
   return {
     ...base,
@@ -29,6 +31,7 @@ export function summarize(t: TableBrief, own: Summary | null = null, label?: str
       ...(s.open ? { open: true as const } : {}),
     })),
     moves: m.seq,
+    ...(m.coop ? { coop: true as const } : {}),
     ...(scores && own?.unit ? { unit: own.unit } : {}),
     ...(own?.note ? { note: own.note } : {}),
     ...(m.winners
@@ -37,6 +40,7 @@ export function summarize(t: TableBrief, own: Summary | null = null, label?: str
             winners: [...won],
             ...(label ? { label } : {}),
             ...(m.forfeit !== undefined ? { forfeit: m.forfeit } : {}),
+            ...(m.outcome ? { coop: m.outcome } : {}),
           },
         }
       : {}),
@@ -57,13 +61,18 @@ export const scored = (s: MatchSummary) =>
 /** The game's own account of a side winning, which says more than a list of names. */
 function sideWon(s: MatchSummary) {
   const r = s.result;
-  return r?.label && r.winners.length > 1 && r.forfeit === undefined && r.label.length <= 40
+  return r?.label &&
+    !r.coop &&
+    r.winners.length > 1 &&
+    r.forfeit === undefined &&
+    r.label.length <= 40
     ? r.label
     : null;
 }
 
-/** "Ada won" or "Draw". */
+/** "Ada won", "Draw", or "Won together". */
 export function verdict(s: MatchSummary) {
+  if (s.result?.coop) return coopHeadline(s.result, s.players.length);
   const won = s.players.filter((p) => p.won).map((p) => p.name);
   return sideWon(s) ?? (won.length ? `${names(won)} won` : 'Draw');
 }
@@ -99,7 +108,7 @@ export function aside(s: MatchSummary): string | null {
 export function scoreline(s: MatchSummary): string | null {
   if (!scored(s)) return null;
   const p = s.players;
-  if (p.length === 2) {
+  if (p.length === 2 && !s.coop) {
     const [a, b] = p.map((x) => x.score!);
     return `${p[0].name} ${score(a)}${a < 0 || b < 0 ? ' to ' : '–'}${score(b)} ${p[1].name}`;
   }
@@ -111,7 +120,7 @@ export function scoreline(s: MatchSummary): string | null {
 }
 
 const lineup = (s: MatchSummary) =>
-  s.players.length === 2
+  s.players.length === 2 && !s.coop
     ? `${s.players[0].name} vs ${s.players[1].name}`
     : names(s.players.map((p) => p.name));
 

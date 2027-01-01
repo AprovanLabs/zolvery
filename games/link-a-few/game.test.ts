@@ -67,7 +67,7 @@ describe('link a few', () => {
     await m.move(['link', [6, 7]]);
     await m.move(['guess', [6, 7]]);
     await m.move(['next']);
-    expect(m.result).toEqual({ winners: [0], label: 'Target reached with 25 points' });
+    expect(m.result).toEqual({ winners: [0], label: 'Target reached with 25 points', coop: 'won' });
   });
 
   it('plays once around for larger groups', async () => {
@@ -79,7 +79,11 @@ describe('link a few', () => {
       await m.move(['guess', [0, 2]]);
       await m.move(['next']);
     }
-    expect(m.result).toEqual({ winners: [], label: '7 points, 21 short of the target' });
+    expect(m.result).toEqual({
+      winners: [],
+      label: '7 points, 21 short of the target',
+      coop: 'lost',
+    });
   });
 
   it('refuses bad choices', async () => {

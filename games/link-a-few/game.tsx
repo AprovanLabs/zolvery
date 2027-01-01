@@ -57,6 +57,7 @@ export const game = defineGame({
   name: 'Link a Few',
   description:
     'Secretly pick a few words and link them with one spoken clue. Everyone else tries to find them.',
+  coop: true,
   setup: (): State => blank(),
   moves: {
     begin(s, arg: Start, { random }) {

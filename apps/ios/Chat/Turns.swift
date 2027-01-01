@@ -107,7 +107,15 @@ struct Turns {
       if !m.myTurn { return "Waiting for them to join" }
       return m.seq == 0 ? "Make the first move" : "Your turn"
     }
-    if askedRematch { return "Rematch requested" }
+    if askedRematch { return m.coop == nil ? "Rematch requested" : "Asked to play again" }
+    if let coop = m.coop {
+      switch coop {
+      case "won": return m.me == nil ? "Won together" : "You won together"
+      case "lost": return m.me == nil ? "Lost together" : "You lost together"
+      case "early": return "Game ended early"
+      default: return "Game over"
+      }
+    }
     if let w = m.winners {
       if w.count != 1 { return "It's a draw" }
       return w[0] == m.me ? "You won" : "\(m.name(w[0])) won"
@@ -119,7 +127,7 @@ struct Turns {
   var sendLabel: String {
     guard let t = table else { return "Send" }
     if t.status == "waiting" || t.isAhead { return "Send invite" }
-    if askedRematch { return "Send rematch" }
+    if askedRematch { return t.match?.coop == nil ? "Send rematch" : "Send invite" }
     return t.status == "over" ? "Send result" : "Send move"
   }
 
@@ -141,8 +149,20 @@ struct Turns {
       if m.seq == 0 { moment = nil } else { summary = "\(myName) invited you to play \(game) and made the first move" }
     } else if t.status != "waiting", let m = t.match {
       if askedRematch {
-        sub = "\(myName) wants a rematch"
-        summary = "\(myName) asked for a rematch"
+        sub = m.coop == nil ? "\(myName) wants a rematch" : "\(myName) wants to play again"
+        summary = m.coop == nil ? "\(myName) asked for a rematch" : "\(myName) wants to play again"
+      } else if let coop = m.coop {
+        switch coop {
+        case "won", "lost":
+          sub = coop == "won" ? "Won together" : "Lost together"
+          summary = "Everyone \(coop) \(game) together"
+        case "early":
+          sub = "Game ended early"
+          summary = "\(game) ended early"
+        default:
+          sub = "Game over"
+          summary = "\(game) is over"
+        }
       } else if let w = m.winners {
         sub = w.count == 1 ? "\(m.name(w[0])) won" : "It's a draw"
         summary = w.count == 1 ? "\(m.name(w[0])) won at \(game)" : "\(game) ended in a draw"

@@ -24,6 +24,7 @@
       seats: (o.seats ?? []).map((s) => ({ name: s.name, bot: !!s.bot })),
       winners: o.result ? (o.result.winners ?? []) : null,
       botting: !!m.botting,
+      coop: o.result?.coop ? (o.result.forfeit != null ? 'early' : o.result.coop) : null,
     };
   };
 
