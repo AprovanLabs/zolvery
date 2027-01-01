@@ -1214,3 +1214,94 @@ export function drawEntry(
   byline(x, H - 72, w);
   return c.png();
 }
+
+/** Who stands for one side under a widget's board. */
+export interface WidgetFace {
+  name: string;
+  seat: number;
+  /** Their profile picture, `PIXELS_SIDE` pixels square. */
+  face: Uint8Array | null;
+  open?: boolean;
+}
+
+/** A PNG of a player's avatar alone, over nothing, ringed in their seat's color. */
+export function drawFace({ name, seat: n, face, open }: WidgetFace, side: number): Buffer {
+  return cutout(side, (c) => {
+    const at = c.width / 2;
+    const r = at - 4;
+    if (open) {
+      c.fill(circle(at, at, r), PAPER);
+      token(c, { name, called: name, seat: n, face: null, open: true }, at, at, r);
+      return;
+    }
+    const w = r * 0.08;
+    c.inked(circle(at, at, r), seat(n), INK, w);
+    if (face) {
+      const inner = Math.floor(r - w - r * 0.16);
+      c.fill(circle(at, at, inner + w * 0.6), INK);
+      c.paste(
+        scaled(face, PIXELS_SIDE, inner * 2),
+        inner * 2,
+        at - inner,
+        at - inner,
+        circle(at, at, inner),
+      );
+      return;
+    }
+    const letter = drawableText(initial(name)) || drawableText(initial(drawableText(name) ?? ''));
+    if (letter && letter !== '?') {
+      mid(c, letter, at, at, r * 1.15, { align: 'center', width: r * 1.4 });
+      return;
+    }
+    c.fill(circle(at, at - r * 0.22, r * 0.24), INK);
+    c.fill(rect(at - r * 0.42, at + r * 0.12, r * 0.84, r * 0.36, r * 0.18), INK);
+  });
+}
+
+/** What a widget shows of a match it has no board for. */
+export interface Glance {
+  game: string;
+  /** Whose turn it is, or how it ended. */
+  said: string;
+  /** Fills the label with yellow, as when the player is up or has won. */
+  lit: boolean;
+  /** What a tap does. */
+  hint: string;
+}
+
+/** A square PNG of a game's art and where its match stands, for a widget. */
+export function drawGlance(g: Glance, icon: Uint8Array | null): Buffer {
+  const S = 720;
+  const c = new Canvas(S, S, PAPER);
+  const box = 320;
+  const x = (S - box) / 2;
+  const y = 56;
+  c.inked(rect(x, y, box, box, 56), PAPER, INK, 8, 14);
+  if (icon) c.paste(icon, ICON_SIDE, x + (box - ICON_SIDE) / 2, y + (box - ICON_SIDE) / 2);
+  else {
+    const cx = S / 2;
+    const cy = y + box / 2;
+    c.inked(rect(cx - 10, cy - 104, 122, 122, 26), FAINT, INK, 7, 8);
+    for (const [n, px, py, r] of [
+      [0, cx - 48, cy + 10, 58],
+      [1, cx + 50, cy + 58, 48],
+    ]) {
+      c.inked(circle(px, py, r), seat(n), INK, r * 0.13, r * 0.1);
+      c.fill(emblem(n, px, py, r * 0.4), INK);
+    }
+  }
+  const room = S - 96;
+  mid(c, drawableText(g.game) || 'Zolvery', S / 2, 462, 64, {
+    align: 'center',
+    width: room,
+    least: 40,
+  });
+  const said = drawableText(g.said) || 'In play';
+  const h = 80;
+  const pad = h * 0.42;
+  const size = fit(said, room - pad * 2, h * 0.52, h * 0.36);
+  const w = Math.min(room, measure(said, size) + pad * 2);
+  label(c, said, g.lit ? HOLD : PAPER, false, (S - w) / 2, 566, room, h);
+  mid(c, g.hint, S / 2, 668, 32, { align: 'center', face: 'body', color: MUTED, width: room });
+  return c.png();
+}

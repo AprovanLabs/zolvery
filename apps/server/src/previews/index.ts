@@ -46,6 +46,8 @@ import { clip } from '../tables/words';
 import {
   drawBoard,
   drawEntry,
+  drawFace,
+  drawGlance,
   drawPiece,
   drawPlace,
   drawSummary,
@@ -63,13 +65,23 @@ export interface Previews {
   of(url: URL): Promise<LinkPreview>;
 }
 export const PREVIEWS = serviceKey<Previews>('previews');
-/** Draws boards and icons alone, for widgets. */
-export const BOARD_ART = serviceKey<{
+/** Draws a board alone, for widgets. */
+export interface BoardArt {
   board: typeof drawBoard;
   piece: typeof drawPiece;
   /** The path of a game's icon tile, or of a stock one. Games without art get `plain`. */
   tile(of: { version: string } | StockTile): Promise<string>;
-}>('board-art');
+  face: typeof drawFace;
+  glance: typeof drawGlance;
+  /** The pixels of a game's icon. */
+  icon(version: string): Promise<Uint8Array | null>;
+  /** The id of `player`'s profile picture as `viewer` sees it. */
+  faceOf(player: string, viewer: string): Promise<string | null>;
+  pixels(face: string): Promise<Uint8Array | null>;
+  /** What the game says of a match to everyone. Undefined when it can't say now. */
+  summary(r: MatchRecord): Promise<Summary | null | undefined>;
+}
+export const BOARD_ART = serviceKey<BoardArt>('board-art');
 
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
@@ -490,6 +502,12 @@ export default defineFeature({
     app.services.provide(BOARD_ART, {
       board: drawBoard,
       piece: drawPiece,
+      face: drawFace,
+      glance: drawGlance,
+      icon: (v) => iconOf(v).catch(() => null),
+      faceOf,
+      pixels: pixelsOf,
+      summary: ownSummary,
       async tile(of) {
         const name = typeof of === 'string' ? of : of.version;
         const found = await tileOf(name);

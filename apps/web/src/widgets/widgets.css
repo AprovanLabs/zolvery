@@ -37,6 +37,14 @@
   inset: 0;
   display: grid;
 }
+.widget-opens {
+  position: absolute;
+  inset: 0;
+}
+.widget-opens:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
 .widget-cells button {
   min-width: 0;
   min-height: 0;
@@ -190,6 +198,9 @@
   color: var(--muted-strong);
   cursor: pointer;
   transition: var(--shift);
+}
+span.widget-tool {
+  cursor: default;
 }
 .widget-tool > .icon {
   box-sizing: content-box;

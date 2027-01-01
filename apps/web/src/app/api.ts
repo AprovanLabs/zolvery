@@ -144,6 +144,18 @@ export function staffedBy(fn: () => Staff) {
   staff = fn;
 }
 
+const marked = new Map<string, Record<string, string>>();
+/** Sends `headers` with every request to `path` and below it. Call before the first request. */
+export function markRequests(path: string, headers: Record<string, string>) {
+  marked.set(path, headers);
+}
+function headersFor(path: string, body: unknown) {
+  const base = body === undefined ? undefined : { 'content-type': 'application/json' };
+  for (const [at, more] of marked)
+    if (path === at || path.startsWith(`${at}/`)) return { ...base, ...more };
+  return base;
+}
+
 /** The path a request is sent to. */
 const askedFor = (path: string, method: string) =>
   method === 'GET' ? narrowed(path, PLATFORM, PLATFORM ? staff() : false) : path;
@@ -159,7 +171,7 @@ async function send<T>(path: string, body: unknown, method: string): Promise<Ans
   try {
     res = await fetch(`/api${asked}`, {
       method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers: headersFor(path, body),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

@@ -521,6 +521,29 @@ export const BUDGET = {
     /** Games whose widget is remembered, and recent boards kept for the next tap. */
     games: 1000,
     boards: 64,
+    /** Share of `burstMs` below which refreshes wait and only taps run. */
+    refreshAbove: 0.25,
+  },
+  /** Players' own matches in widgets. */
+  widgetMatches: {
+    /** Requests a minute for one widget key or browser session. */
+    perKeyMinute: 120,
+    /** Moves needing no decision played after one tap. */
+    followUps: 3,
+    /** Matches looked through. */
+    looked: 30,
+    /** How long a finished match stays. */
+    endedMs: 4 * 3600_000,
+    /** Seconds between refreshes while waiting on someone, and otherwise. */
+    waiting: 1800,
+    idle: 3600,
+    /** Drawn boards remembered, and avatars. */
+    pictures: 16,
+    faces: 64,
+    /** Boards whose game's widget failed, remembered so they aren't tried again. */
+    failed: 256,
+    /** Games whose widget drawings are remembered. */
+    setups: 64,
   },
   /** Keys that let a device's widgets reach its player's matches. */
   widgetKeys: {

@@ -17,7 +17,7 @@ import { BACK } from '../play/layout';
 import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const { contact, plans: paid, emailStays } = usePrivacy();
+  const { contact, plans: paid, widgets, emailStays } = usePrivacy();
   const { actor } = useSession();
   const plans = billingOn(actor, 'table.private');
   return (
@@ -97,10 +97,11 @@ function Privacy() {
 
         <h3>Home screen widgets</h3>
         <p>
-          Games in a home screen widget, and in the widget preview on the website, run on our
-          server. Each tap sends us which game it is, where you tapped, and an encrypted copy of the
-          game. We use them only to play your move and draw the board, and send back the picture and
-          an updated copy. We don't store widget games, link them to an account, or count them in
+          {widgets ? 'Games against the computer' : 'Games'} in a home screen widget, and in the
+          widget preview on the website, run on our server. Each tap sends us which game it is,
+          where you tapped, and an encrypted copy of the game. We use them only to play your move
+          and draw the board, and send back the picture and an updated copy. We don't store{' '}
+          {widgets ? 'these games' : 'widget games'}, link them to an account, or count them in
           statistics or popularity. Our server holds a few recent boards and a count of recent taps
           only in memory, to answer faster and to limit abuse, and holds your IP address as
           described above.
@@ -111,6 +112,28 @@ function Privacy() {
           deletes it or leaves it in the app until you delete the app. On the website, clearing this
           site's data deletes it.
         </p>
+        {widgets && (
+          <>
+            <p>
+              A widget can also show your turn-based matches with other people. For that, the app
+              gets a separate key for your widgets. The key can list those matches, show your board,
+              play a move the widget offers, and ask for a rematch. It can't do anything else with
+              your account. We store a scrambled form of the key, linked to your sign-in on that
+              device, with when it was made and when it expires. It lasts up to 30 days and ends
+              sooner when you sign out or delete your account or guest data. The widget preview on
+              the website uses your sign-in in that browser.
+            </p>
+            <p>
+              Moves you make in such a widget count like any other move in the match, as described
+              under Matches. The widget shows the board, the other players' names and profile
+              pictures, whose turn it is, and the result, and anyone who can see your screen can see
+              them. Your device keeps the latest picture and an encrypted note of which match it
+              shows until the widget updates, you sign out, or, depending on your device, you remove
+              the widget. We hold recent pictures and a count of requests in memory for a short
+              while.
+            </p>
+          </>
+        )}
 
         <h3>Playing as a guest</h3>
         <p>
@@ -181,9 +204,10 @@ function Privacy() {
           Replacing or removing your picture in your account settings deletes the old one, and
           deleting your account deletes it too. Browsers that showed it may keep a copy for up to 10
           minutes, and other people may have saved their own. A messaging app may keep a link
-          preview that includes it for longer. If a moderator removes your picture, we keep it out
-          of public view so a moderator can review or restore it, and you can't add another until
-          then.
+          preview that includes it for longer.
+          {widgets && " Another player's widget may keep it until that widget next updates."} If a
+          moderator removes your picture, we keep it out of public view so a moderator can review or
+          restore it, and you can't add another until then.
         </p>
 
         <h3>What other people see</h3>
@@ -213,6 +237,8 @@ function Privacy() {
           <li>
             Your profile picture also appears beside your name in invitations, among the people
             someone has played with, and in the list of players of a private game you joined.
+            {widgets &&
+              ' When someone you play a turn-based match with follows it in a home screen widget, your name and profile picture appear there.'}{' '}
             Players who blocked you don't see it.
           </li>
           <li>
