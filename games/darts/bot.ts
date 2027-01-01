@@ -3,9 +3,9 @@ import { EDGE, spotFor } from './board';
 import { type State, suggest } from './leg';
 
 const LEVEL = {
-  easy: { spread: 110, trebles: false },
-  medium: { spread: 75, trebles: true },
-  hard: { spread: 48, trebles: true },
+  easy: { spread: 80, trebles: false },
+  medium: { spread: 50, trebles: true },
+  hard: { spread: 36, trebles: true },
 };
 
 const fit = (v: number) => Math.max(-EDGE, Math.min(EDGE, Math.round(v))) + 0;

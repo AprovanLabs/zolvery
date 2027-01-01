@@ -5,13 +5,16 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import type { Seat } from '../api';
 import {
   type Arena,
+  type ArenaOptions,
   type Contact,
+  arena as makeArena,
   type Point,
   type Roll,
   type Shot,
@@ -46,7 +49,8 @@ export interface Ball {
 
 /** Props of `<ShotTable>`. */
 export interface ShotTableProps {
-  arena: Arena;
+  /** A table, or the options to make one from when only the view needs it. */
+  arena: Arena | ArenaOptions;
   /** Where bodies rest. */
   spots: readonly (Point | null)[];
   /** The body to shoot. */
@@ -346,7 +350,7 @@ const SLACK = 16;
  * `roll` with `t` from `useReplay` plays a shot back.
  */
 export function ShotTable({
-  arena,
+  arena: ground,
   spots,
   body = 0,
   ball,
@@ -381,6 +385,7 @@ export function ShotTable({
   verb = 'Shoot',
   className,
 }: ShotTableProps) {
+  const arena = useMemo(() => ('cast' in ground ? ground : makeArena(ground)), [ground]);
   const R = arena.radius;
   const long = Math.max(arena.width, arena.height);
   const m = margin ?? R * 2;

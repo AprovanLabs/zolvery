@@ -26,7 +26,7 @@ import {
 } from './board';
 import { choose } from './bot';
 import { DARTS, finisher, start, suggest, type Throw, toss, winners } from './leg';
-import { TargetBoard } from './target';
+import { TargetBoard, WAVER } from './target';
 import './style.css';
 
 export const game = defineGame({
@@ -146,7 +146,7 @@ function Dart({ at, seat, t = 1 }: { at: Point; seat: number; t?: number }) {
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      <circle r={5} fill="var(--z-ink)" />
+      <circle r={4} fill="var(--z-ink)" />
       <path d="M0 0L16 22" stroke="var(--z-ink)" strokeWidth={9} />
       <path d="M0 0L16 22" stroke="#d8d8dc" strokeWidth={4} />
       <path
@@ -253,7 +253,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
       </div>
       <TargetBoard
         size={EDGE}
-        waver={34}
+        waver={WAVER}
         toward={aim}
         label="Dartboard"
         describe={(p) => nameOf(hitAt(p))}

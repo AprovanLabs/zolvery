@@ -19,7 +19,7 @@ addEventListener('unhandledrejection', (e) => note(e.reason));
 const kit = runtime.modules.zolvery;
 if (kit) {
   const marked = { ...kit };
-  for (const name of ['Token', 'Figure']) {
+  for (const name of ['Token', 'Figure', 'Animal']) {
     const Piece = kit[name];
     if (!Piece) continue;
     marked[name] = (props: any) => {

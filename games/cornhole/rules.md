@@ -3,7 +3,7 @@
 Toss bags into the hole and be the first to reach the target score.
 
 1. Take turns throwing one bag each until all eight are thrown.
-2. Drag up to aim. The mark drifts, so let go as it crosses your spot.
+2. Drag toward the board to aim. The mark drifts, so let go as it crosses your spot.
 3. A bag in the hole is worth 3 points. A bag left on the board is worth 1.
 4. After all eight bags, the points cancel out. Only the leader scores the difference.
 5. The first to reach the target score wins.
@@ -15,5 +15,5 @@ Toss bags into the hole and be the first to reach the target score.
 - A bag that hits the grass first doesn't count.
 - Whoever scored throws first in the next round.
 - After 10 rounds (18 when playing to 21) the leader wins. A tie plays on for up to three more.
-- Drag back down to cancel a throw.
-- Keys: arrows aim, Space throws, and 1 or 2 picks a slide or a lob.
+- A longer drag throws farther. Drag back to cancel.
+- Keys: arrows aim and set distance, Space throws, and 1 or 2 picks a slide or a lob.
