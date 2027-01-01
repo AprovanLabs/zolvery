@@ -55,6 +55,17 @@ export const BUDGET = {
   },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  /** Files sent from disk in pieces, through buffers used again and again. */
+  fileSend: {
+    /** Immutable files on disk up to this size go through the shared cache. */
+    cachedBytes: 128 * 1024,
+    /** Size of one buffer, and of the largest piece sent at once. */
+    chunkBytes: 128 * 1024,
+    /** Buffers in all, one for each request in flight, so slow readers hold up nobody. */
+    buffers: 64,
+    /** Pieces waiting for a buffer. Past this many, a response is dropped. */
+    waiting: 200,
+  },
   /** Stored files in S3. */
   s3: {
     /** Calls under way at once, and calls waiting for their turn. */

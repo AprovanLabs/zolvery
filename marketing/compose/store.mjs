@@ -136,7 +136,7 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
   }
 
   function preview(p) {
-    const end = { head: `${COUNT} games to play`, sub: 'No ads.', ...p.end, url: false };
+    const end = { head: `${COUNT} games to play`, sub: 'Play on your own or with friends. No ads.', ...p.end, url: false };
     const warn = copy([end.head, end.sub, ...p.scenes.map((s) => s.head)]);
     const beat = 60 / plan(p.music).bpm, secs = p.scenes.reduce((a, s) => a + s.beats, 0) * beat + END;
     const size = p.size ?? R.preview ?? PREVIEW, [lo, hi] = size.delivery.seconds;
