@@ -19,7 +19,7 @@ A first-party game appears in the phone apps only when its `listing.json` has an
 
 `ios` and `android` share one catalog. The iOS app hosts the site in its own web view. The Android app is a Trusted Web Activity: Chrome opens the site with `?shell=android`, so it uses the catalog and the site's own pages and no native bridge. Its links are proven through [asset links](../apps/android/README.md#asset-links).
 
-Sign-in is by email through Cognito, inside the web view. Google or another social login may be turned on only together with Sign in with Apple or an equivalent, which App Review guideline 4.8 asks for, and only in the system's browser sheet (`ASWebAuthenticationSession` on iOS), since Google refuses embedded web views.
+Sign-in is by email through Cognito. Keep it that way, or revisit App Review guideline 4.8 and Google's refusal of embedded web views first.
 
 ## Requests
 
