@@ -478,7 +478,7 @@ button.z-lane-place {
 }
 
 /* Deck builder */
-.z-decks {
+.z-battle-decks {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -551,7 +551,7 @@ button.z-lane-place {
   gap: 14px;
   width: 100%;
 }
-.z-decks .z-deck-head h3 {
+.z-battle-decks .z-deck-head h3 {
   margin: 0;
   font: 800 17px / 1.2 var(--z-display);
 }
@@ -598,7 +598,7 @@ button.z-lane-place {
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.z-decks .z-deck-list {
+.z-battle-decks .z-deck-list {
   width: 100%;
   margin: -6px 0 0;
   padding: 0;
@@ -702,7 +702,7 @@ button.z-lane-place {
   overscroll-behavior: contain;
   border-block: 1.5px solid var(--z-rule);
 }
-.z-decks .z-deck-scroll .z-deck-list {
+.z-battle-decks .z-deck-scroll .z-deck-list {
   margin: 0;
   padding-right: 6px;
 }
