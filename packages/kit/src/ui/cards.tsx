@@ -751,7 +751,7 @@ export function Trick({
       data-between={children ? true : undefined}
       data-skip={onSkip ? true : undefined}
       data-deep={most > 1 || undefined}
-      style={most > 1 ? vars({ '--z-deep': Math.min(0.8, (most - 1) * 0.4) }) : undefined}
+      style={most > 1 ? vars({ '--z-fan': Math.min(0.8, (most - 1) * 0.4) }) : undefined}
       onClick={onSkip}
     >
       {blank && <span className="z-empty">{empty}</span>}

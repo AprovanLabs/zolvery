@@ -856,22 +856,22 @@ button.z-card[data-face]:focus-visible {
 }
 /* Room for several cards from one seat. */
 .z-trick[data-deep][data-sides] {
-  --z-card-w: min(68px, calc((100vw - 70px) / (2 + var(--z-deep) * 2)));
+  --z-card-w: min(68px, calc((100vw - 70px) / (2 + var(--z-fan) * 2)));
 }
 .z-trick[data-deep]:is([data-sides="2"], [data-sides="3"]) {
-  grid-template-columns: repeat(2, calc(var(--z-card-w) * (1 + var(--z-deep)) + 20px));
+  grid-template-columns: repeat(2, calc(var(--z-card-w) * (1 + var(--z-fan)) + 20px));
 }
 .z-trick[data-deep][data-sides="2"][data-between] {
-  grid-template-columns: calc(var(--z-card-w) * (1 + var(--z-deep)) + 12px) auto calc(
+  grid-template-columns: calc(var(--z-card-w) * (1 + var(--z-fan)) + 12px) auto calc(
       var(--z-card-w) *
-      (1 + var(--z-deep)) +
+      (1 + var(--z-fan)) +
       12px
     );
 }
 .z-trick[data-deep][data-sides="4"] {
-  --z-card-w: min(68px, calc((100vw - 70px) / (2 + var(--z-deep) * 2)));
+  --z-card-w: min(68px, calc((100vw - 70px) / (2 + var(--z-fan) * 2)));
   grid-template-areas: "w n" "s e";
-  grid-template-columns: repeat(2, calc(var(--z-card-w) * (1 + var(--z-deep)) + 20px));
+  grid-template-columns: repeat(2, calc(var(--z-card-w) * (1 + var(--z-fan)) + 20px));
   grid-template-rows: repeat(2, calc(var(--z-th) + 10px));
 }
 .z-trick[data-deep][data-sides="4"] > .z-play[data-side] {
@@ -927,7 +927,7 @@ button.z-card[data-face]:focus-visible {
   box-shadow: none;
 }
 .z-trick[data-deep] .z-play > .z-card {
-  --z-step: min(var(--z-card-w) * 0.42, var(--z-card-w) * var(--z-deep) / var(--z-gaps, 1));
+  --z-step: min(var(--z-card-w) * 0.42, var(--z-card-w) * var(--z-fan) / var(--z-gaps, 1));
   grid-area: 1 / 1;
   margin-left: calc(var(--z-step) * var(--z-i, 0));
   margin-right: calc(var(--z-step) * (var(--z-gaps, 0) - var(--z-i, 0)));
