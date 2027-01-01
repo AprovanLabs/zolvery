@@ -55,6 +55,7 @@ it.each(slugs)('offers the moves of %s by voice', async (slug) => {
     day: '2027-01-01',
     moves: 6,
     sample: 0,
+    watch: false,
     each: (f, setup, match) => moments.push({ match, me: f.me, setup }),
   });
   expect(moments.length).toBeGreaterThan(0);

@@ -113,5 +113,5 @@ export function withPast(s: MiniShown, p: Past | undefined): MiniShown {
     taps.splice(at < 0 ? taps.length : at, 0, tap);
     out = { ...out, taps };
   }
-  return p.news ? { ...out, prompt: z.news } : out;
+  return p.news ? { ...out, prompt: z.news, brief: undefined } : out;
 }

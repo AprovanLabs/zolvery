@@ -345,7 +345,7 @@ export function miniLayout(matches: Matches, draw: BoardArt, all: Minis, boards:
 }
 
 /** Any match on a watch: the game's art and where the match stands. */
-export function coverLayout(draw: BoardArt): Layout {
+export function coverLayout(draw: BoardArt, all: Minis): Layout {
   return {
     name: 'cover',
     plays: false,
@@ -354,13 +354,19 @@ export function coverLayout(draw: BoardArt): Layout {
       if (!onWatch(screen)) return null;
       const own = await draw.summary(record);
       const n = m.seats.length;
+      // Bare numbers beside a cover read as points. The worth of chess pieces
+      // says little there, unless the game's own view shows it too.
+      const scored =
+        own?.scores?.length === n &&
+        (!/\bmaterial\b/i.test(own.unit ?? '') ||
+          !!(await all.listing(record.version, record.manifest))?.scored);
       const shown: MiniShown = {
         parts: [],
         taps: [],
         picks: [],
         sides: [],
         private: false,
-        ...(own?.scores?.length === n ? { scores: own.scores } : {}),
+        ...(scored ? { scores: own!.scores } : {}),
       };
       const frame = settledFrame(
         {

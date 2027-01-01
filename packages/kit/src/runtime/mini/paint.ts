@@ -130,6 +130,37 @@ export function wrap(s: string, width: number, size: number, most: number, f?: F
   return lines;
 }
 
+/**
+ * Text on one line, or on two balanced lines when that reads larger. Null
+ * when it fits neither way at `least` or above.
+ */
+export function twoLines(
+  s: string,
+  width: number,
+  size: number,
+  least: number,
+  most = size,
+  f?: Font,
+): { lines: string[]; size: number } | null {
+  const one = measure(s, size, f);
+  if (one <= width) return { lines: [s], size };
+  const single = (size * width) / one;
+  if (single >= Math.max(least, size - 1)) return { lines: [s], size: single };
+  let best: { lines: string[]; size: number } | null = null;
+  let top = 0;
+  for (let k = s.indexOf(' '); k > 0; k = s.indexOf(' ', k + 1)) {
+    const lines = [s.slice(0, k), s.slice(k + 1)];
+    const wide = Math.max(...lines.map((l) => measure(l, most, f)));
+    const got = Math.min(most, (most * width) / wide);
+    // Breaks between sentences read best, then even lines.
+    const rank =
+      (most * width) / wide + (/[.!?]/.test(s[k - 1]) ? 4 : /[,:;]/.test(s[k - 1]) ? 2 : 0);
+    if (got >= least && rank > top) [best, top] = [{ lines, size: got }, rank];
+  }
+  if (best && best.size > single) return best;
+  return single >= least ? { lines: [s], size: single } : null;
+}
+
 // Shapes
 
 export interface Rect {
@@ -567,8 +598,8 @@ export class Pen {
       this.text(f.sub, x, r.y + r.h - subH / 2 - 4, 11, {
         fill: subInk,
         face: 'body',
-        width: room,
-        least: 8,
+        width: r.w < 44 ? seen - 3 : room,
+        least: r.w < 44 ? 7 : 8,
       });
   }
 

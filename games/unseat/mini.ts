@@ -12,6 +12,7 @@ const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 const color = (i: number) => COLORS[i].toLowerCase();
 
 export default defineMini<View>({
+  watch: false,
   order: 13,
   scored: true,
   accent: 'rose',

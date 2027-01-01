@@ -32,6 +32,7 @@ function told(combos: Combo[]) {
 }
 
 export default defineMini<View>({
+  watch: false,
   scored: true,
   accent: 'clay',
   things: {

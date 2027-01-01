@@ -53,6 +53,7 @@ function working(lines: string[], rows: number, tall: number, size: number) {
 }
 
 export default defineMini<Puzzle & Steps<Step>>({
+  watch: 8,
   settings: { level: 'easy' },
   accent: 'clay',
   things: {
