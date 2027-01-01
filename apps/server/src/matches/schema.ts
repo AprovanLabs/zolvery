@@ -132,3 +132,28 @@ export const ARRIVAL_SQL = `
 ALTER TABLE matches ADD COLUMN arrival INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX matches_arrival ON matches (arrival);
 `;
+
+/**
+ * `match_content` holds a match's content, which never changes, apart from the
+ * state each move rewrites. `matches.apart` is its size in bytes. `match_jobs`
+ * records bulk changes decided in a transaction and finished after it, for
+ * matches of the game whose `arrival` is at most `upto`.
+ */
+export const APART_SQL = `
+ALTER TABLE matches ADD COLUMN apart INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE match_content (
+  match TEXT PRIMARY KEY REFERENCES matches (id) ON DELETE CASCADE,
+  content TEXT NOT NULL
+);
+CREATE TABLE match_jobs (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  game TEXT NOT NULL,
+  series TEXT,
+  entry TEXT,
+  match TEXT,
+  upto INTEGER NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX match_jobs_game ON match_jobs (game, kind);
+`;

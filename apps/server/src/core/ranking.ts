@@ -48,12 +48,16 @@ export interface Ranking {
   count?(ref: BoardRef): Promise<number>;
   /** One player's place, or null when unranked. */
   standing?(ref: BoardRef, player: string): Promise<Ranked | null>;
+  /** One player's place on each of these boards, read together. */
+  standings?(refs: readonly BoardRef[], player: string): Promise<(Ranked | null)[]>;
   /** Hides or restores a player's result. False when there is none. */
   hide?(ref: BoardRef, player: string, hidden: boolean): Promise<boolean>;
   /** One player's result, ranked or not and hidden or not. */
   find?(ref: BoardRef, player: string): Promise<Held | null>;
   /** Removes everything held for a player. */
   forget?(player: string): Promise<void>;
+  /** The same in bounded batches, outside any transaction. Safe to repeat. */
+  drain?(player: string): Promise<void>;
 }
 
 /** A stored result as moderators see it. */

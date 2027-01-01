@@ -27,6 +27,7 @@ import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor, intParam, serializer, withinAllowance } from '../core/shared';
 import {
+  APART_SQL,
   ARRIVAL_SQL,
   BOTTING_SQL,
   CASUAL_SQL,
@@ -68,12 +69,13 @@ export default defineFeature({
     SERIES_SQL,
     PLAYED_SQL,
     ARRIVAL_SQL,
+    APART_SQL,
   ],
   async setup(app) {
     const matches = await createMatches(app);
     app.services.provide(MATCHES, matches);
     const players = app.services.get(PLAYERS);
-    players.onDelete(async (id) => matches.forget(id));
+    players.onDelete(async (id) => matches.forget(id), { drain: (id) => matches.drain(id) });
     const guests = app.services.find(GUEST_PLAYERS);
     guests?.onMerge(async (guest, account) => matches.transfer(guest, account));
     if (guests)
@@ -99,10 +101,8 @@ export default defineFeature({
     });
     app.every(3600_000, async () => matches.sweep());
 
-    const view = async (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> => ({
-      ...(await matches.view(r, player)),
-      today: game.manifest.daily ? await matches.today(game, player) : null,
-    });
+    const view = (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> =>
+      matches.view(r, player, game);
 
     const mine = async ({ actor, params }: Ctx) => {
       if (!actor.id) throw new HttpError(401, 'Sign in first');
@@ -200,7 +200,7 @@ export default defineFeature({
       if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
       moves(player);
       if (ctx.actor.guest) guestMoves(ctx.req);
-      const out = await matches.submit(r.id, player, move, seq!);
+      const out = await matches.submit(r, player, move, seq!);
       return {
         ok: out.ok,
         ...(out.reason ? { reason: out.reason } : {}),
@@ -231,11 +231,16 @@ export default defineFeature({
       if (!player) return {};
       const played = await matches.playedToday(player);
       const boards = app.services.get(BOARDS);
+      const games = (await app.catalog.list()).filter((g) => can(actor, 'game.view', g));
+      const asked = games.flatMap((g) => {
+        const board = g.manifest.boards.find((b) => b.period === 'day');
+        return board ? [{ game: g.slug, board }] : [];
+      });
+      const places = await boards.standings(asked, player);
+      const ranks = new Map(asked.map((a, i) => [a.game, places[i]?.rank ?? null]));
       const out: Progress = {};
-      for (const g of await app.catalog.list()) {
-        if (!can(actor, 'game.view', g)) continue;
-        const daily = g.manifest.boards.find((b) => b.period === 'day');
-        const rank = daily ? ((await boards.standing(g.slug, daily, player))?.rank ?? null) : null;
+      for (const g of games) {
+        const rank = ranks.get(g.slug) ?? null;
         const status = played.get(g.slug) ?? (rank === null ? null : 'finished');
         if (status) out[g.slug] = { status, rank };
       }
