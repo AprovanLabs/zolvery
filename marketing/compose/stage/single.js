@@ -3,7 +3,7 @@
 // The 'voice' format carries several games in the same frame, with the voice pill in the caption slot.
 LAYOUTS.single = () => {
 root.classList.add('f-' + S.format);
-const PUSH = 0.42, LEAD = 0.14; // a cut starts just before its beat
+const PUSH = S.format === 'voice' ? 0.56 : 0.42, LEAD = S.format === 'voice' ? 0.2 : 0.14; // a cut starts just before its beat
 const whip = (x) => { x = clamp(x); return x < .5 ? 16 * x ** 5 : 1 - (-2 * x + 2) ** 5 / 2; };
 
 /** Largest size at which every headline fits in two lines. Returns their height. */
@@ -22,7 +22,7 @@ function fitHeads(hs, size, min) {
   if (L.css) document.head.append(txt('style', '', L.css));
   const main = el('div', 'main'); root.append(main);
 
-  const top = el('div', 'top', '', { left: SAFE.left, width: SAFE.right - SAFE.left, alignItems: 'center', textAlign: 'center', gap: 22 });
+  const top = el('div', 'top', '', { left: SAFE.left, width: SAFE.right - SAFE.left, alignItems: 'center', textAlign: 'center', gap: talk ? 18 : 22 });
   const names = [], nameBox = talk ? el('div', 'names') : null;
   const name = talk ? nameBox : label(S, 42);
   if (talk) for (const s of S.shots) {
@@ -46,9 +46,9 @@ function fitHeads(hs, size, min) {
   const slot = el('div', 'slot', '', { left: sx, width: sw });
   // The pill's strip is as tall as its tallest state, so the board never moves.
   if (talk) main.append(slot);
-  const pill = talk ? voiceTrack(slot, S.shots, { x: -30, y: 0, w: sw + 60, h: 0, size: 42 }) : null;
-  const slotH = talk ? L.slot ?? Math.max(140, (pill?.tallest ?? 0) + 8) : 120, gap = 24, pad = L.pad ?? 20, topH = top.offsetHeight, W = 1000;
-  const floor = SAFE.bottom + (L.below ?? 0);
+  const pill = talk ? voiceTrack(slot, S.shots, { x: -30, y: 6, w: sw + 60, h: 0, size: 44, align: 'top' }) : null;
+  const slotH = talk ? L.slot ?? Math.max(140, (pill?.tallest ?? 0) + 8) : 120, gap = 24, pad = L.pad ?? 20, topH = top.offsetHeight, W = talk ? 1020 : 1000;
+  const floor = SAFE.bottom + (talk ? L.below ?? 60 : 0);
   const room = floor - SAFE.top - topH - slotH - 2 * gap;
   const sizes = S.shots.map((s) => (s.layers ? { w: W - 2 * pad, h: (L.panelH ?? room) - 2 * pad } : fit(s, W - 2 * pad, room - 2 * pad)));
   const ph = Math.min(room, L.panelH ?? Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
@@ -122,20 +122,24 @@ function fitHeads(hs, size, min) {
         else {
           const way = i < 1 ? g.shots[0].enter : groups[k + 1]?.shots[0].enter, d = 1 - i - o;
           const far = L.bare ? 1200 : P.w + 20, tall = L.bare ? 2000 : P.h + 20;
-          let sc = 1 - 0.08 * speed, tr = `translateX(${d * far}px)`;
+          let sc = 1 - 0.1 * speed, tr = `translateX(${d * far}px) rotate(${d * 7}deg)`;
           if (way === 'up') tr = `translateY(${d * tall}px)`;
-          if (way === 'left') tr = `translateX(${-d * far}px)`;
-          if (way === 'zoom') { tr = ''; sc = i < 1 ? 0.6 + 0.4 * i : 1 + 0.9 * o; }
-          g.e.style.opacity = way === 'zoom' ? clamp((i < 1 ? i : 1 - o) * 2) : 1;
+          if (way === 'left') tr = `translateX(${-d * far}px) rotate(${-d * 7}deg)`;
+          if (way === 'zoom') {
+            // The old board rushes past, then the new one settles in behind it.
+            const u = clamp((t - (i < 1 ? g.t0 : g.t1) + LEAD) / PUSH);
+            tr = ''; sc = i < 1 ? 0.7 + 0.3 * out5((u - 0.3) / 0.7) : 1 + 0.8 * u * u * 3;
+            g.e.style.opacity = i < 1 ? clamp((u - 0.3) / 0.2) : 1 - clamp((u - 0.22) / 0.2);
+          } else g.e.style.opacity = 1;
+          g.e.style.filter = speed > 0.05 ? `blur(${(speed * 5).toFixed(1)}px)` : 'none';
           g.e.style.transform = `${tr} scale(${sc})`;
         }
         let cur = g.items[0];
         for (const it of g.items) if (t >= it.s.t0) cur = it;
         for (const it of g.items) it.b.card.style.display = it === cur ? 'block' : 'none';
         cur.b.draw(Math.min(t - cur.s.t0, cur.s.dur));
-        // A slow push-in, and a small bump when a play-along answer starts.
+        // A slow push-in, and a small bump when a play-along answer starts or a spoken move lands.
         const bump = F === 'playalong' && !cur.s.think ? 0.025 * (1 - out5((t - cur.s.t0) / 0.5)) : 0;
-        // A small kick as each spoken move lands.
         let kick = 0;
         for (const e of talk ? cur.s.voice || [] : []) if (e.status === 'go' && e.cut?.kind !== 'cancel' && t - cur.s.t0 >= e.end) kick = Math.max(kick, 0.012 * (1 - out5((t - cur.s.t0 - e.end) / 0.45)));
         cur.b.card.style.transform = `scale(${0.985 + (talk ? cur.s.zoom ?? 0.025 : 0.025) * clamp((t - g.t0) / (g.t1 - g.t0)) + bump + kick})`;

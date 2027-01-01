@@ -94,7 +94,7 @@ export async function decideChat(turn, heard, model) {
 }
 
 // Fixed commands never reach the model. Each is a whole phrase, or several of one kind in a row.
-const CANCEL = String.raw`cancel( that| it)?|stop|wait( a (sec|second|minute))?|no|nope|nah|never ?mind|hold on|hang on|scrap that|forget (it|that)|don'?t( do (that|it))?|not that( one)?`;
+const CANCEL = String.raw`cancel( that| it)?|stop|wait( a (sec|second|minute))?|scratch that|no|nope|nah|never ?mind|hold on|hang on|scrap that|forget (it|that)|don'?t( do (that|it))?|not that( one)?`;
 const CONFIRM = String.raw`yes|yeah|yep|confirm|do it|go ahead|now|sounds good`;
 const any = (alts) => new RegExp(String.raw`^(oh |uh |um |actually |okay |ok )?(${alts})( (${alts}))*$`, 'i');
 export const FIXED = [

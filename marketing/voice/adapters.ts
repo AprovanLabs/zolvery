@@ -13,7 +13,7 @@ import * as up from '../../games/upslope/rules';
 import * as ck from '../../games/checkers/board';
 
 const card = (c, verb = 'Play', move = ['play', c], more = []) => ({
-  move, label: `${verb} ${cardName(c)}`, value: rankValue(c), kind: 'card',
+  move, label: `${verb} the ${'JQKA'.includes(c[0]) ? cardName(c).toLowerCase() : `${c[0] === 'T' ? '10' : c[0]} of ${suitName(c[1]).toLowerCase()}`}`, value: rankValue(c), kind: 'card',
   about: [`${c[0] === 'T' ? '10' : c[0]} of ${suitName(c[1])}`, isRed(c) ? 'red card' : 'black card', ...more],
 });
 const trick = (t, names) => (t.length ? 'On the table: ' + t.map((p) => `${names[p.seat]} played ${cardName(p.card)}`).join(', ') : 'Nothing played yet, you lead.');
@@ -106,7 +106,7 @@ export const adapters = {
     }
     return {
       context: `Your dice: ${v.dice.join(', ')}. ${t ? `Current bid ${t.count} ${face(t.count, t.face)}.` : 'You open the bidding.'}`,
-      moves: [{ move: ['call'], label: 'Call liar', about: ['challenge the bid, I doubt it, bluff'], spots: { to: '.l-big' } }, ...moves.map((m) => ({ ...m, spots: { to: '.l-big' } })), next('Next round')],
+      moves: [{ move: ['call'], label: 'Call their bluff', about: ['call liar, challenge the bid, I doubt it, bluff'], spots: { to: '.l-big' } }, ...moves.map((m) => ({ ...m, spots: { to: '.l-big' } })), next('Next round')],
     };
   },
   'yacht-dice': (v, me) => {
@@ -152,7 +152,7 @@ export const adapters = {
       const what = ck.isKing(s.board[a]) ? 'king' : 'piece';
       const n = p.taken.length, way = ck.G.col(b) < ck.G.col(a) ? 'left' : 'right';
       return {
-        move: ['move', p.path], label: n > 1 ? `${n === 2 ? 'Double' : n === 3 ? 'Triple' : 'Multi'} jump` : n ? `Jump ${way}` : ck.crowns(s.board[a], b) ? 'Make a king' : `Move ${side(a)} ${way}`,
+        move: ['move', p.path], ...(n > 1 ? { done: `${n === 2 ? 'Double' : n === 3 ? 'Triple' : 'Multi'} jumped` } : {}), label: n > 1 ? `${n === 2 ? 'Double' : n === 3 ? 'Triple' : 'Multi'} jump` : n ? `Jump ${way}` : ck.crowns(s.board[a], b) ? 'Make a king' : `Move ${side(a)} ${way}`,
         spots: { from: cell(a), to: cell(b), via: p.path.slice(1, -1).map(cell) },
         from: [ck.G.row(a), ck.G.col(a)], to: [ck.G.row(b), ck.G.col(b)],
         about: [`${what} on ${ck.G.name(a)} to ${ck.G.name(b)}`, n && `captures ${n}`, ck.crowns(s.board[a], b) && 'becomes a king, crowned'].filter(Boolean),
