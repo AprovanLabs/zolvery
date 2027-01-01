@@ -9,6 +9,7 @@ import {
   WIDGET_CONTRACT as C,
   isWidgetAction,
   isWidgetEntry,
+  isWidgetIcon,
   isWidgetId,
   isWidgetKey,
   isWidgetStageCell,
@@ -29,6 +30,8 @@ import {
   type WidgetState,
   type WidgetTap,
   widgetLevel,
+  widgetPickPath,
+  widgetSections,
 } from 'zolvery/platform';
 
 const fixtures = JSON.parse(readFileSync('docs/widget-fixtures.json', 'utf8'));
@@ -55,6 +58,9 @@ const png = (b64: string) => {
 const listing = (g: WidgetListing) => {
   expect(isWidgetId(g.slug)).toBe(true);
   page(g.path);
+  if (g.icon !== null) expect(isWidgetIcon(g.icon)).toBe(true);
+  expect(g.subtitle?.length ?? 0).toBeLessThanOrEqual(C.subtitle);
+  expect(g.section?.length ?? 0).toBeLessThanOrEqual(C.section);
 };
 
 it('answers older and unreadable clients at level 1', () => {
@@ -138,6 +144,28 @@ it('gives examples of stages', () => {
   for (const n of [-1, 1.5, S.cellMax + 1, '1']) expect(isWidgetStageCell(n)).toBe(false);
 });
 
+it('describes choosing a game', () => {
+  const doc = readFileSync('docs/widgets.md', 'utf8');
+  for (const s of [
+    `${C.icon} by ${C.icon}`,
+    `${C.iconBytes / 1024} KB`,
+    '/preview/[A-Za-z0-9_/-]{1,200}\\.png',
+    `${C.subtitle} characters`,
+    `${C.listed} items`,
+    `${C.pickPath}?current=`,
+    `${C.pickPath}/<id>`,
+  ])
+    expect(doc).toContain(s);
+  const more = readFileSync('docs/widget-contract.md', 'utf8');
+  for (const s of [`${C.section} characters`, `${C.listed} items`, `${C.tables} are tables`])
+    expect(more).toContain(s);
+  expect(readdirSync('games')).not.toContain(C.pickPath.split('/').pop());
+  expect(widgetPickPath()).toBe(C.pickPath);
+  expect(widgetPickPath('_latest')).toBe(`${C.pickPath}?current=_latest`);
+  for (const bad of ['/preview/../x.png', '//evil.test/preview/a.png', '/preview/a.svg', 7])
+    expect(isWidgetIcon(bad)).toBe(false);
+});
+
 it('gives examples of keys, lists, and requests', () => {
   const offer: Pick<AppCatalog, 'widget'> = fixtures.offer;
   expect(offer.widget).toEqual({ keys: true });
@@ -156,6 +184,17 @@ it('gives examples of keys, lists, and requests', () => {
   const catalog = fixtures.catalog as WidgetCatalog;
   expect(catalog.v).toBe(1);
   catalog.games.forEach(listing);
+  const LISTED = fields<WidgetListing>({
+    slug: true,
+    name: true,
+    icon: true,
+    path: true,
+    subtitle: true,
+    section: true,
+  });
+  expect(new Set(catalog.games.flatMap(Object.keys))).toEqual(new Set(LISTED));
+  expect(catalog.games.some((g) => g.icon === null)).toBe(true);
+  expect(widgetSections(catalog.games).map((s) => s.games.length)).toEqual([2, 1]);
 
   const taps = Object.values(fixtures.requests as Record<string, WidgetTap>);
   expect(new Set(taps.flatMap(Object.keys))).toEqual(new Set(TAP));
@@ -180,6 +219,7 @@ it('gives examples of every new field', () => {
   expect(all.some((s) => s.action?.strong)).toBe(true);
   for (const s of all) {
     listing(s.game);
+    expect([s.game.subtitle, s.game.section]).toEqual([undefined, undefined]);
     expect(s.v).toBe(1);
     png(s.image);
     expect(s.labels).toHaveLength(s.rows * s.cols);

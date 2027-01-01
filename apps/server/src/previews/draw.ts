@@ -9,6 +9,7 @@ import {
   type SketchCell,
   type SketchPiece,
   TOP_PLACES,
+  WIDGET_CONTRACT,
 } from 'zolvery/platform';
 import {
   artMarks,
@@ -33,6 +34,7 @@ import {
   rect,
   rgb,
   type Shape,
+  shaped,
   union,
 } from './canvas';
 import type { EntrySummary } from './entry';
@@ -314,6 +316,41 @@ export function drawPiece(p: WidgetPiece, all: Record<string, PieceArt>, side: n
     const mid = c.width / 2;
     if (art) drawn(c, art, p, mid, mid, c.width);
     else piece(c, p, mid, mid, c.width, 1);
+  });
+}
+
+/** Tiles that stand for no one game: the latest match, and a game without art. */
+export type StockTile = 'latest' | 'plain';
+
+/**
+ * A finished icon for choosing a widget's game, since some pickers can't style one:
+ * a game's art, or a stock drawing, on a white rounded tile with clear corners.
+ */
+export function drawTile(art: Uint8Array | StockTile): Buffer {
+  const n = WIDGET_CONTRACT.icon;
+  const tile = rect(0, 0, n, n, n * 0.22);
+  const edge = n / 48;
+  return shaped(n, RULE, tile, (c) => {
+    c.fill(outset(tile, -edge), PAPER);
+    if (typeof art !== 'string') {
+      const side = Math.round(n * 0.7);
+      const at = Math.round((n - side) / 2);
+      c.paste(scaled(art, ICON_SIDE, side), side, at, at, rect(at, at, side, side, side * 0.1));
+      return;
+    }
+    const u = n / 100;
+    const box = (x: number, y: number, s: number) => rect(x * u, y * u, s * u, s * u, s * u * 0.22);
+    const ink = 5 * u;
+    if (art === 'latest') {
+      // Two games stacked, the front one waiting on the player.
+      c.inked(box(36, 20, 44), SOFT, INK, ink);
+      c.inked(box(20, 36, 44), PAPER, INK, ink);
+      c.inked(circle(42 * u, 58 * u, 10 * u), SEATS[0], INK, ink * 0.9);
+      c.inked(circle(64 * u, 36 * u, 9 * u), HOLD, INK, ink * 0.9);
+      return;
+    }
+    for (let i = 0; i < 4; i++)
+      c.inked(box(21 + (i % 2) * 31, 21 + (i >> 1) * 31, 27), i === 0 ? SEATS[0] : PAPER, INK, ink);
   });
 }
 
