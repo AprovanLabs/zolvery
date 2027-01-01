@@ -1,0 +1,78 @@
+.sp-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.sp-track ol {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-track li {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: 50%;
+  color: var(--z-muted);
+  font: 700 13px / 1 var(--z-display);
+  transition: background var(--z-speed);
+}
+.sp-track li[data-done] {
+  border-color: var(--z-soft);
+  background: var(--z-soft);
+  color: var(--z-faint);
+}
+.sp-track li[data-last] {
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+  color: var(--z-ink);
+}
+.sp-track li[data-now],
+.sp-track li[data-last][data-done] {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+  color: var(--z-ink);
+}
+.sp-track p {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  color: var(--z-muted);
+  font: 700 13px / 1 var(--z-display);
+  white-space: nowrap;
+}
+.sp-track p span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.sp-track i {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 26px;
+  padding: 0 3px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 5px;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font-style: normal;
+}
+.sp-scores {
+  max-width: 340px;
+}
+@media (max-width: 400px) {
+  .sp-track li {
+    width: 24px;
+    height: 24px;
+  }
+  .sp-track p {
+    gap: 7px;
+  }
+}
