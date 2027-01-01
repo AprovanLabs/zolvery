@@ -261,6 +261,7 @@ export function SheetHeader({
   value,
   max,
   figure,
+  pips,
 }: {
   sheet: SheetBar;
   label?: string;
@@ -270,6 +271,8 @@ export function SheetHeader({
   max?: number;
   /** Draws progress as figures. */
   figure?: FigureName;
+  /** Draws progress as labeled pips, for a few of something such as moves left. */
+  pips?: boolean;
 }) {
   const { cells = [], level, fixed = [] } = sheet.state;
   const total = max ?? cells.length - fixed.length;
@@ -282,7 +285,7 @@ export function SheetHeader({
         value={Math.min(done, total)}
         max={total}
         figure={figure}
-        bar={!figure}
+        bar={!figure && !pips}
         hideLabel={!!figure}
       />
     </div>
