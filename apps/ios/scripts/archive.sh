@@ -33,13 +33,16 @@ sign() {
     exit 1
   fi
   # TestFlight and App Store builds get push from Apple's production servers.
-  if [ "$2" = App ]; then plutil -replace aps-environment -string production "$entitlements"; fi
+  if read_key aps-environment "$entitlements" >/dev/null 2>&1; then
+    plutil -replace aps-environment -string production "$entitlements"
+  fi
   plutil -replace application-identifier -string \
     "$team.$(read_key CFBundleIdentifier "$info")" "$entitlements"
   plutil -replace 'com\.apple\.developer\.team-identifier' -string "$team" "$entitlements"
   # An unsigned build leaves $(AppIdentifierPrefix) empty in Info.plist.
   group=$(read_key keychain-access-groups.0 "$entitlements")
   plutil -replace ZolveryKeychain -string "$group" "$info"
+  plutil -replace ZolveryWidgetKeychain -string "$team.$id.widget" "$info"
   codesign --force --sign - --timestamp=none --generate-entitlement-der \
     --entitlements "$entitlements" "$bundle"
   codesign -d --entitlements - --xml "$bundle" 2>/dev/null >"$work/signed.plist"
@@ -49,7 +52,7 @@ sign() {
 
 # The extensions first, since the app's signature covers them.
 sign "$app/PlugIns/ZolveryMessages.appex" Shared
-sign "$app/PlugIns/ZolveryWidget.appex" Shared
+sign "$app/PlugIns/ZolveryWidget.appex" Widget
 sign "$app" App
 codesign --verify --deep --strict "$app"
 plutil -replace ApplicationProperties.Team -string "$team" "$out/Info.plist"

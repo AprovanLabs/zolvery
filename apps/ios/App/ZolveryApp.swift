@@ -144,7 +144,10 @@ private struct Tabs: View {
       }
     }
     .onChange(of: phase) { _, now in
-      if now == .background { away = true }
+      if now == .background {
+        away = true
+        model.away()
+      }
       if now == .active, away {
         away = false
         model.resume()

@@ -12,11 +12,11 @@
     static func prepare() {
       let vault = Vault(site: .current)
       if env["ZOLVERY_RESET"] == "1" {
-        for k in [Credential.key, "chats", Age.fallback, Age.given, Install.key] { vault.write(k, nil) }
+        for k in [Credential.key, "chats", Age.fallback, Age.given, Install.key, WidgetKey.name, WidgetKeys.tried] { vault.write(k, nil) }
         if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
       }
       if let given = env["ZOLVERY_WIDGET_AGE"] {
-        vault.write(Age.given, given == "none" ? nil : Data(given.utf8))
+        vault.forWidget.write(Age.given, given == "none" ? nil : Data(given.utf8))
         WidgetCenter.shared.reloadAllTimelines()
       }
       vault.write("known", env["ZOLVERY_KNOWN"] == "1" ? Data([1]) : nil)

@@ -32,6 +32,52 @@ export interface WidgetTap {
   action?: string;
   /** Where to send word that this widget should refresh. Sent only with a widget key. */
   push?: Subscribe;
+  /**
+   * Level 3. The `[width, height]` in whole points a client has for the picture and the
+   * bar together. Absent when unknown.
+   */
+  room?: [number, number];
+}
+
+/**
+ * Level 3. One area of a `WidgetStage`. It does at most one of `cell`, `open`, `again`,
+ * and `action`. With none of them it only gives screen readers `label`.
+ */
+export interface WidgetSpot {
+  /** `[x, y, width, height]` from the top left, in the stage's units. */
+  r: [number, number, number, number];
+  /** What a screen reader says. */
+  label: string;
+  /** Sent as `WidgetTap.cell`. Any whole number from 0 to `WIDGET_STAGE.cellMax`. */
+  cell?: number;
+  /** A page of the site to open in the app. */
+  open?: string;
+  /** Starts over with `{}`. */
+  again?: true;
+  /** Sent as `WidgetTap.action`, under the same rule as `WidgetAction.id`. */
+  action?: string;
+  /** The area is the ellipse inside `r`. */
+  round?: true;
+}
+
+/**
+ * Level 3. Lays freely placed areas over the picture in place of the grid, which stays
+ * valid beside it.
+ */
+export interface WidgetStage {
+  /** The stage's size in its own units. The picture is fitted to this shape. */
+  w: number;
+  h: number;
+  /** Later spots lie above earlier ones. */
+  spots: WidgetSpot[];
+  /** The `cell` sent for a tap outside every spot. */
+  idle?: number;
+  /** No frame or rounded corners, so transparency shows the widget's background. */
+  bare?: true;
+  /** The picture holds its own bar. The client draws none. */
+  hideBar?: true;
+  /** Hidden while the device is locked. */
+  private?: true;
 }
 
 /** One moment of a widget game. Cells count row by row from the top left. */
@@ -70,6 +116,8 @@ export interface WidgetPicture {
   title?: string;
   /** Once `over`, the words in the middle of the bar, ahead of a `note` and the client's own. */
   result?: string;
+  /** Level 3. Takes the place of the grid. */
+  stage?: WidgetStage;
 }
 
 export const WIDGET_ACTION_ICONS = ['next', 'again', 'refresh'] as const;
@@ -131,6 +179,8 @@ export interface WidgetSame {
 export const WIDGET_LEVEL_HEADER = 'x-zolvery-widget';
 /** Level 2 adds keys, refreshing, actions, and cards. Requests without the header are level 1. */
 export const WIDGET_LEVEL = 2;
+/** Level 3 adds stages. Until the server sends them, it answers these clients at level 2. */
+export const WIDGET_STAGE_LEVEL = 3;
 
 /** The level to answer a request at, from its header. */
 export function widgetLevel(header: unknown): 1 | 2 {
@@ -154,6 +204,22 @@ export const WIDGET_CONTRACT = {
   /** Where an app with a session asks for a widget key. */
   keyPath: '/api/widget-key',
 } as const;
+
+/** Bounds a client holds a `WidgetStage` to. */
+export const WIDGET_STAGE = {
+  /** Largest `w` or `h`. */
+  side: 10_000,
+  /** `w / h` lies between `1 / ratio` and `ratio`. */
+  ratio: 4,
+  spots: 100,
+  cellMax: 9999,
+  /** Pixels along the longer side of a stage's picture. */
+  pixels: 960,
+} as const;
+
+/** Whether a spot or `idle` may send this `cell`. */
+export const isWidgetStageCell = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= 0 && (v as number) <= WIDGET_STAGE.cellMax;
 
 /** The entry that follows the player's latest turn-based match. */
 export const LATEST_WIDGET = '_latest';

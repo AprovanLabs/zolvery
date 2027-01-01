@@ -1,6 +1,6 @@
 import Foundation
 
-// The server's widget routes, described in docs/widgets.md.
+// The server's widget routes, described in docs/widgets.md and docs/widget-contract.md.
 
 struct WidgetGame: Codable, Hashable {
   let slug: String
@@ -9,6 +9,54 @@ struct WidgetGame: Codable, Hashable {
 
   /// Opens the full game in the app.
   var link: URL { Site.appLink(Site.validPage(path) ? path : "/") }
+
+  /// Whether the server fills in this entry. No game's own slug starts this way.
+  static func isEntry(_ id: String) -> Bool { id.hasPrefix("_") && Site.validID(id) }
+}
+
+/// The button the server puts at the end of the bar.
+struct WidgetAction: Codable, Equatable {
+  var id: String
+  var icon: String
+  var label: String
+  var strong: Bool?
+
+  static func valid(_ id: String) -> Bool {
+    (1...40).contains(id.unicodeScalars.count)
+      && id.unicodeScalars.allSatisfy { "abcdefghijklmnopqrstuvwxyz0123456789_-".unicodeScalars.contains($0) }
+  }
+
+  var symbol: String {
+    switch icon {
+    case "again": "arrow.counterclockwise"
+    case "refresh": "arrow.clockwise"
+    default: "chevron.right"
+    }
+  }
+}
+
+/// What sits at the end of the bar.
+enum WidgetSlot: Equatable {
+  /// The usual button that starts over.
+  case again
+  case empty
+  case action(WidgetAction)
+}
+
+/// A short message in place of the board.
+struct WidgetCard: Codable, Equatable {
+  var icon: String
+  var title: String
+  var text: String?
+
+  var symbol: String {
+    switch icon {
+    case "play": "gamecontroller"
+    case "signin": "person.crop.circle"
+    case "wait": "hourglass"
+    default: "info.circle"
+    }
+  }
 }
 
 /// One moment of a game. Cells count row by row from the top left.
@@ -28,6 +76,27 @@ struct WidgetPicture: Codable, Equatable {
   var winner: Int?
   var scores: [Double]?
   var note: String?
+  /// A tap anywhere on the board opens the game.
+  var opens: Bool?
+  var title: String?
+  var result: String?
+  private var staged: Staged?
+
+  /// Takes the place of the grid.
+  var stage: WidgetStage? { staged?.stage }
+
+  /// A stage that can't be read leaves the grid.
+  private struct Staged: Codable, Equatable {
+    var stage: WidgetStage?
+    init(from decoder: Decoder) throws { stage = try? WidgetStage(from: decoder) }
+    func encode(to encoder: Encoder) throws { try stage.encode(to: encoder) }
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case image, rows, cols, taps, holding, labels, status, over, won, up, winner, scores, note
+    case opens, title, result
+    case staged = "stage"
+  }
 
   static let most = 10
 
@@ -46,8 +115,17 @@ struct WidgetState: Codable, Equatable {
   /// The player's own move, shown for `wait` milliseconds before the answer.
   var before: WidgetPicture?
   var wait: Int?
+  /// Seconds until asking again, when this can change without a tap.
+  var refresh: Double?
+  var slot = WidgetSlot.again
+  var card: WidgetCard?
 
-  private enum Keys: String, CodingKey { case v, game, token, pieces, before, wait }
+  private enum Keys: String, CodingKey {
+    case v, game, token, pieces, before, wait, refresh, action, card
+  }
+
+  /// `refresh` within the bounds the contract sets.
+  var patience: TimeInterval? { refresh.map { min(86400, max(900, $0)) } }
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: Keys.self)
@@ -57,6 +135,13 @@ struct WidgetState: Codable, Equatable {
     pieces = try c.decodeIfPresent([Data].self, forKey: .pieces)
     before = try c.decodeIfPresent(WidgetPicture.self, forKey: .before)
     wait = try c.decodeIfPresent(Int.self, forKey: .wait)
+    refresh = try? c.decodeIfPresent(Double.self, forKey: .refresh)
+    card = try? c.decodeIfPresent(WidgetCard.self, forKey: .card)
+    if c.contains(.action) {
+      // Null, or an action this client can't send, leaves the place empty.
+      let a = try? c.decode(WidgetAction.self, forKey: .action)
+      slot = a.flatMap { WidgetAction.valid($0.id) ? .action($0) : nil } ?? .empty
+    }
     picture = try WidgetPicture(from: decoder)
     guard picture.sound, before?.sound ?? true, Site.validID(game.slug) else {
       throw DecodingError.dataCorruptedError(forKey: .v, in: c, debugDescription: "invalid")
@@ -71,13 +156,31 @@ struct WidgetState: Codable, Equatable {
     try c.encodeIfPresent(pieces, forKey: .pieces)
     try c.encodeIfPresent(before, forKey: .before)
     try c.encodeIfPresent(wait, forKey: .wait)
+    try c.encodeIfPresent(refresh, forKey: .refresh)
+    try c.encodeIfPresent(card, forKey: .card)
+    switch slot {
+    case .again: break
+    case .empty: try c.encodeNil(forKey: .action)
+    case .action(let a): try c.encode(a, forKey: .action)
+    }
     try picture.encode(to: encoder)
+  }
+
+  /// Whether a player would see the same thing.
+  func shows(same o: WidgetState) -> Bool {
+    game == o.game && picture == o.picture && pieces == o.pieces && slot == o.slot && card == o.card
   }
 
   /// A game in progress for the widget gallery, which needs no connection.
   static let sample: WidgetState? = Bundle.main.url(forResource: "sample", withExtension: "json")
     .flatMap { try? Data(contentsOf: $0) }
     .flatMap { try? JSONDecoder().decode(WidgetState.self, from: $0) }
+}
+
+/// Answers a refresh when nothing shown has changed.
+struct WidgetSame: Decodable {
+  var same: Bool
+  var refresh: Double?
 }
 
 /// Why a widget couldn't get its board.
@@ -155,15 +258,27 @@ struct Standing: Equatable {
     var look: Look
   }
 
+  struct Button: Equatable {
+    var tap: WidgetTap
+    var symbol: String
+    var label: String
+  }
+
   var mine: Side
   var theirs: Side?
   var middle: Middle
-  /// Whether starting over is the thing to do next.
+  /// Whether the button at the end is the thing to do next.
   var restart: Bool
+  /// Nil leaves the button's place empty.
+  var button: Button?
   /// Everything in words, for VoiceOver.
   var spoken: String
 
   private static let stock = ["Your turn", "Choose where to move", "Computer is thinking…", "No moves left"]
+
+  private static func words(_ s: String?) -> String? {
+    s?.trimmingCharacters(in: .whitespaces).isEmpty == false ? s : nil
+  }
 
   /// `waiting` marks the player's own move before the answer.
   init(_ p: WidgetPicture, in s: WidgetState, waiting: Bool = false, trouble: WidgetTrouble? = nil) {
@@ -187,7 +302,7 @@ struct Standing: Equatable {
         if !p.taps.isEmpty || p.holding { up = 0 }
       }
     }
-    if note?.trimmingCharacters(in: .whitespaces).isEmpty == true { note = nil }
+    note = Self.words(note)
     up = up.flatMap { !p.over && (0..<count).contains($0) ? $0 : nil }
     winner = winner.flatMap { p.over && (0..<count).contains($0) ? $0 : nil }
     // One opponent fits in the bar: the one in play, or the first.
@@ -209,17 +324,35 @@ struct Standing: Equatable {
     if let trouble {
       middle = .trouble(trouble)
     } else if p.over {
-      if let winner { middle = .note(winner == 0 ? "You won" : "Computer won") }
+      if let result = Self.words(p.result) { middle = .note(result) }
+      else if let winner { middle = .note(winner == 0 ? "You won" : "Computer won") }
       // Games played alone or together end in their own words.
       else { middle = .note(note ?? "Draw") }
+    } else if s.refresh != nil {
+      // A wait here may last hours, so it gets words.
+      if waiting, let up, up != 0 { middle = .thinking }
+      else if let note { middle = .note(note) }
+      else { middle = .name(Self.words(p.title) ?? s.game.name) }
     } else if let up, up != 0 {
       middle = .thinking
     } else if let note {
       middle = .note(note)
+    } else if !waiting, let title = Self.words(p.title) {
+      middle = .name(title)
     } else {
       middle = up == nil ? .note("No moves left") : .name(s.game.name)
     }
-    restart = p.over || trouble?.final == true
+    switch s.slot {
+    case .again:
+      restart = p.over || trouble?.final == true
+      button = Button(tap: .again, symbol: "arrow.counterclockwise", label: restart ? "Play again" : "New game")
+    case .empty:
+      restart = false
+      button = nil
+    case .action(let a):
+      restart = a.strong == true
+      button = Button(tap: waiting ? .nothing : .action(a.id), symbol: a.symbol, label: a.label)
+    }
     spoken = "\(s.game.name). \(trouble.map { "\($0.title)." } ?? p.status)"
   }
 }

@@ -33,7 +33,9 @@
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 	<key>ZolveryKeychain</key>
-	<string>$(AppIdentifierPrefix)$(ZOLVERY_BUNDLE_ID).shared</string>
+	<string>$(AppIdentifierPrefix)$(ZOLVERY_BUNDLE_ID).widget</string>
+	<key>ZolveryWidgetKeychain</key>
+	<string>$(AppIdentifierPrefix)$(ZOLVERY_BUNDLE_ID).widget</string>
 	<key>ZolveryOrigin</key>
 	<string>$(ZOLVERY_ORIGIN)</string>
 </dict>

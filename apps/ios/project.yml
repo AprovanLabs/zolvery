@@ -66,7 +66,7 @@ targets:
       - Widget
       - Board
       - path: Shared
-        excludes: [WebHost.swift, SessionSync.swift, Install.swift]
+        excludes: [WebHost.swift, SessionSync.swift, Install.swift, WidgetKeys.swift]
     dependencies:
       - sdk: DeclaredAgeRange.framework
         weak: true
@@ -76,11 +76,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).widget
         APPLICATION_EXTENSION_API_ONLY: YES
         INFOPLIST_FILE: Config/Widget.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Widget.entitlements
 
   ZolveryTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources:
+      - Tests
+      - path: ../../docs/widget-fixtures.json
+        buildPhase: resources
     dependencies:
       - target: Zolvery
     settings:

@@ -1,8 +1,10 @@
-# Widget contract, level 2
+# Widget contract, levels 2 and 3
 
 What installed widgets do so that the server can later show a player's own matches in them. [Widgets](widgets.md) describes level 1, which stays as it is. [This decision](decisions/2027-01-01-matches-in-widgets.md) explains the choices.
 
 The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) to players a release flag includes, and doesn't answer widget requests at level 2 yet. Until it does, a level 2 client gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
+
+On iOS the client is in [`apps/ios/Board`](../apps/ios/Board) and [`WidgetKeys.swift`](../apps/ios/Shared/WidgetKeys.swift).
 
 Clients know nothing about matches, tables, or turns. They show what the server sends and report taps.
 
@@ -143,6 +145,51 @@ A client that draws its own control for choosing another game keeps that control
 ### Tolerance
 
 Ignore unknown fields. Decode icons as strings. Treat a path the app wouldn't open as the app's home.
+
+## Level 3: stages
+
+Level 3 lets the server draw any layout into `image` and place tap areas freely over it. Clients that follow it send `X-Zolvery-Widget: 3` and do everything level 2 asks. The server sends no stages yet and answers level 3 as level 2. `stages` in the fixtures has examples, two of them malformed.
+
+### Room
+
+Every `POST /api/widgets/:slug` may carry `room: [width, height]`, the whole points a client has inside its margins for the picture and the bar together. Clients keep it with the saved answer so that taps can send it, and leave it out when they don't know it. Servers may ignore it.
+
+### The stage
+
+`stage` is an optional object on a picture, so `before` can have one. The server keeps `rows`, `cols`, `taps`, `holding`, and `labels` valid beside it. A client that can't read the stage as a whole shows that grid.
+
+| Field     | Meaning                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| `w`, `h`  | The stage's size in its own units, each above 0 and at most 10000, with `w / h` from 1:4 to 4:1. |
+| `spots`   | Up to 100 areas, in place of the grid. Later ones lie above earlier ones.                        |
+| `idle`    | The `cell` sent for a tap outside every spot. It takes the place of `holding`.                   |
+| `bare`    | `true`: no frame and no rounded corners. Transparency shows the widget's background.             |
+| `hideBar` | `true`: the client draws no bar and gives its room to the stage.                                 |
+| `private` | `true`: hidden while the device is locked, where the platform can do that.                       |
+
+Clients fit the picture to `w / h` and center it. On tinted and clear Home Screens the background behind a `bare` stage may be dark, so text drawn there needs a ground of its own. Pictures are PNG, JPEG, or WebP, up to 960 pixels on the longer side, and keep their colors.
+
+### Spots
+
+| Field    | Meaning                                                                                |
+| -------- | -------------------------------------------------------------------------------------- |
+| `r`      | `[x, y, width, height]` from the top left in stage units. Clients cut it to the stage. |
+| `label`  | What a screen reader says.                                                             |
+| `cell`   | Sends `{ token, cell }`. Any whole number from 0 to 9999, unrelated to the grid.       |
+| `open`   | Opens this page in the app, with its query.                                            |
+| `again`  | `true`: starts over with `{}`.                                                         |
+| `action` | Sends `{ token, action }`, as the bar's action does. The id follows the same rule.     |
+| `round`  | `true`: only the ellipse inside `r` takes taps.                                        |
+
+A spot has at most one of `cell`, `open`, `again`, and `action`. With none it only speaks its `label` and lets taps through. An `open` path the app wouldn't open, an `action` that breaks the rule, or a kind of spot the client doesn't know, does the same. Clients skip a malformed spot and keep the rest.
+
+Without `idle`, a tap outside every spot does what a tap on an idle cell does. `opens` and `before` turn every spot off.
+
+With `hideBar`, the server draws the bar and supplies `open` spots and `again` or `action` spots. When a tap fails, the client shows its usual few words over the bottom of the stage. After a failure only a new game mends, a tap anywhere on the stage starts over.
+
+### The bar and actions
+
+`result` wins once `over`, with or without `refresh`. Without `refresh`, `title` takes the place of the game's name and of "No moves left", after `note` and outside `before`. `action` works for games as well as entries.
 
 ## What the server promises
 

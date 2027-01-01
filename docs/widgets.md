@@ -1,6 +1,6 @@
 # Home screen widgets
 
-A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches.
+A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches, and level 3 prepares them for layouts beyond a grid.
 
 | Part                            | Where                                                                                                    |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------- |

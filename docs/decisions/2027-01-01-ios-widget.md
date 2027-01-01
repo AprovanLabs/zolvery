@@ -12,8 +12,8 @@ The iOS widget was a demo in `apps/ios-widgets`, meant to join the app after 1.0
 The widget is an extension of the iPhone app, `app.aprovan.zolvery.widget`. See [the app's README](../../apps/ios/README.md#home-screen-widget).
 
 - The server sends what the bar needs as optional fields of version 1: a trimmed, transparent picture of one piece per side, whose turn it is, the winner, scores, and the note. Games may name their pieces and opt in to scores, since some summaries score things players don't count, such as material in chess. `status` keeps its wording, scores included, for screen readers and older widgets.
-- The widget follows the age check the Messages extension falls back on. It can't show Apple's sheet, so where the check applies it shows **Tap to play** and waits until the app has let the player through. Both use the same mark in the shared keychain. The app writes that mark whenever a widget is installed, and the widget obeys a mark even when Apple gives it no answer.
-- The extension shares the app's entitlements and needs no App Group. Its intents run in the extension, which keeps the games in its own storage.
+- The widget follows the age check the Messages extension falls back on. It can't show Apple's sheet, so where the check applies it shows **Tap to play** and waits until the app has let the player through. Both use the same mark in the keychain group the widget shares with them. The app writes that mark whenever a widget is installed, and the widget obeys a mark even when Apple gives it no answer.
+- The extension needs no App Group. Its intents run in the extension, which keeps the games in its own storage.
 - The extension leaves out the web view and decodes pictures at the size shown, to stay within WidgetKit's memory limit.
 
 ## Alternatives
