@@ -41,7 +41,7 @@ async function post(path, body, tries = 4) {
       j = await r.json();
     } catch (e) { if (k >= tries) throw e; await new Promise((s) => setTimeout(s, 1500 * (k + 1))); continue; }
     if (r.ok && !j.error) return { ...j, ms: performance.now() - t };
-    if (k >= tries || (r.status < 500 && r.status !== 429 && r.status !== 408 && r.ok === false)) throw new Error(`${r.status} ${JSON.stringify(j).slice(0, 400)}`);
+    if (k >= tries || (r.status < 500 && !j.error?.metadata?.reason?.includes('in_flight') && r.status !== 429 && r.status !== 408 && r.ok === false)) throw new Error(`${r.status} ${JSON.stringify(j).slice(0, 400)}`);
     await new Promise((s) => setTimeout(s, 1500 * (k + 1)));
   }
 }
@@ -93,12 +93,20 @@ export async function decideChat(turn, heard, model) {
   return { pick: m ? +m[1] : -1, ms: r.ms, tokens: r.usage?.prompt_tokens ?? 0, cost: r.usage?.cost ?? 0 };
 }
 
-// Fixed commands never reach the model.
+// Fixed commands never reach the model. Each is a whole phrase, or several of one kind in a row.
+const CANCEL = String.raw`cancel( that| it)?|stop|wait( a (sec|second|minute))?|no|nope|nah|never ?mind|hold on|hang on|scrap that|forget (it|that)|don'?t( do (that|it))?|not that( one)?`;
+const CONFIRM = String.raw`yes|yeah|yep|confirm|do it|go ahead|now|sounds good`;
+const any = (alts) => new RegExp(String.raw`^(oh |uh |um |actually |okay |ok )?(${alts})( (${alts}))*$`, 'i');
 export const FIXED = [
-  [/^(cancel|stop|wait|no|nope|never ?mind|hold on|don'?t)$/i, 'cancel'],
-  [/^(yes|yeah|yep|confirm|do it|go ahead|now)$/i, 'confirm'],
-  [/^(undo|take (that|it) back|go back)$/i, 'undo'],
+  [any(CANCEL), 'cancel'],
+  [any(CONFIRM), 'confirm'],
+  [/^(undo( that)?|take (that|it) back|go back)$/i, 'undo'],
   [/^(what can i (say|do)|help|options)$/i, 'help'],
   [/^(stop listening|pause|go to sleep)$/i, 'pause'],
 ];
-export const fixed = (heard) => { const h = heard.trim().replace(/[.!?,]+$/g, ''); return FIXED.find(([r]) => r.test(h))?.[1] ?? null; };
+const plain = (heard) => heard.toLowerCase().replace(/’/g, "'").replace(/[^\w' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const fixed = (heard) => { const h = plain(heard); return FIXED.find(([r]) => r.test(h))?.[1] ?? null; };
+
+const NTH = ['(one|1|first)', '(two|2|second)', '(three|3|third)'];
+/** Which numbered choice answers "Which one?", or -1. */
+export const nth = (heard, n) => NTH.slice(0, n).findIndex((w) => new RegExp(String.raw`^((uh|um|okay|ok|let'?s (do|go with)|i'?ll take|take|go with|pick|choose) )?(the |number |option )?${w}( one)?( please)?$`).test(plain(heard)));

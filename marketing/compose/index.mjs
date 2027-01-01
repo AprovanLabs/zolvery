@@ -5,6 +5,7 @@ export { meta, nameOf, cropOf, frameOf, pic, frame, still } from './takes.mjs';
 export { clip, img, place, box } from './timeline.mjs';
 export * from './stills.mjs';
 export { storefront, lineup } from './store.mjs';
+export { spoken, voiceVideo, voiceStill, voiceLog } from './voice.mjs';
 
 /** Makes each value of an object lazy, so a spec touches only the takes it uses. */
 export const lazy = (o) => Object.defineProperties({}, Object.fromEntries(Object.entries(o).map(([k, f]) => [k, { get: f, enumerable: true }])));

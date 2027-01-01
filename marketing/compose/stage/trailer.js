@@ -1,32 +1,6 @@
 // Trailer layout: a headline beside (wide) or above (vertical) one panel per scene.
 // A scene shows one clip, a stack of `clips`, freely placed `layers`, or a `grid` of tiles.
 LAYOUTS.trailer = () => {
-function layers(parent, s, W, H) {
-  const ls = s.layers.map((l) => {
-    const [lx, ly, lw, lh] = l.rect, w = lw * W, h = lh * H;
-    const box = el('div', 'layer', '', { left: lx * W, top: ly * H, width: w, height: h });
-    parent.append(box);
-    let b = null, bits = [];
-    if (l.html) {
-      const d = el('div', 'html' + (l.bare ? ' bare' : ''), l.html, { borderRadius: l.radius ?? 28 });
-      if (l.zoomHtml) { d.style.zoom = l.zoomHtml; d.style.width = w / l.zoomHtml + 'px'; d.style.height = h / l.zoomHtml + 'px'; d.style.inset = 'auto'; }
-      box.append(d);
-      bits = [...d.querySelectorAll('[data-at]')];
-    } else b = centered(box, l, w, h, 0);
-    if (l.label) box.append(el('div', 'llab', l.label, { top: h + 18 }));
-    return { l, box, b, bits };
-  });
-  return { card: parent, draw(t) {
-    for (const { l, box, b, bits } of ls) {
-      const at = l.at ?? 0, a = at <= 0 ? 1 : out5((t - at) / 0.5), q = l.until ? io((t - l.until) / 0.3) : 0;
-      const [dx, dy] = l.from || [0, 60];
-      box.style.opacity = clamp(a * 1.6) * (1 - q);
-      box.style.transform = `translate(${(1 - a) * dx}px,${(1 - a) * dy}px) scale(${(l.pop ? 0.9 + 0.1 * a : 1)}) rotate(${l.rot || 0}deg)`;
-      if (b) b.draw(t - Math.max(0, at));
-      for (const e of bits) { const k = out5((t - +e.dataset.at) / 0.4); e.style.opacity = clamp(k * 1.5); e.style.transform = `translateY(${(1 - k) * 30}px) scale(${0.94 + 0.06 * k})`; }
-    }
-  } };
-}
 const quote = (s) => `<small>${s.quoteLabel ?? 'The prompt'}</small>“${s.quote}”`;
 /** Shrinks a one-line caption that is too wide for the frame. */
 function fitLine(e, max = 1000) { for (let k = parseFloat(getComputedStyle(e).fontSize); e.offsetWidth > max && k > 32; k -= 2) e.style.fontSize = k - 2 + 'px'; }
@@ -129,9 +103,11 @@ function grid(s, node) {
   };
 }
 const run = sequence((s, node) => (s.type === 'grid' ? grid : game)(s, node), () => 0.32);
+const talk = S.icons ? voiceTrack(root, S.scenes, S.w > S.h ? { x: 800, y: 880, w: 1064, h: 130, size: 32, idle: false } : { x: 90, y: 1500, w: 900, h: 150, size: 38, idle: false }) : null;
 const bug = S.w > S.h ? root.appendChild(el('div', 'abs', logo(40), { left: 110, bottom: 84 })) : null;
 return (t) => {
   run(t);
+  talk?.draw(t);
   if (!bug) return;
   let v = 1;
   for (const s of S.scenes) if (s.type !== 'game') v = Math.min(v, Math.max(1 - clamp((t - s.t0 + 0.1) / 0.25), s.type === 'end' ? 0 : clamp((t - s.t0 - s.dur - 0.1) / 0.3)));

@@ -66,23 +66,28 @@ const ALL = {
   apple: badge('app-store.svg', 'Download on the App Store', 'Apple, the Apple logo, and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.'),
   google: badge('google-play.svg', 'Get it on Google Play', 'Google Play and the Google Play logo are trademarks of Google LLC.'),
 };
-const BADGES = CHOICES[STORES].map((s) => ALL[s]);
-export const CREDIT = BADGES.map((b) => b.credit).join(' ');
+const badgesOf = (k) => CHOICES[k].map((s) => ALL[s]);
+const creditOf = (l) => l.map((b) => b.credit).join(' ');
+const BADGES = badgesOf(STORES);
+export const CREDIT = creditOf(BADGES);
 
 /** The badge row as HTML for a frame of w×h, or '' when STORES is off. */
-export function storeBadges(w, h) {
-  if (!BADGES.length) return '';
+export function storeBadges(w, h, list = BADGES) {
+  if (!list.length) return '';
   const H = h > w ? 88 : 72;
-  const imgs = BADGES.map((b) => `<img alt="${b.alt}" src="${b.src}" style="display:block;flex:none;height:${H}px;width:${(H * b.ratio).toFixed(1)}px;max-width:none">`).join('');
+  const imgs = list.map((b) => `<img alt="${b.alt}" src="${b.src}" style="display:block;flex:none;height:${H}px;width:${(H * b.ratio).toFixed(1)}px;max-width:none">`).join('');
   return `<div style="display:flex;justify-content:center;align-items:center;gap:${H * 0.35}px;padding:${H / 4}px;margin:-${H / 4}px 0;flex:none">${imgs}</div>`;
 }
 
 /** The trademark line as HTML, pinned to the bottom of the frame. */
-export function storeCredit(w, h) {
-  if (!BADGES.length) return '';
+export function storeCredit(w, h, list = BADGES) {
+  if (!list.length) return '';
   const V = h > w, W = V ? 820 : 1500;
-  return `<div style="position:absolute;left:50%;bottom:${V ? 320 : 44}px;width:${W}px;margin-left:-${W / 2}px;font-size:${V ? 19 : 17}px;font-weight:400;line-height:1.35;letter-spacing:0;color:#7a7a84;text-align:center;text-wrap:balance">${CREDIT}</div>`;
+  return `<div style="position:absolute;left:50%;bottom:${V ? 320 : 44}px;width:${W}px;margin-left:-${W / 2}px;font-size:${V ? 19 : 17}px;font-weight:400;line-height:1.35;letter-spacing:0;color:#7a7a84;text-align:center;text-wrap:balance">${creditOf(list)}</div>`;
 }
 
-/** What the end card needs, or null when badges are off. */
-export const stores = (w, h) => (BADGES.length ? { badges: storeBadges(w, h), credit: storeCredit(w, h), at: 0.8 } : null);
+/** What the end card needs, or null when badges are off. A spec may choose its own; --stores wins. */
+export const stores = (w, h, own) => {
+  const list = own && !process.env.MARKETING_STORES ? badgesOf(own) : BADGES;
+  return list.length ? { badges: storeBadges(w, h, list), credit: storeCredit(w, h, list), at: 0.8 } : null;
+};

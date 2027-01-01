@@ -88,6 +88,7 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
   const finger = c.drags?.length ? cam.appendChild(el('div', 'finger', '', { display: 'none' })) : null;
   let ring;
   if (c.ring) { const [rx, ry, rw, rh] = c.ring; ring = cam.appendChild(el('div', 'ring', '', { left: X(rx) - 8, top: Y(ry) - 8, width: (rw / cw) * iw + 16, height: (rh / ch) * ih + 16 })); }
+  const marks = c.voice?.length ? voiceMarks(cam, c.voice, ([bx, by, bw, bh]) => ({ x: X(bx), y: Y(by), w: (bw / cw) * iw, h: (bh / ch) * ih }), c.marks ?? Math.max(0.6, Math.min(1.15, Math.min(vw, vh) / 800))) : null;
   const tapSize = Math.max(40, Math.min(60, Math.min(vw, vh) * 0.07));
   let cur = -1;
   const show = (src) => {
@@ -118,7 +119,35 @@ function board(parent, c, { x = 0, y = 0, w, h, e = 0, radius = 24, shadow }) {
         Object.assign(finger.style, { display: 'block', left: X(p[1]) + 'px', top: Y(p[2]) + 'px', opacity: ff > d.at(-1)[0] ? 1 - (ff - d.at(-1)[0]) / 3 : 1 });
       }
     }
+    marks?.(t);
     if (ring) { const a = out5((t - (c.ringAt ?? 0.5)) / 0.4); put(ring, a, 0, 0, 1.25 - 0.25 * a); }
+  } };
+}
+/** Clips and HTML placed freely in a W×H box. */
+function layers(parent, s, W, H) {
+  const ls = s.layers.map((l) => {
+    const [lx, ly, lw, lh] = l.rect, w = lw * W, h = lh * H;
+    const box = el('div', 'layer', '', { left: lx * W, top: ly * H, width: w, height: h });
+    parent.append(box);
+    let b = null, bits = [];
+    if (l.html) {
+      const d = el('div', 'html' + (l.bare ? ' bare' : ''), l.html, { borderRadius: l.radius ?? 28 });
+      if (l.zoomHtml) { d.style.zoom = l.zoomHtml; d.style.width = w / l.zoomHtml + 'px'; d.style.height = h / l.zoomHtml + 'px'; d.style.inset = 'auto'; }
+      box.append(d);
+      bits = [...d.querySelectorAll('[data-at]')];
+    } else b = centered(box, l, w, h, 0);
+    if (l.label) box.append(el('div', 'llab', l.label, { top: h + 18 }));
+    return { l, box, b, bits };
+  });
+  return { card: parent, draw(t) {
+    for (const { l, box, b, bits } of ls) {
+      const at = l.at ?? 0, a = at <= 0 ? 1 : out5((t - at) / 0.5), q = l.until ? io((t - l.until) / 0.3) : 0;
+      const [dx, dy] = l.from || [0, 60];
+      box.style.opacity = clamp(a * 1.6) * (1 - q);
+      box.style.transform = `translate(${(1 - a) * dx}px,${(1 - a) * dy}px) scale(${(l.pop ? 0.9 + 0.1 * a : 1)}) rotate(${l.rot || 0}deg)`;
+      if (b) b.draw(t - Math.max(0, at));
+      for (const e of bits) { const k = out5((t - +e.dataset.at) / 0.4); e.style.opacity = clamp(k * 1.5); e.style.transform = `translateY(${(1 - k) * 30}px) scale(${0.94 + 0.06 * k})`; }
+    }
   } };
 }
 /** A board centered in a W×H box. */
@@ -141,12 +170,13 @@ function endcard(s, node) {
     el('div', '', logo(140)), tag, head,
     s.url === false ? null : el('div', 'pill', s.url || 'zolvery.com', { fontSize: V ? 60 : 52, marginTop: 8 }),
     el('div', 'muted', s.sub, { fontSize: V ? 40 : 36, fontWeight: '500', maxWidth: N ? 780 : V ? 960 : 900, lineHeight: '1.3', textWrap: 'balance' }),
+    s.note ? txt('div', 'muted', s.note, { fontSize: V ? 26 : 22, fontWeight: '500', marginTop: -16, color: '#7a7a84' }) : null,
   ].filter(Boolean);
   if (N) parts.forEach((p) => (p.dataset.safe = 1));
   e.append(...parts);
   if (N) {
     // Long game names and lines shrink to stay clear of the button rail.
-    for (let k = 54; tag.offsetWidth > 780 && k > 34; k -= 2) tag.style.fontSize = k + 'px';
+    if (tag) for (let k = 54; tag.offsetWidth > 780 && k > 34; k -= 2) tag.style.fontSize = k + 'px';
     if (head) for (let k = size; head.offsetHeight > k * 2.3 && k > 50; k -= 2) head.style.fontSize = k + 'px';
   }
   const z = e.querySelector('.z'), dot = e.querySelector('.dot'), r = +dot.getAttribute('r');

@@ -1,0 +1,54 @@
+/* Hands-free feedback, drawn by voice.js. Sizes follow the dock's font size. */
+.v-dock{position:absolute;pointer-events:none;z-index:5}
+.v-pill{--soft:0;position:absolute;left:0;top:0;overflow:hidden;border-radius:1.05em;color:#fff;
+  background:color-mix(in srgb,#f1f1f4 calc(var(--soft)*100%),#18181b);
+  box-shadow:0 .5em 1.4em rgba(24,24,27,calc(.22*(1 - var(--soft))))}
+.v-face{position:absolute;left:50%;top:50%;width:max-content;padding:.5em .6em .5em .5em;white-space:nowrap;letter-spacing:-.02em;line-height:1.15}
+.v-row{display:flex;align-items:center;gap:.6em}
+.v-col{display:flex;flex-direction:column;gap:.55em}
+.v-ask{padding:.6em}
+.v-tx{display:flex;flex-direction:column;gap:.16em;padding-right:.35em;min-width:0}
+.v-tx b,.v-said{font-weight:650}
+.v-tx span{font-size:.72em;font-weight:500;color:#b4b4bd;letter-spacing:-.01em}
+.v-wrap{white-space:normal}
+.vi{width:1.1em;height:1.1em;display:block}
+.v-badge,.v-ring{position:relative;flex:none;width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center}
+.v-badge{background:#34343a}
+.v-badge.dim{color:#b4b4bd}
+.v-badge.ok{background:#fff;color:#18181b}
+.v-badge.ok .vi{stroke-width:2.8}
+.v-arc{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:3.2}
+.v-arc .bg{stroke:#3f3f46}.v-arc .fg{stroke:#fff;stroke-linecap:round}
+.v-btn{flex:none;font-size:.74em;font-weight:600;background:#34343a;border-radius:.9em;padding:.7em 1em;letter-spacing:-.01em}
+.v-hear{padding:.75em 1em .75em .85em}
+.v-hear .v-row{gap:.55em}
+.v-said{display:block}
+.v-said span{display:inline-block}
+.v-wave{flex:none;display:flex;align-items:center;gap:.13em;height:1.3em}
+.v-wave i{display:block;width:.2em;height:100%;border-radius:.1em;background:#fff}
+.v-idle{padding:.6em 1.05em .6em .85em;color:#5f5f68;font-weight:600}
+.v-idle .v-row{gap:.45em;font-size:.85em}
+.v-opts{display:flex;flex-wrap:wrap;gap:.4em}
+.v-opt{display:flex;align-items:center;gap:.5em;background:#fff;color:#18181b;border-radius:.85em;padding:.5em .9em .5em .5em;font-weight:650;font-size:.86em;white-space:nowrap}
+.v-opt em{font-style:normal;flex:none;width:1.6em;height:1.6em;border-radius:50%;background:#18181b;color:#fff;display:grid;place-items:center;font-size:.85em;font-weight:700;letter-spacing:0}
+.v-opt.on{background:#3059d4;color:#fff}.v-opt.on em{background:#fff;color:#3059d4}
+
+.v-marks{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.v-mark{position:absolute;border:calc(6px*var(--k)) solid #3059d4;background:rgba(48,89,212,.16);box-shadow:0 0 0 calc(3px*var(--k)) #fff,inset 0 0 0 calc(2px*var(--k)) rgba(255,255,255,.9)}
+.v-mark.to{border-style:dashed;background:rgba(48,89,212,.24)}
+.v-num{position:absolute;width:calc(52px*var(--k));height:calc(52px*var(--k));border-radius:50%;background:#3059d4;color:#fff;font-weight:750;font-size:calc(30px*var(--k));place-items:center;box-shadow:0 0 0 calc(4px*var(--k)) #fff,0 calc(6px*var(--k)) calc(16px*var(--k)) rgba(24,24,27,.3);z-index:2}
+.v-path{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;z-index:1}
+.v-path .halo{stroke:#fff;stroke-width:calc(15px*var(--k))}
+.v-path .ink{stroke:#3059d4;stroke-width:calc(8px*var(--k))}
+
+/* The single-game frame, carrying voice. */
+.f-voice .names{position:relative;width:100%;clip-path:inset(-6px -40px -6px -40px)}
+.f-voice .heads h1{text-wrap:balance}
+.f-voice .names>div{position:absolute;left:0;right:0;top:0;display:flex;justify-content:center}
+.f-voice .slot{clip-path:none}
+.f-voice .layer{position:absolute}
+.f-voice .layer .html{position:absolute;inset:0;overflow:hidden;background:#fff;box-shadow:0 2px 0 rgba(24,24,27,.06),0 18px 50px rgba(24,24,27,.16)}
+.f-voice .layer .html.bare{background:none;box-shadow:none;overflow:visible}
+.f-voice .layer .html img{display:block;max-width:100%}
+.f-voice .layer .llab{position:absolute;left:-100px;right:-100px;text-align:center;font-weight:650;letter-spacing:-.02em;font-size:32px}
+.f-voice.bare .panel{background:none;overflow:visible}
