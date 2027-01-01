@@ -14,15 +14,19 @@ struct APIError: LocalizedError {
 final class API {
   let site: Site
   let vault: Vault
+  /// Whose catalog this client reads.
+  let surface: Surface
   private let session: URLSession
 
-  init(site: Site = .current) {
+  init(site: Site = .current, surface: Surface = .app) {
     self.site = site
+    self.surface = surface
     vault = Vault(site: site)
     let c = URLSessionConfiguration.ephemeral
     c.httpCookieStorage = nil
     c.httpShouldSetCookies = false
     c.timeoutIntervalForRequest = 15
+    c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)"]
     session = URLSession(configuration: c)
   }
 
@@ -75,24 +79,66 @@ final class API {
 
   func tables() async throws -> [TableSummary] {
     if credential == nil { return [] }
-    return try await get([TableSummary].self, "/api/tables")
+    return try await get([TableSummary].self, "/api/tables").filter { Site.validID($0.id) }
   }
 
-  func table(_ id: String) async throws -> TableState {
-    try await get(ServerTable.self, "/api/tables/\(id)").state
+  func invites() async throws -> [TableInvite] {
+    if credential == nil { return [] }
+    return try await get([TableInvite].self, "/api/table-invites")
   }
 
-  /// Opens an invitation for two. Where the game allows, the host moves before sending it.
-  func open(_ game: String) async throws -> TableState {
-    let body: [String: Any] = [
-      "game": game, "casual": true, "direct": false, "pace": "unhurried", "players": 2,
-    ]
-    return try await get(ServerTable.self, "/api/tables", body: body).state
+  func decline(_ table: String) async throws {
+    _ = try await data("/api/table-invites/\(table)/decline", body: [:])
   }
 
-  @discardableResult
-  func act(_ id: String, _ action: String, _ body: [String: Any] = [:]) async throws -> TableState {
-    try await get(ServerTable.self, "/api/tables/\(id)/\(action)", body: body).state
+  func leave(_ table: String) async throws {
+    _ = try await data("/api/tables/\(table)/leave", body: [:])
+  }
+
+  /// Opens a table with the game's chat preset and returns its id.
+  func open(_ game: String, players: Int) async throws -> String {
+    struct T: Decodable { var id: String }
+    let body: [String: Any] = ["game": game, "preset": "chat", "players": players]
+    let id = try await get(T.self, "/api/tables", body: body).id
+    guard Site.validID(id) else { throw APIError(status: 500, message: "Something went wrong. Try again.") }
+    return id
+  }
+
+  /// Fetches the catalog and keeps it for the next launch.
+  func catalog() async throws -> Catalog {
+    let d = try await data("/api/app/catalog?for=\(surface.rawValue)", signed: false)
+    guard let c = try? JSONDecoder().decode(Catalog.self, from: d) else {
+      Journal.note("unreadable catalog")
+      throw APIError(status: 500, message: "This version of the app can't read Zolvery's games.")
+    }
+    try? d.write(to: cacheFile, options: .atomic)
+    return c
+  }
+
+  var cachedCatalog: Catalog? {
+    (try? Data(contentsOf: cacheFile)).flatMap { try? JSONDecoder().decode(Catalog.self, from: $0) }
+  }
+
+  private var cacheFile: URL {
+    let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    return dir.appendingPathComponent("catalog-\(surface.rawValue)-\(site.host)-\(site.port).json")
+  }
+
+  func push() async throws -> PushSettings { try await get(PushSettings.self, "/api/notifications") }
+
+  func pushOn(token: String, environment: String) async throws -> PushSettings {
+    try await get(
+      PushSettings.self, "/api/notifications",
+      body: ["transport": "apns", "endpoint": token, "environment": environment])
+  }
+
+  func pushOff() async throws { _ = try await data("/api/notifications/off", body: [:]) }
+
+  /// A picture the server draws, such as a game's icon.
+  func picture(_ path: String) async -> Data? {
+    guard Site.validPicture(path) else { return nil }
+    return try? await data(path, signed: false)
   }
 
   /// The picture the server draws for a shared link, from what a spectator sees.
@@ -105,8 +151,8 @@ final class API {
     }
     guard let d = try? await data(Site.query("/api/preview", "path", path), signed: false),
       let p = try? JSONDecoder().decode(P.self, from: d), p.kind != "site",
-      let u = URL(string: p.image.url), u.path.hasPrefix("/preview/")
+      let u = URL(string: p.image.url)
     else { return nil }
-    return try? await data(u.path, signed: false)
+    return await picture(u.path)
   }
 }

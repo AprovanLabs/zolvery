@@ -7,6 +7,8 @@ import WebKit
 protocol Conversation: AnyObject {
   /// Names this chat on this device.
   var key: String { get }
+  /// How many people are in it, this player included.
+  var people: Int { get }
   func expand()
   func collapse()
   /// Sends at once. Throws when Messages wants a fresh touch.
@@ -14,54 +16,88 @@ protocol Conversation: AnyObject {
   /// Puts the bubble in the compose field.
   func stage(_ bubble: Bubble) async throws
   func stage(text: String) async throws
-  func openApp(_ path: String)
+  func open(_ link: URL)
 }
 
 @MainActor
 final class ChatModel: ObservableObject {
   enum Screen: Equatable {
     case picker
-    case lobby(String)
+    case start(String)
     case table(String)
-    case gone(title: String, text: String)
   }
-  enum Delivery: Equatable {
-    case idle, sending, sent, staged, needsTap
-    case failed(String)
-  }
+  enum Delivery: Equatable { case idle, sending, sent, staged, needsTap }
 
   @Published var screen: Screen = .picker
-  @Published var expanded = false
-  @Published var actor: Actor?
+  @Published var expanded = false {
+    didSet {
+      guard expanded != oldValue, let host else { return }
+      host.style = style
+      let s = style
+      Task { await host.send("style", ["style": s]) }
+    }
+  }
+  @Published var catalog: Catalog?
   @Published var tables: [TableSummary] = []
   @Published var problem: String?
   @Published var offline = false
   @Published var opening: String?
-  @Published var turns = Turns()
+  @Published var table: ChatTable?
   @Published var delivery: Delivery = .idle
   @Published var host: WebHost?
-  /// A page shown over the table, such as the terms.
-  @Published var aside: WebHost?
 
   let api: API
+  let age: AgeGate
   weak var conversation: Conversation?
   private let store: WKWebsiteDataStore
-  private var hasPreviews = true
+  /// Bubble pictures fetched ahead, newest last.
+  private var pictures: [(key: String, task: Task<Data?, Never>)] = []
+  /// The bubble last handed to Messages.
+  private var offered: Bubble?
+  private var dispatchedEarly = false
+  /// A table chosen before the age check was over.
+  private var held: (id: String, path: String?)?
 
-  init(api: API = API(), store: WKWebsiteDataStore? = nil) {
+  init(api: API = API(surface: .chat), store: WKWebsiteDataStore? = nil) {
     self.api = api
     self.store = store ?? .default()
+    catalog = api.cachedCatalog
+    age = AgeGate(surface: .chat, vault: api.vault)
+    age.prepare = { [weak self] in
+      guard let self, !expanded else { return }
+      conversation?.expand()
+      try? await Task.sleep(nanoseconds: 600_000_000)
+    }
+    age.passed = { [weak self] in
+      guard let self else { return }
+      if let h = held {
+        held = nil
+        open(h.id, path: h.path)
+      }
+      Task { await self.refresh() }
+    }
   }
 
-  /// What the last bubble said, to tell when the table has moved on from it.
-  private var offered: Bubble?
-
-  var game: ChatGame? {
-    if case .lobby(let g) = screen { return ChatGame.find(g) }
-    return turns.table.flatMap { ChatGame.find($0.game) }
+  /// Runs the age check, then loads the games.
+  func start() async {
+    if age.open { await refresh() } else { await age.run() }
   }
 
-  private var bubble: Bubble? { game.flatMap { turns.bubble(game: $0.name) } }
+  /// Forgets a table that was waiting on the age check.
+  func rest() {
+    held = nil
+    closeWeb()
+    screen = .picker
+  }
+
+  private var style: String { expanded ? "expanded" : "compact" }
+  var people: Int { max(2, conversation?.people ?? 2) }
+  var games: [Game] { catalog?.forChat(people) ?? [] }
+
+  var game: Game? {
+    if case .start(let g) = screen { return catalog?.game(g) }
+    return table.flatMap { catalog?.game($0.game) }
+  }
 
   // MARK: Picker
 
@@ -72,109 +108,88 @@ final class ChatModel: ObservableObject {
   private func remember(_ id: String) {
     guard let key = conversation?.key else { return }
     var all = api.vault.load([String: [String]].self, "chats") ?? [:]
+    if all[key]?.first == id { return }
     if all.count > 30 && all[key] == nil { all = [:] }
     all[key] = Array(([id] + (all[key] ?? []).filter { $0 != id }).prefix(10))
     api.vault.save(all, "chats")
   }
 
   func refresh() async {
+    guard age.open else { return }
+    Task { await Install.shared.link(api) }
     do {
-      actor = try await api.actor()
+      async let list = api.tables()
+      let c = try await api.catalog()
+      catalog = c
       let mine = recent
       func rank(_ t: TableSummary) -> Int {
         (mine.contains(t.id) ? 0 : 2) + (t.myTurn ? 0 : 1)
       }
-      let all = try await api.tables()
-      tables = all.filter { ChatGame.find($0.game) != nil }.sorted { rank($0) < rank($1) }
+      let all = (try? await list) ?? []
+      tables = all.filter { c.game($0.game)?.chat != nil }.enumerated()
+        .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
       offline = false
     } catch let e as APIError {
-      offline = e.offline
+      offline = e.offline || catalog == nil
     } catch {}
   }
 
-  func pick(_ game: ChatGame) {
-    guard opening == nil else { return }
+  func pick(_ game: Game) {
+    guard opening == nil, let chat = game.chat else { return }
     problem = nil
-    // The site asks a newcomer for a name or a sign-in, whichever it allows.
-    if api.credential == nil { return lobby(game.id) }
-    opening = game.id
+    Haptics.play(.tap)
+    let n = chat.size(for: people)
+    let start = chat.start(players: n)
+    // The site asks a newcomer for a name.
+    if api.credential == nil { return show(.start(game.slug), start) }
+    opening = game.slug
     Task {
       defer { opening = nil }
       do {
-        let t = try await api.open(game.id)
-        show(t.id, known: t)
+        open(try await api.open(game.slug, players: n))
       } catch let e as APIError where e.needsSite {
-        lobby(game.id)
+        show(.start(game.slug), start)
       } catch {
         problem = error.localizedDescription
       }
     }
   }
 
-  func signIn() {
-    var next = "/"
-    switch screen {
-    case .table(let id): next = Site.path(table: id)
-    case .lobby(let g): next = "/play/\(g)?mode=online"
-    default: break
-    }
-    conversation?.openApp(Site.signIn(next: next))
-  }
-
   // MARK: Table
 
-  /// Catches up with the table, in case the hidden web view fell behind.
-  func catchUp(_ id: String) {
-    guard screen == .table(id) else { return }
-    Task {
-      if let t = try? await api.table(id), screen == .table(id) { take(t, action: nil) }
-    }
-  }
-
-  func show(_ id: String, known: TableState? = nil) {
-    if screen == .table(id), host != nil {
+  func open(_ id: String, path: String? = nil) {
+    guard age.open else { return held = (id, path) }
+    if screen == .table(id), let host {
       conversation?.expand()
+      Task { await host.send("bubble", ["table": id]) }
       return
     }
-    closeWeb()
-    turns = Turns(table: known, me: actor?.id)
-    delivery = .idle
-    screen = .table(id)
     remember(id)
-    conversation?.expand()
-    let h = makeHost()
-    host = h
-    h.load(Site.path(table: id))
-    if known == nil {
-      Task {
-        if actor == nil { actor = try? await api.actor() }
-        turns.me = turns.me ?? actor?.id
-        do {
-          let t = try await api.table(id)
-          if screen == .table(id) { take(t, action: nil) }
-        } catch let e as APIError where [403, 404, 410].contains(e.status) {
-          if screen == .table(id) { gone(e.status, e.message) }
-        } catch {}
-      }
-    }
+    show(.table(id), path ?? Site.path(table: id))
   }
 
-  private func lobby(_ game: String) {
+  private func show(_ s: Screen, _ path: String) {
+    guard age.open else { return }
     closeWeb()
-    turns = Turns(me: actor?.id)
-    delivery = .idle
-    screen = .lobby(game)
+    screen = s
     conversation?.expand()
-    let h = makeHost()
+    let h = WebHost(site: api.site, surface: .chat, store: store)
+    h.style = style
+    h.allows = { p in
+      Site.table(inPath: p) != nil || Site.parts(p).first == "chat"
+    }
+    h.onLeave = { [weak self] p in self?.leave(to: p) }
+    h.onOutside = { [weak self] url in
+      if Site.isOutside(url) { self?.conversation?.open(Site.outsideLink(url)) }
+    }
+    h.onCall = { [weak self] call in await self?.answer(call) ?? .failure(.failed) }
     host = h
-    h.load("/play/\(game)?mode=online")
+    h.load(path)
   }
 
   func back() {
     closeWeb()
     screen = .picker
-    turns = Turns()
-    delivery = .idle
     Task { await refresh() }
   }
 
@@ -186,191 +201,213 @@ final class ChatModel: ObservableObject {
   func closeWeb() {
     host?.close()
     host = nil
-    closeAside()
-  }
-
-  func closeAside() {
-    aside?.close()
-    aside = nil
-  }
-
-  private func makeHost() -> WebHost {
-    let h = WebHost(site: api.site, chat: true, store: store)
-    h.allows = { [weak self] p in self?.allows(p) ?? true }
-    h.onLeave = { [weak self] p in self?.leave(to: p) }
-    h.onEvent = { [weak self] e in self?.hear(e) }
-    return h
-  }
-
-  private func allows(_ p: String) -> Bool {
-    switch screen {
-    case .table(let id): return Site.table(inPath: p) == id
-    case .lobby(let g): return p.hasPrefix("/play/\(g)") || Site.table(inPath: p) != nil
-    default: return true
-    }
+    table = nil
+    delivery = .idle
+    offered = nil
+    pictures = []
   }
 
   private func leave(to p: String) {
-    let page = String(p.split(separator: "?").first ?? "")
-    if page.hasPrefix("/signin") || page.hasPrefix("/api/auth") || page == "/welcome" {
+    if Site.isSignIn(p) {
       host?.settle()
-      signIn()
-    } else if ["/terms", "/privacy"].contains(page) || page.hasPrefix("/players/") {
-      host?.settle()
-      closeAside()
-      let a = WebHost(site: api.site, chat: true, store: store)
-      a.allows = { !$0.hasPrefix("/signin") && !$0.hasPrefix("/api/auth") }
-      a.onLeave = { [weak self] _ in self?.signIn() }
-      aside = a
-      a.load(p)
-    } else if let id = Site.table(inPath: p) {
-      show(id)
+      var next = "/"
+      switch screen {
+      case .table(let id): next = Site.path(table: id)
+      case .start(let g): next = "/play/\(g)?mode=online"
+      case .picker: break
+      }
+      conversation?.open(Site.appLink(Site.validPage(p) ? p : Site.signIn(next: next)))
     } else {
       back()
     }
   }
 
-  private func hear(_ e: BridgeEvent) {
-    switch e {
-    case .route(let p):
-      if case .lobby = screen, let id = Site.table(inPath: p) { adopt(id) }
-    case .session(let id, _):
-      turns.me = id
-      if id != actor?.id { Task { actor = try? await api.actor() } }
-    case .table(let t, let action):
-      if case .lobby = screen, action == "open" { adopt(t.id) }
-      if screen == .table(t.id) { take(t, action: action) }
-    case .moved(let m):
-      if turns.moved(m) { deliver(auto: true) }
-    case .left: back()
-    case .unavailable(let status, let reason):
-      if [403, 404, 410].contains(status) { gone(status, reason) }
-    case .share(let url):
-      guard api.site.owns(url) else { return }
-      if let id = api.site.table(in: url), screen == .table(id) {
-        deliver(auto: false)
-      } else {
-        Task { try? await conversation?.stage(text: url.absoluteString) }
-      }
-    case .ready, .auth, .orientation: break
+  private func adopt(_ id: String) {
+    if case .start = screen {
+      screen = .table(id)
+      remember(id)
     }
   }
 
-  /// Follows a table the site opened, in the same web view.
-  private func adopt(_ id: String) {
-    screen = .table(id)
-    remember(id)
+  private func answer(_ call: Call) async -> Reply {
+    switch call {
+    case .route(let p, _, _):
+      if let id = Site.table(inPath: p) {
+        adopt(id)
+        if screen != .table(id) {
+          // The page moved on to another table, such as a rematch at a new one.
+          screen = .table(id)
+          table = nil
+          delivery = .idle
+          offered = nil
+          remember(id)
+        }
+      }
+    case .session:
+      Task { await Install.shared.link(api) }
+    case .table(let t):
+      take(t)
+    case .turnDone(let why, let t):
+      take(t)
+      return outcome(await deliver(t, tapped: false, stay: why == .over))
+    case .share(let s):
+      if let id = s.table, let t = table, t.id == id {
+        let o = await deliver(t, tapped: true, stay: false)
+        return outcome(o == .needsTap ? .failed : o)
+      }
+      let words = [s.text, s.url.absoluteString].compactMap { $0 }.joined(separator: "\n")
+      return outcome(await stage(text: words))
+    case .expand:
+      conversation?.expand()
+    case .close:
+      // Reply before the web view goes.
+      Task { back() }
+    case .openApp(let p):
+      conversation?.open(Site.appLink(p))
+    default: break
+    }
+    return .success([:])
   }
 
-  private func take(_ t: TableState, action: String?) {
-    guard ChatGame.find(t.game) != nil else {
-      closeWeb()
-      screen = .gone(
-        title: "This game isn't in Messages yet",
-        text: "Open the link in the Zolvery app or a browser to play.")
+  private func outcome(_ o: Outcome) -> Reply { .success(["outcome": o.rawValue]) }
+
+  private func take(_ t: ChatTable) {
+    adopt(t.id)
+    guard screen == .table(t.id) else { return }
+    if let old = table, old.id == t.id, t.rev < old.rev { return }
+    table = t
+    if t.seated { remember(t.id) }
+    if delivery != .sending, let offered, offered != Bubble(t) {
+      delivery = .idle
+      self.offered = nil
+    }
+    if t.seated { _ = picture(for: t) }
+  }
+
+  /// A newer bubble for a table arrived while the extension was open.
+  func arrived(_ id: String) {
+    guard screen == .table(id), let host else {
+      Task { await refresh() }
       return
     }
-    if turns.take(t, action: action) {
-      deliver(auto: true)
-    } else if delivery != .sending, bubble != offered {
-      delivery = .idle
-    }
-  }
-
-  private func gone(_ status: Int, _ reason: String) {
-    closeWeb()
-    switch status {
-    case 403:
-      screen = .gone(
-        title: "You can't be at this table",
-        text: reason.isEmpty ? "Someone here may have blocked the other." : reason)
-    case 410:
-      screen = .gone(title: "This game was removed", text: "This table has closed.")
-    default:
-      screen = .gone(
-        title: "This table has closed", text: "Tables close when everyone leaves or time runs out.")
-    }
+    Task { await host.send("bubble", ["table": id]) }
   }
 
   // MARK: Sending
 
-  private func picture(for b: Bubble, game: ChatGame) async -> UIImage? {
-    if hasPreviews {
-      if let d = await api.preview(b.path), let p = UIImage(data: d) {
-        return p
+  private func picture(for t: ChatTable) -> Task<Data?, Never> {
+    let key = "\(t.path) \(t.status) \(t.invite) \(t.players.count) \(t.subcaption)"
+    if let hit = pictures.first(where: { $0.key == key }) { return hit.task }
+    let api = api
+    let icon = catalog?.game(t.game)?.icon
+    let path = t.path
+    let task = Task<Data?, Never> { @MainActor in
+      if let d = await api.preview(path), let i = UIImage(data: d) {
+        return Card.shrink(i).jpegData(compressionQuality: 0.85)
       }
-      hasPreviews = false
+      return Card.icon(await Pictures.shared.image(icon))?.jpegData(compressionQuality: 0.85)
     }
-    if game.open, turns.table?.match != nil {
-      // Let the piece land first.
-      try? await Task.sleep(nanoseconds: 450_000_000)
-      if let s = await host?.snapshot() { return Card.fit(s) }
-    }
-    return Card.icon(GameIcon.image(game.id))
+    pictures.append((key, task))
+    if pictures.count > 4 { pictures.removeFirst() }
+    return task
   }
 
-  func deliver(auto: Bool) {
-    guard delivery != .sending, let game, let made = bubble, let conversation else { return }
+  /// Messages takes a send only soon after a touch, so a slow picture gives way to an older one.
+  private func pictureSoon(for t: ChatTable) async -> Data? {
+    let task = picture(for: t)
+    let earlier = pictures.dropLast().last?.task
+    if let got = await within(2, task) { return got }
+    if let earlier, let d = await within(0.2, earlier) { return d }
+    return Card.icon(Pictures.shared.held(catalog?.game(t.game)?.icon))?.jpegData(compressionQuality: 0.85)
+  }
+
+  private func within(_ seconds: Double, _ task: Task<Data?, Never>) async -> Data? {
+    await soon(seconds, task)
+  }
+
+  private func deliver(_ t: ChatTable, tapped: Bool, stay: Bool) async -> Outcome {
+    guard let conversation else { return .failed }
+    guard delivery != .sending else { return .failed }
+    let made = Bubble(t)
+    let at = host
     delivery = .sending
     offered = made
-    let at = screen
-    Task {
-      var b = made
-      b.image = await picture(for: b, game: game)?.jpegData(compressionQuality: 0.85)
-      do {
-        try await conversation.send(b)
-        Journal.note(auto ? "sent after a move" : "sent from the button")
-        guard screen == at else { return }
-        delivery = bubble == made ? .sent : .idle
-        // Messages may hold the bubble in the compose field, which the open sheet covers.
-        conversation.collapse()
-      } catch {
-        let e = error as NSError
-        Journal.note("send refused (\(auto ? "auto" : "button")): \(e.domain) \(e.code)")
-        guard screen == at else { return }
-        if auto {
-          delivery = bubble == made ? .needsTap : .idle
-          return
-        }
+    dispatchedEarly = false
+    var b = made
+    b.image = await pictureSoon(for: t)
+
+    var result = Outcome.failed
+    do {
+      try await conversation.send(b)
+      Journal.note(tapped ? "sent from the button" : "sent after a move")
+      result = .sent
+    } catch {
+      let e = error as NSError
+      Journal.note("send refused (\(tapped ? "button" : "auto")): \(e.domain) \(e.code)")
+      if !tapped {
+        result = .needsTap
+      } else {
         do {
           try await conversation.stage(b)
           Journal.note("staged in the compose field")
-          delivery = bubble == made ? .staged : .idle
-          conversation.collapse()
-        } catch {
-          delivery = .failed("Couldn't send that. Try again.")
-        }
+          result = .staged
+        } catch {}
       }
+    }
+
+    guard host === at else { return result }
+    switch result {
+    case .sent: delivery = .sent
+    case .staged: delivery = dispatchedEarly ? .sent : .staged
+    case .needsTap: delivery = .needsTap
+    default:
+      delivery = .idle
+      offered = nil
+    }
+    if result == .staged || (result == .sent && !stay) {
+      // Let the reply reach the page first.
+      Task { conversation.collapse() }
+    }
+    return result
+  }
+
+  private func stage(text: String) async -> Outcome {
+    guard let conversation else { return .failed }
+    do {
+      try await conversation.stage(text: text)
+      Task { conversation.collapse() }
+      return .staged
+    } catch {
+      return .failed
     }
   }
 
   /// The player sent a bubble from the compose field.
   func dispatched(_ id: String) {
-    if screen == .table(id), delivery == .staged { delivery = .sent }
+    if delivery == .sending { dispatchedEarly = true }
+    guard screen == .table(id), let host else { return }
+    if delivery == .staged { delivery = .sent }
+    // The page tells the server, which then drops the push it held back.
+    Task { await host.send("sent", ["table": id]) }
   }
 
   /// The player took a bubble back out of the compose field.
   func withdrawn(_ id: String) {
-    if screen == .table(id), (delivery == .sent || delivery == .staged) { delivery = .idle }
+    guard screen == .table(id), let host else { return }
+    delivery = .needsTap
+    Task { await host.send("withdrawn", ["table": id]) }
   }
 
   func sendLink() {
-    guard let t = turns.table else { return }
-    let link = api.site.url(Site.path(table: t.id, match: t.match)).absoluteString
-    Task {
-      do {
-        try await conversation?.stage(text: link)
-        conversation?.collapse()
-      } catch {
-        delivery = .failed("Couldn't add the link.")
-      }
-    }
+    guard let t = table else { return }
+    let link = api.site.url(t.path).absoluteString
+    Task { _ = await stage(text: link) }
   }
 }
 
 /// Draws bubble pictures at one size.
 enum Card {
-  static let size = CGSize(width: 600, height: 400)
+  static let size = CGSize(width: 600, height: 315)
 
   private static func draw(_ paint: (CGRect) -> Void) -> UIImage {
     let f = UIGraphicsImageRendererFormat()
@@ -383,10 +420,9 @@ enum Card {
     }
   }
 
-  static func fit(_ image: UIImage) -> UIImage {
+  static func shrink(_ image: UIImage) -> UIImage {
     draw { box in
-      let area = box.insetBy(dx: 24, dy: 16)
-      let s = min(area.width / image.size.width, area.height / image.size.height)
+      let s = max(box.width / image.size.width, box.height / image.size.height)
       let w = image.size.width * s
       let h = image.size.height * s
       image.draw(in: CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h))
@@ -396,8 +432,8 @@ enum Card {
   static func icon(_ image: UIImage?) -> UIImage? {
     guard let image else { return nil }
     return draw { box in
-      let r = CGRect(x: box.midX - 110, y: box.midY - 110, width: 220, height: 220)
-      UIBezierPath(roundedRect: r, cornerRadius: 48).addClip()
+      let r = CGRect(x: box.midX - 100, y: box.midY - 100, width: 200, height: 200)
+      UIBezierPath(roundedRect: r, cornerRadius: 44).addClip()
       image.draw(in: r)
     }
   }

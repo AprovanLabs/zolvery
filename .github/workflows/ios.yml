@@ -3,7 +3,13 @@ name: iOS
 # Tests the iOS app in a simulator. Run by hand with `upload` to send a build to TestFlight.
 on:
   pull_request:
-    paths: ["apps/ios/**", ".github/workflows/ios.yml"]
+    paths:
+      [
+        "apps/ios/**",
+        ".github/workflows/ios.yml",
+        "packages/kit/src/platform/app.ts",
+        "packages/kit/src/platform/bridge.ts",
+      ]
   workflow_dispatch:
     inputs:
       upload:
@@ -36,6 +42,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # The age check needs the iOS 26.5 SDK or later.
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
       # Booting a simulator takes minutes on a fresh runner, so it overlaps the builds.
       - name: Boot a simulator
         run: |
@@ -60,7 +72,9 @@ jobs:
           for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
             codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q app.aprovan.zolvery.shared
             test -f "$b/PrivacyInfo.xcprivacy"
+            codesign -d --entitlements - "$b" | grep -q declared-age-range
           done
+          codesign -d --entitlements - "$app" | grep -q aps-environment
       - name: Try the extension in Messages
         if: ${{ inputs.messages }}
         continue-on-error: true
@@ -91,6 +105,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # The age check needs the iOS 26.5 SDK or later.
+      - name: Use the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
       - run: apps/ios/scripts/release.sh --yes
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -71,12 +71,22 @@ final class Player: NSObject, URLSessionTaskDelegate {
     return try JSONSerialization.jsonObject(with: data)
   }
 
-  /// Opens a table. With `invite`, it is an invitation the host may move in first.
-  func open(_ game: String = "four-in-a-row", invite: Bool = false) async throws -> String {
-    var body: [String: Any] = ["game": game, "casual": true, "direct": false, "pace": "unhurried"]
-    if invite { body["players"] = 2 }
-    let t = try await post("/api/tables", body)
+  /// Opens a table with the game's chat preset.
+  func open(_ game: String = "four-in-a-row") async throws -> String {
+    let t = try await post("/api/tables", ["game": game, "preset": "chat"])
     return t["id"] as! String
+  }
+
+  /// A Four in a Row table where `other` moved first and this player is up.
+  func awaiting(from other: Player, moves: [Int] = [3]) async throws -> String {
+    let id = try await other.open()
+    try await post("/api/tables/\(id)/join")
+    for (i, col) in moves.enumerated() { try await (i % 2 == 0 ? other : self).drop(id, col) }
+    return id
+  }
+
+  static func catalog() async throws -> [String: Any] {
+    try await Player("").get("/api/app/catalog") as! [String: Any]
   }
 
   func tables() async throws -> [[String: Any]] {

@@ -23,7 +23,11 @@ final class MessagesTests: XCTestCase {
     try? (old + text + "\n").write(to: file, atomically: true, encoding: .utf8)
   }
 
-  func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+  func pause(_ s: Double) async {
+    await withCheckedContinuation { c in
+      DispatchQueue.main.asyncAfter(deadline: .now() + s) { c.resume() }
+    }
+  }
 
   func any(_ format: String, _ args: String...) -> XCUIElement {
     messages.descendants(matching: .any).matching(NSPredicate(format: format, argumentArray: args))
@@ -60,11 +64,9 @@ final class MessagesTests: XCTestCase {
   }
 
   var game: XCUIElement { button("game-four-in-a-row") }
-  /// Messages' own send button is also labeled "Send", so match the words.
+  /// The page's send button. Messages' own is also labeled "Send".
   var send: XCUIElement {
-    messages.buttons.matching(
-      NSPredicate(format: "label IN %@", ["Send invite", "Send move", "Send result", "Send rematch"])
-    ).firstMatch
+    messages.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Send'")).firstMatch
   }
 
   func openExtension() async -> Bool {
@@ -103,6 +105,7 @@ final class MessagesTests: XCTestCase {
 
   func testInMessages() async throws {
     try XCTSkipIf(env["ZOLVERY_MESSAGES"] == nil, "Only runs when asked")
+    executionTimeAllowance = 600
     if let dir = env["ZOLVERY_SHOTS"] {
       try? FileManager.default.removeItem(atPath: "\(dir)/messages-outcome.txt")
     }
@@ -111,9 +114,10 @@ final class MessagesTests: XCTestCase {
     let app = XCUIApplication()
     app.launchEnvironment = [
       "ZOLVERY_ORIGIN": Player.origin, "ZOLVERY_RESET": "1", "ZOLVERY_SESSION": ada.token,
+      "ZOLVERY_KNOWN": "1",
     ]
     app.launch()
-    _ = app.staticTexts["Playing as Alex"].waitForExistence(timeout: 20)
+    _ = app.buttons["category-all"].waitForExistence(timeout: 20)
 
     messages.launch()
     await pause(6)
@@ -137,55 +141,83 @@ final class MessagesTests: XCTestCase {
     shot("5-extension")
     guard opened else { return XCTFail("The extension didn't show games in Messages") }
     tap(game)
-    _ = send.waitForExistence(timeout: 20)
+    let board = any("label BEGINSWITH %@", "Column 4, row 6,")
+    guard board.waitForExistence(timeout: 30) else {
+      shot("6-board")
+      return XCTFail("The extension didn't open a board")
+    }
     await pause(2)
-    shot("6-invite")
-    guard send.exists else { return XCTFail("The extension didn't open a table") }
-    tap(send)
-    await pause(5)
-    shot("7-sent")
-    await finishSending("Invite from the button")
-    shot("8-invite-sent")
+    shot("6-board")
+    tap(board)
 
+    let open = button("Open board")
+    // Slow simulators can take a while to draw the bubble.
+    for _ in 0..<30 where !open.exists && !send.exists { await pause(1) }
+    await pause(3)
+    shot("7-moved")
     let mine = try await ada.tables()
     guard let id = mine.first?["id"] as? String else { return XCTFail("No table") }
-    try await sam.post("/api/tables/\(id)/join")
-    let open = button("Open board")
-    let bubble = any("label CONTAINS %@", "Alex invited you")
-    if open.waitForExistence(timeout: 3) {
-      tap(open)
-    } else if bubble.waitForExistence(timeout: 5) {
-      tap(bubble)
-    }
-    let board = any("label BEGINSWITH %@", "Column 4, row 6,")
-    guard board.waitForExistence(timeout: 25) else {
-      shot("9-board")
-      return XCTFail("No board in Messages")
-    }
-    await pause(1.5)
-    shot("9-board")
-    tap(board)
-    let refused = any("label == %@", "Tap to send")
-    let moved = any("label CONTAINS %@", "Sam's move")
-    // Slow simulators can take a while to draw the bubble.
-    for _ in 0..<30 where !refused.exists && !moved.exists { await pause(1) }
-    await pause(3)
-    shot("10-moved")
-    let m = try await sam.match(id)
+    let m = try await ada.match(id)
     guard m.seq == 1 else { return XCTFail("The move didn't reach the server") }
 
-    if refused.exists {
+    if !open.exists && send.exists {
       note("Move: Messages refused the automatic send")
       tap(send)
       await pause(5)
-      shot("11-tapped")
+      shot("8-tapped")
       await finishSending("Move from the button")
-    } else if moved.exists {
+    } else if open.exists {
       await finishSending("Move, sent automatically after a tap in the web view")
     } else {
       note("Move: no bubble appeared")
       return XCTFail("No bubble after the move")
     }
-    shot("12-move-sent")
+    shot("9-sent")
+
+    try await sam.post("/api/tables/\(id)/join")
+    try await sam.drop(id, 3)
+    await pause(3)
+    shot("10-answered")
+    if open.exists {
+      tap(open)
+      _ = board.waitForExistence(timeout: 20)
+      await pause(2)
+      shot("11-reopened")
+    }
+
+    // Play on to a win and ask for a rematch. Sam's first piece lies in column 4.
+    let stack = any("label BEGINSWITH %@", "Column 3, row 6,")
+    for (i, col) in [0, 0, 1].enumerated() {
+      guard stack.waitForExistence(timeout: 20) else { return XCTFail("The board didn't reopen") }
+      await pause(1)
+      tap(stack)
+      for _ in 0..<30 where !open.exists && !send.exists { await pause(1) }
+      if !open.exists && send.exists { tap(send) }
+      await finishSending("Move \(i + 2)")
+      try await sam.drop(id, col)
+      await pause(2)
+      guard open.waitForExistence(timeout: 10) else { return XCTFail("The board stayed open") }
+      tap(open)
+    }
+    guard stack.waitForExistence(timeout: 20) else { return XCTFail("The board didn't reopen") }
+    await pause(1)
+    tap(stack)
+    let again = messages.webViews.buttons.matching(
+      NSPredicate(format: "label CONTAINS[c] 'rematch'")
+    ).firstMatch
+    guard again.waitForExistence(timeout: 30) else {
+      shot("12-result")
+      return XCTFail("No result after the winning move")
+    }
+    await pause(2)
+    shot("12-result")
+    tap(again)
+    for _ in 0..<30 where !open.exists && !send.exists { await pause(1) }
+    if !open.exists && send.exists { tap(send) }
+    await finishSending("Rematch")
+    try await sam.post("/api/tables/\(id)/rematch", ["ready": true])
+    let next = try await sam.match(id)
+    XCTAssertNotEqual(next.id, m.id)
+    note("Played a full game and started a rematch")
   }
 }

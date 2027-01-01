@@ -1,0 +1,349 @@
+import LinkPresentation
+import Network
+import SwiftUI
+import UIKit
+import WebKit
+
+enum Tab: Hashable { case games, turns, you }
+
+/// A page of the site pushed over a tab.
+struct Page: Identifiable, Hashable {
+  let id = UUID()
+  let host: WebHost
+  /// Closes by itself once sign-in is done.
+  let signingIn: Bool
+  let start: String
+
+  static func == (a: Page, b: Page) -> Bool { a.id == b.id }
+  func hash(into h: inout Hasher) { h.combine(id) }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+  static let shared = AppModel()
+
+  let api = API()
+  let push: Push
+  let age: AgeGate
+  @Published var tab: Tab = .games
+  @Published var catalog: Catalog?
+  @Published var actor: Actor?
+  @Published var tables: [TableSummary] = []
+  @Published var invites: [TableInvite] = []
+  @Published var offline = false
+  @Published var loaded = false
+  @Published var pages: [Tab: [Page]] = [:]
+  @Published var recent: [String] = UserDefaults.standard.stringArray(forKey: "recent") ?? []
+  @Published var help = false
+  @Published var turns = false
+
+  private let network = NWPathMonitor()
+  private var catalogAt = Date.distantPast
+  /// Where a link or notification wanted to go before the age check was over.
+  private var held: (() -> Void)?
+
+  private init() {
+    push = Push(api: api)
+    age = AgeGate(surface: .app, vault: api.vault)
+    catalog = api.cachedCatalog
+    push.changed = { [weak self] s in
+      guard let self else { return }
+      objectWillChange.send()
+      for p in pages.values.flatMap({ $0 }) {
+        Task { await p.host.send("push", ["state": s.rawValue]) }
+      }
+    }
+    network.pathUpdateHandler = { [weak self] path in
+      guard path.status == .satisfied else { return }
+      Task { @MainActor in
+        guard let self, self.offline || self.top?.host.failed == true else { return }
+        if let h = self.top?.host, h.failed { h.reload() }
+        await self.refresh()
+      }
+    }
+    network.start(queue: .main)
+    age.host = {
+      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
+        .keyWindow?.rootViewController
+    }
+    age.passed = { [weak self] in
+      let go = self?.held
+      self?.held = nil
+      go?()
+    }
+  }
+
+  var info: Pages { catalog?.pages ?? Pages() }
+  var waiting: Int { tables.filter(\.myTurn).count + invites.count }
+  var top: Page? { pages[tab]?.last }
+
+  func stack(_ t: Tab) -> Binding<[Page]> {
+    Binding(get: { self.pages[t] ?? [] }, set: { self.set(t, $0) })
+  }
+
+  private func set(_ t: Tab, _ next: [Page]) {
+    let gone = (pages[t] ?? []).filter { !next.contains($0) }
+    pages[t] = next
+    guard !gone.isEmpty else { return }
+    allowTurning(false)
+    Task {
+      for p in gone {
+        await p.host.session.sync()
+        p.host.close()
+      }
+      await refresh()
+    }
+  }
+
+  // MARK: Data
+
+  func refresh() async {
+    guard age.open else { return }
+    do {
+      if catalog == nil || Date().timeIntervalSince(catalogAt) > 600 {
+        catalog = try await api.catalog()
+        catalogAt = Date()
+      }
+      let a = try await api.actor()
+      actor = a
+      if a.id == nil {
+        tables = []
+        invites = []
+      } else {
+        async let t = api.tables()
+        async let i = api.invites()
+        let (all, asked) = try await (t, (try? i) ?? [])
+        tables = all.filter { catalog?.game($0.game) != nil }
+        invites = asked.filter { catalog?.game($0.game) != nil && Site.validID($0.table) }
+      }
+      offline = false
+      loaded = true
+      Task { await Install.shared.link(api) }
+      await push.refresh(player: a.id != nil)
+      push.badge(tables.filter(\.myTurn).count)
+    } catch let e as APIError {
+      offline = e.offline || catalog == nil
+    } catch {}
+  }
+
+  func reload() async {
+    catalogAt = .distantPast
+    await refresh()
+  }
+
+  func resume() {
+    for p in pages.values.flatMap({ $0 }) { p.host.resume() }
+    Task { await refresh() }
+  }
+
+  func decline(_ i: TableInvite) {
+    invites.removeAll { $0 == i }
+    Task {
+      try? await api.decline(i.table)
+      await refresh()
+    }
+  }
+
+  func leave(_ t: TableSummary) {
+    tables.removeAll { $0 == t }
+    Task {
+      try? await api.leave(t.id)
+      await refresh()
+    }
+  }
+
+  private func played(_ slug: String) {
+    guard recent.first != slug else { return }
+    recent = Array(([slug] + recent.filter { $0 != slug }).prefix(8))
+    UserDefaults.standard.set(recent, forKey: "recent")
+  }
+
+  // MARK: Navigation
+
+  /// Opens a path from a link, a notification, or the extension.
+  func open(_ path: String) {
+    guard Site.validPage(path) else { return }
+    guard age.open else { return held = { [weak self] in self?.open(path) } }
+    help = false
+    let parts = Site.parts(path)
+    if parts.isEmpty {
+      show(.games)
+    } else if path == info.turns {
+      show(.turns)
+    } else if Site.table(inPath: path) != nil {
+      show(.turns)
+      enter(.turns, path)
+    } else if Site.isSignIn(path) || parts.first == "account" {
+      show(.you)
+      enter(.you, path)
+    } else {
+      show(.games)
+      enter(.games, path)
+    }
+  }
+
+  func open(link url: URL) {
+    guard age.open else { return held = { [weak self] in self?.open(link: url) } }
+    if let p = Site.path(fromAppLink: url) {
+      open(p)
+    } else if let out = Site.outside(fromAppLink: url) {
+      outside(out)
+    } else if let p = api.site.path(of: url) {
+      open(p)
+    }
+  }
+
+  private func show(_ t: Tab) {
+    set(t, [])
+    tab = t
+    allowTurning(false)
+  }
+
+  func open(_ game: Game, _ path: String? = nil) {
+    played(game.slug)
+    enter(tab, path ?? game.path)
+  }
+
+  /// Pushes a page over the current tab.
+  func visit(_ path: String) { enter(tab, path) }
+
+  private func enter(_ t: Tab, _ path: String) {
+    let h = WebHost(site: api.site, surface: .app, detour: HandoffSheet(site: api.site))
+    let page = Page(host: h, signingIn: Site.isSignIn(path), start: path)
+    h.onOutside = { [weak self] in self?.outside($0) }
+    h.onCall = { [weak self] call in await self?.answer(call, page, t) ?? .failure(.failed) }
+    pages[t, default: []].append(page)
+    h.load(path)
+  }
+
+  func pop(_ page: Page, _ t: Tab) {
+    set(t, (pages[t] ?? []).filter { $0 != page })
+  }
+
+  func back(_ page: Page, _ t: Tab) {
+    // The page closes an open dialog first, even where it has no earlier step.
+    guard page.host.greeted, !page.host.failed, page.host.problem == nil else {
+      return pop(page, t)
+    }
+    Task {
+      if !(await page.host.send("back")) { pop(page, t) }
+    }
+  }
+
+  private func outside(_ url: URL) {
+    guard !Site.isProvider(url) else { return }
+    UIApplication.shared.open(url)
+  }
+
+  private func allowTurning(_ on: Bool) {
+    turns = on
+    Delegate.allow(on)
+  }
+
+  // MARK: Bridge
+
+  private func answer(_ call: Call, _ page: Page, _ t: Tab) async -> Reply {
+    let state = { (s: PushState) -> Reply in .success(["state": s.rawValue]) }
+    switch call {
+    case .route(let p, _, _):
+      if let slug = Site.game(inPath: p) { played(slug) }
+      if let id = Site.table(inPath: p) { Task { await push.seen(id) } }
+      if !page.host.following, arrived(page, at: p) { Task { pop(page, t) } }
+    case .session(let a):
+      if a != actor {
+        actor = a
+        Task {
+          await refresh()
+          // The page being left may notice a deleted account before the next one loads.
+          if !page.host.following, arrived(page, at: page.host.path) { pop(page, t) }
+        }
+      }
+    case .share(let s):
+      return .success(["outcome": (await share(s)).rawValue])
+    case .close:
+      Task { set(t, []) }
+    case .openApp(let p):
+      page.host.go(p)
+    case .pushState:
+      return state(await push.refresh(player: actor?.id != nil))
+    case .enablePush:
+      return state(await push.enable())
+    case .disablePush:
+      return state(await push.disable())
+    case .badge(let n):
+      push.badge(n)
+      Task { if let all = try? await api.tables() { tables = all.filter { catalog?.game($0.game) != nil } } }
+    case .seen(let id):
+      await push.seen(id)
+    case .orientation(let on):
+      if top == page { allowTurning(on) }
+    default: break
+    }
+    return .success([:])
+  }
+
+  /// Whether a page has done its job and should give way to the native screen.
+  private func arrived(_ page: Page, at path: String) -> Bool {
+    let parts = Site.parts(path)
+    // The player still has a step to take there.
+    if Site.isUnfinished(path) { return false }
+    if page.signingIn {
+      guard actor?.hasAccount == true, !Site.isSignIn(path) else { return false }
+      // Sign-in that leads to a game or table carries on there.
+      return parts.isEmpty || parts == ["account"] || path == info.turns
+    }
+    if Site.parts(page.start).first == "account" {
+      return parts.isEmpty || (actor != nil && actor?.id == nil)
+    }
+    return parts.isEmpty || path == info.turns
+  }
+
+  // MARK: Sharing
+
+  func share(_ game: Game) {
+    Task { _ = await share(Sharing(url: api.site.url(game.path), title: game.name)) }
+  }
+
+  func share(table: TableSummary) {
+    let name = catalog?.name(table.game) ?? "Zolvery"
+    Task { _ = await share(Sharing(url: api.site.url("/t/\(table.id)"), title: name, table: table.id)) }
+  }
+
+  private func share(_ s: Sharing) async -> Outcome {
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    guard var from = scene?.keyWindow?.rootViewController else { return .failed }
+    while let next = from.presentedViewController { from = next }
+    var items: [Any] = [Link(url: s.url, title: s.title)]
+    if let text = s.text { items.insert(text, at: 0) }
+    let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    return await withCheckedContinuation { c in
+      var done = false
+      sheet.completionWithItemsHandler = { _, completed, _, _ in
+        guard !done else { return }
+        done = true
+        c.resume(returning: completed ? .sent : .cancelled)
+      }
+      from.present(sheet, animated: true)
+    }
+  }
+}
+
+private final class Link: NSObject, UIActivityItemSource {
+  let url: URL
+  let title: String
+  init(url: URL, title: String) {
+    self.url = url
+    self.title = title
+  }
+  func activityViewControllerPlaceholderItem(_ c: UIActivityViewController) -> Any { url }
+  func activityViewController(
+    _ c: UIActivityViewController, itemForActivityType type: UIActivity.ActivityType?
+  ) -> Any? { url }
+  func activityViewControllerLinkMetadata(_ c: UIActivityViewController) -> LPLinkMetadata? {
+    let m = LPLinkMetadata()
+    m.originalURL = url
+    m.url = url
+    if !title.isEmpty { m.title = title }
+    return m
+  }
+}

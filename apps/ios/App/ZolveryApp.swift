@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
-import WebKit
+import UserNotifications
 
-/// Keeps the app upright, except while a game that also plays sideways is open.
 @MainActor
-final class Turning: NSObject, UIApplicationDelegate {
+final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   private static var mask: UIInterfaceOrientationMask = .portrait
 
+  /// Keeps the app upright, except while a game that also plays sideways is open.
   static func allow(_ turns: Bool) {
     let next: UIInterfaceOrientationMask = turns ? .allButUpsideDown : .portrait
     guard next != mask else { return }
@@ -22,13 +22,53 @@ final class Turning: NSObject, UIApplicationDelegate {
   func application(
     _ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {
-    Turning.mask
+    Delegate.mask
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    UNUserNotificationCenter.current().delegate = self
+    return true
+  }
+
+  func application(
+    _ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data
+  ) {
+    AppModel.shared.push.got(token)
+  }
+
+  func application(
+    _ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    Journal.note("no push token: \((error as NSError).code)")
+    AppModel.shared.push.got(nil)
+  }
+
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions {
+    let table = Push.table(in: notification.request.content.userInfo)
+    let watching = await MainActor.run {
+      let model = AppModel.shared
+      Task { await model.refresh() }
+      return table != nil && model.top.flatMap { Site.table(inPath: $0.host.path) } == table
+    }
+    return watching ? [] : [.banner, .list, .sound, .badge]
+  }
+
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+  ) async {
+    guard let path = Push.path(in: response.notification.request.content.userInfo) else { return }
+    await MainActor.run { AppModel.shared.open(path) }
   }
 }
 
 @main
 struct ZolveryApp: App {
-  @UIApplicationDelegateAdaptor(Turning.self) private var turning
+  @UIApplicationDelegateAdaptor(Delegate.self) private var delegate
 
   init() {
     #if DEBUG
@@ -42,179 +82,124 @@ struct ZolveryApp: App {
         if Launch.chat {
           HarnessView()
         } else {
-          HomeView()
+          RootView(model: .shared)
         }
       #else
-        HomeView()
+        RootView(model: .shared)
       #endif
     }
   }
 }
 
-@MainActor
-final class HomeModel: ObservableObject {
-  let api = API()
-  @Published var actor: Actor?
-  @Published var tables: [TableSummary] = []
-  @Published var offline = false
-  @Published var page: WebHost?
+struct RootView: View {
+  @ObservedObject var model: AppModel
+  @ObservedObject var age: AgeGate
 
-  func refresh() async {
-    do {
-      actor = try await api.actor()
-      tables = try await api.tables().sorted { $0.myTurn && !$1.myTurn }
-      offline = false
-    } catch let e as APIError {
-      offline = e.offline
-    } catch {}
+  init(model: AppModel) {
+    self.model = model
+    age = model.age
   }
-
-  func open(_ path: String) {
-    if let page {
-      page.load(path)
-      return
-    }
-    let h = WebHost(site: api.site, chat: false)
-    h.onOutside = { UIApplication.shared.open($0) }
-    h.onTurns = { Turning.allow($0) }
-    page = h
-    h.load(path)
-  }
-
-  func close() {
-    guard let h = page else { return }
-    page = nil
-    h.onTurns = nil
-    Turning.allow(false)
-    Task {
-      await h.session.sync()
-      h.close()
-      await refresh()
-    }
-  }
-
-  func resume() {
-    page?.resume()
-    Task { await refresh() }
-  }
-}
-
-struct HomeView: View {
-  @StateObject private var model = HomeModel()
-  @Environment(\.scenePhase) private var phase
-  @Environment(\.verticalSizeClass) private var height
-  @State private var notes = false
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if let page = model.page {
-          WebSurface(host: page)
-            .ignoresSafeArea(edges: .bottom)
-            .toolbar {
-              ToolbarItem(placement: .topBarLeading) {
-                Button { model.close() } label: { Label("Home", systemImage: "chevron.left") }
-                  .labelStyle(.titleAndIcon)
-              }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            // Sideways, the game has the whole height and its own way back.
-            .toolbar(height == .compact ? .hidden : .automatic, for: .navigationBar)
-        } else {
-          home.navigationTitle("Zolvery")
-        }
+    Group {
+      if age.open {
+        Tabs(model: model)
+      } else {
+        AgeView(gate: age)
       }
-      .background(Color.white)
     }
-    .tint(.brand)
+    .tint(.ink)
     .preferredColorScheme(.light)
-    .task { await model.refresh() }
-    .onChange(of: phase) { _, now in if now == .active { model.resume() } }
-    .onOpenURL { url in if let p = Site.path(fromAppLink: url) { model.open(p) } }
-    .sheet(isPresented: $notes) { NotesView() }
-  }
-
-  private var home: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
-        if model.offline {
-          Notice(
-            icon: "wifi.slash", title: "Can't reach Zolvery",
-            text: "Check your connection and try again.", action: "Try again"
-          ) { model.resume() }
-        }
-        VStack(alignment: .leading, spacing: 6) {
-          Label("Play in Messages", systemImage: "message.fill")
-            .font(.headline).foregroundStyle(Color.brand)
-          Text("Open a conversation, tap the + button, and choose Zolvery. You may find it under More.")
-            .font(.subheadline).foregroundStyle(Color.ink)
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.brand.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 14))
-
-        if !model.tables.isEmpty {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Your games").font(.headline)
-            ForEach(model.tables) { t in
-              Button { model.open(Site.path(table: t.id)) } label: { TableRow(table: t) }
-                .buttonStyle(.plain)
-            }
-          }
-        }
-
-        VStack(alignment: .leading, spacing: 10) {
-          Button { model.open("/") } label: { Text("Browse all games").frame(maxWidth: .infinity) }
-            .buttonStyle(Filled())
-          if let a = model.actor, a.id != nil {
-            Text("Playing as \(a.name)").font(.subheadline).foregroundStyle(Color.muted)
-              .accessibilityIdentifier("who")
-            HStack {
-              if a.guest {
-                Button("Create an account") { model.open(Site.signIn(next: "/")) }
-                  .buttonStyle(Quiet())
-              }
-              Button("Account") { model.open("/account") }.buttonStyle(Quiet())
-            }
-          } else if model.actor != nil {
-            Button { model.open(Site.signIn(next: "/")) } label: {
-              Text("Sign in").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(Quiet())
-          }
-        }
-
-        Button("Test notes") { notes = true }.font(.footnote).foregroundStyle(Color.muted)
-          .frame(maxWidth: .infinity).padding(.top, 12)
-      }
-      .padding(16)
+    .task { await age.run() }
+    .onOpenURL { model.open(link: $0) }
+    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
+      if let url = a.webpageURL { model.open(link: url) }
     }
-    .refreshable { await model.refresh() }
   }
 }
 
-/// What the prototype recorded, for testers to pass on.
-struct NotesView: View {
-  @State private var lines = Journal.lines()
-  @Environment(\.dismiss) private var dismiss
+private struct Tabs: View {
+  @ObservedObject var model: AppModel
+  @Environment(\.scenePhase) private var phase
+  @State private var away = false
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        Text(lines.isEmpty ? "Nothing recorded yet." : lines.reversed().joined(separator: "\n"))
-          .font(.caption.monospaced()).textSelection(.enabled)
-          .frame(maxWidth: .infinity, alignment: .leading).padding()
+    TabView(selection: $model.tab) {
+      stack(.games) { GamesView(model: model) }
+        .tabItem { Label("Games", systemImage: "square.grid.2x2") }.tag(Tab.games)
+      stack(.turns) { TurnsView(model: model, push: model.push) }
+        .tabItem { Label("Your turn", systemImage: "hourglass") }.tag(Tab.turns)
+        .badge(model.waiting)
+      stack(.you) { YouView(model: model, push: model.push) }
+        .tabItem { Label("You", systemImage: "person.crop.circle") }.tag(Tab.you)
+    }
+    .tint(.ink)
+    .preferredColorScheme(.light)
+    .task {
+      await model.refresh()
+      // Keeps the list of turns fresh while the app is in front.
+      while !Task.isCancelled {
+        try? await Task.sleep(nanoseconds: 30_000_000_000)
+        if !away, model.top == nil, model.actor?.id != nil { await model.refresh() }
       }
-      .navigationTitle("Test notes").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-          Button("Clear") {
-            Journal.clear()
-            lines = []
+    }
+    .onChange(of: phase) { _, now in
+      if now == .background { away = true }
+      if now == .active, away {
+        away = false
+        model.resume()
+      }
+    }
+    .sheet(isPresented: $model.help) { MessagesHelp() }
+  }
+
+  private func stack<V: View>(_ t: Tab, @ViewBuilder _ root: () -> V) -> some View {
+    NavigationStack(path: model.stack(t)) {
+      root().navigationDestination(for: Page.self) { p in
+        PageView(model: model, page: p, host: p.host, tab: t)
+      }
+    }
+  }
+}
+
+struct PageView: View {
+  @ObservedObject var model: AppModel
+  let page: Page
+  @ObservedObject var host: WebHost
+  let tab: Tab
+
+  var body: some View {
+    VStack(spacing: 0) {
+      // The page shows its own title and actions below this.
+      // A screen for something left out of the app has one way back, its own.
+      if host.problem?.why != .notInApp {
+        HStack {
+          Button { model.back(page, tab) } label: {
+            HStack(spacing: 4) {
+              Image(systemName: "chevron.left").fontWeight(.semibold)
+              Text("Back")
+            }
+            .font(.subheadline).foregroundStyle(Color.ink)
+            .padding(.horizontal, 14).frame(height: 36).contentShape(Rectangle())
           }
-          ShareLink(item: lines.joined(separator: "\n"))
+          .accessibilityLabel("Back")
+          .accessibilityIdentifier("back")
+          Spacer()
         }
       }
+      WebSurface(host: host, leave: ("Go back", { model.pop(page, tab) }))
+    }
+    .background(Color.white)
+    .navigationBarBackButtonHidden()
+    .toolbar(.hidden, for: .navigationBar)
+    .toolbar(.hidden, for: .tabBar)
+    .overlay(alignment: .leading) {
+      // A swipe from the edge goes back, as the hidden system button would.
+      Color.clear.frame(width: 10).contentShape(Rectangle())
+        .gesture(
+          DragGesture(minimumDistance: 20).onEnded { g in
+            if g.translation.width > 60 { model.back(page, tab) }
+          })
     }
   }
 }
