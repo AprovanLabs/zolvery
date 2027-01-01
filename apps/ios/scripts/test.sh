@@ -4,6 +4,7 @@
 #   scripts/test.sh            unit and simulator tests
 #   scripts/test.sh <Test>     only one test class or method, such as AppTests
 #   scripts/test.sh messages   only the exploratory run inside the Messages app
+#   scripts/test.sh widget     only the run that adds the widget to the Home Screen
 #   scripts/test.sh pick       only print which simulator it would use
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -60,9 +61,13 @@ side=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); pr
 node scripts/handoff-proxy.mjs "$side" "$origin" >"out/handoff-$mode.log" 2>&1 &
 handoff=$!
 export TEST_RUNNER_ZOLVERY_HANDOFF=http://127.0.0.1:$side
-only=(-skip-testing:ZolveryUITests/MessagesTests)
+only=(-skip-testing:ZolveryUITests/MessagesTests -skip-testing:ZolveryUITests/WidgetUITests)
 case $pick in
   chat | messages) ;;
+  widget)
+    export TEST_RUNNER_ZOLVERY_WIDGET=1
+    only=(-only-testing:ZolveryUITests/WidgetUITests)
+    ;;
   *) only=(-only-testing:"ZolveryUITests/$pick") ;;
 esac
 if [ "$mode" = messages ]; then

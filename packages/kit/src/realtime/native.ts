@@ -2,7 +2,6 @@
 import { spawn } from 'node:child_process';
 import type { PackedGame } from '../compile';
 import type { MatchConfig } from '../runtime/protocol';
-import type { Executor } from '../runtime/rules';
 import { crossCheck } from './crosscheck';
 import { REPLAY } from './tape';
 import { checkTrace, type Recorded } from './trace';
@@ -70,4 +69,4 @@ export function recordNatively(game: PackedGame, config: MatchConfig): Promise<R
 }
 
 /** The cross-engine check with both engines on this machine. */
-export const localCrossCheck = (executor: Executor) => crossCheck(executor, recordNatively);
+export const localCrossCheck = () => crossCheck(recordNatively);

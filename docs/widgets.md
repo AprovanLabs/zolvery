@@ -1,20 +1,20 @@
 # Home screen widgets
 
-A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches.
+A widget shows one game's board on a phone's home screen. The player taps a cell, and the computer answers. The server runs the game's own rules and bot and draws the board. Native code only shows that picture and reports taps. [This decision](decisions/2027-01-01-game-widgets.md) explains why. [Level 2 of the contract](widget-contract.md) prepares installed widgets to show a player's own matches, and level 3 prepares them for layouts beyond a grid.
 
-| Part                            | Where                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| What a game declares            | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                            |
-| Checking and playing            | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)            |
-| Routes                          | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                         |
-| Drawing                         | `drawBoard` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
-| Web preview at `/widget/<slug>` | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                            |
-| Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)           |
-| iOS demo                        | [`apps/ios-widgets`](../apps/ios-widgets/README.md)                                      |
+| Part                            | Where                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| What a game declares            | [`packages/kit/src/widget.ts`](../packages/kit/src/widget.ts)                                            |
+| Checking and playing            | [`packages/kit/src/runtime/widget.ts`](../packages/kit/src/runtime/widget.ts)                            |
+| Routes                          | [`apps/server/src/widgets`](../apps/server/src/widgets/index.ts)                                         |
+| Drawing                         | `drawBoard` and `drawPiece` in [`apps/server/src/previews/draw.ts`](../apps/server/src/previews/draw.ts) |
+| Web preview at `/widget/<slug>` | [`apps/web/src/widgets`](../apps/web/src/widgets/Widgets.tsx)                                            |
+| Android                         | `GameWidget` in [`apps/android`](../apps/android/README.md#home-screen-widget)                           |
+| iOS                             | `GameWidget` in [`apps/ios`](../apps/ios/README.md#home-screen-widget)                                   |
 
 ## The bar under the board
 
-Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web and `WidgetBar` on Android read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
+Each side is shown by one of its pieces, the player's on the left, and the side to move has a dark ring. The middle holds the game's name, or a note or result when there is one. A finished game with no winner and no note is a draw. Screen readers hear the full `status`. [`bar.ts`](../apps/web/src/widgets/bar.ts) on the web, `WidgetBar` on Android, and `Standing` on iOS read the optional `pieces`, `up`, `winner`, `scores`, and `note` fields, and infer the same from `status`, `taps`, and `won` when `pieces` is absent. [This decision](decisions/2027-01-01-widget-status-bar.md) explains the layout.
 
 ## Give a game a widget
 
@@ -32,14 +32,26 @@ export const widget = defineWidget<State>({
 });
 ```
 
-- `view` gets what the player in seat `ctx.me` sees. Players always hold seat 0, against easy bots.
+- `view` gets what the player in seat `ctx.me` sees. Against easy bots the player holds seat 0. At a table they may hold any seat, so read `ctx.me`.
 - `board` is a [summary sketch](../packages/kit/src/summary.ts) and defaults to the summary's. It has at most 10 cells a side. Cells add `alert` and a `label` for screen readers.
 - Each move has a cell `to`. With `from`, the player picks up that piece first. `unmarked` hides the dot on a target. Of several moves between the same cells the first is played, so chess lists only promotion to a queen.
-- `flip` turns the board around. `note` replaces "Your turn".
+- `flip` turns the board around. `note` adds a few words, such as "Check!". Leave out whose turn it is and the score.
+- `sides` names one piece for each seat to show under the board. By default it is the seat's first piece on the board, or a plain disc. Declare them when the board starts empty or a seat's pieces differ. `scored: true` shows the summary's `scores` beside them.
 - `art` holds drawings of pieces in a 100 by 100 box, which a piece names in its own `art`. Keep them in a file both the view and the widget import, as [`games/chess/art.ts`](../games/chess/art.ts) does.
-- `settings` fixes the settings of every widget game. `order` sorts the list, and the first game is the default.
+- `settings` fixes the settings of every widget game against bots. Tables keep their own. `order` sorts the list, and the first game is the default.
 
-The game must be turn-based, admitted to the phone apps, playable locally, and either have a bot or be for one player. The build checks the widget and tries a sample of its moves. In tests, `await m.widget(widget, summary)` returns the checked view. Editing a widget leaves open matches running.
+The game must be turn-based, admitted to the phone apps, playable locally, and either have a bot or be for one player. The build checks the widget from every seat and tries a sample of its moves. In tests, `await m.widget(widget, summary)` returns the checked view. Editing a widget leaves open matches running.
+
+## Matches at tables
+
+No route uses these yet. They prepare widgets to show a player's matches at unhurried tables.
+
+- `seatWidget` in `runtime/widget.ts` shows a match to any seat and works out what a tap does. It plays nothing itself. The seat comes first in `sides`, and `seats` maps each side back. `stuck` marks a turn the widget has no move for. `watch` draws what spectators see, without taps. Callers carry `held` and `cell` as opaque numbers.
+- [`boards.ts`](../apps/server/src/widgets/boards.ts) remembers recent views apart for each match, move, seat, and kind of view.
+- `MOVES` in [`caller.ts`](../apps/server/src/matches/caller.ts) plays a move with the checks and limits of `POST /api/matches/:id/moves`, and only at the exact `seq` shown.
+- `recent` and `rematch` of the [`TABLES` service](../apps/server/src/tables/README.md) list a player's matches and ask for another.
+
+For games played at tables, the build also plays a few moves through the widget from each seat and with other values of each setting. A refused move fails it. Settings the widget can't show, and a widget that can't read the spectator's view, only warn, since those matches can open the full game.
 
 ## Routes
 
@@ -59,7 +71,11 @@ Neither route needs an account. [`platform/widgets.ts`](../packages/kit/src/plat
 | `taps`                  | Cells worth tapping                                                                                           |
 | `holding`               | True while a piece is held. Any other cell then puts it down                                                  |
 | `labels`                | What a screen reader says for each cell                                                                       |
-| `status`, `over`, `won` | The line under the board, and how the game ended                                                              |
+| `status`, `over`, `won` | This moment in words, for screen readers, and how the game ended                                              |
+| `pieces`                | One base64 PNG with transparency for each side, the player's first. At most four                              |
+| `up`, `winner`          | The side to move and the side that won, as indexes into `pieces`                                              |
+| `scores`                | Each side's score, in games with `scored`                                                                     |
+| `note`                  | The part of `status` worth printing. After the end, only an ending that is neither a win nor a draw has one   |
 | `before`, `wait`        | The player's move as it stood before the answer, to show for `wait` milliseconds. Absent when no bot answered |
 
 A token the server can't open, or one from before the game's own code changed, starts a new game with the status "Started a new game". Changes to the kit alone keep the game going. A game renamed with `formerly` still answers under its old slug, which `game.slug` repeats. Errors are `{ error }`: 404 for a game without a widget, 422 when the game failed or outgrew a token, and 429 or 503 when busy.

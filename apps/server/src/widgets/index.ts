@@ -22,14 +22,12 @@ import {
   newSeed,
   platformDay,
   RULES_FAILED,
-  type Rules,
   RulesError,
   startWidget,
   tapWidget,
   type WidgetFrame,
   type WidgetGame,
   type WidgetSetup,
-  type WidgetShown,
 } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -38,6 +36,7 @@ import { cache } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
 import { admission, busy } from './admit';
+import { boardCache, remembering } from './boards';
 import { isSealed, ownDigest, type Sealed } from './carry';
 import { vault } from './seal';
 
@@ -72,23 +71,9 @@ export default defineFeature({
 
     /** Each version's widget, or null for versions without one. */
     const setups = cache<string, WidgetSetup | null>(L.games);
-    const boards = cache<string, WidgetShown>(L.boards);
+    const boards = boardCache(L.boards);
     const owns = cache<string, string | null>(L.games);
     const loading = new Map<string, Promise<WidgetSetup | null>>();
-
-    /** Rules that remember what the widget showed, so picking a piece runs nothing. */
-    const remembering = (rules: Rules, version: string): Rules => ({
-      ...rules,
-      async widget(match, view, me, setup) {
-        const k = `${version}:${match.seed}:${match.seq}`;
-        const hit = !setup && boards.get(k);
-        if (hit) return hit;
-        const shown = await rules.widget!(match, view, me, setup);
-        const { setup: _, ...kept } = shown;
-        boards.set(k, kept);
-        return shown;
-      },
-    });
 
     async function ownOf(version: string) {
       if (!owns.has(version)) {
@@ -141,8 +126,20 @@ export default defineFeature({
       return { v: 1, games: found.map(({ g }) => listing(g)) };
     }
 
+    const drawn = cache<string, string>(L.pieces);
+    const pieces = (f: WidgetFrame, s: WidgetSetup, version: string) =>
+      f.sides.map((p) => {
+        const k = `${version}:${JSON.stringify(p)}`;
+        let png = drawn.get(k);
+        if (!png) {
+          png = draw.piece(p, s.art, L.pieceSide).toString('base64');
+          drawn.set(k, png);
+        }
+        return png;
+      });
+
     const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => ({
-      image: draw(f, s.art, L.side).toString('base64'),
+      image: draw.board(f, s.art, L.side).toString('base64'),
       rows: f.board.rows,
       cols: f.board.cols,
       taps: f.taps,
@@ -154,10 +151,14 @@ export default defineFeature({
       status: f.status,
       over: f.over,
       won: f.won,
+      up: f.up,
+      winner: f.winner,
+      scores: f.scores,
+      note: f.note,
     });
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
-      const rules = remembering(await matches.rules(g.version), g.version);
+      const rules = remembering(await matches.rules(g.version), g.version, boards);
       const digest = await matches.digest(g.version);
       const own = await ownOf(g.version);
       const seal = (game: WidgetGame) => {
@@ -180,7 +181,12 @@ export default defineFeature({
       if (played && kept) {
         const s = kept;
         const r = played;
-        const out: WidgetState = { ...head, ...picture(r.frame, s), token: seal(r.game) };
+        const out: WidgetState = {
+          ...head,
+          ...picture(r.frame, s),
+          pieces: pieces(r.frame, s, g.version),
+          token: seal(r.game),
+        };
         if (r.before) {
           out.before = picture(r.before, s);
           out.wait = botWait({ speed: () => 'brisk' });
@@ -189,8 +195,13 @@ export default defineFeature({
       }
       const r = await startWidget(rules, g.manifest, { seed: newSeed(), day: platformDay() });
       setups.set(g.version, r.setup);
-      const out: WidgetState = { ...head, ...picture(r.frame, r.setup), token: seal(r.game) };
-      if (was || stale) out.status = 'Started a new game';
+      const out: WidgetState = {
+        ...head,
+        ...picture(r.frame, r.setup),
+        pieces: pieces(r.frame, r.setup, g.version),
+        token: seal(r.game),
+      };
+      if (was || stale) out.status = out.note = 'Started a new game';
       return out;
     }
 

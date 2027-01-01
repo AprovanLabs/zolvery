@@ -17,12 +17,10 @@ export default defineSummary<State>((s) => ({
 
 export const widget = defineWidget<State>({
   order: 2,
-  view(s, { me, result }) {
-    const score = `${count(s.board, me)} to ${count(s.board, 1 - me)}`;
-    const again = s.passed === 1 - me ? 'No reply, go again' : 'Your turn';
-    return {
-      moves: s.turn === me ? moves(s.board, me).map((to) => ({ to, move: ['place', to] })) : [],
-      note: result ? score : s.turn === me ? `${again} · ${score}` : score,
-    };
-  },
+  scored: true,
+  view: (s, { me, result }) => ({
+    moves: s.turn === me ? moves(s.board, me).map((to) => ({ to, move: ['place', to] })) : [],
+    sides: [{ seat: 0 }, { seat: 1 }],
+    note: !result && s.turn === me && s.passed === 1 - me ? 'No reply, go again' : undefined,
+  }),
 });

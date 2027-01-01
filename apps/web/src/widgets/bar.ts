@@ -2,18 +2,6 @@
 import type { WidgetPicture, WidgetState } from 'zolvery/platform';
 import { ApiFailure } from '../app/api';
 
-/** Fields that newer servers add to each picture. */
-export type BarPicture = WidgetPicture & {
-  /** The side to move. */
-  up?: number;
-  winner?: number;
-  scores?: number[];
-  /** Only what is worth printing. */
-  note?: string;
-};
-/** `pieces` marks an answer from a server that sends the fields above. */
-export type BarState = WidgetState & BarPicture & { pieces?: string[]; before?: BarPicture };
-
 export type Look = 'active' | 'waiting' | 'plain';
 export interface Side {
   seat: number;
@@ -42,7 +30,7 @@ const index = (n: unknown, sides: number) =>
 const text = (s: unknown) => (typeof s === 'string' && s.trim() ? s : undefined);
 
 /** Reads the same facts out of an answer without `pieces`. */
-function guessed(p: BarPicture, before: boolean): Pick<BarPicture, 'up' | 'winner' | 'note'> {
+function guessed(p: WidgetPicture, before: boolean): Pick<WidgetPicture, 'up' | 'winner' | 'note'> {
   const said = p.status ?? '';
   if (p.over) {
     if (p.won && !said.startsWith('You won together')) return { winner: 0 };
@@ -56,7 +44,7 @@ function guessed(p: BarPicture, before: boolean): Pick<BarPicture, 'up' | 'winne
 }
 
 /** The bar for picture `p`, which is `state` or its `before`. */
-export function barOf(state: BarState, p: BarPicture, name: string): Bar {
+export function barOf(state: WidgetState, p: WidgetPicture, name: string): Bar {
   const pieces = Array.isArray(state.pieces) ? state.pieces.slice(0, MOST_SIDES) : null;
   const sides = pieces ? Math.max(1, pieces.length) : 2;
   const f = pieces ? p : guessed(p, p === state.before);

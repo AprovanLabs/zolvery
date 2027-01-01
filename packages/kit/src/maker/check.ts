@@ -1,7 +1,7 @@
 // The checks every game passes before it is published. The build and the server
 // both run these.
 
-import type { Strength } from '../api';
+import type { Move, Seat, Settings, SettingValue, Strength } from '../api';
 import {
   CompileError,
   compileTest,
@@ -18,9 +18,11 @@ import {
   type Problem,
   type TestResult,
 } from '../platform/editor';
+import { stateSeen } from '../runtime/ahead';
 import { check, isInt, isObject } from '../runtime/check';
 import { dayOfKey } from '../runtime/data';
 import { sampleGroups } from '../runtime/group';
+import { hasTables, seatsFor, tableMinimum } from '../runtime/manifest';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
@@ -32,34 +34,49 @@ import {
   sandboxRules,
 } from '../runtime/rules';
 import { splitSummary } from '../runtime/summary';
+import { widgetMoves } from '../runtime/widget';
 import { play, type TestOptions } from '../test';
-import { type ScanOptions, scanGame, Warning } from './scan';
+import { type Budget, createMeter, type Meter, type Metered, OutOfTime } from './clock';
+import { type ScanOptions, scanGame, Warning, warn } from './scan';
 
 export interface CheckLimits {
   /** Most tests run across all files. */
   tests: number;
   /** Most moves in one self-play. */
   moves: number;
-  /** Wall-clock time for tests and self-play together. */
+  /** Time the game's own runs may take in tests and self-play together. */
   ms: number;
+  /** Wall-clock time for the same, waits included. Past it the executor counts as busy. */
+  waitMs?: number;
 }
 
 export const CHECK_LIMITS: CheckLimits = { tests: 100, moves: 1000, ms: 20_000 };
 
-/** Sandbox work allowed for one test, which may play several whole matches. */
-export const TEST_TICKS = 20_000;
+/**
+ * Sandbox work allowed for one test, the same as for one move. More would
+ * outlast the server's time limit for a run and keep live moves waiting.
+ */
+export const TEST_TICKS = 2000;
 
 /** An extra check another feature adds, such as a cross-engine comparison. */
 export interface ExtraCheck {
   id: string;
   title: string;
-  /** Returns a detail line, or throws to fail. Return false to skip. */
-  run(game: PackedGame, files: GameSource, owner?: string): Promise<string | false | undefined>;
+  /**
+   * Returns a detail line, or throws to fail. Return false to skip. `meter`
+   * runs rules for these checks and counts their time.
+   */
+  run(
+    game: PackedGame,
+    files: GameSource,
+    owner: string | undefined,
+    meter: Meter,
+  ): Promise<string | false | undefined>;
 }
 
 export interface CheckOptions {
-  /** Runs tests, which do more work in one run than a single move. */
-  testExecutor?: Executor;
+  /** Runs tests, which get `TEST_TICKS` of work each. */
+  testExecutor?: Metered;
   limits?: Partial<CheckLimits>;
   extra?: readonly ExtraCheck[];
   /** Whose game this is, passed to extra checks. */
@@ -148,34 +165,53 @@ const BATCH = `;(function (run) {
   };
 })(globalThis.__run);`;
 
-class OutOfTime extends Error {}
-
-/** Roughly how long one batch of self-play should take. */
-const BATCH_MS = 400;
+/** Roughly how long one batch of self-play should take. Live moves wait behind a batch. */
+const BATCH_MS = 200;
+/** Most moves in one batch. */
+const BATCH_MOVES = 64;
+/**
+ * Self-play starts with hard bots and moves to weaker, cheaper ones once a
+ * match has spent this much time. A costly bot still plays the opening moves.
+ */
+const EASING: [number, Strength][] = [
+  [400, 'hard'],
+  [1200, 'medium'],
+];
+const eased = (spent: number): Strength => EASING.find(([until]) => spent < until)?.[1] ?? 'easy';
 
 async function selfPlay(
   executor: Executor,
   program: string,
   start: Match,
   max: number,
-  deadline: number,
-  strength: Strength = 'hard',
+  meter: Meter,
+  budget: Budget,
+  /** Without one, bots ease off as the match grows costly. */
+  strength?: Strength,
   /** Hears the match once, after its first few moves. */
   midway?: (m: Match) => Promise<void>,
 ): Promise<Match> {
   const batch = splitSummary(program).rules + BATCH;
+  const opened = meter.now();
   let match = start;
-  let size = 16;
-  let ceiling = 64;
+  // Small at first, so a costly bot doesn't waste a full budget.
+  let size = 2;
+  let ceiling = BATCH_MOVES;
   let calm = 0;
+  let level = strength ?? eased(0);
   while (!match.result) {
     if (match.seq >= max) throw new RulesError(`The game did not end in ${max} moves`);
-    if (Date.now() > deadline) throw new OutOfTime('Self-play took too long');
-    const n = Math.min(size, max - match.seq, midway ? 9 : size);
+    budget.check('Self-play took too long');
+    const began = meter.now();
+    const next = strength ?? eased(began - opened);
+    if (next !== level) {
+      level = next;
+      ceiling = BATCH_MOVES;
+    }
+    const n = Math.min(size, max - match.seq);
     let out: any;
-    const began = Date.now();
     try {
-      out = await executor.run(batch, [match, strength, n]);
+      out = await executor.run(batch, [match, level, n]);
     } catch (e) {
       if (kindOf(e) === 'budget' && n > 1) {
         // Each overrun wastes a full budget, so later batches stay well below this size.
@@ -196,17 +232,22 @@ async function selfPlay(
     } catch (e) {
       throw new RulesError((e as Error).message);
     }
+    const took = Math.max(1, meter.now() - began);
     match = checkAdvanced(match, out.match, out.played);
     if (!out.played && !match.result) throw new RulesError('Self-play made no progress');
-    if (midway && !match.result) await midway(match);
-    midway = undefined;
+    if (midway && !match.result && match.seq - start.seq >= 8) {
+      await midway(match);
+      midway = undefined;
+    }
     if (++calm >= 6) {
-      ceiling = Math.min(64, ceiling * 2);
+      ceiling = Math.min(BATCH_MOVES, ceiling * 2);
       calm = 0;
     }
-    // Time only picks how moves are grouped. Short batches rarely overrun.
-    const took = Math.max(1, Date.now() - began);
-    const fits = Math.max(1, Math.floor((out.played * BATCH_MS) / took));
+    // Short batches rarely overrun. Every run pays to load the program, so a
+    // batch gets at least that long again to play.
+    const load = Math.min(meter.least(), took);
+    const each = Math.max(took - load, took / 4) / out.played;
+    const fits = Math.max(1, Math.floor(Math.max(BATCH_MS - load, load) / each));
     size = Math.min(ceiling, size * 2, fits);
   }
   return match;
@@ -220,42 +261,144 @@ export const canSelfPlay = (m: Manifest) =>
 const needsContent = (m: Manifest) => !!m.daily && !m.daily.generated && !m.daily.optional;
 const mode = (m: Manifest) => (m.daily?.optional && !m.daily.generated ? false : undefined);
 
-async function summarize(rules: Rules, match: Match) {
-  if (!rules.summarize) return;
-  const view = await rules.call('view', { match, seat: null });
-  const named = (e: unknown) => {
-    if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
-    throw e;
-  };
-  await rules.summarize(match, view).catch(named);
-  if (!rules.widget) return;
-  const me = match.turn[0] ?? 0;
-  const seen = await rules.call('view', { match, seat: me });
-  const shown = await rules.widget(match, seen, me, true).catch(named);
-  // A sample of the moves on offer, since a board can offer hundreds.
-  const step = Math.max(1, Math.ceil(shown.moves.length / 8));
-  for (let i = 0; i < shown.moves.length; i += step) {
-    const r = await rules.call('move', { match, seat: me, move: shown.moves[i].move });
-    if (!r.ok) named(new RulesError(`The widget offers a refused move: ${r.reason}`));
+const named = (e: unknown): never => {
+  if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
+  throw e;
+};
+
+class Refused extends RulesError {}
+
+/** Tries a sample of the moves a widget offers, since there can be hundreds. */
+async function tryMoves(rules: Rules, match: Match, seat: Seat, moves: Move[], most: number) {
+  const step = Math.max(1, Math.ceil(moves.length / most));
+  for (let i = 0; i < moves.length; i += step) {
+    const r = await rules.call('move', { match, seat, move: moves[i] });
+    if (!r.ok) throw new Refused(`The widget offers seat ${seat} a refused move: ${r.reason}`);
   }
 }
 
+async function summarize(rules: Rules, match: Match) {
+  if (!rules.summarize) return;
+  const view = await rules.call('view', { match, seat: null });
+  await rules.summarize(match, view).catch(named);
+  if (!rules.widget) return;
+  for (let me = 0; me < match.seats.length; me++) {
+    const seen = await rules.call('view', { match, seat: me });
+    const shown = await rules.widget(match, seen, me, true).catch(named);
+    await tryMoves(rules, match, me, widgetMoves(shown), 8).catch(named);
+  }
+}
+
+/** How much of a widget's play at tables is tried. */
+const TABLE_TRIES = { settings: 8, moves: 12, seats: 4, sample: 3 };
+
+/** Each other value of each setting, one at a time. */
+function otherSettings(m: Manifest): Settings[] {
+  const out: Settings[] = [];
+  for (const [id, s] of Object.entries(m.settings)) {
+    const values: SettingValue[] =
+      s.type === 'choice'
+        ? s.options.map((o) => o.value)
+        : s.type === 'number'
+          ? [s.min, s.max]
+          : [!s.default];
+    for (const v of new Set(values)) if (v !== s.default) out.push({ [id]: v });
+  }
+  const step = Math.max(1, Math.ceil(out.length / TABLE_TRIES.settings));
+  return out.filter((_, i) => i % step === 0);
+}
+
+/** Plays a few moves from every seat through the widget, as people at a table would. */
+async function playWidget(rules: Rules, m: Manifest, start: Match, budget: Budget) {
+  let match = start;
+  const n = match.seats.length;
+  const tried = new Set<Seat>();
+  const look = async (seat: Seat, setup = false) =>
+    rules.widget!(match, await stateSeen(rules, match, seat, m.hasView), seat, setup);
+  // Seats spread around a large table, and whoever moves first.
+  const shown = new Set(match.turn.slice(0, 1));
+  const few = Math.min(n, TABLE_TRIES.seats);
+  for (let i = 0; i < few; i++) shown.add(Math.floor((i * n) / few));
+  for (const seat of shown) await look(seat, true);
+  const most = Math.max(TABLE_TRIES.moves, 2 * n);
+  for (let i = 0; i < most && !match.result && match.turn.length; i++) {
+    budget.check('Trying the widget took too long');
+    const seat = match.turn.find((s) => !tried.has(s)) ?? match.turn[i % match.turn.length];
+    const moves = widgetMoves(await look(seat));
+    if (!tried.has(seat)) await tryMoves(rules, match, seat, moves, TABLE_TRIES.sample);
+    tried.add(seat);
+    // Spread over the moves on offer, the same way each time.
+    const move =
+      moves[(i * 7 + 3) % Math.max(1, moves.length)] ??
+      (m.hasBot ? await rules.call('bot', { match, seat, strength: 'easy' }) : null);
+    if (!move) break;
+    const r = await rules.call('move', { match, seat, move });
+    if (!r.ok)
+      throw moves.length
+        ? new Refused(`The widget offers seat ${seat} a refused move: ${r.reason}`)
+        : new RulesError(`The bot made an illegal move: ${r.reason}`);
+    match = r.match;
+  }
+  for (const seat of shown) await look(seat);
+}
+
+/**
+ * Plays the widget from every seat of a table and across its settings. The
+ * widget may leave out other settings, which then open the full game.
+ */
+async function tryTables(rules: Rules, m: Manifest, budget: Budget) {
+  const seats = seatsFor(m, tableMinimum(m));
+  const begin = async (settings?: Settings) =>
+    (await play(rules, { seats, settings, daily: false })).match;
+  const first = await begin();
+  await playWidget(rules, m, first, budget).catch(named);
+  const unfit: string[] = [];
+  let others = 0;
+  for (const settings of otherSettings(m)) {
+    const [[id, value]] = Object.entries(settings);
+    const said = `${id} = ${value}`;
+    // Settings the rules refuse on their own are no fault of the widget.
+    const start = await begin(settings).catch((e) => {
+      if (e instanceof RulesError) return null;
+      throw e;
+    });
+    if (!start) continue;
+    try {
+      await playWidget(rules, m, start, budget);
+      others++;
+    } catch (e) {
+      if (e instanceof OutOfTime) break;
+      if (e instanceof Refused) named(new RulesError(`${e.message} (${said})`));
+      if (!(e instanceof RulesError)) throw e;
+      unfit.push(`${said} (${e.message})`);
+    }
+  }
+  if (unfit.length) warn(`summary.ts: The widget can't show tables with ${unfit.join(', ')}`);
+  if (m.hasView)
+    await rules.widget!(
+      first,
+      await rules.call('view', { match: first, seat: null }),
+      0,
+      false,
+      true,
+    ).catch((e) => {
+      if (!(e instanceof RulesError)) throw e;
+      warn(`summary.ts: The widget can't show what spectators see: ${e.message}`);
+    });
+  return `${seats} seats${others ? `, ${others} other setting${others === 1 ? '' : 's'}` : ''}`;
+}
+
 /** Lets bots finish one match in the sandbox and returns its length in moves. */
-export async function autoplayInSandbox(
+async function autoplay(
   executor: Executor,
   program: string,
-  {
-    seats,
-    max = CHECK_LIMITS.moves,
-    deadline = Infinity,
-    data,
-  }: { seats?: number; max?: number; deadline?: number; data?: DataFiles } = {},
+  rules: Rules,
+  manifest: Manifest,
+  { seats, max, meter, budget }: { seats?: number; max: number; meter: Meter; budget: Budget },
 ): Promise<number> {
-  const rules = sandboxRules(executor, program, data && loaderOf(data));
-  const manifest = await rules.call('describe', {});
   const m = await play(rules, { seats, daily: mode(manifest) });
   const midway = rules.summarize && ((at: Match) => summarize(rules, at));
-  const end = await selfPlay(executor, program, m.match, max, deadline, 'hard', midway);
+  const end = await selfPlay(executor, program, m.match, max, meter, budget, undefined, midway);
   await rules.call('entries', { match: end });
   await summarize(rules, end);
   return end.seq;
@@ -273,7 +416,8 @@ async function startAll(rules: Rules, m: Manifest) {
     if (t.result) throw new Error('The game is over before anyone moves. Check setup and end.');
     await t.view(null);
     await summarize(rules, t.match);
-    for (let s = 0; s < seats; s++) await t.view(s);
+    // Without a view every seat sees the same state.
+    for (let s = 0; s < (m.hasView === false ? 1 : seats); s++) await t.view(s);
     if (m.realtime)
       await t.advance(Array.from({ length: Math.min(30, m.realtime.maxSteps) }, () => []));
   }
@@ -283,7 +427,7 @@ async function startAll(rules: Rules, m: Manifest) {
 const TRIES = 16;
 
 /** Starts matches on several days and with each choice of each setting. */
-async function tryData(rules: Rules, m: Manifest, data: DataFiles, deadline: number) {
+async function tryData(rules: Rules, m: Manifest, data: DataFiles, budget: Budget) {
   const days = Object.keys(data)
     .map(dayOfKey)
     .filter((d) => d !== null);
@@ -297,7 +441,7 @@ async function tryData(rules: Rules, m: Manifest, data: DataFiles, deadline: num
     if (s.type === 'choice')
       for (const o of s.options) tries.push({ settings: { [id]: o.value }, daily: false });
   for (const t of tries) {
-    if (Date.now() > deadline) throw new OutOfTime('Trying the data took too long');
+    budget.check('Trying the data took too long');
     const match = await play(rules, t);
     await match.view(0);
   }
@@ -326,11 +470,20 @@ async function runCompiled(
   list: Compiled[],
   executor: Executor,
   max: number,
-  deadline: number,
+  budget: Budget,
   problems: Problem[],
   data?: DataFiles,
 ): Promise<TestResult[]> {
   const results: TestResult[] = [];
+  const late = () => {
+    try {
+      budget.check('The tests took too long');
+      return false;
+    } catch (e) {
+      if (e instanceof OutOfTime) return true;
+      throw e;
+    }
+  };
   for (const t of list) {
     if ('problems' in t) {
       problems.push(...t.problems);
@@ -341,7 +494,7 @@ async function runCompiled(
       results.push({ file: t.file, name, error });
       problems.push({ file: t.file, message: `${name}: ${error}` });
     };
-    if (Date.now() > deadline) {
+    if (late()) {
       fail(t.file, 'The tests took too long');
       return results;
     }
@@ -363,7 +516,7 @@ async function runCompiled(
         fail(name, `A game can run at most ${max} tests`);
         return results;
       }
-      if (Date.now() > deadline) {
+      if (late()) {
         fail(name, 'The tests took too long');
         return results;
       }
@@ -390,7 +543,7 @@ export interface Checked {
 export async function checkGame(
   files: GameSource,
   kit: KitBuild,
-  executor: Executor,
+  given: Metered,
   o: CheckOptions = {},
 ): Promise<Checked> {
   const limits = { ...CHECK_LIMITS, ...o.limits };
@@ -406,7 +559,7 @@ export async function checkGame(
   let game: PackedGame;
   let compiled: Compiled[] = [];
   try {
-    game = await packGame(files, kit, executor, {
+    game = await packGame(files, kit, given, {
       data: o.data,
       compiled: async () => {
         compiled = await compileTests(files, kit, o.data);
@@ -422,7 +575,12 @@ export async function checkGame(
   }
   checks.push({ id: 'build', title: 'Builds', status: 'pass' });
 
-  const deadline = Date.now() + limits.ms;
+  const meter = createMeter(
+    given,
+    limits.waitMs === undefined ? undefined : limits.waitMs / limits.ms,
+  );
+  const executor = meter.on();
+  const budget = meter.budget(limits.ms);
   const step = async (
     id: string,
     title: string,
@@ -451,7 +609,12 @@ export async function checkGame(
 
   const m = game.manifest;
   const data = o.data && Object.keys(o.data).length ? o.data : undefined;
-  const rules = sandboxRules(executor, game.rules, data && loaderOf(data));
+  const loaded = sandboxRules(executor, game.rules, data && loaderOf(data));
+  // Building described the game already.
+  const rules: Rules = {
+    ...loaded,
+    call: (op, input) => (op === 'describe' ? Promise.resolve(m as any) : loaded.call(op, input)),
+  };
 
   const started = await step('start', 'Starts', async () => {
     if (needsContent(m)) return false;
@@ -459,7 +622,7 @@ export async function checkGame(
     return undefined;
   });
 
-  if (data) await step('data', 'Loads its data', () => tryData(rules, m, data, deadline));
+  if (data) await step('data', 'Loads its data', () => tryData(rules, m, data, budget));
 
   await step('boards', 'Leaderboards', async () => {
     if (!m.boards.length) return false;
@@ -474,9 +637,9 @@ export async function checkGame(
   if (compiled.length) {
     tests = await runCompiled(
       compiled,
-      o.testExecutor ?? executor,
+      o.testExecutor ? meter.on(o.testExecutor) : executor,
       limits.tests,
-      deadline,
+      budget,
       problems,
       data,
     );
@@ -491,20 +654,27 @@ export async function checkGame(
 
   await step('selfplay', 'Bots finish a game', async () => {
     if (!started || !canSelfPlay(m)) return false;
-    const opts = { max: limits.moves, deadline, data };
-    const moves = await autoplayInSandbox(executor, game.rules, opts);
+    const opts = { max: limits.moves, meter, budget };
+    const moves = await autoplay(executor, game.rules, rules, m, opts);
     if (m.seats.max > m.seats.min)
-      await autoplayInSandbox(executor, game.rules, { ...opts, seats: m.seats.max });
+      await autoplay(executor, game.rules, rules, m, { ...opts, seats: m.seats.max });
     return `${moves} moves`;
   });
 
-  for (const x of o.extra ?? []) await step(x.id, x.title, () => x.run(game, files, o.owner));
+  if (rules.widget && hasTables(m) && !m.realtime)
+    await step('widget', 'Widget plays from every seat', async () => {
+      if (!started) return false;
+      return tryTables(rules, m, budget);
+    });
+
+  for (const x of o.extra ?? [])
+    await step(x.id, x.title, () => x.run(game, files, o.owner, meter));
   if (o.scan && checks.every((c) => c.status !== 'fail'))
     await scanGame(game, executor, o.scan, {
       step,
+      budget: meter.budget,
       play: (start, until, strength) =>
-        selfPlay(executor, game.rules, start, limits.moves, until, strength),
-      outOfTime: (e) => e instanceof OutOfTime,
+        selfPlay(executor, game.rules, start, limits.moves, meter, until, strength),
       kindOf,
       files,
     });

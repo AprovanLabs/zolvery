@@ -5,10 +5,20 @@ struct APIError: LocalizedError {
   var status: Int
   var message: String
   var code: String?
+  /// Why no answer came.
+  var cause: URLError.Code?
   var errorDescription: String? { message }
   var offline: Bool { status == 0 || status == 502 || status == 503 || status == 504 }
   /// The site can sort this out: signing in, joining as a guest, or accepting terms.
   var needsSite: Bool { status == 401 || status == 403 }
+}
+
+/// Leaves a redirect as the answer, so nothing sent goes on to another address.
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+  ) { completionHandler(nil) }
 }
 
 /// Calls the server with the shared session.
@@ -19,22 +29,27 @@ final class API {
   let surface: Surface
   private let session: URLSession
 
-  init(site: Site = .current, surface: Surface = .app) {
+  init(
+    site: Site = .current, surface: Surface = .app, patience: TimeInterval = 15,
+    config c: URLSessionConfiguration = .ephemeral, redirects: Bool = true
+  ) {
     self.site = site
     self.surface = surface
     vault = Vault(site: site)
-    let c = URLSessionConfiguration.ephemeral
     c.httpCookieStorage = nil
     c.httpShouldSetCookies = false
-    c.timeoutIntervalForRequest = 15
+    c.timeoutIntervalForRequest = patience
     c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)"]
-    session = URLSession(configuration: c)
+    session = URLSession(configuration: c, delegate: redirects ? nil : NoRedirects(), delegateQueue: nil)
   }
 
   var credential: Credential? { Credential.current(in: vault) }
 
-  func data(_ path: String, body: [String: Any]? = nil, signed: Bool = true) async throws -> Data {
+  func data(
+    _ path: String, body: [String: Any]? = nil, signed: Bool = true, headers: [String: String] = [:]
+  ) async throws -> Data {
     var r = URLRequest(url: site.url(path))
+    for (name, value) in headers { r.setValue(value, forHTTPHeaderField: name) }
     if signed, let c = credential {
       r.setValue("\(site.cookieName)=\(c.token)", forHTTPHeaderField: "Cookie")
     }
@@ -50,7 +65,9 @@ final class API {
       data = got.0
       response = got.1
     } catch {
-      throw APIError(status: 0, message: "Can't reach Zolvery. Check your connection.")
+      throw APIError(
+        status: 0, message: "Can't reach Zolvery. Check your connection.",
+        cause: (error as? URLError)?.code)
     }
     let http = response as? HTTPURLResponse
     let status = http?.statusCode ?? 0

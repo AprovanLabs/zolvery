@@ -11,16 +11,21 @@ import {
   isWidgetEntry,
   isWidgetId,
   isWidgetKey,
+  isWidgetStageCell,
   LATEST_WIDGET,
+  WIDGET_STAGE as S,
   tableWidget,
   WIDGET_ACTION_ICONS,
   WIDGET_CARD_ICONS,
   WIDGET_LEVEL,
   WIDGET_LEVEL_HEADER,
+  WIDGET_STAGE_LEVEL,
   type WidgetCatalog,
   type WidgetKey,
   type WidgetListing,
   type WidgetSame,
+  type WidgetSpot,
+  type WidgetStage,
   type WidgetState,
   type WidgetTap,
   widgetLevel,
@@ -28,19 +33,11 @@ import {
 
 const fixtures = JSON.parse(readFileSync('docs/widget-fixtures.json', 'utf8'));
 const { unknown, unknownCard, ...known } = fixtures.states;
-/** What the bar under the board reads. */
-type Shown = WidgetState & {
-  pieces?: string[];
-  up?: number;
-  winner?: number;
-  scores?: number[];
-  note?: string;
-};
-const states = known as Record<string, Shown>;
+const states = known as Record<string, WidgetState>;
 
 /** Fails to compile when a field is missing here. */
 const fields = <T>(all: Record<keyof T, true>) => Object.keys(all);
-const TAP = fields<WidgetTap>({ token: true, cell: true, action: true, push: true });
+const TAP = fields<WidgetTap>({ token: true, cell: true, action: true, push: true, room: true });
 const ADDED = fields<
   Pick<WidgetState, 'opens' | 'title' | 'result' | 'refresh' | 'action' | 'card'>
 >({ opens: true, title: true, result: true, refresh: true, action: true, card: true });
@@ -62,7 +59,7 @@ const listing = (g: WidgetListing) => {
 
 it('answers older and unreadable clients at level 1', () => {
   for (const h of [undefined, '', '1', '0', 'two', '2.5', ['2']]) expect(widgetLevel(h)).toBe(1);
-  for (const h of ['2', '3']) expect(widgetLevel(h)).toBe(2);
+  for (const h of ['2', String(WIDGET_STAGE_LEVEL), '4']) expect(widgetLevel(h)).toBe(2);
 });
 
 it('keeps entries apart from games', () => {
@@ -80,6 +77,65 @@ it('documents the constants clients copy', () => {
     expect(doc).toContain(s);
   for (const icon of [...WIDGET_ACTION_ICONS, ...WIDGET_CARD_ICONS])
     expect(doc).toContain(`\`${icon}\``);
+});
+
+it('gives examples of stages', () => {
+  const doc = readFileSync('docs/widget-contract.md', 'utf8');
+  expect(doc.toLowerCase()).toContain(`${WIDGET_LEVEL_HEADER}: ${WIDGET_STAGE_LEVEL}`);
+  const STAGE = fields<WidgetStage>({
+    w: true,
+    h: true,
+    spots: true,
+    idle: true,
+    bare: true,
+    hideBar: true,
+    private: true,
+  });
+  const SPOT = fields<WidgetSpot>({
+    r: true,
+    label: true,
+    cell: true,
+    open: true,
+    again: true,
+    action: true,
+    round: true,
+  });
+  const { malformed, oddSpots, ...good } = fixtures.stages as Record<string, WidgetState>;
+  const stages = Object.values(good).map((s) => {
+    listing(s.game);
+    png(s.image);
+    expect(s.labels).toHaveLength(s.rows * s.cols);
+    return s.stage!;
+  });
+  const spots = stages.flatMap((s) => s.spots);
+  for (const [names, seen] of [
+    [STAGE, new Set(stages.flatMap(Object.keys))],
+    [SPOT, new Set(spots.flatMap(Object.keys))],
+  ] as const)
+    for (const f of names) {
+      expect(seen).toContain(f);
+      expect(doc).toContain(`\`${f}\``);
+    }
+  for (const s of stages) {
+    expect(Math.max(s.w, s.h)).toBeLessThanOrEqual(S.side);
+    expect(Math.max(s.w / s.h, s.h / s.w)).toBeLessThanOrEqual(S.ratio);
+    expect(s.spots.length).toBeLessThanOrEqual(S.spots);
+    if (s.idle !== undefined) expect(isWidgetStageCell(s.idle)).toBe(true);
+    for (const p of s.spots) {
+      const [x, y, w, h] = p.r;
+      expect(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= s.w && y + h <= s.h).toBe(true);
+      expect(
+        [p.cell, p.open, p.again, p.action].filter((v) => v !== undefined).length,
+      ).toBeLessThan(2);
+      if (p.cell !== undefined) expect(isWidgetStageCell(p.cell)).toBe(true);
+      if (p.open) page(p.open);
+      if (p.action !== undefined) expect(isWidgetAction(p.action)).toBe(true);
+    }
+  }
+  expect(stages.some((s) => s.spots.length === S.spots)).toBe(true);
+  expect(malformed!.stage!.w).toBe(0);
+  expect(oddSpots!.stage!.spots.length).toBeGreaterThan(1);
+  for (const n of [-1, 1.5, S.cellMax + 1, '1']) expect(isWidgetStageCell(n)).toBe(false);
 });
 
 it('gives examples of keys, lists, and requests', () => {

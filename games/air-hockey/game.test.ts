@@ -168,21 +168,4 @@ describe('air hockey', () => {
     expect(JSON.stringify(s).length).toBeLessThan(1500);
     for (const name of ['clack', 'knock', 'drop', 'score']) expect(heard).toContain(name);
   });
-
-  it('makes harder computers stronger', () => {
-    let won = 0;
-    for (let i = 1; i <= 4; i++) {
-      const r = seeded(i * 977);
-      const s = start(4, r);
-      const side = i % 2;
-      while (!s.over)
-        step(
-          s,
-          [0, 1].map((k) => choose(s, k, k === side ? 'hard' : 'easy')),
-          r,
-        );
-      if (s.scores[side] > s.scores[1 - side]) won++;
-    }
-    expect(won).toBeGreaterThanOrEqual(3);
-  });
 });

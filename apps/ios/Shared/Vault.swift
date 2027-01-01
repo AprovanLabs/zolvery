@@ -2,10 +2,15 @@ import Foundation
 import Security
 import os
 
-/// Small items the app and its Messages extension share through one keychain group.
+/// Small items the app and its extensions share through one keychain group.
 struct Vault {
   let site: Site
   var group: String? = Bundle.main.object(forInfoDictionaryKey: "ZolveryKeychain") as? String
+
+  /// The one group the widget can read. The session never goes here.
+  var forWidget: Vault {
+    Vault(site: site, group: Bundle.main.object(forInfoDictionaryKey: "ZolveryWidgetKeychain") as? String)
+  }
 
   private func query(_ key: String, shared: Bool) -> [String: Any] {
     var q: [String: Any] = [
@@ -77,7 +82,10 @@ struct Credential: Codable, Equatable {
 /// Timings and errors for the device log. Holds no tokens and no names.
 enum Journal {
   private static let log = Logger(subsystem: "app.aprovan.zolvery", category: "journal")
-  private static let side = Bundle.main.bundlePath.hasSuffix(".appex") ? "chat" : "app"
+  private static let side: String = {
+    let path = Bundle.main.bundlePath
+    return path.hasSuffix("Widget.appex") ? "widget" : path.hasSuffix(".appex") ? "chat" : "app"
+  }()
 
   static func note(_ text: String) {
     log.notice("[zolvery] \(side, privacy: .public): \(text, privacy: .public)")

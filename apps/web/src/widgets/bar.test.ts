@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
+import type { WidgetPicture, WidgetState } from 'zolvery/platform';
 import { ApiFailure } from '../app/api';
-import { type BarPicture, type BarState, barOf, troubleOf } from './bar';
+import { barOf, troubleOf } from './bar';
 
-const pic = (p: Partial<BarPicture> = {}): BarPicture => ({
+const pic = (p: Partial<WidgetPicture> = {}): WidgetPicture => ({
   image: '',
   rows: 1,
   cols: 1,
@@ -14,7 +15,7 @@ const pic = (p: Partial<BarPicture> = {}): BarPicture => ({
   won: false,
   ...p,
 });
-const state = (p: Partial<BarState> = {}): BarState => ({
+const state = (p: Partial<WidgetState> = {}): WidgetState => ({
   ...pic(),
   v: 1,
   game: { slug: 'g', name: 'Chess', icon: null, path: '/play/g' },
@@ -22,11 +23,11 @@ const state = (p: Partial<BarState> = {}): BarState => ({
   pieces: ['a', 'b'],
   ...p,
 });
-const bar = (p: Partial<BarState>) => {
+const bar = (p: Partial<WidgetState>) => {
   const s = state(p);
   return barOf(s, s, 'Chess');
 };
-const looks = (p: Partial<BarState>) => {
+const looks = (p: Partial<WidgetState>) => {
   const b = bar(p);
   return [b.me.look, b.them?.look, b.words];
 };
@@ -62,7 +63,7 @@ it('shows scores and one opponent', () => {
 });
 
 it('reads older answers from their status', () => {
-  const old = (p: Partial<BarState>) => looks({ pieces: undefined, ...p });
+  const old = (p: Partial<WidgetState>) => looks({ pieces: undefined, ...p });
   expect(bar({ pieces: undefined }).me.piece).toBeNull();
   expect(old({})).toEqual(['active', 'waiting', 'Chess']);
   expect(old({ status: 'Choose where to move', holding: true })[2]).toBe('Chess');

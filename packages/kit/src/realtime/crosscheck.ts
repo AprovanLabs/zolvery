@@ -2,9 +2,10 @@
 // a device, must replay to the same state in the sandbox, within budget.
 import type { PackedGame } from '../compile';
 import type { ExtraCheck } from '../maker/check';
+import { type Meter, OutOfTime } from '../maker/clock';
 import { isVersus } from '../runtime/manifest';
 import type { Match, MatchConfig } from '../runtime/protocol';
-import { type Executor, loaderOf, type Rules, sandboxRules } from '../runtime/rules';
+import { loaderOf, type Rules, sandboxRules } from '../runtime/rules';
 import { VERSUS } from './link';
 import { unsteady } from './scan';
 import { REPLAY, replayBots, replayTape, sparring, type Tape } from './tape';
@@ -21,7 +22,7 @@ export const SAMPLE_BUDGET = {
   least: 100,
   /** Ticks shared among all chunks of a run. */
   total: 3000,
-  /** Wall-clock backstop. */
+  /** Most time the runs of one sample may take. */
   ms: 8000,
   /**
    * Most ticks for one short chunk of a match for several seats. Devices
@@ -76,24 +77,33 @@ async function recordHere(rules: Rules, start: Match, guard: () => void): Promis
  * natively, so there it comes from the maker's device. Without one, the check
  * still requires a sample run to finish within budget.
  */
-export function crossCheck(executor: Executor, record: Recorder): ExtraCheck {
+export function crossCheck(record: Recorder): ExtraCheck {
   return {
     id: 'replay',
     title: 'Replays the same everywhere',
-    async run(game, _files, owner) {
+    async run(game, _files, owner, meter: Meter) {
       const { manifest, rules: program } = game;
       if (!manifest.realtime) return false;
       const bad = unsteady(program);
       if (bad) throw new Error(bad);
       const config = sampleConfig(manifest);
       if (!config) return false;
+      const executor = meter.on();
+      const budget = meter.budget(SAMPLE_BUDGET.ms);
+      const guard = () => {
+        try {
+          budget.check('The sample run took too long');
+        } catch (e) {
+          if (e instanceof OutOfTime) explain({ kind: 'budget' });
+          throw e;
+        }
+      };
 
       if (isVersus(manifest)) {
         const rules = sandboxRules(
           { run: (p, a) => executor.run(p, a, { ticks: SAMPLE_BUDGET.versus }) },
           program,
         );
-        const deadline = Date.now() + SAMPLE_BUDGET.ms;
         const start = await sandboxRules(executor, program).call('start', config).catch(explain);
         if (start.result) throw new Error('This game is over before it starts');
         const recorded = await record(game, config, owner);
@@ -110,7 +120,7 @@ export function crossCheck(executor: Executor, record: Recorder): ExtraCheck {
           VERSUS.chunk,
           (m) => {
             if (trace && markOf(m) !== trace.marks[n++]) drift(m.step);
-            if (Date.now() > deadline) explain({ kind: 'budget' });
+            guard();
           },
         ).catch(explain);
         if (trace && n !== trace.marks.length) drift(end.step);
@@ -121,10 +131,6 @@ export function crossCheck(executor: Executor, record: Recorder): ExtraCheck {
       const B = SAMPLE_BUDGET;
       const ticks = Math.max(B.least, Math.min(B.chunk, Math.floor(B.total / chunks)));
       const rules = sandboxRules({ run: (p, a) => executor.run(p, a, { ticks }) }, program);
-      const deadline = Date.now() + B.ms;
-      const guard = () => {
-        if (Date.now() > deadline) explain({ kind: 'budget' });
-      };
 
       const full = sandboxRules(executor, program, loaderOf(game.data ?? {}));
       const start = await full.call('start', config).catch(explain);

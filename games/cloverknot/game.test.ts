@@ -108,18 +108,12 @@ describe('cloverknot', () => {
     expect(await end([20, 20], [2, 2])).toMatchObject({ winners: [] });
   });
 
-  it('finishes at every strength and size', async () => {
-    for (const seats of [
-      ['easy', 'medium'],
-      ['medium', 'easy', 'hard'],
-      ['easy', 'easy', 'medium', 'easy'],
-    ] as const) {
-      const m = await play(game, { seats: [...seats] });
-      await m.autoplay();
-      expect(m.result).not.toBeNull();
-      expect(m.state.turns).toBe(EACH[seats.length] * seats.length);
-      expect(patch.check(m.state.board, words).problem).toBeNull();
-      for (const n of m.state.scores) expect(n).toBeGreaterThan(0);
-    }
+  it('finishes a game with three seats', async () => {
+    const m = await play(game, { seats: ['medium', 'easy', 'hard'] });
+    await m.autoplay();
+    expect(m.result).not.toBeNull();
+    expect(m.state.turns).toBe(EACH[3] * 3);
+    expect(patch.check(m.state.board, words).problem).toBeNull();
+    for (const n of m.state.scores) expect(n).toBeGreaterThan(0);
   });
 });

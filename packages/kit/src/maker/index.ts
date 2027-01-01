@@ -25,4 +25,5 @@ export async function previewGame(
 }
 export * from '../realtime/crosscheck';
 export * from '../realtime/native';
+export * from './clock';
 export * from './topics';

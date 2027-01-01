@@ -148,7 +148,7 @@ const steps = {
         statuses[status] = (statuses[status] ?? 0) + 1;
       }
     };
-    // The built-in game that takes longest to check.
+    // A built-in game whose checks take a while.
     const draft = await ok('/api/remix/yacht-dice', {}, players[1]);
     const began = Date.now();
     await Promise.all([

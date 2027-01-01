@@ -1,6 +1,12 @@
 // The home screen widget in a browser, drawn from the same picture and taps.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { WidgetCatalog, WidgetListing, WidgetTap } from 'zolvery/platform';
+import type {
+  WidgetCatalog,
+  WidgetListing,
+  WidgetPicture,
+  WidgetState,
+  WidgetTap,
+} from 'zolvery/platform';
 import { botWait } from 'zolvery/runtime';
 import { api, explain, useApi } from '../app/api';
 import type { IconName } from '../app/icons';
@@ -8,7 +14,7 @@ import { recall, remember } from '../app/memory';
 import { botDelay, hurry } from '../app/prefer';
 import { Link, navigate, type Params } from '../app/router';
 import { ButtonLink, Chips, Icon, Load, Notice, Page, Spinner } from '../app/ui';
-import { type BarPicture, type BarState, barOf, type Side, TROUBLE, troubleOf } from './bar';
+import { barOf, type Side, TROUBLE, troubleOf } from './bar';
 import './widgets.css';
 
 const png = (image: string) => `data:image/png;base64,${image}`;
@@ -96,8 +102,8 @@ function Empty({ failed, retry }: { failed: Failed; retry: () => void }) {
 
 function Widget({ game }: { game: WidgetListing }) {
   const key = `widget.${game.slug}`;
-  const [state, setState] = useState<BarState | null>(null);
-  const [shown, setShown] = useState<BarPicture | null>(null);
+  const [state, setState] = useState<WidgetState | null>(null);
+  const [shown, setShown] = useState<WidgetPicture | null>(null);
   const [busy, setBusy] = useState<number | 'all' | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const live = useRef(true);
@@ -110,7 +116,7 @@ function Widget({ game }: { game: WidgetListing }) {
       setBusy(tap.cell ?? 'all');
       setFailed(null);
       try {
-        const next = await api<BarState>(`/widgets/${encodeURIComponent(game.slug)}`, tap);
+        const next = await api<WidgetState>(`/widgets/${encodeURIComponent(game.slug)}`, tap);
         remember(key, next.token);
         const pieces = Array.isArray(next.pieces) ? next.pieces.slice(0, 4) : [];
         await Promise.all([next.image, next.before?.image, ...pieces].map((i) => i && decoded(i)));

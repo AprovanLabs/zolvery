@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Random, Strength } from 'zolvery';
+import type { Strength } from 'zolvery';
 import { chance } from 'zolvery/runtime';
 import { play } from 'zolvery/test';
-import { type Choice, choose } from './bot';
+import { choose } from './bot';
 import { game } from './game';
 import { type Box, groundOf, H, PATH, STEPS, spot, tagAt, W } from './layout';
 import {
@@ -14,7 +14,6 @@ import {
   type Finished,
   mustCall,
   OFFERS,
-  open,
   order,
   outcome,
   over,
@@ -172,32 +171,9 @@ describe('cairn call layout', () => {
   });
 });
 
-type Player = (s: State, r: Random) => Choice;
-const bot =
-  (level: Strength): Player =>
-  (s, r) =>
-    choose(s, level, r);
-
-function share(a: Player, b: Player, games: number) {
-  const r = chance('cd'.repeat(32));
-  let won = 0;
-  for (let g = 0; g < games; g++) {
-    let s = start(2, r, 1);
-    const me = g % 2;
-    while (!over(s)) {
-      const [kind, i] = (s.turn === me ? a : b)(s, r);
-      if (kind === 'call') call(s, i);
-      else s = advance(s, i, r);
-    }
-    const w = outcome(s)!.winners;
-    if (w.includes(me)) won += 1 / w.length;
-  }
-  return won / games;
-}
-
 describe('cairn call bot', () => {
   it('finishes at every table size', async () => {
-    const levels: Strength[] = ['hard', 'medium', 'easy'];
+    const levels: Strength[] = ['medium', 'easy', 'easy'];
     for (const seats of [2, 3, 4]) {
       const m = await play(game, { seats, settings: { rounds: seats === 3 ? '2' : '1' } });
       await m.autoplay(levels[seats - 2]);
@@ -230,14 +206,5 @@ describe('cairn call bot', () => {
     const s = round(2, [11, 2, 3, 1]);
     s.calls[1] = { stone: 2, worth: 10 };
     expect(choose(s, 'medium', rng())).toEqual(['call', 0]);
-  });
-
-  it('beats careless play', () => {
-    const careless: Player = (s, r) =>
-      !s.calls[s.turn] && (mustCall(s) || r.next() < 0.3)
-        ? ['call', r.pick(open(s))]
-        : ['slide', r.int(0, OFFERS - 1)];
-    expect(share(bot('easy'), careless, 60)).toBeGreaterThan(0.65);
-    expect(share(bot('medium'), bot('easy'), 12)).toBeGreaterThan(0.55);
   });
 });

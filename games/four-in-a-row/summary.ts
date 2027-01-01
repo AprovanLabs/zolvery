@@ -17,6 +17,7 @@ export default defineSummary<State>((s) => ({
 export const widget = defineWidget<State>({
   order: 3,
   view: (s) => ({
+    sides: [{ seat: 0 }, { seat: 1 }],
     // Every cell of a column drops there.
     moves: G.cells.flatMap((to) => {
       const col = G.col(to);
