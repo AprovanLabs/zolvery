@@ -13,6 +13,8 @@ test('the built rules worker runs a built game', async () => {
   );
   const rules = queue.rules(readFileSync(`dist/games/${game.version}/rules.js`, 'utf8'));
   expect(await rules.call('describe', {})).toEqual(game.manifest);
+  // The second run reuses the compiled rules.
+  expect(await rules.call('describe', {})).toEqual(game.manifest);
   await expect(queue.run('() => { for (;;); }', [])).rejects.toMatchObject({ kind: 'budget' });
   queue.close();
 });

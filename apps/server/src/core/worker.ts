@@ -6,14 +6,23 @@ export interface WorkerData {
   wasm: string;
   ticks: number;
   memoryBytes: number;
+  bytecodeCacheBytes: number;
+}
+
+/** What every rules worker starts with, on the server, in the build, and in tools. */
+export function workerData(wasm: string): WorkerData {
+  const { ticks, memoryBytes, bytecodeCacheBytes } = BUDGET.rules;
+  return { wasm, ticks, memoryBytes, bytecodeCacheBytes };
 }
 
 export function spawnWorker(file: URL, wasm: string): WorkerHandle {
-  const { ticks, memoryBytes, workerHeapMb } = BUDGET.rules;
   return connectWorker(
     new Worker(file, {
-      workerData: { wasm, ticks, memoryBytes } satisfies WorkerData,
-      resourceLimits: { maxOldGenerationSizeMb: workerHeapMb, maxYoungGenerationSizeMb: 8 },
+      workerData: workerData(wasm),
+      resourceLimits: {
+        maxOldGenerationSizeMb: BUDGET.rules.workerHeapMb,
+        maxYoungGenerationSizeMb: 8,
+      },
     }),
   );
 }
