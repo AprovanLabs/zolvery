@@ -734,7 +734,8 @@ details[open]::details-content {
   padding: 0;
 }
 .dialog-body {
-  flex: 1;
+  /* WebKit collapses a dialog body whose basis is 0. */
+  flex: 1 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
