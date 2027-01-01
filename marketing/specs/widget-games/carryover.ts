@@ -5,7 +5,7 @@ const show = (e: MiniStep) => `${e.move[1]} ${e.a.scores}+${e.a.taken}>${e.mid.t
 
 export default widgetVideo({
   concept: 'friends',
-  hook: 'Think twice before winning with a ten',
+  hook: 'The card you win with sets the next prize',
   caption: 'Win a trick with a ten and the next trick is worth ten points. Keep a hand going with a friend between errands.',
   caps: ['Win ten points with your ten', 'Now the next trick is worth ten too', 'Take that one in the app for the lead'],
   seed: 96, at: 4,
