@@ -137,6 +137,33 @@ it('blocks an anonymous author without naming them', async () => {
   expect((await blockedBy(a.app, a.ids.cy)).has(a.ids.ann)).toBe(true);
 });
 
+it('blocks an example on a ballot as it would an author', async () => {
+  await put('rate', 'ann', 'Mine', platformDay(), { examples: ['House one', 'House two'] });
+  const one = (await sheet('ann')).entries[0].id;
+  expect((await a.as('ann')('/blocks', { target: target(one) })).status).toBe(200);
+  const two = (await sheet('ann')).entries[0].id;
+  expect(two).not.toBe(one);
+  expect((await report('ann', two, { block: true })).status).toBe(200);
+  expect((await sheet('ann')).entries).toEqual([]);
+  expect(await cases()).toHaveLength(1);
+
+  const list = (await a.as('ann')('/blocks')).body;
+  expect(list).toMatchObject([
+    { name: 'A player you blocked', anonymous: true },
+    { name: 'A player you blocked', anonymous: true },
+  ]);
+  for (const b of list)
+    await a.as('ann')(`/blocks/${encodeURIComponent(b.id)}`, { blocked: false });
+  expect((await a.as('ann')('/blocks')).body).toEqual([]);
+  expect((await sheet('ann')).entries.map((e: any) => e.id)).toEqual([one]);
+
+  // Results name examples, and the block leaves the list.
+  await a.as('ann')('/blocks', { target: target(one) });
+  await a.app.store.run("UPDATE board_reactions SET value = 1 WHERE kind = 'blocked'");
+  expect((await a.as('ann')('/blocks')).body).toEqual([]);
+  expect((await sheet('ann')).entries).toEqual([]);
+});
+
 it('lets authors withdraw their entries for good', async () => {
   await a.play('ann', 'riddle', ['enter', 'Whiskers']);
   const link = await linkOf('riddle', 'ann');

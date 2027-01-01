@@ -26,7 +26,7 @@ Entries of [judged boards](../matches/README.md) get more. `BOARDS.oversight` (`
 
 ## Blocking
 
-Blocking removes a player's profile picture, results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md) and in invitations. Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. On a judged board, a judge can block an anonymous author with `POST /api/blocks` or `block` in a report. Until that round's results are out, the list shows an alias marked `anonymous` and the block applies only to boards. Other ballots refuse such blocks, because the block list would name the author.
+Blocking removes a player's profile picture, results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md) and in invitations. Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. On a judged board, a judge can block an anonymous author with `POST /api/blocks` or `block` in a report. Until that round's results are out, the list shows an alias marked `anonymous` and the block applies only to boards. Ballots don't mark examples, so blocking one there looks the same: it keeps that example from the blocker and stays in the list until results come out. Other ballots refuse such blocks, because the block list would name the author.
 
 ## Use it from another feature
 

@@ -542,9 +542,23 @@ export default defineFeature({
         await mark(entryRow(game, board, player, day, period, example), hidden, by);
     });
 
+    // Examples pass for players' entries on a ballot, so blocking one looks the same.
+    const aliasOf = (entry: string) => `~${keyOf('block', entry)}`;
+    const blockedExamples = (viewer: string) => boards.oversight.blocked(viewer, MOD_LIMITS.blocks);
+
     /** With `veil`, the blocker doesn't learn who `player` is until then. */
-    async function block(viewer: string, player: string, on: boolean, veil?: number) {
+    async function block(
+      viewer: string,
+      player: string,
+      on: boolean,
+      veil?: number,
+      example?: string,
+    ) {
       if (!on) {
+        if (player.startsWith('~')) {
+          const hit = (await blockedExamples(viewer)).find((x) => aliasOf(x.id) === player);
+          if (hit) return boards.oversight.unblock(hit.id, viewer);
+        }
         await store.run(
           `DELETE FROM mod_blocks WHERE viewer = ? AND ((player = ? AND ${OPEN}) OR alias = ?)`,
           viewer,
@@ -560,8 +574,10 @@ export default defineFeature({
           'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
           viewer,
         ))!;
-        if (n >= ((await players.get(viewer))?.guest ? G.blocks : MOD_LIMITS.blocks))
+        const all = n + (await blockedExamples(viewer)).length;
+        if (all >= ((await players.get(viewer))?.guest ? G.blocks : MOD_LIMITS.blocks))
           throw new HttpError(409, 'You have blocked too many players');
+        if (example) return boards.oversight.block(example, viewer, veil ?? 0);
         const now = Date.now();
         if (veil && veil > now) {
           await store.run(
@@ -591,6 +607,14 @@ export default defineFeature({
         if (changes) await blockers.tell(viewer, player);
       });
     }
+
+    /** Blocks the author of an entry, or stands in for one an example lacks. */
+    const blockAuthor = (viewer: string, r: Row, found: Found, veiled: boolean) =>
+      r.player
+        ? block(viewer, r.player, true, veiled ? found.closes : undefined)
+        : r.example && found.id
+          ? block(viewer, r.example, true, found.closes, found.id)
+          : undefined;
 
     app.route(
       'POST /api/reports',
@@ -662,8 +686,7 @@ export default defineFeature({
             now,
           );
           if (found.id) await boards.oversight.report(found.id, actor.id!);
-          if (o.block === true && r.player)
-            await block(actor.id!, r.player, true, unnamed ? found.closes : undefined);
+          if (o.block === true) await blockAuthor(actor.id!, r, found, unnamed);
         });
         return { ok: true };
       },
@@ -686,11 +709,19 @@ export default defineFeature({
         const now = Date.now();
         const veiled = (r: (typeof rows)[number]) => !!r.alias && (r.veil ?? 0) > now;
         const names = await players.names(rows.filter((r) => !veiled(r)).map((r) => r.player));
-        return rows.map((r) =>
+        const unnamed = (id: string, at: number): Blocked => ({
+          id,
+          name: 'A player you blocked',
+          at,
+          anonymous: true,
+        });
+        const list = rows.map((r) =>
           veiled(r)
-            ? { id: r.alias!, name: 'A player you blocked', at: r.at, anonymous: true as const }
+            ? unnamed(r.alias!, r.at)
             : { id: r.player, name: names.get(r.player) ?? 'Hidden player', at: r.at },
         );
+        for (const x of await blockedExamples(actor.id!)) list.push(unnamed(aliasOf(x.id), x.at));
+        return list.sort((a, b) => b.at - a.at);
       },
       { allow: 'player.block' },
     );
@@ -703,9 +734,8 @@ export default defineFeature({
         const found: Found = {};
         const r = await resolve(actor, target, found);
         if (!found.id) throw new HttpError(400, "This entry's author can't be blocked here");
-        if (!r.player) throw new HttpError(400, 'There is nobody to block here');
         requireCan(actor, 'player.block', { ownerId: r.player });
-        await block(actor.id!, r.player, true, found.closes);
+        await blockAuthor(actor.id!, r, found, true);
         return { ok: true };
       },
       { allow: 'entry.report', bodyBytes: 1024 },

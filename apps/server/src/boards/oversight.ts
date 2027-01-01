@@ -22,6 +22,14 @@ export interface Oversight {
    * reported it that it is now held for review.
    */
   report(id: string, who: string): Promise<boolean>;
+  /**
+   * Keeps an example from `who`, as blocking its author would. It is listed
+   * until `until`, when its round's results come out.
+   */
+  block(id: string, who: string, until: number): Promise<void>;
+  /** Examples `who` blocked in rounds still open. */
+  blocked(who: string, limit: number): Promise<{ id: string; at: number }[]>;
+  unblock(id: string, who: string): Promise<void>;
   /** Lets a reported entry stand. Later reports don't hold it. */
   clear(id: string): Promise<void>;
   /** Takes `author`'s entry down for good. Their place in the round stays used. */
@@ -107,6 +115,19 @@ export function createOversight(
         if (changes) await taken(row, 'held');
         return changes > 0;
       }),
+
+    async block(id, who, until) {
+      if (await find(id)) await reacted.put(id, who, 'blocked', until);
+    },
+    blocked: (who, limit) =>
+      store.all<{ id: string; at: number }>(
+        `SELECT entry AS id, at FROM board_reactions
+         WHERE who = ? AND kind = 'blocked' AND value > ? ORDER BY at DESC LIMIT ?`,
+        who,
+        now(),
+        limit,
+      ),
+    unblock: (id, who) => reacted.drop(id, who, 'blocked'),
 
     clear: (id) =>
       store.tx(async () => {

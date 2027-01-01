@@ -9,7 +9,8 @@ import { key } from './standings';
  * What people do with shared entries. None of it changes a ranking.
  * `like` is appreciation, `answer` a late answer to a split entry, and `came`
  * marks someone who arrived through the author's own link. `reported` keeps
- * an entry from whoever reported it. `review` and `cleared` hold moderators'
+ * an entry from whoever reported it, and `blocked` keeps an example from whoever
+ * blocked its author, with the end of its round as `value`. `review` and `cleared` hold moderators'
  * decisions under `REVIEWER`.
  */
 export const REACTIONS_SQL = `
@@ -25,14 +26,17 @@ CREATE TABLE board_reactions (
 CREATE INDEX board_reactions_who ON board_reactions (who, kind);
 `;
 
-export type Reaction = 'like' | 'answer' | 'came' | 'reported' | 'review' | 'cleared';
+export type Reaction = 'like' | 'answer' | 'came' | 'reported' | 'blocked' | 'review' | 'cleared';
 
 /** Decisions moderators made together outlive any one of them. */
 export const REVIEWER = '~review';
 
-/** Leaves out entries `who` reported. `e` is the entry. */
+/** Reactions that keep an entry from whoever made them. */
+export const KEPT_AWAY = "('reported', 'blocked')";
+
+/** Leaves out entries `who` reported or blocked. `e` is the entry. */
 export const unreported = (who: string) => ({
-  sql: ` AND NOT EXISTS (SELECT 1 FROM board_reactions q WHERE q.entry = e.id AND q.who = ? AND q.kind = 'reported')`,
+  sql: ` AND NOT EXISTS (SELECT 1 FROM board_reactions q WHERE q.entry = e.id AND q.who = ? AND q.kind IN ${KEPT_AWAY})`,
   args: [who],
 });
 

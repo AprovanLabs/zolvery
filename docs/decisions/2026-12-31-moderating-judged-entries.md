@@ -11,12 +11,12 @@ Judged boards deal players' text and drawings to strangers, and showcases put th
 
 - Reporting an entry on a judged board hides it from the reporter at once, everywhere entries appear. "Personal information" joins the reasons.
 - Enough reports hold an entry out of sight until a moderator decides: at least three, and a tenth of the people who saw it. Reports from accounts under three days old count half. The reports stay open. Dismissing them puts the entry back and keeps later reports from holding it.
-- A judge may block an anonymous author. Until results are out, the block list shows "A player you blocked" under an alias, and the block applies only to boards, so nothing else gives the author away.
+- A judge may block an anonymous author. Until results are out, the block list shows "A player you blocked" under an alias, and the block applies only to boards, so nothing else gives the author away. Ballots don't mark [examples](2026-12-31-examples-for-every-prompt.md), so blocking one looks the same until results come out. Then that block leaves the list and the example stays away from the blocker.
 - Authors may withdraw their own entry. Its content, secret, and key are erased and its reports closed. The empty row stays, so the place in the round stays used.
 - Hiding a player removes their votes from open rounds for good.
 - A showcase shows only entries a moderator approved. The three best of each recent round wait in a new moderation area, `/moderation/entries`, which also lists every entry of one round and can pause a game.
 - Pausing a game stops new entries, ballots, deals, and shared links into open rounds. Players can still play.
-- Holds and withdrawals are further values of `hidden`, so every query that shows entries skips them. Reports and reviews are rows in `board_reactions`, and a pause is a reserved row in `board_epochs`. Only blocks needed new columns, both nullable.
+- Holds and withdrawals are further values of `hidden`, so every query that shows entries skips them. Reports, reviews, and blocked examples are rows in `board_reactions`, and a pause is a reserved row in `board_epochs`. Only blocks needed new columns, both nullable.
 
 ## Alternatives
 

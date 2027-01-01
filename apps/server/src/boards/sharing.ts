@@ -24,7 +24,7 @@ import { HttpError } from '../core/http';
 import type { BoardRef, DealtEntry, JudgedRanking, Ranked } from '../core/ranking';
 import { cache, namer } from '../core/shared';
 import { REVIEW_COLS, type ReviewRow, reviewed } from './oversight';
-import { authorLink, REVIEWER, type Reaction, reactions, unreported } from './reactions';
+import { authorLink, KEPT_AWAY, REVIEWER, type Reaction, reactions, unreported } from './reactions';
 import { key, SHOWN, WHERE } from './standings';
 
 const L = BUDGET.sharing;
@@ -428,7 +428,7 @@ export function createSharing(
     async reported(who, ids) {
       if (!ids.length) return new Set();
       const rows = await store.all<{ entry: string }>(
-        `SELECT entry FROM board_reactions WHERE who = ? AND kind = 'reported' AND entry IN (?)`,
+        `SELECT entry FROM board_reactions WHERE who = ? AND kind IN ${KEPT_AWAY} AND entry IN (?)`,
         who,
         ids,
       );

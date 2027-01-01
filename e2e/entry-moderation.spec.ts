@@ -9,7 +9,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => s?.close());
 
-const fixture = (name: string, more = '') =>
+const fixture = (name: string, more = '', board = '') =>
   s.custom(`
   import { Board, Button, defineGame } from 'zolvery';
   export const game = defineGame({
@@ -19,7 +19,7 @@ const fixture = (name: string, more = '') =>
     moves: { enter(s) { s.done = true; } },
     end: (s) => (s.done ? { winners: [0], label: 'All done' } : null),
     boards: { today: { title: 'Favorites', period: 'day', prompt: () => 'A windy cliff',
-      entry: () => 'The gulls hold still',
+      entry: () => 'The gulls hold still', ${board}
       votes: { style: 'rate', labels: ['Meh', 'Fine', 'Great'], ask: 'How is this line?', ${more} } } },
   });
   export default function View({ move, myTurn }) {
@@ -78,6 +78,21 @@ test('drops reported and blocked entries and withdraws an own one @phone', async
 
   await page.goto(`${s.url}/account`);
   await expect(page.getByText('Named once results are out')).toBeVisible();
+  await button(page, 'Unblock A player you blocked').click();
+  await expect(page.getByText('A player you blocked')).toHaveCount(0);
+});
+
+test('blocks an example like any other entry', async ({ page }) => {
+  const slug = await fixture('Coves', '', `examples: () => ['A line from the house'],`);
+  await signIn(page, 'lena');
+  await enter(page, slug);
+  const ballot = page.getByRole('region', { name: 'How is this line?' });
+  await expect(ballot.getByRole('article')).toContainText('A line from the house');
+  await button(page, 'Options for entry 1').click();
+  await button(page, /^Block this author/).click();
+  await button(page, 'Block').click();
+  await expect(page.getByText('No entries to judge yet.')).toBeVisible();
+  await page.goto(`${s.url}/account`);
   await button(page, 'Unblock A player you blocked').click();
   await expect(page.getByText('A player you blocked')).toHaveCount(0);
 });
