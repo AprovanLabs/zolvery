@@ -123,7 +123,7 @@ Aim for one tap per turn. Each tap is a request to the server.
 - `miniPlaces(cols, rows, at)` and `miniChain(order, loop)` build tracks.
 - `miniButton(label, move, id, a11y)` returns a `part` and its `moves`.
 - `miniRace(race, ctx, { moves, faces })` gives the dice, prompt, and moves of a race. Add `step` and `hits` to each move to mark the leading piece, the rearmost, and captures.
-- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts.
+- `miniTrick(ctx, { hand, trick, play, rules, last })` gives the trick, hand, prompt, and moves of a trick-taking game, and says which cards would win. `about(card, wins)` adds facts. It follows a `judge` in `rules`, as `rankRules` and `matchRules` give, and a null `winner` for a tied trick.
 - `miniSheet(sheet, { most, cols, tools })` gives tools and moves for a `sheetPuzzle`, and a `puzzle` for its controls. Pass `unit` as `useSheet` takes it, and `wrong` when a check counts something other than cells. A view that makes its own moves can take only `puzzle`.
 - `miniSteps(steps, { from })` gives the same for a `stepPuzzle`. Spread its result into the view. `from` keeps the steps before it, as in a puzzle of several rounds.
 - `miniBid(ctx, { bids, bid, pass, suits })` gives the bids on offer and their moves. With `suits`, a menu asks for the suit after the bid.

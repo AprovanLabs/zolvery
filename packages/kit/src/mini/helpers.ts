@@ -11,10 +11,10 @@ import {
   suitName,
   suitOf,
   type TrickRules,
-  trickWinner,
 } from '../play/cards';
 import { BINARY, type Faces, type Race, sumDice } from '../play/dice';
 import type { Sheet, Steps } from '../play/sheet';
+import { judgeTrick } from '../play/tricks';
 import type { Link, Places } from '../ui/points';
 import type {
   MiniA11y,
@@ -175,7 +175,8 @@ export function miniRace(
 
 /**
  * The trick, hand, prompt, and moves of a trick-taking game. While the trick
- * is empty, `last` shows the one just taken.
+ * is empty, `last` shows the one just taken. With a `judge` in `rules`, any
+ * card may be played unless `legal` says otherwise.
  */
 export function miniTrick(
   ctx: Pick<MiniContext, 'me' | 'myTurn' | 'result'> & { seats?: number },
@@ -186,14 +187,15 @@ export function miniTrick(
     rules?: TrickRules;
     legal?: readonly PlayingCard[];
     most?: number;
-    last?: { plays: readonly Play[]; winner: Seat } | null;
+    last?: { plays: readonly Play[]; winner: Seat | null } | null;
     center?: MiniStat;
     /** More facts about playing `card`, given whether it would win the trick so far. */
     about?: (card: PlayingCard, wins: boolean) => MiniA11y['about'];
   },
 ): MiniView & { parts: MiniPart[]; moves: MiniMove[] } {
   const rules = o.rules ?? {};
-  const legal = o.legal ?? followSuit(o.hand, o.trick, rules);
+  const judged = !!rules.judge;
+  const legal = o.legal ?? (judged ? o.hand : followSuit(o.hand, o.trick, rules));
   const past = !o.trick.length && o.last ? o.last : null;
   const trick = past ? past.plays : o.trick;
   const mine = ctx.myTurn && !ctx.result;
@@ -203,22 +205,28 @@ export function miniTrick(
     const led = o.trick[0] && suit(o.trick[0].card);
     prompt = !led
       ? past
-        ? `{${past.winner}} took it. Lead a card`
+        ? past.winner === null
+          ? 'A tie. Lead a card'
+          : `{${past.winner}} took it. Lead a card`
         : 'Lead a card'
-      : legal.length && suit(legal[0]) === led
-        ? `Follow ${suitName(led)}`
-        : rules.trump
-          ? `No ${suitName(led)}. Play any card`
-          : `No ${suitName(led)}. Throw one away`;
-  } else if (past) prompt = `{${past.winner}} took the trick`;
+      : judged
+        ? 'Play a card'
+        : legal.length && suit(legal[0]) === led
+          ? `Follow ${suitName(led)}`
+          : rules.trump
+            ? `No ${suitName(led)}. Play any card`
+            : `No ${suitName(led)}. Throw one away`;
+  } else if (past)
+    prompt = past.winner === null ? 'The trick was tied' : `{${past.winner}} took the trick`;
   const power = rules.power ?? rankValue;
   const led = o.trick[0] && suit(o.trick[0].card);
-  const best = trickWinner(o.trick, rules);
+  const best = judgeTrick(o.trick, rules);
   const face = (card: PlayingCard): PlayingCard | MiniFace =>
     rules.power || rules.suit ? { card, a11y: { value: power(card) } } : card;
   const told = (card: PlayingCard): MiniA11y => {
-    const wins = !!best && beats(card, best.card, led, rules);
-    const trump = !!rules.trump && suit(card) === rules.trump;
+    const tried = judged && led ? judgeTrick([...o.trick, { seat: ctx.me, card }], rules) : null;
+    const wins = judged ? tried?.seat === ctx.me : !!best && beats(card, best.card, led, rules);
+    const trump = !judged && !!rules.trump && suit(card) === rules.trump;
     return {
       label: `${led ? 'Play' : 'Lead'} the ${cardName(card).toLowerCase()}`,
       icon: 'card',
@@ -229,8 +237,10 @@ export function miniTrick(
             ? o.trick.length + 1 === ctx.seats
               ? 'wins the trick'
               : 'would win the trick so far'
-            : 'would not win the trick'),
-        led && suit(card) !== led && !trump && 'off suit',
+            : judged && !tried
+              ? 'would tie the trick'
+              : 'would not win the trick'),
+        led && !judged && suit(card) !== led && !trump && 'off suit',
         ...(o.about?.(card, wins) ?? []),
       ],
     };
@@ -240,14 +250,18 @@ export function miniTrick(
     a11y: best
       ? `{${best.seat}} {${best.seat}:are|is} winning the trick with the ${cardName(best.card).toLowerCase()}`
       : past
-        ? `{${past.winner}} took the last trick`
-        : undefined,
+        ? past.winner === null
+          ? 'The last trick was tied'
+          : `{${past.winner}} took the last trick`
+        : o.trick.length > 1
+          ? 'The trick is tied so far'
+          : undefined,
     parts: [
       {
         a11y: past ? 'Last trick' : 'Trick',
         table: {
           trick: trick.map((p) => ({ seat: p.seat, card: face(p.card) })),
-          winner: past ? past.winner : undefined,
+          winner: past?.winner ?? undefined,
           center: o.center,
         },
       },

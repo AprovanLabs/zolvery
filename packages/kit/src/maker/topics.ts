@@ -20,6 +20,7 @@ export const TOPICS: Topic[] = [
     title: 'Card games',
     parts: [
       'play/cards',
+      'play/tricks',
       'play/sets',
       'play/sums',
       'play/bidding',

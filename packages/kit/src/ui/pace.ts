@@ -4,7 +4,8 @@ import type { Play } from '../play/cards';
 
 export interface Taken {
   plays: readonly Play[];
-  winner: Seat;
+  /** Null for a tied trick. */
+  winner: Seat | null;
 }
 
 /** A place at the table when places differ from the match's seats, as in a solo card puzzle. */
