@@ -164,11 +164,38 @@ export function importedNames(code: string[], specs: string[]): Set<string> | nu
   return names;
 }
 
-/** An ES module that re-exports `names` of `spec`, or all of them. */
-export function facade(kit: KitModules, spec: string, names: Set<string> | null): string {
+const ESCAPE =
+  /\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|\r?\n|([A-Za-z_$]))/g;
+
+/** Reads escaped characters, as in `\u0067rid`, back into letters. */
+function unescaped(text: string) {
+  return text.replace(ESCAPE, (all, long, four, two, plain) => {
+    const hex = long ?? four ?? two;
+    if (hex === undefined) return plain ?? '';
+    const c = Number.parseInt(hex, 16);
+    return c < 128 ? String.fromCharCode(c) : all;
+  });
+}
+
+/**
+ * Every word `code` holds, for when `importedNames` can't read its imports.
+ * A kit name reached as `kit.grid`, `kit['grid']`, or `const { grid } = kit`
+ * is among them, and the whole kit never has to fit in one bundle.
+ */
+export function mentionedNames(code: string[]): Set<string> {
+  const names = new Set<string>();
+  for (const text of code) {
+    for (const w of text.match(WORD) ?? []) names.add(w);
+    if (text.includes('\\')) for (const w of unescaped(text).match(WORD) ?? []) names.add(w);
+  }
+  return names;
+}
+
+/** An ES module that re-exports `names` of `spec`. */
+export function facade(kit: KitModules, spec: string, names: Set<string>): string {
   const byFile = new Map<string, string[]>();
   for (const [name, file] of Object.entries(kit.exports[spec] ?? {})) {
-    if (names && !names.has(name)) continue;
+    if (!names.has(name)) continue;
     const list = byFile.get(file);
     if (list) list.push(name);
     else byFile.set(file, [name]);
