@@ -16,6 +16,7 @@
 package app.aprovan.zolvery;
 
 import android.net.Uri;
+import android.os.Bundle;
 import androidx.browser.customtabs.CustomTabsCallback;
 
 public class LauncherActivity
@@ -23,6 +24,76 @@ public class LauncherActivity
 
     private static final String SHELL = "shell";
     private static final String ANDROID = "android";
+
+    private AgeCheck check;
+    private AgeScreen screen;
+    /** Null until the check answers. Kept only while this activity lives. */
+    private AgeCheck.Outcome outcome;
+    private boolean started, resumed, away, launched;
+
+    /** The site opens only after the age check. */
+    @Override
+    protected boolean shouldLaunchImmediately() {
+        return false;
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // The library finishes at once when it has nothing to open.
+        if (isFinishing()) return;
+        check = AgeSource.create(this);
+        screen = new AgeScreen(this, this::runCheck);
+        screen.waiting();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (check == null || launched || isFinishing()) return;
+        resumed = true;
+        boolean back = away;
+        away = false;
+        if (!started) runCheck();
+        else if (outcome == AgeCheck.Outcome.PASSED) launch();
+        // The player may have settled things in the Play Store meanwhile.
+        else if (back && outcome != null && outcome != AgeCheck.Outcome.TOO_YOUNG) runCheck();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        resumed = false;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        away = true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (check != null) check.cancel();
+        super.onDestroy();
+    }
+
+    private void runCheck() {
+        started = true;
+        outcome = null;
+        screen.waiting();
+        check.run(o -> {
+            outcome = o;
+            if (o != AgeCheck.Outcome.PASSED) screen.show(o);
+            else if (resumed) launch();
+        });
+    }
+
+    private void launch() {
+        if (isFinishing()) return;
+        launched = true;
+        launchTwa();
+    }
 
     @Override
     protected Uri getLaunchingUrl() {

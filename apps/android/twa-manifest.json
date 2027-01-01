@@ -20,7 +20,7 @@
     "path": "./release.jks",
     "alias": "aprovan"
   },
-  "appVersionName": "1.2.0",
+  "appVersionName": "1.3.0",
   "appVersionCode": 13,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
@@ -40,5 +40,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "1.2.0"
+  "appVersion": "1.3.0"
 }

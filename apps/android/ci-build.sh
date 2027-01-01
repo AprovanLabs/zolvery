@@ -60,7 +60,7 @@ if [ "$kind" != debug ]; then
   [ -n "$expected" ] || fail "The keystore has no certificate under that alias"
 fi
 
-tasks=()
+tasks=(testDebugUnitTest)
 [ -z "$apk" ] || tasks+=("assemble${variant^}")
 [ -z "$bundle" ] || tasks+=(bundleRelease)
 ./gradlew --no-daemon "${tasks[@]}"

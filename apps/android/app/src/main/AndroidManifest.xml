@@ -20,9 +20,15 @@
      application, the package attribute will need to reflect the correct path in order to use
      the abbreviated format. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="app.aprovan.zolvery">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The age check sends players to the Play Store. -->
+    <queries>
+        <package android:name="com.android.vending" />
+    </queries>
 
     <application
         android:name="Application"
@@ -132,6 +138,12 @@
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+
+        <!-- The app has no shortcuts, and these would open the site without the age check. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            tools:node="remove" />
+        <activity android:name="com.google.androidbrowserhelper.trusted.ColdShortcutActivity"
+            tools:node="remove" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

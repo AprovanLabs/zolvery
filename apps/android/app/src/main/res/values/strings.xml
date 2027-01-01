@@ -32,4 +32,23 @@
     }]
 
   </string>
+
+  <string name="age_young_title">Zolvery is for ages %1$d and up</string>
+  <string name="age_young_text">The age range Google Play shared for your account is under %1$d. You or a parent can review it in your Google Account.</string>
+  <string name="age_verify_title">Confirm your age in the Play Store</string>
+  <string name="age_verify_text">Google Play needs to confirm your age before you can play. Open the Play Store, follow its steps, and come back here.</string>
+  <string name="age_pending_title">Waiting for approval</string>
+  <string name="age_pending_text">A parent or guardian needs to approve a recent change to Zolvery. Google Play has sent them a request.</string>
+  <string name="age_declined_title">Approval needed</string>
+  <string name="age_declined_text">A parent or guardian didn\'t approve a recent change to Zolvery. You can play again once they approve it.</string>
+  <string name="age_failed_title">Couldn\'t check your age range</string>
+  <string name="age_failed_text">Check your connection and try again.</string>
+  <string name="age_store_text">Make sure the Play Store is turned on and up to date, then try again.</string>
+  <string name="age_services_text">Make sure Google Play services is turned on and up to date, then try again.</string>
+  <string name="age_update_title">Update Zolvery to continue</string>
+  <string name="age_update_text">This version can\'t check your age range. Get the latest one from the Play Store.</string>
+  <string name="age_open_store">Open Play Store</string>
+  <string name="age_retry">Try again</string>
+  <string name="age_close">Close</string>
+  <string name="age_no_store">Couldn\'t open the Play Store</string>
 </resources>

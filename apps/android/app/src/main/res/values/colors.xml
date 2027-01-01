@@ -16,4 +16,7 @@
 <resources>
     <color name="shortcut_background">#F5F5F5</color>
     <color name="brand">#3059D4</color>
+    <color name="ink">#18181B</color>
+    <color name="muted">#5F5F68</color>
+    <color name="soft">#F3F3F5</color>
 </resources>

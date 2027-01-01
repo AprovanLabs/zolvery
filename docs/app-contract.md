@@ -174,6 +174,8 @@ With `APPLE_TEAM_ID` set, `/.well-known/apple-app-site-association` claims `/tab
 
 The iPhone app checks the age range on the device and keeps it in memory. No age, age range, declaration type, or sign that the check applied ever leaves the device. Every install links the same way. [Age assurance](../apps/server/src/consent/README.md) describes the server.
 
+The Android app runs the same check before it opens the site and links nothing to the server. See [its README](../apps/android/README.md#age-check).
+
 ### The `appTransaction` call
 
 Support it on both surfaces and list it in `hello`'s `capabilities`.
