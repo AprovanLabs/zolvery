@@ -100,12 +100,12 @@ test('offers notifications at a table and turns them on @phone', async ({ page, 
   const before = (await row.boundingBox())!.height;
   const at = (await offer(page).boundingBox())!.y;
   await cell(page, 1, 1).click();
-  await expect(button(page, 'Send your move')).toBeVisible();
+  await expect(cell(page, 1, 1)).toHaveAccessibleName(/X$/);
   await expect(button(page, 'Turn on')).toBeInViewport({ ratio: 1 });
   expect((await row.boundingBox())!.height).toBe(before);
   expect((await offer(page).boundingBox())!.y).toBe(at);
   await t.reply(3, 1);
-  await expect(button(page, 'Send your move')).toHaveCount(0);
+  await expect(cell(page, 2, 1)).toHaveAccessibleName(/O$/);
   await expect(button(page, 'Turn on')).toBeVisible();
   expect((await row.boundingBox())!.height).toBe(before);
   await button(page, 'Turn on').click();
@@ -115,7 +115,7 @@ test('offers notifications at a table and turns them on @phone', async ({ page, 
 
   // Nothing arrives while the table is in sight.
   await cell(page, 1, 2).click();
-  await expect(button(page, 'Send your move')).toBeVisible();
+  await expect(cell(page, 1, 2)).toHaveAccessibleName(/X$/);
   await expect(button(page, 'Turn on')).toHaveCount(0);
 
   await page.goto(`${s.url}/account`);
@@ -281,7 +281,7 @@ test('remembers a refusal and explains blocked notifications', async ({ page, co
   await expect(offer(page)).toHaveCount(0);
   await page.reload();
   await cell(page, 1, 1).click();
-  await expect(button(page, 'Send your move')).toBeVisible();
+  await expect(cell(page, 1, 1)).toHaveAccessibleName(/X$/);
   await expect(offer(page)).toHaveCount(0);
 
   await page.goto(`${s.url}/account`);

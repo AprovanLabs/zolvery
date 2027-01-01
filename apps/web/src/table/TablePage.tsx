@@ -41,6 +41,7 @@ import {
   Page,
   Problem,
   Section,
+  ShareButton,
   Strip,
   SwitchRow,
   TextButton,
@@ -55,7 +56,7 @@ import { Stage } from '../play/stage';
 import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
-import { beforePlay, handoff, passesTurns } from './handoff';
+import { beforePlay, handoff } from './handoff';
 import { decline, Invite, inChat, SendAhead, useInvited, useSentInvite } from './invites';
 import {
   AGAIN,
@@ -81,7 +82,6 @@ import { heir, hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
 import { DeliveryNote, SendRow, SendToChat, type Talk, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
-import { PassAlong } from './turns';
 
 interface Props {
   table: Table;
@@ -1150,15 +1150,17 @@ function Room({
   const note = table.status === 'over' ? afterword(props) : null;
   // Whether forfeiting hands the other player a win.
   const two = match?.observation.seats.length === 2 && !game.manifest.coop;
-  const pass = handoff(table, game, me, location.origin);
+  const pass = inChat() ? null : handoff(table, game, me, location.origin);
+  const sharing = pass && (
+    <ShareButton of={pass.shared} kind="quiet">
+      {pass.label}
+    </ShareButton>
+  );
+  const ended = pass?.over ? sharing : null;
   // At live tables, wait out a moment's absence.
-  const settled = useSettled(!!pass);
+  const settled = useSettled(!!ended);
   const chat = talk && { talk, table: live, game, me };
-  const passing = chat ? (
-    <SendToChat {...chat} calm />
-  ) : pass && !inChat() && (table.pace || settled) ? (
-    <PassAlong handoff={pass} />
-  ) : null;
+  const passing = chat ? <SendToChat {...chat} calm /> : table.pace || settled ? ended : null;
   const players = game.manifest.teams ? (
     <TeamSwitcher table={table} manifest={game.manifest} me={me} changed={conn.refresh} />
   ) : (
@@ -1226,6 +1228,7 @@ function Room({
                     <Slot name="table.settings" props={{ table }} />
                   </div>
                 )}
+                {pass && !pass.over && <div className="table-share">{sharing}</div>}
                 {table.status === 'over' && seated && (
                   <>
                     {table.players.length < game.manifest.seats.max && (
@@ -1318,13 +1321,12 @@ function Room({
               ) : (
                 <>
                   {ahead && <SendAhead table={table} game={game} />}
-                  {passing}
                   {playing && seated && <Slot name="table.below" props={{ table, sent }} />}
                 </>
               )
             }
             whose={chat && seated ? whoseTurn(chat.talk.latest(live)) : null}
-            hold={chat ? seated : (ahead || passesTurns(table, me)) && !inChat()}
+            hold={chat ? seated : ahead && !inChat()}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}

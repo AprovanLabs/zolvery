@@ -272,6 +272,17 @@ test('offers notifications at a table inside the app @phone', async ({ page, bas
   await offer.getByRole('button', { name: 'Turn on' }).click();
   await expect(offer.getByText('Notifications are on.')).toBeVisible();
   expect(app.all('enablePush')).toHaveLength(2);
+
+  // After a move, only the menu shares the table's link.
+  await cell(page, 4).click();
+  await expect.poll(async () => (await read(page.request, t.id)).match?.observation.seq).toBe(2);
+  await expect(page.locator('.play-below').getByRole('button')).toHaveCount(0);
+  const menu = await openPanel(page);
+  await menu.getByRole('button', { name: 'Share table link' }).click();
+  expect(await app.find('share')).toMatchObject({
+    table: t.id,
+    url: `${baseURL}/t/${t.id}/${t.match!.id.slice(0, 3)}2`,
+  });
   await bo.api.dispose();
 });
 
