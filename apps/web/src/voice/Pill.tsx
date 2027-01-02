@@ -236,6 +236,7 @@ export function announce(f: Face): string {
     case 'done':
       return f.label;
     case 'note':
+      if (f.tip) return `${f.label}. ${f.tip}.`;
       return f.list ? `${f.label}: ${listed(f)}` : f.label;
   }
 }
@@ -447,7 +448,7 @@ function Body({ f, c, typed }: { f: Face; c: Control; typed: boolean }) {
       return (
         <div className="voice-row">
           <Badge icon={f.icon} look={f.icon === 'x' ? 'dim' : undefined} />
-          <Text title={f.label} sub={quote(f.heard)} />
+          <Text title={f.label} sub={f.tip ?? quote(f.heard)} why={!!f.tip} />
         </div>
       );
     }

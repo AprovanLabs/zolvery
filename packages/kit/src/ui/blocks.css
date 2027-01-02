@@ -1,0 +1,211 @@
+/* Blocks that cover several cells. */
+
+.z-blockboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.z-block-yard {
+  width: 100%;
+  max-width: var(--z-yard-max);
+  container-type: inline-size;
+}
+.z-block-yard > div {
+  --z-u: calc(100cqw / var(--z-yard-w));
+  padding: calc(var(--z-u) * var(--z-yard-t)) calc(var(--z-u) * var(--z-yard-x))
+    calc(var(--z-u) * var(--z-yard-b));
+}
+.z-blockboard[data-free] .z-cells,
+.z-blockboard[data-free] .z-backdrop {
+  overflow: visible;
+}
+.z-blockboard[data-fenced] .z-cells,
+.z-blockboard .z-cells:has(.z-block-floor[data-edged]) {
+  border: 0;
+  background: none;
+}
+.z-blockboard[data-live] .z-cells {
+  touch-action: none;
+}
+.z-blockboard[data-pulling],
+.z-blockboard[data-pulling] .z-cell {
+  cursor: grabbing;
+}
+
+.z-block-floor {
+  fill: var(--z-block-ground, var(--z-paper));
+}
+.z-block-floor[data-edged] {
+  stroke: var(--z-ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+}
+.z-block-lines {
+  fill: none;
+  stroke: var(--z-rule);
+  stroke-width: 0.025;
+}
+.z-block-wall {
+  fill: var(--z-block-wall, color-mix(in srgb, var(--z-ink) 72%, var(--z-paper)));
+}
+.z-block-fence {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-block-gate circle {
+  fill: var(--z-ink);
+}
+.z-block-gate path {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 0.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-block-gate[data-ready] path {
+  stroke: var(--z-ink);
+  stroke-width: 0.13;
+}
+
+.z-block {
+  --z-block: var(--z-accent);
+}
+.z-block[data-dim] {
+  opacity: 0.4;
+}
+.z-block-under {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+  stroke-width: 0.045;
+  stroke-linejoin: round;
+}
+.z-block-face {
+  fill: var(--z-block);
+  stroke: var(--z-ink);
+  stroke-width: 0.045;
+  stroke-linejoin: round;
+}
+.z-block-seams {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.035;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.z-block-text {
+  fill: var(--z-ink);
+  font: 800 0.5px var(--z-display);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.z-block-at[data-pulled] .z-block-top {
+  translate: 0 -0.03px;
+}
+.z-block-halo {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.17;
+  stroke-linejoin: round;
+}
+.z-block-at[data-hint] .z-block-halo {
+  stroke: var(--z-hold);
+  stroke-width: 0.24;
+}
+.z-block-ghost {
+  fill: rgb(22 22 22 / 0.08);
+  stroke: var(--z-ink);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.14 0.1;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.z-block-ghost[data-kind="hint"] {
+  fill: color-mix(in srgb, var(--z-hold) 55%, transparent);
+  opacity: 1;
+}
+.z-block-piece {
+  display: block;
+  overflow: visible;
+}
+
+.z-blockboard .z-cells > .z-cell.z-block-cell,
+.z-blockboard .z-cells > button.z-cell.z-block-cell:hover {
+  background: none;
+}
+.z-block-cell.z-block-across:not([aria-disabled]) {
+  cursor: ew-resize;
+}
+.z-block-cell.z-block-down:not([aria-disabled]) {
+  cursor: ns-resize;
+}
+.z-block-cell.z-block-grab:not([aria-disabled]) {
+  cursor: grab;
+}
+.z-block-cell.z-block-any[data-mark="dot"]::after {
+  width: 14%;
+  opacity: 0.25;
+}
+.z-block-cell[data-selected][data-mark="dot"]::after {
+  background: var(--z-paper);
+  box-shadow: 0 0 0 2px var(--z-ink);
+  opacity: 1;
+}
+
+.z-block-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+.z-block-slot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--z-radius-sm);
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.z-block-slot:not([data-slot]) {
+  border: 2px dashed var(--z-rule);
+  cursor: default;
+}
+.z-block-slot[data-carried] {
+  border: 2px dashed var(--z-rule);
+}
+.z-block-slot[data-carried] > svg {
+  visibility: hidden;
+}
+.z-block-slot[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  background: var(--z-soft);
+}
+.z-block-slot[data-hint] {
+  background: color-mix(in srgb, var(--z-hold) 55%, white);
+}
+.z-block-slot:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: 1px;
+}
+.z-block-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.z-block-tools .z-tool {
+  padding: 0 16px 0 13px;
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Truf</title>
+  <rect x="52" y="22" width="152" height="212" rx="24" fill="#ffb35c"/>
+  <path d="M128 50 174 98h-28v18h-36V98H82z" fill="#111" stroke-width="8"/>
+  <path d="M128 206 82 158h28v-18h36v18h28z" fill="#fff" stroke-width="10"/>
+</svg>

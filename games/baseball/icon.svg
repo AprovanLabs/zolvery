@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Baseball</title>
+  <g transform="rotate(45 128 128)">
+    <path d="M104 30a24 24 0 0 1 48 0v70l-14 70v52h-20v-52l-14-70z" fill="#f2b45c"/>
+    <rect x="106" y="222" width="44" height="18" rx="9" fill="#111" stroke-width="8"/>
+  </g>
+  <circle cx="178" cy="178" r="52"/>
+  <path d="M150 136q22 42 0 84M206 136q-22 42 0 84" fill="none" stroke="#e5484d" stroke-width="9"/>
+</svg>

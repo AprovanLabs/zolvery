@@ -80,7 +80,10 @@ it('decides with the game named by the server', async () => {
     situation: 'Your turn',
     choices: SENT.choices,
   });
-  expect((await say('ann', { heard: 'banana' })).body).toEqual({ kind: 'miss' });
+  expect((await say('ann', { heard: 'banana' })).body).toEqual({
+    kind: 'miss',
+    aside: true,
+  });
   expect((await a.as('ann')('/voice')).body).toEqual({
     account: a.ids.ann,
     on: false,

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Durak</title>
+  <rect x="40" y="28" width="116" height="156" rx="20" transform="rotate(-8 98 106)"/>
+  <path d="M70 66h22" fill="none"/>
+  <rect x="96" y="76" width="120" height="156" rx="20" fill="#f58fa8" transform="rotate(10 156 154)"/>
+  <path d="M160 112l30 14v24c-2 24-18 38-38 44-18-12-28-28-26-52l4-24z" transform="rotate(4 156 154)"/>
+</svg>

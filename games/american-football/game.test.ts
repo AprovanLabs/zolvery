@@ -358,6 +358,35 @@ describe('american football', () => {
     expect(owns(s, 2, QB) && owns(s, 2, BACK)).toBe(true);
   });
 
+  it('keeps each person in one position with permanent teammates', async () => {
+    const m = await play(game, { seats: [null, 'medium'], settings: { squad: 'fixed' } });
+    expect(m.state.fixed).toBe(1);
+
+    const s = start(2, random, 2, true);
+    snap(s, 'deep', 'man', 2);
+    expect(s.ctrl).toEqual([QB, SIDE + 4]);
+    freeze(s);
+    for (let i = 0; i < 15; i++) step(s, [], random);
+    pass(s, 2);
+    until(s, () => s.ball !== 1);
+    expect(s.carrier).toBe(2);
+    expect(s.ctrl[0]).toBe(QB);
+
+    const t = start(1, random, 4, true);
+    const blank = opening(t, 2);
+    blank.jobs[2] = job();
+    ready(t, 2, blank);
+    t.t = PLAN_TIME - 1;
+    until(t, () => t.phase === 'live');
+    expect(t.ctrl[2]).toBe(2);
+    expect(planOf(t, 0).jobs[2].kind).toBe(PATH);
+    t.ended = 0;
+    t.phase = 'dead';
+    next(t);
+    expect([captain(t, 0), captain(t, 1)]).toEqual([0, 1]);
+    expect(opening(t, 2).ctrl).toBe(2);
+  });
+
   it('leaves the play to people who have computer teammates', () => {
     const s = start(1, random, 4);
     const bots = () =>

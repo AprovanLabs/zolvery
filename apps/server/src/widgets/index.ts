@@ -15,6 +15,7 @@ import {
   WIDGET_STAGE,
   WIDGET_STAGE_LEVEL,
   type WidgetCatalog,
+  type WidgetListing,
   type WidgetPicture,
   type WidgetState,
   widgetLevel,
@@ -31,7 +32,9 @@ import {
   platformDay,
   playMini,
   RULES_FAILED,
+  type Rules,
   RulesError,
+  sandboxRules,
   startMini,
   startWidget,
   tapWidget,
@@ -45,6 +48,7 @@ import { type Ctx, HttpError } from '../core/http';
 import { cache } from '../core/shared';
 import { MATCHES } from '../matches/service';
 import { BOARD_ART } from '../previews';
+import { PUBLISHING } from '../publish/service';
 import { admission, busy } from './admit';
 import { boardCache, remembering, rememberingMini } from './boards';
 import { isSealed, ownDigest, type Sealed } from './carry';
@@ -205,13 +209,22 @@ export default defineFeature({
     async function carrying(g: GameSummary, was: Sealed | null) {
       const digest = await matches.digest(g.version);
       const own = await ownOf(g.version);
+      return carrier(g.slug, digest, own, await shownGame(g), was);
+    }
+    function carrier(
+      slug: string,
+      digest: string,
+      own: string | undefined,
+      game: WidgetListing,
+      was: Sealed | null,
+    ) {
       const seal = (game: WidgetGame & Pick<Sealed, 'chosen'>) => {
-        const token = sealed.seal({ ...game, slug: g.slug, rules: digest, own });
+        const token = sealed.seal({ ...game, slug, rules: digest, own });
         if (token.length > L.tokenChars)
           throw new HttpError(422, 'This game is too long for a widget. Open it in Zolvery.');
         return token;
       };
-      const head = { v: 1 as const, game: await shownGame(g) };
+      const head = { v: 1 as const, game };
       const same = was?.rules === digest;
       const goes = !!was && (same || (!!own && was.own === own));
       /** A game carried over a change in the kit starts over if it no longer plays. */
@@ -223,19 +236,21 @@ export default defineFeature({
     }
 
     async function playStaged(
-      g: GameSummary,
+      g: Pick<GameSummary, 'version' | 'manifest'>,
+      loaded: Rules,
+      { seal, head, goes, over }: ReturnType<typeof carrier>,
       was: Sealed | null,
       cell: number | null,
       stale: boolean,
       screen: Screen,
+      icon?: string,
     ): Promise<WidgetState> {
-      const rules = rememberingMini(await matches.rules(g.version), g.version, boards);
-      const { seal, head, goes, over } = await carrying(g, was);
+      const rules = rememberingMini(loaded, g.version, boards);
       const size = sizeOf(screen);
       const watch = onWatch(screen);
       const paint = soloPainter(
         draw,
-        { name: g.manifest.name, version: g.version, path: head.game.path },
+        { name: g.manifest.name, version: icon, path: head.game.path },
         screen,
       );
       const token = (game: MiniGame) => {
@@ -323,6 +338,14 @@ export default defineFeature({
       return out;
     }
 
+    const tapOf = (given: any): { token?: string | null; cell?: number | null } => {
+      const { token, cell } = given && typeof given === 'object' ? given : {};
+      if (token != null && (typeof token !== 'string' || token.length > L.tokenChars))
+        throw new HttpError(400, 'Invalid token');
+      if (cell != null && !Number.isInteger(cell)) throw new HttpError(400, 'Invalid cell');
+      return { token, cell };
+    };
+
     const filled = await entries(app, { draw, admit, listing, boards, minis: all });
     /** Game slugs read only a browser's session, so a widget key alone unlocks nothing. */
     const screenFor = (ctx: Ctx, given: unknown): Screen => {
@@ -367,10 +390,7 @@ export default defineFeature({
         }
         perClient(req);
         const given = await body();
-        const { token, cell } = given && typeof given === 'object' ? given : {};
-        if (token != null && (typeof token !== 'string' || token.length > L.tokenChars))
-          throw new HttpError(400, 'Invalid token');
-        if (cell != null && !Number.isInteger(cell)) throw new HttpError(400, 'Invalid cell');
+        const { token, cell } = tapOf(given);
         const g = await app.catalog.get(former.get(params.slug) ?? params.slug);
         if (!offered(g)) throw new HttpError(404, 'This game has no widget');
         const opened = token ? sealed.open(token) : null;
@@ -386,9 +406,18 @@ export default defineFeature({
         if (!free && (onWatch(screen) || !(await setupOf(g).catch(later))))
           throw new HttpError(404, 'This game has no widget');
         try {
-          const out = await admit(req, was?.match.seed ?? null, () =>
+          const out = await admit(req, was?.match.seed ?? null, async () =>
             free
-              ? playStaged(g, was, cell ?? null, !!token && !was, screen)
+              ? playStaged(
+                  g,
+                  await matches.rules(g.version),
+                  await carrying(g, was),
+                  was,
+                  cell ?? null,
+                  !!token && !was,
+                  screen,
+                  g.version,
+                )
               : play(g, was, cell ?? null, !!token && !was),
           );
           // Phones keep the game under the name they asked for.
@@ -405,6 +434,48 @@ export default defineFeature({
         }
       },
       { bodyBytes: L.tokenChars + 1024 },
+    );
+
+    // A maker tries the mini view of a draft in the editor. Nobody else is offered it.
+    app.route(
+      'POST /api/maker/games/:id/mini/:preview',
+      async ({ req, params, body, actor }): Promise<WidgetState> => {
+        perClient(req);
+        const publishing = app.services.find(PUBLISHING);
+        const draft = await publishing?.game(params.id);
+        const kept =
+          draft && can(actor, 'draft.edit', { ownerId: draft.ownerId })
+            ? await publishing!.previewRules(draft.id, params.preview)
+            : null;
+        if (!draft || !kept) throw new HttpError(404, 'This preview has expired');
+        const given = await body();
+        const { token, cell } = tapOf(given);
+        const version = `preview-${params.preview}`;
+        const opened = token ? sealed.open(token) : null;
+        const was = isSealed(opened) && opened.slug === version ? opened : null;
+        const screen = { ...screenOf(req, given), level: WIDGET_STAGE_LEVEL, mini: true };
+        const game = { slug: version, name: kept.manifest.name, icon: null, path: '' };
+        try {
+          return await admit(req, was?.match.seed ?? null, () =>
+            playStaged(
+              { version, manifest: kept.manifest },
+              sandboxRules(app.rules.behind(), kept.rules),
+              carrier(version, version, undefined, game, was),
+              was,
+              cell ?? null,
+              !!token && !was,
+              screen,
+            ),
+          );
+        } catch (e) {
+          if (passing(e)) throw busy();
+          // The maker wrote these rules and may read why they failed.
+          if (e instanceof RulesError || e instanceof ExecError)
+            throw new HttpError(422, e.message.slice(0, 300));
+          throw e;
+        }
+      },
+      { allow: 'draft.create', bodyBytes: L.tokenChars + 1024 },
     );
   },
 });

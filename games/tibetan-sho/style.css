@@ -1,0 +1,17 @@
+.sho-pad {
+  fill: color-mix(in srgb, var(--z-accent) 55%, white);
+  stroke: var(--z-deep);
+  stroke-width: 2px;
+}
+.sho-stitch {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 5;
+}
+.sho-knot {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}

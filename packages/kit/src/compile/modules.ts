@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import type { BuildOptions } from 'esbuild';
+import type { Sliced } from './slices';
 
 /** Prebuilt kit code, one ES module per source file. */
 export interface KitModules {
@@ -9,6 +10,12 @@ export interface KitModules {
   files: Record<string, string>;
   /** For each module games may import, the file behind each exported name. */
   exports: Record<string, Record<string, string>>;
+  /** Modules cut into declarations, in place of `files`. See `sliceKit`. */
+  slices?: Record<string, Sliced>;
+  /** For each module games may import, the name a file gives what is exported under another. */
+  renamed?: Record<string, Record<string, string>>;
+  /** For each file, imports a build carries only when the game's code mentions a word. */
+  optional?: Record<string, Record<string, string>>;
 }
 
 /** `KitModules` whose files hold only their own code. See `splitKit`. */
@@ -239,14 +246,22 @@ export function mentionedNames(code: string[]): Set<string> {
   return names;
 }
 
+/** The name under which its file exports `name` of `spec`. */
+export function definedAs(kit: KitModules, spec: string, name: string) {
+  const renamed = kit.renamed?.[spec];
+  return renamed && Object.hasOwn(renamed, name) ? renamed[name] : name;
+}
+
 /** An ES module that re-exports `names` of `spec`. */
 export function facade(kit: KitModules, spec: string, names: Set<string>): string {
   const byFile = new Map<string, string[]>();
   for (const [name, file] of Object.entries(kit.exports[spec] ?? {})) {
     if (!names.has(name)) continue;
+    const own = definedAs(kit, spec, name);
+    const item = own === name ? name : `${own} as ${name}`;
     const list = byFile.get(file);
-    if (list) list.push(name);
-    else byFile.set(file, [name]);
+    if (list) list.push(item);
+    else byFile.set(file, [item]);
   }
   return [...byFile]
     .map(([file, list]) => `export { ${list.join(', ')} } from "./${file}";`)

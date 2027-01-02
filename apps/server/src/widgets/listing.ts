@@ -71,7 +71,10 @@ export function listings(tile: (of: { version: string } | StockTile) => Promise<
       ...(strong ? { strong: true as const } : {}),
     }),
 
-    /** `game` in an answer for an entry: what is shown now, without the list's words. */
+    /**
+     * `game` in an answer for an entry: what is shown now, without the list's words.
+     * The latest match keeps its own icon whatever it shows.
+     */
     shownListing: async (
       slug: string,
       g: Listed | null,
@@ -79,7 +82,7 @@ export function listings(tile: (of: { version: string } | StockTile) => Promise<
     ): Promise<WidgetListing> => ({
       slug,
       name,
-      icon: await tile(g ?? (slug === LATEST_WIDGET ? 'latest' : 'plain')),
+      icon: await tile(slug === LATEST_WIDGET ? 'latest' : (g ?? 'plain')),
       path,
     }),
   };

@@ -1,0 +1,106 @@
+.grass {
+  --g-pen: #c9ebc4;
+  --g-edge: #5fae6c;
+}
+.g-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: max(360px, var(--g-stacked));
+}
+.g-field > .z-cells {
+  width: min(100%, var(--g-stacked));
+}
+@container (min-width: 860px) {
+  .grass .z-beside > div {
+    grid-template-columns: auto minmax(0, var(--z-side));
+    justify-content: center;
+    gap: 48px;
+  }
+  .g-field {
+    max-width: max(360px, var(--g-wide));
+  }
+  .g-field > .z-cells {
+    width: min(100%, var(--g-wide));
+  }
+}
+.grass .z-beside {
+  --z-beside-gap: 14px;
+}
+.grass .z-beside-side {
+  max-width: 440px;
+}
+.grass .z-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.grass .z-cells.z-push {
+  background: #f6f3ec;
+}
+.grass .z-cells.z-push[data-ground][data-look] > .z-push-cell {
+  box-shadow: inset 0 0 0 0.5px rgb(22 22 22 / 7%);
+}
+.grass .z-cells.z-push[data-ground][data-look] > .z-push-wall {
+  box-shadow: none;
+}
+.grass .z-figure {
+  --z-fig: calc(var(--z-c, 48px) * 0.92);
+}
+.grass .z-push-piece .z-figure[data-name="bale"] {
+  --z-fig: calc(var(--z-c, 48px) * 0.98);
+}
+.g-count {
+  color: var(--z-deep);
+  font: 800 calc(var(--z-c, 48px) * 0.36) / 1 var(--z-display);
+  opacity: 0.8;
+}
+.g-count[data-mood="small"] {
+  color: #b4483c;
+}
+.g-pen {
+  fill: var(--g-pen);
+  stroke: var(--g-edge);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  transition: fill calc(var(--z-speed) * 2) ease;
+}
+[data-mood="open"] .g-pen {
+  fill: #e3f3df;
+  stroke: #a9d6ac;
+}
+[data-mood="small"] .g-pen {
+  fill: #fbdcd6;
+  stroke: #e58a80;
+  stroke-dasharray: 0.14 0.1;
+}
+[data-mood="right"] .g-pen {
+  fill: var(--z-accent);
+  stroke: var(--z-deep);
+}
+.g-tufts {
+  fill: none;
+  stroke: rgb(22 22 22 / 10%);
+  stroke-width: 0.04;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-hedge-edge {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+  stroke-width: 0.08;
+  stroke-linejoin: round;
+}
+.g-hedge {
+  fill: #4f8f5c;
+}
+.g-leaves {
+  fill: none;
+  stroke: #9fd6a3;
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}

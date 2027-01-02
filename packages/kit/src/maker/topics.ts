@@ -4,10 +4,12 @@ export interface Topic {
   id: string;
   /** The `###` heading of its recipe in guide.md, and the name shown to the model. */
   title: string;
-  /** Kit modules, or single declarations as `module:Name`. */
+  /** Kit modules, single declarations as `module:Name`, or members as `Type.member`. */
   parts: string[];
   /** Words in a request that call for it. */
   words: RegExp;
+  /** A hand-written API reference in this folder, for parts too large to list whole. */
+  reference?: string;
   /** Other topics it builds on. */
   with?: string[];
 }
@@ -20,9 +22,16 @@ export const TOPICS: Topic[] = [
     title: 'Card games',
     parts: [
       'play/cards',
+      'play/tricks',
       'play/sets',
       'play/sums',
+      'play/drawturns',
+      'play/bidding',
       'ui/cards',
+      'ui/bidding',
+      'ui/recap',
+      'play/bouts',
+      'ui/bouts',
       'ui/face',
       'ui/field',
       'ui/piles',
@@ -31,7 +40,7 @@ export const TOPICS: Topic[] = [
       'ui/sounds:TableSound',
     ],
     words: w(
-      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
+      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|durak|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|auction|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
     ),
   },
   {
@@ -68,10 +77,27 @@ export const TOPICS: Topic[] = [
   {
     id: 'dice',
     title: 'Dice games',
-    parts: ['play/dice', 'ui/dice', 'ui/autoplay:useRoll', 'ui/autoplay:RollOptions'],
+    parts: [
+      'play/dice',
+      'play/rerolls',
+      'ui/dice',
+      'ui/rerolls',
+      'ui/base:Die',
+      'ui/autoplay:useRoll',
+      'ui/autoplay:RollOptions',
+    ],
     words: w(
       'dice|die\\b|roll(s|ed|ing|er)?\\b|yahtzee|yatzy|yacht|farkle|craps|backgammon|ludo|parcheesi|pachisi|snakes and ladders|chutes|race (game|to the)|racing|push.your.luck|doubles|bunco|shut the box|royal game of ur|d6|d20|pig\\b|gambl|bet(s|ting)?\\b|wager|risk it|board game for (2|two|3|three|4|four) to',
     ),
+  },
+  {
+    id: 'races',
+    title: 'Race games',
+    parts: ['play/course', 'play/courserace', 'ui/course'],
+    words: w(
+      'ludo|parch(ee|i)si|pachisi|chaupar|aggravation|sorry!|uckers|yut|senet|royal game of ur|race (game|to the|home|around)|racing (game|board)|roll.and.move|cowrie|throwing sticks|cross.and.circle|home (lane|stretch|column)|safe squares?',
+    ),
+    with: ['dice'],
   },
   {
     id: 'boards',
@@ -99,19 +125,50 @@ export const TOPICS: Topic[] = [
     with: ['layouts'],
   },
   {
+    id: 'chess',
+    title: 'Chess games and puzzles',
+    parts: ['play/chess', 'play/chessart', 'ui/chess'],
+    words: w('chess\\b|checkmat|stalemat|mate in (one|two|three|[123])'),
+  },
+  {
+    id: 'blocks',
+    title: 'Blocks that cover several cells',
+    parts: ['play/blocks', 'ui/blocks'],
+    words: w(
+      'rush hour|unblock|klotski|huarong|sliding (block|piece|puzzle)|slide (the )?(long )?blocks|block puzzle|parking (jam|lot puzzle)|traffic jam|unblock me|polyomino|pentomino|tetromino|tetris|tangram|katamino|jigsaw|packing puzzle|(fit|fitting|pack|packing) (the |all |every )?(pieces|shapes|blocks)|multi-?cell|domino(es)? (puzzle|with sums)',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'logic',
     title: 'Logic puzzles',
-    parts: ['play/sheet', 'ui/sheet'],
+    parts: [
+      'play/sheet',
+      'play/stored',
+      'play/celloutline',
+      'ui/sheet',
+      'ui/steer',
+      'GridProps.onSteer',
+    ],
     words: w(
       'logic|sudoku|kakuro|kenken|calcudoku|nonogram|picross|star battle|queens|binary puzzle|takuzu|binairo|futoshiki|skyscraper|slitherlink|nurikabe|fill(s|ing)? (in|each|every|the)|one solution|unique solution|single solution|difficulty|difficulties|levels? of|deduc(e|tion) puzzle|grid puzzle|number puzzle|paths?\\b|route',
     ),
   },
   {
+    id: 'pushing',
+    title: 'Block pushing puzzles',
+    parts: ['play/push', 'ui/push', 'play/explore'],
+    words: w(
+      'sokoban|push(es|ing)? (a |the |some )?(blocks?|box(es)?|crates?|boulders?|rocks?|barrels?|mirrors?)|(block|box|crate)[ -]push|pushing (puzzle|game)|warehouse|crates?\\b|shortest (path|solution|way)|beam search|procedural(ly generated)? puzzles?|puzzle generat',
+    ),
+    with: ['logic'],
+  },
+  {
     id: 'words',
     title: 'Word games',
-    parts: ['play/words', 'play/tiles', 'ui/words'],
+    parts: ['play/sharedwords', 'play/words', 'play/tiles', 'ui/words'],
     words: w(
-      'words?\\b|letters?\\b|spell|anagram|wordle|scrabble|boggle|crossword|hangman|vocab|alphabet|rhym|lexic|phrase|pangram|quordle|spelling bee|guess the|guess(ing)? (a|the) (hidden|secret)|vocab|sentence|typing|cipher|cryptogram|riddle|trivia|quiz',
+      'words?\\b|letters?\\b|spell|anagram|wordle|scrabble|boggle|crossword|hangman|vocab|alphabet|rhym|lexic|phrase|pangram|quordle|spelling bee|guess the|guess(ing)? (a|the) (hidden|secret)|sentence|typing|word search|wordsearch|dictionary|cipher|cryptogram|riddle|trivia|quiz',
     ),
   },
   {
@@ -126,10 +183,10 @@ export const TOPICS: Topic[] = [
   {
     id: 'aim',
     title: 'Aiming games',
-    parts: ['play/physics', 'ui/aim', 'ui/replay'],
+    parts: ['play/physics', 'ui/aim', 'ui/throwing', 'ui/replay'],
     with: ['sounds'],
     words: w(
-      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|archery|replay',
+      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|cornhole|throw(ing)? game|archery|replay',
     ),
   },
   {
@@ -150,6 +207,9 @@ export const TOPICS: Topic[] = [
       'api:GroupChoice',
       'api:GroupChange',
       'api:GroupDef',
+      'TestOptions.group',
+      'TestMatch.group',
+      'TestMatch.regroup',
       'play/party',
       'ui/party',
       'ui/partyview',
@@ -162,7 +222,14 @@ export const TOPICS: Topic[] = [
   {
     id: 'submissions',
     title: 'Answers written together',
-    parts: ['play/submissions', 'ui/submissions', 'ui/writing'],
+    parts: [
+      'play/submissions',
+      'ui/submissions',
+      'ui/writing',
+      'api:CarryOn',
+      'GameDef.carryOn',
+      'TestMatch.carryOn',
+    ],
     words: w(
       'simultaneous|at the same time|all at once|everyone (writes|submits|answers|types|guesses)|each player (writes|submits|answers|types)|writ(e|es|ing|ten) (down )?(a |an |one |their |your )?(word|clue|answer)|typed|type (a|an|in|their|your)|clues?\\b|just one|scattergories|categories game|herd mentality|mind meld|telephone game|telestrations|duplicate|same (word|answer)|match(ing)? (clue|answer|word)|free.?text|party game|co-?op(erative)?\\b|win together',
     ),
@@ -175,8 +242,10 @@ export const TOPICS: Topic[] = [
       'api:Realtime',
       'api:TickContext',
       'api:TickBotContext',
+      'TestMatch.advance',
       'play/pad',
       'ui/playfield',
+      'ui/padsend',
     ],
     words: w(
       'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper|slot cars?|race ?tracks?|car racing|racing (game|track|circuit)|go-?karts?\\b',
@@ -186,9 +255,19 @@ export const TOPICS: Topic[] = [
   {
     id: 'sports',
     title: 'Team sports',
-    parts: ['play/sport', 'play/team', 'ui/sport', 'ui/sportSounds'],
+    parts: [
+      'play/sport',
+      'play/team',
+      'play/squad',
+      'play/sportplay',
+      'play/sportparts',
+      'play/keepers',
+      'ui/sport',
+      'ui/sportplay',
+      'ui/sportSounds',
+    ],
     words: w(
-      'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper',
+      'team sports?|sports? game|soccer|football|hockey|basketball|handball|lacrosse|rugby|volleyball|dodgeball|netball|water polo|kabaddi|capture the flag|flying disc|frisbee|teammates?\\b|[2-5] ?v ?[2-5]\\b|(two|three|four|five) on (two|three|four|five)|goalie|goalkeeper|baseball|softball|kickball|innings',
     ),
     with: ['realtime'],
   },
@@ -197,7 +276,7 @@ export const TOPICS: Topic[] = [
     title: 'Mallets and pucks',
     parts: ['play/mallet'],
     words: w(
-      'air.?hockey|table hockey|mallets?\b|pucks?\b|strikers? and|drag(ging)? (a |your )?(paddle|striker)',
+      'air.?hockey|table hockey|mallets?\\b|pucks?\\b|strikers? and|drag(ging)? (a |your )?(paddle|striker)',
     ),
     with: ['realtime'],
   },
@@ -255,7 +334,14 @@ export const TOPICS: Topic[] = [
   {
     id: 'drawing',
     title: 'Drawing games',
-    parts: ['play/drawing', 'play/relay', 'ui/drawing'],
+    parts: [
+      'play/drawing',
+      'play/relay',
+      'ui/drawing',
+      'api:CarryOn',
+      'GameDef.carryOn',
+      'TestMatch.carryOn',
+    ],
     words: w(
       'drawing|draw (a |an |the |some )?(picture|prompt|word|thing|object|it\\b|what|something|for)|sketch|doodl|freehand|scribbl|picture charades|paint(ing)?\\b|canvas',
     ),
@@ -277,6 +363,13 @@ export const TOPICS: Topic[] = [
       'api:Sample',
       'api:Dealt',
       'api:Deal',
+      'StartContext.dealt',
+      'StartContext.challenge',
+      'StartContext.entered',
+      'TestOptions.dealt',
+      'TestOptions.challenge',
+      'TestOptions.entered',
+      'TestMatch.entries',
       'play/scene',
       'ui/scene',
     ],
@@ -312,8 +405,17 @@ export const TOPICS: Topic[] = [
   {
     id: 'previews',
     title: 'Link previews',
-    parts: ['summary'],
+    parts: ['summary', 'TestMatch.summary'],
     words: w('link preview|previews?\\b|summary\\.ts|defineSummary|share card|unfurl'),
+  },
+  {
+    id: 'mini',
+    title: 'Mini mode',
+    parts: ['mini'],
+    reference: 'mini.txt',
+    words: w(
+      'mini[ -]?(mode|view|version|variant|game mode)\\b|mini\\.ts|defineMini|(home ?screen|phone|ios|android) widgets?|as a widget|widget (mode|version|view|support)|for (the |a )?widgets?\\b|(on|from) (the |my |your )?home ?screen|(smart|apple) ?watch|on (a|my|the|your) (watch|wrist)|voice (control|play|mode)|hands.?free|play(able)? by voice',
+    ),
   },
 ];
 
@@ -324,17 +426,20 @@ const BLOCK = /<!-- topic (\w+) -->\n([\s\S]*?)\n<!-- \/topic -->\n*/g;
 /** Marks text in the reference as belonging to one topic. */
 export const inTopic = (id: string, text: string) => `${OPEN}${id} -->\n${text}\n${CLOSE}`;
 
+/** Whether a kit declaration belongs to topic `t`. */
+export const inParts = (t: Topic, file: string, name: string) =>
+  t.parts.some(
+    (p) => p === file || p === `${file}:${name}` || (p === 'realtime' && file.startsWith(p)),
+  );
+
 /** The topic a kit declaration belongs to, or null for the shared core. */
 export function topicOf(file: string, name: string): string | null {
-  for (const t of TOPICS)
-    if (
-      t.parts.some(
-        (p) => p === file || p === `${file}:${name}` || (p === 'realtime' && file.startsWith(p)),
-      )
-    )
-      return t.id;
-  return null;
+  return TOPICS.find((t) => inParts(t, file, name))?.id ?? null;
 }
+
+/** The topics a member of a shared declaration belongs to. None means the core. */
+export const topicsOfMember = (member: string): string[] =>
+  TOPICS.filter((t) => t.parts.includes(member)).map((t) => t.id);
 
 const IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]zolvery['"]/g;
 const DECLARED = /^(?:<|function |const |type |interface |class )(\w+)/gm;
@@ -375,6 +480,8 @@ export function readReference(text: string): Reference {
         }
       if (/\brealtime\s*:/.test(code)) add('realtime');
       if (/\bvotes\s*:/.test(code)) add('votes');
+      if (/\bcarryOn\s*:/.test(code)) add('submissions');
+      if (/\bonSteer\b/.test(code)) add('logic');
       if (/\borientation\s*:\s*['"]any/.test(code)) add('sideways');
       if (/\b(?:playSound|useSound)\b/.test(code)) add('sounds');
       const out = text

@@ -858,3 +858,181 @@ it('steps between clues and asks about doubtful words', async () => {
   expect(t.c.get()).toEqual({ kind: 'paused', tip: 'To enter it, say “enter mute”' });
   expect(t.asks).toEqual([]);
 });
+
+const ASIDE: VoiceDecision = { kind: 'miss', aside: true };
+const TALK = 'babe can you grab the door';
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+/** A decider whose answers wait to be given. */
+function slow() {
+  const waiting: ((d: VoiceDecision) => void)[] = [];
+  return {
+    waiting,
+    decide: () => new Promise<VoiceDecision>((ok) => void waiting.push(ok)),
+    answer: async (d: VoiceDecision) => {
+      waiting.shift()!(d);
+      await pass(0);
+    },
+  };
+}
+
+it('lets talk in the room pass quietly', async () => {
+  const said: string[] = [];
+  const t = await start(buttons, { say: async (x) => void said.push(x) });
+  t.will(ASIDE);
+  t.ear()!.partial('babe can');
+  await t.say(TALK);
+  expect(t.c.get()).toEqual({ kind: 'idle', note: undefined });
+  expect(said).toEqual([]);
+  await t.say('roll twice more');
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: "That move isn't available" });
+
+  const once = await start(buttons, { once: () => true });
+  once.will(ASIDE);
+  await once.say(TALK);
+  expect(once.c.get()).toMatchObject({ kind: 'note', shake: true });
+  const typed = await start(buttons, { recognizer: null });
+  typed.will(ASIDE);
+  await typed.say(TALK);
+  expect(typed.c.get()).toMatchObject({ kind: 'note', shake: true });
+});
+
+it('keeps a waiting move through other talk', async () => {
+  const d = slow();
+  const t = await start(buttons, { decide: d.decide });
+  await t.say('roll');
+  t.ear()!.partial('babe');
+  await t.say(TALK);
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Roll', held: true });
+  await t.say('and more talk');
+  expect(d.waiting).toHaveLength(1);
+  await d.answer(ASIDE);
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Roll' });
+  expect(t.c.get()).not.toHaveProperty('held');
+  expect(t.c.aim()).toMatchObject({ list: [{ label: 'Roll' }] });
+  await t.say('oh dear me');
+  await d.answer({ kind: 'ask', options: [1, 2] });
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Roll' });
+  await t.say('actually keep my points');
+  await d.answer({ kind: 'go', pick: 1 });
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Bank' });
+  await t.say(TALK);
+  await t.say('cancel');
+  expect(t.c.get()).toMatchObject({ label: 'Cancelled' });
+  await d.answer({ kind: 'go', pick: 0 });
+  expect(t.c.get()).toMatchObject({ label: 'Cancelled' });
+  await t.say('roll');
+  await t.say(TALK);
+  await d.answer({ kind: 'miss' });
+  await pass(1600);
+  expect(t.last()).toBe('"a"');
+});
+
+it('holds one countdown only so long', async () => {
+  const t = await start();
+  await t.say('roll');
+  for (let i = 0; i < 5; i++) {
+    t.ear()?.partial(`and then ${i}`);
+    await pass(1000);
+  }
+  expect(t.c.get()).not.toHaveProperty('held');
+  await pass(600);
+  expect(t.last()).toBe('"a"');
+});
+
+it('keeps a question open through other talk', async () => {
+  const t = await start(buttons, { linger: 450 });
+  t.will({ kind: 'ask', options: [0, 1] });
+  await t.say('do the thing');
+  t.will(ASIDE);
+  await t.say(TALK);
+  expect(t.asks).toHaveLength(2);
+  expect(t.c.get()).toMatchObject({ kind: 'ask', options: ['Roll', 'Bank'] });
+  t.will({ kind: 'miss' });
+  await t.say('move along');
+  expect(t.asks).toHaveLength(4);
+  expect(t.c.get()).toMatchObject({ kind: 'ask', options: ['Roll', 'Bank'] });
+  await t.say('the second one');
+  await pass(500);
+  expect(t.last()).toBe('"b"');
+
+  const d = slow();
+  const u = await start(buttons, { decide: d.decide, linger: 450 });
+  await u.say('do the thing');
+  await d.answer({ kind: 'ask', options: [0, 1] });
+  await u.say(TALK);
+  u.c.choose(0);
+  await d.answer({ kind: 'go', pick: 1 });
+  await pass(500);
+  expect(u.last()).toBe('"a"');
+});
+
+it('listens mostly for moves in a noisy room', async () => {
+  const t = await start();
+  t.will(ASIDE);
+  for (let i = 0; i < 3; i++) await t.say(TALK);
+  expect(t.c.get().kind).toBe('idle');
+  await t.say(TALK);
+  expect(t.c.get()).toMatchObject({
+    kind: 'note',
+    label: 'Lots of background talk',
+    tip: expect.stringMatching(/Tap to talk/),
+  });
+  await pass(5000);
+  expect(t.c.get()).toEqual({ kind: 'idle', note: 'Listening for moves' });
+  t.ear()!.partial('babe can');
+  expect(t.c.get().kind).toBe('idle');
+  await t.say(TALK);
+  expect(t.asks).toHaveLength(4);
+  t.ear()!.partial('roll the');
+  expect(t.c.get().kind).toBe('hear');
+  await t.say('roll the window down');
+  expect(t.asks).toHaveLength(5);
+  expect(t.c.get().kind).toBe('idle');
+  await pass(30_000);
+  t.will({ kind: 'ask', options: [0, 1] });
+  await t.say(TALK);
+  expect(t.asks).toHaveLength(6);
+  expect(t.c.get().kind).toBe('idle');
+
+  // A move ends it.
+  await t.say('roll');
+  await t.say('cancel');
+  await pass(2000);
+  expect(t.c.get()).toEqual({ kind: 'idle', note: undefined });
+  t.will(ASIDE);
+  await t.say(TALK);
+  expect(t.asks).toHaveLength(7);
+});
+
+it('pauses in a noisy room when nobody plays', async () => {
+  const t = await start();
+  t.will(ASIDE);
+  for (let i = 0; i < 4; i++) await t.say(TALK);
+  for (let i = 0; i < 3; i++) await t.host.move(['go', i]);
+  await pass(6000);
+  await t.say(TALK);
+  expect(t.c.get()).toEqual({ kind: 'idle', note: 'Game over' });
+  for (let i = 0; i < 18; i++) {
+    t.ear()?.partial('and so');
+    if (t.ear()) await t.say(TALK);
+    await pass(10_000);
+  }
+  expect(t.c.get()).toEqual({ kind: 'paused', why: 'Paused after a quiet while' });
+  t.c.start();
+  await t.say(TALK);
+  expect(t.c.get()).toMatchObject({ label: 'The game is over' });
+});
+
+it('asks before entries that could be talk in a noisy room', async () => {
+  const t = await start({
+    parts: [{ keys: { keys: '0123456789' } }],
+    moves: [{ enter: { length: 3, move: ['go', MINI_INPUT], a11y: 'Guess' } }],
+  });
+  for (let i = 0; i < 4; i++) await t.say(TALK);
+  expect(t.c.get()).toMatchObject({ label: 'Lots of background talk' });
+  await t.say('we met at gate 123');
+  expect(t.c.get()).toMatchObject({ kind: 'ask', options: ['Guess 123'] });
+  await t.say('456');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Guess 456' });
+});

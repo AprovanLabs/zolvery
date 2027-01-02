@@ -82,22 +82,26 @@ export function scenes(all: Record<string, Scene>, o: any = {}): Record<string, 
   return out;
 }
 
-/** One phone for one take or still. `scenes()` covers most uses. */
-export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, base: any = {}) {
+/**
+ * One phone for one take or still. `scenes()` covers most uses. `screen.path` opens the app page
+ * that surrounds a game, such as a table, `screen.time` sets the clock, and `screen.dpr` the sharpness.
+ */
+export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, base: any = {}, screen: { path?: (p: Phone, host: Page, slug: string) => Promise<string>; time?: string; dpr?: number } = {}) {
   const P: any = PHONES[phone];
   if (!P) throw new Error(`No phone named "${phone}"`);
-  const { w, h: full, dpr } = P[kind];
+  const { w, h: full } = P[kind], dpr = screen.dpr ?? P[kind].dpr;
   const top = P.bars ? P.bars.status + P.bars.back : 0, bottom = P.bars?.bottom ?? 0, h = full - top - bottom;
   const pages: Page[] = [];
   const keep = (p: Page) => (pages.push(p), p);
   let host: Page | null = null;
 
   const around = async (slug: string): Promise<Surround> => {
-    const S = await surround((host ??= await p.player()), slug);
+    host ??= await p.player();
+    const S = await surround(host, slug, await screen.path?.(p, host, slug));
     if (!P.bars) return S;
-    const file = `${dir(`${WORK}/tmp`)}/${name}-around.png`;
+    const file = `${dir(`${WORK}/tmp`)}/${name.replaceAll('/', '-')}-around.png`;
     writeFileSync(file, S.png);
-    await frame(P, dpr, file, file);
+    await frame(P, dpr, file, file, false, screen.time);
     return { ...S, h: full, png: readFileSync(file), at: { ...S.at, y: S.at.y + top } };
   };
   const p: Phone = {
@@ -132,32 +136,23 @@ export function onPhone(phone: PhoneName, kind: 'film' | 'still', name: string, 
 }
 
 /** The status bar and back bar of the iOS app (apps/ios/App/ZolveryApp.swift), drawn as HTML. */
-function barsHtml({ status, back }: any, w: number) {
-  const mid = 32.5;
-  const signal = [4, 6.5, 9, 12].map((t, i) => `<rect x="${i * 5}" y="${12 - t}" width="3.2" height="${t}" rx="1"/>`).join('');
-  return `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/brand.css"><style>
+function barsHtml({ status, back }: any, w: number, time = '9:41') {
+  return `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/brand.css"><script src="/k/capture/statusbar.js"></script><style>
     .abs{position:absolute} svg{display:block;fill:#000}
-    .time{left:40px;width:66px;top:${mid - 11}px;text-align:center;font:600 17px/22px Inter;color:#000;letter-spacing:-.3px}
     .back{left:14px;top:${status}px;height:${back}px;display:flex;align-items:center;gap:5px;font:400 15px Inter;color:#18181b;letter-spacing:-.2px}
   </style><body style="width:${w}px;height:${status + back}px;position:relative">
-  <div class="abs time">9:41</div>
-  <div class="abs" style="left:${(w - 125) / 2}px;top:14px;width:125px;height:37px;border-radius:19px;background:#000"></div>
-  <div class="abs" style="right:34px;top:${mid - 6.5}px;display:flex;gap:7px;align-items:center">
-    <svg width="18.2" height="12">${signal}</svg>
-    <svg width="17" height="12.5" viewBox="0 0 17 12.5"><g fill="none" stroke="#000" stroke-width="2.1" stroke-linecap="round"><path d="M1.3 4.3a10.4 10.4 0 0 1 14.4 0"/><path d="M4.1 7.2a6.4 6.4 0 0 1 8.8 0"/></g><path d="M8.5 12.2 6.3 9.9a3.1 3.1 0 0 1 4.4 0z"/></svg>
-    <svg width="27.5" height="13" viewBox="0 0 27.5 13"><rect x=".5" y=".5" width="24" height="12" rx="3.8" fill="none" stroke="#000" stroke-opacity=".35"/><rect x="2" y="2" width="21" height="9" rx="2.5"/><path d="M26 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill-opacity=".4"/></svg>
-  </div>
+  <script>document.write(statusBar(${w}, '${time}'))</script>
   <div class="abs back"><svg width="9" height="14" viewBox="0 0 9 14"><path d="M7.3 1.3 1.6 7l5.7 5.7" fill="none" stroke="#18181b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</div>`;
 }
 
 const drawn = new Map<string, string>();
-async function barsFile(P: any, dpr: number) {
-  const key = `${P.still.w}-${dpr}`;
+async function barsFile(P: any, dpr: number, time = '9:41') {
+  const key = `${P.still.w}-${dpr}-${time.replace(':', '')}`;
   if (drawn.has(key)) return drawn.get(key)!;
   await serve();
   const ctx = await (await launch()).newContext({ viewport: { width: P.still.w, height: P.bars.status + P.bars.back }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
-  await page.goto(serveHtml(barsHtml(P.bars, P.still.w)));
+  await page.goto(serveHtml(barsHtml(P.bars, P.still.w, time)));
   await page.evaluate(() => document.fonts.ready);
   const file = `${dir(`${WORK}/tmp`)}/bars-${key}-${process.pid}.png`;
   await page.screenshot({ path: file });
@@ -167,8 +162,8 @@ async function barsFile(P: any, dpr: number) {
 }
 
 /** Puts a picture, or a run of frames, between the phone's bars. */
-async function frame(P: any, dpr: number, from: string, to: string, many = false) {
-  const bars = await barsFile(P, dpr);
+async function frame(P: any, dpr: number, from: string, to: string, many = false, time?: string) {
+  const bars = await barsFile(P, dpr, time);
   const top = Math.round((P.bars.status + P.bars.back) * dpr), full = Math.round(P.still.h * dpr);
   const tmp = to.replace(/(%05d)?(\.\w+)$/, '.framed$1$2');
   const seq = many ? ['-framerate', FPS, '-start_number', 0] : [];

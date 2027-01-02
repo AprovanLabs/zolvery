@@ -1,0 +1,109 @@
+.b-box {
+  --b: calc(54px * var(--z-grow, 1));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px 12px 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-wood);
+  overflow: hidden;
+}
+.b-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font: var(--z-font-label);
+}
+.b-head b {
+  font: var(--z-font-number);
+}
+.b-tiles {
+  display: grid;
+  gap: 10px;
+}
+.b-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.b-tiles .b-tile {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--b);
+  min-width: 0;
+  height: calc(var(--b) * 1.45);
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  box-shadow: var(--z-shadow);
+  transition:
+    transform var(--z-speed) var(--z-ease),
+    background var(--z-speed);
+}
+.b-tiles .b-tile > b {
+  font-size: calc(var(--b) * 0.5);
+}
+/* The hinge each tile turns on. */
+.b-tiles .b-tile::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 30%;
+  width: 40%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--z-ink);
+}
+.b-tiles .b-tile[aria-pressed="true"] {
+  outline: none;
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--z-ink);
+}
+.b-tiles .b-shut {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--z-ink) 22%, var(--z-wood));
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--z-ink) 30%, var(--z-wood));
+  color: color-mix(in srgb, var(--z-ink) 45%, var(--z-wood));
+}
+.b-tiles .b-shut::after {
+  top: 6px;
+  bottom: auto;
+  background: currentColor;
+}
+.b-tiles .b-shut > b {
+  transform: scaleY(0.6);
+}
+.b-tiles .b-fresh {
+  color: var(--z-ink);
+}
+.b-box[data-ghost] .b-tile:not(.b-shut) {
+  box-shadow: none;
+}
+.b-tray {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-height: 96px;
+  margin: 4px -12px 0;
+  padding: 12px;
+  border-top: var(--z-line) solid var(--z-ink);
+  background: var(--z-paper);
+}
+.b-tray .z-dice {
+  --z-die-size: 60px;
+}
+.b-box[data-ghost] .z-dice {
+  opacity: 0.6;
+}
+.box .z-actions .z-button {
+  min-width: 150px;
+}

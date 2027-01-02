@@ -1,4 +1,5 @@
 // Rebuilds a mini view from untrusted output.
+import { animalOf } from '../../animals';
 import type { Json, Move, Scene, SceneShape, Seat } from '../../api';
 import { isFigure } from '../../figures';
 import {
@@ -554,6 +555,11 @@ const named = (v: unknown) => {
   return v;
 };
 const art = (v: unknown) => (v == null ? undefined : named(v));
+/** The things a drawing may stand for. An animal in any mood is still that animal. */
+const like = (v: any): unknown[] => {
+  const n = v?.name ?? v;
+  return [n, typeof n === 'string' ? animalOf(n)?.[0] : undefined];
+};
 const mark = (v: unknown) => (v == null ? undefined : oneOf(v, MARKS, 'dot', 'mark'));
 const accent = (v: unknown) => (v == null ? undefined : oneOf(v, ACCENT_NAMES, 'stone', 'accent'));
 const yes = (v: unknown) => (v ? (true as const) : undefined);
@@ -652,7 +658,7 @@ function reader(seats: number, things: unknown) {
         : piece(v, seats)),
       ...drawn(v.art),
       mark: mark(v.mark),
-      a11y: said(v, v.art?.name ?? v.art),
+      a11y: said(v, ...like(v.art)),
     } as Piece);
 
   const face = (v: any): Face => {
@@ -674,7 +680,7 @@ function reader(seats: number, things: unknown) {
       back: yes(v.back),
       dim: yes(v.dim),
       on: yes(v.on),
-      a11y: said(v, v.art?.name ?? v.art),
+      a11y: said(v, ...like(v.art)),
     });
   };
 
@@ -945,7 +951,7 @@ function part(
           main: yes(c.main),
           on: yes(c.on),
           off: yes(c.off),
-          a11y: said(c, c.art?.name ?? c.art, c.id),
+          a11y: said(c, ...like(c.art), c.id),
         });
       });
       const range = opt(v.range, (g) => {
@@ -1715,7 +1721,10 @@ export function checkMini(
     out.setup = setupOf(v);
     for (const a of artsOf([parts, out.sides, out.taps]))
       check(
-        Object.hasOwn(out.setup.art, a) || !!out.setup.files?.includes(a) || isFigure(a),
+        Object.hasOwn(out.setup.art, a) ||
+          !!out.setup.files?.includes(a) ||
+          isFigure(a) ||
+          !!animalOf(a),
         `No drawing named ${a}`,
       );
   }

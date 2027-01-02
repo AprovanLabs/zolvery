@@ -2,8 +2,11 @@
 export type * from './api';
 export { defineGame, refuse } from './core';
 export type * from './mini';
-export { defineMini } from './mini';
+export { courseSummary, defineMini, miniCourse } from './mini';
+export * from './mini/bidding';
+export * from './mini/bouts';
 export * from './mini/helpers';
+export * from './mini/push';
 export * from './play';
 export {
   type Glide,

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameDetail, Table } from 'zolvery/platform';
-import { beforePlay, handoff, invitation, passesTurns } from './handoff';
+import { beforePlay, handoff, invitation } from './handoff';
 
 const game = { manifest: { name: 'Rally' } } as GameDetail;
 const seats = [
@@ -26,11 +26,10 @@ const table = (t: object = {}, o: object = {}, here = false) =>
   }) as unknown as Table;
 const of = (t: Table, g = game) => handoff(t, g, 'a', 'https://z.test');
 
-it('offers to send a move that passed the turn', () => {
+it('shares the link of a match under way', () => {
   expect(of(table())).toEqual({
     over: false,
-    label: 'Send your move',
-    urgent: true,
+    label: 'Share table link',
     shared: {
       url: 'https://z.test/t/t1/abc5',
       title: 'Rally',
@@ -39,21 +38,27 @@ it('offers to send a move that passed the turn', () => {
       table: { id: 't1', match: 'abcdefghij', seq: 5 },
     },
   });
-  expect(of(table({}, {}, true))?.urgent).toBe(false);
-  expect(of(table({ mover: undefined }))).toMatchObject({
-    label: 'Send a reminder',
-    urgent: false,
-  });
   expect(of(table(), { ...game, private: true })?.shared.bare).toBe(false);
 });
 
+it('shares it whoever is up, at either pace', () => {
+  const text = (t: Table) => of(t)?.shared.text;
+  expect(text(table({ pace: undefined }, {}, true))).toBe('Your turn in Rally');
+  expect(text(table({ mover: undefined }))).toBe('Your turn in Rally');
+  expect(text(table({}, { turn: [0] }))).toBe('Our game of Rally');
+  expect(text(table({}, { turn: [0, 1] }))).toBe('Our game of Rally');
+  expect(text(table({}, { seats: [seats[0], { ...seats[1], bot: true }] }))).toBe(
+    'Our game of Rally',
+  );
+});
+
 it('stays out of the way', () => {
-  expect(of(table({}, { turn: [0] }))).toBeNull();
-  expect(of(table({}, { turn: [0, 1] }))).toBeNull();
   expect(of(table({}, { me: null }))).toBeNull();
-  expect(of(table({}, { seats: [seats[0], { ...seats[1], bot: true }] }))).toBeNull();
-  expect(of(table({ pace: undefined }, {}, true))).toBeNull();
-  expect(of(table({ pace: undefined }))?.label).toBe('Send your move');
+  expect(of(table({ players: [{ id: 'a' }] }))).toBeNull();
+  expect(of(table({ status: 'waiting' }))).toBeNull();
+  const ended = { status: 'over', pace: undefined };
+  expect(of(table(ended, { turn: [], result: { winners: [0] } }, true))).toBeNull();
+  expect(of(table(ended, { turn: [], result: { winners: [0] } }))?.label).toBe('Share result');
 });
 
 it('shares how the game ended', () => {
@@ -71,13 +76,6 @@ it('shares how a game played together ended', () => {
   expect(over({ coop: 'lost' })).toBe('We lost Rally together');
   expect(over({ coop: 'done' })).toBe('We finished Rally');
   expect(over({ coop: 'lost', forfeit: 1 })).toBe('Rally ended early');
-});
-
-it('keeps room for passing turns at unhurried tables with others', () => {
-  expect(passesTurns(table({}, { turn: [0] }), 'a')).toBe(true);
-  expect(passesTurns(table({ pace: undefined }), 'a')).toBe(false);
-  expect(passesTurns(table({ players: [{ id: 'a' }] }), 'a')).toBe(false);
-  expect(passesTurns(table(), 'c')).toBe(false);
 });
 
 it('links an invitation to the first move once it is made', () => {

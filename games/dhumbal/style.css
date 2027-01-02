@@ -1,0 +1,184 @@
+.dhumbal {
+  gap: 10px;
+}
+.dhumbal .dh-table {
+  min-height: 250px;
+}
+.dhumbal .z-status {
+  min-height: 44px;
+}
+.dh-felt {
+  --dh-w: 100px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+}
+.dh-side {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.dh-thrown {
+  padding-left: 28px;
+  border-left: var(--z-line-thin) dashed var(--z-muted);
+}
+.dh-who {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.dhumbal .dh-offers {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  container-type: normal;
+}
+.dh-felt[data-n="3"] {
+  --dh-w: 84px;
+}
+.dh-felt[data-n="4"] {
+  --dh-w: 68px;
+}
+.dh-felt[data-n="5"] {
+  --dh-w: 56px;
+}
+.dhumbal .dh-felt .z-pile {
+  --z-card-w: var(--dh-w);
+  gap: 10px;
+}
+.dhumbal .z-pile-note {
+  display: flex;
+  align-items: center;
+  height: 28px;
+}
+.dhumbal [data-drop][data-over] .z-card {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 3px;
+}
+.dh-held {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.dh-held span,
+.dh-held small {
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.dh-held b {
+  font: var(--z-font-number);
+  font-size: 26px;
+  line-height: 1.2;
+}
+.dh-held b[data-low] {
+  color: var(--z-deep);
+}
+.dh-acts {
+  width: 100%;
+  max-width: 400px;
+}
+.dh-acts .z-button {
+  white-space: nowrap;
+}
+
+.dh-recap {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+}
+.dh-recap ul {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dh-recap li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}
+.dh-recap li[data-won] {
+  box-shadow: 0 3px 0 var(--z-ink);
+}
+.dh-recap .z-spread {
+  --z-card-w: 36px;
+  flex-wrap: nowrap;
+}
+.dh-got {
+  display: grid;
+  justify-items: end;
+  min-width: 52px;
+}
+.dh-got b {
+  font: var(--z-font-number);
+  font-size: 20px;
+}
+.dh-got small {
+  color: var(--z-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dh-sheet {
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .dhumbal {
+    gap: 8px;
+  }
+  .dhumbal .dh-table {
+    min-height: 216px;
+    padding: 10px 8px;
+  }
+  .dh-felt {
+    --dh-w: min(84px, 22vw);
+    gap: 14px;
+  }
+  .dh-thrown {
+    padding-left: 14px;
+  }
+  .dh-felt[data-n="3"] {
+    --dh-w: min(70px, 17vw);
+  }
+  .dh-felt[data-n="4"] {
+    --dh-w: min(56px, 13.5vw);
+  }
+  .dh-felt[data-n="5"] {
+    --dh-w: min(46px, 11vw);
+  }
+  .dhumbal .dh-offers {
+    gap: 5px;
+  }
+  .dh-felt:is([data-n="3"], [data-n="4"], [data-n="5"]) .z-badge {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .dh-acts .z-button {
+    padding-inline: 10px;
+  }
+  .dh-recap li {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .dh-recap .z-spread {
+    --z-card-w: 30px;
+  }
+}

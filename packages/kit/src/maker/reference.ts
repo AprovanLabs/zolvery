@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import type TS from 'typescript';
-import { inTopic, TOPICS, topicOf } from './topics';
+import { inParts, inTopic, TOPICS, topicOf, topicsOfMember } from './topics';
 import type { TypeFiles } from './types';
 
 const ROOT = '/node_modules/zolvery/';
@@ -214,8 +214,11 @@ const doc = (raw: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Prints one declaration compactly, with each comment on one line. */
-function print(ts: typeof TS, d: Decl): string {
+/**
+ * Prints one declaration compactly, with each comment on one line. Members
+ * that belong to another topic are left out, or with `only` are all it prints.
+ */
+function print(ts: typeof TS, d: Decl, only?: string): string {
   const text = d.source.text;
   const cuts: { from: number; to: number; put: string }[] = [];
   const start = d.node.getStart(d.source);
@@ -230,7 +233,10 @@ function print(ts: typeof TS, d: Decl): string {
 
   const walk = (node: TS.Node) => {
     if (ts.isPropertySignature(node) || ts.isMethodSignature(node)) {
-      if (hiddenMember(d, node.name.getText(d.source))) {
+      const member = node.name.getText(d.source);
+      const owners = topicsOfMember(`${d.name}.${member}`);
+      const away = only ? !owners.includes(only) : owners.length > 0;
+      if (hiddenMember(d, member) || away) {
         cuts.push({ from: node.getFullStart(), to: node.getEnd(), put: '' });
         return;
       }
@@ -303,6 +309,8 @@ function print(ts: typeof TS, d: Decl): string {
     .replace(/\breadonly (?=[\w(])/g, '');
   for (const [from, to] of PLAIN) out = out.replace(from, to);
   out = out.replace(/; \}/g, ' }');
+  if (only)
+    return `// Also on ${d.name}:\n${out.replace(/^interface (\w+)[^{]*\{/, 'interface $1 {')}`;
   const note = brief(lead(d.node), 200);
   return `${note ? `// ${note}\n` : ''}${out}`;
 }
@@ -358,7 +366,7 @@ export async function buildReference(src: string, types: TypeFiles): Promise<str
     const core = list.filter((d) => !topicOf(file, d.name));
     if (core.length) left.set(file, core);
     for (const t of TOPICS) {
-      const mine = list.filter((d) => topicOf(file, d.name) === t.id);
+      const mine = list.filter((d) => inParts(t, file, d.name));
       if (mine.length) topics.set(t.id, [...(topics.get(t.id) ?? []), mine]);
     }
   }
@@ -369,9 +377,18 @@ export async function buildReference(src: string, types: TypeFiles): Promise<str
     for (const [f] of mine) left.delete(f);
     return mine.length ? [`## ${title}\n\n${body(mine.map(([, l]) => l))}`] : [];
   });
+  const test = reachable(ts, types, 'test', kit.keys);
+  const shared = [...kit.files.values(), ...test.files.values()].flat();
   for (const t of TOPICS) {
-    const mine = topics.get(t.id);
-    if (mine) sections.push(inTopic(t.id, `## ${t.title}\n\n${body(mine)}`));
+    const members = shared
+      .filter((d) => t.parts.some((p) => p.startsWith(`${d.name}.`)))
+      .map((d) => print(ts, d, t.id));
+    const parts = [
+      t.reference ? readFileSync(join(src, 'maker', t.reference), 'utf8').trim() : '',
+      body(topics.get(t.id) ?? []),
+      members.join('\n'),
+    ].filter(Boolean);
+    if (parts.length) sections.push(inTopic(t.id, `## ${t.title}\n\n${parts.join('\n\n')}`));
   }
   const guide = readFileSync(join(src, 'maker/guide.md'), 'utf8')
     .trim()
@@ -381,7 +398,6 @@ export async function buildReference(src: string, types: TypeFiles): Promise<str
       return t ? inTopic(t.id, part.trim()) : part.trim();
     })
     .join('\n\n');
-  const test = reachable(ts, types, 'test', kit.keys);
   const matchers = [
     ...new Set(types['/node_modules/vitest/index.d.ts'].match(/\bto[A-Z]\w+/g) ?? []),
   ];

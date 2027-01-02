@@ -37,7 +37,6 @@ import {
   loaderOf,
   type MiniListing,
   miniListing,
-  resolveSettings,
 } from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
 import { type BuiltGame, contentDigest, rulesDigest } from '../apps/server/src/core/catalog';
@@ -46,6 +45,7 @@ import routes from '../apps/server/src/core/routes';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
+import { trialConfig } from '../apps/server/src/generate/prove';
 import {
   figureArt,
   gameArt,
@@ -66,13 +66,11 @@ import {
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPrerendered } from '../apps/web/prerender/build';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
-import { type Checker, checker, checkRules } from './game-checks';
+import { type Checker, checkers, checkRules, wasm } from './game-checks';
+import { buildMakers } from './makers';
 
 const dist = resolve('dist');
 const server = resolve('apps/server/src');
-const wasm = createRequire(
-  createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
-).resolve('quickjs-wasi/quickjs.wasm');
 
 /** Games that passed these checks before, and what was found out about mini games. */
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
@@ -82,8 +80,7 @@ const spentSince = (rules: Checker, ms: number) => {
   return () => rules.spent() - from > ms;
 };
 
-const meterFile = resolve('node_modules/.cache/zolvery/meter-worker.mjs');
-const newChecker = () => checker(pathToFileURL(meterFile), wasm);
+let newChecker: () => Checker;
 
 /**
  * Bundles `<feature>/games/<slug>.ts` into one module for the server. These
@@ -166,17 +163,10 @@ async function buildBatches(games: BuiltGame[]) {
           part.map((d) => d.content),
         );
         try {
-          await play.call('start', {
-            seed: '00'.repeat(32),
-            day: '2027-01-01',
-            daily: true,
-            settings: resolveSettings(g.manifest.settings, {}),
-            content: screen(content, true),
-            seats: Array.from({ length: g.manifest.seats.min }, (_, n) => ({
-              name: `P${n + 1}`,
-              bot: n > 0 && g.manifest.hasBot ? 'medium' : null,
-            })),
-          });
+          await play.call(
+            'start',
+            trialConfig(g.manifest, '00'.repeat(32), '2027-01-01', screen(content, true)),
+          );
         } catch (e) {
           fail(`${part.map((d) => d.id).join(', ')}: ${(e as Error).message}`);
         }
@@ -341,17 +331,7 @@ async function buildGames() {
 
   const slugs = (await readdir('games')).sort();
   const index: BuiltGame[] = [];
-  await mkdir(dirname(meterFile), { recursive: true });
-  await build({
-    entryPoints: [resolve('scripts/meter-worker.ts')],
-    outfile: meterFile,
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node24',
-    packages: 'external',
-    logLevel: 'warning',
-  });
+  newChecker = await checkers();
   const workers = Array.from(
     { length: Math.min(8, availableParallelism(), slugs.length) },
     newChecker,
@@ -384,6 +364,7 @@ async function buildGames() {
     }
   await buildGenerators(index);
   await buildBatches(index);
+  await buildMakers(dist, index, newChecker);
   await writeFile(join(out, SITE_CARD), await siteCard());
   await mkdir(join(out, GAME_ART));
   for (const [name, px] of await figureArt())

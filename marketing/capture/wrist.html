@@ -37,6 +37,7 @@ window.show = async ({ image, w, h, again }) => {
   $('pic').src = 'data:image/png;base64,' + image;
   await $('pic').decode();
 };
+window.clock = (t) => { $('clock').textContent = t; };
 window.busy = (on) => $('again').classList.toggle('busy', on);
 
 /** Where the crown's outline goes for a spot, in points of the board. */

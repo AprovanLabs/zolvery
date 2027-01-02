@@ -11,8 +11,15 @@ export {
 } from '../runtime/teams';
 export * from './abilities';
 export * from './bag';
+export * from './bidding';
+export * from './blocks';
+export * from './bouts';
 export * from './cards';
 export * from './celloutline';
+export * from './chess';
+export * from './chessart';
+export * from './course';
+export * from './courserace';
 export * from './crossword';
 export * from './decklist';
 export * from './dice';
@@ -31,8 +38,10 @@ export {
   isDrawing,
   readDrawing,
 } from './drawing';
+export * from './drawturns';
 export * from './edges';
 export * from './effects';
+export * from './explore';
 export * from './flood';
 export * from './fog';
 export * from './generate';
@@ -41,6 +50,7 @@ export * from './grid';
 export * from './heights';
 export * from './hex';
 export * from './jumps';
+export * from './keepers';
 export * from './landforms';
 export * from './lanes';
 export * from './lines';
@@ -91,8 +101,10 @@ export {
   type Zone,
 } from './physics';
 export { type PlaceKind, type PlaceNameOptions, placeNames } from './placenames';
+export * from './push';
 export * from './puzzle';
 export * from './relay';
+export * from './rerolls';
 export * from './river';
 export * from './roles';
 export {
@@ -107,6 +119,7 @@ export {
 export * from './search';
 export * from './sets';
 export * from './shapes';
+export * from './sharedwords';
 export {
   type Answered,
   DIFFICULTY,
@@ -135,6 +148,8 @@ export {
   turnOfDay,
 } from './sheet';
 export * from './sport';
+export * from './sportparts';
+export * from './sportplay';
 export * from './stored';
 export * from './submissions';
 export * from './sums';
@@ -143,4 +158,5 @@ export * from './terrain';
 export * from './territory';
 export * from './tiles';
 export * from './tracks';
+export * from './tricks';
 export * from './words';

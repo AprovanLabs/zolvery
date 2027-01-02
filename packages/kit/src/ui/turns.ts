@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
-import { type Play, type PlayingCard, type TrickRules, trickWinner } from '../play/cards';
+import type { PlayingCard, TrickRules } from '../play/cards';
+import { judgeTrick } from '../play/tricks';
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
 import { useHold } from '../view/ending';
@@ -20,6 +21,7 @@ import {
   type Table,
   type Taken,
   type TrickHand,
+  type TrickPlay,
   waiting,
 } from './pace';
 
@@ -40,12 +42,13 @@ function useStretch() {
  * one by one, and a finished trick stays a moment before it is swept to its
  * winner. Spread `trick` into `<Trick>` and hold moves back while `busy`.
  *
- * `last` is `{ plays, winner }` and comes back as `taken`.
+ * `last` is `{ plays, winner }` and comes back as `taken`. A tied trick has a
+ * null `winner`.
  * `id` names the latest finished trick, such as `${hand}:${count}`, and is
  * null before the first trick of a hand.
  */
 export function useTrick<T extends Taken>(
-  plays: readonly Play[],
+  plays: readonly TrickPlay[],
   last: T | null | undefined,
   id: string | number | null,
   {
@@ -104,7 +107,15 @@ export function useTrick<T extends Taken>(
     /** The seat whose turn the table shows. */
     turn: turn as Seat | null,
     /** Seats to fill while `busy`, for `<Seats turn>`. */
-    lit: busy ? (done ? [done.winner] : next !== undefined ? [next] : []) : undefined,
+    lit: busy
+      ? done
+        ? done.winner === null
+          ? []
+          : [done.winner]
+        : next !== undefined
+          ? [next]
+          : []
+      : undefined,
     /** What to say while late cards land. Empty otherwise. */
     waiting: next !== undefined ? `${(hands ?? match?.seats)?.[next]?.name ?? ''} is playing…` : '',
     /** Jumps to the present. */
@@ -112,7 +123,8 @@ export function useTrick<T extends Taken>(
     trick: {
       plays: shown,
       winner: done?.winner ?? null,
-      leading: !done && rules && shown.length > 1 ? trickWinner(shown, rules)!.seat : null,
+      ...(done && done.winner === null ? { tied: true } : {}),
+      leading: !done && rules && shown.length > 1 ? (judgeTrick(shown, rules)?.seat ?? null) : null,
       turn,
       past,
       sweep: pace.stage === 'sweep',

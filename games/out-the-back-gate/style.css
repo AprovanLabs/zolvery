@@ -1,0 +1,18 @@
+.obg {
+  --z-block-ground: #f6f1e7;
+}
+.obg .z-block-lines {
+  stroke: #e2d8c6;
+}
+.obg-lane {
+  fill: color-mix(in srgb, var(--z-accent) 28%, transparent);
+}
+.obg-out {
+  fill: color-mix(in srgb, var(--z-accent) 45%, transparent);
+}
+.obg-grain {
+  fill: none;
+  stroke: #9a6a3a;
+  stroke-width: 0.05;
+  stroke-linecap: round;
+}

@@ -1,0 +1,13 @@
+{
+  "category": "logic",
+  "tags": ["planning", "classic"],
+  "length": "quick",
+  "aliases": [
+    "sliding blocks",
+    "sliding puzzle",
+    "block puzzle",
+    "escape puzzle",
+    "move the blocks"
+  ],
+  "app": true
+}

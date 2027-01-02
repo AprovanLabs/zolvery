@@ -15,7 +15,15 @@ import {
   tablePath,
   UNHURRIED_DAYS,
 } from 'zolvery/platform';
-import { hasTables, isVersus, type Manifest, ranks, seatsFit, tableMinimum } from 'zolvery/runtime';
+import {
+  hasTables,
+  isVersus,
+  type Manifest,
+  ranks,
+  SQUAD,
+  seatsFit,
+  tableMinimum,
+} from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, outsideApp, unreachable, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
@@ -41,6 +49,7 @@ import {
   Page,
   Problem,
   Section,
+  ShareButton,
   Strip,
   SwitchRow,
   TextButton,
@@ -55,7 +64,7 @@ import { Stage } from '../play/stage';
 import { whoseTurn } from './chat';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
-import { beforePlay, handoff, passesTurns } from './handoff';
+import { beforePlay, handoff } from './handoff';
 import { decline, Invite, inChat, SendAhead, useInvited, useSentInvite } from './invites';
 import {
   AGAIN,
@@ -81,7 +90,6 @@ import { heir, hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
 import { DeliveryNote, SendRow, SendToChat, type Talk, useTalk } from './talk';
 import { TeamSwitcher } from './teams';
-import { PassAlong } from './turns';
 
 interface Props {
   table: Table;
@@ -458,7 +466,10 @@ function Setup({ table, game, me, act, talk }: Props) {
 
 function Settings({ table, game, act, talk }: Props) {
   const { actor } = useSession();
-  const defs = game.manifest.settings;
+  // The choice of computer teammates sits with the teams.
+  const defs = game.manifest.squad
+    ? Object.fromEntries(Object.entries(game.manifest.settings).filter(([id]) => id !== SQUAD))
+    : game.manifest.settings;
   const ids = Object.keys(defs);
   if (!ids.length) return null;
   const edits = !talk && table.status !== 'playing' && hostsTable(actor, table);
@@ -603,7 +614,13 @@ function Waiting(props: Props & { error: string | null }) {
   const icon = <GameIcon src={game.icon} name={manifest.name} size={56} />;
   const setBots = (next: TableBots | null) => act('setup', { bots: next });
   const list = manifest.teams ? (
-    <TeamSwitcher table={table} manifest={manifest} me={me} changed={props.refresh} />
+    <TeamSwitcher
+      table={table}
+      manifest={manifest}
+      me={me}
+      changed={props.refresh}
+      fixed={!!talk}
+    />
   ) : (
     <Seating
       table={table}
@@ -765,9 +782,11 @@ function Waiting(props: Props & { error: string | null }) {
           : `Send the link to your friends. ${plural(need, 'more player')} needed to start.`;
     else
       note = host
-        ? bots
-          ? 'Start now with computer players, or wait for friends to take their seats.'
-          : 'Start now, or wait for more players.'
+        ? manifest.squad && bots
+          ? 'Start now, or wait for friends to take over from computer players.'
+          : bots
+            ? 'Start now with computer players, or wait for friends to take their seats.'
+            : 'Start now, or wait for more players.'
         : `${hostName(table)} will start the game.`;
     if (host && lone) note = 'Send the link to the people you want to play with.';
     else if (host && manifest.teams && free <= 0)
@@ -784,13 +803,19 @@ function Waiting(props: Props & { error: string | null }) {
       {label}
     </Button>
   );
-  const withBots = `Start with ${plural(bots, 'computer player')}`;
+  const withBots = manifest.squad ? 'Start game' : `Start with ${plural(bots, 'computer player')}`;
   let go: ReactNode = null;
   if (host && size) {
     if (free <= 0) go = start('Start game');
     else if (!fixed && need <= 0) go = bots ? start(withBots) : start(`Start now with ${people}`);
   } else if (host && (!fixed || (planned(actor) && need <= 0)))
-    go = start(need > 0 ? `Need ${need} more` : bots ? withBots : `Start with ${people} players`);
+    go = start(
+      need > 0
+        ? `Need ${need} more`
+        : bots || manifest.squad
+          ? withBots
+          : `Start with ${people} players`,
+    );
 
   const chat = talk && { talk, table, game, me };
   const gather = chat ? (
@@ -1150,17 +1175,25 @@ function Room({
   const note = table.status === 'over' ? afterword(props) : null;
   // Whether forfeiting hands the other player a win.
   const two = match?.observation.seats.length === 2 && !game.manifest.coop;
-  const pass = handoff(table, game, me, location.origin);
+  const pass = inChat() ? null : handoff(table, game, me, location.origin);
+  const sharing = pass && (
+    <ShareButton of={pass.shared} kind="quiet">
+      {pass.label}
+    </ShareButton>
+  );
+  const ended = pass?.over ? sharing : null;
   // At live tables, wait out a moment's absence.
-  const settled = useSettled(!!pass);
+  const settled = useSettled(!!ended);
   const chat = talk && { talk, table: live, game, me };
-  const passing = chat ? (
-    <SendToChat {...chat} calm />
-  ) : pass && !inChat() && (table.pace || settled) ? (
-    <PassAlong handoff={pass} />
-  ) : null;
+  const passing = chat ? <SendToChat {...chat} calm /> : table.pace || settled ? ended : null;
   const players = game.manifest.teams ? (
-    <TeamSwitcher table={table} manifest={game.manifest} me={me} changed={conn.refresh} />
+    <TeamSwitcher
+      table={table}
+      manifest={game.manifest}
+      me={me}
+      changed={conn.refresh}
+      fixed={!!talk}
+    />
   ) : (
     <PlayerList table={table} me={me} changed={conn.refresh} />
   );
@@ -1226,6 +1259,7 @@ function Room({
                     <Slot name="table.settings" props={{ table }} />
                   </div>
                 )}
+                {pass && !pass.over && <div className="table-share">{sharing}</div>}
                 {table.status === 'over' && seated && (
                   <>
                     {table.players.length < game.manifest.seats.max && (
@@ -1318,13 +1352,12 @@ function Room({
               ) : (
                 <>
                   {ahead && <SendAhead table={table} game={game} />}
-                  {passing}
                   {playing && seated && <Slot name="table.below" props={{ table, sent }} />}
                 </>
               )
             }
             whose={chat && seated ? whoseTurn(chat.talk.latest(live)) : null}
-            hold={chat ? seated : (ahead || passesTurns(table, me)) && !inChat()}
+            hold={chat ? seated : ahead && !inChat()}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}

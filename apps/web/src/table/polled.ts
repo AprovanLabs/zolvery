@@ -2,6 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '../app/api';
 import { host } from '../app/host';
+import { onRenew } from '../app/renew';
 
 const POLL_MS = 20_000;
 
@@ -33,8 +34,13 @@ export function polled<T>(path: string) {
       const timer = setInterval(again, POLL_MS);
       document.addEventListener('visibilitychange', again);
       const unwake = host.onWake?.(again);
+      // Coming back already wakes it.
+      const unrenew = onRenew(async (why) => {
+        if (why === 'pulled') publish(who, await api<T[]>(path));
+      });
       stop = () => {
         unwake?.();
+        unrenew();
         clearInterval(timer);
         document.removeEventListener('visibilitychange', again);
       };

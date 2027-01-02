@@ -277,13 +277,15 @@ export interface Lineup<P> {
  * Without them, teams stay even.
  */
 export function lineup<P extends { team?: number | null }>(
-  m: Pick<Manifest, 'seats' | 'teams'>,
+  m: Pick<Manifest, 'seats' | 'teams' | 'squad'>,
   people: readonly P[],
   bots: TableBots | null | undefined,
   least = 0,
 ): Lineup<P> {
   const n = m.teams?.length ?? 1;
-  const base = seatsFor(m, Math.max(2, people.length, bots?.seats ?? 0, least));
+  // A squad fields the same players however many seats there are.
+  const wanted = m.squad ? 0 : (bots?.seats ?? 0);
+  const base = seatsFor(m, Math.max(2, people.length, wanted, least));
   const most = (bots ? m.seats.max : base) / n;
   const teams: P[][] = Array.from({ length: n }, () => []);
   const rest: P[] = [];

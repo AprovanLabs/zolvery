@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toShot } from 'zolvery';
 import { play } from 'zolvery/test';
-import { aimFor, markFor, released, wander } from './aim';
+import { aimFor, markFor, released } from './aim';
 import {
   aimAt,
   fly,
@@ -144,21 +144,21 @@ describe('cornhole', () => {
     expect(tied.result?.winners).toEqual([0, 1]);
   });
 
-  it('aims where the table points and lets the aim wander', () => {
+  it('aims where the table points and keeps a wandering throw in bounds', () => {
     const { toward, power } = aimFor([90, 200]);
     const at = markFor(toShot(toward[0], toward[1], power));
     expect(Math.abs(at[0] - 90)).toBeLessThan(1);
     expect(Math.abs(at[1] - 200)).toBeLessThan(1);
     expect(fly(empty(), 0, released(HOLE, [0, 0], 'lob')).touch).toBe('hole');
-    for (let t = 0; t < 10; t += 0.1) {
-      const d = wander(t, 3);
-      expect(Math.max(Math.abs(d[0]), Math.abs(d[1]))).toBeLessThanOrEqual(1);
-      for (const side of [-1, 1])
-        for (const p of [0, 1]) {
-          const shot = released(markFor(toShot(1, side * 0.6, p)), d, 'slide');
-          expect(Math.abs(shot.x)).toBeLessThanOrEqual(-shot.y * 0.6);
-        }
-    }
+    for (let i = -10; i <= 10; i++)
+      for (let j = -10; j <= 10; j++) {
+        const d: [number, number] = [i / 10, j / 10];
+        for (const side of [-1, 1])
+          for (const p of [0, 1]) {
+            const shot = released(markFor(toShot(1, side * 0.6, p)), d, 'slide');
+            expect(Math.abs(shot.x)).toBeLessThanOrEqual(-shot.y * 0.6);
+          }
+      }
   });
 
   it('plays out between computers', async () => {

@@ -5,8 +5,10 @@ import {
   distinctLabels,
   donePicking,
   fixedCommand,
+  gameWords,
   gate,
   joinOnce,
+  mentionsGame,
   nthChoice,
   pastTense,
   questionsFor,
@@ -18,6 +20,7 @@ import {
   spokenEntry,
   spokenNumber,
   spokenPicks,
+  strayEntry,
   VOICE_LIMITS,
 } from '.';
 
@@ -38,6 +41,7 @@ describe('deciding', () => {
     });
     expect(gate({ choices: [0.3, 0.2], none: 0.4 })).toEqual({ kind: 'ask', options: [0, 1] });
     expect(gate({ choices: [0.3], none: 0.7 })).toEqual({ kind: 'miss' });
+    expect(gate({ choices: [0.02], none: 0.98 })).toEqual({ kind: 'miss', aside: true });
     expect(gate({ choices: [0.2, 0.05], none: 0.1 })).toEqual({ kind: 'miss' });
   });
 
@@ -49,6 +53,8 @@ describe('deciding', () => {
       none: 0,
     });
     expect(readDecision({ kind: 'go', pick: 2 }, 2)).toBeNull();
+    expect(readDecision({ kind: 'miss', aside: true }, 2)).toEqual({ kind: 'miss', aside: true });
+    expect(readDecision({ kind: 'miss', aside: 'yes' }, 2)).toEqual({ kind: 'miss' });
     expect(readDecision({ kind: 'ask', options: [] }, 2)).toBeNull();
     expect(readDecision({ kind: 'go', pick: 1, icon: 'up' }, 2)).toEqual({
       kind: 'go',
@@ -257,5 +263,23 @@ describe('words', () => {
     expect(donePicking("That's it.")).toBe(true);
     expect(donePicking('play them')).toBe(true);
     expect(donePicking('play the ace')).toBe(false);
+  });
+});
+
+describe('talk in the room', () => {
+  const words = gameWords(['Crazy Eights', 'Play Eight of spades (calls hearts)', 'Your turn']);
+
+  it('tells words for the game from other talk', () => {
+    for (const t of ['the spade', 'eights', 'go with that one', 'push it forward', 'the third'])
+      expect(mentionsGame(t, words), t).toBe(true);
+    for (const t of ['babe can you grab the door', 'I never thought I would see you again'])
+      expect(mentionsGame(t, words), t).toBe(false);
+  });
+
+  it('doubts entries that could be stray talk', () => {
+    expect(strayEntry('I bid forty five', true)).toBe(false);
+    expect(strayEntry("I'll be there in five minutes", true)).toBe(true);
+    expect(strayEntry('crane', false)).toBe(true);
+    expect(strayEntry('guess crane', false)).toBe(false);
   });
 });

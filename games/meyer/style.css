@@ -1,0 +1,58 @@
+.m-table {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 8px;
+}
+.m-claim {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 180px;
+}
+.m-who,
+.m-verdict {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.m-claim > b {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  font: 800 52px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.m-claim > b.m-word {
+  font-size: 32px;
+}
+.m-claim > b.m-none {
+  color: var(--z-faint);
+}
+.m-pick {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.m-pick .z-choice {
+  flex-wrap: nowrap;
+}
+.m-pick .z-choice button {
+  padding: 0 11px;
+  font-variant-numeric: tabular-nums;
+}
+.meyer .z-actions .z-button {
+  min-width: 96px;
+}
+@media (max-width: 460px) {
+  .m-table .z-cup {
+    --z-cup-k: 0.95;
+  }
+}

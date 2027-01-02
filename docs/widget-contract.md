@@ -20,18 +20,19 @@ An id that starts with `_` is an entry the server fills in. No game's slug start
 
 - Accept any id matching `[A-Za-z0-9_-]{1,80}` and give it no other meaning. The server reserves `_latest` and `_table_<id>`.
 - Keep state under the id asked for. `game.slug` in the answer repeats it.
-- `game.name`, `game.icon`, and `game.path` describe what is shown now and can change with each answer. Open the `path` of the answer on screen, with its query. Entries use any path in `APP_LINKS` (`/table/…`, `/t/…`, `/play/…`, `/tables`), so accept all of them.
+- `game.name` and `game.path` describe what is shown now and can change with each answer. `game.icon` can too. Open the `path` of the answer on screen, with its query. Entries use any path in `APP_LINKS` (`/table/…`, `/t/…`, `/play/…`, `/tables`), so accept all of them.
 - The first item in the list is the default for a new widget. A widget keeps the id it started with, even after that id leaves the list. One exception: a widget the player never chose for may move to the first item once a key arrives, when that item is an entry.
 
 ## Choosing
 
-[Choosing a game](widgets.md#choosing-a-game) describes icons, `subtitle`, and the shared page. Level 2 adds one optional field to items in `GET /api/widgets`: `section`, a heading of up to 30 characters.
+[Choosing a game](widgets.md#choosing-a-game) describes icons, `subtitle`, and the shared page. Level 2 adds two optional fields to items in `GET /api/widgets`: `section`, a heading of up to 30 characters, and `strong`.
 
 - Keep the server's order and start a new group whenever `section` differs from the item before. An item without one stands under no heading.
-- `subtitle` and `section` appear only in the list. Ignore them in an answer's `game`.
-- Decode both leniently, dropping only a malformed field, and keep them with the saved list.
+- `strong: true` marks an entry that needs the player now, which is a match where it is their turn. A client may use it to point out that entry.
+- `subtitle`, `section`, and `strong` appear only in the list. Ignore them in an answer's `game`.
+- Decode all three leniently, dropping only a malformed field, and keep them with the saved list.
 
-In the list, `_latest` has a fixed icon and a `_table_<id>` has its game's. In an answer, `game.icon` is the icon of the game shown. The server lists at most 40 items at level 2, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
+`_latest` has one fixed icon in the list and in every answer, whatever it shows. A `_table_<id>` has its game's icon in both. The server lists at most 40 items at level 2, of which at most 10 are tables, with [`listing.ts`](../apps/server/src/widgets/listing.ts).
 
 ## Widget key
 

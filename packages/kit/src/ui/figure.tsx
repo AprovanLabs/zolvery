@@ -1,13 +1,16 @@
 import { createElement, type ReactElement } from 'react';
+import { isAnimal } from '../animals';
 import type { Seat } from '../api';
 import {
   FIGURE_PAINTS,
   FIGURES,
   type FigureName,
   type FigurePaint,
+  isFigure,
   LAYER_PAINTS,
   NATURAL,
 } from '../figures';
+import { animalColors, animalPaths } from './animal';
 import { cx, seatColor, vars } from './base';
 import { type ArtShape, keptArt } from './kept';
 
@@ -76,7 +79,9 @@ export function Figure({
 }) {
   const src = art === undefined ? undefined : keptArt(art);
   const tinted = typeof src === 'object' ? src : undefined;
-  const layers: readonly string[] = own ?? (name && FIGURES[name]) ?? FIGURES.question;
+  const layered = name && isFigure(name) ? name : undefined;
+  const animal = name && isAnimal(name) ? name : undefined;
+  const layers: readonly string[] = own ?? FIGURES[layered ?? 'question'];
   const fill = color ?? (seat === undefined ? undefined : seatColor(seat));
   return (
     <svg
@@ -94,7 +99,8 @@ export function Figure({
       style={{
         ...vars({
           '--z-fill': fill,
-          '--z-natural': tinted ? tinted.usual : name && css(NATURAL[name]),
+          '--z-natural': tinted ? tinted.usual : layered && css(NATURAL[layered]),
+          ...(animal && !tinted ? animalColors(animal) : {}),
           '--z-fig': at ? `${at[2]}px` : size === undefined ? undefined : `${size}px`,
         }),
         // Styles for the drawing around it, such as a card's, leave its size alone.
@@ -107,6 +113,8 @@ export function Figure({
         shape(tinted.shapes)
       ) : src ? (
         <image href={src as string} width="48" height="48" />
+      ) : animal && !own ? (
+        animalPaths(animal, 'calm')
       ) : (
         layers.map((layer, i) => (
           <path

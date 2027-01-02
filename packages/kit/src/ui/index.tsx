@@ -9,14 +9,19 @@ import { useSteady } from './steady';
 
 export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
-export * from './animal';
+export { Animal, type AnimalMood, type AnimalName } from './animal';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
 export * from './battle';
 export * from './beat';
+export * from './bidding';
+export * from './blocks';
 export { useBoardMotion } from './board';
+export * from './bouts';
 export * from './cards';
+export * from './chess';
 export * from './council';
+export * from './course';
 export * from './crossword';
 export * from './dice';
 export * from './dominoes';
@@ -35,12 +40,22 @@ export { Beside, Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';
+export * from './padsend';
 export * from './party';
 export * from './partyview';
 export * from './pieces';
 export * from './piles';
-export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
+export {
+  type FieldGrab,
+  type FieldPick,
+  type FieldTouch,
+  type FieldView,
+  Playfield,
+  type PlayfieldProps,
+} from './playfield';
+export * from './push';
 export * from './puzzle';
+export * from './recap';
 export {
   type Clip,
   type ClipSound,
@@ -53,6 +68,7 @@ export {
   useReplay,
   useShots,
 } from './replay';
+export * from './rerolls';
 export { SceneView } from './scene';
 export * from './sheet';
 export {
@@ -64,11 +80,24 @@ export {
 } from './sound';
 export type * from './sounds';
 export * from './sport';
+export * from './sportplay';
 export * from './sportSounds';
 export { Steady } from './steady';
 export { SteerPad } from './steer';
 export * from './submissions';
 export * from './table';
+export {
+  type Drift,
+  Drifting,
+  type DriftOptions,
+  type DriftWave,
+  driftAt,
+  type ThrowControls,
+  type ThrowOptions,
+  type ThrowSurface,
+  useDrift,
+  useThrow,
+} from './throwing';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
 export { LetterRack, type Spelling, type SpellingOptions, useSpelling } from './words';

@@ -1,12 +1,6 @@
-.foos-grab {
-  position: absolute;
+.foos .foos-grab {
   inset: 0;
-  pointer-events: auto;
-  touch-action: none;
   cursor: ew-resize;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 .foos .z-arena[data-beside] .z-arena-pads {
   justify-content: flex-start;

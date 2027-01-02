@@ -1,5 +1,5 @@
 import { GENERATE_DAILY_CAP, type Generator } from 'zolvery/platform';
-import { type Manifest, takesContent } from 'zolvery/runtime';
+import { cadenceOf, type Manifest, takesContent } from 'zolvery/runtime';
 import { openRouter, priceOf } from '../assist/openrouter';
 import type { ModelProvider } from '../assist/provider';
 import { BUDGET } from '../core/config';
@@ -12,12 +12,27 @@ export const DEFAULTS = { ahead: 3, tries: 3, effort: 'medium', maxOutput: 6000 
 const within = (n: unknown, min: number, max: number) =>
   Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
 
-/** Why a game can't use this generator, or null. The build checks every one. */
-export function generatorProblem(g: Generator, m: Manifest): string | null {
-  if (!g || typeof g.make !== 'function') return 'The generator must default-export a Generator';
+/** Why a game can't take generated content, or null. */
+export function gameProblem(m: Manifest): string | null {
   if (!takesContent(m) || !m.daily?.generated)
     return 'Generated dailies need built-in daily.content to fall back on';
   if (m.realtime) return "Real-time games can't keep generated content private";
+  return null;
+}
+
+/** Why more instances can't be requested for a game, or null. */
+export function requestProblem(m: Manifest): string | null {
+  return (
+    gameProblem(m) ??
+    (cadenceOf(m) === 'day' ? null : 'Only games with a match each day can take requests')
+  );
+}
+
+/** Why a game can't use this generator, or null. The build checks every one. */
+export function generatorProblem(g: Generator, m: Manifest): string | null {
+  if (!g || typeof g.make !== 'function') return 'The generator must default-export a Generator';
+  const bad = gameProblem(m);
+  if (bad) return bad;
   if (!(typeof g.budget === 'number' && g.budget > 0 && g.budget <= GENERATE_DAILY_CAP))
     return `budget is dollars per day, up to ${GENERATE_DAILY_CAP}`;
   if (g.ahead !== undefined && !within(g.ahead, 1, L.ahead)) return `ahead is 1 to ${L.ahead}`;

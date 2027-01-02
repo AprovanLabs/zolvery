@@ -1,0 +1,119 @@
+.briscola {
+  gap: 10px;
+}
+.briscola .z-status {
+  min-height: 32px;
+}
+.bc-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.bc-side[data-mine] > span {
+  color: var(--z-ink);
+  font-weight: 800;
+}
+.bc-side b {
+  padding: 0 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  color: var(--z-ink);
+  font-variant-numeric: tabular-nums;
+}
+.bc-side[data-made] b {
+  background: var(--z-hold);
+}
+.bc-role {
+  font-weight: 800;
+}
+.briscola .bc-table[data-steady] {
+  min-height: 330px;
+}
+.briscola .bc-table .z-trick[data-sides] {
+  --z-card-w: 66px;
+}
+.bc-open {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  max-width: 360px;
+}
+.bc-values {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bc-values i {
+  font-style: normal;
+}
+.bc-values b {
+  margin-right: 1px;
+  color: var(--z-ink);
+  font: 800 15px / 1 var(--z-display);
+}
+.briscola .bc-call {
+  gap: 8px;
+}
+.briscola .bc-call .z-bid-about {
+  min-height: 1.3em;
+}
+.briscola .bc-call .z-bids[data-suits] {
+  order: -1;
+}
+.briscola .bc-call > .z-heading {
+  order: -2;
+}
+@media (min-width: 461px) {
+  .briscola .bc-table:has(.bc-values[data-side]) {
+    flex-direction: row;
+    gap: 28px;
+  }
+  .bc-values[data-side] {
+    display: grid;
+    gap: 8px;
+    width: 96px;
+    padding: 12px 14px;
+    border-radius: var(--z-radius);
+    background: var(--z-paper);
+  }
+  .bc-values[data-side] > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .briscola .bc-table .bc-open,
+  .briscola .bc-table .z-trick[data-sides] {
+    width: 300px;
+    max-width: none;
+    flex: none;
+    justify-content: center;
+  }
+}
+@media (max-width: 460px) {
+  .briscola .bc-table[data-steady] {
+    min-height: 310px;
+  }
+  .briscola .bc-call .z-bids {
+    row-gap: 8px;
+  }
+  .briscola .bc-table .z-trick[data-sides] {
+    --z-card-w: 56px;
+  }
+  .bc-side {
+    gap: 4px;
+  }
+  .bc-side b {
+    padding: 0 5px;
+  }
+  .bc-values {
+    gap: 10px;
+  }
+}

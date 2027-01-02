@@ -201,6 +201,8 @@ export interface StartContext<C = any> extends SetupContext<C> {
    * stands, so let them play what was dealt and end without asking for another.
    */
   entered: boolean;
+  /** How computer teammates play this match, in a game with a `squad`. Keep in state what you need. */
+  squad?: SquadStart;
 }
 
 export interface MoveContext<C = any> extends SetupContext<C> {
@@ -601,6 +603,38 @@ export interface CarryOn<S, C = any> {
   play: (state: S, absent: Seat[], ctx: MoveContext<C>) => S | void;
 }
 
+// Squads
+
+/**
+ * How people and computer teammates share a side. `switch`: people switch
+ * into any computer teammate. `fixed`: each person keeps one player and every
+ * computer teammate plays on its own.
+ */
+export type SquadControl = 'switch' | 'fixed';
+
+/** The players a real-time team game fields on each side. */
+export interface SquadDef {
+  /** Players on each side, people and computer teammates together. */
+  size: number;
+  /** What players get unless they choose otherwise. Defaults to `switch`. */
+  control?: SquadControl;
+  /** False when `control` is the only way this game plays. Defaults to true. */
+  choice?: boolean;
+  /** One sentence on what each choice means in this game, in place of the usual words. */
+  about?: Partial<Record<SquadControl, string>>;
+  /** One sentence on players nobody controls, such as "Each side also has a computer goalie." */
+  extra?: string;
+}
+
+/** The squad of one match. */
+export interface SquadStart {
+  control: SquadControl;
+  /** The strength of the computer in each seat, or null for a person. */
+  bots: (Strength | null)[];
+  /** How well computer teammates play. */
+  strength: Strength;
+}
+
 // The game
 
 export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
@@ -633,6 +667,13 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * on multiples of the number of teams, and only multiples are played.
    */
   teams?: number | readonly string[];
+  /**
+   * For a real-time game with `teams` that always fields the same number of
+   * players a side. Setup and lobbies say how many play and what computer
+   * teammates do, and players choose whether they switch into them. Read the
+   * choice from `ctx.squad` in `setup`. With `teamSport`, pass `sport.squad`.
+   */
+  squad?: SquadDef;
   /**
    * The people who play in person on one shared device. Write it after
    * `setup` when it has `hold` or `change`, so TypeScript knows their state.

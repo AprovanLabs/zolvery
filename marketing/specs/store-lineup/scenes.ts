@@ -143,7 +143,7 @@ const all: Record<string, Scene> = {
     },
   },
 
-  // Drop a token, send the move, and watch the reply.
+  // Trade two moves each with a friend.
   friend: {
     on: ['android'],
     async film(p) {
@@ -155,14 +155,15 @@ const all: Record<string, Scene> = {
       await a.goto(`/table/${t.id}`);
       await app.ready(a, 1500);
       await p.record(a, async (r) => {
+        const reply = async (m: number) => { await t.move(['drop', m]); r.sound('drop', 0.7); };
         await r.hold(0.6);
-        await r.press(column(a, FOUR[at]), 0.9, 'drop');
-        r.mark('send');
-        await r.press(a.getByRole('button', { name: 'Send your move' }), 0.9, 'whoosh');
+        await r.press(column(a, FOUR[at]), 0.8, 'drop');
+        await reply(FOUR[at + 1]);
+        await r.hold(0.8);
+        await r.press(column(a, FOUR[at + 2]), 0.8, 'drop');
         r.mark('reply');
-        await t.move(['drop', FOUR[at + 1]]);
-        r.sound('drop', 0.7);
-        await r.hold(2.2);
+        await reply(FOUR[at + 3]);
+        await r.hold(1.4);
       }, 'four-in-a-row');
     },
   },

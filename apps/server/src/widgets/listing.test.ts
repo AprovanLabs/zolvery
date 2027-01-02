@@ -39,10 +39,12 @@ it('describes what an answer shows', async () => {
   const at = { name: 'Race', path: '/table/t1' };
   expect(await shownListing('_latest', g, at)).toEqual({
     slug: '_latest',
-    icon: '/preview/tile/abc.png',
+    icon: '/preview/tile/latest.png',
     ...at,
   });
   expect((await shownListing('_latest', null, at)).icon).toContain('latest');
+  expect((await shownListing('_table_t1', g, at)).icon).toBe('/preview/tile/abc.png');
+  expect((await shownListing('_table_t1', null, at)).icon).toContain('plain');
 });
 
 it('heads sections only when there are entries, and bounds the list', async () => {

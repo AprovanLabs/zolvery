@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Flying Disc</title>
+  <path d="M28 196c10-40 34-66 66-80M62 226c14-28 36-46 62-54" fill="none"/>
+  <g transform="rotate(-24 146 104)">
+    <path d="M54 100v22c0 26 41 46 92 46s92-20 92-46v-22z" fill="#7aa2ff"/>
+    <ellipse cx="146" cy="100" rx="92" ry="46" fill="#7aa2ff"/>
+    <ellipse cx="146" cy="98" rx="50" ry="21" fill="none" stroke-width="10"/>
+  </g>
+</svg>

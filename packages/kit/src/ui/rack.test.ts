@@ -6,6 +6,7 @@ describe('rack layout', () => {
     expect(rackFor(14, 870, 58, 4).rows).toBe(1);
     expect(rackFor(14, 340, 58, 4).rows).toBe(2);
     expect(rackFor(4, 340, 58, 4)).toEqual({ w: 58, rows: 1 });
+    expect(rackFor(8, 370, 64, 0, 56)).toEqual({ w: 64, rows: 2 });
   });
 
   it('never overlaps tiles or leaves the rack', () => {

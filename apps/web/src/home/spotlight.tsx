@@ -10,10 +10,13 @@ const PLACE = 'featured';
 /** Cards either side of the one shown whose icons load ahead. */
 const AHEAD = 2;
 
-/** The featured tags, one card at a time. Swiping, the arrows, and the arrow keys turn them. */
-export function Spotlight({ spots }: { spots: Spot[] }) {
+/**
+ * The featured tags, `across` cards at a time. Swiping, the arrows, and the
+ * arrow keys turn them.
+ */
+export function Spotlight({ spots, across = 1 }: { spots: Spot[]; across?: number }) {
   const track = useRef<HTMLDivElement>(null);
-  const last = spots.length - 1;
+  const last = Math.max(0, spots.length - across);
   const [start] = useState(() => Math.min(placeKept(PLACE) ?? 0, last));
   const [at, setAt] = useState(start);
   const [turned, setTurned] = useState(false);
@@ -39,6 +42,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
     const el = track.current!;
     const place = () => {
       goal.current = null;
+      if (shown.current > last) mark(last);
       el.scrollLeft = shown.current * step();
     };
     place();
@@ -53,7 +57,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
       o.disconnect();
       clearTimeout(settle.current);
     };
-  }, []);
+  }, [last]);
 
   const turn = (by: number) => {
     const i = Math.max(0, Math.min(last, (goal.current ?? shown.current) + by));
@@ -91,7 +95,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
       hint={by > 0 ? 'Next' : 'Previous'}
       // Stays focusable at either end, so the keyboard keeps its place.
       aria-disabled={by > 0 ? at >= last : at <= 0}
-      onClick={() => turn(by)}
+      onClick={() => turn(by * across)}
     />
   );
 
@@ -119,13 +123,14 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
         {spots.map((spot, i) => {
           const topic = { tag: spot.tag };
           const left = spot.count - spot.games.length;
+          const seen = i >= at && i < at + across;
           return (
             <Link
               key={spot.tag}
               className="spot"
               to={pagePath(topic)}
-              tabIndex={i === at ? 0 : -1}
-              data-current={i === at || undefined}
+              tabIndex={seen ? 0 : -1}
+              data-current={seen || undefined}
               draggable={false}
               onKeyDown={keys}
             >
@@ -139,7 +144,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
                     key={g.slug}
                     src={g.icon}
                     name={g.manifest.name}
-                    lazy={!turned || Math.abs(i - at) > AHEAD}
+                    lazy={!turned || i < at - AHEAD || i >= at + across + AHEAD}
                   />
                 ))}
                 {left > 0 && <i>+{left}</i>}
@@ -160,7 +165,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
       {last > 0 && (
         <span className="sr-only" aria-live="polite">
           {turned &&
-            `${topicName({ tag: spots[Math.min(at, last)].tag })}, ${at + 1} of ${last + 1}`}
+            `${topicName({ tag: spots[Math.min(at, last)].tag })}, ${at + 1} of ${spots.length}`}
         </span>
       )}
     </Section>

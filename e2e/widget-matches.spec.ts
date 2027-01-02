@@ -87,6 +87,10 @@ test.describe('matches in widgets', () => {
 
     await page.goto('/privacy');
     await expect(page.getByText('a separate key for your widgets')).toBeVisible();
+    await expect(page.getByText('the messages that tell widgets to update')).toBeVisible();
+    await expect(
+      page.getByText(/Apple Push Notification service|Apple's push service/),
+    ).toHaveCount(1);
   });
 
   test('switches games and opens the ones it cannot play', async () => {

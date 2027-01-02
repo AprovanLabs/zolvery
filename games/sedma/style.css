@@ -1,0 +1,124 @@
+.sd-race {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  color: var(--z-muted);
+  font: 700 13px / 1 var(--z-display);
+  white-space: nowrap;
+}
+.sd-count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sd-count i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 50%;
+}
+.sd-count b {
+  min-width: 1.5em;
+  color: var(--z-ink);
+  font-size: 16px;
+  text-align: center;
+}
+.sd-bar {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  height: 14px;
+  overflow: hidden;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 7px;
+  background: var(--z-paper);
+}
+.sd-bar i {
+  transition: width var(--z-speed);
+}
+.sd-bar::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 2px dashed var(--z-ink);
+  content: "";
+}
+.sd-info {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  margin-bottom: auto;
+  padding: 0 4px;
+  height: 28px;
+  color: var(--z-muted);
+  font: 700 13px / 1 var(--z-display);
+  white-space: nowrap;
+}
+.sd-info span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sd-info i {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 26px;
+  padding: 0 3px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 5px;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font-style: normal;
+}
+.sd-info em {
+  margin-left: 2px;
+  font-style: normal;
+}
+.sd-info b {
+  margin-left: 2px;
+  color: var(--z-ink);
+}
+.sd-pot {
+  min-width: 84px;
+  justify-content: center;
+  padding: 6px 8px;
+  border-radius: 14px;
+}
+.sd-pot[data-on] {
+  background: var(--z-accent);
+  color: var(--z-ink);
+}
+.sd-scores {
+  max-width: 380px;
+}
+.sd-hand {
+  min-width: 4.5em;
+}
+.sd-note {
+  color: var(--z-muted);
+  font-size: 13px;
+}
+.sedma .z-table[data-steady] > .z-trick {
+  margin-bottom: auto;
+}
+.sd-info > span:last-child {
+  justify-self: end;
+}
+@media (max-width: 400px) {
+  .sd-info {
+    font-size: 12px;
+  }
+}
+.sedma .z-table:has(.z-trick[data-sides="4"]) {
+  gap: 6px;
+  padding-block: 10px 6px;
+}
+.sedma .z-trick[data-deep][data-sides="4"] {
+  grid-template-rows: repeat(2, var(--z-th));
+}

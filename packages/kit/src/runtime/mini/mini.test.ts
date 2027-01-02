@@ -5,6 +5,7 @@ import { directRules } from '../rules';
 import { attachArt, runMini, SUBMIT } from './check';
 import { describeMini, miniGaps, miniInputMove, nameSeats, teller } from './describe';
 import { layMini, miniRoom } from './layout';
+import { figureSvgs } from './paint';
 import { miniFrame, playMini, seatMini, startMini } from './play';
 import { CONTROL, type MiniHeld, miniMoves, reach, settleHeld, tapMini } from './select';
 import { tryMini } from './trial';
@@ -911,6 +912,46 @@ it("draws the kit's figures in their own color or the one given", async () => {
   // A game's own drawing of the same name comes first.
   const own = await fills({ art: { pawn: [{ circle: [50, 50, 40] }] } });
   expect(own.map(([n]) => n)).not.toContain('figure:pawn');
+});
+
+it("draws the kit's animals in each mood and in their own colors", async () => {
+  const svgs = new Map(figureSvgs());
+  expect(svgs.size).toBe(figureSvgs().length);
+  for (const svg of svgs.values()) expect(svg).not.toMatch(/var\(|undefined/);
+  expect(new Set(['fox', 'happy-fox', 'sad-fox'].map((n) => svgs.get(n))).size).toBe(3);
+  const view: MiniView = {
+    parts: [
+      miniGrid(
+        2,
+        2,
+        (i) =>
+          [
+            { art: 'fox' },
+            { art: 'happy-rabbit' },
+            { piece: { art: 'sad-bear', seat: 0 } },
+            { art: { name: 'owl', tone: '#123456' as const } },
+          ][i],
+      ),
+    ],
+    sides: [{ seat: 0 }, { seat: 1 }],
+    moves: [{ to: 0, move: ['go', 1] }],
+  };
+  const { shown, frame } = await setup(view, { things: { bear: 'grizzly' } });
+  const l = layMini(frame(), shown.setup!, miniRoom(undefined), { name: 'Count', names });
+  expect(
+    l.marks.filter((k) => k.image?.startsWith('figure:')).map((k) => [k.image, k.fill]),
+  ).toEqual([
+    ['figure:fox', '#ff9a62'],
+    ['figure:happy-rabbit', '#e4dcef'],
+    ['figure:sad-bear', '#7aa2ff'],
+    ['figure:owl', '#123456'],
+  ]);
+  const said = JSON.stringify(describeMini(frame(), { names }));
+  expect(said).toContain('happy rabbit');
+  expect(said).toContain('grizzly');
+  await expect(setup({ parts: [miniGrid(1, 1, () => ({ art: 'angry-fox' }))] })).rejects.toThrow(
+    'No drawing named angry-fox',
+  );
 });
 
 it('recolors pictures from the art folder and draws them in scenes and menus', async () => {

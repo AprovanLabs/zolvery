@@ -31,21 +31,24 @@ function fitHeads(hs, size, min) {
 
   // Board panel, sized to the tallest shot. The whole stack is centered.
   // A watch stands on the page without a panel, and cuts slide across its screen.
-  const onWatch = S.on === 'watch';
+  const onWatch = S.on === 'watch', staged = !!S.scene;
   const slotH = 120, gap = onWatch ? 30 : 24, pad = 20, topH = top.offsetHeight, W = 1000;
   const room = SAFE.bottom - SAFE.top - topH - slotH - 2 * gap;
-  const sizes = S.shots.map((s) => (onWatch ? wristSize(shape(s), 720, room - 8) : fit(s, W - 2 * pad, room - 2 * pad)));
+  const sizes = S.shots.map((s) => (staged ? { w: W, h: room } : onWatch ? wristSize(shape(s), 720, room - 8) : fit(s, W - 2 * pad, room - 2 * pad)));
   const ph = onWatch ? sizes[0].h : Math.min(room, Math.max(560, Math.max(...sizes.map((z) => z.h)) + 2 * pad));
   const pw = onWatch ? sizes[0].w : Math.min(W, Math.max(760, Math.max(...sizes.map((z) => z.w)) + 2 * pad));
   const y0 = SAFE.top + (room - ph) / 2;
   top.style.top = y0 + 'px';
   const P = { x: (1080 - pw) / 2, y: y0 + topH + gap, w: pw, h: ph };
-  const panel = main.appendChild(el('div', 'panel', '', { left: P.x, top: P.y, width: P.w, height: P.h }));
+  // Devices stand on a stage that runs off the sides and the bottom of the page, under the caption.
+  const panel = main.appendChild(el('div', 'panel', '', staged ? { left: 0, top: P.y, width: 1080, height: 1920 - P.y } : { left: P.x, top: P.y, width: P.w, height: P.h }));
 
   // Consecutive shots without a cut move together.
   const groups = [];
   for (const s of S.shots) { if (!groups.length || s.cut) groups.push({ t0: s.t0, shots: [] }); groups.at(-1).shots.push(s); groups.at(-1).t1 = s.t0 + s.dur; }
   const device = onWatch ? wrist(panel, S.shots, { x: 0, y: 0, w: P.w, h: P.h }) : null;
+  const scene = staged ? devices(panel, S.scene, 1080, P.h + 10) : null;
+  if (scene) groups.length = 0;
   for (const g of groups) {
     if (device) {
       g.e = device.screen.appendChild(el('div', 'scene'));
@@ -95,7 +98,7 @@ function fitHeads(hs, size, min) {
     const leave = whip((t - S.body + 0.22) / 0.5);
     main.style.display = leave >= 1 ? 'none' : 'block';
     if (leave < 1) {
-      main.style.transform = `translateY(${-leave * 1500}px)`;
+      main.style.transform = `translateY(${-leave * (staged ? 1920 : 1500)}px)`;
       hs.forEach((h) => roll(h, t, hh + 30));
       groups.forEach((g, k) => {
         const lastG = k === groups.length - 1;
@@ -114,6 +117,11 @@ function fitHeads(hs, size, min) {
         if (device) { if (i >= 0.5 && o < 0.5) device.turn(cur.s, t - cur.s.t0); return; }
         cur.b.card.style.transform = `scale(${0.985 + 0.025 * clamp((t - g.t0) / (g.t1 - g.t0)) + bump})`;
       });
+      if (scene) {
+        let cur = S.shots[0];
+        for (const s of S.shots) if (t >= s.t0) cur = s;
+        scene(frameAt(cur, Math.max(0, Math.min(t - cur.t0, cur.dur))));
+      }
       if (device) {
         // The case leans a little into each cut.
         let lean = 0;

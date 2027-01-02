@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Tibetan Sho</title>
+  <path d="M44 150v40c0 22 38 38 84 38s84-16 84-38v-40z" fill="#e98a5f"/>
+  <path d="M44 150c0 22 38 38 84 38s84-16 84-38" fill="none"/>
+  <path d="M44 108v40c0 22 38 38 84 38s84-16 84-38v-40z" fill="#e98a5f"/>
+  <ellipse cx="128" cy="106" rx="84" ry="46" fill="#f5cf6b"/>
+  <path d="M128 86l26 20-26 20-26-20z" stroke-width="10"/>
+  <path d="M196 44l22-18M214 72l24-6M60 44L38 26M42 72l-24-6" fill="none" stroke-width="11"/>
+</svg>

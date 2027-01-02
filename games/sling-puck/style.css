@@ -24,12 +24,8 @@
   color: var(--z-red);
 }
 .sling-grab {
-  position: absolute;
-  inset: var(--z-line);
-  pointer-events: auto;
-  touch-action: none;
   cursor: grab;
 }
-.sling-grab[data-grabbing] {
+.sling-grabbing {
   cursor: grabbing;
 }

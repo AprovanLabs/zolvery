@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Capture the Flag</title>
+  <path d="M72 40c30-18 58 14 92 2 22-8 40-8 58 0l-26 52 26 52c-18-8-36-8-58 0-34 12-62-20-92-2z" fill="#ff8a3d"/>
+  <path d="M72 30v190" fill="none" stroke-width="18"/>
+  <path d="M28 228c6-30 26-44 44-44s38 14 44 44z"/>
+  <circle cx="184" cy="204" r="24"/>
+</svg>

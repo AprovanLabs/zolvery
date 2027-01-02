@@ -10,7 +10,7 @@ import { MOODS } from '../audio/styles.mjs';
 export const SKIP = ['mafia', 'reversi', 'blackjack', 'lettered', 'hop',
   'doodles-astray', 'dusty-placard', 'evenly-torn', 'fib-almanac', 'poetry-slam', 'riddlewright', 'stolen-rhymes', 'twine-and-tacks', 'twins-out'];
 /** Games waiting on a rework. `group:` targets leave them out. */
-export const LATER = ['bowling', 'clatterhoop', 'cornhole', 'least-pleased'];
+export const LATER = [];
 
 /** Seconds of play before the end card. */
 export const BODY = 12;
@@ -30,11 +30,13 @@ const ENDING = { head: 'Free. No ads.', sub: `${COUNT} games ${WHERE}` };
 
 /**
  * Where a series shows its games. The Apple Watch app has its own short list of games, so its
- * videos leave out the size of the catalog and show only the App Store.
+ * videos leave out the size of the catalog and show only the App Store. Videos of the home screen
+ * widget leave out the size too, run as one walkthrough, and show only the App Store when a watch is in them.
  */
 export const EDITIONS = {
   app: { end: ENDING, post: (name) => `Play ${name} free at zolvery.com`, tag: '#freegames' },
   watch: { end: { head: ENDING.head, sub: 'Quick games on your Apple Watch' }, post: (name) => `Play ${name} free on Apple Watch with Zolvery.`, tag: '#applewatch', stores: 'ios' },
+  widget: { end: { head: ENDING.head, sub: 'Games for your home screen' }, post: (name) => `Play ${name} free on your home screen with Zolvery.`, tag: '#widgets', format: 'walkthrough' },
 };
 
 // `mood` names a group of music styles in audio/styles.mjs. `also` gives games with a listing tag another mood,
@@ -77,7 +79,7 @@ export function series(slug, name, asked, on = 'app') {
   // Neighbors in a category that share a mood take turns through its music.
   const k = Math.max(0, listings().filter((g) => g.category === category && (g.mood === mood || mood !== usual) && !SKIP.includes(g.slug)).findIndex((g) => g.slug === slug));
   return {
-    category, group: G.group, format: G.format, ...FORMATS[G.format],
+    category, group: G.group, format: E.format ?? G.format, ...FORMATS[E.format ?? G.format],
     music: { style: music[k % music.length], seconds: BODY },
     post: (text) => `${text.trim()} ${E.post(name)} ${G.tag} ${E.tag}`,
   };

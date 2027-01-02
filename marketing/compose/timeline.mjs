@@ -172,6 +172,9 @@ function copy(kind, text, warn) {
   if (l) warn.push(`${kind} "${text}" uses the label "${l[0]}"; describe it the way a person would`);
 }
 
+/** The devices a take arranges, for compose/stage/devices.js. */
+const sceneOf = (m, quiet) => m.scene && { ...m.scene, frames: m.frames - 1, devices: m.scene.devices.map((d) => ({ ...d, taps: quiet ? [] : d.taps })) };
+
 export function buildGame(plan) {
   const F = FORMATS[plan.format], warn = [], cues = [], unit = FPS, len = BODY / F.parts;
   const id = (s) => `${plan.id ?? plan.slug}.${s.take ?? plan.takes[0]}`, E = EDITIONS[plan.on ?? 'app'];
@@ -185,7 +188,9 @@ export function buildGame(plan) {
     const at = (x, d) => frameOf(m, x, d, unit);
     const seg = (s.seg ?? [[s.from, s.to]]).map(([a, b, sp = 1]) => [at(a, 0), at(b, m.frames - 1), sp]);
     for (const [a, b] of seg) if (b <= a) throw new Error(`${plan.slug}: part ${i} ends before it starts`);
-    copy('cap', s.cap, warn);
+    // A take may word the captions its plan leaves open.
+    const cap = s.cap ?? m.caps?.[i];
+    copy('cap', cap, warn);
     if (F.think) copy('say', s.say, warn);
     else if (s.say || s.head) warn.push(`part ${i}: only play-along parts take say and head`);
     if (F.think && s.head) { if (i) copy('hook', s.head, warn); else warn.push('part 0 uses the hook, so leave out its head'); head = s.head; }
@@ -215,7 +220,7 @@ export function buildGame(plan) {
     for (const [x, name, force = 0.8] of s.sfx ?? []) cues.push(cue(start + local(x), name, force));
     // Quiet games get a soft tap on each move.
     if (cues.length === before) for (const f of new Set([...Object.values(m.marks), ...m.taps.map((p) => p.f)])) { const w = timeOf(c.seg, f); if (w) cues.push(cue(start + w.t, 'place', 0.7)); }
-    caps.push({ txt: s.cap, t: start, end: t0 + len });
+    caps.push({ txt: cap, t: start, end: t0 + len });
     prev = { ...c, t0: start, dur, cam, think: 0, cut: cut && !F.think };
     shots.push(prev);
   });
@@ -224,7 +229,7 @@ export function buildGame(plan) {
   const total = BODY + END;
   const review = [0, ...shots.flatMap((s) => (s.think ? [s.t0 + 1.5] : [s.t0 + s.dur * 0.3, s.t0 + s.dur * 0.65, s.t0 + s.dur - 0.25])), total - 0.1];
   return {
-    layout: 'single', on: plan.on, stores: E.stores, w: 1080, h: 1920, slug: plan.slug, name: plan.name, format: plan.format, shots, heads, caps, body: BODY, total, cues, warn, review,
+    layout: 'single', on: plan.on, stores: E.stores ?? meta(id(plan.parts[0])).stores, scene: sceneOf(meta(id(plan.parts[0])), plan.quiet), w: 1080, h: 1920, slug: plan.slug, name: plan.name, format: plan.format, shots, heads, caps, body: BODY, total, cues, warn, review,
     end: ending({ slug: plan.slug, name: plan.name, ...E.end, narrow: true }),
   };
 }

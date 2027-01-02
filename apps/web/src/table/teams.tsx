@@ -1,11 +1,20 @@
 // Choosing teams at a table of a game with `teams`.
 import type { ReactNode } from 'react';
 import { botName, lineupSeats, type TablePlayer } from 'zolvery/platform';
-import { type Manifest, mustTrade, smallestTeam, teamSeats } from 'zolvery/runtime';
+import {
+  type Manifest,
+  mustTrade,
+  type Settings,
+  smallestTeam,
+  squadControl,
+  teamSeats,
+} from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Button, Problem, RowButton } from '../app/ui';
+import { levelName } from '../play/model';
 import { MoveButton, OpenSeat, TeamList, TeamSection } from '../play/seats';
+import { SquadChoice, SquadSeat, squadSides } from '../play/squad';
 import { path } from './connection';
 import { hostsTable, seatingOf, teamsAt } from './seating';
 import { BotOptions, BotSeat, type ListProps, PlayerSeat } from './seats';
@@ -14,7 +23,15 @@ import { BotOptions, BotSeat, type ListProps, PlayerSeat } from './seats';
  * The players of a table grouped by team, with controls to change teams
  * between matches. Renders nothing for a game without `teams`.
  */
-export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Manifest }) {
+export function TeamSwitcher({
+  manifest,
+  fixed,
+  ...list
+}: ListProps & {
+  manifest: Manifest;
+  /** True where a preset settles the settings. */
+  fixed?: boolean;
+}) {
   const { table, me, changed } = list;
   const { actor } = useSession();
   const { busy, error, run } = useAction();
@@ -26,7 +43,7 @@ export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Mani
   const playing = table.status === 'playing';
   const lobby = table.status === 'waiting';
   const moves = !!mine && !playing;
-  const act = (action: 'team' | 'setup', body: object) =>
+  const act = (action: 'team' | 'setup' | 'settings', body: object) =>
     void run(async () => {
       await api(`${path(table.id)}/${action}`, body);
       changed();
@@ -39,19 +56,58 @@ export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Mani
   );
   const bot = (name: string) => <BotSeat key={name} table={table} name={name} />;
 
-  const seats = table.match?.observation.seats;
-  if (playing && seats)
+  const squad = manifest.squad;
+  const settings = (playing && table.match?.observation.settings) || table.settings;
+  /** What computer teammates do in a squad. */
+  const squadRows = (counts: number[]) => {
+    if (!squad) return null;
+    const edits = !fixed && !playing && hosts && !!mine;
     return (
-      <TeamList
-        names={names}
-        seats={(team) => [
-          ...table.players.filter((p) => p.team === team).map((p) => row(p)),
-          ...teamSeats(team, seats.length, n)
-            .filter((s) => seats[s].bot)
-            .map((s) => bot(seats[s].name)),
-        ]}
+      <div className="table-settings options">
+        <SquadChoice
+          squad={squad}
+          value={settings}
+          people={counts}
+          extra
+          onChange={edits ? (next: Settings) => act('settings', { settings: next }) : undefined}
+        />
+      </div>
+    );
+  };
+  const rest = (team: number, count: number) =>
+    squad && (
+      <SquadSeat
+        key="squad"
+        squad={squad}
+        control={squadControl(squad, settings)}
+        people={count}
+        mine={mine?.team === team}
+        level={table.bots ? levelName(table.bots.strength) : undefined}
       />
     );
+
+  const seats = table.match?.observation.seats;
+  if (playing && seats) {
+    const counts = names.map(
+      (_, team) => teamSeats(team, seats.length, n).filter((s) => !seats[s].bot).length,
+    );
+    return (
+      <>
+        <TeamList
+          names={names}
+          seats={(team) => [
+            ...table.players.filter((p) => p.team === team).map((p) => row(p)),
+            ...(squad
+              ? [rest(team, counts[team])]
+              : teamSeats(team, seats.length, n)
+                  .filter((s) => seats[s].bot)
+                  .map((s) => bot(seats[s].name))),
+          ]}
+        />
+        {squadRows(counts)}
+      </>
+    );
+  }
 
   const { people, most, free } = seatingOf(manifest, table);
   const l = teamsAt(manifest, table);
@@ -60,6 +116,10 @@ export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Mani
   const filled = lineupSeats(l).map((p) => p ?? botName(++made, extra));
   // Newcomers join the smallest team.
   const joins = lobby && !mine && free > 0 ? smallestTeam(l.teams.map((t) => t.length)) : -1;
+  // Places drawn for people, taken or still open.
+  const counts = l.teams.map((t, team) =>
+    table.bots ? t.length + (team === joins ? 1 : 0) : l.seats / n,
+  );
   const split = l.teams.flatMap((t, k) => t.map(() => k));
   const control = (p: TablePlayer, team: number) => {
     if (!moves || p.id === me) return null;
@@ -91,6 +151,7 @@ export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Mani
       disabled={busy}
       shuffle={hosts && people > 1 ? () => move({ shuffle: true }) : undefined}
       count={`${people} of ${most}`}
+      also={squad && <span className="teams-size">{squadSides(manifest)}</span>}
       action={(team) =>
         moves &&
         mine!.team !== team && (
@@ -104,15 +165,17 @@ export function TeamSwitcher({ manifest, ...list }: ListProps & { manifest: Mani
           </Button>
         )
       }
-      seats={(team) =>
-        teamSeats(team, l.seats, n).map((s, i) => {
+      seats={(team) => {
+        const drawn = teamSeats(team, l.seats, n).map((s, i) => {
           const p = filled[s];
           if (typeof p !== 'string') return row(p, control(p, team));
           if (team === joins && i === l.teams[team].length) return <OpenSeat key={s} mine />;
-          return table.bots ? bot(p) : <OpenSeat key={s} />;
-        })
-      }
+          return table.bots ? !squad && bot(p) : <OpenSeat key={s} />;
+        });
+        return squad ? [...drawn, rest(team, counts[team])] : drawn;
+      }}
     >
+      {squadRows(counts)}
       {lobby && hosts && mine && table.bots && (
         <BotOptions
           table={table}

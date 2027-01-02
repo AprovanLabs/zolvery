@@ -1,7 +1,7 @@
 // Generates the example puzzles of Little Snares for every weekly set.
 // `pnpm puzzles little-snares` reports; `--yes` writes games/little-snares/weeks.json.
-import { writeFileSync } from 'node:fs';
-import type { Random } from 'zolvery';
+import { type Move, type Random, weekNumber } from 'zolvery';
+import type { CodeGenerator } from 'zolvery/platform';
 import {
   caught,
   type Field,
@@ -14,30 +14,25 @@ import {
   readField,
   SIZE,
   sameAs,
+  shapeProblem,
   solve,
   solvedAt,
   type Trace,
   targets,
 } from '../../games/little-snares/snare';
-import { format, seeded, WRITE } from './trivia/wiki';
-
-const WEEKS: [string, string][] = [
-  ['Bog Berries', 'mb'],
-  ['Tunnels by the Tarn', '~u'],
-  ['Bashful Cloister', 'Sa'],
-  ['Under the Mire', 'mu'],
-  ['Lily Pad Larder', '~b'],
-  ['Shy Shortcuts', 'Su'],
-  ['Arches in the Marsh', 'ma'],
-  ['Timid Appetites', 'Sb'],
-  ['Pantry Passages', 'ub'],
-  ['Marsh Crossing', 'm~'],
-  ['The Old Cloister', 'ua'],
-  ['Muddy Manners', 'Sm'],
-  ['Bridges and Berries', 'ba'],
-  ['Shy by the Shore', 'S~'],
-  ['Moat and Gatehouse', '~a'],
-];
+import {
+  entryProblem,
+  examplesOf,
+  kitFor,
+  namesOf,
+  readWeek,
+  spareOf,
+  split,
+  todaysExamples,
+  WEEK_COUNT,
+  type Week,
+  weekAt,
+} from '../../games/little-snares/week';
 
 const AMOUNT: Record<string, [number, number]> = {
   m: [1, 2],
@@ -67,7 +62,6 @@ const GRADES: Grade[] = [
   ...TIERS.flatMap((t) => Array.from({ length: DAYS }, (_, d) => t[d % t.length])),
   { imps: 2, least: 4, most: 6 },
 ];
-const TRIES = 24000;
 
 function scatter(extras: string, imps: number, r: Random): string {
   const cells = r.shuffle([...Array(36).keys()]);
@@ -237,24 +231,45 @@ function tidy(b: string, len: number): string {
   return cur;
 }
 
-const show = (b: string) =>
-  Array.from({ length: SIZE }, (_, r) => b.slice(r * SIZE, r * SIZE + SIZE)).join('\n');
+export interface Picked {
+  puzzle: string;
+  grade: number;
+  len: number;
+  used: string;
+  of: number;
+}
 
-const out: { name: string; extras: string; puzzles: string[] }[] = [];
-const known = new Set<string>();
-for (const [name, extras] of WEEKS) {
-  const r = await seeded('little-snares', extras);
+const fits = (j: Found, g: Grade) =>
+  j.imps === g.imps && j.way.length >= g.least && j.way.length <= g.most;
+const KINDS = [...TIERS.flat(), GRADES[GRADES.length - 1]].map((g) => ({
+  g,
+  n: GRADES.filter((x) => x === g).length,
+}));
+
+/**
+ * The best puzzles for one week out of `tries`, or null when some are missing.
+ * With `enough`, stops once every grade has that many times what it needs.
+ */
+export function pickWeek(
+  extras: string,
+  r: Random,
+  tries: number,
+  known: Set<string>,
+  enough = 0,
+): Picked[] | null {
   const pool: Found[] = [];
-  for (let t = 0; t < TRIES; t++) {
+  const full = () => KINDS.every(({ g, n }) => pool.filter((j) => fits(j, g)).length >= n * enough);
+  for (let t = 0; t < tries; t++) {
     const j = judge(scatter(extras, t % 4 === 0 ? 1 : 2, r), extras);
-    if (j && !known.has(sameAs(j.b))) pool.push(j);
+    if (j && !known.has(sameAs(j.b))) {
+      pool.push(j);
+      if (enough && full()) break;
+    }
   }
-  const puzzles: string[] = [];
+  const out: Picked[] = [];
   const leads: string[] = [];
   for (const [gi, g] of GRADES.entries()) {
-    const fit = pool.filter(
-      (j) => j.imps === g.imps && j.way.length >= g.least && j.way.length <= g.most,
-    );
+    const fit = pool.filter((j) => fits(j, g));
     // Each day's second puzzle teaches whatever its first left out.
     const lead = gi >= DAYS && gi < 2 * DAYS ? leads[gi - DAYS] : '';
     const rank = (j: Found) =>
@@ -267,20 +282,89 @@ for (const [name, extras] of WEEKS) {
       const c = t && t.used.length >= j.used.length ? t : j;
       if (!best || rank(c) > rank(best)) [best, from] = [c, j];
     }
-    if (!best || !from) throw new Error(`No puzzle ${gi} for ${name}`);
+    if (!best || !from) return null;
     leads.push(best.used);
     known.add(sameAs(best.b));
     pool.splice(pool.indexOf(from), 1);
-    puzzles.push(`${best.b} ${packWay(best.way)}`);
-    console.log(
-      `${name} #${gi} len ${best.way.length} uses ${best.used} of ${fit.length}\n${show(best.b)}`,
-    );
+    out.push({
+      puzzle: `${best.b} ${packWay(best.way)}`,
+      grade: gi,
+      len: best.way.length,
+      used: best.used,
+      of: fit.length,
+    });
   }
-  out.push({ name, extras, puzzles });
+  return out;
 }
-const file = 'games/little-snares/weeks.json';
-if (WRITE) {
-  writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
-  format(file);
-  console.log(`Wrote ${file}`);
-} else console.log(`Dry run. Add --yes to write ${file}`);
+
+// Weeks the server makes on request.
+
+const SHIPPED = Array.from({ length: WEEK_COUNT }, (_, i) => weekAt(i));
+const FIRSTS: Record<string, string[]> = {
+  S: ['Bashful', 'Timid', 'Coy', 'Blushing', 'Furtive'],
+  m: ['Muddy', 'Boggy', 'Squelchy', 'Marshy', 'Soggy'],
+  '~': ['Lakeside', 'Rippling', 'Reedy', 'Misty', 'Drifting'],
+  u: ['Burrowing', 'Hidden', 'Winding', 'Secret', 'Delving'],
+  b: ['Bramble', 'Orchard', 'Hungry', 'Jammy', 'Plum'],
+  a: ['Arched', 'Vaulted', 'Ivy', 'Cloistered', 'Gated'],
+};
+const LASTS: Record<string, string[]> = {
+  S: ['Hideaway', 'Retreat', 'Peekaboo', 'Nook'],
+  m: ['Fen', 'Mire', 'Wallow', 'Marsh'],
+  '~': ['Tarn', 'Crossing', 'Millpond', 'Shore'],
+  u: ['Warren', 'Passages', 'Burrows', 'Shortcuts'],
+  b: ['Larder', 'Pantry', 'Patch', 'Picnic'],
+  a: ['Cloister', 'Arcade', 'Gatehouse', 'Courtyard'],
+};
+/** Fewer tries than the shipped weeks had, to fit the server's limit. */
+const FEWER = 5000;
+
+const boards = (w: Week) => w.puzzles.map((p) => split(p)[0]);
+
+export const supply = {
+  span: 'week',
+  make({ day, random, recent }) {
+    // Steps through every pair in an order of its own.
+    const { extras } = weekAt(weekNumber(day) * 4 + 7);
+    const known = new Set([...SHIPPED, ...recent].flatMap(boards).map(sameAs));
+    const picked = pickWeek(extras, random, FEWER, known, 2);
+    if (!picked) return null;
+    const used = new Set([...SHIPPED, ...recent].map((w) => w.name));
+    const [a, b] = random.shuffle([...extras]);
+    const names = FIRSTS[a].flatMap((f) => LASTS[b].map((l) => `${f} ${l}`));
+    const fresh = names.filter((n) => !used.has(n));
+    const name = random.pick(fresh.length ? fresh : names);
+    return { name, extras, puzzles: picked.map((p) => p.puzzle) };
+  },
+  same: (w) => boards(w).map(sameAs).sort().join(),
+  check(w) {
+    readWeek(w);
+    const kit = kitFor(w.extras);
+    for (const b of boards(w)) {
+      const why = shapeProblem(b, kit);
+      if (why) throw new Error(why);
+    }
+    const why = entryProblem(
+      ...spareOf(w),
+      w.extras,
+      examplesOf(w).map(([b]) => b),
+    );
+    if (why) throw new Error(why);
+  },
+  solve(w, day) {
+    const all = examplesOf(w);
+    const rounds = todaysExamples(w, day)
+      .map(({ at }) => all[at][1])
+      .sort((x, y) => x.length - y.length);
+    const [board, way] = spareOf(w);
+    const name = namesOf(w)[w.puzzles.length - 1];
+    return [
+      ...rounds.flatMap((r): Move[] => [
+        ['solve', r],
+        ['rate', 3],
+      ]),
+      ['enter', { board, way, name }],
+    ];
+  },
+  bank: SHIPPED,
+} satisfies CodeGenerator<Week>;

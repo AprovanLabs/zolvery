@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import {
   anyFilter,
   arrange,
@@ -49,9 +49,11 @@ import {
 import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { plural } from '../app/format';
+import { host } from '../app/host';
 import { recentGames } from '../app/memory';
 import { filled, Slot, sources } from '../app/registry';
-import { Link, navigate, type Params, useSearch } from '../app/router';
+import { useRenew, useRound } from '../app/renew';
+import { goBack, Link, navigate, type Params, useSearch } from '../app/router';
 import { SHELL } from '../app/shell';
 import {
   BarButton,
@@ -62,6 +64,7 @@ import {
   ChoiceRow,
   CopyField,
   Dialog,
+  dismiss,
   GameIcon,
   Icon,
   Load,
@@ -83,6 +86,7 @@ import { useTaste } from '../discovery/taste';
 import { useFavorites } from '../favorites/use';
 import { backFromHere, DayLeft } from '../play/layout';
 import { playPath } from '../play/model';
+import { Stale, searchAsked, searchOpened, useAskedSearch, useColumns } from './root';
 import { Spotlight } from './spotlight';
 import './home.css';
 
@@ -93,11 +97,39 @@ const actions = () =>
     ? (game: GameSummary) => <Slot name="home.actions" props={{ game }} />
     : undefined;
 
+/** The catalog's column, as wide as its columns of games need. */
+function Column({
+  at,
+  className,
+  replay,
+  children,
+}: {
+  at?: Ref<HTMLElement>;
+  className?: string;
+  replay?: 'show';
+  children: ReactNode;
+}) {
+  const columns = useColumns();
+  return (
+    <main
+      ref={at}
+      data-replay={replay}
+      className={`column home${className ? ` ${className}` : ''}`}
+      data-columns={columns > 1 ? columns : undefined}
+      style={columns > 1 ? ({ '--columns': columns } as CSSProperties) : undefined}
+    >
+      {children}
+      {host.root && <Stale />}
+    </main>
+  );
+}
+
 /**
- * Favorites as they were when this view opened, so that rows stay put while
- * the player changes them here.
+ * Favorites as they were when this view opened or was renewed, so that rows
+ * stay put while the player changes them here.
  */
-function useHeld(games: readonly string[], view: string) {
+function useHeld(games: readonly string[], opened: string) {
+  const view = `${useRound()}:${opened}`;
   const [held, setHeld] = useState({ view, games });
   if (held.view !== view) {
     setHeld({ view, games });
@@ -199,7 +231,7 @@ function Filters({ games, b, loved, page, choosing, onClose }: View & { onClose:
   return (
     <Dialog title="Filter games" onClose={onClose} replay="show">
       <div className="filter-form">
-        {filterGroups(games, b, loved, { page }).map((g) => {
+        {filterGroups(games, b, loved, { page, without: host.root ? ['offline'] : [] }).map((g) => {
           if (g.kind === 'order')
             return (
               <ChoiceRow
@@ -468,12 +500,15 @@ const Face = ({ group, size }: { group: Group; size: number }) => (
 function Shelves({ games, loved }: Omit<View, 'b'>) {
   const { day } = useSession();
   const taste = useTaste();
-  const [recent] = useState(recentGames);
+  const [recent, setRecent] = useState(recentGames);
+  useRenew(() => setRecent(recentGames()));
+  const columns = useColumns();
   const [dropped, setDropped] = useState<GameSummary | null>(null);
   const { count } = fold(games);
   const s = arrange(games, day, recent, sources.length > 0, {
     skip: taste.skip,
     favorites: loved,
+    columns,
   });
   if (!s.lead) return null;
   const rows = (list: GameSummary[]) => (
@@ -575,7 +610,15 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
             </Link>
           }
         >
-          <nav className="groups" aria-label="Categories">
+          <nav
+            className="groups"
+            aria-label="Categories"
+            style={
+              columns > 1
+                ? ({ '--across': Math.min(s.groups.length, 8) } as CSSProperties)
+                : undefined
+            }
+          >
             {s.groups.map((g) => (
               <Link key={g.category} to={pagePath({ category: g.category })}>
                 <Face group={g} size={48} />
@@ -588,7 +631,7 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
           </nav>
         </Section>
       )}
-      {s.spots.length > 0 && <Spotlight key={day} spots={s.spots} />}
+      {s.spots.length > 0 && <Spotlight key={day} spots={s.spots} across={columns} />}
       {s.shelves.map((x) => (
         <Section
           key={x.title}
@@ -610,8 +653,14 @@ function Shelves({ games, loved }: Omit<View, 'b'>) {
   );
 }
 
-function Catalog(props: Omit<Parameters<typeof Listing>[0], 'f'> & { field: ReactNode }) {
-  const { games: all, offline, b, field } = props;
+function Catalog(
+  props: Omit<Parameters<typeof Listing>[0], 'f'> & {
+    field: ReactNode;
+    /** Leaves search, where the field is always there. */
+    cancel?: (() => void) | null;
+  },
+) {
+  const { games: all, offline, b, field, cancel } = props;
   const f = useFavorites(all);
   const games = all.filter(isPublic);
   const long = !offline && games.length > MANY;
@@ -622,7 +671,14 @@ function Catalog(props: Omit<Parameters<typeof Listing>[0], 'f'> & { field: Reac
       {field && (
         <div className="finder">
           {field}
-          {long && <FilterButton games={games} b={b} loved={f.games} n={n} kind="secondary" />}
+          {long && cancel !== null && (
+            <FilterButton games={games} b={b} loved={f.games} n={n} kind="secondary" />
+          )}
+          {cancel && (
+            <Button kind="quiet" className="finder-cancel" onClick={cancel}>
+              Cancel
+            </Button>
+          )}
         </div>
       )}
       <Listing games={all} offline={offline} b={b} clear={props.clear} f={f} />
@@ -645,6 +701,7 @@ function Listing({
 }) {
   const games = all.filter(isPublic);
   const q = b.q?.trim();
+  const columns = useColumns();
   // Typing a search keeps the same view.
   const held = useHeld(
     f.games,
@@ -700,7 +757,7 @@ function Listing({
       <ChipLinks
         replay="show"
         label="Popular tags"
-        links={ideas.slice(0, FEW_TAGS).map((tag) => linkTo({ tag }))}
+        links={ideas.slice(0, FEW_TAGS * columns).map((tag) => linkTo({ tag }))}
       />
       {!q && !b.all && <Slot name="home.sections" props={{ games }} />}
       {browsing(b) ? (
@@ -712,10 +769,14 @@ function Listing({
   );
 }
 
+/** How long the catalog counts as fresh on coming back to it. */
+const FRESH_MS = 5 * 60_000;
+
 export function useGames() {
   const { offline } = useSession();
   return useLoad(`/games:${!!offline}`, () => apiOrStored<GameSummary[]>('/games'), {
     keep: true,
+    renew: FRESH_MS,
   });
 }
 
@@ -749,32 +810,76 @@ function Home() {
   const [open, setOpen] = useState(!!b.q);
   const [focus, setFocus] = useState(false);
   const list = games.status === 'ready' ? games.data : null;
-  const long = !!list && !list.offline && list.data.filter(isPublic).length > MANY;
+  const count = list?.data.filter(isPublic).length ?? 0;
+  const long = !!list && !list.offline && count > MANY;
   const shown = long ? browsing(b) : open || !!b.q;
   if (focus && !shown) setFocus(false);
+  // At the root of a native app the field is always there, and stays the same
+  // one as search opens so that the keyboard comes up.
+  const always = !!host.root;
+  const main = useRef<HTMLElement>(null);
+  const input = () => main.current?.querySelector<HTMLInputElement>('.finder input');
   const close = () => {
     setOpen(false);
     setFocus(false);
-    if (long) navigate('/');
+    if (always) {
+      input()?.blur();
+      goBack();
+    } else if (long) navigate('/');
     else if (b.q) go({ ...b, q: undefined });
   };
+  const begin = () => {
+    if (shown) return;
+    if (long) go(EVERY);
+    else setOpen(true);
+  };
+  const searchable = !!list?.data.length;
+  useAskedSearch(searchable, () => {
+    dismiss();
+    begin();
+    input()?.focus();
+  });
+  useEffect(() => {
+    if (!searchable || !searchAsked()) return;
+    searchOpened();
+    input()?.focus();
+  }, [searchable]);
   const clear = () => (long ? go({ ...b, q: undefined }, undefined, true) : close());
-  const field = shown && (
-    <SearchField
-      autoFocus={!long || focus}
-      label="Search games"
-      value={b.q ?? ''}
-      onChange={(q) => {
-        setOpen(true);
-        go({ ...b, q: q || undefined }, undefined, long);
-      }}
-      onKeyDown={(e) => e.key === 'Escape' && (long && b.q ? clear() : close())}
-    />
-  );
+  const field = always
+    ? !!list?.data.length && (
+        <SearchField
+          label="Search games"
+          placeholder={shown ? 'Search games' : `Search ${plural(count, 'game')}`}
+          enterKeyHint="search"
+          value={b.q ?? ''}
+          onFocus={begin}
+          onChange={(q) => {
+            setOpen(true);
+            go({ ...b, q: q || undefined }, undefined, long);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') long && b.q ? clear() : close();
+          }}
+        />
+      )
+    : shown && (
+        <SearchField
+          autoFocus={!long || focus}
+          label="Search games"
+          value={b.q ?? ''}
+          onChange={(q) => {
+            setOpen(true);
+            go({ ...b, q: q || undefined }, undefined, long);
+          }}
+          onKeyDown={(e) => e.key === 'Escape' && (long && b.q ? clear() : close())}
+        />
+      );
   return (
     <Page
       narrow
       actions={
+        !always &&
         !!list?.data.length && (
           <BarButton
             icon="search"
@@ -791,16 +896,23 @@ function Home() {
         )
       }
     >
-      <main className="column home">
+      <Column at={main}>
         <h1 className="sr-only">Zolvery games</h1>
         {!list && field && <div className="finder">{field}</div>}
         <Load of={games} loading={<Skeleton />}>
           {(list) => (
-            <Catalog games={list.data} offline={list.offline} b={b} clear={clear} field={field} />
+            <Catalog
+              games={list.data}
+              offline={list.offline}
+              b={b}
+              clear={clear}
+              field={field}
+              cancel={always ? (shown ? close : null) : undefined}
+            />
           )}
         </Load>
         {list && !b.q?.trim() && <Footer games={list.data} />}
-      </main>
+      </Column>
     </Page>
   );
 }
@@ -855,12 +967,18 @@ export function Chooser({
   );
 }
 
+/** Categories one under another, or side by side where there is room. */
+function GroupList({ children }: { children: ReactNode }) {
+  return useColumns() > 1 ? <div className="group-list">{children}</div> : children;
+}
+
 /** Every category with its tags, then collections and styles. */
 function GroupsPage() {
   const games = useGames();
+  useAskedSearch(games.status === 'ready');
   return (
     <Page narrow title="All categories" back={backFromHere()} replay="show">
-      <main className="column home topic" data-replay="show">
+      <Column className="topic" replay="show">
         <header className="topic-head">
           <h2>All categories</h2>
         </header>
@@ -879,22 +997,24 @@ function GroupsPage() {
               );
             return (
               <>
-                {list.map((g) => (
-                  <section key={g.category} className="group">
-                    <Link className="group-head" to={pagePath({ category: g.category })}>
-                      <Face group={g} size={32} />
-                      <h3>{CATEGORIES[g.category]}</h3>
-                      <span>
-                        {plural(g.count, 'game')}
-                        <Icon name="next" size={14} />
-                      </span>
-                    </Link>
-                    <ChipLinks
-                      label={`${CATEGORIES[g.category]} tags`}
-                      links={g.tags.map((tag) => linkTo({ tag }))}
-                    />
-                  </section>
-                ))}
+                <GroupList>
+                  {list.map((g) => (
+                    <section key={g.category} className="group">
+                      <Link className="group-head" to={pagePath({ category: g.category })}>
+                        <Face group={g} size={32} />
+                        <h3>{CATEGORIES[g.category]}</h3>
+                        <span>
+                          {plural(g.count, 'game')}
+                          <Icon name="next" size={14} />
+                        </span>
+                      </Link>
+                      <ChipLinks
+                        label={`${CATEGORIES[g.category]} tags`}
+                        links={g.tags.map((tag) => linkTo({ tag }))}
+                      />
+                    </section>
+                  ))}
+                </GroupList>
                 {collections.length > 0 && (
                   <Section title="Collections">
                     <Rows>
@@ -918,7 +1038,7 @@ function GroupsPage() {
             );
           }}
         </Load>
-      </main>
+      </Column>
     </Page>
   );
 }
@@ -932,15 +1052,17 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
   const held = useHeld(f.games, `${f.who}:${f.ready}:${pagePath(page, b)}`);
   const [unfolded, setUnfolded] = useState(false);
   const [filtering, setFiltering] = useState(false);
+  const columns = useColumns();
   if (!f.ready) return <Skeleton />;
+  const some = columns > 1 ? columns * 4 : SOME_REST;
   const onFilter = () => setFiltering(true);
   const tabs = narrowing(games, page);
   const whole = !browsing({ ...b, category: undefined });
-  const o = whole ? overview(games, page) : null;
+  const o = whole ? overview(games, page, columns) : null;
   const rows = (list: GameSummary[]) => (
     <GameRows games={list} about status={status} actions={actions()} />
   );
-  const cut = o && !unfolded && o.rest.length > SOME_REST + 2;
+  const cut = o && !unfolded && o.rest.length > some + 2;
   return (
     <>
       {o && (
@@ -990,9 +1112,9 @@ function TopicGames({ all, page, b }: { all: GameSummary[]; page: Topic; b: Brow
           ))}
           {o.rest.length > 0 && (
             <Section title="More games" replay="show">
-              {rows(cut ? o.rest.slice(0, SOME_REST) : o.rest)}
+              {rows(cut ? o.rest.slice(0, some) : o.rest)}
               {cut && (
-                <More onClick={() => setUnfolded(true)}>Show {o.rest.length - SOME_REST} more</More>
+                <More onClick={() => setUnfolded(true)}>Show {o.rest.length - some} more</More>
               )}
             </Section>
           )}
@@ -1013,8 +1135,18 @@ function TopicPage({ params }: { params: Params }) {
   const query = useSearch();
   const [sharing, setSharing] = useState(false);
   const page = topicOf(params.topic);
+  useAskedSearch(games.status === 'ready');
   if (!page) return <Missing />;
   const name = topicName(page);
+  const link = location.origin + pagePath(page);
+  const share = async () => {
+    // A native app's own sheet needs no dialog before it.
+    if (host.root) {
+      const how = await host.share({ url: link, title: name, text: topicAbout(page) });
+      if (how !== 'failed') return;
+    }
+    setSharing(true);
+  };
   return (
     <Page
       narrow
@@ -1025,12 +1157,12 @@ function TopicPage({ params }: { params: Params }) {
         <BarButton
           icon="share"
           label="Share"
-          aria-haspopup="dialog"
-          onClick={() => setSharing(true)}
+          aria-haspopup={host.root ? undefined : 'dialog'}
+          onClick={share}
         />
       }
     >
-      <main className="column home topic">
+      <Column className="topic">
         <header className="topic-head" data-replay="show">
           <h2>{name}</h2>
           <p>{topicAbout(page)}</p>
@@ -1038,12 +1170,12 @@ function TopicPage({ params }: { params: Params }) {
         <Load of={games} loading={<Skeleton />}>
           {(list) => <TopicGames all={list.data} page={page} b={readPage(page, query)} />}
         </Load>
-      </main>
+      </Column>
       {sharing && (
         <Dialog title="Share" onClose={() => setSharing(false)}>
           <CopyField
             label="Link"
-            value={location.origin + pagePath(page)}
+            value={link}
             primary
             share={{ label: 'Share link', title: name, text: topicAbout(page) }}
           />
