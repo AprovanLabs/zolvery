@@ -19,7 +19,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 - `vendor/`: shared packages as pinned tarballs: the `@aprovan/rules-sandbox` rules engine and `@aprovan/patchwork`, whose `/frame` and `/host` isolate game views.
 - `apps/server/src/core`, `apps/web/src/app`: shared foundations.
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
-- `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games. Name its browser test `e2e/<slug>.spec.ts` so CI runs only what a change to the game needs. A `listing.json` describes one for browsing and, in games people share, must declare `playerContent` (`docs/game-tags.md`), and `data/` holds content loaded on demand (`docs/game-data.md`).
+- `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games. Name its browser test `e2e/<slug>.spec.ts`. A `listing.json` describes one for browsing and, in games people share, must declare `playerContent` (`docs/game-tags.md`), and `data/` holds content loaded on demand (`docs/game-data.md`).
 - `deploy/`: container image, Compose file, backups, and the list of every setting.
 - `marketing/`: makes promo videos and images. Follow [the skill](.agents/skills/marketing-media/SKILL.md) to use it.
 

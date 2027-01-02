@@ -1,16 +1,21 @@
 name: Check
 
+# Changes are checked before they land, on the machines that make them, with
+# `pnpm ci:local`. That command reads its jobs from this file.
+# GitHub runs them on `main` once a night, and on any commit pushed to a branch
+# under `ci/` or chosen by hand.
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ["ci/**"]
+  schedule:
+    # 09:23 UTC, off the hour, when GitHub delays scheduled runs most.
+    - cron: "23 9 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Deploys need a finished run on main, so a running one there is left to finish.
-# Only the newest commit waits behind it, and GitHub cancels any in between.
+# A newer commit on a `ci/` branch replaces the run before it. A run on main finishes.
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -65,8 +70,8 @@ jobs:
         env:
           ZOLVERY_TEST_POSTGRES: postgres://postgres:postgres@localhost:5432/postgres
 
-  # Every run in the organization shares about 20 runners, and a dozen runs often
-  # overlap. Keep the job count low: each extra job repeats setup and waits in line.
+  # Every run in the organization shares about 20 runners. Keep the job count
+  # low: each extra job repeats setup and waits in line.
   e2e:
     name: Browser tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
@@ -77,48 +82,17 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
-        with:
-          # A pull request's checkout merges it into its base, the first parent.
-          fetch-depth: 2
-      # Caching waits until the tests are chosen. A shard with nothing to test
-      # installs nothing, and setup-node fails when it has no pnpm store to save.
-      # By default setup-node caches anyway, going by `packageManager`.
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          package-manager-cache: false
-      # Pull requests run only the tests their changes can affect, and all of
-      # them when that is unclear. Every other run tests everything.
-      - id: select
-        env:
-          EVENT: ${{ github.event_name }}
-          JOB: ${{ matrix.shard }}
-          JOBS: ${{ strategy.job-total }}
-        run: |
-          base=
-          if [ "$EVENT" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
-            base=HEAD^1
-          fi
-          args=$(node scripts/select-e2e.ts "$base" "$JOB" "$JOBS" "$RUNNER_TEMP/e2e.txt") || args=
-          echo "args=${args:---shard=$JOB/$JOBS}" >> "$GITHUB_OUTPUT"
-      - if: steps.select.outputs.args != 'skip'
-        uses: pnpm/action-setup@v4
-      # Runs again only to cache the pnpm store, under the same key as the other jobs.
-      - if: steps.select.outputs.args != 'skip'
-        uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
           cache: pnpm
-      - if: steps.select.outputs.args != 'skip'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       # Each shard builds for itself, so none waits on another job.
       # The unit job runs the publish checks on this same commit.
-      - if: steps.select.outputs.args != 'skip'
-        run: pnpm build --skip-checks
-      - if: steps.select.outputs.args != 'skip'
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-      - if: steps.select.outputs.args != 'skip'
-        run: pnpm e2e ${{ steps.select.outputs.args }}
+      - run: pnpm build --skip-checks
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   container:
     name: Container
