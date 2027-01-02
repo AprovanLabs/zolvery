@@ -67,7 +67,6 @@ export function keptBlobs(
     });
   return {
     file: blobs.file,
-    link: blobs.link,
     get: blobs.get,
     sweep,
     /**

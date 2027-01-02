@@ -10,7 +10,13 @@ import { fakeS3 } from '../core/storage/testing';
 import { arena } from '../matches/testing';
 import privacy from '../privacy';
 import feedback from '.';
-import { type FeedbackEvent, feedbackWebhook, signature, webhookConfig } from './webhook';
+import {
+  type FeedbackEvent,
+  feedbackWebhook,
+  shotLinks,
+  signature,
+  webhookConfig,
+} from './webhook';
 
 // Made-up values for tests only.
 const SECRET = 'test-webhook-secret';
@@ -69,6 +75,43 @@ it('signs the exact body', () => {
   );
 });
 
+it('signs screenshot links for one piece and one hour', () => {
+  let now = 1_800_000_000_000;
+  const links = shotLinks(SECRET, 'https://zolvery.example', () => now);
+  const link = new URL(links.sign(42));
+  expect(link.origin + link.pathname).toBe('https://zolvery.example/api/feedback/42/shot/signed');
+  const exp = 1_800_000_000 + 3600;
+  const sig = link.searchParams.get('sig')!;
+  expect(link.search).toMatch(new RegExp(`^\\?exp=${exp}&sig=[0-9a-f]{64}$`));
+  const open = (id: string, query: string) => links.open(id, new URLSearchParams(query));
+  const good = `exp=${exp}&sig=${sig}`;
+
+  expect(open('42', good)).toBe(42);
+  for (const id of ['43', '042', '42.0', 'x', '']) expect(open(id, good)).toBeNull();
+  const flipped = (sig[0] === '0' ? '1' : '0') + sig.slice(1);
+  for (const bad of [
+    '',
+    `exp=${exp}`,
+    `sig=${sig}`,
+    `exp=${exp + 1}&sig=${sig}`,
+    `exp=${exp}e0&sig=${sig}`,
+    `exp=${exp}&sig=${flipped}`,
+    `exp=${exp}&sig=${sig.slice(1)}`,
+    `exp=${exp}&sig=${sig}00`,
+    `exp=${exp}&sig=${'é'.repeat(64)}`,
+    // The delivery key itself doesn't sign links.
+    `exp=${exp}&sig=${createHmac('sha256', SECRET).update(`42:${exp}`).digest('hex')}`,
+  ])
+    expect(open('42', bad)).toBeNull();
+  const other = shotLinks('another-secret', 'https://zolvery.example', () => now);
+  expect(other.open('42', link.searchParams)).toBeNull();
+
+  now = exp * 1000 - 1;
+  expect(open('42', good)).toBe(42);
+  now = exp * 1000;
+  expect(open('42', good)).toBeNull();
+});
+
 describe('from the server', () => {
   /** A receiver on this machine. */
   async function receiver(answer: (res: ServerResponse, n: number) => void = (r) => r.end()) {
@@ -114,8 +157,10 @@ describe('from the server', () => {
 
   it('sends nothing and tells players nothing while off', async () => {
     const { s, send } = await start({}, [privacy]);
-    expect(await send()).toBe(200);
+    expect(await send('ann', { shot })).toBe(200);
     expect((await s.call('/api/privacy')).body).toEqual({ contact: null });
+    const link = new URL(shotLinks(SECRET, s.url).sign(1));
+    expect((await s.call(link.pathname + link.search)).status).toBe(404);
   });
 
   it('posts each piece signed, without its sender', async () => {
@@ -137,10 +182,9 @@ describe('from the server', () => {
         text: 'The board is cut off — “again”',
         viewport: { width: 390, height: 844, scale: 3 },
         createdAt: new Date(first.at).toISOString(),
-        // Files on disk have no address to give.
-        screenshotUrl: null,
+        screenshotUrl: expect.stringContaining(`/api/feedback/${first.id}/shot/signed?exp=`),
       },
-      expect.objectContaining({ id: second.id, text: 'Second' }),
+      expect.objectContaining({ id: second.id, text: 'Second', screenshotUrl: null }),
     ]);
     for (const g of r.got) {
       expect(g.method).toBe('POST');
@@ -154,25 +198,64 @@ describe('from the server', () => {
     }
   });
 
-  it('links to a screenshot in S3 for an hour', async () => {
-    const s3 = await fakeS3();
-    closers.push(() => s3.close());
+  it.each(['disk', 'S3'])('serves a screenshot kept on %s to its signed link', async (where) => {
+    let storage: NodeJS.ProcessEnv = {};
+    if (where === 'S3') {
+      const s3 = await fakeS3();
+      closers.push(() => s3.close());
+      storage = s3.env;
+    }
     const r = await receiver();
-    const { send } = await start({ ...s3.env, ...r.env });
+    const { s, send } = await start({ ...storage, ...r.env, ORIGIN: 'http://localhost:4999' });
+    const other = Buffer.from(jpeg);
+    other[7] = 1;
     expect(await send('ann', { shot })).toBe(200);
     await expect.poll(() => r.got.length).toBe(1);
-    expect(await send()).toBe(200);
+    expect(await send('ann', { shot: other.toString('base64') })).toBe(200);
     await expect.poll(() => r.got.length).toBe(2);
+    expect(await send()).toBe(200);
+    await expect.poll(() => r.got.length).toBe(3);
 
-    const [one, two] = r.events();
-    expect(two.screenshotUrl).toBeNull();
+    const [one, two, three] = r.events();
+    expect(three.screenshotUrl).toBeNull();
     const link = new URL(one.screenshotUrl!);
-    expect(link.pathname).toContain('/feedback/');
-    expect(link.searchParams.get('X-Amz-Expires')).toBe('3600');
-    const res = await fetch(link);
+    expect(link.origin).toBe('http://localhost:4999');
+    expect(link.pathname).toBe(`/api/feedback/${one.id}/shot/signed`);
+    const left = Number(link.searchParams.get('exp')) - Date.now() / 1000;
+    expect(left).toBeGreaterThan(3590);
+    expect(left).toBeLessThanOrEqual(3600);
+
+    const get = (u: URL | string) => {
+      const { pathname, search } = new URL(u, s.url);
+      return fetch(s.url + pathname + search);
+    };
+    const res = await get(link);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(Buffer.from(await res.arrayBuffer())).toEqual(jpeg);
+    expect(Buffer.from(await (await get(two.screenshotUrl!)).arrayBuffer())).toEqual(other);
+
+    const links = (ago = 0) => shotLinks(SECRET, s.url, () => Date.now() - ago);
+    for (const bad of [
+      link.pathname,
+      `${link.pathname}?exp=${link.searchParams.get('exp')}&sig=${'0'.repeat(64)}`,
+      `/api/feedback/${two.id}/shot/signed${link.search}`,
+      links(3600_000).sign(one.id),
+    ])
+      expect((await get(bad)).status).toBe(403);
+    expect((await get(links().sign(three.id))).status).toBe(404);
+
+    // The signature opens nothing on the moderators' route.
+    expect((await get(`/api/feedback/${one.id}/shot${link.search}`)).status).toBe(401);
+    expect((await s.as('ann')(`/feedback/${one.id}/shot${link.search}`)).status).toBe(403);
+    const mod = await fetch(`${s.url}/api/feedback/${one.id}/shot`, {
+      headers: { cookie: s.cookies.mod },
+    });
+    expect(mod.status).toBe(200);
+
+    expect((await s.as('mod')(`/feedback/${one.id}/delete`, {})).status).toBe(200);
+    expect((await get(link)).status).toBe(404);
   });
 
   it('tries again and never fails or delays a submission', async () => {

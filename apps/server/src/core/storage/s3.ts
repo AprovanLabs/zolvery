@@ -2,7 +2,7 @@
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import { Readable } from 'node:stream';
-import { type AwsCredentials, canonicalQuery, presign, sha256, sign, uriEncode } from '../aws';
+import { type AwsCredentials, canonicalQuery, sha256, sign, uriEncode } from '../aws';
 import { BUDGET } from '../config';
 import { cachedFile, StorageError } from '../http';
 import { slots } from '../limit';
@@ -79,9 +79,6 @@ export function s3Client(c: S3Config, limits: Limits = BUDGET.s3) {
   const agent = new net.Agent({ keepAlive: true, maxSockets: limits.calls });
   const slot = slots(limits.calls, limits.queue, () => new StorageError('Too many calls to S3'));
 
-  const pathOf = (key: string) =>
-    `${root}/${key && (c.prefix + key).split('/').map(uriEncode).join('/')}`;
-
   const once = (
     method: string,
     key: string,
@@ -91,7 +88,7 @@ export function s3Client(c: S3Config, limits: Limits = BUDGET.s3) {
     payload = EMPTY,
   ) =>
     new Promise<Answer>((resolve, reject) => {
-      const path = pathOf(key);
+      const path = `${root}/${key && (c.prefix + key).split('/').map(uriEncode).join('/')}`;
       const q = canonicalQuery(query);
       const headers = sign(
         {
@@ -194,22 +191,6 @@ export function s3Client(c: S3Config, limits: Limits = BUDGET.s3) {
     async put(key: string, data: Buffer, hash = sha256(data)) {
       await call('PUT', key, { body: data, payload: hash });
     },
-    /** A presigned address that fetches `key` for `seconds`, answered as `type`. */
-    link(key: string, seconds: number, type: string, now = new Date()): string {
-      const path = pathOf(key);
-      const query = presign(
-        base.host,
-        path,
-        { 'response-content-type': type },
-        c.credentials,
-        c.region,
-        's3',
-        seconds,
-        now,
-        'UNSIGNED-PAYLOAD',
-      );
-      return `${base.origin}${path}?${query}`;
-    },
     async delete(key: string) {
       await call('DELETE', key);
     },
@@ -266,7 +247,6 @@ export function s3Backend(c: S3Config, limits: Limits = BUDGET.s3): Backend {
       const data = await fetch(path, hash);
       return data && Readable.from([data]);
     },
-    link: s3.link,
     cacheKey,
     remove: (path) => s3.delete(path),
     async *list(folder) {

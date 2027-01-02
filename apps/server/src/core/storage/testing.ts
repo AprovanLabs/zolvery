@@ -1,7 +1,7 @@
 // A stand-in for S3 that runs inside tests.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { canonicalQuery, presign, sha256, sign } from '../aws';
+import { canonicalQuery, sha256, sign } from '../aws';
 import type { S3Config } from './s3';
 
 export async function all<T>(items: AsyncIterable<T>): Promise<T[]> {
@@ -24,33 +24,7 @@ export async function fakeS3(page = 1000) {
     failures: Infinity,
   };
 
-  const dateOf = (stamp: string) => {
-    const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(stamp);
-    return m && new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`);
-  };
-  const presigned = (req: IncomingMessage, url: URL) => {
-    const q = Object.fromEntries(url.searchParams);
-    const at = dateOf(q['X-Amz-Date'] ?? '');
-    const seconds = Number(q['X-Amz-Expires']);
-    if (!at || req.method !== 'GET' || Date.now() > at.getTime() + seconds * 1000) return false;
-    const extra = Object.fromEntries(Object.entries(q).filter(([k]) => !k.startsWith('X-Amz-')));
-    const host = String(req.headers.host);
-    const again = presign(
-      host,
-      url.pathname,
-      extra,
-      credentials,
-      'us-east-2',
-      's3',
-      seconds,
-      at,
-      'UNSIGNED-PAYLOAD',
-    );
-    return req.url === `${url.pathname}?${again}`;
-  };
-
   const genuine = (req: IncomingMessage, url: URL, body: Buffer) => {
-    if (url.searchParams.has('X-Amz-Signature')) return presigned(req, url);
     const auth = req.headers.authorization ?? '';
     const names = /SignedHeaders=([^,]+)/.exec(auth)?.[1].split(';') ?? [];
     const stamp = String(req.headers['x-amz-date'] ?? '');
@@ -117,13 +91,7 @@ export async function fakeS3(page = 1000) {
     }
     const o = objects.get(key);
     if (!o) return void error(404, 'NoSuchKey');
-    const type = url.searchParams.get('response-content-type');
-    res
-      .writeHead(200, {
-        'content-length': o.data.length,
-        ...(type ? { 'content-type': type } : {}),
-      })
-      .end(o.data);
+    res.writeHead(200, { 'content-length': o.data.length }).end(o.data);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

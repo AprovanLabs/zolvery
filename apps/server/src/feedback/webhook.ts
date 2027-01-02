@@ -1,6 +1,7 @@
 // Sends each new piece of feedback to a receiver the operator runs. See README.md.
-import { createHmac } from 'node:crypto';
+import { createHmac, hkdfSync } from 'node:crypto';
 import type { Viewport } from 'zolvery/platform';
+import { same } from '../auth/flow';
 import { serviceKey } from '../core/app';
 import { BUDGET, type Config, isLoopback } from '../core/config';
 
@@ -22,7 +23,7 @@ export interface FeedbackEvent {
   viewport: Viewport;
   /** ISO 8601, in UTC. */
   createdAt: string;
-  /** A presigned address of the screenshot, or null. */
+  /** A signed address of the screenshot on this server, or null. */
   screenshotUrl: string | null;
 }
 
@@ -31,6 +32,31 @@ export const SIGNATURE = 'X-Hub-Signature-256';
 /** The value of the signature header for this exact body. */
 export const signature = (secret: string, body: string) =>
   `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
+
+/**
+ * Addresses of single screenshots that work without signing in. `origin` is
+ * this server's public origin. The key is derived from the webhook's secret,
+ * so a delivery's signature never opens a screenshot.
+ */
+export function shotLinks(secret: string, origin: string, now = () => Date.now()) {
+  const key = Buffer.from(hkdfSync('sha256', secret, '', 'zolvery feedback screenshot link', 32));
+  const mac = (id: number, exp: number) =>
+    createHmac('sha256', key).update(`${id}:${exp}`).digest('hex');
+  return {
+    /** An address of feedback `id`'s screenshot, good for a while from now. */
+    sign(id: number): string {
+      const exp = Math.floor(now() / 1000) + BUDGET.feedbackWebhook.linkSeconds;
+      return `${origin}/api/feedback/${id}/shot/signed?exp=${exp}&sig=${mac(id, exp)}`;
+    },
+    /** The id whose screenshot this address opens, or null when it is forged or expired. */
+    open(id: string, query: URLSearchParams): number | null {
+      const exp = query.get('exp') ?? '';
+      if (!/^[1-9]\d{0,14}$/.test(id) || !/^[1-9]\d{0,14}$/.test(exp)) return null;
+      if (!same(mac(Number(id), Number(exp)), query.get('sig') ?? '')) return null;
+      return Number(exp) * 1000 > now() ? Number(id) : null;
+    },
+  };
+}
 
 function off(why: string): null {
   // Never quotes a value: the address and the secret are private.

@@ -115,25 +115,6 @@ describe('s3', () => {
     }
   });
 
-  it('links to a blob for a while', async () => {
-    const b = inS3(fake.config).folder('one');
-    const h = await b.put('linked');
-    const link = b.link(h, 60, 'text/plain')!;
-    expect(new URL(link).searchParams.get('X-Amz-Expires')).toBe('60');
-    const res = await fetch(link);
-    expect(res.headers.get('content-type')).toBe('text/plain');
-    expect(await res.text()).toBe('linked');
-    expect((await fetch(link.replace('Expires=60', 'Expires=90'))).status).toBe(403);
-    expect(b.link('nope', 60, 'text/plain')).toBeNull();
-    expect(diskStorage(dir).folder('one').link(h, 60, 'text/plain')).toBeNull();
-
-    const aws = s3Client({ ...fake.config, endpoint: null, prefix: '' });
-    expect(aws.link('a/b', 60, 'text/plain')).toMatch(
-      /^https:\/\/test-bucket\.s3\.us-east-2\.amazonaws\.com\/a\/b\?X-Amz-Algorithm=/,
-    );
-    aws.close();
-  });
-
   it('reads its settings', () => {
     expect(s3ConfigOf({})).toBeNull();
     expect(s3ConfigOf({ AWS_ACCESS_KEY_ID: 'for-the-database' })).toBeNull();

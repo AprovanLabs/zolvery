@@ -34,19 +34,19 @@ X-Hub-Signature-256: sha256=<hex>
   "text": "The board is cut off on my phone",
   "viewport": { "width": 390, "height": 844, "scale": 3 },
   "createdAt": "2027-01-02T02:40:00.000Z",
-  "screenshotUrl": "https://bucket.s3.us-east-2.amazonaws.com/feedback/ab/ab...?X-Amz-Expires=3600&..."
+  "screenshotUrl": "https://zolvery.com/api/feedback/42/shot/signed?exp=1798861200&sig=5bdcc146..."
 }
 ```
 
-| Field           | Meaning                                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `id`            | The feedback's id, a number.                                                                                                       |
-| `game`          | The game's slug.                                                                                                                   |
-| `version`       | Hash of the game version the player had on screen.                                                                                 |
-| `text`          | What the player wrote, as stored.                                                                                                  |
-| `viewport`      | Window `width` and `height` in CSS pixels, and `scale` in device pixels per CSS pixel.                                             |
-| `createdAt`     | When it was stored, in ISO 8601 UTC.                                                                                               |
-| `screenshotUrl` | A presigned S3 GET address for the JPEG screenshot, good for one hour. `null` without a screenshot or when files are kept on disk. |
+| Field           | Meaning                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`            | The feedback's id, a number.                                                                               |
+| `game`          | The game's slug.                                                                                           |
+| `version`       | Hash of the game version the player had on screen.                                                         |
+| `text`          | What the player wrote, as stored.                                                                          |
+| `viewport`      | Window `width` and `height` in CSS pixels, and `scale` in device pixels per CSS pixel.                     |
+| `createdAt`     | When it was stored, in ISO 8601 UTC.                                                                       |
+| `screenshotUrl` | A [signed link](#screenshot-links) to the JPEG screenshot, good for one hour. `null` without a screenshot. |
 
 Reported mistakes arrive the same way. The body doesn't mark them or carry the puzzle's day.
 
@@ -64,6 +64,15 @@ function genuine(rawBody, header, secret) {
 }
 ```
 
+### Screenshot links
+
+`GET /api/feedback/:id/shot/signed?exp=<unix>&sig=<hex>` serves one screenshot. The server reads the file from its own storage, on disk or in S3, so the receiver needs no access to the bucket. The link starts with `ORIGIN`.
+
+- `exp` is when the link expires, in Unix seconds, one hour after it was made.
+- `sig` is the lowercase hex HMAC-SHA256 of `<id>:<exp>`. Its key is derived from `FEEDBACK_WEBHOOK_SECRET` with HKDF-SHA256 (no salt, info `zolvery feedback screenshot link`, 32 bytes), apart from the key that signs deliveries.
+- The link needs no sign-in. An expired link or a missing or wrong signature gets 403. A valid link gets 404 once the feedback is deleted. The route exists only while the webhook is on.
+- `GET /api/feedback/:id/shot` still serves moderators only.
+
 ### Delivery
 
 - Delivery starts after the feedback is committed and runs in the background. Submissions never wait for it.
@@ -77,7 +86,7 @@ function genuine(rawBody, header, secret) {
 ### Privacy
 
 - The body holds no player id, name, email, or IP address. The text and the screenshot can still show names or other personal details.
-- Anyone holding a `screenshotUrl` can fetch that image until it expires. Keep it out of logs. The address shows the bucket name and the access key id.
+- Anyone holding a `screenshotUrl` can fetch that image until it expires. Keep it out of logs. Whoever knows `FEEDBACK_WEBHOOK_SECRET` can make links to any stored screenshot, so share it only with the receiver. Changing it ends every link.
 - While the webhook is on, the feedback form and the privacy page tell players that "an automated, secure internal service" receives feedback.
 - Deleting feedback here doesn't reach copies the receiver kept.
 - Anyone can write feedback. Treat `text` and screenshots as untrusted input.

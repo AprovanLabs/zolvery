@@ -54,16 +54,6 @@ else
       await b.delete(h);
     });
 
-    it('links to an object', async () => {
-      const b = inS3(run, BUDGET.s3).folder('one');
-      const h = await b.put('linked');
-      const res = await fetch(b.link(h, 60, 'text/plain')!);
-      expect(res.status).toBe(200);
-      expect(res.headers.get('content-type')).toBe('text/plain');
-      expect(await res.text()).toBe('linked');
-      await b.delete(h);
-    });
-
     it('serves through the app', async () => {
       const env = Object.fromEntries(
         Object.entries(process.env).filter(([k]) => /^(ZOLVERY_S3_|AWS_)/.test(k)),

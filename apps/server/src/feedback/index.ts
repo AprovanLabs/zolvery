@@ -20,7 +20,7 @@ import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
-import { FEEDBACK_WEBHOOK, feedbackWebhook, webhookConfig } from './webhook';
+import { FEEDBACK_WEBHOOK, feedbackWebhook, shotLinks, webhookConfig } from './webhook';
 
 const SQL = `
 CREATE TABLE feedback (
@@ -154,6 +154,7 @@ export default defineFeature({
     const { sweep } = shots;
 
     const to = webhookConfig(app.config);
+    const links = to && shotLinks(to.secret, app.config.origin);
     const hook =
       to &&
       feedbackWebhook(to, async (id) => {
@@ -169,9 +170,7 @@ export default defineFeature({
           text: r.text,
           viewport: { width: r.width, height: r.height, scale: r.scale },
           createdAt: new Date(r.at).toISOString(),
-          screenshotUrl: r.shot
-            ? shots.link(r.shot, BUDGET.feedbackWebhook.linkSeconds, 'image/jpeg')
-            : null,
+          screenshotUrl: r.shot ? links!.sign(r.id) : null,
         };
       });
     if (hook) {
@@ -335,6 +334,21 @@ export default defineFeature({
       },
       mod,
     );
+    // The signature is the permission here, so the receiver needs no session.
+    if (links)
+      app.route('GET /api/feedback/:id/shot/signed', async ({ params, url }) => {
+        const id = links.open(params.id, url.searchParams);
+        if (id === null) throw new HttpError(403, 'This link is invalid or has expired');
+        const r = await store.get<{ shot: string | null }>(
+          'SELECT shot FROM feedback WHERE id = ?',
+          id,
+        );
+        return imageReply(
+          r?.shot ? await shots.file(r.shot) : null,
+          'image/jpeg',
+          'private, no-store',
+        );
+      });
     app.route(
       'POST /api/feedback/:id/delete',
       async ({ params }) => {
