@@ -147,7 +147,10 @@ export interface PushClaim {
   /** An approval waits for this device's `endpoint` and `keys`. */
   wanted?: true;
   owner?: string;
-  /** The player turned notifications off, so the app forgets `owner`. */
+  /**
+   * The app forgets `owner`: the player turned notifications off, or the link lapsed too
+   * long ago to come back.
+   */
   ended?: true;
 }
 

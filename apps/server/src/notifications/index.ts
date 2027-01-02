@@ -20,14 +20,14 @@ import { type Ctx, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body } from '../core/shared';
-import { inBatches } from '../core/store';
+import { inBatches, type Param } from '../core/store';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
 import { type News, newsOf, said, wordsFor } from './alerts';
 import { apns, apnsKeys, loggedApns } from './apns';
 import { fcm, fcmKeys } from './fcm';
-import { briefly, linking } from './link';
+import { briefly, lapses, linking } from './link';
 import { outcomes, type Refusal, Refused, refusalOf } from './outcomes';
 import {
   type Alert,
@@ -110,6 +110,14 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
        DROP TABLE push_devices;
        ALTER TABLE push_devices_next RENAME TO push_devices;
        CREATE INDEX push_devices_player ON push_devices(player, created);`,
+      // Linked apps that may come back unasked. See `lapses()`.
+      `CREATE TABLE push_lapsed (
+         challenge TEXT PRIMARY KEY,
+         player TEXT NOT NULL,
+         at INTEGER NOT NULL
+       );
+       CREATE INDEX push_lapsed_player ON push_lapsed(player, at);
+       CREATE INDEX push_lapsed_at ON push_lapsed(at);`,
     ],
     async setup(app) {
       const { store } = app;
@@ -166,21 +174,24 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         return rows.length;
       });
 
-      const forget = async (session: string) => {
-        await store.run('DELETE FROM push_devices WHERE session = ?', session);
-      };
+      const lapsed = lapses(store);
+      /** Removes devices their player didn't turn off. A linked app may come back. */
+      const lapse = (where: string, ...params: Param[]) =>
+        store.tx(async () => {
+          const gone = await store.all<Row>(
+            `DELETE FROM push_devices WHERE ${where} RETURNING player, transport, keys`,
+            ...params,
+          );
+          await lapsed.keep(gone.filter((r) => r.transport === FCM));
+        });
+      const forget = (session: string) => lapse('session = ?', session);
       // Late answers touch only the device they were for. SQLite may reuse an `id`.
       const same = 'id = ? AND session = ? AND endpoint_hash = ? AND created = ?';
       const which = (r: Row) => [r.id, r.session, r.endpoint_hash, r.created];
-      const drop = async (r: Row) => {
-        await store.run(`DELETE FROM push_devices WHERE ${same}`, ...which(r));
-      };
-      const forgetAll = async (player: string) => {
-        await store.run('DELETE FROM push_devices WHERE player = ?', player);
-      };
-      const trim = async (player: string) =>
-        store.run(
-          `DELETE FROM push_devices WHERE player = ? AND id NOT IN
+      const drop = (r: Row) => lapse(same, ...which(r));
+      const trim = (player: string) =>
+        lapse(
+          `player = ? AND id NOT IN
              (SELECT id FROM push_devices WHERE player = ? ORDER BY created DESC, id DESC LIMIT ?)`,
           player,
           player,
@@ -211,19 +222,23 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           const dead = await sequential.filter(page, async (r) => !(await alive(r)));
           // A guest who signed in meanwhile keeps their device under a new session.
           if (dead.length)
-            await store.run(
-              'DELETE FROM push_devices WHERE id IN (?) AND session IN (?)',
+            await lapse(
+              'id IN (?) AND session IN (?)',
               dead.map((r) => r.id),
               dead.map((r) => r.session),
             );
-          if (page.length < size) return;
+          if (page.length < size) break;
           after = page.at(-1)!.id;
         }
+        await lapsed.sweep();
       };
 
-      players.onDelete(forgetAll);
+      players.onDelete(async (id) => {
+        await store.run('DELETE FROM push_devices WHERE player = ?', id);
+        await lapsed.forgetAll(id);
+      });
       players.onHide(async (id, hidden) => {
-        if (hidden) await forgetAll(id);
+        if (hidden) await lapse('player = ?', id);
       });
       sessions.onEnd(forget);
       sessions.onReplace(async (from, to, player) => {
@@ -316,11 +331,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
               `UPDATE push_devices SET failures = failures + 1 WHERE ${same}`,
               ...which(r),
             );
-            await store.run(
-              `DELETE FROM push_devices WHERE ${same} AND failures >= ?`,
-              ...which(r),
-              L.failures,
-            );
+            await lapse(`${same} AND failures >= ?`, ...which(r), L.failures);
           });
         }
       }
@@ -561,12 +572,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           requireCan(a, 'account.notify');
           if (adding && (await count()) >= most) throw full();
           // A device belongs to whoever turned notifications on there last.
-          await store.run(
-            'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',
-            session,
-            name,
-            hash,
-          );
+          await lapse('session = ? OR (transport = ? AND endpoint_hash = ?)', session, name, hash);
           await store.run(
             'INSERT INTO push_devices (session, player, transport, endpoint, endpoint_hash, keys, created) VALUES (?, ?, ?, ?, ?, ?, ?)',
             session,
@@ -578,6 +584,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
             Date.now(),
           );
           await trim(me);
+          if (name === FCM) await lapsed.forget(d);
         });
         tally.count(`${adding ? 'registered' : 'renewed'}.${name}`);
         return state(session);
@@ -589,6 +596,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           name: FCM,
           via: transports.get(FCM)!,
           client: firebase.client,
+          lapsed,
           mine,
           changes,
           counted,
@@ -603,7 +611,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           },
           add: (req, actor, session, d, step) => add(req, actor, session, FCM, d, step),
           async drop(d) {
-            await drop(d as Row);
+            await store.run(`DELETE FROM push_devices WHERE ${same}`, ...which(d as Row));
             tally.count('turned_off');
           },
         });
@@ -615,7 +623,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
           if (!session) throw new HttpError(401, 'Sign in first');
           changes(ctx.actor.id!);
           await ctx.body();
-          links?.off(session, await of(session));
+          links?.off(session);
           const { changes: gone } = await store.run(
             'DELETE FROM push_devices WHERE session = ?',
             session,

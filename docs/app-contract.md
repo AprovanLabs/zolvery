@@ -111,7 +111,7 @@ On Android, `fcm` in `transports` means the server delivers through Firebase Clo
 
 For a player who chose notifications before, the page sends `{ challenge, again: true }` and opens nothing. That links a session that has web push, or the player named by `owner`. `waiting` means web push goes on until the app collects it.
 
-Without `code`, a claim brings the app in step. Send `endpoint`, `keys`, and `owner` when held, and `was` when the endpoint changed. `wanted` asks for `endpoint` and `keys`. `ended` means the player turned notifications off. `off: true` unlinks the device. 404 means FCM isn't set up.
+Without `code`, a claim brings the app in step. Send `endpoint`, `keys`, and `owner` when held, and `was` when the endpoint changed. `wanted` asks for `endpoint` and `keys`. `ended` means the app should forget its keys and `owner`: the player turned notifications off, the account was deleted, or more than 30 days passed since the link lapsed, as on signing out. `off: true` unlinks the device. 404 means FCM isn't set up.
 
 ## Inside the apps
 

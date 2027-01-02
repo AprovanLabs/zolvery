@@ -459,7 +459,9 @@ function Privacy() {
               you turn notifications off, the app deletes its keys and asks Google to delete the
               identifier the next time you open or leave the app. After you sign out, the app keeps
               them, with a scrambled mark that lets it recognize you, for up to 30 days and then
-              deletes them the next time it runs.
+              deletes them the next time it runs. For that time we keep the scrambled form of the
+              secret, linked to your account, so the app knows it may keep them. We delete it sooner
+              when notifications come back on there or when your account or guest data is deleted.
             </p>
           </>
         )}
