@@ -124,10 +124,14 @@ export interface Listings {
   /**
    * Takes a listed game of any kind out of the catalog, or puts it back. Its
    * listing, approvals, and results stay as they are. Needs `gate()`. Refuses
-   * to put back a game the server holds for its player content.
+   * to put back a game the server holds for its player content, unless
+   * screening guards it. Such a game is held again while screening doesn't.
    */
   setUnlisted(slug: string, on: boolean): Promise<void>;
-  /** Runs inside the transaction in which `setUnlisted` changes a game. */
+  /**
+   * Runs inside the transaction in which `setUnlisted` changes a game, or
+   * after screening starts or stops guarding a game put back.
+   */
   onUnlist(fn: (slug: string, on: boolean) => Promise<void>): void;
 }
 

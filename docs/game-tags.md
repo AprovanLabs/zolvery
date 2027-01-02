@@ -79,6 +79,8 @@ A vote board shows entries to people their author didn't choose. The server keep
 
 `ZOLVERY_PUBLIC_CONTENT` sets the freest content a listed game may show that way. `limited` is the default, `none` also holds games with `limited` entries, and `free` lists them all again with their entries and results. Development servers default to `free`, so these games can still be tried and tested there. `publicContentExceeds()` makes the choice. See [the decision](decisions/2027-01-01-held-public-content.md).
 
+[Entry screening](../apps/server/src/screening/README.md) checks the text of entries in games with `free` words and in every maker game. While it is on for everyone under `limited`, a moderator can relist a held game one at a time if its only `free` content is words. Put everything a player wrote in the entry itself, since a first-party game's `secret` isn't read. See [the decision](decisions/2027-01-01-entry-screening.md).
+
 ## Every tag
 
 The list lives in `packages/kit/src/platform/tags.ts`, with each tag's search words. Add a tag there when several games share a way of playing that players would look for. Tags describe play and never name a brand. Ids are stored, so keep old ones valid.

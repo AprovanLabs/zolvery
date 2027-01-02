@@ -1,0 +1,13 @@
+.held-prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.held-prompt > span {
+  flex: none;
+  color: var(--muted);
+}
+.held-prompt .judge-prompt {
+  min-width: 0;
+  text-align: start;
+}

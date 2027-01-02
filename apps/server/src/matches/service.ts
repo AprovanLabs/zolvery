@@ -807,6 +807,15 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
 
   const seated = (r: MatchRecord) => r.seats.flatMap((s) => (s.player ? [s.player] : []));
 
+  const scored = (r: MatchRecord, entries: BoardEntry[]) =>
+    entries.flatMap((e) => {
+      const seat = r.seats[e.seat];
+      return seat?.player ? [{ ...e, player: seat.player, name: seat.name }] : [];
+    });
+  /** Screens what a finished match would show others. Call before `save()`. */
+  const screen = (r: MatchRecord, entries: BoardEntry[], by?: string) =>
+    app.services.get(BOARDS).screening.check(r.game, r.manifest, r.day, scored(r, entries), by);
+
   async function save(
     r: MatchRecord,
     before: number,
@@ -854,11 +863,8 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       if (!m.result) return record(s);
       if (!s.ranked && r.daily && !r.guest) await refund(r.id);
       await db.won(r.id, [...victors(m.result, r.seats.length, r.manifest.teams)]);
-      const scored = entries.flatMap((e) => {
-        const seat = r.seats[e.seat];
-        return seat?.player ? [{ ...e, player: seat.player, name: seat.name }] : [];
-      });
-      if (scored.length && s.ranked)
+      const counted = scored(r, entries);
+      if (counted.length && s.ranked)
         await app.services.get(BOARDS).record({
           game: r.game,
           match: r.id,
@@ -867,7 +873,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           durationMs: r.manifest.realtime
             ? runMs(m.step, r.manifest.realtime.rate)
             : Math.max(0, t - r.startedAt),
-          entries: scored,
+          entries: counted,
         });
       await kept.trimSoon(seated(r));
       return record(s);
@@ -1118,7 +1124,12 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     );
     if (after.result && vacantSeats(r).length && vacantSeats(await need(id)).length)
       return { ok: false, reason: 'Wait for someone to join first', record: r };
-    const entries = await entriesFor(rules, r, after);
+    let entries = await entriesFor(rules, r, after);
+    if (entries.some((e) => e.kind === 'votes')) {
+      const checked = await screen(r, entries, raw === PAST ? undefined : player);
+      if (checked.refused) return { ok: false, reason: checked.refused, record: r };
+      entries = checked.entries;
+    }
     const ran = played.length - 1;
     const owes = botsOwe(after, ran) ? ran : null;
     if (ran && !owes) keepRun(r.id, passed, after);
@@ -1633,6 +1644,13 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
           return null;
         }
         const as = name.slice(0, 40) || 'Player';
+        // Guests are dealt only examples, so nothing they judged counts.
+        const { entries: claimed } = await app.services.get(BOARDS).screening.check(
+          r.game,
+          r.manifest,
+          r.day,
+          made.map(({ judged: _, dealing: __, ...e }) => ({ ...e, player, name: as })),
+        );
         await store.tx(async () => {
           if (!(await db.claim(r.id, player, as)) || !made.length) return;
           await app.services.get(BOARDS).record({
@@ -1641,8 +1659,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
             manifest: r.manifest,
             day: r.day,
             durationMs: Math.max(0, (r.endedAt ?? now()) - r.startedAt),
-            // Guests are dealt only examples, so nothing they judged counts.
-            entries: made.map(({ judged: _, dealing: __, ...e }) => ({ ...e, player, name: as })),
+            entries: claimed,
           });
         });
         const next = await need(r.id);

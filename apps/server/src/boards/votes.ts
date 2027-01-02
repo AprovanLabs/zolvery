@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { isJudged } from 'zolvery/platform';
-import type { Json } from 'zolvery/runtime';
+import { dayOfPeriod, isJudged } from 'zolvery/platform';
+import { isDay, type Json, periodEnd } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
 import type { BoardRef, JudgedRanking } from '../core/ranking';
 import { inBatches, insertRows, type Store, type Value } from '../core/store';
-import { EXAMPLE, HELD, judged, marked, rules, SCORING, SPAN, WITHDRAWN } from './judged';
+import { EXAMPLE, judged, marked, rules, SCORING, SPAN } from './judged';
 import { REVIEWER, reactions } from './reactions';
+import { goneOwn, HELD, PENDING, verdicts, WITHDRAWN } from './screened';
 import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
@@ -96,7 +97,11 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
       );
       // What its author withdrew is gone for moderators too.
       if (!row || row.hidden === WITHDRAWN) return null;
-      return { ...held, id: row.id, ...(row.hidden === HELD ? { held: true as const } : {}) };
+      return {
+        ...held,
+        id: row.id,
+        ...(row.hidden === HELD || row.hidden === PENDING ? { held: true as const } : {}),
+      };
     },
 
     async hide(r, player, hidden) {
@@ -132,19 +137,24 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
           mix: Math.floor(Math.random() * SPAN),
           at: now(),
         });
+      const day = dayOfPeriod(r.period);
+      const checked = verdicts(isDay(day) ? periodEnd(r.board.period, Date.parse(day)) : null);
       for (const e of r.entries) {
         if (e.kind !== 'votes' || e.entry === null) continue;
         add(e.player, e.name ?? 'Player', e.entry);
+        checked.note(rows[rows.length - 1], e);
         for (const [i, x] of (e.examples ?? []).entries()) add(`${EXAMPLE}${i}`, 'Example', x);
       }
+      checked.fill(rows);
       await insertRows(store, 'board_entries', rows, { ignore: true });
+      await checked.store(store);
     },
 
     async ballot(r, voter, limit, review, skip) {
       const v = rules(r);
       const who = voter ?? '';
-      const own = await store.get<{ entry: string; votes: number; hidden: number }>(
-        `SELECT entry, votes, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
+      const own = await store.get<{ id: string; entry: string; votes: number; hidden: number }>(
+        `SELECT id, entry, votes, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
         ...key(r),
         who,
       );
@@ -183,6 +193,7 @@ export function votes(store: Store, now = () => Date.now()): JudgedRanking {
         left: voter && !locked ? Math.max(0, v.perPlayer - (await cast(r, voter))) : 0,
         own: shown ? JSON.parse(shown.entry) : null,
         ...(shown ? { ownVotes: shown.votes } : {}),
+        ...(own?.hidden ? await goneOwn(store, own) : {}),
         ...(locked ? { locked: true as const } : {}),
       };
     },

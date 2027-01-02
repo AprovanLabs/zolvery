@@ -47,18 +47,22 @@ export interface ModelFailure {
   reason?: string;
   /** Set when the same call may work later. `afterMs` is the least wait the provider asked for. */
   retry?: { afterMs?: number };
+  /** Set when the provider refused what it was sent. */
+  declined?: true;
 }
 
 /** A failed call whose cost is known. `message` is shown to the maker. */
 export class ModelError extends Error {
   readonly reason?: string;
   readonly retry?: ModelFailure['retry'];
+  readonly declined?: true;
   constructor(
     message: string,
     readonly cost: number | null = 0,
-    { reason, retry }: ModelFailure = {},
+    { reason, retry, declined }: ModelFailure = {},
   ) {
     super(message);
+    if (declined) this.declined = true;
     this.reason = reason;
     this.retry = retry;
   }

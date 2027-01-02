@@ -16,6 +16,7 @@ import type {
 } from '../core/ranking';
 import { inBatches, insertRows, inTransaction, type Store, type Value } from '../core/store';
 import { authorLink, shareKey, unprompted, unreported } from './reactions';
+import { goneOwn, HELD, PENDING, verdicts } from './screened';
 import { key, SHOWN, WHERE } from './standings';
 
 /**
@@ -41,9 +42,6 @@ CREATE INDEX board_ballots_closes ON board_ballots (closes);
 `;
 
 export const SPAN = 1_000_000;
-/** Values of `hidden` beside 1, which a moderator sets. Every query for shown entries skips them. */
-export const HELD = 2;
-export const WITHDRAWN = 3;
 // Examples are held under ids no account can have.
 export const EXAMPLE = '~example-';
 const PROMPT = '~prompt';
@@ -127,14 +125,14 @@ export function judged(
           voter,
         )
       : undefined;
-    const shown: Pick<Ballot, 'own' | 'ownVotes' | 'ownLink' | 'ownHidden' | 'ownGone'> = !row
+    const shown: Omit<Ballot, 'entries' | 'left' | 'locked'> = !row
       ? { own: null }
       : row.hidden
         ? {
             own: null,
             ownHidden: true,
-            ...(row.hidden === HELD ? { ownGone: 'held' as const, ownLink: authorLink(row) } : {}),
-            ...(row.hidden === WITHDRAWN ? { ownGone: 'withdrawn' as const } : {}),
+            ...(await goneOwn(store, row)),
+            ...(row.hidden === HELD || row.hidden === PENDING ? { ownLink: authorLink(row) } : {}),
           }
         : { own: JSON.parse(row.entry), ownVotes: row.votes, ownLink: authorLink(row) };
     return { entered: !!row, shown };
@@ -266,6 +264,7 @@ export function judged(
         });
       let prompt: Json | undefined;
       let owes = false;
+      const checked = verdicts(closesOf(r));
       for (const e of r.entries) {
         if (e.kind !== 'votes') continue;
         const votes = (r.dealtFrom === undefined ? [] : (e.dealing ?? [])).flatMap((id, i) => {
@@ -289,11 +288,14 @@ export function judged(
         // The engine refuses such entries. This covers matches that end another way.
         if (e.entry === null || entryProblem(e.entry)) continue;
         add(e.player, e.name ?? 'Player', e.entry, e);
+        checked.note(rows[rows.length - 1], e);
         prompt ??= e.prompt;
         for (const [i, x] of (e.examples ?? []).entries()) add(`${EXAMPLE}${i}`, 'Example', x);
       }
       if (prompt !== undefined) add(PROMPT, 'Prompt', prompt);
+      checked.fill(rows);
       await insertRows(store, 'board_entries', rows, { ignore: true });
+      await checked.store(store);
       if (owes) {
         const mark = () => {
           owed = true;

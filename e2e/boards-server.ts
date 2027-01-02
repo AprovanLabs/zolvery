@@ -36,6 +36,7 @@ import previews from '../apps/server/src/previews';
 import privacy from '../apps/server/src/privacy';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
+import screening from '../apps/server/src/screening';
 import showcase from '../apps/server/src/showcase';
 import stats from '../apps/server/src/stats';
 import tables from '../apps/server/src/tables';
@@ -161,6 +162,7 @@ export async function boardsServer({
   billing = false,
   previewed = false,
   fcm = false,
+  screened = false,
 } = {}) {
   const origins = split ? await splitOrigins() : null;
   const frameOrigin = origins?.env.FRAME_ORIGIN ?? null;
@@ -203,7 +205,10 @@ export async function boardsServer({
     {
       ZOLVERY_DEV: '1',
       DATA_DIR: 'test-results/boards',
-      ZOLVERY_FLAGS: billing ? 'zolvery-billing' : '',
+      ZOLVERY_FLAGS: [billing && 'zolvery-billing', screened && 'zolvery-screening']
+        .filter(Boolean)
+        .join(','),
+      ...(screened ? { ZOLVERY_AI_FAKE: '1' } : {}),
       ...origins?.env,
       ...(fcm ? fcmSettings() : {}),
     },
@@ -244,8 +249,9 @@ export async function boardsServer({
       pictures,
       notifications,
       showcase,
+      screening,
       ...(previewed ? [previews] : []),
-      ...(fcm ? [privacy] : []),
+      ...(fcm || screened ? [privacy] : []),
     ],
     {
       store: openStore(':memory:'),
@@ -450,6 +456,22 @@ export async function boardsServer({
         durationMs: 1000,
         entries: [{ board, seat: 0, kind: 'votes', entry, ...rest, player, name }],
       });
+    },
+    /** Holds an author's entry for review, as screening does, even in a finished round. */
+    async hold(slug: string, name: string, reason = 'harassment') {
+      const { id } = await who(name);
+      await app.store.run(
+        'UPDATE board_entries SET hidden = 2 WHERE game = ? AND player = ?',
+        slug,
+        id,
+      );
+      await app.store.run(
+        `INSERT INTO board_screening (entry, player, state, reasons, urgent, scores, model, at, closes)
+         SELECT id, player, 'held', ?, 0, '{}', 'stand-in', at, 1 FROM board_entries WHERE game = ? AND player = ?`,
+        JSON.stringify([reason]),
+        slug,
+        id,
+      );
     },
     /** The link the author of an entry on a judged board shares. */
     async link(slug: string, board: string, name: string, day = platformDay()) {
