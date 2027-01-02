@@ -3,6 +3,7 @@ import type { Manifest } from '../runtime/protocol';
 import type { SignInProvider } from './accounts';
 import type { WebAnalytics } from './analytics';
 import type { Actor } from './can';
+import type { PlayerContent } from './content';
 import type { AppListing, GameMeta } from './discovery';
 import type { Credit } from './editor';
 
@@ -16,6 +17,7 @@ export * from './bridge';
 export * from './browse';
 export * from './can';
 export * from './consent';
+export * from './content';
 export * from './discovery';
 export * from './editor';
 export * from './favorites';
@@ -79,6 +81,8 @@ export interface GameSummary {
   formerly?: string[];
   /** Present when the phone apps offer this first-party game. */
   app?: AppListing;
+  /** What players make in this first-party game that others see. Read it with `playerContentOf()`. */
+  playerContent?: PlayerContent;
   /** Games that many of the same players play. */
   also?: string[];
 }

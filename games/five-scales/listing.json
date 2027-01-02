@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["territory", "drafting", "original", "strategy"],
   "length": "quick",
+  "playerContent": "none",
   "app": { "chat": { "order": 9 } }
 }

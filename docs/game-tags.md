@@ -1,13 +1,14 @@
 # Tagging a game
 
-A first-party game describes itself for browsing in `games/<slug>/listing.json`. Every field is optional, and editing the file changes no version of the game.
+A first-party game describes itself for browsing in `games/<slug>/listing.json`. Every field is optional except [`playerContent`](#player-content) in games people share, and editing the file changes no version of the game.
 
 ```json
 {
   "category": "party",
   "tags": ["in-person", "clue-giving", "teams", "classic"],
   "length": "medium",
-  "aliases": ["charades", "acting game"]
+  "aliases": ["charades", "acting game"],
+  "playerContent": "none"
 }
 ```
 
@@ -17,6 +18,7 @@ A first-party game describes itself for browsing in `games/<slug>/listing.json`.
 | `tags`                                | Up to three tags, most important first, and up to three styles.                |
 | `length`                              | `quick` (under 5 min), `medium` (5–20 min), or `long` (over 20 min).           |
 | `aliases`                             | Up to five other names players search for.                                     |
+| `playerContent`                       | What players make that other players see. See [below](#player-content).        |
 | `app`                                 | Admits the game to the [phone apps](app-contract.md#admitting-a-game).         |
 | `featured`, `collections`, `formerly` | See [discovery](../apps/server/src/discovery/README.md).                       |
 
@@ -47,6 +49,29 @@ Start with `category: "party"` and the `in-person` tag, then add up to two more:
 | Trivia for a room                                         | `in-person`, `general-knowledge`                          |
 
 Use `social-deduction` alone for a hidden traitor. Add `cooperative` or `bluffing` only when the game is also clearly about that.
+
+## Player content
+
+`playerContent` says what players can make inside a game that other players see. Features that bring people together read it to decide which games are safe. The build requires it in every game for more than one player, in-person games included, and in every game with a vote board. Other games may leave it out.
+
+```json
+{ "playerContent": "none" }
+{ "playerContent": { "words": "limited" } }
+{ "playerContent": { "words": "free", "images": "free" } }
+```
+
+| Kind     | `limited`                                                                                  | `free`                                       |
+| -------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `words`  | Words from the game's own list, or text put together from tiles or letters the game deals. | Whatever a player types, even a single word. |
+| `images` | Things built from pieces the game supplies, to be looked at, judged, or played.            | Whatever a player draws by hand.             |
+
+- Count everything another player can see at any point, including after the game ends, as a spectator, or on a shared screen.
+- `"none"` covers choosing among preset statements, answers, or names, and guesses that only the guesser sees.
+- Ordinary play on a board is `"none"` too: placing pieces, laying track, arranging a fleet, building a deck, dropping a pin, and drawing a route for a piece to follow.
+- Clues spoken or acted out in the room are `"none"`, since the game carries none of them. Tag such games `clue-giving`.
+- When unsure, declare the content.
+
+`packages/kit/src/platform/content.ts` reads it from any `GameSummary`, on the server and in the browser. `playerContentWithin(game)` is true only for a game known to have none, and `playerContentWithin(game, 'limited')` also accepts limited content. `playerContentOf(game)` returns the declaration. Maker games have none, so both treat them as unknown.
 
 ## Every tag
 

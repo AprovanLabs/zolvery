@@ -3,5 +3,6 @@
   "tags": ["creative", "original", "relaxing"],
   "length": "quick",
   "aliases": ["creature builder", "monster maker", "build a beast"],
+  "playerContent": { "images": "limited" },
   "app": true
 }

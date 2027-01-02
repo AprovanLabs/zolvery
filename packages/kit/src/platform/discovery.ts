@@ -2,6 +2,7 @@
 // moderators place it in the catalog. Kept beside the game, outside its code.
 
 import type { Settings } from '../api';
+import { type PlayerContent, type PlayerContentListing, readPlayerContent } from './content';
 import { CATEGORIES, type Category, isBroad, TAG_IDS, TAGS, type Tag } from './tags';
 
 export * from './tags';
@@ -67,6 +68,8 @@ export type ListingFile = GameMeta &
     formerly?: string[];
     /** Admits the game to the phone apps. */
     app?: true | AppListing;
+    /** What players make that others see. Required where `needsPlayerContent` holds. */
+    playerContent?: PlayerContentListing;
   };
 export const LISTING_FILE = 'listing.json';
 
@@ -209,6 +212,7 @@ export function readListing(text: string): {
   curation: Curation;
   formerly?: string[];
   app?: AppListing;
+  playerContent?: PlayerContent;
 } {
   let v: unknown;
   try {
@@ -217,7 +221,7 @@ export function readListing(text: string): {
     throw new Error(`${LISTING_FILE} isn't valid JSON`);
   }
   if (!isRecord(v)) throw new Error(`${LISTING_FILE} must hold an object`);
-  const { featured, collections, formerly, app, ...meta } = v;
+  const { featured, collections, formerly, app, playerContent, ...meta } = v;
   const curation = {
     ...(featured === undefined ? {} : { featured }),
     ...(collections === undefined ? {} : { collections }),
@@ -236,8 +240,10 @@ export function readListing(text: string): {
       `${LISTING_FILE}: formerly lists at most ${META_LIMITS.formerly} earlier folder names`,
     );
   let admitted: AppListing | undefined;
+  let made: PlayerContent | undefined;
   try {
     if (app !== undefined) admitted = readAppListing(app);
+    if (playerContent !== undefined) made = readPlayerContent(playerContent);
   } catch (e) {
     throw new Error(`${LISTING_FILE}: ${(e as Error).message}`);
   }
@@ -247,6 +253,7 @@ export function readListing(text: string): {
     curation: c,
     ...(formerly?.length ? { formerly: [...new Set<string>(formerly)] } : {}),
     ...(admitted ? { app: admitted } : {}),
+    ...(made ? { playerContent: made } : {}),
   };
 }
 

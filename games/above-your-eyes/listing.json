@@ -3,5 +3,6 @@
   "tags": ["in-person", "clue-giving", "cooperative", "classic"],
   "length": "medium",
   "aliases": ["charades", "guessing game", "forehead game", "who am i", "guess the word"],
+  "playerContent": "none",
   "app": true
 }

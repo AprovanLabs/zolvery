@@ -3,5 +3,6 @@
   "tags": ["planning", "creative", "original"],
   "length": "medium",
   "aliases": ["puzzle maker", "level editor"],
+  "playerContent": { "images": "limited" },
   "app": true
 }

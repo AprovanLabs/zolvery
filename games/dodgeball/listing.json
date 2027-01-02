@@ -3,5 +3,6 @@
   "tags": ["ball-sports", "teams", "classic"],
   "length": "quick",
   "aliases": ["dodge ball", "gym class", "playground ball", "three on three", "arcade"],
+  "playerContent": "none",
   "app": true
 }

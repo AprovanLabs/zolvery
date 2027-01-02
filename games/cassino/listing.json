@@ -3,5 +3,6 @@
   "tags": ["matching", "numbers", "classic", "historical", "strategy"],
   "length": "medium",
   "aliases": ["Casino card game"],
+  "playerContent": "none",
   "app": { "chat": { "order": 22 } }
 }

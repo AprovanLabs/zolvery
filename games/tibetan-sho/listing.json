@@ -3,5 +3,6 @@
   "tags": ["race", "capture", "classic"],
   "length": "medium",
   "aliases": ["tibet dice game", "coin stacking race"],
+  "playerContent": "none",
   "app": true
 }

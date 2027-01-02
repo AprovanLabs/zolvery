@@ -3,5 +3,6 @@
   "tags": ["race", "classic", "historical"],
   "length": "medium",
   "aliases": ["tavla", "nard"],
+  "playerContent": "none",
   "app": { "chat": { "order": 20 } }
 }

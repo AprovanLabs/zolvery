@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "classic"],
   "length": "medium",
   "aliases": ["agurk", "gurka", "ogorek", "kurkku"],
+  "playerContent": "none",
   "app": { "chat": { "sizes": [2, 3, 4], "settings": { "length": "three" } } }
 }

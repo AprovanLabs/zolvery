@@ -2,5 +2,6 @@
   "category": "cards",
   "tags": ["trick-taking", "original"],
   "length": "medium",
+  "playerContent": "none",
   "app": { "chat": { "order": 10 } }
 }
