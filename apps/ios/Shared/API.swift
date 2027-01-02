@@ -39,7 +39,7 @@ final class API {
     c.httpCookieStorage = nil
     c.httpShouldSetCookies = false
     c.timeoutIntervalForRequest = patience
-    c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)"]
+    c.httpAdditionalHeaders = ["User-Agent": "Zolvery/\(Build.version) ZolveryApp/\(Bridge.version)\(Build.mark(surface))"]
     session = URLSession(configuration: c, delegate: redirects ? nil : NoRedirects(), delegateQueue: nil)
   }
 

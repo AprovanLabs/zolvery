@@ -4,7 +4,8 @@
 # CI signs with an App Store Connect API key. On a Mac, --xcode uses the account signed in to Xcode.
 #   scripts/release.sh [--xcode] [--internal] [--watch] [--export <folder>] [--yes]
 # --export signs the same way and leaves the .ipa in <folder> without uploading it.
-# --internal keeps the build to internal testers, so it can never go to App Review.
+# --internal keeps the build to internal testers, so it can never go to App Review, and marks it
+# for release flags limited to internal builds.
 # VERSION defaults to 1.1. Version 1.0 shipped for iPhone only, so builds with iPad need a later one.
 # --watch includes the Apple Watch app.
 set -euo pipefail
@@ -31,6 +32,11 @@ while [ $# -gt 0 ]; do
     *) echo "Unknown option $a" >&2; exit 1 ;;
   esac
 done
+
+if [ "$internal" = true ] && [ -n "$export_to" ]; then
+  echo "--internal works only with an upload, which locks the build to internal testing" >&2
+  exit 1
+fi
 
 team=${APPLE_TEAM_ID:-$(sed -n 's/^ *DEVELOPMENT_TEAM: *//p' project.yml)}
 [[ $team =~ ^[A-Z0-9]{10}$ ]] || { echo "The team ID should be 10 letters and digits" >&2; exit 1; }
@@ -62,6 +68,12 @@ if [ -n "$watch" ]; then
   name="$name with the Apple Watch app"
 fi
 
+channel=
+if [ "$internal" = true ]; then
+  channel=internal
+  name="$name for internal testers only"
+fi
+
 destination=upload
 [ -z "$export_to" ] || destination=export
 if [ -z "$yes" ]; then
@@ -80,7 +92,7 @@ if [ -z "$xcode" ]; then
     -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 fi
 
-scripts/archive.sh "$work/Zolvery.xcarchive" "$team" "$build" "$version"
+scripts/archive.sh "$work/Zolvery.xcarchive" "$team" "$build" "$version" "$channel"
 
 cat >"$work/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

@@ -403,6 +403,12 @@ it('stays on the website while the apps go without', async () => {
   // The game itself carries over.
   expect((await from('android', 'ann', `/tables/${t.id}`)).status).toBe(200);
 
+  flag.onAt(MATCHMAKING_FLAG, 'web', 'android-internal');
+  expect((await from('android-internal', 'ann', '/matchmaking')).status).toBe(200);
+  expect((await from('android', 'ann', '/matchmaking')).status).toBe(404);
+  expect((await a.as(null)('/privacy')).body.matchmakingOnWeb).toBe(true);
+  expect((await from('android-internal', 'ann', '/privacy')).body.matchmakingOnWeb).toBeUndefined();
+
   flag.onAt(MATCHMAKING_FLAG, 'web', 'android');
   expect((await from('android', 'ann', '/matchmaking')).status).toBe(200);
   expect((await a.as(null)('/privacy')).body.matchmakingOnWeb).toBeUndefined();

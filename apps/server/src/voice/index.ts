@@ -83,7 +83,7 @@ export const voiceFeature = (
       app.services.provide(VOICE, {
         offered: () => (model && flags.anyone(VOICE_FLAG) ? model.reader : null),
         navigates: () => !!model && flags.anyone(NAVIGATE_FLAG),
-        navigatesOnWeb: () => flags.webOnly(NAVIGATE_FLAG),
+        navigatesOnWeb: (reader) => flags.webOnly(NAVIGATE_FLAG, reader),
         reporting: !!reporter,
       });
 

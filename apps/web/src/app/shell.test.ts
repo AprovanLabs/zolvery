@@ -1,9 +1,10 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { GUEST } from 'zolvery/platform';
 import {
   admits,
   clientIn,
   gameIn,
+  internalIn,
   narrowed,
   offersHere,
   openWeb,
@@ -153,4 +154,39 @@ it('names the client release flags are judged for', () => {
   const app = { surface: 'app', platform: 'ios' as const, version: '1.2' };
   expect(clientIn(around('/'), app, true, (n) => n)).toEqual({ platform: 'ios', version: '1.2' });
   expect(clientIn(around('/'), { ...app, surface: 'chat' }, true, (n) => n)).toEqual(other);
+});
+
+it('names the channel of internal builds alone', () => {
+  const channel = 'internal';
+  const app = { surface: 'app', platform: 'ios' as const, version: '1.1' };
+  const inside = around('/', { agent: 'Mobile/15E148 ZolveryApp/2 ZolveryChannel/internal' });
+  expect(clientIn(inside, app, true, (n) => n)).toEqual({
+    platform: 'ios',
+    version: '1.1',
+    channel,
+  });
+  expect(clientIn(inside, { ...app, surface: 'chat' }, true, (n) => n)).toEqual({
+    platform: 'other',
+  });
+  const of = (path: string, more = {}) =>
+    clientIn({ ...around(path, more), internal: true }, null, false, (n) => n);
+  expect(of('/?shell=android')).toEqual({ platform: 'android', channel });
+  expect(of('/', { app: true, known: true })).toEqual({ platform: 'android', channel });
+  expect(of('/', { known: true })).toEqual({ platform: 'web' });
+  expect(of('/widget/pick?shell=android', { framed: true })).toEqual({ platform: 'other' });
+
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => kept.set(k, v),
+    removeItem: (k: string) => kept.delete(k),
+  });
+  const opens = (path: string) => internalIn(new URL(path, 'https://zolvery.com'));
+  expect(opens('/?channel=internal')).toBe(false);
+  expect(opens('/?shell=android&channel=internal')).toBe(true);
+  expect(opens('/friends')).toBe(true);
+  // The next launch of a store build forgets it.
+  expect(opens('/?shell=android')).toBe(false);
+  expect(opens('/friends')).toBe(false);
+  vi.unstubAllGlobals();
 });

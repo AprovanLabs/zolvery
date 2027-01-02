@@ -53,7 +53,8 @@ const PLACES = { web: 'Website', ios: 'iOS', android: 'Android' };
 function placeName(p: string) {
   const r = readReach(p);
   if (!r) return p;
-  return r.from ? `${PLACES[r.platform]} ${r.from} and later` : PLACES[r.platform];
+  const place = r.from ? `${PLACES[r.platform]} ${r.from} and later` : PLACES[r.platform];
+  return r.channel ? `${place} (internal builds)` : place;
 }
 
 function Flag({ f }: { f: FlagStatus }) {
@@ -179,7 +180,8 @@ function Lookup({
           {flags.some((f) => f.platforms) && (
             <Detail label="Where">
               <code>flag_platform</code> equals <code>web</code>, <code>ios</code>,{' '}
-              <code>android</code>, or a first release such as <code>ios@1.2</code>
+              <code>android</code>, a first release such as <code>ios@1.2</code>, or internal builds
+              alone, such as <code>ios-internal</code>
             </Detail>
           )}
           <p className="hint">

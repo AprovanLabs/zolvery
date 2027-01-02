@@ -1,4 +1,4 @@
-import type { VoiceReader } from 'zolvery/platform';
+import type { FlagClient, VoiceReader } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
 
 export interface Voice {
@@ -6,8 +6,8 @@ export interface Voice {
   offered(): VoiceReader | null;
   /** Whether anyone can also move around the app by voice. */
   navigates(): boolean;
-  /** Whether that is offered on the website alone. */
-  navigatesOnWeb(): boolean;
+  /** Whether that is offered to the public on the website alone, as `reader` sees it. */
+  navigatesOnWeb(reader?: FlagClient): boolean;
   /** Whether totals of use go to PostHog. */
   reporting: boolean;
 }

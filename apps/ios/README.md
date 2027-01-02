@@ -116,7 +116,7 @@ On a Mac where Xcode is signed in to that team:
 apps/ios/scripts/release.sh --xcode --yes
 ```
 
-`VERSION` defaults to 1.1. Version 1.0 shipped for iPhone only, so the script refuses it. `--internal` keeps a build to internal testers, so it can never go to App Review. `--watch` includes the Apple Watch app. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
+`VERSION` defaults to 1.1. Version 1.0 shipped for iPhone only, so the script refuses it. `--internal` keeps a build to internal testers, so it can never go to App Review, and marks it for [release flags limited to internal builds](../server/src/flags/README.md#internal-builds). It writes `ZolveryChannel` into the archived app's `Info.plist`, and the app then adds `ZolveryChannel/internal` to its user agents. It works only with an upload, so `--export` refuses it. The workflow's **internal** option does the same. `--watch` includes the Apple Watch app. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
 
 To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 

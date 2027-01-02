@@ -6,10 +6,14 @@ import {
   ANDROID_SHELL,
   APP_PARAM,
   type AppPlatform,
+  BUILD_MARK,
+  type BuildChannel,
   can,
   type FlagClient,
+  INTERNAL_CHANNEL,
   IOS_AGENT,
   inApp,
+  internalAgent,
   isWidgetKey,
   PUSH_LINK,
   SHELL_PARAM,
@@ -33,6 +37,24 @@ export interface Surroundings {
   remember: (now: boolean) => boolean;
   /** Remembers on this device that the app has run here. */
   known: (now: boolean) => boolean;
+  /** Whether the Android app that last opened this browser was an internal build. */
+  internal?: boolean;
+}
+
+/**
+ * Whether the Android app that opened `url` is an internal test build. Every address such a
+ * build opens says so, and every other build's leaves it out. That is kept on the device, as
+ * `challengeIn` keeps its challenge.
+ */
+export function internalIn(url: URL): boolean {
+  const q = url.searchParams;
+  if (q.getAll(SHELL_PARAM).includes(ANDROID_SHELL)) {
+    const now = q.get(BUILD_MARK) === INTERNAL_CHANNEL;
+    if (now) remember(BUILD_MARK, true);
+    else forget(BUILD_MARK);
+    return now;
+  }
+  return recall<unknown>(BUILD_MARK) === true;
 }
 
 const android = (at: Surroundings) =>
@@ -91,6 +113,12 @@ export function openWeb(
   return !doubt(doubtful) && shell === 'web';
 }
 
+function appClient(at: Surroundings, platform: AppPlatform, version?: string): FlagClient {
+  const internal = platform === 'ios' ? internalAgent(at.agent) : !!at.internal;
+  const channel: BuildChannel | undefined = internal ? INTERNAL_CHANNEL : undefined;
+  return { platform, ...(version ? { version } : {}), ...(channel ? { channel } : {}) };
+}
+
 /** The client release flags are judged for in this tab. */
 export function clientIn(
   at: Surroundings,
@@ -102,14 +130,12 @@ export function clientIn(
   if (at.framed || /^\/(embed|chat)(\/|$)/.test(at.url.pathname)) return UNKNOWN_CLIENT;
   if (app) {
     if (app.surface !== 'app') return UNKNOWN_CLIENT;
-    return app.version
-      ? { platform: app.platform, version: app.version }
-      : { platform: app.platform };
+    return appClient(at, app.platform, app.version);
   }
   const store = storeOf(at);
-  if (store) return { platform: store };
+  if (store) return appClient(at, store);
   // An installed window on a device the Android app has run on may be the app's.
-  return at.installed && at.known(false) && !hosted ? { platform: 'android' } : UNKNOWN_CLIENT;
+  return at.installed && at.known(false) && !hosted ? appClient(at, 'android') : UNKNOWN_CLIENT;
 }
 
 /** The one answer to whether prices and ways to buy may be shown. */
@@ -203,7 +229,7 @@ function here(): {
   push?: string | null;
   open?: boolean;
   client?: FlagClient;
-  shared?: boolean;
+  shared?: FlagClient;
 } {
   if (
     typeof document === 'undefined' ||
@@ -224,13 +250,14 @@ function here(): {
       if (now) remember('shell', true);
       return now || recall('shell') === true;
     },
+    internal: !bridge && internalIn(opened),
   };
   const found = {
     shell: bridge ? ('store' as const) : shellOf(at),
     platform: platformOf(at, bridge?.platform),
     open: openWeb(at, hosted(), (now) => marked('closed', now)),
     client: clientIn(at, bridge, hosted(), (now) => marked('inapp', now)),
-    shared: at.known(false),
+    shared: at.known(false) ? appClient(at, 'android') : undefined,
   };
   const pairs =
     found.platform === 'android' && marked('pairs', opened.searchParams.has(WIDGET_PAIRING.mark));
@@ -241,6 +268,7 @@ function here(): {
     opened.searchParams.delete(SHELL_PARAM);
     if (pairs) opened.searchParams.delete(WIDGET_PAIRING.mark);
     opened.searchParams.delete(PUSH_LINK.mark);
+    opened.searchParams.delete(BUILD_MARK);
     history.replaceState(history.state, '', opened);
   }
   return { ...found, pairs, push };
@@ -268,4 +296,4 @@ export const CLIENT = now.client ?? null;
  * app, so they count as the app's once it has run here.
  */
 export const ALERTS_CLIENT: FlagClient | null =
-  CLIENT?.platform === 'web' && now.shared ? { platform: 'android' } : CLIENT;
+  CLIENT?.platform === 'web' && now.shared ? now.shared : CLIENT;

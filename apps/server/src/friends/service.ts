@@ -5,8 +5,8 @@ import { serviceKey } from '../core/app';
 export interface Friends {
   /** True while anyone can keep a friends list. */
   offered(): boolean;
-  /** True while friends lists are offered on the website alone. */
-  webOnly(): boolean;
+  /** True while friends lists are offered to the public on the website alone, as `reader` sees it. */
+  webOnly(reader?: FlagClient): boolean;
   /** Whether friends lists are offered to `actor` on `client`. */
   on(actor: Actor, client: FlagClient): boolean;
   /**

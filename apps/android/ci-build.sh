@@ -3,6 +3,7 @@
 #   ci-build.sh apk      Signed APK to install directly.
 #   ci-build.sh release  Signed bundle for Google Play.
 #   ci-build.sh both     Both of those, with one version code.
+#   ci-build.sh internal Signed bundle for Play's internal testing track alone. Never promote it.
 #   ci-build.sh debug    APK signed with a throwaway debug key.
 # BUILD numbers signed builds. Writes FILE, BUNDLE, VERSION, and FINGERPRINT to $GITHUB_ENV when set.
 set -euo pipefail
@@ -30,16 +31,18 @@ if [ -n "${BUILD:-}" ] && [ "$kind" != debug ]; then
   [ -n "${ANDROID_VERSION_CODE:-}" ] || code=$((code + BUILD))
 fi
 
+export ANDROID_VERSION_CODE=$code ANDROID_VERSION_NAME=$name
 base="zolvery-$name-$code"
 apk= bundle= variant=release
 case $kind in
   apk) apk="$base.apk" ;;
   release) bundle="$base.aab" ;;
   both) apk="$base.apk" bundle="$base.aab" ;;
+  # The internal build type ends the version name this way too.
+  internal) variant=internal name="$name-internal" bundle="zolvery-$name-$code.aab" ;;
   debug) apk="$base-debug.apk" variant=debug ;;
   *) fail "Unknown build type: $kind" ;;
 esac
-export ANDROID_VERSION_CODE=$code ANDROID_VERSION_NAME=$name
 
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
@@ -62,7 +65,7 @@ fi
 
 tasks=(testDebugUnitTest)
 [ -z "$apk" ] || tasks+=("assemble${variant^}")
-[ -z "$bundle" ] || tasks+=(bundleRelease)
+[ -z "$bundle" ] || tasks+=("bundle${variant^}")
 ./gradlew --no-daemon "${tasks[@]}"
 rm -rf out
 mkdir out
@@ -84,7 +87,7 @@ if [ -n "$apk" ]; then
   echo "Built out/$apk ($package, version $name, code $code)"
 fi
 if [ -n "$bundle" ]; then
-  cp app/build/outputs/bundle/release/app-release.aab "out/$bundle"
+  cp "app/build/outputs/bundle/$variant/app-$variant.aab" "out/$bundle"
   fp=$(keytool -printcert -jarfile "out/$bundle" | awk '/SHA256:/{print $2}')
   check "$bundle" "$fp"
   echo "Built out/$bundle ($package, code $code)"
