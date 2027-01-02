@@ -350,9 +350,10 @@ export interface Matches {
   ): Promise<LiveMatch>;
   /**
    * Ends a live match of two or more seats because `player` gave up. With
-   * `seq`, refuses if the match has moved on.
+   * `seq`, refuses if the match has moved on. With `duel`, the one other person
+   * in a game without teams wins alone, ahead of any bots.
    */
-  forfeit(id: string, player: string, seq?: number): Promise<MatchRecord>;
+  forfeit(id: string, player: string, seq?: number, duel?: boolean): Promise<MatchRecord>;
   /**
    * The same forfeit, decided at once and safe inside a transaction. The
    * match takes no more moves and ends shortly after, even across a restart.
@@ -1438,7 +1439,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       };
     },
 
-    forfeit: (id, player, seq) =>
+    forfeit: (id, player, seq, duel) =>
       locked(id, async () => {
         const r = await need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
@@ -1449,6 +1450,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
         if (seq !== undefined && seq !== before.seq)
           throw new HttpError(409, 'The game moved on. Try again.');
         const { after, entries } = await forfeited(r, before, seat);
+        if (duel && !r.manifest.teams && !r.manifest.coop && after.result) {
+          const left = r.seats.flatMap((s, i) => (s.player && i !== seat ? [i] : []));
+          if (left.length === 1) after.result = { ...after.result, winners: left };
+        }
         return save(r, before.seq, after, [], entries);
       }),
 

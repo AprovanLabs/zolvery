@@ -119,7 +119,14 @@ export function matchmakingFeature(now = () => Date.now()) {
       /** Players who want the same share one list of seats. */
       let shared = cache<string, Seeker['seats']>(200);
       const seatsOf = (w: MatchWishes) => {
-        const key = JSON.stringify([[...w.games].sort(), w.pace, w.sizes, w.lengths, w.ranked]);
+        const key = JSON.stringify([
+          [...w.games].sort(),
+          w.pace,
+          w.sizes,
+          w.lengths,
+          w.ranked,
+          !!w.realtime,
+        ]);
         let s = shared.get(key);
         if (!s) {
           s = seatsFor(w, games);
@@ -221,6 +228,37 @@ export function matchmakingFeature(now = () => Date.now()) {
           x.apart.add(b);
           y.apart.add(a);
           if (x.offer && x.offer === y.offer) callOff(x.offer, []);
+        });
+      });
+
+      const realtime = (slug: string) => !!games.get(slug)?.realtime;
+      /** Real-time matches that may still be offered. Each offer holds a place. */
+      const room = () =>
+        tables.realtimeRoom() - [...offers.values()].filter((o) => realtime(o.game)).length;
+
+      // Whoever came to a game someone else missed goes back to their place in line.
+      const unhear = tables.on(async (e) => {
+        if (e.kind !== 'missed') return;
+        await turn(async () => {
+          if (closed) return;
+          await load();
+          const rows = await store.all<Row>(
+            "SELECT * FROM match_searches WHERE state = 'matched' AND tbl = ?",
+            e.table.id,
+          );
+          for (const r of rows) {
+            const wishes = readWishes(JSON.parse(r.wishes));
+            if (!wishes) continue;
+            const back = e.came.includes(r.player) && line.size < B.searches;
+            const { changes } = await store.run(
+              "UPDATE match_searches SET state = ?, tbl = NULL, touched = ? WHERE player = ? AND state = 'matched' AND tbl = ?",
+              back ? 'waiting' : 'absent',
+              now(),
+              r.player,
+              e.table.id,
+            );
+            if (back && changes) (await enter(r.player, wishes, r.since)).again = true;
+          }
         });
       });
 
@@ -333,8 +371,13 @@ export function matchmakingFeature(now = () => Date.now()) {
         }
         if (free.length < 2) return;
         let open: ReadonlyMap<string, MatchGame> = games;
-        if (resting.size)
-          open = new Map([...games].filter(([slug]) => (resting.get(slug) ?? 0) <= now()));
+        let left = room();
+        if (resting.size || left <= 0)
+          open = new Map(
+            [...games].filter(
+              ([slug, g]) => (resting.get(slug) ?? 0) <= now() && (left > 0 || !g.realtime),
+            ),
+          );
         const groups = findGroups(free, open, now(), {
           anchors: B.anchors,
           most: B.starts,
@@ -344,6 +387,8 @@ export function matchmakingFeature(now = () => Date.now()) {
         for (const g of groups) {
           if (closed) return;
           if (g.players.some((p) => !line.has(p))) continue;
+          // Those passed over here are matched in the next pass.
+          if (realtime(g.game) && left-- <= 0) continue;
           if (g.pace === 'unhurried') {
             await start(g);
             continue;
@@ -376,6 +421,7 @@ export function matchmakingFeature(now = () => Date.now()) {
       });
       app.onClose(async () => {
         closed = true;
+        unhear();
         await turn(async () => {});
       });
 
@@ -402,6 +448,7 @@ export function matchmakingFeature(now = () => Date.now()) {
                   game,
                   players: o.players.length,
                   ranked: o.ranked,
+                  ...(realtime(o.game) ? { realtime: true as const } : {}),
                   leftMs: Math.max(0, o.until - now()),
                   accepted: o.accepted.has(me),
                   ready: o.accepted.size,
@@ -419,6 +466,9 @@ export function matchmakingFeature(now = () => Date.now()) {
               waitedMs: Math.max(0, now() - w.since),
               others,
               ...(w.again ? { again: true as const } : {}),
+              ...(room() <= 0 && [...w.seats.live.keys()].some(realtime)
+                ? { busy: true as const }
+                : {}),
             },
           };
         }
@@ -428,8 +478,14 @@ export function matchmakingFeature(now = () => Date.now()) {
         if (now() - r.touched >= L.keepMs) return IDLE;
         if (r.state !== 'matched') return { wishes, state: { kind: 'idle', ended: r.state } };
         const t = r.tbl ? await tables.brief(actor, r.tbl) : null;
-        if (t?.status !== 'playing' || !t.players.some((p) => p.id === me))
+        if (t?.status !== 'playing' || !t.players.some((p) => p.id === me)) {
+          // A game called off may be putting this player back in line.
+          if (t && realtime(t.game)) {
+            await tables.told();
+            if ((await rowOf(me))?.state !== 'matched') return view(actor);
+          }
           return { wishes, state: { kind: 'idle' } };
+        }
         const icon = games.get(t.game)?.found.icon ?? null;
         return {
           wishes,
@@ -439,6 +495,9 @@ export function matchmakingFeature(now = () => Date.now()) {
             game: { slug: t.game, title: t.title, icon },
             pace: t.pace,
             others: t.players.filter((p) => p.id !== me).map(({ id, name }) => ({ id, name })),
+            ...(realtime(t.game) && now() - r.touched < L.realtime.arriveMs + 3 * L.pollMs
+              ? { arriving: true as const }
+              : {}),
           },
         };
       }

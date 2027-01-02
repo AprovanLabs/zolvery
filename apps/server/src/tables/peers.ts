@@ -11,11 +11,14 @@ import {
   FORWARD_CLOSE,
   FORWARD_OPEN,
   type Forward,
+  MATCHMAKING_LIMITS,
   type PeerAction,
   type PeerEvent,
+  relayLoad,
   relayPace,
   SAVE_CHARS,
   SAVE_MS,
+  type Table,
   type TablePeers,
 } from 'zolvery/platform';
 import {
@@ -41,6 +44,8 @@ import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Moved } from '../matches/service';
 import { keptLeases, meter } from './devices';
 
+const R = MATCHMAKING_LIMITS.realtime;
+
 export const PEER_TIMING = {
   /** How long a host may be away before another device takes over. */
   graceMs: 3000,
@@ -61,7 +66,18 @@ export const PEER_TIMING = {
   confirmMs: 12_000,
   /** Least time between two saved copies. */
   saveMs: SAVE_MS * 0.8,
+  /** How often a matched real-time match checks who is there. */
+  watchMs: 1000,
+  /** The waits of such a match. `winMs` is how long before a win may be claimed. */
+  arriveMs: R.arriveMs,
+  hideMs: R.hideMs,
+  winMs: R.claimMs,
+  forfeitMs: R.forfeitMs,
+  overtimeMs: R.overtimeMs,
 };
+
+/** How a message of a real-time match begins on a forwarded link. */
+const LIVE_PART = '{"t":"live"';
 
 const DEFAULT_STUN = 'stun:stun.cloudflare.com:3478';
 
@@ -86,6 +102,22 @@ export interface Endpoint {
   relayOnly?: boolean;
   /** Set when plans are off, so `relayOnly` counts only in real-time matches. */
   unplanned?: boolean;
+  /** Set while this device's page is out of sight. */
+  hidden?: boolean;
+}
+
+/** What a lease of a real-time match between matched players adds. */
+interface Matched {
+  players: string[];
+  /** Players whose views have spoken. The match begins once all have. */
+  spoke: Set<string>;
+  begun: boolean;
+  /** When players must have arrived, and when the match closes at the latest. */
+  arrive: number;
+  closes: number;
+  /** Since when each absent player has been away. */
+  gone: Map<string, number>;
+  timer?: NodeJS.Timeout;
 }
 
 /** What a lease of a match devices run alone adds. */
@@ -108,6 +140,7 @@ interface Alone {
   meter: (size: number) => boolean;
   /** Excess pieces of a real-time match dropped before the socket closes. */
   spare: (size: number) => boolean;
+  matched?: Matched;
 }
 
 interface Relay {
@@ -155,6 +188,10 @@ export function createPeers(
     /** Devices of the players at a table, the preferred host first. */
     present(table: string): Promise<Endpoint[]>;
     changed(table: string): void;
+    /** Whether Zolvery matched the players at a table. */
+    matched?(table: string): Promise<boolean>;
+    /** A matched match closed before it began. */
+    missed?(table: string, came: string[]): Promise<void>;
   },
 ) {
   const T = PEER_TIMING;
@@ -232,14 +269,18 @@ export function createPeers(
   };
   const send = (e: Endpoint, peer: PeerEvent) => e.socket.send(JSON.stringify({ peer }));
   const seated = (r: MatchRecord, player: string) => r.seats.some((s) => s.player === player);
-  const endpoints = async (l: Lease, r: MatchRecord) =>
-    await sequential.filter(
+  const endpoints = async (l: Lease, r: MatchRecord) => {
+    const here = await sequential.filter(
       await o.present(l.table),
       async (e) =>
         seated(r, e.player) &&
         (await able(e.player)) &&
         (l.alone || e.unplanned || !(e.shield || e.relayOnly)),
     );
+    // Matched players never learn each other's addresses.
+    if (l.alone?.matched) for (const e of here) e.relayOnly = true;
+    return here;
+  };
 
   function release(l: Lease) {
     cancel(l.timer);
@@ -287,6 +328,13 @@ export function createPeers(
   /** The device to run the match next. One that connects directly comes first. */
   async function pick(l: Lease, here: Endpoint[]) {
     const able = await sequential.filter(here, async (e) => hosts(l, e));
+    const m = l.alone?.matched;
+    if (m) {
+      const seen = able.filter((e) => !e.hidden);
+      // A matched game waits for everyone before it starts.
+      if (!m.begun && !m.players.every((p) => seen.some((e) => e.player === p))) return null;
+      return seen[0] ?? able[0] ?? null;
+    }
     return (
       (l.alone && (await sequential.find(able, async (e) => !(await relayed(e))))) ||
       able[0] ||
@@ -326,6 +374,7 @@ export function createPeers(
     cancel(l.alone.orphan);
     cancel(l.alone.unbench);
     cancel(l.alone.ending?.timer);
+    cancel(l.alone.matched?.timer);
     if (!keep && !(await kept.disputed(l.match))) await kept.drop(l.match);
   }
 
@@ -345,6 +394,11 @@ export function createPeers(
 
   async function report(l: Lease, a: Alone, r: MatchRecord, here: Endpoint[], body: any) {
     const rep = checked(() => checkReport(body, r.seats.length));
+    if (a.matched) {
+      // Nothing a host writes reaches the other player.
+      rep.turn = [];
+      if (rep.result) rep.result = { winners: rep.result.winners };
+    }
     if (a.ending) return { ok: true };
     if (a.reported && rep.seq < r.match!.seq)
       throw new HttpError(409, 'The game moved on. Try again.');
@@ -412,10 +466,13 @@ export function createPeers(
       // Others get room for one of the largest views on each link at once.
       const grow = isVersus(r.manifest)
         ? links > 1
-          ? Math.max(1, (links * relayPace(links)) / relayPace(1))
+          ? Math.max(1, relayLoad(links) / relayLoad(1))
           : 1
         : Math.max(1, (links * PEER_LIMITS.chars) / D.forwardChars);
-      const pieces = Math.ceil(D.forwardPieces * grow);
+      // Guests of real-time matches send inputs faster than hosts send views.
+      const pieces = Math.ceil(
+        D.forwardPieces * (isVersus(r.manifest) ? relayLoad(links) / (2 * relayPace(1)) : grow),
+      );
       made.alone = {
         checked: checksMoves(r.manifest),
         live: isVersus(r.manifest),
@@ -427,6 +484,20 @@ export function createPeers(
         meter: meter(pieces, D.forwardChars * grow),
         spare: meter(pieces, Infinity),
       };
+      if (made.alone.live && (await o.matched?.(table))) {
+        const { rate, maxSteps } = r.manifest.realtime!;
+        const t = Date.now();
+        made.alone.matched = {
+          players: r.seats.flatMap((s) => s.player ?? []),
+          spoke: new Set(),
+          // A match that had a host before a restart carries on.
+          begun: !!was.host,
+          arrive: t + T.arriveMs,
+          closes: Math.max(t + T.arriveMs, r.startedAt + (maxSteps / rate) * 1000 + T.overtimeMs),
+          gone: new Map(),
+        };
+        watch(made, made.alone.matched);
+      }
       orphan(made);
       // After a restart the last host gets the usual time to come back.
       if (was.host) {
@@ -455,6 +526,81 @@ export function createPeers(
     return made;
   }
 
+  function watch(l: Lease, m: Matched) {
+    m.timer = later(l, T.watchMs, async () => {
+      try {
+        await oversee(l, m);
+      } finally {
+        if (leases.get(l.match) === l && !closed) watch(l, m);
+      }
+    });
+  }
+
+  async function shut(l: Lease) {
+    await matches.close(l.match);
+    o.changed(l.table);
+  }
+
+  /** Notes who is away from a matched match. True when that changed. */
+  function note(m: Matched, here: Endpoint[]) {
+    if (!m.begun) return false;
+    let moved = false;
+    for (const p of m.players) {
+      const there = here.some((e) => e.player === p && !e.hidden);
+      if (there === !m.gone.has(p)) continue;
+      moved = true;
+      if (there) m.gone.delete(p);
+      else m.gone.set(p, Date.now());
+    }
+    return moved;
+  }
+
+  /** Keeps a matched match from stalling. */
+  async function oversee(l: Lease, m: Matched) {
+    const t = Date.now();
+    const here = (await o.present(l.table)).filter((e) => m.players.includes(e.player));
+    const seen = here.filter((e) => !e.hidden).map((e) => e.player);
+    if (!m.begun) {
+      if (t < m.arrive) return;
+      let came = seen;
+      if (seen.length === m.players.length) {
+        // Everyone is here and the game never started. Guests speak first.
+        const spoke = seen.filter((p) => m.spoke.has(p));
+        const host = l.host?.player;
+        if (spoke.length) came = spoke;
+        else if (host) came = seen.filter((p) => (p === host) === l.claimed);
+      }
+      await matches.close(l.match);
+      await o.missed?.(l.table, came);
+      o.changed(l.table);
+      return;
+    }
+    if (t >= m.closes) return shut(l);
+    if (note(m, here)) o.changed(l.table);
+    const [first] = [...m.gone].sort((x, y) => x[1] - y[1]);
+    if (!first) return;
+    const [gone, since] = first;
+    if (!seen.length) {
+      if ([...m.gone.values()].every((at) => t - at >= T.forfeitMs)) await shut(l);
+      return;
+    }
+    if (t - since >= T.forfeitMs) {
+      await matches.forfeit(l.match, gone, undefined, true);
+      o.changed(l.table);
+      return;
+    }
+    const host = l.host && !l.away ? m.gone.get(l.host.player) : undefined;
+    if (host !== undefined && t - host >= T.hideMs) {
+      const r = await matches.get(l.match);
+      const next = r && (await pick(l, await endpoints(l, r)));
+      if (!next || next.hidden) return;
+      await elect(l);
+      const now = await matches.get(l.match);
+      if (now) await settle(l.table, now);
+      o.changed(l.table);
+    }
+  }
+
   function wait(l: Lease) {
     release(l);
     l.away = true;
@@ -481,6 +627,7 @@ export function createPeers(
     const l = leases.get(r.id) ?? (await make(table, r));
     if (r.botting || l.alone?.ending) return;
     const here = await endpoints(l, r);
+    if (l.alone?.matched && note(l.alone.matched, here)) o.changed(table);
     const reach = () => {
       if (l.alone && l.host && !l.away) l.alone.reach = new Map(here.map((e) => [e.player, e]));
     };
@@ -682,14 +829,17 @@ export function createPeers(
       if (!r?.direct || r.status !== 'open' || !viewer || !seated(r, viewer)) return undefined;
       const l = leases.get(r.id);
       // The only wait comes first, so the rest describes one term.
-      const relayedNow = l?.alone
-        ? (await sequential.filter([...l.alone.reach.values()], relayed)).map((e) => e.player)
-        : [];
+      const matched = !!l?.alone?.matched;
+      const relayedNow = matched
+        ? [...l!.alone!.matched!.players]
+        : l?.alone
+          ? (await sequential.filter([...l.alone.reach.values()], relayed)).map((e) => e.player)
+          : [];
       return {
         term: l?.term ?? 0,
         host: l?.host && !l.away ? l.host.player : null,
         seats: r.seats.map((s) => s.player),
-        ice,
+        ice: matched ? [] : ice,
         ...(r.device && r.match
           ? {
               device: {
@@ -697,6 +847,7 @@ export function createPeers(
                 checked: checksMoves(r.manifest),
                 floor: l?.alone?.floor ?? 0,
                 relayed: relayedNow,
+                ...(matched ? { matched: true as const } : {}),
                 ...(l?.alone?.ending
                   ? {
                       ending: {
@@ -716,6 +867,18 @@ export function createPeers(
 
     /** Whether another device-run match may start. */
     full: () => [...leases.values()].filter((l) => l.alone).length >= D.open,
+
+    /** How many more matched real-time matches may start. */
+    realtimeRoom: () =>
+      BUDGET.matchmaking.realtime - [...leases.values()].filter((l) => l.alone?.matched).length,
+
+    /** The absent player `viewer` may claim a matched real-time match from. */
+    claim(match: string, viewer: string | null): Table['claim'] {
+      const m = leases.get(match)?.alone?.matched;
+      if (!m || !viewer || !m.players.includes(viewer) || m.gone.has(viewer)) return null;
+      const [first] = [...m.gone].sort((x, y) => x[1] - y[1]);
+      return first ? { player: first[0], at: first[1] + T.winMs } : null;
+    },
 
     /** Picks up device-run matches from before a restart. */
     async restore() {
@@ -748,6 +911,11 @@ export function createPeers(
       const hosting = from.socket === l.host.socket;
       if (!hosting && to.socket !== l.host.socket) return;
       if (f.part !== FORWARD_OPEN && f.part !== FORWARD_CLOSE && !/^[+.]/.test(f.part)) return;
+      const m = a.matched;
+      if (m && !m.begun && f.part.slice(1, 1 + LIVE_PART.length) === LIVE_PART) {
+        m.spoke.add(from.player);
+        m.begun = m.players.every((p) => m.spoke.has(p));
+      }
       send(to, { kind: 'forward', term: l.term, from: from.player, link: f.link, part: f.part });
     },
 

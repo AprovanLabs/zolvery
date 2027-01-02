@@ -15,6 +15,7 @@ import {
   lineup,
   lineupSeats,
   MATCHMAKING_LIMITS,
+  matchBots,
   movesAhead,
   nameKey,
   type OpenTable,
@@ -57,7 +58,7 @@ import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
-import { gameFor, listeners, namer, serializer } from '../core/shared';
+import { cache, gameFor, listeners, namer, serializer } from '../core/shared';
 import type { LiveSocket } from '../core/socket';
 import { inBatches, insertRows, isStoreError } from '../core/store';
 import { FRIENDS } from '../friends/service';
@@ -659,6 +660,7 @@ export async function createTables(app: App, now = () => Date.now()) {
   /** `claimFor` at this table. Someone matched who never moves is waited for less long. */
   async function claimAt(t: Row, viewer: string | null): Promise<Table['claim']> {
     const r = t.record;
+    if (r && t.matched && r.device) return peers.claim(r.id, viewer);
     const claim = claimFor(r, viewer, paceOf(t.unhurried).claimMs);
     if (!claim || !r || !t.matched || (await matches.mover(r.id)) !== null) return claim;
     const soon = r.touchedAt + MATCHMAKING_LIMITS.noShowMs[t.unhurried ? 'unhurried' : 'live'];
@@ -913,7 +915,7 @@ export async function createTables(app: App, now = () => Date.now()) {
   async function begin(t: Row, game: GameDetail, players: Row['players'], ahead = 0) {
     if (!hasTables(game.manifest)) throw new HttpError(400, "This game can't be played online");
     const bots = botsOf(t, game);
-    const min = peopleNeeded(game.manifest, bots, players.length + ahead);
+    const min = peopleNeeded(game.manifest, bots, players.length + ahead, t.matched);
     if (players.length + ahead < min) throw new HttpError(409, `This game needs ${min} players`);
     if (players.length > game.manifest.seats.max)
       throw new HttpError(409, 'There are too many players for this game');
@@ -965,7 +967,8 @@ export async function createTables(app: App, now = () => Date.now()) {
     if (many && ahead) throw new HttpError(409, 'This game starts once everyone is here');
     const direct = planned() || many ? await directAt(t, game) : t.direct;
     const device = (planned() || many) && direct;
-    if (device && peers.full())
+    const relayed = many && t.matched;
+    if (device && (peers.full() || (relayed && peers.realtimeRoom() <= 0)))
       throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
     const create = () =>
       matches.create({
@@ -1002,6 +1005,15 @@ export async function createTables(app: App, now = () => Date.now()) {
           JSON.stringify(settings),
           t.id,
         );
+        // Each rematch hands the running of the game to the next player.
+        if (relayed && t.match) {
+          const i = order.findIndex((p) => p.id === t.host);
+          await store.run(
+            'UPDATE tables SET host = ? WHERE id = ?',
+            order[(i + 1) % order.length].id,
+            t.id,
+          );
+        }
         // An invitation is for its first match only.
         if (t.size && !ahead) await setSize(t.id, null);
         if (t.record) await matches.close(t.record.id);
@@ -1012,6 +1024,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       // The match was made and paid for, so the action isn't tried again.
       throw e instanceof Shifted ? new HttpError(409, e.message) : e;
     }
+    if (relayed && t.match) rematches.set(t.id, true);
     // Nobody may be connected, and a match no device takes up still has to close.
     if (device) await peers.settle(t.id, made);
     if (!ahead) await happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
@@ -1042,7 +1055,8 @@ export async function createTables(app: App, now = () => Date.now()) {
     const go =
       t.status === 'waiting'
         ? filled || n >= (sizeOf(t, game) ?? Infinity)
-        : n >= peopleNeeded(game.manifest, botsOf(t, game), n) && t.players.every((p) => p.ready);
+        : n >= peopleNeeded(game.manifest, botsOf(t, game), n, t.matched) &&
+          t.players.every((p) => p.ready);
     if (!go) return;
     // Whoever joins stays seated when the host has no games left today.
     if (
@@ -1414,7 +1428,7 @@ export async function createTables(app: App, now = () => Date.now()) {
           await touch(t.id);
           return;
         }
-        await matches.forfeit(live().id, me);
+        await matches.forfeit(live().id, me, undefined, t.matched && live().device);
         await touch(t.id);
         return;
       case 'claim': {
@@ -1428,7 +1442,9 @@ export async function createTables(app: App, now = () => Date.now()) {
         if (claim.carryOn) {
           const out = await matches.carryOn(r.id, me, r.match!.seq);
           if (!out.ok) throw new HttpError(409, out.reason ?? "This game can't carry on yet");
-        } else await matches.forfeit(r.id, claim.player, r.match!.seq);
+        } else if (t.matched && r.device)
+          await matches.forfeit(r.id, claim.player, undefined, true);
+        else await matches.forfeit(r.id, claim.player, r.match!.seq);
         await touch(t.id);
         return;
       }
@@ -1592,8 +1608,16 @@ export async function createTables(app: App, now = () => Date.now()) {
     return () => later(moved);
   });
 
+  /** Matched tables playing a rematch, whose players have left the line behind. */
+  const rematches = cache<string, true>(500);
   const peers = createPeers(app, {
     changed,
+    matched: async (id) =>
+      !!(await store.get<{ matched: number | null }>('SELECT matched FROM tables WHERE id = ?', id))
+        ?.matched,
+    missed: async (id, came) => {
+      if (!rematches.get(id)) await happened(id, { kind: 'missed', came });
+    },
     async present(id) {
       const host = (await store.get<{ host: string }>('SELECT host FROM tables WHERE id = ?', id))
         ?.host;
@@ -1658,7 +1682,7 @@ export async function createTables(app: App, now = () => Date.now()) {
       !t.players.find((p) => p.id === actor.id)!.ready &&
       can(actor, 'table.join', at(t, game)) &&
       hasTables(game.manifest) &&
-      n >= peopleNeeded(game.manifest, botsOf(t, game), n) &&
+      n >= peopleNeeded(game.manifest, botsOf(t, game), n, t.matched) &&
       n <= game.manifest.seats.max &&
       (await left(t.matched ? await payerAt(t, t.players) : t.host))?.left !== 0
     );
@@ -2093,7 +2117,13 @@ export async function createTables(app: App, now = () => Date.now()) {
 
     /** Notes whether the page behind a socket is in sight. */
     look(id: string, socket: LiveSocket, sees: boolean) {
-      for (const w of rooms.get(id)?.watchers ?? []) if (w.socket === socket) w.away = !sees;
+      for (const w of rooms.get(id)?.watchers ?? []) {
+        if (w.socket !== socket || !!w.away === !sees) continue;
+        w.away = !sees;
+        if (!w.peer) continue;
+        w.peer.hidden = !sees;
+        if (w.peer.relayOnly) void peers.left(id).catch((e) => console.error(e));
+      }
     },
 
     /** Passes on a message between two devices of a match. */
@@ -2226,13 +2256,16 @@ export async function createTables(app: App, now = () => Date.now()) {
       throw new HttpError(400, 'Wrong number of players');
     const game = await gameFor(app, people[0], slug, 'table.match');
     playable(game);
-    if (isVersus(game.manifest)) throw new HttpError(409, "This game runs on players' devices");
+    const many = isVersus(game.manifest);
+    if (many && players.length !== MATCHMAKING_LIMITS.realtime.people)
+      throw new HttpError(400, 'Wrong number of players');
     if (!seatsFit(game.manifest, players.length))
       throw new HttpError(400, 'Wrong number of players');
     for (const a of people) requireCan(a, 'table.match', game);
-    const unhurried = pace === 'unhurried';
+    const unhurried = !many && pace === 'unhurried';
     const chosen = checked(game, settings);
-    const casual = casualFor(game, !ranked);
+    const casual = many || casualFor(game, !ranked);
+    const bots = matchBots(game.manifest);
     const id = newId();
     const { teams } = lineup(
       game.manifest,
@@ -2249,15 +2282,17 @@ export async function createTables(app: App, now = () => Date.now()) {
         await store.tx(async () => {
           for (const p of [...players].sort()) await makeRoom(p, unhurried);
           await store.run(
-            `INSERT INTO tables (id, game, host, settings, touched, casual, direct, unhurried, closed_to_guests, matched)
-             VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1, 1)`,
+            `INSERT INTO tables (id, game, host, settings, touched, casual, direct, unhurried, bots, closed_to_guests, matched)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
             id,
             game.slug,
             players[0],
             JSON.stringify(chosen),
             now(),
             +casual,
+            +many,
             +unhurried,
+            bots ? JSON.stringify(bots) : null,
           );
           await seat(id, sitters);
           const t = await need(id);
@@ -2275,6 +2310,7 @@ export async function createTables(app: App, now = () => Date.now()) {
 
   const service: Tables = {
     gather,
+    realtimeRoom: () => Math.max(0, peers.realtimeRoom()),
     refusal,
     read,
     recent,

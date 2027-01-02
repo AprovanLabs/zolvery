@@ -96,6 +96,7 @@ export function markSeen(table: string) {
 export function pause(s: MatchSearch | null, hidden: boolean): number | null {
   if (!s) return 10_000;
   if (s.state.kind === 'offer') return hidden ? L.pollMs : 1500;
+  if (s.state.kind === 'matched' && s.state.arriving) return L.pollMs;
   if (s.state.kind !== 'waiting') return null;
   // A search for turns over days may wait for hours.
   if (s.wishes?.pace === 'unhurried') return 15_000;

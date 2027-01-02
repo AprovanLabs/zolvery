@@ -126,7 +126,7 @@ describe('real-time games for several seats', () => {
 });
 
 /** Devices joined by a link that delays every message. */
-async function network(bots: (Strength | null)[], delay = 60) {
+async function network(bots: (Strength | null)[], delay = 60, more: Partial<RunRole> = {}) {
   const m = await rules.call('start', { seed, day: '2026-01-01', seats: seatsOf(bots) });
   let t = 1000;
   const air: { at: number; go: () => void }[] = [];
@@ -137,6 +137,8 @@ async function network(bots: (Strength | null)[], delay = 60) {
       me,
       ear: null as ((d: RunDown) => void) | null,
       cut: false,
+      hidden: false,
+      sent: 0,
       run: null as unknown as Run,
       role: null as RunRole | null,
     };
@@ -157,6 +159,7 @@ async function network(bots: (Strength | null)[], delay = 60) {
       seen,
       async (a: any) => {
         if (a.end) ends.push({ me, ...a.end });
+        if (a.live) d.sent++;
         if (a.live && !d.cut) {
           const msg = JSON.parse(JSON.stringify(a.live));
           for (const o of devices)
@@ -171,7 +174,7 @@ async function network(bots: (Strength | null)[], delay = 60) {
       {
         now: () => t,
         countMs: 500,
-        hidden: () => false,
+        hidden: () => d.hidden,
         listen(fn) {
           d.ear = fn;
           if (d.role) fn({ role: d.role });
@@ -195,6 +198,7 @@ async function network(bots: (Strength | null)[], delay = 60) {
         pace: 20,
         at:
           d.me === host ? (at ?? { step: 0, cursor: 0, state: m.state, result: null }) : undefined,
+        ...more,
       };
       d.ear?.({ role: d.role });
     }
@@ -266,6 +270,30 @@ describe('a match across devices', () => {
     await n.pass(1000);
     expect(host.run.many!.filled).toEqual([]);
     expect(guest.run.many!.hold).toBeNull();
+  });
+
+  it('keeps waiting for an absent player in a matched game', async () => {
+    const n = await network([null, null], 60, { matched: true });
+    const [host, guest] = n.all;
+    n.elect(0, 1);
+    await n.pass(1500);
+    guest.hidden = true;
+    await n.pass(NET.silentMs + NET.waitMs + 1000);
+    expect(host.run.many!.hold).toMatchObject({ kind: 'away', seats: [1] });
+    expect(host.run.many!.filled).toEqual([]);
+    guest.hidden = false;
+    await n.pass(1500);
+    expect(guest.run.many!.hold).toBeNull();
+  });
+
+  it('sends as often as its pace allows between steps', async () => {
+    const n = await network([null, null], 60, { pace: 14 });
+    n.elect(0, 1);
+    await n.pass(1500);
+    const before = n.all[0].sent;
+    await n.pass(5000);
+    expect(n.all[0].sent - before).toBeGreaterThanOrEqual(69);
+    expect(n.all[0].sent - before).toBeLessThanOrEqual(71);
   });
 
   it('carries on under a new host', async () => {
