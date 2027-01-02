@@ -365,14 +365,14 @@ test.describe('with AI building on', () => {
     await expect(page.getByRole('heading', { name: 'Zolvery Max' })).toBeVisible();
     await expect(button('Get Max')).toBeVisible();
 
-    await page.route('**/api/billing', (r) =>
-      r.fulfill({
-        json: { plan: 'free', offers: [], subscription: null, gift: null, portal: false },
-      }),
-    );
+    await page.route('**/api/entitlements', async (r) => {
+      const e = await (await r.fetch()).json();
+      for (const t of e.tiers) t.buy = false;
+      await r.fulfill({ json: e });
+    });
     await page.goto(`/make/${d.id}`);
     await expect(balance.getByRole('link', { name: 'Manage plan' })).toBeVisible();
-    await page.unroute('**/api/billing');
+    await page.unroute('**/api/entitlements');
 
     await s.subscribe(page.request, 'max');
     // The Android app leaves the editor out, so the iOS prototype stands in for an app store.

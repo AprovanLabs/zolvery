@@ -1,11 +1,14 @@
 // Games a player keeps close. Accounts keep them on the server; everyone else
 // keeps them on the device and hands them over on signing in.
 
+import { ENTITLEMENTS } from './entitlements';
+import { usedUpWords } from './plans';
+
 /** Most games one player keeps as favorites. */
-export const FAVORITES_MAX = 200;
+export const FAVORITES_MAX = ENTITLEMENTS['game.favorites'].most;
 
 /** Said when a player has no room for another favorite. */
-export const FAVORITES_FULL = `You can keep up to ${FAVORITES_MAX} favorites. Remove one to add another.`;
+export const FAVORITES_FULL = usedUpWords('game.favorites', FAVORITES_MAX);
 
 /** Whether `v` could be the slug of a game. */
 export const isSlug = (v: unknown): v is string =>

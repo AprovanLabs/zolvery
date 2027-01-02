@@ -156,12 +156,14 @@ export function createSeries(app: App) {
       const { fresh } = body<StartReplay>(await read());
       if (!(await kind.open(game, series, key))) throw new HttpError(404, words.missing);
       const ref = { game: game.slug, series, key };
-      if (!kind.allows(actor, game, series, (await matches.series.describe(game, ref)) ?? { key }))
-        throw new HttpError(
-          403,
-          words.locked,
-          kind.unlock?.(actor, game, series) ? 'plan' : undefined,
-        );
+      if (
+        !kind.allows(actor, game, series, (await matches.series.describe(game, ref)) ?? { key })
+      ) {
+        const unlock = kind.unlock?.(actor, game, series);
+        throw unlock
+          ? new HttpError(403, words.locked, 'plan', unlock)
+          : new HttpError(403, words.locked);
+      }
       const player = actor.id!;
       const record = await serial(`${player}\n${game.slug}`, async () => {
         const last = await matches.archived(game.slug, series, player, key);

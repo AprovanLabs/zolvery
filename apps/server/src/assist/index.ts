@@ -18,6 +18,7 @@ import {
   type DaySpend,
   defaultTier,
   type GameMeta,
+  grantedBy,
   guessName,
   hasAccount,
   iconOf,
@@ -34,6 +35,7 @@ import {
   type SourceFiles,
   sourceProblem,
   type Plan as Tier,
+  usedUpWords,
   withChanges,
 } from 'zolvery/platform';
 import { ExecError, periodEnd } from 'zolvery/runtime';
@@ -47,7 +49,14 @@ import { body } from '../core/shared';
 import { DISCOVERY } from '../discovery/service';
 import { PUBLISHING } from '../publish/service';
 import { assistPlan, LEDGER_SQL } from './budget';
-import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
+import {
+  CREDIT,
+  CREDITS_SQL,
+  createCredits,
+  type Outcome,
+  shortOfCredits,
+  stepOf,
+} from './credits';
 import { guessMeta, withAuto, withoutAuto, withoutExtras } from './defaults';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
@@ -84,10 +93,13 @@ const USED_UP: Record<Shortfall, string> = {
   share: "You've used your share of today's AI budget. It renews tomorrow.",
   balance: "Today's AI budget is used up. It renews tomorrow.",
 };
-const noCredits = (day: () => number): Record<Shortfall, string> => ({
+const noCredits = (days: () => number[]): Record<Shortfall, string> => ({
   all: 'AI building is resting for today. Try again tomorrow.',
   get share() {
-    return `You've reached today's limit of ${day()} credits. It renews tomorrow.`;
+    const all = new Set(days());
+    return all.size === 1
+      ? usedUpWords('ai.daily', [...all][0])
+      : "You've reached today's limit of credits. It renews tomorrow.";
   },
   balance: "You don't have enough credits left this month for that.",
 });
@@ -222,9 +234,10 @@ export function assistFeature(given?: ModelProvider | Models) {
       /** The plans that come with credits. */
       const tiers = () =>
         PAID_PLANS.filter((p) => planIncludes(p, 'ai.credits', billing(app).plans));
-      const gives = (p: Tier) => {
-        const { aiCredits, aiDailyCredits } = billing(app).plans.limits;
-        return { month: aiCredits[p] ?? 0, day: aiDailyCredits[p] ?? 0 };
+      const gives = (p: Tier | undefined) => {
+        if (!p) return { month: 0, day: 0 };
+        const c = billing(app).plans;
+        return { month: grantedBy(c, p, 'ai.credits') ?? 0, day: grantedBy(c, p, 'ai.daily') ?? 0 };
       };
       const holders = async () => {
         let n = 0;
@@ -257,7 +270,21 @@ export function assistFeature(given?: ModelProvider | Models) {
           return gives(p !== 'free' && tiers().includes(p) ? p : tiers()[0]);
         },
       });
-      if (paidModels) app.onStart(() => billing(app).provide('ai.credits'));
+      if (paidModels)
+        app.onStart(() => {
+          // Reading credits grants them, so only those who pay for AI are asked about.
+          const pays = (a: Actor) => !!payerOf(a)?.paid;
+          billing(app).provide('ai.credits', {
+            used: async (a) => {
+              if (!pays(a)) return null;
+              const c = await credits.credits(a.id!);
+              return { used: c.month - c.left, most: c.month };
+            },
+          });
+          billing(app).provide('ai.daily', {
+            used: (a) => (pays(a) ? credits.spentToday(a.id!) : null),
+          });
+        });
 
       const free: Payer | null = models && {
         models,
@@ -269,7 +296,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         models: paidModels,
         wallet: credits,
         paid: true,
-        refusal: noCredits(() => gives(tiers()[0]).day),
+        refusal: noCredits(() => tiers().map((p) => gives(p).day)),
       };
       /** Moderators never pay. Subscribers use credits. Invited makers share the budget. */
       const payerOf = (a: Actor): Payer | null => {
@@ -761,12 +788,12 @@ export function assistFeature(given?: ModelProvider | Models) {
         const { provider, request, typical } = o.plan;
         const id = randomBytes(9).toString('base64url');
         const cost = provider.quote(request);
-        const refuse = async () =>
-          new HttpError(
-            429,
-            payer.refusal[(await payer.wallet.short(owner, cost, typical)) ?? 'all'],
-            payer.paid ? 'limit' : undefined,
-          );
+        const refuse = async () => {
+          const short = (await payer.wallet.short(owner, cost, typical)) ?? 'all';
+          return payer.paid
+            ? shortOfCredits(short, payer.refusal, () => credits.credits(owner))
+            : new HttpError(429, payer.refusal[short]);
+        };
         if (await payer.wallet.short(owner, cost, typical)) throw await refuse();
         const game = await o.game();
         const held = await payer.wallet.reserve(owner, cost, typical, id);

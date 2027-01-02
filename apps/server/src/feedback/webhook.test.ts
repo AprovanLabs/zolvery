@@ -1,9 +1,14 @@
 import { createHmac } from 'node:crypto';
-import { createServer, type IncomingHttpHeaders, type ServerResponse } from 'node:http';
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type ServerResponse,
+} from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import type { FeedbackList } from 'zolvery/platform';
+import { CLIENT_HEADER, type FeedbackList, INTERNAL_AGENT, IOS_AGENT } from 'zolvery/platform';
 import type { Feature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { fakeS3 } from '../core/storage/testing';
@@ -13,6 +18,7 @@ import feedback from '.';
 import {
   type FeedbackEvent,
   feedbackWebhook,
+  forwardable,
   shotLinks,
   signature,
   webhookConfig,
@@ -66,6 +72,43 @@ it('reads its settings and stays off without both', () => {
   expect(read(at('http://127.0.0.1:9/'), true)?.url).toBe('http://127.0.0.1:9/');
   expect(logged).toHaveLength(7);
   expect(logged.join()).not.toMatch(/private-path|test-webhook-secret/);
+});
+
+const SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const IOS_APP = `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}2`;
+const CHROME =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+
+it('forwards only what surely came from the website or the Android app', () => {
+  const of = (client: string | undefined, agent?: string) =>
+    forwardable({
+      headers: { [CLIENT_HEADER]: client, 'user-agent': agent },
+    } as unknown as IncomingMessage);
+  expect(of('web', SAFARI)).toBe(true);
+  expect(of('android', CHROME)).toBe(true);
+  expect(of('android-internal', CHROME)).toBe(true);
+
+  for (const [client, agent] of [
+    ['ios/1.0', IOS_APP],
+    ['ios-internal/1.1', `${IOS_APP} ${INTERNAL_AGENT}`],
+    // iMessage, and any other surface the page can't place.
+    ['other', IOS_APP],
+    [undefined, IOS_APP],
+    [undefined, `Mobile/15E148 ${IOS_AGENT}1`],
+    [undefined, `Zolvery/1.0 ${IOS_AGENT}2`],
+    ['web', IOS_APP],
+    ['android', IOS_APP],
+    ['ios/1.0', SAFARI],
+    ['other', SAFARI],
+    ['tv', SAFARI],
+    [undefined, SAFARI],
+    [undefined, undefined],
+    ['web', 'Zolvery/0.1'],
+    ['android', 'Zolvery/0.1'],
+    ['web', 'Widget/40 CFNetwork/3826.500.131 Darwin/24.5.0'],
+  ])
+    expect(of(client, agent), `${client} ${agent}`).toBe(false);
 });
 
 it('signs the exact body', () => {
@@ -166,7 +209,10 @@ describe('from the server', () => {
   it('posts each piece signed, without its sender', async () => {
     const r = await receiver();
     const { s, own, send, stored } = await start(r.env, [privacy]);
-    expect((await s.call('/api/privacy')).body).toEqual({ contact: null, feedbackSent: true });
+    expect((await s.call('/api/privacy', undefined, s.headers)).body).toEqual({
+      contact: null,
+      feedbackSent: true,
+    });
     expect(await send('ann', { text: '' })).toBe(400);
     expect(await send('ann', { shot })).toBe(200);
     await expect.poll(() => r.got.length).toBe(1);
@@ -196,6 +242,36 @@ describe('from the server', () => {
       expect(g.raw.toString()).not.toContain(s.ids.ann);
       expect(g.raw.toString()).not.toMatch(/Ann|example\.test|127\.0\.0\.1/);
     }
+  });
+
+  it('keeps feedback from the iOS app with moderators', async () => {
+    const r = await receiver();
+    const { s, send, stored } = await start(r.env, [privacy]);
+    const from = (client: string, agent: string) => {
+      Object.assign(s.headers, { [CLIENT_HEADER]: client, 'user-agent': agent });
+      return s.call('/api/privacy', undefined, s.headers).then((a) => a.body);
+    };
+    for (const client of ['ios/1.0', 'other']) {
+      expect(await from(client, IOS_APP)).toEqual({
+        contact: null,
+        feedbackSent: true,
+        feedbackKept: true,
+      });
+      expect(await send('ann', { text: client, shot })).toBe(200);
+      expect(await send(null, { text: client })).toBe(200);
+    }
+    expect(await from('android', CHROME)).toEqual({ contact: null, feedbackSent: true });
+    expect(await send('ann', { text: 'android' })).toBe(200);
+    expect(await from('web', SAFARI)).toEqual({ contact: null, feedbackSent: true });
+    expect(await send('ann', { text: 'web' })).toBe(200);
+    await expect.poll(() => r.got.length).toBe(2);
+    expect(
+      r
+        .events()
+        .map((e) => e.text)
+        .sort(),
+    ).toEqual(['android', 'web']);
+    expect(await stored()).toHaveLength(6);
   });
 
   it.each(['disk', 'S3'])('serves a screenshot kept on %s to its signed link', async (where) => {

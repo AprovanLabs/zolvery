@@ -39,7 +39,7 @@ import {
   RulesError,
 } from 'zolvery/runtime';
 import { ARCHIVE, type Archives, daysGuard } from '../archive';
-import type { Outcome } from '../assist/credits';
+import { type Outcome, shortOfCredits } from '../assist/credits';
 import { metered } from '../assist/metered';
 import { BadAnswer } from '../assist/prompt';
 import { estimate, MICROS, type ModelProvider, type ModelRequest } from '../assist/provider';
@@ -1455,7 +1455,7 @@ export async function createGenerate(
       : await funding.wallet.short(funding.owner, Math.max(1, funding.most ?? 0));
     if (short)
       throw each
-        ? new HttpError(429, each.refusal[short], 'limit')
+        ? await shortOfCredits(short, each.refusal, () => paidAi()!.credits(funding.owner))
         : new HttpError(409, "Today's budget is used up");
     const b = await guarded(slug, async () => {
       await store.guard('generate:requests');

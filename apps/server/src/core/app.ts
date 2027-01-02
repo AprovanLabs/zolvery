@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import {
   type Actor,
   type Allowance,
+  type AllowanceUsage,
   DEFAULT_PLANS,
-  type GamesToday,
+  type Entitlement,
   GUEST,
   type PaidPlan,
-  type Perk,
   type Plan,
   type PlanConfig,
   type SignInProvider,
@@ -301,6 +301,19 @@ export const TELEMETRY = serviceKey<Telemetry>('telemetry');
 /** Telemetry, or a stand-in that measures nothing. Look this up at request time or in `onStart`. */
 export const telemetry = (app: App): Telemetry => app.services.find(TELEMETRY) ?? SILENT;
 
+/** What a feature says about an entitlement it enforces. */
+export interface Provision {
+  /** Whether it is provided now, to this actor when one is given. */
+  on?(actor?: Actor, req?: IncomingMessage): boolean;
+  /**
+   * How much of an allowance the feature counts itself is used, or null when it doesn't
+   * apply. Give `most` too when what was granted earlier differs.
+   */
+  used?(actor: Actor, most: number): Promise<number | AllowanceUsage | null> | number | null;
+  /** Counts daily use with `spend`. */
+  counted?: true;
+}
+
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {
   /** True while paid plans are on for everyone. */
@@ -322,26 +335,27 @@ export interface Billing {
   grant(g: Grant): Promise<string>;
   revoke(id: string): Promise<boolean>;
   /**
-   * Runs `work` against the actor's allowance for today. Throws a 429 with
-   * `refusal` once it is used up. Work that fails isn't counted.
+   * Runs `work` against the actor's allowance for today. Throws `usedUp` once
+   * nothing is left. Work that fails isn't counted.
    */
-  spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string): Promise<T>;
+  spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal?: string): Promise<T>;
   /** What is left of that allowance today, or null without a limit. */
   left(actor: Actor, kind: Allowance): Promise<{ left: number; most: number } | null>;
   /** The different games the actor started today, or null without a limit. */
-  games(actor: Actor): Promise<GamesToday | null>;
+  games(actor: Actor): Promise<AllowanceUsage | null>;
   /**
-   * Runs `work` that starts `game`, counting it toward today's `dailyGames`. Throws a 429
-   * with `code: 'games'` when no more games may start. Work that fails isn't counted.
+   * Runs `work` that starts `game`, counting it toward `games.daily`. Throws `usedUp`
+   * when no more games may start. Work that fails isn't counted.
    */
   count<T>(actor: Actor, game: string, work: () => Promise<T>): Promise<T>;
   /** Hears that a player's grants changed. */
   onChange(fn: (player: string) => Promise<void>): () => void;
   /**
-   * Says this server provides `what`. Plans outside `SOLD` go on sale once they include it,
-   * and perks that need providing are offered only then. Call in `onStart`.
+   * Says this server provides `what`, and how its use is counted. Entitlements marked
+   * `provided` are offered only then, and plans outside `SOLD` go on sale once they
+   * give more of one. Call in `onStart`.
    */
-  provide(what: Perk): void;
+  provide(what: Entitlement, how?: Provision): void;
   /** How many accounts hold `plan` now. */
   holders(plan: PaidPlan): Promise<number>;
 }
@@ -449,7 +463,8 @@ function faultOf(e: unknown): Fault | null {
 }
 
 function toReply(e: unknown, fault = faultOf(e)): Reply {
-  if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
+  if (e instanceof HttpError)
+    return json({ error: e.message, code: e.code, entitlement: e.entitlement }, e.status);
   if (fault === 'storage') {
     console.error(e);
     return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);

@@ -254,9 +254,11 @@ export function start(o: object, path = '/matches', limited?: (why: string) => U
   if (!p) {
     p = api<LiveMatch>(path, o)
       .catch((e) => {
-        if (e instanceof ApiFailure && e.code === 'games') throw usedUp(e.message, 'dailyGames');
         if (e instanceof ApiFailure && e.code === 'limit')
-          throw limited?.(e.message) ?? usedUp(e.message, 'serverMatches');
+          throw (
+            (e.entitlement !== 'games.daily' && limited?.(e.message)) ||
+            usedUp(e.message, e.entitlement)
+          );
         throw e;
       })
       .finally(() => pending.delete(k));

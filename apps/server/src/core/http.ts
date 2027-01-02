@@ -4,6 +4,8 @@ import type { Duplex } from 'node:stream';
 import {
   type Action,
   type Actor,
+  type Allowance,
+  allowanceSpec,
   CLIENT_HEADER,
   can,
   type Entitlement,
@@ -12,6 +14,7 @@ import {
   INTERNAL_CHANNEL,
   IOS_AGENT,
   internalAgent,
+  moreWithPlan,
   needsPlan,
   needsTerms,
   planNeeded,
@@ -19,6 +22,7 @@ import {
   readClient,
   TERMS_NEEDED,
   UNKNOWN_CLIENT,
+  usedUpWords,
   versionIn,
 } from 'zolvery/platform';
 import { BUDGET } from './config';
@@ -27,12 +31,26 @@ import { fileSender } from './sender';
 export class HttpError extends Error {
   readonly status: number;
   readonly code?: ErrorCode;
-  constructor(status: number, message: string, code?: ErrorCode) {
+  readonly entitlement?: Entitlement;
+  constructor(status: number, message: string, code?: ErrorCode, entitlement?: Entitlement) {
     super(message);
     this.status = status;
     this.code = code;
+    this.entitlement = entitlement;
   }
 }
+
+/** Refuses more of an allowance the actor has used up. */
+export const usedUp = (
+  e: Allowance,
+  most: number,
+  message = usedUpWords(e, most),
+  status = allowanceSpec(e).per ? 429 : 409,
+) => new HttpError(status, message, 'limit', e);
+
+/** Refuses more of a bounded allowance, naming it when a higher plan gives the actor more. */
+export const noRoom = (actor: Actor, e: Allowance, most: number, message = usedUpWords(e, most)) =>
+  moreWithPlan(actor, e) ? usedUp(e, most, message) : new HttpError(409, message);
 
 export interface Ctx {
   req: IncomingMessage;
@@ -238,7 +256,12 @@ export function requireCan(actor: Actor, action: Action, resource?: Resource) {
   if (needsTerms(actor, action, resource)) throw new HttpError(403, TERMS_NEEDED, 'terms');
   if (actor.id === null) throw new HttpError(401, 'Sign in first');
   if (needsPlan(actor, action, resource))
-    throw new HttpError(403, planNeeded(action as Entitlement, actor), 'plan');
+    throw new HttpError(
+      403,
+      planNeeded(action as Entitlement, actor),
+      'plan',
+      action as Entitlement,
+    );
   if (actor.guest && can({ ...actor, guest: undefined, terms: undefined }, action, resource))
     throw new HttpError(403, 'Create an account to do that');
   throw new HttpError(403, "You can't do that here");

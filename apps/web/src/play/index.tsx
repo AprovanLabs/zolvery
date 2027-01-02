@@ -461,7 +461,7 @@ function Table({
                   <Button onClick={() => setMode(spareMode.id)}>{spareMode.label}</Button>
                 )}
               </div>
-            ) : t.closed.upgrade === 'dailyGames' ? (
+            ) : t.closed.upgrade === 'games.daily' ? (
               <ButtonLink kind="secondary" to="/">
                 Back to all games
               </ButtonLink>

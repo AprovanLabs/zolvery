@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { type Archive, LIMITS } from 'zolvery/platform';
+import { type Archive, DEFAULT_PLANS, grantedBy } from 'zolvery/platform';
 import { addDays, periodEnd, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../archive';
 import { billing as billingOf, PLAYERS } from '../core/app';
@@ -30,9 +30,12 @@ afterEach(async () => {
   await a.close();
 });
 
-const FREE_ARCHIVE_DAYS = LIMITS.archiveDays.free;
+const FREE_ARCHIVE_DAYS = grantedBy(DEFAULT_PLANS, 'free', 'archive.days')!;
 const ALLOWANCES = {
-  serverMatches: { free: LIMITS.serverMatches.free, paid: LIMITS.serverMatches.pro },
+  serverMatches: {
+    free: grantedBy(DEFAULT_PLANS, 'free', 'match.ranked')!,
+    paid: grantedBy(DEFAULT_PLANS, 'pro', 'match.ranked')!,
+  },
 };
 const past = (n: number) => addDays(platformDay(), -n);
 const list = async (): Promise<Archive> => (await a.as('ann')('/games/g/archive')).body;
@@ -46,7 +49,7 @@ const use = async (n: number) =>
     `INSERT INTO billing_usage (player, kind, day, used) VALUES (?, ?, ?, ?)
      ON CONFLICT (player, kind) DO UPDATE SET day = excluded.day, used = excluded.used`,
     a.ids.ann,
-    'serverMatches',
+    'match.ranked',
     platformDay(),
     n,
   );
@@ -54,11 +57,11 @@ const use = async (n: number) =>
 it('opens the latest days to everyone and the rest with a plan', async () => {
   const free = await list();
   expect(free.days.filter((d) => !d.locked)).toHaveLength(FREE_ARCHIVE_DAYS);
-  expect(free.unlock).toBe('archive.full');
+  expect(free.unlock).toBe('archive.days');
   expect((await replay(FREE_ARCHIVE_DAYS)).status).toBe(200);
   expect(await replay(FREE_ARCHIVE_DAYS + 1)).toMatchObject({
     status: 403,
-    body: { code: 'plan' },
+    body: { code: 'plan', entitlement: 'archive.days' },
   });
 
   // Just after midnight, before yesterday settles, as many days stay open.
@@ -91,7 +94,10 @@ it('limits the matches one player starts in a day', async () => {
   expect(await used()).toBe(3);
 
   await use(ALLOWANCES.serverMatches.free);
-  expect(await play(false, true)).toMatchObject({ status: 429, body: { code: 'limit' } });
+  expect(await play(false, true)).toMatchObject({
+    status: 429,
+    body: { code: 'limit', entitlement: 'match.ranked' },
+  });
   expect((await replay(3)).status).toBe(429);
   expect((await play(false)).status).toBe(200);
   expect((await replay(2)).status).toBe(200);
@@ -110,7 +116,7 @@ it("doesn't count work that failed", async () => {
   const ann = (await a.app.services.get(PLAYERS).get(a.ids.ann))!;
   const b = billingOf(a.app);
   await expect(
-    b.spend(ann, 'serverMatches', () => Promise.reject(new Error('no')), 'x'),
+    b.spend(ann, 'match.ranked', () => Promise.reject(new Error('no')), 'x'),
   ).rejects.toThrow('no');
   expect(await used()).toBe(0);
 });

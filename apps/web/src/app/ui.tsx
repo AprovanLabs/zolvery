@@ -33,6 +33,7 @@ import {
   SessionContext,
   useLoad,
 } from './api';
+import { refusedFor } from './entitlements';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { later as deferred } from './later';
@@ -852,7 +853,10 @@ export function Toast({
   const toast = (
     <div ref={leaves} className="toast" data-replay="hide" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
-      <span>{children}</span>
+      <span>
+        {children}
+        {alert && <Remedy words={children} />}
+      </span>
       {action}
       <Button kind="quiet" aria-label={close} onClick={onClose}>
         <Icon name="close" />
@@ -870,11 +874,18 @@ export const RowLink = ({ to, children }: { to: string; children: ReactNode }) =
   </Link>
 );
 
+/** Offers more after a refusal for want of something a plan gives. */
+function Remedy({ words }: { words: ReactNode }) {
+  const action = refusedFor(words);
+  return action ? <Slot name="upgrade" props={{ action, as: 'after', optional: true }} /> : null;
+}
+
 /** What went wrong with an action. */
 export const Problem = ({ children }: { children?: ReactNode }) =>
   children ? (
     <p className="problem" role="alert" data-replay="hide">
       {children}
+      <Remedy words={children} />
     </p>
   ) : null;
 

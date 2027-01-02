@@ -2,7 +2,15 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Actor, type AssistJob, can, isRunning, LIMITS, paysForAi } from 'zolvery/platform';
+import {
+  type Actor,
+  type AssistJob,
+  can,
+  DEFAULT_PLANS,
+  grantedBy,
+  isRunning,
+  paysForAi,
+} from 'zolvery/platform';
 import { MIGRATIONS } from '../auth/players';
 import { BILLING_ON, billing, billingSwitch, flags, subscribe } from '../billing/testing';
 import { testStore } from '../core/db/teststore';
@@ -16,7 +24,7 @@ import { createJobs, JOB_ORDER_SQL, JOBS_SQL } from './jobs';
 import { MICROS, ModelError, type ModelProvider, type ModelRequest } from './provider';
 
 const DAY = 86_400_000;
-const AI_CREDITS = { day: LIMITS.aiDailyCredits.max };
+const AI_CREDITS = { day: grantedBy(DEFAULT_PLANS, 'max', 'ai.daily')! };
 const edit = (from: string, to: string) =>
   `SUMMARY: Now ${to}.\n<<<EDIT game.tsx\n'${from}'\n=======\n'${to}'\n>>>END`;
 const whole = "SUMMARY: Made it.\n<<<WRITE game.tsx\nexport const game = { name: 'Made' };\n>>>END";

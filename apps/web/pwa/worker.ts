@@ -268,7 +268,8 @@ export function createWorker(env: Env) {
         let games: Awaited<ReturnType<typeof library.list>> = [];
         if (ask.type === 'activate') await env.activate();
         if (ask.type === 'list') games = await library.list();
-        if (ask.type === 'save') games = await library.save(String(ask.slug), ask.keep, frames);
+        if (ask.type === 'save')
+          games = await library.save(String(ask.slug), ask.keep, frames, ask.most);
         if (ask.type === 'remove') games = await library.remove(String(ask.slug));
         if (ask.type === 'sync')
           games = await library.sync(frames, Array.isArray(ask.held) ? ask.held : undefined);

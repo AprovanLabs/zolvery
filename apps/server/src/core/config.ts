@@ -297,6 +297,8 @@ export const BUDGET = {
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
     perMinute: 10,
+    /** Times one account may ask what it is entitled to in a minute. */
+    readsPerMinute: 120,
     /** One call to the payment provider, and calls under way at once. */
     callMs: 10_000,
     calls: 8,
@@ -583,7 +585,7 @@ export const BUDGET = {
     /** Pieces of feedback in one answer to moderators. */
     page: 20,
   },
-  /** The webhook that sends each new piece of feedback to the operator's receiver. */
+  /** The webhook that sends new feedback to the operator's receiver. */
   feedbackWebhook: {
     /** Pieces waiting to be sent, and being sent at once. */
     waiting: 100,

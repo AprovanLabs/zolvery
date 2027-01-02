@@ -2,8 +2,8 @@
 // the server. See apps/server/src/insights/README.md.
 import type { Result, Seat, Strength } from '../api';
 import { teamOf, winningTeam } from '../runtime/teams';
-import { isPaidPlan } from './billing';
 import { type Actor, hasAccount } from './can';
+import { isPaidPlan } from './plans';
 import { BOT_STRENGTHS, type TablePace } from './tables';
 
 /** One property of an analytics event. */

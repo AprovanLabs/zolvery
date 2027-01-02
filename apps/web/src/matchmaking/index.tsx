@@ -5,10 +5,9 @@ import {
   MATCHMAKING_PATH,
   matchGame,
   needsPlan,
-  plansOf,
-  upgradeFor,
 } from 'zolvery/platform';
 import { useSession } from '../app/api';
+import { offersUpgrade } from '../app/entitlements';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
 import { usePath } from '../app/router';
@@ -34,9 +33,7 @@ function part<P extends object>(
     const seeker = useSeeker();
     // Visitors are invited to sign in for it.
     // The room explains a plan that is missing, unless that offer is kept quiet.
-    const quiet =
-      needsPlan(actor, 'table.seek') &&
-      !(plansOf(actor).upsells.seek && upgradeFor(actor, 'table.seek'));
+    const quiet = needsPlan(actor, 'table.seek') && !offersUpgrade(actor, 'table.seek');
     const may = !quiet && (!!seeker || (!hasAccount(actor) && !actor.hidden && !!signIn));
     return on && may && shows(props) ? <Part {...props} /> : null;
   };

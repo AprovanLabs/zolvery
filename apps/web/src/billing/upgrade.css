@@ -72,3 +72,33 @@
 .upgrade-later:hover {
   color: var(--ink);
 }
+.problem .upgrade {
+  color: var(--muted-strong);
+}
+.toast .upgrade .text-link {
+  color: inherit;
+}
+.upgrade-meter {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  color: var(--muted-strong);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+.upgrade-meter p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+.upgrade-meter small {
+  flex: none;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.upgrade-meter .upgrade-more {
+  display: block;
+}

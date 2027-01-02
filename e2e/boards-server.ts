@@ -371,7 +371,7 @@ export async function boardsServer({
     },
     id: async (name: string) => (await who(name)).id,
     /** Uses up the player's allowance for today, or `used` of it. */
-    async exhaust(name: string, kind: Allowance = 'serverMatches', used = 1000) {
+    async exhaust(name: string, kind: Allowance = 'match.ranked', used = 1000) {
       await app.store.run(
         'INSERT OR REPLACE INTO billing_usage VALUES (?, ?, ?, ?)',
         (await who(name)).id,

@@ -36,7 +36,7 @@ export function FeedbackForm({
   onClose: () => void;
 }) {
   const { actor } = useSession();
-  const { feedbackSent } = usePrivacy();
+  const { feedbackSentHere } = usePrivacy();
   const words = WORDS[moment.mistake ? 'mistake' : 'feedback'];
   const [text, setText] = useState(draft);
   // Undefined while the picture is being taken.
@@ -162,9 +162,9 @@ export function FeedbackForm({
           />
         </label>
         <p className="hint">
-          {feedbackSent === true &&
+          {feedbackSentHere === true &&
             'Moderators and an automated, secure internal service that helps us sort feedback see this. '}
-          {feedbackSent === false && 'Only moderators see this. '}We include{' '}
+          {feedbackSentHere === false && 'Only moderators see this. '}We include{' '}
           {moment.mistake?.match ? 'the day of this puzzle, ' : ''}
           the game's version and your screen size
           {actor.id ? ', along with your name.' : '.'}{' '}

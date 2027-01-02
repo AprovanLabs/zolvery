@@ -1,7 +1,8 @@
 // AI credits for each paying account. The balance is the sum of entries that
 // are only ever added. A ledger of its own caps what all accounts cost together.
-import { type Credits, DEFAULT_PLANS } from 'zolvery/platform';
+import { type Credits, DEFAULT_PLANS, grantedBy } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
+import { HttpError, usedUp } from '../core/http';
 import { createLedger, ledgerSql, type Shortfall, type Wallet } from '../core/ledger';
 import * as sequential from '../core/seq';
 import type { Store } from '../core/store';
@@ -62,9 +63,20 @@ export interface CreditPlan {
   day: number;
 }
 const USUAL: CreditPlan = {
-  month: DEFAULT_PLANS.limits.aiCredits.max!,
-  day: DEFAULT_PLANS.limits.aiDailyCredits.max!,
+  month: grantedBy(DEFAULT_PLANS, 'max', 'ai.credits')!,
+  day: grantedBy(DEFAULT_PLANS, 'max', 'ai.daily')!,
 };
+
+/** Refuses work an account's credits can't pay for. */
+export async function shortOfCredits(
+  short: Shortfall,
+  refusal: Record<Shortfall, string>,
+  credits: () => Promise<Credits>,
+) {
+  if (short === 'all') return new HttpError(429, refusal.all, 'limit');
+  if (short === 'balance') return usedUp('ai.credits', 0, refusal.balance);
+  return usedUp('ai.daily', (await credits()).day);
+}
 
 export async function createCredits(
   store: Store,
@@ -164,6 +176,7 @@ export async function createCredits(
         start,
         end,
         left,
+        used: Math.max(0, used),
         today: Math.max(0, Math.min(left, day - used)),
         month: Math.floor(month / CREDIT),
         day: gives.day,
@@ -228,6 +241,11 @@ export async function createCredits(
         day: b.day,
         renewsAt: b.end,
       };
+    },
+    /** Credits spent today. */
+    async spentToday(player: string) {
+      await ledger.flush();
+      return toCredits((await balance(player)).used);
     },
     adult: async (player: string) =>
       !!(await store.get(

@@ -161,6 +161,7 @@ export default defineFeature({
       'POST /api/account/picture',
       async (ctx): Promise<OwnPicture> => {
         const id = self(ctx);
+        ctx.require('account.photo');
         await allow(id);
         try {
           hourly(id);

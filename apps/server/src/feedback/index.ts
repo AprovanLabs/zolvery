@@ -20,7 +20,13 @@ import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
-import { FEEDBACK_WEBHOOK, feedbackWebhook, shotLinks, webhookConfig } from './webhook';
+import {
+  FEEDBACK_WEBHOOK,
+  feedbackWebhook,
+  forwardable,
+  shotLinks,
+  webhookConfig,
+} from './webhook';
 
 const SQL = `
 CREATE TABLE feedback (
@@ -174,7 +180,7 @@ export default defineFeature({
         };
       });
     if (hook) {
-      app.services.provide(FEEDBACK_WEBHOOK, { on: true });
+      app.services.provide(FEEDBACK_WEBHOOK, { takes: forwardable });
       app.onClose(hook.close);
     }
 
@@ -236,6 +242,7 @@ export default defineFeature({
             played.seats.some((p) => p.player === who)
               ? played.entry.key
               : null;
+          const onward = hook && forwardable(req) ? hook : null;
           const record = (hash: string | null) =>
             store.tx(async () => {
               await store.guard('feedback');
@@ -262,7 +269,7 @@ export default defineFeature({
                 mistake ? 1 : 0,
                 day,
               ))!;
-              if (hook) store.afterCommit(() => hook.send(id));
+              if (onward) store.afterCommit(() => onward.send(id));
             });
           if (shot) await shots.keep(shot, record);
           else await record(null);
