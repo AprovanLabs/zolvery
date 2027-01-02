@@ -52,6 +52,8 @@ export interface ApnsMessage {
     table?: string;
     /** Path on this site opened on a tap. */
     path: string;
+    /** The widget entry a watch opens on a tap, for news of a match. */
+    widget?: string;
     /** Absolute address of the table's preview picture. */
     image?: string;
   };

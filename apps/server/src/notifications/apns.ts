@@ -5,7 +5,9 @@ import {
   type ApnsEnvironment,
   type ApnsMessage,
   IOS_BUNDLE,
+  isWidgetId,
   type Subscribe,
+  tableWidget,
 } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { appleKey, es256 } from '../core/jwt';
@@ -50,6 +52,9 @@ export function apnsKeys(env: NodeJS.ProcessEnv): ApnsKeys | null {
 
 export function apnsMessage(a: Alert): ApnsMessage {
   const url = new URL(a.url);
+  // Invitations and tables still filling have no match to show.
+  const entry =
+    !a.table || a.kind === 'invited' || a.kind === 'joined' ? null : tableWidget(a.table);
   return {
     aps: {
       alert: { title: a.title, body: a.body },
@@ -62,6 +67,7 @@ export function apnsMessage(a: Alert): ApnsMessage {
       kind: a.kind,
       ...(a.table ? { table: a.table } : {}),
       path: url.pathname + url.search,
+      ...(isWidgetId(entry) ? { widget: entry } : {}),
       ...(a.image ? { image: a.image } : {}),
     },
   };
