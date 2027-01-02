@@ -480,6 +480,8 @@ export interface MiniSetup extends WidgetSetup {
   accent?: Accent;
   lines?: number;
   voiceOnly?: true;
+  /** False when the game keeps its view out of link previews. */
+  preview?: false;
   /** Names of the pictures in the game's `art/` folder. */
   files?: string[];
   /** The usual color of pictures that name one. */
@@ -1258,7 +1260,7 @@ export function sizeOf(p: Body): number {
 }
 
 /** Every drawing a view names. */
-function artsOf(v: unknown, out: Set<string> = new Set()): Set<string> {
+export function artsOf(v: unknown, out: Set<string> = new Set()): Set<string> {
   if (Array.isArray(v)) for (const x of v) artsOf(x, out);
   else if (isObject(v))
     for (const [k, x] of Object.entries(v)) {
@@ -1284,6 +1286,7 @@ function setupOf(v: any): MiniSetup {
     accent: accent(v.accent),
     lines: opt(v.lines, (n) => int(n, 0, 3, 'lines')),
     voiceOnly: yes(v.voiceOnly),
+    preview: v.preview === false ? false : undefined,
     files: some(files.map((f) => named(Array.isArray(f) ? f[0] : f))),
     usual: Object.keys(usual).length ? usual : undefined,
   });

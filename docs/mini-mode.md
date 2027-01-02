@@ -49,6 +49,7 @@ Every field is described in [`packages/kit/src/mini/types.ts`](../packages/kit/s
 | `accent`, `art` | The color of accented things, and drawings of pieces as in [widgets](widgets.md).         |
 | `lines`         | Lines kept for the prompt (0–3, default 1). With 0 a two-player game puts it in the bar.  |
 | `watch`         | The game's place in the watch's list, or `false` to keep it off. See [Watches](#watches). |
+| `preview`       | `false` keeps the view out of link previews. See [Link previews](#link-previews).         |
 | `things`        | Words for kinds of pieces, places, and actions. See [Words](#words).                      |
 | `order`         | Lower numbers come first in the list of games.                                            |
 
@@ -292,6 +293,36 @@ What changes on a watch:
 - The crown passes over dimmed dice.
 - Keep the board in view. Buttons beside it, as in the [Royal Game of Ur](../games/royal-game-of-ur/mini.ts), work better than buttons in its place.
 
+## Link previews
+
+The card a messenger shows for a table's link can draw one part of what spectators see. Most games need nothing extra. See [this decision](decisions/2027-01-01-mini-views-in-previews.md).
+
+`tryPreview()` in [`preview.ts`](../packages/kit/src/runtime/mini/preview.ts) plays up to 60 moves between computers at build time and picks one kind of part for the game: a grid, track, or scene, then a table of cards, then dice. Every card of that game draws that kind, or the summary's board while the part is empty: no face-up card, no dice, or a scene with too little to show. A kind is passed over when:
+
+- it has too little to show in more than 30% of moments, or 40% for cards and dice. A table needs two face-up cards, or one in a trick, dice need three, and a scene needs four shapes, not all of them pale empty boxes;
+- cells come out under 28 pixels, cards in a scene under 80, or words under 23;
+- more than half of a scene is text, or there are more than 12 words;
+- a scene usually holds more than 20 pieces and cards;
+- the summary has a board and the view offers only cards, dice, or half as many cells.
+
+`preview: false` keeps a game's view out and leaves the card as the summary draws it.
+
+What changes on a card:
+
+- Hands, buttons, stats, prompts, panels, pile labels, counts, and totals drop out. Scores and notes still come from `summary.ts`.
+- One card for each seat sits around the table as a trick. A plain disc in the seat's color marks whose card it is.
+- A board twice as wide as tall goes above the players when there are at most four.
+- When `sides` aren't in seat colors, each player's piece appears beside their avatar.
+- The view is asked for with `ctx.watching`, `me` at 0, and the `square` room.
+
+Only Zolvery's own games whose [`playerContent`](game-tags.md#player-content) is at most `limited` get these cards. A `private` view is left out when the game has no `view` of its own.
+
+```sh
+PREVIEW_SHOTS=.data/previews pnpm vitest run scripts/mini-previews.test.ts -t <slug>
+```
+
+This draws `<slug>.png` and `<slug>-before.png` and writes the trial's verdict to `<slug>.json`. The test fails when a spectator's view fails.
+
 ## Check it
 
 ```sh
@@ -309,7 +340,7 @@ Compiling a game's rules ignores `mini.ts` and leaves out the kit code in `packa
 
 ## How it works
 
-`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), remembers fills (`past.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), plays them (`play.ts`), and judges them for watches (`wrist.ts`). The moment between a move and the computers' answer keeps the layout the player just saw. `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
+`packages/kit/src/runtime/mini` checks views (`check.ts`), follows taps (`select.ts`), remembers fills (`past.ts`), lays parts out (`layout.ts`, `parts.ts`), describes them (`describe.ts`, `facts.ts`), plays them (`play.ts`), and judges them for watches (`wrist.ts`) and link previews (`preview.ts`). The moment between a move and the computers' answer keeps the layout the player just saw. `layMini()` returns drawing marks and tap areas, and `drawPicture()` in `apps/server/src/previews/scene.ts` paints the marks. Games that only have `defineWidget` are shown as a single grid.
 
 ## In widgets
 

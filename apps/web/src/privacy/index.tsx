@@ -280,9 +280,9 @@ function Privacy() {
             see the players' names and profile pictures, whether each player has the table open, and
             what spectators may see of the game. When someone shares that link in a chat, the
             messaging app can show a preview with the players' names and profile pictures, whose
-            turn it is, who won, and in some games the scores or a picture of the board as
-            spectators see them. The messaging app may keep that preview after the table is gone or
-            a picture is removed.
+            turn it is, who won, and in some games the scores or a picture of the board, cards, or
+            dice as spectators see them. The messaging app may keep that preview after the table is
+            gone or a picture is removed.
             {plans && ' At tables played between devices they see the players and the result only.'}
           </li>
           <li>

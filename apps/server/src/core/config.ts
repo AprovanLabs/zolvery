@@ -576,6 +576,8 @@ export const BUDGET = {
     tilesPerClientMinute: 300,
     /** Games' summaries kept in memory, and how many are asked for a minute. */
     summaries: 200,
+    /** Characters of those summaries and the mini views kept with them. */
+    summaryChars: 512 * 1024,
     summariesPerMinute: 240,
     /** Summaries waiting on the rules worker at once, so previews never crowd out moves. */
     summarizing: 4,

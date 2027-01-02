@@ -10,6 +10,7 @@ interface State {
 const stones = (n: number) => `${n} stone${n === 1 ? '' : 's'}`;
 
 export default defineMini<State>({
+  preview: false,
   order: 10,
   scored: true,
   accent: 'sand',

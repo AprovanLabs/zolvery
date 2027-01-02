@@ -21,7 +21,7 @@ import type { Draft } from './drafts';
 import { checkEntry, checkEntryGroup, checkJudged, checkSecret } from './entry';
 import { checkGroup, isRegroup, joinedAfter } from './group';
 import { normalizeManifest } from './manifest';
-import { checkMini, createMini, type MiniShown, miniInput } from './mini/check';
+import { checkMini, createMini, type MiniShown, miniInput, miniOfWidget } from './mini/check';
 import {
   LIMITS,
   type LoggedMove,
@@ -78,6 +78,12 @@ export interface Rules {
     watching?: boolean,
     draft?: Draft,
   ): Promise<MiniShown>;
+  /**
+   * The summary and the mini view of what spectators see, for link previews,
+   * when the game has a mini view or a widget. `shown` comes with its setup,
+   * and is null when the view fails.
+   */
+  preview?(match: Match, view: Json): Promise<{ summary: Summary | null; shown: MiniShown | null }>;
 }
 
 /** How far a replay got. */
@@ -270,6 +276,10 @@ function rules(send: (op: Operation, input: unknown) => unknown, load?: LoadData
   };
 }
 
+/** Whether a failure belongs to the game's code, so trying again won't help. */
+const lasting = (e: unknown) =>
+  e instanceof RulesError || (e instanceof ExecError && e.kind !== 'busy' && e.kind !== 'engine');
+
 /** Adds the summary, widget, and mini view that `summarize` runs. */
 function withSides(
   out: Rules,
@@ -292,6 +302,37 @@ function withSides(
       answer(await summarize(miniInput(match, view, me, room, setup, watching, draft)), (v) =>
         checkMini(v, match, me, setup, watching, view),
       );
+  if (mini || widget) {
+    // Previews always look from seat 0, so a board keeps facing the same way.
+    const both = async (match: Match, view: Json) => {
+      if (!mini) {
+        const summary = await out.summarize!(match, view);
+        try {
+          return { summary, shown: miniOfWidget(await out.widget!(match, view, 0, true, true)) };
+        } catch (e) {
+          if (!lasting(e)) throw e;
+          return { summary, shown: null };
+        }
+      }
+      const input = miniInput(match, view, 0, 'square', true, true);
+      try {
+        const plain = summaryInput(match, view).ctx;
+        return answer(await summarize({ ...input, ask: 'preview', plain }), (v) => {
+          const summary = mini === 'only' ? null : checkSummary(v?.summary, match.seats.length);
+          try {
+            return { summary, shown: checkMini(v?.shown, match, 0, true, true, view) };
+          } catch {
+            return { summary, shown: null };
+          }
+        });
+      } catch (e) {
+        // Both together may cost more than one run allows.
+        if (!lasting(e)) throw e;
+        return { summary: (await out.summarize?.(match, view)) ?? null, shown: null };
+      }
+    };
+    out.preview = both;
+  }
   return out;
 }
 

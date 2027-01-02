@@ -60,6 +60,7 @@ const load = (t: Stack) => [
 ];
 
 export default defineMini<State>({
+  preview: false,
   scored: true,
   accent: 'sand',
   things: {
