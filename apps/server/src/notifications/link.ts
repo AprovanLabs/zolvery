@@ -105,7 +105,7 @@ export function linking(
   const alone = serializer();
   const options = { bodyBytes: 2048 };
 
-  const linked = (d: Held | undefined, challenge: string): d is Held =>
+  const linked = (d: Held | undefined, challenge: string) =>
     !!d && d.transport === o.name && same(challengeOf(d), challenge);
 
   /** Whether an approval made without asking may link this device. */
@@ -195,7 +195,7 @@ export function linking(
   async function sync(ctx: Ctx, c: Partial<ClaimPush>, challenge: string, d?: Device) {
     const before = typeof c.was === 'string' ? c.was : d?.endpoint;
     const held = before === undefined ? undefined : await o.at(before);
-    if (linked(held, challenge)) {
+    if (held && linked(held, challenge)) {
       if (c.off === true) {
         await o.drop(held);
         return answer({ on: false });
