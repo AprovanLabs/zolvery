@@ -17,7 +17,8 @@ import { arena } from '../matches/testing';
 import { createGrants } from './grants';
 import { BILLING_ON, billing, billingSwitch, flags, subscribe } from './testing';
 
-const all = Object.keys(ENTITLEMENTS) as Entitlement[];
+const every = Object.keys(ENTITLEMENTS) as Entitlement[];
+const all = every.filter((e) => ENTITLEMENTS[e] !== 'free');
 const ann: Actor = { id: 'a', name: 'Ann', maker: false, moderator: false };
 const guest: Actor = { ...ann, guest: { until: 1 } };
 
@@ -39,7 +40,7 @@ afterEach(async () => {
 });
 
 it('holds nothing back while billing is off', async () => {
-  for (const e of all)
+  for (const e of every)
     for (const who of [GUEST, guest, ann]) {
       expect(can(who, e)).toBe(true);
       expect(needsPlan(who, e)).toBe(false);

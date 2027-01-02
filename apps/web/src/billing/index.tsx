@@ -5,56 +5,89 @@ import {
   type BillingState,
   billingOn,
   can,
-  ENTITLEMENTS,
-  type Entitlement,
+  isAllowance,
   isPaidPlan,
   needsPlan,
   offered,
   type PaidPlan,
+  type Perk,
   PLAN_NAMES,
   PLANS_PATH,
-  planIncludes,
+  plansOf,
   plansOnSale,
   plansPath,
+  upgradeFor,
+  upgradeLimit,
+  upgradeName,
 } from 'zolvery/platform';
 import { api, shared, useLoad, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { Link, type Params } from '../app/router';
-import { SHELL, sells } from '../app/shell';
-import { ButtonLink, later, Missing, Notice, Page, RowLink } from '../app/ui';
+import { previews, SHELL, sells } from '../app/shell';
+import { ButtonLink, Icon, later, Missing, Notice, Page, RowLink } from '../app/ui';
+import { admitGame } from './games';
+import { AfterGame, BeforeGame } from './offers';
 import './upgrade.css';
 
-const NOTES: Record<Entitlement, string> = {
-  'archive.full': 'Earlier days come with Zolvery Pro.',
-  'table.private': 'Private tables come with Zolvery Pro.',
-  'ai.credits': 'Making games with AI comes with Zolvery Max.',
+const counted = (n: number | null, what: string) =>
+  n === null ? `you can play as many ${what} as you like.` : `you get ${n} ${what} a day.`;
+
+const NOTES: Record<Perk, (plan: string, n: number | null) => string> = {
+  'archive.full': (p) => `Earlier days come with ${p}.`,
+  'game.offline': (p) => `Offline play comes with ${p}.`,
+  'table.seek': (p) => `Finding players comes with ${p}.`,
+  'table.private': (p) => `Private tables come with ${p}.`,
+  'ai.credits': (p) => `Making games with AI comes with ${p}.`,
+  dailyGames: (p, n) => `With ${p}, ${counted(n, 'games')}`,
+  tableMatches: (p, n) => `With ${p}, ${counted(n, 'table games')}`,
+  serverMatches: (p, n) => `With ${p}, ${counted(n, 'ranked games and replays')}`,
 };
 
 /** The plans page, returning here afterward. */
 const plansFromHere = (plan?: PaidPlan) =>
   plansPath(location.pathname + location.search, plan ? { plan } : {});
 
-function Upgrade({ action, note }: Slots['upgrade']) {
+function Upgrade({ action, note, at, card, otherwise = null }: Slots['upgrade']) {
   const { actor, offline } = useSession();
-  if (SHELL === 'embed' || !needsPlan(actor, action)) return null;
+  if (SHELL === 'embed') return otherwise;
+  if (at && !plansOf(actor).upsells[at]) return otherwise;
+  const plan = upgradeFor(actor, action);
+  const counts = isAllowance(action);
+  if (counts ? !plan || actor.hidden : !needsPlan(actor, action)) return otherwise;
+  // Where nothing is on offer, only what stands in the way is explained.
+  if (!plan && (at || card)) return otherwise;
+  const words =
+    note ??
+    NOTES[action](upgradeName(actor, action), counts ? upgradeLimit(actor, action, action) : null);
+  const link = plan && previews() && !offline && (
+    <Link className="text-link" to={plansFromHere(plan)}>
+      See {PLAN_NAMES[plan]}
+    </Link>
+  );
+  if (card)
+    return link ? (
+      <div className="upgrade upgrade-card">
+        <Icon name={action === 'archive.full' ? 'lock' : 'spark'} size={17} />
+        <p>
+          <b>{card}</b>
+          <span>{words}</span>
+        </p>
+        {link}
+      </div>
+    ) : (
+      otherwise
+    );
   return (
     <span className="upgrade">
-      {note ?? NOTES[action]}
-      {sells(SHELL) && !offline && (
-        <>
-          {' '}
-          <Link className="text-link" to={plansFromHere(ENTITLEMENTS[action])}>
-            See {PLAN_NAMES[ENTITLEMENTS[action]]}
-          </Link>
-        </>
-      )}
+      {words}
+      {link && <> {link}</>}
     </span>
   );
 }
 
 /** Whether to show the way to the actor's plan. */
 const manages = (a: Actor) =>
-  can(a, 'plan.manage') && (sells(SHELL) || isPaidPlan(a.plan) || !!a.subscribed);
+  can(a, 'plan.manage') && (previews() || isPaidPlan(a.plan) || !!a.subscribed);
 
 const billing = shared((_key: string) => api<BillingState>('/billing'));
 
@@ -69,12 +102,13 @@ function BuyLink({ action }: Slots['plan.link']) {
   const state = useLoad(`billing:${actor.id}`, () => billing.get(actor.id!));
   if (state.status === 'loading') return null;
   const plans = state.status === 'ready' ? plansOnSale(state.data) : [];
-  const plan = plans.find((p) => planIncludes(p, action));
-  if (!plan) return <ManageLink />;
+  const plan = upgradeFor(actor, action);
+  const sold = plan && plans.includes(plan) ? plan : null;
+  if (!sold) return <ManageLink />;
   return (
     <span className="upgrade">
-      <Link className="text-link" to={plansFromHere(plan)}>
-        Upgrade to {PLAN_NAMES[plan]}
+      <Link className="text-link" to={plansFromHere(sold)}>
+        Upgrade to {PLAN_NAMES[sold]}
       </Link>
     </span>
   );
@@ -105,8 +139,9 @@ function AccountLink() {
 
 function Footer() {
   const { actor, offline } = useSession();
-  if (!billingOn(actor) || !sells(SHELL) || offline) return null;
-  return <Link to={PLANS_PATH}>Zolvery Pro</Link>;
+  const plan = plansOf(actor).shown[0];
+  if (!billingOn(actor) || !previews() || offline || !plan) return null;
+  return <Link to={PLANS_PATH}>Zolvery {PLAN_NAMES[plan]}</Link>;
 }
 
 function Deleting() {
@@ -129,6 +164,12 @@ function Privacy({ plans }: Slots['privacy.section']) {
         renews, Stripe's identifiers for it, and when you agreed to the subscription terms. Other
         players don't see your plan, though they may notice that a casual table you open runs on our
         server.
+      </p>
+      <p>
+        When a plan limits how much you play in a day, we keep that day's count with your account.
+        If the limit is on different games, the count includes which games you started. A later
+        day's count replaces it, and deleting your account deletes it. Without an account, that list
+        stays on your device.
       </p>
       <p>
         Deleting your account ends your subscription. We keep the record of that subscription
@@ -181,6 +222,7 @@ const GiftFor = later(() => import('./gifts').then((m) => m.GiftFor), null);
 const useModerates = () => can(useSession().actor, 'moderate');
 
 export default defineFeature({
+  admit: admitGame,
   moderation: [
     { area: 'settings', order: 20, component: () => (useModerates() ? <Gifts /> : null) },
   ],
@@ -201,6 +243,8 @@ export default defineFeature({
   slots: {
     upgrade: [{ component: Upgrade }],
     'plan.link': [{ component: PlanLink }],
+    'setup.waiting': [{ order: -10, component: BeforeGame }],
+    'game.result': [{ order: 150, component: AfterGame }],
     'account.links': [{ order: -10, component: AccountLink }],
     'account.delete': [{ component: Deleting }],
     'home.footer': [{ order: 90, component: Footer }],

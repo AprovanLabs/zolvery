@@ -2,8 +2,8 @@
 import type { Json, Result } from '../api';
 import { counts } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
-import type { Entitlement } from './billing';
 import type { MatchStatus } from './matches';
+import type { Entitlement } from './plans';
 
 /** Names one entry of one series of a game. */
 export interface EntryRef {

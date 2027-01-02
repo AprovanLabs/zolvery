@@ -4,9 +4,10 @@ import {
   type MakerGeneration,
   type NewMakerGeneration,
   PROMPT_MAX,
+  upgradeName,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, useApi } from '../app/api';
+import { api, useApi, useSession } from '../app/api';
 import type { Slots } from '../app/features';
 import { Fold, Items, Stack } from '../app/manage';
 import { Slot } from '../app/registry';
@@ -202,6 +203,7 @@ function Panel({
 }
 
 export function Maker({ game, changed }: Slots['content.add']) {
+  const { actor } = useSession();
   const path = `/games/${encodeURIComponent(game.slug)}/generate`;
   const loaded = useApi<MakerGeneration>(path);
   if (loaded.status === 'loading') return null;
@@ -213,7 +215,7 @@ export function Maker({ game, changed }: Slots['content.add']) {
             name="upgrade"
             props={{
               action: 'ai.credits',
-              note: 'Having AI write daily puzzles uses the credits that come with Zolvery Max.',
+              note: `Having AI write daily puzzles uses the credits that come with ${upgradeName(actor, 'ai.credits')}.`,
             }}
           />
         </p>

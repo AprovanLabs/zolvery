@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import {
   type AskFlagId,
+  type ConfigStatus,
   type FlagId,
   type FlagMode,
   type FlagStatus,
@@ -103,6 +104,31 @@ function Flag({ f }: { f: FlagStatus }) {
           },
         ]}
       />
+    </Item>
+  );
+}
+
+function Config({ c }: { c: ConfigStatus }) {
+  const set = c.value !== null && c.value !== undefined;
+  return (
+    <Item
+      article
+      label={`Setting ${c.name}`}
+      title={c.title}
+      facts={[c.name]}
+      about={c.about}
+      end={<Tag level={set ? 'on' : 'off'}>{set ? 'Custom' : 'Defaults'}</Tag>}
+    >
+      {c.refused && (
+        <Warning title="Latest change refused" note="The settings shown here stay in use.">
+          {c.refused}
+        </Warning>
+      )}
+      {set && (
+        <Fold label="Show settings">
+          <pre className="flag-config">{JSON.stringify(c.value, null, 2)}</pre>
+        </Fold>
+      )}
     </Item>
   );
 }
@@ -276,6 +302,13 @@ export function Status() {
                   <Empty icon="flag" title="There are no feature flags.">
                     Flags declared in Zolvery's code show up here.
                   </Empty>
+                )}
+                {s.configs && (
+                  <Items framed label="Remote settings">
+                    {s.configs.map((c) => (
+                      <Config key={c.name} c={c} />
+                    ))}
+                  </Items>
                 )}
               </Stack>
               <Lookup

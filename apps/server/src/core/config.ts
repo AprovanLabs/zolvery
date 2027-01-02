@@ -265,6 +265,8 @@ export const BUDGET = {
     responseBytes: 2 * 1024 * 1024,
     /** Accounts one flag may name. */
     accounts: 100,
+    /** Longest payload of one remote setting. */
+    settingChars: 16_000,
   },
   voice: {
     /** Dollars a day all voice commands may cost, and the most a moderator may allow. */

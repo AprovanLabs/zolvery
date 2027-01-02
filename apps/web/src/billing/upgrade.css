@@ -9,3 +9,66 @@
   justify-content: space-between;
   gap: 12px;
 }
+.upgrade-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+.upgrade-card p {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+}
+.upgrade-card b {
+  font-weight: 600;
+}
+.upgrade-card p span {
+  color: var(--muted-strong);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+@media (max-width: 420px) {
+  .upgrade-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    row-gap: 6px;
+  }
+  .upgrade-card > .icon {
+    margin-top: 1px;
+  }
+  .upgrade-card > .text-link {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.upgrade-line {
+  margin: 0 0 16px;
+}
+.upgrade-nudge {
+  color: var(--muted-strong);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+}
+.upgrade-later {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.upgrade-later:hover {
+  color: var(--ink);
+}

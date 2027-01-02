@@ -64,4 +64,4 @@ Both stay off until the store privacy labels and `/privacy` have been checked fo
 
 ## Cost
 
-A visit adds roughly ten events. The server sends at most about 5,800 events a day, usually a few hundred. Limits are in `BUDGET.insights`.
+A visit adds roughly ten events. The server sends at most about 6,000 events a day, usually a few hundred. Limits are in `BUDGET.insights`.

@@ -1,8 +1,6 @@
 // Draft subscription terms. `BILLING_TERMS_DRAFT` keeps real payments off until they are final.
 import {
-  AI_CREDITS,
   BILLING_TERMS_DRAFT,
-  FREE_ARCHIVE_DAYS,
   PLANS_PATH,
   REFUND_DAYS,
   type TERMS,
@@ -26,21 +24,21 @@ const DRAFT: typeof TERMS = {
     {
       title: 'What a plan includes',
       body: [
-        `A paid plan opens the features listed on the [plans page](${PLANS_PATH}) when you subscribe, such as the full archive of past puzzles and tables run on our server. Free accounts keep today's puzzles and the latest ${FREE_ARCHIVE_DAYS} days of the archive.`,
-        'Plans are for your own personal use. Daily limits on server-run matches apply to prevent abuse. Games and puzzles in the archive can change or be removed.',
+        `A paid plan opens the features listed on the [plans page](${PLANS_PATH}) when you subscribe, such as the full archive of past puzzles and tables run on our server. The same page lists what free accounts include.`,
+        'Plans are for your own personal use. The daily limits shown on the plans page apply, and limits on server-run matches prevent abuse. Games and puzzles in the archive can change or be removed.',
       ],
     },
     {
-      title: 'Zolvery Max and AI credits',
+      title: 'AI credits',
       body: [
-        'You must be 18 or older to use AI game building with Zolvery Max.',
+        'You must be 18 or older to use AI game building.',
         [
-          `Max includes ${AI_CREDITS.month} AI credits each month. You can use up to ${AI_CREDITS.day} a day.`,
+          'A plan with AI credits includes the monthly credits and the daily limit shown on the plans page.',
           'Each request uses credits for the work it actually took. We never charge you for more than your credits.',
           "Unused credits expire when the next month's credits arrive. Credits have no cash value and can't be transferred.",
           'We return credits when a request fails on our side. A request you stop yourself uses credits for the work already done.',
         ],
-        'AI can make mistakes, and we may change the models behind it. Games you make with Max are private to you unless we have invited you to publish. When Max ends, you lose access to those drafts until you subscribe again.',
+        'AI can make mistakes, and we may change the models behind it. Games you make with AI credits are private to you unless we have invited you to publish. When your plan ends, you lose access to those drafts until you subscribe again.',
       ],
     },
     {

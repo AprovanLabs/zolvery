@@ -186,7 +186,10 @@ export default defineFeature({
         const s = await players.holder(id);
         const p = ours(s?.player);
         if (!s || !p || isVisitor(p)) return null;
-        return { actor: await billing(app).entitle(toActor(p)), expires: s.expires };
+        return {
+          actor: await billing(app).entitle(toActor(p), req ?? undefined),
+          expires: s.expires,
+        };
       },
     });
     const G = BUDGET.guests;
@@ -221,7 +224,7 @@ export default defineFeature({
       after?: () => Promise<void>,
     ) {
       try {
-        const out = await seat(await billing(app).entitle(toActor(player)));
+        const out = await seat(await billing(app).entitle(toActor(player), ctx.req));
         await after?.();
         keepCookie(ctx.res, player, session);
         return out;
@@ -236,7 +239,7 @@ export default defineFeature({
       played: players.keepGuest,
       async visitor(req) {
         const p = await visitor(req);
-        return p ? billing(app).entitle(toActor(p)) : null;
+        return p ? billing(app).entitle(toActor(p), req ?? undefined) : null;
       },
       async visit(ctx, seat) {
         await newcomers(ctx);

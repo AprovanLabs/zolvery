@@ -8,17 +8,45 @@ Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For 
 
 ## Entitlements
 
-`packages/kit/src/platform/billing.ts` lists the plans, `ENTITLEMENTS`, and daily `ALLOWANCES`.
+`packages/kit/src/platform/plans.ts` lists `ENTITLEMENTS`, `LIMITS`, and the daily `ALLOWANCES` among them. `billing.ts` beside it reads them for an actor.
+
+## Plan settings
+
+The [remote setting](../flags/README.md#remote-settings) `zolvery-plans` changes what each plan includes without a deploy. `readPlanConfig()` lays it over `DEFAULT_PLANS`, so name only what differs. A mistake refuses the whole value and the last good one stays.
+
+```json
+{
+  "where": ["web", "ios-internal", "android-internal"],
+  "shown": ["pro"],
+  "soon": ["max"],
+  "featured": "pro",
+  "features": { "archive.full": "pro", "game.offline": "pro", "table.seek": "free" },
+  "limits": { "archiveDays": { "free": 7 }, "dailyGames": { "free": 10, "pro": null } },
+  "dailiesCount": false,
+  "upsells": { "result": false }
+}
+```
+
+- `shown` lists the paid plans offered and `soon` those shown as coming later. Holders keep a plan taken off sale. Prices stay in `OFFERS`, because checkout checks them against Stripe.
+- `features` gives the least plan with each entitlement. `free` opens it to everyone, visitors too. `ai.credits` needs a paid plan.
+- `limits` sets numbers per plan. `null` means no limit where allowed. A higher plan left out gets at least what the one below was given.
+- `where` says where the `PLACED` gates (`game.offline`, `table.seek`, `dailyGames`) and the `UPSELLS` apply. It takes the website and internal test builds. App store builds are refused until in-app purchase exists, and there those gates hold nothing back.
+- Actors carry the settings in `plans` when they differ from the defaults. Read them with `plansOf()`, `limitOf()`, `allowance()`, and `upgradeFor()`.
+
+To add a gate, declare it in `ENTITLEMENTS` or `LIMITS`, describe it in `apps/web/src/billing`, and ask `can()` or `billing(app).spend()`. Leave it open by default.
+
+## Checks
 
 - While billing is on for an actor, it carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `billingOn(actor, what?)` tells whether it is on, or whether one entitlement or allowance applies.
-- Ask `can(actor, 'archive.full')` or `ctx.require(...)`. With billing off these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. Makers also have `archive.full` for their own games. A refusal is a 403 with `code: 'plan'`, and `needsPlan()` tells the UI to offer an upgrade.
-- `allowance(actor, kind)` is a daily limit, or null while billing is off. `billing(app).spend(actor, kind, work, refusal)` counts against it and refuses with a 429 and `code: 'limit'`. `serverMatches` covers ranked solo matches and replays. `billing(app).left(actor, kind)` says what remains. [Tables](../tables/README.md#device-run-matches) count `tableMatches`.
+- Ask `can(actor, 'archive.full')` or `ctx.require(...)`. With billing off, or with the entitlement given to `free`, these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. Makers also have `archive.full` for their own games. A refusal is a 403 with `code: 'plan'`, and `needsPlan()` tells the UI to offer an upgrade.
+- `allowance(actor, kind)` is a daily limit, or null for none. `billing(app).spend(actor, kind, work, refusal)` counts against it and refuses with a 429 and `code: 'limit'`. `serverMatches` covers ranked solo matches and replays. `billing(app).left(actor, kind)` says what remains. [Tables](../tables/README.md#device-run-matches) count `tableMatches`.
+- `dailyGames` caps the different games started in a day. `withinAllowance()` counts server-run matches, and the web app counts local ones through `POST /api/billing/games/:slug`, or on the device for visitors. Refusals are 429 with `code: 'games'`. Today's dailies count only with `dailiesCount`. Online tables and private games don't count. Local play can be had without asking, so this is a nudge and no protection.
 - `ai.credits` costs money to use, so ask `paysForAi(actor)`, which is false while billing is off. [AI help](../assist/README.md#credits) keeps the credits.
 - Read an actor again with `PLAYERS.get` before relying on one held for a while.
 
 ## Grants
 
-`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `sell(plan)` puts a plan outside `SOLD` on sale, as AI help does for Max.
+`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `provide(perk)` says the server provides something, which puts on sale any plan outside `SOLD` that includes it, as AI help does with `ai.credits`.
 
 The server remembers the grants of up to `BUDGET.billing.cached` players, and whether each has a live subscription, so a returning player's plan costs no query. Granting, revoking, deleting an account, and every change to a subscription forget what was remembered, and a grant past its end stops counting at once. Grants are written in transactions, and `onChange` hears of them after the commit. A test that edits these rows directly uses `rewrite()` from `auth/testing.ts`.
 
@@ -51,10 +79,10 @@ The subscription terms in `apps/web/src/billing/terms.tsx` are a draft. While `B
 
 ## Web
 
-`/plans` sells and manages plans. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers the least plan in `plansOnSale()` that includes `action`, or else a link to manage the plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+`/plans` compares, sells, and manages plans. `perks.tsx` there words each perk from the plan settings. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. `action` may be an allowance, and `at` ties the offer to one of `UPSELLS`. `offers.tsx` holds the offers around games; the one under a result shows at most once a week. `<Slot name="plan.link" props={{ action }} />` sits beside something a plan gives. It offers the least plan in `plansOnSale()` that includes `action`, or else a link to manage the plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
 
-`sells()` in `apps/web/src/app/shell.ts` decides whether purchasing may be shown. Inside the Android and iOS apps, players see their plan and can cancel, with no prices or links to buy. Embeds show nothing.
+`sells()` in `apps/web/src/app/shell.ts` decides whether purchasing may be shown. Inside the Android and iOS apps, players see their plan and can cancel, with no prices or links to buy. Internal test builds preview the plans without selling. Embeds show nothing.
 
 ## Tests
 
-`testing.ts` has `BILLING_ON`, `billingPreview`, `billingSwitch`, and `subscribe`. Load its `flags` beside `billing`. `ZOLVERY_FLAGS=zolvery-billing` turns billing on in development. In development, `POST /api/dev/plan` with `{ plan }` sets the caller's plan. Browser tests use `billingServer()` from `e2e/billing-server.ts` or `boardsServer({ billing: true })`.
+`testing.ts` has `BILLING_ON`, `billingWith(settings)`, `billingPreview`, `billingSwitch`, and `subscribe`. Load its `flags` beside `billing`. `ZOLVERY_FLAGS=zolvery-billing` turns billing on in development. In development, `POST /api/dev/plan` with `{ plan }` sets the caller's plan. Browser tests use `billingServer()` from `e2e/billing-server.ts` or `boardsServer({ billing: true })`.

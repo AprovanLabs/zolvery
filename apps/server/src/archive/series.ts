@@ -175,7 +175,7 @@ export function createSeries(app: App) {
               ? { player, name: actor.name }
               : { player: null, name: botName(i, n - 1), bot: 'medium' },
         );
-        return withinAllowance(app, actor, () => matches.create({ game, seats, entry: ref }));
+        return withinAllowance(app, actor, game, () => matches.create({ game, seats, entry: ref }));
       });
       return matches.view(record, player);
     },

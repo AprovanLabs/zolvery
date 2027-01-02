@@ -4,6 +4,9 @@ import type { Rule } from './contract';
 /** A rule as read, naming accounts by flag id, or why it was refused. */
 export type Reading = { rule: Rule } | { refused: string };
 
+/** A setting's value as read, or why it was refused. */
+export type Setting = { value: unknown } | { refused: string };
+
 export interface FlagSource {
   /** Shown to moderators. */
   readonly name: string;
@@ -17,5 +20,11 @@ export interface FlagSource {
   read(
     names: readonly string[],
     since: string | null,
-  ): Promise<{ rules: Map<string, Reading>; tag: string | null } | null>;
+    settings?: readonly string[],
+  ): Promise<{
+    rules: Map<string, Reading>;
+    /** The settings asked for. One left out is unset. */
+    settings?: Map<string, Setting>;
+    tag: string | null;
+  } | null>;
 }

@@ -54,6 +54,7 @@ import {
   signInPath,
   TAGS,
 } from 'zolvery/platform';
+import { lockedWords, offlineLock } from '../../pwa/access';
 import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { plural } from '../app/format';
@@ -716,6 +717,8 @@ function Listing({
     `${f.who}:${f.ready}:${f.failed}:${browsePath({ ...b, q: undefined, all: undefined })}`,
   );
   if (offline) {
+    const locked = offlineLock();
+    if (locked) return <Notice title="You're offline">{lockedWords(locked)}</Notice>;
     if (q) {
       const hits = search(games, q);
       return (

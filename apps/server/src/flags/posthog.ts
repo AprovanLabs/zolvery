@@ -2,7 +2,7 @@
 import { BUDGET } from '../core/config';
 import { readCapped } from '../core/http';
 import { ALL, GROUPS, isGroup, OFF, places, type Rule, some, within } from './contract';
-import type { FlagSource, Reading } from './source';
+import type { FlagSource, Reading, Setting } from './source';
 
 /** API hosts and the console of each. */
 const HOSTS: Record<string, string> = {
@@ -95,6 +95,29 @@ export function readFlag(flag: Record<string, any>): Reading {
   }
 }
 
+/**
+ * Reads the payload of a remote config flag, or of a boolean flag on for everyone.
+ * Null when the flag is off.
+ */
+export function readSetting(flag: Record<string, any>): Setting | null {
+  const r = readFlag(flag);
+  if ('refused' in r) return r;
+  if (r.rule.mode === 'off') return null;
+  if (r.rule.mode !== 'all' || r.rule.platforms)
+    return { refused: 'Settings apply to everyone. Remove its conditions.' };
+  const raw = flag.filters.payloads?.true;
+  if (raw === undefined || raw === null || raw === '') return { refused: 'It has no payload.' };
+  const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+  if (text.length > BUDGET.flags.settingChars)
+    return { refused: `Keep its payload under ${BUDGET.flags.settingChars} characters.` };
+  if (typeof raw !== 'string') return { value: raw };
+  try {
+    return { value: JSON.parse(raw) };
+  } catch {
+    return { refused: "Its payload isn't JSON." };
+  }
+}
+
 /** The API host `POSTHOG_HOST` names. */
 export function posthogHost(env: NodeJS.ProcessEnv): string {
   const host = (env.POSTHOG_HOST?.trim() || HOST).replace(/\/$/, '');
@@ -179,7 +202,7 @@ export function posthog({
   return {
     name: 'PostHog',
     url: `${HOSTS[host]}/feature_flags`,
-    async read(names, since) {
+    async read(names, since, wanted = []) {
       const res = await fetcher(`${host}/flags/definitions`, {
         headers: {
           authorization: `Bearer ${key}`,
@@ -205,9 +228,16 @@ export function posthog({
       if (!isObject(body) || !Array.isArray(body.flags))
         throw new Error('PostHog sent no list of flags');
       const rules = new Map<string, Reading>();
-      for (const flag of body.flags)
-        if (isObject(flag) && names.includes(flag.key)) rules.set(flag.key, readFlag(flag));
-      return { rules, tag: res.headers.get('etag') };
+      const settings = new Map<string, Setting>();
+      for (const flag of body.flags) {
+        if (!isObject(flag)) continue;
+        if (names.includes(flag.key)) rules.set(flag.key, readFlag(flag));
+        else if (wanted.includes(flag.key)) {
+          const s = readSetting(flag);
+          if (s) settings.set(flag.key, s);
+        }
+      }
+      return { rules, ...(wanted.length ? { settings } : {}), tag: res.headers.get('etag') };
     },
   };
 }

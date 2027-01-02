@@ -4,18 +4,20 @@ import type {
   AnalyticsConsent,
   BackfillBatch,
   Draft,
-  Entitlement,
   GameDetail,
   GameSummary,
   ListingInfo,
   MakerGame,
+  Perk,
   Person,
   Problem,
   Profile,
+  Session,
   SourceFiles,
   Standing,
   Table,
   TablePace,
+  Upsell,
   VoiceReader,
   VoteEntry,
 } from 'zolvery/platform';
@@ -259,14 +261,16 @@ export interface Slots {
   /**
    * An inline note that something comes with a paid plan, with a way to get it
    * where purchasing is allowed. Empty while billing is off or the player has it.
+   * `at` names a place the plan settings can keep quiet. `card` draws it as a
+   * quiet row of its own under that title, and `otherwise` where no card shows.
    */
-  upgrade: { action: Entitlement; note?: string };
+  upgrade: { action: Perk; note?: string; at?: Upsell; card?: string; otherwise?: ReactNode };
   /**
    * A small link beside something a plan gives, such as a balance. It offers a
    * higher plan that includes `action` when the player can buy one now, and
    * otherwise leads to where they manage their plan. Empty without a plan to manage.
    */
-  'plan.link': { action: Entitlement };
+  'plan.link': { action: Perk };
   /**
    * Choices above the links on the account page, each an `.options` list.
    * `alone` asks for a `Section` around them, where no section holds them.
@@ -456,6 +460,8 @@ export interface Feature {
   assists?: (actor: Actor) => Promise<boolean>;
   /** Offers a way to make games to a player who can't yet, or shows `otherwise`. */
   locked?: ComponentType<{ otherwise: ReactNode }>;
+  /** Hears each session as it arrives, before pages draw with it. */
+  session?: (s: Session) => void;
   /** Games outside the catalog that this player's home page offers, such as private ones. */
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
@@ -464,6 +470,11 @@ export interface Feature {
    * online table, as it stood when the match opened.
    */
   watch?: (game: GameDetail, mode: string, actor?: Actor, table?: Table) => MatchWatch | null;
+  /**
+   * Asked before a game page opens a match on this device while online. Null lets it
+   * open at once. A promise that rejects with `Unavailable` keeps it closed.
+   */
+  admit?: (game: GameDetail, actor: Actor, day: string) => Promise<void> | null;
 }
 
 export const defineFeature = (f: Feature) => f;

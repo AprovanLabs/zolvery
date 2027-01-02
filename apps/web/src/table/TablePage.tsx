@@ -78,7 +78,7 @@ import {
   DirectNote,
   forgetTable,
   HELD,
-  MORE_GAMES,
+  MoreGames,
   ONLINE,
   offer,
   PACED,
@@ -245,7 +245,7 @@ function PlannedWiring({
       <div className="table-settings table-link">
         <WireNote>{summary}</WireNote>
         {table.direct && needsPlan(actor, 'table.private') && (
-          <Upgrade note={offer(hosts && !live, m.hasView)} />
+          <Upgrade note={offer(actor, hosts && !live, m.hasView)} />
         )}
       </div>
     );
@@ -301,7 +301,7 @@ function Allowance({ table }: { table: Table }) {
           ? `You can start ${plural(q.left, 'more game')} like this today.`
           : `You've started all ${q.most} of today's games that Zolvery runs. More are available tomorrow.`}
       </WireNote>
-      {!q.left && <Upgrade note={MORE_GAMES} />}
+      {!q.left && <MoreGames />}
     </div>
   );
 }
@@ -1301,7 +1301,7 @@ function Room({
             <h2>Play between devices?</h2>
             <p role="status">{[AGAIN, game.manifest.hasView && HELD].filter(Boolean).join(' ')}</p>
           </header>
-          <Upgrade note={offer(table.host === me, game.manifest.hasView)} />
+          <Upgrade note={offer(actor, table.host === me, game.manifest.hasView)} />
           <div className="actions table-buttons">
             <Button kind="primary" onClick={() => choose(true)}>
               Connect directly

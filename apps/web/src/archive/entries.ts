@@ -39,6 +39,8 @@ export interface SeriesView {
     none: [string, string];
     missing: [string, string];
     locked: [string, string];
+    /** Heads the offer to open locked entries. */
+    offer: string;
     terms: string;
     waiting: string;
     resume(short: string): string;
