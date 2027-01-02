@@ -25,6 +25,17 @@ export interface FlagStatus {
   refused?: string;
 }
 
+/** One remote setting. */
+export interface ConfigStatus {
+  name: string;
+  title: string;
+  about: string;
+  /** The value in force, or null while the defaults apply. */
+  value: unknown;
+  /** Why the latest change asked for was refused. */
+  refused?: string;
+}
+
 /** `GET /api/flags`, for moderators. */
 export interface FlagsStatus {
   /** Where flags are managed, or null when nothing is connected. */
@@ -35,6 +46,8 @@ export interface FlagsStatus {
   failure: string | null;
   groups: string[];
   flags: FlagStatus[];
+  /** Remote settings some feature reads. Absent when there are none. */
+  configs?: ConfigStatus[];
 }
 
 /** `POST /api/flags/id`. `player` is a name or a link to a profile. */

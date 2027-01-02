@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  AI_CREDITS,
-  ALLOWANCES,
   BILLING_TERMS,
   BILLING_TERMS_PATH,
   type BillingState,
   billingOn,
   dollars,
   type Entitlement,
-  FREE_ARCHIVE_DAYS,
   type Gift,
   hasAccount,
   isPaidPlan,
@@ -16,9 +13,11 @@ import {
   offered,
   type PaidPlan,
   PLAN_NAMES,
+  type PlanConfig,
   type PretendCheckout,
   planIncludes,
   planRank,
+  plansOf,
   plansOnSale,
   plansPath,
   REFUND_DAYS,
@@ -53,21 +52,37 @@ import { Reach, useContact } from '../privacy/policy';
 import { Agree } from '../terms';
 import './billing.css';
 
-const PERKS: Record<Entitlement, { icon: IconName; title: string; about: string }> = {
+const PERKS: Record<
+  Entitlement,
+  { icon: IconName; title: string; about: (c: PlanConfig, p: PaidPlan) => string }
+> = {
   'ai.credits': {
     icon: 'spark',
     title: 'Make games with AI',
-    about: `Describe a game and AI builds it for you to play and change. You get ${AI_CREDITS.month} credits a month and can use up to ${AI_CREDITS.day} a day. For now your games are private to you. Adults only.`,
+    about: ({ limits: l }, p) =>
+      `Describe a game and AI builds it for you to play and change. You get ${l.aiCredits[p]} credits a month and can use up to ${l.aiDailyCredits[p]} a day. For now your games are private to you. Adults only.`,
   },
   'archive.full': {
     icon: 'clock',
     title: 'The full archive',
-    about: `Play every past daily puzzle. Free accounts get the latest ${FREE_ARCHIVE_DAYS} days.`,
+    about: ({ limits: l }) =>
+      `Play every past daily puzzle. Free accounts get the latest ${l.archiveDays.free} days.`,
+  },
+  'game.offline': {
+    icon: 'download',
+    title: 'Play offline',
+    about: () => 'Save games to this device and play without a connection.',
+  },
+  'table.seek': {
+    icon: 'people',
+    title: 'Find players',
+    about: () => 'Get matched with other players when nobody you know is around.',
   },
   'table.private': {
     icon: 'shield',
     title: 'Private tables',
-    about: `Casual tables you open run on Zolvery's server, so no player's device holds hidden cards or roles and other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${ALLOWANCES.tableMatches.paid} server-run table matches a day. Free accounts get ${ALLOWANCES.tableMatches.free}.`,
+    about: ({ limits: l }, p) =>
+      `Casual tables you open run on Zolvery's server, so no player's device holds hidden cards or roles and other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${l.tableMatches[p]} server-run table matches a day. Free accounts get ${l.tableMatches.free}.`,
   },
 };
 
@@ -85,13 +100,13 @@ function Perks({ plan }: { plan: PaidPlan }) {
   return (
     <ul className="perks">
       {(Object.keys(PERKS) as Entitlement[])
-        .filter((e) => planIncludes(plan, e) && billingOn(actor, e))
+        .filter((e) => planIncludes(plan, e, plansOf(actor)) && billingOn(actor, e))
         .map((e) => (
           <li key={e}>
             <Icon name={PERKS[e].icon} size={20} />
             <div>
               <b>{PERKS[e].title}</b>
-              <p>{PERKS[e].about}</p>
+              <p>{PERKS[e].about(plansOf(actor), plan)}</p>
             </div>
           </li>
         ))}
@@ -189,7 +204,7 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
             }}
           >
             I agree to automatic renewal and the <TermsLink aside />.{' '}
-            {planIncludes(o.plan, 'ai.credits')
+            {planIncludes(o.plan, 'ai.credits', plansOf(actor))
               ? "I'm 18 or older."
               : "I'm 18 or older, or have a parent's permission."}
           </Agree>
@@ -417,7 +432,8 @@ function Shown({
           )}
         </div>
         <Perks plan={paid} />
-        {planIncludes(paid, 'ai.credits') && (!onward || next.startsWith('/make')) ? (
+        {planIncludes(paid, 'ai.credits', plansOf(session.actor)) &&
+        (!onward || next.startsWith('/make')) ? (
           <div className="plan-buy">
             <ButtonLink to={onward ? next : '/make'}>Make a game</ButtonLink>
           </div>

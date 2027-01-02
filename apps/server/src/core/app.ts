@@ -4,9 +4,13 @@ import { join } from 'node:path';
 import {
   type Actor,
   type Allowance,
+  DEFAULT_PLANS,
+  type GamesToday,
   GUEST,
   type PaidPlan,
+  type Perk,
   type Plan,
+  type PlanConfig,
   type SignInProvider,
   type WebAnalytics,
 } from 'zolvery/platform';
@@ -305,8 +309,13 @@ export interface Billing {
   disclosed(actor: Actor): boolean;
   /** `free` while paid plans are off for the player. */
   plan(player: string): Promise<Plan>;
-  /** The actor with their current plan. Core and accounts apply it wherever actors are made. */
-  entitle(actor: Actor): Promise<Actor>;
+  /**
+   * The actor with their current plan. Core and accounts apply it wherever actors are made.
+   * With `req`, gates kept to some places apply only when the request comes from one.
+   */
+  entitle(actor: Actor, req?: IncomingMessage): Promise<Actor>;
+  /** The plans in force. */
+  readonly plans: PlanConfig;
   /** Returns the grant's id. */
   grant(g: Grant): Promise<string>;
   revoke(id: string): Promise<boolean>;
@@ -317,10 +326,20 @@ export interface Billing {
   spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string): Promise<T>;
   /** What is left of that allowance today, or null without a limit. */
   left(actor: Actor, kind: Allowance): Promise<{ left: number; most: number } | null>;
+  /** The different games the actor started today, or null without a limit. */
+  games(actor: Actor): Promise<GamesToday | null>;
+  /**
+   * Runs `work` that starts `game`, counting it toward today's `dailyGames`. Throws a 429
+   * with `code: 'games'` when no more games may start. Work that fails isn't counted.
+   */
+  count<T>(actor: Actor, game: string, work: () => Promise<T>): Promise<T>;
   /** Hears that a player's grants changed. */
   onChange(fn: (player: string) => Promise<void>): () => void;
-  /** Puts a plan on sale that waits for the feature it pays for. Call in `onStart`. */
-  sell(plan: PaidPlan): void;
+  /**
+   * Says this server provides `what`. Plans outside `SOLD` go on sale once they include it,
+   * and perks that need providing are offered only then. Call in `onStart`.
+   */
+  provide(what: Perk): void;
   /** How many accounts hold `plan` now. */
   holders(plan: PaidPlan): Promise<number>;
 }
@@ -332,6 +351,9 @@ export const NO_BILLING: Billing = {
   disclosed: () => false,
   plan: async () => 'free',
   entitle: async (a) => a,
+  plans: DEFAULT_PLANS,
+  games: async () => null,
+  count: (_, __, work) => work(),
   async grant() {
     throw new Error('Billing is off');
   },
@@ -339,7 +361,7 @@ export const NO_BILLING: Billing = {
   spend: (_, __, work) => work(),
   left: async () => null,
   onChange: () => () => {},
-  sell() {},
+  provide() {},
   holders: async () => 0,
 };
 /** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */
@@ -636,7 +658,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const work = async () => {
         if (method !== 'GET' && !sameOrigin(req))
           throw new HttpError(403, 'Cross-site request refused');
-        const actor: Actor = await billing(app).entitle(await app.identify(req, res));
+        const actor: Actor = await billing(app).entitle(await app.identify(req, res), req);
         if (seen) seen.actor = actor;
         return answer(r, m, url, req, res, actor);
       };
@@ -756,7 +778,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!release) return socket.destroy();
       socket.once('close', release);
       if (app.observer) socket.once('close', app.observer.opened());
-      const actor = await billing(app).entitle(await app.identify(req));
+      const actor = await billing(app).entitle(await app.identify(req), req);
       await handler(req, socket, head, actor);
     } catch {
       socket.destroy();

@@ -1,5 +1,16 @@
 // Paid plans and what each includes. Ask `can()` whether a player has an entitlement.
 import { safeNext } from './accounts';
+import {
+  type Allowance,
+  DEFAULT_PLANS,
+  type Entitlement,
+  gated,
+  type Limit,
+  type LimitKind,
+  PAID_PLANS,
+  type PlanConfig,
+  planFor,
+} from './plans';
 
 /** Plans from least to most. Each includes everything below it. */
 export const PLANS = ['free', 'pro', 'max'] as const;
@@ -10,71 +21,61 @@ export const isPlan = (p: unknown): p is Plan => PLANS.includes(p as Plan);
 export const isPaidPlan = (p: unknown): p is PaidPlan => isPlan(p) && p !== 'free';
 export const planRank = (p: Plan) => PLANS.indexOf(p);
 
-/** What paid plans open, with the least plan that includes it. */
-export const ENTITLEMENTS = {
-  /** Playing every past day of a game, however old. */
-  'archive.full': 'pro',
-  /** Having Zolvery's server run one's casual tables and keep their secrets, and staying off direct connections. */
-  'table.private': 'pro',
-  /** Making games and daily puzzles with AI, paid for with monthly credits. Counts only while billing is on. */
-  'ai.credits': 'max',
-} as const satisfies Record<string, PaidPlan>;
-export type Entitlement = keyof typeof ENTITLEMENTS;
-
-export const isEntitlement = (a: unknown): a is Entitlement =>
-  typeof a === 'string' && Object.hasOwn(ENTITLEMENTS, a);
-
-export const planIncludes = (plan: Plan, e: Entitlement) =>
-  planRank(plan) >= planRank(ENTITLEMENTS[e]);
-
-/** Past days of a game everyone may play while billing is on. */
-export const FREE_ARCHIVE_DAYS = 7;
-
-/** How much of something one player may start in a day. */
-export const ALLOWANCES = {
-  /** Server-run matches at tables the player opened. */
-  tableMatches: { free: 20, paid: 100 },
-  /** Ranked solo matches and replays the player starts. Today's dailies don't count. */
-  serverMatches: { free: 100, paid: 300 },
-} as const;
-export type Allowance = keyof typeof ALLOWANCES;
-
-/** AI credits that come with `ai.credits`. One credit pays for half a cent of model use. */
-export const AI_CREDITS = {
-  /** Given each month. Unused ones expire when the next month's arrive. */
-  month: 500,
-  /** The most one account may spend in a day. */
-  day: 150,
-} as const;
+/** Something a plan can give more of. */
+export type Perk = Entitlement | Allowance;
 
 interface Holder {
   plan?: Plan;
   preview?: true;
+  plans?: PlanConfig;
 }
 
+/** The plans in force for this actor. */
+export const plansOf = (a: Holder): PlanConfig => a.plans ?? DEFAULT_PLANS;
+
 /** What several players share, so it waits until paid plans are on for everyone. */
-export const SHARED: ReadonlySet<Entitlement | Allowance> = new Set([
-  'table.private',
-  'tableMatches',
-]);
+export const SHARED: ReadonlySet<Perk> = new Set(['table.private', 'tableMatches']);
 
 /**
  * Whether paid plans are in force for this actor. With `what`, whether that
- * entitlement or allowance is.
+ * entitlement or allowance holds anything back from someone.
  */
-export const billingOn = (a: Holder, what?: Entitlement | Allowance) =>
-  a.plan !== undefined && !(a.preview && what && SHARED.has(what));
+export const billingOn = (a: Holder, what?: Perk) =>
+  a.plan !== undefined && (!what || (!(a.preview && SHARED.has(what)) && gated(plansOf(a), what)));
 
-/** The player's daily allowance, or null for no limit while billing is off. */
+/** How much of `kind` the actor's plan gives, whether or not paid plans are on. */
+export const limitOf = (a: Holder, kind: LimitKind): Limit =>
+  plansOf(a).limits[kind][a.plan ?? 'free'];
+
+/** The player's daily allowance, or null for no limit. */
 export function allowance(a: Holder, kind: Allowance): number | null {
-  if (!billingOn(a, kind)) return null;
-  return isPaidPlan(a.plan) ? ALLOWANCES[kind].paid : ALLOWANCES[kind].free;
+  return billingOn(a, kind) ? limitOf(a, kind) : null;
 }
+
+/** The least plan on offer that gives this actor more of `what`. */
+export const upgradeFor = (a: Holder, what: Perk): PaidPlan | null =>
+  billingOn(a, what) ? planFor(plansOf(a), what, a.plan) : null;
+
+/** The least plan of any that gives more of `what` than the actor has. */
+export const holderOf = (a: Holder, what: Perk): PaidPlan | null =>
+  planFor(plansOf(a), what, a.plan, PAID_PLANS);
 
 export const PLAN_NAMES: Record<Plan, string> = { free: 'Free', pro: 'Pro', max: 'Max' };
 
-export const planNeeded = (e: Entitlement) =>
-  `That comes with Zolvery ${PLAN_NAMES[ENTITLEMENTS[e]]}`;
+/** "Zolvery Pro" for the plan that gives this actor more of `what`. */
+export const upgradeName = (a: Holder, what: Perk) => {
+  const p = upgradeFor(a, what) ?? holderOf(a, what);
+  return p ? `Zolvery ${PLAN_NAMES[p]}` : 'a paid plan';
+};
+
+/** How much of `kind` the plan that gives this actor more of `what` includes. */
+export const upgradeLimit = (a: Holder, what: Perk, kind: LimitKind): Limit =>
+  plansOf(a).limits[kind][upgradeFor(a, what) ?? holderOf(a, what) ?? a.plan ?? 'free'];
+
+export const planNeeded = (e: Entitlement, a: Holder = {}) => {
+  const p = holderOf(a, e);
+  return p ? `That comes with Zolvery ${PLAN_NAMES[p]}` : 'That comes with a paid plan';
+};
 
 export type Interval = 'month' | 'year';
 
@@ -168,7 +169,25 @@ export interface BillingState {
   pretend?: true;
   /** True while paid plans are off for this subscriber, who may only look and cancel. */
   off?: true;
+  /** The plans in force. Absent means the defaults. */
+  plans?: PlanConfig;
 }
+
+/** `GET /api/billing/games` and `POST /api/billing/games/:slug`, while `dailyGames` is limited. */
+export interface GamesToday {
+  day: string;
+  /** Slugs of the games started today. */
+  played: string[];
+  most: number;
+}
+
+/** Whether starting `game` counts toward `dailyGames`. Private games never do. */
+export const countsGame = (a: Holder, game: { private?: true }, daily = false) =>
+  allowance(a, 'dailyGames') !== null && !game.private && (!daily || plansOf(a).dailiesCount);
+
+/** Why another game can't start today. Refusals have `code: 'games'`. */
+export const gamesUsedUp = (most: number) =>
+  `You've played ${most === 1 ? '1 game' : `${most} different games`} today. You can keep playing ${most === 1 ? 'it' : 'those'}, and play others tomorrow.`;
 
 /**
  * The plans this account can buy now, from least to most. An account that holds

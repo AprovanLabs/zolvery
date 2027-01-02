@@ -291,6 +291,8 @@ export function appIntent(callback: string, step: string, q: Record<string, stri
 export const OPEN_WEB = !!now.open;
 /** Where this tab runs, as release flags judge it. Null where that can't be told. */
 export const CLIENT = now.client ?? null;
+/** Whether plans and their prices may be shown. Internal test builds preview them without selling. */
+export const previews = () => sells(SHELL) || (SHELL === 'store' && !!CLIENT?.channel);
 /**
  * The client this browser's notifications belong to. Chrome shares them with the Android
  * app, so they count as the app's once it has run here.

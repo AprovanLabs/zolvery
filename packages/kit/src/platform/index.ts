@@ -33,6 +33,7 @@ export * from './moderation';
 export * from './notifications';
 export * from './peers';
 export * from './pictures';
+export * from './plans';
 export * from './players';
 export * from './prerender';
 export * from './previews';
@@ -154,5 +155,5 @@ export interface ApiError {
   code?: ErrorCode;
 }
 
-export type ErrorCode = 'terms' | 'plan' | 'limit';
+export type ErrorCode = 'terms' | 'plan' | 'limit' | 'games';
 export { hasLink, hasPhone, offensive } from '../play/screen';

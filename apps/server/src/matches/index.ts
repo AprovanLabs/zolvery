@@ -232,7 +232,7 @@ export default defineFeature({
       starts(player);
       if (guest) await guestMay(req, player);
       const create = () => matches.create({ game, seats, settings, daily, solo: true, guest });
-      const made = await (daily ? create() : withinAllowance(app, actor, create));
+      const made = await withinAllowance(app, actor, game, create, daily);
       if (current) await matches.close(current.id);
       return made;
     }

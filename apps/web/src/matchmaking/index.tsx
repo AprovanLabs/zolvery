@@ -1,5 +1,13 @@
 import type { ComponentType } from 'react';
-import { hasAccount, MATCHMAKING_FLAG, MATCHMAKING_PATH, matchGame } from 'zolvery/platform';
+import {
+  hasAccount,
+  MATCHMAKING_FLAG,
+  MATCHMAKING_PATH,
+  matchGame,
+  needsPlan,
+  plansOf,
+  upgradeFor,
+} from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { host } from '../app/host';
@@ -25,7 +33,11 @@ function part<P extends object>(
     const { actor, signIn } = useSession();
     const seeker = useSeeker();
     // Visitors are invited to sign in for it.
-    const may = !!seeker || (!hasAccount(actor) && !actor.hidden && !!signIn);
+    // The room explains a plan that is missing, unless that offer is kept quiet.
+    const quiet =
+      needsPlan(actor, 'table.seek') &&
+      !(plansOf(actor).upsells.seek && upgradeFor(actor, 'table.seek'));
+    const may = !quiet && (!!seeker || (!hasAccount(actor) && !actor.hidden && !!signIn));
     return on && may && shows(props) ? <Part {...props} /> : null;
   };
 }

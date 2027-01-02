@@ -1,8 +1,10 @@
 // The page's side of the service worker and installation.
 import { useSyncExternalStore } from 'react';
+import type { Actor } from 'zolvery/platform';
 import { bridge } from '../src/app/bridge';
 import { cacheFailure, frameCache } from '../src/app/frames';
 import { installed, offersHere } from '../src/app/shell';
+import { noteAccess, offlineLock } from './access';
 import {
   type Answer,
   type Ask,
@@ -32,9 +34,24 @@ export interface PwaState {
   /** A newer build is available. */
   update: boolean;
   install: 'prompt' | 'ios' | null;
+  /** The plan offline play comes with, while this player lacks it. Stored games stay put. */
+  locked: string | null;
 }
 
-let state: PwaState = { ready: false, games: [], update: false, install: null };
+let state: PwaState = {
+  ready: false,
+  games: [],
+  update: false,
+  install: null,
+  locked: offlineLock(),
+};
+let held: SavedGame[] = [];
+
+/** Follows the session of a page that is online. */
+export function followAccess(actor: Actor) {
+  const locked = noteAccess(actor);
+  if (locked !== state.locked) set({ locked, games: locked ? [] : held });
+}
 const listeners = new Set<() => void>();
 const set = (next: Partial<PwaState>) => {
   state = { ...state, ...next };
@@ -193,7 +210,8 @@ export async function library(m: Ask) {
   const a = await (m.type === 'list' ? ask(worker, m) : change(worker, m));
   if (!a.ok) throw new Error(a.error);
   // The browser shares this library with the Android app.
-  const games = a.games.filter((g) => offersHere(g.game));
+  held = a.games.filter((g) => offersHere(g.game));
+  const games = state.locked ? [] : held;
   set({ games, ready: true });
   return games;
 }
@@ -202,7 +220,7 @@ const quietly = (m: Ask) => library(m).catch(() => {});
 
 /** Remembers a game just played, for offline play. */
 export function keepRecent(slug: string) {
-  if (!started) return;
+  if (!started || state.locked) return;
   navigator.serviceWorker.ready.then((r) => {
     registration ??= r;
     return quietly({ type: 'save', slug });

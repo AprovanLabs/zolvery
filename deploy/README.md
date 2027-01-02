@@ -171,7 +171,7 @@ Entry screening spends up to $1 a day once its flag is on, and moderators change
 | `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
 | `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
 
-`API` is for `pnpm dev`. With `ZOLVERY_DEV`, `ZOLVERY_PUBLIC_CONTENT` defaults to `free`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model, for voice control and entry screening too, and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
+`API` is for `pnpm dev`. With `ZOLVERY_DEV`, `ZOLVERY_PUBLIC_CONTENT` defaults to `free`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model, for voice control and entry screening too, and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on, and `ZOLVERY_CONFIG`, a JSON object of remote settings by name.
 
 ### Database tests
 

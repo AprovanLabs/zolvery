@@ -21,6 +21,8 @@ import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
 import {
   ALL,
+  CONFIGS,
+  type ConfigInfo,
   type FlagInfo,
   type FlagName,
   type Flags,
@@ -33,6 +35,7 @@ import {
   some,
   within,
 } from './contract';
+import { createSettings } from './settings';
 import type { FlagSource, Reading } from './source';
 
 export const FLAGS_SQL = `
@@ -103,6 +106,8 @@ export async function createFlags({
   list,
   source,
   local,
+  configs = CONFIGS,
+  preset,
   now = () => Date.now(),
 }: {
   store: Store;
@@ -111,6 +116,9 @@ export async function createFlags({
   source: FlagSource | null;
   /** Rules set for development and tests, naming accounts by their own id. */
   local?: Map<string, Rule>;
+  configs?: Record<string, ConfigInfo>;
+  /** Settings for development and tests. */
+  preset?: Map<string, unknown>;
   now?: () => number;
 }) {
   const names = Object.keys(list);
@@ -166,7 +174,25 @@ export async function createFlags({
     saving = queue('rules', async () => save(name, r)).catch((e) => console.error(e));
   };
 
+  const settings = createSettings({
+    store,
+    list: configs,
+    kept: !!source,
+    later(work) {
+      saving = queue('rules', async () => void (await work())).catch((e) => console.error(e));
+    },
+  });
+
   for (const row of await store.all<{ name: string; rule: string }>('SELECT * FROM flag_rules')) {
+    if (source && settings.knows(row.name)) {
+      try {
+        settings.restore(row.name, JSON.parse(row.rule).setting);
+      } catch {
+        console.error(`Flags: the saved setting for ${row.name} can't be read`);
+        await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+      }
+      continue;
+    }
     if (!source || !names.includes(row.name)) {
       await store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
       continue;
@@ -183,6 +209,7 @@ export async function createFlags({
     held.set(row.name, await inward(saved));
   }
   for (const [name, r] of local ?? []) if (names.includes(name)) held.set(name, r);
+  for (const [name, v] of preset ?? []) settings.restore(name, v);
 
   function put(name: string, next: Rule) {
     if (same(rule(name), next)) return;
@@ -229,10 +256,12 @@ export async function createFlags({
   async function fetchRules() {
     if (!source || closed) return;
     try {
-      const got = await source.read(names, tag);
+      const got = await source.read(names, tag, settings.names);
       if (closed) return;
       if (got) {
         tag = null;
+        // Settings first, so a flag turned on with them starts with them.
+        for (const name of settings.names) settings.consider(name, got.settings?.get(name));
         for (const name of names) await consider(name, got.rules.get(name) ?? { rule: OFF });
         tag = got.tag;
       } else for (const [name, asked] of [...waiting]) await consider(name, asked);
@@ -340,6 +369,7 @@ export async function createFlags({
       watchers.add(fn);
       return () => void watchers.delete(fn);
     },
+    configure: settings.configure,
     guard(name, refuse) {
       if (!names.includes(name)) throw new Error(`No flag ${name}`);
       if (guards.has(name)) throw new Error(`Flag ${name} already has a guard`);
@@ -388,6 +418,10 @@ export async function createFlags({
         put(name, next);
       }
     },
+    /** Sets a setting directly, for tests. Undefined unsets it. */
+    configure(name: string, value: unknown) {
+      settings.consider(name, value === undefined ? undefined : { value });
+    },
     visible: (a: Actor, req: IncomingMessage) =>
       safely(() => {
         const shown = names.filter((n) => list[n].client);
@@ -411,6 +445,7 @@ export async function createFlags({
       failure,
       groups: Object.keys(GROUPS),
       flags: await sequential.map(names, status),
+      ...(settings.status().length ? { configs: settings.status() } : {}),
     }),
     idOf: async (who: Actor): Promise<FlagId> => {
       const s = subject(who);

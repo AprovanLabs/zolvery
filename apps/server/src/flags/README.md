@@ -2,7 +2,7 @@
 
 Temporary switches that release a feature to some accounts or to everyone without a deploy. They follow the [Aprovan feature flag standard](https://github.com/AprovanLabs/aprovan/blob/main/docs/feature-flags.md). See [decision 0068](../../../../docs/decisions/0068-release-flags.md).
 
-Use flags only for releases. Permissions stay in `can()`, paid entitlements in [billing](../billing/README.md), and lasting settings in the environment.
+Use flags only for releases. Permissions stay in `can()`, paid entitlements in [billing](../billing/README.md), and lasting settings in the environment or, when they must change without a deploy, in a [remote setting](#remote-settings).
 
 ## Adding a flag
 
@@ -68,6 +68,12 @@ Only builds cut for internal testing carry the `internal` channel:
 
 Builds without the channel, including every one cut before it existed, stay out. While only internal builds of the apps are added, `webOnly` stays true for everyone except readers in those builds. Notifications reach those builds' devices with the usual link. To release to everyone, replace the values with `ios` and `android`.
 
+## Remote settings
+
+A remote setting is one JSON value for everyone, read in the same poll as flags. Declare it in `CONFIGS` in `contract.ts` and take it with `flags.configure(name, fallback, read)` during setup. `read` returns the value or why it is refused. A refused value leaves the last accepted one, which is saved beside the rules. `/moderation/settings` shows both.
+
+In PostHog, create a remote config flag with that key, or a boolean flag on for everyone with a payload. Leave encryption off: PostHog leaves encrypted payloads out of the definitions the server reads. Anyone with the project token may be able to read the payload, so keep secrets out. Disabling or deleting it returns to the defaults.
+
 ## Source
 
 `source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never evaluate flags. [Voice control](../voice/README.md#monitoring) can send anonymous totals, [OpenRouter](../voice/README.md#monitoring) can send a record of each model request without its content, [telemetry](../telemetry/README.md) can send totals and each flag's mode, and [website analytics](../analytics/README.md) can send events that carry no flag id.
@@ -78,4 +84,4 @@ A flag id is `zolvery-` and 24 random hex characters, made the first time a mode
 
 ## Development and tests
 
-Development servers ignore `POSTHOG_SECRET_KEY`. `ZOLVERY_FLAGS=zolvery-billing` turns flags on for everyone there, and `zolvery-friends:web+ios` also names where one reaches. `switchable()` in `testing.ts` sets rules in server tests.
+Development servers ignore `POSTHOG_SECRET_KEY`. `ZOLVERY_FLAGS=zolvery-billing` turns flags on for everyone there, and `zolvery-friends:web+ios` also names where one reaches. `ZOLVERY_CONFIG='{"zolvery-plans":{}}'` sets remote settings there. `switchable()` in `testing.ts` sets rules and settings in server tests.

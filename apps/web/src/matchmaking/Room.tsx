@@ -14,6 +14,7 @@ import {
   type MatchWishes,
   matchBots,
   matchmakingPath,
+  needsPlan,
   signInPath,
   suitsMatch,
   tablePath,
@@ -96,7 +97,12 @@ export function Room() {
   const back = useMemo(backFromHere, []);
   return (
     <Page narrow title={TITLE} back={back} replay="show">
-      {who ? (
+      {who && needsPlan(actor, 'table.seek') ? (
+        <Notice title="Find players" action={<WayOut />}>
+          Get matched with other players when nobody you know is around.{' '}
+          <Slot name="upgrade" props={{ action: 'table.seek' }} />
+        </Notice>
+      ) : who ? (
         <Seated key={who} who={who} />
       ) : !hasAccount(actor) && !actor.hidden && signIn ? (
         <Notice

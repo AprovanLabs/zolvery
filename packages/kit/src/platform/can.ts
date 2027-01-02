@@ -1,4 +1,5 @@
-import { billingOn, type Entitlement, isEntitlement, type Plan, planIncludes } from './billing';
+import { billingOn, type Plan, plansOf } from './billing';
+import { type Entitlement, isEntitlement, type PlanConfig, planIncludes } from './plans';
 import type { TermsDue } from './terms';
 
 /** Who is asking. An anonymous visitor has no id. */
@@ -18,6 +19,8 @@ export interface Actor {
   plan?: Plan;
   /** Set with `plan` while paid plans are on for only some accounts. */
   preview?: true;
+  /** Set with `plan` when the plans in force differ from the defaults. Read it with `plansOf()`. */
+  plans?: PlanConfig;
   /** Set without `plan` for an account that still pays for a subscription. */
   subscribed?: true;
 }
@@ -107,7 +110,10 @@ const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 /** Whether the actor's paid plan comes with AI credits. Never while billing is off. */
 export const paysForAi = (a: Actor) =>
-  billingOn(a, 'ai.credits') && hasAccount(a) && !a.hidden && planIncludes(a.plan!, 'ai.credits');
+  billingOn(a, 'ai.credits') &&
+  hasAccount(a) &&
+  !a.hidden &&
+  planIncludes(a.plan!, 'ai.credits', plansOf(a));
 /** Who may keep drafts of their own: invited makers, moderators, and those paying for AI. */
 const drafts = (a: Actor) => active(a) && (a.maker || a.moderator || paysForAi(a));
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
@@ -274,7 +280,8 @@ export function offered(actor: Actor, action: Action, resource: Resource = {}): 
       !actor.hidden &&
       reaches(actor, resource) &&
       // Makers may play every past day of their own games.
-      (planIncludes(actor.plan!, action) || (action === 'archive.full' && edits(actor, resource)))
+      (planIncludes(actor.plan!, action, plansOf(actor)) ||
+        (action === 'archive.full' && edits(actor, resource)))
     );
   }
   if (actor.guest) {

@@ -22,7 +22,7 @@ import {
 import { ApiFailure, api, unreachable } from '../app/api';
 import { CADENCE } from '../app/format';
 import { botDelay, speed } from '../app/prefer';
-import { type HostSource, Unavailable } from '../app/sources';
+import { type HostSource, Unavailable, usedUp } from '../app/sources';
 import { arrivalsFor } from './arrivals';
 
 /** A match the server runs. */
@@ -254,8 +254,9 @@ export function start(o: object, path = '/matches', limited?: (why: string) => U
   if (!p) {
     p = api<LiveMatch>(path, o)
       .catch((e) => {
+        if (e instanceof ApiFailure && e.code === 'games') throw usedUp(e.message, 'dailyGames');
         if (e instanceof ApiFailure && e.code === 'limit')
-          throw limited?.(e.message) ?? new Unavailable("That's all for today", e.message);
+          throw limited?.(e.message) ?? usedUp(e.message, 'serverMatches');
         throw e;
       })
       .finally(() => pending.delete(k));

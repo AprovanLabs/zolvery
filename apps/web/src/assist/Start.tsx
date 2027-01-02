@@ -1,6 +1,11 @@
 // Starting a new game from a description.
 import { type ReactNode, useRef, useState } from 'react';
-import { AI_CREDITS, type AssistCreate, type AssistJob, type AssistStatus } from 'zolvery/platform';
+import {
+  type AssistCreate,
+  type AssistJob,
+  type AssistStatus,
+  upgradeLimit,
+} from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { Slot } from '../app/registry';
@@ -151,7 +156,8 @@ export function Offer({ otherwise }: { otherwise: ReactNode }) {
   return (
     <Notice title="Make your own games with AI">
       Describe a game, play it a minute later, and change anything you like. You get{' '}
-      {AI_CREDITS.month} credits a month. <Slot name="upgrade" props={{ action: 'ai.credits' }} />
+      {upgradeLimit(actor, 'ai.credits', 'aiCredits')} credits a month.{' '}
+      <Slot name="upgrade" props={{ action: 'ai.credits' }} />
     </Notice>
   );
 }

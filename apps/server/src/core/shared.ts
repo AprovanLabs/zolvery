@@ -3,6 +3,7 @@ import {
   type Actor,
   APP_PARAM,
   can,
+  countsGame,
   type GameDetail,
   type GameSummary,
   inApp,
@@ -65,14 +66,29 @@ export function serializer() {
   };
 }
 
-/** Starts a match the player chose, within their daily allowance. */
-export const withinAllowance = <T>(app: App, actor: Actor, work: () => Promise<T>) =>
-  billing(app).spend(
-    actor,
-    'serverMatches',
-    work,
-    "You've started as many games as you can today. Come back tomorrow.",
-  );
+/**
+ * Starts a match the player chose, within their daily allowances. Today's daily match
+ * counts only toward the different games played, and only when the plans say so.
+ */
+export function withinAllowance<T>(
+  app: App,
+  actor: Actor,
+  game: { slug: string; private?: true },
+  work: () => Promise<T>,
+  daily = false,
+): Promise<T> {
+  const b = billing(app);
+  const run = daily
+    ? work
+    : () =>
+        b.spend(
+          actor,
+          'serverMatches',
+          work,
+          "You've started as many games as you can today. Come back tomorrow.",
+        );
+  return countsGame(actor, game, daily) ? b.count(actor, game.slug, run) : run();
+}
 
 /**
  * A list of listeners. `tell` calls each in turn and waits for it. Failures are

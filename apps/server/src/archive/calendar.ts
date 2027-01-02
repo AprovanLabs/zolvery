@@ -2,10 +2,10 @@
 import {
   type Actor,
   can,
-  FREE_ARCHIVE_DAYS,
   type GameDetail,
   type GameSummary,
   hasArchive,
+  limitOf,
   needsPlan,
 } from 'zolvery/platform';
 import { addDays, daysBetween, isDay, platformDay } from 'zolvery/runtime';
@@ -35,6 +35,8 @@ interface Start {
 
 /** Whether this player may play every day, however old. Everyone may while billing is off. */
 const full = (actor: Actor, game: GameDetail) => can(actor, 'archive.full', game);
+/** How many of the latest days this player may play without that. */
+const recent = (actor: Actor) => limitOf(actor, 'archiveDays') ?? 0;
 
 export function createCalendar(app: App) {
   const { store } = app;
@@ -141,7 +143,7 @@ export function createCalendar(app: App) {
         game,
         series,
         await first(game),
-        addDays(matches.settled(), -FREE_ARCHIVE_DAYS),
+        addDays(matches.settled(), -recent(actor)),
         1,
       )
     ).length > 0;
@@ -164,12 +166,14 @@ export function createCalendar(app: App) {
     },
     // The latest settled day is the first of the free ones.
     allows: (actor, game, _, { key }) =>
-      full(actor, game) || daysBetween(key, matches.settled()) < FREE_ARCHIVE_DAYS,
+      full(actor, game) || daysBetween(key, matches.settled()) < recent(actor),
     unlock: (actor, game) => (needsPlan(actor, 'archive.full', game) ? 'archive.full' : null),
-    note: async (actor, game, series) =>
-      (await keeps(actor, game, series))
-        ? `The last ${FREE_ARCHIVE_DAYS} days are free to play.`
-        : null,
+    note: async (actor, game, series) => {
+      if (!(await keeps(actor, game, series))) return null;
+      const n = recent(actor);
+      if (!n) return 'Past days are part of a paid plan.';
+      return n === 1 ? 'The latest day is free to play.' : `The last ${n} days are free to play.`;
+    },
   };
 
   return {

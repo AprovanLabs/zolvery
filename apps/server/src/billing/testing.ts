@@ -20,6 +20,7 @@ export function billingSwitch() {
     flags: s.feature,
     on: () => s.on(FLAG),
     off: () => s.off(FLAG),
+    configure: (plans: object | undefined) => s.configure('zolvery-plans', plans),
     /** Turns paid plans on for these players only. */
     only: (...players: string[]) => s.some(FLAG, players),
   };
@@ -28,3 +29,9 @@ export function billingSwitch() {
 /** Gives a player a plan and returns the grant's id. */
 export const subscribe = async (s: { app: App }, player: string, plan: PaidPlan = 'pro') =>
   s.app.services.get(BILLING).grant({ player, plan });
+
+/** Pass as `env` to `testServer` for paid plans with these settings. */
+export const billingWith = (plans: object) => ({
+  ...BILLING_ON,
+  ZOLVERY_CONFIG: JSON.stringify({ 'zolvery-plans': plans }),
+});

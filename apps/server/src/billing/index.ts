@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import {
   type Actor,
   BILLING_TERMS,
@@ -5,17 +6,28 @@ import {
   type BillingRedirect,
   type BillingState,
   billingOn,
+  CLIENT_HEADER,
   can,
+  DEFAULT_PLANS,
+  type FlagClient,
+  type GamesToday,
   GIFT_DAYS,
   type Gifts,
   hasAccount,
+  isAllowance,
   isPaidPlan,
   isPlan,
   offerOf,
   type PaidPlan,
+  type Perk,
   PLANS,
+  type PlanConfig,
   type PretendCheckout,
+  planIncludes,
   planRank,
+  plansElsewhere,
+  plansReach,
+  readPlanConfig,
   type SetGift,
   type SetRenewal,
   SOLD,
@@ -23,10 +35,10 @@ import {
 } from 'zolvery/platform';
 import { BILLING, defineFeature, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError, type RouteOptions } from '../core/http';
+import { type Ctx, clientOf, HttpError, type RouteOptions } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
-import { body } from '../core/shared';
+import { body, gameFor } from '../core/shared';
 import type { Store } from '../core/store';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FAKE_SQL, type FakeProvider, fakeProvider } from './fake';
@@ -39,7 +51,7 @@ import {
   SUBSCRIPTIONS_SQL,
   type Subscriptions,
 } from './subscriptions';
-import { USAGE_SQL } from './usage';
+import { GAMES_SQL, USAGE_SQL } from './usage';
 
 const FLAG = 'zolvery-billing';
 
@@ -48,6 +60,19 @@ export function unready(provider: PaymentProvider | null, draft: boolean = BILLI
   if (draft) return 'Paid plans open to everyone once the subscription terms are final.';
   if (!provider?.real) return 'Paid plans open to everyone only with live Stripe settings.';
   return null;
+}
+
+/**
+ * Where a request comes from, for paid plans. Callers that name no client count as the
+ * website, so leaving the header out lifts no limit.
+ */
+function clientFor(req: IncomingMessage): FlagClient {
+  const c = clientOf(req);
+  return c.platform === 'other' &&
+    req.headers[CLIENT_HEADER] === undefined &&
+    !/zolvery/i.test(req.headers['user-agent'] ?? '')
+    ? { platform: 'web' }
+    : c;
 }
 
 /** Subscriptions bought through a payment provider. Other features ask `BILLING`. */
@@ -64,7 +89,7 @@ export const billingFeature = (
   defineFeature({
     name: 'billing',
     after: ['auth', 'flags'],
-    migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL, USAGE_SQL],
+    migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL, USAGE_SQL, GAMES_SQL],
     async setup(app) {
       const { store, config } = app;
       const players = app.services.get(PLAYERS);
@@ -72,7 +97,25 @@ export const billingFeature = (
       const real = given?.(store) ?? stripeFrom(config.env);
       const fake: FakeProvider | null = !real && config.dev ? fakeProvider(store) : null;
       const provider = real ?? fake;
-      const sold = new Set<PaidPlan>(SOLD);
+      const release = app.services.get(FLAGS_SERVICE);
+      const plans = release.configure<PlanConfig>('zolvery-plans', DEFAULT_PLANS, (raw) => {
+        const r = readPlanConfig(raw);
+        return 'refused' in r ? r : { value: r.config };
+      });
+      const provided = new Set<Perk>();
+      /** Whether this server can give what `p` is for. */
+      const sold = (p: PaidPlan) =>
+        SOLD.includes(p) ||
+        [...provided].some((e) => !isAllowance(e) && planIncludes(p, e, plans.get()));
+      const offered = (p: PaidPlan) => sold(p) && plans.get().shown.includes(p);
+      const carry = (c: PlanConfig): { plans?: PlanConfig } =>
+        JSON.stringify(c) === JSON.stringify(DEFAULT_PLANS) ? {} : { plans: c };
+      /** What actors carry beside their plan, inside and outside the places gates reach. */
+      const both = (c: PlanConfig) => ({ here: carry(c), elsewhere: carry(plansElsewhere(c)) });
+      let carried = both(plans.get());
+      plans.onChange((c) => {
+        carried = both(c);
+      });
       const subs =
         provider &&
         (await createSubscriptions({
@@ -81,10 +124,9 @@ export const billingFeature = (
           grants,
           provider,
           origin: config.origin,
-          sold: (p) => sold.has(p),
+          sold: offered,
         }));
 
-      const release = app.services.get(FLAGS_SERVICE);
       const blocked = config.dev ? null : unready(provider, draft);
       release.guard(FLAG, (rule) => (rule.mode === 'all' ? blocked : null));
       const everyone = () => release.everyone(FLAG);
@@ -96,6 +138,7 @@ export const billingFeature = (
       players.onDelete(async (id) => {
         await grants.forget(id);
         await store.run('DELETE FROM billing_usage WHERE player = ?', id);
+        await store.run('DELETE FROM billing_games WHERE player = ?', id);
         subs?.forget(id);
         await detach(store, id);
         return async () => {
@@ -131,15 +174,22 @@ export const billingFeature = (
         },
         disclosed: (a) => billingOn(a) || everyone() || !!subs?.any(),
         plan,
-        sell: (p) => void sold.add(p),
+        get plans() {
+          return plans.get();
+        },
+        provide: (what) => void provided.add(what),
         holders: async (p) => (anyone() ? await grants.holders(p) : 0),
-        async entitle(a) {
+        async entitle(a, req) {
           const id = hasAccount(a) ? a.id : null;
           if (on(a))
             return {
               ...a,
               plan: id ? await grants.service.plan(id) : 'free',
               ...(everyone() ? {} : { preview: true as const }),
+              // Work in the background judges the account alone.
+              ...(!req || plansReach(plans.get(), clientFor(req))
+                ? carried.here
+                : carried.elsewhere),
             };
           return id && (await subs?.has(id)) ? { ...a, subscribed: true } : a;
         },
@@ -156,6 +206,7 @@ export const billingFeature = (
           plan: id ? await grants.service.plan(id) : 'free',
           gift: gift ? { plan: gift.plan, until: gift.until } : null,
           ...bought,
+          ...(a.plans ? { plans: a.plans } : {}),
           ...(selling() ? {} : { offers: [] }),
         };
       };
@@ -171,6 +222,26 @@ export const billingFeature = (
       const manage: RouteOptions = { shown: kept, allow: 'plan.manage' };
 
       app.route('GET /api/billing', async ({ actor }) => state(actor), { shown: kept });
+
+      const counting: RouteOptions = {
+        shown: (a) => billingOn(a, 'dailyGames'),
+        allow: 'plan.manage',
+      };
+      const today = async (a: Actor): Promise<GamesToday> => {
+        const g = await grants.service.games(a);
+        if (!g) throw new HttpError(404, 'Not found');
+        return g;
+      };
+      app.route('GET /api/billing/games', async ({ actor }) => today(actor), counting);
+      app.route(
+        'POST /api/billing/games/:slug',
+        async ({ actor, params }) => {
+          const game = await gameFor(app, actor, params.slug, 'game.play');
+          if (!game.private) await grants.service.count(actor, game.slug, async () => {});
+          return today(actor);
+        },
+        counting,
+      );
       app.route(
         'POST /api/billing/checkout',
         async (ctx): Promise<BillingRedirect> => {
@@ -232,7 +303,7 @@ export const billingFeature = (
       };
       const gifts = async (only?: string): Promise<Gifts> => ({
         ...((await open(only)) ? {} : { closed: true as const }),
-        plans: PLANS.filter(isPaidPlan).filter((p) => sold.has(p)),
+        plans: PLANS.filter(isPaidPlan).filter(sold),
         gifts: await sequential.map(
           only
             ? (await grants.of(only)).filter((g) => g.source === GIFT)
