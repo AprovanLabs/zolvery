@@ -32,6 +32,8 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 
 Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup through a `draft`. `news` on a draft move or on a view tells the player what came of a move, such as a hint or a word found.
 
+Hold a finished round on screen with `useRecap()` in the game's view. [`followRecap()`](../../../../packages/kit/src/runtime/interlude.ts) in the mini session then offers only the way on, which answers to "next", "continue", and the like without the model. See [Between rounds](../../../../docs/mini-mode.md#between-rounds).
+
 Add a mini view. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
 
 `pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted, where each one lands, and which coordinate labels the board gets. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

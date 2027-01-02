@@ -14,7 +14,7 @@ import { pending } from '../ui/motion';
 import { WhoseAlone } from '../ui/turn';
 import { MatchContext, WhoseContext } from './context';
 import { DataStatus } from './data';
-import { receiveDrafts } from './drafts';
+import { offerRecaps, receiveDrafts } from './drafts';
 import { useEnding } from './ending';
 import { receive } from './prefer';
 import { hearLandscape } from './room';
@@ -62,6 +62,7 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     } = given;
     const props = rest as Observation;
     receive(preferred, keep);
+    offerRecaps(keepDraft);
     receiveDrafts(drafts, keepDraft);
     hearLandscape(sideways === true);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));

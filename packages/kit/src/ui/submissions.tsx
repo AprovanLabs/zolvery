@@ -4,15 +4,19 @@ import {
   type JSX,
   type KeyboardEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import type { Outcome, Seat } from '../api';
 import { countWords, type EndedLine, longestText, type TextLimits } from '../play/submissions';
-import { dropDraft } from '../view/drafts';
+import { RECAP } from '../runtime/drafts';
+import { MatchContext } from '../view/context';
+import { draftTurn, dropDraft, keptDraft, tellRecap, watchDrafts } from '../view/drafts';
 import { lag, sound } from '../view/sound';
 import { Button, cx, vars } from './base';
 import type { Cover } from './council';
@@ -952,19 +956,51 @@ export function EntryList({
   );
 }
 
+/** How `useRecap` holds finished rounds. */
+export interface RecapOptions {
+  /** A new `key`, as for a fresh deal, starts over with nothing held. */
+  key?: string | number;
+  /** Holds only the latest finished round, and moves on past all of them. */
+  latest?: boolean;
+  /** The words on the button that moves on, which voice control then uses. Defaults to "Next round". */
+  label?: string | ((at: number) => string);
+}
+
 /**
  * Holds the outcome of a round on this player's screen until they move on,
  * while the rules have already begun the next. `done` counts finished rounds.
  * Nobody waits for anyone else, and rounds computer players finish meanwhile
- * are each shown in turn.
+ * are each shown in turn. Voice control moves on with "next" too.
  */
-export function useRecap(done: number): {
+export function useRecap(
+  done: number,
+  { key = '', latest = false, label }: RecapOptions = {},
+): {
   /** Index of the finished round to show, or null. */
   at: number | null;
   /** Moves on to the current round. */
   next: () => void;
 } {
-  const [seen, setSeen] = useState(done);
-  if (done < seen) setSeen(done);
-  return { at: done > seen ? seen : null, next: () => setSeen(seen + 1) };
+  const match = useContext(MatchContext);
+  const [held, setHeld] = useState({ key, seen: done, turn: draftTurn(RECAP) });
+  const turn = useSyncExternalStore(watchDrafts, recapTurn, recapTurn);
+  let seen = held.key === key ? Math.min(held.seen, done) : done;
+  if (turn !== held.turn && held.key === key) {
+    const told = (keptDraft(RECAP, key) as { seen?: unknown } | undefined)?.seen;
+    if (typeof told === 'number' && told > seen) seen = Math.min(told, done);
+  }
+  if (held.key !== key || held.seen !== seen || held.turn !== turn) setHeld({ key, seen, turn });
+
+  const at = done > seen ? (latest ? done - 1 : seen) : null;
+  const to = latest ? done : seen + 1;
+  const live = at !== null && !!match && !match.result && match.me !== null;
+  const said = live ? (typeof label === 'function' ? label(at) : label) : undefined;
+  useEffect(() => {
+    tellRecap(key, live ? { at, to, ...(said ? { label: said.slice(0, 40) } : {}) } : null);
+  }, [key, live, at, to, said]);
+  useEffect(() => () => tellRecap('', null), []);
+
+  return { at, next: () => setHeld({ key, seen: to, turn }) };
 }
+
+const recapTurn = () => draftTurn(RECAP);

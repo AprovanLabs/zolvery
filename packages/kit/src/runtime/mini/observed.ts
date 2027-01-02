@@ -2,6 +2,7 @@
 import type { Move, Observation, Outcome } from '../../api';
 import type { SharedDrafts } from '../drafts';
 import type { MatchHost } from '../host';
+import { followRecap } from '../interlude';
 import type { Manifest, Match } from '../protocol';
 import { type Rules, RulesError } from '../rules';
 import { isDrafting } from './check';
@@ -66,6 +67,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
   const off = drafts?.watch(() => {
     if (last?.shown.draft) changed();
   });
+  const recap = followRecap(host, drafts, changed);
 
   async function look(
     rules: Rules,
@@ -89,7 +91,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
       last = got.frame;
       using = [rules, m];
     }
-    return got;
+    return recap.show(got);
   }
 
   return {
@@ -103,6 +105,8 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
     async move(move: Move): Promise<Outcome> {
       news = false;
       told = undefined;
+      const between = recap.move(move);
+      if (between) return between;
       if (!last)
         return isDrafting(move) ? { ok: false, reason: 'Make this move by hand' } : host.move(move);
       const was = held;
@@ -147,6 +151,7 @@ export function miniSession(host: MatchHost, drafts?: SharedDrafts | null) {
     news: () => told ?? (news && held.past?.news ? last?.shown.puzzle?.news : undefined),
     close() {
       off?.();
+      recap.close();
       watchers.clear();
     },
   };

@@ -18,6 +18,7 @@ import {
   seatColor,
   TableBar,
   useKeepFocus,
+  useRecap,
   useReveal,
   useSend,
   useSound,
@@ -231,8 +232,8 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const send = useSend();
   const [aim, setAim] = useState<string | null>(null);
   // A finished round stays on screen until this viewer moves on.
-  const [seen, setSeen] = useState(state.round);
-  const reviewing = seen < state.round && !!state.before && !result;
+  const recap = useRecap(state.round, { latest: true, label: `Start round ${state.round + 1}` });
+  const reviewing = recap.at !== null && !!state.before && !result;
   const round = reviewing ? state.round - 1 : state.round;
   const here: Round = reviewing ? state.before! : state;
   const { done, prizes } = here;
@@ -445,7 +446,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
         {reviewing && !busy ? (
           <div className="v-between">
             <Rounds state={state} />
-            <Button primary onClick={() => setSeen(state.round)}>
+            <Button primary onClick={recap.next}>
               Start round {state.round + 1}
             </Button>
           </div>
