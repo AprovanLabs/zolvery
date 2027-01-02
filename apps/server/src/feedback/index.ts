@@ -7,19 +7,21 @@ import {
   type GameDetail,
   hasAccount,
   type NewFeedback,
+  type TriageFeedback,
   type Viewport,
 } from 'zolvery/platform';
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { HttpError, imageReply, requireCan } from '../core/http';
-import { body, gameFor, intParam } from '../core/shared';
+import { body, gameFor, intParam, listeners } from '../core/shared';
 import { inBatches } from '../core/store';
 import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
 import { caller } from '../matches/caller';
 import { MATCHES } from '../matches/service';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
+import { FEEDBACK_INBOX, type ShotPath } from './service';
 
 const SQL = `
 CREATE TABLE feedback (
@@ -63,6 +65,31 @@ interface Row {
   shot: string | null;
   mistake: number;
   day: string | null;
+}
+
+/** Every column but those about the sender. */
+const ANONYMOUS = 'id, game, title, version, width, height, scale, text, at, shot, mistake, day';
+
+/** Describes rows, looking each game up once. */
+function describer(catalog: { get(slug: string): Promise<GameDetail | null> }) {
+  const games = new Map<string, GameDetail | null>();
+  return async (r: Omit<Row, 'player'>, shot: ShotPath): Promise<TriageFeedback> => {
+    if (!games.has(r.game)) games.set(r.game, await catalog.get(r.game));
+    const g = games.get(r.game);
+    return {
+      id: r.id,
+      game: g
+        ? { slug: g.slug, name: g.manifest.name }
+        : { slug: r.game, name: r.title, gone: true },
+      version: r.version,
+      current: g?.version === r.version,
+      viewport: { width: r.width, height: r.height, scale: r.scale },
+      text: r.text,
+      at: r.at,
+      shot: r.shot ? shot(r.id) : null,
+      mistake: r.mistake ? { day: r.day } : null,
+    };
+  };
 }
 
 const side = (v: unknown): v is number =>
@@ -151,6 +178,7 @@ export default defineFeature({
       },
     );
     const { sweep } = shots;
+    const added = listeners<[number]>({ after: store });
 
     people.onDelete(async (id) => {
       if ((await store.run('DELETE FROM feedback WHERE player = ?', id)).changes)
@@ -218,9 +246,9 @@ export default defineFeature({
               if (!now) throw new HttpError(401, 'Sign in first');
               requireCan(now, 'game.feedback', game);
               await allow(now);
-              await store.run(
+              const { id } = (await store.get<{ id: number }>(
                 `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
                 game.slug,
                 game.manifest.name,
                 version,
@@ -235,7 +263,8 @@ export default defineFeature({
                 shot?.length ?? 0,
                 mistake ? 1 : 0,
                 day,
-              );
+              ))!;
+              await added.tell(id);
             });
           if (shot) await shots.keep(shot, record);
           else await record(null);
@@ -261,25 +290,20 @@ export default defineFeature({
           before,
           L.page + 1,
         );
-        const games = new Map<string, GameDetail | null>();
+        const describe = describer(app.catalog);
         const items: Feedback[] = [];
         for (const r of rows.slice(0, L.page)) {
-          if (!games.has(r.game)) games.set(r.game, await app.catalog.get(r.game));
-          const g = games.get(r.game);
+          const { at, shot, mistake, ...rest } = await describe(
+            r,
+            (id) => `/api/feedback/${id}/shot`,
+          );
           const p = r.player ? await people.get(r.player) : null;
           items.push({
-            id: r.id,
-            game: g
-              ? { slug: g.slug, name: g.manifest.name }
-              : { slug: r.game, name: r.title, gone: true },
-            version: r.version,
-            current: g?.version === r.version,
-            viewport: { width: r.width, height: r.height, scale: r.scale },
-            text: r.text,
+            ...rest,
             by: p ? { id: r.player!, name: p.name } : null,
-            at: r.at,
-            shot: r.shot ? `/api/feedback/${r.id}/shot` : null,
-            ...(r.mistake ? { mistake: { day: r.day } } : {}),
+            at,
+            shot,
+            ...(mistake ? { mistake } : {}),
           });
         }
         return {
@@ -291,22 +315,43 @@ export default defineFeature({
       mod,
     );
     const idOf = (v: string) => (/^\d{1,15}$/.test(v) ? Number(v) : 0);
+    const shotOf = async (id: number) => {
+      const r = await store.get<{ shot: string | null }>(
+        'SELECT shot FROM feedback WHERE id = ?',
+        id,
+      );
+      return r?.shot ? await shots.file(r.shot) : null;
+    };
     app.route(
       'GET /api/feedback/:id/shot',
-      async ({ params }) => {
-        const r = await store.get<{ shot: string | null }>(
-          'SELECT shot FROM feedback WHERE id = ?',
-          idOf(params.id),
-        );
-        return imageReply(
-          r?.shot ? await shots.file(r.shot) : null,
-          'image/jpeg',
-          'private, no-store',
-          true,
-        );
-      },
+      async ({ params }) =>
+        imageReply(await shotOf(idOf(params.id)), 'image/jpeg', 'private, no-store', true),
       mod,
     );
+
+    app.services.provide(FEEDBACK_INBOX, {
+      async after(id, limit, shot, mistakesOnly = false) {
+        const only = mistakesOnly ? 'mistake = 1' : '1 = 1';
+        const rows = await store.all<Omit<Row, 'player'>>(
+          `SELECT ${ANONYMOUS} FROM feedback WHERE id > ? AND ${only} ORDER BY id LIMIT ?`,
+          id,
+          limit + 1,
+        );
+        const describe = describer(app.catalog);
+        const items: TriageFeedback[] = [];
+        for (const r of rows.slice(0, limit)) items.push(await describe(r, shot));
+        return { items, more: rows.length > limit };
+      },
+      async get(id, shot) {
+        const r = await store.get<Omit<Row, 'player'>>(
+          `SELECT ${ANONYMOUS} FROM feedback WHERE id = ?`,
+          id,
+        );
+        return r ? describer(app.catalog)(r, shot) : null;
+      },
+      shot: shotOf,
+      onAdded: added.add,
+    });
     app.route(
       'POST /api/feedback/:id/delete',
       async ({ params }) => {

@@ -486,6 +486,23 @@ export const BUDGET = {
     /** Pieces of feedback in one answer to moderators. */
     page: 20,
   },
+  /** The read-only feedback API for a triage tool, and the webhook that wakes it. */
+  triage: {
+    /** Pieces of feedback in one answer, by default and at most. */
+    page: 20,
+    pageMax: 50,
+    /** Reads a minute with the token. */
+    perMinute: 120,
+    /** How long a webhook waits, so feedback close together goes out once. */
+    waitMs: 30_000,
+    /** Least time between two webhooks unless set otherwise. Later feedback goes in the next. */
+    gapMs: 15 * 60_000,
+    /** How long the receiver has to answer. */
+    callMs: 10_000,
+    /** Attempts at one webhook, and the pause after the first fails. It doubles each time. */
+    attempts: 3,
+    retryMs: 10_000,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

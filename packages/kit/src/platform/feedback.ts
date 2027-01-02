@@ -1,4 +1,4 @@
-// Feedback players send about a game, read by moderators.
+// Feedback players send about a game, read by moderators and any triage tool the operator connects.
 import type { GameMeta } from './discovery';
 import type { Person } from './moderation';
 
@@ -70,4 +70,32 @@ export interface FeedbackList {
   total: number;
   /** Pass as `before` for older ones. */
   more: number | null;
+}
+
+/**
+ * One piece of feedback as the operator's triage tool reads it. It never says
+ * who sent it. `at` is in milliseconds since 1970.
+ */
+export interface TriageFeedback extends Omit<Feedback, 'by' | 'shot' | 'mistake'> {
+  /** Path of the screenshot, read with the same token. */
+  shot: string | null;
+  /** Set for a reported mistake, with the day of the puzzle when it had one. */
+  mistake: { day: string | null } | null;
+}
+
+/** `GET /api/triage/feedback?after=<id>&limit=<n>&mistakes=1`, oldest first. */
+export interface TriagePage {
+  items: TriageFeedback[];
+  /** Pass as `after` next time. Stays the same when nothing new came. */
+  next: number;
+  /** True when more is waiting already. */
+  hasMore: boolean;
+}
+
+/** What the webhook posts once new feedback is stored. Ids only. */
+export interface TriageEvent {
+  type: 'feedback.created';
+  /** The oldest and newest ids this covers, both included. */
+  firstId: number;
+  lastId: number;
 }

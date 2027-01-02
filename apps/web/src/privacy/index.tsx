@@ -23,6 +23,7 @@ function Privacy() {
     widgets,
     watch,
     firebase,
+    triage,
     emailStays,
     voice,
     voiceTotals,
@@ -530,8 +531,11 @@ function Privacy() {
           you send it, and you can remove it first. When you send feedback, we store what you wrote,
           the screenshot if you kept it, the game and its version, the day of the puzzle when you
           report a mistake in one, the size and pixel density of your browser window, the time, and
-          your account or guest name if you have one. Only moderators see it. We use it to fix and
-          improve games.
+          your account or guest name if you have one.{' '}
+          {triage
+            ? 'Moderators see it. We also let an automated service that helps us sort and review feedback, which may use AI, read it without your account or guest name. That includes what you wrote and your screenshot, with anything they show.'
+            : 'Only moderators see it.'}{' '}
+          We use it to fix and improve games.
         </p>
         <p>
           We delete feedback after {FEEDBACK.keepDays} days, or sooner when a moderator deletes it,

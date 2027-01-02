@@ -3,6 +3,7 @@ import { base64Of, FEEDBACK, type NewFeedback } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Button, Dialog, Problem, Spinner, TextButton } from '../app/ui';
+import { usePrivacy } from '../privacy/policy';
 import type { Moment } from './index';
 import './feedback.css';
 
@@ -35,6 +36,7 @@ export function FeedbackForm({
   onClose: () => void;
 }) {
   const { actor } = useSession();
+  const { triage } = usePrivacy();
   const words = WORDS[moment.mistake ? 'mistake' : 'feedback'];
   const [text, setText] = useState(draft);
   // Undefined while the picture is being taken.
@@ -160,7 +162,9 @@ export function FeedbackForm({
           />
         </label>
         <p className="hint">
-          Only moderators see this. We include{' '}
+          {triage === true &&
+            'Moderators and an automated service that helps us sort feedback see this. '}
+          {triage === false && 'Only moderators see this. '}We include{' '}
           {moment.mistake?.match ? 'the day of this puzzle, ' : ''}
           the game's version and your screen size
           {actor.id ? ', along with your name.' : '.'}{' '}
