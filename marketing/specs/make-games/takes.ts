@@ -7,7 +7,7 @@ const YARD = 'ai-yard-scramble', BEES = 'ai-honeyline', HEDGE = 'ai-hedge-hopper
 const size = { w: 500, h: 800, room: 700, dpr: 2.2, speed: 'normal' };
 const cell = (i: number) => `[data-cell="${i}"]`;
 
-/** The first seed whose match has a stretch of `n` moves, starting on Maya's turn, that rates best. */
+/** The first seed whose match has a stretch of `n` moves, starting on the first seat's turn, that rates best. */
 async function best(slug: string, o: any, n: number, rate: (r: any, i: number) => number, seeds = 40) {
   const s = sim(slug);
   let top: any = null;
@@ -123,7 +123,7 @@ export const takes: Record<string, Capture> = {
   // The opening of a fresh match, unhurried: a cat grabs a treat, then chases a dog home.
   async 'mk-try'() {
     const line = [go(43, 29), go(1, 9), go(29, 22), go(9, 16), go(22, 16)];
-    const c = await open(YARD, { ...size, speed: 'relaxed', seed: 1, names: ['Maya', 'Computer'], hold: true });
+    const c = await open(YARD, { ...size, speed: 'relaxed', seed: 1, names: ['You', 'Computer'], hold: true });
     await c.freeze(); await c.skip(1500, 100);
     await frame(c, '.z-board > :first-child', '.z-cells');
     await c.start('mk-try');
@@ -151,7 +151,7 @@ export const takes: Record<string, Capture> = {
       await c.still(name); await c.close();
     };
     const mid = await best(YARD, { level: 'medium' }, 6, lively(6));
-    await shot(YARD, 'mk-yard', mid.open, '.z-board > :first-child', '.z-cells', 16);
+    await shot(YARD, 'mk-yard', { ...mid.open, keepYou: true }, '.z-board > :first-child', '.z-cells', 16);
     const y = await best(YARD, { level: 'medium' }, 4, lively(4));
     await shot(YARD, 'mk-b-yard', { ...y.open, replay: y.r.log.slice(0, y.i + 1) }, '.z-cells');
     const g = await garden();
