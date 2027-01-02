@@ -21,6 +21,7 @@ A table is a private room, reached by link, where players play a series of match
 - `direct: false`, when opening or in `setup`, keeps a casual table's matches on the server, so no device holds hidden state. Bots still play. In a game with a `view`, direct play can't be turned on once others are seated, and switching such a table from ranked to casual leaves it on the server.
 - Every turn-based game follows these rules. The old `serverHosted` flag is ignored. See [the decision](../../../../docs/decisions/2026-12-31-one-rule-for-where-tables-run.md).
 - At a casual table the host may have bots fill seats up to `bots.seats`. People who join take bots' seats, and one person may start alone.
+- [Voice control](../../../web/src/voice/README.md#online-tables) is offered to seated players at casual tables only.
 
 ## Teams
 

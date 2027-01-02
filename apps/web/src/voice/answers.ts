@@ -2,7 +2,6 @@
 import type { Json, MiniAction, MiniAnswered, MiniCueKind } from 'zolvery/runtime';
 import {
   afterLead,
-  describeChoice,
   dictatedText,
   distinctLabels,
   fixedCommand,
@@ -18,6 +17,7 @@ import {
 } from 'zolvery/voice';
 import { AREAS, type AreaReading, type AreaStep, type Hearing, type VoiceArea } from './areas';
 import type { Choice, Moment } from './choices';
+import { unnamedWords } from './unnamed';
 
 /** One way to read words as an answer. Several values are offered to choose among. */
 export interface Guess {
@@ -226,6 +226,7 @@ export const doubtful = (g: Guess, heard: string) =>
 export function answered(m: Moment, a: MiniAction, results: readonly MiniAnswered[]): Choice[] {
   const list = results.slice(0, VOICE_LIMITS.options);
   const labels = distinctLabels(list);
+  const texts = unnamedWords(m, list);
   return list.map((r, i) => {
     const icon = r.icon ?? a.icon ?? 'word';
     const act: MiniAction = {
@@ -239,7 +240,7 @@ export function answered(m: Moment, a: MiniAction, results: readonly MiniAnswere
     };
     return {
       label: labels[i],
-      text: describeChoice(act),
+      text: texts[i],
       icon,
       move: r.move,
       caution: r.caution ?? a.caution,

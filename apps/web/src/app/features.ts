@@ -57,7 +57,7 @@ export interface GameSlot {
   setMode: (id: string) => void;
 }
 
-/** A match on a game page, for another way of playing it. */
+/** A match on a game page or at a casual table, for another way of playing it. */
 export interface MatchSlot extends GameSlot {
   /** The version the match runs on. */
   version: string;
@@ -123,12 +123,16 @@ export interface Slots {
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
   /** A `BarButton` for another way to play the match. It stays in the top bar on phones. */
   'match.bar': MatchSlot;
-  /** A strip of fixed height under the match, kept through restarts. Tables leave it out. */
+  /**
+   * A strip of fixed height under the match, kept through restarts. It follows
+   * the stage directly. Casual tables fill it and `match.bar` for seated players.
+   */
   'match.dock': MatchSlot;
   /**
    * Rows, such as a `SwitchRow` or `ModeBar`, for choices the player makes for every game.
    * They sit among the choices on the setup screen and under Preferences in a
-   * match's details dialog. Tables leave it out.
+   * match's details dialog. Casual tables show them too, in the lobby with
+   * `mode` `setup`.
    */
   'game.preferences': GameSlot;
   /** A `Strip` above the game, such as the day's status. */

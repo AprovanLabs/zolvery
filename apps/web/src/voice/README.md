@@ -2,6 +2,10 @@
 
 Lets signed-in players play by speaking. A bar that swaps between Touch and Voice, before a game and under Preferences in a match's More or Details dialog, and a microphone in the top bar all turn it on for the whole account. A pill under the game shows what was heard and what will happen. [The server](../../../server/src/voice/README.md) decides which move was meant.
 
+## Online tables
+
+Seated players at casual tables get the same controls, in the lobby before a game and during it. [`beside.tsx`](../table/beside.tsx) fills the slots there. Ranked tables, spectators, and chats leave them out. Tables reuse the same controls, so voice-only views, free answers, and every area's readers work there too. An online-only game offers voice through a [voice-only view](../../../../docs/mini-mode.md#voice-only-views). When an answer becomes several moves, [`unnamed.ts`](unnamed.ts) numbers the seats in what the model reads of them. See [the decision](../../../../docs/decisions/2027-01-01-voice-at-casual-tables.md).
+
 ## Trying it
 
 ```sh
@@ -35,6 +39,6 @@ Give puzzles `puzzle` from `miniSheet()` or `miniSteps()`, and share setup throu
 
 Hold a finished round on screen with `useRecap()` in the game's view. [`followRecap()`](../../../../packages/kit/src/runtime/interlude.ts) in the mini session then offers only the way on, which answers to "next", "continue", and the like without the model. See [Between rounds](../../../../docs/mini-mode.md#between-rounds).
 
-Add a mini view, or a [voice-only view](../../../../docs/mini-mode.md#voice-only-views) for free answers and boards too large for a widget. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+Add a mini view, or a [voice-only view](../../../../docs/mini-mode.md#voice-only-views) for free answers and boards too large for a widget. Write places as "row 2, column 9" in labels so they are read on the device and drawn beside the board, and give moves that step through entries the aliases "next clue" and "previous clue". `scripts/voice.test.ts` then checks that its moves can be offered. Real-time and group games are left out, and so are ranked tables.
 
 `pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted, where each one lands, and which coordinate labels the board gets. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

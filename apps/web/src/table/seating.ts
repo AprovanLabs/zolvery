@@ -104,3 +104,10 @@ export function heir(t: Pick<Table, 'players' | 'casual' | 'pace'>, me: string |
 /** Whether the actor runs this table. */
 export const hostsTable = (actor: Actor, t: Table) =>
   can(actor, 'table.host', { ownerId: t.host, casual: t.casual, unhurried: !!t.pace });
+
+/**
+ * Whether a table offers other ways of playing, such as by voice, to the
+ * viewer. Only seated players at casual tables get them.
+ */
+export const playsBeside = (t: Table, me: string | null) =>
+  t.casual && !t.ranked && !t.reset && !t.match?.ranked && t.players.some((p) => p.id === me);

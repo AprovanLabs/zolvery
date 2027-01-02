@@ -58,7 +58,7 @@ import {
 } from '../app/ui';
 import { GuestJoin } from '../guest';
 import { BACK } from '../play/layout';
-import { canPractice, playPath } from '../play/model';
+import { canPractice, playPath, SETUP } from '../play/model';
 import { Invitations, loadInbox, useInbox } from './invites';
 import { polled } from './polled';
 
@@ -373,7 +373,7 @@ export function GameTables({ game }: GameSlot) {
 }
 
 /** Opens a table from a game's setup screen. */
-function Lobby({ game, setup, settings, primary }: LobbyProps) {
+function Lobby({ game, setup, settings, primary, ...slot }: LobbyProps) {
   const { actor, signIn } = useSession();
   const { busy, error, run } = useAction();
   const ranked = ranks(game.manifest, 'online');
@@ -502,6 +502,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
                   remember('table.kind', k);
                 }}
               />
+            )}
+            {casual && !host.chat && (
+              <Slot name="game.preferences" props={{ ...slot, game, mode: SETUP }} />
             )}
           </div>
           {between && again && <p className="hint">{AGAIN}</p>}

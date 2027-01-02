@@ -72,6 +72,8 @@ export interface MiniAnswered {
   travels?: true;
   news?: string;
   quick?: true;
+  /** The words as the game wrote them, when `miniSession()` filled in players' names. */
+  unnamed?: { label: string; about?: string[]; aliases?: string[] };
 }
 
 /** What came of an answer. No results means the words weren't meant for it. */

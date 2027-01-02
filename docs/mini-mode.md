@@ -368,3 +368,7 @@ For games where a spoken word becomes a path or a placement, or a route is drawn
 - Set `cues: { path: { cells, cols } }` with the board as the first part, so paths are outlined and rows and columns are labeled. `miniPlace(i, cols)` writes "row 2, column 5".
 
 Examples: [Spellfoot](../games/spellfoot/mini.ts), [Cloverknot](../games/cloverknot/mini.ts), and [Join the Pairs](../games/join-the-pairs/mini.ts). See [this decision](decisions/2027-01-01-voice-paths.md).
+
+### Online tables
+
+Seated players at casual tables get voice control with the same views and answers. A game played only online (`onlineOnly`) needs a `voiceOnly` view. The view and `resolve` see only what that player sees. Name players with `{seat}` in results and refusals, so that the model reads seat numbers when it helps choose among results. Readers that build choices of their own should write `text` from `m.told` for the same reason.
