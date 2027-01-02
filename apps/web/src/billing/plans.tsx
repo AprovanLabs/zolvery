@@ -32,6 +32,7 @@ import {
   type Subscription,
   signInPath,
   specOf,
+  usageWords,
 } from 'zolvery/platform';
 import { leave, nextPath, query } from '../account/parts';
 import { useAction } from '../app/actions';
@@ -75,7 +76,11 @@ function usePerks(c: PlanConfig, plans: readonly Plan[]) {
 function Used({ c }: { c: PlanConfig }) {
   const e = useEntitlements();
   useEffect(() => void renewEntitlements(), []);
-  const rows = ALLOWANCES.filter((a) => e?.usage[a] && listed(c, a));
+  // Quiet bounds show once half of them is used.
+  const rows = ALLOWANCES.filter((a) => {
+    const u = e?.usage[a];
+    return u && listed(c, a) && (!specOf(a).quiet || u.used * 2 >= u.most);
+  });
   if (!e || !rows.length) return null;
   return (
     <section className="plan-use" aria-label="Your usage">
@@ -85,7 +90,7 @@ function Used({ c }: { c: PlanConfig }) {
           const { used, most } = e.usage[a]!;
           return (
             <li key={a}>
-              <span>{specOf(a).label}</span>
+              <span>{usageWords(a)}</span>
               <small>
                 {number.format(used)} of {number.format(most)}
               </small>
@@ -427,7 +432,12 @@ function Shop({
       <header className="plan-hero">
         <Logo size={44} />
         <h2>Get more out of Zolvery</h2>
-        <p>Play free for as long as you like. Upgrade when you want more.</p>
+        <p>
+          {grantedBy(c, 'free', 'games.daily') === null
+            ? 'Play free for as long as you like.'
+            : 'Play free every day.'}{' '}
+          Upgrade when you want more.
+        </p>
         {both && (
           <div className="plan-every">
             <Tabs

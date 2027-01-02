@@ -528,6 +528,8 @@ function Form({
         </div>
       </Section>
 
+      {!onCancel && <Slot name="upgrade" props={{ action: 'table.matched', as: 'meter' }} />}
+
       <p className="hint seek-safe">
         <Icon name="shield" size={14} />
         <span>
@@ -537,8 +539,6 @@ function Form({
             ' Real-time games are just for fun, and your connection goes through Zolvery so nobody sees your IP address.'}
         </span>
       </p>
-
-      {!onCancel && <Slot name="upgrade" props={{ action: 'table.matched', as: 'meter' }} />}
 
       <div className="table-dock seek-dock">
         <Problem>{error ?? (spent ? null : refusal)}</Problem>

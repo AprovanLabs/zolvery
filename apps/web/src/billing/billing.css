@@ -455,6 +455,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
+  align-content: space-between;
   gap: 6px 12px;
   font-size: 14px;
 }

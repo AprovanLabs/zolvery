@@ -410,6 +410,14 @@ export function describeGrant(c: PlanConfig, plan: Plan, e: Entitlement, from: P
   };
 }
 
+/** Names the use of an allowance: "Games today". */
+export function usageWords(e: Allowance) {
+  const { label, per } = allowanceSpec(e);
+  if (!per) return label;
+  const what = label.replace(/ a (day|month)$/, '');
+  return `${what} ${per === 'day' ? 'today' : 'this month'}`;
+}
+
 /** Why no more of an allowance is left. */
 export function usedUpWords(e: Allowance, most: number) {
   const s = allowanceSpec(e);

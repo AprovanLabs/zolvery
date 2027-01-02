@@ -142,7 +142,7 @@ export const ENTITLEMENTS = {
     icon: 'clock',
     cell: 'Latest {count}',
     title: '{count} of past puzzles',
-    free: 'The last {count} of puzzles',
+    free: 'The last {count} in the archive',
     about: 'Catch up on daily puzzles from the last {count}.',
     upsell: 'With {plan}, you can play the last {count}.',
     all: {
@@ -191,7 +191,7 @@ export const ENTITLEMENTS = {
     verb: 'use',
     label: 'Voice commands a day',
     icon: 'mic',
-    about: 'Simple commands such as "cancel" and "yes" don\'t count.',
+    about: 'Say your moves in your own words. Simple commands such as "cancel" don\'t count.',
     full: "You've used today's {count}. More are available tomorrow.",
   }),
   /** Moving around the app by voice. */
@@ -222,6 +222,7 @@ export const ENTITLEMENTS = {
     icon: 'people',
     about: 'Counted when you are seated with new players.',
     full: "You've played today's {count}. You can find more players tomorrow.",
+    all: { about: 'Get matched with new players as often as you like.' },
   }),
   /** Having Zolvery's server run one's casual tables and keep their secrets, and staying off direct connections. */
   'table.private': feature(PAID, {
@@ -277,7 +278,7 @@ export const ENTITLEMENTS = {
     everywhere: true,
     quiet: true,
     verb: 'start',
-    label: 'Ranked games and replays a day',
+    label: 'Ranked games a day',
     icon: 'trophy',
     about: 'Counted when you start a ranked game or replay a past day.',
     full: "You've started as many games as you can today. Come back tomorrow.",
@@ -346,7 +347,7 @@ export const ENTITLEMENTS = {
     verb: 'keep',
     label: 'Game drafts',
     icon: 'edit',
-    about: 'Keep more of the games you make.',
+    about: 'Room for the games you are working on.',
     full: 'You can keep at most {n} games',
     upsell: 'With {plan}, you can keep {count}.',
   }),
