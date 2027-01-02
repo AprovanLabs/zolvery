@@ -106,7 +106,7 @@ function placeOf(b: Spot, text: string, how: MiniTableCue['place']): Coord {
     case 'above':
       return at(cx, b.y - 9);
     case 'below':
-      return at(cx, b.y + b.h - Math.min(b.h * 0.2, 12));
+      return at(cx, b.y + b.h - Math.min(b.h * 0.06, 4));
     case 'inside':
       return at(b.x + Math.max(w / 2, b.w * 0.18), b.y + Math.max(8, b.h * 0.2));
     default:

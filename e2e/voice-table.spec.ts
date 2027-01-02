@@ -281,7 +281,7 @@ test.describe('voice on tables and maps', () => {
       .getByRole('button', { name: /, Your,/ });
     await expect(labels()).toHaveCount(await cells.count());
     const before = await mine.count();
-    const at = await numberOf(mine.first(), 0.5, 0.82);
+    const at = await numberOf(mine.first(), 0.5, 0.94);
     expect(await propose(`place troops on ${at}`, 1)).toContain(`on ${at}`);
     await say('yes');
     const end = game().getByRole('button', { name: 'End turn' });
