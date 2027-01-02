@@ -235,4 +235,26 @@ test.describe
       await expect(room(p.page)).toBeVisible();
       await offered(p);
     });
+
+    test('an offer accepted on the iOS home screen opens the table', async ({ browser }) => {
+      const { page, api, other } = await player(browser, t.url, `${ios} ${INTERNAL_AGENT}`);
+      const app = await nativeApp(page, t.url, 'app', [...CALLS, 'refreshed'], true);
+      const wishes = { ...ANY_MATCH, games: ['chess'] };
+      await post(api, '/matchmaking', wishes);
+      await page.goto('/');
+      await expect(page.getByRole('link', { name: /Looking for players/ })).toBeVisible();
+      await post(other, '/matchmaking', wishes);
+      const offer = page.getByRole('dialog', { name: 'Players found' });
+      await expect(offer).toBeVisible(soon);
+      const theirs: MatchSearch = await (
+        await other.get('/api/matchmaking', { headers: ON_WEB })
+      ).json();
+      if (theirs.state.kind !== 'offer') throw new Error('No offer');
+      await offer.getByRole('button', { name: 'Accept' }).click();
+      await expect(page.getByText('Waiting for 1 more player')).toBeVisible();
+      await post(other, '/matchmaking/answer', { offer: theirs.state.offer.id, accept: true });
+      await expect
+        .poll(() => app.all('openApp').some((a) => a.path.startsWith('/table/')), soon)
+        .toBe(true);
+    });
   });
