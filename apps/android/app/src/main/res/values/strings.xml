@@ -51,4 +51,9 @@
   <string name="age_retry">Try again</string>
   <string name="age_close">Close</string>
   <string name="age_no_store">Couldn\'t open the Play Store</string>
+  <string name="alerts_channel">Turns and invitations</string>
+  <string name="alerts_off_title">Notifications are off for Zolvery</string>
+  <string name="alerts_off_text">Allow them in your device\'s settings to hear when it\'s your turn.</string>
+  <string name="alerts_settings">Open settings</string>
+  <string name="alerts_later">Not now</string>
 </resources>

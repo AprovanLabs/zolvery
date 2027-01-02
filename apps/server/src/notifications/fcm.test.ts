@@ -13,6 +13,7 @@ import { signIn } from '../auth/testing';
 import { BUDGET } from '../core/config';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
+import privacy from '../privacy';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
 import { notificationsFeature } from '.';
@@ -227,7 +228,12 @@ describe('linking an app', () => {
   };
   const wait = BUDGET.notifications.waitMs;
   const start = (e?: NodeJS.ProcessEnv) =>
-    arena({ rally }, ['ann', 'bob'], [tables, moderation, notificationsFeature(web, google)], e);
+    arena(
+      { rally },
+      ['ann', 'bob'],
+      [tables, moderation, privacy, notificationsFeature(web, google)],
+      e,
+    );
   const link = async (who: string, o: object) => (await a.as(who)('/notifications/link', o)).body;
   const claim = (o: object) => a.as(null)('/notifications/claim', o);
   const state = async (who: string) => (await a.as(who)('/notifications')).body;
@@ -249,11 +255,16 @@ describe('linking an app', () => {
     await a.close();
   });
 
+  it('is disclosed on the privacy page', async () => {
+    expect((await a.as(null)('/privacy')).body.firebase).toBe(true);
+  });
+
   it('stays away until configured', async () => {
     await a.close();
     a = await start();
     const p = phone();
     expect((await state('ann')).transports).toEqual(['web']);
+    expect((await a.as(null)('/privacy')).body.firebase).toBeUndefined();
     expect((await a.as('ann')('/notifications/link', { challenge: p.challenge })).status).toBe(404);
     expect((await claim({ verifier: p.verifier })).status).toBe(404);
   });

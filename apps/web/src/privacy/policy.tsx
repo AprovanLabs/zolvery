@@ -12,6 +12,7 @@ export function usePrivacy(): {
   plans: boolean;
   widgets: boolean;
   watch: boolean;
+  firebase?: boolean;
   emailStays: boolean;
   voice?: PrivacyContact['voice'];
   voiceTotals?: boolean;
@@ -28,6 +29,7 @@ export function usePrivacy(): {
       plans: !!loaded.data.plans,
       widgets: !!loaded.data.widgets,
       watch: !!loaded.data.watch,
+      firebase: !!loaded.data.firebase,
       emailStays: !!loaded.data.emailStays,
       voice: loaded.data.voice,
       voiceTotals: !!loaded.data.voiceTotals,

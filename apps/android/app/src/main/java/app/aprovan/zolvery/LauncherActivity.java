@@ -31,6 +31,7 @@ public class LauncherActivity
 
     private static final String SHELL = "shell";
     private static final String ANDROID = "android";
+    private static final String ALERT = "app.aprovan.zolvery.ALERT";
 
     /** The longest a link waits for this activity to appear before going to the browser. */
     static final long SETTLE_MS = 5000;
@@ -61,7 +62,16 @@ public class LauncherActivity
             finish();
             return;
         }
-        elsewhere = AppLinks.keeps(this, called) ? null : AppLinks.inBrowser(this, called);
+        if (Push.calls(called)) {
+            setIntent(new Intent(getIntent()).setData(null).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            super.onCreate(savedInstanceState);
+            String code = Push.code(called);
+            // Stays in the caller's task, over the page that asked.
+            if (savedInstanceState == null && code != null) startActivity(PushActivity.intent(this, code));
+            finish();
+            return;
+        }
+        elsewhere = getIntent().getBooleanExtra(ALERT, false) || AppLinks.keeps(this, called) ? null : AppLinks.inBrowser(this, called);
         if (elsewhere != null) {
             boolean waits = AppLinks.handedOver(getReferrer(), elsewhere);
             // Keeps the library from opening this again in a task of its own, or from
@@ -138,6 +148,11 @@ public class LauncherActivity
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    /** Opens the page a notification is about, through the age check. */
+    static Intent alerting(Context context, String path) {
+        return opening(context, path).putExtra(ALERT, true);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -166,7 +181,10 @@ public class LauncherActivity
     @Override
     protected void onRestart() {
         super.onRestart();
-        if (launched) GameWidget.refresh(this);
+        if (launched) {
+            GameWidget.refresh(this);
+            Push.look(this);
+        }
     }
 
     @Override
@@ -196,11 +214,12 @@ public class LauncherActivity
         if (isFinishing()) return;
         launched = true;
         launchTwa();
+        Push.look(this);
     }
 
     @Override
     protected Uri getLaunchingUrl() {
-        return marked(super.getLaunchingUrl());
+        return Push.marked(this, marked(super.getLaunchingUrl()));
     }
 
     /**
@@ -227,7 +246,10 @@ public class LauncherActivity
             @Override
             public void onNavigationEvent(int event, Bundle extras) {
                 // The player may have moved in the app.
-                if (event == TAB_HIDDEN) GameWidget.refresh(getApplicationContext());
+                if (event == TAB_HIDDEN) {
+                    GameWidget.refresh(getApplicationContext());
+                    Push.look(getApplicationContext());
+                }
             }
         };
     }

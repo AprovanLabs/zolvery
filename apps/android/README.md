@@ -6,7 +6,7 @@ Its application id is `app.aprovan.zolvery`, for test builds and Google Play ali
 
 ## What it shows
 
-`LauncherActivity` adds `shell=android` to every address it opens. The site then offers only the [phone apps' catalog](../../docs/app-contract.md#admitting-a-game) and sells nothing, for that visit and for later windows the app opens from a notification. Signed-in moderators also get [moderation and unlisting](../../docs/app-contract.md#inside-the-apps). The app has no native bridge: Chrome supplies sharing, notifications, and haptics.
+`LauncherActivity` adds `shell=android` to every address it opens. The site then offers only the [phone apps' catalog](../../docs/app-contract.md#admitting-a-game) and sells nothing, for that visit and for later windows the app opens from a notification. Signed-in moderators also get [moderation and unlisting](../../docs/app-contract.md#inside-the-apps). The app has no native bridge: Chrome supplies sharing and haptics.
 
 When a page can't load, such as on a first start without a connection, the player sees Chrome's error page and can try again.
 
@@ -60,7 +60,7 @@ The app can't read the session in Chrome. Choosing **Latest game** in the picker
 
 `WidgetPicker` answers the page's one request for the list natively, at the widget's level and with the key when there is one. The player's matches appear there and the key never enters the WebView.
 
-A widget showing a match refreshes when a notification passes through `DelegationService`, when the player leaves the site, when they tap an idle cell, and on a timer that `WidgetJob` keeps at the server's interval, at least 15 minutes apart. Where the age check applies, these refreshes run only within 30 minutes of a pass in the app or the widget. Otherwise the board stays as it was until the next tap.
+A widget showing a match refreshes when a notification arrives, when the server wakes it through FCM, when the player leaves the site, when they tap an idle cell, and on a timer that `WidgetJob` keeps at the server's interval, at least 15 minutes apart. Where the age check applies, these refreshes run only within 30 minutes of a pass in the app or the widget. Otherwise the board stays as it was until the next tap.
 
 ### Mini mode in the widget
 
@@ -138,7 +138,15 @@ The manifest claims every page on the host, because Chrome hands notifications t
 
 ## Notifications
 
-`enableNotifications` in `twa-manifest.json` has the app show the site's [notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
+When the server offers [FCM](../server/src/notifications/README.md#fcm), the app receives and shows [notifications](../server/src/notifications/README.md) itself. The build holds no Firebase configuration. The server supplies it, so nothing here changes to turn FCM on or off.
+
+- `Push` keeps a random secret in storage left out of backups and adds its digest to each page as `push`. The site's switch approves that digest and hands the approval to `PushActivity`, which runs the age check, asks Android for permission, and links the device. [The app contract](../../docs/app-contract.md#linking-the-android-app) has the steps.
+- `Courier` starts Firebase only after the player opts in. `FirebaseInitProvider` is removed and automatic registration is off. The app registers by Firebase installation ID.
+- On launch and when the player leaves the site, `Push` checks with the server. A device that already may show notifications moves over from web push without asking. Turning notifications off unregisters the device and deletes the installation. After sign-out the registration waits up to 30 days, so signing in again needs no tap.
+- `PushService` decrypts each alert with `Seal` and `Alerts` shows it on the app's own channel. A tap opens `LauncherActivity`, through the age check.
+- While notifications are on, widget requests carry the installation ID so the server can wake widgets.
+
+Devices without Google Play services, servers without FCM, and a device where linking failed in the last day use web push through Chrome. `enableNotifications` in `twa-manifest.json` has the app show the site's [notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
 
 ## Before a store listing
 
@@ -147,7 +155,7 @@ Upload the bundle by hand in Play Console. A public listing also needs these:
 - **Privacy policy:** `/privacy` on the site. Set `PRIVACY_CONTACT` on the server to give it a private contact.
 - **Account deletion URL:** `/account`, where players delete their account. The page explains the steps before sign-in, and the privacy page describes what remains.
 - **Terms of use:** `/terms`. Players accept them before sharing anything.
-- **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
+- **Data safety:** the privacy page lists what the server keeps. Backups hold the same data. Firebase Cloud Messaging collects an installation ID, the app's version, and basic device details only for players who turn notifications on.
 - **User content:** players share display names, profile pictures, scores, and things they build from fixed pieces. Signed-in players can report and block other players. Moderators review reports at `/moderation`, on the web or in the app. Players never see those pages in the app.
 - **Age assurance:** the [age check](#age-check) runs on the device and adds nothing to Data safety.
 - **Content rating:** it covers the games admitted to the phone apps. Check it before admitting a game with gambling, violence, or content players write or draw.
