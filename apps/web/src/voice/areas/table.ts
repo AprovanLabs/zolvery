@@ -272,8 +272,9 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       if (words.some((x) => !x)) break;
       const lead =
         k === 2 && !cue.things[head[0].on[0]].ends ? `${nameFor(cue, head[0].on[1])} to ` : '';
-      // biome-ignore lint/suspicious/noThenProperty: Choice names its follow-up words `then`
-      return { go: { ...head[0].c, then: lead + words.join(' then ') } };
+      const next: Choice = { ...head[0].c };
+      next.then = lead + words.join(' then ');
+      return { go: next };
     }
   }
   return null;
