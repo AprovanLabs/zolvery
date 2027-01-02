@@ -68,7 +68,7 @@ export default video({
   parts: [
     { take: 'a', cap: "You don't know who holds that ace" },
     { take: 'b', cap: 'Playing that ace reveals your partner' },
-    { take: 'c', cap: 'This trick takes you past 71 points' },
+    { take: 'c', cap: 'This trick makes your bid of 71' },
   ],
   find: { moments: look(cfg, shots) },
 });

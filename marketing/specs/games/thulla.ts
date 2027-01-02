@@ -30,12 +30,12 @@ const shots: Record<string, Scene> = {
 };
 
 export default video({
-  hook: 'Stick the highest card with the whole pile',
+  hook: 'The highest card can get stuck with the pile',
   caption: 'Thulla is a Punjabi card game for 3 to 8 players, also called Getaway. The last one holding cards loses.',
   takes: takes(cfg, shots),
   parts: [
-    { take: 'a', cap: 'Everyone follows, so the cards go away' },
-    { take: 'b', cap: 'No diamonds, so stick them with your ace' },
+    { take: 'a', cap: 'Nobody picks up when all follow suit' },
+    { take: 'b', cap: 'Out of diamonds, so they take the pile' },
     { take: 'c', cap: 'Play under the king to get away first' },
   ],
   find: { moments: look(cfg, shots) },
