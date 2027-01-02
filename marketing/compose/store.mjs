@@ -28,12 +28,21 @@ const DRAFT_MARK = 'DRAFT · do not upload';
 const COMMON = String.raw`\$\d|\b(free|prices?|pricing|browser|website|web app|windows|desktop|for kids|for children|#1|number one|wordle|gamepigeon|scrabble|monopoly|catan|connect ?(4|four)|othello|battleship|yahtzee|uno|boggle|pictionary|taboo|heads up|stratego|avalon|jenga|mastermind|trivial pursuit|codenames|ticket to ride|new york times|nyt|github|open source)\b|\b[a-z0-9-]+\.(com|app|io|net|org)\b|https?:|©`;
 const limits = (more) => new RegExp(`${COMMON}|\\b(${more})\\b`, 'i');
 
+const shaped = (shape, what) => (name, w, h) => (Math.abs(w / h / shape - 1) > 0.03 ? [`${name} is ${w}×${h}, which isn't a full ${what} screen`] : []);
+const APPLE = { name: 'App Store', most: { screenshots: 10, imessage: 5, previews: 3 }, offLimits: limits('android|google|play store') };
+// One line of headline over a 13-inch iPad held sideways.
+const PAD = { lines: 1, round: 0.022, side: 120, mock: [1032, 774, 28] };
+
 /** What each store takes. */
 const STOREFRONTS = {
-  apple: {
-    name: 'App Store', screens: SCREENS, most: { screenshots: 10, imessage: 5, previews: 3 },
-    offLimits: limits('android|google|play store'),
-    odd: (name, w, h) => (Math.abs(w / h / (1206 / 2622) - 1) > 0.03 ? [`${name} is ${w}×${h}, which isn't a full iPhone portrait screen`] : []),
+  apple: { ...APPLE, screens: SCREENS, odd: shaped(1206 / 2622, 'iPhone portrait') },
+  // The 13-inch iPad set of the same listing. Apple moves a preview whose orientation differs
+  // from the screenshots' to another part of the page, so both are landscape.
+  ipad: {
+    ...APPLE, screens: { 'ipad-13': [2752, 2064] }, preview: { ...PREVIEW, w: 1600, h: 1200 },
+    odd: shaped(4 / 3, 'iPad landscape'), apart: true,
+    look: { ...PAD, top: 26, gap: 10, label: 22, size: 46, below: 22, foot: 30 },
+    moving: { ...PAD, top: 36, gap: 0, label: 0, size: 50, below: 30, foot: 36 },
   },
   // https://support.google.com/googleplay/android-developer/answer/9866151
   google: {
@@ -94,12 +103,14 @@ export function lineup(store, { scenes, screenshots = [], preview, device = {} }
 }
 
 /**
- * store:       'apple' (default) or 'google'.
+ * store:       'apple' (default), 'ipad', or 'google'.
  * captures:    { name: { show, slug?, sound?, standIn, file?, still?, take? } }  What to capture on the device, and what stands in for drafts.
  *              `file` names a device capture's file when it differs from the capture's name.
  *              `still` and `take` name a whole screen the toolkit records itself, in place of a device capture.
- *              `timing` ({ from, to, speed, at, sfx, gain }) cuts that take, as cuts.json does for a device recording.
- * screenshots: [{ name, shot, head, at?, kicker?, alt? }]  `alt` describes the image and goes in the report.
+ *              `timing` ({ from, to, speed, seg, at, sfx, gain }) cuts that take, as cuts.json does for a device recording.
+ *              `seg` joins several stretches, [[from, to, relative speed], ...].
+ * screenshots: [{ name, shot, head, at?, crop?, kicker?, alt? }]  `alt` describes the image and goes in the report.
+ *              `crop` ([x, y, w, h], shares of the screen) shows part of it larger. cuts.json can set it too.
  * imessage:    the same, for the App Store for iMessage.
  * previews:    { name: { music, scenes: [{ shot, beats, head, from?, to?, speed?, enter? }], transition?, end? } }
  *              `transition` is 'push' (default) or 'cut', and a scene's `enter` picks its own (transitions.mjs).
@@ -152,16 +163,16 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     offered(s.shot, c.slug);
     altFits(s.name, s.alt);
     let clip;
-    const at = k.at ?? s.at ?? k.from ?? 0;
+    const at = k.at ?? s.at ?? k.from ?? 0, crop = k.crop ?? s.crop;
     if (c.take && !c.still) {
       const m = meta(c.take), w = m.clip.width, h = m.clip.height;
       warn.push(...odd(s.shot, w, h));
-      clip = { src: frame(c.take, frameOf(m, at, 0, FPS)), w, h };
+      clip = { src: frame(c.take, frameOf(m, at, 0, FPS)), w, h, crop };
     } else if (c.still || image(fileOf(s.shot)) || recording(fileOf(s.shot))) {
       const m = c.still || image(fileOf(s.shot)) ? null : meta(importRecording(fileOf(s.shot)));
       const name = c.still ?? importImage(fileOf(s.shot), m ? +(frameOf(m, at, 0, FPS) / FPS).toFixed(3) : 0), { w, h } = still(name);
       warn.push(...odd(s.shot, w, h));
-      clip = { src: pic(name), w, h };
+      clip = { src: pic(name), w, h, crop };
     } else clip = standIn(s.shot, s, false);
     const tag = s.kicker ? { kicker: s.kicker } : c.slug && !s.brand ? { slug: c.slug, name: nameOf(c.slug) } : {};
     return { screen: { ...clip, ...tag, head: s.head, size: s.size }, warn };
@@ -179,12 +190,12 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
       if (!c.take && !recording(fileOf(shot))) return { ...s, ...standIn(shot, {}, true) };
       const k = timing(shot), take = c.take ?? importRecording(fileOf(shot)), m = meta(take);
       warn.push(...odd(shot, m.clip.width, m.clip.height));
-      const o = { from, to, speed, ...Object.fromEntries(['from', 'to', 'speed', 'gain'].filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) };
+      const o = { from, to, speed, ...Object.fromEntries(['from', 'to', 'speed', 'gain', 'seg'].filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) };
       const a = frameOf(m, o.from, 0, FPS), b = frameOf(m, o.to, m.frames - 1, FPS);
       const need = s.beats * beat;
       if (s.head && need < 1.9) warn.push(`"${s.head}" shows for only ${need.toFixed(1)}s`);
-      // An explicit end fits the stretch to the scene. Otherwise play in real time.
-      const fit = o.to !== undefined && o.speed === undefined;
+      // An explicit end, or several stretches, fit to the scene. Otherwise play in real time.
+      const fit = !!o.seg || (o.to !== undefined && o.speed === undefined);
       if (!fit && (b - a) / FPS / (o.speed ?? 1) < need - 0.25) warn.push(`${shot} has ${((b - a) / FPS).toFixed(1)}s of footage for a ${need.toFixed(1)}s scene, so its last frame holds`);
       // The toolkit's own takes carry the game's sounds.
       const sfx = c.take ? s.sfx ?? k.sfx : k.sfx ?? (c.sound ? m.onsets.map((f) => [f / FPS, c.sound, 0.7]) : []);
@@ -253,5 +264,7 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
     }
     return [...want.values()].map((e) => ({ ...e, found: e.video ? recording(e.name) : image(e.name) ?? recording(e.name) }));
   };
-  return { stills, videos, device: { shotList, ready: !!DEVICE || DRAFT, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
+  // A set kept `apart` has captures of its own, so `render all --captures` takes it only when they are all there.
+  const ready = DRAFT || (!!DEVICE && (!R.apart || shotList().every((s) => s.found)));
+  return { stills, videos, device: { shotList, ready, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
 }

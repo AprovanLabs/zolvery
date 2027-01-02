@@ -6,7 +6,7 @@ import { wristSounds } from '../kit/wrist.mjs';
 import { plan } from '../audio/music.mjs';
 import { frameOf, meta, pic } from './takes.mjs';
 
-const LOOK = { watch: true, top: 210, gap: 0, label: 0, size: 104, lines: 2, below: 50, foot: 360, side: 340 };
+const LOOK = { cased: 'watch', top: 210, gap: 0, label: 0, size: 104, lines: 2, below: 50, foot: 360, side: 340 };
 const END = { head: 'Quick games on your Apple Watch', sub: 'Free. No ads.' };
 
 /**

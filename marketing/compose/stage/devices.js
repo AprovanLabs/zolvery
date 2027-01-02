@@ -29,8 +29,8 @@ function devices(parent, scene, W, H) {
     const holder = stage.appendChild(el('div', 'abs', '', { left: 0, top: 0 }));
     let dev, sw, sh, ox = 0, oy = 0;
     if (d.kind === 'watch') {
-      ox = oy = w * RIM; sw = w + 2 * ox; sh = h + 2 * oy;
-      dev = wrist(holder, [clip], { x: 0, y: 0, w: sw, h: sh });
+      ox = oy = w * CASES.watch.rim; sw = w + 2 * ox; sh = h + 2 * oy;
+      dev = cased('watch', holder, [clip], { x: 0, y: 0, w: sw, h: sh, ar: w / h });
     } else {
       dev = handset(holder, clip, { x: 0, y: 0, w, h }); sw = w; sh = h;
     }

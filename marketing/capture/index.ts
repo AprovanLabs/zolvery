@@ -4,6 +4,7 @@ export * from './phone';
 export * from './plays';
 export * from './sim';
 export * from './spec';
+export { takeScene } from './take';
 export * from './moments';
 export * as app from './app';
 export { runs, prompt } from '../kit/runs.mjs';

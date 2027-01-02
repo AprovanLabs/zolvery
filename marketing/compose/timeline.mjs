@@ -161,7 +161,7 @@ const OFF = /\b((for|play|is|it.s|totally|100%) free|free (to play|game|online|a
 
 // Labels from the code or the board that nobody says aloud.
 const LABEL = /\b(goat|piece|player|seat|unit|token|pawn|tile|cell|pile|stack|slot|guard|enemy|rival|suspect|node|zone|region|lane|column|row|team|bot|npc|opponent) ?\d+\b/i;
-const IDENT = /\b[a-z]+[A-Z]\w*\b|\b[a-z]+_\w+\b/;
+const IDENT = /\b(?!i(Pad|Phone|Message)s?\b)[a-z]+[A-Z]\w*\b|\b[a-z]+_\w+\b/;
 
 function copy(kind, text, warn) {
   if (!text?.trim()) { warn.push(`missing ${kind}`); return; }

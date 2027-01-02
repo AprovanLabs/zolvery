@@ -24,14 +24,14 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, themes, ai-beta, app-store, play-store, watch, watch-games, widget-games, games), an id (launch/trailer), a unique
+Targets: a set (launch, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>, widget-games/<any mini game>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
 Options:
   --games <n>            Catalog size shown in copy
   --stores ios|both|off  Store badges on end cards: App Store only, with Google Play, or none
-  --captures <dir>       Folder of device screenshots and recordings for app-store or watch
+  --captures <dir>       Folder of device screenshots and recordings for app-store, ipad-store, or watch
   --draft                Stand in for missing device captures and mark the output as a draft
   --recapture            Record takes again even when cached
   --only videos|stills   Limit a set to one kind
@@ -122,10 +122,11 @@ function gif(src, file, start = 0, length = 12) {
 
 /** Device captures the items need. */
 const shotsFor = (list) => [...Map.groupBy(list.filter((i) => i.device), (i) => i.device)].flatMap(([d, l]) => d.shotList(l.map((i) => i.name)));
-const shotLine = (s) => `${s.found ? 'have   ' : 'missing'}  ${(s.name + (s.video ? '.mov' : '.png')).padEnd(24)} ${s.show}`;
+const shotLine = (s) => `${s.found ? 'have   ' : 'missing'}  ${(s.name + (s.video ? '.mov' : '.png')).padEnd(30)} ${s.show}`;
 
 async function produce(mode) {
-  let list = select(await load(), rest);
+  const items = await load();
+  let list = select(items, rest);
   if (resume) list = list.filter((i) => !existsSync(fileOf(i)));
   if (mode === 'preview') list = list.filter((i) => i.kind === 'videos' || rest.some((t) => i.id.endsWith(t)));
   const lacking = shotsFor(list.filter((i) => !i.device?.draft)).filter((s) => !s.found);
@@ -147,6 +148,12 @@ async function produce(mode) {
   }
   list = list.filter((i) => { const m = wants.get(i.id).filter((n) => missing.has(n)); if (m.length) { console.error(`${i.id}: could not record ${m.join(', ')}`); failed.push(i.id); } return !m.length; });
   if (mode !== 'capture') {
+    // A store folder holds one numbered set, so drop screenshots an earlier order left behind.
+    if (mode === 'render') for (const d of new Set(list.filter((i) => i.device && i.kind === 'stills').map((i) => dirname(fileOf(i))))) {
+      if (!existsSync(d)) continue;
+      const kept = new Set([...items.values()].map((i) => fileOf(i)));
+      for (const f of readdirSync(d)) if (/^\d\d-.*\.png$/.test(f) && !kept.has(`${d}/${f}`)) rmSync(`${d}/${f}`);
+    }
     // Stills first, so a long batch shows something early.
     for (const i of [...list.filter((i) => i.kind === 'stills'), ...list.filter((i) => i.kind === 'videos')]) {
       try {

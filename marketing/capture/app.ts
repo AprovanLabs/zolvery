@@ -10,6 +10,7 @@ import { ANDROID_SHELL, BRIDGE_HANDLER, BRIDGE_VERSION, IOS_AGENT, SHELL_PARAM, 
 import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
+import { PHONES } from '../kit/phones.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
 import { ease, type Surround } from './lib';
 import { clockScript, extend, grabber, recorder } from './recorder';
@@ -73,14 +74,18 @@ async function signIn(p: Page, code: string, name = code) {
 /**
  * Opens the app as a signed-in person, or as a guest when `name` is null.
  * `maker` invites them to the AI builder. `clock` installs the virtual clock for `film()`.
- * `touch` acts as a phone. `phone` ('android' or 'iphone') opens the site as that phone's app does,
+ * `touch` acts as a phone. `phone` (a name in kit/phones.mjs) opens the site as that device's app does,
  * with only the games the phone apps offer, less any slugs in `hide` and with the slugs in `first`
- * leading the list. `left` sets the minutes left before the next daily games.
+ * leading the list. `root` opens it as the catalog at the root of the iOS app's Games tab.
+ * `left` sets the minutes left before the next daily games, and `day` the date that picks what home features.
+ * With `phone`, `day` may be a function that chooses the date from the games listed.
  */
 export async function person(name: string | null, o: any = {}) {
   const b = await launch();
+  const shell = o.phone && (PHONES as any)[o.phone]?.app;
+  if (o.phone && !shell) throw new Error(`No phone named "${o.phone}"`);
   const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch,
-    ...(o.phone === 'iphone' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
+    ...(shell === 'ios' ? { userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}${BRIDGE_VERSION}` } : {}) });
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
@@ -107,17 +112,22 @@ export async function person(name: string | null, o: any = {}) {
     if (window !== window.top) return;
     const now = Date.now; Date.now = () => now() + shift;
   }, periodEnd('day', Date.now())! - Date.now() - o.left * 60000);
+  let day = o.day;
   if (o.phone) {
     const offered = await offeredGames();
     for (const slug of o.hide ?? []) offered.delete(slug);
+    const listed = (all: any[]) => {
+      const rank = (g: any) => { const i = (o.first ?? []).indexOf(g.slug); return i < 0 ? Infinity : i; };
+      const list = all.filter((g: any) => offered.has(g.slug));
+      if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
+      return list;
+    };
+    if (typeof day === 'function') day = day(listed(await get(page, '/games')));
     await page.route(/\/api\/games(\?.*)?$/, async (r) => {
       const res = await r.fetch();
-      const rank = (g: any) => { const i = (o.first ?? []).indexOf(g.slug); return i < 0 ? Infinity : i; };
-      const list = (await res.json()).filter((g: any) => offered.has(g.slug));
-      if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
-      await r.fulfill({ response: res, json: list });
+      await r.fulfill({ response: res, json: listed(await res.json()) });
     });
-    if (o.phone === 'iphone') await ctx.addInitScript({ content: iosBridge(APP) });
+    if (shell === 'ios') await ctx.addInitScript({ content: iosBridge(APP, !!o.root) });
     else {
       // Android's share sheet, which takes a link and closes.
       await ctx.addInitScript(() => { if (window === window.top) Object.defineProperty(navigator, 'share', { value: async (d: any) => void (window as any).got.push(d.url) }); });
@@ -125,7 +135,7 @@ export async function person(name: string | null, o: any = {}) {
       await page.goto(`/?${SHELL_PARAM}=${ANDROID_SHELL}`);
     }
   }
-  if (o.day) await page.route('**/api/session', async (r) => { const res = await r.fetch(); const j = await res.json(); j.day = o.day; await r.fulfill({ response: res, json: j }); });
+  if (day) await page.route('**/api/session', async (r) => { const res = await r.fetch(); const j = await res.json(); j.day = day; await r.fulfill({ response: res, json: j }); });
   return page;
 }
 
@@ -133,9 +143,9 @@ export async function person(name: string | null, o: any = {}) {
 const IOS_CALLS = ['hello', 'route', 'ready', 'sessionChanged', 'share', 'unavailable', 'close', 'openApp', 'openOutside', 'haptic', 'appTransaction',
   'pushState', 'enablePush', 'disablePush', 'badge', 'seen', 'orientation'];
 /** Stands in for the iOS app on bridge v2 (docs/app-contract.md). */
-function iosBridge(origin: string) {
-  const host = { v: BRIDGE_VERSION, origin, surface: 'app', platform: 'ios', build: '1.0 (1)' };
-  const says = { hello: { v: BRIDGE_VERSION, capabilities: IOS_CALLS, style: 'expanded' }, share: { outcome: 'sent' }, appTransaction: { jws: null },
+function iosBridge(origin: string, root: boolean) {
+  const host = { v: BRIDGE_VERSION, origin, surface: 'app', platform: 'ios', build: root ? '1.1 (1)' : '1.0 (1)', ...(root ? { root } : {}) };
+  const says = { hello: { v: BRIDGE_VERSION, capabilities: root ? [...IOS_CALLS, 'refreshed'] : IOS_CALLS, style: 'expanded' }, share: { outcome: 'sent' }, appTransaction: { jws: null },
     pushState: { state: 'off' }, enablePush: { state: 'on' }, disablePush: { state: 'off' } };
   return `if (window === window.top) {
     window.__zolveryHost = ${JSON.stringify(host)};

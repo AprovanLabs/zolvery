@@ -14,7 +14,7 @@ const saved = DEVICE && `${DEVICE}/catalog.json`;
 export const OFFERED = saved && existsSync(saved) ? new Set(json(saved).games.map((g) => g.slug)) : null;
 
 const IMAGES = ['.png', '.jpg', '.jpeg'], VIDEOS = ['.mov', '.mp4', '.m4v'];
-/** Recordings are kept no wider than this. Screenshots keep their full size. */
+/** Recordings are kept no larger than this on their short side. Screenshots keep their full size. */
 const WIDEST = 1080;
 const LONGEST = 120;
 // Simulator recordings have a variable frame rate and stop on the last change, so hold that frame.
@@ -92,7 +92,7 @@ function extract(file, take, from, length) {
   const d = fresh(take);
   // A recorder that says how long it ran gets its last frame held that long.
   const steady = length ? `fps=${FPS},tpad=stop_mode=clone:stop_duration=${length}` : STEADY;
-  ff('-i', file, '-t', Math.min(LONGEST, length ?? LONGEST), '-an', '-vf', `${steady},scale='min(${WIDEST},iw)':-2:flags=lanczos`, '-q:v', 2, '-start_number', 0, `${d}/%05d.jpg`);
+  ff('-i', file, '-t', Math.min(LONGEST, length ?? LONGEST), '-an', '-vf', `${steady},scale='if(gt(iw,ih),-2,min(${WIDEST},iw))':'if(gt(iw,ih),min(${WIDEST},ih),-2)':flags=lanczos`, '-q:v', 2, '-start_number', 0, `${d}/%05d.jpg`);
   const frames = readdirSync(d).filter((f) => f.endsWith('.jpg')).length;
   if (!frames) throw new Error(`${file} has no frames`);
   const [w, h] = probe(`${d}/00000.jpg`, 'stream=width,height').split(',').map(Number);
