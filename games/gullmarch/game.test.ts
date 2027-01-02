@@ -99,7 +99,7 @@ describe('gullmarch', () => {
       seed: 'pair',
       settings: { both: true, symmetric: false },
     });
-    const { map, owner, troops } = structuredClone(m.state);
+    const { map, owner, troops } = JSON.parse(JSON.stringify(m.state)) as State;
     expect((await m.summary(summary))?.note).toBe(`Game 1 of 2, round 1 of ${ROUNDS}`);
     for (let k = 0; k < ROUNDS * 2; k++)
       await m.move(['order', { place: m.state.owner.indexOf(m.state.turn), end: true }]);
