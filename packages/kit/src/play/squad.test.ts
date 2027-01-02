@@ -56,6 +56,9 @@ describe('squad', () => {
       choice: true,
       extra: 'Each side also has a computer goalie.',
     });
+    expect(usual.manifest.settings.squad).toMatchObject({
+      options: [{ label: 'Switch players' }, { label: 'Keep permanent' }],
+    });
     expect(usual.match.settings).toEqual({ squad: 'switch' });
     expect(usual.state.squad).toBeUndefined();
 

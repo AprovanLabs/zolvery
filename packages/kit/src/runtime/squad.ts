@@ -8,7 +8,9 @@ import type { Manifest, ManifestSquad } from './protocol';
 export const SQUAD = 'squad';
 export const SQUAD_CONTROLS: readonly SquadControl[] = ['switch', 'fixed'];
 export const SQUAD_LABEL = 'Computer teammates';
-export const SQUAD_NAMES: Record<SquadControl, string> = {
+// Compiled into every game with a squad, so changing these words would close
+// their open matches. People see `SQUAD_NAMES` from `squad-names.ts`.
+const SQUAD_NAMES: Record<SquadControl, string> = {
   switch: 'Switch into them',
   fixed: 'Keep permanent',
 };

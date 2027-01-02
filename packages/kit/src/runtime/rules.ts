@@ -32,6 +32,7 @@ import {
 } from './protocol';
 import { withSquad } from './squad';
 import { createSquadGuest } from './squad-engine';
+import { nameSquad } from './squad-names';
 import {
   checkSummary,
   createSummary,
@@ -160,7 +161,7 @@ function keep(before: Match, after: any, seq: number, step: number, regrouped = 
 type Guard<K extends Operation> = (out: any, input: Operations[K]['in']) => Operations[K]['out'];
 
 const guards: { [K in Operation]: Guard<K> } = {
-  describe: (out) => withSquad(normalizeManifest(out), out.squad),
+  describe: (out) => nameSquad(withSquad(normalizeManifest(out), out.squad)),
   start: (out, c) => {
     check(isObject(out) && isObject(out.settings), 'The rules returned no match');
     const base: Match = {

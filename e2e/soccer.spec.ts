@@ -105,7 +105,7 @@ test('keeps one player beside permanent teammates in Soccer @phone', async ({ pa
   await expect(page.getByText('You and 2 computer teammates')).toBeVisible();
   await expect(page.getByText('3 computer opponents')).toBeVisible();
   const mates = page.getByRole('group', { name: 'Computer teammates' });
-  await expect(mates.getByRole('button', { name: /Switch into them/ })).toHaveAttribute(
+  await expect(mates.getByRole('button', { name: /Switch players/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
