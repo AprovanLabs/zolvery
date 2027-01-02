@@ -104,9 +104,8 @@ export function lineup(store, { scenes, screenshots = [], preview, device = {} }
 
 /**
  * store:       'apple' (default), 'ipad', or 'google'.
- * captures:    { name: { show, slug?, sound?, standIn, file?, optional?, still?, take? } }  What to capture on the device, and what stands in for drafts.
+ * captures:    { name: { show, slug?, sound?, standIn, file?, still?, take? } }  What to capture on the device, and what stands in for drafts.
  *              `file` names a device capture's file when it differs from the capture's name.
- *              `optional` lists a device screenshot in the shot list even while the set leaves it out.
  *              `still` and `take` name a whole screen the toolkit records itself, in place of a device capture.
  *              `timing` ({ from, to, speed, seg, at, sfx, gain }) cuts that take, as cuts.json does for a device recording.
  *              `seg` joins several stretches, [[from, to, relative speed], ...].
@@ -256,17 +255,16 @@ export function storefront({ store = 'apple', captures, screenshots = [], imessa
 
   /** Every capture the given ids need, with whether the folder has it. */
   const shotList = (ids = Object.keys(needs)) => {
-    const want = new Map(), entry = (shot) => ({ name: fileOf(shot), show: captures[shot].show, image: false, video: false, optional: !!captures[shot].optional });
-    if (ids.some((id) => id in stills)) for (const shot of Object.keys(captures)) if (captures[shot].optional) want.set(fileOf(shot), { ...entry(shot), image: true });
+    const want = new Map();
     for (const id of ids) for (const { shot, moving } of needs[id] ?? []) {
       if (recorded(captures[shot])) continue;
-      const name = fileOf(shot), e = want.get(name) ?? entry(shot);
+      const name = fileOf(shot), e = want.get(name) ?? { name, show: captures[shot].show, image: false, video: false };
       e[moving ? 'video' : 'image'] = true;
       want.set(name, e);
     }
     return [...want.values()].map((e) => ({ ...e, found: e.video ? recording(e.name) : image(e.name) ?? recording(e.name) }));
   };
   // A set kept `apart` has captures of its own, so `render all --captures` takes it only when they are all there.
-  const ready = DRAFT || (!!DEVICE && (!R.apart || shotList().every((s) => s.found || s.optional)));
+  const ready = DRAFT || (!!DEVICE && (!R.apart || shotList().every((s) => s.found)));
   return { stills, videos, device: { shotList, ready, draft: DRAFT, title: `${R.name} media${DRAFT ? ` (${DRAFT_MARK})` : ''}` } };
 }

@@ -122,14 +122,14 @@ function gif(src, file, start = 0, length = 12) {
 
 /** Device captures the items need. */
 const shotsFor = (list) => [...Map.groupBy(list.filter((i) => i.device), (i) => i.device)].flatMap(([d, l]) => d.shotList(l.map((i) => i.name)));
-const shotLine = (s) => `${s.found ? 'have    ' : s.optional ? 'optional' : 'missing '}  ${(s.name + (s.video ? '.mov' : '.png')).padEnd(30)} ${s.show}`;
+const shotLine = (s) => `${s.found ? 'have   ' : 'missing'}  ${(s.name + (s.video ? '.mov' : '.png')).padEnd(30)} ${s.show}`;
 
 async function produce(mode) {
   const items = await load();
   let list = select(items, rest);
   if (resume) list = list.filter((i) => !existsSync(fileOf(i)));
   if (mode === 'preview') list = list.filter((i) => i.kind === 'videos' || rest.some((t) => i.id.endsWith(t)));
-  const lacking = shotsFor(list.filter((i) => !i.device?.draft)).filter((s) => !s.found && !s.optional);
+  const lacking = shotsFor(list.filter((i) => !i.device?.draft)).filter((s) => !s.found);
   if (lacking.length) die(`${captures ? `Captures missing from ${captures}` : 'These need device captures. Pass --captures <dir>, or --draft to use stand-ins'}:\n${lacking.map(shotLine).join('\n')}`);
   const ix = await B.index(list.filter((i) => i.slug).map((i) => i.slug));
   const { discover } = await import('./compose/takes.mjs');

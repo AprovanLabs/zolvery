@@ -85,10 +85,9 @@ async function playTo(c: Cap, t: Take, to: number | string) {
  * A scene for a whole app screen, played from a take of a single-game video. The still shows the
  * take `at` seconds into its play or at a mark such as 's1+0.5', or its opening by default.
  */
-export function takeScene(slug: string, t: Take, { at = 0, film = true, still = true }: { at?: number | string; film?: boolean; still?: boolean } = {}): Scene {
+export function takeScene(slug: string, t: Take, { at = 0, still = true }: { at?: number | string; still?: boolean } = {}): Scene {
   const run = (act: Parameters<typeof staged>[2]) => (p: Phone) => p.inside(() => staged(slug, t, act));
-  const scene: Scene = {};
-  if (film) scene.film = run((_, go) => go(''));
+  const scene: Scene = { film: run((_, go) => go('')) };
   if (still) scene.still = run(async (c) => {
     if (at) await playTo(c, t, at);
     await c.still('');

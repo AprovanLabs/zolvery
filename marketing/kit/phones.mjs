@@ -4,11 +4,12 @@
 /**
  * `app` is the native app that hosts the page. `still` and `film` are the screen in CSS pixels.
  * `bars` is what the device and its native app draw above and below the page, in the same pixels.
- * `tablet` draws an iPad's status bar in place of an iPhone's.
+ * `tablet` draws an iPad's status bar in place of an iPhone's. `tabs` is the room the tab bar takes
+ * over the catalog at the root of the Games tab, where it replaces the back bar.
  */
 const screen = (app, w, h, still, film, bars) => ({ app, still: { w, h, dpr: still }, film: { w, h, dpr: film }, bars });
-// An iPad: 32 points of status bar over the same 36-point back bar, and the home indicator's 20.
-const PAD = { status: 32, back: 36, bottom: 20, tablet: true };
+// An iPad: 32 points of status bar over the same 36-point back bar, or the tab bar, and the home indicator's 20.
+const PAD = { status: 32, back: 36, tabs: 56, bottom: 20, tablet: true };
 
 export const PHONES = {
   // Tall enough that boards such as Hockey's stand upright over their buttons.
