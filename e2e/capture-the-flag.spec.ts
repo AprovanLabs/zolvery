@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { tablePath } from 'zolvery/platform';
-import { signIn, unique } from './people';
+import { choose, signIn, unique } from './people';
 import {
   begin,
   field,
@@ -17,6 +17,7 @@ const flag = (page: Page, side = 0) => frameOf(page).locator(`[data-flag="${side
 const base = (page: Page, side: number) => frameOf(page).locator(`[data-base="${side}"]`);
 const mine = (page: Page, side = 0) => frameOf(page).locator(`[data-on="${side}"]`);
 const timer = (page: Page, name: string) => frameOf(page).locator(`[data-timer="${name}"]`);
+const terrain = (page: Page) => frameOf(page).locator('[data-map]');
 const button = (page: Page, name: string | RegExp) => frameOf(page).getByRole('button', { name });
 
 async function tap(page: Page, name: string | RegExp) {
@@ -46,6 +47,8 @@ test('runs, dashes, and switches in Capture the Flag @phone', async ({ page, isM
   if (isMobile) expect(own.y).toBeGreaterThan(other.y);
   else expect(own.x).toBeLessThan(other.x);
   await expect(timer(page, 'match')).toContainText(/2:[23]\d/);
+  expect(Number(await terrain(page).getAttribute('data-map'))).toBeGreaterThan(0);
+  await expect(frameOf(page).locator('[data-solid]').first()).toBeAttached();
 
   await expect(flag(page)).toHaveAttribute('data-phase', 'play');
   await watchDash(page);
@@ -97,6 +100,17 @@ test('plays Capture the Flag with the mouse', async ({ page }) => {
   await expect(mine(page)).not.toHaveAttribute('data-player', '2');
 });
 
+test('plays Capture the Flag on the classic field', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play/capture-the-flag');
+  await choose(page, 'Field', 'classic');
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await begin(page);
+  await expect(frameOf(page).locator('[data-terrain="classic"]').first()).toBeAttached();
+  await expect(frameOf(page).locator('[data-solid]')).toHaveAttribute('data-solid', 'hedge');
+  expect(errors).toEqual([]);
+});
+
 test('keeps one player beside permanent teammates in Capture the Flag', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/play/capture-the-flag');
@@ -146,6 +160,10 @@ test('plays Capture the Flag online', async ({ page, browser, baseURL }) => {
     expect((await middle(base(p, side))).x).toBeLessThan((await middle(base(p, 1 - side))).x);
     await expect(timer(p, 'match')).toContainText(/[12]:\d\d/);
   }
+  // Both players get the same field.
+  const map = await terrain(page).getAttribute('data-map');
+  expect(Number(map)).toBeGreaterThan(0);
+  await expect(terrain(guest)).toHaveAttribute('data-map', map!);
   await expect(flag(guest)).toHaveAttribute('data-phase', 'play');
   await guest.keyboard.press('q');
   await expect(mine(guest, 1)).not.toHaveAttribute('data-player', '3');

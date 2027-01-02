@@ -10,7 +10,7 @@ import {
 import { play } from 'zolvery/test';
 import { choose, step } from './bot';
 import { help, MATE, plan, RAID, RESCUE, SUPPORT } from './brain';
-import { CX, clear, field, H, home, MID, RING, route, SCREEN, SIZE, W } from './field';
+import { CLASSIC, CX, clear, field, H, home, MAPS, MID, RING, SCREEN, SIZE, W } from './field';
 import { game } from './game';
 import {
   action,
@@ -21,6 +21,7 @@ import {
   FREEZE,
   flagOf,
   GRACE,
+  land,
   nextFor,
   RANGE,
   REST,
@@ -74,7 +75,7 @@ const take = (s: State, i: number) => {
 
 describe('capture the flag', () => {
   it('runs where the controls push', async () => {
-    const m = await play(game);
+    const m = await play(game, { settings: { map: 'classic' } });
     const on = m.state.seats[0].on;
     const y = m.state.p[on].y;
     const inputs: Json[][] = Array.from({ length: 90 }, () => []);
@@ -167,7 +168,7 @@ describe('capture the flag', () => {
     expect(s.p[0].x).toBeGreaterThan(SCREEN + 30);
     const to = { x: SCREEN - 80, y: MID };
     expect(clear(s.p[0].x, s.p[0].y, to.x, to.y)).toBe(false);
-    expect(route(s.p[0], to).far).toBeGreaterThan(gap(s.p[0], to));
+    expect(land(s).route(s.p[0], to).far).toBeGreaterThan(gap(s.p[0], to));
     until(s, () => gap(s.p[0], to) < 30, toPad({ ...to, pointing: true }));
   });
 
@@ -342,5 +343,77 @@ describe('computer teammates', () => {
     const s = start(3, random);
     for (let i = 0; i < 200; i++) step(s, [choose(s, 0, 'hard'), null], random);
     expect(s.p.slice(0, 3).some((p) => p.x > CX)).toBe(true);
+  });
+});
+
+describe('terrain', () => {
+  /** A match on the first generated field that `fits`. */
+  function on(fits: (m: ReturnType<typeof land>) => boolean) {
+    for (let n = 1; n < 200; n++) {
+      const seed = n * 16;
+      if (!fits(MAPS.of(seed))) continue;
+      const s = open();
+      s.map = seed;
+      for (const p of s.p) Object.assign(p, land(s).stand(p.x, p.y));
+      return s;
+    }
+    throw new Error('No such field');
+  }
+  const ground = (kind: string) => (m: ReturnType<typeof land>) =>
+    m.grounds.some((g) => g.kind === kind);
+
+  it('draws a new field each game and keeps the classic one', async () => {
+    const m = await play(game);
+    expect(m.state.map).toBeGreaterThan(0);
+    expect(land(m.state).solids.length).toBeGreaterThan(0);
+    for (const p of m.state.p) expect(land(m.state).room(p.x, p.y)).toBeGreaterThanOrEqual(SIZE);
+    const c = await play(game, { settings: { map: 'classic' } });
+    expect(c.state.map).toBe(CLASSIC);
+  });
+
+  it('slows runners in mud and speeds them on tracks', () => {
+    const speedOn = (kind: string) => {
+      const s = on(ground(kind));
+      const g = land(s).grounds.find((q) => q.kind === kind)!;
+      put(s, 0, (g.ax + g.bx) / 2, (g.ay + g.by) / 2);
+      run(s, 1, toPad({ x: 1 }));
+      return s.p[0].vx;
+    };
+    const plain = open();
+    put(plain, 0, 200, 600);
+    run(plain, 1, toPad({ x: 1 }));
+    expect(speedOn('mud')).toBeLessThan(plain.p[0].vx);
+    expect(speedOn('track')).toBeGreaterThan(plain.p[0].vx);
+  });
+
+  it('gives back a dash at a spring', () => {
+    const s = on(ground('spring'));
+    const g = land(s).grounds.find((q) => q.kind === 'spring')!;
+    put(s, 0, g.ax, g.ay);
+    s.p[0].rest = 80;
+    run(s, 1);
+    expect(s.p[0].rest).toBe(0);
+  });
+
+  it('stops tosses at tall terrain', () => {
+    const across = (m: ReturnType<typeof land>) =>
+      m.solids
+        .filter((q) => m.tall(q) && q.ax > CX + 80 && q.ax < W - 200)
+        .map((q) => ({ x: (q.ax + q.bx) / 2, y: (q.ay + q.by) / 2 }))
+        .find(
+          ({ x, y }) =>
+            y > 60 &&
+            y < H - 200 &&
+            m.room(x - 100, y) > SIZE &&
+            m.clear(x + 100, y, x + 100, y + 120, SIZE),
+        );
+    const s = on((m) => !!across(m));
+    const { x, y } = across(land(s))!;
+    take(s, 0);
+    put(s, 0, x + 100, y);
+    put(s, 1, x - 100, y);
+    expect(toss(s, 0, 1)).toBe(false);
+    put(s, 1, x + 100, y + 120);
+    expect(toss(s, 0, 1)).toBe(true);
   });
 });
