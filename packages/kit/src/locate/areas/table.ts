@@ -1,6 +1,7 @@
 // Finds and labels targets for crowded tables and maps.
 import type { MiniTableCue, MiniTableThing } from '../../mini/areas/table';
-import { EDGE, type MiniShown, SPAN } from '../../runtime/mini/check';
+import { cardName } from '../../play/cards';
+import { type MiniShown, SPAN } from '../../runtime/mini/check';
 import type { Coord, Coords } from '../coords';
 import type { Found } from '../index';
 import { IS, type Sighting, type Spot } from '../wire';
@@ -9,19 +10,13 @@ import type { LocateArea, LocateScene } from './types';
 const MOST = 80;
 const cueOf = (c: unknown) => (c && (c as MiniTableCue).things ? (c as MiniTableCue) : null);
 
-/** The target of each thing a table's cues describe, or -1. */
+/** The target of each thing a table's cues describe, */
 export function tableTargets(s: MiniShown, cue: MiniTableCue): number[] {
   const first = Math.max(
     0,
     s.parts.findIndex((p) => p.kind !== 'stats'),
   );
-  return cue.things.map((t, i) => {
-    if (typeof t.at !== 'string') return first * SPAN + (t.at ?? i);
-    const [id, key] = t.at.split(':');
-    const p = s.parts.findIndex((x) => x.id === id);
-    if (p < 0) return -1;
-    return p * SPAN + (key[0] === 'e' ? EDGE + Number(key.slice(1)) : Number(key));
-  });
+  return cue.things.map((t, i) => first * SPAN + (t.at ?? i));
 }
 
 const low = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -44,11 +39,15 @@ function spotsOf(cue: MiniTableCue, seen: Sighting): Map<number, number> {
       if (k === outer) return true;
     return false;
   };
-  const used = new Map<string, number>();
+  const holds = new Set(seen.spots.map((s) => s.within));
   const taken = new Set<number>();
   const out = new Map<number, number>();
-  const keyOf = (t: MiniTableThing) =>
-    t.find ?? (t.card || t.meld?.[0] ? `#${t.card ?? t.meld![0]}` : '');
+  const keyOf = (t: MiniTableThing) => {
+    if (t.find) return t.find;
+    const c = t.card ?? t.meld?.[0];
+    // Some cards on screen carry only their name.
+    return !c ? '' : byId.has(c) ? `#${c}` : cardName(c);
+  };
 
   const seek = (t: MiniTableThing, i: number) => {
     const key = keyOf(t);
@@ -65,11 +64,9 @@ function spotsOf(cue: MiniTableCue, seen: Sighting): Map<number, number> {
       if (exact.length) all = exact;
     }
     const outer = t.in === undefined ? undefined : out.get(t.in);
-    if (outer !== undefined) all = all.filter((k) => inside(k, outer));
-    const group = `${outer ?? ''}|${key}`;
-    const n = t.skip ?? used.get(group) ?? 0;
-    used.set(group, n + 1);
-    const k = t.skip === undefined ? all.find((x) => !taken.has(x)) : all[n];
+    // A holder drawn beside its things, such as a tab, doesn't narrow them.
+    if (outer !== undefined && holds.has(outer)) all = all.filter((k) => inside(k, outer));
+    const k = t.skip === undefined ? all.find((x) => !taken.has(x)) : all[t.skip];
     if (k === undefined) return;
     taken.add(k);
     out.set(i, k);
@@ -92,28 +89,28 @@ function paired(s: LocateScene, cue: MiniTableCue) {
   if (had?.cue === cue) return had;
   const targets = tableTargets(s.frame.shown, cue);
   const at = new Map<number, number>();
-  for (const [i, k] of spotsOf(cue, s.seen)) if (targets[i] >= 0) at.set(targets[i], k);
+  for (const [i, k] of spotsOf(cue, s.seen)) at.set(targets[i], k);
   const by = new Map(targets.map((t, i) => [t, i]));
   const made = { cue, at, by };
   cache.set(s.seen, made);
   return made;
 }
 
-const wide = (t: string) => Math.max(14, 6 + 6 * t.length);
+const wide = (t: string) => Math.max(16, 8 + 7 * t.length);
 
 function placeOf(b: Spot, text: string, how: MiniTableCue['place']): Coord {
   const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
   const w = wide(text);
+  const at = (x: number, y: number): Coord => ({ text, x, y, at: 'tag' });
   switch (how) {
     case 'above':
-      return { text, x: cx, y: b.y - 8, at: 'in' };
+      return at(cx, b.y - 9);
     case 'below':
-      return { text, x: cx, y: b.y + b.h + 6, at: 'in' };
-    case 'middle':
-      return { text, x: cx, y: cy, at: 'in' };
+      return at(cx, b.y + b.h - Math.min(b.h * 0.2, 12));
+    case 'inside':
+      return at(b.x + Math.max(w / 2, b.w * 0.18), b.y + Math.max(8, b.h * 0.2));
     default:
-      return { text, x: b.x + w / 2 - 2, y: b.y + b.h - 5, at: 'in' };
+      return at(b.x + w / 2 - 2, b.y + b.h - 6);
   }
 }
 
@@ -143,6 +140,9 @@ export const table: LocateArea = {
       else if (!spots.includes(k)) spots.push(k);
     });
     if (!spots.length) return null;
+    // Of several offers, the numbered thing tells them apart best.
+    if (cue.either && spots.length === 2 && things[0].n === undefined && things[1].n !== undefined)
+      spots.reverse();
     const travels =
       !set &&
       !cue.pairs &&
@@ -150,14 +150,14 @@ export const table: LocateArea = {
       !missed &&
       ['move', 'attack'].includes(a.icon ?? '');
     return {
-      at: spots.slice(0, 12).map((k) => [k]),
+      at: spots.slice(0, 6).map((k) => [k]),
       ...(travels ? { travels: true } : {}),
-      ...(missed || spots.length > 12 ? { partial: true } : {}),
+      ...(missed || spots.length > 6 ? { partial: true } : {}),
     };
   },
   labels(c) {
     const cue = cueOf(c);
-    return !!cue?.things.some((t) => !t.quiet && (t.tag || t.n !== undefined));
+    return !!cue?.things.some((t) => t.n !== undefined);
   },
   coords(s, base): Coords | null {
     const cue = cueOf(s.cues);
@@ -168,17 +168,15 @@ export const table: LocateArea = {
     const held: number[] = [];
     let need = 0;
     cue.things.forEach((t, i) => {
-      const text = t.quiet ? '' : (t.tag ?? (t.n === undefined ? '' : `${t.n}`));
-      if (!text || labels.length >= MOST) return;
+      if (t.n === undefined || labels.length >= MOST) return;
+      const text = `${t.n}`;
       const k = at.get(targets[i]) ?? s.spot(targets[i]);
       if (k === undefined) return;
       const b = s.seen.spots[k];
       const c = placeOf(b, text, cue.place);
       const half = wide(text) / 2;
       c.x = Math.round(Math.min(s.seen.w - half, Math.max(half, c.x)));
-      if (c.y < 7) {
-        need = Math.max(need, Math.ceil(7 - c.y));
-      }
+      if (c.y < 9) need = Math.max(need, Math.ceil(9 - c.y));
       c.y = Math.round(c.y);
       labels.push(c);
       held.push(k);
@@ -188,7 +186,7 @@ export const table: LocateArea = {
     const ends = live.length ? live : held;
     return {
       labels,
-      need: { ...base.need, top: need },
+      need: { left: 0, top: need, right: 0, bottom: 0 },
       anchors: [...new Set([ends[0], ends[ends.length - 1]])],
       light: base.light,
     };

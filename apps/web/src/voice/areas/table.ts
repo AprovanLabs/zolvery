@@ -206,18 +206,12 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       if (n >= takes.least) return answer(a);
     }
   }
-  const rest = (): AreaReading | null => {
-    const r = b.answers.find((x) => x.takes.rest);
-    return r && cmd.said.length ? answer(r.a) : null;
-  };
   if (!cmd.said.length) return null;
 
   const said = joined(b, cmd.said);
-  if (!said) return rest();
+  if (!said) return null;
   let plays = playsOf(b, list);
-  if (verb) {
-    plays = plays.filter((p) => p.verb === verb);
-  }
+  if (verb) plays = plays.filter((p) => p.verb === verb);
 
   let whole = plays.filter((p) => covers(b, p, said));
   if (!whole.length && said.length === 2 && cue.either)
@@ -264,7 +258,7 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       };
     }
     if (chosen.length) return settle(b, m, chosen, verb);
-    return rest();
+    return null;
   }
 
   // "A to B then C": the first move now and the rest after it.
@@ -278,10 +272,11 @@ function read(b: Board, m: Moment, list: readonly Choice[], cmd: Command): AreaR
       if (words.some((x) => !x)) break;
       const lead =
         k === 2 && !cue.things[head[0].on[0]].ends ? `${nameFor(cue, head[0].on[1])} to ` : '';
+      // biome-ignore lint/suspicious/noThenProperty: Choice names its follow-up words `then`
       return { go: { ...head[0].c, then: lead + words.join(' then ') } };
     }
   }
-  return rest();
+  return null;
 }
 
 /** Words that name one thing and no other. */
@@ -314,17 +309,33 @@ function follow(s: AreaStep, h: Hearing): AreaReading | null {
   let hit = plays.filter((p) => covers(b, p, said));
   if (!hit.length && said.length === 1)
     hit = plays.filter((p) =>
-      p.on.some((i) => fits(said[0], i) && (!from || !from.includes(i) || from.length > 1)),
+      p.on.some((i) => fits(said[0], i) && (!from?.includes(i) || from.length > 1)),
     );
-  if (!hit.length) return null;
+  if (!hit.length) {
+    // A move too rare to list is still understood from here.
+    const rest = b.answers.find((x) => x.takes.rest);
+    if (!rest || !from || said.length !== 1 || said[0].near) return null;
+    return { answer: rest.a, value: value({ verb: held.verb, said: [{ of: from }, said[0]] }) };
+  }
   return settle(b, h.m, longest(b, hit, said), held.verb);
 }
 
 /** Most choices sent to the model from a crowded table. */
 const SHORT = 40;
 
+const restOnly = (a: MiniAction | undefined) => {
+  const t = a?.answer?.reader === 'table' ? (a.answer.data as Takes | undefined) : undefined;
+  return !!t?.rest && !t.verbs?.length;
+};
+
 export const table: VoiceArea = {
   name: 'table',
+  choices(m, list, c) {
+    // An answer that only catches leftovers has nothing to offer by name.
+    if (!cueOf(m, c)) return list;
+    const kept = list.filter((x) => !(x.next && 'ask' in x.next && restOnly(x.next.ask)));
+    return kept.length ? kept : list;
+  },
   read(h) {
     const cue = cueOf(h.m, h.cues);
     if (!cue || fixedCommand(h.heard)) return null;
@@ -334,11 +345,12 @@ export const table: VoiceArea = {
   follow,
   value(heard, a, m, asked) {
     const cue = cueOf(m);
-    if (!cue || !asked) return null;
-    const cmd = readCommand(cue, heard);
-    if (!cmd?.said.length) return null;
     const takes = (a.answer?.data ?? {}) as Takes;
-    return value({ verb: cmd.verb ?? takes.verbs?.[0], said: cmd.said });
+    if (!cue || (!asked && !takes.rest)) return null;
+    const cmd = readCommand(cue, heard);
+    // A name only guessed at is left to the model.
+    if (!cmd?.said.length || (!asked && cmd.said.some((x) => x.near))) return null;
+    return value({ verb: cmd.verb ?? (asked ? takes.verbs?.[0] : undefined), said: cmd.said });
   },
   shortlist(list, heard, m) {
     const cue = cueOf(m);

@@ -7,18 +7,15 @@ import type { MiniA11y, MiniPart, MiniSpot, MiniTap, MiniTarget } from '../types
 
 /** One thing on a table or map that players name aloud. */
 export interface MiniTableThing {
-  /**
-   * Its target: an index on the first part that isn't `stats`, or
-   * `'part:index'`. Defaults to its own index in `things`.
-   */
-  at?: number | string;
+  /** Its index on the first part that isn't `stats`. Defaults to its own index in `things`. */
+  at?: number;
   /** What players call it, such as "Ashford" or "5 of dots". */
   name?: string;
   /** Other names for it. */
   also?: string[];
   /** The playing card it is. Players may name it by rank, suit, or both. */
   card?: PlayingCard;
-  /** The number it goes by. */
+  /** The number it goes by, drawn over it while voice is on. */
   n?: number;
   /** The index in `things` of the thing that holds it, such as a card's column. */
   in?: number;
@@ -38,14 +35,10 @@ export interface MiniTableThing {
   find?: string;
   /** How many alike things on screen come before this one, when not all are listed. */
   skip?: number;
-  /** Text drawn over it while voice is on. Defaults to its number. */
-  tag?: string;
-  /** Keeps its number off the screen. */
-  quiet?: true;
 }
 
-/** Where numbers and names are drawn on a thing. */
-export type MiniTablePlace = 'corner' | 'below' | 'above' | 'middle';
+/** Where numbers are drawn on a thing. */
+export type MiniTablePlace = 'corner' | 'below' | 'above' | 'inside';
 
 /** What a view tells voice control about crowded tables and maps. Plain data. */
 export interface MiniTableCue {

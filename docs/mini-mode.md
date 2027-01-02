@@ -318,3 +318,17 @@ Give an answer a `move`, a `draft`, or `resolve`. `resolve(value)` runs in the s
 `pick`, `enter`, and `range` also take `draft` and `news` in place of `move`, in any mini view, and `quick: true` applies a draft tap at once.
 
 `cues` carries plain data for the readers of particular kinds of play. Each kind has a file in `mini/areas`, `runtime/mini/areas`, `locate/areas`, and `apps/web/src/voice/areas`. See [this decision](decisions/2027-01-01-voice-only-views.md).
+
+### Crowded tables and maps
+
+`cues.table` describes the things players name on a busy table or map. `miniTable()` builds a part for them and the cues together. Each thing can have a `name`, a `card`, a number `n`, a holder (`in`), two `ends` for a road, and `find`, which is `'#id'` of a cell, line, card, or drop zone on screen or the start of its label. Numbers are drawn over the board while voice is on.
+
+```ts
+const table = miniTable('Map', { noun: 'territory', fuzzy: true, ask: 'Where to?' });
+const a = table.add({ n: 1, name: 'Ashford', x: 10, y: 20, find: '#0' });
+const b = table.add({ n: 2, name: 'Kelwick', x: 60, y: 40, find: '#1' });
+const { part, cues } = table.done();
+return { parts: [part], cues, moves: [{ from: table.at(a), to: table.at(b), move: ['go', [0, 1]] }] };
+```
+
+Commands such as "1 to 2", "the seven in column 3", or "the left dragon" are read on the device. `verbs` maps the first word of a move's label to other ways to say it. For moves too many to list, `miniTableAnswer()` hands the things named to `resolve`. See [this decision](decisions/2027-01-01-voice-on-tables-and-maps.md).

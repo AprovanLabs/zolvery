@@ -30,8 +30,8 @@ export interface Coord {
   /** Center, in pixels of the frame. */
   x: number;
   y: number;
-  /** The side of the board it stands on, or `in` when drawn over a thing. */
-  at: 'left' | 'top' | 'right' | 'bottom' | 'in';
+  /** The side of the board it stands on, `in` when drawn over a thing, or `tag` for a bolder one. */
+  at: 'left' | 'top' | 'right' | 'bottom' | 'in' | 'tag';
 }
 
 export interface Coords {

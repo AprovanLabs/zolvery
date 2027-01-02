@@ -3,17 +3,19 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cardName } from 'zolvery';
-import { tableTargets } from 'zolvery/locate';
+import { coordMemory, coordsOf, locate, mayHaveCoords, pairUp, tableTargets } from 'zolvery/locate';
 import {
+  answerMini,
   describeMini,
   directRules,
   type Match,
-  type MiniAction,
+  type MiniAnswered,
   type Move,
   miniFrame,
-  runMini,
+  miniGaps,
+  showMini,
 } from 'zolvery/runtime';
-import { table } from '../apps/web/src/voice/areas/table';
+import { areaFollow, areaReading, openGuesses } from '../apps/web/src/voice/answers';
 import { likeness, readCommand, verbOf } from '../apps/web/src/voice/areas/table-words';
 import type { AreaReading, AreaStep } from '../apps/web/src/voice/areas/types';
 import {
@@ -23,20 +25,11 @@ import {
   type Moment,
   seatNames,
 } from '../apps/web/src/voice/choices';
-import { table as finder } from '../packages/kit/src/locate/areas/table';
+import { localChoice } from '../apps/web/src/voice/local';
 import type { Sighting, Spot } from '../packages/kit/src/locate/wire';
-import type {
-  Mini,
-  MiniAnswer,
-  MiniResolved,
-  MiniTableCue,
-  MiniTarget,
-  MiniView,
-} from '../packages/kit/src/mini';
+import type { MiniTableCue } from '../packages/kit/src/mini/areas/table';
 import type { Draft } from '../packages/kit/src/runtime/drafts';
 import { checkTable } from '../packages/kit/src/runtime/mini/areas/table';
-import { miniInput } from '../packages/kit/src/runtime/mini/check';
-import { miniGaps } from '../packages/kit/src/runtime/mini/describe';
 
 const games = join(import.meta.dirname, '../games');
 const SLUGS = [
@@ -58,7 +51,7 @@ async function open(
     existsSync(join(games, slug, f)) ? import(join(games, slug, f)) : {};
   const { game } = await load('game.tsx');
   const summary = (await load('summary.ts')).default;
-  const mini: Mini = (await load('mini.ts')).default;
+  const mini = (await load('mini.ts')).default;
   const rules = directRules(game, summary, undefined, undefined, mini);
   const m = await rules.call('describe', {});
   let match: Match = await rules.call('start', {
@@ -76,83 +69,35 @@ async function open(
   });
   const drafts = new Map<number, Draft>();
 
-  /** The view as voice control reads it, with cues and answers attached. */
+  /** The view as voice control reads it. */
   async function look(me = match.turn[0] ?? 0) {
     const seen = await rules.call('view', { match, seat: me });
-    const ctx = { ...miniInput(match, seen, me, 'square', false).ctx, voice: true };
-    let view: MiniView = mini.view(structuredClone(seen), ctx);
-    const key = view.draft ? (view.draft.key ?? match.seq) : 0;
     const draft = drafts.get(me);
-    const kept =
-      draft && view.draft && draft.name === view.draft.name && draft.key === key
-        ? draft
-        : undefined;
-    if (kept) view = mini.view(structuredClone(seen), { ...ctx, draft: kept.value });
-    const answers = (view.moves ?? [])
-      .filter((x): x is MiniAnswer => 'answer' in x)
-      .map((x) => x.answer);
-    const plain = {
-      ...view,
-      cues: undefined,
-      parts: view.parts ?? [],
-      moves: (view.moves ?? []).filter((x) => !('answer' in x)),
-    };
-    const real = mini.view;
-    mini.view = () => plain;
-    let shown: ReturnType<typeof runMini>;
-    try {
-      shown = runMini(mini, match, seen, me, { summary, draft: kept });
-    } finally {
-      mini.view = real;
-    }
-    const cue = view.cues?.table ? checkTable(view.cues.table) : undefined;
-    if (cue) shown.cues = { table: cue };
+    const shown = await showMini(rules, m, match, me, { voice: true, draft });
     const frame = miniFrame(m, match, me, shown, {});
     const d = describeMini(frame, { names: seatNames(match.seats.length) });
-    if (cue) d.cues = { table: cue };
-    if (ctx.myTurn)
-      for (const a of answers)
-        d.actions.push({
-          kind: 'answer',
-          targets: [],
-          label: typeof a.a11y === 'string' ? a.a11y : (a.a11y?.label ?? ''),
-          answer: {
-            id: a.id!,
-            kind: 'custom',
-            reader: 'table',
-            data: a.data,
-            min: 0,
-            max: 0,
-            words: 0,
-            decimals: false,
-            open: 'always',
-          },
-        } as MiniAction);
+    const cue = d.cues?.table;
     const moment: Moment = { frame, seen: d, told: d };
     const list = choicesOf(moment);
-    const target = (t: MiniTarget) => tableTargets(shown, { things: [{ at: t }] })[0];
-
-    const resolve = (value: any): MiniResolved[] => {
-      const r = answers[0].resolve!(JSON.parse(JSON.stringify(value)));
-      const out = r === null ? [] : Array.isArray(r) ? r : [r];
-      for (const x of out) {
-        const label = typeof x.a11y === 'string' ? x.a11y : x.a11y?.label;
-        expect(label!.length).toBeLessThanOrEqual(80);
-        for (const t of x.targets ?? []) expect(target(t)).toBeGreaterThanOrEqual(0);
-      }
-      return out;
+    const resolve = async (value: any): Promise<MiniAnswered[]> => {
+      const r = await answerMini(rules, match, seen, me, 'table', value, draft);
+      if (!r.ok) throw new Error(r.reason);
+      return r.results;
     };
     const hear = (heard: string): AreaReading | null => {
       const exact = exactChoice(list, heard);
       if (exact) return { go: exact };
-      return table.read!({ m: moment, list, heard, cues: cue });
+      const r = areaReading('read', moment, list, heard);
+      if (r) return r;
+      const local = localChoice(moment, list, heard);
+      if (local) return local as AreaReading;
+      const [g] = openGuesses(moment, heard);
+      return g ? { answer: g.a, value: g.values[0] } : null;
     };
-    const follow = (step: AreaStep, heard: string) =>
-      table.follow!(step, { m: moment, list: step.among, heard, cues: cue });
+    const follow = (step: AreaStep, heard: string) => areaFollow(step, moment, heard);
     return {
       me,
       seen: seen as any,
-      view,
       shown,
       frame,
       d,
@@ -161,8 +106,6 @@ async function open(
       hear,
       follow,
       resolve,
-      answers,
-      target,
     };
   }
 
@@ -188,9 +131,9 @@ async function open(
           .join(' | ')}`,
       );
     if ('answer' in r) {
-      const [x] = now.resolve(r.value);
-      await play(now.me, x.move ?? ['~draft', x.draft]);
-      return typeof x.a11y === 'string' ? x.a11y : x.a11y!.label!;
+      const [x] = await now.resolve(r.value);
+      await play(now.me, x.move);
+      return x.label;
     }
     if (!('go' in r) || !r.go.move)
       throw new Error(
@@ -216,7 +159,7 @@ const go = (r: AreaReading | null): Choice => {
 const stepOf = (r: AreaReading | null) => (go(r).next as { area: AreaStep }).area;
 
 const RUNS: [string, Parameters<typeof open>[1]][] = [
-  ...SLUGS.map((s): [string, {}] => [s, {}]),
+  ...SLUGS.map((s): [string, object] => [s, {}]),
   ['mahjong-solitaire', { settings: { level: 'hard' } }],
   ['mahjong-solitaire', { daily: true }],
   ['spider-solitaire', { settings: { size: 'full', suits: '2' } }],
@@ -240,9 +183,13 @@ describe.each(RUNS)('%s %o', (slug, o) => {
         const known = new Set(now.d.groups.flatMap((x) => x.things.map((t) => t.target)));
         for (const t of tableTargets(now.shown, now.cue)) expect(known.has(t)).toBe(true);
       }
-      for (const a of now.answers)
-        if (a.sample !== undefined)
-          for (const x of now.resolve(a.sample)) if (x.move) await check(x.move);
+      expect(now.list.length).toBeGreaterThan(0);
+      for (const a of now.shown.answers ?? [])
+        if (a.sample !== undefined) {
+          const got = await now.resolve(a.sample);
+          expect(got.length).toBeGreaterThan(0);
+          for (const x of got) await check(x.move);
+        }
       for (const c of now.list.filter((_, k) => k % 9 === i % 9).slice(0, 5)) {
         if (!c.move) continue;
         await check(c.move);
@@ -267,7 +214,7 @@ describe.each(RUNS)('%s %o', (slug, o) => {
             : 'ask' in r
               ? r.ask.map((x) => x.move)
               : 'answer' in r
-                ? now.resolve(r.value).map((x) => x.move)
+                ? (await now.resolve(r.value)).map((x) => x.move)
                 : [];
         expect(got, heard).toContainEqual(c.move);
       }
@@ -279,7 +226,7 @@ describe.each(RUNS)('%s %o', (slug, o) => {
       }
       if (!(await g.bot())) break;
     }
-    await g.look(0);
+    expect(miniGaps((await g.look(0)).frame)).toEqual([]);
   }, 60_000);
 });
 
@@ -320,18 +267,17 @@ it('pairs alike things in order and numbers them', async () => {
     groups: [{ kind: 'cards', label: '', cols: 0 }],
     spots: [spot('Red dragon, blocked', 0), ...inOrder.map((t, i) => spot(t.find!, i + 1))],
   };
-  const scene = { frame: now.frame, desc: now.d, seen, cues: now.cue, spot: () => undefined };
-  const pairs = finder.pair!(scene)!;
-  expect(pairs.size).toBe(now.cue.things.length);
-  expect(new Set(pairs.values()).size).toBe(pairs.size);
+  const P = pairUp(now.frame, now.d, seen);
+  const spots = tableTargets(now.shown, now.cue).map((t) => P.spot(t));
+  expect(spots).not.toContain(undefined);
+  expect(spots).not.toContain(0);
+  expect(new Set(spots).size).toBe(spots.length);
   const a = now.d.actions[0];
-  expect(finder.find!(scene, a, a.targets, false)?.at).toHaveLength(2);
-  const c = finder.coords!(
-    scene,
-    { labels: [], need: { left: 0, top: 0, right: 0, bottom: 0 }, anchors: [], light: 1 },
-    { used: new Set(), sides: new Map() },
+  expect(locate(now.frame, now.d, seen)(a, a.targets)?.at).toHaveLength(2);
+  expect(mayHaveCoords(now.d)).toBe(true);
+  expect(coordsOf(now.frame, now.d, seen, coordMemory()).labels).toHaveLength(
+    now.cue.things.length,
   );
-  expect((c as any).labels).toHaveLength(now.cue.things.length);
 });
 
 it('matches mahjong pairs by name, number, and in two steps', async () => {
@@ -351,6 +297,7 @@ it('matches mahjong pairs by name, number, and in two steps', async () => {
   await g.say('hint');
   now = await g.look();
   expect(now.shown.news?.[0].says).toMatch(/^Try the/);
+  expect(now.cue.things.filter((t) => t.find!.endsWith(', hint'))).toHaveLength(2);
   await g.say('take the hint');
   expect((await g.look()).seen.taken).toHaveLength(1);
   await g.say('undo the last pair');
@@ -362,6 +309,7 @@ it('moves spider cards by rank and by column', async () => {
   const c = now.list.find((x) => x.move?.[0] === 'play')!;
   const [from, to] = c.move![1];
   expect(go(now.hear(`column ${from + 1} to column ${to + 1}`)).move).toEqual(c.move);
+  expect(go(now.hear(`column ${from + 1} to ${to + 1}`)).move).toEqual(c.move);
   const step = stepOf(now.hear(`column ${from + 1}`));
   expect(go(now.follow(step, `column ${to + 1}`)).move).toEqual(c.move);
   const card = now.cue.things[c.touch!.targets[0]].card!;
@@ -388,19 +336,19 @@ it('lays rummy melds named in one breath', async () => {
   s.melds = [{ cards: ['6C', '7C', '8C'], by: [1, 1, 1], owner: 1, run: true, low: 6 }];
   g.set(match);
   const now = await g.look();
-  const laid = (t: string) => {
+  const laid = async (t: string) => {
     const r = now.hear(t);
     if (!r || !('answer' in r)) throw new Error(t);
-    return now.resolve(r.value).map((x) => x.move![1][0]);
+    return (await now.resolve(r.value)).map((x) => x.move![1][0]);
   };
-  expect(laid('meld three kings')[0].cards.sort()).toEqual(['KD', 'KH', 'KS']);
-  expect(laid('lay down a set of kings')).toHaveLength(1);
-  expect(laid('four five six of hearts')[0].cards).toEqual(['4H', '5H', '6H']);
-  expect(laid('4 to 7 of hearts')[0].cards).toHaveLength(4);
-  expect(laid('add the nine of clubs to the run')[0]).toEqual({ cards: ['9C'], onto: 0 });
-  expect(laid('play the 9 on the 8s')[0]).toEqual({ cards: ['9C'], onto: 0 });
-  expect(() => laid('meld the two and the jack')).toThrow();
-  const step = stepOf(now.hear('lay down cards please now'));
+  expect((await laid('meld three kings'))[0].cards.sort()).toEqual(['KD', 'KH', 'KS']);
+  expect(await laid('lay down a set of kings')).toHaveLength(1);
+  expect((await laid('four five six of hearts'))[0].cards).toEqual(['4H', '5H', '6H']);
+  expect((await laid('4 to 7 of hearts'))[0].cards).toHaveLength(4);
+  expect((await laid('add the nine of clubs to the run'))[0]).toEqual({ cards: ['9C'], onto: 0 });
+  expect((await laid('play the 9 on the 8s'))[0]).toEqual({ cards: ['9C'], onto: 0 });
+  await expect(laid('meld the two and the jack')).rejects.toThrow();
+  const step = stepOf(now.hear('I want to meld'));
   expect(now.follow(step, 'the kings')).toHaveProperty('answer');
   await g.say('meld the kings');
   await g.say('discard the two of spades');

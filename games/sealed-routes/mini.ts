@@ -25,7 +25,8 @@ export default defineMini<View>({
   view(v, { myTurn, result, watching, draft }) {
     const road = (e: number) => `${v.names[v.roads[e][0]]} to ${v.names[v.roads[e][1]]}`;
     const ends = (r: Route) => `${v.names[r[0]]} to ${v.names[r[1]]}`;
-    if (over(v)) return { scores: tally(v, v.routes as Route[][]).scores, unit: 'points' };
+    if (over(v))
+      return { scores: tally(v, v.routes as Route[][]).scores, unit: 'points', parts: [] };
     const last = v.last
       ? v.last.spare
         ? `{${v.last.seat}} took on a fourth route. `
@@ -33,7 +34,7 @@ export default defineMini<View>({
       : '';
     const me = v.me;
     if (!myTurn || result || watching || me < 0)
-      return { a11y: last.trim() || 'Routes are sealed.' };
+      return { a11y: last.trim() || 'Routes are sealed.', parts: [] };
 
     const left = turnsLeft(v, me);
     const hand = v.routes[me] ?? [];
@@ -122,14 +123,16 @@ export default defineMini<View>({
         ),
       );
     if (v.spare)
-      moves.push(
-        miniTableTool('Take on the spare route', ['claim', { roads: [], spare: true }], {
+      moves.push({
+        to: table.at(table.add({ find: 'Spare route', label: 'Spare route' })),
+        move: ['claim', { roads: [], spare: true }],
+        a11y: miniTableWords('Take on the spare route', {
           icon: 'bid',
           aliases: ['take on spare', 'spare route', 'take the spare', 'fourth route'],
           about: [stand(v.spare, true).text, 'spends this whole turn'],
           caution: `Spends your turn. Unfinished, it costs ${v.spare[2]}`,
         }),
-      );
+      });
 
     const { part, cues } = table.done();
     return {

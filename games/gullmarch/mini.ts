@@ -45,17 +45,10 @@ export default defineMini<State>({
           ? `{${last.seat}} placed troops on ${num[last.placed]}. `
           : '';
     const round = `Round ${s.round + 1} of ${ROUNDS}. First to ${s.goal} territories wins.`;
-    if (!live)
-      return {
-        scores: scores(s),
-        unit: 'territories',
-        a11y: result ? 'The march is over.' : `${news}${round}`,
-      };
-
     const followed = last?.seat === me && !s.fresh ? lastTo : -1;
     const picked = Number.isInteger(draft) ? (draft as number) : followed;
     const chosen =
-      picked >= 0 && picked < ts.length && s.owner[picked] === me && !s.fresh ? picked : -1;
+      picked >= 0 && picked < ts.length && live && s.owner[picked] === me && !s.fresh ? picked : -1;
 
     const kind = (i: number) =>
       ts[i].terrain === 'mountain'
@@ -85,7 +78,18 @@ export default defineMini<State>({
         label: `${num[i]}, ${t.name}, ${whose(i)}, ${troops(s.troops[i])}`,
       });
     });
-    const about = (i: number) => [kind(i) || false, `in ${s.map.regions[ts[i].region].name}`];
+    // Numbers stay on the map while others move.
+    if (!live) {
+      const { part, cues } = table.done();
+      return {
+        scores: scores(s),
+        unit: 'territories',
+        a11y: result ? 'The march is over.' : `${news}${round}`,
+        parts: [part],
+        ...(result || watching ? {} : { cues }),
+      };
+    }
+    const about = (i: number) => [kind(i), `in ${s.map.regions[ts[i].region].name}`];
     const moves: MiniMove[] = [];
 
     if (s.fresh > 0) {
@@ -181,6 +185,7 @@ export default defineMini<State>({
                   if (s.troops[k] < 2) refuse('One troop must stay behind');
                   return {
                     draft: k,
+                    quick: true,
                     targets: [table.at(k)],
                     news: `Troops on ${num[k]}. Where to?`,
                     a11y: `Choose the troops on ${num[k]}`,

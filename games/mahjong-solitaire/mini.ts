@@ -48,12 +48,15 @@ export default defineMini<View>({
       .flatMap((_, i) => (free(l, t, i) ? [i] : []))
       .sort((a, b) => l.spots[a].y - l.spots[b].y || l.spots[a].x - l.spots[b].x);
     const at = new Map<number, number>();
-    const seen = new Map<number, number>();
+    // Alike tiles pair up in the order the board draws them.
+    const drawn = (i: number) => `${nameOf(t[i])}${v.hint?.includes(i) ? ', hint' : ''}`;
+    const seen = new Map<string, number>();
     const skip = new Map<number, number>();
     for (let i = 0; i < t.length; i++) {
       if (!free(l, t, i)) continue;
-      skip.set(i, seen.get(t[i]) ?? 0);
-      seen.set(t[i], (seen.get(t[i]) ?? 0) + 1);
+      const k = drawn(i);
+      skip.set(i, seen.get(k) ?? 0);
+      seen.set(k, (seen.get(k) ?? 0) + 1);
     }
     open.forEach((i, k) => {
       const s = l.spots[i];
@@ -66,7 +69,7 @@ export default defineMini<View>({
           n: k + 1,
           x: s.x,
           y: s.y,
-          find: name,
+          find: drawn(i),
           skip: skip.get(i),
           label: `${name}, tile ${k + 1}`,
         }),

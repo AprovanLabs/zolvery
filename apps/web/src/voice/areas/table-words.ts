@@ -21,11 +21,7 @@ export interface Mention {
 
 export interface Command {
   verb?: string;
-  /** Whether a verb of any kind was said. */
-  acted: boolean;
   said: Mention[];
-  /** Where a second command begins in `said`, after "then" or "and". */
-  breaks: number[];
 }
 
 const set = (t: string) => new Set(t.trim().split(/\s+/));
@@ -41,7 +37,8 @@ connection bridge bridges lane lanes deck troops troop army armies soldiers unit
 const ACT = set(`take taking pick picking choose choosing select selecting play playing put
 putting place placing move moving use using get grab go send bring drop lay make do have give
 tap press click hit match matching pair pairing remove clear connect join link build claim
-attack march travel start begin`);
+attack march travel start begin add wear swap switch call name reinforce conquer invade capture
+raise recruit deploy summon assign award hand over`);
 const TOWARD = set('to onto into on upon over towards toward at');
 const FROM = set('from');
 const BREAK = set('and then plus also');
@@ -183,7 +180,7 @@ function sound(t: string): string {
     .replace(/wh/g, 'w')
     .replace(/(.)\1+/g, '$1')
     .replace(/e$/, '')
-    .replace(/[aeiouy]+/g, (v, at: number) => (at === 0 ? 'a' : ''));
+    .replace(/[aeiouy]+/g, (_, at: number) => (at === 0 ? 'a' : ''));
 }
 
 function edits(a: string, b: string): number {
@@ -319,7 +316,8 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
   const b = bookOf(cue);
   const w = wordsOf(heard.replace(/\b(a )?(pair|couple) of\b/i, 'two '));
   if (!w.length) return null;
-  const out: Command = { acted: false, said: [], breaks: [] };
+  const out: Command = { said: [] };
+  let acted = false;
   let count: number | undefined;
   let many = false;
   let to = false;
@@ -478,12 +476,9 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
 
     const v = b.verbs.find((v) => v.words.every((y, k) => w[i + k]?.w === y));
     if (v && !(full && full.end - i > v.words.length)) {
-      if (out.verb && out.verb !== v.verb) {
-        if (!cue.chain) return null;
-        if (out.said.length) out.breaks.push(out.said.length);
-      }
+      if (out.verb && out.verb !== v.verb && !cue.chain) return null;
       out.verb ??= v.verb;
-      out.acted = true;
+      acted = true;
       i += v.words.length;
       continue;
     }
@@ -528,6 +523,16 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
       const after = y && y.w !== 'of' ? nameAt(i + 1) : null;
       if ((y?.many && rankAt(i + 1) !== null) || (after?.plural && after.name.words[0] !== x.one)) {
         count = x.n;
+        i++;
+        continue;
+      }
+    }
+
+    // "column 3 to 5" goes on to another column.
+    if (cue.bare === false && x.n !== undefined && out.said.length === 1 && out.said[0].whole) {
+      const hit = b.numbered.get(x.n);
+      if (hit && to) {
+        emit(within(b, hit), { whole: true });
         i++;
         continue;
       }
@@ -605,7 +610,7 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
         dy && !!dy[0] !== !!dir[0] ? [dir[0] + dy[0], dir[1] + dy[1]] : dir;
       const prev = out.said[out.said.length - 1];
       const soft = x.w === 'up' || x.w === 'down';
-      if (!(soft && (out.acted || prev) && !among)) {
+      if (!(soft && (acted || prev) && !among)) {
         const next = both === dir ? i + 1 : i + 2;
         const follows = w.slice(next).some((_, k) => nameAt(next + k) || rankAt(next + k) !== null);
         const trailing = prev && ['on', 'at', 'in', 'the'].includes(w[i - 1]?.w ?? '');
@@ -620,8 +625,6 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     }
 
     if (BREAK.has(x.w)) {
-      if (out.said.length && out.breaks.at(-1) !== out.said.length)
-        out.breaks.push(out.said.length);
       i++;
       continue;
     }
@@ -677,12 +680,11 @@ export function readCommand(cue: TableCue, heard: string, among?: number[]): Com
     }
     if (TOWARD.has(x.w) && out.said.length) to = true;
     if (ACT.has(x.w)) {
-      out.acted = true;
+      acted = true;
       i++;
       continue;
     }
     if (FILL.has(x.w) || FILL.has(x.one)) {
-      // "3 to 5" may be heard as is; "5 for" stays filler.
       i++;
       continue;
     }

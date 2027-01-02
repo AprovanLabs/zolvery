@@ -31,6 +31,7 @@ interface Draft {
 }
 
 const KIND: Record<Kind, string> = { body: 'body', legs: 'legs', eyes: 'eyes', extra: '' };
+const TABS: Record<Kind, string> = { body: 'Body', legs: 'Legs', eyes: 'Eyes', extra: 'Extras' };
 const count = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 
 const fits = (b: any, tray: Tray): b is Build =>
@@ -172,7 +173,9 @@ export default defineMini<Seen>({
         news: `${news} ${left < 0 ? `${-left} over.` : `${left} left.`}`.slice(0, 140),
       };
     };
-    for (const kind of KINDS)
+    for (const kind of KINDS) {
+      // A part on another tab is pointed out by its tab.
+      const tab = table.add({ find: TABS[kind], label: TABS[kind] });
       for (const id of day.tray[kind]) {
         const p = part[id];
         const low = p.name.toLowerCase();
@@ -180,11 +183,13 @@ export default defineMini<Seen>({
         const next = wear(build, kind, id);
         const k = KIND[kind];
         const full = k && !low.includes(k) ? `${low} ${k}` : low;
+        const called = k && !low.includes(k) && !low.endsWith('s') ? full : low;
         const to = table.at(
           table.add({
             name: low,
             ...(full !== low ? { also: [full] } : {}),
             find: p.name,
+            in: tab,
             label: `${p.name}${k ? `, ${k}` : ''}`,
             ...(worn ? { on: true as const } : {}),
           }),
@@ -210,7 +215,7 @@ export default defineMini<Seen>({
           moves.push({
             to,
             ...change(next, `It ${p.does}.`, kind),
-            a11y: miniTableWords(`${kind === 'extra' ? 'Add' : 'Use'} the ${full}`, {
+            a11y: miniTableWords(`${kind === 'extra' ? 'Add' : 'Use'} the ${called}`, {
               icon: 'build',
               value: p.cost,
               about: [
@@ -222,6 +227,7 @@ export default defineMini<Seen>({
             }),
           });
       }
+    }
     if (!buildProblem(build, day.tray))
       moves.push({
         to: 'tools:go',

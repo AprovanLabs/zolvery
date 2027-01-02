@@ -518,7 +518,7 @@ export default defineMini<Seen>({
                 things,
                 noun: 'parcel',
                 either: true,
-                place: 'above' as const,
+                place: 'inside' as const,
                 verbs: {
                   free: ['release', 'unassign', 'remove', 'give back', 'take back', 'drop'],
                   pick: ['switch to', 'select', 'choose'],

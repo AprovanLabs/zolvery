@@ -5,7 +5,7 @@ import { check, copy, isObject } from '../../check';
 import { CUE_CHARS } from './limits';
 
 const MOST = 300;
-const PLACES: readonly MiniTablePlace[] = ['corner', 'below', 'above', 'middle'];
+const PLACES: readonly MiniTablePlace[] = ['corner', 'below', 'above', 'inside'];
 
 const text = (v: unknown, most: number, what: string): string => {
   check(typeof v === 'string' && v.length > 0 && v.length <= most, `cues.table: ${what}`);
@@ -23,14 +23,7 @@ const texts = (v: unknown, count: number, most: number, what: string): string[] 
 function thing(t: any, n: number): MiniTableThing {
   check(isObject(t), 'cues.table: a thing is an object');
   const out: MiniTableThing = {};
-  if (t.at !== undefined) {
-    check(
-      (Number.isInteger(t.at) && t.at >= 0 && t.at < 1000) ||
-        (typeof t.at === 'string' && /^[\w-]{1,24}:e?\d{1,3}$/.test(t.at)),
-      'cues.table: `at` is an index or "part:index"',
-    );
-    out.at = t.at;
-  }
+  if (t.at !== undefined) out.at = index(t.at, 1000);
   if (t.name !== undefined) out.name = text(t.name, 60, 'name');
   if (t.also !== undefined) out.also = texts(t.also, 8, 40, 'also');
   if (t.card !== undefined) {
@@ -54,8 +47,6 @@ function thing(t: any, n: number): MiniTableThing {
   if (t.on) out.on = true;
   if (t.find !== undefined) out.find = text(t.find, 80, 'find');
   if (t.skip !== undefined) out.skip = index(t.skip, 500);
-  if (t.tag !== undefined) out.tag = text(t.tag, 16, 'tag');
-  if (t.quiet) out.quiet = true;
   return out;
 }
 

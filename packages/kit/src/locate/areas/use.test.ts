@@ -68,7 +68,7 @@ it('asks only the areas a view has cues for', async () => {
   const plain = await moment(view);
   expect(locate(plain.frame, plain.d, seen)(plain.d.actions[0], [0])).toEqual({ at: [[0]] });
 
-  const { frame, d } = await moment({ ...view, cues: { table: { on: true } } });
+  const { frame, d } = await moment({ ...view, cues: { table: { things: [] } } });
   const find = locate(frame, d, seen);
   const [a] = d.actions;
   expect(find(a, [0])).toEqual({ at: [[8]] });

@@ -94,7 +94,7 @@ export default defineMini<View>({
 
     const where = (to: number) => {
       const u = top(v.cols[to]);
-      return u < 0 ? `to empty column ${to + 1}` : `onto the ${said(u)} in ${to + 1}`;
+      return u < 0 ? `to empty column ${to + 1}` : `onto the ${said(u)} in column ${to + 1}`;
     };
     const words = (m: Step) => {
       const [from, to, n] = m;
@@ -103,7 +103,7 @@ export default defineMini<View>({
       const u = top(v.cols[to]);
       const clears =
         u >= 0 && rank(top(col)) === 0 && joins(lead(from, n), u) && run(to) + n === 13;
-      return miniTableWords(`Move the ${said(lead(from, n))} in ${from + 1} ${where(to)}`, {
+      return miniTableWords(`Move the ${said(lead(from, n))} in column ${from + 1} ${where(to)}`, {
         icon: 'move',
         ...(same(v.hint, m) ? { aliases: HINTED } : {}),
         about: [
@@ -170,7 +170,7 @@ export default defineMini<View>({
       moves.push(
         miniTableAnswer({
           a11y: 'Move a card',
-          hint: 'Say a card and where it goes, like "7 on 8" or "3 to 5"',
+          hint: 'Say a card and where it goes, like "7 on 8" or "column 3 to 5"',
           takes: { rest: true },
           sample: {
             said: [
@@ -189,7 +189,7 @@ export default defineMini<View>({
 
     if (v.deals)
       moves.push({
-        to: 'tools:deal',
+        to: table.at(table.add({ find: 'Stock', label: `Stock, ${count(v.deals, 'deal')} left` })),
         move: ['deal'],
         a11y: {
           label: 'Deal a new row',
@@ -208,7 +208,7 @@ export default defineMini<View>({
       ? ''
       : v.hint[0] === STOCK
         ? 'Try dealing a new row'
-        : `Try the ${said(lead(v.hint[0], v.hint[2]))} in ${v.hint[0] + 1} ${where(v.hint[1])}`;
+        : `Try the ${said(lead(v.hint[0], v.hint[2]))} in column ${v.hint[0] + 1} ${where(v.hint[1])}`;
     // A hint may be refused where nothing in sight helps.
     if (!v.hint && !v.stuck && (advise(v) || !v.back))
       moves.push(
@@ -240,9 +240,7 @@ export default defineMini<View>({
       prompt:
         tip || (v.stuck ? 'No moves left. Undo or start over' : 'Build down from king to ace'),
       a11y: `${done}. ${count(v.deals, 'deal')} left.`,
-      parts: v.deals
-        ? [part, { id: 'tools', choices: { items: [{ id: 'deal', label: 'Deal' }] } }]
-        : [part],
+      parts: [part],
       moves,
       cues,
       news: tip ? [{ move: ['hint'], says: tip }] : [],
