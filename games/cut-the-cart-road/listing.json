@@ -1,0 +1,14 @@
+{
+  "category": "board",
+  "tags": ["paths", "territory", "planning", "original", "strategy"],
+  "length": "medium",
+  "aliases": [
+    "road building",
+    "supply lines",
+    "route building",
+    "network strategy",
+    "generated map"
+  ],
+  "playerContent": "none",
+  "app": { "chat": true }
+}
