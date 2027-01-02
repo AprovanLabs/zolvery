@@ -1,4 +1,4 @@
-// Invitations to a table, sent to people the inviter has played with.
+// Invitations to a table, sent to friends and to people the inviter has played with.
 import { UNHURRIED_KEEP_DAYS } from 'zolvery/platform';
 import { inBatches, type Store } from '../core/store';
 
@@ -26,6 +26,8 @@ export const INVITE_LIMITS = {
   perPlayer: 10,
   /** People offered. */
   partners: 12,
+  /** Friends offered beside them. */
+  friends: 30,
 };
 
 export interface InviteRow {

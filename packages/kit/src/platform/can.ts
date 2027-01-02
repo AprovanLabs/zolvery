@@ -83,6 +83,8 @@ export type Action =
   | 'ai.use'
   | 'ai.report'
   | 'account.edit'
+  | 'account.friends'
+  | 'account.befriend'
   | 'account.notify'
   | 'account.widget'
   | 'account.rename'
@@ -148,7 +150,7 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'player.report': reports,
   'player.block': (a, r) => signedIn(a) && !owns(a, r),
   'table.open': joins,
-  // Inviting people one played with to a table, and running a direct match.
+  // Inviting friends and people one played with to a table, and running a direct match.
   'table.invite': joins,
   'table.direct': joins,
   'table.join': joins,
@@ -168,6 +170,10 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),
   'account.edit': owns,
+  // Seeing one's own friends list, and declining or ending what is on it, whatever one's standing.
+  'account.friends': hasAccount,
+  // Asking someone to be friends, or accepting. Guests are left out below.
+  'account.befriend': joins,
   // Hearing about one's turns while away.
   'account.notify': active,
   // Following one's matches from a home screen widget. Moving there also takes `game.move`.
@@ -211,6 +217,7 @@ export const GUESTS: readonly Action[] = [
 export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'account.rename',
   'account.picture',
+  'account.befriend',
   'game.rank',
   'game.move',
   'game.publish',

@@ -23,9 +23,11 @@ export const backFromHere = (): Back =>
       ? 'Games'
       : path === '/tables'
         ? 'Your games'
-        : path.startsWith('/play/')
-          ? 'Back'
-          : null,
+        : path === '/friends'
+          ? 'Friends'
+          : path.startsWith('/play/') || path.startsWith('/friends/')
+            ? 'Back'
+            : null,
   );
 const leftIn = (c: Cadence) => {
   const now = Date.now();

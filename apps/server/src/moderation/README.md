@@ -42,7 +42,7 @@ Blocking removes a player's profile picture, results, ballot entries, and games 
 
 - `PLAYERS.onHide(fn)` runs inside the transaction that hides or restores a player. `PLAYERS.names` leaves hidden players out.
 - `blockedBy(app, viewer)` from `core/app.ts` returns the players a viewer blocked. Use it wherever one player's content reaches another. Pass `true` as its third argument only where entries are shown, to include blocks of anonymous authors.
-- `BLOCKS.apart(a, b)` and `BLOCKS.onBlock(fn)` suit shared spaces. List `moderation` in `after` to subscribe.
+- `BLOCKS.apart(a, b)`, `BLOCKS.apartFrom(player)`, and `BLOCKS.onBlock(fn)` suit shared spaces. List `moderation` in `after` to subscribe. `onBlock` doesn't hear blocks of anonymous authors. Pass `{ late: true }` to hear one that took effect before it is lifted.
 - A custom ranking supports moderation with `find`, `hide`, and for votes `owner` and the `skip` argument of `ballot`. Only the built-in rankings drop a hidden player's results.
 
 ## API

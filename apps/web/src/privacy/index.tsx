@@ -21,6 +21,7 @@ function Privacy() {
     contact,
     plans: paid,
     widgets,
+    friends,
     watch,
     emailStays,
     voice,
@@ -395,11 +396,12 @@ function Privacy() {
 
         <h3>Invitations</h3>
         <p>
-          People who have played an online match with you can invite you to their table, and you can
-          invite them. Guests can receive invitations to casual tables but can't send them. An
-          invitation shows your display name and the game. It expires after two hours, or seven days
-          at a turn-based table, and is deleted with the table. Blocking someone stops invitations
-          both ways.
+          {friends
+            ? 'Your friends and people who have played an online match with you can invite you to their table, and you can invite them.'
+            : 'People who have played an online match with you can invite you to their table, and you can invite them.'}{' '}
+          Guests can receive invitations to casual tables but can't send them. An invitation shows
+          your display name and the game. It expires after two hours, or seven days at a turn-based
+          table, and is deleted with the table. Blocking someone stops invitations both ways.
         </p>
 
         <h3>Notifications</h3>
@@ -408,14 +410,14 @@ function Privacy() {
           notifications to that device: in a browser, an address and keys from the browser, and in
           an app, a push token for that device and whether it belongs to a test version of the app.
           We link them to your sign-in there and to when you turned them on. We use them only to
-          tell you about invitations and about what happens at turn-based tables, such as when it's
-          your turn.
+          tell you about invitations{friends && ', friend requests,'} and about what happens at
+          turn-based tables, such as when it's your turn.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
-          table, the number of turns waiting for you, and the same picture a link preview shows.
-          Anyone who can see your screen may read it. To show the picture, your device fetches it
-          from our server.
+          table{friends && ' or your friends list'}, the number of turns waiting for you, and the
+          same picture a link preview shows. Anyone who can see your screen may read it. To show the
+          picture, your device fetches it from our server.
         </p>
         <p>
           Notifications sent through a browser travel encrypted through the push service of the
@@ -529,6 +531,8 @@ function Privacy() {
           are deleted with that guest, unless an account took them over. A blocked player may work
           it out if they try to join an online table you're at, lose access to a private game one of
           you made, or if you forfeit a game with them by blocking them.
+          {friends &&
+            ' Blocking also ends a friendship and any friend requests between you, which the other player may notice.'}
         </p>
         <p>
           When you report an entry in a game where entries are judged in rounds, we also remember
@@ -586,7 +590,14 @@ function Privacy() {
 
         <Slot
           name="privacy.section"
-          props={{ plans: paid || billingOn(actor), emailStays, voice, voiceTotals, analytics }}
+          props={{
+            plans: paid || billingOn(actor),
+            emailStays,
+            friends,
+            voice,
+            voiceTotals,
+            analytics,
+          }}
         />
 
         <h3>On your device</h3>
@@ -616,11 +627,12 @@ function Privacy() {
         <p>
           Open <Link to={APP_PAGES.delete}>your account</Link>, sign in if asked, and choose Delete
           account. This permanently removes your profile and profile picture, email, matches,
-          results, votes, likes, ratings, favorites, the record of games you played, notification
-          settings, reports, feedback, blocks, access to private games, and the games you made with
-          their reviews. A few things remain without your name: results of matches you shared with
-          other players, games others remixed from yours, anonymous statistics and AI costs, and the
-          web addresses of deleted games, which are never reused.
+          results, votes, likes, ratings, favorites,{friends && ' friends and friend requests,'} the
+          record of games you played, notification settings, reports, feedback, blocks, access to
+          private games, and the games you made with their reviews. A few things remain without your
+          name: results of matches you shared with other players, games others remixed from yours,
+          anonymous statistics and AI costs, and the web addresses of deleted games, which are never
+          reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

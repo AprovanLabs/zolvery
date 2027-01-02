@@ -1,12 +1,11 @@
 // Who hears about what happens at a table, and in which words.
-import type { TableBrief } from 'zolvery/platform';
+import type { TableAlertKind, TableBrief } from 'zolvery/platform';
 import type { TableEvent } from '../tables/events';
 import { clip, lineup, names, outcome, seated } from '../tables/words';
-import type { Alert } from './service';
 
 /** Something one player may be told. */
 export interface News {
-  kind: Alert['kind'];
+  kind: TableAlertKind;
   table: string;
   to: string;
   /** Who caused it, when known. */
@@ -51,9 +50,14 @@ export function newsOf(e: TableEvent): News[] {
   }
 }
 
+/** Words cut to what a notification holds. */
+export const said = (title: string, body: string) => ({
+  title: clip(title, 80),
+  body: clip(body, 160),
+});
+
 /** The words for news that still holds at `t`, or null. */
 export function wordsFor(n: News, t: TableBrief): { title: string; body: string } | null {
-  const said = (title: string, body: string) => ({ title: clip(title, 80), body: clip(body, 160) });
   const me = t.players.find((p) => p.id === n.to);
   const who = nameOf(t, n.by);
   if (n.kind === 'invited') {

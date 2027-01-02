@@ -9,6 +9,8 @@ export interface PrivacyContact {
   plans?: true;
   /** True while widgets can show players' turn-based matches. */
   widgets?: true;
+  /** True while players can keep friends lists. */
+  friends?: true;
   /** True while everyone can play the games offered in the Apple Watch app. */
   watch?: true;
   /** Present while players can play by voice: who reads their words. */
