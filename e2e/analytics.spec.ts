@@ -97,7 +97,7 @@ test('stays off on a server that did not turn it on', async ({ page, context }) 
   await allowed(context);
   await page.goto('/privacy');
   await expect(
-    page.getByText('Zolvery uses no advertising or third-party tracking.'),
+    page.getByText('Zolvery shows no ads and uses no ad trackers or other third-party tracking.'),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Website analytics' })).toHaveCount(0);
   expect(ph.asked).toEqual([]);
