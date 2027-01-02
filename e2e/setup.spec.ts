@@ -125,6 +125,69 @@ test('continues a ranked game and offers another attempt @phone', async ({ page 
   await expect(page.getByText('Attempt 2 of 2')).toBeVisible();
 });
 
+test('discards unfinished games from their menu @phone', async ({ page }) => {
+  const slug = s.add('dice');
+  await page.context().addCookies([await s.cookie('eve')]);
+  const game = page.frameLocator('iframe');
+  const item = (name: string) => page.getByRole('menuitem', { name });
+  const ask = page.getByRole('dialog');
+  await page.goto(`${s.url}/play/${slug}`);
+  await startGame(page);
+  await game.getByRole('button', { name: /^Bank/ }).click();
+  await expect(game.getByText('Round 2 of 3')).toBeVisible();
+  await toSetup(page);
+  await page.getByRole('switch', { name: 'Ranked' }).uncheck();
+  await startGame(page);
+  await game.getByRole('button', { name: /^Bank/ }).click();
+  await expect(game.getByText('Round 2 of 3')).toBeVisible();
+  await toSetup(page);
+  await expect(resume(page)).toHaveCount(2);
+
+  // The keyboard opens and closes the menu, and keeping the game changes nothing.
+  const ranked = page.getByRole('button', { name: 'Options for this ranked game' });
+  await ranked.focus();
+  await page.keyboard.press('Enter');
+  await expect(item('Continue')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(ranked).toBeFocused();
+  await ranked.click();
+  expect(await fits(page)).toBe(true);
+  await item('Discard ranked game').click();
+  await expect(ask).toContainText("won't count on the leaderboard");
+  await ask.getByRole('button', { name: 'Keep it' }).click();
+  await expect(resume(page)).toHaveCount(2);
+
+  // A failure leaves the game where it was.
+  await page.route(/\/close$/, (r) => r.fulfill({ status: 500, json: { error: 'Busy' } }));
+  await ranked.click();
+  await item('Discard ranked game').click();
+  await ask.getByRole('button', { name: 'Discard' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(resume(page)).toHaveCount(2);
+  await page.unroute(/\/close$/);
+
+  await ranked.click();
+  await item('Discard ranked game').click();
+  await ask.getByRole('button', { name: 'Discard' }).click();
+  await expect(resume(page)).toHaveCount(1);
+  await page.reload();
+  await expect(resume(page)).toHaveAccessibleName('Continue game');
+
+  const casual = page.getByRole('button', { name: 'Options for this game' });
+  await casual.click();
+  await item('Continue').click();
+  await expect(game.getByText('Round 2 of 3')).toBeVisible();
+  await toSetup(page);
+  await casual.click();
+  await item('Discard game').click();
+  await ask.getByRole('button', { name: 'Discard' }).click();
+  await expect(resume(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible();
+  await expect(resume(page)).toHaveCount(0);
+});
+
 test('still starts a game when its status fails to load', async ({ page }) => {
   const slug = s.add('dice');
   await page.context().addCookies([await s.cookie('cy')]);

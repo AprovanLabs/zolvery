@@ -49,7 +49,7 @@ Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres a
 Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 - `POST /api/matches`, `GET /api/matches/:id`, `POST /api/matches/:id/moves`
-- `GET /api/games/:slug/unfinished` says how the player's open ranked match was set up, so the setup screen can offer to resume it.
+- `GET /api/games/:slug/unfinished` says how the player's open ranked match was set up, so the setup screen can offer to resume it. `POST /api/matches/:id/close` ends such a match without a result, as starting another would. It refuses daily matches and matches at tables.
 - `GET /api/games/:slug/today`, `GET /api/today`, `GET /api/players/:id/matches`
 - `GET /api/games/:slug/boards[/:board]`, `GET .../entries`, `POST .../entries/:entry`
 - `POST .../hide` (moderators) and `POST .../reset` (maker or moderator)

@@ -93,6 +93,28 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* The menu sits at the end, and the band reaches under it. */
+.resume-list li:has(> .row-btn) {
+  --menu: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.resume-list li:has(> .row-btn) > .resume {
+  flex: 1;
+  min-width: 0;
+}
+.resume-list li:has(> .row-btn) > .resume::before {
+  right: calc(-12px - var(--menu));
+}
+.resume-list li > .row-btn {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .resume-list li:has(> .row-btn) {
+    --menu: 42px;
+  }
+}
 /* A line breaks between phrases before it breaks inside one. */
 .resume > small > span {
   display: inline-block;

@@ -68,6 +68,40 @@ test('replays a past day and leaves its leaderboard alone @phone', async ({ page
   await expect(game.getByText('Round 1 of 3')).toBeVisible();
 });
 
+test('discards an unfinished replay @phone', async ({ page }) => {
+  const slug = s.add('dice');
+  const day = addDays(platformDay(), -2);
+  await signIn(page, 'cal');
+  const game = page.frameLocator('iframe');
+  const begin = async () => {
+    await page.goto(`${s.url}/play/${slug}?mode=archive&day=${day}`);
+    await expect(game.getByText('Round 1 of 3')).toBeVisible();
+    await game.getByRole('button', { name: /^Bank/ }).click();
+    await expect(game.getByText('Round 2 of 3')).toBeVisible();
+  };
+  const discard = async () => {
+    await page.getByRole('button', { name: /^Options for .*replay/ }).click();
+    await page.getByRole('menuitem', { name: 'Discard replay' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+  };
+
+  await begin();
+  await page.goto(`${s.url}/play/${slug}`);
+  const again = page.getByRole('link', { name: 'Continue replay' });
+  await expect(again).toBeVisible();
+  await expect(page.locator('.rows').getByText('In progress')).toBeVisible();
+  await discard();
+  await expect(again).toHaveCount(0);
+  await expect(page.getByText('In progress')).toHaveCount(0);
+
+  await begin();
+  await page.goto(`${s.url}/archive/${slug}`);
+  await expect(row(page, day)).toContainText('In progress');
+  expect(await fits(page)).toBe(true);
+  await discard();
+  await expect(row(page, day)).not.toContainText('In progress');
+});
+
 test('asks guests to sign in and explains missing days', async ({ page }) => {
   const slug = s.add('dice');
   await page.goto(`${s.url}/play/${slug}`);

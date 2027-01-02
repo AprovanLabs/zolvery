@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useId } from 'react';
 import { ago } from '../app/format';
 import { Link } from '../app/router';
 import { Icon, type Replay } from '../app/ui';
+import { type Ending, EndMenu } from './ending';
 import './resume.css';
 
 /** Unfinished games to go back to. Lists that follow one another read as one. */
@@ -23,15 +24,16 @@ export const ResumeList = ({
 /** One unfinished game. The whole row goes back to it. */
 export function ResumeRow({
   to,
-  title,
+  what,
   about = [],
   at,
   primary,
   onOpen,
+  end,
 }: {
   to: string;
-  /** What pressing does, such as "Continue game". */
-  title: string;
+  /** What is continued, such as "ranked game". */
+  what: string;
   /** A few phrases on how the game was set up. */
   about?: readonly string[];
   /** When the last move was made. */
@@ -39,6 +41,8 @@ export function ResumeRow({
   /** Holds the screen's one primary action. */
   primary?: boolean;
   onOpen?: () => void;
+  /** Offers a way to end the game from a menu beside the row. */
+  end?: Ending;
 }) {
   const id = useId();
   const when = at === undefined ? '' : ago(at);
@@ -57,7 +61,7 @@ export function ResumeRow({
         <span className="resume-mark">
           <Icon name="play" size={16} filled />
         </span>
-        <b id={`${id}t`}>{title}</b>
+        <b id={`${id}t`}>Continue {what}</b>
         {aside && (
           <time id={`${id}w`} dateTime={new Date(at!).toISOString()}>
             <span className="sr-only">Last played {when}</span>
@@ -78,6 +82,15 @@ export function ResumeRow({
           </small>
         )}
       </Link>
+      {end && (
+        <EndMenu
+          of={`this ${what}`}
+          title={`Unfinished ${what}`}
+          to={to}
+          onOpen={onOpen}
+          end={end}
+        />
+      )}
     </li>
   );
 }

@@ -32,6 +32,7 @@ Types are in `packages/kit/src/platform/series.ts`.
 
 - `GET /api/games/:slug/archive?before=YYYY-MM-DD&limit=n` lists days, newest first, with the viewer's results and any unfinished replay.
 - `POST /api/games/:slug/archive/:day` with `{ fresh? }` reopens that day's latest replay, finished or not, or starts one, and answers a `LiveMatch` with `archived: true`. Moves go to `/api/matches/:id/moves`. Added days carry `backfill` and any `title`, and their replays carry both in `info`.
+- `DELETE /api/games/:slug/archive/:day` closes the caller's unfinished replay of that day. Finished replays stay.
 - `GET /api/games/:slug/backfill` answers what each source may still add.
 - `POST /api/games/:slug/backfill` with a `BackfillRequest` previews the days it would fill, and fills them with `confirm: true`. `expect` refuses the request if those days changed.
 - `DELETE /api/games/:slug/backfill/:day` withdraws an uploaded day.

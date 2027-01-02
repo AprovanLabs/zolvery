@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
+  type RefObject,
   useContext,
   useEffect,
   useId,
@@ -306,6 +308,7 @@ export function RowButton({
   filled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: Ref<HTMLButtonElement>;
   icon: IconName;
   label: string;
   hint?: string;
@@ -877,12 +880,28 @@ function place(list: HTMLElement, control: HTMLElement) {
   const up = h > below && above > below;
   const room = Math.min(360, Math.max(120, up ? above : below));
   const tall = Math.min(h, room);
-  // A value at the end of a row lines up with the list's right edge.
-  const left = control.parentElement?.classList.contains('pick-row') ? at.right - w : at.left;
+  // A control at the end of a row lines up with the list's right edge.
+  const end =
+    control.parentElement?.classList.contains('pick-row') || control.classList.contains('row-btn');
+  const left = end ? at.right - w : at.left;
   list.style.maxHeight = `${room}px`;
   list.style.left = `${Math.max(EDGE, Math.min(left, wide - w - EDGE))}px`;
   list.style.top = `${Math.max(EDGE, Math.min(up ? at.top - EDGE - tall : at.bottom + EDGE, high - tall - EDGE))}px`;
   list.toggleAttribute('data-up', up);
+}
+
+/** Keeps a floating list beside its control while the page moves. */
+function follow(list: HTMLElement, control: HTMLElement) {
+  const move = (e?: Event) => {
+    if (e?.target !== list) place(list, control);
+  };
+  move();
+  addEventListener('scroll', move, true);
+  addEventListener('resize', move);
+  return () => {
+    removeEventListener('scroll', move, true);
+    removeEventListener('resize', move);
+  };
 }
 
 /** Scrolls `box` just far enough to show `el`, without moving the page. */
@@ -934,18 +953,10 @@ function PickList<T extends string | number>({
       queueMicrotask(() => list.isConnected && reveal(scroller(), item, true));
       return;
     }
-    const follow = (e?: Event) => {
-      if (e?.target !== list) place(list, control);
-    };
-    follow();
+    const stop = follow(list, control);
     reveal(list, item, true);
     list.focus({ preventScroll: true });
-    addEventListener('scroll', follow, true);
-    addEventListener('resize', follow);
-    return () => {
-      removeEventListener('scroll', follow, true);
-      removeEventListener('resize', follow);
-    };
+    return stop;
   }, []);
 
   const go = (i: number) => {
@@ -1054,6 +1065,60 @@ function PickList<T extends string | number>({
   );
 }
 
+/** Whether a floating list is open, and how it was opened. */
+function useFloating() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<{ sheet: boolean; keys: boolean } | null>(null);
+  const back = useRef(false);
+  const show = (keys: boolean) => setOpen({ sheet: matchMedia(SHEET).matches, keys });
+  const close = (refocus: boolean) => {
+    setOpen(null);
+    // A sheet holds on to focus until it is gone.
+    if (open?.sheet) back.current = refocus;
+    else if (refocus) ref.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (open || !back.current) return;
+    back.current = false;
+    ref.current?.focus({ preventScroll: true });
+  }, [open]);
+  return { ref, open, show, close };
+}
+
+/** Holds a floating list over the page, or in a sheet on phones. */
+const Floating = ({
+  control,
+  sheet,
+  title,
+  onClose,
+  children,
+}: {
+  control: RefObject<HTMLElement | null>;
+  sheet: boolean;
+  title: string;
+  onClose: (refocus: boolean) => void;
+  children: ReactNode;
+}) =>
+  createPortal(
+    sheet ? (
+      <Dialog title={title} onClose={() => onClose(true)}>
+        {children}
+      </Dialog>
+    ) : (
+      <>
+        <div
+          className="pick-away"
+          aria-hidden="true"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onClose(true)}
+        />
+        {children}
+      </>
+    ),
+    // Outside a modal dialog, nothing can be reached.
+    control.current!.closest('dialog') ?? document.body,
+  );
+
 /**
  * The current choice, which opens a list of the others: floating beside it,
  * or in a sheet on phones.
@@ -1071,21 +1136,7 @@ export function Pick<T extends string | number>({
   field?: boolean;
 }) {
   const id = useId();
-  const ref = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState<{ sheet: boolean; keys: boolean } | null>(null);
-  const back = useRef(false);
-  const show = (keys: boolean) => setOpen({ sheet: matchMedia(SHEET).matches, keys });
-  const close = (refocus: boolean) => {
-    setOpen(null);
-    // A sheet holds on to focus until it is gone.
-    if (open?.sheet) back.current = refocus;
-    else if (refocus) ref.current?.focus({ preventScroll: true });
-  };
-  useLayoutEffect(() => {
-    if (open || !back.current) return;
-    back.current = false;
-    ref.current?.focus({ preventScroll: true });
-  }, [open]);
+  const { ref, open, show, close } = useFloating();
   const list = open && options.length > 0 && (
     <PickList
       id={id}
@@ -1127,26 +1178,198 @@ export function Pick<T extends string | number>({
         <b>{options.find((o) => o.value === value)?.label}</b>
         <Icon name="down" size={14} />
       </button>
-      {list &&
-        createPortal(
-          open.sheet ? (
-            <Dialog title={label} onClose={() => close(true)}>
-              {list}
-            </Dialog>
-          ) : (
-            <>
-              <div
-                className="pick-away"
-                aria-hidden="true"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => close(true)}
-              />
-              {list}
-            </>
-          ),
-          // Outside a modal dialog, nothing can be reached.
-          ref.current!.closest('dialog') ?? document.body,
-        )}
+      {list && (
+        <Floating control={ref} sheet={open.sheet} title={label} onClose={close}>
+          {list}
+        </Floating>
+      )}
+    </>
+  );
+}
+
+/** How long a menu waits for its items before opening without them. */
+const PATIENCE = 400;
+
+/** One thing a `Menu` offers. */
+export interface MenuItem {
+  label: string;
+  icon: IconName;
+  run: () => void;
+}
+
+/** The open list of a `Menu`. */
+function MenuList({
+  id,
+  label,
+  items,
+  note,
+  control,
+  sheet,
+  keys,
+  onClose,
+}: {
+  id: string;
+  label: string;
+  items: readonly MenuItem[];
+  note?: ReactNode;
+  control: HTMLElement;
+  sheet: boolean;
+  keys: boolean;
+  onClose: (refocus: boolean) => void;
+}) {
+  const ref = useLeave<HTMLDivElement>(!sheet);
+  const all = () => [...ref.current!.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  useLayoutEffect(() => {
+    const list = ref.current!;
+    if (sheet) return;
+    list.focus({ preventScroll: true });
+    return follow(list, control);
+  }, []);
+  // Items that arrive late change the list's size.
+  useLayoutEffect(() => {
+    const list = ref.current!;
+    if (!sheet) place(list, control);
+    if (!keys) return;
+    // A sheet's dialog opens after this.
+    queueMicrotask(() => {
+      if (document.activeElement === list) all()[0]?.focus({ preventScroll: true });
+    });
+  }, [items.length, !!note]);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    e.stopPropagation();
+    const list = all();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    const go = (i: number) => list[(i + list.length) % list.length]?.focus();
+    switch (e.key) {
+      case 'ArrowDown':
+        go(at + 1);
+        break;
+      case 'ArrowUp':
+        go(at < 0 ? -1 : at - 1);
+        break;
+      case 'Home':
+        go(0);
+        break;
+      case 'End':
+        go(-1);
+        break;
+      case 'Escape':
+        onClose(true);
+        break;
+      case 'Tab':
+        if (!sheet) onClose(true);
+        return;
+      default:
+        return;
+    }
+    e.preventDefault();
+  };
+  return (
+    <div
+      ref={ref}
+      id={id}
+      className="pick-list menu"
+      role="menu"
+      tabIndex={-1}
+      aria-label={label}
+      data-sheet={sheet || undefined}
+      data-autofocus
+      onKeyDown={onKeyDown}
+      onMouseDown={(e) => e.target === e.currentTarget && e.preventDefault()}
+      onBlur={(e) => {
+        const to = e.relatedTarget;
+        if (!sheet && to !== control && !e.currentTarget.contains(to)) onClose(false);
+      }}
+    >
+      {items.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          onClick={() => {
+            onClose(true);
+            item.run();
+          }}
+        >
+          <Icon name={item.icon} />
+          <span>{item.label}</span>
+        </button>
+      ))}
+      {note && <div className="menu-note">{note}</div>}
+    </div>
+  );
+}
+
+/**
+ * A quiet button beside a row that opens a few things to do with it: floating
+ * beside it, or in a sheet on phones.
+ */
+export function Menu({
+  label,
+  title = label,
+  items,
+  note,
+  disabled,
+  onOpen,
+}: {
+  /** Names the button. */
+  label: string;
+  /** Heads the sheet on phones. */
+  title?: string;
+  items: readonly MenuItem[];
+  /** Stands in for items still on their way, or says why there are none. */
+  note?: ReactNode;
+  disabled?: boolean;
+  /** Gathers the items. The menu waits a moment for them before it opens. */
+  onOpen?: () => Promise<unknown> | undefined;
+}) {
+  const id = useId();
+  const { ref, open, show, close } = useFloating();
+  const waiting = useRef(false);
+  const begin = async (keys: boolean) => {
+    if (waiting.current) return;
+    const ready = onOpen?.();
+    if (ready) {
+      waiting.current = true;
+      await Promise.race([ready, new Promise((r) => setTimeout(r, PATIENCE))]);
+      waiting.current = false;
+    }
+    show(keys);
+  };
+  return (
+    <>
+      <RowButton
+        ref={ref}
+        icon="more"
+        label={label}
+        hint="Options"
+        aria-haspopup="menu"
+        aria-expanded={!!open}
+        aria-controls={open ? id : undefined}
+        disabled={disabled}
+        onClick={(e) => (open ? close(true) : begin(e.detail === 0))}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          e.stopPropagation();
+          begin(true);
+        }}
+      />
+      {open && (
+        <Floating control={ref} sheet={open.sheet} title={title} onClose={close}>
+          <MenuList
+            id={id}
+            label={label}
+            items={items}
+            note={note}
+            control={ref.current!}
+            {...open}
+            onClose={close}
+          />
+        </Floating>
+      )}
     </>
   );
 }
@@ -1817,6 +2040,43 @@ export function Dialog({
       </div>
       {footer && <div className="dialog-foot">{footer}</div>}
     </dialog>
+  );
+}
+
+/** What `Ask` asks. */
+export interface Question {
+  title: string;
+  /** What will happen. */
+  says: string;
+  keep: string;
+  go: string;
+}
+
+/** Asks before doing something that can't be taken back. */
+export function Ask({
+  title,
+  says,
+  keep,
+  go,
+  onGo,
+  onClose,
+}: Question & { onGo: () => void; onClose: () => void }) {
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <p className="ask-says">{says}</p>
+      <div className="actions ask-actions">
+        <Button onClick={onClose}>{keep}</Button>
+        <Button
+          kind="primary"
+          onClick={() => {
+            onClose();
+            onGo();
+          }}
+        >
+          {go}
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 

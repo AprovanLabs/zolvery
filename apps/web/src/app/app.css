@@ -1321,6 +1321,17 @@ a.row[aria-current]:hover {
 .row-btn[aria-pressed="true"] {
   color: var(--ink);
 }
+.row-btn[aria-haspopup="menu"]:not(:hover, [aria-expanded="true"]) {
+  color: var(--muted);
+}
+.row-btn[aria-expanded="true"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+.row-btn[aria-haspopup="menu"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .row-btn + .row-btn {
   margin-left: -6px;
 }
@@ -1449,7 +1460,8 @@ a.row[aria-current]:hover {
   transform-origin: bottom;
   --away: 0 6px;
 }
-.pick-list > [role="option"] {
+.pick-list > [role="option"],
+.pick-list > [role="menuitem"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1470,7 +1482,8 @@ a.row[aria-current]:hover {
 .pick-list > [data-lit] {
   background: var(--soft);
 }
-.pick-list > [role="option"]:active {
+.pick-list > [role="option"]:active,
+.pick-list > [role="menuitem"]:active {
   background: var(--line-strong);
   transition-duration: 0ms;
 }
@@ -1495,7 +1508,8 @@ a.row[aria-current]:hover {
   font-size: 16px;
   animation: none;
 }
-.pick-list[data-sheet] > [role="option"] {
+.pick-list[data-sheet] > [role="option"],
+.pick-list[data-sheet] > [role="menuitem"] {
   min-height: 50px;
   padding: 12px;
   border-radius: 10px;
@@ -1509,6 +1523,53 @@ a.row[aria-current]:hover {
 .pick-list[data-sheet] .icon {
   width: 18px;
   height: 18px;
+}
+.menu > [role="menuitem"] {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding-right: 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  outline: none;
+  --give: 0.3;
+}
+.menu > [role="menuitem"] .icon {
+  color: var(--muted-strong);
+  stroke-width: 1.8;
+}
+.menu > [role="menuitem"]:focus-visible {
+  background: var(--soft);
+}
+@media (hover: hover) {
+  .menu > [role="menuitem"]:hover {
+    background: var(--soft);
+  }
+}
+.menu > [role="menuitem"]:active {
+  background: var(--line-strong);
+}
+.menu-note {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  color: var(--muted-strong);
+}
+.menu[data-sheet] > .menu-note {
+  min-height: 50px;
+  padding: 12px;
+}
+.ask-says {
+  color: var(--muted-strong);
+}
+.ask-actions {
+  justify-content: flex-end;
 }
 /* A roomy form of choices, as before a game. The whole row opens its menu. */
 .options {

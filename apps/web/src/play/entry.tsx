@@ -8,6 +8,7 @@ import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import type { HostSource, LobbySource, Unfinished } from '../app/sources';
 import { Button, GameIcon, Section, SwitchRow, Tabs } from '../app/ui';
+import { discarding } from './ending';
 import { LOCAL } from './local';
 import { type Choices, choicesFor, choicesOf, playPath, setupFor, summarize } from './model';
 import { ResumeList, ResumeRow } from './resume';
@@ -91,7 +92,8 @@ export function Entry({
     );
     return found.filter((w) => w !== null).sort((a, b) => b.at - a.at);
   });
-  const left = waiting.status === 'ready' ? waiting.data : [];
+  const [gone, setGone] = useState<Waiting[]>([]);
+  const left = waiting.status === 'ready' ? waiting.data.filter((w) => !gone.includes(w)) : [];
 
   const lobby = lobbies.find((l) => l.id === way);
   // A guest choosing a table is asked to sign in once, by the lobby.
@@ -155,11 +157,22 @@ export function Entry({
                   : left.length > 1
                     ? 'casual game'
                     : 'game';
+            const { discard } = w;
+            const says = w.source.ranks
+              ? "This game ends without a result and won't count on the leaderboard."
+              : "You'll lose your progress in this game.";
             return (
               <ResumeRow
                 key={w.source.id}
                 to={playPath(slug, w.source.id)}
-                title={`Continue ${what}`}
+                what={what}
+                end={
+                  discard &&
+                  discarding(what, says, async () => {
+                    await discard();
+                    setGone((g) => [...g, w]);
+                  })
+                }
                 about={summarize(manifest, was)}
                 at={w.at}
                 primary={resume && i === 0}

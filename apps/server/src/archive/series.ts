@@ -179,5 +179,17 @@ export function createSeries(app: App) {
       });
       return matches.view(record, player);
     },
+
+    /** Closes the viewer's unfinished replay of an entry. Finished ones stay. */
+    async discard(actor: Actor, game: GameDetail, series: string, key: string) {
+      const { kind, words } = need(game, series);
+      if (!kind.valid(key)) throw new HttpError(400, words.invalid);
+      const player = actor.id;
+      if (!player) throw new HttpError(401, 'Sign in first');
+      await serial(`${player}\n${game.slug}`, async () => {
+        const last = await matches.archived(game.slug, series, player, key);
+        if (last?.status === 'open') await matches.close(last.id);
+      });
+    },
   };
 }
