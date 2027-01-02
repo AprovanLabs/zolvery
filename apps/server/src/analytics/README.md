@@ -38,14 +38,14 @@ Every event carries `app = zolvery-web`, so a shared project can filter on it.
 ## What is sent
 
 - `$pageview` and `$pageleave`, with `route` and, for public games, `game`.
-- `game started`, `game resumed`, and `game finished`, with `game` and `mode`.
+- Product events about visits, matches, actions, sharing, and browsing, listed in [product analytics](../insights/README.md#website-events).
 - `$autocapture`, `$rageclick`, `$dead_click`, and heatmaps on pages that may be recorded, with only the tag, classes, and cleaned link of what was clicked.
 - `$exception` for uncaught errors, pages that fail to draw (`source = page`), and games that fail (`source = rules` or `view`).
 - `$web_vitals`.
 - Recordings of sampled sessions.
 - With [telemetry](../telemetry/README.md) on, totals of use, speed, and failures from sampled visits, without the visitor's id.
 
-Visitors are anonymous. Nothing calls `identify`, person profiles are off, and signing out starts a new visitor. `signed_in` says only whether someone was signed in. Events ask PostHog to skip geolocation.
+Visitors are anonymous. Nothing calls `identify`, person profiles are off, and signing out starts a new visitor. `signed_in`, `account`, and `plan` say only what kind of visitor it was. Events ask PostHog to skip geolocation.
 
 ## Privacy rules
 

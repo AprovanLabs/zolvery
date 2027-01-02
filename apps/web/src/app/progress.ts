@@ -7,6 +7,7 @@ import {
   type MatchHost,
   type RunHost,
 } from 'zolvery/runtime';
+import type { Shared as SharedLink } from './host';
 
 const NOISE = /took too long to start|The widget was closed|needs one person per device/;
 
@@ -88,25 +89,56 @@ export function followPlay(
 
 /** Hears how long the parts of playing take. Times are milliseconds. */
 export interface Pace {
-  /** A request to the API was answered. `status` is 0 when the server couldn't be reached. */
-  request(path: string, method: string, status: number, ms: number): void;
+  /**
+   * A request to the API was answered. `status` is 0 when the server couldn't be reached.
+   * `sent` and `got` are the bodies of the request and of its answer.
+   */
+  request(
+    path: string,
+    method: string,
+    status: number,
+    ms: number,
+    sent?: unknown,
+    got?: unknown,
+  ): void;
   /** A move was answered. */
   move(ok: boolean, ms: number): void;
   /** The view of a match appeared. */
   shown(): void;
 }
-let pace: Pace | null = null;
-/** Tells `p` how long things take, or nobody with null. */
-export function onPace(p: Pace | null) {
-  pace = p;
+const paces = new Set<Pace>();
+const every: Pace = {
+  request: (...a) => {
+    for (const p of paces) p.request(...a);
+  },
+  move: (ok, ms) => {
+    for (const p of paces) p.move(ok, ms);
+  },
+  shown: () => {
+    for (const p of paces) p.shown();
+  },
+};
+/** Tells `p` how long things take until the returned function is called. */
+export function onPace(p: Pace) {
+  paces.add(p);
+  return () => void paces.delete(p);
 }
-export const pacing = () => pace;
+/** Everyone listening, or null while nobody does. */
+export const pacing = () => (paces.size ? every : null);
+
+/** Hears that a link was shared, and how. */
+type Heard = (s: SharedLink, how: string) => void;
+let shared: Heard | null = null;
+export function onShared(fn: Heard | null) {
+  shared = fn;
+}
+export const toldShared = (s: SharedLink, how: string) => shared?.(s, how);
 
 /** Passes calls from a view to its match, telling `pacing()` how long moves take. */
 export const timedMoves =
   (call: BridgeCall): BridgeCall =>
   (namespace, operation, args) => {
-    const p = pace;
+    const p = pacing();
     if (!p || operation !== BRIDGE_MOVE) return call(namespace, operation, args);
     const began = performance.now();
     const tell = (ok: boolean) => p.move(ok, performance.now() - began);

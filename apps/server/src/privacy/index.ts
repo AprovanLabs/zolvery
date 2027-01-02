@@ -5,6 +5,7 @@ import { clientOf } from '../core/http';
 import { FEEDBACK_WEBHOOK } from '../feedback/webhook';
 import { FLAGS_SERVICE } from '../flags/contract';
 import { FRIENDS } from '../friends/service';
+import { INSIGHTS } from '../insights';
 import { MATCHMAKING } from '../matchmaking/service';
 import { NOTIFICATIONS } from '../notifications/service';
 import { VOICE } from '../voice/service';
@@ -37,6 +38,7 @@ export default defineFeature({
       const analytics = web?.consent;
       const friends = app.services.find(FRIENDS);
       const matchmaking = app.services.find(MATCHMAKING);
+      const insights = app.services.find(INSIGHTS);
       return {
         ...body,
         ...(reader ? { voice: reader } : {}),
@@ -48,6 +50,9 @@ export default defineFeature({
         ...(analytics ? { analytics } : {}),
         ...(app.services.find(TELEMETRY) ? { telemetry: true as const } : {}),
         ...(web?.telemetry ? { webTelemetry: true as const } : {}),
+        ...(insights ? { insights: true as const } : {}),
+        ...(insights?.platforms ? { insightsPlatforms: true as const } : {}),
+        ...(insights?.plans ? { insightsPlans: true as const } : {}),
         ...(app.services.find(SCREENING)?.on() ? { screening: true as const } : {}),
         ...(billing(app).disclosed(actor) ? { plans: true } : {}),
         // Opponents of anyone with the feature can appear in that player's widget.

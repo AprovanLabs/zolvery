@@ -40,6 +40,7 @@ import logo from './logo.svg';
 import { menuAt } from './menus';
 import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
+import { toldShared } from './progress';
 import { nav, Slot } from './registry';
 import { type Back, canGoBack, goBack, Link, usePath } from './router';
 import { admits } from './shell';
@@ -2264,6 +2265,7 @@ export function CopyField({
       ref.current?.select();
       return;
     }
+    if (share) toldShared({ ...share, url: value }, 'copied');
     onSent?.('copied');
   };
   const props = {

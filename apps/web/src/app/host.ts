@@ -18,6 +18,7 @@ import {
 } from 'zolvery/platform';
 import { webAlerts } from '../../pwa/alerts';
 import { type Bridge, bridge } from './bridge';
+import { toldShared } from './progress';
 
 export interface Shared {
   /** Absolute address. */
@@ -304,7 +305,11 @@ let current = embedded();
 
 export const host: Host = {
   sheet: () => current.sheet(),
-  share: (s) => current.share(s),
+  share: async (s) => {
+    const how = await current.share(s);
+    toldShared(s, how);
+    return how;
+  },
   get alerts() {
     return current.alerts;
   },

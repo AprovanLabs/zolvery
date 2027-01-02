@@ -17,7 +17,7 @@ import { limiter } from '../core/limit';
 import { body, gameFor } from '../core/shared';
 import { acceptSocket } from '../core/socket';
 import { DEVICES_SQL } from './devices';
-import { TABLES } from './events';
+import { CHAT_OPENED, TABLES } from './events';
 import { INVITES_SQL } from './invites';
 import {
   CASUAL_TABLES_SQL,
@@ -111,8 +111,13 @@ export default defineFeature({
         throw new HttpError(400, (e as Error).message);
       }
     };
-    const open = (actor: Actor, o: Partial<OpenTable>, req?: IncomingMessage) =>
-      tables.open(
+    const open = async (
+      actor: Actor,
+      o: Partial<OpenTable>,
+      req?: IncomingMessage,
+      chat = false,
+    ) => {
+      const t = await tables.open(
         actor,
         o.game,
         o.settings,
@@ -123,13 +128,16 @@ export default defineFeature({
         o.with,
         req && clientOf(req),
       );
+      if (chat) app.services.find(CHAT_OPENED)?.(t);
+      return t;
+    };
     app.route('POST /api/tables', async (ctx) => {
       // The service checks the kind of table asked for.
       ctx.require('table.open', { casual: true, unhurried: true });
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
       if (ctx.actor.guest) guestOpens(ctx.req);
-      return open(ctx.actor, await asked(ctx.actor, o), ctx.req);
+      return open(ctx.actor, await asked(ctx.actor, o), ctx.req, o.preset === 'chat');
     });
     app.route(
       'POST /api/tables/guest',
@@ -138,7 +146,13 @@ export default defineFeature({
         const want = await asked(ctx.actor, o);
         await tables.expectsHost(ctx.actor, want);
         guestOpens(ctx.req);
-        return guests.admit(ctx, o.name, o.terms, (guest) => open(guest, want), true);
+        return guests.admit(
+          ctx,
+          o.name,
+          o.terms,
+          (guest) => open(guest, want, undefined, o.preset === 'chat'),
+          true,
+        );
       },
       { bodyBytes: 16 * 1024 },
     );

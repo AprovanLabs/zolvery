@@ -22,7 +22,9 @@ function featureOf(r: Route | null): string {
   return r.path.startsWith('/api/') ? 'core' : 'files';
 }
 
-export function kindOf(r: MatchRecord): (typeof KINDS)[number] {
+export function kindOf(
+  r: Pick<MatchRecord, 'archived' | 'daily' | 'guest' | 'device' | 'ranked'>,
+): (typeof KINDS)[number] {
   if (r.archived) return 'archive';
   if (r.daily) return r.guest ? 'guest_daily' : 'daily';
   if (r.device) return 'device';

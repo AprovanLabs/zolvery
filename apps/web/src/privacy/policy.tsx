@@ -28,6 +28,9 @@ export function usePrivacy(): {
   analytics?: PrivacyContact['analytics'];
   telemetry?: boolean;
   webTelemetry?: boolean;
+  insights?: boolean;
+  insightsPlatforms?: boolean;
+  insightsPlans?: boolean;
 } {
   const loaded = useLoad('privacy', async () => {
     const got = await api<PrivacyContact>('/privacy');
@@ -54,6 +57,9 @@ export function usePrivacy(): {
       analytics: loaded.data.analytics,
       telemetry: !!loaded.data.telemetry,
       webTelemetry: !!loaded.data.webTelemetry,
+      insights: !!loaded.data.insights,
+      insightsPlatforms: !!loaded.data.insightsPlatforms,
+      insightsPlans: !!loaded.data.insightsPlans,
       screening: !!loaded.data.screening,
     };
   return {

@@ -104,6 +104,9 @@ export interface Tables {
 }
 export const TABLES = serviceKey<Tables>('tables');
 
+/** Hears each table opened from a game's chat preset, as the iMessage app does. */
+export const CHAT_OPENED = serviceKey<(table: Table) => void>('chat-opened');
+
 /** People who may move in a match. */
 export const upNow = (r: MatchRecord | null): string[] =>
   r?.status === 'open' && r.match ? r.match.turn.flatMap((s) => r.seats[s]?.player ?? []) : [];

@@ -53,3 +53,19 @@ export function heldBytes(): number {
   } catch {}
   return process.memoryUsage.rss();
 }
+
+/** Lets `end` hear how requests end, beside whoever observes already. */
+export function onEnded(app: { observer: Observer | null }, end: Observer['end']) {
+  const was = app.observer;
+  app.observer = {
+    request: (o, work) => (was ? was.request(o, work) : work()),
+    end(o, status) {
+      was?.end(o, status);
+      end(o, status);
+    },
+    turnedAway: (why) => was?.turnedAway(why),
+    opened: () => was?.opened() ?? (() => {}),
+    job: async (feature, work) => (was ? was.job(feature, work) : work()),
+    rules: () => was?.rules(),
+  };
+}

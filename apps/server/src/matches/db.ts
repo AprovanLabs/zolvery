@@ -106,6 +106,26 @@ export interface Stored {
   stamp: number;
 }
 
+export interface OutlineRow {
+  game: string;
+  status: MatchStatus;
+  ranked: number;
+  solo: number;
+  daily: number;
+  casual: number;
+  direct: number;
+  guest: number | null;
+  matched: number | null;
+  seq: number;
+  result: string | null;
+  started: number;
+  ended: number | null;
+  seats: number;
+  bots: number;
+  strength: SeatRow['bot'];
+  person: number | null;
+}
+
 export type NewRow = Omit<
   Stored,
   | 'of'
@@ -1003,6 +1023,23 @@ export function matchDb(store: Store) {
          FROM matches m WHERE game = ? AND day >= ? AND guest IS NULL AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
         game,
         day,
+      ),
+
+    /** How matches of these games started in `[from, to)` went, without players or state. */
+    outlines: (games: readonly string[], from: number, to: number, limit: number) =>
+      store.all<OutlineRow>(
+        `SELECT m.game, m.status, m.ranked, m.solo, m.daily, m.casual, m.direct, m.guest, m.matched,
+           m.seq, m.result, m.started, m.ended, count(s.seat) AS seats, count(s.bot) AS bots,
+           min(s.bot) AS strength, min(CASE WHEN s.bot IS NULL THEN s.seat END) AS person
+         FROM matches m JOIN match_seats s ON s.match = m.id
+         WHERE m.game IN (?) AND m.started >= ? AND m.started < ?
+         GROUP BY m.id, m.game, m.status, m.ranked, m.solo, m.daily, m.casual, m.direct, m.guest,
+           m.matched, m.seq, m.result, m.started, m.ended
+         ORDER BY m.started DESC, m.id LIMIT ?`,
+        [...games],
+        from,
+        to,
+        limit,
       ),
 
     // Retention.

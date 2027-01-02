@@ -218,6 +218,32 @@ export type Delegate = (
   seq: number,
 ) => Promise<Moved | null>;
 
+/** How one match went, without its players, moves, or state. */
+export interface MatchOutline
+  extends Pick<
+    MatchRecord,
+    | 'game'
+    | 'status'
+    | 'ranked'
+    | 'guest'
+    | 'solo'
+    | 'daily'
+    | 'casual'
+    | 'archived'
+    | 'device'
+    | 'result'
+    | 'startedAt'
+    | 'endedAt'
+  > {
+  matched: boolean;
+  moves: number;
+  seats: number;
+  bots: number;
+  strength: MatchSeat['bot'];
+  /** The first seat a person holds. */
+  person: Seat | null;
+}
+
 export interface GameStats {
   started: number;
   finished: number;
@@ -396,6 +422,13 @@ export interface Matches {
   stats(game: string, since?: number): Promise<GameStats>;
   /** The same counts for each day from `day` on. */
   daily(game: string, day: string): Promise<{ day: string; started: number; finished: number }[]>;
+  /** At most `limit` matches of these games started in `[from, to)`, newest first, of every kind. */
+  outlines(
+    games: readonly string[],
+    from: number,
+    to: number,
+    limit: number,
+  ): Promise<MatchOutline[]>;
   content: Content;
   /** What each series entry, today's daily match included, is made of. */
   series: Entries;
@@ -1844,6 +1877,35 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
     stats: (game, since = 0) => db.stats(game, since),
 
     daily: db.perDay,
+
+    async outlines(games, from, to, limit) {
+      const out: MatchOutline[] = [];
+      for (let i = 0; i < games.length && out.length < limit; i += 100)
+        for (const r of await db.outlines(games.slice(i, i + 100), from, to, limit - out.length)) {
+          const casual = !!r.casual;
+          out.push({
+            game: r.game,
+            status: r.status,
+            ranked: !!r.ranked,
+            guest: !!r.guest,
+            solo: !!r.solo,
+            daily: !!r.daily,
+            casual,
+            archived: casual && !!r.daily,
+            device: casual && r.direct === DEVICE,
+            matched: !!r.matched,
+            result: parse(r.result),
+            startedAt: r.started,
+            endedAt: r.ended,
+            moves: r.seq,
+            seats: r.seats,
+            bots: r.bots,
+            strength: r.strength ?? null,
+            person: r.person,
+          });
+        }
+      return out;
+    },
 
     content,
     series,

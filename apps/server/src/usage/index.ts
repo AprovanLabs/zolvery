@@ -491,6 +491,23 @@ export const usageFeature = ({
         },
         since: async (slug) => (await sinceAll([slug])).get(slug) ?? null,
         sinceAll,
+        async played(from, to) {
+          const rows = await pages<Played>((after, limit) =>
+            store.all<Played>(
+              `SELECT game, player, day, served FROM usage_days
+               WHERE testing = 0 AND day >= ? AND day <= ?
+               AND player NOT IN (SELECT player FROM usage_excluded)
+               ${after ? 'AND (day, game, player) < (?, ?, ?)' : ''}
+               ORDER BY day DESC, game DESC, player DESC LIMIT ?`,
+              from,
+              to,
+              ...(after ? [after.day, after.game, after.player] : []),
+              limit,
+            ),
+          );
+          const joined = await joinedOf(rows);
+          return rows.filter((r) => joined.has(r.player));
+        },
       });
 
       const later = () => void recompute().catch((e) => console.error(e));

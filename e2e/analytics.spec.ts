@@ -1,8 +1,8 @@
-import { gunzipSync } from 'node:zlib';
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { nativeApp } from './native-app';
 import { reconfigure } from './people';
+import { allowed, ask, kept, move, posthog } from './posthog';
 
 const TOKEN = 'phc_e2e';
 let server: Awaited<ReturnType<typeof billingServer>>;
@@ -17,80 +17,6 @@ test.beforeAll(async () => {
   });
 });
 test.afterAll(() => server?.close());
-
-interface Sent {
-  event: string;
-  properties: Record<string, any>;
-}
-
-const unzip = (b: Buffer) => (b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b).toString();
-/** Recordings pack parts of themselves as gzip held in a string. */
-const unpack = (v: any): any => {
-  if (Array.isArray(v)) return v.map(unpack);
-  if (v && typeof v === 'object')
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)]));
-  if (typeof v === 'string' && v.startsWith('\u001f\u008b'))
-    return unpack(JSON.parse(unzip(Buffer.from(v, 'latin1'))));
-  return v;
-};
-
-/** Answers for PostHog and keeps what browsers send it. */
-async function posthog(context: BrowserContext, { human = true } = {}) {
-  const sent: Sent[] = [];
-  const asked: string[] = [];
-  if (human)
-    await context.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
-      Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
-    });
-  await context.route(/posthog\.com/, async (route) => {
-    const req = route.request();
-    const { pathname } = new URL(req.url());
-    asked.push(pathname);
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-    if (pathname.startsWith('/array/'))
-      return route.fulfill({
-        headers,
-        json: {
-          supportedCompression: ['gzip', 'gzip-js'],
-          hasFeatureFlags: false,
-          autocapture_opt_out: false,
-          // As PostHog's servers answer: clicks come only as `$elements_chain`.
-          elementsChainAsString: true,
-          capturePerformance: { network_timing: true, web_vitals: true },
-          consoleLogRecordingEnabled: true,
-          sessionRecording: { endpoint: '/s/', consoleLogRecordingEnabled: true },
-        },
-      });
-    const body = req.postDataBuffer();
-    if (body?.length && !pathname.startsWith('/flags')) {
-      const got = JSON.parse(unzip(body));
-      for (const e of Array.isArray(got) ? got : (got.batch ?? [got])) sent.push(unpack(e));
-    }
-    await route.fulfill({ headers, json: { status: 1 } });
-  });
-  const named = (event: string) => sent.filter((e) => e.event === event);
-  const seen = (event: string) =>
-    expect.poll(() => named(event).length, { message: event, timeout: 15_000 }).toBeGreaterThan(0);
-  return { sent, asked, named, seen, text: () => JSON.stringify(sent) };
-}
-
-const ask = (page: Page) => page.getByRole('complementary', { name: 'Website analytics' });
-const allowed = (context: BrowserContext) =>
-  context.addInitScript(() => {
-    if (window === window.top) localStorage.setItem('zolvery.analytics', '"on"');
-  });
-const kept = (page: Page) =>
-  page.evaluate(() =>
-    [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => /ph_/.test(k)),
-  );
-
-/** Moves within the app, as a link would. */
-const move = (page: Page, to: string) =>
-  page.evaluate((to) => {
-    history.pushState(null, '', to);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, to);
 
 test('stays off on a server that did not turn it on', async ({ page, context }) => {
   const ph = await posthog(context);
@@ -228,7 +154,12 @@ test('counts games played and leaves the game out of recordings', async ({ page,
   await expect(page.getByText('Player 1 won')).toBeVisible();
   await ph.seen('game finished');
   for (const e of ['game started', 'game finished'])
-    expect(ph.named(e)[0].properties).toMatchObject({ game: 'four-in-a-row', mode: 'local' });
+    expect(ph.named(e)[0].properties).toMatchObject({
+      game: 'four-in-a-row',
+      mode: 'local',
+      opponents: 'shared',
+    });
+  expect(ph.named('game finished')[0].properties).toMatchObject({ outcome: 'done', moves: 7 });
   await ph.seen('$snapshot');
   expect(ph.text()).not.toContain('Player 1 won');
   expect(ph.text()).not.toContain('drop a token');

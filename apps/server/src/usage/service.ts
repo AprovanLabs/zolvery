@@ -1,5 +1,6 @@
 import type { GameRatings } from 'zolvery/platform';
 import { serviceKey } from '../core/app';
+import type { Played } from './score';
 
 /** Callers authorize with `can()` themselves. */
 export interface Usage {
@@ -21,5 +22,10 @@ export interface Usage {
    * first. Only pairs at least `least` accounts share are included.
    */
   together(least: number, each: number): Promise<Map<string, string[]>>;
+  /**
+   * Days of play of public games from `from` through `to`, newest first, by accounts in
+   * good standing. Holds player ids, so only totals of it may leave the server.
+   */
+  played(from: string, to: string): Promise<Played[]>;
 }
 export const USAGE = serviceKey<Usage>('usage');

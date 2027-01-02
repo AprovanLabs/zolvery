@@ -77,15 +77,19 @@ export function gate<E extends Outgoing>(
     if (!take('errors')) return null;
   } else if (event !== '$snapshot' && event !== '$$heatmap' && !take('events')) return null;
   const { $set: _s, $set_once: _o, ...rest } = e;
-  const properties = { ...cleanProps(raw, known), $geoip_disable: true };
+  const properties: Record<string, any> = { ...cleanProps(raw, known), $geoip_disable: true };
   if (event === '$snapshot') return { ...rest, properties } as unknown as E;
+  const game: string | undefined = page.slug && known.game(page.slug) ? page.slug : properties.game;
+  // Clicks are many and say little about a game.
+  const traits = game && !CLICKS.has(event) ? known.traits?.(game) : undefined;
   return {
     ...rest,
     properties: {
+      ...traits,
       ...properties,
       ...more,
       route: page.route,
-      ...(page.slug && known.game(page.slug) ? { game: page.slug } : {}),
+      ...(game ? { game } : {}),
     },
   } as unknown as E;
 }

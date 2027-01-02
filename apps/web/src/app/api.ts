@@ -200,7 +200,8 @@ async function send<T>(path: string, body: unknown, method: string): Promise<Ans
   }
   const data = await res.json().catch(() => null);
   const offline = res.headers.has(OFFLINE_HEADER);
-  if (pace && !offline) pace.request(path, method, res.status, performance.now() - began);
+  if (pace && !offline)
+    pace.request(path, method, res.status, performance.now() - began, body, data);
   if (res.ok) return { data: data as T, offline };
   if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
   const slug = res.status === 404 && asked !== path ? gameIn(path) : null;

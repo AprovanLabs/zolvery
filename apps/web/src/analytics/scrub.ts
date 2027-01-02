@@ -1,4 +1,7 @@
 // What may leave the browser. Addresses keep only what names a public page.
+import { EVENT_PROPS } from './events';
+
+const DECLARED = new Set(EVENT_PROPS);
 
 /**
  * Every page, and whether visits to it may be recorded. `:slug` and `:topic`
@@ -58,6 +61,8 @@ export interface Known {
   /** Whether a game is in the public catalog. */
   game(slug: string): boolean;
   topic(id: string): boolean;
+  /** What describes a public game. */
+  traits?(slug: string): Record<string, unknown> | undefined;
 }
 
 export interface Seen {
@@ -267,7 +272,14 @@ export function cleanProps(props: Props, known: Known, top = true): Props {
   for (const [key, v] of Object.entries(props)) {
     if (DROPPED.has(key)) continue;
     const campaign = key.replace(/^\$?(initial_|session_entry_)?/, '');
-    if (top && !key.startsWith('$') && !OURS.has(key) && !CAMPAIGN.includes(key)) continue;
+    if (
+      top &&
+      !key.startsWith('$') &&
+      !OURS.has(key) &&
+      !DECLARED.has(key) &&
+      !CAMPAIGN.includes(key)
+    )
+      continue;
     if (CAMPAIGN.includes(campaign)) {
       if (campaignValue(v)) out[key] = v;
     } else if (key === '$heatmap_data' && v && typeof v === 'object') {

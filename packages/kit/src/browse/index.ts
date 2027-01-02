@@ -4,4 +4,5 @@ export * from './filters';
 export * from './likeness';
 export * from './search';
 export * from './shelves';
+export * from './traits';
 export * from './words';

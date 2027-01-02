@@ -115,6 +115,49 @@ export function posthogToken(env: NodeJS.ProcessEnv): string | null {
 /** Every origin a browser reaches to use PostHog at `host`. */
 export const posthogOrigins = (host: string) => [host, host.replace('.i.', '-assets.i.')];
 
+/** An event the server sends PostHog about everyone together. */
+export interface ServerEvent {
+  event: string;
+  properties: Record<string, unknown>;
+  /** When it happened, in ms. Defaults to now. */
+  at?: number;
+  /** A UUID. PostHog keeps one event of those sent again with the same one and time. */
+  uuid?: string;
+}
+export type SendEvents = (events: ServerEvent[]) => Promise<void>;
+
+/** Sends events under one fixed id, with no person profile and no location. */
+export function posthogEvents({
+  token,
+  host = HOST,
+  fetcher = fetch,
+}: {
+  token: string;
+  host?: string;
+  fetcher?: typeof fetch;
+}): SendEvents {
+  return async (events) => {
+    if (!events.length) return;
+    const all = events.map((e) => ({
+      event: e.event,
+      distinct_id: 'zolvery-server',
+      ...(e.at === undefined ? {} : { timestamp: new Date(e.at).toISOString() }),
+      ...(e.uuid ? { uuid: e.uuid } : {}),
+      properties: { ...e.properties, $process_person_profile: false, $geoip_disable: true },
+    }));
+    const one = all.length === 1;
+    const res = await fetcher(`${host}${one ? '/i/v0/e/' : '/batch/'}`, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(BUDGET.flags.callMs),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(one ? { api_key: token, ...all[0] } : { api_key: token, batch: all }),
+    });
+    await res.body?.cancel();
+    if (!res.ok) throw new Error(`PostHog answered ${res.status}`);
+  };
+}
+
 /** Reads the `POSTHOG_*` settings, or returns null without a key. */
 export function posthogFrom(env: NodeJS.ProcessEnv): FlagSource | null {
   const key = env.POSTHOG_SECRET_KEY?.trim();
