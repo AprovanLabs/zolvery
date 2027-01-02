@@ -26,6 +26,7 @@ struct ChatView: View {
         if !model.expanded { Folded(model: model, host: host) }
       }
     }
+    .measured()
     .tint(.ink)
     .environment(\.colorScheme, .light)
   }
@@ -33,6 +34,7 @@ struct ChatView: View {
 
 private struct Chooser: View {
   @ObservedObject var model: ChatModel
+  @Environment(\.room) private var room
 
   var body: some View {
     if model.catalog == nil {
@@ -52,12 +54,10 @@ private struct Chooser: View {
             Text(p).font(.footnote).foregroundStyle(.red)
           }
           if !model.tables.isEmpty {
-            VStack(spacing: 0) {
-              ForEach(model.tables.prefix(model.expanded ? 10 : 2)) { t in
-                Button { model.open(t.id) } label: { TableRow(table: t, catalog: model.catalog) }
-                  .buttonStyle(Pressed())
-                  .accessibilityIdentifier("table-\(t.game)")
-              }
+            if room.wide {
+              LazyVGrid(columns: room.grid(room.rows, spacing: 28), spacing: 0) { tables }
+            } else {
+              VStack(spacing: 0) { tables }
             }
             Divider()
           }
@@ -72,20 +72,29 @@ private struct Chooser: View {
           }
         }
         .padding(16)
+        .padding(.horizontal, room.wide ? room.edge - 16 : 0)
       }
       .refreshable { await model.refresh() }
     }
   }
 
+  private var tables: some View {
+    ForEach(model.tables.prefix(model.expanded ? 10 : 2)) { t in
+      Button { model.open(t.id) } label: { TableRow(table: t, catalog: model.catalog) }
+        .buttonStyle(Pressed())
+        .accessibilityIdentifier("table-\(t.game)")
+    }
+  }
+
   private func grid(_ games: [Game]) -> some View {
     LazyVGrid(
-      columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
+      columns: room.grid(room.tiles, spacing: 8),
       spacing: 16
     ) {
       ForEach(games) { g in
         Button { model.pick(g) } label: {
           VStack(spacing: 6) {
-            GameIcon(game: g, size: 64)
+            GameIcon(game: g, size: room.wide ? 80 : 64)
               .overlay(alignment: .topTrailing) {
                 if g.favorite == true { FavoriteMark().offset(x: 5, y: -5) }
               }

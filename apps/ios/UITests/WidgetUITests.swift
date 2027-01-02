@@ -64,7 +64,7 @@ final class WidgetUITests: UICase {
     try XCTSkipIf(env["ZOLVERY_WIDGET"] == nil, "Only runs when asked")
     executionTimeAllowance = 240
     var app = launch(nil, chat: false)
-    wait(app.buttons["category-all"])
+    wait(search(app))
     await addWidget()
     wait(standing)
     let start = standing.label
@@ -105,7 +105,7 @@ final class WidgetUITests: UICase {
 
     app.terminate()
     app = launch(nil, chat: false, reset: false, ["ZOLVERY_AGE": "18"])
-    wait(app.buttons["category-all"])
+    wait(search(app))
     await findWidget()
     wait(standing)
     gone(locked)

@@ -49,6 +49,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: true,
   },
+  'zolvery-friends': {
+    title: 'Friends lists',
+    about:
+      'Lets signed-in players send and accept friend requests, keep a private friends list, and invite friends to games. Both players need it.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: true,
+  },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
 

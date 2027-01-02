@@ -5,6 +5,7 @@ struct TurnsView: View {
   @ObservedObject var push: Push
   @AppStorage("pushAsked") private var asked = false
   @State private var leaving: TableSummary?
+  @Environment(\.room) private var room
 
   var body: some View {
     Group {
@@ -25,7 +26,7 @@ struct TurnsView: View {
       }
     }
     .background(Color.white)
-    .navigationTitle("Your turn")
+    .titled("Your turn", room)
     .confirmationDialog(
       "Leave this game?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
       titleVisibility: .visible, presenting: leaving
@@ -38,6 +39,7 @@ struct TurnsView: View {
     let mine = model.tables.filter(\.myTurn)
     let rest = model.tables.filter { !$0.myTurn }
     return List {
+      Heading(title: "Your turn", room: room)
       if push.state == .off && !asked {
         VStack(alignment: .leading, spacing: 10) {
           Text("Know when it's your turn").font(.headline)
@@ -69,6 +71,7 @@ struct TurnsView: View {
       group("Waiting on others", rest)
     }
     .listStyle(.plain)
+    .centered(room)
     .refreshable { await model.refresh() }
   }
 

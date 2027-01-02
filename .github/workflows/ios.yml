@@ -20,8 +20,8 @@ on:
         type: boolean
         default: false
       version:
-        description: Version for the upload
-        default: "1.0"
+        description: Version for the upload (after 1.0)
+        default: "1.1"
       watch:
         description: Include the Apple Watch app in the upload (needs a version after 1.0)
         type: boolean
@@ -92,6 +92,10 @@ jobs:
           # The widget must not reach the session.
           if codesign -d --entitlements - "$widget" | grep -q app.aprovan.zolvery.shared; then exit 1; fi
           for b in "$app" "$widget"; do codesign -d --entitlements - "$b" | grep -q aps-environment; done
+          # The app and both extensions run on iPhone and iPad.
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex" "$widget"; do
+            test "$(plutil -extract UIDeviceFamily json -o - "$b/Info.plist")" = "[1,2]"
+          done
           # The Apple Watch app ships only when asked for.
           test ! -e "$app/Watch"
       - name: Try the extension in Messages

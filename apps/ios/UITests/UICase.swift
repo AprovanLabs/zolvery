@@ -99,6 +99,39 @@ class UICase: XCTestCase {
     }
   }
 
+  // MARK: Home
+
+  /// A control on the page with this name, however the page draws it.
+  func control(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+      .firstMatch
+  }
+
+  /// The search field at the top of home.
+  func search(_ app: XCUIApplication) -> XCUIElement { app.webViews.searchFields["Search games"] }
+
+  /// A game's row in the catalog.
+  func game(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+    app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+  }
+
+  func search(_ app: XCUIApplication, for text: String) async {
+    let field = search(app)
+    wait(field)
+    field.tap()
+    wait(app.webViews.buttons["Cancel"])
+    await pause()
+    app.typeText(text + "\n")
+    await pause(1.5)
+  }
+
+  /// Opens a page of the site as a link from outside would.
+  func open(_ app: XCUIApplication, _ path: String) {
+    var c = URLComponents(string: "zolvery://open")!
+    c.queryItems = [URLQueryItem(name: "path", value: path)]
+    app.open(c.url!)
+  }
+
   func board(_ app: XCUIApplication, _ col: Int = 4) -> XCUIElement {
     find(app, "Column \(col), row 6,")
   }

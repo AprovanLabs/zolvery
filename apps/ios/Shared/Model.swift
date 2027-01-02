@@ -2,11 +2,6 @@ import Foundation
 
 /// `GET /api/app/catalog`: the games this app offers.
 struct Catalog: Codable, Equatable {
-  struct Category: Codable, Equatable, Identifiable {
-    var id: String
-    var name: String
-  }
-
   /// A titled run of games in a chat's list, in the order the server chose.
   struct Section: Codable, Equatable, Identifiable {
     var id: String
@@ -23,14 +18,12 @@ struct Catalog: Codable, Equatable {
   var v: Int
   var terms: Int
   var pages: Pages
-  var categories: [Category]
   var games: [Game]
   var sections: [Section]
-  var browse: Finder?
   var widget: WidgetOffer?
 
   private enum CodingKeys: String, CodingKey {
-    case v, terms, pages, categories, games, sections, browse, widget
+    case v, terms, pages, games, sections, widget
   }
 
   init(from decoder: Decoder) throws {
@@ -38,22 +31,14 @@ struct Catalog: Codable, Equatable {
     v = try c.decode(Int.self, forKey: .v)
     terms = try c.decode(Int.self, forKey: .terms)
     pages = (try? c.decode(Pages.self, forKey: .pages)) ?? Pages()
-    categories = (try? c.decode([Category].self, forKey: .categories)) ?? []
     // One unreadable game shouldn't hide the rest.
     games = try c.decode([Lossy<Game>].self, forKey: .games).compactMap(\.value).filter(\.isValid)
     sections = c.list(.sections)
-    browse = (try? c.decode(Finder.self, forKey: .browse)).flatMap { $0.isValid ? $0 : nil }
     widget = try? c.decode(WidgetOffer.self, forKey: .widget)
   }
 
   func game(_ slug: String) -> Game? { games.first { $0.slug == slug } }
 
-  /// The games with these slugs, in that order and each once. Unknown slugs are skipped.
-  func listed(_ slugs: [String]) -> [Game] {
-    let bySlug = Dictionary(games.map { ($0.slug, $0) }, uniquingKeysWith: { a, _ in a })
-    var seen = Set<String>()
-    return slugs.compactMap { bySlug[$0] }.filter { seen.insert($0.slug).inserted }
-  }
   func name(_ slug: String) -> String {
     game(slug)?.name ?? slug.replacingOccurrences(of: "-", with: " ").capitalized
   }
@@ -111,11 +96,6 @@ struct Pages: Codable, Equatable {
 }
 
 struct Game: Codable, Equatable, Identifiable, Hashable {
-  struct Seats: Codable, Equatable, Hashable {
-    var min: Int
-    var max: Int
-  }
-
   struct Chat: Codable, Equatable, Hashable {
     var players: Int
     var sizes: [Int]
@@ -131,47 +111,15 @@ struct Game: Codable, Equatable, Identifiable, Hashable {
 
   var slug: String
   var name: String
-  var description: String?
-  var category: String?
-  var length: String?
   var icon: String?
   var path: String
-  var quick: String?
-  var invite: String?
-  var seats: Seats?
-  var daily: Bool?
-  var realtime: Bool?
-  var featured: Bool?
   var favorite: Bool?
   var chat: Chat?
-  var detail: String?
 
   var id: String { slug }
 
   var isValid: Bool {
-    Site.validID(slug) && !name.isEmpty
-      && [path, quick, invite, chat?.start].allSatisfy { $0.map(Site.validPage) ?? true }
-  }
-
-  var dailyPath: String? { daily == true ? Site.query(path, "mode", "daily") : nil }
-
-  /// "2–4 players · Under 5 min"
-  var facts: String {
-    if let detail, !detail.isEmpty { return detail }
-    var out: [String] = []
-    if let s = seats, s.max > 0 {
-      if s.min != s.max { out.append("\(s.min)–\(s.max) players") }
-      else { out.append(s.max == 1 ? "1 player" : "\(s.max) players") }
-    }
-    if let l = ["quick": "Under 5 min", "medium": "5–20 min", "long": "Over 20 min"][length ?? ""] { out.append(l) }
-    return out.joined(separator: " · ")
-  }
-
-  /// For a catalog from a server that doesn't search. Otherwise the server matches.
-  func matches(_ text: String) -> Bool {
-    let words = text.lowercased().split(separator: " ")
-    let hay = "\(name) \(description ?? "") \(category ?? "")".lowercased()
-    return words.allSatisfy { hay.contains($0) }
+    Site.validID(slug) && !name.isEmpty && [path, chat?.start].allSatisfy { $0.map(Site.validPage) ?? true }
   }
 }
 

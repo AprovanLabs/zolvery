@@ -5,6 +5,7 @@
 #   scripts/test.sh <Test>     only one test class or method, such as AppTests
 #   scripts/test.sh messages   only the exploratory run inside the Messages app
 #   scripts/test.sh widget     only the run that adds the widget to the Home Screen
+#   scripts/test.sh ipad       only the tests for an iPad, on an iPad simulator
 #   scripts/test.sh pick       only print which simulator it would use
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,17 +16,21 @@ origin=http://127.0.0.1:$port
 mode=${1:-chat}
 pick=$mode
 mode=${mode%%/*}
+kind=iPhone
+[ "$mode" != ipad ] || kind=iPad
 sim=${SIMULATOR:-$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
+kind = sys.argv[1]
 best = None
 for runtime, devices in json.load(sys.stdin)["devices"].items():
     m = re.search(r"iOS-(\d+)-(\d+)", runtime)
     if not m: continue
     for d in devices:
-        if not d["name"].startswith("iPhone"): continue
+        if not d["name"].startswith(kind): continue
         rank = (int(m[1]), int(m[2]), bool(re.fullmatch(r"iPhone \d+", d["name"])))
         if best is None or rank > best[0]: best = (rank, d["udid"])
-print(best[1])')}
+if best is None: sys.exit(f"No {kind} simulator")
+print(best[1])' "$kind")}
 # `pick` only names the simulator, so CI can boot it early.
 if [ "$mode" = pick ]; then echo "$sim"; exit 0; fi
 mkdir -p out/shots
@@ -61,13 +66,14 @@ side=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); pr
 node scripts/handoff-proxy.mjs "$side" "$origin" >"out/handoff-$mode.log" 2>&1 &
 handoff=$!
 export TEST_RUNNER_ZOLVERY_HANDOFF=http://127.0.0.1:$side
-only=(-skip-testing:ZolveryUITests/MessagesTests -skip-testing:ZolveryUITests/WidgetUITests)
+only=(-skip-testing:ZolveryUITests/MessagesTests -skip-testing:ZolveryUITests/WidgetUITests -skip-testing:ZolveryUITests/PadUITests)
 case $pick in
   chat | messages) ;;
   widget)
     export TEST_RUNNER_ZOLVERY_WIDGET=1
     only=(-only-testing:ZolveryUITests/WidgetUITests)
     ;;
+  ipad) only=(-only-testing:ZolveryTests/PadTests -only-testing:ZolveryUITests/PadUITests) ;;
   *) only=(-only-testing:"ZolveryUITests/$pick") ;;
 esac
 if [ "$mode" = messages ]; then

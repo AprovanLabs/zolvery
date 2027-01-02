@@ -34,6 +34,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   var onOutside: ((URL) -> Void)?
   /// Called when the document that made calls goes away.
   var onGone: (() -> Void)?
+  /// Called once the page has greeted this host.
+  var onHello: (() -> Void)?
   var allows: (String) -> Bool = { _ in true }
   var style = "expanded"
 
@@ -41,6 +43,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   @Published var loading = true
   @Published var problem: Problem?
   @Published private(set) var path = "/"
+  @Published private(set) var canGoBack = false
   /// True once the page has greeted this host over the bridge.
   private(set) var greeted = false
   /// True once the page moved itself somewhere this host doesn't show.
@@ -52,18 +55,28 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   /// True from the end of a detour until the page it leads to has loaded.
   private(set) var following = false
   private let detour: Detour?
+  /// Whether this is the web view at the root of the Games tab.
+  let root: Bool
 
-  init(site: Site = .current, surface: Surface, store: WKWebsiteDataStore? = nil, detour: Detour? = nil) {
+  init(site: Site = .current, surface: Surface, store: WKWebsiteDataStore? = nil, detour: Detour? = nil, root: Bool = false) {
     self.site = site
+    self.root = root && surface == .app
     self.detour = detour
     self.surface = surface
     let config = WKWebViewConfiguration()
     let data = store ?? .default()
     config.websiteDataStore = data
     config.allowsInlineMediaPlayback = true
+    // The site lays itself out by width. This keeps one CSS pixel to one point at
+    // every window size, where an iPad's desktop mode may scale the page down.
+    if Room.pad { config.defaultWebpagePreferences.preferredContentMode = .mobile }
     config.applicationNameForUserAgent = "Mobile/15E148 ZolveryApp/\(Bridge.version)" + (detour.map { " \($0.agent)" } ?? "")
-    var script = Bridge.setup(site, surface)
+    var script = Bridge.setup(site, surface, root: self.root)
     #if DEBUG
+      // A reset also forgets what earlier tests left in web storage, once per launch.
+      if ProcessInfo.processInfo.environment["ZOLVERY_RESET"] == "1" {
+        script += "try { if (localStorage.getItem('zolvery.test') !== '\(TestHooks.launch)') { localStorage.clear(); localStorage.setItem('zolvery.test', '\(TestHooks.launch)') } } catch {}"
+      }
       // UI tests start as a player who knows every game's rules.
       if ProcessInfo.processInfo.environment["ZOLVERY_KNOWN"] == "1" || TestHooks.known {
         script += "try { localStorage.setItem('zolvery.known', '\"all\"') } catch {}"
@@ -92,6 +105,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
   func load(_ path: String) {
     self.path = path
     wandered = false
+    canGoBack = false
     failed = false
     problem = nil
     loading = true
@@ -147,6 +161,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     onGone = nil
     detour?.cancel()
     onCall = nil
+    onHello = nil
     onLeave = nil
     onOutside = nil
     session.stop()
@@ -164,7 +179,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       site.owns(scheme: o.protocol, host: o.host, port: o.port)
     else { return Bridge.reply(.failure(.unsupported)) }
     guard let text = message.body as? String else { return Bridge.reply(.failure(.invalid)) }
-    switch Bridge.parse(text, site: site, surface: surface) {
+    switch Bridge.parse(text, site: site, surface: surface, root: root) {
     case .failure(let e):
       Journal.note("bridge call refused: \(e.rawValue)")
       return Bridge.reply(.failure(e))
@@ -187,10 +202,12 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       guard versions.contains(Bridge.version) else { return .failure(.unsupported) }
       greeted = true
       loading = false
+      // After the page has its answer.
+      if let onHello { Task { onHello() } }
       return .success([
-        "v": Bridge.version, "capabilities": Bridge.capabilities(surface), "style": style,
+        "v": Bridge.version, "capabilities": Bridge.capabilities(surface, root: root), "style": style,
       ])
-    case .route(let p, _, _):
+    case .route(let p, _, let back):
       if !allows(p) {
         wandered = true
         onLeave?(p)
@@ -198,6 +215,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       }
       wandered = false
       path = p
+      canGoBack = back
       loading = false
     case .ready:
       if !timed {
@@ -217,6 +235,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     case .unavailable(let why, let message):
       Journal.note("unavailable: \(why.rawValue)")
       loading = false
+      // The catalog explains its own trouble.
+      if root { return ok }
       problem = Problem(why: why, message: message)
     case .openOutside(let url):
       onOutside?(url)
@@ -236,7 +256,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     // Game frames have their own sandbox.
     if let frame = action.targetFrame, !frame.isMainFrame { return .allow }
     if url.scheme == "about" { return .allow }
-    if let detour, detour.takes(url) {
+    // The catalog signs in through a page pushed over it.
+    if !root, let detour, detour.takes(url) {
       let blank = webView.url == nil || webView.backForwardList.currentItem == nil
       detour.begin(url, over: webView.window) { [weak self] next in
         guard let self, !closed else { return }
@@ -250,7 +271,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     }
     if let p = site.path(of: url) {
       if !allows(p) {
-        onLeave?(p)
+        onLeave?(root && !Site.validPage(p) && Site.isSignIn(p) ? "/signin" : p)
         return .cancel
       }
       if action.targetFrame == nil {
@@ -259,7 +280,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
       }
       return .allow
     }
-    if surface == .app && Site.isIssuer(url) {
+    if surface == .app && !root && Site.isIssuer(url) {
       if action.targetFrame == nil {
         webView.load(action.request)
         return .cancel
@@ -268,7 +289,11 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     }
     if Site.isProvider(url) {
       Journal.note("kept a sign-in page out of Safari")
-      if surface == .app { Task { load("/signin?error=failed") } }
+      if root {
+        onLeave?("/signin?error=failed")
+      } else if surface == .app {
+        Task { load("/signin?error=failed") }
+      }
       return .cancel
     }
     if ["http", "https", "mailto", "tel", "sms"].contains(url.scheme?.lowercased() ?? "") {
@@ -313,6 +338,7 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     guard !closed else { return }
     onGone?()
     greeted = false
+    canGoBack = false
     // Known before the page reports its route, which can come after its session.
     following = false
     if surface == .app, let p = webView.url.flatMap(site.path(of:)), Site.validPage(p) { path = p }
@@ -391,6 +417,7 @@ enum Haptics {
 #if DEBUG
   /// Lets UI tests reach the extension, which takes no launch environment.
   enum TestHooks {
+    static let launch = UUID().uuidString
     static var known: Bool { Vault(site: .current).read("known") != nil }
   }
 #endif
