@@ -102,7 +102,7 @@ apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and pla
 
 `scripts/handoff-proxy.mjs` stands in for the server's side of the sign-in handoff during those tests.
 
-`scripts/project.sh` generates `Zolvery.xcodeproj` from `project.yml`. `pnpm icons` redraws the icons from the logo. Messages crops the small icons on bubbles (32×24 and 27×20) to a fixed pill, so those draw the rounded square tile on a light ground.
+`scripts/project.sh` generates `Zolvery.xcodeproj` from `project.yml`. `pnpm icons` redraws the icons from the logo. Apple crops every wide iMessage icon to a fixed pill, so those draw the rounded square tile on a light ground.
 
 ## TestFlight
 
