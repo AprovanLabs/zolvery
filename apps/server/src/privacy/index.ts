@@ -37,6 +37,7 @@ export default defineFeature({
       const analytics = web?.consent;
       const friends = app.services.find(FRIENDS);
       const matchmaking = app.services.find(MATCHMAKING);
+      const webhook = app.services.find(FEEDBACK_WEBHOOK);
       return {
         ...body,
         ...(reader ? { voice: reader } : {}),
@@ -55,7 +56,8 @@ export default defineFeature({
         ...(friends?.offered() ? { friends: true } : {}),
         ...(friends?.offered() && friends.webOnly(client) ? { friendsOnWeb: true } : {}),
         ...(app.services.find(NOTIFICATIONS)?.transport(FCM) ? { firebase: true } : {}),
-        ...(app.services.find(FEEDBACK_WEBHOOK)?.on ? { feedbackSent: true as const } : {}),
+        ...(webhook ? { feedbackSent: true as const } : {}),
+        ...(webhook && !webhook.takes(req) ? { feedbackKept: true as const } : {}),
         ...(matchmaking?.offered() ? { matchmaking: true } : {}),
         ...(matchmaking?.offered() && matchmaking.webOnly(client)
           ? { matchmakingOnWeb: true }

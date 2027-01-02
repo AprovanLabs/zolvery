@@ -1,12 +1,29 @@
-// Sends each new piece of feedback to a receiver the operator runs. See README.md.
+// Sends new feedback to a receiver the operator runs. See README.md.
 import { createHmac, hkdfSync } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import type { Viewport } from 'zolvery/platform';
 import { same } from '../auth/flow';
 import { serviceKey } from '../core/app';
 import { BUDGET, type Config, isLoopback } from '../core/config';
+import { clientOf } from '../core/http';
 
 /** Present while new feedback goes to a webhook. */
-export const FEEDBACK_WEBHOOK = serviceKey<{ on: true }>('feedback-webhook');
+export const FEEDBACK_WEBHOOK = serviceKey<{
+  /** Whether feedback sent in this request goes to the webhook. */
+  takes(req: IncomingMessage): boolean;
+}>('feedback-webhook');
+
+/**
+ * Whether feedback from this request may leave for the webhook. Only the website and the
+ * Android app qualify. Feedback from the iOS app stays with moderators, and so does any
+ * whose sender could be that app: every build of it names Zolvery in its user agent, and
+ * Apple's own networking names CFNetwork or Darwin.
+ */
+export function forwardable(req: IncomingMessage): boolean {
+  if (/zolvery|cfnetwork|darwin/i.test(req.headers['user-agent'] ?? '')) return false;
+  const { platform } = clientOf(req);
+  return platform === 'web' || platform === 'android';
+}
 
 export interface WebhookConfig {
   url: string;

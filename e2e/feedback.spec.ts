@@ -1,5 +1,9 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
-import type { FeedbackList, NewFeedback } from 'zolvery/platform';
+import { type FeedbackList, IOS_AGENT, type NewFeedback } from 'zolvery/platform';
+import { billingServer } from './billing-server';
+import { nativeApp } from './native-app';
 import {
   cleanUp,
   fits,
@@ -156,4 +160,67 @@ test('says when an automated service reads feedback', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText(
     'an automated, secure internal service that helps us sort',
   );
+});
+
+test('keeps feedback from the iOS app with moderators', async ({ browser }) => {
+  const heard: string[] = [];
+  const receiver = createServer(async (req, res) => {
+    let raw = '';
+    for await (const part of req) raw += part;
+    // Another test may still be calling a server that had this port before.
+    if (req.method === 'POST' && req.url === '/hook') heard.push(JSON.parse(raw).text);
+    res.end();
+  });
+  await new Promise<void>((ok) => receiver.listen(0, '127.0.0.1', ok));
+  const { port } = receiver.address() as AddressInfo;
+  const s = await billingServer({
+    ZOLVERY_FLAGS: '',
+    FEEDBACK_WEBHOOK_URL: `http://127.0.0.1:${port}/hook`,
+    FEEDBACK_WEBHOOK_SECRET: 'e2e-only-secret',
+  });
+  const at = { baseURL: s.url, serviceWorkers: 'block' as const };
+  const app = await browser.newContext({
+    ...at,
+    userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ${IOS_AGENT}2`,
+  });
+  const web = await browser.newContext(at);
+  try {
+    const ios = await app.newPage();
+    await nativeApp(ios, s.url, 'app');
+    await open(ios);
+    await (await gameAction(ios, 'Feedback')).click();
+    const form = ios.getByRole('dialog', { name: 'Feedback', exact: true });
+    await expect(form).toContainText('Only moderators see this.');
+    await expect(form).not.toContainText('automated');
+    await form.getByLabel('Your feedback').fill('From the iOS app');
+    await sent(ios);
+
+    const site = await web.newPage();
+    await open(site);
+    await (await gameAction(site, 'Feedback')).click();
+    await expect(site.getByRole('dialog', { name: 'Feedback', exact: true })).toContainText(
+      'an automated, secure internal service',
+    );
+    await site.getByLabel('Your feedback').fill('From the website');
+    await sent(site);
+    await expect.poll(() => heard).toEqual(['From the website']);
+
+    const mod = await moderator(s.url);
+    const { items } = (await (await mod.get('/api/feedback')).json()) as FeedbackList;
+    expect(items.map((f) => f.text)).toEqual(['From the website', 'From the iOS app']);
+    await mod.dispose();
+
+    for (const page of [ios, site]) {
+      await page.goto('/privacy');
+      await expect(page.getByRole('main')).toContainText(
+        'We never pass on feedback sent in the iOS app',
+      );
+    }
+  } finally {
+    await app.close();
+    await web.close();
+    await s.close();
+    receiver.closeAllConnections();
+    receiver.close();
+  }
 });
