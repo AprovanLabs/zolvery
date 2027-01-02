@@ -9,6 +9,8 @@ import type { SummaryContext } from '../summary';
 import type { Accent } from '../ui/pieces';
 import type { Link, Places } from '../ui/points';
 import type { PieceArt, WidgetBoard, WidgetCell, WidgetPiece } from '../widget';
+import type { MiniAnswer, MiniDrafting } from './answer';
+import type { MiniCues } from './areas';
 
 /** The shape of the room a mini view fills. `watch` is a wrist, about half as wide. */
 export type MiniRoom = 'square' | 'wide' | 'tall' | 'watch';
@@ -28,6 +30,8 @@ export interface MiniContext extends SummaryContext {
    * before they change anything. Check its shape, since the full game writes it too.
    */
   draft?: any;
+  /** True when voice control reads the view. Always true in a `voiceOnly` view. */
+  voice?: boolean;
 }
 
 /** A small shared picture. */
@@ -343,15 +347,15 @@ export interface MiniChoices {
   most?: number;
 }
 
-export interface MiniRange extends MiniDescribed, MiniLater {
+export interface MiniRange extends MiniDescribed, MiniLater, MiniDrafting {
   min: number;
   max: number;
   step?: number;
   start?: number;
   /** Up to 20 characters. `{n}` stands for the number. */
   label?: string;
-  /** Holds `MINI_INPUT` where the number goes. */
-  move: MiniMoveCall;
+  /** Holds `MINI_INPUT` where the number goes. Give this or `draft`. */
+  move?: MiniMoveCall;
 }
 
 export interface MiniStat extends MiniDescribed {
@@ -549,6 +553,8 @@ export type MiniTarget = number | string;
 export type MiniMoveCall = Move | readonly [string, any];
 
 export interface MiniTap extends MiniDescribed {
+  /** Applies this change to the draft at once by voice, as a step toward a move. */
+  quick?: boolean;
   to?: MiniTarget;
   /** With `to`, the same as a path of two. */
   from?: MiniTarget;
@@ -601,7 +607,8 @@ export type MiniSet = MiniDescribed & { set: MiniTarget[]; label?: string; move?
 
 export interface MiniPick {
   pick: MiniDescribed &
-    MiniLater & {
+    MiniLater &
+    MiniDrafting & {
       /** What may be picked. Defaults to everything in the sets. */
       from?: MiniTarget[];
       min?: number;
@@ -632,24 +639,26 @@ export interface MiniPick {
 }
 
 export interface MiniEnter {
-  enter: MiniDescribed & {
-    /** The id of the keys part. Defaults to `keys`. */
-    keys?: string;
-    /** Most characters, and the number needed unless `min` is given. */
-    length: number;
-    min?: number;
-    /** Each key may be used once. On by default for a rack. */
-    once?: boolean;
-    /** What `MINI_INPUT` becomes. Defaults to `text`. */
-    as?: 'text' | 'lower' | 'upper' | 'number' | 'indexes';
-    move: MiniMoveCall;
-    /** The target that submits. Without one, a button is added. */
-    submit?: MiniTarget;
-    /** The added button's words, or words for each length entered. */
-    label?: string | string[];
-    /** Submits as soon as `length` is reached. */
-    auto?: boolean;
-  };
+  enter: MiniDescribed &
+    MiniDrafting & {
+      /** The id of the keys part. Defaults to `keys`. */
+      keys?: string;
+      /** Most characters, and the number needed unless `min` is given. */
+      length: number;
+      min?: number;
+      /** Each key may be used once. On by default for a rack. */
+      once?: boolean;
+      /** What `MINI_INPUT` becomes. Defaults to `text`. */
+      as?: 'text' | 'lower' | 'upper' | 'number' | 'indexes';
+      /** Give this or `draft`. */
+      move?: MiniMoveCall;
+      /** The target that submits. Without one, a button is added. */
+      submit?: MiniTarget;
+      /** The added button's words, or words for each length entered. */
+      label?: string | string[];
+      /** Submits as soon as `length` is reached. */
+      auto?: boolean;
+    };
 }
 
 /**
@@ -664,7 +673,7 @@ export interface MiniAuto extends MiniDescribed {
   to?: MiniTarget;
 }
 
-export type MiniMove = MiniTap | MiniPick | MiniEnter | MiniAuto;
+export type MiniMove = MiniTap | MiniPick | MiniEnter | MiniAuto | MiniAnswer;
 
 /** A control beside a puzzle. */
 export type MiniPuzzleTool = 'undo' | 'clear' | 'check' | 'hint';
@@ -753,12 +762,21 @@ export interface MiniView extends MiniDescribed {
    * What a move that led here did, such as "Found OTTER", when its label can't
    * say. Voice control tells the player the `says` of the move just played in
    * place of its label. Give an empty list before there is any, so that voice
-   * control knows to look.
+   * control knows to look. `MINI_INPUT` in place of the argument stands for
+   * any argument, as after a free answer.
    */
   news?: { move: Move; says: string }[];
+  /** Data for the parts of voice control that read particular kinds of play. */
+  cues?: MiniCues;
 }
 
 export interface Mini<V = any> {
+  /**
+   * Describes moves for voice control alone. The view is never drawn or
+   * offered in widgets, may leave out `parts`, takes `answer` moves, and has
+   * room for larger boards.
+   */
+  voiceOnly?: boolean;
   /** Drawings of your own. Names here come before pictures in `art/` and figures. */
   art?: Record<string, PieceArt>;
   /**

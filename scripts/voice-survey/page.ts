@@ -133,7 +133,7 @@ async function survey(
       await wait(50);
     const o = host.get();
     if (o.result || !o.turn.includes(0)) break;
-    const { frame: f } = await R.observedMini(rules, m, o);
+    const { frame: f } = await R.observedMini(rules, m, o, { voice: true });
     if (i % 3 === 0 || i === 1) {
       await wait(i ? 250 : 400);
       const look = async () => {

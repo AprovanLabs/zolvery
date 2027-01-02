@@ -165,6 +165,10 @@ export function warn(
         const p = s.picks[of];
         return { move: p?.move, given: p?.a11y?.caution };
       }
+      case 'answer': {
+        const x = s.answers?.[a.of ?? -1];
+        return { move: x?.move, given: x?.a11y?.caution };
+      }
       case 'enter':
         return { move: s.enter?.move, given: s.enter?.a11y?.caution };
       case 'range': {

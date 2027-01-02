@@ -1,3 +1,4 @@
+export * from './answers';
 export * from './aside';
 export * from './decide';
 export * from './names';

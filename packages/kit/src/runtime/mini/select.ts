@@ -16,6 +16,7 @@ import {
   type Range,
   SPAN,
   type Tap,
+  VOICE_ONLY_LIMITS,
 } from './check';
 import { onward, type Past, recall, withPast } from './past';
 
@@ -109,9 +110,9 @@ export function carry(h: MiniHeld | null | undefined): MiniHeld {
 }
 
 /** The draft carried in `given`, before the view is known. */
-export function draftIn(given: unknown): Draft | undefined {
+export function draftIn(given: unknown, most: number = MINI_LIMITS.draft): Draft | undefined {
   const d = isObject(given) ? readDraft(given.draft) : null;
-  return d && JSON.stringify(d.value).length <= MINI_LIMITS.draft ? d : undefined;
+  return d && JSON.stringify(d.value).length <= most ? d : undefined;
 }
 
 /** What is carried once `move` is made in `s`. */
@@ -426,7 +427,7 @@ export function settleHeld(s: MiniShown, given: unknown, past?: Past): MiniHeld 
   const h: MiniHeld = {};
   if (typeof given.tool === 'string') h.tool = given.tool;
   if (past) h.past = past;
-  const d = s.draft && draftIn(given);
+  const d = s.draft && draftIn(given, s.voiceOnly ? VOICE_ONLY_LIMITS.draft : undefined);
   if (d && d.name === s.draft!.name && d.key === s.draft!.key) h.draft = d;
   const path = ints(given.path, 8);
   if (path.length) {
@@ -789,6 +790,7 @@ export const offers = (s: MiniShown) =>
     s.taps.length ||
     s.picks.length ||
     s.enter ||
+    s.answers?.length ||
     s.parts.some((p) => (p.kind === 'choices' && p.range) || (p.kind === 'groups' && p.move))
   );
 

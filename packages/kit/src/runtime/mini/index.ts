@@ -1,4 +1,18 @@
-export type { MiniA11y, MiniIcon, MiniRoom } from '../../mini';
+export type {
+  MiniA11y,
+  MiniAnswerKind,
+  MiniCueKind,
+  MiniCues,
+  MiniIcon,
+  MiniRoom,
+} from '../../mini';
+export {
+  ANSWER_LIMITS,
+  type MiniAnswered,
+  type MiniAnswering,
+  type MiniAnswerSpec,
+} from './answer';
+export { answerMini } from './answering';
 export {
   attachArt,
   createMini,
