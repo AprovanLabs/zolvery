@@ -12,6 +12,7 @@ export function usePrivacy(): {
   plans: boolean;
   widgets: boolean;
   friends: boolean;
+  matchmaking: boolean;
   watch: boolean;
   firebase?: boolean;
   emailStays: boolean;
@@ -30,6 +31,7 @@ export function usePrivacy(): {
       plans: !!loaded.data.plans,
       widgets: !!loaded.data.widgets,
       friends: !!loaded.data.friends,
+      matchmaking: !!loaded.data.matchmaking,
       watch: !!loaded.data.watch,
       firebase: !!loaded.data.firebase,
       emailStays: !!loaded.data.emailStays,
@@ -42,6 +44,7 @@ export function usePrivacy(): {
     plans: false,
     widgets: false,
     friends: false,
+    matchmaking: false,
     watch: false,
     emailStays: false,
   };

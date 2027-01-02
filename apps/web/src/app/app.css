@@ -1247,15 +1247,27 @@ button.text-link {
   transition: var(--shift);
 }
 @media (hover: hover) {
-  a.row:hover {
+  a.row:hover,
+  button.row:hover {
     background: #f7f7f8;
   }
   a.row:hover > .icon {
     color: var(--muted);
   }
 }
-a.row:active {
+a.row:active,
+button.row:active {
   background: var(--soft);
+}
+button.row {
+  width: calc(100% + 20px);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
 }
 .row-text {
   flex: 1;
@@ -1301,7 +1313,8 @@ a.row:active {
   font-weight: 600;
 }
 .row[aria-current],
-a.row[aria-current]:hover {
+a.row[aria-current]:hover,
+button.row[aria-pressed="true"] {
   background: var(--soft);
 }
 .row-chosen {
@@ -1315,6 +1328,10 @@ a.row[aria-current]:hover {
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
+}
+.row-chosen[data-off] {
+  border: 1.5px solid #c4c4cc;
+  background: none;
 }
 .row-chosen .icon {
   stroke-width: 3;
@@ -1693,6 +1710,15 @@ a.row[aria-current]:hover {
 .choice-row > .tabs {
   flex: 0 1 auto;
   min-width: 0;
+}
+.options > .choice-row:has(> .chips) {
+  gap: 10px 16px;
+}
+.options > .choice-row:has(> .chips) > span:first-child {
+  flex: 1 0 auto;
+}
+.choice-row > .chips {
+  flex: 0 1 auto;
 }
 .choice-row .tabs button {
   flex: 1 1 auto;

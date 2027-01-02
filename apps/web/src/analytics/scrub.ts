@@ -29,6 +29,7 @@ export const PAGES: Record<string, 'record' | 'count'> = {
   '/e/:link': 'count',
   '/table/:id': 'count',
   '/tables': 'count',
+  '/find-players': 'count',
   '/friends': 'count',
   '/friends/add/:id': 'count',
   '/friends/invite/:id': 'count',

@@ -5,6 +5,8 @@ import {
   type GameDetail,
   type GoneReason,
   hasAccount,
+  MATCHMAKING_FLAG,
+  matchmakingPath,
   needsPlan,
   offered,
   peopleNeeded,
@@ -50,6 +52,7 @@ import {
   Problem,
   Section,
   ShareButton,
+  Stir,
   Strip,
   SwitchRow,
   TextButton,
@@ -505,15 +508,6 @@ function Settings({ table, game, act, talk }: Props) {
   );
 }
 
-/** Three dots that stir while something is awaited. */
-const Stir = () => (
-  <span className="table-stir" aria-hidden="true">
-    <i />
-    <i />
-    <i />
-  </span>
-);
-
 /** What kind of table this is, for those who can't change it. */
 function Facts({ table, game, talk }: Props) {
   const m = game.manifest;
@@ -575,7 +569,7 @@ function Leave({ table, me, busy, act }: Props) {
   const others = table.players.filter((p) => p.id !== me).map((p) => p.name);
   const next = heir(table, me);
   const label = others.length ? 'Leave table' : table.invitation ? 'Cancel invite' : 'Close table';
-  const asks = table.host === me && others.length > 0;
+  const asks = table.host === me && !table.matched && others.length > 0;
   const stays = around.talk ? 'close this instead.' : 'use the back arrow instead.';
   return (
     <div className="table-exit">
@@ -887,15 +881,22 @@ function Waiting(props: Props & { error: string | null }) {
 /** What comes after a match: a rematch, a seat, or a new table. */
 function Next(props: Props) {
   const { table, game, me, busy, act } = props;
+  const finds = useSession().flags?.includes(MATCHMAKING_FLAG);
   const mine = table.players.find((p) => p.id === me);
   const min = peopleNeeded(game.manifest, table.bots, table.players.length);
-  const fresh = (
+  const anew =
+    table.matched && finds && mine && !around.talk
+      ? matchmakingPath(game.slug, { pace: table.pace ?? 'live', ranked: !table.casual })
+      : null;
+  const fresh = anew ? (
+    <ButtonLink to={anew}>Find new players</ButtonLink>
+  ) : (
     <ButtonLink to={freshPath(game)} kind="secondary">
       Open a new table
     </ButtonLink>
   );
   if (!mine) {
-    if (table.players.length >= game.manifest.seats.max) return fresh;
+    if (table.matched || table.players.length >= game.manifest.seats.max) return fresh;
     return <Join {...props} label="Join the next game" compact />;
   }
   if (table.players.length < min) return fresh;
@@ -903,9 +904,16 @@ function Next(props: Props) {
   const rest = table.players.filter((p) => !p.ready && p.id !== me).map((p) => p.name);
   if (!mine.ready)
     return (
-      <Button kind="primary" disabled={busy} onClick={() => act('rematch', { ready: true })}>
-        {game.manifest.coop ? 'Play again' : ready.length ? 'Accept rematch' : 'Rematch'}
-      </Button>
+      <>
+        <Button kind="primary" disabled={busy} onClick={() => act('rematch', { ready: true })}>
+          {game.manifest.coop ? 'Play again' : ready.length ? 'Accept rematch' : 'Rematch'}
+        </Button>
+        {anew && (
+          <ButtonLink kind="quiet" to={anew}>
+            Find new players
+          </ButtonLink>
+        )}
+      </>
     );
   return (
     <>
@@ -1011,11 +1019,13 @@ function Banner({
           {held.length > 1
             ? `${names(held.map((s) => s.name))} are taking a while`
             : `${slow.name} ${
-                table.pace
-                  ? `hasn't moved in ${UNHURRIED_DAYS} days`
-                  : slow.here
-                    ? 'has been thinking a while'
-                    : 'is away'
+                table.matched && table.mover === undefined
+                  ? "hasn't made a first move"
+                  : table.pace
+                    ? `hasn't moved in ${UNHURRIED_DAYS} days`
+                    : slow.here
+                      ? 'has been thinking a while'
+                      : 'is away'
               }`}
         </Strip>
       );
@@ -1085,7 +1095,8 @@ function Room({
   choose: (on: boolean) => void;
 }) {
   const table = useInvited(live);
-  const { actor, signIn } = useSession();
+  const { actor, signIn, flags } = useSession();
+  const finds = flags?.includes(MATCHMAKING_FLAG);
   const me = actor.id;
   const { busy, error, run } = useAction();
   const [quitting, setQuitting] = useState<false | 'cancel' | 'forfeit'>(false);
@@ -1155,7 +1166,7 @@ function Room({
           who,
           list.filter((t) => t.id !== table.id),
         );
-        navigate(playPath(game.slug, ONLINE));
+        navigate(table.matched && finds && !talk ? matchmakingPath() : playPath(game.slug, ONLINE));
       }
     });
   const again = !!table.device && planned(actor) && !privy(actor) && !direct;
@@ -1278,7 +1289,7 @@ function Room({
                 {pass && !pass.over && <div className="table-share">{sharing}</div>}
                 {table.status === 'over' && seated && (
                   <>
-                    {table.players.length < game.manifest.seats.max && (
+                    {!table.matched && table.players.length < game.manifest.seats.max && (
                       <Invite table={table} game={game} primary={false} />
                     )}
                     {leave}

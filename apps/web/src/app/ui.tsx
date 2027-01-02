@@ -220,8 +220,9 @@ export const Rows = ({ children }: { children: ReactNode }) => <ul className="ro
 /**
  * Turns the rows inside into choices, with a check on the `chosen` one. `take`
  * hears where a choice leads. Without it, the address loads afresh for an app to catch.
+ * With `many`, each row turns its own choice on or off.
  */
-export const Choosing = createContext<{ take?: (to: string) => void } | null>(null);
+export const Choosing = createContext<{ take?: (to: string) => void; many?: boolean } | null>(null);
 
 /** One item of a list: a game, a player, or anything with a name and a line under it. */
 export function Row({
@@ -277,9 +278,9 @@ export function Row({
         </span>
       )}
       {choosing
-        ? chosen && (
-            <span className="row-chosen">
-              <Icon name="check" size={13} />
+        ? (chosen || choosing.many) && (
+            <span className="row-chosen" data-off={!chosen || undefined}>
+              {chosen && <Icon name="check" size={13} />}
             </span>
           )
         : to && !actions && <Icon name="next" />}
@@ -287,7 +288,16 @@ export function Row({
   );
   return (
     <li data-replay={replay}>
-      {to ? (
+      {to && choosing?.many ? (
+        <button
+          type="button"
+          className="row"
+          aria-pressed={!!chosen}
+          onClick={() => choosing.take?.(to)}
+        >
+          {inner}
+        </button>
+      ) : to ? (
         <Link
           to={to}
           className="row"
@@ -1204,6 +1214,15 @@ export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }
   </div>
 );
 
+/** Three dots that stir while something is awaited. */
+export const Stir = () => (
+  <span className="table-stir" aria-hidden="true">
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
 /** A quiet action that reads as a link. */
 export const TextButton = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button type="button" className="text-link" {...props} />
@@ -1670,6 +1689,39 @@ export function Chips<T extends string>({
         </button>
       ))}
     </fieldset>
+  );
+}
+
+/**
+ * A labelled choice of any number of a few options. Choosing none, or every
+ * one, means any, which an empty `value` stands for.
+ */
+export function ChipsRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly Option<T>[];
+  value: readonly T[];
+  onChange: (value: T[]) => void;
+}) {
+  const all: Option<T | ''>[] = [{ value: '', label: 'Any' }, ...options];
+  return (
+    <div className="kv choice-row">
+      <span aria-hidden="true">{label}</span>
+      <Chips<T | ''>
+        label={label}
+        options={all}
+        on={(v) => (v === '' ? !value.length : value.includes(v))}
+        onToggle={(v) => {
+          if (v === '') return onChange([]);
+          const next = options.map((o) => o.value).filter((o) => (o === v) !== value.includes(o));
+          onChange(next.length === options.length ? [] : next);
+        }}
+      />
+    </div>
   );
 }
 

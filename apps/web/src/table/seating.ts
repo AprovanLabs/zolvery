@@ -14,7 +14,7 @@ import { type Manifest, type Strength, tableMinimum } from 'zolvery/runtime';
 /** Open seats drawn one by one. The rest are counted in a line. */
 const DRAWN = 4;
 
-type Seated = Pick<Table, 'players' | 'bots' | 'invitation'>;
+type Seated = Pick<Table, 'players' | 'bots' | 'invitation' | 'matched'>;
 
 export interface Seating {
   people: number;
@@ -40,7 +40,7 @@ export const teamsAt = (m: Manifest, t: Seated & Pick<Table, 'status'>, bots = t
 
 export function seatingOf(m: Manifest, t: Seated): Seating {
   const people = t.players.length;
-  const most = t.invitation?.players ?? m.seats.max;
+  const most = t.matched ? people : (t.invitation?.players ?? m.seats.max);
   const need = peopleNeeded(m, t.bots, people) - people;
   const bots = botsFor(people, t.bots);
   const lone = !!m.teams && !!t.bots && people === 1;
@@ -76,7 +76,8 @@ export function openSeats(m: Manifest, t: Seated, joining: boolean, fills = fals
 }
 
 /** Whether computer players may sit at this table. */
-export const takesBots = (m: Manifest, t: Pick<Table, 'casual'>) => t.casual && m.hasBot;
+export const takesBots = (m: Manifest, t: Pick<Table, 'casual' | 'matched'>) =>
+  t.casual && !t.matched && m.hasBot;
 
 /** One more computer player, or null when every seat is taken. */
 export function addBot(m: Manifest, t: Seated, strength: Strength = 'medium'): TableBots | null {
@@ -101,8 +102,9 @@ export function heir(t: Pick<Table, 'players' | 'casual' | 'pace'>, me: string |
   return left.find((p) => !p.guest) ?? (t.casual && t.pace ? left[0] : undefined) ?? null;
 }
 
-/** Whether the actor runs this table. */
+/** Whether the actor runs this table. Nobody runs one that matchmaking filled. */
 export const hostsTable = (actor: Actor, t: Table) =>
+  !t.matched &&
   can(actor, 'table.host', { ownerId: t.host, casual: t.casual, unhurried: !!t.pace });
 
 /**

@@ -99,19 +99,21 @@ export default defineMini<Seen>({
           ? `${rival} always buys first`
           : `beats ${rival} ${k} ${k === 1 ? 'time' : 'times'} in ${maybe.length}`;
     };
+    // As in the full game, prices that can never win are off.
+    const bids = (to: (p: number) => string): MiniMove[] =>
+      PRICES.filter((p) => p > maybe[maybe.length - 1]).map((p) => ({
+        to: to(p),
+        move: ['buy', p],
+        a11y: {
+          label: `Buy at ${p}`,
+          thing: 'buy',
+          value: p,
+          about: [odds(p), `${lot.worth - p} profit if won`],
+        },
+      }));
     const moves: MiniMove[] = done
       ? [{ to: 'act:next', move: ['next'], a11y: { label: 'Go to the next lot', thing: 'next' } }]
-      : // As in the full game, prices that can never win are off.
-        PRICES.filter((p) => p > maybe[maybe.length - 1]).map((p) => ({
-          to: `prices:p${p}`,
-          move: ['buy', p],
-          a11y: {
-            label: `Buy at ${p}`,
-            thing: 'buy',
-            value: p,
-            about: [odds(p), `${lot.worth - p} profit if won`],
-          },
-        }));
+      : bids((p) => `prices:p${p}`);
     const a11y = done
       ? { label: outcome(done) }
       : {
@@ -185,7 +187,8 @@ export default defineMini<Seen>({
             },
           },
         ],
-        moves: moves.map((m, i) => ({ ...m, to: `prices:${i}` })),
+        // Keys are named by their price.
+        moves: bids((p) => `prices:${p}`),
       };
     }
 

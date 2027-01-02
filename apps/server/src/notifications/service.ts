@@ -46,12 +46,14 @@ export interface Transport {
 export interface Word {
   kind: AlertKind;
   to: string;
-  /** Who caused it. */
-  by: string;
+  /** Who caused it, when someone did. */
+  by?: string;
   /** The page it opens. */
   path: string;
   /** A newer alert with the same tag replaces this one. */
   tag: string;
+  /** Seconds it stays worth delivering. A day unless given. */
+  ttl?: number;
   /** The words for it, or null when it no longer holds. */
   words(to: Actor): Promise<{ title: string; body: string } | null>;
 }

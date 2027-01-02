@@ -148,16 +148,16 @@ final class WatchPlay: ObservableObject {
     }
   }
 
-  #if DEBUG || ZOLVERY_WATCH_TESTS
-    /// Asks the server now, for recordings.
-    func look() async {
-      if var k = shelf.read(slug) {
-        k.got = nil
-        shelf.write(slug, k)
-      }
-      await load()
+  /// Asks the server now, as when a notification tells of this match.
+  func look() async {
+    // A look under way may have asked too early.
+    while looking, !Task.isCancelled { try? await Task.sleep(nanoseconds: 100_000_000) }
+    if var k = shelf.read(slug) {
+      k.got = nil
+      shelf.write(slug, k)
     }
-  #endif
+    await load()
+  }
 
   /// Seconds until the next look while this is on screen. Nil when looking won't help.
   var interval: TimeInterval? {
@@ -202,14 +202,18 @@ final class WatchPlay: ObservableObject {
   func touch(_ point: CGPoint, width: CGFloat) async {
     guard !busy, let targets else { return }
     if handoff { return elsewhere = page }
-    if trouble?.final == true { return await play(.tap(.again)) }
+    if stopped { return await play(.tap(.again)) }
     if let aimed = aim.target(in: targets)?.move { return await play(aimed) }
     await play(targets.move(at: point, width: width))
   }
 
+  /// Whether only a new game helps. Any move then starts over.
+  var stopped: Bool { !handoff && trouble?.final == true }
+
   /// What a double tap plays.
   var quick: WatchMove? {
     guard !busy, let state, let targets else { return nil }
+    if stopped { return .tap(.again) }
     if handoff {
       guard standing?.restart == true, let b = button else { return nil }
       return .tap(b.tap)

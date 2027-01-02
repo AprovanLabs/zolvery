@@ -2,7 +2,7 @@
 import { Fragment, type ReactNode, useId } from 'react';
 import { ago } from '../app/format';
 import { Link } from '../app/router';
-import { Icon, type Replay } from '../app/ui';
+import { Icon, type IconName, type Replay } from '../app/ui';
 import './resume.css';
 
 /** Unfinished games to go back to. Lists that follow one another read as one. */
@@ -27,6 +27,7 @@ export function ResumeRow({
   about = [],
   at,
   primary,
+  icon,
   onOpen,
 }: {
   to: string;
@@ -38,6 +39,8 @@ export function ResumeRow({
   at?: number;
   /** Holds the screen's one primary action. */
   primary?: boolean;
+  /** Marks a row that leads somewhere else. */
+  icon?: IconName;
   onOpen?: () => void;
 }) {
   const id = useId();
@@ -55,7 +58,7 @@ export function ResumeRow({
         onClick={onOpen}
       >
         <span className="resume-mark">
-          <Icon name="play" size={16} filled />
+          <Icon name={icon ?? 'play'} size={icon ? 18 : 16} filled={!icon} />
         </span>
         <b id={`${id}t`}>{title}</b>
         {aside && (
