@@ -704,6 +704,11 @@ export const BUDGET = {
     linkMs: 10 * 60_000,
     /** How long one made without asking waits, as when moving over from web push. */
     quietMs: 86_400_000,
+    /**
+     * How long an app whose link lapsed, as on signing out, may come back unasked. As many
+     * such apps are remembered as there may be devices. The app keeps its keys as long.
+     */
+    lapsedMs: 30 * 86_400_000,
     /** Calls an hour from apps at one client address. */
     claimsPerHour: 300,
   },

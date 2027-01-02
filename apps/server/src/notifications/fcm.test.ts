@@ -8,16 +8,23 @@ import {
   randomBytes,
   verify,
 } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signIn } from '../auth/testing';
+import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
+import { testStore } from '../core/db/teststore';
+import type { Store } from '../core/store';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import privacy from '../privacy';
 import tables from '../tables';
-import { atTable, rally } from '../tables/testing';
+import { atTable, probed, rally } from '../tables/testing';
 import { notificationsFeature } from '.';
 import { fcm, fcmKeys, fcmOutcome } from './fcm';
+import { lapses } from './link';
 import { type Alert, NOTIFICATIONS, type Transport } from './service';
 
 const account = {
@@ -227,13 +234,19 @@ describe('linking an app', () => {
     send: async () => 'sent',
   };
   const wait = BUDGET.notifications.waitMs;
-  const start = (e?: NodeJS.ProcessEnv) =>
-    arena(
+  let probe: ReturnType<typeof probed>;
+  const start = (e?: NodeJS.ProcessEnv, store?: Store) => {
+    probe = probed(notificationsFeature(web, google));
+    return arena(
       { rally },
       ['ann', 'bob'],
-      [tables, moderation, privacy, notificationsFeature(web, google)],
+      [tables, moderation, privacy, probe.feature],
       e,
+      false,
+      undefined,
+      store,
     );
+  };
   const link = async (who: string, o: object) => (await a.as(who)('/notifications/link', o)).body;
   const claim = (o: object) => a.as(null)('/notifications/claim', o);
   const state = async (who: string) => (await a.as(who)('/notifications')).body;
@@ -251,6 +264,7 @@ describe('linking an app', () => {
     a = await start(env);
   });
   afterEach(async () => {
+    vi.useRealTimers();
     BUDGET.notifications.waitMs = wait;
     await a.close();
   });
@@ -368,5 +382,136 @@ describe('linking an app', () => {
     expect((await linked('ann', p)).on).toBe(true);
     expect((await claim({ ...again, off: true })).body.on).toBe(false);
     expect(await rows()).toEqual([]);
+  });
+
+  const lapsed = () =>
+    a.app.store.all<{ challenge: string; player: string }>(
+      'SELECT challenge, player FROM push_lapsed ORDER BY at, challenge',
+    );
+  const away = { client: keys.client, on: false };
+  const over = { ...away, ended: true };
+  const holding = async (who: string, p: ReturnType<typeof phone>) => ({
+    verifier: p.verifier,
+    owner: (await linked(who, p)).owner,
+    ...p.device,
+  });
+
+  it('tells turning off from signing out across a restart', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'push-'));
+    const boot = async () => {
+      const cookies = { ...a.cookies };
+      await a.close();
+      a = await start(env, await testStore(join(dir, 'db')));
+      return cookies;
+    };
+    try {
+      await boot();
+      const off = await holding('ann', phone());
+      const out = await holding('bob', phone('d'.repeat(22)));
+      await a.as('ann')('/notifications/off', {});
+      await a.as('bob')('/auth/signout', {});
+      Object.assign(a.cookies, await boot());
+      expect((await claim(off)).body).toEqual(over);
+      expect((await claim(out)).body).toEqual(away);
+      // An answer that was lost is given again.
+      expect((await claim(off)).body).toEqual(over);
+    } finally {
+      await a.close();
+      await rm(dir, { recursive: true, force: true });
+      a = await start(env);
+    }
+  });
+
+  it('lets an app come back for 30 days after its link lapsed', async () => {
+    const p = phone();
+    const held = await holding('ann', p);
+    await a.as('ann')('/auth/signout', {});
+    expect(await lapsed()).toEqual([{ challenge: p.challenge, player: a.ids.ann }]);
+    expect((await claim(held)).body).toEqual(away);
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + BUDGET.notifications.lapsedMs + 1 });
+    a.cookies.ann = (await signIn(a, 'ann', { terms: false })).cookie;
+    expect((await link('ann', { challenge: p.challenge, again: true })).outcome).toBe('failed');
+    expect((await claim(held)).body).toEqual(over);
+    expect(await rows()).toEqual([]);
+    await probe.sweep();
+    expect(await lapsed()).toEqual([]);
+  });
+
+  it('remembers links that lapsed in other ways', async () => {
+    const p = phone();
+    let held = await holding('ann', p);
+    const kept = [{ challenge: p.challenge, player: a.ids.ann }];
+
+    // The answer to a move was lost.
+    const moved = { ...held, endpoint: 'e'.repeat(22), was: p.device.endpoint };
+    expect((await claim(moved)).body.on).toBe(true);
+    expect((await claim(moved)).body.on).toBe(true);
+    expect(await lapsed()).toEqual([]);
+    held = { ...held, endpoint: moved.endpoint };
+
+    // Another device took its place in the session.
+    await a.as('ann')('/notifications', { endpoint: 'browser' });
+    expect(await lapsed()).toEqual(kept);
+    expect((await claim(held)).body).toEqual(away);
+    expect((await link('ann', { challenge: p.challenge, again: true })).outcome).toBe('on');
+    expect(await lapsed()).toEqual([]);
+
+    const players = a.app.services.get(PLAYERS);
+    await players.setHidden(a.ids.ann, true);
+    expect(await lapsed()).toEqual(kept);
+    await players.setHidden(a.ids.ann, false);
+
+    // The app gave up by itself.
+    await claim({ verifier: p.verifier, was: held.endpoint, off: true });
+    expect(await lapsed()).toEqual([]);
+
+    held = await holding('ann', p);
+    reply = () => refusal(404, 'UNREGISTERED');
+    await atTable(a).started();
+    await new Promise((r) => setTimeout(r, 30));
+    await a.app.services.get(NOTIFICATIONS).idle();
+    expect(await rows()).toEqual([]);
+    expect(await lapsed()).toEqual(kept);
+
+    // The session expired.
+    held = await holding('ann', p);
+    await a.app.store.run("UPDATE push_devices SET session = 'expired'");
+    await probe.sweep();
+    expect(await rows()).toEqual([]);
+    expect((await claim(held)).body).toEqual(away);
+
+    await a.remove('ann');
+    expect(await lapsed()).toEqual([]);
+    expect((await claim(held)).body).toEqual(over);
+  });
+
+  it('moves over from web push after turning off', async () => {
+    const p = phone();
+    const held = await holding('ann', p);
+    await a.as('ann')('/notifications/off', {});
+    await a.as('ann')('/notifications', { endpoint: 'browser' });
+    expect((await link('ann', { challenge: p.challenge, again: true })).outcome).toBe('waiting');
+    expect((await claim({ verifier: p.verifier })).body).toMatchObject({ wanted: true });
+    expect((await claim(held)).body.on).toBe(true);
+  });
+
+  it('remembers only so many lapsed links', async () => {
+    const { store } = a.app;
+    const l = lapses(store);
+    const L = BUDGET.notifications;
+    const { total, perPlayer } = L;
+    try {
+      Object.assign(L, { total: 3, perPlayer: 2 });
+      for (const [i, player] of ['x', 'x', 'x', 'y', 'y'].entries()) {
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
+        await store.tx(() => l.keep([{ player, keys: `k.a.c${i}` }]));
+      }
+      expect((await lapsed()).map((r) => r.challenge)).toEqual(['c1', 'c2', 'c3', 'c4']);
+      await l.sweep();
+      expect((await lapsed()).map((r) => r.challenge)).toEqual(['c2', 'c3', 'c4']);
+    } finally {
+      Object.assign(L, { total, perPlayer });
+    }
   });
 });
