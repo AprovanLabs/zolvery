@@ -25,6 +25,7 @@ import {
   GUEST_HOSTS_SQL,
   GUEST_TABLES_SQL,
   INVITATION_SQL,
+  MATCHED_SQL,
   PACE_SQL,
   TABLE_LIMITS,
   TABLES_SQL,
@@ -71,6 +72,7 @@ export default defineFeature({
     INVITATION_SQL,
     TEAMS_SQL,
     DROPPED_SQL,
+    MATCHED_SQL,
   ],
   async setup(app) {
     const tables = await createTables(app);

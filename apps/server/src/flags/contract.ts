@@ -49,6 +49,14 @@ export const FLAGS = {
     review: '2027-03-31',
     client: true,
   },
+  'zolvery-matchmaking': {
+    title: 'Finding players',
+    about:
+      'Lets signed-in players look for others to play with and seats them together at tables Zolvery runs.',
+    owner: 'zolvery',
+    review: '2027-03-31',
+    client: true,
+  },
 } as const satisfies Record<`zolvery-${string}`, FlagInfo>;
 export type FlagName = keyof typeof FLAGS;
 

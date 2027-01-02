@@ -68,6 +68,7 @@ export type Action =
   | 'table.join'
   | 'table.leave'
   | 'table.host'
+  | 'table.match'
   | 'entry.report'
   | 'entry.react'
   | 'entry.withdraw'
@@ -154,6 +155,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'table.join': joins,
   'table.leave': joins,
   'table.host': owns,
+  // Looking for other players to be seated with.
+  'table.match': (a, r) => hasAccount(a) && joins(a, r) && !r.private,
   'vote.cast': (a, r) => active(a) && !owns(a, r) && !r.hidden,
   // Having one's play counted toward a game's place, and rating it.
   'game.count': weighs,
@@ -222,6 +225,7 @@ export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'table.invite',
   'table.direct',
   'table.join',
+  'table.match',
   'vote.cast',
 ]);
 

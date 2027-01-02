@@ -25,6 +25,7 @@ export * from './generate';
 export * from './guests';
 export * from './judging';
 export * from './matches';
+export * from './matchmaking';
 export * from './moderation';
 export * from './notifications';
 export * from './peers';

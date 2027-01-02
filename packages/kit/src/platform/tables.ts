@@ -101,6 +101,11 @@ export interface Table {
   direct: boolean;
   /** Bots that fill empty seats. Only casual tables have them. */
   bots: TableBots | null;
+  /**
+   * Present at a table Zolvery filled with players who were looking for a game.
+   * Nobody hosts it, nobody else joins, and its matches run on the server.
+   */
+  matched?: true;
   /** Present for the players of a direct match under way. */
   peers?: TablePeers;
   /** Who invited the viewer here, while they haven't joined. */

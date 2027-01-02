@@ -24,12 +24,20 @@ import { inBatches } from '../core/store';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
+import { clip } from '../tables/words';
 import { type News, newsOf, wordsFor } from './alerts';
 import { apns, apnsKeys, loggedApns } from './apns';
 import { fcm, fcmKeys } from './fcm';
 import { briefly, linking } from './link';
 import { outcomes, type Refusal, Refused, refusalOf } from './outcomes';
-import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
+import {
+  type Alert,
+  type Delivery,
+  type Device,
+  NOTIFICATIONS,
+  type Summons,
+  type Transport,
+} from './service';
 import { newSigner, type Signer, signer, webPush } from './webpush';
 
 export { NOTIFICATIONS, type Transport } from './service';
@@ -356,6 +364,28 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         await Promise.all(to.map((r) => deliver(r, alert)));
       }
 
+      async function summon(s: Summons) {
+        if (!s.still()) return;
+        const actor = await players.get(s.to);
+        if (!actor || !can(actor, 'account.notify')) return;
+        const to = await devices(s.to);
+        if (!to.length || closed || !s.still()) return;
+        if (!allows(perPlayer, s.to) || !allows(overall, 'all')) return;
+        const alert: Alert = {
+          // Installed apps know this kind, and it asks the same of the player.
+          kind: 'invited',
+          table: s.id,
+          title: clip(s.title, 80),
+          body: clip(s.body, 160),
+          url: origin + s.path,
+          tag: notificationTag(s.id),
+          badge: (await tables.list(actor)).filter((t) => t.myTurn).length,
+          ttl: s.ttl,
+        };
+        if (closed || !s.still()) return;
+        await Promise.all(to.map((r) => deliver(r, alert)));
+      }
+
       const pair = (table: string, who: string) => `${table} ${who}`;
       const cancel = (k: string) => {
         clearTimeout(waiting.get(k)?.timer);
@@ -418,6 +448,7 @@ export function notificationsFeature(web?: Transport, google?: typeof fetch) {
         settle();
       });
       app.services.provide(NOTIFICATIONS, {
+        summon: (s) => enqueue(() => summon(s)),
         carry(name, transport) {
           if (transports.has(name)) throw new Error(`Transport ${name} exists`);
           transports.set(name, transport);

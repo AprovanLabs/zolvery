@@ -169,6 +169,19 @@ export default defineFeature({
           a,
           Date.now(),
         )),
+      apartFrom: async (id) =>
+        new Set(
+          (
+            await store.all<{ other: string }>(
+              `SELECT player AS other FROM mod_blocks WHERE viewer = ? AND ${OPEN}
+               UNION SELECT viewer AS other FROM mod_blocks WHERE player = ? AND ${OPEN}`,
+              id,
+              Date.now(),
+              id,
+              Date.now(),
+            )
+          ).map((r) => r.other),
+        ),
       onBlock: (hook) => void blockers.add(hook),
     });
 

@@ -238,6 +238,8 @@ export interface Blocks {
   blocked(viewer: string, veiled?: boolean): Promise<ReadonlySet<string>>;
   /** True when either player blocked the other. */
   apart(a: string, b: string): Promise<boolean>;
+  /** Everyone `apart` keeps away from this player. */
+  apartFrom(player: string): Promise<ReadonlySet<string>>;
   /** Runs inside the transaction in which `viewer` blocks `player`. */
   onBlock(hook: (viewer: string, player: string) => Promise<void>): void;
 }

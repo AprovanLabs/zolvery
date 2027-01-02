@@ -41,7 +41,24 @@ export interface Transport {
   close?(): void;
 }
 
+/** Something to tell one player about before there is a table for it. */
+export interface Summons {
+  to: string;
+  /** Names what it is about, in letters, digits, and dashes. */
+  id: string;
+  title: string;
+  body: string;
+  /** The page on this site a tap opens. */
+  path: string;
+  /** Seconds it stays worth delivering. */
+  ttl: number;
+  /** Asked just before delivery. False drops it. */
+  still(): boolean;
+}
+
 export interface Notifications {
+  /** Tells a player at once, within the usual limits. */
+  summon(s: Summons): void;
   /** Adds a way of reaching devices under the name clients give as `transport`. */
   carry(name: string, transport: Transport): void;
   /** The transport clients name, when this server has it. */
