@@ -4,7 +4,7 @@ export { defineGame, refuse } from './core';
 export type * from './mini';
 export { defineMini } from './mini';
 export * from './mini/areas';
-export * from './mini/areas/table';
+export { miniTable, miniTableAnswer, miniTableTool, miniTableWords } from './mini/areas/table';
 export * from './mini/bidding';
 export * from './mini/helpers';
 export * from './mini/push';

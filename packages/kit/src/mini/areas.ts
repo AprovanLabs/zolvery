@@ -10,6 +10,7 @@ export * from './areas/council';
 export * from './areas/interlude';
 export * from './areas/path';
 export * from './areas/table';
+export { miniTable, miniTableAnswer, miniTableTool, miniTableWords } from './areas/table';
 
 /**
  * Plain data on a view for the part of voice control that reads it. It stays
