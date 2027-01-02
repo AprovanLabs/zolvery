@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "classic"],
   "length": "long",
   "aliases": ["black lady"],
+  "playerContent": "none",
   "app": true
 }

@@ -3,5 +3,6 @@
   "tags": ["in-person", "clue-giving", "teams", "classic"],
   "length": "medium",
   "aliases": ["act it out", "acting game", "mime game", "silent acting", "guess the action"],
+  "playerContent": "none",
   "app": true
 }

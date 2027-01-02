@@ -3,5 +3,6 @@
   "tags": ["sets-and-runs", "classic", "strategy"],
   "length": "quick",
   "aliases": ["majong", "mah jongg", "mah-jong", "majiang"],
+  "playerContent": "none",
   "app": true
 }

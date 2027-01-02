@@ -8,5 +8,6 @@
     "draw and guess",
     "pass the drawing",
     "doodle game"
-  ]
+  ],
+  "playerContent": { "words": "free", "images": "free" }
 }

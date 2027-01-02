@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["creative"],
   "length": "quick",
-  "aliases": ["would you rather", "this or that", "either or", "dilemma"]
+  "aliases": ["would you rather", "this or that", "either or", "dilemma"],
+  "playerContent": { "words": "free" }
 }

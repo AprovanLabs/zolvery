@@ -3,5 +3,6 @@
   "tags": ["trick-taking", "planning", "original", "strategy"],
   "length": "quick",
   "aliases": ["pyrrhic victory", "card duel"],
+  "playerContent": "none",
   "app": { "chat": { "settings": { "length": "one" } } }
 }

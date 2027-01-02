@@ -3,5 +3,6 @@
   "tags": ["word-building", "classic"],
   "length": "quick",
   "aliases": ["anagram", "word scramble", "letter jumble", "word duel"],
+  "playerContent": { "words": "limited" },
   "app": { "chat": { "order": 7 } }
 }

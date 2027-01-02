@@ -3,5 +3,6 @@
   "tags": ["arcade", "classic"],
   "length": "quick",
   "aliases": ["pong", "ping pong", "table tennis", "arcade", "paddle"],
+  "playerContent": "none",
   "app": true
 }

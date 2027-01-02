@@ -3,5 +3,6 @@
   "tags": ["arcade", "ball-sports", "classic"],
   "length": "quick",
   "aliases": ["table hockey", "puck", "air table", "hockey table", "mallet"],
+  "playerContent": "none",
   "app": true
 }

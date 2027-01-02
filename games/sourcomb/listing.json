@@ -3,5 +3,6 @@
   "tags": ["social-deduction", "strategy", "original"],
   "length": "long",
   "aliases": ["social deduction", "hidden roles", "traitor", "sabotage", "bees"],
+  "playerContent": "none",
   "app": true
 }

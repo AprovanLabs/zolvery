@@ -2,5 +2,6 @@
   "category": "board",
   "tags": ["planning", "original", "strategy"],
   "length": "quick",
+  "playerContent": "none",
   "app": { "chat": { "order": 8 } }
 }

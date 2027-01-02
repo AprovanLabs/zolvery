@@ -3,5 +3,6 @@
   "tags": ["capture", "classic", "strategy"],
   "length": "medium",
   "aliases": ["draughts"],
+  "playerContent": "none",
   "app": { "chat": { "order": 19 } }
 }

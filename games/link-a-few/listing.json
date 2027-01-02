@@ -3,5 +3,6 @@
   "tags": ["in-person", "clue-giving", "word-links"],
   "length": "medium",
   "aliases": ["word association", "one word clue", "clue game", "word links", "guess the words"],
+  "playerContent": "none",
   "app": true
 }

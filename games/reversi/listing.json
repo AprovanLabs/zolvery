@@ -3,5 +3,6 @@
   "tags": ["territory", "classic", "strategy"],
   "length": "medium",
   "aliases": ["flip discs", "disc flipping"],
+  "playerContent": "none",
   "app": { "chat": { "order": 6 } }
 }

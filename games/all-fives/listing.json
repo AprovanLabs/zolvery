@@ -3,5 +3,6 @@
   "tags": ["matching", "numbers", "classic", "historical", "strategy"],
   "length": "medium",
   "aliases": ["dominoes", "domino", "muggins", "fives", "all 5s"],
+  "playerContent": "none",
   "app": true
 }

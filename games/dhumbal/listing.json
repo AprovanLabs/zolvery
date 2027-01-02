@@ -3,5 +3,6 @@
   "tags": ["shedding", "sets-and-runs", "push-your-luck", "classic"],
   "length": "medium",
   "aliases": ["dumbal", "jhyap", "nepali cards", "nepal", "lowest hand"],
+  "playerContent": "none",
   "app": { "chat": { "players": 3, "sizes": [2, 3, 4, 5], "settings": { "rounds": "3" } } }
 }

@@ -2,5 +2,6 @@
   "category": "party",
   "tags": ["clue-giving", "cooperative", "original"],
   "length": "medium",
-  "aliases": ["one word clues", "cooperative word game", "clue giving", "word guessing"]
+  "aliases": ["one word clues", "cooperative word game", "clue giving", "word guessing"],
+  "playerContent": { "words": "free" }
 }

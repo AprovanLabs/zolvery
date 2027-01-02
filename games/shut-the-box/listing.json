@@ -3,5 +3,6 @@
   "tags": ["numbers", "planning", "classic"],
   "length": "quick",
   "aliases": ["klappenspiel", "batten down the hatches", "flip tiles", "tile dice"],
+  "playerContent": "none",
   "app": { "chat": { "players": 2, "sizes": [2, 3, 4] } }
 }
