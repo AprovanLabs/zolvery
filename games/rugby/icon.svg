@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Rugby</title>
+  <path d="M40 18h28v112h120V18h28v220h-28v-80H68v80H40z" fill="#111" stroke-width="8"/>
+  <rect x="32" y="178" width="44" height="62" rx="8" fill="#7aa2ff" stroke-width="12"/>
+  <rect x="180" y="178" width="44" height="62" rx="8" fill="#7aa2ff" stroke-width="12"/>
+  <g transform="rotate(-30 128 70)">
+    <ellipse cx="128" cy="70" rx="46" ry="30" stroke-width="12"/>
+    <path d="M106 46q-8 24 0 48M150 46q8 24 0 48" fill="none" stroke-width="10"/>
+  </g>
+</svg>

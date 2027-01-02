@@ -1,0 +1,86 @@
+.maze-solitaire .mz-table {
+  padding: 14px 10px 22px;
+}
+.mz-table .mz-piles {
+  --z-pile-gap: clamp(5px, 1.6vw, 10px);
+  grid-template-columns: repeat(var(--z-cols), minmax(0, calc(84px * var(--z-grow-cards, 1))));
+  justify-content: center;
+  row-gap: 20px;
+}
+.mz-piles .z-pile {
+  --z-card-w: min(84px, calc((100cqw - (var(--z-cols) - 1) * var(--z-pile-gap)) / var(--z-cols)));
+  position: relative;
+}
+.mz-piles .z-pile .z-card[data-slot] {
+  background: color-mix(in srgb, var(--z-paper) 60%, transparent);
+}
+.mz-takes {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--z-card-w) * 0.1);
+  font-size: calc(var(--z-card-w) * 0.27);
+  opacity: 0.6;
+}
+.mz-takes > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.mz-takes .z-suit {
+  width: 0.85em;
+  height: 0.85em;
+}
+.mz-piles .z-pile[data-target] .z-card[data-slot] {
+  border: 2.5px solid var(--z-deep);
+  background: var(--z-tint);
+  color: var(--z-ink);
+}
+.mz-piles .z-pile[data-target] .mz-takes {
+  opacity: 1;
+}
+.mz-piles .z-pile[data-target] .z-card[data-face] {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.mz-piles .z-pile.mz-held .z-card[data-slot],
+.mz-piles .z-pile[data-target][data-over] .z-card[data-slot] {
+  outline: 0;
+  border: 2.5px solid var(--z-ink);
+  background: var(--z-hold);
+  color: var(--z-ink);
+}
+.mz-piles .z-pile.mz-held .mz-takes {
+  opacity: 1;
+}
+.mz-piles .z-pile.mz-last:not([data-target]) .z-card[data-face]:not([data-selected]) {
+  box-shadow:
+    0 0 0 2px var(--z-paper),
+    0 0 0 4px var(--z-muted);
+}
+/* A line runs under neighboring cards in order. */
+.mz-piles .z-pile.mz-run::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -12px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--z-deep);
+  pointer-events: none;
+}
+.mz-piles .z-pile.mz-on::after {
+  right: calc(var(--z-pile-gap) / -2 - 1px);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.mz-piles .z-pile.mz-back::after {
+  left: calc(var(--z-pile-gap) / -2 - 1px);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+@media (hover: hover) {
+  .mz-piles button.z-pile:not([data-target], .mz-held):hover .z-card[data-slot] {
+    border-color: var(--z-muted);
+  }
+}

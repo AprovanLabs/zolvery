@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Trick and Tie</title>
+  <rect x="112" y="40" width="120" height="172" rx="18" transform="rotate(12 172 126)"/>
+  <rect x="28" y="40" width="132" height="180" rx="18" fill="#ff9a62" transform="rotate(-8 94 130)"/>
+  <path d="M70 92c10-14 50-14 50 14 0 16-14 22-30 22 18 0 34 8 34 26 0 30-44 30-56 14" transform="rotate(-8 94 130)" fill="none" stroke-width="18"/>
+</svg>

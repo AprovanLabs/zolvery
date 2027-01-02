@@ -1,6 +1,6 @@
 // Runners, control, possession, and team play for real-time team sports.
 // Times in options are seconds; timers in state are steps. No Date, no DOM.
-import type { Random, Result, Seat, Strength } from '../api';
+import type { Random, Result, Seat, SquadDef, SquadStart, Strength } from '../api';
 import {
   approach,
   clampTo,
@@ -29,6 +29,26 @@ import {
   sportClock,
   sweep,
 } from './sport';
+import {
+  fixedSquad,
+  type SportSquad,
+  type SportSquadOptions,
+  seatSquad,
+  squadInputs,
+  squadOfSport,
+  squadPlace,
+  squadSeats,
+  yieldsSeat,
+} from './squad';
+
+export {
+  fixedSquad,
+  type SportSquad,
+  type SportSquadOptions,
+  squadLeaders,
+  squadSeats,
+  yieldsSeat,
+} from './squad';
 
 /** One player on the field. */
 export interface Runner extends Body {
@@ -101,6 +121,8 @@ export interface SportState extends SportFlow {
   press: number[];
   /** Chance for computer players. See `drawLuck`. */
   luck: [number, number, number];
+  /** Present when the squad players chose changes how seats work. See `fixedSquad`. */
+  squad?: SportSquad;
 }
 
 /** How near the ball must come to be taken. 0 never takes it. */
@@ -169,6 +191,8 @@ export interface TeamSportOptions extends SportFlowOptions {
    * several balls. `false` never switches.
    */
   switching?: false | { auto?: boolean; margin?: number; claim?: boolean };
+  /** How players may share a side with computer teammates. See `TeamSport.squad`. */
+  squad?: SportSquadOptions<any>;
   /**
    * Half the width of a plain net on each goal line. Shots go at it and score
    * when they cross. Leave it out to shoot and score in `hooks`.
@@ -292,6 +316,8 @@ export interface TeamSport<S extends SportState = SportState> {
   readonly net: number;
   /** Whole steps in `seconds`. */
   steps(seconds: number): number;
+  /** For `defineGame({ squad })`. Pass `ctx.squad` on to `start`. */
+  readonly squad: SquadDef;
 
   /** A fresh match. `sides` is a seat count, with sides alternating, or each seat's side. */
   start(
@@ -300,6 +326,8 @@ export interface TeamSport<S extends SportState = SportState> {
       seconds?: number;
       sides?: number | readonly SportSide[];
       first?: SportSide;
+      /** `ctx.squad` from `setup`. */
+      squad?: SquadStart;
     },
     random: Random,
   ): SportState;
@@ -553,6 +581,12 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     for (let k = 0; k < s.seats.length; k++) if (s.seats[k].on === i) return k;
     return -1;
   };
+  /** The seat that keeps runner `i` from others, or -1. */
+  const keeper = (s: S, i: number) => {
+    const k = seatOf(s, i);
+    return k >= 0 && s.squad && yieldsSeat(s, k) ? -1 : k;
+  };
+  const switches = (s: S) => !!sw && !fixedSquad(s);
   const attacking = (s: S, side: SportSide, b = s.ball) =>
     b.side === side && (b.has >= 0 || b.flight === 'pass');
 
@@ -662,8 +696,13 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     const k = Math.min(1, (d - 8 * u) / (40 * u)) / d;
     return [dx * k, dy * k];
   };
-  const read = (s: S, inputs: readonly unknown[]) =>
-    s.seats.map((t, i) => {
+  const read = (s: S, given: readonly unknown[]) => {
+    if (s.squad?.spare && claims) {
+      const b = s.ball;
+      claim(s, b.has >= 0 ? b.has : b.flight === 'pass' ? b.recv : -1);
+    }
+    const inputs = s.squad?.level ? squadInputs(s, given, mates ?? bot()) : given;
+    return s.seats.map((t, i) => {
       const a = [t.taps];
       const b = [t.alts];
       const c = [t.swaps];
@@ -673,6 +712,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       t.swaps = c[0];
       return pad;
     });
+  };
   const count = (s: S) => {
     for (const p of s.p) {
       if (p.hit < 99) p.hit++;
@@ -745,15 +785,19 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
   const control = (s: S, seat: Seat, i: number, pad?: Pad) => {
     const t = s.seats[seat];
     if (t.on === i || i < 0) return;
+    if (s.squad) {
+      const k = seatOf(s, i);
+      if (k >= 0 && yieldsSeat(s, k)) s.seats[k].on = t.on;
+    }
     t.on = i;
     t.lock = lockFor;
     t.stale = pad?.pointing ? [pad.x, pad.y] : null;
   };
-  const open1 = (s: S, i: number) => !s.p[i].out && seatOf(s, i) < 0;
+  const open1 = (s: S, i: number) => !s.p[i].out && keeper(s, i) < 0;
   const free = (s: S, seat: Seat) =>
-    sw ? roster[s.seats[seat].side].filter((i) => open1(s, i)) : [];
+    switches(s) ? roster[s.seats[seat].side].filter((i) => open1(s, i)) : [];
   const next = (s: S, seat: Seat, at: SportSpot = s.ball) => {
-    if (!sw) return -1;
+    if (!switches(s)) return -1;
     const t = s.seats[seat];
     if (t.cycle > 0) {
       for (let k = 1; k < size; k++) {
@@ -762,7 +806,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       }
       return -1;
     }
-    return nearest(s, t.side, at, (i) => seatOf(s, i) < 0);
+    return nearest(s, t.side, at, (i) => keeper(s, i) < 0);
   };
   const picked = (s: S, seat: Seat, pad: Pad, toPass = false) => {
     const i = pad.pick ?? -1;
@@ -771,16 +815,21 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     return (toPass ? i !== t.on && !s.p[i].out : open1(s, i)) ? i : -1;
   };
   const crowded = (s: S, side: SportSide) => {
+    if (s.squad)
+      return (
+        fixedSquad(s) ||
+        s.seats.filter((t, k) => t.side === side && !yieldsSeat(s, k)).length >= size
+      );
     let n = 0;
     for (const t of s.seats) if (t.side === side) n++;
     return n > 1 && n >= size;
   };
   const askOrDash = (s: S, seat: Seat, [dx, dy]: Point) => {
-    if (s.seats.length <= 2) return false;
+    if (s.seats.length <= 2 && !fixedSquad(s)) return false;
     const t = s.seats[seat];
     const b = s.ball;
     // With another seat on the ball, the second button asks for it.
-    if (b.has >= 0 && b.has !== t.on && sideOf(b.has) === t.side && seatOf(s, b.has) >= 0) {
+    if (b.has >= 0 && b.has !== t.on && sideOf(b.has) === t.side && keeper(s, b.has) >= 0) {
       t.ask = steps(1.2);
       return true;
     }
@@ -789,7 +838,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     return true;
   };
   const switchFor = (s: S, seat: Seat, pad: Pad, at: SportSpot = s.ball, manual = !!pad.swap) => {
-    if (!sw || !manual) return false;
+    if (!switches(s) || !manual) return false;
     const t = s.seats[seat];
     const i = picked(s, seat, pad);
     const to = i >= 0 ? i : (pad.pick ?? -1) < 0 ? next(s, seat, at) : -1;
@@ -804,26 +853,28 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     const p = s.p[t.on];
     const b = s.ball;
     if (!auto || t.lock > 0 || p.dash || attacking(s, t.side)) return -1;
+    if (s.squad && (s.squad.fixed || yieldsSeat(s, seat))) return -1;
     const n = nearest(s, t.side, b, (i) => i === t.on || seatOf(s, i) < 0);
     if (n < 0 || n === t.on || dist(s.p[n], b) + margin >= dist(p, b)) return -1;
     // With several seats on a side, only the one nearest that runner takes it.
     const e = dist(p, s.p[n]);
     for (let k = 0; k < s.seats.length; k++) {
       const q = s.seats[k];
-      if (k === seat || q.side !== t.side) continue;
+      if (k === seat || q.side !== t.side || (s.squad && yieldsSeat(s, k))) continue;
       const d = dist(s.p[q.on], s.p[n]);
       if (d < e || (d === e && k < seat)) return -1;
     }
     return n;
   };
   const claim = (s: S, i: number, prefer = -1, pad?: Pad) => {
-    if (!sw || i < 0 || seatOf(s, i) >= 0) return;
+    if (!switches(s) || i < 0 || keeper(s, i) >= 0) return;
     const side = sideOf(i);
-    let best = prefer >= 0 && s.seats[prefer]?.side === side ? prefer : -1;
+    let best =
+      prefer >= 0 && s.seats[prefer]?.side === side && !yieldsSeat(s, prefer) ? prefer : -1;
     if (best < 0) {
       let near = Infinity;
       for (let k = 0; k < s.seats.length; k++) {
-        if (s.seats[k].side !== side) continue;
+        if (s.seats[k].side !== side || (s.squad && yieldsSeat(s, k))) continue;
         const d = dist(s.p[s.seats[k].on], s.p[i]);
         if (d < near) {
           near = d;
@@ -1223,7 +1274,11 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       const k = used[t.side]++;
       // Seats sharing a side take turns starting with the ball.
       const shared = s.seats.length > 2 ? s.seats.filter((q) => q.side === t.side).length : 1;
-      const n = shared > 1 ? (k + shared - (played % shared)) % shared : k;
+      const n = s.squad
+        ? squadPlace(s, s.seats.indexOf(t), played)
+        : shared > 1
+          ? (k + shared - (played % shared)) % shared
+          : k;
       if (t.ask) delete t.ask;
       t.on = t.side * size + (n % size);
       t.to = size > 1 ? t.side * size + ((n + 1) % size) : -1;
@@ -1260,8 +1315,8 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     const p = s.p[t.on];
     const b = s.ball;
     if (p.out) {
-      const n = nearest(s, t.side, b, (i) => seatOf(s, i) < 0);
-      if (n >= 0 && sw) control(s, seat, n);
+      const n = nearest(s, t.side, b, (i) => keeper(s, i) < 0);
+      if (n >= 0 && switches(s)) control(s, seat, n);
       return;
     }
     const dir = push(s, seat, pad);
@@ -1301,7 +1356,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       b.flight === 'pass' &&
       b.side === t.side &&
       b.recv >= 0 &&
-      seatOf(s, b.recv) < 0
+      keeper(s, b.recv) < 0
     ) {
       claim(s, b.recv);
       if (t.on === b.recv) return;
@@ -1401,7 +1456,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         think: steps(mine.think ?? base.think),
       } as K;
     }
-    return (s: S, seat: Seat, strength: Strength): PadInput => {
+    const think = (s: S, seat: Seat, strength: Strength): PadInput => {
       const k = table[strength];
       const t = s.seats[seat];
       const side = t.side;
@@ -1531,7 +1586,10 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       const [x, y] = meet(p, b);
       return go(x, y);
     };
+    mates ??= think;
+    return think;
   };
+  let mates = o.squad?.bot;
 
   /** Where a second steered runner of a side should stand. */
   const coverSpot = (s: S, i: number, chaser: number): Point | null => {
@@ -1574,8 +1632,11 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     speed,
     net,
     steps,
-    start({ goal, seconds, sides: given = 2, first = 0 }, random) {
-      const list = typeof given === 'number' ? alternateSides(given) : given;
+    squad: squadOfSport(size, !!sw, o.squad),
+    start({ goal, seconds, sides: given = 2, first = 0, squad }, random) {
+      const own = typeof given === 'number' ? alternateSides(given) : given;
+      const dealt = squad && seatSquad(own, size, squad, o.squad?.fill ?? !!sw);
+      const list = dealt ? [...own, ...dealt.more] : own;
       const s = {
         ...clock.start({ goal, seconds }),
         p: [],
@@ -1595,6 +1656,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         press: [0, 0],
         luck: [0, 0, 0],
       } as unknown as S;
+      if (dealt?.squad) s.squad = dealt.squad;
       restart(s, first, random);
       return s;
     },
@@ -1604,7 +1666,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     end: (s) =>
       clock.end(
         s,
-        s.seats.map((t) => t.side),
+        squadSeats(s).map((t) => t.side),
       ),
     glide: (more = []) => ({
       paths: ['ball.x', 'ball.y', 'p.*.x', 'p.*.y', ...more],
@@ -1659,7 +1721,12 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         control(
           s,
           k,
-          nearest(s, sideOf(i), s.p[i], (j) => seatOf(s, j) < 0),
+          nearest(
+            s,
+            sideOf(i),
+            s.p[i],
+            (j) => (s.squad && !yieldsSeat(s, k) ? keeper(s, j) : seatOf(s, j)) < 0,
+          ),
         );
     },
     unbench(s, i, at) {

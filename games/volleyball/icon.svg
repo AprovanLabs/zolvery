@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Volleyball</title>
+  <path d="M28 236V150M228 236V150" fill="none"/>
+  <rect x="28" y="156" width="200" height="62" rx="6"/>
+  <path d="M78 156v62M128 156v62M178 156v62M28 187h200" fill="none" stroke-width="9"/>
+  <circle cx="128" cy="92" r="72" fill="#ffd84d"/>
+  <path d="M128 92c22-14 30-40 22-68M128 92c-24-12-50-6-70 16M128 92c2 26 20 46 50 52" fill="none" stroke-width="11"/>
+  <path d="M140 80c24 6 44 22 56 38M112 86c-6-24-2-48 10-64M130 108c-18 16-40 22-60 20" fill="none" stroke-width="9"/>
+</svg>

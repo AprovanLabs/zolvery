@@ -1,5 +1,4 @@
 // Draws the lawn, the board, and the bags seen from above.
-import { type ReactNode, useEffect, useState } from 'react';
 import { type Point, SideMark, seatColor } from 'zolvery';
 import { along, BREADTH, DRIFT, HAND_AT, LENGTH, onTable } from './aim';
 import { arcOf, HOLE, L, landing, MOUTH, markOf, R, type Style, type Throw, W } from './board';
@@ -167,19 +166,6 @@ export function Aloft({
       </g>
     </g>
   );
-}
-
-/** Redraws `draw` every frame. */
-export function Ticking({ draw }: { draw: () => ReactNode }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    let id = requestAnimationFrame(function step() {
-      tick((n) => n + 1);
-      id = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
-  return <>{draw()}</>;
 }
 
 /** Where the aim may wander, and where a throw let go now would go. */

@@ -58,6 +58,7 @@ import {
   type Seat,
   type Settings,
   type Summary,
+  sandboxRules,
   seatsFit,
   startOf,
   type Tape,
@@ -74,7 +75,7 @@ import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { listeners, namer, serializer } from '../core/shared';
-import { type Content, createContent, type Trial } from './content';
+import { type Content, createContent, type Trial, trialConfig } from './content';
 import { type Change, DEVICE, matchDb, parse, type Stored } from './db';
 import { createFill, type Fill } from './fill';
 import { createRetention } from './retention';
@@ -232,8 +233,8 @@ export interface Matches {
   get(id: string): Promise<MatchRecord | null>;
   /** The player's latest open solo match of a game, optionally only daily or ordinary ones. */
   current(game: string, player: string, daily?: boolean): Promise<MatchRecord | null>;
-  /** The rules of a match's version, for features that run them themselves. */
-  rules(version: string): Promise<Rules>;
+  /** The rules of a match's version, for features that run them themselves. `behind` lets players' moves go first. */
+  rules(version: string, behind?: boolean): Promise<Rules>;
   /** Names what a version's rules do, and stays the same when only its view changes. */
   digest(version: string): Promise<string>;
   /** A lasting secret key for one `purpose`, as hex. */
@@ -454,19 +455,25 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
   const secret = app.config.env.SEED_SECRET || made;
 
   // Rules programs, bounded by size.
-  const cache = new Map<string, { rules: Rules; size: number; digest: string }>();
+  const cache = new Map<
+    string,
+    { rules: Rules; size: number; digest: string; later: () => Rules }
+  >();
   let cached = 0;
-  async function rulesFor(version: string): Promise<Rules> {
+  async function rulesFor(version: string, behind = false): Promise<Rules> {
     const hit = cache.get(version);
-    if (hit) return hit.rules;
+    if (hit) return behind ? hit.later() : hit.rules;
     const program = await app.catalog.rules(version);
     if (program === null) throw new HttpError(410, 'This game was updated. Start a new one.');
-    const rules = app.rules.rules(program, async (key) => {
+    const load = async (key: string) => {
       const file = await app.catalog.data?.(version, key);
       return file ? JSON.parse(await readFile(file.path, 'utf8')) : null;
-    });
+    };
+    const rules = app.rules.rules(program, load);
+    let low: Rules | undefined;
+    const later = () => (low ??= sandboxRules(app.rules.behind(), program, load));
     if (!cache.has(version)) {
-      cache.set(version, { rules, size: program.length, digest: rulesDigest(program) });
+      cache.set(version, { rules, size: program.length, digest: rulesDigest(program), later });
       cached += program.length;
     }
     for (const [k, v] of cache) {
@@ -474,7 +481,7 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       cache.delete(k);
       cached -= v.size;
     }
-    return rules;
+    return behind ? later() : rules;
   }
 
   // One change at a time per key.
@@ -593,20 +600,10 @@ export async function createMatches(app: App, now = () => Date.now()): Promise<M
       refilled.set(nameOf(ref), ++refills);
       if (refilled.size > BUDGET.backfill.refills) refilled.delete(refilled.keys().next().value!);
     });
-  const trial: Trial = async (game, day, content) => {
-    const { seats, hasBot, settings } = game.manifest;
-    const rules = await rulesFor(game.version);
-    return rules.call('start', {
-      seed: await deriveSeed(secret, game.slug, day),
-      day,
-      daily: true,
-      settings: resolveSettings(settings, {}),
-      ...(content === undefined ? {} : { content }),
-      seats: Array.from({ length: seats.min }, (_, i) => ({
-        name: `P${i + 1}`,
-        bot: i > 0 && hasBot ? 'medium' : null,
-      })),
-    });
+  const trial: Trial = async (game, day, content, behind) => {
+    const rules = await rulesFor(game.version, behind);
+    const seed = await deriveSeed(secret, game.slug, day);
+    return rules.call('start', trialConfig(game.manifest, seed, day, content));
   };
   const content = createContent(app, trial, series, fill, past, refill, async (game, days) => {
     if (!days.length) return;

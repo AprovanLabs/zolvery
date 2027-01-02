@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Chowka Bara</title>
+  <rect x="20" y="20" width="216" height="216" rx="32" fill="#f5cf6b"/>
+  <path d="M128 200h72V56H56v144h36V92h72v72h-36v-36" fill="none" stroke-width="12"/>
+  <circle cx="128" cy="128" r="16" fill="#111" stroke-width="8"/>
+  <circle cx="128" cy="200" r="20" stroke-width="10"/>
+</svg>

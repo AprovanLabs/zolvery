@@ -15,5 +15,6 @@ Score more points than your opponent over the same number of drives.
 - Each play you get one move: juke with the ball, burst open as a receiver, or dive on defense.
 - Field goals are offered on fourth down or your last play. A tie goes to overtime.
 - Online, up to six people can play, three to a team. Each of you sketches for some of the players, and you take turns calling the play and passing.
+- Before a game, you can keep computer teammates permanent. Each person then plays one position all game, and teammates run with the ball themselves.
 - As a receiver on a team, Call gets you open and asks for the ball. When a teammate carries it, steer into a defender to block.
 - Keys: 1–3 pick a play, C changes who you control, Enter snaps. Hold 1–4 or Space to throw. Arrows steer and Space acts.

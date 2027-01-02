@@ -1,0 +1,7 @@
+{
+  "category": "cards",
+  "tags": ["trick-taking", "classic"],
+  "length": "medium",
+  "aliases": ["spa", "ghanaian spar", "last trick"],
+  "app": { "chat": { "sizes": [2, 3, 4], "settings": { "goal": "three" } } }
+}

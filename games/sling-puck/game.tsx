@@ -329,7 +329,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     live,
     soon: me !== null && !result && !run.hold && !run.over && s.phase === 'ready',
     way: field.way(side),
-    margin: MARGIN,
     least: LEAST,
     on: hand.on,
     pick([x, y]) {
@@ -481,37 +480,22 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         hint={HINT}
         call={call}
         callSeat={s.last >= 0 ? s.last : null}
-        overlay={(v) => {
-          hands.see(v);
-          return (
-            <g data-phase={s.phase} data-shots={hand.n} data-round={s.round}>
-              {order.map((i) => (
-                <Puck
-                  key={i}
-                  v={v}
-                  i={i}
-                  at={placeOf(i)}
-                  b={[s.p[i].x, s.p[i].y]}
-                  side={grip?.puck === i ? side : sideOf(s, i)}
-                  held={shown.some((g) => g?.puck === i)}
-                />
-              ))}
-            </g>
-          );
-        }}
-        hud={(v) => {
-          hands.see(v);
-          return me !== null && !done ? (
-            <div
-              className="sling-grab"
-              data-grabbing={grip ? true : undefined}
-              role="application"
-              aria-label="Pull back a puck and let go"
-              onContextMenu={(e) => e.preventDefault()}
-              {...hands.handlers}
-            />
-          ) : null;
-        }}
+        grab={me !== null && !done && hands.grab}
+        overlay={(v) => (
+          <g data-phase={s.phase} data-shots={hand.n} data-round={s.round}>
+            {order.map((i) => (
+              <Puck
+                key={i}
+                v={v}
+                i={i}
+                at={placeOf(i)}
+                b={[s.p[i].x, s.p[i].y]}
+                side={grip?.puck === i ? side : sideOf(s, i)}
+                held={shown.some((g) => g?.puck === i)}
+              />
+            ))}
+          </g>
+        )}
       >
         <Table gap={s.gap} />
         {s.since < 24 && s.thru >= 0 && !calm && !done && (

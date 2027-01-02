@@ -1,6 +1,10 @@
 // Runs the publish checks on built-in games, held to the server's budget.
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { connectWorker } from '@aprovan/rules-sandbox/host';
+import { build } from 'esbuild';
 import type { GameSource, KitBuild } from 'zolvery/compile';
 import { checkGame, encodeSource, localCrossCheck, type Metered, TEST_TICKS } from 'zolvery/maker';
 import { sourceProblem } from 'zolvery/platform';
@@ -28,6 +32,27 @@ export function checker(file: URL, wasm: string): Checker {
     { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 },
   );
   return { ...queue, spent: () => Atomics.load(slices, 0) * SLICE_MS };
+}
+
+export const wasm = createRequire(
+  createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
+).resolve('quickjs-wasi/quickjs.wasm');
+
+const meterFile = resolve('node_modules/.cache/zolvery/meter-worker.mjs');
+
+/** Bundles the metered worker and returns a way to start checkers. */
+export async function checkers(): Promise<() => Checker> {
+  await build({
+    entryPoints: [resolve('scripts/meter-worker.ts')],
+    outfile: meterFile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    packages: 'external',
+    logLevel: 'warning',
+  });
+  return () => checker(pathToFileURL(meterFile), wasm);
 }
 
 /** Runs the checks a remix of this game must pass before it can be published. */

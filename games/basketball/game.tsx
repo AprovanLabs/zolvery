@@ -56,6 +56,7 @@ export const game = defineGame({
   description: 'Dribble, pass, and time your shot in a quick game of three on three.',
   seats: [2, 6],
   teams: 2,
+  squad: sport.squad,
   settings: {
     goal: {
       type: 'choice',
@@ -64,7 +65,8 @@ export const game = defineGame({
       options: [11, 21, 31].map((n) => ({ value: String(n), label: `${n} points` })),
     },
   },
-  setup: ({ settings, random, seats }) => start(Number(settings.goal) || GOAL, random, seats),
+  setup: ({ settings, random, seats, squad }) =>
+    start(Number(settings.goal) || GOAL, random, seats, squad),
   moves: {},
   realtime: {
     rate: sport.rate,

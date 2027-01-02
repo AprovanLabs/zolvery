@@ -14,6 +14,7 @@ import {
 import type { Seat } from '../api';
 import type { Body } from '../play/physics';
 import type { SportSide, SportSpot } from '../play/sport';
+import { squadSeats, yieldsSeat } from '../play/squad';
 import type { Runner, SportSeat, SportState, TeamSport } from '../play/team';
 import { TEAM_NAMES } from '../runtime/teams';
 import { useMatch } from '../view/context';
@@ -520,13 +521,16 @@ export function lookAtSport<S extends SportState>(
     crowded: !!seat && sport.crowded(s, seat.side),
     next: can && !attacking ? sport.next(s, me) : -1,
     to: can && carrying ? seat.to : -1,
-    sides: s.seats.map((t) => t.side),
+    sides: squadSeats(s).map((t) => t.side),
     flip: seat?.side === 1,
     picks: mates.map((i) => ({ id: i, x: s.p[i].x, y: s.p[i].y, r: sport.radius * 1.5 })),
     ring(i) {
       if (!seat || done) return null;
       if (seat.on === i) return 'mine';
-      return sport.sideOf(i) === seat.side && sport.seatOf(s, i) >= 0 ? 'mate' : null;
+      if (sport.sideOf(i) !== seat.side) return null;
+      const k = sport.seatOf(s, i);
+      if (s.squad && (k >= s.squad.n || yieldsSeat(s, k))) return null;
+      return k >= 0 ? 'mate' : null;
     },
   };
 }
@@ -538,7 +542,7 @@ export function lookAtSport<S extends SportState>(
 export function useSportNames<S extends SportState>(sport: TeamSport<S>, s: S, me: Seat | null) {
   const table = useTable();
   const { seats } = useMatch();
-  const shared = s.seats.length > 2;
+  const shared = squadSeats(s).length > 2;
   const mine = me === null ? null : (s.seats[me]?.side ?? null);
   const only = (side: SportSide) => s.seats.findIndex((t) => t.side === side);
   const name = (side: SportSide) => (shared ? (TEAM_NAMES[side] ?? '') : table.name(only(side)));
@@ -555,7 +559,13 @@ export function useSportNames<S extends SportState>(sport: TeamSport<S>, s: S, m
       if (!shared) return undefined;
       const k = sport.seatOf(s, i);
       const t = s.seats[k];
-      if (!t || k === me || seats[k]?.bot || s.seats.filter((q) => q.side === t.side).length < 2)
+      if (
+        !t ||
+        k === me ||
+        (s.squad && k >= s.squad.n) ||
+        seats[k]?.bot ||
+        s.seats.filter((q) => q.side === t.side).length < 2
+      )
         return undefined;
       const who = table.name(k);
       const short = who.length > 9 ? `${who.slice(0, 8)}…` : who;

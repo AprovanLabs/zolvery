@@ -14,7 +14,10 @@ import {
   type SportSide,
   type SportSpot,
   type SportState,
+  type SquadStart,
+  squadLeaders,
   teamSport,
+  yieldsSeat,
 } from 'zolvery';
 
 export const W = 960;
@@ -189,8 +192,8 @@ function take(s: State, i: number, random: Random) {
 
 /** The runner who brings the ball in for `side`. Seats sharing a side take turns. */
 function ledBy(s: State, side: SportSide) {
-  const mine = s.seats.filter((t) => t.side === side);
-  return mine[(s.turns?.[side] ?? 0) % mine.length].on;
+  const mine = squadLeaders(s, side);
+  return s.seats[mine[(s.turns?.[side] ?? 0) % mine.length]].on;
 }
 
 /** Gives the ball to the runner steered for `side` where they stand. */
@@ -212,8 +215,8 @@ function inbound(s: State, side: SportSide, random: Random, wait?: number) {
   t.to = sport.pickMate(s, [0, 0], undefined, t.to);
 }
 
-export function start(goal: number, random: Random, seats = 2): State {
-  const base = sport.start({ goal, seconds: secondsFor(goal), sides: seats }, random);
+export function start(goal: number, random: Random, seats = 2, squad?: SquadStart): State {
+  const base = sport.start({ goal, seconds: secondsFor(goal), sides: seats, squad }, random);
   const s: State = {
     ...base,
     ball: { ...base.ball, z: 0, vz: 0 },
@@ -767,7 +770,8 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
   if (b.flight === 'pass' && b.recv === t.on) {
     if (pad.pressed) t.queued = true;
     // Someone who was already steering the receiver keeps running.
-    if (s.seats.length > 2 && sport.seatOf(s, b.by) >= 0) {
+    const from = sport.seatOf(s, b.by);
+    if (s.seats.length > 2 && from >= 0 && !yieldsSeat(s, from)) {
       if (!sport.dashing(p)) sport.move(p, dx, dy, RUN);
     } else sport.move(p, 0, 0, 0, 0.08);
     return;

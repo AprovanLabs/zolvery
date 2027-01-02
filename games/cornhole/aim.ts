@@ -46,15 +46,6 @@ export function aimFor(p: Point): { toward: Point; power: number } {
   };
 }
 
-/** Where an unsteady aim has wandered `t` seconds in, each way within -1 to 1. */
-export function wander(t: number, seed: number): Point {
-  const a = seed * 2.4;
-  return [
-    0.7 * Math.sin(t * 2.6 + a) + 0.3 * Math.sin(t * 4.3 + a * 1.7),
-    0.75 * Math.sin(t * 2.1 + a * 0.6 + 1) + 0.25 * Math.sin(t * 3.9 + a * 2.3),
-  ];
-}
-
 /** The throw released while the aim has wandered. */
 export function released(at: Point, drift: Point, style: Style): Throw {
   const d = DRIFT[style];

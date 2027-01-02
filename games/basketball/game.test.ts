@@ -400,6 +400,41 @@ describe('basketball', () => {
     expect(m.result?.winners).toEqual([1, 3, 5]);
   });
 
+  it('keeps one player beside permanent teammates', () => {
+    const squad = {
+      control: 'fixed' as const,
+      bots: [null, 'medium' as const],
+      strength: 'medium' as const,
+    };
+    const s = start(11, random, 2, squad);
+    until(s, () => s.phase === 'play');
+    expect(s.seats).toHaveLength(6);
+    pass(s);
+    expect(s.ball.flight).toBe('pass');
+    expect(s.seats[0].on).toBe(0);
+    until(s, () => s.ball.has > 0);
+    expect(action(s, 0)).toBe('Cut');
+    // The person brings the ball in each time.
+    for (let i = 0; i < 2; i++) {
+      s.shot = 1;
+      run(s, 2);
+      until(s, () => s.phase === 'play');
+    }
+    expect(s.ball.has).toBe(0);
+    expect(JSON.stringify(s).length).toBeLessThan(3000);
+  });
+
+  it('switches into a computer seat beside a person', async () => {
+    const m = await play(game, { seats: [null, 'medium', 'medium', 'medium'] });
+    expect(m.state.squad?.spare).toEqual([2]);
+    const s = JSON.parse(JSON.stringify(m.state)) as State;
+    until(s, () => s.phase === 'play');
+    const mate = s.seats[2].on;
+    step(s, [toPad({ swapTaps: 1, pick: mate })], random);
+    expect(s.ball.recv).toBe(mate);
+    expect(s.seats[0].on).toBe(mate);
+  });
+
   it('lets the passer call an alley-oop for a friend', () => {
     const s = start(7, random, 4);
     until(s, () => s.phase === 'play');

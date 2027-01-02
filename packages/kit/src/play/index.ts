@@ -17,6 +17,8 @@ export * from './cards';
 export * from './celloutline';
 export * from './chess';
 export * from './chessart';
+export * from './course';
+export * from './courserace';
 export * from './crossword';
 export * from './decklist';
 export * from './dice';
@@ -101,6 +103,7 @@ export { type PlaceKind, type PlaceNameOptions, placeNames } from './placenames'
 export * from './push';
 export * from './puzzle';
 export * from './relay';
+export * from './rerolls';
 export * from './river';
 export * from './roles';
 export {

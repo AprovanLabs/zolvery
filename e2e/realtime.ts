@@ -112,7 +112,7 @@ export async function seatLive(
   await page.goto(tablePath(id));
   await guest.goto(await page.getByLabel('Invite link').inputValue());
   await guest.getByRole('button', { name: 'Join table' }).click();
-  if (o.start) await page.getByRole('button', { name: 'Start with 2 players' }).click();
+  if (o.start) await page.getByRole('button', { name: /^Start (with 2 players|game)$/ }).click();
   await expect(guest.locator('.play-top')).toHaveAttribute(
     'data-direct',
     o.relay ? 'relayed' : 'direct',

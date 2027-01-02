@@ -8,13 +8,14 @@ import {
   useState,
 } from 'react';
 import type { Seat } from '../api';
-import { type PadInput, toPad } from '../play/pad';
+import { type Pad, type PadInput, readPad, toPad } from '../play/pad';
 import type { Point } from '../play/physics';
 import { RunContext } from '../realtime';
 import type { RunHold } from '../realtime/net';
 import { MatchContext } from '../view/context';
 import { framing, lens } from './aim';
 import { Button, cx, seatColor, vars } from './base';
+import { type PadSender, padSender } from './padsend';
 import { useStance } from './stance';
 
 /** How the field is drawn, for placing things that must stay upright. */
@@ -36,6 +37,43 @@ export interface FieldPick {
   y: number;
   /** Reach in field units. Never less than a fingertip. */
   r?: number;
+}
+
+/** A finger or mouse over a `Playfield`, as `grab` hears it. */
+export interface FieldTouch {
+  /** Tells pointers apart. */
+  id: number;
+  /** The place on the field under the pointer, even when dragged past its edge. */
+  at: Point;
+  /** Where the pointer is on screen, in pixels. */
+  x: number;
+  y: number;
+  /** When this happened, in milliseconds. */
+  t: number;
+  /** Whether it is a finger or pen. */
+  touch: boolean;
+  /** The mouse button: 0 for the main one, 2 for the right. */
+  button: number;
+  /** Where the field lies on screen, in pixels. */
+  box: { left: number; top: number; width: number; height: number };
+  view: FieldView;
+  /** Call in `down` to keep hearing this pointer when it leaves the field. */
+  hold(): void;
+}
+
+/** Controls of a game's own for pointers over a `Playfield`. */
+export interface FieldGrab {
+  /** How to play, for screen readers. */
+  label: string;
+  /** Styles the surface, such as its cursor. */
+  className?: string;
+  down?(p: FieldTouch): void;
+  /** Hears every move over the field, pressed or not. */
+  move?(p: FieldTouch): void;
+  /** Hears a pointer lift. `cancelled` is true when the browser took it away. */
+  up?(p: FieldTouch, cancelled: boolean): void;
+  /** Hears that a held pointer got away. Defaults to a cancelled `up`. */
+  lost?(p: FieldTouch): void;
 }
 
 export interface PlayfieldProps {
@@ -84,8 +122,18 @@ export interface PlayfieldProps {
    * `readPad` reports a pick as `swap` with the target's `id` (0 to 62) in `pick`.
    */
   picks?: readonly FieldPick[];
-  /** Receives each change of the controls. Usually `run.input`. */
-  onInput?: (input: PadInput) => void;
+  /**
+   * Hands pointers over the field to controls of the game's own, such as
+   * pulling back a sling or flicking. Keys and buttons still go to `onInput`.
+   * Pass false to hand them back to `controls`.
+   */
+  grab?: FieldGrab | false | null;
+  /**
+   * Receives each change of the controls. Usually `run.input`. `pad` is the
+   * same input already read, with `pressed`, `alt`, and `swap` set, for a
+   * view that turns it into controls of its own.
+   */
+  onInput?: (input: PadInput, pad: Pad) => void;
   /** How to play, shown before the start. Give `touch` and `keys` to suit the device. */
   hint?: ReactNode | { touch: string; keys: string };
   /** A short call shown over the field, such as who scored. */
@@ -108,7 +156,6 @@ export interface PlayfieldProps {
 
 const PAD_SIZE = 76;
 const STICK = 44;
-const SEND_MS = 40;
 
 const DIRS: Record<string, Point> = {
   ArrowLeft: [-1, 0],
@@ -186,6 +233,7 @@ export function Playfield({
   swapButton,
   showKeys = false,
   picks,
+  grab,
   onInput,
   hint,
   call,
@@ -253,9 +301,8 @@ export function Playfield({
     finger: -1,
     ox: 0,
     oy: 0,
-    sent: '',
-    at: 0,
-    timer: 0 as unknown as ReturnType<typeof setTimeout>,
+    heard: [[0], [0], [0]],
+    out: null as PadSender | null,
   }).current;
   const two = !!altButton || typeof swapButton === 'string';
   const three = !!swapButton || !!picks;
@@ -264,31 +311,27 @@ export function Playfield({
   const latest = useRef(now);
   latest.current = now;
 
-  const send = (now = false) => {
-    const l = latest.current;
-    if (!l.live || !l.onInput) return;
-    const wait = c.at + SEND_MS - performance.now();
-    clearTimeout(c.timer);
-    if (!now && wait > 0) {
-      c.timer = setTimeout(() => send(true), wait);
-      return;
-    }
-    const input = toPad({
-      x: c.x,
-      y: c.y,
-      pointing: c.pointing,
-      held: c.acts.size > 0,
-      taps: c.taps,
-      altTaps: l.two ? c.altTaps : undefined,
-      swapTaps: l.three ? c.swapTaps : undefined,
-      pick: c.pick,
-    });
-    const key = input.join();
-    if (key === c.sent) return;
-    c.sent = key;
-    c.at = performance.now();
-    l.onInput(input);
-  };
+  c.out ??= padSender(
+    () => {
+      const l = latest.current;
+      if (!l.live || !l.onInput) return null;
+      return toPad({
+        x: c.x,
+        y: c.y,
+        pointing: c.pointing,
+        held: c.acts.size > 0,
+        taps: c.taps,
+        altTaps: l.two ? c.altTaps : undefined,
+        swapTaps: l.three ? c.swapTaps : undefined,
+        pick: c.pick,
+      });
+    },
+    (input) => {
+      const [taps, alts, swaps] = c.heard;
+      latest.current.onInput?.(input, readPad(input, taps, 0, alts, swaps));
+    },
+  );
+  const send = c.out.send;
   const act = (id: string | number, on: boolean) => {
     if (on === c.acts.has(id)) return;
     if (on) {
@@ -351,7 +394,7 @@ export function Playfield({
   useEffect(() => {
     if (live) {
       // Whatever is held as play begins counts at once.
-      c.sent = '';
+      c.out!.reset();
       if (c.keys.size || c.acts.size || c.pointing) send(true);
     } else if (!latest.current.hold) letGo();
   }, [live]);
@@ -404,7 +447,7 @@ export function Playfield({
       removeEventListener('keydown', press);
       removeEventListener('keyup', release);
       removeEventListener('blur', letGo);
-      clearTimeout(c.timer);
+      c.out!.stop();
     };
   }, []);
 
@@ -534,6 +577,27 @@ export function Playfield({
     send(true);
   };
 
+  const hear = (e: Press<HTMLDivElement>): FieldTouch => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const [x, y] = lens(r, vw, vh).at(e.clientX, e.clientY);
+    return {
+      id: e.pointerId,
+      at: spin(f.toTable([x - margin, y - margin])),
+      x: e.clientX,
+      y: e.clientY,
+      t: e.timeStamp,
+      touch: e.pointerType !== 'mouse',
+      button: e.button,
+      box: r,
+      view,
+      hold() {
+        // A made-up pointer, as in a test, can't be held.
+        if (e.isTrusted) el.setPointerCapture?.(e.pointerId);
+      },
+    };
+  };
+
   const filled = run?.many?.filled ?? [];
   const size = stance ? { width: stance.width, height: stance.height } : { width: '100%' };
   const pad = (
@@ -621,6 +685,24 @@ export function Playfield({
           </g>
           {overlay?.(view)}
         </svg>
+        {grab && !hold && (
+          <div
+            className={cx('z-arena-grab', grab.className)}
+            role="application"
+            aria-label={grab.label}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              grab.down?.(hear(e));
+            }}
+            onPointerMove={(e) => grab.move?.(hear(e))}
+            onPointerUp={(e) => grab.up?.(hear(e), false)}
+            onPointerCancel={(e) => grab.up?.(hear(e), true)}
+            onLostPointerCapture={(e) =>
+              grab.lost ? grab.lost(hear(e)) : grab.up?.(hear(e), true)
+            }
+            onContextMenu={(e) => e.preventDefault()}
+          />
+        )}
         {hud && !hold && <div className="z-arena-hud">{hud(view)}</div>}
         {stick && (
           <span className="z-arena-stick" style={{ left: stick.x, top: stick.y }}>
