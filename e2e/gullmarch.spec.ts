@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Locator, type Page, test } from '@playwright/test';
-import { choose, fits, seatTwo, startGame, toSetup } from './people';
+import { choose, fits, seatTwo, signIn, startGame, toSetup, unique } from './people';
 
 const map = (game: FrameLocator) => game.getByRole('group', { name: 'Map' });
 const mine = (game: FrameLocator) => map(game).getByRole('button', { name: /, Your,/ });
@@ -37,6 +37,23 @@ async function muster(game: FrameLocator) {
 async function finish(game: FrameLocator) {
   if (await end(game).isVisible()) await end(game).click();
 }
+
+const symmetric = (page: Page) => page.getByRole('switch', { name: 'Symmetric map' });
+const both = (page: Page) => page.getByRole('switch', { name: 'Win from both sides' });
+const swap = (game: FrameLocator) => game.getByRole('button', { name: 'Swap sides and play' });
+
+/** Places recruits and ends the turn. */
+async function pass(game: FrameLocator) {
+  await expect(arrive(game)).toBeVisible({ timeout: 30_000 });
+  await press(mine(game).first());
+  await end(game).click();
+  await expect(end(game)).toBeHidden();
+}
+
+const homes = async (game: FrameLocator) =>
+  (await mine(game).evaluateAll((all) => all.map((c) => c.getAttribute('aria-label') ?? '')))
+    .map((l) => l.split(',')[0])
+    .sort();
 
 test('raises troops and takes land in Gullmarch @phone', async ({ page }) => {
   test.setTimeout(60_000);
@@ -94,6 +111,8 @@ test('plays Gullmarch by keyboard', async ({ page }) => {
 test('gives two players matching halves of the map', async ({ page }) => {
   const { game, errors } = await open(page);
   await toSetup(page);
+  await expect(symmetric(page)).toBeChecked();
+  await expect(both(page)).not.toBeChecked();
   await choose(page, 'Map', 'isthmus');
   await startGame(page);
   const cells = map(game).getByRole('button');
@@ -131,4 +150,85 @@ test('plays Gullmarch at an online table', async ({ page, browser, baseURL }) =>
   await finish(first);
   await expect(arrive(second)).toBeVisible();
   await close();
+});
+
+test('plays an uneven map from both sides against the computer @phone', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { game, errors } = await open(page);
+  await toSetup(page);
+  await expect(page.getByText(/faster win, then land margin, then troops/)).toBeVisible();
+  await choose(page, 'Map', 'isthmus');
+  await symmetric(page).uncheck();
+  await both(page).check();
+  await startGame(page);
+  await expect(game.getByText(/Game 1 of 2, then swap sides/)).toBeVisible();
+  // Uneven maps for two have three harbors.
+  await expect(map(game).getByRole('button', { name: /, harbor,/ })).toHaveCount(3);
+  expect(await fits(page)).toBe(true);
+  await expect(arrive(game)).toBeVisible({ timeout: 20_000 });
+  const home = await homes(game);
+  const before = await map(game).boundingBox();
+
+  for (let k = 0; k < 8; k++) {
+    await expect(arrive(game).or(swap(game))).toBeVisible({ timeout: 30_000 });
+    if (await swap(game).isVisible()) break;
+    await pass(game);
+  }
+  await expect(swap(game)).toBeVisible({ timeout: 30_000 });
+  await expect(game.getByRole('status')).toHaveText(/won game 1/);
+  await expect(game.getByText(/Game 2 of 2: You take the match/)).toBeVisible();
+  expect(await map(game).boundingBox()).toEqual(before);
+  await swap(game).click();
+
+  await expect(arrive(game)).toBeVisible({ timeout: 30_000 });
+  await expect(game.getByText(/Round 1 of 8/)).toBeVisible();
+  await expect(game.getByText('1 win', { exact: true })).toBeVisible();
+  for (const name of await homes(game)) expect(home).not.toContain(name);
+  expect(errors).toEqual([]);
+});
+
+test('plays both sides at an online table', async ({ page, browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const other = await browser.newContext({ baseURL });
+  const guest = await other.newPage();
+  await signIn(page.request, unique('ada'));
+  await signIn(guest.request, unique('bo'));
+  await page.goto('/play/gullmarch?mode=online');
+  await both(page).check();
+  await page.getByRole('button', { name: 'Open a table' }).click();
+  await guest.goto(await page.getByLabel('Invite link').inputValue());
+  await guest.getByRole('button', { name: 'Join table' }).click();
+  await page.getByRole('button', { name: 'Start with 2 players' }).click();
+  const [host, away] = [page.frameLocator('iframe'), guest.frameLocator('iframe')];
+  for (const g of [host, away]) await expect(g.getByText(/Game 1 of 2/)).toBeVisible();
+  await expect(arrive(host)).toBeVisible();
+  const [hostHome, awayHome] = [await homes(host), await homes(away)];
+
+  for (let k = 0; k < 8; k++) {
+    await pass(host);
+    await pass(away);
+  }
+  await expect(away.getByRole('status')).toHaveText('You won game 1 after 8 rounds.');
+  await expect(host.getByText(/Game 2 of 2: You take the match/)).toBeVisible();
+  await swap(host).click();
+  await swap(away).click();
+  // The second game swaps sides and turn order.
+  await expect(arrive(away)).toBeVisible();
+  expect(await homes(away)).toEqual(hostHome);
+  expect(await homes(host)).toEqual(awayHome);
+
+  // The host takes one territory and wins the second game by more.
+  await pass(away);
+  await expect(arrive(host)).toBeVisible();
+  await muster(host);
+  await press(targets(host).first());
+  await expect(mine(host)).toHaveCount(4);
+  await finish(host);
+  for (let k = 1; k < 8; k++) {
+    await pass(away);
+    await pass(host);
+  }
+  await expect(page.getByText('Split 1–1. Won by 2 more territories')).toBeVisible();
+  await expect(guest.getByText('Split 1–1. Won by 2 more territories')).toBeVisible();
+  await other.close();
 });

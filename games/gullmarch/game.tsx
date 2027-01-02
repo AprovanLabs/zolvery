@@ -8,12 +8,14 @@ import {
   defineGame,
   Grid,
   Seats,
+  Text,
   Token,
   type Trail,
   territoryGraph,
   useDraft,
   useKeepFocus,
   useKeys,
+  useRecap,
   useSend,
   useSound,
   useTable,
@@ -22,8 +24,11 @@ import {
 import { choose } from './bot';
 import {
   canTake,
+  chase,
   cost,
   crossing,
+  type Leg,
+  legOf,
   type Order,
   order,
   outcome,
@@ -34,6 +39,7 @@ import {
   start,
   targets,
   waysOf,
+  wins,
 } from './rules';
 import './style.css';
 
@@ -54,8 +60,25 @@ export const game = defineGame({
       'any',
       'The shape of the land. Every match still gets a new map.',
     ),
+    symmetric: {
+      type: 'toggle',
+      label: 'Symmetric map',
+      description: 'With two players, both start on matching halves of the map.',
+      default: true,
+    },
+    both: {
+      type: 'toggle',
+      label: 'Win from both sides',
+      description:
+        'Two players play the same map twice with sides swapped, and a 1–1 split goes to the faster win, then land margin, then troops.',
+      default: false,
+    },
   },
-  setup: ({ seats, random, settings }) => start(seats, random, settings.land),
+  setup: ({ seats, random, settings }) =>
+    start(seats, random, settings.land, {
+      symmetric: settings.symmetric,
+      both: settings.both,
+    }),
   turn: (s) => s.turn,
   moves: {
     order(s, o: Order) {
@@ -79,12 +102,49 @@ export const game = defineGame({
 const troops = (n: number) => `${n} ${n === 1 ? 'troop' : 'troops'}`;
 const left = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'} left.`;
 
-export default function View({ state: s, me, move, result, seq }: ViewProps<typeof game>) {
+const TIEBREAK = 'A 1–1 split goes to the faster win, then land margin, then troops.';
+const SWAP = 'Swap sides and play';
+
+type Table = ReturnType<typeof useTable>;
+
+/** How one game of a pair went. */
+function told(table: Table, l: Leg, what = '') {
+  if (l.winner < 0) return what ? `${what[0].toUpperCase()}${what.slice(1)} was tied` : 'Tied';
+  const who = table.say(l.winner, 'won', 'won') + (what ? ` ${what}` : '');
+  return l.early ? `${who} in round ${l.round}` : `${who} after ${ROUNDS} rounds`;
+}
+
+/** What the second game of a pair has to bring. */
+function stakes(table: Table, first: Leg, round: number) {
+  const race = chase(first);
+  if (!race)
+    return 'Game 2 of 2: a win takes the match, and another tie goes to land, then troops.';
+  const who = table.say(race.seat, 'take', 'takes');
+  const r = race.before;
+  if (round > r)
+    return `Game 2 of 2: too late for ${table.them(race.seat)} to beat a round ${r} win.`;
+  const more = race.by ? `by more than ${race.by}` : 'with more land';
+  const when =
+    r > ROUNDS
+      ? `with an early win or a win ${more}`
+      : r === ROUNDS
+        ? `with a win before round ${r}, or an early one ${more} in round ${r}`
+        : r === 1
+          ? `with a win ${more} in round 1`
+          : `with a win before round ${r}, or ${more} in round ${r}`;
+  return `Game 2 of 2: ${who} the match ${when}.`;
+}
+
+export default function View({ state: live, me, move, result, seq }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
+  const first = live.pair?.first;
+  const recap = useRecap(first ? 1 : 0, { label: SWAP });
+  const past = !result && recap.at !== null ? live.pair?.ended : undefined;
+  const s = past ? { ...live, ...past } : live;
   const ts = s.map.territories;
   const g = territoryGraph(s.map);
-  const active = table.active && !s.over;
+  const active = table.active && !s.over && !past;
   const seat = s.turn;
 
   const last = s.last;
@@ -130,6 +190,10 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
     else setLook(i === look ? -1 : i);
   };
   useKeys((k) => {
+    if (past && k === 'Enter') {
+      recap.next();
+      return true;
+    }
     if (k === 'Escape' && (from >= 0 || look >= 0)) {
       if (look >= 0) setLook(-1);
       else if (regroup) setRegroup(false);
@@ -237,7 +301,10 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
   let hint = '';
   let news = false;
   if (result) hint = '';
-  else if (!active)
+  else if (past && first) {
+    hint = `${told(table, first, 'game 1')}.`;
+    news = !table.shared && first.winner === table.bottom && me !== null;
+  } else if (!active)
     hint = me !== null && !s.owner.includes(me) ? 'You are out of land.' : table.waiting;
   else if (seen >= 0) hint = about(seen);
   else if (placing && from < 0) hint = `${round} Place ${troops(s.fresh)} on your land.`;
@@ -256,6 +323,14 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
 
   const all = scores(s);
   const ready = active && !(placing && from < 0);
+  const tally = live.pair ? wins(live) : null;
+  const rule = !live.pair
+    ? ''
+    : !first
+      ? `Game 1 of 2, then swap sides. ${TIEBREAK}`
+      : live.over
+        ? `Game 1: ${told(table, first)}. Game 2: ${told(table, legOf(live))}.`
+        : stakes(table, first, live.round + 1);
   return (
     <Board accent="stone" width={640} material="wood" className="gullmarch">
       <Seats
@@ -263,7 +338,14 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
         label={`First to ${s.goal} territories wins`}
         scores={all.map((n) => n || 'Out')}
         goal={s.goal}
+        notes={tally?.map((n) => `${n} ${n === 1 ? 'win' : 'wins'}`)}
+        turn={past && first ? (first.winner < 0 ? [] : [first.winner]) : undefined}
       />
+      {rule && (
+        <Text look="quiet" lines={3}>
+          {rule}
+        </Text>
+      )}
       <Grid
         map={s.map}
         label="Map"
@@ -274,6 +356,11 @@ export default function View({ state: s, me, move, result, seq }: ViewProps<type
         paths={s.last?.path.length ? [s.last.path] : []}
       />
       <Controls status={hint} tone={news ? 'good' : undefined} height={96}>
+        {past && (
+          <Button primary onClick={recap.next}>
+            {SWAP}
+          </Button>
+        )}
         {ready && (
           <Button
             disabled={!friends.length}

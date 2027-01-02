@@ -17,13 +17,19 @@ The map keeps `twins` and `half`. `territoryGraph(map).symmetry` reads them as t
 
 Several layouts for each shape, a curved seam, and a turn of the whole map keep maps varied. A gentle uneven warp bends the outlines only, so the halves play alike without looking stamped.
 
-Two-player Gullmarch uses these maps, with four harbors, or two on islands. The second player keeps two extra troops, and spare troops go to the front first. Tables of three to six keep the earlier generator and rules.
+Two-player Gullmarch uses these maps by default, with four harbors, or two on islands. The second player keeps two extra troops, and spare troops go to the front first. Turning off **Symmetric map** brings back the earlier generator. Tables of three to six keep the earlier generator and rules.
+
+**Win from both sides**, off by default, plays a duel's map twice in one match. The second game swaps sides and turn order, so each side keeps its extra troops and its place in the order. More games won takes the match. A 1–1 split goes to the faster win, then the wider margin in territories, then the wider margin in troops. Speed counts rounds, and an early win in the eighth round beats a win after all eight. Only a match level on all three is a draw.
+
+Both games live in one match's state. The second begins in the move that ends the first, and each player's view holds the finished board until they move on.
 
 Mountain sites now draw their chance before sorting.
 
 ## Alternatives
 
-- Playing each map twice with sides swapped: cancels every edge, but doubles a match and leaves more than half of matches split 1–1.
+- Playing every map twice by default: cancels every edge, but doubles a match and leaves more than half of matches split 1–1.
+- Calling every split a draw: draws earn nothing on the weekly wins board, so most of these matches would count for nobody.
+- Two separate matches: would need the platform to link matches and share a seed.
 - Choosing fairer starts on uneven maps, or handing the weaker start extra troops: removed about a fifth of the imbalance.
 - Keeping only maps that bots found even: carried over poorly to other styles of play.
 - Letting `symmetry()` accept territory maps: would change `landforms.ts`, close open matches of the games that use it, and pull its code into every territory game.
@@ -31,5 +37,6 @@ Mountain sites now draw their chance before sorting.
 ## Consequences
 
 - In bot games the first player wins about half the time: 52% at medium and 49% at hard, and between 46% and 57% for each shape. One extra troop gives 66% and three give about 45%.
-- Turn order can still favor one seat on a given map.
+- Turn order can still favor one seat on a given map. Playing both sides cancels that.
+- Two identical bots sometimes replay a game move for move and draw. Easy bots, which vary more, drew 1 match in 200.
 - Gullmarch's compiled rules change, which closes its open matches once. Maps for three to six players come out differently for the same seed because of the sorting fix.

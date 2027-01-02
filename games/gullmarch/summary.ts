@@ -19,7 +19,9 @@ export default defineSummary<State>((s, { result }) => {
   return {
     scores: scores(s),
     unit: 'territories',
-    note: result ? undefined : `Round ${s.round + 1} of ${ROUNDS}`,
+    note: result
+      ? undefined
+      : `${s.pair ? `Game ${s.pair.first ? 2 : 1} of 2, round` : 'Round'} ${s.round + 1} of ${ROUNDS}`,
     board: { rows, cols, cells, look: 'tiles' },
   };
 });
