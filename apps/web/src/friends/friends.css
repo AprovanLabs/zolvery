@@ -1,0 +1,197 @@
+.friend-head {
+  margin-bottom: 24px;
+}
+.friend-head h2 {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.friend-head p,
+.friend-card p {
+  margin-top: 6px;
+  color: var(--muted-strong);
+}
+.friend-note {
+  margin-bottom: 24px;
+}
+
+.friend-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.dialog .friend-add:last-child {
+  margin-bottom: 0;
+}
+.friend-find,
+.friend-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.friend-find form {
+  display: flex;
+  gap: 8px;
+}
+.friend-find .search {
+  flex: 1;
+  min-width: 0;
+}
+.friend-find form .btn {
+  flex: none;
+  height: 44px;
+}
+.friend-link b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.friend-filter {
+  margin: 4px 0 8px;
+}
+.friends .rows + .problem {
+  margin-top: 8px;
+}
+.friend-answer {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.friend-profile .friend-answer {
+  display: contents;
+}
+.friends .rows > li > .btn {
+  flex: none;
+}
+.friend-more {
+  margin-top: 10px;
+}
+.friend-sent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.friend-private {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 32px;
+}
+
+.friend-card {
+  display: grid;
+  justify-items: center;
+  max-width: 360px;
+  margin: 10vh auto 0;
+  text-align: center;
+}
+.friend-card h2 {
+  margin-top: 14px;
+  font-size: 22px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.friend-card .actions {
+  justify-content: center;
+  margin-top: 20px;
+}
+.friend-card .problem {
+  margin-top: 12px;
+}
+.friend-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.friend-entry {
+  position: relative;
+}
+.friend-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brand);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 600px) {
+  .friend-count {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+}
+
+.friend-account {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Keeps the options for a player beside the friend control. */
+.acct-head:has(> .friend-profile) > .acct-id {
+  flex: 1;
+}
+.acct-head:has(> .friend-profile) {
+  column-gap: 6px;
+}
+.friend-profile {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 100%;
+}
+.friend-profile .problem {
+  max-width: 220px;
+  text-align: right;
+}
+@media (max-width: 480px) {
+  .rows > li:has(> .friend-answer) {
+    flex-wrap: wrap;
+  }
+  .rows > li > .friend-answer {
+    order: 1;
+    flex-basis: 100%;
+    gap: 8px;
+    padding: 0 0 12px 46px;
+  }
+  .rows > li > .friend-answer > .btn-quiet {
+    order: 1;
+  }
+}
+@media (max-width: 600px) {
+  .friend-profile {
+    order: 1;
+    flex-basis: 100%;
+    justify-items: stretch;
+  }
+  .friend-profile .actions > .btn {
+    flex: 1;
+  }
+  .friend-profile .actions > .btn-quiet {
+    order: 1;
+  }
+  .friend-profile .problem {
+    max-width: none;
+    text-align: left;
+  }
+}

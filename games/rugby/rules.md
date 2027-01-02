@@ -1,6 +1,6 @@
 # Rugby
 
-Score more tries than your opponent in a four-a-side game of touch rugby.
+Score more tries than your opponent in a three-a-side game of touch rugby.
 
 1. Run with the ringed player. Drag on a touch screen, or use the arrow keys or the mouse.
 2. Pass to the teammate at the end of the dotted line. Passes only go backward or sideways. Draw a defender close before you pass to open up space.

@@ -1,4 +1,4 @@
-// Invitations to a table, sent to people the inviter has played with.
+// Invitations to a table, sent to friends and to people the inviter has played with.
 import { UNHURRIED_KEEP_DAYS } from 'zolvery/platform';
 import { inBatches, type Store } from '../core/store';
 
@@ -26,6 +26,8 @@ export const INVITE_LIMITS = {
   perPlayer: 10,
   /** People offered. */
   partners: 12,
+  /** Friends offered beside them. */
+  friends: 30,
 };
 
 export interface InviteRow {
@@ -94,6 +96,17 @@ export function createInvites(store: Store, now: () => number) {
         'UPDATE table_invites SET declined = 1 WHERE tbl = ? AND player = ?',
         tbl,
         player,
+      );
+    },
+    /** Forgets an invitation that was declined or expired, so it can be sent anew. */
+    renew: async (tbl: string, player: string, sender: string) => {
+      await store.run(
+        `DELETE FROM table_invites WHERE tbl = ? AND player = ? AND sender = ?
+         AND (declined = 1 OR NOT ${fresh})`,
+        tbl,
+        player,
+        sender,
+        ...since(),
       );
     },
     /** Withdraws what a player sent from a table. */

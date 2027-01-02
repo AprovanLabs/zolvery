@@ -68,11 +68,14 @@ export function ButtonLink({
   small,
   steps,
   deeper,
+  label,
   children,
 }: {
   to: string;
   kind?: Kind;
   small?: boolean;
+  /** A fuller name for screen readers. */
+  label?: string;
   /** Returns through history, as a `Back` does. */
   steps?: number;
   /** Leads back here even when only the query changes. */
@@ -84,6 +87,7 @@ export function ButtonLink({
       to={to}
       steps={steps}
       deeper={deeper}
+      aria-label={label}
       className={`btn btn-${kind}${small ? ' btn-small' : ''}`}
     >
       {children}

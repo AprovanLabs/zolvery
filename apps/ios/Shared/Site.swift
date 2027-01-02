@@ -83,9 +83,11 @@ struct Site {
     return (long || short) && validID(p[1]) ? p[1] : nil
   }
 
-  static func game(inPath path: String) -> String? {
-    let p = parts(path)
-    return p.count == 2 && p[0] == "play" && validID(p[1]) ? p[1] : nil
+  /// Whether `path` is a page of the catalog, which stays at the root of the Games tab.
+  static func isCatalog(_ path: String) -> Bool {
+    guard validPage(path) else { return false }
+    let p = parts(String(path.prefix { $0 != "#" }))
+    return p.isEmpty || (p[0] == "browse" && p.count <= 2)
   }
 
   /// The same per-turn link the site uses: `/table/:id?turn=<match prefix>.<seq>`.

@@ -9,6 +9,8 @@ export interface PrivacyContact {
   plans?: true;
   /** True while widgets can show players' turn-based matches. */
   widgets?: true;
+  /** True while players can keep friends lists. */
+  friends?: true;
   /** True while the server delivers notifications through Firebase Cloud Messaging. */
   firebase?: true;
   /** True while everyone can play the games offered in the Apple Watch app. */
