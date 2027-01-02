@@ -220,13 +220,14 @@ export async function build(p: Page, prompt: string) {
   return job.game as string;
 }
 
-/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened. */
-export async function table(a: Page, b: Page, game: string, o: any = { pace: 'unhurried' }) {
+/** Opens a table between two people. With `o.id`, `b` joins a table `a` already opened.
+ * `o.run` names the recorded AI run behind a game published on this server. */
+export async function table(a: Page, b: Page, game: string, { run, ...o }: any = { pace: 'unhurried' }) {
   const t = o.id ? { id: o.id } : await post(a, '/tables', { game, ...o });
   await post(b, `/tables/${t.id}/join`);
   const pages: Page[] = [];
   for (const p of [a, b]) pages[(await get(p, `/tables/${t.id}`)).match.observation.me] = p;
-  const S = sim(game);
+  const S = sim(run ?? game);
   let local = await S.start({ shared: true, settings: o.settings });
   const now = async () => (await get(a, `/tables/${t.id}`)).match;
   const sync = async () => { const m = await now(); return { ...local, state: m.observation.state, turn: m.observation.turn, result: m.observation.result }; };

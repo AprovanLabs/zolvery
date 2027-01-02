@@ -71,8 +71,8 @@ export const chat = (who, items) => `<div class="chat"><div class="who">${who}</
 
 const paint = (line) => line.replace(/('[^']*'|"[^"]*")|\b(export|const|return|if|else|for|of|import|from|type|let|null|true|false)\b|\b(\d+)\b|([&<])/g,
   (m, s, k, n, e) => (s ? `<span class="s">${esc(s)}</span>` : k ? `<span class="k">${k}</span>` : n ? `<span class="n">${n}</span>` : esc(e)));
-/** Lines [from, to] (1-based) of a repo file. */
+/** Lines [from, to] (1-based) of a repo file. `o.label` replaces the license in its bar. */
 export function code(file, from, to, o = {}) {
   const lines = readFileSync(`${REPO}/${file}`, 'utf8').split('\n').slice(from - 1, to);
-  return `<div class="code"><div class="bar"><span>${o.title ?? file}</span><b>MIT license</b></div><pre style="${o.size ? `font-size:${o.size}px` : ''}">${lines.map((l, i) => `<div${o.t ? at(o.t + i * 0.04) : ''} style="padding-left:${4.6 + (l.length - l.trimStart().length) * 0.6}em;text-indent:-${4.6 + (l.length - l.trimStart().length) * 0.6}em"><i style="margin-right:${(l.length - l.trimStart().length) * 0.6}em">${from + i}</i>${paint(l.trimStart())}</div>`).join('')}</pre></div>`;
+  return `<div class="code"><div class="bar"><span>${o.title ?? file}</span><b>${o.label ?? 'MIT license'}</b></div><pre style="${o.size ? `font-size:${o.size}px` : ''}">${lines.map((l, i) => `<div${o.t ? at(o.t + i * 0.04) : ''} style="padding-left:${4.6 + (l.length - l.trimStart().length) * 0.6}em;text-indent:-${4.6 + (l.length - l.trimStart().length) * 0.6}em"><i style="margin-right:${(l.length - l.trimStart().length) * 0.6}em">${from + i}</i>${paint(l.trimStart())}</div>`).join('')}</pre></div>`;
 }

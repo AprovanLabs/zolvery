@@ -24,7 +24,7 @@ const HELP = `pnpm marketing <command> [targets] [options]
   shrink <file.mp4> [MB] Re-encode under a size limit (default 8)
   gif <file.mp4> [start] [length]  Make a silent GIF
 
-Targets: a set (launch, accessibility, themes, ai-beta, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
+Targets: a set (launch, accessibility, themes, ai-beta, make-games, app-store, ipad-store, play-store, watch, watch-games, widget-games, ipad, ipad-games, games), an id (launch/trailer), a unique
 short name (clip-ur, royal-game-of-ur), a prefix (themes/sports), games/<any slug>, widget-games/<any mini game>,
 group:<name> or cat:<category> for every game in one, or all (without store sets, unless --captures is given).
 
@@ -73,7 +73,7 @@ async function load() {
   for (const set of B.sets()) {
     for (const f of readdirSync(`${KIT}/specs/${set}`).filter((f) => f.endsWith('.mjs')).sort()) {
       const m = await import(pathToFileURL(`${KIT}/specs/${set}/${f}`).href);
-      const add = (kind, name, make, o) => items.set(`${set}/${name}`, { id: `${set}/${name}`, kind, make, ...(m.device ? { device: m.device, name } : {}), ...o });
+      const add = (kind, name, make, o) => items.set(`${set}/${name}`, { id: `${set}/${name}`, kind, make, ...(m.device ? { device: m.device, name } : {}), ...(m.overview ? { overview: m.overview } : {}), ...o });
       for (const [name, make] of Object.entries(m.videos ?? {})) add('videos', name, make, { gifs: [] });
       for (const [name, make] of Object.entries(m.stills ?? {})) add('stills', name, make);
       for (const [name, g] of Object.entries(m.gifs ?? {})) items.get(`${set}/${g.from}`).gifs.push({ ...g, file: `${OUT}/${set}/${name}.gif` });
@@ -291,7 +291,7 @@ const commands = {
     await renderStill('overview', { w: 2400, css: `body{padding:70px 80px} header{display:flex;align-items:center;gap:40px;font-size:40px;font-weight:600;letter-spacing:-.02em}
       h2{font-size:36px;margin:56px 0 24px} .g{display:flex;flex-wrap:wrap;gap:28px} img{height:360px;display:block;border-radius:14px;outline:2px solid #e2e2e8}
       figcaption{font-size:20px;font-weight:550;color:#5f5f68;margin-top:12px;width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} figure{min-width:0}`,
-      html: `<header>${logo(56)}<span class="muted">${list.every((i) => i.device) ? list[0].device.title : TAGLINE}</span></header>${[...groups].map(([g, l]) => `<h2>${g}</h2><div class="g">${l.map(fig).join('')}</div>`).join('')}` },
+      html: `<header>${logo(56)}<span class="muted">${list.every((i) => i.device) ? list[0].device.title : list.every((i) => i.overview && i.overview === list[0].overview) ? list[0].overview : TAGLINE}</span></header>${[...groups].map(([g, l]) => `<h2>${g}</h2><div class="g">${l.map(fig).join('')}</div>`).join('')}` },
       `${OUT}/${rest.join('-').replaceAll('/', '-')}${list.some((i) => i.device?.draft) ? '-draft' : ''}-overview.png`);
   },
   report() {

@@ -53,7 +53,7 @@ function stack(parent, s, W, H, pad) {
     y += h + gap;
     return { c, g, b };
   });
-  if (s.note) parent.append(el('div', 'note', s.note, { left: 0, right: 0, top: y - gap + 24, fontSize: 30 }));
+  if (s.note) parent.append(el('div', 'under', s.note, { left: 0, right: 0, top: y - gap + 24, fontSize: 30 }));
   return { card: parent, draw(t) {
     for (const { c, g, b } of items) {
       const d = c.at ?? 0;
@@ -99,6 +99,37 @@ function spoken(s, node) {
   };
 }
 
+const tagOf = (s) => s && (s.tag || s.kicker || s.slug);
+/**
+ * With `transition: 'push'`, one panel stays put while its contents slide through and the
+ * headline rolls. `parts` is [label, headline, ...lines] and `caps` the captions below.
+ */
+function pushing(s, panel, b, text, parts, caps) {
+  const roll = rolling(s, text, parts[1], 10, true);
+  return (t, first, prev, next) => {
+    const fin = next?.type === 'end', gone = t >= s.dur;
+    const o = fin ? io((t - s.dur) / 0.3) : 0;
+    b.draw(t);
+    // Only the arriving scene paints the panel, so the two read as one.
+    panel.style.background = gone && !fin ? 'transparent' : s.tint || '#f1f1f4';
+    put(panel, 1 - o, 0, 0, 1 - 0.04 * o);
+    const z = 1 + (s.zoom ?? 0.025) * clamp(t / s.dur);
+    b.card.style.transform = `translateX(${pushed(s, t, panel.offsetWidth, panel.offsetWidth)}px) scale(${z})`;
+    roll(t, prev, next);
+    parts.forEach((p, k) => {
+      if (k === 1) return;
+      const same = k === 0 && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
+      const a = first || same ? 1 : out5((t - 0.1 - k * 0.05) / 0.4), q = keep ? 0 : clamp((t - s.dur) / 0.18);
+      put(p, gone && keep ? 0 : a * (1 - q), 0, (1 - a) * 24 - q * 16);
+    });
+    caps.forEach(({ at, c }, k) => {
+      const end = caps[k + 1]?.at ?? s.dur;
+      const a = first && at === 0 ? 1 : out5((t - at - (at ? 0 : 0.08)) / 0.35), q = clamp((t - end + 0.1) / 0.14);
+      put(c, a * (1 - q), 0, (1 - a) * 24 - q * 10, 0.96 + 0.04 * a);
+    });
+  };
+}
+
 function game(s, node) {
   if (s.said) return spoken(s, node);
   const V = S.h > S.w;
@@ -112,6 +143,7 @@ function game(s, node) {
     if (s.quote) parts.push(el('div', 'quote', quote(s), { fontSize: 42 }));
     if (s.sub) parts.push(el('div', 'sub muted', s.sub, { fontSize: 40 }));
     text.append(...parts); node.append(text);
+    if (s.leave) return pushing(s, panel, b, text, parts, []);
     return (t, first, prev, next) => {
       const fin = next?.type === 'end';
       const i = first ? 1 : out5(t / 0.55), o = io((t - s.dur + 0.05) / (fin ? 0.32 : 0.35));
@@ -130,6 +162,7 @@ function game(s, node) {
   const parts = [label(s, 44), el('h1', '', s.head, { fontSize: s.size || 84 })];
   text.append(...parts); node.append(text);
   const caps = (s.caps || []).map(([at, str]) => { const c = el('div', 'cap', `<div>${str}</div>`, { top: P.y + P.h + 44 }); node.append(c); fitLine(c.firstChild); return { at, c }; });
+  if (s.leave) return pushing(s, panel, b, text, parts, caps);
   return (t, first, prev, next) => {
     const key = (q, k) => (k === 0 && (q.tag || s.tag) ? q.tag : q.head);
     const i = first ? 1 : out5(t / 0.5), o = io((t - s.dur + 0.05) / 0.3);

@@ -55,7 +55,7 @@ pnpm marketing render widget-games        # single-game videos in a home screen 
 | `shrink <file.mp4> [MB]` | Re-encodes under a size limit, 8 MB by default |
 | `gif <file.mp4> [start] [length]` | Makes a silent GIF |
 
-A target is a set (`launch`, `accessibility`, `themes`, `ai-beta`, `app-store`, `app-store-1.1`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
+A target is a set (`launch`, `accessibility`, `themes`, `ai-beta`, `make-games`, `app-store`, `app-store-1.1`, `ipad-store`, `play-store`, `watch`, `watch-games`, `widget-games`, `ipad`, `ipad-games`, `games`), an id (`launch/trailer`), a unique short name (`clip-ur`), a folder (`themes/sports`), `games/<slug>` for any game, `widget-games/<slug>` for any mini game, `group:<name>` or `cat:<category>` for every game in one, or `all`, which leaves out store sets unless `--captures` or `--draft` is given. A failure is listed at the end and doesn't stop the rest.
 
 | Option | Effect |
 | --- | --- |
@@ -102,7 +102,7 @@ Capture code imports from `kit` (`capture/index.ts`). Import a game's own code a
 - The recorder has `fit`, `around`, `autoFit`, `start`, `rec`, `recUntil`, `mark`, `click`, `key`, `move`, `auto`, `ahead`, `bot`, `region`, `cue`, `still`, `stop`, and `close`.
 - For real-time games, `c.kickoff()` starts a match between several seats, and `c.kickoff(true)` also keeps its last moment on screen. `c.run()` reads the live run's state. `c.run((run, arg) => ..., arg)` works on the run inside the view, where it can step ahead, change state, or replace `tick` and `input`.
 - `sim(slug)` runs rules offline. `scripted()` pre-plays a match and `follow()` replays it on camera. `drag()` drags with a visible finger.
-- `app` films the real web app on a throwaway local server. `specs/launch/features.ts` and `specs/ai-beta/builder.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened.
+- `app` films the real web app on a throwaway local server. `specs/launch/features.ts`, `specs/ai-beta/builder.ts`, and `specs/make-games/app.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened. `{ run }` gives the recorded AI run behind a game published there.
 - `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load.
 - `FOUR` and `column()` in `capture/plays.ts` are set plays that several captures share. `seek.close` keeps a sport's score close.
 
@@ -136,9 +136,9 @@ A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`
 
 ## Trailers
 
-A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. Import helpers from `../../compose/index.mjs`.
+A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. `overview` replaces the tagline atop an overview of that set. Import helpers from `../../compose/index.mjs`.
 
-A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does.
+A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does. With `transition: 'push'` the panel stays in place, each scene's contents push the last ones out, and headlines roll.
 
 `layout: 'tablet'` plays every scene on one tablet that turns upright for tall footage and back for wide footage. Use `transition: 'push'`, and `enter: 'turn'` on a scene that changes orientation. A scene's `pose` (`arrive`, `left`, `right`, `pair`) sets how the tablet is held, and `beside` takes a clip shown on a second tablet in front of it. `specs/ipad/trailer.mjs` is an example.
 
@@ -358,6 +358,8 @@ These videos run as one continuous walkthrough in every category. `EDITIONS.widg
 ## Recorded AI runs
 
 `specs/<set>/runs/runs.json` maps an id to `{ prompt, summary, ms, from }`, and the folder of that name holds the files the AI builder wrote. The toolkit compiles these games for capture, and the local server replays the answers, so nothing calls a model.
+
+`make-games` follows recorded games from the prompt to private invites, online tables, daily leaderboards, and judged entries. Making games and playing them happen only on the website, so its videos end without store badges. Its `held/` still describes screening of players' entries, which isn't built yet.
 
 ## Voice control
 
