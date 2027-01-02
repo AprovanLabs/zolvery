@@ -189,7 +189,6 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 
 const generator: Generator<Content> = {
   budget: 1,
-  ahead: 3,
   tries: 3,
   effort: 'medium',
   maxOutput: 5000,

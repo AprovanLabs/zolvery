@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { type Actor, can, type DailyContent, type GameDetail, hasArchive } from 'zolvery/platform';
+import {
+  type Actor,
+  can,
+  type DailyContent,
+  type GameDetail,
+  hasArchive,
+  offered,
+} from 'zolvery/platform';
 import { cadenceDay, cadenceOf, isDay, takesContent } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
@@ -99,6 +106,9 @@ function Editor({ game }: { game: GameDetail }) {
           </div>
         </form>
       </Section>
+      {offered(actor, 'game.author', game) && !game.hidden && (
+        <Slot name="content.add" props={{ game, changed: list.retry }} />
+      )}
       <Section title="Scheduled">
         <Load of={list}>
           {(days) =>

@@ -7,7 +7,7 @@ import { BUDGET } from '../core/config';
 export const GENERATE_MODEL = 'anthropic/claude-opus-5.6';
 const L = BUDGET.generate;
 
-export const DEFAULTS = { ahead: 3, tries: 3, effort: 'medium', maxOutput: 6000 } as const;
+export const DEFAULTS = { tries: 3, effort: 'medium', maxOutput: 6000 } as const;
 
 const within = (n: unknown, min: number, max: number) =>
   Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
@@ -18,6 +18,13 @@ export function gameProblem(m: Manifest): string | null {
     return 'Generated dailies need built-in daily.content to fall back on';
   if (m.realtime) return "Real-time games can't keep generated content private";
   return null;
+}
+
+/** Why a model can't write puzzles for a maker's game, or null. Theirs may rely on uploaded content. */
+export function makerProblem(m: Manifest): string | null {
+  if (!takesContent(m)) return "This game doesn't use daily content";
+  if (m.realtime) return "Real-time games can't keep generated content private";
+  return cadenceOf(m) === 'day' ? null : 'Only games with a match each day can take requests';
 }
 
 /** Why more instances can't be requested for a game, or null. */
@@ -35,7 +42,6 @@ export function generatorProblem(g: Generator, m: Manifest): string | null {
   if (bad) return bad;
   if (!(typeof g.budget === 'number' && g.budget > 0 && g.budget <= GENERATE_DAILY_CAP))
     return `budget is dollars per day, up to ${GENERATE_DAILY_CAP}`;
-  if (g.ahead !== undefined && !within(g.ahead, 1, L.ahead)) return `ahead is 1 to ${L.ahead}`;
   if (g.tries !== undefined && !within(g.tries, 1, L.tries)) return `tries is 1 to ${L.tries}`;
   if (g.maxOutput !== undefined && !within(g.maxOutput, 100, L.maxOutput))
     return `maxOutput is 100 to ${L.maxOutput}`;
@@ -96,7 +102,7 @@ export function generateConfig(env: NodeJS.ProcessEnv, dev: boolean): GenerateCo
   const base = {
     budget,
     games: list.length ? new Set(list) : null,
-    approval: approval === '1',
+    approval: approval !== '0',
     backfill: once,
   };
   if (fake) return { ...base, provider: sampleProvider };

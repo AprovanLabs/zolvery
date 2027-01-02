@@ -74,7 +74,7 @@ import {
   type ModelReply,
   type ModelRequest,
 } from './provider';
-import { SUGGESTIONS } from './service';
+import { PAID_AI, SUGGESTIONS } from './service';
 
 const L = BUDGET.assist;
 
@@ -590,6 +590,16 @@ export function assistFeature(given?: ModelProvider | Models) {
         const j = jobs.get(id);
         return j ? (j.owner === owner ? j : null) : await kept.get(owner, id);
       };
+      if (paid)
+        app.services.provide(PAID_AI, {
+          model: paid.models.best,
+          allows: (a) => can(a, 'ai.use') && paysForAi(a),
+          adult: credits.adult,
+          credits: credits.credits,
+          wallet: credits,
+          refusal: paid.refusal,
+          finish: credits.finish,
+        });
       app.services.provide(SUGGESTIONS, {
         async get(owner, id) {
           const j = await find(owner, id);

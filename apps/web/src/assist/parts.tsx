@@ -338,6 +338,24 @@ function Confirm({ done }: { done: (s: AssistStatus) => void }) {
   );
 }
 
+/** What stands in place of a request while the player can't make one. */
+export function Closed({
+  status,
+  update,
+}: {
+  status: AssistStatus;
+  update: (s: AssistStatus) => void;
+}) {
+  if (status.confirm) return <Confirm done={update} />;
+  if (!status.spent) return null;
+  return (
+    <p className="ai-off" role="status">
+      <Icon name="hourglass" />
+      <span>{spentText(status)}</span>
+    </p>
+  );
+}
+
 /** Where the player describes what they want. */
 export function Composer({
   status,
@@ -370,14 +388,7 @@ export function Composer({
   box: RefObject<HTMLTextAreaElement | null>;
 }) {
   const [chosen, choose] = useState<AssistTier | null>(null);
-  if (status.confirm) return <Confirm done={update} />;
-  if (status.spent)
-    return (
-      <p className="ai-off" role="status">
-        <Icon name="hourglass" />
-        <span>{spentText(status)}</span>
-      </p>
-    );
+  if (status.confirm || status.spent) return <Closed status={status} update={update} />;
   const tier = chosen ?? defaultTier(value, !!fresh);
   const tiers = icon ? undefined : status.tiers;
   const ready = !!value.trim() || !!icon;

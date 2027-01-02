@@ -319,7 +319,6 @@ it('charges the requester for instances that pass', async () => {
 it('makes more with a model from the daily budget', async () => {
   const gen: Generator = {
     budget: 1,
-    ahead: 1,
     brief: 'A riddle.',
     make: ({ day, ask }) => ask('Write one.', { sample: `riddle ${day}` }),
   };
@@ -332,10 +331,17 @@ it('makes more with a model from the daily budget', async () => {
     },
   );
   expect((await t.list()).games[0]).toMatchObject({ kind: 'model', most: R.modelMost });
+  expect((await t.list()).games[0].approval).toBe(true);
   await t.ask(2);
   await t.g.run();
-  expect(await t.last()).toMatchObject({ status: 'done', spent: 0.02, from: on(2), to: on(3) });
-  expect((await t.mod('/generate')).body).toMatchObject({ spent: 0.03 });
+  expect(await t.last()).toMatchObject({
+    status: 'done',
+    spent: 0.02,
+    held: 2,
+    from: on(1),
+    to: on(2),
+  });
+  expect((await t.mod('/generate')).body).toMatchObject({ spent: 0.02 });
 });
 
 it('reuses the lines a script gives fill and drops repeats', async () => {

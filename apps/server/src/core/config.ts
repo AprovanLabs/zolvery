@@ -867,12 +867,12 @@ export const BUDGET = {
   },
   /** Generated daily content. One day of one game is made at a time. */
   generate: {
-    /** How often the schedule looks for days to fill. */
+    /** How often batches of past days that wait are tried again. */
     everyMs: 15 * 60_000,
     callMs: 240_000,
     /** Pause after the model service fails. */
     retryMs: 60 * 60_000,
-    /** Most days ahead one game keeps filled. */
+    /** Later days a generator sees, to avoid repeats. */
     ahead: 14,
     /** Most tries at one day. */
     tries: 5,
@@ -921,6 +921,17 @@ export const BUDGET = {
     retries: 10,
     /** Stored instances remembered to avoid repeats, newest first. */
     known: 5000,
+    /** Requests by makers: instances in one, requests waiting across all makers, and those kept per game. */
+    makerMost: 7,
+    makerWaiting: 4,
+    makerKept: 5,
+    /** Tries at one instance for a maker, and failures in a row that stop their request. */
+    makerTries: 3,
+    makerFailures: 2,
+    /** Output tokens one instance for a maker typically uses, review included. */
+    makerTypical: 1_500,
+    /** Characters of earlier content shown to the model for a maker. */
+    makerRecent: 8_000,
   },
 };
 

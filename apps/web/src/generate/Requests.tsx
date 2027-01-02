@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   GenerateRequest,
   GenerateRequests,
@@ -25,7 +25,7 @@ import {
 } from '../app/ui';
 import { usd } from '../assist/Budget';
 import { shortDay } from '../boards/format';
-import { GeneratedDays, scheduled } from './Generated';
+import { GeneratedDays, retried, scheduled } from './Generated';
 import './generate.css';
 
 const TITLE = 'Make more puzzles';
@@ -41,6 +41,16 @@ const left = (g: RequestableGame) =>
 const shipped = (g: RequestableGame) =>
   g.builtIn ? `About ${number.format(g.builtIn)} built in` : '';
 
+/** What a maker's request adds to the dialog. */
+interface Own<T> {
+  title: string;
+  hint: string;
+  ready: boolean;
+  fields: ReactNode;
+  foot: ReactNode;
+  send(count: number): Promise<T>;
+}
+
 function Ask({
   g,
   done,
@@ -48,6 +58,54 @@ function Ask({
 }: {
   g: RequestableGame;
   done: (next: GenerateRequests) => void;
+  close: () => void;
+}) {
+  const week = g.span === 'week';
+  return (
+    <AskFor
+      g={g}
+      done={done}
+      close={close}
+      own={{
+        title: g.name,
+        ready: true,
+        fields: (
+          <Rows>
+            <Row
+              icon={<GameIcon src={g.icon} name={g.name} size={40} />}
+              title={left(g)}
+              detail={shipped(g) || undefined}
+            />
+          </Rows>
+        ),
+        hint: `${
+          week
+            ? 'Each fills the next free week, Monday to Sunday.'
+            : 'Each fills the next free day, starting tomorrow.'
+        } ${g.kind === 'model' ? "Made with AI from today's generation budget. " : ''}${
+          g.approval
+            ? 'Each one waits for your approval.'
+            : 'Each one is scheduled as soon as it passes its checks.'
+        }`,
+        foot: null,
+        send: (count) => {
+          const ask: NewGenerateRequest = { game: g.game, count };
+          return api<GenerateRequests>(PATH, ask);
+        },
+      }}
+    />
+  );
+}
+
+export function AskFor<T>({
+  g,
+  own,
+  done,
+  close,
+}: {
+  g: Pick<RequestableGame, 'span' | 'kind' | 'most'>;
+  own: Own<T>;
+  done: (next: T) => void;
   close: () => void;
 }) {
   const week = g.span === 'week';
@@ -65,13 +123,9 @@ function Ask({
   )
     .filter((v) => v <= g.most)
     .map((v) => ({ value: String(v), label: String(v) }));
-  const send = () =>
-    run(async () => {
-      const ask: NewGenerateRequest = { game: g.game, count: n };
-      done(await api<GenerateRequests>(PATH, ask));
-    });
+  const send = () => run(async () => done(await own.send(n)));
   return (
-    <Dialog title={g.name} onClose={close}>
+    <Dialog title={own.title} onClose={close}>
       <form
         className="form gen-ask"
         onSubmit={(e) => {
@@ -79,13 +133,7 @@ function Ask({
           if (ok) void send();
         }}
       >
-        <Rows>
-          <Row
-            icon={<GameIcon src={g.icon} name={g.name} size={40} />}
-            title={left(g)}
-            detail={shipped(g) || undefined}
-          />
-        </Rows>
+        {own.fields}
         <label className="field">
           <span>
             {week ? 'Weeks' : 'Puzzles'} to make (up to {g.most})
@@ -104,24 +152,17 @@ function Ask({
         {picks.length > 1 && (
           <Chips label="Common amounts" options={picks} on={(v) => v === typed} onToggle={set} />
         )}
-        <p className="hint">
-          {week
-            ? 'Each fills the next free week, Monday to Sunday.'
-            : 'Each fills the next free day, starting tomorrow.'}{' '}
-          {g.kind === 'model' && "Made with AI from today's generation budget. "}
-          {g.approval
-            ? 'Each one waits for your approval.'
-            : 'Each one is scheduled as soon as it passes its checks.'}
-        </p>
+        <p className="hint">{own.hint}</p>
         <Problem>{error}</Problem>
         <div className="actions">
-          <Button kind="primary" type="submit" disabled={busy || !ok}>
+          <Button kind="primary" type="submit" disabled={busy || !ok || !own.ready}>
             {busy ? 'Starting…' : ok ? `Make ${plural(n, unit(g.span))}` : 'Make puzzles'}
           </Button>
           <Button kind="quiet" disabled={busy} onClick={close}>
             Cancel
           </Button>
         </div>
+        {own.foot}
       </form>
     </Dialog>
   );
@@ -134,14 +175,17 @@ function stateOf(r: GenerateRequest) {
   return r.active ? 'Making' : 'Queued';
 }
 
-function Request({
+export function Request({
   r,
-  icon,
+  icon = null,
   changed,
+  own,
 }: {
   r: GenerateRequest;
-  icon: string | null;
+  icon?: string | null;
   changed: () => void;
+  /** Where a maker stops their own request. Its days are listed with their uploads. */
+  own?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction();
@@ -158,16 +202,17 @@ function Request({
   const stop = () =>
     run(async () => {
       try {
-        await api(`/generate/batches/${r.id}/stop`, {});
+        await api(own ?? `/generate/batches/${r.id}/stop`, {});
       } finally {
         changed();
       }
     });
+  const days = !own && r.made > 0 && !r.held;
   return (
     <Item
       label={`${r.name}, ${plural(r.count, unit(r.span))}`}
-      icon={<GameIcon src={icon} name={r.name} size={36} />}
-      title={r.name}
+      icon={own ? undefined : <GameIcon src={icon} name={r.name} size={36} />}
+      title={own ? plural(r.count, unit(r.span)) : r.name}
       facts={[
         `${r.made} of ${plural(r.count, unit(r.span))} made`,
         r.from &&
@@ -175,13 +220,14 @@ function Request({
           (r.from === r.to ? shortDay(r.from) : `${shortDay(r.from)} – ${shortDay(r.to)}`),
         r.failed > 0 && `${r.failed} failed`,
         r.spent > 0 && `${usd(r.spent)} spent`,
+        !!r.credits && `${plural(r.credits, 'credit')} used`,
         !going && ago(r.at),
       ]}
       end={<Tag strong={r.held > 0}>{r.held > 0 && !going ? 'Needs approval' : stateOf(r)}</Tag>}
       actions={
-        (going || (r.made > 0 && !r.held)) && (
+        (going || days) && (
           <div className="actions">
-            {r.made > 0 && !r.held && (
+            {days && (
               <Button small aria-expanded={open} onClick={() => setOpen(!open)}>
                 {open ? 'Hide days' : 'Show days'}
               </Button>
@@ -210,7 +256,7 @@ function Request({
           </Fold>
         ))}
       <Problem>{error}</Problem>
-      {shown && r.made > 0 && <GeneratedDays batch={r} changed={changed} ahead />}
+      {shown && !own && r.made > 0 && <GeneratedDays batch={r} changed={changed} ahead />}
     </Item>
   );
 }
@@ -247,6 +293,11 @@ function Panel({ initial }: { initial: GenerateRequests }) {
       )
       .finally(() => setPolls((n) => n + 1));
   }, [take]);
+
+  useEffect(() => {
+    retried.add(reload);
+    return () => void retried.delete(reload);
+  }, [reload]);
 
   const going = st.requests.filter((r) => r.status === 'running');
   const wait = !going.length ? 0 : going.every((r) => r.resting) ? 10_000 : 1500;

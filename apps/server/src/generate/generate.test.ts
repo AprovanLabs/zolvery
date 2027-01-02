@@ -41,7 +41,6 @@ const puzzle = (o: object = {}): Game =>
 
 const gen = (o: Partial<Generator> = {}): Generator => ({
   budget: 1,
-  ahead: 2,
   tries: 2,
   solve: true,
   brief: 'A riddle.',
@@ -63,7 +62,7 @@ afterEach(async () => {
   s = undefined!;
 });
 
-const ON = { ZOLVERY_AI_FAKE: '1', ZOLVERY_GENERATE_BUDGET: '2' };
+const ON = { ZOLVERY_AI_FAKE: '1', ZOLVERY_GENERATE_BUDGET: '2', ZOLVERY_GENERATE_APPROVAL: '0' };
 
 async function start(gens: Record<string, Generator>, env: NodeJS.ProcessEnv = ON) {
   s = await arena(
@@ -79,6 +78,11 @@ async function start(gens: Record<string, Generator>, env: NodeJS.ProcessEnv = O
   return {
     g,
     content,
+    /** Asks for `n` puzzles of each game and makes them. */
+    make: async (n = 2) => {
+      for (const k of Object.keys(gens)) await g.request(null, k, n);
+      await g.run();
+    },
     /** What a match on that day starts with, or null for built-in content. */
     served: async (day: string) =>
       (await series.find((await s.app.catalog.get('riddle'))!, dayRef('riddle', day)))?.content ??
@@ -110,8 +114,15 @@ async function custom(g: Generator, answer: (r: ModelRequest) => string | Error,
       }),
     },
     { riddle: g },
+    {},
+    { manual: true },
   );
-  return { svc, asked };
+  const make = async () => {
+    await svc.request(null, 'riddle', 1);
+    await svc.run();
+    return (await svc.requests()).requests[0];
+  };
+  return { svc, asked, make };
 }
 
 describe('settings', () => {
@@ -135,12 +146,19 @@ describe('settings', () => {
   it('reads the budget, model, and games', () => {
     const env = { ZOLVERY_GENERATE_KEY: 'k', ZOLVERY_GENERATE_BUDGET: '1.5' };
     const c = generateConfig({ ...env, ZOLVERY_GENERATE_GAMES: 'a, b' }, false)!;
-    expect(c).toMatchObject({ budget: 1.5, approval: false });
+    expect(c).toMatchObject({ budget: 1.5, approval: true });
+    expect(generateConfig({ ...env, ZOLVERY_GENERATE_APPROVAL: '0' }, false)!.approval).toBe(false);
     expect([...c.games!]).toEqual(['a', 'b']);
     expect(c.provider(gen()).model).toBe('anthropic/claude-opus-5.6');
-    expect(c.provider(gen({ model: 'x/y', price: '1,2' })).model).toBe('x/y');
+    expect(c.provider(gen({ model: 'openai/y', price: '1,2' })).model).toBe('openai/y');
+    expect(() =>
+      generateConfig(
+        { ...env, ZOLVERY_GENERATE_MODEL: 'google/gemini-helium', ZOLVERY_GENERATE_PRICE: '1,2' },
+        false,
+      ),
+    ).toThrow(/13 and up/);
     expect(() => generateConfig({ ...env, ZOLVERY_GENERATE_BUDGET: '50' }, false)).toThrow();
-    expect(() => generateConfig({ ...env, ZOLVERY_GENERATE_MODEL: 'x/y' }, false)).toThrow(
+    expect(() => generateConfig({ ...env, ZOLVERY_GENERATE_MODEL: 'openai/y' }, false)).toThrow(
       /ZOLVERY_GENERATE_PRICE/,
     );
   });
@@ -149,7 +167,10 @@ describe('settings', () => {
     const m = await directRules(puzzle()).call('describe', {});
     expect(generatorProblem(gen(), m)).toBeNull();
     expect(generatorProblem(gen({ budget: 0 }), m)).toMatch(/budget/);
-    expect(generatorProblem(gen({ ahead: 99 }), m)).toMatch(/ahead/);
+    expect(generatorProblem(gen({ tries: 99 }), m)).toMatch(/tries/);
+    expect(generatorProblem(gen({ model: 'google/gemini-helium', price: '1,2' }), m)).toMatch(
+      /13 and up/,
+    );
     const authored = await directRules(puzzle({ daily: { content: 'authored' } })).call(
       'describe',
       {},
@@ -168,7 +189,7 @@ describe('settings', () => {
 });
 
 describe('generation', () => {
-  it('fills the days ahead privately and keeps them by date', async () => {
+  it('fills the days ahead only when asked, privately, and keeps them by date', async () => {
     const seen: Making[] = [];
     const t = await start({
       riddle: gen({
@@ -180,6 +201,9 @@ describe('generation', () => {
     });
     const [d1, d2] = [on(1), on(2)];
     await t.g.run();
+    expect(seen).toEqual([]);
+    expect((await t.status()).games[0].days).toEqual([]);
+    await t.make();
     await t.g.run();
     expect(seen.map((m) => m.day)).toEqual([d1, d2]);
     expect(seen[0].builtIn).toBe('built in');
@@ -211,24 +235,18 @@ describe('generation', () => {
   });
 
   it('rejects unfit content, retries with the reason, then falls back', async () => {
-    const t = await start({ riddle: gen({ ahead: 1 }) });
+    const t = await start({ riddle: gen() });
     const answers = ['broken', 'impossible'];
     const g = gen({
-      ahead: 1,
       make: ({ ask }) => ask('Write one.', { sample: '' }),
       check: (c) => {
         if (c === 'dull') throw new Error('Too dull');
       },
     });
-    const { svc, asked } = await custom(g, () => JSON.stringify(answers.shift()));
-    await svc.run();
-    expect(asked).toHaveLength(2);
+    const { asked, make } = await custom(g, () => JSON.stringify(answers.shift() ?? 'broken'));
+    const r = await make();
     expect(asked[1].turns[0].text).toContain('Needs a riddle');
-    await svc.run();
-    expect(asked).toHaveLength(2);
-    const [d] = (await svc.status()).games[0].days;
-    expect(d).toMatchObject({ status: 'failed', tries: 2 });
-    expect(d.error).toMatch(/couldn't finish/);
+    expect(r.failures.at(-1)!.error).toMatch(/couldn't finish/);
     expect(await t.served(on(1))).toBeNull();
   });
 
@@ -240,7 +258,6 @@ describe('generation', () => {
   ])('rejects %s', async (text, why) => {
     await start({ riddle: gen() });
     const g = gen({
-      ahead: 1,
       tries: 1,
       check: (c) => {
         if (c === 'dull') throw new Error('Too dull');
@@ -253,51 +270,50 @@ describe('generation', () => {
         },
       }),
     });
-    const { svc } = await custom(g, (r) =>
+    const { make } = await custom(g, (r) =>
       r.turns[0].text === 'rude'
         ? '{"ok":false,"reason":"Rude"}'
         : r.sample === '{"ok":true}'
           ? r.sample
           : JSON.stringify(text),
     );
-    await svc.run();
-    expect((await svc.status()).games[0].days[0].error).toMatch(why);
+    expect((await make()).failures[0].error).toMatch(why);
   });
 
   it('waits after the model fails', async () => {
     await start({ riddle: gen() });
-    const { svc, asked } = await custom(gen(), () => new ModelError('Down'));
-    await svc.run();
+    const { asked, make } = await custom(gen(), () => new ModelError('Down'));
+    expect(await make()).toMatchObject({ status: 'running', resting: true });
     expect(asked).toHaveLength(1);
-    expect((await svc.status()).games[0].days[0]).toMatchObject({ status: 'waiting', tries: 1 });
   });
 
   it('holds each game to its budget and all games to the cap', async () => {
     // Each day costs $0.01 in two calls quoted at $0.02.
-    const t = await start({ a: gen({ budget: 0.026, ahead: 3 }), b: gen({ ahead: 3 }) });
-    await t.g.run();
+    const t = await start({ a: gen({ budget: 0.026 }), b: gen() });
+    await t.make(3);
     let st = await t.status();
     const stored = (i: number) => st.games[i].days.filter((d) => d.status === 'stored').length;
     expect(stored(0)).toBe(1);
-    expect(st.games[0].days[1]).toMatchObject({ status: 'waiting', tries: 0 });
     expect(stored(1)).toBe(3);
 
     const mod = s.as('mod');
     expect((await mod('/generate/budget', { cap: 3 })).status).toBe(400);
     expect((await mod('/generate/budget', { cap: 0 })).body.cap).toBe(0);
-    await t.act(on(1), 'retry', 'b');
-    await t.g.run();
+    // A refused request leaves the day as it was.
+    expect((await t.act(on(1), 'retry', 'b')).status).toBe(409);
     st = await t.status();
-    expect(stored(1)).toBe(2);
+    expect(stored(1)).toBe(3);
     await mod('/generate/budget', { cap: 2 });
+    expect((await t.act(on(2), 'retry', 'b')).status).toBe(200);
     await t.g.run();
     st = await t.status();
     expect(stored(1)).toBe(3);
+    expect(st.games[1].spent).toBe(0.04);
   });
 
   it('holds content for approval', async () => {
     const t = await start({ riddle: gen({ approval: true }) });
-    await t.g.run();
+    await t.make();
     expect(await t.served(on(1))).toBeNull();
     expect((await t.status()).games[0].days[0]).toMatchObject({
       status: 'held',
@@ -312,10 +328,10 @@ describe('generation', () => {
   });
 
   it("respects a moderator's content and removals", async () => {
-    const t = await start({ riddle: gen({ ahead: 3 }) });
+    const t = await start({ riddle: gen() });
     const game = (await s.app.catalog.get('riddle'))!;
     await t.content.set(game, on(1), 'by hand');
-    await t.g.run();
+    await t.make();
     expect(await t.served(on(1))).toBe('by hand');
     expect(await t.g.get('riddle', on(1))).toBeNull();
     await t.act(on(2), 'drop');
@@ -336,9 +352,8 @@ describe('generation', () => {
   it('never overwrites content added while it worked', async () => {
     const t = await start({ riddle: gen() });
     const game = (await s.app.catalog.get('riddle'))!;
-    const { svc } = await custom(
+    const { svc, make } = await custom(
       gen({
-        ahead: 1,
         make: async ({ day }) => {
           await t.content.set(game, day, 'by hand');
           return 'late';
@@ -346,9 +361,10 @@ describe('generation', () => {
       }),
       (r) => r.sample!,
     );
-    await svc.run();
+    await make();
     expect(await t.served(on(1))).toBe('by hand');
-    expect((await svc.get('riddle', on(1)))!.status).toBe('dropped');
+    expect(await svc.get('riddle', on(1))).toBeNull();
+    expect((await svc.get('riddle', on(2)))!.status).toBe('stored');
   });
 
   const picky = puzzle({
@@ -361,9 +377,9 @@ describe('generation', () => {
     (await s.publish('riddle', game)).ownerId = null;
   };
 
-  it('drops upcoming content a new version cannot play, even when off', async () => {
-    const t = await start({ riddle: gen({ ahead: 1 }) });
-    await t.g.run();
+  it('sets aside upcoming content a new version cannot play, even when off', async () => {
+    const t = await start({ riddle: gen() });
+    await t.make(1);
     const off = await createGenerate(s.app, null, {});
     await republish(puzzle({ description: 'Same' }));
     await off.run();
@@ -371,14 +387,19 @@ describe('generation', () => {
     await republish(picky);
     await off.run();
     expect(await t.served(on(1))).toBeNull();
-    expect((await off.get('riddle', on(1)))!.status).toBe('waiting');
+    expect((await off.get('riddle', on(1)))!.status).toBe('failed');
+    // The next request takes its place.
+    await republish(puzzle({ description: 'Again' }));
+    expect((await t.g.request(null, 'riddle', 1)).status).toBe('running');
+    await t.g.run();
+    expect(await t.served(on(1))).toBe(`riddle ${on(1)}`);
   });
 
   it('serves the same content in replays of past days', async () => {
-    const t = await start({ riddle: gen({ ahead: 3 }) });
+    const t = await start({ riddle: gen() });
     const matches = s.app.services.get(MATCHES);
     const [d1, d2, d3] = [on(1), on(2), on(3)];
-    await t.g.run();
+    await t.make(3);
     await t.act(d3, 'drop');
     const replay = async (day: string) => {
       const r = await s.as('ann')(`/games/riddle/archive/${day}`, { fresh: true });
@@ -420,9 +441,10 @@ describe('generation', () => {
     expect(await t.g.get('riddle', d1)).toBeNull();
   });
 
-  it('generates only for official games', async () => {
+  it("never spends the operator's budget on a maker's game", async () => {
     const t = await start({ riddle: gen() });
     (await s.app.catalog.get('riddle'))!.ownerId = s.ids.maker;
+    await expect(t.g.request(null, 'riddle', 1)).rejects.toMatchObject({ status: 404 });
     await t.g.run();
     expect(await t.served(on(1))).toBeNull();
   });
