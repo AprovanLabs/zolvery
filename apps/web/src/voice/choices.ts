@@ -19,6 +19,7 @@ import {
   placesIn,
   plainWords,
   shortlist,
+  shortlistFirst,
   spokenEntry,
   spokenNumber,
   trimFacts,
@@ -398,6 +399,24 @@ function sizeOf(m?: Moment) {
  * with fewer facts. Otherwise, past the limit, those sharing words go first.
  */
 export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  return cutOf(list, heard, m) ?? fitted(list, heard);
+}
+
+/**
+ * A few choices to ask about before those `within()` gives, for a list too
+ * long for one question that nothing else cuts down. Null when there are none.
+ */
+export function firstTry(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
+  if (list.length <= VOICE_LIMITS.choices) return null;
+  const few = shortlistFirst(
+    list.map((c) => c.text),
+    heard,
+  );
+  if (!few || cutOf(list, heard, m)) return null;
+  return few.map((i) => list[i]);
+}
+
+function cutOf(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
   const cut = m && areaShortlist(list, heard, m);
   if (cut) return cut.slice(0, VOICE_LIMITS.choices);
   if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
@@ -416,6 +435,10 @@ export function within(list: readonly Choice[], heard: string, m?: Moment): Choi
       });
     }
   }
+  return null;
+}
+
+function fitted(list: readonly Choice[], heard: string): Choice[] {
   if (list.length <= VOICE_LIMITS.choices) return [...list];
   const said = new Set(inDigits(heard));
   return list

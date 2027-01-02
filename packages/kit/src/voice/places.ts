@@ -492,3 +492,5 @@ export function spread<T>(list: readonly T[], n: number): T[] {
   if (list.length <= n) return [...list];
   return Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]);
 }
+export * from './board';
+export * from './board-short';

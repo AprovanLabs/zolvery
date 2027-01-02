@@ -707,6 +707,7 @@ export function coordsOf(
     blocks: [...seen.spots, ...(around?.beside ?? [])].filter((b) => b.w * b.h < area * 0.5),
     texts,
   };
+  for (const { area, scene } of P.areas) safely(() => area.prepare?.(scene, memory), undefined);
   const said = sayings(desc, P.by);
   P.parts.forEach((part, i) => {
     if (!['grid', 'track', 'scene', 'groups', 'table'].includes(part.kind)) return;

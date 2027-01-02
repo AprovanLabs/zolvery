@@ -21,6 +21,8 @@ export interface AreaStep {
   hint: string;
   /** The choices on offer now. The model may choose among them. */
   among: Choice[];
+  /** Shows only the hint and the step's own target, for choices the board already labels. */
+  quiet?: boolean;
   /** Anything the area wants back with the next command. */
   state?: unknown;
 }

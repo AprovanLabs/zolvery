@@ -39,6 +39,7 @@ import {
   choicesOf,
   directInput,
   exactChoice,
+  firstTry,
   inputFor,
   inputHint,
   type Moment,
@@ -517,7 +518,7 @@ export function createControl(s: Setup) {
       if ('area' in c.next) {
         const { hint, among } = c.next.area;
         if (c.touch?.targets.length) aim = step.aim = { list: [c], ask: false };
-        if (!among.length) return note(hint, { icon: c.icon }, 4000);
+        if (!among.length || c.next.area.quiet) return note(hint, { icon: c.icon }, 4000);
         const some = among.slice(0, LISTED);
         const more = among.length - some.length;
         const chips = helpChips(some);
@@ -788,22 +789,34 @@ export function createControl(s: Setup) {
       (o.seats ?? []).map((x) => x.name),
       o.me,
     );
-    const list = within(all, told, m);
-    const ask = readAsk({
-      heard: told,
-      game: s.game,
-      situation: situationOf(m),
-      choices: list.map((c) => c.text),
-    });
+    let list = within(all, told, m);
+    const askOf = (l: Choice[]) =>
+      readAsk({
+        heard: told,
+        game: s.game,
+        situation: situationOf(m),
+        choices: l.map((c) => c.text),
+      });
+    const ask = askOf(list);
     if (!ask) return { d: { kind: 'miss' }, list };
+    const few = firstTry(all, told, m);
+    const first = few && askOf(few);
     const mine = turn;
     const ctl = new AbortController();
     asking = ctl;
     if (!offered && !kept && !(noisy() && !noise.mentions(heard, m)))
       show({ kind: 'hear', heard, busy: true });
     try {
-      const d = await s.decide(ask, ctl.signal);
+      let d = await s.decide(first ?? ask, ctl.signal);
       if (mine !== turn || closed) return null;
+      if (few && first) {
+        if (d.kind !== 'miss') list = few;
+        // The few may have left out what was meant.
+        else {
+          d = await s.decide(ask, ctl.signal);
+          if (mine !== turn || closed) return null;
+        }
+      }
       asking = null;
       return { d, list };
     } catch (e) {

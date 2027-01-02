@@ -369,6 +369,17 @@ For games where a spoken word becomes a path or a placement, or a route is drawn
 
 Examples: [Spellfoot](../games/spellfoot/mini.ts), [Cloverknot](../games/cloverknot/mini.ts), and [Join the Pairs](../games/join-the-pairs/mini.ts). See [this decision](decisions/2027-01-01-voice-paths.md).
 
+### Large boards and ciphers
+
+Four helpers describe a board compactly in `cues.board` and add one `answer`, so hundreds of moves cost a few lines. Each returns `moves` and `cues` for the view and `name(i)` for labeling cells. Put the board first in `parts`, with cells in the order the full game numbers them.
+
+- `miniTravel({ rows, cols, move, pieces })` moves a piece, said whole ("e2 to e4", "king up 2") or in two steps ("e2", then "e4"). `move` holds `'$mini.0'` and `'$mini.1'`. Give each piece `to`, or one `reach` for all. `spots` names cells such as "middle flag".
+- `miniPut({ rows, cols, move, open, does })` puts one thing on one cell.
+- `miniRanges(sheet, { rows, cols, tools })` marks stretches of a `sheetPuzzle`, as in "shade row 3, columns 2 to 6".
+- `miniCipher(sheet, { keys, words })` takes "7 is E", "X stands for T", and whole words.
+
+`names` is `rows` ("row 3, column 4"), `squares` ("e4"), or `numbers`, which numbers the places in play on a board given as `at` points. Labels appear on the board while voice is on. Pass `live: false` outside the player's turn. See [Viking Chess](../games/viking-chess/mini.ts), [Nonogram](../games/nonogram/mini.ts), and [this decision](decisions/2027-01-01-voice-large-boards.md).
+
 ### Online tables
 
 Seated players at casual tables get voice control with the same views and answers. A game played only online (`onlineOnly`) needs a `voiceOnly` view. The view and `resolve` see only what that player sees. Name players with `{seat}` in results and refusals, so that the model reads seat numbers when it helps choose among results. Readers that build choices of their own should write `text` from `m.told` for the same reason.

@@ -275,7 +275,7 @@ it('takes drafts from free input in ordinary views', async () => {
 
 it('asks areas in order', async () => {
   const view = (): MiniView => ({
-    cues: { board: { size: 3 } },
+    cues: { board: { rows: 3, cols: 3 } },
     moves: [
       skip,
       { to: 'menu', label: 'Left', move: ['go', 'l'] },
@@ -312,7 +312,7 @@ it('asks areas in order', async () => {
   area.follow = (_, h) => (h.heard === 'port' ? { go: h.list[0] } : null);
   area.read = (h) =>
     h.heard === 'size'
-      ? { say: `Size ${(h.cues as any).size}` }
+      ? { say: `Size ${(h.cues as any).rows}` }
       : h.heard === 'skip then left'
         ? { go: { ...h.list[0], afterward: 'turn' } }
         : null;
