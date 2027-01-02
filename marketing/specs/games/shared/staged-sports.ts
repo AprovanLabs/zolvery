@@ -1,7 +1,7 @@
-// Shared by the volleyball, dodgeball, and baseball videos: plays a staged moment offline with the
-// game's own rules, then shows it through the live view.
+// Shared by the volleyball, dodgeball, baseball, and Whirlabout videos: plays a staged moment offline
+// with the game's own rules, then shows it through the live view.
 import type { Take } from 'kit';
-import { toPad, type PadInput, type Random, type SportState, type SportSpot } from 'zolvery';
+import { toPad, type FreeState, type PadInput, type Random, type SportState, type SportSpot } from 'zolvery';
 import { chance } from './sports';
 
 /** What one seat does in a step. `to` walks toward a spot, `at` points at one. */
@@ -11,6 +11,9 @@ export type Act = {
 };
 type Hand<S> = (s: S, seat: number) => Act | PadInput | undefined | null | false;
 
+/** A team sport or a free-for-all. */
+type Field = SportState | FreeState;
+
 export type Film<S> = { frames: S[]; marks: Record<string, number>; taps: { f: number; at: SportSpot }[] };
 
 export function seeded(seed: number): Random {
@@ -19,7 +22,7 @@ export function seeded(seed: number): Random {
 }
 
 /** A staged moment in progress. */
-export function stage<S extends SportState>(s: S, step: (s: S, inputs: readonly unknown[], r: Random) => void, seed = 1) {
+export function stage<S extends Field>(s: S, step: (s: S, inputs: readonly unknown[], r: Random) => void, seed = 1) {
   const base = seeded(seed), rolls: number[] = [];
   const random: Random = { ...base, next: () => rolls.shift() ?? base.next() };
   const hands: Hand<S>[] = [];
@@ -35,7 +38,7 @@ export function stage<S extends SportState>(s: S, step: (s: S, inputs: readonly 
       x = dx * m; y = dy * m;
     }
     if (o.at) ({ x, y } = o.at);
-    return toPad({ x, y, pointing: !!o.at, held: o.held, taps: t.taps + (o.main ? 1 : 0), altTaps: t.alts + (o.alt ? 1 : 0), swapTaps: t.swaps + (o.pick !== undefined ? 1 : 0), pick: o.pick });
+    return toPad({ x, y, pointing: !!o.at, held: o.held, taps: t.taps + (o.main ? 1 : 0), altTaps: t.alts + (o.alt ? 1 : 0), swapTaps: ('swaps' in t ? t.swaps : 0) + (o.pick !== undefined ? 1 : 0), pick: o.pick });
   };
   const g = {
     s, random, film,
@@ -52,7 +55,7 @@ export function stage<S extends SportState>(s: S, step: (s: S, inputs: readonly 
     wait(n: number) { for (let i = 0; i < n; i++) g.tick(); },
     until(done: (s: S) => any, most = 600) {
       for (let i = 0; i < most; i++) { if (done(s)) return; g.tick(); }
-      throw new Error(`staged moment stuck in ${s.phase} ${s.ball.flight} after ${Object.keys(film.marks).join(',') || 'the start'}`);
+      throw new Error(`staged moment stuck in ${s.phase}${'ball' in s ? ` ${s.ball.flight}` : ''} after ${Object.keys(film.marks).join(',') || 'the start'}`);
     },
     /** Starts keeping frames. */
     go() { rolling = true; film.frames = [structuredClone(s)]; },
@@ -72,7 +75,7 @@ export function stage<S extends SportState>(s: S, step: (s: S, inputs: readonly 
 }
 
 /** Films a staged moment. `hide` drops text the game draws over the field. */
-export function show<S extends SportState>(film: Film<S>, o: { open?: Record<string, any>; hide?: string[] } = {}): Take {
+export function show<S extends Field>(film: Film<S>, o: { open?: Record<string, any>; hide?: string[] } = {}): Take {
   const { frames, marks, taps } = film;
   return {
     open: { seed: 1, w: 480, h: 860, dpr: 2.4, level: 'easy', ...o.open },
