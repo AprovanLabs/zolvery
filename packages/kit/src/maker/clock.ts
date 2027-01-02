@@ -17,8 +17,12 @@ const PATIENCE = 3;
 export interface Meter {
   /** Milliseconds spent so far. */
   now(): number;
-  /** The least one run of the meter's own executor took, which estimates the cost of loading the program. */
-  least(): number;
+  /**
+   * The least one run of `program` on the meter's own executor took, which
+   * estimates the cost of loading it. A game's summary is a smaller program
+   * of its own, so each is counted apart.
+   */
+  least(program: string): number;
   /** Runs through `executor`, or the meter's own, and counts the time. */
   on(executor?: Metered): Executor;
   /** A budget of `ms` from now. */
@@ -38,7 +42,7 @@ export interface Budget {
 /** `patience` is how many times its length a budget may last, waits included. */
 export function createMeter(executor: Metered, patience = PATIENCE): Meter {
   let total = 0;
-  let least = Infinity;
+  const least = new Map<string, number>();
   const on = (e: Metered = executor): Executor => ({
     async run(program, args, limits) {
       const read = e.spent ? () => e.spent!() : () => performance.now();
@@ -48,13 +52,13 @@ export function createMeter(executor: Metered, patience = PATIENCE): Meter {
       } finally {
         const took = read() - began;
         total += took;
-        if (e === executor) least = Math.min(least, took);
+        if (e === executor) least.set(program, Math.min(least.get(program) ?? Infinity, took));
       }
     },
   });
   return {
     now: () => total,
-    least: () => least,
+    least: (program) => least.get(program) ?? Infinity,
     on,
     budget(ms) {
       const from = total;

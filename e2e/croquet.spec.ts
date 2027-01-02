@@ -17,11 +17,17 @@ async function fits(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-async function open(page: Page) {
+const slopes = (page: Page) => frame(page).locator('[data-slope]');
+
+async function open(page: Page, classic = false) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/play/croquet?mode=local');
+  if (classic) {
+    await page.goto('/play/croquet');
+    await choose(page, 'Lawn', 'classic');
+    await startGame(page);
+  } else await page.goto('/play/croquet?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   await expect(lawn(page)).toHaveAttribute('data-live', 'true');
   await fits(page);
@@ -54,6 +60,8 @@ test('plays Croquet against the computer @phone', async ({ page, isMobile }) => 
   const errors = await open(page);
   await expect(status(page)).toHaveText(OPENING);
   await expect(frame(page).locator('[data-ball]')).toHaveCount(2);
+  expect(await slopes(page).count()).toBeGreaterThanOrEqual(2);
+  await expect(frame(page).locator('[data-terrain] [data-solid]').first()).toBeAttached();
   const t = await mid(lawn(page));
   expect(t.b.height > t.b.width).toBe(isMobile);
   const s = await mid(status(page));
@@ -78,8 +86,9 @@ test('plays Croquet against the computer @phone', async ({ page, isMobile }) => 
   expect(errors).toEqual([]);
 });
 
-test('earns two shots by hitting another ball @phone', async ({ page }) => {
-  const errors = await open(page);
+test('earns two shots by hitting another ball on the classic lawn @phone', async ({ page }) => {
+  const errors = await open(page, true);
+  await expect(slopes(page)).toHaveCount(0);
   await tap(page, ball(page, 1));
   await hit(page);
   await expect(kinds(page)).toBeVisible();
@@ -95,6 +104,17 @@ test('earns two shots by hitting another ball @phone', async ({ page }) => {
   await expect(status(page)).toHaveText('One more shot. Make hoop 1.');
   const after = await mid(ball(page, 1));
   expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});
+
+test('aims across a slope', async ({ page }) => {
+  const errors = await open(page);
+  const guide = frame(page).locator('.croq-reach path').first();
+  const straight = await guide.getAttribute('d');
+  await tap(page, slopes(page).first());
+  await expect(guide).not.toHaveAttribute('d', straight!);
+  await pass(page);
+  await expect(lawn(page)).not.toHaveAttribute('data-live');
   expect(errors).toEqual([]);
 });
 
@@ -118,6 +138,11 @@ test('plays the short course with four', async ({ page }) => {
 test('plays Croquet at an online table', async ({ page, browser, baseURL }) => {
   const { close, guest } = await seatTwo(page, browser, baseURL!, 'croquet', false, true);
   await expect(status(guest)).toHaveText('Waiting…');
+  const ground = frame(page).locator('[data-slopes] path').first();
+  await expect(frame(guest).locator('[data-slopes] path').first()).toHaveAttribute(
+    'd',
+    (await ground.getAttribute('d'))!,
+  );
   await pass(page);
   await expect(lawn(guest)).toHaveAttribute('data-live', 'true', { timeout: 10000 });
   await expect(status(guest)).toHaveText('Make hoop 1.');

@@ -190,6 +190,15 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'slopes',
+    title: 'Slopes and terrain for rolling',
+    parts: ['play/slopes', 'play/rollterrain', 'ui/slopes'],
+    words: w(
+      'mini.?golf|putt|croquet|bocce|lawn bowls|pétanque|petanque|(slop(e|es|ed|ing)|hilly|uneven|undulating|tilted) (ground|green|greens|course|courses|lawn|table|fairway)|(slopes?|hills?|ramps?|banks?) (that )?(bend|curve|deflect|push)|(bend|curve)s? (a |the )?(rolling )?(balls?|shots?)|bank(ing)? (balls?|shots?)',
+    ),
+    with: ['aim'],
+  },
+  {
     id: 'roles',
     title: 'Hidden-role games',
     parts: ['play/roles', 'ui/council'],

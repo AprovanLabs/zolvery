@@ -2,6 +2,7 @@
 // run along x, the long way of the lawn.
 import {
   type Arena,
+  type ArenaMap,
   type Body,
   checkShot,
   clampTo,
@@ -18,16 +19,20 @@ import {
   refuse,
   remember,
   replays,
+  rollTerrain,
   roundTo,
   type Shot,
   type ShotPlay,
+  type SlopeField,
   type SportSpot,
   type Spots,
+  slopeField,
   sweep,
 } from 'zolvery';
+import { makeGarden, ROW, slopesOf, terrainOf } from './garden';
+import { CLASSIC, type CourseId, type Garden, H, LENGTHS, W } from './plan';
 
-export const W = 960;
-export const H = 600;
+export { type CourseId, H, W };
 export const R = 17;
 /** Radius of a hoop's leg, and how far each leg stands from the middle. */
 export const LEG = 5;
@@ -46,8 +51,6 @@ export interface Hoop {
   way: number;
 }
 
-export type CourseId = 'short' | 'full' | 'long';
-
 export interface Course {
   /** Every hoop standing on the lawn. */
   hoops: Hoop[];
@@ -61,50 +64,59 @@ export interface Course {
   lawn: Arena;
   /** The same lawn for a stroke that sends the other ball off alone. */
   knock: Arena;
+  /** Obstacles and slopes of a garden course. */
+  garden?: { map: ArenaMap; slopes: SlopeField };
 }
 
 const spot = (p: Point): SportSpot => ({ x: p[0], y: p[1] });
 const point = (s: SportSpot): Point => [s.x, s.y];
 export const dist = (a: Point, b: Point) => gapBetween(spot(a), spot(b));
 
-/** A hoop `d` from the near end and `across` from the middle, or its twin half a turn round. */
-function hoop(d: number, across: number, way = 1, twin = false): Hoop {
-  const s = FIELD.spot(twin ? 1 : 0, d, across);
-  return { x: s.x, y: s.y, way: twin ? -way : way };
-}
+const BOUNCE = { hedge: 0.3, tree: 0.4, rock: 0.6, wall: 0.7 };
 
-function make(hoops: Hoop[], route: Hoop[], rounds: number): Course {
-  const stake: Point = [FIELD.cx, FIELD.mid];
+function make(hoops: Hoop[], route: Hoop[], rounds: number, g?: Garden): Course {
+  const stake: Point = g ? g.stake : [FIELD.cx, FIELD.mid];
   const posts: Post[] = [{ at: stake, r: STAKE_R, bounce: 0.4 }];
   for (const h of hoops)
     for (const k of [-1, 1]) posts.push({ at: [h.x, h.y + k * HALF], r: LEG, bounce: 0.45 });
   const feel = { radius: R, reach: 1500, glide: 3.2, cushion: 0.15, posts };
   const first = route[0];
+  const plan = { hoops, route, stake, rounds, tee: [first.x - 150 * first.way, first.y] as Point };
+  if (!g)
+    return {
+      ...plan,
+      lawn: FIELD.arena({ ...feel, bounce: 0.85 }),
+      knock: FIELD.arena({ ...feel, bounce: 1 }),
+    };
+  const map = terrainOf(g);
+  const slopes = slopeField(slopesOf(g));
+  const t = rollTerrain(map, { bounce: BOUNCE });
+  const rough = { ...feel, walls: t.walls, posts: [...posts, ...t.posts], zones: slopes.zones };
+  let knock: Arena | null = null;
   return {
-    hoops,
-    route,
-    stake,
-    rounds,
-    tee: [first.x - 150 * first.way, first.y],
-    lawn: FIELD.arena({ ...feel, bounce: 0.85 }),
-    knock: FIELD.arena({ ...feel, bounce: 1 }),
+    ...plan,
+    lawn: FIELD.arena({ ...rough, bounce: 0.85 }),
+    get knock() {
+      knock ??= FIELD.arena({ ...rough, bounce: 1 });
+      return knock;
+    },
+    garden: { map, slopes },
   };
 }
 
-// The classic six-hoop setting, run so that no hoop lines up the next.
-const A = hoop(250, -150);
-const B = hoop(710, -150);
-const C = hoop(250, -150, 1, true);
-const D = hoop(710, -150, 1, true);
-const E = hoop(300, 0, 1, true);
-const F = hoop(300, 0);
 const back = (h: Hoop): Hoop => ({ ...h, way: -h.way });
-const LAP = [A, B, C, D, E, F];
+// The classic six-hoop setting, run so that no hoop lines up the next.
+const LAP: Hoop[] = CLASSIC.map(([x, y], i) => ({
+  x,
+  y,
+  way: i === 2 || i === 3 || i === 4 ? -1 : 1,
+}));
+const SHORT = [LAP[0], LAP[1], LAP[2], LAP[5]];
 
 export const COURSES: Record<CourseId, Course> = {
-  short: make([A, B, C, F], [A, B, C, F], 10),
-  full: make(LAP, LAP, 14),
-  long: make(LAP, [...LAP, back(A), back(B), back(C), back(D), back(E), back(F)], 24),
+  short: make(SHORT, SHORT, LENGTHS.short.rounds),
+  full: make(LAP, LAP, LENGTHS.full.rounds),
+  long: make(LAP, [...LAP, ...LAP.map(back)], LENGTHS.long.rounds),
 };
 
 export const goalOf = (c: Course) => c.route.length + 1;
@@ -144,6 +156,8 @@ export interface Play extends ShotPlay {
 
 export interface State {
   course: CourseId;
+  /** The layout of a garden course. Left out on the classic lawn. */
+  garden?: Garden;
   spots: Spots;
   /** Points each ball has made. */
   scores: number[];
@@ -166,17 +180,40 @@ export interface State {
 /** Most strokes in one turn, however many are earned. */
 export const LONGEST_RUN = 5;
 
-export const courseOf = (s: { course: CourseId }) => COURSES[s.course];
+const GROWN = new Map<string, Course>();
+const KNOWN = new WeakMap<Garden, Course>();
 
-export function start(course: CourseId, seats: number, random?: Random): State {
-  const c = COURSES[course];
+export function courseOf(s: { course: CourseId; garden?: Garden }): Course {
+  const g = s.garden;
+  if (!g) return COURSES[s.course];
+  let c = KNOWN.get(g);
+  if (c) return c;
+  const key = s.course + JSON.stringify(g);
+  c = GROWN.get(key);
+  if (!c) {
+    const hoops = g.hoops.map(([x, y, way]) => ({ x, y, way }));
+    const route = s.course === 'long' ? [...hoops, ...hoops.map(back)] : hoops;
+    c = make(hoops, route, LENGTHS[s.course].garden, g);
+    if (GROWN.size >= 6) GROWN.clear();
+    GROWN.set(key, c);
+  }
+  KNOWN.set(g, c);
+  return c;
+}
+
+export function start(course: CourseId, seats: number, random?: Random, garden = false): State {
+  const grown =
+    garden && random
+      ? makeGarden(course === 'short' ? 4 : 6, random, course === 'long')
+      : undefined;
+  const c = courseOf({ course, garden: grown });
   const count = seats;
-  const gap = 46;
   let order = Array.from({ length: count }, (_, i) => i);
   if (random) order = random.shuffle(order);
-  const spots: Spots = order.map((k) => [c.tee[0], c.tee[1] + (k - (count - 1) / 2) * gap]);
+  const spots: Spots = order.map((k) => [c.tee[0], c.tee[1] + (k - (count - 1) / 2) * ROW]);
   return {
     course,
+    ...(grown ? { garden: grown } : {}),
     spots,
     scores: spots.map(() => 0),
     turn: 0,
@@ -312,19 +349,26 @@ export function rollout(c: Course, r: Ready, before: readonly number[]) {
     scores[i]++;
     scored.push({ ball: i, n: scores[i], t: roundTo(t) });
   };
-  let roll = r.ground.roll(r.from, me, r.shot);
+  const bent = !!c.garden;
+  let roll = r.ground.roll(r.from, me, r.shot, bent ? { record: true } : undefined);
   const a = r.from[me]!;
   const b = roll.spots[me]!;
-  if (!roll.hits.length && !(scores[me] >= n - 1 && meetsStake(c, a[0], a[1], b[0], b[1]))) {
+  if (
+    !bent &&
+    !roll.hits.length &&
+    !(scores[me] >= n - 1 && meetsStake(c, a[0], a[1], b[0], b[1]))
+  ) {
     while (scores[me] < n && runs(c.route[scores[me]], a[0], a[1], b[0], b[1])) {
       const share = (c.route[scores[me]].x - a[0]) / (b[0] - a[0]);
       gain(me, roll.time * share * 0.6);
     }
     return { roll, scores, scored };
   }
-  const cost = roll.cost;
-  roll = r.ground.roll(r.from, me, r.shot, { record: true });
-  roll.cost += cost;
+  if (!bent) {
+    const cost = roll.cost;
+    roll = r.ground.roll(r.from, me, r.shot, { record: true });
+    roll.cost += cost;
+  }
   const { frames, rate } = roll.track!;
   for (let i = 0; i < r.from.length; i++) {
     const p = r.from[i];
@@ -373,7 +417,10 @@ function inward(c: Course, spots: Spots, i: number) {
   const was = spots[i]!;
   const p = spot(was);
   FIELD.fence(p, INSET);
-  if (p.x !== was[0] || p.y !== was[1]) spots[i] = c.lawn.place(spots, point(p), i);
+  if (p.x !== was[0] || p.y !== was[1]) {
+    const to = c.garden ? c.garden.map.stand(p.x, p.y, R + 1) : p;
+    spots[i] = c.lawn.place(spots, point(to), i);
+  }
 }
 
 export interface Outcome {

@@ -266,6 +266,14 @@ The kit plays sounds by itself for pieces in a `Grid`, cards, dice, presses, ref
 - For any other play that unfolds over time, `useReplay(replays, make)` shows each one in turn. Give its clip `sounds: [{ t: 0, sound: 'throw' }, { t: 0.4, sound: 'thunk' }]`.
 - `useShots` sounds launches, hits, and drops. Change them with `sounds: { launch: 'slide', out: 'splash' }` and add one for the result with `outcome: (play) => (play.sunk ? 'good' : null)`.
 
+### Slopes and terrain for rolling
+
+- For ground that bends rolling balls, make `const field = slopeField([{ shape: 'ramp', from, to, r: 80, fall: [0, 1], steep: 1.5 }])` and roll on `const a = field.over(arena({ ... }))`, or pass `field.zones` to `arena()`. A `'ramp'` falls the way `fall` points, a `'hill'` falls outward, and a `'bowl'` inward. Give `to` to stretch one into a bank, ridge, or valley.
+- `steep` is the pull as a share of friction. Below 1 a ball drifts and can rest there. From 1.4 to 2 nothing rests there and a ball can curve around an obstacle. Soft shots bend more than hard ones. Keep starting places and the ground just before a goal flat.
+- Bots aim across slopes with `field.aim(a, from, to, { carry })` and look for a curve around obstacles with `field.bank(a, from, to)`. Both return `{ shot, miss, cost }`. `field.at(x, y)`, `field.pull(x, y)`, and `field.crosses(a, b)` tell where the ground slopes.
+- Draw slopes inside `<ShotTable freehand>` with `<SlopeGround field={field} width={w} height={h} />`, which shows bands and downhill arrows. `paints` recolors them. `guide="path"` follows the curve, or draw your own in `preview` from `field.path(a, spots, body, shot)`.
+- To roll among the obstacles of an arena map, spread `rollTerrain(map, { bounce })` into `arena()`. `bounce` can differ by kind, as in `{ hedge: 0.3, wall: 0.7 }`. Mud slows balls. Bots find the way round with `map.route` and `map.path`.
+
 ### Hidden-role games
 
 - Give each side an opposing goal and say in one short sentence how it wins. Balance both sides at every table size: a lone saboteur needs cover, such as honest failures, noise, or a second chance, and the others need real clues. The hidden side works against the others. Avoid cooperative secret helpers. Show both sides' progress toward winning.

@@ -195,7 +195,8 @@ async function selfPlay(
   /** Hears the match once, after its first few moves. */
   midway?: (m: Match) => Promise<void>,
 ): Promise<Match> {
-  const batch = splitSummary(program).rules + BATCH;
+  const own = splitSummary(program).rules;
+  const batch = own + BATCH;
   const opened = meter.now();
   let match = start;
   // Small at first, so a costly bot doesn't waste a full budget.
@@ -249,7 +250,7 @@ async function selfPlay(
     }
     // Short batches rarely overrun. Every run pays to load the program, so a
     // batch gets at least that long again to play.
-    const load = Math.min(meter.least(), took);
+    const load = Math.min(meter.least(own), took);
     const each = Math.max(took - load, took / 4) / out.played;
     const fits = Math.max(1, Math.floor(Math.max(BATCH_MS - load, load) / each));
     size = Math.min(ceiling, size * 2, fits);
