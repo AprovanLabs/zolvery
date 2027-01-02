@@ -93,9 +93,25 @@ When a page goes to `/?<filters>`, as "See all" beside similar games does, the a
 
 ## Notifications
 
-`GET /api/notifications` returns `{ key, on, transports }`. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device.
+`GET /api/notifications` returns `{ key, on, transports }`, with `transport` naming the one in use while on. It needs a guest or an account. `POST /api/notifications` turns them on for this session's device and `POST /api/notifications/off` turns them off. Signing out and deletion remove the device.
 
 On iOS, subscribe with `{ "transport": "apns", "endpoint": "<hex device token>", "environment": "production" }`, or `"sandbox"` for builds run from Xcode. The payload is an `ApnsMessage` from `packages/kit/src/platform/notifications.ts`. Open `zolvery.path` on a tap. `aps["mutable-content"]` is set when `zolvery.image` is present.
+
+On Android, `fcm` in `transports` means the server delivers through Firebase Cloud Messaging. Each message holds only data, an `FcmData`. `sealed` is an `FcmMessage` encrypted as web push is (RFC 8291, `aes128gcm`) and written in base64url. Open `path` on a tap, and replace an earlier notification with the same `tag`.
+
+### Linking the Android app
+
+`POST /api/notifications` refuses `fcm`. `PUSH_LINK` names the addresses, and verifier, challenge, code, and `owner` have the shape of a widget key.
+
+1. The app keeps a random `verifier` and adds `?push=<SHA-256 of it, base64url>` to every page it opens, replacing any value already there.
+2. When the player turns notifications on, the page sends `POST /api/notifications/link` with `{ challenge }` and gets `{ outcome: "waiting", code }`. It opens `app.aprovan.zolvery://push/on?code=<code>`.
+3. The app sends `POST /api/notifications/claim` with `{ verifier, code }` and no session. The answer's `client` holds the public values Firebase starts with.
+4. The app sends the same again with `endpoint` and `keys`, which links it and answers `{ on: true, owner }`, or with `refused` set to `declined`, `blocked`, or `failed`. A code works once, within ten minutes.
+5. Meanwhile the page asks with `{ code }` until `outcome` is no longer `waiting`. `taken` says the app has the code.
+
+For a player who chose notifications before, the page sends `{ challenge, again: true }` and opens nothing. That links a session that has web push, or the player named by `owner`. `waiting` means web push goes on until the app collects it.
+
+Without `code`, a claim brings the app in step. Send `endpoint`, `keys`, and `owner` when held, and `was` when the endpoint changed. `wanted` asks for `endpoint` and `keys`. `ended` means the player turned notifications off. `off: true` unlinks the device. 404 means FCM isn't set up.
 
 ## Inside the apps
 

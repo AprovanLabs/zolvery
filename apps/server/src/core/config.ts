@@ -680,6 +680,14 @@ export const BUDGET = {
     failures: 20,
     /** How long counts of outcomes gather before one line of the log. */
     logMs: 60_000,
+    /** Approvals that link an app to a session, remembered in memory. */
+    links: 2000,
+    /** How long an app has to collect one the player tapped for. */
+    linkMs: 10 * 60_000,
+    /** How long one made without asking waits, as when moving over from web push. */
+    quietMs: 86_400_000,
+    /** Calls an hour from apps at one client address. */
+    claimsPerHour: 300,
   },
   /** Links between installs of the iPhone app and players. */
   consent: {

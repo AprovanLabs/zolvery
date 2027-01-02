@@ -14,7 +14,8 @@ Players who turn notifications on hear about invitations and their tables while 
 
 Types are in `packages/kit/src/platform/notifications.ts`.
 
-- `GET /api/notifications`, `POST /api/notifications`, and `POST /api/notifications/off`.
+- `GET /api/notifications`, `POST /api/notifications`, and `POST /api/notifications/off`. The state names the `transport` in use.
+- `POST /api/notifications/link` and `POST /api/notifications/claim`, only with FCM.
 - `POST /api/notifications/hold` before moving inside a chat app delays news of the caller's actions at that table for 15 seconds. `POST /api/notifications/sent` drops it once the chat app has passed it along, for everyone or only for `players`.
 
 ## Counts in the log
@@ -35,6 +36,19 @@ Devices report nothing about attempts that fail before reaching the server.
 ## APNs
 
 `apns.ts` delivers to the iPhone app as the `apns` transport. Clients subscribe with a hex device token as `endpoint` and an `environment`, `production` or `sandbox`, which is kept in `keys`. It needs `APPLE_TEAM_ID`, `APNS_KEY_ID`, and `APNS_PRIVATE_KEY`; without them a development server logs each notification instead. One HTTP/2 connection per environment is reused, and the provider token is renewed every 40 minutes. `ApnsMessage` is the payload. Dead tokens are dropped.
+
+## FCM
+
+`fcm.ts` delivers to the Android app as the `fcm` transport. It needs `FCM_SERVICE_ACCOUNT`, `FCM_ANDROID_APP_ID`, and `FCM_ANDROID_API_KEY`, and is absent without them, on development servers too. A service account signs in at Google for an access token reused until five minutes before it expires. Messages go to a Firebase installation ID and hold only data. An alert is an `FcmMessage` encrypted with the same RFC 8291 code as web push, so Google can't read it. Widget pushes hold nothing and go at normal priority. Only `UNREGISTERED` drops a device. Turning FCM off again makes its devices count as off, and clients fall back to web push.
+
+### Linking an app to a session
+
+The Android app runs the site in a browser and can't read the session, so `POST /api/notifications` refuses `fcm` and `link.ts` links the app instead. [The app contract](../../../../docs/app-contract.md#linking-the-android-app) has the steps.
+
+- The app keeps a secret verifier. The challenge, its SHA-256, is stored behind the device's keys. Whoever holds the verifier can renew or remove that one device and nothing else.
+- An approval the player tapped for works once, within ten minutes, and only with the verifier. The session and `can()` are checked again when it is collected. Collecting replaces any web push device of that session in the same transaction.
+- An approval made without asking holds only for a session that has web push, or when the app presents the `owner` its last link answered for the same player. It waits in memory for a day. An app that still holds its device after signing out leaves it in memory for as long, so signing in again links at once.
+- Turning notifications off is remembered in memory for a day, so the app forgets that player.
 
 ## Other transports
 

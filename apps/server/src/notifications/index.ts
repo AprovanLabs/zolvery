@@ -1,8 +1,11 @@
 // Tells players who are away what happened at their tables.
 import { createHash } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import {
+  type Actor,
   APNS,
   can,
+  FCM,
   type HoldNotifications,
   type NotificationState,
   notificationTag,
@@ -23,6 +26,8 @@ import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
 import { type News, newsOf, wordsFor } from './alerts';
 import { apns, apnsKeys, loggedApns } from './apns';
+import { fcm, fcmKeys } from './fcm';
+import { briefly, linking } from './link';
 import { outcomes, type Refusal, Refused, refusalOf } from './outcomes';
 import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
 import { newSigner, type Signer, signer, webPush } from './webpush';
@@ -61,28 +66,8 @@ const allows = (hit: (k: string) => void, k: string) => {
   }
 };
 
-/** Remembers values for a while, dropping the oldest past `max`. */
-function briefly<T>(max: number) {
-  const held = new Map<string, { v: T; until: number }>();
-  return {
-    get(k: string): T | undefined {
-      const h = held.get(k);
-      return h && h.until > Date.now() ? h.v : undefined;
-    },
-    set(k: string, v: T, ms: number) {
-      held.delete(k);
-      held.set(k, { v, until: Date.now() + ms });
-      for (const [old, h] of held) {
-        if (h.until > Date.now() && held.size <= max) break;
-        held.delete(old);
-      }
-    },
-    drop: (k: string) => void held.delete(k),
-  };
-}
-
-/** Builds the feature. Tests replace web push. */
-export function notificationsFeature(web?: Transport) {
+/** Builds the feature. Tests replace web push and how FCM reaches Google. */
+export function notificationsFeature(web?: Transport, google?: typeof fetch) {
   return defineFeature({
     name: 'notifications',
     after: ['auth', 'tables'],
@@ -157,6 +142,8 @@ export function notificationsFeature(web?: Transport) {
       const apple = apnsKeys(app.config.env);
       if (apple) transports.set(APNS, apns({ keys: apple }));
       else if (app.config.dev && !web) transports.set(APNS, loggedApns());
+      const firebase = fcmKeys(app.config.env);
+      if (firebase) transports.set(FCM, fcm({ keys: firebase, post: google }));
 
       await inBatches(store, async (limit) => {
         const rows = await store.all<Row>(
@@ -455,11 +442,29 @@ export function notificationsFeature(web?: Transport) {
         if (!session) throw new HttpError(401, 'Sign in first');
         return session;
       };
-      const state = async (session: string): Promise<NotificationState> => ({
-        key: (await keys()).publicKey,
-        on: !!(await store.get('SELECT 1 FROM push_devices WHERE session = ?', session)),
-        transports: [...transports.keys()],
-      });
+      const of = (session: string) =>
+        store.get<Row>('SELECT * FROM push_devices WHERE session = ?', session);
+      const state = async (session: string): Promise<NotificationState> => {
+        const key = (await keys()).publicKey;
+        // A device this server can no longer reach counts as off, so its client moves on.
+        const held = (await of(session))?.transport;
+        const via = held === FCM && !firebase ? undefined : held;
+        return {
+          key,
+          on: !!via,
+          transports: [...transports.keys()],
+          ...(via ? { transport: via } : {}),
+        };
+      };
+      const counted = async <T>(work: (step: { why: Refusal }) => Promise<T>) => {
+        const step: { why: Refusal } = { why: 'error' };
+        try {
+          return await work(step);
+        } catch (e) {
+          tally.count(`rejected.${refusalOf(e, step.why)}`);
+          throw e;
+        }
+      };
 
       app.route('GET /api/notifications', async (ctx) => state(await mine(ctx)));
       /** `step.why` names the reason should the step under way refuse. */
@@ -471,11 +476,22 @@ export function notificationsFeature(web?: Transport) {
         step.why = 'body';
         const o = body<Subscribe>(await ctx.body());
         const name = o.transport ?? 'web';
-        const via = typeof name === 'string' ? transports.get(name) : undefined;
+        const via = typeof name === 'string' && name !== FCM ? transports.get(name) : undefined;
         if (!via) throw new Refused('transport', 400, "That kind of notification isn't available");
         step.why = 'device';
         const d = via.accept(o);
         step.why = 'error';
+        return add(ctx.req, ctx.actor, session, name, d, step);
+      }
+      async function add(
+        req: IncomingMessage,
+        actor: Actor,
+        session: string,
+        name: string,
+        d: Device,
+        step: { why: Refusal },
+      ) {
+        const me = actor.id!;
         const signedIn = async () => {
           if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
         };
@@ -484,7 +500,7 @@ export function notificationsFeature(web?: Transport) {
           (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices'))!.n;
         const full = () =>
           new Refused('full', 503, "Notifications can't be turned on right now. Try again later.");
-        const most = ctx.actor.guest ? L.guestsBelow : L.total;
+        const most = actor.guest ? L.guestsBelow : L.total;
         const hash = hashOf(d.endpoint);
         const known = await store.get<Row>(
           'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
@@ -494,7 +510,7 @@ export function notificationsFeature(web?: Transport) {
         const adding = known?.session !== session;
         if (adding) {
           step.why = 'client_limited';
-          adds(ctx.req);
+          adds(req);
           step.why = 'error';
           if ((await count()) >= most) await sweep();
           if ((await count()) >= most) throw full();
@@ -528,19 +544,31 @@ export function notificationsFeature(web?: Transport) {
         tally.count(`${adding ? 'registered' : 'renewed'}.${name}`);
         return state(session);
       }
-      app.route(
-        'POST /api/notifications',
-        async (ctx) => {
-          const step: { why: Refusal } = { why: 'error' };
-          try {
-            return await register(ctx, step);
-          } catch (e) {
-            tally.count(`rejected.${refusalOf(e, step.why)}`);
-            throw e;
-          }
-        },
-        small,
-      );
+      app.route('POST /api/notifications', (ctx) => counted((step) => register(ctx, step)), small);
+      const links =
+        firebase &&
+        linking(app, {
+          name: FCM,
+          via: transports.get(FCM)!,
+          client: firebase.client,
+          mine,
+          changes,
+          counted,
+          of,
+          async at(endpoint) {
+            const r = await store.get<Row>(
+              'SELECT * FROM push_devices WHERE transport = ? AND endpoint_hash = ?',
+              FCM,
+              hashOf(endpoint),
+            );
+            return r && (await live(r)) ? r : undefined;
+          },
+          add: (req, actor, session, d, step) => add(req, actor, session, FCM, d, step),
+          async drop(d) {
+            await drop(d as Row);
+            tally.count('turned_off');
+          },
+        });
       app.route(
         'POST /api/notifications/off',
         async (ctx): Promise<NotificationState> => {
@@ -549,6 +577,7 @@ export function notificationsFeature(web?: Transport) {
           if (!session) throw new HttpError(401, 'Sign in first');
           changes(ctx.actor.id!);
           await ctx.body();
+          links?.off(session, await of(session));
           const { changes: gone } = await store.run(
             'DELETE FROM push_devices WHERE session = ?',
             session,
