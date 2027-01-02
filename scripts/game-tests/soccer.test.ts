@@ -31,3 +31,14 @@ it('plays better on hard than on easy', () => {
   }
   expect(won).toBeGreaterThan(3);
 });
+
+it('plays out with fixed teammates', async () => {
+  const m = await play(game, {
+    seats: ['hard', 'easy'],
+    settings: { goal: '3', squad: 'fixed' },
+  });
+  expect(m.state.seats).toHaveLength(6);
+  await m.autoplay();
+  expect(m.state.over).toBe(true);
+  expect(m.result!.winners.every((w) => w < 2)).toBe(true);
+});
