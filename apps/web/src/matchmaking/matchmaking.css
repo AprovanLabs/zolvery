@@ -65,7 +65,7 @@
   transition: var(--shift);
 }
 .seek-any:is(:hover, :active) {
-  background: #f7f7f8;
+  background: var(--hover, #f7f7f8);
 }
 .seek-stack {
   display: flex;
@@ -154,13 +154,13 @@
   color: var(--muted-strong);
 }
 .seek-picked button:not(.seek-add):is(:hover, :active) {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
   color: var(--ink);
 }
 .seek-picked .seek-add {
   height: 38px;
   padding: 0 14px;
-  border: 1px dashed #c4c4cc;
+  border: 1px dashed var(--faint, #c4c4cc);
   color: var(--muted-strong);
 }
 .seek-picked .seek-add:has(> .game-icon) {
@@ -358,9 +358,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1.5px dashed #c4c4cc;
+  border: 1.5px dashed var(--faint, #c4c4cc);
   border-radius: 50%;
-  color: #a1a1aa;
+  color: var(--faint, #a1a1aa);
   transition: var(--shift);
 }
 .seek-seats li[data-ready] {
@@ -462,7 +462,7 @@
   background: var(--paper);
 }
 .seek-pill time {
-  color: #c4c4cc;
+  color: var(--faint, #c4c4cc);
   font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
@@ -476,7 +476,7 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: #c4c4cc;
+  color: var(--faint, #c4c4cc);
   font: inherit;
   cursor: pointer;
   transition: var(--shift);

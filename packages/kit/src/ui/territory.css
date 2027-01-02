@@ -36,14 +36,14 @@
   stroke: var(--z-c-fill);
 }
 .z-terr-face[data-own] {
-  fill: color-mix(in srgb, var(--z-c-own) 50%, white);
-  stroke: color-mix(in srgb, var(--z-c-own) 50%, white);
+  fill: color-mix(in srgb, var(--z-c-own) calc(50% + var(--z-bold, 0) * 50%), white);
+  stroke: color-mix(in srgb, var(--z-c-own) calc(50% + var(--z-bold, 0) * 50%), white);
 }
 .z-terr-face[data-last] {
   fill: var(--z-last);
 }
 .z-terr-face[data-own][data-last] {
-  fill: color-mix(in srgb, var(--z-c-own) 80%, white);
+  fill: color-mix(in srgb, var(--z-c-own) calc(80% + var(--z-bold, 0) * 20%), white);
 }
 .z-terr-face[data-selected] {
   fill: var(--z-hold);
@@ -61,7 +61,7 @@
   fill: var(--z-used);
 }
 .z-terr-face[data-tone="dark"] {
-  fill: #c9cfdc;
+  fill: var(--z-dark, #c9cfdc);
 }
 .z-terr-face[data-tone="ink"] {
   fill: var(--z-ink);
@@ -97,7 +97,7 @@
   fill: none;
   stroke: var(--z-ink);
   stroke-width: 0.018;
-  opacity: 0.35;
+  opacity: calc(0.35 + var(--z-bold, 0) * 0.65);
 }
 .z-terr-wall {
   fill: none;

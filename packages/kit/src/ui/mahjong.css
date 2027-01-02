@@ -107,7 +107,7 @@
 .z-card.z-mj[data-face][data-down]::before {
   inset: calc(var(--z-w) * 0.14);
   background: none;
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-card.z-mj[data-face][data-down]::after,
 .z-card.z-mj[data-face][data-mark]::after {
@@ -208,7 +208,7 @@ button.z-card.z-mj[data-face]:active:not(:disabled, [aria-pressed="true"]) {
 .z-card.z-dom[data-face][data-down]::before {
   inset: calc(var(--z-w) * 0.16);
   background: none;
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-card.z-dom[data-face]:is([data-down], [data-mark])::after {
   content: none;
@@ -230,7 +230,7 @@ button.z-card.z-dom[data-face]:disabled {
   box-shadow: none;
 }
 button.z-card.z-dom[data-face]:disabled .z-dom-art {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-card.z-dom[data-face][data-slot] {
   background: none;

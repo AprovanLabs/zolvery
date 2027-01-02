@@ -27,7 +27,7 @@ span.z-cell:is(.z-cross-open, .z-cross-set) {
   outline-offset: calc(var(--z-line) * -1);
 }
 .z-cells.z-cross .z-cell[data-cursor]:focus-visible {
-  outline-color: #3059d4;
+  outline-color: var(--z-focus, #3059d4);
 }
 .z-cells.z-cross .z-cell[data-over] {
   outline: var(--z-line) solid var(--z-ink);
@@ -52,7 +52,7 @@ span.z-cell:is(.z-cross-open, .z-cross-set) {
   transition: background var(--z-speed);
 }
 .z-cell[data-own] > .z-cross-tile {
-  background: color-mix(in srgb, var(--z-c-own) 45%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(45% + var(--z-bold, 0) * 55%), white);
 }
 .z-cell[data-last] > .z-cross-tile {
   background: var(--z-last);
@@ -109,7 +109,7 @@ span.z-cell:is(.z-cross-open, .z-cross-set) {
   background: var(--z-hold);
 }
 .z-cells.z-cross .z-cell:has(> .z-cross-aim) > :not(.z-cross-aim, .z-note) {
-  opacity: 0.3;
+  opacity: calc(0.3 + var(--z-bold, 0) * 0.7);
 }
 .z-cross-way {
   width: 70%;

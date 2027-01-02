@@ -20,7 +20,7 @@
   align-items: center;
   gap: 12px 14px;
   padding: 16px 18px;
-  border: 1px dashed #d4d4d8;
+  border: 1px dashed var(--faint, #d4d4d8);
   border-radius: 16px;
   transition: var(--shift);
 }
@@ -192,11 +192,11 @@
   text-decoration: line-through;
 }
 .supply-item[data-here] {
-  background: #f7f7f8;
+  background: var(--hover, #f7f7f8);
   box-shadow:
-    -12px 0 #f7f7f8,
+    -12px 0 var(--hover, #f7f7f8),
     -15px 0 var(--ink),
-    12px 0 #f7f7f8;
+    12px 0 var(--hover, #f7f7f8);
 }
 
 @container (min-width: 680px) {

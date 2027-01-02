@@ -41,6 +41,7 @@ export { useMatch } from './view/context';
 export { useData } from './view/data';
 export { useRoom } from './view/room';
 export { useAwake, useTilt } from './view/tilt';
+export { readTokens, watchTokens } from './view/tokens';
 export {
   defineWidget,
   type PieceArt,

@@ -4,13 +4,15 @@ import {
   clamp,
   curve,
   heartPath,
+  type Ink,
+  inkOf,
   oval,
   paint,
-  readInk,
   Spring,
   seg,
   starPath,
   TAU,
+  TOKENS,
 } from './art';
 import { COURSE, SIZE } from './body';
 import { createBunny, type Mood, type Pose } from './bunny';
@@ -69,9 +71,12 @@ const hash = (n: number) => {
 
 const HERO = 1.12;
 
-export function createScene(canvas: HTMLCanvasElement) {
+export function createScene(
+  canvas: HTMLCanvasElement,
+  read: (el: Element, names: typeof TOKENS) => Record<(typeof TOKENS)[number], string>,
+) {
   const c = canvas.getContext('2d')!;
-  const k = readInk(canvas);
+  const k: Ink = inkOf(read(canvas, TOKENS));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bunny = createBunny(calm);
   let scale = 1;
@@ -1157,6 +1162,10 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   return {
     resize,
+    /** Reads the colors again after the player changes contrast. */
+    recolor() {
+      Object.assign(k, inkOf(read(canvas, TOKENS)));
+    },
     stepped,
     draw,
     /** Starts from `s`, at rest when that run is already over. */

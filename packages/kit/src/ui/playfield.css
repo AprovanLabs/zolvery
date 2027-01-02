@@ -200,7 +200,7 @@
   border: 1px solid currentColor;
   border-radius: 5px;
   font: var(--z-font-label);
-  opacity: 0.65;
+  opacity: calc(0.65 + var(--z-bold, 0) * 0.35);
 }
 .z-arena-pad[data-main] {
   background: var(--z-ink);
@@ -210,7 +210,7 @@
   box-shadow: inset 0 0 0 100px rgb(255 255 255 / 20%);
 }
 .z-arena-pad:disabled {
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
   cursor: default;
 }
 .z-arena-pad:focus-visible {

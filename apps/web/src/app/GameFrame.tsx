@@ -40,7 +40,7 @@ import { cacheFailure, FRAME_LOST, frameCache, mountHeld } from './frames';
 import { host as around } from './host';
 import { locatable } from './locate';
 import { Sideways } from './orientation';
-import { hurry, prefer, preferred, speed } from './prefer';
+import { contrast, hurry, prefer, preferred, speed } from './prefer';
 import { watchRoom } from './room';
 import { soundFor, soundOn, watchSound } from './sound';
 import { tiltFor } from './tilt';
@@ -201,7 +201,7 @@ export function GameFrame({
         saying = now;
         frame?.update(inputs());
       };
-      const chosen = () => `${speed()}|${soundOn()}`;
+      const chosen = () => `${speed()}|${soundOn()}|${contrast()}`;
       let paced = chosen();
       const unpace = watchSound(() => {
         if (chosen() === paced) return;

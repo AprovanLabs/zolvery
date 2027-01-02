@@ -168,7 +168,7 @@ button.z-hide:active:not(:disabled) {
 }
 button.z-hide:disabled {
   cursor: default;
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 /* Both labels take the same room, so the button keeps its width. */
 .z-hide-label {

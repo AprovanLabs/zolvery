@@ -261,7 +261,7 @@
   cursor: pointer;
 }
 :is(a, button).pill:hover {
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 button.pill {
   background: none;

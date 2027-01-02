@@ -164,10 +164,10 @@
 .ai-balance .meter {
   width: 36px;
   height: 4px;
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 .ai-balance .meter > span {
-  background: #a1a1aa;
+  background: var(--faint, #a1a1aa);
 }
 .ai-balance[data-state="low"] .meter > span {
   background: #d97706;
@@ -233,7 +233,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--line-strong);
+  background: var(--soft-strong, var(--line-strong));
 }
 .ai-working .loading {
   width: 16px;
