@@ -26,7 +26,7 @@ const { shot, search } = paced(GAME as any);
 export default video({
   hook: 'Sail your army across the map to strike',
   caption: 'Conquer a new map every match with two to six players. No dice, so you always know what an attack costs.',
-  takes: { a: shot(73, 7, 3), b: shot(199, 6, 3), c: shot(4, -3, 3) },
+  takes: { a: shot(73, 7, 3), b: shot(156, 8, 3), c: shot(8, -3, 3) },
   parts: [
     { take: 'a', from: 0, to: 'end', cap: 'Raise troops and march on your neighbors' },
     { take: 'b', from: 0, to: 'end', cap: 'Sail from one harbor to any other' },
