@@ -259,6 +259,10 @@ test.describe('voice navigation', () => {
     await expect(
       page.frameLocator('iframe').getByRole('button', { name: /^e4,/ }),
     ).toHaveAccessibleName('e4, white pawn');
+    // The computer's reply would drop a waiting command.
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
     await run('show rules');
     await expect(rulesOf(page).locator('.voice-pill')).toBeVisible();
     await say('close');
