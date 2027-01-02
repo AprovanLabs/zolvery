@@ -1298,7 +1298,7 @@ function Room({
                 <Problem>{error}</Problem>
               </Section>
             )}
-            {beside && <MatchPreferences match={beside} />}
+            <MatchPreferences match={beside} />
             {boards && (
               <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
             )}

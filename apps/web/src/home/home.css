@@ -294,7 +294,7 @@
 }
 @media (hover: hover) {
   .spot-turn .row-btn:hover {
-    background: var(--line-strong);
+    background: var(--soft-strong, var(--line-strong));
   }
 }
 .spot-turn .row-btn[aria-disabled="true"] {

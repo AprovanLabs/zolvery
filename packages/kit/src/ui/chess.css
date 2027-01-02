@@ -32,10 +32,10 @@
   width: 100%;
 }
 .z-chess .z-cell.z-chess-last:not([data-selected], [data-tone]) {
-  background: #cfdcff;
+  background: var(--z-last);
 }
 .z-chess .z-cell.z-chess-last[data-dark]:not([data-selected], [data-tone]) {
-  background: #9fb5ee;
+  background: var(--z-last-dark, #9fb5ee);
 }
 .z-chess-man {
   display: block;

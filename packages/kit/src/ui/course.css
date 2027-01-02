@@ -35,7 +35,7 @@
   min-height: 40px;
 }
 .z-course-extra .z-choice:disabled {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 
 .z-course .z-course-track.z-cells.z-cells {
@@ -51,11 +51,11 @@
   fill: color-mix(in srgb, var(--z-accent) 80%, white);
 }
 .z-course-spot[data-tinted] {
-  fill: color-mix(in srgb, var(--z-spot) 45%, white);
+  fill: color-mix(in srgb, var(--z-spot) calc(45% + var(--z-bold, 0) * 55%), white);
   stroke: color-mix(in srgb, var(--z-spot) 60%, var(--z-ink));
 }
 .z-course-stop[data-faint] {
-  opacity: 0.35;
+  opacity: calc(0.35 + var(--z-bold, 0) * 0.65);
 }
 .z-course-mark {
   fill: none;
@@ -97,7 +97,7 @@
   border-radius: 18%;
 }
 .z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"][data-own]::before {
-  background: color-mix(in srgb, var(--z-c-own) 60%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(60% + var(--z-bold, 0) * 40%), white);
 }
 .z-course-track.z-cells.z-cells > .z-cell[data-mark="dot"]::after {
   z-index: 2;
@@ -173,5 +173,5 @@
   stroke: var(--z-faint);
 }
 .z-die[data-long][data-flash] [data-strokes] {
-  opacity: 0.3;
+  opacity: calc(0.3 + var(--z-bold, 0) * 0.7);
 }

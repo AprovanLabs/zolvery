@@ -22,25 +22,24 @@ const mix = (hex: string, share: number) => {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 };
 
-export function readInk(el: Element): Ink {
-  const css = getComputedStyle(el);
-  const v = (n: string) => css.getPropertyValue(`--z-${n}`).trim();
-  const accent = v('accent') || '#7aa2ff';
-  return {
-    ink: v('ink'),
-    paper: v('paper'),
-    rule: v('rule'),
-    used: v('used'),
-    faint: v('faint'),
-    soft: v('soft'),
-    hold: v('hold'),
-    good: v('good'),
-    bad: v('bad'),
-    accent,
-    tint: mix(accent, 0.3),
-    deep: v('deep'),
-    font: v('display'),
-  };
+export const TOKENS = [
+  'ink',
+  'paper',
+  'rule',
+  'used',
+  'faint',
+  'soft',
+  'hold',
+  'good',
+  'bad',
+  'accent',
+  'deep',
+  'display',
+] as const;
+
+export function inkOf({ display, ...t }: Record<(typeof TOKENS)[number], string>): Ink {
+  const accent = t.accent || '#7aa2ff';
+  return { ...t, accent, tint: mix(accent, 0.3), font: display };
 }
 
 export type Pen = CanvasRenderingContext2D;

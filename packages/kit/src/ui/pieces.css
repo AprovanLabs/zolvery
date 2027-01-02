@@ -6,7 +6,7 @@
 }
 .z-board[data-accent="sky"] {
   --z-accent: #7aa2ff;
-  --z-deep: #3059d4;
+  --z-deep: var(--z-focus, #3059d4);
 }
 .z-board[data-accent="leaf"] {
   --z-accent: #8fd694;
@@ -33,8 +33,45 @@
   --z-deep: #b04a14;
 }
 .z-board[data-accent="stone"] {
-  --z-accent: #c9cfdc;
+  --z-accent: var(--z-dark, #c9cfdc);
   --z-deep: #4d5568;
+}
+
+/* High contrast. These stay plain hex, which canvas games read. */
+:root[data-contrast] .z-board[data-accent] {
+  --z-tint: color-mix(in srgb, var(--z-accent) 32%, white);
+}
+:root[data-contrast] .z-board[data-accent="sky"] {
+  --z-accent: #5a8afe;
+  --z-deep: #1c3fa8;
+}
+:root[data-contrast] .z-board[data-accent="leaf"] {
+  --z-accent: #5fcf6e;
+  --z-deep: #175c2a;
+}
+:root[data-contrast] .z-board[data-accent="sand"] {
+  --z-accent: #f7c23a;
+  --z-deep: #6b4800;
+}
+:root[data-contrast] .z-board[data-accent="rose"] {
+  --z-accent: #ff85b3;
+  --z-deep: #8f1d4e;
+}
+:root[data-contrast] .z-board[data-accent="lilac"] {
+  --z-accent: #b394ff;
+  --z-deep: #4f2ea3;
+}
+:root[data-contrast] .z-board[data-accent="sea"] {
+  --z-accent: #3cc8dc;
+  --z-deep: #0a5864;
+}
+:root[data-contrast] .z-board[data-accent="clay"] {
+  --z-accent: #ff8b00;
+  --z-deep: #86350a;
+}
+:root[data-contrast] .z-board[data-accent="stone"] {
+  --z-accent: #aeb6c8;
+  --z-deep: #333a4a;
 }
 .z-seat-note:has(.z-meter, .z-badge) {
   white-space: normal;
@@ -132,7 +169,7 @@
 }
 .z-figure [data-faint] {
   stroke-width: 2.2;
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 .z-cell[data-tone] > .z-figure:not([style*="--z-fill"]),
 .z-cell[data-own] > .z-figure:not([style*="--z-fill"]),
@@ -193,7 +230,7 @@
 }
 .z-stat:is([data-tone], [data-own]) {
   border-color: var(--z-ink);
-  background: color-mix(in srgb, var(--z-paint) 45%, white);
+  background: color-mix(in srgb, var(--z-paint) calc(45% + var(--z-bold, 0) * 55%), white);
 }
 .z-stat-label {
   color: var(--z-muted);
@@ -262,7 +299,7 @@
   background: var(--z-paper);
 }
 .z-panel:is([data-tone], [data-own]) {
-  background: color-mix(in srgb, var(--z-paint) 22%, white);
+  background: color-mix(in srgb, var(--z-paint) calc(22% + var(--z-bold, 0) * 78%), white);
 }
 .z-panel > header {
   display: flex;
@@ -363,7 +400,7 @@
 }
 .z-pips > i:not([data-on]) .z-figure {
   --z-fill: var(--z-paper);
-  opacity: 0.25;
+  opacity: calc(0.25 + var(--z-bold, 0) * 0.75);
 }
 .z-meter[data-bar] {
   display: grid;
@@ -431,7 +468,7 @@
 }
 .z-tile:is([data-tone], [data-own], [data-selected], [aria-pressed="true"]) > small {
   color: var(--z-ink);
-  opacity: 0.75;
+  opacity: calc(0.75 + var(--z-bold, 0) * 0.25);
 }
 .z-tile[data-empty] {
   border-style: dashed;
@@ -456,7 +493,7 @@ button.z-tile:disabled {
   transform: translateY(var(--z-lift));
 }
 button.z-tile:disabled :is(small, .z-figure) {
-  opacity: 0.45;
+  opacity: calc(0.45 + var(--z-bold, 0) * 0.55);
 }
 @media (hover: hover) {
   button.z-tile:hover:not(:disabled, [data-tone], [data-own], [aria-pressed="true"]) {
@@ -584,7 +621,7 @@ button.z-score > b {
     background var(--z-speed);
 }
 .z-cells[data-look="framed"] .z-cell {
-  border-color: color-mix(in srgb, var(--z-deep) 45%, transparent);
+  border-color: var(--z-edge, color-mix(in srgb, var(--z-deep) 45%, transparent));
 }
 .z-cells[data-look="framed"]
   .z-cell:where(:not([data-tone], [data-selected], [data-own], [data-last])) {
@@ -610,7 +647,7 @@ button.z-score > b {
   border-color: var(--z-faint);
 }
 .z-cells[data-look="framed"] button.z-cell:not([aria-disabled]) {
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--z-deep) 55%, transparent);
+  box-shadow: 0 2px 0 var(--z-edge, color-mix(in srgb, var(--z-deep) 55%, transparent));
   cursor: pointer;
 }
 .z-cells[data-look="framed"] button.z-cell:active:not([aria-disabled]) {
@@ -622,7 +659,7 @@ button.z-score > b {
   background: var(--z-accent);
 }
 .z-cell[data-own]:not([data-tone], [data-selected]) {
-  background: color-mix(in srgb, var(--z-c-own) 45%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(45% + var(--z-bold, 0) * 55%), white);
 }
 .z-cell[data-last]:not([data-tone], [data-selected]) {
   background: var(--z-last);
@@ -631,7 +668,7 @@ button.z-score > b {
   background: var(--z-c-own);
 }
 .z-cell[data-last][data-dark]:not([data-tone], [data-selected]) {
-  background: #9fb5ee;
+  background: var(--z-last-dark, #9fb5ee);
 }
 /* On a colored cell the last move is a dot in the corner. */
 .z-cell[data-last][data-tone]::before {
@@ -648,13 +685,13 @@ button.z-score > b {
   pointer-events: none;
 }
 .z-cell[data-dim] > * {
-  opacity: 0.35;
+  opacity: calc(0.35 + var(--z-bold, 0) * 0.65);
 }
 .z-cell[data-struck] {
   color: var(--z-faint);
 }
 .z-cell[data-struck] > * {
-  opacity: 0.4;
+  opacity: calc(0.4 + var(--z-bold, 0) * 0.6);
 }
 .z-cell[data-struck]:not([data-mark])::after {
   content: "";
@@ -768,7 +805,7 @@ button.z-score > b {
 }
 .z-clue > small {
   font: 600 11.5px / 1 var(--z-body);
-  opacity: 0.7;
+  opacity: calc(0.7 + var(--z-bold, 0) * 0.3);
 }
 .z-clue:not([data-tone], :empty) {
   background: var(--z-soft);
@@ -888,7 +925,7 @@ button.z-score > b {
   font-weight: 700;
 }
 .z-text[data-tone="bad"] {
-  color: #b3141b;
+  color: var(--z-red-held, #b3141b);
   font-weight: 700;
 }
 .z-text[data-tone="hold"] {
@@ -1077,7 +1114,7 @@ button.z-score > b {
 .z-cells:has(> .z-points) > .z-cell[data-mark="dot"]::after {
   width: 30%;
   background: var(--z-ink);
-  opacity: 0.6;
+  opacity: calc(0.6 + var(--z-bold, 0) * 0.4);
 }
 .z-cells:has(> .z-points) > .z-cell[data-mark="ring"]::after {
   inset: 0;
@@ -1090,7 +1127,7 @@ button.z-score > b {
   z-index: 2;
 }
 .z-cells:has(> .z-points) > .z-cell[data-mark="cross"] > .z-token {
-  opacity: 0.3;
+  opacity: calc(0.3 + var(--z-bold, 0) * 0.7);
 }
 .z-cells:has(> .z-points) > button.z-cell:not([aria-disabled]) {
   cursor: pointer;
@@ -1224,10 +1261,10 @@ button.z-score > b {
   pointer-events: none;
 }
 .z-edge-cell[data-own] {
-  background: color-mix(in srgb, var(--z-c-own) 42%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(42% + var(--z-bold, 0) * 58%), white);
 }
 .z-edge-cell[data-own][data-last] {
-  background: color-mix(in srgb, var(--z-c-own) 75%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(75% + var(--z-bold, 0) * 25%), white);
 }
 .z-edge-cell[data-color] {
   background: var(--z-c-own);
@@ -1254,7 +1291,7 @@ button.z-score > b {
   background: var(--z-used);
 }
 .z-edge-cell[data-tone="dark"] {
-  background: #c9cfdc;
+  background: var(--z-dark, #c9cfdc);
 }
 .z-edge-cell[data-tone="ink"] {
   background: var(--z-ink);
@@ -1330,11 +1367,11 @@ button.z-score > b {
   --z-w: calc(var(--z-stroke) * 1.25);
   background: var(--z-aim);
   box-shadow: inset 0 0 0 1.5px var(--z-ink);
-  opacity: 0.75;
+  opacity: calc(0.75 + var(--z-bold, 0) * 0.25);
 }
 .z-edge:focus-visible {
   z-index: 4;
-  outline: 3px solid #3059d4;
+  outline: 3px solid var(--z-focus, #3059d4);
   outline-offset: -4px;
 }
 .z-edge-dots {
@@ -1394,10 +1431,10 @@ button.z-score > b {
   --z-w: calc(var(--z-stroke) * 1.25);
   background: var(--z-aim);
   box-shadow: inset 0 0 0 1.5px var(--z-ink);
-  opacity: 0.85;
+  opacity: calc(0.85 + var(--z-bold, 0) * 0.15);
 }
 .z-edge[data-dim] {
-  opacity: 0.3;
+  opacity: calc(0.3 + var(--z-bold, 0) * 0.7);
 }
 .z-edges[data-net] .z-edge-cell {
   z-index: 3;
@@ -1456,7 +1493,7 @@ button.z-score > b {
   stroke: color-mix(in srgb, var(--z-accent) 55%, white);
 }
 .z-hex-zone {
-  --z-g: color-mix(in srgb, var(--z-c-own) 62%, white);
+  --z-g: color-mix(in srgb, var(--z-c-own) calc(62% + var(--z-bold, 0) * 38%), white);
   fill: var(--z-g);
   stroke: var(--z-g);
 }
@@ -1464,7 +1501,7 @@ button.z-score > b {
   fill: none;
   stroke: var(--z-ink);
   stroke-width: 0.05;
-  opacity: 0.16;
+  opacity: calc(0.16 + var(--z-bold, 0) * 0.84);
 }
 .z-hex-face {
   fill: var(--z-paper);
@@ -1477,7 +1514,7 @@ button.z-score > b {
 }
 .z-cells[data-look="framed"] .z-hex-face {
   fill: color-mix(in srgb, var(--z-accent) 12%, white);
-  stroke: color-mix(in srgb, var(--z-deep) 55%, white);
+  stroke: var(--z-edge, color-mix(in srgb, var(--z-deep) 55%, white));
 }
 .z-cells[data-look="framed"] .z-hex-face:is([data-tone], [data-selected]) {
   stroke: var(--z-ink);
@@ -1487,10 +1524,10 @@ button.z-score > b {
 }
 .z-hex-face[data-dark],
 .z-hex-face[data-tone="dark"] {
-  fill: #c9cfdc;
+  fill: var(--z-dark, #c9cfdc);
 }
 .z-hex-face[data-own] {
-  fill: color-mix(in srgb, var(--z-c-own) 45%, white);
+  fill: color-mix(in srgb, var(--z-c-own) calc(45% + var(--z-bold, 0) * 55%), white);
 }
 .z-hex-face[data-last] {
   fill: var(--z-last);
@@ -1586,7 +1623,7 @@ button.z-score > b {
 }
 .z-cells[data-hex][data-look="pegs"] > .z-cell[data-own]::before {
   border-color: color-mix(in srgb, var(--z-ink) 40%, var(--z-c-own));
-  background: color-mix(in srgb, var(--z-c-own) 25%, white);
+  background: color-mix(in srgb, var(--z-c-own) calc(25% + var(--z-bold, 0) * 75%), white);
 }
 .z-cells[data-hex][data-look="pegs"] > .z-cell[data-last]::before {
   border-color: var(--z-ink);
@@ -1613,7 +1650,7 @@ button.z-score > b {
   --z-peg: var(--z-used);
 }
 .z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="dark"] {
-  --z-peg: #c9cfdc;
+  --z-peg: var(--z-dark, #c9cfdc);
 }
 .z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="ink"] {
   --z-peg: var(--z-ink);
@@ -1642,7 +1679,7 @@ button.z-score > b {
 }
 .z-cells[data-hex][data-look="pegs"] > .z-cell[data-mark="ring"]::after {
   inset: 2%;
-  opacity: 0.8;
+  opacity: calc(0.8 + var(--z-bold, 0) * 0.2);
 }
 .z-cells[data-hex][data-look="pegs"] > .z-cell > .z-token {
   --z-t: calc(var(--z-c) * 0.8);
@@ -1686,7 +1723,7 @@ button.z-score > b {
   z-index: 1;
 }
 .z-trail-faint {
-  opacity: 0.5;
+  opacity: calc(0.5 + var(--z-bold, 0) * 0.5);
 }
 .z-trail ~ :where(:not(.z-note, .z-trail-tag)) {
   position: relative;
