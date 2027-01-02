@@ -29,7 +29,9 @@ const sw = self as unknown as {
   ): void;
   addEventListener(
     type: 'notificationclick',
-    fn: (e: Extendable & { notification: { data?: { path?: string; web?: boolean }; close(): void } }) => void,
+    fn: (
+      e: Extendable & { notification: { data?: { path?: string; web?: boolean }; close(): void } },
+    ) => void,
   ): void;
   addEventListener(type: 'install' | 'activate', fn: (e: Extendable) => void): void;
   addEventListener(

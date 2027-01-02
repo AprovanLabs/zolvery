@@ -186,7 +186,7 @@ function Lookup({
             Give each condition its own set at 100% rollout. Visitors and guests get a flag only
             when it is on for everyone.
             {flags.some((f) => f.platforms) &&
-              ' For flags that list where they apply, add the same flag_platform condition to every set.'}
+              ' To change where a flag applies, add the same flag_platform condition to every set. Without it, the flag keeps its usual places.'}
           </p>
         </div>
       </Fold>

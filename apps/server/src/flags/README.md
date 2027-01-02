@@ -39,14 +39,14 @@ Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a fl
 
 A flag that declares `platforms` in `contract.ts` reaches only those places. `zolvery-friends` and `zolvery-matchmaking` declare `['web']`. See [the decision](../../../../docs/decisions/2027-01-01-web-only-flags.md).
 
-To change where such a flag reaches, add one `flag_platform` condition to every condition set, with the same values in each. Alone in a set it means everyone in those places. Beside `flag_account` or `flag_group` it limits that set.
+Without a `flag_platform` condition they stay there. To change where such a flag reaches, add one `flag_platform` condition to every condition set, with the same values in each. Alone in a set it means everyone in those places. Beside `flag_account` or `flag_group` it limits that set.
 
-| `flag_platform` | Reaches                                  |
-| --------------- | ---------------------------------------- |
-| `web`           | The website in an ordinary browser       |
-| `ios`           | The iOS app                              |
-| `android`       | The Android app                          |
-| `ios@1.2`       | That release of the app and later ones   |
+| `flag_platform` | Reaches                                |
+| --------------- | -------------------------------------- |
+| `web`           | The website in an ordinary browser     |
+| `ios`           | The iOS app                            |
+| `android`       | The Android app                        |
+| `ios@1.2`       | That release of the app and later ones |
 
 The Android app reports no release, so `android@…` reaches nobody there yet. Other flags refuse `flag_platform`, because their owners don't ask with a client.
 
