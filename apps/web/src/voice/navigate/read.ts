@@ -524,6 +524,13 @@ export function readingOf(s: Screen): Reading {
     return one(usable.map(of));
   };
 
+  /** Offers controls that sound like what was said. */
+  function guess(near: number[]): AreaReading {
+    const t = s.targets[near[0]];
+    if (near.length === 1 && (t.refuse || t.kind === 'text')) return use(near[0]);
+    return { ask: near.slice(0, 3).map(of) };
+  }
+
   /** Narrows several matches: those in view, then the main one. */
   function narrow(list: number[]): number[] {
     if (list.length < 2) return list;
@@ -911,7 +918,7 @@ export function readingOf(s: Screen): Reading {
       if (part.length > 1 && led) return useAll(part);
       if (led || playing) {
         const near = nearly(what);
-        if (near.length) return { ask: near.slice(0, 3).map(of) };
+        if (near.length) return guess(near);
         const loose = c.game(what, true);
         if (loose) return found(loose, gameChoice);
       }
@@ -927,7 +934,7 @@ export function readingOf(s: Screen): Reading {
     if (part.length > 1 && (led || s.layer)) return useAll(part);
     if (led || s.layer) {
       const near = nearly(rest);
-      if (near.length) return { ask: near.slice(0, 3).map(of) };
+      if (near.length) return guess(near);
     }
     return null;
   }

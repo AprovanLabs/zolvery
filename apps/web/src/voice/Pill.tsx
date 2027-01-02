@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'rea
 import type { CardLook } from 'zolvery/locate';
 import { still } from '../app/motion';
 import { brief, type Chip, fanned } from './chips';
-import { type Control, type Face, type Form, listed, question } from './control';
+import { type Control, type Face, type Form, listed, question, wondered } from './control';
 import { Glyph, type IconKey } from './icons';
 
 const words = (t: string) => t.replace(/[.]+$/, '');
@@ -229,6 +229,7 @@ export function announce(f: Face): string {
     case 'hear':
       return '';
     case 'go':
+      if (f.guess) return `${wondered(f.label)} Say cancel to stop.`;
       return f.ms ? `${f.label}. Say cancel to stop.` : question(f.label, f.caution);
     case 'ask':
       if (f.chosen !== undefined) return f.options[f.chosen];
@@ -330,8 +331,12 @@ function Body({ f, c, typed, what }: { f: Face; c: Control; typed: boolean; what
             </svg>
             <Glyph name={f.icon} />
           </span>
-          <Text title={f.label} sub={f.caution ?? quote(f.heard)} why={!!f.caution} />
-          {!f.ms && (
+          <Text
+            title={f.guess ? wondered(f.label) : f.label}
+            sub={f.caution ?? quote(f.heard)}
+            why={!!f.caution}
+          />
+          {(!f.ms || f.guess) && (
             <Act strong onClick={c.confirm}>
               {what === 'move' ? 'Play' : 'Go'}
             </Act>

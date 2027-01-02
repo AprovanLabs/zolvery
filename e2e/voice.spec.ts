@@ -166,6 +166,43 @@ test.describe('voice control', () => {
     await expect(pill()).toBeVisible();
   });
 
+  test('plays a single guess after a longer countdown @phone', async () => {
+    await microphone();
+    let want = /e4/i;
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      const i = choices.findIndex((c) => want.test(c));
+      return r.fulfill({ json: { kind: 'ask', options: [i] } });
+    });
+    await open('/play/chess?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    const arc = pill().locator('.voice-arc [data-run]');
+
+    await say('something else entirely');
+    await expect(pill()).toContainText('e4?');
+    await expect(arc).toHaveAttribute('style', /3000ms/);
+    await expect(page.locator('.voice-mark').first()).toBeVisible();
+    await apart().toBe(true);
+    expect(await fits(page)).toBe(true);
+    await pill().getByRole('button', { name: 'Cancel' }).click();
+    await expect(pill()).toContainText('Cancelled');
+    await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
+
+    await say('something else entirely');
+    await expect(pill()).toContainText('e4?');
+    await expect(sq('e4')).toHaveAccessibleName('e4, white pawn', { timeout: 8000 });
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
+      timeout: 15_000,
+    });
+
+    want = /a3/i;
+    await say('something else entirely');
+    await expect(pill()).toContainText('a3?');
+    await pill().getByRole('button', { name: 'Play' }).click();
+    await expect(sq('a3')).toHaveAccessibleName('a3, white pawn', { timeout: 2000 });
+  });
+
   test('lets background talk pass @phone', async () => {
     await microphone();
     let asked = 0;
@@ -532,7 +569,16 @@ test.describe('voice control', () => {
     await apart().toBe(true);
     await say('cancel');
     await expect(pill()).toContainText('Cancelled');
-    await say('play a hint move');
+    // A guess at it waits for a yes too.
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      return r.fulfill({
+        json: { kind: 'ask', options: [choices.findIndex((c) => /hint/i.test(c))] },
+      });
+    });
+    await say('something else entirely');
+    await expect(pill()).toContainText("A hint takes this solve off today's leaderboard");
+    await expect(pill().locator('.voice-arc [data-run]')).toHaveCount(0);
     const sent = page.waitForResponse((r) => /\/api\/matches\/.+\/moves/.test(r.url()));
     await pill().getByRole('button', { name: 'Play' }).click();
     expect((await sent).ok()).toBe(true);

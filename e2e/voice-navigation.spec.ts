@@ -245,6 +245,21 @@ test.describe('voice navigation', () => {
     expect(JSON.stringify(asked)).not.toContain(who);
   });
 
+  test('goes ahead with a single guess after a longer countdown @phone', async () => {
+    await open('/account');
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await say('chess');
+    await expect(pill()).toContainText('Open Chess?');
+    await expect(pill().locator('.voice-arc [data-run]')).toHaveAttribute('style', /3000ms/);
+    await expect(pill().getByRole('button', { name: 'Go', exact: true })).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await say('cancel');
+    await expect(pill()).toContainText('Cancelled');
+    await expect(page).toHaveURL(/\/account$/);
+    await say('chess');
+    await expect(page).toHaveURL(/\/play\/chess$/, { timeout: 8000 });
+  });
+
   test('shares the microphone with voice control in a match', async () => {
     await page.request.post('/api/voice', { data: { account: voice.account, on: true } });
     await keep('voice.agreed', consent());
