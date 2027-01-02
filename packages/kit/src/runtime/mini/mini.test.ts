@@ -589,6 +589,23 @@ it('pages through long menus', async () => {
   expect(taps(t.shown, 1, CONTROL.choose + 29).move).toEqual(['go', 29]);
 });
 
+it('offers room in the bar', async () => {
+  const view: MiniView = {
+    parts: [board],
+    moves: [{ path: [0, 1], move: ['go', 1] }],
+  };
+  const plain = lay(await setup(view)).spare!;
+  expect(plain.later).toBe(false);
+  expect(plain.r.w).toBeGreaterThanOrEqual(140);
+  const scored = lay(await setup({ ...view, scores: [12, 10] })).spare!;
+  expect(scored.r.w).toBeGreaterThan(plain.r.w);
+  expect(lay(await setup({ ...view, prompt: 'Go on' })).spare?.later).toBe(false);
+  const told = await setup({ ...view, prompt: 'Go on' }, { lines: 0 });
+  expect(lay(told).spare?.later).toBe(true);
+  expect(lay(told, { path: [0] }).spare).toBeUndefined();
+  expect(lay(told, {}, true).spare).toBeUndefined();
+});
+
 it('gives a full board the places of the bar buttons', async () => {
   const t = await setup(
     {

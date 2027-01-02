@@ -164,7 +164,7 @@ export async function stagePicture(
   size: Size,
   facts: Facts,
   path: string,
-  art: { icon?: string; faces?: Record<string, string> } = {},
+  art: { icon?: string; faces?: Record<string, string>; spare?: boolean } = {},
 ): Promise<WidgetPicture> {
   const watch = size.room === 'watch';
   const most = watch ? S.watchPixels : S.pixels;
@@ -176,6 +176,14 @@ export async function stagePicture(
     ...(l.idle === undefined ? {} : { idle: l.idle }),
     hideBar: true,
     ...(l.private ? { private: true } : {}),
+    ...(art.spare && l.spare
+      ? {
+          spare: {
+            r: [l.spare.r.x, l.spare.r.y, l.spare.r.w, l.spare.r.h],
+            ...(l.spare.later ? { later: true } : {}),
+          },
+        }
+      : {}),
   };
   // The stage draws its own way to the full game, so its other spots keep working.
   const { opens: _, ...rest } = facts;
@@ -211,7 +219,10 @@ export function soloPainter(
       picker: screen.picker && !watch,
       opens: !watch && !!path,
     });
-    return stagePicture(draw, l, size, miniFacts(f, names), path, { icon: version });
+    return stagePicture(draw, l, size, miniFacts(f, names), path, {
+      icon: version,
+      spare: true,
+    });
   };
 }
 

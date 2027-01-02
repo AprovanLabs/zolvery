@@ -81,6 +81,21 @@ final class WidgetPickerTests: XCTestCase {
     XCTAssertEqual(WidgetPage.rows(height: 365), 3)
   }
 
+  func testOpensOnEntries() async {
+    let list = games(8, "Your games", "_e") + games(10, "Against the computer")
+    let pages = WidgetPage.all(list, rows: 2)
+    XCTAssertEqual(WidgetPage.opening(pages, current: "g8"), 0)
+    XCTAssertEqual(WidgetPage.opening(pages, current: nil), 0)
+    XCTAssertEqual(WidgetPage.opening(pages, current: "_e7"), 1, "An entry further on keeps its page")
+    XCTAssertEqual(WidgetPage.opening(WidgetPage.all(games(10), rows: 2), current: "g8"), 1)
+
+    listed = [Self.item("_latest", ["section": "Your games"]), Self.item("g0", ["section": "Against the computer"])]
+    await table.pick(.open, configured: "g0", shown: "g0")
+    let page = await table.page("g0")
+    XCTAssertEqual(page?.title, "Your games")
+    XCTAssertEqual(page?.current, "g0")
+  }
+
   func testChoosesInsideTheWidget() async {
     await table.pick(.open, configured: "g10", shown: "g10")
     var page = await table.page("g10")

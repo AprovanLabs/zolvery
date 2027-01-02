@@ -16,6 +16,7 @@ import {
   LATEST_WIDGET,
   WIDGET_STAGE as S,
   tableWidget,
+  turnKey,
   WIDGET_ACTION_ICONS,
   WIDGET_CARD_ICONS,
   WIDGET_LEVEL,
@@ -25,6 +26,7 @@ import {
   type WidgetKey,
   type WidgetListing,
   type WidgetSame,
+  type WidgetSpare,
   type WidgetSpot,
   type WidgetStage,
   type WidgetState,
@@ -103,7 +105,7 @@ it('documents the constants clients copy', () => {
 it('gives examples of stages', () => {
   const doc = readFileSync('docs/widget-contract.md', 'utf8');
   expect(doc.toLowerCase()).toContain(`${WIDGET_LEVEL_HEADER}: ${WIDGET_STAGE_LEVEL}`);
-  const STAGE = fields<WidgetStage>({
+  const STAGE = fields<Omit<WidgetStage, 'spare'>>({
     w: true,
     h: true,
     spots: true,
@@ -200,7 +202,7 @@ it('gives examples of keys, lists, and requests', () => {
   const catalog = fixtures.catalog as WidgetCatalog;
   expect(catalog.v).toBe(1);
   catalog.games.forEach(listing);
-  const LISTED = fields<Omit<WidgetListing, 'strong'>>({
+  const LISTED = fields<Omit<WidgetListing, 'strong' | 'turn'>>({
     slug: true,
     name: true,
     icon: true,
@@ -320,6 +322,18 @@ it('gives examples for watches', () => {
   for (const p of state.stage!.spots)
     if (p.cell !== undefined) expect(isWidgetStageCell(p.cell)).toBe(true);
   expect(same).toMatchObject({ v: 1, same: true });
+});
+
+it('describes pointing out an entry', () => {
+  const doc = readFileSync('docs/widget-contract.md', 'utf8');
+  const names = [
+    ...fields<Pick<WidgetListing, 'turn'>>({ turn: true }),
+    ...fields<Pick<WidgetStage, 'spare'>>({ spare: true }),
+    ...fields<Pick<WidgetSpare, 'later'>>({ later: true }),
+  ];
+  for (const n of names) expect(doc).toMatch(new RegExp(`\`${n}[\`:{ ]`));
+  expect(doc).toContain(`${C.turn} characters`);
+  expect(turnKey('8f2c1a9b-0000', Number.MAX_SAFE_INTEGER).length).toBeLessThanOrEqual(C.turn);
 });
 
 it('gives examples clients must tolerate', () => {
