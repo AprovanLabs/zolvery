@@ -19,7 +19,7 @@ import {
   placesIn,
   plainWords,
   shortlist,
-  shortlistAny,
+  shortlistFirst,
   spokenEntry,
   spokenNumber,
   trimFacts,
@@ -396,9 +396,27 @@ function sizeOf(m?: Moment) {
 
 /**
  * The choices one question takes. A large grid sends those `heard` points to,
- * with fewer facts. Any other long list sends those sharing words with it.
+ * with fewer facts. Otherwise, past the limit, those sharing words go first.
  */
 export function within(list: readonly Choice[], heard: string, m?: Moment): Choice[] {
+  return cutOf(list, heard, m) ?? fitted(list, heard);
+}
+
+/**
+ * A few choices to ask about before those `within()` gives, for a list too
+ * long for one question that nothing else cuts down. Null when there are none.
+ */
+export function firstTry(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
+  if (list.length <= VOICE_LIMITS.choices) return null;
+  const few = shortlistFirst(
+    list.map((c) => c.text),
+    heard,
+  );
+  if (!few || cutOf(list, heard, m)) return null;
+  return few.map((i) => list[i]);
+}
+
+function cutOf(list: readonly Choice[], heard: string, m?: Moment): Choice[] | null {
   const cut = m && areaShortlist(list, heard, m);
   if (cut) return cut.slice(0, VOICE_LIMITS.choices);
   if (list.length > LARGE_GRID && list.some((c) => c.grid)) {
@@ -417,12 +435,22 @@ export function within(list: readonly Choice[], heard: string, m?: Moment): Choi
       });
     }
   }
-  const any = shortlistAny(
-    list.map((c) => c.text),
-    heard,
-    VOICE_LIMITS.choices,
-  );
-  return any ? any.map((i) => list[i]) : [...list];
+  return null;
+}
+
+function fitted(list: readonly Choice[], heard: string): Choice[] {
+  if (list.length <= VOICE_LIMITS.choices) return [...list];
+  const said = new Set(inDigits(heard));
+  return list
+    .map((c, i) => ({
+      c,
+      i,
+      n: new Set(inDigits(c.text).filter((w) => said.has(w))).size,
+    }))
+    .sort((x, y) => y.n - x.n || x.i - y.i)
+    .slice(0, VOICE_LIMITS.choices)
+    .sort((x, y) => x.i - y.i)
+    .map((x) => x.c);
 }
 
 /** The position in a few sentences, for the model. */

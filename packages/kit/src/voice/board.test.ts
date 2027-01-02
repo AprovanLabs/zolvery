@@ -16,6 +16,7 @@ import {
   readRanges,
   readTravel,
   shortlistAny,
+  shortlistFirst,
 } from './places';
 
 const told = (b: MiniBoardCue, r: BoardReading | CipherReading | null) => {
@@ -242,4 +243,22 @@ it('shortlists any long list', () => {
   expect(got.length).toBeLessThan(30);
   expect(shortlistAny(list, 'hmm')!.length).toBeLessThanOrEqual(60);
   expect(shortlistAny(list.slice(0, 10), 'x')).toBeNull();
+});
+
+it('tries a few choices first only on very long lists', () => {
+  const list = [
+    ...Array.from({ length: 200 }, (_, i) => `Move ship ${i} to port ${i % 4}`),
+    'Resign',
+  ];
+  const got = shortlistFirst(list, 'send ship 42 somewhere')!.map((i) => list[i]);
+  expect(got).toEqual(['Move ship 42 to port 2', 'Resign']);
+  expect(shortlistFirst(list.slice(0, 150), 'send ship 42')).toBeNull();
+  expect(shortlistFirst(list, 'I would like to play that one')).toBeNull();
+  expect(shortlistFirst(list, 'hmm')).toBeNull();
+  const many = Array.from(
+    { length: 200 },
+    (_, i) =>
+      `Ship ${'red blue green gold teal'.split(' ')[i % 5]} ${'oak elm ash fir yew'.split(' ')[Math.floor(i / 5) % 5]}`,
+  );
+  expect(shortlistFirst(many, 'red elm')).toBeNull();
 });

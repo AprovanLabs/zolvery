@@ -3,7 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { areaFollow, areaReading } from '../apps/web/src/voice/answers';
 import type { AreaReading, AreaStep } from '../apps/web/src/voice/areas/types';
-import { type Choice, choicesOf, type Moment, within } from '../apps/web/src/voice/choices';
+import {
+  type Choice,
+  choicesOf,
+  firstTry,
+  type Moment,
+  within,
+} from '../apps/web/src/voice/choices';
 import type { Json, Move } from '../packages/kit/src/api';
 import type { Mini, MiniAnswer, MiniResolved } from '../packages/kit/src/mini';
 import {
@@ -217,11 +223,13 @@ it.each(['codeword', 'cryptogram'])('guesses letters in %s', async (slug) => {
   await g.play(moveOf(after, after.say(`clear ${p.keys[k]}`)));
 });
 
-it('shortlists long lists off the board', () => {
+it('narrows only very long lists off the board', () => {
   const list = Array.from(
-    { length: 100 },
+    { length: 200 },
     (_, i) => ({ label: `Move ship ${i}`, text: `Move ship ${i}`, names: [] }) as unknown as Choice,
   );
-  expect(within(list, 'send ship 42 away').map((c) => c.label)).toEqual(['Move ship 42']);
-  expect(within(list, 'hmm')).toHaveLength(100);
+  expect(firstTry(list.slice(0, 100), 'send ship 42 away')).toBeNull();
+  expect(within(list.slice(0, 100), 'send ship 42 away')).toHaveLength(100);
+  expect(firstTry(list, 'send ship 42 away')!.map((c) => c.label)).toEqual(['Move ship 42']);
+  expect(within(list, 'send ship 42 away')).toHaveLength(150);
 });
