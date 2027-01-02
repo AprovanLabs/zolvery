@@ -100,7 +100,8 @@ Watch the finished file with sound. Effects should land with the action and sit 
 ### Motion
 
 - The first frame works as a cover.
-- Cuts land on the beat. Trailer shots run 2.5 to 4 seconds. Speed up or cut dead time between moves.
+- Cuts land on the beat. Shots in a trailer of many games run 2.5 to 4 seconds. Speed up or cut dead time between moves.
+- A demo of a feature follows one story from start to finish, such as one game from prompt to match, in about 30 to 45 seconds. Open on the moment that shows what the feature does. Vary the length of scenes between about 3 and 7 seconds, let things build up inside a scene under one headline, and cut waiting and repeated steps. Keep the panel in place with `transition: 'glide'` and play footage near normal speed. `marketing/specs/make-games/videos.mjs` is an example. To show more ideas, give each a brief look of its own with footage and a few tags, held about 3 seconds.
 - Entrances ease out over about half a second and exits take about 0.3. No hard pop-ins. A 2–4% push-in during a shot and soft touch rings are optional.
 - Hold each caption for at least 2 seconds.
 - Every video ends on the shared 2.6 second card with the animated logo. Specs choose only its label and text, and single-game videos all share one.
@@ -111,6 +112,7 @@ Watch the finished file with sound. Effects should land with the action and sit 
 Write the way you'd tell a friend about a game, and say what the player does: "Draw your routes, then throw the pass." "This board is 4,500 years old." "Keep the goats off the cabbages."
 
 - One idea per caption. Leave out full rules.
+- Speak to the viewer with imperatives, such as "Invite your friends". Leave out made-up characters whose story the captions tell.
 - Describe pieces the way a person would: "Stop one goat and it blocks the other." Leave out numbered pieces like "goat 2" and names taken from the code.
 - Avoid hype (epic, ultimate, unleash, dive in, level up), slogans, "not X, it's Y", lists of three for rhythm, setups like "The catch?", em dashes, and the words "twist" and "clever".
 - Give the Royal Game of Ur's age plainly as "4,500 years old", without "about", "around", "over", or "~".
@@ -119,6 +121,7 @@ Write the way you'd tell a friend about a game, and say what the player does: "D
 - Label AI game building as beta.
 - Claim only what works today. No "forever", "handmade", "first ever", "addictive", user numbers, prices, or paid plans. App stores appear only as the end card badges.
 - Keep GitHub and open source out of videos.
+- Show people making games through the website only. Writing games in TypeScript belongs on GitHub.
 - Use Zolvery's own game names. Show player counts as people actually play them.
 
 ### Sound and music

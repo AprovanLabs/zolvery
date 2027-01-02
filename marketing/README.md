@@ -103,7 +103,7 @@ Capture code imports from `kit` (`capture/index.ts`). Import a game's own code a
 - For real-time games, `c.kickoff()` starts a match between several seats, and `c.kickoff(true)` also keeps its last moment on screen. `c.run()` reads the live run's state. `c.run((run, arg) => ..., arg)` works on the run inside the view, where it can step ahead, change state, or replace `tick` and `input`.
 - `sim(slug)` runs rules offline. `scripted()` pre-plays a match and `follow()` replays it on camera. `drag()` drags with a visible finger.
 - `app` films the real web app on a throwaway local server. `specs/launch/features.ts`, `specs/ai-beta/builder.ts`, and `specs/make-games/app.ts` show how. `app.resume()` opens a game there partway through a match. `app.table()` opens an online table between two people, or with `{ id }` seats the second at one the first opened. `{ run }` gives the recorded AI run behind a game published there.
-- `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load.
+- `app.record(page, name, act)` films a page in real time. `act` gets `hold`, `press`, `scroll`, `type`, `mark`, `sound`, and `skip`, which leaves out a wait such as a page load. `{ regions }` keeps named boxes for cropping.
 - `FOUR` and `column()` in `capture/plays.ts` are set plays that several captures share. `seek.close` keeps a sport's score close.
 
 In a set, each `.ts` file exports `takes`, an object of capture functions. Names are unique across sets, and any set can use any take. Wrap a capture in `makes([...], fn)` when it writes several files or one with another name, and in `inApp([...], fn)` when it uses the app server.
@@ -136,9 +136,9 @@ A game without a spec gets a draft from its bot and rules (`capture/fallback.ts`
 
 ## Trailers
 
-A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. `overview` replaces the tagline atop an overview of that set. Import helpers from `../../compose/index.mjs`.
+A `.mjs` file in a set exports `videos`, `stills`, or both. Each maps a name to a function that returns a spec, so a run touches only the takes it needs. `gifs` cuts GIFs from rendered videos: `{ from, start, length }`, or `body: true` for everything before the end card, with optional `speed` and `width`. `overview` replaces the tagline atop an overview of that set, and `poster` picks the second shown for its videos. Import helpers from `../../compose/index.mjs`.
 
-A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does. With `transition: 'push'` the panel stays in place, each scene's contents push the last ones out, and headlines roll.
+A trailer is `{ music, scenes, end, w, h, theme, taps, cut, caption, mix }`. It is 1080×1920 unless `w` and `h` say otherwise. `theme` (`sports`, `word`, `party`, `board`, `cards`) switches to the themed layout. `end` takes `head`, `sub`, `slug`, or `tag`. `stores` limits its badges, as `--stores` does. With `transition: 'glide'` the panel stays in place while one scene's contents glide on to the next, and text that repeats holds still. Use it for demos that follow one story. `enter: 'flash'` does the same faster, for a run of short looks.
 
 `layout: 'tablet'` plays every scene on one tablet that turns upright for tall footage and back for wide footage. Use `transition: 'push'`, and `enter: 'turn'` on a scene that changes orientation. A scene's `pose` (`arrive`, `left`, `right`, `pair`) sets how the tablet is held, and `beside` takes a clip shown on a second tablet in front of it. `specs/ipad/trailer.mjs` is an example.
 
@@ -152,9 +152,10 @@ Here moments are frames at 30 fps. A negative number counts back from the end, a
 | `crop` | `[x, y, w, h]` in 0–1, a region's name, or `[region, margin]` |
 | `head`, `sub`, `size` | Headline, the subline of a wide video, and headline size |
 | `cap` or `caps` | One caption, or `[[at, text], ...]` in seconds or beats like `'4b'` |
+| `subs` | Sublines of a wide video that take turns, written like `caps`. Needs a `transition` |
 | `kicker`, `badge`, `tag`, `note`, `quote` | Extra labels |
 | `clips` | Several clips stacked in the panel |
-| `layers` | Clips and HTML placed freely with `place()` and `box()` |
+| `layers` | Clips and HTML placed freely with `place()` and `box()`. `move: { at, x, y, k, over }` carries one to another center and scale |
 | `cues`, `sfx` | Extra sounds at seconds into the scene, or at moments in the take |
 | `zoom`, `pad`, `radius`, `cover`, `mute`, `gain` | Framing and sound |
 
@@ -359,7 +360,7 @@ These videos run as one continuous walkthrough in every category. `EDITIONS.widg
 
 `specs/<set>/runs/runs.json` maps an id to `{ prompt, summary, ms, from }`, and the folder of that name holds the files the AI builder wrote. The toolkit compiles these games for capture, and the local server replays the answers, so nothing calls a model.
 
-`make-games` follows recorded games from the prompt to private invites, online tables, daily leaderboards, and judged entries. Making games and playing them happen only on the website, so its videos end without store badges. Its `held/` still describes screening of players' entries, which isn't built yet.
+The `make-games` trailer follows one recorded game from its prompt to private invites and an online match with a friend, then shows a daily puzzle with its leaderboard and a few other concepts with tags. Its posts add judged entries. Making games and playing them happen only on the website, so its videos end without store badges. Its `held/` still describes screening of players' entries, which isn't built yet.
 
 ## Voice control
 

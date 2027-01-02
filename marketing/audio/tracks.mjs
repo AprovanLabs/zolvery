@@ -269,4 +269,45 @@ export const TRACKS = {
       s.chord('vibes', b, ['D5', 'F5', 'G5', 'Bb5'], 0.7, { spread: 0.06 }); s.hit('kick', b, 0.35);
     },
   },
+  // A piece that grows over 16 bars in D, 112 bpm: pizzicato and marimba, then strumming and cajon,
+  // a lighter stretch for clarinet, and everyone back for the last four bars.
+  'game-night': {
+    seed: 5, title: 'Game Night', bpm: 112, swing: 0.06, wet: 0.14,
+    prog: 'D Bm G A D Bm G A7 F#m Bm Em7 A7 D G Em7 A7'.split(' '), home: 'D',
+    mel: [
+      'F#5 A5 D6:1 C#6 A5:1 -', 'B5 D6 F#6:1 E6 D6:1 -', 'B5 D6 G6:1 F#6 E6 D6 -', 'C#6:1 E6 C#6 A5:1 - -',
+      'F#5 A5 D6:1 E6 F#6:1 -', 'E6 D6 B5:1 A5 B5:1 -', 'G5 B5 D6:1 E6 D6 B5 -', 'A5:1 C#6 E6 G6:1 E6 -',
+      'C#6:1.5 A5 F#5:1 A5:1', 'B5:1.5 D6 F#6:1.5 -', 'E6:1 D6 B5 G5:1 B5:1', 'C#6:1.5 B5 A5:1 - A5',
+      'D6:1 F#6 E6 D6 A5:1 -', 'B5:1 D6 B5 G5 B5:1 -', 'E6 D6 B5 G5 B5:1 D6:1', 'C#6:1 E6:1 G6 E6 C#6 -',
+    ],
+    bar(s, b, c, i, next) {
+      const r = root(c, 38), v = voice(c, 55, 5), up = voice(c, 62, 3);
+      const light = i >= 8 && i < 12, full = (i >= 2 && i < 8) || i >= 12;
+      [0, 2, 4, 2, 1, 3, 4, 3].forEach((k, j) => s.note(light ? 'harp' : 'vln', b + j / 2, v[k], j % 2 ? 0.3 : 0.42, { pan: -0.35 }));
+      s.note('bass', b, r, 1.0, { dur: 1.2 });
+      if (!light) s.note('bass', b + 1.5, fifth(r, 54), 0.6, { dur: 0.4 });
+      s.note('bass', b + 2, light ? fifth(r, 54) : r, 0.8, { dur: 0.8 });
+      s.note('bass', b + 3.5, approach(next, r, 38), 0.5, { dur: 0.4 });
+      if (light) {
+        s.line('clar', b, this.mel[i], 0.6, { pan: 0.1, tr: -12, ring: true });
+        s.line('kalimba', b, this.mel[i], 0.35, { pan: 0.3, ring: true });
+      } else {
+        s.line('marimba', b, this.mel[i], 0.9, { pan: 0.1, ring: true });
+        if (i >= 1) s.line('kalimba', b, this.mel[i], 0.35, { pan: 0.3, tr: -12, ring: true });
+        if (i >= 12) s.line('flute', b, this.mel[i], 0.4, { pan: -0.1, ring: true });
+      }
+      if (full) for (const t of [0.5, 1.5, 2.5, 3, 3.5]) s.chord('strum', b + t, up, 0.2, { pan: 0.4, dur: 0.3, rel: 0.07 });
+      s.hit('kick', b, light ? 0.35 : 0.5); s.hit('kick', b + 2.5, light ? 0.25 : 0.38);
+      if (i >= 1) { s.hit('slap', b + 1, light ? 0.14 : 0.24, 0.1); s.hit('slap', b + 3, light ? 0.16 : 0.26, 0.1); }
+      if (full) { s.hit('clap', b + 1, 0.14, -0.15); s.hit('clap', b + 3, 0.16, -0.15); s.hit('ghost', b + 1.75, 0.1, 0.1); }
+      for (let j = 0; j < 8; j++) s.hit('shaker', b + j / 2, j % 2 ? 0.13 : 0.07, -0.4);
+      if (i === 7 || i === 11 || i === 15) { s.hit('bongoH', b + 3, 0.24, 0.4); s.hit('bongoH', b + 3.25, 0.18, 0.4); s.hit('bongoL', b + 3.5, 0.28, 0.4); s.hit('bongoL', b + 3.75, 0.24, 0.4); }
+      else if (full) s.hit('wood', b + 3.5, 0.1, 0.45);
+    },
+    end(s, b) {
+      s.note('bass', b, 'D2', 1.1); s.chord('harp', b, ['D3', 'A3', 'D4', 'F#4', 'A4', 'D5'], 0.5, { spread: 0.035 });
+      s.chord('marimba', b, ['D5', 'F#5', 'A5', 'D6'], 0.55, { spread: 0.03 }); s.chord('strum', b, voice('D', 55, 4), 0.3, { spread: 0.02 });
+      s.note('kalimba', b + 0.5, 'A5', 0.5); s.note('kalimba', b + 1, 'D6', 0.5); s.hit('kick', b, 0.5);
+    },
+  },
 };

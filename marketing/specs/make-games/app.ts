@@ -1,8 +1,8 @@
 // A maker's games on a local app server: building one, sharing it privately, and playing it with friends.
 import type { Locator, Page } from '@playwright/test';
-import { app, inApp, runs, sim, sleep, type Capture, type Film } from 'kit';
+import { app, inApp, runs, sleep, type Capture } from 'kit';
 import { templateFor } from 'repo/packages/kit/src/maker/templates';
-import { route } from './takes';
+import { choose, combo, route } from './takes';
 
 const R: any = runs();
 const YARD = 'ai-yard-scramble', BEES = 'ai-honeyline';
@@ -36,7 +36,6 @@ async function around(p: Page, l: Locator, pad = 16) {
 }
 const rest = async (p: Page, ms = 700) => { await p.mouse.move(1, 1); await sleep(ms); };
 const done = (...ps: Page[]) => Promise.all(ps.map((p) => p.context().close()));
-const stepNow = (u: Film, text: string) => u.wait(async () => (await u.page.locator('.ai-working li[data-state=now]').allInnerTexts()).includes(text));
 
 // The editor's Creative game template, held to one prompt with three answers on each ballot.
 const ANSWERS = ['Captain Downstairs', 'The Leaky Teacup', 'Unsinkable II', 'Mostly Afloat', 'Dad’s Retirement Fund', 'What Was That Creak', 'Definitely Not a Raft', 'Second Mortgage'];
@@ -53,47 +52,30 @@ function creative() {
 }
 
 export const takes: Record<string, Capture> = {
-  // Describe a game and watch it build.
-  'mk-new': inApp(['mk-type', 'mk-typed', 'mk-build'], async () => {
+  // Describe a game and ask for it to be built.
+  'mk-new': inApp(['mk-type', 'mk-typed'], async () => {
     const run = R[YARD];
     const u = await app.film(await person('Maya', { w: 380, h: 760, dpr: 3, maker: true, clock: true }));
     const p = u.page;
     await p.goto('/make');
     const box = p.getByLabel('Describe your game');
     await box.waitFor(); await sleep(600);
-    const go = await u.type(box, run.prompt, 0, 2.4);
+    // The sentence is under way from the first frame.
+    const go = await u.type(box, run.prompt, run.prompt.indexOf(' to grab'), 1.1);
     await u.start('mk-type', await u.between('.ai-box', '.ai-box', 12));
     await u.region('box', '.ai-box');
-    await u.rec(0.2); u.mark('type');
     await go(); u.mark('typed');
     await u.still('mk-typed', await u.between('.ai-box', '.ai-box', 0));
     await u.rec(0.6);
     await app.replay('hold');
     u.mark('build'); await u.press(u.btn('Build game'));
     u.stop();
-    await u.thaw();
-    await p.locator('.ai-building').waitFor(); await sleep(300);
-    await u.start('mk-build', await u.between('.ai-building', '.ai-building', 12));
-    await u.region('box', '.ai-building');
-    await u.zero();
-    const total = Math.round(run.ms / 1000);
-    await u.lapse(0, total - 10, 1.2);
-    u.job.force = 'checking'; await app.replay('next');
-    await stepNow(u, 'Testing that it plays');
-    u.mark('check'); u.cue('tok', 0.6);
-    await u.lapse(total - 10, total - 6, 0.7);
-    u.job.force = null;
-    await stepNow(u, 'Drawing its icon');
-    u.mark('icon'); u.cue('tok', 0.6, 3);
-    await u.lapse(total - 6, total, 0.7);
-    u.stop();
-    await u.finish();
-    await ready(p, 800);
+    await app.replay('release');
     await u.close();
   }),
 
   // The same game shared privately, then played at an online table.
-  'mk-share': inApp(['mk-invites', 'mk-join', 'mk-online-a', 'mk-online-b', 'mk-online-a2', 'mk-online-b2'], async () => {
+  'mk-share': inApp(['mk-invites', 'mk-copy', 'mk-join', 'mk-online-a', 'mk-online-b', 'mk-online-a2', 'mk-online-b2'], async () => {
     const phone = { w: 390, h: 680 };
     const a = await person('Maya', { ...phone, maker: true });
     const friends = [await person('Theo', phone), await person('Priya', { ...phone, dpr: 2.5 }), await person('Sam', phone)];
@@ -110,45 +92,69 @@ export const takes: Record<string, Capture> = {
     await a.goto(`/play/${slug}`);
     await a.getByRole('button', { name: 'Invite players' }).click();
     const field = a.getByLabel('Invite link'); await field.waitFor();
-    // The local server's address would read 127.0.0.1.
-    await field.evaluate((e: HTMLInputElement) => { e.value = 'https://zolvery.com' + new URL(e.value).pathname; });
+    // The local server's address would read 127.0.0.1, also after the field redraws.
+    await field.evaluate((e: HTMLInputElement) => {
+      const shown = 'https://zolvery.com' + new URL(e.value).pathname, fix = () => { if (e.value !== shown) e.value = shown; };
+      fix(); new MutationObserver(fix).observe(e.closest('.dialog')!, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
     await rest(a);
     const box = await around(a, a.locator('.dialog'), 0);
-    await shot(a, 'mk-invites', { clip: { x: box.x + 2, y: box.y + 2, width: box.width - 4, height: box.height - 4 } });
+    const dialog = { x: box.x + 2, y: box.y + 2, width: box.width - 4, height: box.height - 4 };
+    await shot(a, 'mk-invites', { clip: dialog });
+    // Filmed narrower for the trailer, so its words read larger.
+    await a.setViewportSize({ width: 440, height: 760 });
+    await rest(a, 400);
+    const small = await around(a, a.locator('.dialog'), 0);
+    const rows = a.locator('.dialog .rows > li'), regions: any = { list: await a.locator('.dialog section').boundingBox() };
+    for (let i = 0; i < 3; i++) regions['row' + i] = await rows.nth(i).boundingBox();
+    await record(a, 'mk-copy', async (r) => {
+      await r.hold(0.8); r.mark('copy');
+      await r.tap(a.getByRole('button', { name: 'Copy link' }), 'click');
+      await a.mouse.move(1, 1);
+      await r.hold(1.8);
+    }, { clip: { x: small.x + 2, y: small.y + 2, width: small.width - 4, height: small.height - 4 }, regions });
     await a.setViewportSize({ width: phone.w, height: phone.h });
 
     const t = await app.table(a, b, slug, { direct: false, run: YARD });
-    const S = sim(YARD), local = await S.start({ shared: true });
-    const now = async () => { const o = (await t.now()).observation; return { ...local, state: o.state, turn: o.turn, result: o.result }; };
-    // The side ahead plays loosely, so the score stays close.
-    const pick = async () => { const m = await now(), k = m.turn[0]; return S.bot(m, k, m.state.score[k] > m.state.score[1 - k] ? 'easy' : 'hard'); };
-    for (let i = 0; i < 8; i++) await t.move(await pick());
+    const state = async () => (await t.now()).observation.state, me = t.pages.indexOf(a);
+    // Both sides trade treats. Then the maker grabs one, the friend steps up, and the maker chases them home.
+    let plan: any[] | null = null;
+    for (let i = 0; i < 32 && !plan; i++) {
+      const s = await state();
+      if (s.turn === me && s.score[me] >= 1 && s.score[1 - me] >= 1) plan = combo(s);
+      if (!plan) await t.move(choose(s, s.score[s.turn] < 2 ? 'treat' : 'near'));
+    }
+    if (!plan) throw new Error('No chase came up at the table');
     const [p0, p1] = t.pages;
     await p0.goto(`/table/${t.id}`); await p1.goto(`/table/${t.id}`); await ready(p0); await ready(p1);
     // Below the notice that the game is private.
     const note = (await p0.locator('.play-notice').boundingBox())!, top = Math.ceil(note.y + note.height) + 6;
     const clip = { x: 0, y: top, width: phone.w, height: phone.h - top - 6 };
-    const MOVES = 4, t0 = Date.now() + 400;
-    let turn = (await now()).turn[0];
-    const act = (me: number) => async (r: any) => {
-      for (let i = 0; i < MOVES; i++) {
-        await sleep(Math.max(0, t0 + i * 1300 - Date.now()));
+    // The maker's screen is always the first.
+    await shot(a, 'mk-online-a2', { clip }); await shot(b, 'mk-online-b2', { clip });
+    // Each screen's own crop of the scores and the board, since the notices above them differ.
+    const framed = async (p: Page) => {
+      const g = p.frameLocator('iframe'), A = (await g.locator('.z-board > :first-child').boundingBox())!, B = (await g.locator('.z-cells').boundingBox())!;
+      return { x: 0, y: Math.floor(A.y) - 8, width: phone.w, height: Math.ceil(B.y + B.height - A.y) + 22 };
+    };
+    const GAP = 1500, t0 = Date.now() + 900, line = plan;
+    const act = (seat: number) => async (r: any) => {
+      for (const [i, [, { from, to }]] of line.entries()) {
+        await sleep(Math.max(0, t0 + i * GAP - Date.now()));
         r.mark('m' + i);
-        if (turn === me) {
-          const [, { from, to }] = await pick();
-          const g = t.pages[me].frameLocator('iframe');
-          await r.tap(g.locator(`[data-cell="${from}"]`), 'tap');
-          await sleep(350);
-          await r.tap(g.locator(`[data-cell="${to}"]`));
-          await t.pages[me].mouse.move(1, 1);
-          turn = 1 - turn;
-          r.sound('place', 0.8);
+        if ((i % 2 ? 1 - me : me) === seat) {
+          const f = t.pages[seat].frameLocator('iframe');
+          await r.tap(f.locator(`[data-cell="${from}"]`), 'tap');
+          await sleep(400);
+          await r.tap(f.locator(`[data-cell="${to}"]`));
+          await t.pages[seat].mouse.move(1, 1);
+          r.sound(i === 2 ? 'hit' : 'place', 0.8);
         }
       }
-      await sleep(Math.max(0, t0 + MOVES * 1300 + 300 - Date.now()));
+      await sleep(Math.max(0, t0 + line.length * GAP + 1600 - Date.now()));
     };
-    await Promise.all([record(p0, 'mk-online-a', act(0), { slug: YARD, clip }), record(p1, 'mk-online-b', act(1), { slug: YARD, clip })]);
-    await shot(p0, 'mk-online-a2', { clip }); await shot(p1, 'mk-online-b2', { clip });
+    const [ca, cb] = [await framed(a), await framed(b)];
+    await Promise.all([record(a, 'mk-online-a', act(me), { slug: YARD, clip: ca }), record(b, 'mk-online-b', act(1 - me), { slug: YARD, clip: cb })]);
     await done(a, ...friends);
   }),
 

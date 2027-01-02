@@ -20,8 +20,11 @@ function layers(parent, s, W, H) {
     for (const { l, box, b, bits } of ls) {
       const at = l.at ?? 0, a = at <= 0 ? 1 : out5((t - at) / 0.5), q = l.until ? io((t - l.until) / 0.3) : 0;
       const [dx, dy] = l.from || [0, 60];
+      // `move` carries a layer to another center and size: { at, x, y, k, over }, in pixels of the panel.
+      const m = l.move, u = m ? io((t - m.at) / (m.over ?? 0.6)) : 0;
+      const mx = m ? (m.x - (l.rect[0] + l.rect[2] / 2) * W) * u : 0, my = m ? (m.y - (l.rect[1] + l.rect[3] / 2) * H) * u : 0;
       box.style.opacity = clamp(a * 1.6) * (1 - q);
-      box.style.transform = `translate(${(1 - a) * dx}px,${(1 - a) * dy}px) scale(${(l.pop ? 0.9 + 0.1 * a : 1)}) rotate(${l.rot || 0}deg)`;
+      box.style.transform = `translate(${(1 - a) * dx + mx}px,${(1 - a) * dy + my}px) scale(${(l.pop ? 0.9 + 0.1 * a : 1) * (m ? lerp(1, m.k ?? 1, u) : 1)}) rotate(${l.rot || 0}deg)`;
       if (b) b.draw(t - Math.max(0, at));
       for (const e of bits) { const k = out5((t - +e.dataset.at) / 0.4); e.style.opacity = clamp(k * 1.5); e.style.transform = `translateY(${(1 - k) * 30}px) scale(${0.94 + 0.06 * k})`; }
     }
@@ -101,31 +104,35 @@ function spoken(s, node) {
 
 const tagOf = (s) => s && (s.tag || s.kicker || s.slug);
 /**
- * With `transition: 'push'`, one panel stays put while its contents slide through and the
- * headline rolls. `parts` is [label, headline, ...lines] and `caps` the captions below.
+ * With `transition: 'glide'`, one panel stays put. The last scene's contents glide off to the left
+ * as the next one's arrive from the right, and text that changes lifts away and rises in.
+ * Lines and captions that the next scene repeats stay where they are.
+ * `parts` is [label, headline, ...lines] and `caps` the captions that take turns.
  */
-function pushing(s, panel, b, text, parts, caps) {
-  const roll = rolling(s, text, parts[1], 10, true);
+function gliding(s, panel, inner, text, parts, caps, b) {
+  // Anchored at the top, so the label holds still whatever the headline's length.
+  Object.assign(text.style, { justifyContent: 'flex-start', height: 'auto', top: S.w > S.h ? '290px' : `${panel.offsetTop - 290}px` });
+  const line = (q, k) => q && [tagOf(q), q.head, q.quote ?? q.sub][k];
+  const lines = (q) => q && (S.w > S.h ? q.subs : q.caps);
   return (t, first, prev, next) => {
-    const fin = next?.type === 'end', gone = t >= s.dur;
-    const o = fin ? io((t - s.dur) / 0.3) : 0;
+    const fin = next?.type === 'end', gone = t >= s.dur, over = s.leave.over || 0.4, into = s.enter?.over || over;
+    const far = panel.offsetWidth * 0.3;
+    const a = first ? 1 : glide(t / into), q = fin ? 0 : clamp((t - s.dur) / (over * 0.75)), o = fin ? io((t - s.dur) / 0.3) : 0;
     b.draw(t);
     // Only the arriving scene paints the panel, so the two read as one.
     panel.style.background = gone && !fin ? 'transparent' : s.tint || '#f1f1f4';
     put(panel, 1 - o, 0, 0, 1 - 0.04 * o);
-    const z = 1 + (s.zoom ?? 0.025) * clamp(t / s.dur);
-    b.card.style.transform = `translateX(${pushed(s, t, panel.offsetWidth, panel.offsetWidth)}px) scale(${z})`;
-    roll(t, prev, next);
+    put(inner, clamp(first ? 1 : t / (into * 0.5)) * (1 - clamp(q * 1.3)), (1 - a) * far - glide((t - s.dur) / over) * far, 0, 1 + (s.zoom ?? 0.02) * clamp(t / s.dur));
+    const swap = (e, i, x, rise = 26) => put(e, clamp(i * 1.4) * (1 - x), 0, (1 - i) * rise - x * rise * 0.7);
     parts.forEach((p, k) => {
-      if (k === 1) return;
-      const same = k === 0 && tagOf(prev) === tagOf(s), keep = k === 0 && !fin && tagOf(next) === tagOf(s);
-      const a = first || same ? 1 : out5((t - 0.1 - k * 0.05) / 0.4), q = keep ? 0 : clamp((t - s.dur) / 0.18);
-      put(p, gone && keep ? 0 : a * (1 - q), 0, (1 - a) * 24 - q * 16);
+      const same = !first && line(prev, k) === line(s, k), keep = !fin && line(next, k) === line(s, k);
+      swap(p, gone && keep ? 0 : first || same ? 1 : out5((t - 0.08 - k * 0.04) / 0.42), clamp((t - s.dur) / 0.14));
     });
-    caps.forEach(({ at, c }, k) => {
-      const end = caps[k + 1]?.at ?? s.dur;
-      const a = first && at === 0 ? 1 : out5((t - at - (at ? 0 : 0.08)) / 0.35), q = clamp((t - end + 0.1) / 0.14);
-      put(c, a * (1 - q), 0, (1 - a) * 24 - q * 10, 0.96 + 0.04 * a);
+    caps.forEach(({ at, c, words }, k) => {
+      const end = caps[k + 1]?.at;
+      const same = !first && at === 0 && lines(prev)?.at(-1)?.[1] === words, keep = end === undefined && !fin && lines(next)?.[0]?.[1] === words;
+      const i = gone && keep ? 0 : (first || same) && at === 0 ? 1 : out5((t - at - (at ? 0 : 0.12)) / 0.4);
+      swap(c, i, clamp((t - (end === undefined ? s.dur : end - 0.14)) / 0.14), 18);
     });
   };
 }
@@ -142,8 +149,11 @@ function game(s, node) {
     const parts = [label(s, 40), el('h1', '', s.head, { fontSize: s.size || 92 })];
     if (s.quote) parts.push(el('div', 'quote', quote(s), { fontSize: 42 }));
     if (s.sub) parts.push(el('div', 'sub muted', s.sub, { fontSize: 40 }));
+    // `subs` are lines that take turns under the headline, timed like captions. They need a transition.
+    const subs = (s.subs || []).map(([at, str]) => { const c = el('div', 'sub muted', str, { gridArea: '1 / 1', fontSize: 40 }); return { at, c, words: str }; });
     text.append(...parts); node.append(text);
-    if (s.leave) return pushing(s, panel, b, text, parts, []);
+    if (subs.length) text.appendChild(el('div', '', '', { display: 'grid' })).append(...subs.map((x) => x.c));
+    if (s.leave) return gliding(s, panel, inn, text, parts, subs, b);
     return (t, first, prev, next) => {
       const fin = next?.type === 'end';
       const i = first ? 1 : out5(t / 0.55), o = io((t - s.dur + 0.05) / (fin ? 0.32 : 0.35));
@@ -161,8 +171,8 @@ function game(s, node) {
   const text = el('div', 'text', '', { left: 70, right: 70, top: P.y - 320, height: 290, justifyContent: 'flex-end', alignItems: 'center', textAlign: 'center', gap: 22 });
   const parts = [label(s, 44), el('h1', '', s.head, { fontSize: s.size || 84 })];
   text.append(...parts); node.append(text);
-  const caps = (s.caps || []).map(([at, str]) => { const c = el('div', 'cap', `<div>${str}</div>`, { top: P.y + P.h + 44 }); node.append(c); fitLine(c.firstChild); return { at, c }; });
-  if (s.leave) return pushing(s, panel, b, text, parts, caps);
+  const caps = (s.caps || []).map(([at, str]) => { const c = el('div', 'cap', `<div>${str}</div>`, { top: P.y + P.h + 44 }); node.append(c); fitLine(c.firstChild); return { at, c, words: str }; });
+  if (s.leave) return gliding(s, panel, inn, text, parts, caps, b);
   return (t, first, prev, next) => {
     const key = (q, k) => (k === 0 && (q.tag || s.tag) ? q.tag : q.head);
     const i = first ? 1 : out5(t / 0.5), o = io((t - s.dur + 0.05) / 0.3);
